@@ -20,6 +20,7 @@ export const pluginRevisionSections = (manifest: SQL) => ({
 	signalSchemas: sql`${manifest} -> 'signalSchemas'`.as("signal_schemas"),
 	entitySchemas: sql`${manifest} -> 'entitySchemas'`.as("entity_schemas"),
 	userBootstrap: sql`${manifest} -> 'userBootstrap'`.as("user_bootstrap"),
+	startingPoints: sql`${manifest} -> 'startingPoints'`.as("starting_points"),
 	oauthProviders: sql`${manifest} -> 'oauthProviders'`.as("oauth_providers"),
 	packageId: sql`${manifest} -> 'metadata' ->> 'packageId'`.as("package_id"),
 	httpRateLimits: sql`${manifest} -> 'httpRateLimits'`.as("http_rate_limits"),

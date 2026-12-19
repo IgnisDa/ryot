@@ -159,6 +159,7 @@ const makeServiceLayer = (
 							queries: undefined,
 							agentInstructions: null,
 							oauthProviders: undefined,
+							startingPoints: undefined,
 							configSchema: { fields: {} },
 							userSettingsSchema: undefined,
 						},

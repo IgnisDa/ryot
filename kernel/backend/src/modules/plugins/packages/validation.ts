@@ -233,6 +233,70 @@ export const validatePluginManifestPolicy = (
 		return yield* Effect.void;
 	});
 
+/** What the plugin offers to shared pages must name its own definitions. */
+const validatePublishing = Effect.fnUntraced(function* (manifest: PluginManifestValue) {
+	const entities = new Set(manifest.entitySchemas.map(({ slug }) => slug));
+	const lists = new Set(
+		manifest.savedViews.filter(({ dataSources }) => dataSources !== null).map(({ slug }) => slug),
+	);
+	const types = new Map<string, string>();
+	for (const { browse } of manifest.entitySchemas) {
+		for (const field of browse?.fields ?? []) {
+			if (field.kind === "sort" || field.kind === "session-event" || field.sharing === undefined) {
+				continue;
+			}
+			const { sharing } = field;
+			const year = sharing.about === "item" && sharing.as !== undefined;
+			const type = field.kind === "relationship" ? field.kind : field.type;
+			if (year && type !== "number") {
+				return yield* fail(`Shared browse field ${field.key} must be a number to show a year`);
+			}
+			if ((types.get(field.key) ?? type) !== type) {
+				return yield* fail(`Shared browse field ${field.key} has more than one type`);
+			}
+			types.set(field.key, type);
+		}
+	}
+	const publishedQuery = (name: string) => {
+		const query = manifest.queries?.[name];
+		return query?.kind === "document" ? query.publishing : undefined;
+	};
+	for (const name of Object.keys(manifest.queries ?? {})) {
+		const publishing = publishedQuery(name);
+		if (publishing?.kind === "part") {
+			for (const slug of publishing.entitySchemaSlugs) {
+				yield* assertReference(`Published query ${name}`, slug, entities);
+			}
+		} else if (publishing?.item) {
+			yield* assertReference(`Published query ${name}`, publishing.item.entitySchemaSlug, entities);
+		}
+	}
+	for (const [slug, point] of Object.entries(manifest.startingPoints ?? {})) {
+		const label = `Starting point ${slug}`;
+		for (const section of point.sections) {
+			if (section.kind === "list") {
+				yield* assertReference(label, section.view, lists);
+			} else if (section.kind === "item") {
+				yield* assertReference(label, section.entitySchemaSlug, entities);
+			} else {
+				const publishing = publishedQuery(section.query);
+				if (!publishing || publishing.kind === "part" || publishing.item) {
+					return yield* fail(`${label} needs published numbers: ${section.query}`);
+				}
+				const offered = Object.entries(publishing.offered ?? {});
+				const chosen = section.arguments ?? {};
+				if (
+					Object.keys(chosen).length !== offered.length ||
+					!offered.every(([key, { choices }]) => choices.some(({ value }) => value === chosen[key]))
+				) {
+					return yield* fail(`${label} must choose every offered argument of ${section.query}`);
+				}
+			}
+		}
+	}
+	return yield* Effect.void;
+});
+
 export const validatePluginManifestReferences = (manifest: PluginManifestValue) =>
 	Effect.gen(function* () {
 		for (const declared of manifest.httpOrigins ?? []) {
@@ -320,6 +384,7 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 		for (const definition of manifest.savedViews) {
 			yield* assertSlug("saved view", definition.slug);
 		}
+		yield* validatePublishing(manifest);
 		for (const definition of manifest.calendarSources ?? []) {
 			yield* assertSlug("calendar source", definition.slug);
 		}

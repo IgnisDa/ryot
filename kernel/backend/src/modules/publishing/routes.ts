@@ -7,110 +7,73 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { requestClientAddress } from "#modules/accounts/auth/client-address";
 
-import { unavailable } from "./capture";
+import { unavailable } from "./errors";
+import type { Viewer } from "./resolve";
 import { PublishingService } from "./service";
 
-const owner = Effect.gen(function* () {
-	const auth = yield* AuthorizationContext;
-	if (!isFirstPartyCredential(auth.credential) || auth.accessClass !== "standard") {
-		return yield* unavailable();
-	}
-	return { auth, user: yield* CurrentUser, service: yield* PublishingService };
-});
+type Service = PublishingService["Service"];
+
+/** Sharing belongs to the owner's own app, never to a connected one. */
+const owner = <A, E, R>(use: (service: Service, viewer: Viewer) => Effect.Effect<A, E, R>) =>
+	Effect.gen(function* () {
+		const auth = yield* AuthorizationContext;
+		if (!isFirstPartyCredential(auth.credential) || auth.accessClass !== "standard") {
+			return yield* unavailable();
+		}
+		return yield* use(yield* PublishingService, { auth, user: yield* CurrentUser });
+	}).pipe(dieOnDbError);
+
+const visitor = <A, E, R>(use: (service: Service) => Effect.Effect<A, E, R>) =>
+	Effect.flatMap(PublishingService, use).pipe(dieOnDbError);
+
 export const PublishingRoutesLive = Layer.merge(
 	HttpApiBuilder.group(RyotHttpApi, "publishing", (h) =>
 		h
-			.handle("entryOptions", ({ payload }) =>
-				owner.pipe(
-					Effect.flatMap(({ user, service }) => service.entryOptions(user, payload.id)),
-					dieOnDbError,
-				),
+			.handle("pages", () => owner((service, { user }) => service.pages(user.id)))
+			.handle("sources", () => owner((service, viewer) => service.sources(viewer)))
+			.handle("page", ({ params }) =>
+				owner((service, { user }) => service.page(user.id, params.page)),
 			)
-			.handle("records", ({ payload }) =>
-				owner.pipe(
-					Effect.flatMap(({ user, auth, service }) => service.records(user, auth, payload)),
-					dieOnDbError,
-				),
+			.handle("start", ({ payload }) => owner((service, viewer) => service.start(viewer, payload)))
+			.handle("preview", ({ payload }) =>
+				owner((service, viewer) => service.preview(viewer, payload.draft)),
 			)
-			.handle("dataset", () =>
-				owner.pipe(
-					Effect.flatMap(({ user, service }) => service.dataset(user)),
-					dieOnDbError,
-				),
-			)
-			.handle("updateNow", ({ payload }) =>
-				owner.pipe(
-					Effect.flatMap(({ user, service }) => service.updatePage(payload.page, user.id)),
-					dieOnDbError,
-				),
-			)
-			.handle("review", ({ payload }) =>
-				owner.pipe(
-					Effect.flatMap(({ auth, user, service }) =>
-						service.review(user, auth, payload.page, payload.section),
-					),
-					dieOnDbError,
-				),
-			)
-			.handle("addLink", ({ payload }) =>
-				owner.pipe(
-					Effect.flatMap(({ user, service }) => service.addLink(user, payload)),
-					dieOnDbError,
-				),
-			)
-			.handle("address", ({ payload }) =>
-				owner.pipe(
-					Effect.flatMap(({ user, service }) =>
-						service.address(user, payload.page, payload.address),
-					),
-					dieOnDbError,
-				),
-			)
-			.handle("prepare", ({ payload }) =>
-				owner.pipe(
-					Effect.flatMap(({ user, auth, service }) => service.prepare(user, auth, payload)),
-					dieOnDbError,
-				),
-			)
+			.handle("save", ({ payload }) => owner((service, { user }) => service.save(user.id, payload)))
 			.handle("publish", ({ payload }) =>
-				owner.pipe(
-					Effect.flatMap(({ user, service }) => service.publish(user, payload.preparation)),
-					dieOnDbError,
-				),
+				owner((service, viewer) => service.publish(viewer, payload)),
 			)
-			.handle("copy", ({ payload }) =>
-				owner.pipe(
-					Effect.flatMap(({ user, service }) => service.copy(user, payload.page, payload.link)),
-					dieOnDbError,
-				),
+			.handle("audience", ({ payload }) =>
+				owner((service, { user }) => service.audience(user.id, payload)),
 			)
-			.handle("pages", () =>
-				owner.pipe(
-					Effect.flatMap(({ user, service }) => service.pages(user)),
-					dieOnDbError,
-				),
+			.handle("link", ({ payload }) => owner((service, { user }) => service.link(user.id, payload)))
+			.handle("addLink", ({ payload }) =>
+				owner((service, { user }) => service.addLink(user.id, payload)),
 			)
-			.handle("withdraw", ({ payload }) =>
-				owner.pipe(
-					Effect.flatMap(({ user, service }) =>
-						service.withdraw(user, payload.page, payload.action, payload.link, payload.item),
-					),
-					dieOnDbError,
-				),
+			.handle("resetLink", ({ payload }) =>
+				owner((service, { user }) => service.resetLink(user.id, payload)),
+			)
+			.handle("removeLink", ({ payload }) =>
+				owner((service, { user }) => service.removeLink(user.id, payload)),
+			)
+			.handle("duplicate", ({ payload }) =>
+				owner((service, { user }) => service.duplicate(user.id, payload.page)),
+			)
+			.handle("remove", ({ payload }) =>
+				owner((service, { user }) => service.remove(user.id, payload.page)),
 			),
 	),
 	HttpApiBuilder.group(RyotHttpApi, "visitors", (h) =>
 		h
-			.handle("publicPage", ({ payload }) =>
-				Effect.flatMap(PublishingService, (s) => s.publicPage(payload)).pipe(dieOnDbError),
-			)
+			.handle("publicPage", ({ payload }) => visitor((service) => service.visit(payload)))
 			.handle("exchange", ({ payload, request }) =>
-				Effect.flatMap(PublishingService, (s) =>
-					s.exchange(payload, requestClientAddress(new Headers(request.headers)) ?? "unknown"),
-				).pipe(dieOnDbError),
+				visitor((service) =>
+					service.exchange(
+						payload,
+						requestClientAddress(new Headers(request.headers)) ?? "unknown",
+					),
+				),
 			)
-			.handle("read", ({ payload }) =>
-				Effect.flatMap(PublishingService, (s) => s.read(payload)).pipe(dieOnDbError),
-			),
+			.handle("read", ({ payload }) => visitor((service) => service.read(payload)))
+			.handle("rows", ({ payload }) => visitor((service) => service.rows(payload))),
 	),
 );

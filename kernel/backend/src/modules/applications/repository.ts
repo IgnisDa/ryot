@@ -29,6 +29,7 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 							pagePreferences: application.pagePreferences,
 							presentation: applicationRevision.presentation,
 							pinnedActions: applicationRevision.pinnedActions,
+							offeredDestinations: application.offeredDestinations,
 						})
 						.from(application)
 						.innerJoin(
@@ -87,6 +88,15 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 				);
 				return undefined;
 			});
+			const offerDestination = (userId: UserId, key: string) =>
+				session.run((db) =>
+					db
+						.update(application)
+						.set({
+							offeredDestinations: sql`${application.offeredDestinations} || to_jsonb(${key}::text)`,
+						})
+						.where(and(eq(application.userId, userId), application.isDefault)),
+				);
 			const savePreferences = (
 				id: string,
 				userId: UserId,
@@ -155,6 +165,7 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 				matchesDraft,
 				rememberDraft,
 				savePreferences,
+				offerDestination,
 				removeApp: (userId: UserId, id: string) =>
 					session.run((db) =>
 						db

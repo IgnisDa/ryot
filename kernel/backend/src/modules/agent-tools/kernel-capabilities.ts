@@ -57,7 +57,7 @@ import { ApplicationsService } from "#modules/applications/service";
 import { HistoryWeeks } from "#modules/applications/weeks";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
-import { makePublishingDrafts, PageDraft } from "#modules/publishing/drafts";
+import { AgentDraft, makeAgentDrafts } from "#modules/publishing/drafts";
 import { RyotQLService } from "#modules/ryotql/service";
 import { MessageRegistry } from "#platform/messages";
 
@@ -272,31 +272,31 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 			});
 			const applications = yield* ApplicationsService;
 			const changeOutput = { change: Schema.NullOr(SetupChange) };
-			const drafts = yield* makePublishingDrafts;
+			const drafts = yield* makeAgentDrafts;
 			const all = [
 				define({
 					hints: readHints,
 					input: strictStruct({}),
 					slug: "publishing.sources",
-					title: "Find shared page sources",
-					handle: ({ user }) =>
-						drafts
-							.sources(user.id)
-							.pipe(Effect.mapError(() => ({ message: "Could not list shareable item types." }))),
+					title: "Find what a shared page can show",
 					description:
-						"List item types, optional fields, and declared lists and charts for a page draft. Use the package, scope and query for a dataset. No private content or links.",
+						"List the collections, saved views, item types and numbers a shared page can show, with the exact source, query and arguments to use in publishing.draft.",
+					handle: ({ user, accessClass }) =>
+						accessClass === "standard"
+							? drafts.sources(user)
+							: Effect.fail({ message: "This connection cannot read shared page sources." }),
 				}),
 				define({
-					input: PageDraft,
+					input: AgentDraft,
 					hints: writeHints,
 					slug: "publishing.draft",
-					title: "Save a private page draft",
-					description:
-						"Start a private page for an item or collection with optional text and sections. Details and images start off. Only the owner can review and share it in Settings → Shared pages.",
+					title: "Save a shared page draft",
 					handle: ({ user, accessClass, idempotencyKey }, input) =>
 						idempotencyKey && accessClass === "standard"
-							? drafts.create(user.id, idempotencyKey, input)
+							? drafts.write(user, idempotencyKey, input)
 							: Effect.fail({ message: "A confirmed draft is required." }),
+					description:
+						"Create a page draft, or change one by passing its page ID and revision. Give every section a short unique ID. The result lists the fields each section can include: add their IDs to include and save again to show them. Fields about the owner stay out unless they asked for them. Nobody else can see a draft. Link the owner to the returned path, where they check and publish it.",
 				}),
 				define({
 					hints: readHints,

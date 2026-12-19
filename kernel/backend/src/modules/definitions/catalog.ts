@@ -143,6 +143,7 @@ type RevisionSections = Pick<
 	| "configSchema"
 	| "signalSchemas"
 	| "oauthProviders"
+	| "startingPoints"
 	| "agentInstructions"
 	| "userSettingsSchema"
 >;
@@ -204,6 +205,7 @@ const emptyRevision: RevisionCatalog = {
 		queries: undefined,
 		agentInstructions: null,
 		oauthProviders: undefined,
+		startingPoints: undefined,
 		configSchema: { fields: {} },
 		userSettingsSchema: undefined,
 	},
@@ -525,6 +527,7 @@ export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
 									configSchema: schema.pluginRevision.configSchema,
 									signalSchemas: schema.pluginRevision.signalSchemas,
 									oauthProviders: schema.pluginRevision.oauthProviders,
+									startingPoints: schema.pluginRevision.startingPoints,
 									agentInstructions: schema.pluginRevision.agentInstructions,
 									userSettingsSchema: schema.pluginRevision.userSettingsSchema,
 								})

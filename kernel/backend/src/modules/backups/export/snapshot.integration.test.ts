@@ -551,10 +551,10 @@ const privateRecordsExportLayer = (unreadable: ReadonlyArray<UnreadablePrivatePl
 			Layer.provideMerge(
 				Layer.mergeAll(
 					Layer.mock(BackupExportRepository, {
+						sharedPages: () => Effect.succeed([]),
 						assertMetadataBounds: () => Effect.void,
 						listReminders: () => Effect.succeed([]),
 						discoverDependencies: () => Effect.void,
-						nextSharedPage: () => Effect.succeed([]),
 						listFoldValues: () => Effect.succeed([]),
 						discoverSnapshotDependencies: () => Effect.succeed(0),
 						addDependencyIds: (_runId, ids) => Ref.set(reads.embeddedDependencyIds, ids),
@@ -962,10 +962,10 @@ const eventPagesExportLayer = withExportReads((reads) =>
 			Layer.mergeAll(
 				Layer.mock(BackupExportRepository, {
 					addDependencyIds: () => Effect.void,
+					sharedPages: () => Effect.succeed([]),
 					assertMetadataBounds: () => Effect.void,
 					listReminders: () => Effect.succeed([]),
 					discoverDependencies: () => Effect.void,
-					nextSharedPage: () => Effect.succeed([]),
 					listFoldValues: () => Effect.succeed([]),
 					listCalendarSourceOverrides: () => Effect.succeed([]),
 					discoverSnapshotDependencies: () => Effect.succeed(0),

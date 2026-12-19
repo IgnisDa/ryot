@@ -29,6 +29,8 @@ export const application = snakeCase.table(
 		isDefault: boolean().notNull(),
 		settings: jsonb().$type<AppSettings>(),
 		origin: jsonb().$type<TemplateOrigin>(),
+		/** Destinations added to the sidebar once by Ryot itself, so removing one is final. */
+		offeredDestinations: jsonb().$type<readonly string[]>().notNull().default([]),
 		userId: text()
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),

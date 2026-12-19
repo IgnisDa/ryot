@@ -66,6 +66,7 @@ import { ApplicationsRepository } from "#modules/applications/repository";
 import { ApplicationsService } from "#modules/applications/service";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
+import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { pluginSourceBuilderLayer } from "#modules/plugins/builds/builder.test-support";
@@ -91,7 +92,9 @@ import {
 	PluginSources,
 } from "#modules/plugins/sources/service";
 import { ComputedQueries, ComputedQueryFailed } from "#modules/ryotql/computed";
+import { RyotQLEngine } from "#modules/ryotql/engine";
 import { RyotQLService } from "#modules/ryotql/service";
+import { RyotQLSources } from "#modules/ryotql/sources";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { AgentCapabilityCalls } from "#modules/scripts/host/agent-capabilities";
 import { SandboxCompiler } from "#modules/scripts/registry/compiler";
@@ -394,7 +397,15 @@ const registryLayer = AgentToolsService.layer.pipe(
 	Layer.provideMerge(ApplicationsService.layer),
 	Layer.provideMerge(Layer.merge(ApplicationsRepository.layer, AccountAdmission.layer)),
 	Layer.provideMerge(
-		RyotQLService.layer.pipe(
+		Layer.effect(RyotQLService, RyotQLService.make).pipe(
+			Layer.provide(
+				Layer.mergeAll(
+					RyotQLEngine.layer,
+					HmacSigner.layer,
+					RyotQLSources.layer,
+					DefinitionCatalog.layer,
+				),
+			),
 			Layer.provide(
 				Layer.succeed(ComputedQueries, {
 					run: (run) =>
@@ -1142,36 +1153,62 @@ layer(registryLayer)("agent tools", (test) => {
 				const calls = [
 					{
 						id: "kernel:publishing.draft",
-						input: { title: "Reading list", source: { id: "reading", kind: "collection" } },
+						input: {
+							draft: {
+								byline: true,
+								accent: "default",
+								title: "Reading list",
+								sections: [
+									{ id: "words", kind: "text", body: "Books for the winter" },
+									{
+										id: "item",
+										include: [],
+										kind: "item",
+										keepUpdated: false,
+										entityId: "removed",
+									},
+								],
+							},
+						},
 					},
 				];
 				expect(yield* execute(calls, { _tag: "decline", reason: "read-only" })).toEqual([
 					{ error: "This connection is read-only." },
 				]);
-				expect(yield* execute(calls, { _tag: "approve" })).toEqual([{ value: { saved: true } }]);
 				const db = yield* DatabaseSession;
-				const [draft] = yield* db.run((q) =>
+				const pages = db.run((q) =>
 					q.select().from(tables.sharedPage).where(eq(tables.sharedPage.userId, owner)),
 				);
-				expect(draft).toMatchObject({
-					secret: null,
-					linkHash: null,
-					publicPath: null,
-					preparation: null,
-					nextRefreshAt: null,
-				});
+				expect(yield* pages).toEqual([]);
+				const saved = yield* execute(calls, { _tag: "approve" });
+				const [draft] = yield* pages;
+				assert(draft);
+				expect(saved).toEqual([
+					{
+						value: {
+							revision: 0,
+							page: draft.id,
+							path: `/shared-pages/${draft.id}`,
+							sections: [
+								{ total: 0, fields: [], id: "words", state: "ready" },
+								{ total: 0, id: "item", fields: [], state: "missing" },
+							],
+						},
+					},
+				]);
+				expect(draft).toMatchObject({ publicPath: null, audience: "private" });
+				expect(yield* db.run((q) => q.select().from(tables.sharedLink))).toEqual([]);
+				expect(yield* db.run((q) => q.select().from(tables.sharedEdition))).toEqual([]);
 				const hidden = yield* execute(
 					[
 						"publish",
-						"copy",
-						"address",
+						"audience",
+						"link",
 						"addLink",
-						"withdraw",
-						"prepare",
-						"review",
-						"records",
-						"entryOptions",
-						"updateNow",
+						"resetLink",
+						"removeLink",
+						"duplicate",
+						"remove",
 					].map((name) => ({ input: {}, id: `kernel:publishing.${name}` })),
 					{ _tag: "approve" },
 				);

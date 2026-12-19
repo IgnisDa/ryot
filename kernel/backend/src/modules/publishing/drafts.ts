@@ -1,135 +1,100 @@
-import { ShareRequest } from "@ryot-io/contract/modules/publishing/schemas";
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { PageDraft, SavePage } from "@ryot-io/contract/modules/publishing/schemas";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
-import { encodeJsonOrDie } from "@ryot-io/ts-utils/json";
-import { Effect, Schema } from "effect";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { Effect } from "effect";
 
-import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { generateOpaqueTicket } from "#platform/http/opaque-tickets";
+import { MessageRegistry } from "#platform/messages";
 
+import { sharingError, unavailable } from "./errors";
 import { PublishingRepository } from "./repository";
+import { PageResolver } from "./resolve";
+import { PageSources } from "./sources";
 
-export const PageDraft = strictStruct({
-	intro: ShareRequest.fields.intro,
-	source: ShareRequest.fields.source,
-	layout: ShareRequest.fields.layout,
-	filter: ShareRequest.fields.filter,
-	sections: ShareRequest.fields.sections,
-	title: Schema.Trimmed.check(Schema.isMinLength(1), Schema.isMaxLength(180)),
+/** Saves a page without changing what visitors see. */
+export const makeDraftWriter = Effect.gen(function* () {
+	const db = yield* DatabaseSession;
+	const repo = yield* PublishingRepository.make;
+	const admission = yield* AccountAdmission.make;
+	return Effect.fn("PublishingDrafts.save")(function* (
+		owner: UserId,
+		{ page, draft }: typeof SavePage.Type,
+		newId: string = generateOpaqueTicket(),
+	) {
+		return yield* db.transaction(
+			Effect.gen(function* () {
+				yield* db.acquireUserWriteLock(owner);
+				yield* admission.admitAccount(owner);
+				const existing = yield* repo.find(owner, page?.id ?? newId);
+				if (!page) {
+					if (!existing) {
+						yield* repo.create(owner, newId, draft);
+					}
+					return { page: newId, revision: existing?.revision ?? 0 };
+				}
+				if (!existing) {
+					return yield* unavailable();
+				}
+				const revision = yield* repo.save(owner, page.id, page.revision, draft);
+				return revision === null ? yield* sharingError("stale") : { revision, page: page.id };
+			}),
+		);
+	});
 });
 
-export const makePublishingDrafts = Effect.gen(function* () {
-	const db = yield* DatabaseSession;
-	const admission = yield* AccountAdmission.make;
-	const catalog = yield* DefinitionCatalog;
-	const repo = yield* PublishingRepository.make;
+export const AgentDraft = strictStruct({ draft: PageDraft, page: SavePage.fields.page });
+
+/** Lets an agent prepare a page. Only the owner can publish it or choose who sees it. */
+export const makeAgentDrafts = Effect.gen(function* () {
 	const config = yield* AppConfig;
-	const entitlement = yield* EntitlementService;
-	const sources = Effect.fn("PublishingDrafts.sources")(function* (owner: UserId) {
-		const available = [];
-		const datasets = [];
-		if (!config.server.disablePublications) {
-			const { plugins } = yield* catalog.forUser(owner);
-			for (const plugin of plugins) {
-				if (!plugin.isDefinitionEffective || plugin.health !== "ready") {
-					continue;
-				}
-				const revision = yield* catalog.revision(plugin.activeRevisionId);
-				if (plugin.isExecutable) {
-					for (const [query, definition] of Object.entries(revision.sections.queries ?? {})) {
-						if (definition.kind === "document" && definition.publishing) {
-							datasets.push({
-								query,
-								scope: plugin.scope,
-								title: definition.title,
-								packageId: plugin.packageId,
-							});
-						}
-					}
-				}
-				for (const [entity, definition] of Object.entries(
-					revision.sections.client?.entities ?? {},
-				)) {
-					const fields = definition.presentation?.publishing;
-					if (fields) {
-						available.push({
-							entity,
-							packageId: plugin.packageId,
-							images: Boolean(fields.image),
-							details: Boolean(fields.detail),
-						});
-					}
-				}
-			}
+	const save = yield* makeDraftWriter;
+	const messages = yield* MessageRegistry;
+	const resolver = yield* PageResolver.make;
+	const entitlements = yield* EntitlementService;
+	const catalog = yield* PageSources.make.pipe(Effect.provideService(PageResolver, resolver));
+
+	const failure = (error: unknown) =>
+		Effect.flatMap(messages.errorForModel(error), (message) => Effect.fail({ message }));
+	const admit = Effect.gen(function* () {
+		if (config.server.disablePublications) {
+			return yield* sharingError("disabled");
 		}
-		return { datasets, available };
+		return yield* (yield* entitlements.has("pro")) ? Effect.void : Effect.fail(sharingError("pro"));
 	});
-	const create = Effect.fn("PublishingDrafts.create")(function* (
-		owner: UserId,
+
+	const sources = Effect.fn("AgentDrafts.sources")(function* (user: CurrentUserValue) {
+		yield* admit;
+		return yield* messages.valueForModel(yield* catalog.sources({ user, auth: undefined }));
+	}, Effect.catch(failure));
+
+	const write = Effect.fn("AgentDrafts.write")(function* (
+		user: CurrentUserValue,
 		key: string,
-		draft: typeof PageDraft.Type,
+		input: typeof AgentDraft.Type,
 	) {
-		const error = {
-			message:
-				"Could not create a private draft. Check whether sharing is available and the source already has a page.",
-		};
-		if (
-			draft.source.kind === "entry" ||
-			draft.sections?.some(
-				(part) =>
-					part.automatic === true ||
-					part.plot !== undefined ||
-					part.record !== undefined ||
-					part.source?.kind === "entry" ||
-					part.source?.kind === "page",
-			) ||
-			config.server.disablePublications ||
-			!(yield* entitlement.has("pro"))
-		) {
-			return yield* Effect.fail(error);
-		}
-		const evidence = sha256Hex(yield* encodeJsonOrDie([owner, key, draft]));
-		return yield* db
-			.transaction(
-				Effect.gen(function* () {
-					yield* db.acquireUserWriteLock(owner);
-					yield* admission.admitAccount(owner);
-					const current = yield* repo.bySource(owner, draft.source);
-					if (current) {
-						if (
-							!current.edition ||
-							(yield* repo.prepared(owner, current.edition))?.e.evidence !== evidence
-						) {
-							return yield* Effect.fail(error);
-						}
-					} else {
-						yield* repo.createPrivate(owner, {
-							count: 0,
-							evidence,
-							title: draft.title,
-							id: generateOpaqueTicket(),
-							pageId: generateOpaqueTicket(),
-							request: {
-								...draft,
-								images: false,
-								details: false,
-								sections: draft.sections?.map((part) => ({
-									...part,
-									images: false,
-									details: false,
-								})),
-							},
-						});
-					}
-					return { saved: true };
-				}),
-			)
-			.pipe(Effect.mapError(() => error));
-	});
-	return { create, sources };
+		yield* admit;
+		const sections = yield* resolver.resolve({ user, auth: undefined }, input.draft.sections, {
+			describe: true,
+		});
+		const saved = yield* save(user.id, input, sha256Hex(stableStringify([user.id, key])));
+		return yield* messages.valueForModel({
+			...saved,
+			path: `/shared-pages/${saved.page}`,
+			sections: sections.map(({ preview: { id, state, total, fields } }) => ({
+				id,
+				state,
+				total,
+				fields: fields.filter(({ filled }) => filled),
+			})),
+		});
+	}, Effect.catch(failure));
+
+	return { write, sources };
 });

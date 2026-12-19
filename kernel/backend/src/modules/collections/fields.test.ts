@@ -49,6 +49,14 @@ describe("prepareCollectionFields", () => {
 		}
 	});
 
+	it("never gives a field added later the key of one that was removed", () => {
+		const added = ["2026-01-01T00:00:00.000Z", "2026-01-02T00:00:00.000Z"].map((version) =>
+			keysOf(prepareCollectionFields([text("Owned On")], new Set(), version)),
+		);
+		const keys = [["owned-on"], ...added];
+		expect(new Set(keys.flat()).size).toBe(3);
+	});
+
 	it("rejects reserved keys before other field issues", () => {
 		expect(
 			prepareCollectionFields(

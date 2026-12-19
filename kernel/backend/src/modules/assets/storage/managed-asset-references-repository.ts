@@ -146,6 +146,11 @@ export class ManagedAssetReferencesRepository extends Context.Service<ManagedAss
 							tables.relationship.properties,
 							ownedOrUnowned(tables.relationship.userId),
 						),
+						scan(
+							sql`${tables.sharedPage}`,
+							tables.sharedPage.draft,
+							owned(tables.sharedPage.userId),
+						),
 						scan(sql`${tables.event}`, tables.event.properties, owned(tables.event.userId)),
 						scan(
 							sql`${tables.derivedValue}`,

@@ -12,7 +12,6 @@ import {
 } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
 import { resolvePluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
-import { manualSharing } from "@ryot-io/contract/modules/publishing/schemas";
 import {
 	type BackupRunId,
 	EntityId,
@@ -43,6 +42,7 @@ import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Context, DateTime, Effect, Layer, Schema, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
 
+import { managedAssetLocatorKey } from "#lib/domain/managed-asset-locators";
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { validPhoto } from "#modules/applications/journal-photos";
@@ -89,6 +89,7 @@ import {
 	pluginUserSettingsTooLargeMessage,
 } from "#modules/plugins/preferences/user-settings-size";
 import { reservedPluginPublisherSet } from "#modules/plugins/publishers/service";
+import { draftReferences, remapDraft } from "#modules/publishing/references";
 import { PublishingRepository } from "#modules/publishing/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
@@ -413,9 +414,6 @@ const emptyArchiveRecords = (
 	...sectionRecords,
 });
 
-const invalidCopy = () =>
-	archiveError("invalid_entry", "Invalid shared page", "shared-pages.ndjson");
-
 const archiveSectionNamespaces = {
 	"events.ndjson": "event",
 	"entities.ndjson": "entity",
@@ -444,13 +442,6 @@ const sectionRecordId = (path: StreamedSectionPath, value: unknown) => {
 	}
 	if (path === "fold-values.ndjson") {
 		return typeof value["entityId"] === "string" ? value["entityId"] : "";
-	}
-	if (path === "shared-pages.ndjson") {
-		return (
-			String(value["page"]).padStart(8, "0") +
-			":" +
-			(value["kind"] === "page" ? "0" : "1" + String(value["ordinal"]).padStart(8, "0"))
-		);
 	}
 	if (path === "trackers.ndjson") {
 		const order = ["definition", "item", "entry"].indexOf(String(value["kind"]));
@@ -2898,121 +2889,33 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					pluginIdByKey,
 					restoredMetadata.privateKeys,
 				);
-				let total = 0,
-					ordinal = 0,
-					remaining = 0,
-					editionId = "",
-					pageNumber = -1,
-					sectionCount = 0;
 				for (const path of STREAMED_SECTION_PATHS) {
 					yield* forEachStagePage(runId, path, (rows) =>
 						Effect.gen(function* () {
 							if (path === "shared-pages.ndjson") {
-								const entries = yield* Effect.forEach(rows, (record) =>
-									Schema.decodeUnknownEffect(ArchiveSharedPage)(record.value),
-								);
-								const ids = entries.flatMap((v) =>
-									v.kind === "page"
-										? [
-												v.request.source.id,
-												...(v.request.sections ?? []).flatMap((s) =>
-													[s.source?.id, s.record?.id].filter((id): id is string => Boolean(id)),
-												),
-											]
-										: [v.subject],
-								);
-								const mappings = yield* staging.resolveMappings(runId, "entity", ids);
-								const events = yield* staging.resolveMappings(runId, "event", ids);
-								const pending = [];
-								for (const value of entries) {
-									if (value.kind === "page") {
-										if (remaining || value.page !== pageNumber + 1) {
-											return yield* invalidCopy();
+								for (const row of rows) {
+									const { draft, plugins: named } = yield* Schema.decodeUnknownEffect(
+										ArchiveSharedPage,
+									)(row.value);
+									const references = new Map(
+										yield* staging.resolveMappings(runId, "entity", [...draftReferences(draft)]),
+									);
+									for (const [archived, key] of Object.entries(named)) {
+										const pluginId = pluginIdByKey.get(key);
+										if (pluginId !== undefined) {
+											references.set(archived, pluginId);
 										}
-										pageNumber = value.page;
-										ordinal = 0;
-										total = 0;
-										remaining = value.count;
-										editionId = yield* newUuid;
-										const { source } = value.request;
-										const mapped =
-											source.kind === "entry"
-												? source.id
-												: EntityId.make(mappings.get(source.id) ?? (yield* newUuid));
-										const sections = [];
-										for (const section of value.request.sections ?? []) {
-											const record = section.record;
-											const target = section.source;
-											sections.push({
-												...section,
-												...(target
-													? {
-															source: {
-																kind: target.kind,
-																id: EntityId.make(mappings.get(target.id) ?? (yield* newUuid)),
-															},
-														}
-													: {}),
-												...(record
-													? {
-															record: {
-																...record,
-																id:
-																	(record.percent || record.text ? events : mappings).get(
-																		record.id,
-																	) ?? (yield* newUuid),
-															},
-														}
-													: {}),
-											});
-										}
-										sectionCount = sections.length;
-										yield* publishing.createPrivate(userId, {
-											evidence: "",
-											id: editionId,
-											title: value.title,
-											count: value.count,
-											pageId: yield* newUuid,
-											request: manualSharing({
-												...value.request,
-
-												...(sections.length ? { sections } : {}),
-												source: { id: mapped, kind: source.kind },
-											}),
-										});
-									} else {
-										if (
-											value.section > sectionCount ||
-											value.page !== pageNumber ||
-											value.ordinal !== ordinal ||
-											remaining <= 0
-										) {
-											return yield* invalidCopy();
-										}
-										total +=
-											Buffer.byteLength(value.name) +
-											Buffer.byteLength(value.detail ?? "") +
-											(value.image?.length ?? 0);
-										if (total > 24 * 1024 * 1024) {
-											return yield* invalidCopy();
-										}
-										pending.push({
-											ordinal,
-											editionId,
-											name: value.name,
-											image: value.image,
-											value: value.value,
-											key: yield* newUuid,
-											detail: value.detail,
-											format: value.format,
-											section: value.section,
-											subject: mappings.get(value.subject) ?? (yield* newUuid),
-										});
-										ordinal++;
-										remaining--;
 									}
+									yield* publishing.create(
+										userId,
+										yield* newUuid,
+										yield* remapDraft(draft, references, (photo) => {
+											const restored = assetLocators.get(managedAssetLocatorKey(photo));
+											return restored && restored.type !== "remote" ? restored : null;
+										}),
+									);
 								}
-								return yield* publishing.append(pending);
+								return yield* Effect.void;
 							}
 							if (path === "trackers.ndjson") {
 								const trackerDefinitions = [...(yield* applications.list(userId))];
@@ -3254,9 +3157,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								: error,
 						),
 					);
-				if (remaining) {
-					return yield* invalidCopy();
-				}
 				yield* finishMetadata(
 					userId,
 					runId,

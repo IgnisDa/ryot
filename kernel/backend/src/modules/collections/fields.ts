@@ -8,6 +8,7 @@ import {
 	reservedCollectionFieldKeys,
 } from "@ryot-io/contract/modules/collections/fields";
 import { CollectionBadRequest } from "@ryot-io/contract/modules/collections/schemas";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Result } from "effect";
 
 const slugOf = (label: string) => {
@@ -18,6 +19,15 @@ const slugOf = (label: string) => {
 		.replace(/-+$/, "");
 	return slug === "" ? "field" : slug;
 };
+
+/**
+ * A field added to an existing collection gets a key of its own, so whatever still refers to a
+ * removed field with the same name never picks up the new one.
+ */
+const keyOf = (label: string, version: string | undefined) =>
+	version === undefined
+		? slugOf(label)
+		: `${slugOf(label)}-${sha256Hex(`${version}/${label}`).slice(0, 6)}`;
 
 const uniqueKey = (base: string, taken: ReadonlySet<string>) => {
 	if (!taken.has(base)) {
@@ -33,6 +43,8 @@ const uniqueKey = (base: string, taken: ReadonlySet<string>) => {
 export const prepareCollectionFields = (
 	input: ReadonlyArray<CollectionField>,
 	storedKeys: ReadonlySet<string>,
+	/** The version of the collection being changed, absent for a new one. */
+	version?: string,
 ): Result.Result<ReadonlyArray<KeyedCollectionField>, CollectionBadRequest> => {
 	const reserved = input.flatMap((field, index) =>
 		field.key !== undefined && reservedCollectionFieldKeys.has(field.key)
@@ -50,7 +62,7 @@ export const prepareCollectionFields = (
 	const generatedKeys = new Set<string>();
 	const keyed: Array<KeyedCollectionField> = [];
 	for (const field of fields) {
-		const key = field.key ?? uniqueKey(slugOf(field.label), taken);
+		const key = field.key ?? uniqueKey(keyOf(field.label, version), taken);
 		if (field.key === undefined) {
 			generatedKeys.add(key);
 		}

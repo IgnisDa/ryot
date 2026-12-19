@@ -1,0 +1,209 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "83ea8086-69af-44fc-ad62-272aded246e4",
+	"prevIds": ["79150a91-c07d-4dda-bf72-011926a0dc29"],
+	"footprints": [
+		{
+			"statementType": "drop_fk",
+			"statementTarget": ["table", "public", "shared_edition"],
+			"writes": [
+				"s|fk|public.shared_edition.shared_edition_page_id_shared_page_id_fkey",
+				"n|fk|public.shared_edition.shared_edition_page_id_shared_page_id_fkey",
+				"e|fk|public.shared_edition.shared_edition_page_id_shared_page_id_fkey",
+				"n|con|public.shared_edition.shared_edition_page_id_shared_page_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.shared_edition",
+				"n|sch|public",
+				"e|col|public.shared_edition.page_id"
+			]
+		},
+		{
+			"statementType": "drop_fk",
+			"statementTarget": ["table", "public", "shared_row"],
+			"writes": [
+				"s|fk|public.shared_row.shared_row_edition_id_shared_edition_id_fkey",
+				"n|fk|public.shared_row.shared_row_edition_id_shared_edition_id_fkey",
+				"e|fk|public.shared_row.shared_row_edition_id_shared_edition_id_fkey",
+				"n|con|public.shared_row.shared_row_edition_id_shared_edition_id_fkey"
+			],
+			"reads": ["n|tbl|public.shared_row", "n|sch|public", "e|col|public.shared_row.edition_id"]
+		},
+		{
+			"statementType": "drop_fk",
+			"statementTarget": ["table", "public", "shared_link"],
+			"writes": [
+				"s|fk|public.shared_link.shared_link_page_id_shared_page_id_fkey",
+				"n|fk|public.shared_link.shared_link_page_id_shared_page_id_fkey",
+				"e|fk|public.shared_link.shared_link_page_id_shared_page_id_fkey",
+				"n|con|public.shared_link.shared_link_page_id_shared_page_id_fkey"
+			],
+			"reads": ["n|tbl|public.shared_link", "n|sch|public", "e|col|public.shared_link.page_id"]
+		},
+		{
+			"statementType": "drop_table",
+			"statementTarget": ["table", "public", "shared_edition"],
+			"writes": [
+				"s|tbl|public.shared_edition",
+				"n|tbl|public.shared_edition",
+				"e|tbl|public.shared_edition",
+				"n|rel|public.shared_edition",
+				"n|type|public.shared_edition"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "drop_table",
+			"statementTarget": ["table", "public", "shared_page"],
+			"writes": [
+				"s|tbl|public.shared_page",
+				"n|tbl|public.shared_page",
+				"e|tbl|public.shared_page",
+				"n|rel|public.shared_page",
+				"n|type|public.shared_page"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "drop_table",
+			"statementTarget": ["table", "public", "shared_row"],
+			"writes": [
+				"s|tbl|public.shared_row",
+				"n|tbl|public.shared_row",
+				"e|tbl|public.shared_row",
+				"n|rel|public.shared_row",
+				"n|type|public.shared_row"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "drop_table",
+			"statementTarget": ["table", "public", "shared_link"],
+			"writes": [
+				"s|tbl|public.shared_link",
+				"n|tbl|public.shared_link",
+				"e|tbl|public.shared_link",
+				"n|rel|public.shared_link",
+				"n|type|public.shared_link"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "plugin_revision", "starting_points"],
+			"writes": [
+				"s|col|public.plugin_revision.starting_points",
+				"n|col|public.plugin_revision.starting_points",
+				"e|col|public.plugin_revision.starting_points"
+			],
+			"reads": ["n|tbl|public.plugin_revision", "n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "plugin_revision",
+				"name": "starting_points",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{ "op": "drop", "key": "tables\u0000[\"public\",\"shared_edition\"]" },
+		{ "op": "drop", "key": "tables\u0000[\"public\",\"shared_page\"]" },
+		{ "op": "drop", "key": "tables\u0000[\"public\",\"shared_row\"]" },
+		{ "op": "drop", "key": "tables\u0000[\"public\",\"shared_link\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_edition\",\"id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_edition\",\"page_id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_edition\",\"request\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_edition\",\"title\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_edition\",\"evidence\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_edition\",\"count\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_edition\",\"expires_at\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"user_id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"source\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"edition\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"preparation\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"link_hash\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"secret\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"opened_at\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_row\",\"edition_id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_row\",\"ordinal\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_row\",\"subject\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_row\",\"key\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_row\",\"name\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_row\",\"detail\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_row\",\"image\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_link\",\"id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_link\",\"label\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_link\",\"opened_at\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_link\",\"expires_at\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_link\",\"link_hash\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_link\",\"secret\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_link\",\"page_id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"rule\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"entry_id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"public_key\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"public_path\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"next_refresh_at\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"address\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"failures\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_page\",\"community\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_row\",\"value\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_row\",\"section\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_row\",\"membership_id\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"shared_row\",\"format\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"shared_edition_expiry_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"shared_edition_page_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"shared_page_source_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"shared_row_position_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"shared_row_subject_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"shared_link_page_idx\"]" },
+		{ "op": "drop", "key": "indexes\u0000[\"public\",\"shared_page_refresh_idx\"]" },
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"shared_edition\",\"shared_edition_page_id_shared_page_id_fkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"shared_page\",\"shared_page_user_id_user_id_fkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"shared_row\",\"shared_row_edition_id_shared_edition_id_fkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"shared_link\",\"shared_link_page_id_shared_page_id_fkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"shared_page\",\"shared_page_user_id_entry_id_personal_entry_user_id_id_fkey\"]"
+		},
+		{
+			"op": "drop",
+			"key": "fks\u0000[\"public\",\"shared_row\",\"shared_row_membership_id_relationship_id_fkey\"]"
+		},
+		{ "op": "drop", "key": "pks\u0000[\"public\",\"shared_edition\",\"shared_edition_pkey\"]" },
+		{ "op": "drop", "key": "pks\u0000[\"public\",\"shared_page\",\"shared_page_pkey\"]" },
+		{ "op": "drop", "key": "pks\u0000[\"public\",\"shared_link\",\"shared_link_pkey\"]" },
+		{
+			"op": "drop",
+			"key": "uniques\u0000[\"public\",\"shared_link\",\"shared_link_link_hash_key\"]"
+		},
+		{
+			"op": "drop",
+			"key": "uniques\u0000[\"public\",\"shared_page\",\"shared_page_public_path_key\"]"
+		}
+	]
+}

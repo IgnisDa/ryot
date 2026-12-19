@@ -5,6 +5,7 @@ import type {
 import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
 import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { stampNamespace } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 
 import type { AvailablePlugin } from "#modules/plugins/catalog/runtime-resolver";
@@ -14,8 +15,10 @@ export const visibleDestination = (definitions: readonly TrackerDefinition[]) =>
 	return (key: string) => !key.startsWith("t:") || keys.has(key);
 };
 
+export const SHARED_PAGES = "s:shared-pages";
+
 export function destinations(
-	data: NavigationData,
+	data: NavigationData & { readonly offered: readonly string[] },
 	plugins: readonly AvailablePlugin[],
 	selection: ApplicationSelection,
 	definitions: readonly TrackerDefinition[] = [],
@@ -132,5 +135,19 @@ export function destinations(
 		defaults.push(key);
 	}
 	defaults.push(...kernelDefaults);
+	catalog.push({
+		slug: "",
+		search: [],
+		icon: "share",
+		packageId: null,
+		key: SHARED_PAGES,
+		installationId: null,
+		kind: "shared-pages",
+		href: "/shared-pages",
+		name: kernelMessage("publishing.pages"),
+	});
+	if (data.offered.includes(SHARED_PAGES)) {
+		defaults.push(SHARED_PAGES);
+	}
 	return { catalog, defaults, active: selection ?? defaults };
 }

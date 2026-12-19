@@ -24,7 +24,7 @@ import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
-import { PublishedFormat, ShareRequest } from "@ryot-io/contract/modules/publishing/schemas";
+import { PageDraft } from "@ryot-io/contract/modules/publishing/schemas";
 import {
 	ReminderReason,
 	ReminderScheduleEvidence,
@@ -598,33 +598,12 @@ export const ArchiveReminder = strictStruct({
 );
 export type ArchiveReminder = typeof ArchiveReminder.Type;
 
-const pageIndex = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 99999999 }));
-export const ArchiveSharedPage = Schema.Union([
-	strictStruct({
-		page: pageIndex,
-		request: ShareRequest,
-		kind: Schema.Literal("page"),
-		title: Schema.NonEmptyString,
-		count: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10000 })),
-	}),
-	strictStruct({
-		page: pageIndex,
-		ordinal: pageIndex,
-		name: Schema.String,
-		format: PublishedFormat,
-		kind: Schema.Literal("row"),
-		subject: Schema.NonEmptyString,
-		value: Schema.NullOr(Schema.Finite),
-		detail: Schema.NullOr(Schema.String),
-		section: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 15 })),
-		image: Schema.NullOr(
-			Schema.String.check(
-				Schema.isMaxLength(524288),
-				Schema.isPattern(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/),
-			),
-		),
-	}),
-]);
+/** A page as its owner last edited it. Its photos and plugins are named as the archive names them. */
+export const ArchiveSharedPage = strictStruct({
+	draft: PageDraft,
+	id: Schema.NonEmptyString,
+	plugins: Schema.Record(Schema.String, Schema.NonEmptyString),
+});
 
 export const ArchiveTrackerRecord = Schema.Union([
 	strictStruct({ kind: Schema.Literal("definition"), ...TrackerDefinition.fields }),

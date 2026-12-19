@@ -151,6 +151,7 @@ export const pluginRevision = snakeCase.table(
 		id: text()
 			.primaryKey()
 			.$defaultFn(() => generateId()),
+		startingPoints: jsonb().$type<PluginManifest["startingPoints"]>(),
 		workflows: jsonb().$type<PluginManifest["workflows"]>().notNull(),
 		providers: jsonb().$type<PluginManifest["providers"]>().notNull(),
 		oauthProviders: jsonb().$type<PluginManifest["oauthProviders"]>(),

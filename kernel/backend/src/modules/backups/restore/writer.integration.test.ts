@@ -11,6 +11,7 @@ import {
 	pluginPackageKey,
 } from "@ryot-io/contract/modules/plugins/references";
 import { PLUGIN_USER_SETTINGS_MAX_BYTES } from "@ryot-io/contract/modules/plugins/user-settings";
+import type { PageDraft } from "@ryot-io/contract/modules/publishing/schemas";
 import {
 	BackupRunId,
 	EntityId,
@@ -992,6 +993,14 @@ const listedEntity = {
 	updatedAt: "2026-08-23T12:00:00.000Z",
 	entitySchemaSlug: EntitySchemaSlug.make("bootstrap-entity"),
 };
+
+const itemSection = (id: string, entityId: EntityId) => ({
+	id,
+	entityId,
+	include: [],
+	keepUpdated: false,
+	kind: "item" as const,
+});
 
 const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}) =>
 	Layer.provideMerge(
@@ -2103,44 +2112,33 @@ describe("account backup restore in PostgreSQL", () => {
 							sources.push({ sourceId, entityId, packageValue });
 						}
 						const applications = yield* ApplicationsRepository.make;
+						const removed = EntityId.make("removed-item");
+						const [first] = sources;
+						assert(first);
+						const sharedDraft: PageDraft = {
+							byline: true,
+							accent: "default",
+							title: "A selection",
+							sections: [
+								{ id: "words", kind: "text", body: "Kept" },
+								itemSection("owned", first.entityId),
+								itemSection("removed", removed),
+							],
+						};
 						yield* session.run((db) =>
 							db
 								.insert(tables.sharedPage)
 								.values({
-									source: "private",
+									audience: "link",
 									userId: sourceUser,
+									draft: sharedDraft,
 									id: "original-page",
-									edition: "original-edition",
-									linkHash: "unexported-secret",
 								}),
 						);
 						yield* session.run((db) =>
 							db
 								.insert(tables.sharedEdition)
-								.values({
-									count: 1,
-									title: "A selection",
-									evidence: "approval",
-									id: "original-edition",
-									pageId: "original-page",
-									request: {
-										images: false,
-										details: false,
-										source: { kind: "item", id: EntityId.make("detached-item") },
-									},
-								}),
-						);
-						yield* session.run((db) =>
-							db
-								.insert(tables.sharedRow)
-								.values({
-									ordinal: 0,
-									key: "old-key",
-									name: "Detached",
-									format: "feature",
-									subject: "detached-item",
-									editionId: "original-edition",
-								}),
+								.values({ draft: sharedDraft, id: "original-edition", pageId: "original-page" }),
 						);
 						const selected = sources[1];
 						assert(selected);
@@ -2263,8 +2261,6 @@ describe("account backup restore in PostgreSQL", () => {
 							{ directory },
 						);
 						const validatedRecords = yield* collectFixtureRecords(validated);
-						const first = sources[0];
-						assert(first);
 						let systemId: null | string = null;
 						if (mode === "destination-conflict") {
 							systemId = yield* session.transaction(
@@ -2311,18 +2307,22 @@ describe("account backup restore in PostgreSQL", () => {
 								.from(tables.sharedPage)
 								.where(eq(tables.sharedPage.userId, destinationUser)),
 						);
-						assert(copy?.edition);
+						assert(copy);
 						expect(copy.id).not.toBe("original-page");
-						expect(copy.linkHash).toBeNull();
-						expect(copy.secret).toBeNull();
-						const editionId = copy.edition;
-						const [saved] = yield* session.run((db) =>
-							db.select().from(tables.sharedRow).where(eq(tables.sharedRow.editionId, editionId)),
+						expect(copy.audience).toBe("private");
+						expect(copy.draft.title).toBe("A selection");
+						expect(copy.draft.sections[0]).toEqual(sharedDraft.sections[0]);
+						const [, ownedItem, removedItem] = copy.draft.sections;
+						assert(ownedItem?.kind === "item" && removedItem?.kind === "item");
+						expect(ownedItem.entityId).not.toBe(first.entityId);
+						expect(removedItem.entityId).toBe(removed);
+						const editions = yield* session.run((db) =>
+							db
+								.select()
+								.from(tables.sharedEdition)
+								.where(eq(tables.sharedEdition.pageId, copy.id)),
 						);
-						expect(saved?.name).toBe("Detached");
-						expect(saved?.format).toBe("feature");
-						expect(saved?.key).not.toBe("old-key");
-						expect(saved?.subject).not.toBe("detached-item");
+						expect(editions).toEqual([]);
 						const restoredApps = yield* applications.listApps(destinationUser);
 						const extra = restoredApps.find((app) => !app.isDefault);
 						assert(extra);

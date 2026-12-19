@@ -35,6 +35,7 @@ import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { stringMatching } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -825,7 +826,12 @@ layer(
 					properties: {
 						membershipFields: [
 							{ key: "note", type: "text", required: true, label: "Comment" },
-							{ key: "note-2", label: "Note", type: "boolean", required: false },
+							{
+								label: "Note",
+								type: "boolean",
+								required: false,
+								key: stringMatching(/^note-[0-9a-f]{6}$/),
+							},
 						],
 					},
 				});

@@ -4,21 +4,29 @@ import { ManagedAssetsServiceLive, ObjectStorageServiceLive } from "#modules/ass
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { registerJobHandler } from "#platform/jobs/worker";
 
-import { PageCapture } from "./capture";
+import { PageEditions } from "./edition";
+import { PageImages } from "./images";
+import { PageRefresh, SectionRefreshJob } from "./refresh";
 import { PublishingRepository } from "./repository";
-import { PageRefreshJob, PublishingService } from "./service";
+import { PageResolver } from "./resolve";
+import { PublishingService } from "./service";
+import { PageSources } from "./sources";
 
-export const PublishingLive = PublishingService.layer.pipe(
+const ResolverLive = PageResolver.layer.pipe(Layer.provide(DefinitionCatalog.layer));
+const EditionsLive = PageEditions.layer.pipe(
 	Layer.provide(
-		PageCapture.layer.pipe(
-			Layer.provide(
-				Layer.mergeAll(ManagedAssetsServiceLive, ObjectStorageServiceLive, DefinitionCatalog.layer),
-			),
+		PageImages.layer.pipe(
+			Layer.provide(Layer.merge(ManagedAssetsServiceLive, ObjectStorageServiceLive)),
 		),
 	),
+);
+
+export const PublishingLive = Layer.merge(PublishingService.layer, PageRefresh.layer).pipe(
+	Layer.provide(PageSources.layer),
+	Layer.provide(Layer.merge(ResolverLive, EditionsLive)),
 	Layer.provide(PublishingRepository.layer),
 );
 
-export const PageRefreshJobLive = registerJobHandler(PageRefreshJob, ({ page }) =>
-	Effect.flatMap(PublishingService, (s) => s.updatePage(page)),
+export const SectionRefreshJobLive = registerJobHandler(SectionRefreshJob, ({ section }) =>
+	Effect.flatMap(PageRefresh, (refresh) => refresh.refresh(section)),
 );

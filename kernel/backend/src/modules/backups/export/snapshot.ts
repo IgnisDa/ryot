@@ -5,7 +5,6 @@ import {
 	definitionOwner,
 	pluginPackageKey,
 } from "@ryot-io/contract/modules/plugins/references";
-import { manualSharing } from "@ryot-io/contract/modules/publishing/schemas";
 import {
 	type BackupRunId,
 	EntityId,
@@ -49,6 +48,7 @@ import { resolveIntegrationSettingsSchema } from "#modules/integrations/settings
 import { concretePluginConfigSecretPaths } from "#modules/plugins/configuration/redaction";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginRepository } from "#modules/plugins/packages/repository";
+import { draftPhotos, draftReferences, remapDraft } from "#modules/publishing/references";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 
 import { ARCHIVE_LIMITS } from "../archive/archive";
@@ -1747,34 +1747,40 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						}
 					}
 					let lastPage = "";
-					for (let page = 0; ; page++) {
-						const [current] = yield* exportRepository.nextSharedPage(userId, lastPage);
-						if (!current) {
-							break;
-						}
-						lastPage = current.page;
-						const { title, count, request: original } = current;
-						yield* spools.sharedPages.append([
-							{ page, title, count, kind: "page", request: manualSharing(original) },
-						]);
-						let after = -1,
-							ordinal = 0;
-						while (ordinal < count) {
-							const rows = yield* exportRepository.sharedRows(current.edition, after);
-							if (!rows.length) {
-								return yield* archiveError(
-									"invalid_entry",
-									"Incomplete shared page",
-									"shared-pages.ndjson",
-								);
+					for (;;) {
+						const pages = yield* exportRepository.sharedPages(userId, lastPage);
+						for (const { id, draft } of pages) {
+							lastPage = id;
+							const photos = new Map<string, ManagedAssetLocator>();
+							for (const photo of draftPhotos(draft)) {
+								const [asset] = yield* uploads
+									.verifyManagedAssetOwnership(userId, [photo])
+									.pipe(Effect.orElseSucceed(() => []));
+								if (asset) {
+									assetsBySha.set(asset.sha256, asset);
+									photos.set(managedAssetLocatorKey(photo), {
+										type: photo.type,
+										key: asset.sha256,
+									});
+								}
 							}
-							yield* spools.sharedPages.append(
-								rows.map((row, index) =>
-									Object.assign({ page, kind: "row" as const }, row, { ordinal: ordinal + index }),
-								),
-							);
-							after = rows.at(-1)?.ordinal ?? after;
-							ordinal += rows.length;
+							const references = draftReferences(draft);
+							yield* spools.sharedPages.append([
+								{
+									id,
+									plugins: Object.fromEntries(
+										[...context.pluginKeyById].filter(([pluginId]) => references.has(pluginId)),
+									),
+									draft: yield* remapDraft(
+										draft,
+										new Map(),
+										(photo) => photos.get(managedAssetLocatorKey(photo)) ?? null,
+									),
+								},
+							]);
+						}
+						if (pages.length === 0) {
+							break;
 						}
 					}
 					const sections = Object.values(spools).map((section) => section.summary());

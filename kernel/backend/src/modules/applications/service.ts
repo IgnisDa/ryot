@@ -37,7 +37,7 @@ import {
 	type TrackerWrite,
 } from "@ryot-io/contract/modules/applications/trackers";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
-import { ApiKeyId, PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
+import { ApiKeyId, PluginId, PluginRevisionId, type UserId } from "@ryot-io/contract/schema/brands";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { type Message, stampNamespace } from "@ryot-io/i18n/message";
 import { navigationData, navigationRecipe } from "@ryot-io/ryotql-recipes/navigation";
@@ -58,7 +58,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { MessageRegistry } from "#platform/messages";
 
 import { setupChange, type SetupChangeRecord } from "./changes";
-import { destinations, visibleDestination } from "./destinations";
+import { destinations, SHARED_PAGES, visibleDestination } from "./destinations";
 import { acceptsPreset, initialPresentation, validPresets } from "./forms";
 import { validPhoto } from "./journal-photos";
 import type { PreviewSelection, SelectionProposal } from "./proposal";
@@ -135,7 +135,10 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				return {
 					installed,
 					definitions: yield* repository.list(user.id),
-					data: navigationData(views.items, collections.items),
+					data: {
+						...navigationData(views.items, collections.items),
+						offered: (yield* repository.defaultFor(user.id))?.offeredDestinations ?? [],
+					},
 				};
 			});
 			const personalSettings: AppSettings = {
@@ -258,6 +261,39 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						return { id };
 					}),
 				);
+			/**
+			 * Puts Shared pages in the sidebar the first time someone shares. Joins the caller's
+			 * transaction, and never adds it again once the person has removed it.
+			 */
+			const offerSharedPages = Effect.fn("ApplicationsService.offerSharedPages")(function* (
+				userId: UserId,
+			) {
+				const personal = yield* repository.defaultFor(userId);
+				if (personal?.offeredDestinations.includes(SHARED_PAGES)) {
+					return;
+				}
+				const added = personal?.selection && !personal.selection.includes(SHARED_PAGES);
+				if (!personal || added) {
+					yield* repository.save({
+						userId,
+						id: userId,
+						isDefault: true,
+						author: "owner",
+						home: personal?.home ?? [],
+						origin: personal?.origin ?? null,
+						settings: personal?.settings ?? null,
+						pinnedActions: personal?.pinnedActions ?? [],
+						revision: personal ? personal.revision + 1 : 0,
+						change: { kind: personal ? "navigation" : "created" },
+						presentation: personal?.presentation ?? initialPresentation,
+						selection: personal?.selection ? [...personal.selection, SHARED_PAGES] : null,
+					});
+				}
+				yield* repository.offerDestination(userId, SHARED_PAGES);
+				yield* publishDerivedDataUpdated(userId).pipe(
+					Effect.provideService(DatabaseSession, database),
+				);
+			});
 			const arrangement = Effect.fn("ApplicationsService.arrangement")(function* (
 				user: CurrentUserValue,
 				actor = "owner",
@@ -1561,6 +1597,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				previewTracker,
 				setDesignAccess,
 				setTrackerAccess,
+				offerSharedPages,
 				customizationOptions,
 				previewCustomization,
 				updatePagePreference,

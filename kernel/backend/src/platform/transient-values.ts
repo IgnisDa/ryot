@@ -68,6 +68,28 @@ export class TransientValues extends Context.Service<TransientValues>()(
 				return stored.length > 0;
 			});
 
+			/** Counts a use of the key and returns how many there were since the first one. */
+			const count = Effect.fn("TransientValues.count")(function* (
+				key: string,
+				ttl: Duration.Input,
+			) {
+				const expiresAt = expiry(ttl);
+				const [row] = yield* run((db) =>
+					db
+						.insert(table)
+						.values({ key, expiresAt, value: "1" })
+						.onConflictDoUpdate({
+							target: table.key,
+							set: {
+								expiresAt: sql`case when ${live} then ${table.expiresAt} else ${expiresAt} end`,
+								value: sql`case when ${live} then (${table.value}::int + 1)::text else '1' end`,
+							},
+						})
+						.returning({ value: table.value }),
+				);
+				return Number(row?.value ?? 1);
+			});
+
 			/** Replaces the value and returns the live one it replaced. */
 			const swap = Effect.fn("TransientValues.swap")(function* (
 				key: string,
@@ -162,6 +184,7 @@ export class TransientValues extends Context.Service<TransientValues>()(
 				set,
 				swap,
 				take,
+				count,
 				renew,
 				prune,
 				remove,

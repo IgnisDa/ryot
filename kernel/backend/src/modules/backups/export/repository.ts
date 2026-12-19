@@ -3,7 +3,6 @@ import { and, asc, eq, exists, getTableColumns, gt, inArray, isNull, or, sql } f
 import { alias } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { visiblePublishedRow } from "#modules/publishing/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 
@@ -38,55 +37,13 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const nextSharedPage = (userId: UserId, after: string) =>
+			const sharedPages = (userId: UserId, after: string) =>
 				session.run((db) =>
 					db
-						.select({
-							page: schema.sharedPage.id,
-							edition: schema.sharedEdition.id,
-							title: schema.sharedEdition.title,
-							request: schema.sharedEdition.request,
-							count: sql<number>`(select count(*)::int from ${schema.sharedRow} where ${schema.sharedRow.editionId}=${schema.sharedEdition.id} and ${visiblePublishedRow()})`,
-						})
+						.select({ id: schema.sharedPage.id, draft: schema.sharedPage.draft })
 						.from(schema.sharedPage)
-						.innerJoin(
-							schema.sharedEdition,
-							and(
-								eq(schema.sharedEdition.id, schema.sharedPage.edition),
-								eq(schema.sharedEdition.pageId, schema.sharedPage.id),
-							),
-						)
 						.where(and(eq(schema.sharedPage.userId, userId), gt(schema.sharedPage.id, after)))
 						.orderBy(schema.sharedPage.id)
-						.limit(1),
-				);
-			const sharedRows = (id: string, after: number) =>
-				session.run((db) =>
-					db
-						.select({
-							name: schema.sharedRow.name,
-							value: schema.sharedRow.value,
-							image: schema.sharedRow.image,
-							detail: schema.sharedRow.detail,
-							format: schema.sharedRow.format,
-							section: schema.sharedRow.section,
-							ordinal: schema.sharedRow.ordinal,
-							subject: schema.sharedRow.subject,
-						})
-						.from(schema.sharedRow)
-						.innerJoin(
-							schema.sharedEdition,
-							eq(schema.sharedEdition.id, schema.sharedRow.editionId),
-						)
-						.innerJoin(schema.sharedPage, eq(schema.sharedPage.edition, schema.sharedRow.editionId))
-						.where(
-							and(
-								eq(schema.sharedRow.editionId, id),
-								gt(schema.sharedRow.ordinal, after),
-								visiblePublishedRow(),
-							),
-						)
-						.orderBy(schema.sharedRow.ordinal)
 						.limit(16),
 				);
 			const replacementReminder = alias(schema.reminder, "replacement");
@@ -133,7 +90,7 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 								hasManagedAssets: sql<boolean>`exists (select 1 from ${schema.managedAsset} where ${schema.managedAsset.ownerUserId} = ${userId})`,
 								hasNotificationChannels: sql<boolean>`exists (select 1 from ${schema.notificationChannel} where ${schema.notificationChannel.userId} = ${userId})`,
 								hasCalendarSourceOverrides: sql<boolean>`exists (select 1 from ${schema.calendarSourceOverride} where ${schema.calendarSourceOverride.userId} = ${userId})`,
-								hasNonBootstrapEntities: sql<boolean>`exists (select 1 from ${schema.sharedPage} where ${schema.sharedPage.userId} = ${userId} and ${schema.sharedPage.edition} is not null) or
+								hasNonBootstrapEntities: sql<boolean>`exists (select 1 from ${schema.sharedPage} where ${schema.sharedPage.userId} = ${userId}) or
 								exists (
 									select 1 from ${schema.entity}
 									where ${schema.entity.userId} = ${userId}
@@ -546,9 +503,8 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 				return rows.map(({ id }) => id);
 			});
 			return {
-				sharedRows,
+				sharedPages,
 				listReminders,
-				nextSharedPage,
 				listFoldValues,
 				addDependencyIds,
 				assertMetadataBounds,

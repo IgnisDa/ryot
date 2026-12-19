@@ -1,96 +1,138 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
-	type Dataset,
-	hasAutomaticSections,
-	manualSharing,
+	type AudienceChange,
+	type LinkReference,
 	type NewLink,
-	type PublicAddress,
+	type OwnedPage,
+	type PageDraft,
+	type PageSection,
+	type PreviewContent,
 	type PublicVisit,
-	type PublishedItem,
-	type ShareRequest,
-	SharingError,
+	type PublishedContent,
+	type PublishPage,
+	type PublishProgress,
+	type SavePage,
+	sectionKeepsUpdated,
+	type SharedPageSummary,
+	type SharePreview,
+	shareSubject,
 	type VisitorAccess,
-	type VisitorRead,
+	type VisitorRows,
 } from "@ryot-io/contract/modules/publishing/schemas";
-import type { AuthorizationContext } from "@ryot-io/contract/oauth";
-import { UserId } from "@ryot-io/contract/schema/brands";
-import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
-import { Clock, Context, DateTime, Effect, Layer, Metric, Schema } from "effect";
+import { Clock, Context, DateTime, Duration, Effect, Layer, Predicate, Schema } from "effect";
 
+import { ApplicationsService } from "#modules/applications/service";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { generateOpaqueTicket, makeOpaqueTickets } from "#platform/http/opaque-tickets";
-import { JobQueue, makeJobKind } from "#platform/jobs/queue";
 import { TransientValues } from "#platform/transient-values";
 
-import { PageCapture, stale, unavailable } from "./capture";
+import { makeDraftWriter } from "./drafts";
+import { entryOf, PageEditions, publishedRows } from "./edition";
+import { sharingError, unavailable } from "./errors";
+import { imageSource } from "./images";
 import { PublishingRepository } from "./repository";
+import { pageDigest, PageResolver, type ResolvedSection, type Viewer } from "./resolve";
+import { PageSources } from "./sources";
 
-const publishedItem = (
-	request: ShareRequest,
-	{ key, name, image, value, detail, format, section }: PublishedItem,
-): PublishedItem => {
-	const fields = request.sections?.[(section ?? 0) - 1]?.record?.percent
-		? { percent: value }
-		: { value };
-	return { key, name, image, detail, format, section, ...(value === undefined ? {} : fields) };
-};
-const presentation = (request: ShareRequest, active?: ReadonlySet<string>) => ({
-	...(request.intro ? { intro: request.intro } : {}),
-	...(request.layout ? { layout: request.layout } : {}),
-	...(request.sections?.length
-		? {
-				sections: request.sections.map(({ body, plot, heading }) => ({
-					...(plot && (!active || active.has(plot.revision)) ? { plot: plot.design } : {}),
-					heading,
-					...(body ? { body } : {}),
-				})),
-			}
-		: {}),
+const LINK_PURPOSE = "ryot/shared-page/link";
+/** A class or an office can open a page at once from one address. */
+const EXCHANGES_PER_MINUTE = 120;
+/** Keeps each publish call well inside a request's lifetime. */
+const ENCODING_BUDGET_MS = 8000;
+const PREVIEW_ROWS = 24;
+const THUMBNAIL_ITEMS = 6;
+const VISITOR_ROWS = 24;
+/** Long pages start each list shorter, so the first read stays small. */
+const VISITOR_ROWS_LONG_PAGE = 12;
+const LONG_PAGE_SECTIONS = 4;
+
+type StoredPage = NonNullable<Effect.Success<ReturnType<PublishingRepository["Service"]["find"]>>>;
+
+const text = (key: "body" | "heading" | "introduction", value: string | undefined) =>
+	value ? { [key]: value } : {};
+
+const ownWords = (section: PageSection) => ({
+	...text("body", section.body),
+	...text("heading", section.heading),
+	...(section.kind === "list" ? { show: section.show } : {}),
+	...(section.kind === "link" ? { url: section.url } : {}),
 });
-const requiresPro = (request: ShareRequest) =>
-	[
-		request.source.kind === "entry",
-		request.source.kind === "page",
-		request.automatic,
-		request.layout,
-		request.intro,
-		request.filter,
-		request.sections?.length,
-	].some(Boolean);
-const failedRefreshes = Metric.counter("ryot.publishing.refresh_failures", { incremental: true });
-const queueAge = Metric.gauge("ryot.publishing.oldest_due_seconds");
-export const PageRefreshJob = makeJobKind("shared-page-refresh", {
-	concurrency: 2,
-	payload: Schema.Struct({ page: Schema.String }),
+
+const hasContent = ({ kind, rows }: ResolvedSection) =>
+	kind === "text" || kind === "link" || rows.length > 0;
+
+/** Community shares one list or item as it is. Everything else is Pro. */
+export const needsPro = ({ cover, accent, sections }: PageDraft) =>
+	cover !== undefined ||
+	accent !== "default" ||
+	sections.length > 1 ||
+	sections.some(
+		(section) =>
+			(section.kind !== "list" && section.kind !== "item") ||
+			section.keepUpdated ||
+			(section.kind === "list" && section.filter !== undefined),
+	);
+
+/** The context binds a link's secret to its owner, page and link. */
+const linkContext = (owner: UserId, page: string, link: string) => ({
+	userId: owner,
+	id: `${page}/${link}`,
 });
-const purpose = "ryot/shared-page/link";
+
+const bylineOf = (user: CurrentUserValue, draft: PageDraft) => (draft.byline ? user.name : null);
+
+const previewRow = (
+	{ name, part, image, values }: ResolvedSection["rows"][number],
+	index: number,
+): PreviewContent["sections"][number]["items"][number] => ({
+	name,
+	image,
+	values,
+	key: String(index),
+	...(part === null ? {} : { part }),
+});
+
+const previewSection = ({
+	rows,
+	kind,
+	chart,
+	period,
+	source,
+	columns,
+}: ResolvedSection): PreviewContent["sections"][number] => ({
+	...ownWords(source),
+	kind,
+	columns,
+	next: null,
+	id: source.id,
+	...(chart ? { chart } : {}),
+	...(period ? { period } : {}),
+	items: rows.slice(0, kind === "series" ? undefined : PREVIEW_ROWS).map(previewRow),
+});
+
 export class PublishingService extends Context.Service<PublishingService>()(
 	"@ryot-io/kernel-backend/modules/publishing/service/PublishingService",
 	{
 		make: Effect.gen(function* () {
-			const repo = yield* PublishingRepository;
-			const jobs = yield* JobQueue;
-			const db = yield* DatabaseSession;
-			const capture = yield* PageCapture;
-			const approvedPresentation = Effect.fnUntraced(function* (
-				owner: string,
-				request: ShareRequest,
-			) {
-				return presentation(
-					request,
-					request.sections?.some((part) => part.plot) ? yield* repo.activePlots(owner) : undefined,
-				);
-			});
-			const admission = yield* AccountAdmission.make;
-			const keys = yield* PluginConfigEncryptionKey;
 			const config = yield* AppConfig;
-			const entitlements = yield* EntitlementService;
+			const db = yield* DatabaseSession;
+			const sources = yield* PageSources;
 			const values = yield* TransientValues;
+			const resolver = yield* PageResolver;
+			const editions = yield* PageEditions;
+			const repo = yield* PublishingRepository;
+			const keys = yield* PluginConfigEncryptionKey;
+			const entitlements = yield* EntitlementService;
+			const admission = yield* AccountAdmission.make;
+			const saveDraft = yield* makeDraftWriter;
+			const applications = yield* ApplicationsService;
+
 			const grants = makeOpaqueTickets({
 				values,
 				unavailable,
@@ -99,620 +141,464 @@ export class PublishingService extends Context.Service<PublishingService>()(
 				key: (hash) => `share:${hash}`,
 				codec: Schema.fromJsonString(Schema.Struct({ id: Schema.String, hash: Schema.String })),
 			});
+
 			const enabled = config.server.disablePublications
-				? Effect.fail(new SharingError({ reason: kernelMessage("error.publishing.disabled") }))
+				? Effect.fail(sharingError("disabled"))
 				: Effect.void;
-			const proOnly = entitlements
-				.has("pro")
-				.pipe(
-					Effect.flatMap((pro) =>
-						pro
-							? Effect.void
-							: Effect.fail(new SharingError({ reason: kernelMessage("error.publishing.pro") })),
-					),
-				);
-			const lock = Effect.fnUntraced(function* (user: CurrentUserValue) {
-				yield* db.acquireUserWriteLock(user.id);
-				yield* admission.admitAccount(user.id);
-			});
-			const prepare = Effect.fn("Publishing.prepare")(function* (
-				user: CurrentUserValue,
-				auth: AuthorizationContext,
-				request: ShareRequest,
-				partial?: { page: string; title: string; section: number; edition: string },
-			) {
-				yield* enabled;
-				if (
-					request.sections?.some(
-						(part) =>
-							((part.record !== undefined || part.plot !== undefined) && !part.dataset) ||
-							part.source?.kind === "entry" ||
-							part.source?.kind === "page",
-					) ||
-					Boolean(request.entry) !== (request.source.kind === "entry")
-				) {
-					return yield* unavailable();
-				}
-				if (requiresPro(request)) {
-					yield* proOnly;
-				}
-				if (
-					[request, ...(request.sections ?? [])].some(
-						(part) => part.automatic && (part.source?.kind !== "collection" || part.filter),
-					)
-				) {
-					return yield* unavailable();
-				}
-				const before = yield* repo.bySource(user.id, request.source);
-				if (partial && (before?.id !== partial.page || before.edition !== partial.edition)) {
-					return yield* stale();
-				}
-				const data = yield* capture.prepare(user, auth, request, partial);
-				if (partial && hasAutomaticSections(request)) {
-					const previous = yield* repo.prepared(user.id, partial.edition);
-					const prior = previous?.e.evidence.split(":");
-					const next = data.evidence.split(":");
-					if (
-						!before?.nextRefreshAt ||
-						before.rule !== (yield* repo.rule(user.id)) ||
-						[request, ...(request.sections ?? [])].some(
-							(part, i) => part.automatic && partial.section !== i && prior?.[i] !== next[i],
-						)
-					) {
-						return yield* stale();
-					}
-				}
-				const preparation = generateOpaqueTicket();
-				const pageId = before?.id ?? generateOpaqueTicket();
-				const expiresAt = DateTime.toDateUtc(DateTime.add(yield* DateTime.now, { minutes: 15 }));
-				yield* db.transaction(
+			const proOnly = Effect.flatMap(entitlements.has("pro"), (pro) =>
+				pro ? Effect.void : Effect.fail(sharingError("pro")),
+			);
+
+			const write = <A, E, R>(owner: UserId, effect: Effect.Effect<A, E, R>) =>
+				db.transaction(
 					Effect.gen(function* () {
-						yield* lock(user);
-						const current = yield* repo.bySource(user.id, request.source);
-						if (
-							current?.id !== before?.id ||
-							current?.edition !== before?.edition ||
-							current?.linkHash !== before?.linkHash ||
-							current?.preparation !== before?.preparation ||
-							(partial && hasAutomaticSections(request) && !current?.nextRefreshAt)
-						) {
-							return yield* stale();
-						}
-						if (data.evidence !== (yield* repo.approval(user.id, request))) {
-							return yield* stale();
-						}
-						return yield* repo.stage(
-							user.id,
-							{
-								pageId,
-								request,
-								expiresAt,
-								id: preparation,
-								title: data.title,
-								evidence: data.evidence,
-								count: data.items.length,
-							},
-							data.items.map((item, ordinal) => ({ ...item, ordinal, editionId: preparation })),
-						);
+						yield* db.acquireUserWriteLock(owner);
+						yield* admission.admitAccount(owner);
+						return yield* effect;
 					}),
 				);
-				return {
-					preparation,
-					excluded: data.excluded,
-					content: {
-						...presentation(request),
-						title: data.title,
-						items: data.items.map((item) => publishedItem(request, item)),
-					},
-				};
-			});
-			const link = (id: string, token: string) => ({
-				url: `${config.frontendUrl}/s/${id}#${token}`,
-			});
-			const recover = Effect.fnUntraced(function* (
-				user: CurrentUserValue,
-				id: string,
-				linkId?: string,
+
+			const owned = (owner: UserId, id: string) =>
+				Effect.filterOrFail(repo.find(owner, id), Predicate.isNotNullish, unavailable);
+
+			const newCredentials = Effect.fnUntraced(function* (
+				owner: UserId,
+				page: string,
+				link: string,
 			) {
-				const owned = yield* repo.find(user.id, id);
-				if (!owned) {
-					return yield* unavailable();
-				}
-				const p = linkId ? yield* repo.getLink(id, linkId) : owned;
-				if (!p?.secret || !p.linkHash) {
-					return yield* unavailable();
-				}
-				const token = yield* (yield* keys.load)
-					.decryptWithSubkey(purpose, p.secret, {
-						userId: user.id,
-						id: linkId ? `${id}/${linkId}` : id,
-					})
+				const token = generateOpaqueTicket();
+				const secret = yield* (yield* keys.load)
+					.encryptWithSubkey(LINK_PURPOSE, token, linkContext(owner, page, link))
 					.pipe(Effect.mapError(unavailable));
-				if (sha256Hex(token) !== p.linkHash) {
-					return yield* unavailable();
-				}
-				return link(id, token);
+				return { token, stored: { secret, linkHash: sha256Hex(token) } };
 			});
+
+			const linkUrl = (page: string, token: string) => ({
+				url: `${config.frontendUrl}/s/${page}#${token}`,
+			});
+
+			const summaries = Effect.fnUntraced(function* (owner: UserId, pages: readonly StoredPage[]) {
+				const links = Map.groupBy(yield* repo.links(owner), ({ page }) => page);
+				const thumbnails = Map.groupBy(
+					yield* repo.thumbnails(owner, THUMBNAIL_ITEMS),
+					({ page }) => page,
+				);
+				const covers = new Map((yield* repo.covers(owner)).map(({ page, jpeg }) => [page, jpeg]));
+				return pages.map((page): SharedPageSummary => {
+					const [first] = page.draft.sections;
+					return {
+						page: page.id,
+						address: page.address,
+						changed: page.changed,
+						draft: !page.published,
+						audience: page.audience,
+						title: page.draft.title,
+						accent: page.draft.accent,
+						attention: page.attention,
+						cover: covers.get(page.id) ?? null,
+						subject: first ? shareSubject(first) : null,
+						openedAt: page.openedAt?.toISOString() ?? null,
+						items: (thumbnails.get(page.id) ?? []).map(({ name, image }) => ({ name, image })),
+						links: (links.get(page.id) ?? []).map(({ id, label, openedAt, expiresAt }) => ({
+							id,
+							label,
+							openedAt: openedAt?.toISOString() ?? null,
+							expiresAt: expiresAt?.toISOString() ?? null,
+						})),
+					};
+				});
+			});
+
+			const pages = Effect.fn("Publishing.pages")(function* (owner: UserId) {
+				return yield* summaries(owner, yield* repo.list(owner));
+			});
+
+			const page = Effect.fn("Publishing.page")(function* (owner: UserId, id: string) {
+				const found = yield* owned(owner, id);
+				const [summary] = yield* summaries(owner, [found]);
+				return summary
+					? ({ summary, draft: found.draft, revision: found.revision } satisfies OwnedPage)
+					: yield* unavailable();
+			});
+
+			const preview = Effect.fn("Publishing.preview")(function* (viewer: Viewer, draft: PageDraft) {
+				yield* enabled;
+				const byline = bylineOf(viewer.user, draft);
+				const sections = yield* resolver.resolve(viewer, draft.sections, { describe: true });
+				const content: PreviewContent = {
+					byline,
+					title: draft.title,
+					accent: draft.accent,
+					cover: draft.cover ?? null,
+					...text("introduction", draft.introduction),
+					sections: sections.map(previewSection),
+				};
+				return {
+					content,
+					requiresPro: needsPro(draft),
+					digest: pageDigest(draft, byline, sections),
+					sections: sections.map(({ preview: described }) => described),
+				} satisfies SharePreview;
+			});
+
+			const save = (owner: UserId, input: typeof SavePage.Type) =>
+				Effect.andThen(enabled, saveDraft(owner, input));
+
+			/** Without Pro, one page is shared at a time, through its own link. */
+			const checkCommunity = Effect.fnUntraced(function* (owner: UserId, current: StoredPage) {
+				if (needsPro(current.draft) || current.audience === "public") {
+					return yield* sharingError("pro");
+				}
+				const others = (yield* repo.list(owner)).some(
+					({ id, audience }) => id !== current.id && audience !== "private",
+				);
+				return yield* others ? Effect.fail(sharingError("limit")) : Effect.void;
+			});
+
+			const publish = Effect.fn("Publishing.publish")(function* (
+				viewer: Viewer,
+				{ digest, revision, page: id }: typeof PublishPage.Type,
+			) {
+				yield* enabled;
+				const { user } = viewer;
+				const pro = yield* entitlements.has("pro");
+				const current = yield* owned(user.id, id);
+				const { draft } = current;
+				if (current.revision !== revision) {
+					return yield* sharingError("stale");
+				}
+				if (draft.title === "") {
+					return yield* sharingError("title");
+				}
+				if (!pro) {
+					yield* checkCommunity(user.id, current);
+				}
+				const byline = bylineOf(user, draft);
+				const sections = yield* resolver.resolve(viewer, draft.sections, { describe: false });
+				if (pageDigest(draft, byline, sections) !== digest) {
+					return yield* sharingError("changed");
+				}
+				if (!sections.some(hasContent)) {
+					return yield* sharingError("empty");
+				}
+				const cover = draft.cover && { image: draft.cover, size: "wide" as const };
+				const progress = yield* editions.encode(user.id, id, cover, sections, ENCODING_BUDGET_MS);
+				if (progress.done < progress.total) {
+					return { ...progress, state: "preparing" } satisfies PublishProgress;
+				}
+				const edition = generateOpaqueTicket();
+				const link = generateOpaqueTicket();
+				const { stored: credentials } = yield* newCredentials(user.id, id, link);
+				const refreshAt = DateTime.toDateUtc(DateTime.add(yield* DateTime.now, { minutes: 5 }));
+				yield* write(
+					user.id,
+					Effect.gen(function* () {
+						const latest = yield* owned(user.id, id);
+						if (latest.revision !== revision) {
+							return yield* sharingError("stale");
+						}
+						if (!pro) {
+							yield* checkCommunity(user.id, latest);
+						}
+						const kept = yield* editions.keys(id);
+						const images = yield* editions.encoded(id);
+						const written = sections.map((section) => {
+							const sectionId = generateOpaqueTicket();
+							return { section, sectionId, rows: publishedRows(sectionId, section, kept, images) };
+						});
+						const rows = written.flatMap((entry) => entry.rows);
+						const stored = ({ section, sectionId }: (typeof written)[number], position: number) => {
+							const { kind, rule, chart, period, source, columns, digest: content } = section;
+							const updates = sectionKeepsUpdated(source);
+							return {
+								kind,
+								source,
+								columns,
+								position,
+								id: sectionId,
+								digest: content,
+								chart: chart ?? null,
+								period: period ?? null,
+								rule: updates ? rule : null,
+								...entryOf(user.id, source),
+								nextRefreshAt: updates ? refreshAt : null,
+							};
+						};
+						yield* editions.checkMemberships(rows);
+						yield* repo.replaceEdition(id, edition, {
+							rows,
+							draft,
+							byline,
+							community: !pro,
+							sections: written.map(stored),
+							coverId: cover ? (images.get(imageSource(cover)) ?? null) : null,
+						});
+						const own = (yield* repo.links(user.id)).some(
+							(existing) => existing.page === id && existing.label === null,
+						);
+						if (!own) {
+							yield* repo.addLink({ ...credentials, id: link, pageId: id });
+						}
+						return yield* applications.offerSharedPages(user.id);
+					}),
+				);
+				return { state: "published" } satisfies PublishProgress;
+			});
+
+			const audience = Effect.fn("Publishing.audience")(function* (
+				owner: UserId,
+				change: typeof AudienceChange.Type,
+			) {
+				if (change.audience !== "private") {
+					yield* enabled;
+				}
+				if (change.audience === "public") {
+					yield* proOnly;
+				}
+				yield* write(
+					owner,
+					Effect.gen(function* () {
+						const current = yield* owned(owner, change.page);
+						if (change.audience === "private") {
+							return yield* repo.withdraw(change.page);
+						}
+						if (!current.published) {
+							return yield* unavailable();
+						}
+						if (change.audience === "link") {
+							return yield* repo.linkOnly(change.page);
+						}
+						const taken = !(yield* repo.makePublic(
+							owner,
+							change.page,
+							change.address,
+							current.publicKey ?? generateOpaqueTicket(),
+						));
+						return yield* taken ? Effect.fail(sharingError("address")) : Effect.void;
+					}),
+				);
+			});
+
+			const ownedLink = Effect.fnUntraced(function* (
+				owner: UserId,
+				reference: typeof LinkReference.Type,
+			) {
+				yield* owned(owner, reference.page);
+				const found = yield* repo.findLink(reference.page, reference.link);
+				return found ?? (yield* unavailable());
+			});
+
+			const link = Effect.fn("Publishing.link")(function* (
+				owner: UserId,
+				reference: typeof LinkReference.Type,
+			) {
+				const found = yield* ownedLink(owner, reference);
+				const token = yield* (yield* keys.load)
+					.decryptWithSubkey(
+						LINK_PURPOSE,
+						found.secret,
+						linkContext(owner, reference.page, reference.link),
+					)
+					.pipe(Effect.mapError(unavailable));
+				return sha256Hex(token) === found.linkHash
+					? linkUrl(reference.page, token)
+					: yield* unavailable();
+			});
+
 			const addLink = Effect.fn("Publishing.addLink")(function* (
-				user: CurrentUserValue,
-				input: typeof NewLink.Type,
+				owner: UserId,
+				{ label, page: id, expiresAt }: typeof NewLink.Type,
 			) {
 				yield* enabled;
 				yield* proOnly;
-				const expiresAt = input.expiresAt
-					? DateTime.toDateUtc(DateTime.makeUnsafe(input.expiresAt))
-					: null;
-				if (expiresAt && expiresAt.getTime() <= (yield* Clock.currentTimeMillis)) {
-					return yield* stale();
+				const expiry = expiresAt ? DateTime.toDateUtc(DateTime.makeUnsafe(expiresAt)) : null;
+				if (expiry && expiry.getTime() <= (yield* Clock.currentTimeMillis)) {
+					return yield* sharingError("expiry");
 				}
-				const id = generateOpaqueTicket(),
-					token = generateOpaqueTicket();
-				const secret = yield* (yield* keys.load)
-					.encryptWithSubkey(purpose, token, { userId: user.id, id: `${input.page}/${id}` })
-					.pipe(Effect.mapError(unavailable));
-				return yield* db.transaction(
+				const linkId = generateOpaqueTicket();
+				const { token, stored } = yield* newCredentials(owner, id, linkId);
+				yield* write(
+					owner,
 					Effect.gen(function* () {
-						yield* lock(user);
-						const current = (yield* repo.list(user.id)).find((v) => v.page === input.page);
-						if (!current?.active) {
+						const { audience: current } = yield* owned(owner, id);
+						if (current === "private") {
 							return yield* unavailable();
 						}
-						yield* repo.createLink({
-							id,
-							secret,
-							expiresAt,
-							label: input.label,
-							pageId: input.page,
-							linkHash: sha256Hex(token),
+						return yield* repo.addLink({
+							...stored,
+							label,
+							id: linkId,
+							pageId: id,
+							expiresAt: expiry,
 						});
-						return link(input.page, token);
 					}),
 				);
+				return linkUrl(id, token);
 			});
-			const address = Effect.fn("Publishing.address")(function* (
-				user: CurrentUserValue,
-				id: string,
-				value: null | PublicAddress,
+
+			const resetLink = Effect.fn("Publishing.resetLink")(function* (
+				owner: UserId,
+				reference: typeof LinkReference.Type,
 			) {
-				if (value) {
-					yield* enabled;
-					yield* proOnly;
-				}
-				yield* db.transaction(
-					Effect.gen(function* () {
-						yield* lock(user);
-						if (
-							!(yield* repo.changeAddress(
-								user.id,
-								id,
-								value,
-								value ? generateOpaqueTicket() : null,
-							))
-						) {
-							return yield* new SharingError({ reason: kernelMessage("error.publishing.address") });
-						}
-						return yield* Effect.void;
-					}),
+				const { token, stored } = yield* newCredentials(owner, reference.page, reference.link);
+				yield* write(
+					owner,
+					Effect.andThen(ownedLink(owner, reference), repo.replaceLink(reference.link, stored)),
 				);
+				return linkUrl(reference.page, token);
 			});
-			const review = Effect.fn("Publishing.review")(function* (
-				user: CurrentUserValue,
-				auth: AuthorizationContext,
-				id: string,
-				section?: number,
-			) {
-				if (section !== undefined) {
-					yield* proOnly;
-					const current = yield* repo.find(user.id, id);
-					if (
-						!current?.edition ||
-						!(yield* repo.list(user.id)).some((page) => page.page === id && page.active)
-					) {
-						return yield* unavailable();
-					}
-					const match = yield* repo.prepared(user.id, current.edition);
-					const request = match?.e.request;
-					const part = request?.sections?.[section - 1];
-					if (
-						!match ||
-						!request?.sections?.length ||
-						(section > 0 && !part?.source && !part?.dataset) ||
-						(section === 0 && request.source.kind === "page")
-					) {
-						return yield* unavailable();
-					}
-					return yield* prepare(user, auth, request, {
-						section,
-						page: id,
-						title: match.e.title,
-						edition: current.edition,
-					});
-				}
-				return yield* db.transaction(
-					Effect.gen(function* () {
-						yield* lock(user);
-						const current = yield* repo.find(user.id, id);
-						if (!current?.edition) {
-							return yield* unavailable();
-						}
-						const match = yield* repo.prepared(user.id, current.edition);
-						const rows = yield* repo.review(user.id, id);
-						if (!match || !rows.length) {
-							return yield* unavailable();
-						}
-						if ((yield* repo.list(user.id)).some((page) => page.page === id && page.active)) {
-							return {
-								readOnly: true,
-								preparation: current.edition,
-								excluded: match.e.count - rows.length,
-								content: {
-									...(yield* approvedPresentation(user.id, match.e.request)),
-									title: match.e.title,
-									items: rows.map((item) => publishedItem(match.e.request, item)),
-								},
-							};
-						}
-						const request = manualSharing(match.e.request);
-						const preparation = generateOpaqueTicket();
-						const items = Array.from(rows, (item) => ({ ...item, key: generateOpaqueTicket() }));
-						yield* repo.stage(
-							user.id,
-							{
-								request,
-								pageId: id,
-								id: preparation,
-								count: items.length,
-								title: match.e.title,
-								evidence: `stored:${current.edition}`,
-								expiresAt: DateTime.toDateUtc(DateTime.add(yield* DateTime.now, { minutes: 15 })),
-							},
-							items.map((item, ordinal) => ({ ...item, ordinal, editionId: preparation })),
-						);
-						return {
-							preparation,
-							excluded: match.e.count - rows.length,
-							content: {
-								...presentation(request),
-								title: match.e.title,
-								items: items.map((item) => publishedItem(request, item)),
-							},
-						};
-					}),
+
+			const removeLink = (owner: UserId, reference: typeof LinkReference.Type) =>
+				write(
+					owner,
+					Effect.andThen(
+						ownedLink(owner, reference),
+						Effect.asVoid(repo.removeLink(reference.page, reference.link)),
+					),
 				);
+
+			const duplicate = Effect.fn("Publishing.duplicate")(function* (owner: UserId, id: string) {
+				const { draft } = yield* owned(owner, id);
+				return yield* save(owner, { draft });
 			});
-			const publish = Effect.fn("Publishing.publish")(function* (
-				user: CurrentUserValue,
-				id: string,
-			) {
-				yield* enabled;
-				const pro = yield* entitlements.has("pro");
-				const encryption = yield* keys.load;
-				return yield* db.transaction(
-					Effect.gen(function* () {
-						yield* lock(user);
-						const match = yield* repo.prepared(user.id, id);
-						if (!match) {
-							return yield* stale();
-						}
-						const { p, e } = match;
-						if (p.edition === id) {
-							return yield* recover(user, p.id);
-						}
-						if (
-							p.preparation !== id ||
-							!e.expiresAt ||
-							e.expiresAt.getTime() <= (yield* Clock.currentTimeMillis) ||
-							(e.evidence.startsWith("stored:")
-								? e.evidence !== `stored:${p.edition}` ||
-									(yield* repo.review(user.id, p.id)).length !== e.count
-								: e.evidence !== (yield* repo.approval(user.id, e.request)))
-						) {
-							return yield* stale();
-						}
-						if (!pro && requiresPro(e.request)) {
-							return yield* new SharingError({ reason: kernelMessage("error.publishing.pro") });
-						}
-						if (!pro) {
-							const active = (yield* repo.list(user.id)).filter((page) => page.active);
-							const existing = active.find((page) => page.page === p.id);
-							if (
-								(!existing && active.length) ||
-								(existing &&
-									(existing.address ||
-										requiresPro(existing.request) ||
-										(yield* repo.links(user.id)).some((extra) => extra.page === p.id))) ||
-								active.some((page) => page.page !== p.id && page.community)
-							) {
-								return yield* new SharingError({ reason: kernelMessage("error.publishing.limit") });
-							}
-						}
-						const token = generateOpaqueTicket();
-						const secret =
-							p.secret ??
-							(yield* encryption
-								.encryptWithSubkey(purpose, token, { id: p.id, userId: user.id })
-								.pipe(Effect.mapError(unavailable)));
-						yield* repo.activate(
-							user.id,
-							p.id,
-							id,
-							p.linkHash ?? sha256Hex(token),
-							secret,
-							hasAutomaticSections(e.request),
-							!pro,
-						);
-						return p.secret ? yield* recover(user, p.id) : link(p.id, token);
-					}),
-				);
-			});
-			const pages = Effect.fn("Publishing.pages")(function* (user: CurrentUserValue) {
-				const links = yield* repo.links(user.id);
-				const pro = yield* entitlements.has("pro");
-				return (yield* repo.list(user.id)).map(({ request, community: _, ...summary }) =>
-					Object.assign({}, request, summary, {
-						openedAt: summary.openedAt?.toISOString() ?? null,
-						paused: summary.paused || (hasAutomaticSections(request) && !pro),
-						links: links
-							.filter((l) => l.page === summary.page)
-							.map(({ id, label, openedAt, expiresAt }) => ({
-								id,
-								label,
-								openedAt: openedAt?.toISOString() ?? null,
-								expiresAt: expiresAt?.toISOString() ?? null,
-							})),
-					}),
-				);
-			});
-			const withdraw = Effect.fn("Publishing.withdraw")(function* (
-				user: CurrentUserValue,
-				id: string,
-				action: "stop" | "delete" | "revoke" | "remove",
-				linkId?: string,
-				item?: string,
-			) {
-				yield* db.transaction(
-					Effect.gen(function* () {
-						yield* lock(user);
-						if (action === "remove") {
-							if (!item) {
-								return yield* unavailable();
-							}
-							return yield* repo.remove(user.id, id, item);
-						}
-						return yield* repo.withdraw(user.id, id, action, linkId);
-					}),
-				);
-			});
+
+			const remove = (owner: UserId, id: string) =>
+				write(owner, Effect.asVoid(repo.remove(owner, id)));
+
 			const exchange = Effect.fn("Publishing.exchange")(function* (
 				input: typeof VisitorAccess.Type,
 				clientAddress: string,
 			) {
 				yield* enabled;
-				const minute = Math.floor((yield* Clock.currentTimeMillis) / 60000);
-				for (let i = 0; i < 10; i++) {
-					if (
-						yield* values.setIfAbsent(
-							`share-rate:${sha256Hex(clientAddress)}:${minute}:${i}`,
-							"1",
-							"1 minute",
-						)
-					) {
-						break;
-					}
-					if (i === 9) {
-						return yield* unavailable();
-					}
-				}
+				const opened = yield* values.count(
+					`share-rate:${sha256Hex(clientAddress)}`,
+					Duration.minutes(1),
+				);
 				const hash = sha256Hex(input.token);
-				if (!(yield* repo.exchange(input.page, hash)).length) {
+				if (opened > EXCHANGES_PER_MINUTE || !(yield* repo.exchange(input.page, hash))) {
 					return yield* unavailable();
 				}
-				yield* repo.touch(input.page, hash);
 				return { page: input.page, token: (yield* grants.create({ hash, id: input.page })).ticket };
 			});
-			const metadata = Effect.fn("Publishing.metadata")(function* (path: string, embed: boolean) {
+
+			const publicPage = Effect.fnUntraced(function* (path: string, embed: boolean) {
 				yield* enabled;
-				const current = yield* repo.resolvePublic(path, embed);
-				if (!current?.key || !current.address) {
-					return yield* unavailable();
-				}
-				return {
-					id: current.id,
-					key: current.key,
-					title: current.title,
-					indexed: current.address.indexed,
-				};
+				const found = yield* repo.resolvePublic(path, embed);
+				return found?.key && found.address
+					? { id: found.id, key: found.key, title: found.title, indexed: found.address.indexed }
+					: yield* unavailable();
 			});
-			const publicPage = Effect.fn("Publishing.publicPage")(function* (
-				input: typeof PublicVisit.Type,
-			) {
-				const { id, key } = yield* metadata(input.path, input.embed);
+
+			/** What the server writes into a public page before the app loads. */
+			const metadata = Effect.fn("Publishing.metadata")(function* (path: string, embed: boolean) {
+				const { title, indexed } = yield* publicPage(path, embed);
+				return { title, indexed };
+			});
+
+			const visit = Effect.fn("Publishing.visit")(function* (input: typeof PublicVisit.Type) {
+				const { id, key } = yield* publicPage(input.path, input.embed);
+				yield* repo.touch(id);
 				return { page: id, token: (yield* grants.create({ id, hash: key })).ticket };
 			});
-			const refresh = Effect.gen(function* () {
-				if (config.server.disablePublications || !(yield* entitlements.has("pro"))) {
-					return;
-				}
-				const due = yield* repo.due();
-				yield* Metric.update(queueAge, Math.max(0, ...due.map((job) => job.lag)));
-				for (const job of due) {
-					yield* jobs.enqueue(
-						PageRefreshJob,
-						{ page: job.id },
-						{ key: job.id, userId: UserId.make(job.owner) },
-					);
-				}
-			});
-			const updatePage = Effect.fn("Publishing.updatePage")(function* (
-				pageId: string,
-				owner?: UserId,
-			) {
-				if (owner) {
-					yield* enabled;
-					yield* proOnly;
-				} else if (config.server.disablePublications || !(yield* entitlements.has("pro"))) {
-					return yield* Effect.void;
-				}
-				const [job] = yield* repo.due(pageId, owner);
-				if (!job) {
-					return yield* owner ? Effect.fail(unavailable()) : Effect.void;
-				}
-				let expected = job.edition;
-				return yield* Effect.gen(function* () {
-					const user = {
-						name: job.name,
-						email: job.email,
-						image: job.image,
-						id: UserId.make(job.owner),
-						preferences: job.preferences,
-					};
-					if (job.rule !== (yield* repo.rule(user.id))) {
-						return yield* stale();
-					}
-					const prior = job.evidence.split(":");
-					const next = (yield* repo.approval(user.id, job.request)).split(":");
-					let failed = false;
-					for (const [section, part] of [job.request, ...(job.request.sections ?? [])].entries()) {
-						if (!part.automatic || prior[section] === next[section]) {
-							continue;
-						}
-						const result = yield* Effect.result(
-							Effect.gen(function* () {
-								const data = yield* capture.prepare(user, undefined, job.request, {
-									section,
-									page: job.id,
-									title: job.title,
-								});
-								const evidence = data.evidence.split(":")[section];
-								if (!evidence) {
-									return yield* stale();
-								}
-								const approved = prior.with(section, evidence);
-								return yield* db.transaction(
-									Effect.gen(function* () {
-										yield* lock(user);
-										const current = yield* repo.find(user.id, job.id);
-										if (
-											!current ||
-											!(yield* repo.list(user.id)).some(
-												(page) => page.page === job.id && page.active,
-											) ||
-											current.preparation ||
-											current.edition !== expected ||
-											!current.nextRefreshAt ||
-											current.rule !== (yield* repo.rule(user.id)) ||
-											evidence !==
-												(yield* repo.approval(user.id, job.request)).split(":")[section] ||
-											!(yield* entitlements.has("pro"))
-										) {
-											return yield* stale();
-										}
-										const id = generateOpaqueTicket();
-										yield* repo.stage(
-											user.id,
-											{
-												id,
-												pageId: job.id,
-												title: data.title,
-												request: job.request,
-												count: data.items.length,
-												evidence: approved.join(":"),
-											},
-											Array.from(data.items, (item, ordinal) => ({
-												...item,
-												ordinal,
-												editionId: id,
-											})),
-										);
-										yield* repo.activate(
-											user.id,
-											job.id,
-											id,
-											current.linkHash,
-											current.secret,
-											true,
-											false,
-										);
-										return { id, evidence };
-									}),
-								);
-							}),
-						);
-						if (result._tag === "Failure") {
-							failed = true;
-							yield* Metric.update(failedRefreshes, 1);
-						} else {
-							expected = result.success.id;
-							prior[section] = result.success.evidence;
-						}
-					}
-					if (failed || expected === job.edition) {
-						yield* repo.reschedule(job.id, expected, failed);
-					}
-					return yield* Effect.void;
-				}).pipe(
-					Effect.catchCause(() =>
-						repo
-							.reschedule(job.id, expected, true)
-							.pipe(
-								Effect.andThen(Metric.update(failedRefreshes, 1)),
-								Effect.andThen(Effect.logWarning("Shared page refresh failed")),
-							),
-					),
-				);
-			});
-			const read = Effect.fn("Publishing.read")(function* (input: VisitorRead) {
+
+			const granted = Effect.fnUntraced(function* (input: typeof VisitorAccess.Type) {
 				yield* enabled;
 				const {
 					value: { id, hash },
 				} = yield* grants.read(input.token);
-				if (id !== input.page) {
-					return yield* unavailable();
-				}
-				let size = 24;
-				let rows = yield* repo.read(input, hash, size + 1);
-				const last = rows[size - 1];
-				if (
-					last &&
-					(last.format === "daily" || last.format === "series") &&
-					rows[size]?.section === last.section
-				) {
-					rows = yield* repo.read(input, hash, size + 49);
-					while (rows[size]?.section === last.section && size < 72) {
-						size++;
-					}
-				}
-				if (!rows[0]) {
-					return yield* unavailable();
-				}
-				return {
-					...(yield* approvedPresentation(rows[0].owner, rows[0].request)),
-					title: rows[0].title,
-					nextSection: rows[size]?.section,
-					nextCursor: rows.length > size ? (rows[size - 1]?.cursor ?? null) : null,
-					items: rows.slice(0, size).map((item) => publishedItem(item.request, item)),
-				};
+				return id === input.page ? hash : yield* unavailable();
 			});
+
+			type StoredRow = Effect.Success<ReturnType<typeof repo.readRow>>[number];
+			const visitorItem = ({ key, name, part, image, values: shown }: StoredRow) => ({
+				key,
+				name,
+				image,
+				values: shown,
+				...(part === null ? {} : { part }),
+			});
+			const visitorPage = (rows: readonly StoredRow[], limit: number) => ({
+				items: rows.slice(0, limit).map(visitorItem),
+				next: rows.length > limit ? (rows[limit - 1]?.key ?? null) : null,
+			});
+
+			const read = Effect.fn("Publishing.read")(function* (input: typeof VisitorAccess.Type) {
+				const hash = yield* granted(input);
+				const edition = yield* repo.readEdition(input.page, hash);
+				if (!edition) {
+					return yield* unavailable();
+				}
+				const { draft, cover, byline } = edition;
+				const stored = yield* repo.readSections(edition.id);
+				const limit = stored.length > LONG_PAGE_SECTIONS ? VISITOR_ROWS_LONG_PAGE : VISITOR_ROWS;
+				const sections = yield* Effect.forEach(
+					stored,
+					Effect.fnUntraced(function* ({ id, kind, chart, period, source, columns }) {
+						const whole = kind !== "list";
+						const rows =
+							kind === "text" || kind === "link"
+								? []
+								: yield* repo.readRows(input.page, hash, id, whole ? {} : { limit: limit + 1 });
+						return {
+							...ownWords(source),
+							id,
+							kind,
+							columns,
+							...(chart ? { chart } : {}),
+							...(period ? { period } : {}),
+							...visitorPage(rows, whole ? rows.length : limit),
+						};
+					}),
+				);
+				return {
+					cover,
+					byline,
+					title: draft.title,
+					accent: draft.accent,
+					...text("introduction", draft.introduction),
+					sections: sections.filter(
+						({ kind, items }) => kind === "text" || kind === "link" || items.length > 0,
+					),
+				} satisfies PublishedContent;
+			});
+
+			const rows = Effect.fn("Publishing.rows")(function* (input: VisitorRows) {
+				const hash = yield* granted(input);
+				if ("item" in input) {
+					const [found] = yield* repo.readRow(input.page, hash, input.item);
+					return found
+						? { next: null, section: found.section, items: [visitorItem(found)] }
+						: yield* unavailable();
+				}
+				const { after, section } = input;
+				const found = yield* repo.readRows(input.page, hash, section, {
+					after,
+					limit: VISITOR_ROWS + 1,
+				});
+				return { section, ...visitorPage(found, VISITOR_ROWS) };
+			});
+
 			return {
+				page,
+				link,
 				read,
+				rows,
+				save,
 				pages,
-				review,
-				refresh,
+				visit,
+				remove,
 				addLink,
-				address,
-				prepare,
+				preview,
 				publish,
-				metadata,
-				withdraw,
+				audience,
 				exchange,
-				updatePage,
-				publicPage,
-				copy: recover,
-				expire: repo.expire,
-				dataset: capture.dataset,
-				entryOptions: capture.entryOptions,
-				records: (user: CurrentUserValue, auth: AuthorizationContext, ref: typeof Dataset.Type) =>
-					enabled.pipe(Effect.andThen(proOnly), Effect.andThen(capture.records(user, auth, ref))),
+				metadata,
+				duplicate,
+				resetLink,
+				removeLink,
+				sources: (viewer: Viewer) => Effect.andThen(enabled, sources.sources(viewer)),
+				start: (viewer: Viewer, request: Parameters<typeof sources.start>[1]) =>
+					Effect.andThen(enabled, sources.start(viewer, request)),
 			};
 		}),
 	},

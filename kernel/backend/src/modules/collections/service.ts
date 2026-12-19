@@ -272,7 +272,11 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 					),
 				);
 				const fields = yield* Effect.fromResult(
-					prepareCollectionFields(payload.fields, new Set(stored.map(({ key }) => key))),
+					prepareCollectionFields(
+						payload.fields,
+						new Set(stored.map(({ key }) => key)),
+						current.updatedAt,
+					),
 				);
 				yield* assertNameAvailable(user.id, name, current.id);
 				const entitySchema = yield* collectionEntitySchema;
