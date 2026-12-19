@@ -34,7 +34,8 @@ const definition = {
 			},
 		},
 	},
-} as const satisfies PropertySchema;
+} as const;
+definition satisfies PropertySchema;
 export type PropertySchemaInferenceChecks = [
 	Assert<Equal<PropertySchemaInput<typeof definition>["count"], number | undefined>>,
 	Assert<Equal<PropertySchemaValue<typeof definition>["count"], number>>,

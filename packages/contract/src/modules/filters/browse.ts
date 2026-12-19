@@ -96,8 +96,7 @@ const authored = browseFields(
 	{ providerChoices: Schema.optional(Schema.Literal(true)) },
 );
 
-const BrowseValueField = resolved.value;
-type BrowseValueField = typeof BrowseValueField.Type;
+type BrowseValueField = typeof resolved.value.Type;
 
 export const BrowseField = resolved.field;
 export type BrowseField = typeof BrowseField.Type;

@@ -17,17 +17,7 @@ import {
 } from "../plugins/references";
 import { OutputFieldKey } from "../ryotql/language";
 
-const filterValueTypes = [
-	"enum",
-	"enum-list",
-	"text",
-	"text-list",
-	"number",
-	"rating",
-	"date",
-	"boolean",
-] as const;
-export type FilterValueType = (typeof filterValueTypes)[number];
+export type FilterValueType = keyof typeof filterOperators;
 
 export const filterOperators = {
 	"text-list": ["contains"],
@@ -38,7 +28,7 @@ export const filterOperators = {
 	number: ["gte", "lte", "eq", "between", "empty", "notEmpty"],
 	"enum-list": ["anyOf", "allOf", "noneOf", "empty", "notEmpty"],
 	date: ["before", "after", "betweenDates", "withinLastDays", "empty", "notEmpty"],
-} as const satisfies Record<FilterValueType, readonly string[]>;
+} as const;
 
 export const linkFilterOperators = ["anyOf", "allOf", "noneOf", "empty", "notEmpty"] as const;
 

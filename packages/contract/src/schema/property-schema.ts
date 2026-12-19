@@ -19,24 +19,16 @@ const positiveNumber = Schema.Finite.pipe(Schema.check(Schema.isGreaterThan(0)))
 export const createPropertySchemaMessage = (label: string) =>
 	`${label} must contain at least one property`;
 
-const appPropertyPrimitiveTypes = [
-	"string",
-	"number",
-	"integer",
-	"boolean",
-	"date",
-	"datetime",
-] as const;
-
 export type PropertySchemaRulePath = ReadonlyArray<string>;
 
 export type PropertySchemaRuleValue = null | number | string | boolean;
 
 export type PropertySchemaUnknownKeysPolicy = "strip" | "strict" | "passthrough";
 
-export type AppPropertyPrimitiveType = (typeof appPropertyPrimitiveTypes)[number];
-
 export type AppPropertyNormalization = { readonly round: AppPropertyRoundNormalization };
+
+export type AppPropertyPrimitiveType =
+	"date" | "string" | "number" | "integer" | "boolean" | "datetime";
 
 export type PropertySchemaFields<Text = DisplayText> = Readonly<
 	Record<string, AppPropertyDefinition<Text>>

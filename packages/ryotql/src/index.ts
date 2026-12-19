@@ -815,7 +815,7 @@ export const selectedInclude = <
 
 export type Recipe<
 	Success,
-	Parameters extends PropertySchema<unknown> = { readonly fields: {} },
+	Parameters extends PropertySchema<unknown> = EmptyParameters,
 	Queries extends RecipeQueries = RecipeQueries,
 > = {
 	readonly query?: string;
@@ -828,6 +828,9 @@ export type Recipe<
 type AnySelectedQuery = SelectedQuery<unknown>;
 
 type RecipeQueries = Readonly<Record<string, AnySelectedQuery>>;
+
+const emptyParameters = { fields: {} } as const;
+type EmptyParameters = typeof emptyParameters;
 type QueryResults<Queries extends RecipeQueries> = {
 	readonly [Key in keyof Queries]: NonNullable<Queries[Key]> extends SelectedQuery<infer Success>
 		? Success
@@ -842,7 +845,7 @@ type RecipeDocument<Parameters extends PropertySchema<unknown>> = {
 	readonly queries: RyotQLDocument["queries"];
 	readonly controls?: RyotQLDocument["controls"];
 };
-export namespace Recipe {
+export declare namespace Recipe {
 	export type Success<Value> =
 		Value extends Recipe<infer Decoded, infer _Parameters, infer _Queries> ? Decoded : never;
 	export type Queries<Value> =
@@ -883,7 +886,7 @@ export type QueryRowSchemas = Readonly<Record<string, Schema.Codec<unknown, unkn
 
 export type DeclaredQueryContract<
 	Success,
-	Parameters extends PropertySchema<unknown> = { readonly fields: {} },
+	Parameters extends PropertySchema<unknown> = EmptyParameters,
 > = Pick<Recipe<Success, Parameters>, "decode" | "parameters">;
 
 export type QueryContract<
@@ -930,7 +933,7 @@ export function selectRecipe<
 
 export function defineQueryContract<
 	const Result extends QueryRowSchemas,
-	const Parameters extends PropertySchema<unknown> = { readonly fields: {} },
+	const Parameters extends PropertySchema<unknown> = EmptyParameters,
 >(input: {
 	readonly result: Result;
 	readonly parameters?: Parameters;
@@ -939,7 +942,7 @@ export function defineQueryContract<const Result extends QueryRowSchemas>(input:
 	readonly result: Result;
 	readonly parameters?: PropertySchema<unknown>;
 }): QueryContract<PropertySchema<unknown>, Result> {
-	const { result, parameters = { fields: {} } } = input;
+	const { result, parameters = emptyParameters } = input;
 	return {
 		result,
 		parameters,
@@ -965,7 +968,7 @@ export function defineQueryContract<const Result extends QueryRowSchemas>(input:
 
 export function defineRecipe<
 	const Queries extends RecipeQueries,
-	const Parameters extends PropertySchema<unknown> = { readonly fields: {} },
+	const Parameters extends PropertySchema<unknown> = EmptyParameters,
 >(input: {
 	readonly map?: never;
 	readonly queries: Queries;
@@ -975,7 +978,7 @@ export function defineRecipe<
 export function defineRecipe<
 	const Queries extends RecipeQueries,
 	Success,
-	const Parameters extends PropertySchema<unknown> = { readonly fields: {} },
+	const Parameters extends PropertySchema<unknown> = EmptyParameters,
 >(input: {
 	readonly queries: Queries;
 	readonly controls?: Controls;
@@ -988,7 +991,7 @@ export function defineRecipe<const Queries extends RecipeQueries>(input: {
 	readonly parameters?: PropertySchema<unknown>;
 	readonly map?: (queries: QueryResults<Queries>) => Result.Result<unknown, unknown>;
 }): Recipe<unknown, PropertySchema<unknown>, Queries> {
-	const { map, queries, controls, parameters = { fields: {} } } = input;
+	const { map, queries, controls, parameters = emptyParameters } = input;
 	return {
 		queries,
 		parameters,

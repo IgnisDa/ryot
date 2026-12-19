@@ -1,3 +1,5 @@
+import { expectTypeOf } from "bun:test";
+
 import { Result, Schema } from "effect";
 
 import { parameters } from "./authoring";
@@ -37,8 +39,8 @@ const mapped = defineRecipe({
 	queries: { entries },
 	map: ({ entries: selected }) => Result.succeed({ count: selected.items.length }),
 });
+expectTypeOf(mapped.decode).returns.toEqualTypeOf<Result.Result<{ count: number }, unknown>>();
 export type RecipeContractChecks = [
-	Assert<Equal<Recipe.Success<typeof mapped>, { count: number }>>,
 	Assert<
 		Equal<
 			Recipe.Success<typeof unmapped>["entries"],
@@ -50,18 +52,13 @@ export type RecipeContractChecks = [
 ];
 
 const optional = defineRecipe({ queries: entity.alias === "" ? {} : { entries } });
-export type OptionalQueryContractChecks = [
-	Assert<
-		Equal<
-			Recipe.Success<typeof optional>,
-			{ readonly entries?: Recipe.Success<typeof unmapped>["entries"] }
-		>
-	>,
-];
+expectTypeOf(optional.decode).returns.branded.toEqualTypeOf<
+	Result.Result<{ readonly entries?: Recipe.Success<typeof unmapped>["entries"] }, unknown>
+>();
 
 const selected = selectRecipe(unmapped, "entries");
+expectTypeOf(selected.query).toEqualTypeOf<"entries">();
 export type SelectedRecipeContractChecks = [
-	Assert<Equal<typeof selected.query, "entries">>,
 	Assert<Equal<keyof Recipe.Queries<typeof unmapped>, "entries">>,
 	Assert<Equal<Recipe.Success<typeof selected>, Recipe.Queries<typeof unmapped>["entries"]>>,
 	Assert<Equal<Recipe.Arguments<typeof selected>, Recipe.Arguments<typeof unmapped>>>,
@@ -72,8 +69,8 @@ const computed = defineQueryContract({
 	parameters: input.schema,
 	result: { totals: Schema.Struct({ count: Schema.FiniteFromString }) },
 });
+expectTypeOf(computed.parameters).toEqualTypeOf<typeof input.schema>();
 export type QueryContractChecks = [
-	Assert<Equal<typeof computed.parameters, typeof input.schema>>,
 	Assert<Equal<ComputedSuccess["totals"]["items"], ReadonlyArray<{ readonly count: number }>>>,
 ];
 type ComputedSuccess =

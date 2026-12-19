@@ -4,12 +4,10 @@ import type { NumberArgument, SelectArgument, TextArgument } from "./builder";
 import type { EntityReferenceParam, Message } from "./message";
 import type { RichTextBuilder } from "./react";
 
-declare const richText: RichTextBuilder<Catalog>;
-
 export type RichTextChecks = [
 	Assert<
 		Equal<
-			Parameters<typeof richText<"item.summary">>,
+			Parameters<RichTextBuilder<Catalog>>,
 			[
 				"item.summary",
 				params: {
