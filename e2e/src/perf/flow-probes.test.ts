@@ -217,7 +217,7 @@ const idle: Rates = { xacts: 0, dbExecMs: 0, statements: 0, serverCpuMs: 0 };
 const settle = Effect.gen(function* () {
 	let previous = yield* snapshot;
 	const deadline = previous.at + SETTLE_MAX_MS;
-	let current = previous;
+	let current: typeof previous;
 	do {
 		yield* Effect.sleep(Duration.millis(SETTLE_WINDOW_MS));
 		current = yield* snapshot;

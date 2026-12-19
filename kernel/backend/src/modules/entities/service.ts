@@ -1037,7 +1037,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 				const { match, userId, entitySchema: reference } = input;
 				const inScope = (owner: null | UserId) =>
 					match.scope === undefined || (match.scope === "user" ? owner === userId : owner === null);
-				let kept: null | ListedEntity = null;
+				let kept: null | ListedEntity;
 				if ("entityId" in match) {
 					const current = yield* repository.getMutationEntity(match.entityId);
 					if (

@@ -5,7 +5,7 @@ export type WriteScope = WritePreparation | WriteTransaction;
  * passes it to every preparation step and to the transactions that write what they prepared.
  */
 export class WritePreparation {
-	declare private readonly brand: never;
+	declare protected readonly brand: never;
 }
 
 /**
@@ -14,7 +14,7 @@ export class WritePreparation {
  * another for the savepoint's writes, so rolling the savepoint back drops the locks and state they took.
  */
 export class WriteTransaction {
-	declare private readonly brand: never;
+	declare protected readonly brand: never;
 	constructor(readonly preparation: null | WritePreparation = null) {}
 }
 

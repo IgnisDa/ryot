@@ -231,8 +231,7 @@ export const KernelWorkflowReferencesLive = Layer.effect(
 								Effect.flatMap((provider) =>
 									Effect.gen(function* () {
 										if (
-											provider &&
-											provider.pluginId === callerPlugin.id &&
+											provider?.pluginId === callerPlugin.id &&
 											callerScope.entitySchemaSlugs.includes(item.entitySchemaSlug) &&
 											(yield* pluginRuntime
 												.populatesEntitySchema({
@@ -543,8 +542,7 @@ export const KernelWorkflowReferencesLive = Layer.effect(
 													message: unknownToMessage(error),
 												}),
 											onSuccess: (provider) =>
-												provider &&
-												provider.pluginId === callerPlugin.id &&
+												provider?.pluginId === callerPlugin.id &&
 												callerScope.entitySchemaSlugs.includes(provider.rootEntitySchemaSlug)
 													? {
 															provider,

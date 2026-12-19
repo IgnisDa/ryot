@@ -37,7 +37,6 @@ import {
 } from "effect/workflow/WorkflowEngine";
 
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
-import type { SandboxHttpProgress } from "#modules/scripts/host/http-progress";
 import { JobQueue } from "#platform/jobs/queue";
 import { WorkflowAccounts } from "#platform/workflow/account";
 import { implementWorkflow } from "#platform/workflow/scope";
@@ -47,7 +46,7 @@ import { postgresWorkflowEngineTestLayer } from "#testing/workflow-engine";
 import { ScriptRunRepository } from "../history/repository";
 import type { RecordedScriptRunCall } from "../history/repository.test-support";
 import { SandboxDurableHostDispatcher } from "../host/durable-dispatcher";
-import type { ScriptInlineProgress } from "../host/http-progress";
+import type { SandboxHttpProgress, ScriptInlineProgress } from "../host/http-progress";
 import { httpProgressPhases } from "../host/http-progress.test-support";
 import { ExecutableArtifacts } from "../registry/executable-artifacts";
 import { KernelWorkflowReferences } from "../registry/kernel-workflow-references";

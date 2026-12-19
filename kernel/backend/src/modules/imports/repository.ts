@@ -683,8 +683,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 						.limit(1),
 				);
 				if (
-					owner &&
-					owner.installationId !== null &&
+					owner?.installationId != null &&
 					owner.pluginId !== null &&
 					(owner.health === "incompatible" ||
 						owner.incompatibilityReason !== null ||

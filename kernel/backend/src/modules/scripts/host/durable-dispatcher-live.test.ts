@@ -521,8 +521,7 @@ const httpDispatchLayer = (options: {
 				]),
 			);
 			const instance = WorkflowInstance.initial(ScriptExecutionWorkflow, httpExecutionId);
-			let engine: WorkflowEngine["Service"];
-			engine = makeWorkflowActivityEngine(instance, {
+			const engine: WorkflowEngine["Service"] = makeWorkflowActivityEngine(instance, {
 				scheduleClock: (_workflow, scheduled) =>
 					append(clockNames, scheduled.clock.name).pipe(
 						Effect.andThen(append(clockDurations, Duration.toMillis(scheduled.clock.duration))),

@@ -40,7 +40,7 @@ export const scanInvalidPropertyValues = Effect.fnUntraced(function* <E, R>(
 ) {
 	const fields = { [property]: definition };
 	let after: null | string = null;
-	let read = 0;
+	let read: number;
 	do {
 		const page: ReadonlyArray<{ id: string; value: unknown }> = yield* session.run((db) =>
 			db

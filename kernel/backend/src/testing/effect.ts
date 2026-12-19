@@ -250,9 +250,7 @@ export const makeWorkflowActivityEngine = (
 	instance: WorkflowInstance["Service"],
 	overrides: WorkflowEngineOverrides = {},
 ) => {
-	let engine: WorkflowEngine["Service"];
-
-	engine = makeWorkflowEngine({
+	const engine: WorkflowEngine["Service"] = makeWorkflowEngine({
 		activityExecute: (activity) =>
 			Effect.gen(function* () {
 				const exit = yield* Effect.exit(

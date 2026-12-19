@@ -627,8 +627,6 @@ export const installTestDefinitions = (input: {
 			input.pluginSlug,
 		]);
 		const current = definitionManifests.get(registrationKey);
-		let installationId = current?.installationId;
-		let pluginId = current?.pluginId;
 		const mergedDependencies = { ...current?.manifest.dependencies, ...input.dependencies };
 		const manifest = testPluginManifest({
 			pluginSlug: input.pluginSlug,
@@ -641,29 +639,15 @@ export const installTestDefinitions = (input: {
 				input.relationshipSchemas ?? [],
 			),
 		});
-		if (current) {
-			const uploadToken = yield* uploadPrivatePluginPackage(input.client, { manifest, files: {} });
-			const updated = yield* input.client.call((c) =>
-				approvedPackageUpdate(c, {
-					params: { installationId: current.installationId },
-					payload: { uploadToken, contentHash: current.contentHash },
-				}),
-			);
-			installationId = updated.id;
-			pluginId = updated.pluginId;
-		} else {
-			const uploadToken = yield* uploadPrivatePluginPackage(input.client, { manifest, files: {} });
-			const installed = yield* input.client.call((c) =>
-				approvedInstall(c, { config: {}, uploadToken }),
-			);
-			installationId = installed.id;
-			pluginId = installed.pluginId;
-		}
-		const exactInstallationId = requirePresent(
-			installationId,
-			"Definition installation ID missing",
+		const uploadToken = yield* uploadPrivatePluginPackage(input.client, { manifest, files: {} });
+		const { id: exactInstallationId, pluginId: exactPluginId } = yield* input.client.call((c) =>
+			current
+				? approvedPackageUpdate(c, {
+						params: { installationId: current.installationId },
+						payload: { uploadToken, contentHash: current.contentHash },
+					})
+				: approvedInstall(c, { config: {}, uploadToken }),
 		);
-		const exactPluginId = requirePresent(pluginId, "Definition plugin ID missing");
 		const settled = yield* pollUntil(
 			`private definition plugin installation '${exactInstallationId}'`,
 			listInstalledPlugins(input.client, { includeHidden: true }).pipe(

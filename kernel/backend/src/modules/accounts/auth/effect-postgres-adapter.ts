@@ -309,7 +309,7 @@ export const effectPostgresAuthAdapter = (args: {
 					return found as Promise<never>;
 				},
 				update: ({ model, where, update }) => {
-					if (!where.length) {
+					if (!where.length || update == null) {
 						return Promise.resolve(null);
 					}
 					const updated = runOperation((db) => {
@@ -321,13 +321,7 @@ export const effectPostgresAuthAdapter = (args: {
 							.where(makeWhere(model, where, getFieldName))
 							.limit(1);
 						return Effect.map(
-							db
-								.update(table)
-								// Better Auth guarantees update is a model-shaped object, but leaves its generic unconstrained.
-								// oxlint-disable-next-line typescript/no-unsafe-type-assertion
-								.set(update as {})
-								.where(inArray(id, target))
-								.returning(),
+							db.update(table).set(update).where(inArray(id, target)).returning(),
 							(rows) => (rows[0] ? authRow(model, rows[0]) : null),
 						);
 					});

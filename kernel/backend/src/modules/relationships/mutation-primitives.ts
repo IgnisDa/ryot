@@ -325,8 +325,7 @@ export const makeRelationshipMutationPrimitives = ({
 				: parsed,
 		}).pipe(Effect.mapError(() => badProperties([])));
 		if (
-			before &&
-			before.targetEntityId === value.targetEntityId &&
+			before?.targetEntityId === value.targetEntityId &&
 			jsonValueEquals(before.properties, value.properties)
 		) {
 			return null;

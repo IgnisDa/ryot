@@ -1174,12 +1174,12 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					(yield* plugins.listPluginsAvailableToUser(user.id)).map((plugin) => plugin.id),
 				);
 				const names = new Map(catalog.map((row) => [row.key, formatDisplayText(render, row.name)]));
-				let title = "";
+				let title: string;
 				let unit: null | string = null;
 				let fieldRevision = 0;
 				let patch: Partial<
 					typeof EditForms.Type & typeof PinAction.Type & typeof ReplaceApplicationHome.Type
-				> = {};
+				>;
 				if (change.kind === "shortcut") {
 					const { action, remove, optionId } = change;
 					const { options } = yield* actionOptions(user, action, authorization, false);

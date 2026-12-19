@@ -16,7 +16,7 @@ import { makeActivity } from "#platform/workflow/scope";
 import { IngestionExecution, type IngestionSettlementStatus } from "./execution-service";
 import { ImportRunError, toWorkflowError } from "./runtime/workflow-errors";
 
-const IngestionSettlementStatus = Schema.Literals(["failed", "completed", "cancelled"]);
+const settlementStatus = Schema.Literals(["failed", "completed", "cancelled"]);
 
 /**
  * Settles one ingestion root's run. Each settlement prepares and finishes in its own activity;
@@ -40,8 +40,8 @@ export const makeIngestionLifecycle = <EB, RB, ER, RR, EC = never, RC = never>(i
 		for (let attempt = 0; ; attempt++) {
 			const prepared = yield* makeActivity({
 				error: ImportRunError,
+				success: Schema.NullOr(settlementStatus),
 				name: `prepare-settlement:${status}:${attempt}`,
-				success: Schema.NullOr(IngestionSettlementStatus),
 				execute: execution
 					.prepareSettlement({ status, scope: input.scope, reconcile: input.reconcile })
 					.pipe(Effect.mapError(toWorkflowError)),

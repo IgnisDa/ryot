@@ -41,7 +41,7 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 						.map((id) => EntityId.make(id)),
 				);
 				const current = yield* repository.lockForUser(userId, captured.id);
-				return current && current.revision === captured.revision && current.state === captured.state
+				return current?.revision === captured.revision && current.state === captured.state
 					? current
 					: null;
 			});

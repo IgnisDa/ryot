@@ -97,6 +97,10 @@ import type { CommitResult } from "./receipts";
 import { ScriptChangesLayer } from "./script-changes";
 import { ChangeSets } from "./service";
 
+const within = (span: Tracer.AnySpan, name: string): boolean =>
+	span._tag === "Span" &&
+	(span.name === name || (span.parent._tag === "Some" && within(span.parent.value, name)));
+
 type StagedWrites = {
 	readonly events: number;
 	readonly entities: number;
@@ -580,9 +584,6 @@ layer(testLayer(false, false, true))((test) => {
 				yield* commitUserCommand({ input: input.input, command: input.command }).pipe(
 					Effect.withTracer(makeRecordingTracer(spans)),
 				);
-				const within = (span: Tracer.AnySpan, name: string): boolean =>
-					span._tag === "Span" &&
-					(span.name === name || (span.parent._tag === "Some" && within(span.parent.value, name)));
 				const resolves = spans.filter(({ name }) => name === "SandboxExecutionAuthority.resolve");
 				expect(
 					resolves.map((span) => [

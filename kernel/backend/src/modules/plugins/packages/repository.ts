@@ -1837,7 +1837,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						break;
 					}
 					const cap = limit + 1 - total;
-					let affected = 0;
+					let affected: number;
 					if (impact.kind === "settings-dropped") {
 						affected = Math.min(
 							cap,

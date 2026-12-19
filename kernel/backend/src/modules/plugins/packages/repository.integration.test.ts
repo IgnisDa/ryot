@@ -21,14 +21,18 @@ import {
 	clientArtifactMatches,
 	ClientArtifactsRepository,
 } from "#modules/pages/bundles/repository";
-import { recordedAsBuilt } from "#modules/plugins/source.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { seedPluginRevision } from "#testing/plugin-revision";
 
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
 import { PluginInstallationRepository } from "../installations/repository";
-import { fixtureClientArtifact, fixturePluginSource, withCatalogs } from "../source.test-support";
+import {
+	fixtureClientArtifact,
+	fixturePluginSource,
+	recordedAsBuilt,
+	withCatalogs,
+} from "../source.test-support";
 import { pluginContentHash } from "./pipeline";
 import { PluginRepository } from "./repository";
 import {

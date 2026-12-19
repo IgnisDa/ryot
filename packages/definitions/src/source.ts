@@ -73,7 +73,7 @@ export const materializeSavedView = (
 	const stampColumns = <Column extends { readonly label: ManifestText }>(
 		columns: Arr.NonEmptyReadonlyArray<Column>,
 	) => Arr.map(columns, (column) => ({ ...column, label: stampNamespace(pluginId, column.label) }));
-	let settings = definition.settings;
+	let settings: typeof definition.settings;
 	if (rendererName === "entity-browser" || rendererName === "collection-browser") {
 		const decoded = Schema.decodeUnknownResult(AuthoredEntityBrowserSavedViewSettings)(
 			definition.settings,

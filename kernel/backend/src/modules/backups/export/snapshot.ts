@@ -1493,7 +1493,9 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 							collectEmbeddedEntityIds(propertyRecords),
 						);
 					}
-					while ((yield* exportRepository.discoverSnapshotDependencies(runId, declarations)) > 0) {}
+					yield* exportRepository
+						.discoverSnapshotDependencies(runId, declarations)
+						.pipe(Effect.repeat({ while: (count) => count > 0 }));
 					let totalBytes = 0;
 					const spool = <A, I>(path: StreamedSectionPath, codec: Schema.Codec<A, I>) => {
 						const hash = new IncrementalSha256();
