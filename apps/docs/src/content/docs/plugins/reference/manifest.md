@@ -483,28 +483,44 @@ They can't run your plugin or access its other screens.
 
 ### Filtered lists
 
-Use `publishing: { label, output: "movies", selection: "entities" }` to offer a list from
-a document query. Select only `id` and `name` from the source entity. The Media plugin
-checks whether a movie has a recorded copy. Visitors see the movie title. Purchase details
-and the original identifiers stay private.
+Choose a presentation for each document query. Use `list` for names or `gallery` when
+artwork helps people browse. A gallery opens as a list when there are no images unless
+the owner chooses a grid. Visitors can change the layout of one collection at a time.
+
+```ts
+publishing: {
+  label: catalogMessage("publishing.owned-movies"),
+  output: "movies",
+  presentation: "gallery",
+  images: true,
+  details: true,
+}
+```
+
+Select only `id` and `name` from the source entity. The two optional flags offer the owner
+separate switches. Ryot looks up approved values through your plugin’s `publishingFields`
+mapping for the selected entities. For example, a movie can show its poster and year while
+purchase details and the original identifiers stay private.
 
 ### Single records
 
-Use `selection: "record"` for one event. Supply a translated `label`, the output name and
+Use `presentation: "article"` for one event. Supply a translated `label`, the output name and
 translated labels for `text` and `percent`. Project the event ID as `id`, its entity ID as
 `subject`, the title as `name` and the time as `at`. The picker uses the time to distinguish
 entries with the same title. Map the two optional values to nullable text and a number
 from 0 to 100. The owner must select at least one available field. Visitors receive the
-title and the selected values. See Media’s `share-review` query.
+title and the selected values. Set `images: true` to offer the subject’s artwork.
+See Media’s `share-review` query.
 
 ### Ordered lists
 
-For a workout template, Fitness declares `selection: "ordered"` with `output: "templates"`
+For a workout template, Fitness declares `presentation: "sequence"` with `output: "templates"`
 and `related: "exercises"`. The first output has `id`, `name` and `references`. Each reference
 contains the fields named by `reference` and `position`. The second output selects only
 entity IDs and names. Ryot resolves the chosen template’s references against that output,
 orders the names by position and stops preparation if a reference is missing. The original
-references and the other templates stay private.
+references and the other templates stay private. Repeated exercises keep their positions.
+Set `images: true` to offer illustrations for the selected exercises.
 
 ### Charts
 
@@ -515,6 +531,7 @@ The Fitness workout trend uses the following projection.
 ```ts
 publishing: {
   label: catalogMessage("client.analytics.workouts.trend"),
+  presentation: "daily",
   output: "workoutTrend",
   plot: publishingPlot(["bars"], "peak"),
   category: "at",
@@ -523,6 +540,10 @@ publishing: {
 }
 ```
 
+Choose `daily` for counts grouped by calendar day. Use a calendar date or the start of the day in the owner's reporting time zone. Return one nonnegative whole number per day.
+Ryot spaces the bars by date and sums the counts after the entire section has loaded.
+Choose `series` for other measures or categories. Ryot keeps the order from the query.
+
 The server supplies those fixed arguments on capture. Visitors get the category and value of
 each point. Other measures, query arguments and plugin code stay on the server. Use a heading
 that describes the unit and time range. A chart needs at least one point.
@@ -530,5 +551,6 @@ that describes the unit and time range. A chart needs at least one point.
 Import `publishingPlot` from `@ryot-io/plugin-kit/manifest` to layer `area`, `line`, `bars`
 or `points` in drawing order. Use `peak` or `last` to choose the initial reading. Visitors
 can focus a point to see its value. Ryot builds a script-free frame from the approved
-labels and values. The table stays readable when the plugin changes or is removed, after
-restore and while the visitor filters or sorts the data.
+labels and values. Visitors can open **Table** for exact values. Ryot shows the table directly
+when the plugin changes or is removed, after restore, or when the data exceeds the chart’s
+48 positions.

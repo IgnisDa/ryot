@@ -14,13 +14,18 @@ Preparation expires after 15 minutes. The capture rejects results beyond 10,000 
 
 An unlisted address holds the secret in its fragment. An item address appends a dot and its page-local key to that fragment. The client clears the fragment and exchanges the secret for an hour-long grant. The database holds a digest for exchange and a separately encrypted copy for owner recovery. The encryption context binds the owner and page.
 
-Visitor requests only read the current published rows. Each read checks the grant, link, account and hidden subjects. Pages contain up to 24 rows. A continuation applies to one edition. A retained entity keeps its item link within that section. Detail requests resolve the key against the current edition. Images travel inline, so there is no public route to originals. The browser fetches remaining rows for local sorting and search. A revoked grant cannot retrieve any further results. Already delivered copies remain with their recipients.
+Visitor requests only read the current published rows. Each read checks the grant, link, account and hidden subjects. Reads return 24 rows and the number of the next section when more rows remain. A read
+that would split a chart can include up to 48 more points from that section. Visitors search,
+sort and switch layouts within each library. Each row carries its captured presentation through
+refresh and restore. A continuation applies to one edition. A retained entity keeps its item link within that section. Detail requests resolve the key against the current edition. Images travel inline, so there is no public route to originals. The browser fetches remaining rows for local sorting and search. A revoked grant cannot retrieve any further results. Already delivered copies remain with their recipients.
 
 `SERVER_DISABLE_PUBLICATIONS` disables preparation, publication, exchange and reading while allowing withdrawal. Account backup streams settings and rows in order. Restore remaps references and creates private copies with fresh page and item keys. No links, grants, public addresses or automatic updates survive restore. Review a saved copy to share it when the source is missing.
 
 ## Pro access
 
-A composed page can mix text and independently projected sources. A partial refresh replaces one data section and keeps the other approved rows. Explicit removal invalidates pending approval and suspends automatic replacement. A document query may select entity identifiers and names, or declare one aggregate group and one measure. A record selection projects the chosen event's text and percentage independently. An ordered selection resolves positions against a second named set of identifiers and names. Only resolved names enter the edition. Selection predicates stay private. The declared arguments are fixed and no document or argument is sent to the visitor.
+A composed page can mix text and independently projected sources. A partial refresh replaces one data section and keeps the other approved rows. Explicit removal invalidates pending approval and suspends automatic replacement. A document query may select entity identifiers and names, or declare one aggregate group and one measure. A record selection projects the chosen event's text and percentage independently. An ordered selection resolves positions against a second named set of identifiers and names. The owner can opt into illustrations for the referenced subjects. Artwork and additional
+details must be offered by both the declared query and the same plugin's entity projection.
+The server resolves these fields in batches during capture. Selection predicates stay private. The declared arguments are fixed and no document or argument is sent to the visitor.
 
 The Applications reader projects a single entry using separate selections for fields, date and item name. It never uses agent access grants. Deleting an entry cascades to the page. Additional sections cannot reference entries. Shared photo thumbnails are re-encoded before staging.
 

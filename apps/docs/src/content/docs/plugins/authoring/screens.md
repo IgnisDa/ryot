@@ -123,7 +123,6 @@ as `@ryot-io/plugin-ui-sdk/charts`, never from the libraries behind them.
 - A missing value is `null`, never zero.
 - Use `EntityArtWell` for missing artwork, and the presentation helpers for item cards instead of
   rebuilding a plugin's fields.
-- In a snapshot of a shared screen, turn off load more, filters and links to details.
 
 A compact summary of figures and a ranked list:
 
@@ -326,4 +325,6 @@ Keep account-specific fields out of the projection. Ryot shows names by default 
 the owner whether to include the other fields. See the [manifest reference](/plugins/reference/manifest/).
 
 Check the visitor preview with both switches on and off. Also try a mixed collection.
-The page uses Ryot’s built-in list and grid, so visitors never load your screen or run its queries.
+Ryot presents a single shared item with its title and any approved artwork. For sections
+such as reviews or exercise sequences, choose a [query presentation](/plugins/reference/manifest/#fields-for-shared-pages).
+Visitors never load your screen or run its queries.
