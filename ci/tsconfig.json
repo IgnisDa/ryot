@@ -1,13 +1,7 @@
 {
 	"extends": "../tsconfig.options.json",
 	"compilerOptions": {
-		"strict": true,
-		"noEmit": true,
-		"module": "esnext",
 		"types": ["bun-types"],
-		"lib": ["ESNext"],
-		"resolveJsonModule": true,
-		"moduleResolution": "bundler",
 		"moduleDetection": "force",
 		"noUncheckedIndexedAccess": true
 	},

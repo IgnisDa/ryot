@@ -41,20 +41,12 @@ if (version === undefined || output === undefined) {
 
 const filters = (selected: ReadonlyArray<Workspace>) =>
 	selected.map(({ manifest }) => `--filter=${manifest.name}`);
-run([
-	"bun",
-	"turbo",
-	"run",
-	"generate",
-	"--output-logs=errors-only",
-	...filters(publishedWorkspaces),
-]);
+run(["bun", "turbo", "run", "generate", ...filters(publishedWorkspaces)]);
 run([
 	"bun",
 	"turbo",
 	"run",
 	"build",
-	"--output-logs=errors-only",
 	...filters(
 		publishedWorkspaces.filter(({ manifest }) => manifest.files?.includes("dist") === true),
 	),

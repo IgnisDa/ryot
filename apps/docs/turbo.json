@@ -2,7 +2,6 @@
 	"extends": ["//"],
 	"tasks": {
 		"generate": {
-			"outputLogs": "errors-only",
 			"dependsOn": ["^build"],
 			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/releases/**"],
 			"outputs": [".astro/**", "src/data/configuration.json", "src/content/docs/changelog.md"]

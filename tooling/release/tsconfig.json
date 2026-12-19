@@ -1,8 +1,4 @@
 {
 	"extends": "../../tsconfig.options.json",
-	"compilerOptions": {
-		"types": ["bun-types"],
-		"noUncheckedIndexedAccess": true,
-		"resolveJsonModule": true
-	}
+	"compilerOptions": { "types": ["bun-types"], "noUncheckedIndexedAccess": true }
 }
