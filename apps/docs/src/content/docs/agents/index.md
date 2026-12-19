@@ -200,3 +200,11 @@ item, **Day** as the entry and a **Links** question called **Memories**. Enter t
 trip's dates to see the visits and book completions from them, then choose the ones to
 link. Only entries you choose appear on the linked timeline. Archiving Trips leaves
 the original visits and completions in their own trackers.
+
+## Shared pages
+
+Use `kernel:publishing.sources` to find item types, filtered lists and charts for a shared page.
+With Pro, `kernel:publishing.draft` starts a private draft from an item or collection.
+Choose a title and add text or collections as requested. Leave images and details off.
+Ask the owner to open **Settings → Shared pages** to check the preview and choose who
+can see it. Never request a link secret or claim a draft is visible to visitors.
