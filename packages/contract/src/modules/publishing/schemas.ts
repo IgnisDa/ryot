@@ -34,7 +34,9 @@ export const DatasetOption = strictStruct({
 	text: Schema.optional(Message),
 	plot: Schema.optional(PlotSource),
 	percent: Schema.optional(Message),
+	images: Schema.optional(Schema.Boolean),
 	choose: Schema.optional(Schema.Boolean),
+	details: Schema.optional(Schema.Boolean),
 });
 export const RecordOption = strictStruct({
 	name: Schema.String,

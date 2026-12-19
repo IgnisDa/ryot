@@ -10,7 +10,7 @@ import {
 	ascending,
 	column,
 	defineRecipe,
-	eq,
+	inArray,
 	join,
 	literal,
 	selectedField,
@@ -21,34 +21,35 @@ import { Result, Schema } from "effect";
 
 import { collectionMembershipPredicate } from "./collection-membership";
 
-export const publishingRecipe = (id: string, collection: boolean) => {
+export const publishingRecipe = (source: { collection: string } | { ids: readonly string[] }) => {
 	const item = table("entity", "item");
 	const membership = table("relationship", "membership");
 	const order = ascending(column(item, "id"));
 	const rows = selectedRows(item, {
-		...(collection
+		...("collection" in source
 			? {
 					joins: [
 						join(
 							"inner",
 							membership,
 							collectionMembershipPredicate(membership, {
-								collection: literal(id),
 								member: column(item, "id"),
+								collection: literal(source.collection),
 							}),
 						),
 					],
 				}
-			: { where: eq(column(item, "id"), literal(id)) }),
+			: { where: inArray(column(item, "id"), source.ids.map(literal)) }),
 		limit: 100,
 		presentation: { entityId: "id", scope: "entity" },
-		orderBy: collection ? [ascending(column(membership, "collectionRank")), order] : [order],
+		orderBy:
+			"collection" in source ? [ascending(column(membership, "collectionRank")), order] : [order],
 		selection: {
 			id: selectedField(column(item, "id"), EntityId),
 			name: selectedField(column(item, "name"), Schema.String),
 			restriction: selectedField(column(item, "restriction"), Schema.NullOr(Message)),
 			membershipId: selectedField(
-				collection ? column(membership, "id") : literal(null),
+				"collection" in source ? column(membership, "id") : literal(null),
 				Schema.NullOr(Schema.String),
 			),
 		},

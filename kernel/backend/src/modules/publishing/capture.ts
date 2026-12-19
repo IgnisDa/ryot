@@ -24,7 +24,17 @@ import { stableStringify } from "@ryot-io/ts-utils/json";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { sql } from "drizzle-orm";
 import type { Result } from "effect";
-import { Clock, Context, Effect, Layer, Metric, Option, Schema, Stream } from "effect";
+import {
+	Array as Arr,
+	Clock,
+	Context,
+	Effect,
+	Layer,
+	Metric,
+	Option,
+	Schema,
+	Stream,
+} from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 
 import { makeEntryProjection } from "#modules/applications/publishing";
@@ -103,41 +113,23 @@ export class PageCapture extends Context.Service<PageCapture>()(
 				Effect.orElseSucceed(() => null),
 			);
 			const entries = yield* makeEntryProjection;
-			const project = Effect.fn("PageCapture.project")(function* (
-				user: CurrentUserValue,
-				auth: undefined | AuthorizationContext,
-				request: ShareRequest,
-			) {
-				if (request.entry) {
-					return yield* entries
-						.capture(user.id, request.source.id, request.entry, request.title)
-						.pipe(Effect.mapError(unavailable));
-				}
-				if (request.source.kind === "page") {
-					return { excluded: 0, selected: [], title: request.title };
-				}
-				const { source } = request;
-				const execute = (input: Parameters<typeof queries.execute>[1]) =>
+			const executeFor =
+				(user: CurrentUserValue, auth: undefined | AuthorizationContext) =>
+				(input: Parameters<typeof queries.execute>[1]) =>
 					auth
 						? queries.execute(user, input, auth, true)
 						: queries.executeForPluginAudience(user, input, { accessClass: "standard" }, true);
-				const collection = source.kind === "collection";
-				let title = request.title;
-				if (collection) {
-					const header = yield* Effect.fromResult(
-						collectionHeaderRecipe.decode(
-							yield* execute({
-								arguments: { collectionId: source.id },
-								source: { kind: "inline", document: collectionHeaderRecipe.document },
-							}),
-						),
-					);
-					if (!header) {
-						return yield* unavailable();
-					}
-					title ??= header.name;
-				}
-				const recipe = publishingRecipe(source.id, collection);
+
+			const subjects = Effect.fnUntraced(function* (
+				user: CurrentUserValue,
+				auth: undefined | AuthorizationContext,
+				source: Parameters<typeof publishingRecipe>[0],
+				request: Pick<ShareRequest, "images" | "filter" | "details" | "automatic">,
+				pluginId?: string,
+			) {
+				const execute = executeFor(user, auth);
+				const collection = "collection" in source;
+				const recipe = publishingRecipe(source);
 				const output = yield* readAllPages(
 					Effect.fnUntraced(function* (after) {
 						const raw = yield* execute({
@@ -183,7 +175,7 @@ export class PageCapture extends Context.Service<PageCapture>()(
 						p?.scope === "entity"
 							? projections.get(p.pluginId)?.[p.schemaSlug]?.presentation?.publishing
 							: undefined;
-					if (collection && !mapping) {
+					if ((collection && !mapping) || (pluginId && p?.pluginId !== pluginId)) {
 						continue;
 					}
 					const detail = request.details && mapping?.detail ? p?.data[mapping.detail] : null;
@@ -201,11 +193,69 @@ export class PageCapture extends Context.Service<PageCapture>()(
 							typeof detail === "string" || typeof detail === "number" ? String(detail) : null,
 					});
 				}
+
+				return { selected, excluded: output.items.length - selected.length };
+			});
+			const additions = Effect.fnUntraced(function* (
+				user: CurrentUserValue,
+				auth: AuthorizationContext,
+				pluginId: string,
+				ids: readonly string[],
+				part: Pick<ShareRequest, "images" | "details">,
+			) {
+				const result = new Map<string, { detail: null | string; image: null | AssetLocator }>();
+				if (part.images || part.details) {
+					for (const batch of Arr.chunksOf([...new Set(ids)], 100)) {
+						const { selected } = yield* subjects(user, auth, { ids: batch }, part, pluginId);
+						for (const item of selected) {
+							result.set(item.subject, { image: item.image, detail: item.detail });
+						}
+					}
+				}
+				return result;
+			});
+			const project = Effect.fn("PageCapture.project")(function* (
+				user: CurrentUserValue,
+				auth: undefined | AuthorizationContext,
+				request: ShareRequest,
+			) {
+				if (request.entry) {
+					return yield* entries
+						.capture(user.id, request.source.id, request.entry, request.title)
+						.pipe(Effect.mapError(unavailable));
+				}
+				if (request.source.kind === "page") {
+					return { excluded: 0, selected: [], title: request.title };
+				}
+				const { source } = request;
+				const execute = executeFor(user, auth);
+				const collection = source.kind === "collection";
+				let title = request.title;
+				if (collection) {
+					const header = yield* Effect.fromResult(
+						collectionHeaderRecipe.decode(
+							yield* execute({
+								arguments: { collectionId: source.id },
+								source: { kind: "inline", document: collectionHeaderRecipe.document },
+							}),
+						),
+					);
+					if (!header) {
+						return yield* unavailable();
+					}
+					title ??= header.name;
+				}
+				const { selected, excluded } = yield* subjects(
+					user,
+					auth,
+					collection ? { collection: source.id } : { ids: [source.id] },
+					request,
+				);
 				title ??= selected[0]?.name;
 				if (!title || !selected.length) {
 					return yield* new SharingError({ reason: kernelMessage("error.publishing.empty") });
 				}
-				return { title, selected, excluded: output.items.length - selected.length };
+				return { title, selected, excluded };
 			});
 			const dataset = Effect.fn("PageCapture.dataset")(function* (user: CurrentUserValue) {
 				const { plugins } = yield* catalog.forUser(user.id);
@@ -219,13 +269,15 @@ export class PageCapture extends Context.Service<PageCapture>()(
 						if (definition.kind === "document" && definition.publishing) {
 							const mapping = definition.publishing;
 							options.push({
+								...("images" in mapping && mapping.images ? { images: true } : {}),
+								...("details" in mapping && mapping.details ? { details: true } : {}),
 								...("plot" in mapping && mapping.plot
 									? { plot: { design: mapping.plot, revision: plugin.activeRevisionId } }
 									: {}),
-								...("selection" in mapping && mapping.selection !== "entities"
+								...(mapping.presentation === "sequence" || mapping.presentation === "article"
 									? { choose: true }
 									: {}),
-								...("selection" in mapping && mapping.selection === "record"
+								...(mapping.presentation === "article"
 									? {
 											text: stampNamespace(plugin.pluginId, mapping.text),
 											percent: stampNamespace(plugin.pluginId, mapping.percent),
@@ -253,7 +305,11 @@ export class PageCapture extends Context.Service<PageCapture>()(
 				if (definition?.kind !== "document" || !definition.publishing) {
 					return yield* unavailable();
 				}
-				return { revision: declared.revisionId, mapping: definition.publishing };
+				return {
+					pluginId: declared.pluginId,
+					revision: declared.revisionId,
+					mapping: definition.publishing,
+				};
 			});
 			const loadRows = Effect.fnUntraced(function* <T, E>(
 				user: CurrentUserValue,
@@ -294,10 +350,10 @@ export class PageCapture extends Context.Service<PageCapture>()(
 				ref: typeof Dataset.Type,
 			) {
 				const { mapping } = yield* resolve(user, ref);
-				if (!("selection" in mapping)) {
+				if ("measure" in mapping) {
 					return yield* unavailable();
 				}
-				if (mapping.selection === "record") {
+				if (mapping.presentation === "article") {
 					const rows = yield* loadRows(user, auth, ref, mapping.output, decodePublishingRecord);
 					return rows.map(({ id, at, name, text, percent }) => ({
 						id,
@@ -307,7 +363,7 @@ export class PageCapture extends Context.Service<PageCapture>()(
 						percent: percent !== null,
 					}));
 				}
-				if (mapping.selection !== "ordered") {
+				if (mapping.presentation !== "sequence") {
 					return yield* unavailable();
 				}
 				const rows = yield* loadRows(user, auth, ref, mapping.output, decodePublishingOrder);
@@ -327,7 +383,11 @@ export class PageCapture extends Context.Service<PageCapture>()(
 					? { excluded: 0, selected: [], title: partial.title }
 					: yield* project(user, auth, request);
 				const selected: Array<
-					(typeof main.selected)[number] & { value?: number; section: number }
+					Omit<(typeof main.selected)[number], "format"> & {
+						value?: number;
+						section: number;
+						format: PublishedFormat;
+					}
 				> = main.selected.map((item) => Object.assign({ section: 0 }, item));
 				let excluded = main.excluded;
 				for (const [index, part] of (request.sections ?? []).entries()) {
@@ -339,7 +399,7 @@ export class PageCapture extends Context.Service<PageCapture>()(
 							return yield* unavailable();
 						}
 						const ref = part.dataset;
-						const { mapping, revision } = yield* resolve(user, ref);
+						const { mapping, revision, pluginId } = yield* resolve(user, ref);
 						if (
 							part.plot &&
 							(!("plot" in mapping) ||
@@ -351,8 +411,14 @@ export class PageCapture extends Context.Service<PageCapture>()(
 						}
 						const choice = part.record;
 						const base = { image: null, detail: null, section: index + 1, membershipId: null };
-						if ("selection" in mapping) {
-							if (mapping.selection === "record") {
+						if (
+							(part.images && !("images" in mapping && mapping.images)) ||
+							(part.details && !("details" in mapping && mapping.details))
+						) {
+							return yield* unavailable();
+						}
+						if (!("measure" in mapping)) {
+							if (mapping.presentation === "article") {
 								if (!choice || (!choice.text && !choice.percent)) {
 									return yield* unavailable();
 								}
@@ -374,9 +440,12 @@ export class PageCapture extends Context.Service<PageCapture>()(
 								selected.push({
 									...base,
 									name: row.name,
-									format: "article",
 									subject: row.subject,
+									format: mapping.presentation,
 									detail: choice.text ? row.text : null,
+									image:
+										(yield* additions(user, auth, pluginId, [row.subject], part)).get(row.subject)
+											?.image ?? null,
 									...(choice.percent && row.percent !== null ? { value: row.percent } : {}),
 								});
 								if (selected.length > 10000) {
@@ -388,10 +457,10 @@ export class PageCapture extends Context.Service<PageCapture>()(
 								user,
 								auth,
 								ref,
-								mapping.selection === "ordered" ? mapping.related : mapping.output,
+								mapping.presentation === "sequence" ? mapping.related : mapping.output,
 								decodePublishingSelection,
 							);
-							if (mapping.selection === "ordered") {
+							if (mapping.presentation === "sequence") {
 								if (!choice || choice.text || choice.percent) {
 									return yield* unavailable();
 								}
@@ -428,12 +497,20 @@ export class PageCapture extends Context.Service<PageCapture>()(
 							if (selected.length + items.length > 10000) {
 								return yield* large();
 							}
+							const extra = yield* additions(
+								user,
+								auth,
+								pluginId,
+								items.map((item) => item.id),
+								part,
+							);
 							for (const item of items) {
 								selected.push({
 									...base,
+									...extra.get(item.id),
 									name: item.name,
 									subject: item.id,
-									format: mapping.selection === "ordered" ? "sequence" : "gallery",
+									format: mapping.presentation,
 								});
 							}
 							continue;
@@ -469,10 +546,10 @@ export class PageCapture extends Context.Service<PageCapture>()(
 								value,
 								image: null,
 								detail: null,
-								format: "series",
 								section: index + 1,
 								membershipId: null,
 								subject: request.source.id,
+								format: mapping.presentation,
 							});
 						}
 						continue;

@@ -186,6 +186,7 @@ it.live("isolates an approved private chart and keeps its table after uninstall"
 								output: "totals",
 								category: "name",
 								measure: "total",
+								presentation: "series",
 								label: manifestText("Directions"),
 								plot: { emphasis: "last", marks: ["area", "line", "points"] },
 							},

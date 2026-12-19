@@ -1323,14 +1323,17 @@ const PluginDocumentQuery = strictStruct({
 			strictStruct({
 				label: ManifestText,
 				output: Schema.NonEmptyString,
-				selection: Schema.Literal("entities"),
+				images: Schema.optional(Schema.Boolean),
+				details: Schema.optional(Schema.Boolean),
+				presentation: Schema.Literals(["list", "gallery"]),
 			}),
 			strictStruct({
 				text: ManifestText,
 				label: ManifestText,
 				percent: ManifestText,
 				output: Schema.NonEmptyString,
-				selection: Schema.Literal("record"),
+				presentation: Schema.Literal("article"),
+				images: Schema.optional(Schema.Boolean),
 			}),
 			strictStruct({
 				label: ManifestText,
@@ -1338,7 +1341,8 @@ const PluginDocumentQuery = strictStruct({
 				related: Schema.NonEmptyString,
 				position: Schema.NonEmptyString,
 				reference: Schema.NonEmptyString,
-				selection: Schema.Literal("ordered"),
+				images: Schema.optional(Schema.Boolean),
+				presentation: Schema.Literal("sequence"),
 			}),
 			strictStruct({
 				label: ManifestText,
@@ -1346,6 +1350,7 @@ const PluginDocumentQuery = strictStruct({
 				measure: Schema.NonEmptyString,
 				category: Schema.NonEmptyString,
 				plot: Schema.optional(PublicationPlot),
+				presentation: Schema.Literals(["series", "daily"]),
 				arguments: Schema.Record(Schema.NonEmptyString, Schema.NonEmptyString),
 			}),
 		]),
@@ -1360,13 +1365,14 @@ const PluginDocumentQuery = strictStruct({
 		}
 		const query = document.queries[publishing.output];
 		const output = query?.output;
-		if ("selection" in publishing) {
-			const source = publishing.selection === "record" ? "event" : "entity";
+		if (!("measure" in publishing)) {
+			const source = publishing.presentation === "article" ? "event" : "entity";
 			const fields = {
-				entities: ["id", "name"],
-				ordered: ["id", "name", "references"],
-				record: ["id", "name", "subject", "text", "percent", "at"],
-			}[publishing.selection];
+				list: ["id", "name"],
+				gallery: ["id", "name"],
+				sequence: ["id", "name", "references"],
+				article: ["id", "name", "subject", "text", "percent", "at"],
+			}[publishing.presentation];
 			if (
 				!query ||
 				!("table" in query.from) ||
@@ -1387,7 +1393,7 @@ const PluginDocumentQuery = strictStruct({
 			) {
 				return "Invalid publishing selection";
 			}
-			if (publishing.selection === "record") {
+			if (publishing.presentation === "article") {
 				return (
 					output.fields.some(
 						(f) =>
@@ -1400,7 +1406,7 @@ const PluginDocumentQuery = strictStruct({
 				);
 			}
 			const entities =
-				publishing.selection === "ordered" ? document.queries[publishing.related] : query;
+				publishing.presentation === "sequence" ? document.queries[publishing.related] : query;
 			const projection = entities?.output;
 			return entities &&
 				"table" in entities.from &&
@@ -2388,7 +2394,7 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 		}
 		const p = query.publishing;
 		const entries = [{ text: p.label, path: `queries.${name}.publishing.label` }];
-		if ("selection" in p && p.selection === "record") {
+		if (p.presentation === "article") {
 			entries.push(
 				{ text: p.text, path: `queries.${name}.publishing.text` },
 				{ text: p.percent, path: `queries.${name}.publishing.percent` },
