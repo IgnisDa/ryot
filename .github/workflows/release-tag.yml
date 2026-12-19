@@ -30,12 +30,12 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Find the release waiting for its tag
         id: release
-        run: bun ci/release/untagged.ts >> "$GITHUB_OUTPUT"
+        run: bun tooling/release/untagged.ts >> "$GITHUB_OUTPUT"
       - name: Check the release notes
         if: steps.release.outputs.tag != ''
         env:
           TAG: ${{ steps.release.outputs.tag }}
-        run: bun ci/release/notes.ts "$TAG"
+        run: bun tooling/release/notes.ts "$TAG"
       - name: Tag the release commit
         if: steps.release.outputs.tag != '' && github.event_name == 'push' && github.ref_protected
         env:

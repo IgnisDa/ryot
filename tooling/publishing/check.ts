@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 
-import { publishedWorkspaces, root, workspaceDependencies, workspaces } from "./workspaces.js";
+import {
+	publishedWorkspaces,
+	root,
+	workspaceDependencies,
+	workspaces,
+} from "@ryot-io/repository/workspaces";
 
 const authorPackages = [
 	"@ryot-io/cli",
@@ -96,4 +101,8 @@ expect(
 	"every MIT package must carry the same LICENSE file",
 );
 
-assert.deepEqual(problems, [], "Published packages are misconfigured; see ci/packages/README.md.");
+assert.deepEqual(
+	problems,
+	[],
+	"Published packages are misconfigured; see tooling/publishing/README.md.",
+);

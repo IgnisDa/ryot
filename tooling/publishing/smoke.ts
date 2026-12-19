@@ -1,4 +1,4 @@
-import { root } from "./workspaces.js";
+import { root } from "@ryot-io/repository/workspaces";
 
 type Block = { readonly code: string; readonly lang: string; readonly title: string | undefined };
 
@@ -22,7 +22,7 @@ const codeBlocks = (page: string) => {
 
 const [registry, version] = Bun.argv.slice(2);
 if (registry === undefined || version === undefined) {
-	throw new Error("Usage: bun ci/packages/smoke.ts <registry> <version>");
+	throw new Error("Usage: bun tooling/publishing/smoke.ts <registry> <version>");
 }
 const {
 	NPM_CONFIG_REGISTRY: _registry,
@@ -54,7 +54,7 @@ const take = (blocks: ReadonlyArray<Block>, titles: ReadonlyArray<string>) => {
 	for (const title of titles) {
 		const block = blocks.find((candidate) => candidate.title === title);
 		if (block === undefined) {
-			throw new Error(`The docs no longer show ${title}; update ci/packages/smoke.ts.`);
+			throw new Error(`The docs no longer show ${title}; update tooling/publishing/smoke.ts.`);
 		}
 		set(title, block.code);
 	}
@@ -63,7 +63,9 @@ const edit = (path: string, from: string | RegExp, to: string) => {
 	const contents = files.get(path) ?? "";
 	const edited = contents.replace(from, to);
 	if (edited === contents) {
-		throw new Error(`${path} no longer contains ${String(from)}; update ci/packages/smoke.ts.`);
+		throw new Error(
+			`${path} no longer contains ${String(from)}; update tooling/publishing/smoke.ts.`,
+		);
 	}
 	set(path, edited);
 };
@@ -85,7 +87,9 @@ const runInstalls = (blocks: ReadonlyArray<Block>) => {
 		.map(({ code }) => code.replace(/^RYOT_VERSION=.*$/m, ""))
 		.join("\n");
 	if (!script.includes("@ryot-io/")) {
-		throw new Error("The docs no longer install @ryot-io packages; update ci/packages/smoke.ts.");
+		throw new Error(
+			"The docs no longer install @ryot-io packages; update tooling/publishing/smoke.ts.",
+		);
 	}
 	run(["bash", "-euo", "pipefail", "-c", script]);
 };

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 
-import rootPackage from "../package.json" with { type: "json" };
+import rootPackage from "../../package.json" with { type: "json" };
 
-const root = new URL("..", import.meta.url).pathname;
+const root = new URL("../..", import.meta.url).pathname;
 const paths = (...patterns: Array<string>) =>
 	patterns.flatMap((pattern) => Array.from(new Bun.Glob(pattern).scanSync({ cwd: root })));
 const dockerfiles = paths("Dockerfile", "apps/*/Dockerfile", "infrastructure/images/*.Dockerfile");

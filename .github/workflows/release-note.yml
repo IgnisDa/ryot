@@ -24,4 +24,4 @@ jobs:
         with:
           bun-version-file: package.json
       - name: Require a release-note fragment for shipped changes
-        run: bun ci/release/release-note.ts
+        run: bun tooling/release/release-note.ts

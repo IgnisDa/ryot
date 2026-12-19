@@ -3,7 +3,7 @@
 ## Documentation And Ownership
 
 - Keep `AGENTS.md` to stable, non-obvious editing rules. Put architecture, protocols, runbooks, and rationale in READMEs. Describe only the current state; children must not repeat parent rules.
-- Every workspace is `private`; `ci/packages` publishes those with a `publishConfig` to npm, under MIT except plugins. See `ci/packages/README.md`.
+- Every workspace is `private`; `tooling/publishing` publishes those with a `publishConfig` to npm, under MIT except plugins. See `tooling/publishing/README.md`.
 - Follow the code ownership map below. Kernel code, sandbox code, and shared wire schemas stay product-agnostic, including copy and fixtures. Plugins supply domain vocabulary and behavior; never branch on their IDs or slugs in the kernel.
 
 ## Code Ownership
@@ -20,7 +20,11 @@
 | `apps/kodi`                                                                           | Kodi add-on that scrobbles playback to an instance.                                                                                                                                                                                 |
 | `e2e`                                                                                 | API and browser integration tests. See its [README](e2e/README.md).                                                                                                                                                                 |
 | `tooling/workspace` | Shared workspace check and fix commands. |
-| `ci`                                                                                  | Repository-wide gates (`duplicate-functions.ts`, `workspace-coverage.ts`, `tool-versions.ts`, fallow `import-rules.json`, the lint plugin, `release/` release-note checks), CI validation, benchmarks, and GitHub Actions. |
+| `ci` | CI validation, benchmarks, and GitHub Actions. |
+| `tooling/repository` | Workspace discovery and repository-wide checks. |
+| `tooling/lint` | Custom Bun lint rules and fixtures. |
+| `tooling/release` | Release preparation, notes and validation. |
+| `tooling/publishing` | npm package validation, staging and publishing. |
 | `infrastructure` | Deployment manifests, container images, and local development services. |
 | `plugins/*`                                                                           | First-party domain plugins, with authored `manifest/`, `backend/`, `client/`, and environment-neutral `shared/` sources. Archives carry source; shipped archives add a prebuilt build cache.                                        |
 | `packages/contract`                                                                   | Client-safe HTTP boundary, generic wire schemas, and plugin manifests.                                                                                                                                                              |
@@ -42,7 +46,7 @@
 | `packages/languages`                                                                  | Environment-neutral ISO 639 lookup.                                                                                                                                                                                                 |
 | `packages/product-facts`                                                              | Product facts the website and the docs both state: search sources, imports, integrations, notification channels, Pro features and the Compose file. |
 | `packages/ts-utils`                                                                   | Environment-neutral, product-agnostic helpers (ordering, bytes, hashing, JSON, metrics). Plugins reach them only through Plugin Kit.                                                                                                |
-| `packages/testing`                                                                    | Shared test infrastructure: runners, the PostgreSQL container, assertions, and fakes.                                                                                                                                               |
+| `tooling/testing`                                                                    | Shared test infrastructure: runners, the PostgreSQL container, assertions, and fakes.                                                                                                                                               |
 | `packages/release-notes`                                                              | Release-note fragments, release rendering, and release versions shared by the release tooling. Authors follow [`.changes/README.md`](.changes/README.md).                                                                           |
 
 ## Engineering
@@ -84,7 +88,7 @@
 ## Workflow
 
 - Stay within the agreed scope. Ask before widening it; do not start another review round after findings are addressed.
-- A change people running or building on Ryot would notice adds a fragment following [`.changes/README.md`](.changes/README.md); otherwise its pull request carries the `no-release-note` label. Run `bun ci/release/release-note.ts <base-branch>` before opening a pull request.
+- A change people running or building on Ryot would notice adds a fragment following [`.changes/README.md`](.changes/README.md); otherwise its pull request carries the `no-release-note` label. Run `bun tooling/release/release-note.ts <base-branch>` before opening a pull request.
 - Cut releases with `.agents/skills/release`.
 - Re-run a failed CI job once only when its log shows a timeout and no assertion failure, and report the re-run; investigate every other failure.
 - `check` only verifies; run `fix` to format and apply lint fixes.

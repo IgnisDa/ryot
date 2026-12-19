@@ -3,11 +3,11 @@ import { Schema } from "effect";
 import { command, output, required } from "../github/actions";
 
 const imagePaths =
-	/^(Dockerfile|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json)$|^(patches|infrastructure\/images|ci\/lint|\.github\/actions)\/|^ci\/(validation|github)\/|^\.github\/workflows\/(main|pr-ci|validate|image-validation|operational|image-candidate)\.yml$/;
+	/^(Dockerfile|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json)$|^(patches|infrastructure\/images|tooling\/(lint|workspace)|\.github\/actions)\/|^ci\/(validation|github)\/|^\.github\/workflows\/(main|pr-ci|validate|image-validation|operational|image-candidate)\.yml$/;
 const kubernetesPaths = /^infrastructure\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/;
 const previewPaths = /^\.github\/workflows\/preview\.yml$/;
 const packagePaths =
-	/^ci\/packages\/|^apps\/docs\/src\/content\/docs\/plugins\/authoring\/(quick-start\.mdx|backend\.mdx|screens\.md|testing\.md)$/;
+	/^tooling\/(publishing|repository|release)\/|^apps\/docs\/src\/content\/docs\/plugins\/authoring\/(quick-start\.mdx|backend\.mdx|screens\.md|testing\.md)$/;
 const agentDocsPaths = /^apps\/docs\/src\/content\/docs\/(agents|plugins\/(authoring|reference))\//;
 
 type Workspace = { name: string; published: boolean; integration: boolean };
@@ -153,7 +153,9 @@ if (import.meta.main) {
 	if (plan.outputs.relevant) {
 		const version = ref.startsWith("refs/tags/")
 			? command("git", "describe", "--tags", "--exact-match", "--match", "v[0-9]*").trim()
-			: /^version=(.+)$/m.exec(command(process.execPath, "ci/packages/version.ts", "develop"))?.[1];
+			: /^version=(.+)$/m.exec(
+					command(process.execPath, "tooling/publishing/version.ts", "develop"),
+				)?.[1];
 		if (!version) {
 			throw new Error("Missing build version");
 		}

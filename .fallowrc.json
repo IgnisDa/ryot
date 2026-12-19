@@ -5,13 +5,13 @@
 		{
 			"name": "bun-lint",
 			"detection": { "type": "fileExists", "pattern": "bunfig.toml" },
-			"configPatterns": ["ci/lint/ryot-plugin.ts"],
+			"configPatterns": ["tooling/lint/ryot-plugin.ts"],
 			"toolingDependencies": ["eslint-plugin-perfectionist"]
 		}
 	],
 	"entry": [
 		"apps/website/server.ts",
-		"ci/release/prepare.ts",
+		"tooling/release/prepare.ts",
 		"packages/plugin-backend-sdk/tests/*-types.ts",
 		"plugins/*/backend/**/*.sandbox.ts",
 		"plugins/*/client/entries/**",
@@ -23,7 +23,7 @@
 		"apps/server/dev.ts",
 		"apps/server/tooling/*.ts",
 		"kernel/sandbox/src/guest/{bootstrap,invocation}.ts",
-		"packages/testing/src/dom.ts"
+		"tooling/testing/src/dom.ts"
 	],
 	"ignorePatterns": [
 		"**/test-fixtures/**",
@@ -433,7 +433,7 @@
 			{ "from": "plugin-shared", "allow": [] }
 		]
 	},
-	"rulePacks": ["ci/import-rules.json"],
+	"rulePacks": ["tooling/repository/import-rules.json"],
 	"rules": {
 		"unused-dev-dependencies": "error",
 		"unused-class-members": "off",

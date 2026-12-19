@@ -48,7 +48,7 @@ const allowed: ReadonlyArray<{ readonly reason: string; readonly files: Readonly
 	},
 ];
 
-const root = new URL("..", import.meta.url).pathname;
+const root = new URL("../..", import.meta.url).pathname;
 const excluded =
 	/(^e2e\/|^apps\/server\/src\/migrations\/|\/drizzle\/|\.generated\.|\.(test|spec)\.tsx?$|\.test-support\.tsx?$|\/(test|tests|testing|test-fixtures)\/)/;
 const listed = Bun.spawnSync(
@@ -108,7 +108,7 @@ assert.equal(
 	violations.length,
 	0,
 	[
-		"Identical function bodies exist in several files. Move them to one owning module, or add a reasoned entry to ci/duplicate-functions.ts.",
+		"Identical function bodies exist in several files. Move them to one owning module, or add a reasoned entry to tooling/repository/duplicate-functions.ts.",
 		...violations.map(
 			([body]) => `${(locations.get(body) ?? []).join("\n")}\n  ${body.slice(0, 160)}`,
 		),

@@ -2,7 +2,7 @@ const fragmentPath = /^\.changes\/(?!README\.md$)[^/]+\.md$/;
 const shippedPaths =
 	/^(kernel|plugins|packages)\/|^apps\/(server|browser-extension|kodi)\/|^infrastructure\/helm\/|^Dockerfile$/;
 const unshippedPaths =
-	/^plugins\/fixture\/|^packages\/testing\/|(^|\/)(fixtures|test-fixtures)\/|\.test(-support)?\.tsx?$|\.md$/;
+	/^plugins\/fixture\/|(^|\/)(fixtures|test-fixtures)\/|\.test(-support)?\.tsx?$|\.md$/;
 
 export function parseNameStatus(output: string) {
 	return output

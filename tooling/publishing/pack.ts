@@ -1,4 +1,4 @@
-import { publishedWorkspaces, root, type Workspace } from "./workspaces.js";
+import { publishedWorkspaces, root, type Workspace } from "@ryot-io/repository/workspaces";
 
 const run = (command: Array<string>, cwd = root) => {
 	const result = Bun.spawnSync(command, { cwd, stdout: "inherit", stderr: "inherit" });
@@ -31,7 +31,7 @@ const missingEntries = (workspace: Workspace, entries: ReadonlySet<string>) =>
 
 const [version, destination] = Bun.argv.slice(2);
 if (version === undefined || destination === undefined) {
-	throw new Error("Usage: bun ci/packages/pack.ts <version> <destination>");
+	throw new Error("Usage: bun tooling/publishing/pack.ts <version> <destination>");
 }
 
 const filters = (selected: ReadonlyArray<Workspace>) =>

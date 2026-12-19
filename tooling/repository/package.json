@@ -1,0 +1,16 @@
+{
+	"name": "@ryot-io/repository",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"devDependencies": {
+		"bun-types": "catalog:",
+		"oxc-parser": "0.162.0"
+	},
+	"exports": {
+		"./workspaces": "./workspaces.ts"
+	}
+}

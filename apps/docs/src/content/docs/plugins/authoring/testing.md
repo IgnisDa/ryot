@@ -67,7 +67,7 @@ have many examples.
 Screen tests mount a page against a fake bridge with `mountPluginPage` from
 `@ryot-io/plugin-client-sdk/testing`, then check which queries it sent and what it rendered. They
 need a DOM: register one in a file you pass to `bun test --preload`. The built-in plugins use
-[this jsdom setup](https://github.com/IgnisDa/ryot/blob/main/packages/testing/src/dom.ts). Start
+[this jsdom setup](https://github.com/IgnisDa/ryot/blob/main/tooling/testing/src/dom.ts). Start
 from the tests in the [fixture plugin's screens](https://github.com/IgnisDa/ryot/tree/main/plugins/fixture/client),
 such as `pokemon-detail.test.tsx`.
 

@@ -8,14 +8,14 @@ release with its own notes. Agents cut releases with the
 ## Cutting a release
 
 1. On a branch from `main`, or from a `release/v<major>[.<minor>]` maintenance branch, run
-   `bun ci/release/prepare.ts`. It suggests the next version from the previous release tag and the
+   `bun tooling/release/prepare.ts`. It suggests the next version from the previous release tag and the
    fragments (`breaking` needs a major release, `feature` a minor one, anything else a patch), or
    takes the version as its argument, which a release with only an introduction, such as a
    rewrite's major release, needs. It moves every fragment into `releases/<version>/`, writes
    `_release.md` with today's date, and stages both folders.
 2. Write an introduction under the front matter of `_release.md` if the release needs one, such as a
    pointer to the upgrade guide for a major release, a known issue, or a summary. Edit the fragments
-   in place to polish their wording. Preview the notes with `bun ci/release/notes.ts v<version>`.
+   in place to polish their wording. Preview the notes with `bun tooling/release/notes.ts v<version>`.
 3. Commit and open a pull request. The `Release Tag` workflow checks the notes on the pull request;
    merging it is the approval. On the merged commit, the workflow tags `v<version>`, which starts
    the release run.

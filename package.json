@@ -56,7 +56,7 @@
 		"docker:up": "docker compose -f infrastructure/development/docker-compose.yml up",
 		"check": "bun run check:repo && turbo run check",
 		"docker:down": "docker compose -f infrastructure/development/docker-compose.yml down",
-		"check:repo": "bun ci/workspace-coverage.ts && bun ci/release/check.ts && bun ci/packages/check.ts && bun ci/tool-versions.ts && bun ci/duplicate-functions.ts && turbo run check:references && fallow --only dead-code,architecture"
+		"check:repo": "bun tooling/repository/workspace-coverage.ts && bun tooling/release/check.ts && bun tooling/publishing/check.ts && bun tooling/repository/tool-versions.ts && bun tooling/repository/duplicate-functions.ts && turbo run check:references && fallow --only dead-code,architecture"
 	},
 	"devDependencies": {
 		"@effect/tsgo": "0.76.2",

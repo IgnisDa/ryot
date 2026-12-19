@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
-import rootTsconfig from "../tsconfig.json" with { type: "json" };
-import { root, workspaces } from "./packages/workspaces";
+import rootTsconfig from "../../tsconfig.json" with { type: "json" };
+import { root, workspaces } from "./workspaces";
 
 const configs = await Promise.all(
 	workspaces.map(({ directory }) => Bun.file(root + directory + "/tsconfig.json").exists()),

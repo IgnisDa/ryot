@@ -30,7 +30,7 @@ options = { useTabs = false }
 typeAware = true
 maxWarnings = 0
 reportUnusedDisableDirectives = "error"
-plugins = ["eslint-plugin-perfectionist", "./ci/lint/ryot-plugin.ts"]
+plugins = ["eslint-plugin-perfectionist", "./tooling/lint/ryot-plugin.ts"]
 ignorePatterns = [
 	"**/dist/**",
 	"**/.wxt/**",

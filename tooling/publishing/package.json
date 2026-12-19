@@ -1,0 +1,16 @@
+{
+	"name": "@ryot-io/publishing",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"devDependencies": {
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/release": "workspace:*",
+		"@ryot-io/release-notes": "workspace:*",
+		"@ryot-io/repository": "workspace:*",
+		"bun-types": "catalog:"
+	}
+}

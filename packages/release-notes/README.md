@@ -1,7 +1,7 @@
 # Release notes
 
 The release-note model shared by the release tooling. [`.changes/README.md`](../../.changes/README.md)
-describes fragments for authors, and [releasing](../../ci/release/README.md) the release process.
+describes fragments for authors, and [releasing](../../tooling/release/README.md) the release process.
 
 - `fragment` parses one fragment (front matter and Markdown text), defaulting `audience` to `users`.
   Fragment and introduction text has no headings and links only with full URLs.

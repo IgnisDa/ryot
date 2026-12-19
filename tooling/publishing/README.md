@@ -64,12 +64,12 @@ Pull requests run all three against a throwaway Verdaccio registry (`registry.sh
 in the `validate-packages` job of `.github/workflows/validate.yml`. To run them locally:
 
 ```sh
-bash ci/packages/registry.sh /tmp/ryot-npmrc
-eval "$(bun ci/packages/version.ts develop | sed 's/^/export /')"
-bun ci/packages/pack.ts "$version" /tmp/ryot-packages
+bash tooling/publishing/registry.sh /tmp/ryot-npmrc
+eval "$(bun tooling/publishing/version.ts develop | sed 's/^/export /')"
+bun tooling/publishing/pack.ts "$version" /tmp/ryot-packages
 NPM_CONFIG_REGISTRY=http://localhost:4873/ NPM_CONFIG_USERCONFIG=/tmp/ryot-npmrc \
-  bun ci/packages/publish.ts /tmp/ryot-packages "$tag"
-bun ci/packages/smoke.ts http://localhost:4873/ "$version"
+  bun tooling/publishing/publish.ts /tmp/ryot-packages "$tag"
+bun tooling/publishing/smoke.ts http://localhost:4873/ "$version"
 docker rm --force ryot-package-registry
 ```
 

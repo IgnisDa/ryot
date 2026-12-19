@@ -179,14 +179,10 @@
     "ci": {
       "name": "@ryot-io/ci",
       "devDependencies": {
-        "@ryot-io/contract": "workspace:*",
-        "@ryot-io/release-notes": "workspace:*",
         "@ryot-io/testing": "workspace:*",
         "@ryot-io/ts-utils": "workspace:*",
-        "@typescript-eslint/utils": "8.75.0",
         "bun-types": "catalog:",
         "effect": "catalog:",
-        "oxc-parser": "0.162.0",
       },
     },
     "e2e": {
@@ -807,34 +803,6 @@
         "@voila.dev/effect-bun-test": "catalog:",
       },
     },
-    "packages/testing": {
-      "name": "@ryot-io/testing",
-      "bin": {
-        "ryot-test": "./src/run-package-tests.ts",
-      },
-      "dependencies": {
-        "@effect/platform-bun": "catalog:",
-        "@testing-library/react": "catalog:",
-        "@types/jsdom": "30.0.0",
-        "effect": "catalog:",
-        "get-port": "7.2.0",
-        "jsdom": "catalog:",
-      },
-      "devDependencies": {
-        "@testcontainers/postgresql": "catalog:",
-        "@voila.dev/effect-bun-test": "catalog:",
-        "bun-types": "catalog:",
-        "testcontainers": "catalog:",
-      },
-      "peerDependencies": {
-        "@testcontainers/postgresql": "12.2.2",
-        "testcontainers": "12.2.2",
-      },
-      "optionalPeers": [
-        "@testcontainers/postgresql",
-        "testcontainers",
-      ],
-    },
     "packages/ts-utils": {
       "name": "@ryot-io/ts-utils",
       "version": "0.0.0",
@@ -940,6 +908,70 @@
         "react": "catalog:",
         "react-dom": "catalog:",
       },
+    },
+    "tooling/lint": {
+      "name": "@ryot-io/lint",
+      "devDependencies": {
+        "@ryot-io/testing": "workspace:*",
+        "@typescript-eslint/utils": "8.75.0",
+        "bun-types": "catalog:",
+        "effect": "catalog:",
+      },
+    },
+    "tooling/publishing": {
+      "name": "@ryot-io/publishing",
+      "devDependencies": {
+        "@ryot-io/contract": "workspace:*",
+        "@ryot-io/release": "workspace:*",
+        "@ryot-io/release-notes": "workspace:*",
+        "@ryot-io/repository": "workspace:*",
+        "bun-types": "catalog:",
+      },
+    },
+    "tooling/release": {
+      "name": "@ryot-io/release",
+      "devDependencies": {
+        "@ryot-io/contract": "workspace:*",
+        "@ryot-io/release-notes": "workspace:*",
+        "@ryot-io/testing": "workspace:*",
+        "bun-types": "catalog:",
+        "effect": "catalog:",
+      },
+    },
+    "tooling/repository": {
+      "name": "@ryot-io/repository",
+      "devDependencies": {
+        "bun-types": "catalog:",
+        "oxc-parser": "0.162.0",
+      },
+    },
+    "tooling/testing": {
+      "name": "@ryot-io/testing",
+      "bin": {
+        "ryot-test": "./src/run-package-tests.ts",
+      },
+      "dependencies": {
+        "@effect/platform-bun": "catalog:",
+        "@testing-library/react": "catalog:",
+        "@types/jsdom": "30.0.0",
+        "effect": "catalog:",
+        "get-port": "7.2.0",
+        "jsdom": "catalog:",
+      },
+      "devDependencies": {
+        "@testcontainers/postgresql": "catalog:",
+        "@voila.dev/effect-bun-test": "catalog:",
+        "bun-types": "catalog:",
+        "testcontainers": "catalog:",
+      },
+      "peerDependencies": {
+        "@testcontainers/postgresql": "12.2.2",
+        "testcontainers": "12.2.2",
+      },
+      "optionalPeers": [
+        "@testcontainers/postgresql",
+        "testcontainers",
+      ],
     },
     "tooling/workspace": {
       "name": "@ryot-io/workspace",
@@ -1757,6 +1789,8 @@
 
     "@ryot-io/languages": ["@ryot-io/languages@workspace:packages/languages"],
 
+    "@ryot-io/lint": ["@ryot-io/lint@workspace:tooling/lint"],
+
     "@ryot-io/media-plugin": ["@ryot-io/media-plugin@workspace:plugins/media"],
 
     "@ryot-io/plugin-archive": ["@ryot-io/plugin-archive@workspace:packages/plugin-archive"],
@@ -1777,7 +1811,13 @@
 
     "@ryot-io/product-facts": ["@ryot-io/product-facts@workspace:packages/product-facts"],
 
+    "@ryot-io/publishing": ["@ryot-io/publishing@workspace:tooling/publishing"],
+
+    "@ryot-io/release": ["@ryot-io/release@workspace:tooling/release"],
+
     "@ryot-io/release-notes": ["@ryot-io/release-notes@workspace:packages/release-notes"],
+
+    "@ryot-io/repository": ["@ryot-io/repository@workspace:tooling/repository"],
 
     "@ryot-io/ryotql": ["@ryot-io/ryotql@workspace:packages/ryotql"],
 
@@ -1787,7 +1827,7 @@
 
     "@ryot-io/server": ["@ryot-io/server@workspace:apps/server"],
 
-    "@ryot-io/testing": ["@ryot-io/testing@workspace:packages/testing"],
+    "@ryot-io/testing": ["@ryot-io/testing@workspace:tooling/testing"],
 
     "@ryot-io/ts-utils": ["@ryot-io/ts-utils@workspace:packages/ts-utils"],
 

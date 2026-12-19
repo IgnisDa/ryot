@@ -1,0 +1,20 @@
+{
+	"name": "@ryot-io/release",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"check": "ryot-check",
+		"fix": "ryot-fix",
+		"test": "ryot-test"
+	},
+	"devDependencies": {
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/release-notes": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
+		"bun-types": "catalog:",
+		"effect": "catalog:"
+	},
+	"exports": {
+		"./repository": "./repository.ts"
+	}
+}

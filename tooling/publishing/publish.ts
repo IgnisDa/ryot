@@ -12,7 +12,7 @@ const isPacked = (value: unknown): value is Packed =>
 
 const [directory, tag] = Bun.argv.slice(2);
 if (directory === undefined || tag === undefined) {
-	throw new Error("Usage: bun ci/packages/publish.ts <packed directory> <dist-tag>");
+	throw new Error("Usage: bun tooling/publishing/publish.ts <packed directory> <dist-tag>");
 }
 
 const listed: unknown = await Bun.file(`${directory}/packages.json`).json();

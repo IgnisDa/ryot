@@ -1,7 +1,6 @@
 import { formatVersion, parseVersion } from "@ryot-io/contract/modules/system/version";
 import { releaseChannel } from "@ryot-io/release-notes/version";
-
-import { git } from "../release/repository.js";
+import { git } from "@ryot-io/release/repository";
 
 const release = (tag: string) => {
 	const version = parseVersion(tag);
@@ -23,7 +22,7 @@ const develop = () => {
 
 const [channel, tag] = Bun.argv.slice(2);
 if (channel !== "develop" && (channel !== "release" || tag === undefined)) {
-	throw new Error("Usage: bun ci/packages/version.ts develop | release <tag>");
+	throw new Error("Usage: bun tooling/publishing/version.ts develop | release <tag>");
 }
 const resolved = channel === "develop" ? develop() : release(tag ?? "");
 console.log(`version=${resolved.version}\ntag=${resolved.tag}`);

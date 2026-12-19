@@ -40,7 +40,7 @@ test("changes nobody running Ryot would notice need no fragment", () => {
 		problem([
 			"M\tkernel/backend/src/modules/system/routes.test.ts",
 			"M\tkernel/client/src/settings.test.tsx",
-			"M\tpackages/testing/src/runner.ts",
+			"M\ttooling/testing/src/runner.ts",
 			"M\tplugins/fixture/manifest/plugin.ts",
 			"M\tplugins/media/backend/fixtures/tmdb.json",
 			"M\tkernel/backend/README.md",
