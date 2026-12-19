@@ -4,22 +4,11 @@ import {
 	ingestionArtifactsSchema,
 } from "@ryot-io/plugin-backend-sdk/imports";
 import { Schema } from "@ryot-io/plugin-kit/effect";
-import { JsonValue, strictStruct } from "@ryot-io/plugin-kit/schema";
+import { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { MediaCopyDetails } from "../../shared/media-copy";
 import { UnresolvedEpisodeRef } from "../../shared/media-history";
 import { MediaImportPopulationWorkflowOutput } from "../contracts/workflows";
-
-const isHttpUrl = (value: string): true | string => {
-	try {
-		const url = new URL(value.trim());
-		return ["http:", "https:"].includes(url.protocol) ? true : "must be a valid http or https URL";
-	} catch {
-		return "must be a valid http or https URL";
-	}
-};
-
-const TraktImportUrl = Schema.String.pipe(Schema.check(Schema.makeFilter(isHttpUrl)));
 
 const ResolvedEntityRef = Schema.Struct({
 	externalId: Schema.String,
@@ -153,26 +142,6 @@ export const MediaImportAdapterBatch = Schema.Struct({
 	recordedCopies: Schema.Array(MediaImportRecordedCopy),
 	entityGroups: Schema.Array(MediaImportBatchEntityGroup),
 });
-
-const traktUserTarget = strictStruct({
-	mode: Schema.Literal("user"),
-	username: Schema.NonEmptyString,
-});
-
-const traktListTarget = strictStruct({
-	url: TraktImportUrl,
-	mode: Schema.Literal("list"),
-	collection: Schema.NonEmptyString,
-});
-
-const traktExportTarget = strictStruct({
-	mode: Schema.Literal("export"),
-	exportUploadToken: Schema.Literal("exportUploadToken"),
-});
-
-const TraktImportTarget = Schema.Union([traktUserTarget, traktListTarget, traktExportTarget]);
-
-type TraktImportTarget = typeof TraktImportTarget.Type;
 
 const MediaImportFinalizedEvent = Schema.Struct({
 	...mediaEventFields,

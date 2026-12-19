@@ -3,13 +3,6 @@ import { Schema } from "effect";
 
 import { IngestionRecoveryCursor } from "#modules/imports/runtime/recovery-cursor";
 
-const IntegrationWebhookDelivery = Schema.Struct({
-	rawBody: Schema.String,
-	contentType: Schema.String,
-});
-
-type IntegrationWebhookDelivery = typeof IntegrationWebhookDelivery.Type;
-
 export const IntegrationRunJobData = Schema.Struct({
 	userId: UserId,
 	runId: ImportRunId,

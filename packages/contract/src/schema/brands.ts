@@ -1,7 +1,5 @@
 import { Schema } from "effect";
 
-import { HttpUrl } from "./utils";
-
 export { UserId } from "@ryot-io/instance-contract/user";
 
 export const EventId = Schema.String.pipe(Schema.brand("EventId"));
@@ -149,10 +147,6 @@ export const Slug = Schema.String.pipe(
 );
 
 export type Slug = typeof Slug.Type;
-
-const RemoteImageUrl = HttpUrl.pipe(Schema.brand("RemoteImageUrl"));
-
-type RemoteImageUrl = typeof RemoteImageUrl.Type;
 
 export const ReminderId = Schema.String.pipe(Schema.brand("ReminderId"));
 

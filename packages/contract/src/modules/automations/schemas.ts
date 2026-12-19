@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { NotificationSubscriptionId, RelationshipSchemaSlug } from "../../schema/brands";
+import { NotificationSubscriptionId } from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
 import { strictStruct } from "../../schema/utils";
 import { SignalSchemaReference } from "../plugins/references";
@@ -12,17 +12,6 @@ export type AutomationRuleMetadata = typeof AutomationRuleMetadata.Type;
 export const SignalCatalogState = Schema.Literals(["active", "hidden"]);
 
 export type SignalCatalogState = typeof SignalCatalogState.Type;
-
-const SignalAudiencePolicy = Schema.Union([
-	strictStruct({ kind: Schema.Literal("actor") }),
-	strictStruct({
-		kind: Schema.Literal("related_users"),
-		relationshipSchemaSlug: RelationshipSchemaSlug,
-		subjectSide: Schema.Literals(["source", "target"]),
-	}),
-]);
-
-type SignalAudiencePolicy = typeof SignalAudiencePolicy.Type;
 
 export const InstallNotificationRuleBody = strictStruct({ signalSchema: SignalSchemaReference });
 

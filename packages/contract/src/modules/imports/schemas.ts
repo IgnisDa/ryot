@@ -1,12 +1,11 @@
 import { Message } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
-import { EntitySchemaSlug, EventSchemaSlug, ImportRunId } from "../../schema/brands";
+import { ImportRunId } from "../../schema/brands";
 import { EntitlementRequiredReason } from "../../schema/entitlement";
 import { JsonValue } from "../../schema/json";
 import { DeclarationReference } from "../plugins/references";
 import { PluginInstallationUnavailableReason } from "../scripts/boundary-reason";
-import { importRunFailureStages } from "./types";
 
 export const ingestionBlockReasonFields = {
 	key: Schema.NonEmptyString,
@@ -108,27 +107,6 @@ export const ImportRunFailureReason = Schema.Union([
 ]);
 
 export type ImportRunFailureReason = typeof ImportRunFailureReason.Type;
-
-const ImportRunFailureSchema = Schema.Struct({
-	id: Schema.String,
-	runId: ImportRunId,
-	createdAt: Schema.String,
-	itemIndex: Schema.Finite,
-	reason: ImportRunFailureReason,
-	sourceLabel: Schema.NullOr(Schema.String),
-	sourceIdentifier: Schema.NullOr(Schema.String),
-	eventSchemaSlug: Schema.NullOr(EventSchemaSlug),
-	entitySchemaSlug: Schema.NullOr(EntitySchemaSlug),
-	stage: Schema.Literals([...importRunFailureStages]),
-});
-
-const ImportRunFailuresExport = Schema.Struct({
-	runId: ImportRunId,
-	source: Schema.String,
-	failures: Schema.Array(ImportRunFailureSchema),
-});
-
-type ImportRunFailuresExport = typeof ImportRunFailuresExport.Type;
 
 export const importInternalPropertyNames: ReadonlySet<string> = new Set([
 	"integrationId",

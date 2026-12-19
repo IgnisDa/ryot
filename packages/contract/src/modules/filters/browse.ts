@@ -99,9 +99,6 @@ const authored = browseFields(
 const BrowseValueField = resolved.value;
 type BrowseValueField = typeof BrowseValueField.Type;
 
-const BrowseSortField = resolved.sort;
-type BrowseSortField = typeof BrowseSortField.Type;
-
 export const BrowseField = resolved.field;
 export type BrowseField = typeof BrowseField.Type;
 
