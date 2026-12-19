@@ -1,7 +1,7 @@
 # Bun lint plugin
 
 `ryot-plugin.ts` holds the repository's `ryot/*` rules, enabled in the root `bunfig.toml` and
-tested by `ryot-plugin.test.ts` (`bun test`, part of `bun run check:tooling`).
+tested by `ryot-plugin.test.ts` (`bun turbo run test --filter=@ryot-io/ci`).
 
 Client sources (kernel client, kernel renderers, the UI and client SDKs, and `plugins/*/client`,
 excluding tests) enable three copy and UI rules over every string literal, template literal part and

@@ -7,7 +7,7 @@ packs, validates and publishes them.
 
 Every workspace is `private`, so nothing can be published from the repository as it stands. A
 workspace is published exactly when its `package.json` has a `publishConfig`, and only `pack.ts`
-turns it into a publishable package. `check.ts` (part of `bun run check:tooling`) keeps that set
+turns it into a publishable package. `check.ts` (part of `bun run check:repo`) keeps that set
 consistent:
 
 - The packages plugin authors install (`@ryot-io/cli`, the plugin SDKs and `@ryot-io/plugin-kit`,

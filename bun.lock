@@ -181,6 +181,7 @@
       "devDependencies": {
         "@ryot-io/contract": "workspace:*",
         "@ryot-io/release-notes": "workspace:*",
+        "@ryot-io/testing": "workspace:*",
         "@ryot-io/ts-utils": "workspace:*",
         "@typescript-eslint/utils": "8.75.0",
         "bun-types": "catalog:",

@@ -54,7 +54,7 @@ jobs:
           filter: blob:none
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
-      - run: bun run check:tooling
+      - run: bun run check:repo
         env:
           FALLOW_FORMAT: github-annotations
       - name: Check the affected workspaces
@@ -62,7 +62,7 @@ jobs:
           AFFECTED_FILTERS: ${{ needs.plan.outputs.affected-filters }}
         run: |
           read -ra filters <<< "$AFFECTED_FILTERS"
-          bun turbo run check check:references "${filters[@]}"
+          bun turbo run check "${filters[@]}"
 
   test-workspaces:
     needs: plan
