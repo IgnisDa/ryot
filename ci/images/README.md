@@ -41,12 +41,12 @@ tmp/runner-image`, then `docker build -f Dockerfile tmp/runner-image`.
 ## Validation
 
 Workspace checks and tests run on the runner, in three `RYOT_TEST_SHARD` jobs for tests. Once they
-pass, one job per architecture builds the candidate: `stage-runner.sh` builds the server, client,
-plugins, and sandbox with Turbo in `ryot-ci` and lays them out as the root `Dockerfile`'s context,
-which only packages them. Its `node_modules` is the production install of the two plugin compilers
-and `@ryot-io/plugin-build`, whose `oxlint` and `oxlint-tsgolint` binaries lint plugin builds; the
-image build runs `smoke-compiler-workers.js`, so a compiler worker or linter that cannot run fails
-it. Integration tests then run in three shards per architecture and e2e in
+pass, `stage-runner.sh` builds the server, client, plugins and sandbox with Turbo in `ryot-ci`.
+On each architecture the root `Dockerfile` uses Bun AOT to compile the server and the compiler
+smoke test. The build runs the compiled test against the installed JavaScript workers and linter.
+The same Bun executable runs `dist/main.aot` and launches the workers.
+
+Integration tests then run in three shards per architecture and e2e in
 eight amd64 shards, each in `ryot-ci` on the checkout, restoring the candidate's builds from the
 Turbo cache. Each of the four operational tests also runs on a separate amd64 runner when e2e is selected. Integration shard 1 also runs the sandbox launcher suite as root. The website's e2e
 tests run in `ryot-ci` too. Kubernetes acceptance runs on the amd64 candidate archive.

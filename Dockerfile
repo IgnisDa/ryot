@@ -1,4 +1,4 @@
-# Packages artifacts that ci/images/stage-runner.sh builds; the staging directory is the context.
+# ci/images/stage-runner.sh prepares the build context.
 FROM oven/bun:1.5.0-debian
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && \
     rm -rf /var/lib/apt/lists/*
@@ -15,5 +15,14 @@ RUN mkdir -p /home/ryot/logs /home/ryot/plugins /home/ryot/storage /home/ryot/tm
 COPY --chown=ryot-backend:ryot-backend home/ ./
 USER 1001:1001
 ENV NODE_ENV=production
-RUN bun dist/smoke-compiler-workers.js
-CMD ["bun", "run", "dist/main.js"]
+# Workers need the Bun executable and resolve their files beside the on-disk bundle.
+RUN set -eu; \
+    for entry in smoke-compiler-workers main; do \
+        bun compile "dist/$entry.js" --outfile "dist/$entry.aot" \
+            --no-compile-runtime --aot-allow-code-from-disk \
+            --define 'import.meta.dir="/home/ryot/dist"' \
+            --define "import.meta.url=\"file:///home/ryot/dist/$entry.js\""; \
+    done; \
+    bun --aot-program-file dist/smoke-compiler-workers.aot; \
+    rm dist/smoke-compiler-workers.aot
+CMD ["bun", "--aot-program-file", "dist/main.aot"]
