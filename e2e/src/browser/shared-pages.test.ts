@@ -121,6 +121,7 @@ it.live("publishes a reviewed copy, recovers its link and invalidates an open vi
 		const search = visitor.getByPlaceholder("Search");
 		yield* search.fill("piran");
 		expect(yield* visitor.getByText("The Hobbit", { exact: true }).count).toBe(0);
+		expect(yield* visitor.getByText("Where to start", { exact: true }).count).toBe(1);
 		yield* visitor.getByText("Piranesi", { exact: true }).click();
 		yield* visitor.getByRole("dialog").getByText("2020").waitFor({ state: "visible" });
 		const item = copy.items.find((entry) => entry.name === "Piranesi");
@@ -254,6 +255,7 @@ it.live("isolates an approved private chart and keeps its table after uninstall"
 		expect(yield* drawing.getByRole("button").count).toBe(2);
 		yield* drawing.getByRole("button").first().focus();
 		expect(yield* drawing.locator("strong:visible").count).toBe(1);
+		yield* visitor.getByRole("button", { exact: true, name: "Table" }).click();
 		expect(yield* visitor.getByRole("row").count).toBe(2);
 		yield* uninstallPrivatePlugin(client, installed.id, installed.activationId);
 		const later = yield* browser.newPage();

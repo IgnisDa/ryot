@@ -54,6 +54,7 @@ export function VisitorPage({ page }: { readonly page: Awaited<ReturnType<typeof
 					visitor={{
 						initial: page.detail,
 						next: page.content.nextCursor,
+						nextSection: page.content.nextSection,
 						copy: (key) => shareOrCopy({ url: `${page.base}${key}` }),
 						load: (after) => runtime.runSync(PublishingApi).read({ ...page.grant, after }),
 						open: (key) =>
