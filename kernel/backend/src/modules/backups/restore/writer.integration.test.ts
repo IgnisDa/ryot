@@ -2137,6 +2137,7 @@ describe("account backup restore in PostgreSQL", () => {
 									ordinal: 0,
 									key: "old-key",
 									name: "Detached",
+									format: "feature",
 									subject: "detached-item",
 									editionId: "original-edition",
 								}),
@@ -2319,6 +2320,7 @@ describe("account backup restore in PostgreSQL", () => {
 							db.select().from(tables.sharedRow).where(eq(tables.sharedRow.editionId, editionId)),
 						);
 						expect(saved?.name).toBe("Detached");
+						expect(saved?.format).toBe("feature");
 						expect(saved?.key).not.toBe("old-key");
 						expect(saved?.subject).not.toBe("detached-item");
 						const restoredApps = yield* applications.listApps(destinationUser);

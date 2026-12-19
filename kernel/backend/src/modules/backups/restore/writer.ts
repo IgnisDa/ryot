@@ -3004,6 +3004,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 											value: value.value,
 											key: yield* newUuid,
 											detail: value.detail,
+											format: value.format,
 											section: value.section,
 											subject: mappings.get(value.subject) ?? (yield* newUuid),
 										});

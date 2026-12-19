@@ -24,7 +24,7 @@ import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
-import { ShareRequest } from "@ryot-io/contract/modules/publishing/schemas";
+import { PublishedFormat, ShareRequest } from "@ryot-io/contract/modules/publishing/schemas";
 import {
 	ReminderReason,
 	ReminderScheduleEvidence,
@@ -611,6 +611,7 @@ export const ArchiveSharedPage = Schema.Union([
 		page: pageIndex,
 		ordinal: pageIndex,
 		name: Schema.String,
+		format: PublishedFormat,
 		kind: Schema.Literal("row"),
 		subject: Schema.NonEmptyString,
 		value: Schema.NullOr(Schema.Finite),

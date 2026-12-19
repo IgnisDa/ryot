@@ -68,6 +68,7 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 							value: schema.sharedRow.value,
 							image: schema.sharedRow.image,
 							detail: schema.sharedRow.detail,
+							format: schema.sharedRow.format,
 							section: schema.sharedRow.section,
 							ordinal: schema.sharedRow.ordinal,
 							subject: schema.sharedRow.subject,
