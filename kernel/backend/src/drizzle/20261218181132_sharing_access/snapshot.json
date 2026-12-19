@@ -1,0 +1,658 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "073e4dc7-4574-4194-a3b2-6d4b452be3f8",
+	"prevIds": ["97dc5296-0a07-4cf7-b0c1-0750aa108a3c"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "shared_link"],
+			"writes": [
+				"s|tbl|public.shared_link",
+				"n|tbl|public.shared_link",
+				"e|tbl|public.shared_link",
+				"n|rel|public.shared_link",
+				"n|type|public.shared_link",
+				"n|rel|public.shared_link_pkey",
+				"n|rel|public.shared_link_link_hash_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "shared_page", "rule"],
+			"writes": [
+				"s|col|public.shared_page.rule",
+				"n|col|public.shared_page.rule",
+				"e|col|public.shared_page.rule"
+			],
+			"reads": ["n|tbl|public.shared_page", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "shared_page", "entry_id"],
+			"writes": [
+				"s|col|public.shared_page.entry_id",
+				"n|col|public.shared_page.entry_id",
+				"e|col|public.shared_page.entry_id"
+			],
+			"reads": ["n|tbl|public.shared_page", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "shared_page", "public_key"],
+			"writes": [
+				"s|col|public.shared_page.public_key",
+				"n|col|public.shared_page.public_key",
+				"e|col|public.shared_page.public_key"
+			],
+			"reads": ["n|tbl|public.shared_page", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "shared_page", "public_path"],
+			"writes": [
+				"s|col|public.shared_page.public_path",
+				"n|col|public.shared_page.public_path",
+				"e|col|public.shared_page.public_path"
+			],
+			"reads": ["n|tbl|public.shared_page", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "shared_page", "next_refresh_at"],
+			"writes": [
+				"s|col|public.shared_page.next_refresh_at",
+				"n|col|public.shared_page.next_refresh_at",
+				"e|col|public.shared_page.next_refresh_at"
+			],
+			"reads": ["n|tbl|public.shared_page", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "shared_page", "address"],
+			"writes": [
+				"s|col|public.shared_page.address",
+				"n|col|public.shared_page.address",
+				"e|col|public.shared_page.address"
+			],
+			"reads": ["n|tbl|public.shared_page", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "shared_page", "failures"],
+			"writes": [
+				"s|col|public.shared_page.failures",
+				"n|col|public.shared_page.failures",
+				"e|col|public.shared_page.failures"
+			],
+			"reads": ["n|tbl|public.shared_page", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "shared_page", "community"],
+			"writes": [
+				"s|col|public.shared_page.community",
+				"n|col|public.shared_page.community",
+				"e|col|public.shared_page.community"
+			],
+			"reads": ["n|tbl|public.shared_page", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "shared_row", "value"],
+			"writes": [
+				"s|col|public.shared_row.value",
+				"n|col|public.shared_row.value",
+				"e|col|public.shared_row.value"
+			],
+			"reads": ["n|tbl|public.shared_row", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "shared_row", "section"],
+			"writes": [
+				"s|col|public.shared_row.section",
+				"n|col|public.shared_row.section",
+				"e|col|public.shared_row.section"
+			],
+			"reads": ["n|tbl|public.shared_row", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "shared_row", "membership_id"],
+			"writes": [
+				"s|col|public.shared_row.membership_id",
+				"n|col|public.shared_row.membership_id",
+				"e|col|public.shared_row.membership_id"
+			],
+			"reads": ["n|tbl|public.shared_row", "n|sch|public"]
+		},
+		{
+			"statementType": "add_unique",
+			"statementTarget": ["table", "public", "shared_page"],
+			"writes": [
+				"s|uq|public.shared_page.shared_page_public_path_key",
+				"n|uq|public.shared_page.shared_page_public_path_key",
+				"e|uq|public.shared_page.shared_page_public_path_key",
+				"n|con|public.shared_page.shared_page_public_path_key",
+				"n|rel|public.shared_page_public_path_key"
+			],
+			"reads": ["n|tbl|public.shared_page", "n|sch|public", "n|col|public.shared_page.public_path"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "shared_link", "shared_link_page_idx"],
+			"writes": [
+				"s|idx|public.shared_link_page_idx",
+				"n|idx|public.shared_link_page_idx",
+				"e|idx|public.shared_link_page_idx",
+				"n|rel|public.shared_link_page_idx"
+			],
+			"reads": ["n|tbl|public.shared_link", "n|sch|public", "n|col|public.shared_link.page_id"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "shared_page", "shared_page_refresh_idx"],
+			"writes": [
+				"s|idx|public.shared_page_refresh_idx",
+				"n|idx|public.shared_page_refresh_idx",
+				"e|idx|public.shared_page_refresh_idx",
+				"n|rel|public.shared_page_refresh_idx"
+			],
+			"reads": [
+				"n|tbl|public.shared_page",
+				"n|sch|public",
+				"n|col|public.shared_page.next_refresh_at"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "shared_link"],
+			"writes": [
+				"s|fk|public.shared_link.shared_link_page_id_shared_page_id_fkey",
+				"n|fk|public.shared_link.shared_link_page_id_shared_page_id_fkey",
+				"e|fk|public.shared_link.shared_link_page_id_shared_page_id_fkey",
+				"n|con|public.shared_link.shared_link_page_id_shared_page_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.shared_link",
+				"n|sch|public",
+				"n|tbl|public.shared_page",
+				"n|sch|public",
+				"n|col|public.shared_link.page_id",
+				"n|col|public.shared_page.id",
+				"e|uniqueness|public.shared_page.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "shared_page"],
+			"writes": [
+				"s|fk|public.shared_page.shared_page_user_id_entry_id_personal_entry_user_id_id_fkey",
+				"n|fk|public.shared_page.shared_page_user_id_entry_id_personal_entry_user_id_id_fkey",
+				"e|fk|public.shared_page.shared_page_user_id_entry_id_personal_entry_user_id_id_fkey",
+				"n|con|public.shared_page.shared_page_user_id_entry_id_personal_entry_user_id_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.shared_page",
+				"n|sch|public",
+				"n|tbl|public.personal_entry",
+				"n|sch|public",
+				"n|col|public.shared_page.user_id",
+				"n|col|public.shared_page.entry_id",
+				"n|col|public.personal_entry.user_id",
+				"n|col|public.personal_entry.id",
+				"e|uniqueness|public.personal_entry.id.user_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "shared_row"],
+			"writes": [
+				"s|fk|public.shared_row.shared_row_membership_id_relationship_id_fkey",
+				"n|fk|public.shared_row.shared_row_membership_id_relationship_id_fkey",
+				"e|fk|public.shared_row.shared_row_membership_id_relationship_id_fkey",
+				"n|con|public.shared_row.shared_row_membership_id_relationship_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.shared_row",
+				"n|sch|public",
+				"n|tbl|public.relationship",
+				"n|sch|public",
+				"n|col|public.shared_row.membership_id",
+				"n|col|public.relationship.id",
+				"e|uniqueness|public.relationship.id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "shared_link",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_link",
+				"name": "id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_link",
+				"name": "label",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_link",
+				"name": "opened_at",
+				"type": "timestamp(3) with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_link",
+				"name": "expires_at",
+				"type": "timestamp(3) with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_link",
+				"name": "link_hash",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_link",
+				"name": "secret",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_link",
+				"name": "page_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_page",
+				"name": "rule",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_page",
+				"name": "entry_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_page",
+				"name": "public_key",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_page",
+				"name": "public_path",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_page",
+				"name": "next_refresh_at",
+				"type": "timestamp(3) with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_page",
+				"name": "address",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_page",
+				"name": "failures",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "0",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_page",
+				"name": "community",
+				"type": "boolean",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "false",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_row",
+				"name": "value",
+				"type": "double precision",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_row",
+				"name": "section",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "0",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_row",
+				"name": "membership_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_link",
+				"name": "shared_link_page_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "page_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_page",
+				"name": "shared_page_refresh_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "next_refresh_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_link",
+				"name": "shared_link_page_id_shared_page_id_fkey",
+				"nameExplicit": false,
+				"columns": ["page_id"],
+				"schemaTo": "public",
+				"tableTo": "shared_page",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_page",
+				"name": "shared_page_user_id_entry_id_personal_entry_user_id_id_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id", "entry_id"],
+				"schemaTo": "public",
+				"tableTo": "personal_entry",
+				"columnsTo": ["user_id", "id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_row",
+				"name": "shared_row_membership_id_relationship_id_fkey",
+				"nameExplicit": false,
+				"columns": ["membership_id"],
+				"schemaTo": "public",
+				"tableTo": "relationship",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "SET NULL",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_link",
+				"name": "shared_link_pkey",
+				"columns": ["id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_link",
+				"name": "shared_link_link_hash_key",
+				"nameExplicit": false,
+				"columns": ["link_hash"],
+				"nullsNotDistinct": false,
+				"entityType": "uniques"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "shared_page",
+				"name": "shared_page_public_path_key",
+				"nameExplicit": false,
+				"columns": ["public_path"],
+				"nullsNotDistinct": false,
+				"entityType": "uniques"
+			}
+		}
+	]
+}

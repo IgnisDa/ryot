@@ -12,6 +12,7 @@ export * from "./mutations";
 export * from "./reminders";
 export * from "./assistant";
 export * from "./enrichment";
+export * from "./publishing";
 export * from "./automations";
 export * from "./script-runs";
 export * from "./definitions";
