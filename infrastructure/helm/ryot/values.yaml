@@ -112,12 +112,8 @@ postgres:
     username: postgres
     # Database name (POSTGRES_DB).
     database: postgres
-    # Database password (POSTGRES_PASSWORD). REQUIRED unless existingSecret
-    # is set. No default is provided on purpose. Keep it URL-safe (it is embedded
-    # in the DATABASE_URL connection string).
-    password: ""
-    # Reference an existing secret holding the Postgres password instead of
-    # storing it here.
+    # Set postgres.auth.password to a URL-safe password for DATABASE_URL
+    # or reference a Secret with existingSecret.
     existingSecret: ""
     # Key inside the existing secret that holds the Postgres password.
     existingSecretPasswordKey: postgres-password
