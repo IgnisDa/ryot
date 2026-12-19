@@ -575,7 +575,7 @@ export const makePublicApiStub = (entitlements: Entitlements = [], localAuthDisa
 	});
 
 const stubMatchMedia = (isDesktop: boolean) => {
-	const original = window.matchMedia;
+	const original = Object.getOwnPropertyDescriptor(window, "matchMedia");
 	const legacyListeners = { addListener: () => undefined, removeListener: () => undefined };
 	window.matchMedia = (query: string) => ({
 		...legacyListeners,
@@ -587,7 +587,11 @@ const stubMatchMedia = (isDesktop: boolean) => {
 		matches: isDesktop && query === "(min-width: 768px)",
 	});
 	return () => {
-		window.matchMedia = original;
+		if (original) {
+			Object.defineProperty(window, "matchMedia", original);
+		} else {
+			Reflect.deleteProperty(window, "matchMedia");
+		}
 	};
 };
 

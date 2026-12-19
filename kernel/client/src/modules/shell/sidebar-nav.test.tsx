@@ -5,7 +5,7 @@ import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import axe from "axe-core";
+import * as axe from "axe-core";
 import { Effect } from "effect";
 
 import { testI18nWrapper, testMessageCatalog } from "#/modules/i18n/provider.test-support";

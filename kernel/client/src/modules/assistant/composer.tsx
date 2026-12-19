@@ -103,7 +103,7 @@ export const useAssistantSubmit = (options: {
 		sending: submit.isPending,
 		retrying: pending !== null && submit.error !== null,
 		consent:
-			review && current && current.binding === review.binding ? (
+			review && current?.binding === review.binding ? (
 				<Dialog
 					closeButton={false}
 					onClose={() => setReview(null)}

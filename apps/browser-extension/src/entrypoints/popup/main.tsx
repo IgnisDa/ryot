@@ -4,7 +4,7 @@ import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
 import { I18nProvider } from "@ryot-io/i18n/react";
 import { catalog as kernelCatalog } from "@ryot-io/kernel-messages/locales/en";
 import { StrictMode } from "react";
-import ReactDOM from "react-dom/client";
+import { createRoot } from "react-dom/client";
 
 import { catalog as extensionCatalog } from "../../../dist/messages/locales/en.mjs";
 import { extensionMessage } from "../../lib/i18n";
@@ -22,7 +22,7 @@ if (!root) {
 	throw new Error("Root element not found");
 }
 
-ReactDOM.createRoot(root).render(
+createRoot(root).render(
 	<StrictMode>
 		<I18nProvider registry={registry} locale={SOURCE_LOCALE}>
 			<App />

@@ -1,7 +1,7 @@
 import { TTLCache } from "@isaacs/ttlcache";
 import compression from "compression";
 import { Effect } from "effect";
-import express from "express";
+import express, { json, static as serveStatic } from "express";
 import morgan from "morgan";
 import type { ServerBuild } from "react-router";
 
@@ -44,10 +44,10 @@ app.set("trust proxy", process.env.TRUSTED_PROXIES ?? "loopback, linklocal, uniq
 app.use(compression());
 app.use(
 	`${build.publicPath}assets`,
-	express.static(`${build.assetsBuildDirectory}/assets`, { maxAge: "1y", immutable: true }),
+	serveStatic(`${build.assetsBuildDirectory}/assets`, { maxAge: "1y", immutable: true }),
 );
-app.use(build.publicPath, express.static(build.assetsBuildDirectory));
-app.use(express.static("public", { maxAge: "1h" }));
+app.use(build.publicPath, serveStatic(build.assetsBuildDirectory));
+app.use(serveStatic("public", { maxAge: "1h" }));
 const receive = build.entry.module.submitReport;
 const reports = new TTLCache<string, number>({ max: 10000, ttl: 60_000 });
 const reportPath = "/api/ryo-reports";
@@ -75,7 +75,7 @@ app.post(
 		reports.set(key, count + 1);
 		next();
 	},
-	express.json({ limit: "20kb", inflate: false }),
+	json({ limit: "20kb", inflate: false }),
 	(req: express.Request, res: express.Response) => {
 		Effect.runFork(
 			receive(req.body).pipe(

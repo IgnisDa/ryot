@@ -15,6 +15,7 @@ function Label(props: { readonly message: Message }) {
 	return <p>{useT()(props.message)}</p>;
 }
 
+const november21 = Date.UTC(2026, 10, 21);
 function RegionalDate() {
 	const date = useFormatters().dateTime({
 		day: "2-digit",
@@ -22,7 +23,7 @@ function RegionalDate() {
 		timeZone: "UTC",
 		month: "2-digit",
 	});
-	return <p>{date.format(Date.UTC(2026, 10, 21))}</p>;
+	return <p>{date.format(november21)}</p>;
 }
 
 describe("kernel i18n provider", () => {

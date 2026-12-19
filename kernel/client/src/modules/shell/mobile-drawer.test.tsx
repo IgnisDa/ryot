@@ -4,7 +4,7 @@ import type { ApplicationDestination } from "@ryot-io/contract/modules/applicati
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import axe from "axe-core";
+import * as axe from "axe-core";
 import { Effect } from "effect";
 import { useRef, useState } from "react";
 

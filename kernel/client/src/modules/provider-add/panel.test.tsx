@@ -12,7 +12,7 @@ import { createTestRyotClock } from "@ryot-io/plugin-client-sdk/testing";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import axe from "axe-core";
+import * as axe from "axe-core";
 import { Effect } from "effect";
 import { type ComponentProps, useState } from "react";
 

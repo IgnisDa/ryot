@@ -1,12 +1,8 @@
 import { TTLCache } from "@isaacs/ttlcache";
-import dayjs from "dayjs";
-import duration from "dayjs/plugin/duration";
 
 import type { TProductTypes } from "~/drizzle/schema.server";
 
-dayjs.extend(duration);
-
-const commonTtl = dayjs.duration(5, "minutes").asMilliseconds();
+const commonTtl = 5 * 60_000;
 
 const cancellationCache = new TTLCache<string, boolean>({ ttl: commonTtl });
 

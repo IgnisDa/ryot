@@ -4,7 +4,7 @@ import { testText } from "@ryot-io/kernel-messages/testing";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import axe from "axe-core";
+import * as axe from "axe-core";
 import { Effect } from "effect";
 import { useRef, useState } from "react";
 

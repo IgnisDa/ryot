@@ -4,7 +4,7 @@ import { useFocusedFieldVisibility } from "@ryot-io/plugin-ui-sdk";
 import { RouterProvider } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useEffect } from "react";
-import ReactDOM from "react-dom/client";
+import { createRoot } from "react-dom/client";
 
 import { subscribeNativeResume } from "#/modules/entity-watches/transport";
 import { createI18nStore } from "#/modules/i18n/store";
@@ -69,7 +69,7 @@ if (rootElement === null) {
 
 if (!rootElement.innerHTML) {
 	const oauthReturn = captureOAuthReturnFragment(window.location, window.history);
-	const root = ReactDOM.createRoot(rootElement);
+	const root = createRoot(rootElement);
 	const runtime = makeClientRuntime();
 	runtime.runSync(Effect.flatMap(OAuthReturnCapture, (capture) => capture.record(oauthReturn)));
 	const initialThemePreference = runtime.runSync(
