@@ -7,7 +7,8 @@
 		"kernel/*",
 		"packages/*",
 		"plugins/*",
-		"e2e*"
+		"e2e",
+		"tooling/*"
 	],
 	"catalog": {
 		"@better-auth/api-key": "1.7.30",
@@ -59,6 +60,7 @@
 	},
 	"devDependencies": {
 		"@effect/tsgo": "0.76.2",
+		"@ryot-io/workspace": "workspace:*",
 		"bun-types": "catalog:",
 		"eslint-plugin-perfectionist": "5.14.0",
 		"fallow": "3.56.0",

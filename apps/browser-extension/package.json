@@ -5,12 +5,12 @@
 	"type": "module",
 	"scripts": {
 		"postinstall": "wxt prepare",
-		"fix": "bun fmt . --write && bun lint --fix .",
+		"fix": "ryot-fix",
 		"messages": "bun run tooling/build-messages.ts",
 		"build": "bun run build-chrome && bun run build-firefox",
 		"build-chrome": "RYOT_VERSION=${RYOT_VERSION:-$(git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty)} wxt zip -b chrome",
 		"build-firefox": "RYOT_VERSION=${RYOT_VERSION:-$(git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty)} wxt zip -b firefox",
-		"check": "wxt prepare && bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text"
+		"check": "wxt prepare && ryot-check"
 	},
 	"dependencies": {
 		"@ryot-io/brand": "workspace:*",

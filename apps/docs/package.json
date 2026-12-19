@@ -6,9 +6,9 @@
 		"test": "ryot-test",
 		"dev": "bun --bun astro dev",
 		"build": "bun --bun astro build",
-		"fix": "bun fmt . --write && bun lint --fix .",
+		"fix": "ryot-fix",
 		"generate": "bun run tooling/generate-configuration.ts && bun run tooling/generate-changelog.ts",
-		"check": "bun --bun astro sync && bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text && bun run tooling/check-phrases.ts"
+		"check": "bun --bun astro sync && ryot-check && bun run tooling/check-phrases.ts"
 	},
 	"devDependencies": {
 		"@astrojs/markdown-remark": "7.3.10",

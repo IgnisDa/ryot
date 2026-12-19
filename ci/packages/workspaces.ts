@@ -10,6 +10,7 @@ type Manifest = {
 	readonly [key: string]: unknown;
 	readonly bin?: Record<string, string>;
 	readonly files?: ReadonlyArray<string>;
+	readonly scripts?: Record<string, string>;
 	readonly exports?: Record<string, unknown>;
 	readonly dependencies?: Record<string, string>;
 	readonly peerDependencies?: Record<string, string>;

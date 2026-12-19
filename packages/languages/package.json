@@ -28,8 +28,8 @@
 		}
 	},
 	"scripts": {
-		"check": "bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
-		"fix": "bun fmt . --write && bun lint --fix .",
+		"check": "ryot-check",
+		"fix": "ryot-fix",
 		"test": "ryot-test"
 	},
 	"dependencies": {

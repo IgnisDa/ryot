@@ -7,10 +7,10 @@
 		"test": "ryot-test app",
 		"test:e2e": "bun ./tests/e2e/run.ts",
 		"build": "bun --bun react-router build",
-		"fix": "bun fmt . --write && bun lint --fix .",
+		"fix": "ryot-fix",
 		"dev": "bun --bun react-router dev --port 5200 --host",
-		"typecheck": "react-router typegen && safe-routes typegen && bun --check",
-		"check": "bun run typecheck && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text"
+		"generate": "react-router typegen && safe-routes typegen",
+		"check": "bun run generate && ryot-check"
 	},
 	"dependencies": {
 		"@conform-to/zod": "1.21.4",

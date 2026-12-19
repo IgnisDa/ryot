@@ -6,6 +6,7 @@
       "name": "@ryot-io/root",
       "devDependencies": {
         "@effect/tsgo": "0.76.2",
+        "@ryot-io/workspace": "workspace:*",
         "bun-types": "catalog:",
         "eslint-plugin-perfectionist": "5.14.0",
         "fallow": "3.56.0",
@@ -825,8 +826,8 @@
         "testcontainers": "catalog:",
       },
       "peerDependencies": {
-        "@testcontainers/postgresql": "catalog:",
-        "testcontainers": "catalog:",
+        "@testcontainers/postgresql": "12.2.2",
+        "testcontainers": "12.2.2",
       },
       "optionalPeers": [
         "@testcontainers/postgresql",
@@ -937,6 +938,16 @@
         "jsdom": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
+      },
+    },
+    "tooling/workspace": {
+      "name": "@ryot-io/workspace",
+      "bin": {
+        "ryot-check": "./check.ts",
+        "ryot-fix": "./fix.ts",
+      },
+      "devDependencies": {
+        "bun-types": "catalog:",
       },
     },
   },
@@ -1780,6 +1791,8 @@
     "@ryot-io/ts-utils": ["@ryot-io/ts-utils@workspace:packages/ts-utils"],
 
     "@ryot-io/website": ["@ryot-io/website@workspace:apps/website"],
+
+    "@ryot-io/workspace": ["@ryot-io/workspace@workspace:tooling/workspace"],
 
     "@selderee/plugin-htmlparser2": ["@selderee/plugin-htmlparser2@0.12.0", "", { "dependencies": { "domelementtype": "~2.3.0", "domhandler": "~5.0.3" }, "peerDependencies": { "selderee": "~0.12.0" } }, "sha512-oELmoyA6ML9jDRMV3kgcMQFKxUfBU0yFVn6yTctVaLT5ygXnxH52I3TZEgV9EhXJC68/uFvE5Daj1/25c0Xa/A=="],
 

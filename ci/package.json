@@ -3,8 +3,8 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"fix": "bun fmt . --write && bun lint --fix .",
-		"check": "bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text"
+		"fix": "ryot-fix",
+		"check": "ryot-check"
 	},
 	"devDependencies": {
 		"@ryot-io/contract": "workspace:*",

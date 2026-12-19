@@ -8,9 +8,9 @@
 		"dev": "bun run dev.ts",
 		"build": "bun run tooling/build.ts",
 		"assemble": "bun run tooling/assemble.ts",
-		"fix": "bun fmt . --write && bun lint --fix .",
+		"fix": "ryot-fix",
 		"test:integration": "ryot-database-test --parallel=2 --timeout=120000",
-		"check": "bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
+		"check": "ryot-check",
 		"run-migration": "bun turbo --filter=@ryot-io/kernel-backend --filter=@ryot-io/kernel-renderers build && RUN_MIGRATION_ONLY=true bun run src/main.ts"
 	},
 	"dependencies": {

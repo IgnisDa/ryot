@@ -1,0 +1,16 @@
+{
+	"name": "@ryot-io/workspace",
+	"private": true,
+	"type": "module",
+	"bin": {
+		"ryot-check": "./check.ts",
+		"ryot-fix": "./fix.ts"
+	},
+	"scripts": {
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"devDependencies": {
+		"bun-types": "catalog:"
+	}
+}

@@ -7,8 +7,8 @@
 	},
 	"scripts": {
 		"messages": "cd templates/blank && ryot plugin messages && cd ../tracker && ryot plugin messages && cd ../screen && ryot plugin messages && cd ../provider && ryot plugin messages",
-		"check": "bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
-		"fix": "bun fmt . --write && bun lint --fix ."
+		"check": "ryot-check",
+		"fix": "ryot-fix"
 	},
 	"devDependencies": {
 		"@ryot-io/cli": "workspace:*",

@@ -85,8 +85,8 @@
 	},
 	"scripts": {
 		"test": "bun ./src/run-package-tests.ts --timeout=20000",
-		"check": "bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
-		"fix": "bun fmt . --write && bun lint --fix ."
+		"check": "ryot-check",
+		"fix": "ryot-fix"
 	},
 	"dependencies": {
 		"@effect/platform-bun": "catalog:",
@@ -103,8 +103,8 @@
 		"testcontainers": "catalog:"
 	},
 	"peerDependencies": {
-		"@testcontainers/postgresql": "catalog:",
-		"testcontainers": "catalog:"
+		"@testcontainers/postgresql": "12.2.2",
+		"testcontainers": "12.2.2"
 	},
 	"peerDependenciesMeta": {
 		"@testcontainers/postgresql": {

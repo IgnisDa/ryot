@@ -23,7 +23,11 @@
 		"check": {
 			"outputLogs": "errors-only",
 			"dependsOn": ["^check", "^build", "messages"],
-			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/ci/lint/**"]
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"$TURBO_ROOT$/ci/lint/ryot-plugin.ts",
+				"$TURBO_ROOT$/tooling/workspace/{check,run}.ts"
+			]
 		},
 		"fix": { "cache": false, "outputLogs": "errors-only", "dependsOn": ["^build", "messages"] },
 		"messages": {
