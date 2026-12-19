@@ -17,6 +17,7 @@ import { NotificationsApi } from "#/api/notifications";
 import { OAuthConnectionsApi } from "#/api/oauth-connections";
 import { PluginInstallationsApi } from "#/api/plugin-installations";
 import { PluginsApi } from "#/api/plugins";
+import { PublishingApi } from "#/api/publishing";
 import { ReleaseNotesApi } from "#/api/release-notes";
 import { RemindersApi } from "#/api/reminders";
 import { RyotQLApi } from "#/api/ryotql";
@@ -296,6 +297,22 @@ export const KernelApiTestLayer = Layer.mergeAll(
 	}),
 	makeRyotQLApi(),
 	makeCollectionsApi(),
+	Layer.succeed(PublishingApi, {
+		copy: unused,
+		read: unused,
+		visit: unused,
+		pages: unused,
+		review: unused,
+		dataset: unused,
+		records: unused,
+		address: unused,
+		addLink: unused,
+		prepare: unused,
+		publish: unused,
+		withdraw: unused,
+		updateNow: unused,
+		entryOptions: unused,
+	}),
 	makeEventsApi(),
 	makeCalendarSourcesApi(),
 	makeImportsApi(),

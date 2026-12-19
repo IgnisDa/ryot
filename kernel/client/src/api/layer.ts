@@ -23,6 +23,7 @@ import { PagesApi } from "#/api/pages";
 import { PluginInstallationsApi } from "#/api/plugin-installations";
 import { PluginsApi } from "#/api/plugins";
 import { PublicApi } from "#/api/public";
+import { PublishingApi } from "#/api/publishing";
 import { ReleaseNotesApi } from "#/api/release-notes";
 import { RemindersApi } from "#/api/reminders";
 import { RyotQLApi } from "#/api/ryotql";
@@ -46,6 +47,7 @@ export const TransportLive = Layer.mergeAll(
 export const ApiLive = Layer.mergeAll(
 	AssistantApi.layer,
 	PublicApi.layer,
+	PublishingApi.layer,
 	LiveUpdatesApi.layer,
 	RyotQLApi.layer,
 	BackupsApi.layer,

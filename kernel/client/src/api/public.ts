@@ -66,3 +66,30 @@ export class PublicApi extends Context.Service<
 }) {
 	static readonly layer = Layer.effect(this, this.make);
 }
+
+export const visitPage = (
+	http: HttpClient.HttpClient,
+	origin: ServerOrigin,
+	link:
+		| ContractRequest<"visitors", "exchange">["payload"]
+		| ContractRequest<"visitors", "publicPage">["payload"],
+	initial?: string,
+) =>
+	Effect.gen(function* () {
+		const grant = yield* runServerContract(http, origin, (client) =>
+			"path" in link
+				? client.visitors.publicPage({ payload: link })
+				: client.visitors.exchange({ payload: link }),
+		);
+		const content = yield* readSharedPage(http, origin, grant);
+		const detail = initial
+			? (yield* readSharedPage(http, origin, { ...grant, item: initial })).items[0]
+			: undefined;
+		return { grant, detail, content };
+	});
+
+export const readSharedPage = (
+	http: HttpClient.HttpClient,
+	origin: ServerOrigin,
+	payload: ContractRequest<"visitors", "read">["payload"],
+) => runServerContract(http, origin, (client) => client.visitors.read({ payload }));
