@@ -8,7 +8,7 @@
   the data and declarations under `dist/locales/`, including `en-XA`. The build's inputs are the
   catalog sources and compiler dependencies, so it also runs in pruned workspaces. The production
   image ships `dist/` alongside the compiler workspace sources.
-- `bun turbo check:references --filter=@ryot-io/kernel-messages` checks the generated English
+- `bun turbo check:repo --filter=@ryot-io/kernel-messages` checks the generated English
   catalog against the kernel and shared package sources. It fails on unknown and unused keys.
   The root check and Main CI workflow run this task from the full checkout. Turbo tracks scanned
   sources as inputs to this task.

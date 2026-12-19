@@ -4,6 +4,7 @@
 	"type": "module",
 	"scripts": {
 		"check": "ryot-check",
+		"check:repo": "bun workspace-coverage.ts && bun tool-versions.ts",
 		"fix": "ryot-fix"
 	},
 	"devDependencies": {

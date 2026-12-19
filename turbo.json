@@ -4,7 +4,7 @@
 	"tasks": {
 		"transit": { "dependsOn": ["^transit"] },
 		"dev": { "cache": false, "persistent": true },
-		"check:references": { "outputLogs": "errors-only" },
+		"check:repo": { "outputLogs": "errors-only" },
 		"test": {
 			"env": ["RYOT_TEST_SHARD"],
 			"outputLogs": "errors-only",

@@ -11,7 +11,7 @@
 				"$TURBO_ROOT$/packages/i18n/src/**"
 			]
 		},
-		"check:references": {
+		"check:repo": {
 			"dependsOn": ["build"],
 			"inputs": [
 				"$TURBO_DEFAULT$",

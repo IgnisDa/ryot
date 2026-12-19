@@ -1,0 +1,21 @@
+{
+	"extends": ["//"],
+	"tasks": {
+		"check:repo": {
+			"dependsOn": ["^transit"],
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"$TURBO_ROOT$/AGENTS.md",
+				"$TURBO_ROOT$/package.json",
+				"$TURBO_ROOT$/tsconfig.json",
+				"$TURBO_ROOT$/*/{tsconfig,package}.json",
+				"$TURBO_ROOT$/*/*/{tsconfig,package}.json",
+				"$TURBO_ROOT$/Dockerfile",
+				"$TURBO_ROOT$/apps/*/Dockerfile",
+				"$TURBO_ROOT$/infrastructure/images/*.Dockerfile",
+				"$TURBO_ROOT$/.github/workflows/*.yml",
+				"$TURBO_ROOT$/kernel/sandbox/native/rust-toolchain.toml"
+			]
+		}
+	}
+}

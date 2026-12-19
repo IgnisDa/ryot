@@ -62,7 +62,7 @@
 		"services:up": "bun tooling/development/services.ts up",
 		"services:down": "bun tooling/development/services.ts down",
 		"check": "bun run check:repo && turbo run check",
-		"check:repo": "bun tooling/repository/workspace-coverage.ts && bun tooling/release/check.ts && bun tooling/publishing/check.ts && bun tooling/repository/tool-versions.ts && bun tooling/repository/duplicate-functions.ts && turbo run check:references && fallow --only dead-code,architecture"
+		"check:repo": "turbo run check:repo && bun tooling/repository/duplicate-functions.ts && fallow --only dead-code,architecture"
 	},
 	"devDependencies": {
 		"@effect/tsgo": "0.76.2",

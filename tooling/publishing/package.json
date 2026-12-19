@@ -4,6 +4,7 @@
 	"type": "module",
 	"scripts": {
 		"check": "ryot-check",
+		"check:repo": "bun check.ts",
 		"fix": "ryot-fix"
 	},
 	"devDependencies": {
