@@ -16,7 +16,7 @@ export default defineConfig({
 			"Tracks what you watch on streaming sites in Ryot, on Ryot Cloud or your own server.",
 	},
 	vite: () => ({
-		plugins: [tailwindcss(), tsconfigPaths({ ignoreConfigErrors: true })],
+		plugins: [tailwindcss(), tsconfigPaths()],
 		define: { "import.meta.env.RYOT_VERSION": JSON.stringify(buildVersion) },
 		resolve: {
 			alias: [

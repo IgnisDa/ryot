@@ -1,10 +1,15 @@
 {
-	"extends": ["./.wxt/tsconfig.json", "../../tsconfig.effect.json"],
+	"extends": "../../tsconfig.options.json",
 	"compilerOptions": {
-		"strict": true,
-		"noEmit": true,
-		"outDir": "dist",
+		"target": "ESNext",
+		"module": "preserve",
+		"moduleDetection": "force",
+		"lib": ["ESNext", "DOM", "DOM.Iterable"],
+		"noUncheckedIndexedAccess": true,
 		"jsx": "react-jsx",
-		"allowImportingTsExtensions": true
-	}
+		"allowImportingTsExtensions": true,
+		"paths": { "~/*": ["./src/*"] }
+	},
+	"include": ["**/*.ts", "**/*.tsx", ".wxt/wxt.d.ts"],
+	"exclude": ["node_modules", "dist"]
 }
