@@ -11,7 +11,7 @@
 		"fix": "ryot-fix",
 		"test:integration": "ryot-database-test --parallel=2 --timeout=120000",
 		"check": "ryot-check",
-		"run-migration": "bun turbo --filter=@ryot-io/kernel-backend --filter=@ryot-io/kernel-renderers build && RUN_MIGRATION_ONLY=true bun run src/main.ts"
+		"run-migration": "bun turbo --filter=@ryot-io/kernel-backend --filter=@ryot-io/kernel-renderers generate && RUN_MIGRATION_ONLY=true bun run src/main.ts"
 	},
 	"dependencies": {
 		"@effect/platform-bun": "catalog:",

@@ -10,7 +10,7 @@
 		"fix": "ryot-fix",
 		"dev": "bun --bun react-router dev --port 5200 --host",
 		"generate": "react-router typegen && safe-routes typegen",
-		"check": "bun run generate && ryot-check"
+		"check": "ryot-check"
 	},
 	"dependencies": {
 		"@conform-to/zod": "1.21.4",

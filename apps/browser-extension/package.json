@@ -4,13 +4,12 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"postinstall": "wxt prepare",
 		"fix": "ryot-fix",
-		"messages": "bun run tooling/build-messages.ts",
+		"generate": "wxt prepare && bun run tooling/build-messages.ts",
 		"build": "bun run build-chrome && bun run build-firefox",
 		"build-chrome": "RYOT_VERSION=${RYOT_VERSION:-$(git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty)} wxt zip -b chrome",
 		"build-firefox": "RYOT_VERSION=${RYOT_VERSION:-$(git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty)} wxt zip -b firefox",
-		"check": "wxt prepare && ryot-check"
+		"check": "ryot-check"
 	},
 	"dependencies": {
 		"@ryot-io/brand": "workspace:*",

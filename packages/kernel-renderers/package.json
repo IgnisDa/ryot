@@ -10,7 +10,7 @@
 	},
 	"scripts": {
 		"test": "ryot-test",
-		"build": "bun run tooling/generate-sources.ts",
+		"generate": "bun run tooling/generate-sources.ts",
 		"check": "ryot-check",
 		"fix": "ryot-fix"
 	},

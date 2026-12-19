@@ -19,6 +19,6 @@ export default defineConfig({
 			}),
 		},
 		reactRouter(),
-		safeRoutes(),
+		safeRoutes({ outDir: ".react-router/types" }),
 	],
 });

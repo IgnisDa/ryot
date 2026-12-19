@@ -1,7 +1,8 @@
 {
 	"extends": ["//"],
 	"tasks": {
-		"dev": { "dependsOn": ["^build"] },
+		"generate": { "dependsOn": ["^build"], "outputs": [".react-router/**"] },
+		"dev": { "dependsOn": ["generate"] },
 		"test:e2e": { "dependsOn": ["build", "^transit"] }
 	}
 }

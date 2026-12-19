@@ -123,7 +123,7 @@
 	},
 	"scripts": {
 		"build": "ryot plugin build --cache",
-		"messages": "ryot plugin messages",
+		"generate": "ryot plugin messages",
 		"check": "ryot-check",
 		"fix": "ryot-fix",
 		"test": "ryot-test --timeout=120000"

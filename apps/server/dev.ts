@@ -36,13 +36,6 @@ const runCommand = (
 		Effect.scoped,
 	);
 
-const turboBuild = (...packages: readonly string[]): ProcessCommand => [
-	process.execPath,
-	"turbo",
-	...packages.map((name) => `--filter=${name}`),
-	"build",
-];
-
 const buildPlugin = (root: string, ...flags: readonly string[]): ProcessCommand => [
 	process.execPath,
 	"run",
@@ -76,7 +69,15 @@ const program = Effect.gen(function* () {
 	const watchRenderers = fs.watch(rendererSourceRoot, { recursive: true }).pipe(
 		Stream.filter((event) => !event.path.endsWith(".generated.ts")),
 		Stream.debounce("500 millis"),
-		Stream.runForEach(() => runCommand(turboBuild("@ryot-io/kernel-renderers"))),
+		Stream.runForEach(() =>
+			runCommand([
+				process.execPath,
+				"turbo",
+				"run",
+				"generate",
+				"--filter=@ryot-io/kernel-renderers",
+			]),
+		),
 	);
 
 	const runServer = Effect.gen(function* () {

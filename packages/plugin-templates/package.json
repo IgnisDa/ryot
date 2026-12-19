@@ -6,7 +6,7 @@
 		"./package.json": "./package.json"
 	},
 	"scripts": {
-		"messages": "cd templates/blank && ryot plugin messages && cd ../tracker && ryot plugin messages && cd ../screen && ryot plugin messages && cd ../provider && ryot plugin messages",
+		"generate": "cd templates/blank && ryot plugin messages && cd ../tracker && ryot plugin messages && cd ../screen && ryot plugin messages && cd ../provider && ryot plugin messages",
 		"check": "ryot-check",
 		"fix": "ryot-fix"
 	},

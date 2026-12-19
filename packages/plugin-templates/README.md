@@ -15,7 +15,7 @@ builds.
 Template screens read their data through manifest queries with `client.data.queryDeclared`, the
 only queries a shared screen's visitors can run.
 
-`bun run messages` writes each template's git-ignored `shared/messages.generated.ts`, as
+`bun run generate` writes each template's git-ignored `shared/messages.generated.ts`, as
 `ryot plugin messages` does for a plugin. The kernel backend build embeds the templates in
 `kernel/backend/src/modules/plugins/drafts/templates.generated.ts`; creating a plugin from a
 template replaces its placeholder package ID and its English `plugin.name` (see the plugins module

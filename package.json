@@ -53,6 +53,7 @@
 		"fix": "turbo fix",
 		"dev": "turbo dev",
 		"build": "turbo build",
+		"generate": "turbo run generate",
 		"docker:up": "docker compose -f infrastructure/development/docker-compose.yml up",
 		"check": "bun run check:repo && turbo run check",
 		"docker:down": "docker compose -f infrastructure/development/docker-compose.yml down",

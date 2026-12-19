@@ -40,7 +40,7 @@ run([
 	"bun",
 	"turbo",
 	"run",
-	"messages",
+	"generate",
 	"--output-logs=errors-only",
 	...filters(publishedWorkspaces),
 ]);

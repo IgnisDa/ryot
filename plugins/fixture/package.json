@@ -10,7 +10,7 @@
 	},
 	"scripts": {
 		"build": "ryot plugin build --cache",
-		"messages": "ryot plugin messages",
+		"generate": "ryot plugin messages",
 		"test": "ryot-test",
 		"check": "ryot-check",
 		"fix": "ryot-fix"

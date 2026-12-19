@@ -1,1 +1,4 @@
-{ "extends": ["//"], "tasks": { "build": { "env": ["RYOT_VERSION"] } } }
+{
+	"extends": ["//"],
+	"tasks": { "dev": { "dependsOn": ["^build"] }, "build": { "env": ["RYOT_VERSION"] } }
+}

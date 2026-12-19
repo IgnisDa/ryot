@@ -6,10 +6,10 @@ plugins' Home sections. They are ordinary
 client-plugin sources — typechecked, formatted, linted, and unit-tested here — not string literals
 embedded in backend code.
 
-`bun run build` walks `src/*.{ts,tsx}` and writes `src/sources.generated.ts`, a record from the
+`bun run generate` walks `src/*.{ts,tsx}` and writes `src/sources.generated.ts`, a record from the
 archive path (`client/<file>`) to the exact source text. `src/index.ts` turns that record into the
 `{ files, name, sourceHash, definition }` shape `kernel/backend` hands to the client plugin
-compiler, so `sourceHash` covers precisely the bytes that get compiled. Regenerate sources after renderer changes with `bun run build`.
+compiler, so `sourceHash` covers precisely the bytes that get compiled. Regenerate sources after renderer changes with `bun run generate`.
 
 Renderers obey the client plugin import allowlist, so they may only reach React, `clsx`, the client
 SDKs and Plugin Kit. Through the compiler's kernel-only policy they also reach the matching

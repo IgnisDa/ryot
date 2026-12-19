@@ -8,29 +8,29 @@
 		"test": {
 			"env": ["RYOT_TEST_SHARD"],
 			"outputLogs": "errors-only",
-			"dependsOn": ["^build", "^check", "messages"]
+			"dependsOn": ["^build", "^check", "generate"]
 		},
 		"test:integration": {
 			"env": ["RYOT_TEST_SHARD"],
 			"outputLogs": "errors-only",
-			"dependsOn": ["^build", "messages"]
+			"dependsOn": ["^build", "generate"]
 		},
 		"build": {
 			"outputLogs": "errors-only",
-			"dependsOn": ["^build", "messages"],
+			"dependsOn": ["^build", "generate"],
 			"outputs": ["dist/**", "build/**"]
 		},
 		"check": {
 			"outputLogs": "errors-only",
-			"dependsOn": ["^check", "^build", "messages"],
+			"dependsOn": ["^check", "^build", "generate"],
 			"inputs": [
 				"$TURBO_DEFAULT$",
 				"$TURBO_ROOT$/tooling/lint/ryot-plugin.ts",
 				"$TURBO_ROOT$/tooling/workspace/{check,run}.ts"
 			]
 		},
-		"fix": { "cache": false, "outputLogs": "errors-only", "dependsOn": ["^build", "messages"] },
-		"messages": {
+		"fix": { "cache": false, "outputLogs": "errors-only", "dependsOn": ["^build", "generate"] },
+		"generate": {
 			"outputLogs": "errors-only",
 			"outputs": ["shared/messages.generated.ts"],
 			"inputs": [

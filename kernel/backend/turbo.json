@@ -1,11 +1,7 @@
 {
 	"extends": ["//"],
 	"tasks": {
-		"test": { "dependsOn": ["$TURBO_EXTENDS$", "build"] },
-		"test:integration": { "dependsOn": ["$TURBO_EXTENDS$", "build"] },
-		"check": { "dependsOn": ["$TURBO_EXTENDS$", "build"] },
-		"test:memory": { "outputLogs": "errors-only", "dependsOn": ["build"] },
-		"build": {
+		"generate": {
 			"inputs": [
 				"$TURBO_DEFAULT$",
 				"!src/**/*.generated.ts",
@@ -20,7 +16,9 @@
 				"src/modules/definitions/kernel-scripts/shared/messages.generated.ts",
 				"src/modules/agent-tools/*.generated.ts",
 				"src/modules/plugins/drafts/*.generated.ts"
-			]
-		}
+			],
+			"dependsOn": ["^build"]
+		},
+		"test:memory": { "outputLogs": "errors-only", "dependsOn": ["generate"] }
 	}
 }

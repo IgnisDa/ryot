@@ -22,6 +22,6 @@ uses (`build-chrome` and `build-firefox`). Main CI builds release ZIPs with the 
 
 The popup is built from `@ryot-io/plugin-ui-sdk` components on the `@ryot-io/brand` tokens and
 fonts. Its copy lives in `messages/en.json` under the `browser-extension` namespace and renders in
-English with the English kernel catalog, which the UI SDK needs. `bun run messages` validates the
+English with the English kernel catalog, which the UI SDK needs. `bun run generate` validates the
 catalog, fails on unknown or unused keys in `src/`, and generates `dist/messages/` with the
 `ExtensionCatalog` type behind `extensionMessage`.
