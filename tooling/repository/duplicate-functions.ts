@@ -52,10 +52,14 @@ const root = new URL("../..", import.meta.url).pathname;
 const excluded =
 	/(^e2e\/|^apps\/server\/src\/migrations\/|\/drizzle\/|\.generated\.|\.(test|spec)\.tsx?$|\.test-support\.tsx?$|\/(test|tests|testing|test-fixtures)\/)/;
 const listed = Bun.spawnSync(
-	["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.ts", "*.tsx"],
+	["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.ts", "*.tsx"],
 	{ cwd: root },
-).stdout.toString();
-const files = listed.split("\n").filter((file) => file !== "" && !excluded.test(file));
+);
+assert.ok(listed.success, listed.stderr.toString());
+const candidates = listed.stdout
+	.toString()
+	.split("\0")
+	.filter((file) => file !== "" && !excluded.test(file));
 
 type Node = { readonly end: number; readonly type?: string; readonly start: number };
 const functionTypes = new Set([
@@ -69,7 +73,9 @@ const isNode = (value: unknown): value is Node =>
 
 const clusters = new Map<string, Set<string>>();
 const locations = new Map<string, string[]>();
-const sources = await Promise.all(files.map((file) => Bun.file(`${root}${file}`).text()));
+const present = await Promise.all(candidates.map((file) => Bun.file(root + file).exists()));
+const files = candidates.filter((_, index) => present[index]);
+const sources = await Promise.all(files.map((file) => Bun.file(root + file).text()));
 for (const [index, file] of files.entries()) {
 	const source = sources[index] ?? "";
 	const pending: unknown[] = [parseSync(file, source).program];
