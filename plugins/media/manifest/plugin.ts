@@ -3,8 +3,10 @@ import {
 	definePlugin,
 	type ManifestText,
 	type PluginEntityEditor,
+	publishingFields,
 } from "@ryot-io/plugin-kit/manifest";
 
+import { mediaEntityPresentationSource } from "../shared/entity-presentations";
 import {
 	isMediaChildEntitySchemaSlug,
 	mediaEntityCreateRoute,
@@ -20,7 +22,7 @@ import {
 } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
-import { mediaPresentationDeclaration } from "../shared/presentation-sources";
+import { mediaPresentationProjection } from "../shared/presentation-sources";
 import { consumedOnSettingKeys, platformSettingKeys } from "../shared/remembered-lists";
 import {
 	DEFAULT_UPCOMING_DAYS_AHEAD,
@@ -241,6 +243,15 @@ const detailPageExport = (slug: string) => ({
 		entry: `client/entries/${slug}/screen.tsx`,
 	},
 });
+
+const mediaPresentationDeclaration = (slug: string) => {
+	const owner = mediaPresentationProjection(slug);
+	return {
+		owner: owner.fields,
+		...publishingFields(mediaEntityPresentationSource(slug), { image: "image", detail: "primary" }),
+		...(owner.include === undefined ? {} : { ownerIncludes: owner.include }),
+	};
+};
 
 const schemaClient = (slug: string) => ({
 	slug,

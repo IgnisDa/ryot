@@ -7,7 +7,7 @@ import { bookGroupRecipes } from "./book-group-recipes";
 import { bookRecipes } from "./book-recipes";
 import { comicBookGroupRecipes } from "./comic-book-group-recipes";
 import { comicBookRecipes } from "./comic-book-recipes";
-import { mediaEntityPresentationSource, mediaPresentationSource } from "./entity-presentations";
+import { mediaPresentationSource } from "./entity-presentations";
 import { mangaRecipes } from "./manga-recipes";
 import { movieGroupRecipes } from "./movie-group-recipes";
 import { movieRecipes } from "./movie-recipes";
@@ -50,13 +50,4 @@ export const mediaPresentationProjection = (slug: string): PresentationProjectio
 		throw new Error(`Missing media presentation source: ${slug}`);
 	}
 	return source;
-};
-
-export const mediaPresentationDeclaration = (slug: string) => {
-	const owner = mediaPresentationProjection(slug);
-	return {
-		owner: owner.fields,
-		entity: mediaEntityPresentationSource(slug).fields,
-		...(owner.include === undefined ? {} : { ownerIncludes: owner.include }),
-	};
 };

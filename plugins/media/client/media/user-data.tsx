@@ -9,6 +9,7 @@ import {
 	useRyot,
 	useRyotSchedule,
 	useRyotSubmission,
+	useShareItem,
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
@@ -87,6 +88,7 @@ export function MediaUserDataControl(props: {
 	const text = useMediaMessages();
 	const name = useEntityName()(media);
 	const reminders = useMediaReminders({ entityId: media.id });
+	const share = useShareItem(media.id);
 	const report = useMediaReportItem(media.id);
 	const identity = usePluginIdentity(PLUGIN_PACKAGE_ID);
 	const client = useRyot();
@@ -233,6 +235,7 @@ export function MediaUserDataControl(props: {
 								},
 								{ key: "merge", onSelect: beginMerge, label: text("user-data.merge") },
 							]),
+					share,
 					...(media.isCustom ? [] : [report]),
 				]}
 			/>
