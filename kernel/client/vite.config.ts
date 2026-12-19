@@ -1,4 +1,5 @@
 import { palette } from "@ryot-io/brand";
+import { buildVersion } from "@ryot-io/development/version";
 import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
@@ -8,7 +9,7 @@ import { defineConfig } from "vite";
 const config = defineConfig((_conf) => {
 	return {
 		tsconfig: "tsconfig.json",
-		define: { "import.meta.env.RYOT_VERSION": JSON.stringify(process.env["RYOT_VERSION"]) },
+		define: { "import.meta.env.RYOT_VERSION": JSON.stringify(buildVersion) },
 		resolve: {
 			tsconfigPaths: true,
 			alias: [

@@ -1,11 +1,8 @@
 # Server Tooling
 
 `build.ts` writes the native smoke fixtures to `dist/`, bundles `src/main.ts` and `prepare-sandbox-runtime.ts` there, and inlines
-`RYOT_VERSION`. `version.ts` resolves the version from `RYOT_VERSION`, falling back to
-`git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty`, which the kernel client
-and browser extension builds use too: after a release tag it reads as a develop build, and a
-checkout without a release tag gets the bare commit, which counts as unversioned. `apps/server/dev.ts`
-runs the unbundled server as `WORKSPACE_VERSION` instead.
+`RYOT_VERSION`. The root `bun run build` command resolves an explicit version or the Git description
+before Turbo runs. Unversioned workspace builds and the development server use `WORKSPACE_VERSION`.
 
 `assemble.ts` copies the archives of the package IDs listed in `shipped-plugins.json` (resolved by `shipped-plugins.ts`), requires each to carry its prebuilt cache, verifies their client artifact
 hashes, compiles the client runtime and kernel renderers, and writes `plugins/client-image.json`.

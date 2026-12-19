@@ -19,6 +19,7 @@
 | `apps/browser-extension`                                                              | Browser extension that looks up the current page's media through Media plugin operation contracts.                                                                                                                                  |
 | `apps/kodi`                                                                           | Kodi add-on that scrobbles playback to an instance.                                                                                                                                                                                 |
 | `e2e`                                                                                 | API and browser integration tests. See its [README](e2e/README.md).                                                                                                                                                                 |
+| `tooling/development` | Local environment setup and build version resolution. |
 | `tooling/workspace` | Shared workspace check and fix commands. |
 | `ci` | CI validation, benchmarks, and GitHub Actions. |
 | `tooling/repository` | Workspace discovery and repository-wide checks. |

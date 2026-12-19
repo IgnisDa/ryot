@@ -52,7 +52,7 @@
 	"scripts": {
 		"fix": "turbo fix",
 		"dev": "turbo dev",
-		"build": "turbo build",
+		"build": "bun tooling/development/build.ts",
 		"generate": "turbo run generate",
 		"docker:up": "docker compose -f infrastructure/development/docker-compose.yml up",
 		"check": "bun run check:repo && turbo run check",

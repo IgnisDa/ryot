@@ -13,10 +13,9 @@ background for `GET_COMPATIBILITY`. It reads `version` and `minimumClientVersion
 status with a notice saying whether the extension or the server needs updating; until the check
 settles neither shows, and a failed check shows the usual status. Checkout, develop and unversioned builds are never blocked.
 
-The release is `import.meta.env.RYOT_VERSION`, defined in `wxt.config.ts` from `RYOT_VERSION`, or
-else the same `git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty` the server build
-uses (`build-chrome` and `build-firefox`). Main CI builds release ZIPs with the tag as
-`RYOT_VERSION`.
+The root `bun run build` command resolves `RYOT_VERSION` or the Git description before Turbo runs.
+Both WXT targets use that value. Direct unversioned workspace builds use `WORKSPACE_VERSION`.
+Main CI supplies the release tag when building release ZIPs.
 
 ## Popup
 

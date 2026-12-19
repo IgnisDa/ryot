@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
+import { buildVersion } from "@ryot-io/development/version";
 import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { Effect, Layer, Schema } from "effect";
 
 import { buildSandboxSmokeFixtures } from "./build-sandbox-smoke-fixtures";
-import { resolveVersion } from "./version";
 
 const serverRoot = Bun.fileURLToPath(new URL("..", import.meta.url));
 
@@ -13,7 +13,7 @@ const encodeStringLiteral = Schema.encodeEffect(Schema.fromJsonString(Schema.Str
 
 const build = Effect.gen(function* () {
 	yield* buildSandboxSmokeFixtures;
-	const version = yield* encodeStringLiteral(yield* resolveVersion);
+	const version = yield* encodeStringLiteral(buildVersion);
 	yield* Effect.promise(() =>
 		Bun.build({
 			target: "bun",

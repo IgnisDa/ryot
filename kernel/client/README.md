@@ -482,11 +482,9 @@ errors, and that server isn't asked again for 30 seconds. Answers are kept per s
 again**, connecting to a server, or the app resuming forgets them, so `/update-required` reuses the
 root's answer. The web client is served by its own server and never checks.
 
-The build release comes from `RYOT_VERSION`, or else the same
-`git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty` the server build uses, so
-local builds are develop builds, and a checkout without release tags gets the bare commit, which
-counts as unversioned. Checkout, develop and unversioned builds are never blocked; native release
-builds must set `RYOT_VERSION` to the release tag.
+The root `bun run build` and Capacitor sync resolve `RYOT_VERSION` or the Git description before
+Turbo runs. Development and direct unversioned workspace builds use `WORKSPACE_VERSION`. Set
+`RYOT_VERSION` to the release tag when syncing a native release.
 
 ### Native Text
 

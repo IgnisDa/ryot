@@ -35,6 +35,7 @@
       },
       "devDependencies": {
         "@effect/platform-bun": "catalog:",
+        "@ryot-io/development": "workspace:*",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "@wxt-dev/auto-icons": "2.0.0",
@@ -97,6 +98,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@ryot-io/development": "workspace:*",
         "@ryot-io/kernel-renderers": "workspace:*",
         "@ryot-io/plugin-archive": "workspace:*",
         "@ryot-io/plugin-client-contract": "workspace:*",
@@ -324,6 +326,7 @@
         "@capacitor/assets": "4.0.0",
         "@capacitor/cli": "8.6.0",
         "@effect/platform-bun": "catalog:",
+        "@ryot-io/development": "workspace:*",
         "@ryot-io/testing": "workspace:*",
         "@tanstack/devtools-vite": "0.8.7",
         "@tanstack/router-cli": "1.168.2",
@@ -907,6 +910,13 @@
         "jsdom": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
+      },
+    },
+    "tooling/development": {
+      "name": "@ryot-io/development",
+      "devDependencies": {
+        "@ryot-io/contract": "workspace:*",
+        "bun-types": "catalog:",
       },
     },
     "tooling/lint": {
@@ -1767,6 +1777,8 @@
     "@ryot-io/contract": ["@ryot-io/contract@workspace:packages/contract"],
 
     "@ryot-io/definitions": ["@ryot-io/definitions@workspace:packages/definitions"],
+
+    "@ryot-io/development": ["@ryot-io/development@workspace:tooling/development"],
 
     "@ryot-io/docs": ["@ryot-io/docs@workspace:apps/docs"],
 

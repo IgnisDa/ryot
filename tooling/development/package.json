@@ -1,0 +1,16 @@
+{
+	"name": "@ryot-io/development",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./version": "./version.ts"
+	},
+	"scripts": {
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"devDependencies": {
+		"@ryot-io/contract": "workspace:*",
+		"bun-types": "catalog:"
+	}
+}

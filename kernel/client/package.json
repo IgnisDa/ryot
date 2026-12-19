@@ -8,14 +8,14 @@
 	"scripts": {
 		"generate-routes": "tsr generate",
 		"test": "ryot-test --timeout=12000",
-		"sync": "bun run build && cap sync",
+		"sync": "bun --cwd ../.. run build --filter=@ryot-io/kernel-client && cap sync",
 		"ios": "bun run sync && cap run ios",
 		"fix": "ryot-fix",
 		"android": "bun run sync && cap run android",
 		"generate-assets": "bun tooling/generate-assets.ts",
 		"check": "ryot-check",
-		"dev": "RYOT_VERSION=$(git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty) vite dev --port 3005",
-		"build": "RYOT_VERSION=${RYOT_VERSION:-$(git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty)} vite build"
+		"dev": "vite dev --port 3005",
+		"build": "vite build"
 	},
 	"dependencies": {
 		"@aparajita/capacitor-secure-storage": "8.0.1",
@@ -58,6 +58,7 @@
 		"uqr": "0.1.3"
 	},
 	"devDependencies": {
+		"@ryot-io/development": "workspace:*",
 		"bun-types": "catalog:",
 		"@capacitor/assets": "4.0.0",
 		"@capacitor/cli": "8.6.0",
