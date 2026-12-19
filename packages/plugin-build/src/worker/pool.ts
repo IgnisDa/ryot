@@ -14,7 +14,13 @@ import {
 } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { preferAsOomVictim, processTreeCpuMs, processTreeMemoryBytes } from "./process";
+import {
+	preferAsOomVictim,
+	PROCESS_EXIT_GRACE_MS,
+	processTreeCpuMs,
+	processTreeMemoryBytes,
+	superviseProcessMemory,
+} from "./process";
 import { COMPILER_WORKER_READY, VERIFY_ENVIRONMENT_ARGUMENT } from "./protocol";
 
 export type CompilerJobFailure = "MemoryExceeded" | "OutputExceeded" | "CpuTimeExceeded";
@@ -75,7 +81,6 @@ export class CompilerWorkerUnavailable extends Schema.TaggedError<
 
 const BUN_ARGUMENTS = ["--smol", "--no-orphans", "--no-install", "--no-env-file"];
 const STDERR_TAIL_CHARACTERS = 4096;
-const PROCESS_EXIT_GRACE_MS = 50;
 const CPU_POLL_INTERVAL_MS = 50;
 const NEWLINE = 10;
 const encoder = new TextEncoder();
@@ -267,24 +272,6 @@ export const makeCompilerWorkerPool = Effect.fnUntraced(function* <E>(
 	const memoryBytes = (worker: Worker) =>
 		process.platform === "linux" ? processTreeMemoryBytes(fs, worker.pid) : Effect.succeedSome(0);
 
-	const superviseMemory = (worker: Worker) => {
-		const poll: Effect.Effect<"MemoryExceeded" | "MemorySupervisionFailed"> = Effect.gen(
-			function* () {
-				const bytes = yield* memoryBytes(worker);
-				if (Option.isNone(bytes)) {
-					yield* Effect.sleep(Duration.millis(PROCESS_EXIT_GRACE_MS));
-					return worker.exited() ? yield* Effect.never : "MemorySupervisionFailed";
-				}
-				if (bytes.value > options.memoryBytes) {
-					return "MemoryExceeded";
-				}
-				yield* Effect.sleep(Duration.millis(options.memoryPollIntervalMs));
-				return yield* poll;
-			},
-		);
-		return poll;
-	};
-
 	const superviseCpu = (worker: Worker): Effect.Effect<"CpuTimeExceeded"> => {
 		if (process.platform !== "linux") {
 			return Effect.sleep(Duration.millis(options.cpuTimeMs)).pipe(Effect.as("CpuTimeExceeded"));
@@ -318,7 +305,12 @@ export const makeCompilerWorkerPool = Effect.fnUntraced(function* <E>(
 					return { _tag: event.type === "exit" ? "ProcessExited" : "OutputExceeded" };
 				}),
 			),
-			superviseMemory(worker).pipe(Effect.map((tag): JobOutcome => ({ _tag: tag }))),
+			superviseProcessMemory(
+				fs,
+				worker.pid,
+				Effect.sync(() => !worker.exited()),
+				options,
+			).pipe(Effect.map((tag): JobOutcome => ({ _tag: tag }))),
 			superviseCpu(worker).pipe(Effect.map((tag): JobOutcome => ({ _tag: tag }))),
 		]).pipe(
 			Effect.timeoutOrElse({

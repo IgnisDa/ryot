@@ -1,5 +1,6 @@
-import { Effect, type FileSystem, Option } from "effect";
+import { Duration, Effect, type FileSystem, Option } from "effect";
 
+export const PROCESS_EXIT_GRACE_MS = 50;
 const CHILD_PROCESS_OOM_SCORE_ADJ = 1000;
 
 /** A memory limit then fails one worker instead of restarting its parent. */
@@ -95,3 +96,25 @@ export const processTreeMemoryBytes = (fs: FileSystem.FileSystem, pid: number) =
 /** Linux CPU time used by a process tree's live processes; none when the root's procfs entry is gone. */
 export const processTreeCpuMs = (fs: FileSystem.FileSystem, pid: number) =>
 	processTreeTotal(fs, pid, "stat", cpuMilliseconds);
+
+export const superviseProcessMemory = <E>(
+	fs: FileSystem.FileSystem,
+	pid: number,
+	isRunning: Effect.Effect<boolean, E>,
+	limits: { readonly memoryBytes: number; readonly memoryPollIntervalMs: number },
+): Effect.Effect<"MemoryExceeded" | "MemorySupervisionFailed", E> =>
+	process.platform !== "linux"
+		? Effect.never
+		: Effect.gen(function* () {
+				for (;;) {
+					const bytes = yield* processTreeMemoryBytes(fs, pid);
+					if (Option.isNone(bytes)) {
+						yield* Effect.sleep(Duration.millis(PROCESS_EXIT_GRACE_MS));
+						return (yield* isRunning) ? "MemorySupervisionFailed" : yield* Effect.never;
+					}
+					if (bytes.value > limits.memoryBytes) {
+						return "MemoryExceeded";
+					}
+					yield* Effect.sleep(Duration.millis(limits.memoryPollIntervalMs));
+				}
+			});
