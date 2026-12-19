@@ -46,6 +46,10 @@ On each architecture the root `Dockerfile` uses Bun AOT to compile the server an
 smoke test. The build runs the compiled test against the installed JavaScript workers and linter.
 The same Bun executable runs `dist/main.aot` and launches the workers.
 
+Before upload, each runner checks the sandbox and runs `smoke-server.sh`, which starts the
+exported image with its default command and a disposable PostgreSQL instance, then waits for
+`/api/system/health` over loopback.
+
 Integration tests then run in three shards per architecture and e2e in
 eight amd64 shards, each in `ryot-ci` on the checkout, restoring the candidate's builds from the
 Turbo cache. Each of the four operational tests also runs on a separate amd64 runner when e2e is selected. Integration shard 1 also runs the sandbox launcher suite as root. The website's e2e
