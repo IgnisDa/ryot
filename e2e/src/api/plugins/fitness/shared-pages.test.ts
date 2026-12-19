@@ -11,7 +11,7 @@ import { expect, it } from "~/support/effect-test";
 
 it.live("publishes only periods and workout counts from a declared trend", () =>
 	Effect.gen(function* () {
-		const { client } = yield* createAuthenticatedClient();
+		const { client } = yield* createAuthenticatedClient(undefined, "Asia/Kolkata");
 		const now = yield* DateTime.now;
 		yield* createWorkoutEntityFixture(client, {
 			name: "Personal training",
@@ -79,7 +79,13 @@ it.live("publishes only periods and workout counts from a declared trend", () =>
 		);
 		expect(updated.content.items.map((row) => row.name)).toEqual(copy.items.map((row) => row.name));
 		expect(updated.content.items[0]?.key).toBe(copy.items[0]?.key);
-		expect(point.name).toMatch(/^\d{4}-\d{2}-\d{2}/);
+		expect(point.name).toBe(
+			DateTime.formatIsoDate(
+				DateTime.makeZonedUnsafe(DateTime.subtract(now, { days: 25, minutes: 35 }), {
+					timeZone: "Asia/Kolkata",
+				}),
+			),
+		);
 	}),
 );
 

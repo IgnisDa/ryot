@@ -1,4 +1,6 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { localDateOf, startOfLocalDay } from "@ryot-io/contract/modules/analytics/calendar";
+import { CalendarDate } from "@ryot-io/contract/modules/analytics/reporting";
 import { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
@@ -531,15 +533,36 @@ export class PageCapture extends Context.Service<PageCapture>()(
 						if (data.pageInfo?.hasMore || selected.length + data.items.length > 10000) {
 							return yield* large();
 						}
+						const days = new Set<string>();
 						for (const point of data.items) {
-							const name = point[mapping.category],
-								value = point[mapping.measure];
+							let name = point[mapping.category];
+							const value = point[mapping.measure];
 							if (
 								typeof name !== "string" ||
 								typeof value !== "number" ||
 								!Number.isFinite(value)
 							) {
 								return yield* unavailable();
+							}
+							if (mapping.presentation === "daily") {
+								const zone = user.preferences.reportingTimeZone;
+								if (
+									!Schema.is(CalendarDate)(name.slice(0, 10)) ||
+									!Number.isFinite(Date.parse(name))
+								) {
+									return yield* unavailable();
+								}
+								const day = localDateOf(name, zone);
+								if (
+									(name !== day && name !== startOfLocalDay(day, zone)) ||
+									days.has(day) ||
+									!Number.isSafeInteger(value) ||
+									value < 0
+								) {
+									return yield* unavailable();
+								}
+								days.add(day);
+								name = day;
 							}
 							selected.push({
 								name,
