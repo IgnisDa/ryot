@@ -124,6 +124,33 @@ export const LibrarySection = () => (
 	</section>
 );
 
+export const SharingSection = () => (
+	<section id="sharing" className="sec">
+		<div className="wrap feature">
+			<figure className="shot">
+				<img
+					width={1280}
+					height={720}
+					loading="lazy"
+					src="/screenshots/shared-page.png"
+					alt="A shared reading list with six books, publication years and a suggestion for where to start"
+				/>
+			</figure>
+			<div className="copy">
+				<h2>Send a reading list to a friend</h2>
+				<p>
+					Pick a collection, check what your friend will see, then send a link. Anyone with the link
+					can open it without an account. Sharing a collection leaves out your ratings and activity.
+				</p>
+				<p className="small">
+					Share one page at a time for free. With Pro, add a review, include a workout routine or
+					choose which collections update automatically.
+				</p>
+			</div>
+		</div>
+	</section>
+);
+
 export const PluginsSection = () => (
 	<section id="plugins" className="sec">
 		<div className="wrap build">

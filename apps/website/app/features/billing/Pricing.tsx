@@ -46,7 +46,7 @@ const describePrice = (productType: TProductTypes, price: PaymentPrice) => {
 		);
 	}
 	if (price.name === "free") {
-		return "Run Ryot on your own server, without Pro features.";
+		return "Run Ryot on your own server and share one page at a time.";
 	}
 	if (price.name === "lifetime") {
 		return "A Pro key that never expires.";

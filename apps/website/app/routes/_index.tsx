@@ -14,6 +14,7 @@ import {
 	LibrarySection,
 	MediaSection,
 	PluginsSection,
+	SharingSection,
 	TrackersSection,
 } from "~/features/marketing/ProductSections";
 import { QuestionsSection } from "~/features/marketing/QuestionsSection";
@@ -66,6 +67,7 @@ export default function Page() {
 			<FitnessSection />
 			<TrackersSection />
 			<LibrarySection />
+			<SharingSection />
 			<PluginsSection />
 			<RyoSection />
 			<HistorySection />

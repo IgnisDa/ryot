@@ -12,6 +12,11 @@ const questions = [
 			"No. Without it you can track your movies, shows, books, games and workouts, make your own trackers, import your history, sync with apps like Plex, and use the calendar, reminders and backups. Pro adds Ryo and the extras listed above.",
 	},
 	{
+		question: "Can I send a collection to someone without a Ryot account?",
+		answer:
+			"Yes. Preview a read-only copy and send the link. Anyone with it can open the page and save what they see. You can share one page for free. Pro adds multiple pages, automatic updates and public profiles. If you host Ryot yourself, visitors need to be able to reach your server.",
+	},
+	{
 		question: "Where does Ryo send my data?",
 		answer:
 			"To the AI service that you, or whoever runs your Ryot, set up. If you run Ryot yourself, pick an AI that runs on your own computer and your library never leaves your network.",
