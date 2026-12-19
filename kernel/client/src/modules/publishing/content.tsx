@@ -113,13 +113,13 @@ export function PageContent({
 		<div className="grid min-w-0 gap-8">
 			<header className="@container grid min-w-0 gap-3">
 				{primary ? (
-					<Story {...actions} item={primary} title={content.title} />
+					<Story {...actions} item={primary} title={content.title} intro={content.intro} />
 				) : (
 					<h1 className="text-title font-bold text-balance break-words @xl:text-display">
 						{content.title}
 					</h1>
 				)}
-				{content.intro ? (
+				{!primary && content.intro ? (
 					<p className="max-w-prose text-heading whitespace-pre-wrap break-words text-text-muted">
 						{content.intro}
 					</p>
@@ -158,7 +158,7 @@ export function PageContent({
 						return <Sequence {...actions} rows={rows} />;
 					}
 					if (first.format === "article" || first.format === "feature") {
-						return <Story {...actions} item={first} title={first.name} />;
+						return <Story {...actions} item={first} />;
 					}
 					if (first.format === "series" || first.format === "daily") {
 						return <SeriesTable rows={rows} section={section} complete={complete} />;

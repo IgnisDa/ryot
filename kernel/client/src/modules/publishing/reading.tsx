@@ -75,22 +75,19 @@ export function Answers({ rows, open, pending }: Rows) {
 					return null;
 				}
 				const photos = first.format === "photos";
+				const prose = first.format === "text" && (first.detail?.length ?? 0) > 64;
 				return (
 					<div
 						key={first.key}
 						className={
-							photos || first.format === "text"
-								? "grid gap-2 py-4"
-								: "grid gap-2 py-4 @md:grid-cols-3"
+							photos || prose
+								? "grid grid-cols-1 gap-2 py-4"
+								: "grid gap-2 py-4 @md:grid-cols-3 @md:[&>dd]:col-span-2"
 						}
 					>
 						<dt className="text-label font-medium break-words text-text-muted">{first.name}</dt>
 						<dd
-							className={
-								photos
-									? "grid grid-cols-2 gap-2 @md:grid-cols-3"
-									: "grid min-w-0 gap-1 @md:col-span-2"
-							}
+							className={photos ? "grid grid-cols-2 gap-2 @md:grid-cols-3" : "grid min-w-0 gap-1"}
 						>
 							{group.map((item) => (
 								<button
@@ -119,70 +116,82 @@ export function Story({
 	item,
 	open,
 	title,
+	intro,
 	pending,
-}: ItemActions & { readonly title: string; readonly item: PublishedItem }) {
+}: ItemActions & {
+	readonly title?: string;
+	readonly item: PublishedItem;
+	readonly intro?: string | undefined;
+}) {
 	const format = useFormatters();
-	const feature = item.format === "feature" && !item.section;
-	const heading = feature ? title : item.name;
-	return (
-		<article className="@container min-w-0">
-			<div className="flex flex-col gap-5 @md:flex-row @md:items-start @md:gap-7">
-				{item.image ? (
-					<button
-						type="button"
-						disabled={pending}
-						aria-label={item.name}
-						onClick={() => open(item)}
-						className={feature ? "w-2/3 max-w-64 self-center @md:w-1/3" : "w-28 @md:w-1/5"}
-					>
-						<Artwork item={item} className="w-full rounded-lg shadow-small" />
-					</button>
-				) : null}
-				<div
-					className={
-						feature ? "grid min-w-0 flex-1 gap-3 self-center" : "grid min-w-0 flex-1 gap-3"
-					}
-				>
-					<div className="flex flex-wrap items-baseline justify-between gap-2">
-						{feature ? (
-							<h1 className="text-title font-bold text-balance break-words @xl:text-display">
-								{heading}
-							</h1>
-						) : (
-							<h3 className="min-w-0 text-metric font-semibold break-words">
-								<button
-									type="button"
-									disabled={pending}
-									onClick={() => open(item)}
-									className="text-left hover:text-brand-text"
-								>
-									{heading}
-								</button>
-							</h3>
-						)}
-						{item.percent !== undefined ? (
-							<strong className="text-metric font-semibold text-brand-text tabular-nums">
-								{format
-									.number({ style: "percent", maximumFractionDigits: 2 })
-									.format(item.percent / 100)}
-							</strong>
-						) : null}
-					</div>
-					{feature && title !== item.name ? (
+	const cover = item.image ? (
+		<button
+			type="button"
+			disabled={pending}
+			aria-label={item.name}
+			onClick={() => open(item)}
+			className={
+				title ? "w-2/3 max-w-64 self-center @md:w-1/3" : "row-span-1 w-20 @md:row-span-2 @md:w-32"
+			}
+		>
+			<Artwork item={item} className="w-full rounded-md shadow-small" />
+		</button>
+	) : null;
+	if (title) {
+		return (
+			<div className="flex flex-col gap-5 @md:flex-row @md:items-center @md:gap-8">
+				{cover}
+				<div className="grid min-w-0 flex-1 gap-3">
+					<h1 className="text-title font-bold text-balance break-words @xl:text-display">
+						{title}
+					</h1>
+					{title !== item.name ? (
 						<h2 className="text-heading font-semibold break-words">{item.name}</h2>
 					) : null}
 					{item.detail ? (
-						<p
-							className={
-								feature
-									? "text-heading break-words text-text-muted"
-									: "max-w-prose leading-relaxed whitespace-pre-wrap break-words"
-							}
-						>
-							{item.detail}
-						</p>
+						<p className="text-heading break-words text-text-muted">{item.detail}</p>
+					) : null}
+					{intro ? (
+						<p className="max-w-prose text-heading whitespace-pre-wrap break-words">{intro}</p>
 					) : null}
 				</div>
+			</div>
+		);
+	}
+	return (
+		<article className="@container min-w-0">
+			<div
+				className={
+					cover
+						? "grid grid-cols-[auto_1fr] items-start gap-4 @md:grid-rows-[auto_1fr] @md:gap-x-6"
+						: "grid gap-3"
+				}
+			>
+				{cover}
+				<div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 self-center">
+					<h3 className="min-w-0 text-heading font-semibold break-words @md:text-metric">
+						<button
+							type="button"
+							disabled={pending}
+							onClick={() => open(item)}
+							className="text-left hover:text-brand-text"
+						>
+							{item.name}
+						</button>
+					</h3>
+					{item.percent !== undefined ? (
+						<strong className="text-metric font-semibold text-brand-text tabular-nums">
+							{format
+								.number({ style: "percent", maximumFractionDigits: 2 })
+								.format(item.percent / 100)}
+						</strong>
+					) : null}
+				</div>
+				{item.detail ? (
+					<p className="col-span-full min-w-0 max-w-prose leading-relaxed whitespace-pre-wrap break-words @md:col-span-1">
+						{item.detail}
+					</p>
+				) : null}
 			</div>
 		</article>
 	);
