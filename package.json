@@ -10,13 +10,13 @@
 		"e2e*"
 	],
 	"scripts": {
+		"fix": "turbo fix",
 		"dev": "turbo dev",
 		"build": "turbo build",
 		"docker:up": "docker compose -f ci/dev/docker-compose.yml up",
-		"docker:down": "docker compose -f ci/dev/docker-compose.yml down",
-		"check:tooling": "bun test ./ci/ && bun ci/workspace-coverage.ts && bun ci/release/check.ts && bun ci/packages/check.ts && bun ci/tool-versions.ts && bun ci/duplicate-functions.ts && turbo messages && fallow --only dead-code,architecture",
 		"check": "bun run check:tooling && turbo check check:references",
-		"fix": "turbo fix"
+		"docker:down": "docker compose -f ci/dev/docker-compose.yml down",
+		"check:tooling": "bun test ./ci/ && bun ci/workspace-coverage.ts && bun ci/release/check.ts && bun ci/packages/check.ts && bun ci/tool-versions.ts && bun ci/duplicate-functions.ts && turbo messages && fallow --only dead-code,architecture"
 	},
 	"devDependencies": {
 		"@effect/tsgo": "0.76.2",

@@ -70,13 +70,13 @@
 		"./testing/plugin-revision": "./src/testing/plugin-revision.ts"
 	},
 	"scripts": {
+		"fix": "bun fmt . --write && bun lint --fix .",
+		"db:generate": "bun --bun drizzle-kit generate",
 		"test": "ryot-test --parallel=4 --timeout=120000",
 		"test:integration": "bun ./src/testing/run-database-tests.ts --timeout=120000",
-		"db:generate": "bun --bun drizzle-kit generate",
 		"check": "bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
-		"fix": "bun fmt . --write && bun lint --fix .",
-		"build": "bun run tooling/kernel-script-messages.ts && bun run tooling/kernel-scripts.ts && bun run tooling/sdk-reference.ts && bun run tooling/plugin-templates.ts && bun run tooling/agent-docs.ts",
-		"test:memory": "bun ./src/testing/run-database-tests.ts src/modules/backups/streaming-memory.integration.test.ts --parallel=1 --timeout=120000 --rerun-each 3 --seed 42"
+		"test:memory": "bun ./src/testing/run-database-tests.ts src/modules/backups/streaming-memory.integration.test.ts --parallel=1 --timeout=120000 --rerun-each 3 --seed 42",
+		"build": "bun run tooling/kernel-script-messages.ts && bun run tooling/kernel-scripts.ts && bun run tooling/sdk-reference.ts && bun run tooling/plugin-templates.ts && bun run tooling/agent-docs.ts"
 	},
 	"dependencies": {
 		"@better-auth/api-key": "1.7.30",
