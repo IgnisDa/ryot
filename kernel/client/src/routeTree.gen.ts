@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as AtChar123handleChar125RouteImport } from './routes/@{$handle}'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DemoRouteImport } from './routes/demo'
@@ -16,6 +17,7 @@ import { Route as InstanceAdminRouteRouteImport } from './routes/instance-admin/
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as UpdateRequiredRouteImport } from './routes/update-required'
+import { Route as AtChar123handleChar125PathRouteImport } from './routes/@{$handle}_.$path'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedApplicationsRouteImport } from './routes/_authenticated/applications'
 import { Route as AuthenticatedAssistantRouteRouteImport } from './routes/_authenticated/assistant/route'
@@ -23,6 +25,7 @@ import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/h
 import { Route as AuthenticatedNavigationRouteImport } from './routes/_authenticated/navigation'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
+import { Route as EmbedSplatRouteImport } from './routes/embed.$'
 import { Route as InstanceAdminIndexRouteImport } from './routes/instance-admin/index'
 import { Route as InstanceAdminLogsRouteImport } from './routes/instance-admin/logs'
 import { Route as InstanceAdminMigrationReportRouteImport } from './routes/instance-admin/migration-report'
@@ -34,6 +37,7 @@ import { Route as OauthInitializingRouteImport } from './routes/oauth.initializi
 import { Route as OauthLoginRouteImport } from './routes/oauth.login'
 import { Route as OauthPasskeysRouteImport } from './routes/oauth.passkeys'
 import { Route as OauthTwoFactorRouteImport } from './routes/oauth.two-factor'
+import { Route as SPageRouteImport } from './routes/s.$page'
 import { Route as AuthenticatedAssistantIndexRouteImport } from './routes/_authenticated/assistant/index'
 import { Route as AuthenticatedAssistantConversationIdRouteImport } from './routes/_authenticated/assistant/$conversationId'
 import { Route as AuthenticatedAssistantNewRouteImport } from './routes/_authenticated/assistant/new'
@@ -52,6 +56,7 @@ import { Route as AuthenticatedSettingsOauthReturnRouteImport } from './routes/_
 import { Route as AuthenticatedSettingsPluginsRouteImport } from './routes/_authenticated/settings/plugins'
 import { Route as AuthenticatedSettingsPreferencesRouteImport } from './routes/_authenticated/settings/preferences'
 import { Route as AuthenticatedSettingsRemindersRouteImport } from './routes/_authenticated/settings/reminders'
+import { Route as AuthenticatedSettingsSharedPagesRouteImport } from './routes/_authenticated/settings/shared-pages'
 import { Route as AuthenticatedSettingsUpgradeReportRouteImport } from './routes/_authenticated/settings/upgrade-report'
 import { Route as AuthenticatedSettingsWhatsNewRouteImport } from './routes/_authenticated/settings/whats-new'
 import { Route as AuthenticatedTrackersIndexRouteImport } from './routes/_authenticated/trackers/index'
@@ -71,6 +76,11 @@ import { Route as AuthenticatedPPublisherNameIndexRouteImport } from './routes/_
 import { Route as AuthenticatedPPublisherNameSplatRouteImport } from './routes/_authenticated/p/$publisher/$name/$'
 import { Route as AuthenticatedVPPublisherNameSlugRouteImport } from './routes/_authenticated/v/p/$publisher/$name/$slug'
 
+const AtChar123handleChar125Route = AtChar123handleChar125RouteImport.update({
+  id: '/@{$handle}',
+  path: '/@{$handle}',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
@@ -105,6 +115,12 @@ const UpdateRequiredRoute = UpdateRequiredRouteImport.update({
   path: '/update-required',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AtChar123handleChar125PathRoute =
+  AtChar123handleChar125PathRouteImport.update({
+    id: '/@{$handle}_/$path',
+    path: '/@{$handle}/$path',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -141,6 +157,11 @@ const AuthenticatedSettingsRouteRoute =
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth_/callback',
   path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmbedSplatRoute = EmbedSplatRouteImport.update({
+  id: '/embed/$',
+  path: '/embed/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InstanceAdminIndexRoute = InstanceAdminIndexRouteImport.update({
@@ -197,6 +218,11 @@ const OauthPasskeysRoute = OauthPasskeysRouteImport.update({
 const OauthTwoFactorRoute = OauthTwoFactorRouteImport.update({
   id: '/oauth/two-factor',
   path: '/oauth/two-factor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SPageRoute = SPageRouteImport.update({
+  id: '/s/$page',
+  path: '/s/$page',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAssistantIndexRoute =
@@ -304,6 +330,12 @@ const AuthenticatedSettingsRemindersRoute =
   AuthenticatedSettingsRemindersRouteImport.update({
     id: '/reminders',
     path: '/reminders',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedSettingsSharedPagesRoute =
+  AuthenticatedSettingsSharedPagesRouteImport.update({
+    id: '/shared-pages',
+    path: '/shared-pages',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
 const AuthenticatedSettingsUpgradeReportRoute =
@@ -416,6 +448,7 @@ const AuthenticatedVPPublisherNameSlugRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/instance-admin': typeof InstanceAdminRouteRouteWithChildren
+  '/@{$handle}': typeof AtChar123handleChar125Route
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/onboarding': typeof OnboardingRoute
@@ -423,10 +456,12 @@ export interface FileRoutesByFullPath {
   '/update-required': typeof UpdateRequiredRoute
   '/assistant': typeof AuthenticatedAssistantRouteRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
+  '/@{$handle}/$path': typeof AtChar123handleChar125PathRoute
   '/applications': typeof AuthenticatedApplicationsRoute
   '/home': typeof AuthenticatedHomeRoute
   '/navigation': typeof AuthenticatedNavigationRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/embed/$': typeof EmbedSplatRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
   '/instance-admin/reports': typeof InstanceAdminReportsRoute
@@ -437,6 +472,7 @@ export interface FileRoutesByFullPath {
   '/oauth/login': typeof OauthLoginRoute
   '/oauth/passkeys': typeof OauthPasskeysRoute
   '/oauth/two-factor': typeof OauthTwoFactorRoute
+  '/s/$page': typeof SPageRoute
   '/instance-admin/': typeof InstanceAdminIndexRoute
   '/assistant/$conversationId': typeof AuthenticatedAssistantConversationIdRoute
   '/assistant/new': typeof AuthenticatedAssistantNewRoute
@@ -454,6 +490,7 @@ export interface FileRoutesByFullPath {
   '/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
+  '/settings/shared-pages': typeof AuthenticatedSettingsSharedPagesRoute
   '/settings/upgrade-report': typeof AuthenticatedSettingsUpgradeReportRoute
   '/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
   '/trackers/new': typeof AuthenticatedTrackersNewRoute
@@ -476,15 +513,18 @@ export interface FileRoutesByFullPath {
   '/v/p/$publisher/$name/$slug': typeof AuthenticatedVPPublisherNameSlugRoute
 }
 export interface FileRoutesByTo {
+  '/@{$handle}': typeof AtChar123handleChar125Route
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/update-required': typeof UpdateRequiredRoute
+  '/@{$handle}/$path': typeof AtChar123handleChar125PathRoute
   '/applications': typeof AuthenticatedApplicationsRoute
   '/home': typeof AuthenticatedHomeRoute
   '/navigation': typeof AuthenticatedNavigationRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/embed/$': typeof EmbedSplatRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
   '/instance-admin/reports': typeof InstanceAdminReportsRoute
@@ -495,6 +535,7 @@ export interface FileRoutesByTo {
   '/oauth/login': typeof OauthLoginRoute
   '/oauth/passkeys': typeof OauthPasskeysRoute
   '/oauth/two-factor': typeof OauthTwoFactorRoute
+  '/s/$page': typeof SPageRoute
   '/': typeof AuthenticatedIndexRoute
   '/instance-admin': typeof InstanceAdminIndexRoute
   '/assistant/$conversationId': typeof AuthenticatedAssistantConversationIdRoute
@@ -513,6 +554,7 @@ export interface FileRoutesByTo {
   '/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
+  '/settings/shared-pages': typeof AuthenticatedSettingsSharedPagesRoute
   '/settings/upgrade-report': typeof AuthenticatedSettingsUpgradeReportRoute
   '/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
   '/trackers/new': typeof AuthenticatedTrackersNewRoute
@@ -537,6 +579,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/instance-admin': typeof InstanceAdminRouteRouteWithChildren
+  '/@{$handle}': typeof AtChar123handleChar125Route
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/onboarding': typeof OnboardingRoute
@@ -544,10 +587,12 @@ export interface FileRoutesById {
   '/update-required': typeof UpdateRequiredRoute
   '/_authenticated/assistant': typeof AuthenticatedAssistantRouteRouteWithChildren
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
+  '/@{$handle}_/$path': typeof AtChar123handleChar125PathRoute
   '/_authenticated/applications': typeof AuthenticatedApplicationsRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/navigation': typeof AuthenticatedNavigationRoute
   '/auth_/callback': typeof AuthCallbackRoute
+  '/embed/$': typeof EmbedSplatRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
   '/instance-admin/reports': typeof InstanceAdminReportsRoute
@@ -558,6 +603,7 @@ export interface FileRoutesById {
   '/oauth/login': typeof OauthLoginRoute
   '/oauth/passkeys': typeof OauthPasskeysRoute
   '/oauth/two-factor': typeof OauthTwoFactorRoute
+  '/s/$page': typeof SPageRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/instance-admin/': typeof InstanceAdminIndexRoute
   '/_authenticated/assistant/$conversationId': typeof AuthenticatedAssistantConversationIdRoute
@@ -576,6 +622,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
   '/_authenticated/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/_authenticated/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
+  '/_authenticated/settings/shared-pages': typeof AuthenticatedSettingsSharedPagesRoute
   '/_authenticated/settings/upgrade-report': typeof AuthenticatedSettingsUpgradeReportRoute
   '/_authenticated/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
   '/_authenticated/trackers/new': typeof AuthenticatedTrackersNewRoute
@@ -602,6 +649,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/instance-admin'
+    | '/@{$handle}'
     | '/auth'
     | '/demo'
     | '/onboarding'
@@ -609,10 +657,12 @@ export interface FileRouteTypes {
     | '/update-required'
     | '/assistant'
     | '/settings'
+    | '/@{$handle}/$path'
     | '/applications'
     | '/home'
     | '/navigation'
     | '/auth/callback'
+    | '/embed/$'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
     | '/instance-admin/reports'
@@ -623,6 +673,7 @@ export interface FileRouteTypes {
     | '/oauth/login'
     | '/oauth/passkeys'
     | '/oauth/two-factor'
+    | '/s/$page'
     | '/instance-admin/'
     | '/assistant/$conversationId'
     | '/assistant/new'
@@ -640,6 +691,7 @@ export interface FileRouteTypes {
     | '/settings/plugins'
     | '/settings/preferences'
     | '/settings/reminders'
+    | '/settings/shared-pages'
     | '/settings/upgrade-report'
     | '/settings/whats-new'
     | '/trackers/new'
@@ -662,15 +714,18 @@ export interface FileRouteTypes {
     | '/v/p/$publisher/$name/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/@{$handle}'
     | '/auth'
     | '/demo'
     | '/onboarding'
     | '/reset-password'
     | '/update-required'
+    | '/@{$handle}/$path'
     | '/applications'
     | '/home'
     | '/navigation'
     | '/auth/callback'
+    | '/embed/$'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
     | '/instance-admin/reports'
@@ -681,6 +736,7 @@ export interface FileRouteTypes {
     | '/oauth/login'
     | '/oauth/passkeys'
     | '/oauth/two-factor'
+    | '/s/$page'
     | '/'
     | '/instance-admin'
     | '/assistant/$conversationId'
@@ -699,6 +755,7 @@ export interface FileRouteTypes {
     | '/settings/plugins'
     | '/settings/preferences'
     | '/settings/reminders'
+    | '/settings/shared-pages'
     | '/settings/upgrade-report'
     | '/settings/whats-new'
     | '/trackers/new'
@@ -722,6 +779,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authenticated'
     | '/instance-admin'
+    | '/@{$handle}'
     | '/auth'
     | '/demo'
     | '/onboarding'
@@ -729,10 +787,12 @@ export interface FileRouteTypes {
     | '/update-required'
     | '/_authenticated/assistant'
     | '/_authenticated/settings'
+    | '/@{$handle}_/$path'
     | '/_authenticated/applications'
     | '/_authenticated/home'
     | '/_authenticated/navigation'
     | '/auth_/callback'
+    | '/embed/$'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
     | '/instance-admin/reports'
@@ -743,6 +803,7 @@ export interface FileRouteTypes {
     | '/oauth/login'
     | '/oauth/passkeys'
     | '/oauth/two-factor'
+    | '/s/$page'
     | '/_authenticated/'
     | '/instance-admin/'
     | '/_authenticated/assistant/$conversationId'
@@ -761,6 +822,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/plugins'
     | '/_authenticated/settings/preferences'
     | '/_authenticated/settings/reminders'
+    | '/_authenticated/settings/shared-pages'
     | '/_authenticated/settings/upgrade-report'
     | '/_authenticated/settings/whats-new'
     | '/_authenticated/trackers/new'
@@ -786,23 +848,34 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   InstanceAdminRouteRoute: typeof InstanceAdminRouteRouteWithChildren
+  AtChar123handleChar125Route: typeof AtChar123handleChar125Route
   AuthRoute: typeof AuthRoute
   DemoRoute: typeof DemoRoute
   OnboardingRoute: typeof OnboardingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   UpdateRequiredRoute: typeof UpdateRequiredRoute
+  AtChar123handleChar125PathRoute: typeof AtChar123handleChar125PathRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  EmbedSplatRoute: typeof EmbedSplatRoute
   OauthConsentRoute: typeof OauthConsentRoute
   OauthImpersonateRoute: typeof OauthImpersonateRoute
   OauthInitializingRoute: typeof OauthInitializingRoute
   OauthLoginRoute: typeof OauthLoginRoute
   OauthPasskeysRoute: typeof OauthPasskeysRoute
   OauthTwoFactorRoute: typeof OauthTwoFactorRoute
+  SPageRoute: typeof SPageRoute
   AuthLogoutCallbackRoute: typeof AuthLogoutCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/@{$handle}': {
+      id: '/@{$handle}'
+      path: '/@{$handle}'
+      fullPath: '/@{$handle}'
+      preLoaderRoute: typeof AtChar123handleChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated': {
       id: '/_authenticated'
       path: ''
@@ -852,6 +925,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UpdateRequiredRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/@{$handle}_/$path': {
+      id: '/@{$handle}_/$path'
+      path: '/@{$handle}/$path'
+      fullPath: '/@{$handle}/$path'
+      preLoaderRoute: typeof AtChar123handleChar125PathRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/': {
       id: '/_authenticated/'
       path: '/'
@@ -899,6 +979,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/callback'
       fullPath: '/auth/callback'
       preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/embed/$': {
+      id: '/embed/$'
+      path: '/embed/$'
+      fullPath: '/embed/$'
+      preLoaderRoute: typeof EmbedSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/instance-admin/': {
@@ -976,6 +1063,13 @@ declare module '@tanstack/react-router' {
       path: '/oauth/two-factor'
       fullPath: '/oauth/two-factor'
       preLoaderRoute: typeof OauthTwoFactorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/s/$page': {
+      id: '/s/$page'
+      path: '/s/$page'
+      fullPath: '/s/$page'
+      preLoaderRoute: typeof SPageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/assistant/': {
@@ -1102,6 +1196,13 @@ declare module '@tanstack/react-router' {
       path: '/reminders'
       fullPath: '/settings/reminders'
       preLoaderRoute: typeof AuthenticatedSettingsRemindersRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/settings/shared-pages': {
+      id: '/_authenticated/settings/shared-pages'
+      path: '/shared-pages'
+      fullPath: '/settings/shared-pages'
+      preLoaderRoute: typeof AuthenticatedSettingsSharedPagesRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
     '/_authenticated/settings/upgrade-report': {
@@ -1265,6 +1366,7 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsPluginsRoute: typeof AuthenticatedSettingsPluginsRoute
   AuthenticatedSettingsPreferencesRoute: typeof AuthenticatedSettingsPreferencesRoute
   AuthenticatedSettingsRemindersRoute: typeof AuthenticatedSettingsRemindersRoute
+  AuthenticatedSettingsSharedPagesRoute: typeof AuthenticatedSettingsSharedPagesRoute
   AuthenticatedSettingsUpgradeReportRoute: typeof AuthenticatedSettingsUpgradeReportRoute
   AuthenticatedSettingsWhatsNewRoute: typeof AuthenticatedSettingsWhatsNewRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
@@ -1295,6 +1397,8 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
     AuthenticatedSettingsPreferencesRoute:
       AuthenticatedSettingsPreferencesRoute,
     AuthenticatedSettingsRemindersRoute: AuthenticatedSettingsRemindersRoute,
+    AuthenticatedSettingsSharedPagesRoute:
+      AuthenticatedSettingsSharedPagesRoute,
     AuthenticatedSettingsUpgradeReportRoute:
       AuthenticatedSettingsUpgradeReportRoute,
     AuthenticatedSettingsWhatsNewRoute: AuthenticatedSettingsWhatsNewRoute,
@@ -1402,18 +1506,22 @@ const InstanceAdminRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   InstanceAdminRouteRoute: InstanceAdminRouteRouteWithChildren,
+  AtChar123handleChar125Route: AtChar123handleChar125Route,
   AuthRoute: AuthRoute,
   DemoRoute: DemoRoute,
   OnboardingRoute: OnboardingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   UpdateRequiredRoute: UpdateRequiredRoute,
+  AtChar123handleChar125PathRoute: AtChar123handleChar125PathRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  EmbedSplatRoute: EmbedSplatRoute,
   OauthConsentRoute: OauthConsentRoute,
   OauthImpersonateRoute: OauthImpersonateRoute,
   OauthInitializingRoute: OauthInitializingRoute,
   OauthLoginRoute: OauthLoginRoute,
   OauthPasskeysRoute: OauthPasskeysRoute,
   OauthTwoFactorRoute: OauthTwoFactorRoute,
+  SPageRoute: SPageRoute,
   AuthLogoutCallbackRoute: AuthLogoutCallbackRoute,
 }
 export const routeTree = rootRouteImport
