@@ -38,10 +38,10 @@
 		"@ryot-io/ryotql": "workspace:*",
 		"@ryot-io/ryotql-recipes": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
-		"effect": "4.2.1"
+		"effect": "catalog:"
 	},
 	"devDependencies": {
 		"@ryot-io/testing": "workspace:*",
-		"@voila.dev/effect-bun-test": "4.0.4"
+		"@voila.dev/effect-bun-test": "catalog:"
 	}
 }

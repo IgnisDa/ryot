@@ -161,28 +161,28 @@
 		"@ryot-io/ryotql-recipes": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
 		"@types/hast": "3.0.5",
-		"@types/mdast": "4.0.4",
+		"@types/mdast": "catalog:",
 		"@types/papaparse": "5.5.2",
 		"cheerio": "1.2.0",
-		"effect": "4.2.1",
+		"effect": "catalog:",
 		"fast-xml-parser": "5.12.1",
-		"fflate": "0.8.3",
+		"fflate": "catalog:",
 		"graphql": "17.1.0",
 		"hast-util-raw": "9.2.2",
 		"hast-util-to-mdast": "10.1.4",
-		"mdast-util-directive": "3.2.1",
-		"mdast-util-from-markdown": "2.1.0",
+		"mdast-util-directive": "catalog:",
+		"mdast-util-from-markdown": "catalog:",
 		"mdast-util-to-hast": "13.2.2",
 		"mdast-util-to-markdown": "2.2.6",
-		"micromark-extension-directive": "4.0.0",
+		"micromark-extension-directive": "catalog:",
 		"papaparse": "5.7.1",
 		"youtubei.js": "18.3.0",
 		"@ryot-io/languages": "workspace:*",
 		"@ryot-io/plugin-kit": "workspace:*"
 	},
 	"devDependencies": {
-		"bun-types": "1.5.0",
+		"bun-types": "catalog:",
 		"@ryot-io/testing": "workspace:*",
-		"@voila.dev/effect-bun-test": "4.0.4"
+		"@voila.dev/effect-bun-test": "catalog:"
 	}
 }

@@ -14,8 +14,8 @@
 		"run-migration": "bun turbo --filter=@ryot-io/kernel-backend --filter=@ryot-io/kernel-renderers build && RUN_MIGRATION_ONLY=true bun run src/main.ts"
 	},
 	"dependencies": {
-		"@effect/platform-bun": "4.2.1",
-		"@effect/sql-pg": "4.2.1",
+		"@effect/platform-bun": "catalog:",
+		"@effect/sql-pg": "catalog:",
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/definitions": "workspace:*",
 		"@ryot-io/fitness-plugin": "workspace:*",
@@ -25,8 +25,8 @@
 		"@ryot-io/plugin-backend-sdk": "workspace:*",
 		"@ryot-io/plugin-build": "workspace:*",
 		"@ryot-io/plugin-kit": "workspace:*",
-		"drizzle-orm": "1.0.0-rc.6",
-		"effect": "4.2.1"
+		"drizzle-orm": "catalog:",
+		"effect": "catalog:"
 	},
 	"devDependencies": {
 		"@ryot-io/kernel-renderers": "workspace:*",
@@ -38,7 +38,7 @@
 		"@ryot-io/sandbox": "workspace:*",
 		"@ryot-io/testing": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
-		"@voila.dev/effect-bun-test": "4.0.4",
-		"bun-types": "1.5.0"
+		"@voila.dev/effect-bun-test": "catalog:",
+		"bun-types": "catalog:"
 	}
 }

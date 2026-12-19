@@ -11,8 +11,8 @@
 		"@ryot-io/release-notes": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
 		"@typescript-eslint/utils": "8.75.0",
-		"bun-types": "1.5.0",
-		"effect": "4.2.1",
+		"bun-types": "catalog:",
+		"effect": "catalog:",
 		"oxc-parser": "0.162.0"
 	}
 }

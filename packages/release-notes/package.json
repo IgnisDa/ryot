@@ -29,11 +29,11 @@
 	"dependencies": {
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
-		"effect": "4.2.1",
+		"effect": "catalog:",
 		"yaml": "2.9.1"
 	},
 	"devDependencies": {
 		"@ryot-io/testing": "workspace:*",
-		"bun-types": "1.5.0"
+		"bun-types": "catalog:"
 	}
 }

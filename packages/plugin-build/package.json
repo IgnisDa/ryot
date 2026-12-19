@@ -35,7 +35,7 @@
 		"fix": "bun fmt . --write && bun lint --fix ."
 	},
 	"dependencies": {
-		"@effect/platform-bun": "4.2.1",
+		"@effect/platform-bun": "catalog:",
 		"@oxc-project/types": "0.161.0",
 		"@ryot-io/brand": "workspace:*",
 		"@ryot-io/contract": "workspace:*",
@@ -49,23 +49,23 @@
 		"@ryot-io/plugin-ui-sdk": "workspace:*",
 		"@ryot-io/ryotql-recipes": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
-		"@tailwindcss/vite": "4.3.5",
-		"@types/react": "19.3.3",
-		"@types/react-dom": "19.3.0",
-		"clsx": "2.1.1",
-		"effect": "4.2.1",
+		"@tailwindcss/vite": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"clsx": "catalog:",
+		"effect": "catalog:",
 		"postcss": "8.5.34",
 		"postcss-value-parser": "4.2.0",
-		"react": "19.3.1",
-		"react-dom": "19.3.1",
+		"react": "catalog:",
+		"react-dom": "catalog:",
 		"rolldown": "1.4.0",
-		"tailwindcss": "4.3.5",
-		"typescript": "7.0.2",
-		"vite": "8.4.2"
+		"tailwindcss": "catalog:",
+		"typescript": "catalog:",
+		"vite": "catalog:"
 	},
 	"devDependencies": {
 		"@ryot-io/testing": "workspace:*",
-		"@voila.dev/effect-bun-test": "4.0.4",
-		"bun-types": "1.5.0"
+		"@voila.dev/effect-bun-test": "catalog:",
+		"bun-types": "catalog:"
 	}
 }

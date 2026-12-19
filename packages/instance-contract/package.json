@@ -33,11 +33,11 @@
 		"fix": "bun fmt . --write && bun lint --fix ."
 	},
 	"dependencies": {
-		"effect": "4.2.1"
+		"effect": "catalog:"
 	},
 	"devDependencies": {
 		"@ryot-io/testing": "workspace:*",
-		"@voila.dev/effect-bun-test": "4.0.4",
-		"bun-types": "1.5.0"
+		"@voila.dev/effect-bun-test": "catalog:",
+		"bun-types": "catalog:"
 	}
 }

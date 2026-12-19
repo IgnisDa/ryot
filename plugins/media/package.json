@@ -223,10 +223,10 @@
 		"@ryot-io/ryotql": "workspace:*",
 		"@ryot-io/ryotql-recipes": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
-		"effect": "4.2.1"
+		"effect": "catalog:"
 	},
 	"devDependencies": {
-		"@effect/platform-bun": "4.2.1",
+		"@effect/platform-bun": "catalog:",
 		"@ryot-io/cli": "workspace:*",
 		"@ryot-io/definitions": "workspace:*",
 		"@ryot-io/fitness-plugin": "workspace:*",
@@ -238,14 +238,14 @@
 		"@ryot-io/plugin-client-sdk": "workspace:*",
 		"@ryot-io/plugin-ui-sdk": "workspace:*",
 		"@ryot-io/testing": "workspace:*",
-		"@testing-library/dom": "10.4.2",
-		"@types/react": "19.3.3",
-		"@types/react-dom": "19.3.0",
-		"@voila.dev/effect-bun-test": "4.0.4",
-		"bun-types": "1.5.0",
-		"clsx": "2.1.1",
-		"jsdom": "31.0.1",
-		"react": "19.3.1",
-		"react-dom": "19.3.1"
+		"@testing-library/dom": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@voila.dev/effect-bun-test": "catalog:",
+		"bun-types": "catalog:",
+		"clsx": "catalog:",
+		"jsdom": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:"
 	}
 }

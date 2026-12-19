@@ -33,7 +33,7 @@
 		"fix": "bun fmt . --write && bun lint --fix ."
 	},
 	"dependencies": {
-		"@effect/platform-bun": "4.2.1",
+		"@effect/platform-bun": "catalog:",
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/definitions": "workspace:*",
 		"@ryot-io/plugin-archive": "workspace:*",
@@ -42,12 +42,12 @@
 		"@ryot-io/plugin-client-contract": "workspace:*",
 		"@ryot-io/plugin-kit": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
-		"effect": "4.2.1"
+		"effect": "catalog:"
 	},
 	"devDependencies": {
 		"@ryot-io/testing": "workspace:*",
-		"@voila.dev/effect-bun-test": "4.0.4",
-		"bun-types": "1.5.0"
+		"@voila.dev/effect-bun-test": "catalog:",
+		"bun-types": "catalog:"
 	},
 	"engines": {
 		"bun": ">=1.5.0"
