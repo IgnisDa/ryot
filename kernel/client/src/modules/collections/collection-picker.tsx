@@ -57,7 +57,7 @@ export function CollectionPicker(props: {
 	readonly footer: ReactNode;
 	readonly onClose: () => void;
 	readonly entityId?: EntityId | undefined;
-	readonly onChosen: (collectionId: EntityId) => void;
+	readonly onChosen: (collectionId: EntityId, name?: string) => void;
 }) {
 	const t = useT();
 	const [search, setSearch] = useState("");
@@ -101,7 +101,7 @@ export function CollectionPicker(props: {
 					key={search}
 					search={search}
 					entityId={props.entityId}
-					onSelect={(option) => props.onChosen(option.id)}
+					onSelect={(option) => props.onChosen(option.id, option.name)}
 				/>
 			</div>
 		</Dialog>
