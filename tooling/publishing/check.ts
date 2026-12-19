@@ -16,15 +16,6 @@ const authorPackages = [
 	"@ryot-io/media-plugin",
 	"@ryot-io/fitness-plugin",
 ];
-const excludedSources = [
-	"!**/*.test.ts",
-	"!**/*.test.tsx",
-	"!**/*.test-support.ts",
-	"!**/*.test-support.tsx",
-	"!**/fixtures/**",
-	"!**/test-fixtures/**",
-];
-
 const publishedNames = new Set(publishedWorkspaces.map(({ manifest }) => manifest.name));
 const licenseFiles = publishedWorkspaces.map(({ directory }) =>
 	Bun.file(`${root}${directory}/LICENSE`),
@@ -82,12 +73,10 @@ publishedWorkspaces.forEach(({ manifest, directory }, index) => {
 		'publishConfig.access must be "public"',
 	);
 	expect(
-		files.length > excludedSources.length &&
-			excludedSources.every(
-				(pattern, offset) => files.at(offset - excludedSources.length) === pattern,
-			),
+		files.length > 0 &&
+			files.every((path) => /^[\w.-]+$/.test(path) && path !== "." && path !== ".."),
 		directory,
-		`files must list the published source roots, then ${excludedSources.join(", ")}`,
+		"files must list the package's source roots",
 	);
 	for (const name of workspaceDependencies(manifest)) {
 		expect(publishedNames.has(name), directory, `depends on ${name}, which is not published`);

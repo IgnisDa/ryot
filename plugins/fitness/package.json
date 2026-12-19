@@ -15,13 +15,7 @@
 		"backend",
 		"client",
 		"manifest",
-		"shared",
-		"!**/*.test.ts",
-		"!**/*.test.tsx",
-		"!**/*.test-support.ts",
-		"!**/*.test-support.tsx",
-		"!**/fixtures/**",
-		"!**/test-fixtures/**"
+		"shared"
 	],
 	"exports": {
 		"./workout-taxonomy": {

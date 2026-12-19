@@ -1,4 +1,9 @@
+import { BunRuntime, BunServices } from "@effect/platform-bun";
 import { publishedWorkspaces, root, type Workspace } from "@ryot-io/repository/workspaces";
+import { encodeUnknownJson } from "@ryot-io/ts-utils/json";
+import { Effect, FileSystem, Path } from "effect";
+
+import rootPackage from "../../package.json" with { type: "json" };
 
 const run = (command: Array<string>, cwd = root) => {
 	const result = Bun.spawnSync(command, { cwd, stdout: "inherit", stderr: "inherit" });
@@ -29,8 +34,8 @@ const missingEntries = (workspace: Workspace, entries: ReadonlySet<string>) =>
 				: !entries.has(target);
 		});
 
-const [version, destination] = Bun.argv.slice(2);
-if (version === undefined || destination === undefined) {
+const [version, output] = Bun.argv.slice(2);
+if (version === undefined || output === undefined) {
 	throw new Error("Usage: bun tooling/publishing/pack.ts <version> <destination>");
 }
 
@@ -55,51 +60,67 @@ run([
 	),
 ]);
 
+const catalog = new Map(Object.entries(rootPackage.catalog));
+const pin = (name: string, range: string) => {
+	if (range.startsWith("workspace:")) {
+		return version;
+	}
+	if (range === "catalog:") {
+		const value = catalog.get(name);
+		if (value === undefined) {
+			throw new Error(`Missing catalog entry for ${name}`);
+		}
+		return value;
+	}
+	return range;
+};
 const pinned = (dependencies: undefined | Record<string, string>) =>
 	dependencies === undefined
 		? undefined
 		: Object.fromEntries(
-				Object.entries(dependencies).map(([name, range]) => [
-					name,
-					range.startsWith("workspace:") ? version : range,
-				]),
+				Object.entries(dependencies).map(([name, range]) => [name, pin(name, range)]),
 			);
+const exclusions = [
+	"!**/*.test.ts",
+	"!**/*.test.tsx",
+	"!**/*.type-test.ts",
+	"!**/*.test-support.ts",
+	"!**/*.test-support.tsx",
+	"!**/fixtures/**",
+	"!**/test-fixtures/**",
+];
 
-const manifestPaths = publishedWorkspaces.map(
-	({ directory }) => `${root}${directory}/package.json`,
-);
-const originals = await Promise.all(manifestPaths.map((path) => Bun.file(path).text()));
-const packed: Array<{ file: string; name: string; version: string }> = [];
-try {
-	await Promise.all(
-		publishedWorkspaces.map(({ manifest }, index) => {
-			const {
-				private: _private,
-				scripts: _scripts,
-				devDependencies: _devDependencies,
-				...published
-			} = manifest;
-			return Bun.write(
-				manifestPaths[index] ?? "",
-				`${JSON.stringify(
-					{
-						...published,
-						version,
-						dependencies: pinned(published.dependencies),
-						peerDependencies: pinned(published.peerDependencies),
-					},
-					null,
-					"\t",
-				)}\n`,
-			);
-		}),
-	);
+const pack = Effect.gen(function* () {
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	const destination = path.resolve(output);
+	yield* fs.makeDirectory(destination, { recursive: true });
+	const packed: Array<{ file: string; name: string; version: string }> = [];
 	for (const workspace of publishedWorkspaces) {
-		const file = `${workspace.manifest.name.slice(1).replace("/", "-")}-${version}.tgz`;
-		run(
-			["bun", "pm", "pack", "--quiet", "--destination", destination],
-			`${root}${workspace.directory}`,
+		const { manifest, directory } = workspace;
+		const {
+			files = [],
+			private: _private,
+			scripts: _scripts,
+			devDependencies: _devDependencies,
+			...published
+		} = manifest;
+		const stage = yield* fs.makeTempDirectoryScoped({ prefix: "ryot-pack-" });
+		for (const entry of [...files, "LICENSE", "README.md"]) {
+			yield* fs.copy(path.join(root, directory, entry), path.join(stage, entry));
+		}
+		yield* fs.writeFileString(
+			path.join(stage, "package.json"),
+			yield* encodeUnknownJson({
+				...published,
+				version,
+				files: [...files, ...exclusions],
+				dependencies: pinned(published.dependencies),
+				peerDependencies: pinned(published.peerDependencies),
+			}),
 		);
+		run(["bun", "pm", "pack", "--quiet", "--destination", destination], stage);
+		const file = `${manifest.name.slice(1).replace("/", "-")}-${version}.tgz`;
 		const listing = Bun.spawnSync(["tar", "-tzf", `${destination}/${file}`]);
 		const entries = new Set(
 			listing.stdout
@@ -113,8 +134,7 @@ try {
 		}
 		packed.push({ file, version, name: workspace.manifest.name });
 	}
-} finally {
-	await Promise.all(manifestPaths.map((path, index) => Bun.write(path, originals[index] ?? "")));
-}
-await Bun.write(`${destination}/packages.json`, `${JSON.stringify(packed, null, "\t")}\n`);
-console.log(`Packed ${packed.length} packages at ${version} into ${destination}.`);
+	yield* fs.writeFileString(`${destination}/packages.json`, yield* encodeUnknownJson(packed));
+	yield* Effect.logInfo(`Packed ${packed.length} packages at ${version} into ${destination}.`);
+});
+BunRuntime.runMain(pack.pipe(Effect.scoped, Effect.provide(BunServices.layer)));

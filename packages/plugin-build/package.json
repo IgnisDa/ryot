@@ -13,13 +13,7 @@
 	},
 	"files": [
 		"src",
-		"plugin-lint.toml",
-		"!**/*.test.ts",
-		"!**/*.test.tsx",
-		"!**/*.test-support.ts",
-		"!**/*.test-support.tsx",
-		"!**/fixtures/**",
-		"!**/test-fixtures/**"
+		"plugin-lint.toml"
 	],
 	"type": "module",
 	"exports": {

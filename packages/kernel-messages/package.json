@@ -13,13 +13,7 @@
 	},
 	"files": [
 		"dist",
-		"src",
-		"!**/*.test.ts",
-		"!**/*.test.tsx",
-		"!**/*.test-support.ts",
-		"!**/*.test-support.tsx",
-		"!**/fixtures/**",
-		"!**/test-fixtures/**"
+		"src"
 	],
 	"exports": {
 		"./catalog": {

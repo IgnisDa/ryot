@@ -12,14 +12,7 @@
 		"access": "public"
 	},
 	"files": [
-		"src",
-		"!**/*.type-test.ts",
-		"!**/*.test.ts",
-		"!**/*.test.tsx",
-		"!**/*.test-support.ts",
-		"!**/*.test-support.tsx",
-		"!**/fixtures/**",
-		"!**/test-fixtures/**"
+		"src"
 	],
 	"exports": {
 		".": {

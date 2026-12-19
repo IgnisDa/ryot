@@ -15,7 +15,7 @@ consistent:
   published packages.
 - Every published package has `"version": "0.0.0"`, a `repository` that names its folder,
   `publishConfig.access: "public"`, a `README.md`, a `LICENSE` file, and `files` that list its source roots
-  followed by the shared test exclusions.
+  to include.
 - Plugins are licensed under the Elastic License 2.0 and carry a copy of the root `LICENSE`. Every
   other published package is MIT.
 
@@ -49,10 +49,10 @@ changed.
 ## Pipeline
 
 1. `pack.ts <version> <directory>` generates plugin message modules and builds packages that publish
-   `dist`, writes `version` into every published `package.json`, pins `workspace:*` dependencies to
-   it, drops `private`, `devDependencies` and `scripts`, and packs each package with `bun pm pack`. It restores
-   the manifests afterwards, fails when a tarball misses an `exports` or `bin` target, and writes
-   `packages.json`, the tarballs in dependency order.
+   `dist`. It copies the declared roots, license and README into a temporary directory per package.
+   The staged manifest sets the version, resolves catalog and workspace dependencies, excludes test
+   files and drops `private`, `devDependencies` and `scripts`. The script runs `bun pm pack` there,
+   checks every `exports` and `bin` target and writes `packages.json` in dependency order.
 2. `publish.ts <directory> <tag>` publishes those tarballs in order with `npm publish`, skipping any
    version the registry already has, so a failed run can be repeated.
 3. `smoke.ts <registry> <version>` builds the plugin from the authoring guide in a temporary folder
