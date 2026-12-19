@@ -1,4 +1,4 @@
-import { definePlugin } from "@ryot-io/plugin-kit/manifest";
+import { definePlugin, publishingFields } from "@ryot-io/plugin-kit/manifest";
 
 import {
 	fitnessEntityPresentationSource,
@@ -121,16 +121,6 @@ export const fitnessPlugin = definePlugin({
 					entity: fitnessEntityPresentationSource("measurement-metric").fields,
 				},
 			},
-			exercise: {
-				createRoute: "/exercises/new",
-				detailPage: "exercise-detail",
-				listPresentation: "entity-row",
-				gridPresentation: "entity-card",
-				presentation: {
-					owner: fitnessPresentationSource("exercise").fields,
-					entity: fitnessEntityPresentationSource("exercise").fields,
-				},
-			},
 			workout: {
 				detailPage: "workout-detail",
 				listPresentation: "workout-row",
@@ -150,6 +140,18 @@ export const fitnessPlugin = definePlugin({
 				presentation: {
 					owner: fitnessPresentationSource("workout-template").fields,
 					entity: fitnessEntityPresentationSource("workout-template").fields,
+				},
+			},
+			exercise: {
+				createRoute: "/exercises/new",
+				detailPage: "exercise-detail",
+				listPresentation: "entity-row",
+				gridPresentation: "entity-card",
+				presentation: {
+					owner: fitnessPresentationSource("exercise").fields,
+					...publishingFields(fitnessEntityPresentationSource("exercise"), {
+						image: "presentationImage",
+					}),
 				},
 			},
 		},

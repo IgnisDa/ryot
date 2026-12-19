@@ -16,6 +16,15 @@ import { findMediaEntitySchema } from "~/fixtures/plugins/media";
 import { assertPresent } from "~/support/assertions";
 import { expect, it } from "~/support/effect-test";
 
+const coverFor = (client: Parameters<typeof uploadPermanentAsset>[0]) =>
+	uploadPermanentAsset(client, {
+		contentType: "image/png",
+		fileName: "private-cover.png",
+		body: Buffer.from(
+			"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
+			"base64",
+		),
+	});
 it.live(
 	"captures all ordered members, rejects stale approval and restricts images to the published edition",
 	() =>
@@ -23,14 +32,7 @@ it.live(
 			const { client } = yield* createAuthenticatedClient();
 			const collection = yield* createCollection(client);
 			const { schema } = yield* findMediaEntitySchema(client, "movie");
-			const cover = yield* uploadPermanentAsset(client, {
-				contentType: "image/png",
-				fileName: "private-cover.png",
-				body: Buffer.from(
-					"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
-					"base64",
-				),
-			});
+			const cover = yield* coverFor(client);
 			const include = (entityId: typeof collection.id) =>
 				client.call((api) =>
 					api.collections.createMembership({ payload: { entityId, collectionId: collection.id } }),
@@ -246,10 +248,11 @@ it.live("publishes each owned title once without inventory details or unowned ti
 	Effect.gen(function* () {
 		const { client } = yield* createAuthenticatedClient();
 		const { schema } = yield* findMediaEntitySchema(client, "movie");
+		const cover = yield* coverFor(client);
 		const movie = yield* createEntity(client, {
 			name: "Moon",
-			properties: {},
 			entitySchema: schema.reference,
+			properties: { publishYear: 2009, images: [{ ...cover, purpose: "cover" }] },
 		});
 		yield* createEntity(client, {
 			properties: {},
@@ -272,19 +275,24 @@ it.live("publishes each owned title once without inventory details or unowned ti
 		const options = yield* client.call((api) => api.publishing.dataset());
 		const selection = options.find((option) => option.dataset.query === "owned-movies");
 		assertPresent(selection, "Missing selection");
-		const preview = yield* client.call((api) =>
-			api.publishing.prepare({
-				payload: {
-					images: false,
-					details: false,
-					title: "My collection",
-					source: { kind: "page", id: movie.id },
-					sections: [
-						{ images: false, details: false, heading: "Movies", dataset: selection.dataset },
-					],
-				},
-			}),
-		);
+		const prepare = (include: boolean) =>
+			client.call((api) =>
+				api.publishing.prepare({
+					payload: {
+						images: false,
+						details: false,
+						title: "My collection",
+						source: { kind: "page", id: movie.id },
+						sections: [
+							{ images: include, details: include, heading: "Movies", dataset: selection.dataset },
+						],
+					},
+				}),
+			);
+		const illustrated = yield* prepare(true);
+		expect(illustrated.content.items[0]?.detail).toBe("2009");
+		expect(illustrated.content.items[0]?.image).toStartWith("data:image/jpeg;base64,");
+		const preview = yield* prepare(false);
 		const [item] = preview.content.items;
 		assertPresent(item, "Missing movie");
 		expect(preview.content.items).toEqual([
@@ -297,10 +305,11 @@ it.live("shares a single review only after choosing individual fields", () =>
 	Effect.gen(function* () {
 		const { client } = yield* createAuthenticatedClient();
 		const { schema } = yield* findMediaEntitySchema(client, "movie");
+		const cover = yield* coverFor(client);
 		const movie = yield* createEntity(client, {
-			properties: {},
 			name: "Night train",
 			entitySchema: schema.reference,
+			properties: { images: [{ ...cover, purpose: "cover" }] },
 		});
 		yield* invokeOperation(
 			client,
@@ -318,7 +327,7 @@ it.live("shares a single review only after choosing individual fields", () =>
 		expect(records).toEqual([
 			{ text: true, id: record.id, percent: true, at: record.at, name: "Night train" },
 		]);
-		const prepare = (text: boolean, percent: boolean, id = record.id) =>
+		const prepare = (text: boolean, percent: boolean, id = record.id, images = false) =>
 			client.call((api) =>
 				api.publishing.prepare({
 					payload: {
@@ -327,13 +336,7 @@ it.live("shares a single review only after choosing individual fields", () =>
 						title: "Film club",
 						source: { kind: "page", id: movie.id },
 						sections: [
-							{
-								dataset,
-								images: false,
-								details: false,
-								heading: "Friday",
-								record: { id, text, percent },
-							},
+							{ images, dataset, details: false, heading: "Friday", record: { id, text, percent } },
 						],
 					},
 				}),
@@ -361,7 +364,8 @@ it.live("shares a single review only after choosing individual fields", () =>
 			name: "Night train",
 			detail: "The last shot stayed with me.",
 		});
-		const preview = yield* prepare(true, true);
+		const preview = yield* prepare(true, true, record.id, true);
+		expect(preview.content.items[0]?.image).toStartWith("data:image/jpeg;base64,");
 		const { url } = yield* client.call((api) =>
 			api.publishing.publish({ payload: { preparation: preview.preparation } }),
 		);

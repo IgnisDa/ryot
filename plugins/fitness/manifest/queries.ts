@@ -86,11 +86,12 @@ export const fitnessDeclaredQueries = {
 		description:
 			"List templates and exercises to share the exercise names in one template in workout order.",
 		publishing: {
+			images: true,
 			output: "templates",
 			related: "exercises",
 			reference: "exerciseId",
 			position: "exerciseOrder",
-			selection: "ordered" as const,
+			presentation: "sequence" as const,
 			label: catalogMessage("entity-schema.workout-template.name"),
 		},
 	},
@@ -104,6 +105,7 @@ export const fitnessDeclaredQueries = {
 			category: "at",
 			measure: "value",
 			output: "workoutTrend",
+			presentation: "daily" as const,
 			plot: publishingPlot(["bars"], "peak"),
 			label: catalogMessage("client.analytics.workouts.trend"),
 			arguments: { grouping: "day", metric: "workouts", range: "rolling-30" },

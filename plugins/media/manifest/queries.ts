@@ -154,18 +154,6 @@ export const mediaDeclaredQueries = {
 		description:
 			"Compare media consumption and reviews across selected reporting periods. Totals distinguish recorded, estimated, missing, and superseded measurements, and include processing state and undated activity.",
 	},
-	"owned-movies": {
-		kind: "document" as const,
-		title: "List owned movies",
-		document: { queries: { movies: ownedMovies() } },
-		publishing: {
-			output: "movies",
-			selection: "entities" as const,
-			label: catalogMessage("publishing.owned-movies"),
-		},
-		description:
-			"Read movie titles with at least one recorded copy. Each movie appears once, without purchase or copy details.",
-	},
 	"title-history": {
 		kind: "document" as const,
 		title: "Read title history",
@@ -175,6 +163,20 @@ export const mediaDeclaredQueries = {
 		},
 		description:
 			"Read a title's complete media and collection history in global event order, together with its credited people. Bind entityId to the title ID; page history and people independently.",
+	},
+	"owned-movies": {
+		kind: "document" as const,
+		title: "List owned movies",
+		document: { queries: { movies: ownedMovies() } },
+		description:
+			"Read movie titles with at least one recorded copy. Each movie appears once, without purchase or copy details.",
+		publishing: {
+			images: true,
+			details: true,
+			output: "movies",
+			presentation: "gallery" as const,
+			label: catalogMessage("publishing.owned-movies"),
+		},
 	},
 	[collectionRecommendationsQuery]: {
 		kind: "document" as const,
@@ -190,8 +192,9 @@ export const mediaDeclaredQueries = {
 		document: { queries: { reviews: publishingReviews() } },
 		description: "Select a review to share its text, rating or both.",
 		publishing: {
+			images: true,
 			output: "reviews",
-			selection: "record" as const,
+			presentation: "article" as const,
 			text: catalogMessage("publishing.review-text"),
 			label: catalogMessage("event-schema.review.name"),
 			percent: catalogMessage("browse.field.user-rating"),

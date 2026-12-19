@@ -63,7 +63,7 @@ it.live("publishes only periods and workout counts from a declared trend", () =>
 			image: null,
 			detail: null,
 			key: point.key,
-			format: "series",
+			format: "daily",
 			name: point.name,
 		});
 		const updated = yield* client.call((api) =>
