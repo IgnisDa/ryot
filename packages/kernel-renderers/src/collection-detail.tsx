@@ -245,6 +245,13 @@ const CollectionBrowser = ({
 			menuActions={[
 				...pageActions,
 				{
+					key: "share",
+					icon: "share",
+					label: t(kernelMessage("common.action.share")),
+					onSelect: () =>
+						ryot.navigation.push({ kind: "share", collection: true, entityId: collectionId }),
+				},
+				{
 					icon: "star",
 					key: "reviews",
 					label: t(kernelMessage("renderer.collection-detail.reviews")),
