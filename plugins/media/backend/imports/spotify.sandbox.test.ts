@@ -46,7 +46,7 @@ it.live(
 						),
 					);
 				}
-				let input = mediaStageInput({ itemIndex: file ? 40 : 0 });
+				const input = mediaStageInput({ itemIndex: file ? 40 : 0 });
 				for (;;) {
 					const { output: result } = yield* spotify.run(input);
 					records.push(...(yield* fs.records()));

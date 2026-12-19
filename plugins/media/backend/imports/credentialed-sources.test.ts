@@ -33,7 +33,7 @@ const runSource = Effect.fn(function* <Host extends HttpHost>(
 	host: Host,
 ) {
 	const fs = mediaFilesystem({});
-	let input = mediaStageInput({ settings });
+	const input = mediaStageInput({ settings });
 	const records: MediaSourceRecord[] = [];
 	for (let step = 0; ; step++) {
 		const result = yield* collect(input, host);

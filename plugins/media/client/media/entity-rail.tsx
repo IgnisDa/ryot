@@ -41,23 +41,21 @@ type MediaSectionFrameProps = {
 };
 
 export function MediaRailFrame(props: MediaSectionFrameProps & { readonly lead?: ReactNode }) {
+	const placeholder = (
+		<Shelf label={props.title} compact={props.compact}>
+			{Array.from({ length: PENDING_TILE_COUNT }, (_, index) => (
+				<Skeleton
+					key={index}
+					className={clsx(
+						"rounded-sm",
+						mediaArtworkClass({ layout: "rail", aspect: "poster", compact: props.compact }),
+					)}
+				/>
+			))}
+		</Shelf>
+	);
 	return (
-		<MediaSectionFrame
-			{...props}
-			placeholder={
-				<Shelf label={props.title} compact={props.compact}>
-					{Array.from({ length: PENDING_TILE_COUNT }, (_, index) => (
-						<Skeleton
-							key={index}
-							className={clsx(
-								"rounded-sm",
-								mediaArtworkClass({ layout: "rail", aspect: "poster", compact: props.compact }),
-							)}
-						/>
-					))}
-				</Shelf>
-			}
-		>
+		<MediaSectionFrame {...props} placeholder={placeholder}>
 			{props.lead}
 			{Children.count(props.children) === 0 ? null : (
 				<Shelf label={props.title} compact={props.compact}>

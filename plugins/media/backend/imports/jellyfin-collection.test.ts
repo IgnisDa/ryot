@@ -31,7 +31,7 @@ const collect = Effect.fn(function* (respond: (url: URL) => unknown) {
 			});
 		},
 	};
-	let input = mediaStageInput({
+	const input = mediaStageInput({
 		importedAt,
 		settings: { username: "user", apiUrl: "https://jellyfin.example" },
 	});

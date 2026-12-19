@@ -93,7 +93,7 @@ const runImport = Effect.fn(function* (source: string, csv: string) {
 			return Promise.resolve();
 		},
 		readNamedArtifact: (key: string) => {
-			let bytes = key === "uploadToken" ? upload : grants[key];
+			const bytes = key === "uploadToken" ? upload : grants[key];
 			assert(bytes, `Missing grant ${key}`);
 			return Promise.resolve(bytes);
 		},

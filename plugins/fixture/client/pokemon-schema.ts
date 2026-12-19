@@ -5,11 +5,9 @@ const PokemonArtworkSchema = AssetLocator;
 export const PokemonNumberSchema = Schema.NullOr(Schema.Finite);
 export const PokemonStringsSchema = Schema.NullOr(Schema.Array(Schema.String));
 export const PokemonArtworkListSchema = Schema.NullOr(Schema.Array(PokemonArtworkSchema));
-const PokemonDetailsSchema = Schema.Struct({
-	height: PokemonNumberSchema,
-	weight: PokemonNumberSchema,
-	abilities: PokemonStringsSchema,
-});
-
-export type PokemonDetailsData = Schema.Schema.Type<typeof PokemonDetailsSchema>;
 export type PokemonArtworkAsset = Schema.Schema.Type<typeof PokemonArtworkSchema>;
+export type PokemonDetailsData = {
+	readonly height: typeof PokemonNumberSchema.Type;
+	readonly weight: typeof PokemonNumberSchema.Type;
+	readonly abilities: typeof PokemonStringsSchema.Type;
+};

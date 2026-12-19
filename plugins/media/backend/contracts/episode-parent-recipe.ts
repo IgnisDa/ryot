@@ -26,16 +26,9 @@ import {
 } from "../../shared/lifecycle-expressions";
 import { catalogMessage } from "../../shared/messages.generated";
 
-const EpisodeParentResolutionSchema = Schema.Union([
-	Schema.Struct({ parentEntityId: Schema.String, kind: Schema.Literal("podcast") }),
-	Schema.Struct({
-		seasonNumber: Schema.Finite,
-		kind: Schema.Literal("show"),
-		parentEntityId: Schema.String,
-	}),
-]);
-
-export type EpisodeParentResolution = Schema.Schema.Type<typeof EpisodeParentResolutionSchema>;
+export type EpisodeParentResolution =
+	| { readonly kind: "podcast"; readonly parentEntityId: string }
+	| { readonly kind: "show"; readonly seasonNumber: number; readonly parentEntityId: string };
 const episodeParentParameters = parameters({
 	fields: {
 		episodeEntityId: {

@@ -1,7 +1,12 @@
 import { Schema } from "@ryot-io/plugin-kit/effect";
 import { CalendarDate } from "@ryot-io/plugin-kit/schema";
 
-import { ConsumptionBasis, MediaPosition, MediaPositionUnit, SourceProgress } from "./consumption";
+import {
+	ConsumptionBasis,
+	MediaPosition,
+	type MediaPositionUnit,
+	SourceProgress,
+} from "./consumption";
 import { isEpisodicParent } from "./media-activity-profiles";
 
 const Nonnegative = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0));
@@ -44,37 +49,19 @@ export const consumptionMeasureUnits = [
 const ConsumptionMeasureUnit = Schema.Literals(consumptionMeasureUnits);
 export type ConsumptionMeasureUnit = typeof ConsumptionMeasureUnit.Type;
 
-const RecordedAnchor = Schema.Struct({
-	amount: Nonnegative,
-	index: Schema.Int.check(Schema.isGreaterThanOrEqualTo(-1)),
-});
-const UnitAnchors = Schema.Struct({
-	pages: RecordedAnchor,
-	minutes: RecordedAnchor,
-	volumes: RecordedAnchor,
-	episodes: RecordedAnchor,
-	chapters: RecordedAnchor,
-});
-
-const ConsumptionRunPlan = Schema.Struct({
-	count: Schema.Int,
-	anchors: UnitAnchors,
-	positionBasis: Schema.NullOr(ConsumptionBasis),
-});
-type ConsumptionRunPlan = typeof ConsumptionRunPlan.Type;
-
-const UnitAllocation = Schema.Struct({ recorded: Nonnegative, fraction: Nonnegative });
-const ConsumptionAllocationState = Schema.Struct({
-	index: Schema.Int,
-	units: Schema.Struct({
-		pages: UnitAllocation,
-		minutes: UnitAllocation,
-		volumes: UnitAllocation,
-		episodes: UnitAllocation,
-		chapters: UnitAllocation,
-	}),
-});
-export type ConsumptionAllocationState = typeof ConsumptionAllocationState.Type;
+export type ConsumptionAllocationState = {
+	readonly index: number;
+	readonly units: Readonly<
+		Record<ConsumptionMeasureUnit, { readonly recorded: number; readonly fraction: number }>
+	>;
+};
+type ConsumptionRunPlan = {
+	readonly count: number;
+	readonly positionBasis: null | ConsumptionBasis;
+	readonly anchors: Readonly<
+		Record<ConsumptionMeasureUnit, { readonly index: number; readonly amount: number }>
+	>;
+};
 
 const ConsumptionAttribution = Schema.Union([
 	Schema.Struct({ kind: Schema.Literal("unknown") }),
@@ -287,19 +274,16 @@ export const allocateConsumptionObservation = (
 	};
 };
 
-const OpenConsumptionRun = Schema.Struct({
-	runKey: Schema.String,
-	unit: Schema.NullOr(MediaPositionUnit),
-	platform: Schema.NullOr(Schema.String),
-});
-type OpenConsumptionRun = typeof OpenConsumptionRun.Type;
-
-const ConsumptionRunCursor = Schema.Struct({
+export type ConsumptionRunCursor = {
 	/** Runs no completion has closed yet, the most recently observed first. */
-	open: Schema.Array(OpenConsumptionRun),
-	closed: Schema.NullOr(Schema.Struct({ runKey: Schema.String, closedBy: Schema.String })),
-});
-export type ConsumptionRunCursor = typeof ConsumptionRunCursor.Type;
+	readonly open: ReadonlyArray<OpenConsumptionRun>;
+	readonly closed: null | { readonly runKey: string; readonly closedBy: string };
+};
+type OpenConsumptionRun = {
+	readonly runKey: string;
+	readonly platform: null | string;
+	readonly unit: null | MediaPositionUnit;
+};
 
 export const emptyConsumptionRunCursor = (): ConsumptionRunCursor => ({ open: [], closed: null });
 

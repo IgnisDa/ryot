@@ -40,7 +40,7 @@ it.live(
 				return { body: [] };
 			});
 			const fs = mediaFilesystem({});
-			let input = mediaStageInput({ settings: { mode: "user", username: "alice" } });
+			const input = mediaStageInput({ settings: { mode: "user", username: "alice" } });
 			const records: MediaSourceRecord[] = [];
 			for (let step = 0; ; step++) {
 				const result = yield* collectTraktApi(input, "client", host);
@@ -102,7 +102,7 @@ it.live(
 				return { body: { ...item, userMediaProgress: { isFinished: true } } };
 			});
 			const fs = mediaFilesystem({});
-			let input = mediaStageInput({ settings: { apiKey: "key", apiUrl: "https://abs.example" } });
+			const input = mediaStageInput({ settings: { apiKey: "key", apiUrl: "https://abs.example" } });
 			const records: MediaSourceRecord[] = [];
 			for (let step = 0; ; step++) {
 				const before = calls.length;
@@ -176,7 +176,7 @@ it.live(
 				return { body: [{ show }] };
 			});
 			const fs = mediaFilesystem({});
-			let input = mediaStageInput({ settings: { mode: "user", username: "alice" } });
+			const input = mediaStageInput({ settings: { mode: "user", username: "alice" } });
 			const records: MediaSourceRecord[] = [];
 			for (let step = 0; ; step++) {
 				const result = yield* collectTraktApi(input, "client", host);

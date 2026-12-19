@@ -345,10 +345,10 @@ type SummaryFieldProperty<Name extends keyof SummaryFields> = SummaryFields[Name
 	: never;
 
 /** A field of the summary a link stores, as the fold wrote it, such as a date in the text it was stored as. */
-const librarySummaryField = <Name extends keyof SummaryFields>(
+const librarySummaryField = (
 	projection: ScalarExpression,
-	name: Name,
-	key?: SummaryFieldProperty<Name>,
+	name: keyof SummaryFields,
+	key?: string,
 ) => (key === undefined ? jsonPath(projection, name) : jsonPath(projection, name, key));
 
 export const storedLibrarySummaryValue = <Name extends keyof SummaryFields>(

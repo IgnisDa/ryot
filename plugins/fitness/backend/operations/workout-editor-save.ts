@@ -676,7 +676,7 @@ export const saveWorkoutEditor = Effect.fn("saveWorkoutEditor")(function* (
 					return yield* new StaleBaselineError({ conflict: "event-stale" });
 				}
 			}
-			if (previous && previous.entityId === occurrence.exerciseId) {
+			if (previous?.entityId === occurrence.exerciseId) {
 				retainedOccurrences.add(previous.id);
 				if (previous.properties.exerciseOrder !== exerciseOrder) {
 					occurrenceChanges.push(

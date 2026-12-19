@@ -105,7 +105,7 @@ it.live(
 			const fs = mediaFilesystem({
 				uploadToken: encoder.encode(`Const,Title,Title Type\n${rows.join("\n")}`),
 			});
-			let input = mediaStageInput();
+			const input = mediaStageInput();
 			const records: MediaSourceRecord[] = [];
 			let calls = 0;
 			for (;;) {

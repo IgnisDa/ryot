@@ -29,7 +29,7 @@ it.live(
 				"Title,ISBN13,Bookshelves,Read Count\nBook,9780306406157,read,513",
 			);
 			const fs = mediaFilesystem({ uploadToken: bytes });
-			let input = mediaStageInput({ itemIndex: 42 });
+			const input = mediaStageInput({ itemIndex: 42 });
 			const records: MediaSourceRecord[] = [];
 			let steps = 0;
 			for (;;) {
@@ -76,7 +76,7 @@ it.live(
 					),
 				),
 			});
-			let input = mediaStageInput({ fileIndex: 1 });
+			const input = mediaStageInput({ fileIndex: 1 });
 			const records: MediaSourceRecord[] = [];
 			for (;;) {
 				const { output: result } = yield* myanimelist.run(input);

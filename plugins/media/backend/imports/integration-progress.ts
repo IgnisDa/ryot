@@ -98,7 +98,7 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 					attribution.integrationId,
 					...identity,
 				]);
-				const decideProgress = Effect.fnUntraced(function* decideProgress() {
+				const decideProgress = Effect.fnUntraced(function* () {
 					const parsed = parseProgressPercent(event.properties["progressPercent"]);
 					const position = progressPosition(entitySchemaSlug, event.properties);
 					if (parsed === null && position === null) {

@@ -45,7 +45,7 @@ const formatFuzzyDate = (
 		readonly month: null | number;
 	},
 ) =>
-	date && date.year !== null && date.month !== null && date.day !== null
+	date !== null && date.year !== null && date.month !== null && date.day !== null
 		? DateTime.formatIsoDateUtc(
 				DateTime.fromDateUnsafe(new Date(Date.UTC(date.year, date.month - 1, date.day))),
 			)

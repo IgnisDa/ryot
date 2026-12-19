@@ -1,69 +1,40 @@
-import { Schema } from "@ryot-io/plugin-kit/effect";
-import { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
-import { type ExerciseKind, exerciseKinds } from "../../shared/exercise-kinds";
+import type { ExerciseKind } from "../../shared/exercise-kinds";
 import { catalogMessage } from "../../shared/messages.generated";
-import { WorkoutSetLotSchema } from "../../shared/workout-set";
+import type { WorkoutSetLot } from "../../shared/workout-set";
 
-const WorkoutImportSetSchema = Schema.Struct({
-	setLot: Schema.mutableKey(WorkoutSetLotSchema),
-	note: Schema.mutableKey(Schema.optional(Schema.String)),
-	reps: Schema.mutableKey(Schema.optional(Schema.Finite)),
-	weight: Schema.mutableKey(Schema.optional(Schema.Finite)),
-	duration: Schema.mutableKey(Schema.optional(Schema.Finite)),
-	distance: Schema.mutableKey(Schema.optional(Schema.Finite)),
-	restTime: Schema.mutableKey(Schema.optional(Schema.Finite)),
-	confirmedAt: Schema.mutableKey(Schema.optional(Schema.String)),
-	restTimerStartedAt: Schema.mutableKey(Schema.optional(Schema.String)),
-});
-
-export type WorkoutImportSet = Schema.Schema.Type<typeof WorkoutImportSetSchema>;
-
-const WorkoutImportExerciseSchema = Schema.Struct({
-	name: Schema.mutableKey(Schema.String),
-	kind: Schema.mutableKey(Schema.Literals([...exerciseKinds])),
-	sets: Schema.mutableKey(Schema.mutable(Schema.Array(WorkoutImportSetSchema))),
-});
-
-type WorkoutImportExercise = Schema.Schema.Type<typeof WorkoutImportExerciseSchema>;
-
-const WorkoutImportItemSchema = Schema.Struct({
-	name: Schema.mutableKey(Schema.String),
-	itemIndex: Schema.mutableKey(Schema.Finite),
-	startedAt: Schema.mutableKey(Schema.String),
-	sourceLabel: Schema.mutableKey(Schema.String),
-	sourceIdentifier: Schema.mutableKey(Schema.String),
-	endedAt: Schema.mutableKey(Schema.NullOr(Schema.String)),
-	comment: Schema.mutableKey(Schema.optional(Schema.NullOr(Schema.String))),
-	exercises: Schema.mutableKey(Schema.mutable(Schema.Array(WorkoutImportExerciseSchema))),
-	activeDuration: Schema.mutableKey(
-		Schema.optional(
-			Schema.Finite.pipe(
-				Schema.check(Schema.isInt()),
-				Schema.check(Schema.isGreaterThanOrEqualTo(0)),
-			),
-		),
-	),
-});
-
-export type WorkoutImportItem = Schema.Schema.Type<typeof WorkoutImportItemSchema>;
-
-const WorkoutAdapterFailureSchema = Schema.Struct({
-	detail: LocalMessage,
-	itemIndex: Schema.Finite,
-	sourceLabel: Schema.String,
-	sourceIdentifier: Schema.String,
-	unit: Schema.Literals(["workouts", "exercises"]),
-});
-
-export type WorkoutAdapterFailure = Schema.Schema.Type<typeof WorkoutAdapterFailureSchema>;
-
-const WorkoutAdapterResultSchema = Schema.Struct({
-	item: Schema.optional(WorkoutImportItemSchema),
-	failures: Schema.mutableKey(Schema.mutable(Schema.Array(WorkoutAdapterFailureSchema))),
-});
-
-export type WorkoutAdapterResult = Schema.Schema.Type<typeof WorkoutAdapterResultSchema>;
+export type WorkoutAdapterResult = {
+	failures: WorkoutAdapterFailure[];
+	readonly item?: undefined | WorkoutImportItem;
+};
+export type WorkoutAdapterFailure = {
+	readonly detail: LocalMessage;
+	readonly unit: "workouts" | "exercises";
+} & Readonly<Pick<WorkoutImportItem, "itemIndex" | "sourceLabel" | "sourceIdentifier">>;
+export type WorkoutImportItem = {
+	name: string;
+	itemIndex: number;
+	startedAt: string;
+	sourceLabel: string;
+	endedAt: null | string;
+	sourceIdentifier: string;
+	exercises: WorkoutImportExercise[];
+	comment?: null | string | undefined;
+	activeDuration?: number | undefined;
+};
+export type WorkoutImportSet = {
+	setLot: WorkoutSetLot;
+	note?: string | undefined;
+	reps?: number | undefined;
+	weight?: number | undefined;
+	duration?: number | undefined;
+	distance?: number | undefined;
+	restTime?: number | undefined;
+	confirmedAt?: string | undefined;
+	restTimerStartedAt?: string | undefined;
+};
+type WorkoutImportExercise = { name: string; kind: ExerciseKind; sets: WorkoutImportSet[] };
 
 const hasMeaningfulValue = (value: number | undefined) =>
 	value !== undefined && Number.isFinite(value) && value > 0;

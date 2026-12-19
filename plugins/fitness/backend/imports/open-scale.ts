@@ -1,6 +1,6 @@
 import { zonedWallClockToUtc } from "@ryot-io/plugin-backend-sdk/imports";
-import { DateTime, Option, Schema } from "@ryot-io/plugin-kit/effect";
-import { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { DateTime, Option } from "@ryot-io/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import { measurementMetricKey } from "../../shared/measurement-metrics";
 import { catalogMessage } from "../../shared/messages.generated";
@@ -16,33 +16,20 @@ const SKIP_COLUMN_NAMES = new Set([
 	...COMMENT_COLUMN_NAMES,
 ]);
 
-const OpenScaleStatisticSchema = Schema.Struct({
-	key: Schema.String,
-	label: Schema.String,
-	value: Schema.Finite,
-});
-
-const OpenScaleNormalizedItemSchema = Schema.Struct({
-	itemIndex: Schema.Finite,
-	sourceLabel: Schema.String,
-	sourceIdentifier: Schema.String,
-	properties: Schema.Struct({
-		recordedAt: Schema.String,
-		comment: Schema.optional(Schema.NullOr(Schema.String)),
-		statistics: Schema.mutable(Schema.Array(OpenScaleStatisticSchema)),
-	}),
-});
-
-export type OpenScaleNormalizedItem = typeof OpenScaleNormalizedItemSchema.Type;
-
-const OpenScaleAdapterFailureSchema = Schema.Struct({
-	detail: LocalMessage,
-	itemIndex: Schema.Finite,
-	sourceLabel: Schema.String,
-	sourceIdentifier: Schema.String,
-});
-
-type OpenScaleAdapterFailure = typeof OpenScaleAdapterFailureSchema.Type;
+export type OpenScaleNormalizedItem = OpenScaleRow & {
+	readonly properties: {
+		readonly recordedAt: string;
+		readonly statistics: OpenScaleStatistic[];
+		readonly comment?: null | string | undefined;
+	};
+};
+type OpenScaleAdapterFailure = OpenScaleRow & { readonly detail: LocalMessage };
+type OpenScaleStatistic = { readonly key: string; readonly label: string; readonly value: number };
+type OpenScaleRow = {
+	readonly itemIndex: number;
+	readonly sourceLabel: string;
+	readonly sourceIdentifier: string;
+};
 
 type OpenScaleAdapterResult = {
 	readonly item?: OpenScaleNormalizedItem;
@@ -131,7 +118,7 @@ export const adaptOpenScaleRow = (
 	const commentKey = commentColIdx >= 0 && headers[commentColIdx] ? headers[commentColIdx] : null;
 	const rawComment = commentKey ? row[commentKey]?.trim() : undefined;
 	const comment = rawComment?.length ? rawComment : null;
-	const statistics: Array<typeof OpenScaleStatisticSchema.Type> = [];
+	const statistics: OpenScaleStatistic[] = [];
 	const normalizedSkip = new Set(
 		headers.filter((_, index) => {
 			const normalized = normalizedHeaders[index] ?? "";

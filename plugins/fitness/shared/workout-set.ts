@@ -1,14 +1,9 @@
 import { Schema } from "@ryot-io/plugin-kit/effect";
-import {
-	IsoTimestamp,
-	LocalAssetLocator,
-	RemoteAssetLocator,
-	S3AssetLocator,
-} from "@ryot-io/plugin-kit/schema";
+import type { IsoTimestamp } from "@ryot-io/plugin-kit/schema";
+import { LocalAssetLocator, RemoteAssetLocator, S3AssetLocator } from "@ryot-io/plugin-kit/schema";
 
-import { type ExerciseKind, exerciseKindSchema } from "./exercise-kinds";
-import { NonNegativeInt, Rpe } from "./fitness-primitives";
-import { WorkoutSetMeasurementsSchema } from "./workout-records";
+import type { ExerciseKind } from "./exercise-kinds";
+import type { WorkoutSetMeasurementsSchema } from "./workout-records";
 
 export const workoutSetLots = ["normal", "warm_up", "drop", "failure"] as const;
 
@@ -35,19 +30,17 @@ const WorkoutSetAssetLocatorSchema = Schema.Union([
 export const WorkoutEditorMediaSchema = Schema.Array(WorkoutSetAssetLocatorSchema);
 export type WorkoutSetAssetLocator = typeof WorkoutSetAssetLocatorSchema.Type;
 
-const WorkoutSetPropertiesInputSchema = Schema.Struct({
-	...WorkoutSetMeasurementsSchema.fields,
-	setOrder: NonNegativeInt,
-	rpe: Schema.optional(Rpe),
-	setLot: WorkoutSetLotSchema,
-	exerciseOrder: NonNegativeInt,
-	exerciseKind: exerciseKindSchema,
-	note: Schema.optional(Schema.String),
-	restTime: Schema.optional(NonNegativeInt),
-	confirmedAt: Schema.optional(IsoTimestamp),
-	restTimerStartedAt: Schema.optional(IsoTimestamp),
-});
-type WorkoutSetPropertiesInput = typeof WorkoutSetPropertiesInputSchema.Type;
+type WorkoutSetPropertiesInput = typeof WorkoutSetMeasurementsSchema.Type & {
+	readonly setOrder: number;
+	readonly exerciseOrder: number;
+	readonly setLot: WorkoutSetLot;
+	readonly rpe?: number | undefined;
+	readonly note?: string | undefined;
+	readonly exerciseKind: ExerciseKind;
+	readonly restTime?: number | undefined;
+	readonly confirmedAt?: undefined | typeof IsoTimestamp.Type;
+	readonly restTimerStartedAt?: undefined | typeof IsoTimestamp.Type;
+};
 
 export const workoutSetEditableFields = [
 	"confirmedAt",

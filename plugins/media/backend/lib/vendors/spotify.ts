@@ -51,7 +51,7 @@ export const spotifyPage = (
 		);
 	}
 	if (typeof next === "string") {
-		let validNext = false;
+		let validNext: boolean;
 		try {
 			const url = new URL(next);
 			validNext =
