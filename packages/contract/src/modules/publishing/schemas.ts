@@ -196,6 +196,7 @@ export type VisitorRead = typeof VisitorRead.Type;
 export const VisitorResults = strictStruct({
 	...PublishedContent.fields,
 	nextCursor: Schema.NullOr(token),
+	nextSection: Schema.optional(Schema.Int),
 });
 export const LinkResponse = strictStruct({ url: Schema.String });
 export class SharingError extends Schema.TaggedError<

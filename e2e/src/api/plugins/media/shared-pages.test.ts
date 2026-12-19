@@ -81,6 +81,7 @@ it.live(
 			);
 			const first = yield* anonymous.call((api) => api.visitors.read({ payload: grant }));
 			expect(first.items).toEqual(approved.content.items.slice(0, 24));
+			expect(first.nextSection).toBe(0);
 			const after = first.nextCursor;
 			assertPresent(after, "Missing continuation");
 			const more = anonymous.call((api) => api.visitors.read({ payload: { ...grant, after } }));

@@ -18,6 +18,13 @@ it.live("publishes only periods and workout counts from a declared trend", () =>
 			endedAt: DateTime.formatIso(now),
 			startedAt: DateTime.formatIso(DateTime.subtract(now, { minutes: 35 })),
 		});
+		for (let days = 1; days < 26; days++) {
+			const end = DateTime.subtract(now, { days });
+			yield* createWorkoutEntityFixture(client, {
+				endedAt: DateTime.formatIso(end),
+				startedAt: DateTime.formatIso(DateTime.subtract(end, { minutes: 35 })),
+			});
+		}
 		const main = yield* createCollection(client, { name: "Training" });
 		const options = yield* client.call((api) => api.publishing.dataset());
 		const chart = options.find((option) => option.dataset.query === "analytics-trend");
@@ -54,7 +61,8 @@ it.live("publishes only periods and workout counts from a declared trend", () =>
 			{ heading: "Workouts", plot: { marks: ["bars"], emphasis: "peak" } },
 		]);
 		const points = copy.items.filter((row) => row.section === 1);
-		expect(points).toHaveLength(1);
+		expect(points).toHaveLength(26);
+		expect(copy.nextCursor).toBeNull();
 		const [point] = points;
 		assertPresent(point, "Missing workout count");
 		expect(point).toEqual({

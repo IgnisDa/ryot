@@ -669,14 +669,26 @@ export class PublishingService extends Context.Service<PublishingService>()(
 				if (id !== input.page) {
 					return yield* unavailable();
 				}
-				const size = 24;
-				const rows = yield* repo.read(input, hash, size + 1);
+				let size = 24;
+				let rows = yield* repo.read(input, hash, size + 1);
+				const last = rows[size - 1];
+				if (
+					last &&
+					(last.format === "daily" || last.format === "series") &&
+					rows[size]?.section === last.section
+				) {
+					rows = yield* repo.read(input, hash, size + 49);
+					while (rows[size]?.section === last.section && size < 72) {
+						size++;
+					}
+				}
 				if (!rows[0]) {
 					return yield* unavailable();
 				}
 				return {
 					...(yield* approvedPresentation(rows[0].owner, rows[0].request)),
 					title: rows[0].title,
+					nextSection: rows[size]?.section,
 					nextCursor: rows.length > size ? (rows[size - 1]?.cursor ?? null) : null,
 					items: rows.slice(0, size).map((item) => publishedItem(item.request, item)),
 				};
