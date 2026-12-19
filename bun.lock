@@ -6,7 +6,7 @@
       "name": "@ryot-io/root",
       "devDependencies": {
         "@effect/tsgo": "0.76.2",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "eslint-plugin-perfectionist": "5.14.0",
         "fallow": "3.56.0",
         "oxlint": "1.97.0",
@@ -39,7 +39,7 @@
         "@types/react-dom": "19.3.0",
         "@wxt-dev/auto-icons": "2.0.0",
         "@wxt-dev/module-react": "1.2.2",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "vite-tsconfig-paths": "6.1.1",
         "wxt": "0.21.5",
       },
@@ -64,7 +64,7 @@
         "@ryot-io/server": "workspace:*",
         "@ryot-io/testing": "workspace:*",
         "astro": "7.4.14",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "effect": "4.2.1",
         "hast-util-select": "7.0.0",
         "rehype-parse": "9.0.1",
@@ -107,7 +107,7 @@
         "@ryot-io/testing": "workspace:*",
         "@ryot-io/ts-utils": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "apps/website": {
@@ -163,7 +163,7 @@
         "@types/react-dom": "19.3.0",
         "@types/smtp-server": "3.5.13",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "drizzle-kit": "1.0.0-rc.6",
         "mailparser": "3.15.4",
         "playwright": "1.65.2",
@@ -182,7 +182,7 @@
         "@ryot-io/contract": "workspace:*",
         "@ryot-io/release-notes": "workspace:*",
         "@ryot-io/ts-utils": "workspace:*",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "effect": "4.2.1",
         "oxc-parser": "0.162.0",
       },
@@ -275,7 +275,7 @@
         "@testcontainers/postgresql": "12.2.2",
         "@types/pg": "8.23.1",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "drizzle-kit": "1.0.0-rc.6",
         "testcontainers": "12.2.2",
       },
@@ -339,7 +339,7 @@
         "@vitejs/plugin-react": "6.3.1",
         "@voila.dev/effect-bun-test": "4.0.4",
         "axe-core": "4.14.1",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "jsdom": "31.0.1",
         "sharp": "0.35.6",
         "typescript": "7.0.2",
@@ -362,7 +362,7 @@
         "@ryot-io/plugin-archive": "workspace:*",
         "@ryot-io/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/brand": {
@@ -376,7 +376,7 @@
       "devDependencies": {
         "@effect/platform-bun": "4.2.1",
         "@ryot-io/testing": "workspace:*",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "effect": "4.2.1",
       },
     },
@@ -401,7 +401,7 @@
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/config": {
@@ -414,7 +414,7 @@
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/contract": {
@@ -430,7 +430,7 @@
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/definitions": {
@@ -478,7 +478,7 @@
         "@ryot-io/testing": "workspace:*",
         "@testing-library/react": "16.3.3",
         "@types/react-dom": "19.3.0",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "jsdom": "31.0.1",
         "react-dom": "19.3.1",
       },
@@ -492,7 +492,7 @@
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/kernel-messages": {
@@ -506,7 +506,7 @@
         "@effect/platform-bun": "4.2.1",
         "@ryot-io/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/kernel-renderers": {
@@ -527,7 +527,7 @@
         "@testing-library/dom": "10.4.2",
         "@types/react": "19.3.3",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "clsx": "2.1.1",
         "effect": "4.2.1",
         "jsdom": "31.0.1",
@@ -542,7 +542,7 @@
       },
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/plugin-archive": {
@@ -560,7 +560,7 @@
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/plugin-backend-sdk": {
@@ -596,7 +596,7 @@
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/plugin-build": {
@@ -636,7 +636,7 @@
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/plugin-client-contract": {
@@ -650,7 +650,7 @@
       },
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/plugin-client-sdk": {
@@ -677,7 +677,7 @@
         "@ryot-io/testing": "workspace:*",
         "@testing-library/dom": "10.4.2",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "jsdom": "31.0.1",
       },
     },
@@ -697,7 +697,7 @@
       },
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/plugin-templates": {
@@ -709,7 +709,7 @@
         "@ryot-io/plugin-kit": "workspace:*",
         "@ryot-io/plugin-ui-sdk": "workspace:*",
         "@types/react": "19.3.3",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "react": "19.3.1",
       },
     },
@@ -747,7 +747,7 @@
         "@testing-library/react": "16.3.3",
         "@voila.dev/effect-bun-test": "4.0.4",
         "axe-core": "4.14.1",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "jsdom": "31.0.1",
       },
     },
@@ -758,7 +758,7 @@
         "@ryot-io/i18n": "workspace:*",
       },
       "devDependencies": {
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/release-notes": {
@@ -772,7 +772,7 @@
       },
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
       },
     },
     "packages/ryotql": {
@@ -823,7 +823,7 @@
       "devDependencies": {
         "@testcontainers/postgresql": "12.2.2",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "testcontainers": "12.2.2",
       },
       "peerDependencies": {
@@ -874,7 +874,7 @@
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "clsx": "2.1.1",
         "jsdom": "31.0.1",
         "react": "19.3.1",
@@ -898,7 +898,7 @@
         "@testing-library/dom": "10.4.2",
         "@types/react": "19.3.3",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "clsx": "2.1.1",
         "effect": "4.2.1",
         "jsdom": "31.0.1",
@@ -934,7 +934,7 @@
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
         "@voila.dev/effect-bun-test": "4.0.4",
-        "bun-types": "1.4.5",
+        "bun-types": "1.5.0",
         "clsx": "2.1.1",
         "jsdom": "31.0.1",
         "react": "19.3.1",
@@ -943,7 +943,7 @@
     },
   },
   "patchedDependencies": {
-    "bun-types@1.4.5": "patches/bun-types@1.4.5.patch",
+    "bun-types@1.5.0": "patches/bun-types@1.5.0.patch",
   },
   "packages": {
     "@1natsu/wait-element": ["@1natsu/wait-element@5.0.0", "", { "dependencies": { "defu": "^6.1.4", "many-keys-map": "^3.0.0" } }, "sha512-OY5MEgiBNTfpNJvLn1yVYil2HcSfiJfSh3T3urmO96/mlxvm+frDZxZ1ngT0HO3F9usoyNPd0SnEE0SqrVaaEQ=="],
@@ -2272,7 +2272,7 @@
 
     "buildcheck": ["buildcheck@0.0.7", "", {}, "sha512-lHblz4ahamxpTmnsk+MNTRWsjYKv965MwOrSJyeD588rR3Jcu7swE+0wN5F+PbL5cjgu/9ObkhfzEPuofEMwLA=="],
 
-    "bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
+    "bun-types": ["bun-types@1.5.0", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w=="],
 
     "byline": ["byline@5.0.0", "", {}, "sha512-s6webAy+R4SR8XVuJWt2V2rGvhnrhxN+9S15GNuTK3wKPOXFF6RNc+8ug2XhH+2s4f+uudG4kUVYmYOQWL2g0Q=="],
 

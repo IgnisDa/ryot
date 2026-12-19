@@ -34,7 +34,7 @@
 		"@types/react-dom": "19.3.0",
 		"@wxt-dev/auto-icons": "2.0.0",
 		"@wxt-dev/module-react": "1.2.2",
-		"bun-types": "1.4.5",
+		"bun-types": "1.5.0",
 		"vite-tsconfig-paths": "6.1.1",
 		"wxt": "0.21.5"
 	}

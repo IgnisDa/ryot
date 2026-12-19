@@ -21,15 +21,15 @@
 	},
 	"devDependencies": {
 		"@effect/tsgo": "0.76.2",
-		"bun-types": "1.4.5",
+		"bun-types": "1.5.0",
 		"eslint-plugin-perfectionist": "5.14.0",
 		"fallow": "3.56.0",
 		"oxlint": "1.97.0",
 		"oxlint-tsgolint": "7.0.2009",
 		"turbo": "2.11.14"
 	},
-	"packageManager": "bun@1.4.5",
+	"packageManager": "bun@1.5.0",
 	"patchedDependencies": {
-		"bun-types@1.4.5": "patches/bun-types@1.4.5.patch"
+		"bun-types@1.5.0": "patches/bun-types@1.5.0.patch"
 	}
 }

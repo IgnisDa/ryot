@@ -99,7 +99,7 @@
 	"devDependencies": {
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"@testcontainers/postgresql": "12.2.2",
-		"bun-types": "1.4.5",
+		"bun-types": "1.5.0",
 		"testcontainers": "12.2.2"
 	},
 	"peerDependencies": {
