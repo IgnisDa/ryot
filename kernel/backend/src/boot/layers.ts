@@ -145,6 +145,7 @@ import {
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import { SystemPlugins } from "#modules/plugins/packages/system";
 import { ComputedQueriesLive } from "#modules/plugins/queries/computed";
+import { PageRefreshJobLive, PublishingLive } from "#modules/publishing/layer";
 import { RelationshipsServiceLive } from "#modules/relationships/layer";
 import { ReminderEntityLifecycleLive } from "#modules/reminders/entity-lifecycle";
 import { RemindersServiceLive, ReminderWorkerLive } from "#modules/reminders/layer";
@@ -343,7 +344,8 @@ const ServicesLive = Layer.mergeAll(
 	Layer.provideMerge(DeclaredLifecycleWorkProvidedLive),
 );
 
-const ServicesWithTestSupportLive = Layer.merge(
+const ServicesWithTestSupportLive = Layer.mergeAll(
+	PublishingLive,
 	ApplicationsService.layer,
 	UpgradeReportService.layer,
 ).pipe(
@@ -416,6 +418,7 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 			PluginInstallationJobLive,
 			PluginRevisionRebuildJobLive,
 			PluginDraftBuildJobLive,
+			PageRefreshJobLive,
 			FoldJobsLive.pipe(Layer.provide(Layer.merge(EventMutationsLive, Folds.layer))),
 			ScriptRunJobLive,
 			EntityPopulationJobProvidedLive,

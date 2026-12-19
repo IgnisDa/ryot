@@ -30,6 +30,7 @@ import type { OAuthConnectionsService } from "#modules/oauth-connections/service
 import type { PluginCatalogInvalidator } from "#modules/plugins/catalog/events";
 import type { PluginInstallationService } from "#modules/plugins/installations/service";
 import { pluginInstallationFrequentTask } from "#modules/plugins/installations/sweep";
+import { PublishingService } from "#modules/publishing/service";
 import { ReminderWorker } from "#modules/reminders/worker";
 import { runTasks } from "#modules/scheduler/cron-tasks";
 import { FrequentCronJob, scheduleFrequentCron } from "#modules/scheduler/frequent-cron";
@@ -52,6 +53,7 @@ const frequentCronTasks: ReadonlyArray<
 		| ReminderWorker
 		| TransientValues
 		| DatabaseSession
+		| PublishingService
 		| EnrichmentRequests
 		| AutomationRetention
 		| UploadIntentsService
@@ -68,6 +70,14 @@ const frequentCronTasks: ReadonlyArray<
 		| PluginInstallationService
 	>
 > = [
+	{
+		name: "sharing-expiry",
+		run: () =>
+			Effect.flatMap(PublishingService, (s) => s.expire.pipe(Effect.andThen(s.refresh))).pipe(
+				Effect.asVoid,
+				Effect.catchCause(() => Effect.logWarning("Page cleanup failed")),
+			),
+	},
 	{
 		name: "content-report-retention",
 		run: () =>

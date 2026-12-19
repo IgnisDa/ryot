@@ -22,6 +22,7 @@ import { NotificationsGroup } from "./modules/notifications/contract";
 import { OAuthConnectionsGroup } from "./modules/oauth-connections/contract";
 import { PageBundlesGroup, PagesGroup } from "./modules/pages/contract";
 import { PluginDownloadsGroup, PluginsGroup } from "./modules/plugins/contract";
+import { PublishingGroup, VisitorsGroup } from "./modules/publishing/contract";
 import { RelationshipsGroup } from "./modules/relationships/contract";
 import { ReleaseNotesGroup } from "./modules/release-notes/contract";
 import { RemindersGroup } from "./modules/reminders/contract";
@@ -41,9 +42,11 @@ export type RyotHttpApiGroups =
 	| typeof ImportsGroup
 	| typeof PluginsGroup
 	| typeof EntitiesGroup
+	| typeof VisitorsGroup
 	| typeof AssistantGroup
 	| typeof RemindersGroup
 	| typeof ServerLogsGroup
+	| typeof PublishingGroup
 	| typeof AutomationsGroup
 	| typeof CollectionsGroup
 	| typeof PageBundlesGroup
@@ -91,6 +94,8 @@ export const RyotHttpApi: HttpApi.HttpApi<"ryot", RyotHttpApiGroups> = HttpApi.m
 	.add(RemindersGroup)
 	.add(ContentReportsGroup)
 	.add(ContentReportsAdminGroup)
+	.add(PublishingGroup)
+	.add(VisitorsGroup)
 	.add(CollectionsGroup)
 	.add(PagesGroup)
 	.add(PageBundlesGroup)

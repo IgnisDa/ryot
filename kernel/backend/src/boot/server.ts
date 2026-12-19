@@ -54,6 +54,8 @@ import { OAuthConnectionsRoutesLive } from "#modules/oauth-connections/routes";
 import { PageBundlesRoutesLive } from "#modules/pages/bundles/routes";
 import { PagesRoutesLive } from "#modules/pages/preparation/routes";
 import { PluginDownloadsRoutesLive, PluginsRoutesLive } from "#modules/plugins/routes";
+import { PublishingRoutesLive } from "#modules/publishing/routes";
+import { PublishingService } from "#modules/publishing/service";
 import { RelationshipsRoutesLive } from "#modules/relationships/routes";
 import { RemindersRoutesLive } from "#modules/reminders/routes";
 import { AdminRyotQLRoutesLive, RyotQLRoutesLive } from "#modules/ryotql/routes";
@@ -107,7 +109,7 @@ const decodeErrorsAsBadRequest = <A, E, R>(self: Effect.Effect<A, E, R>) =>
 		const defect = Cause.findDefect(cause);
 		if (Result.isSuccess(defect) && HttpApiError.HttpApiSchemaError.is(defect.success)) {
 			const { kind, cause: schemaError } = defect.success;
-			return Effect.logDebug("Request decoding failed", kind, schemaError.message).pipe(
+			return Effect.logDebug("Request decoding failed", kind).pipe(
 				Effect.andThen(
 					Schema.encodeUnknownEffect(ValidationFailed)(schemaValidationFailed(schemaError.issue)),
 				),
@@ -153,7 +155,14 @@ const ApiLive = HttpApiBuilder.layer(RyotHttpApi).pipe(
 	Layer.provide(UploadTransfersRoutesLive),
 	Layer.provide(CalendarSourcesRoutesLive),
 	Layer.provide(Layer.merge(PluginsRoutesLive, PluginDownloadsRoutesLive)),
-	Layer.provide(Layer.mergeAll(CollectionsRoutesLive, PagesRoutesLive, PageBundlesRoutesLive)),
+	Layer.provide(
+		Layer.mergeAll(
+			PublishingRoutesLive,
+			CollectionsRoutesLive,
+			PagesRoutesLive,
+			PageBundlesRoutesLive,
+		),
+	),
 	Layer.provide(
 		Layer.mergeAll(
 			InstanceAdminRoutesLive,
@@ -234,6 +243,21 @@ const requestLogger = HttpMiddleware.make((httpApp) =>
 		const logUrl = yield* RequestLogUrl;
 		const request = yield* HttpServerRequest.HttpServerRequest;
 		const url = (yield* logUrl.resolve(request)).replace(/[?#].*$/, "");
+		if (url.startsWith("/@") || url.startsWith("/embed/")) {
+			return yield* httpApp;
+		}
+		if (
+			url.startsWith("/api/visitors/") ||
+			url.startsWith("/api/publishing") ||
+			url.startsWith("/s/")
+		) {
+			return HttpServerResponse.setHeaders(yield* httpApp, {
+				"referrer-policy": "no-referrer",
+				"x-robots-tag": "noindex, nofollow",
+				"cache-control": "private, no-store",
+				"content-security-policy": "frame-ancestors 'none'",
+			});
+		}
 		return yield* logHttpResponse(httpApp, request, url);
 	}),
 );
@@ -247,7 +271,34 @@ const RootRoutesLive = HttpRouter.use((router) =>
 		const fs = yield* FileSystem.FileSystem;
 		const api = yield* HttpRouter.toHttpEffect(ApiWithScalarLive).pipe(mapRouterError);
 
+		const publishing = yield* PublishingService;
 		const serveStatic = Effect.fn("serveStatic")(function* (pathname: string) {
+			if (pathname.startsWith("/@") || pathname.startsWith("/embed/")) {
+				const embed = pathname.startsWith("/embed/");
+				const path = embed ? pathname.slice(6) : pathname;
+				const published = yield* publishing.metadata(path, embed).pipe(Effect.option);
+				const allowed = published._tag === "Some";
+				const headers = {
+					"referrer-policy": "no-referrer",
+					"cache-control": "private, no-store",
+					"content-security-policy":
+						allowed && embed ? "frame-ancestors *" : "frame-ancestors 'none'",
+					"x-robots-tag":
+						allowed && !embed && published.value.indexed ? "index, follow" : "noindex, nofollow",
+				};
+				if (!allowed) {
+					return HttpServerResponse.empty({ headers, status: 404 });
+				}
+				const html = yield* fs.readFileString(`${config.server.clientDir}/index.html`);
+				const title = Bun.escapeHTML(published.value.title);
+				return HttpServerResponse.text(
+					html.replace(
+						/<title>.*?<\/title>/,
+						() => `<title>${title}</title><meta property="og:title" content="${title}">`,
+					),
+					{ headers, contentType: "text/html; charset=utf-8" },
+				);
+			}
 			const path =
 				pathname === "/"
 					? `${config.server.clientDir}/index.html`
