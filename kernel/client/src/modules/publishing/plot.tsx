@@ -25,7 +25,7 @@ const draw = (plot: PublicationPlot, points: readonly Point[], number: Intl.Numb
  ${colors("light")}
  @media(prefers-color-scheme:dark){${colors("dark")}}
  body { margin: 0; font: 1rem system-ui; color:var(--ink); }
- main { position:absolute; inset:2.5rem 0 2rem;  }
+ main { position:absolute; inset:2.5rem 0 2rem; }
  svg {width:100%;height:100%;overflow:visible}
  button { border:none; background:none; position:absolute; top:0; bottom:0; padding:0; color:inherit; cursor:crosshair }
  button:hover,button:focus-visible { background:color-mix(in srgb,currentColor 10%,transparent) }

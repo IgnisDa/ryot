@@ -53,14 +53,14 @@ export function Sequence({ rows, open, pending }: Rows) {
 }
 
 export function Answers({ rows, open, pending }: Rows) {
-	const groups: PublishedItem[][] = [];
+	const groups: [PublishedItem, ...PublishedItem[]][] = [];
 	for (const item of rows) {
 		const prior = groups.at(-1);
 		if (
 			(item.format === "photos" || item.format === "multiple") &&
 			prior &&
-			prior.at(0)?.name === item.name &&
-			prior.at(0)?.format === item.format
+			prior[0].name === item.name &&
+			prior[0].format === item.format
 		) {
 			prior.push(item);
 		} else {
@@ -70,10 +70,7 @@ export function Answers({ rows, open, pending }: Rows) {
 	return (
 		<dl className="@container divide-y divide-border border-y border-border">
 			{groups.map((group) => {
-				const first = group.at(0);
-				if (!first) {
-					return null;
-				}
+				const [first] = group;
 				const photos = first.format === "photos";
 				const prose = first.format === "text" && (first.detail?.length ?? 0) > 64;
 				return (
@@ -130,9 +127,7 @@ export function Story({
 			disabled={pending}
 			aria-label={item.name}
 			onClick={() => open(item)}
-			className={
-				title ? "w-2/3 max-w-64 self-center @md:w-1/3" : "row-span-1 w-20 @md:row-span-2 @md:w-32"
-			}
+			className={title ? "w-2/3 max-w-64 self-center @md:w-1/3" : "w-20 @md:row-span-2 @md:w-32"}
 		>
 			<Artwork item={item} className="w-full rounded-md shadow-small" />
 		</button>

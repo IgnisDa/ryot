@@ -128,13 +128,11 @@ export function PageContent({
 			{groups.map(({ key, section }, index) => {
 				const rows = items.filter((item) => (item.section ?? 0) === index);
 				const first = rows.at(0);
-				if (index === 0 && (primary || !first)) {
-					return null;
-				}
-				if (nextSection !== undefined && index > nextSection) {
-					return null;
-				}
-				if (!first && nextSection === index) {
+				if (
+					(index === 0 && (primary || !first)) ||
+					(nextSection !== undefined && index > nextSection) ||
+					(!first && nextSection === index)
+				) {
 					return null;
 				}
 				const complete = nextSection !== index;
