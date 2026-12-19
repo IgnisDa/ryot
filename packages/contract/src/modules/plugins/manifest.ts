@@ -23,6 +23,7 @@ import {
 import { AuthoredProviderLibraryMembership } from "../entity-providers/schemas";
 import { FOLD_LIMITS } from "../events/folds";
 import { authoredBrowseFieldTexts, AuthoredEntitySchemaBrowse } from "../filters/browse";
+import { PublicationPlot } from "../publishing/schemas";
 import { relationshipEnds } from "../relationships/orientation";
 import {
 	FieldSelection,
@@ -65,7 +66,7 @@ import {
 } from "./http-origins";
 import { AuthoredPropertySchema, type AuthoredSchemaText, ManifestText } from "./manifest-text";
 import { pluginConfigEnvironmentKey } from "./plugin-config";
-import { presentationDeclarationIssue } from "./presentation";
+import { presentationDeclarationIssue, PublishingProjection } from "./presentation";
 import {
 	PluginProviderOperation,
 	ProviderEntityInputs,
@@ -322,6 +323,7 @@ const PluginEntityPresentation = strictStruct({
 	owner: Schema.Array(FieldSelection),
 	entity: Schema.Array(FieldSelection),
 	settings: Schema.optional(Schema.Boolean),
+	publishing: Schema.optional(PublishingProjection),
 	ownerIncludes: Schema.optional(Schema.NonEmptyArray(Include)),
 });
 type PluginEntityPresentation = typeof PluginEntityPresentation.Type;
@@ -1316,10 +1318,120 @@ const PluginQueryFields = {
 
 /** A declared query whose RyotQL document the kernel executes. */
 const PluginDocumentQuery = strictStruct({
+	publishing: Schema.optional(
+		Schema.Union([
+			strictStruct({
+				label: ManifestText,
+				output: Schema.NonEmptyString,
+				selection: Schema.Literal("entities"),
+			}),
+			strictStruct({
+				text: ManifestText,
+				label: ManifestText,
+				percent: ManifestText,
+				output: Schema.NonEmptyString,
+				selection: Schema.Literal("record"),
+			}),
+			strictStruct({
+				label: ManifestText,
+				output: Schema.NonEmptyString,
+				related: Schema.NonEmptyString,
+				position: Schema.NonEmptyString,
+				reference: Schema.NonEmptyString,
+				selection: Schema.Literal("ordered"),
+			}),
+			strictStruct({
+				label: ManifestText,
+				output: Schema.NonEmptyString,
+				measure: Schema.NonEmptyString,
+				category: Schema.NonEmptyString,
+				plot: Schema.optional(PublicationPlot),
+				arguments: Schema.Record(Schema.NonEmptyString, Schema.NonEmptyString),
+			}),
+		]),
+	),
 	...PluginQueryFields,
 	document: PluginRyotQLDocument,
 	kind: Schema.Literal("document"),
-});
+}).check(
+	Schema.makeFilter(({ document, publishing }) => {
+		if (!publishing) {
+			return true;
+		}
+		const query = document.queries[publishing.output];
+		const output = query?.output;
+		if ("selection" in publishing) {
+			const source = publishing.selection === "record" ? "event" : "entity";
+			const fields = {
+				entities: ["id", "name"],
+				ordered: ["id", "name", "references"],
+				record: ["id", "name", "subject", "text", "percent", "at"],
+			}[publishing.selection];
+			if (
+				!query ||
+				!("table" in query.from) ||
+				query.from.table !== source ||
+				output?.type !== "rows" ||
+				output.include ||
+				output.presentation ||
+				output.fields.length !== fields.length ||
+				!fields.every((key) => output.fields.some((f) => "key" in f && f.key === key)) ||
+				!output.fields.some(
+					(f) =>
+						"expr" in f &&
+						f.key === "id" &&
+						f.expr.type === "column" &&
+						f.expr.tableAlias === query.from.alias &&
+						f.expr.field === "id",
+				)
+			) {
+				return "Invalid publishing selection";
+			}
+			if (publishing.selection === "record") {
+				return (
+					output.fields.some(
+						(f) =>
+							"expr" in f &&
+							f.key === "subject" &&
+							f.expr.type === "column" &&
+							f.expr.tableAlias === query.from.alias &&
+							f.expr.field === "entityId",
+					) || "A published record must identify its subject"
+				);
+			}
+			const entities =
+				publishing.selection === "ordered" ? document.queries[publishing.related] : query;
+			const projection = entities?.output;
+			return entities &&
+				"table" in entities.from &&
+				entities.from.table === "entity" &&
+				projection?.type === "rows" &&
+				projection.fields.length === 2 &&
+				!projection.include &&
+				!projection.presentation &&
+				["id", "name"].every((key) =>
+					projection.fields.some(
+						(f) =>
+							"expr" in f &&
+							f.key === key &&
+							f.expr.type === "column" &&
+							f.expr.tableAlias === entities.from.alias &&
+							f.expr.field === key,
+					),
+				)
+				? true
+				: "A published selection must select only the source entity id and name";
+		}
+		return output?.type === "aggregate" &&
+			output.groupBy?.some((field) => field.key === publishing.category) &&
+			output.measures.some((field) => field.key === publishing.measure) &&
+			Object.keys(publishing.arguments).every(
+				(key) => document.parameters?.fields[key] !== undefined,
+			)
+			? true
+			: "Publishing requires a named group and measure with declared arguments";
+	}),
+);
 
 /**
  * A declared query a `query` script computes; `ryot plugin build` derives it from `defineQuery`,
@@ -2270,6 +2382,20 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 			? schemaTexts(`queries.${name}.document.parameters`, query.document.parameters)
 			: schemaTexts(`queries.${name}.parameters`, query.parameters),
 	),
+	...Object.entries(manifest.queries ?? {}).flatMap(([name, query]) => {
+		if (query.kind !== "document" || !query.publishing) {
+			return [];
+		}
+		const p = query.publishing;
+		const entries = [{ text: p.label, path: `queries.${name}.publishing.label` }];
+		if ("selection" in p && p.selection === "record") {
+			entries.push(
+				{ text: p.text, path: `queries.${name}.publishing.text` },
+				{ text: p.percent, path: `queries.${name}.publishing.percent` },
+			);
+		}
+		return entries;
+	}),
 	...(manifest.operations ?? []).flatMap((operation) =>
 		operation.auth === "user" && operation.numericAction
 			? [

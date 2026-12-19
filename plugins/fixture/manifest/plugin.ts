@@ -2,6 +2,7 @@ import {
 	definePlugin,
 	integerField,
 	managedAssetItemSchema,
+	publishingFields,
 	stringArrayField,
 	stringField,
 } from "@ryot-io/plugin-kit/manifest";
@@ -53,7 +54,7 @@ export const fixturePlugin = definePlugin({
 				gridPresentation: "move-card",
 				presentation: {
 					owner: movePresentationSource().fields,
-					entity: movePresentationSource().fields,
+					...publishingFields(movePresentationSource(), { detail: "presentationType" }),
 				},
 			},
 			pokemon: {
@@ -62,7 +63,10 @@ export const fixturePlugin = definePlugin({
 				gridPresentation: "pokemon-card",
 				presentation: {
 					owner: pokemonPresentationSource().fields,
-					entity: pokemonPresentationSource().fields,
+					...publishingFields(pokemonPresentationSource(), {
+						detail: "presentationHeight",
+						image: "presentationArtwork",
+					}),
 				},
 			},
 		},

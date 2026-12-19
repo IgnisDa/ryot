@@ -1,7 +1,15 @@
 import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
+import { Schema } from "effect";
 
+import { strictStruct } from "../../schema/utils";
 import type { FieldSelection } from "../ryotql/authored";
+import { OutputFieldKey } from "../ryotql/language";
 
+export const PublishingProjection = strictStruct({
+	image: Schema.optional(OutputFieldKey),
+	detail: Schema.optional(OutputFieldKey),
+});
+export type PublishingProjection = typeof PublishingProjection.Type;
 const entityColumns = new Set([
 	"id",
 	"name",
@@ -47,7 +55,13 @@ export const isEntityExpression = (node: unknown, alias: string): boolean => {
 export const presentationDeclarationIssue = (declaration: {
 	readonly owner: readonly FieldSelection[];
 	readonly entity: readonly FieldSelection[];
+	readonly publishing?: undefined | PublishingProjection;
 }): null | string => {
+	for (const key of Object.values(declaration.publishing ?? {})) {
+		if (!declaration.entity.some((field) => field.key === key)) {
+			return "Publishing requires a named entity field";
+		}
+	}
 	for (const [scope, fields] of Object.entries({
 		owner: declaration.owner,
 		entity: declaration.entity,

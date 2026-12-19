@@ -858,6 +858,36 @@ describe("definePlugin", () => {
 		testTimeout,
 	);
 
+	it("applies the same publishing restrictions before build and during installation", () => {
+		const column = { key: "title", expr: { field: "name", type: "column", tableAlias: "entity" } };
+		const owner = [{ ...column, key: "rating" }];
+		const check = (publishing: unknown, entity: readonly unknown[] = [column]) => {
+			const client = {
+				homeView: null,
+				entities: { "entity.test": { presentation: { owner, entity, publishing } } },
+				exports: {
+					card: {
+						kind: "component",
+						entry: "client/card.tsx",
+						automaticEntityPresentations: false,
+					},
+				},
+			};
+			return [
+				Result.isSuccess(
+					Schema.decodeUnknownResult(AuthoredPluginManifest)({ ...authoredManifest, client }),
+				),
+				Result.isSuccess(Schema.decodeUnknownResult(PluginManifest)({ ...manifest, client })),
+			];
+		};
+		expect(check({ detail: "title" })).toEqual([true, true]);
+		expect(check({ detail: "rating" })).toEqual([false, false]);
+		expect(check({ image: "missing" })).toEqual([false, false]);
+		expect(check({ private: true, detail: "title" })).toEqual([false, false]);
+		expect(
+			check({ detail: "title" }, [{ ...column, expr: { ...column.expr, tableAlias: "other" } }]),
+		).toEqual([false, false]);
+	});
 	it.effect(
 		"rejects unknown client capabilities",
 		() =>

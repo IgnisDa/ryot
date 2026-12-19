@@ -1,3 +1,4 @@
+export { publishingPlot, publishingFields } from "./publishing";
 export { entityBrowserDataSources } from "@ryot-io/ryotql-recipes/entity-browser-sources";
 export { ManifestText, AuthoredSchemaText } from "@ryot-io/contract/modules/plugins/manifest-text";
 export {
