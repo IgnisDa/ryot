@@ -266,3 +266,7 @@ needs to have too.
 
 There is no tool to delete a plugin. In **Settings → Plugins**, the person can **Discard** a draft of
 a plugin that isn't installed, which deletes its source, or uninstall an installed one.
+
+For a plugin whose items belong in shared collections, ask the agent to choose
+[public fields](/plugins/authoring/screens/#share-an-item) and explain each choice.
+Check the visitor preview yourself before sharing a link.

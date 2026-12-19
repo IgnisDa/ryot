@@ -317,3 +317,13 @@ and [UI SDK](https://github.com/IgnisDa/ryot/blob/main/packages/plugin-ui-sdk/RE
 describe every export, and the
 [fixture plugin's screens](https://github.com/IgnisDa/ryot/tree/main/plugins/fixture/client) use
 most of them.
+
+## Share an item
+
+Use `publishingFields` from Plugin Kit in the entity presentation to select an optional
+detail and image. Choose values that make sense outside the app, such as a year and a cover.
+Keep account-specific fields out of the projection. Ryot shows names by default and asks
+the owner whether to include the other fields. See the [manifest reference](/plugins/reference/manifest/).
+
+Check the visitor preview with both switches on and off. Also try a mixed collection.
+The page uses Ryot’s built-in list and grid, so visitors never load your screen or run its queries.

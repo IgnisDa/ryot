@@ -461,3 +461,74 @@ default export accepts `HomeSectionProps` from `@ryot-io/plugin-client-sdk/plugi
 heading and the module's loading and failure states; the section owns its data, its empty state, and
 its own retries. Home shows the sections of visible, ready plugins in one column and sizes itself to
 their content.
+
+## Fields for shared pages
+
+Opt an entity type into [shared collections](/concepts/sharing) with `publishingFields` from
+`@ryot-io/plugin-kit/manifest`. In the entity's `presentation`, spread the result alongside
+your existing `owner` selection. For example, if `source` selects a year and an image locator, use the following declaration.
+
+```ts
+const presentation = {
+  owner: ownerSource.fields,
+  ...publishingFields(source, { detail: "year", image: "cover" }),
+};
+```
+
+The keys refer to named outputs of the entity selection. Use a string or number for the detail
+and an asset locator for the image. Keep private notes, account fields and unrelated values out
+of the mapping. Owners decide whether to include details and images. Check the preview with
+both choices off and then with each on. Visitors receive the selected values and image copies.
+They can't run your plugin or access its other screens.
+
+### Filtered lists
+
+Use `publishing: { label, output: "movies", selection: "entities" }` to offer a list from
+a document query. Select only `id` and `name` from the source entity. The Media plugin
+checks whether a movie has a recorded copy. Visitors see the movie title. Purchase details
+and the original identifiers stay private.
+
+### Single records
+
+Use `selection: "record"` for one event. Supply a translated `label`, the output name and
+translated labels for `text` and `percent`. Project the event ID as `id`, its entity ID as
+`subject`, the title as `name` and the time as `at`. The picker uses the time to distinguish
+entries with the same title. Map the two optional values to nullable text and a number
+from 0 to 100. The owner must select at least one available field. Visitors receive the
+title and the selected values. See Media’s `share-review` query.
+
+### Ordered lists
+
+For a workout template, Fitness declares `selection: "ordered"` with `output: "templates"`
+and `related: "exercises"`. The first output has `id`, `name` and `references`. Each reference
+contains the fields named by `reference` and `position`. The second output selects only
+entity IDs and names. Ryot resolves the chosen template’s references against that output,
+orders the names by position and stops preparation if a reference is missing. The original
+references and the other templates stay private.
+
+### Charts
+
+A document query can offer an aggregate as a chart. Give it a translated `label` and select
+one named output. The category must be a string group and the measure a finite number.
+The Fitness workout trend uses the following projection.
+
+```ts
+publishing: {
+  label: catalogMessage("client.analytics.workouts.trend"),
+  output: "workoutTrend",
+  plot: publishingPlot(["bars"], "peak"),
+  category: "at",
+  measure: "value",
+  arguments: { metric: "workouts", grouping: "day", range: "rolling-30" },
+}
+```
+
+The server supplies those fixed arguments on capture. Visitors get the category and value of
+each point. Other measures, query arguments and plugin code stay on the server. Use a heading
+that describes the unit and time range. A chart needs at least one point.
+
+Import `publishingPlot` from `@ryot-io/plugin-kit/manifest` to layer `area`, `line`, `bars`
+or `points` in drawing order. Use `peak` or `last` to choose the initial reading. Visitors
+can focus a point to see its value. Ryot builds a script-free frame from the approved
+labels and values. The table stays readable when the plugin changes or is removed, after
+restore and while the visitor filters or sorts the data.
