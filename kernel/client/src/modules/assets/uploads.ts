@@ -127,7 +127,7 @@ export class Uploads extends Context.Service<Uploads>()(
 				);
 			};
 
-			return { upload, outcome, uploadTemporary };
+			return { upload, outcome, uploadPermanent, uploadTemporary };
 		}),
 	},
 ) {

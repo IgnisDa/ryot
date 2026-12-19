@@ -94,6 +94,8 @@ import {
 	type PluginUserSettingsRequest,
 	type ReportEntityOutcome,
 	type ReportEntityRequest,
+	type ShareOutcome,
+	type ShareRequest,
 } from "@ryot-io/plugin-client-contract";
 import type { EntityWatchSubscription } from "@ryot-io/plugin-client-sdk";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
@@ -212,6 +214,7 @@ export type PluginBridgeSession = {
 type PluginBridgeState = "ready" | "active" | "failed" | "closing" | "disposed";
 
 type HostScreenType =
+	| "share-screen"
 	| "pick-entity-screen"
 	| "report-entity-screen"
 	| "edit-collection-screen"
@@ -242,6 +245,7 @@ type PendingRequest = {
 };
 
 const hostScreenTypes: ReadonlySet<PendingRequest["type"]> = new Set<HostScreenType>([
+	"share-screen",
 	"pick-entity-screen",
 	"report-entity-screen",
 	"edit-collection-screen",
@@ -265,6 +269,7 @@ export type PluginBridgeHostHandlers = {
 	readonly onKernelShortcut: (shortcut: KernelShortcut) => void;
 	readonly onAccount: () => Effect.Effect<PluginAccountOutcome>;
 	readonly onPageSearch: (request: PluginBridgePageSearch) => void;
+	readonly onShare: (request: ShareRequest) => Effect.Effect<ShareOutcome>;
 	readonly onAssets: (request: PluginAssetRequest) => Effect.Effect<PluginAssetOutcome>;
 	readonly onDevice: (request: PluginDeviceRequest) => Effect.Effect<PluginDeviceOutcome>;
 	readonly onUpload: (request: PluginUploadRequest) => Effect.Effect<PluginUploadOutcome>;
@@ -1106,6 +1111,12 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 							openHostScreen(requestId, "report-entity-screen", () =>
 								options.onReportEntity(request),
 							),
+						),
+						Match.when({ type: "share-screen-cancel" }, ({ requestId }) =>
+							handleHostScreenCancel("share-screen", requestId),
+						),
+						Match.when({ type: "share-screen" }, ({ target, requestId }) =>
+							openHostScreen(requestId, "share-screen", () => options.onShare({ target })),
 						),
 						Match.when({ type: "change-collection-members-screen-cancel" }, ({ requestId }) =>
 							handleHostScreenCancel("change-collection-members-screen", requestId),

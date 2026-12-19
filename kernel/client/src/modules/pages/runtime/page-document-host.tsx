@@ -7,6 +7,7 @@ import type {
 	ManageCollectionReviewsOutcome,
 	ManageRemindersOutcome,
 	ReportEntityOutcome,
+	ShareOutcome,
 } from "@ryot-io/plugin-client-contract";
 import { useRyot } from "@ryot-io/plugin-client-sdk/react";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
@@ -268,6 +269,9 @@ export function PageDocumentHost(props: {
 				}
 				onAssets={(request) =>
 					props.runtime.runSync(ManagedAssetsService).outcome(scope, request.assets)
+				}
+				onShare={(request) =>
+					props.document.onShare?.(request) ?? Effect.succeed<ShareOutcome>({ kind: "cancelled" })
 				}
 				onReleaseResources={() => {
 					props.runtime.runFork(props.runtime.runSync(DeviceService).releaseFrame(frameKey));

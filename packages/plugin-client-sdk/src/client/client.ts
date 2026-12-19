@@ -61,6 +61,8 @@ import {
 	PluginUploadResult,
 	ReportEntityOutcome,
 	ReportEntityRequest,
+	ShareOutcome,
+	ShareRequest,
 } from "@ryot-io/plugin-client-contract";
 import type { DeclaredQueryContract, Recipe } from "@ryot-io/ryotql";
 import { Effect, Result, Schema } from "effect";
@@ -82,6 +84,7 @@ import type {
 	RyotPageSearchUpdate,
 	RyotPickEntityRequest,
 	RyotReportEntityRequest,
+	RyotShareRequest,
 } from "./adapter";
 import { asTransportError, RyotClientError } from "./errors";
 import type { RyotNavigationTarget } from "./navigation-target";
@@ -404,6 +407,8 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		openScreen(ReportEntityRequest, ReportEntityOutcome, adapter.reportEntity, request).pipe(
 			Effect.tap(refreshAfterHostScreen),
 		);
+	const share = (request: RyotShareRequest) =>
+		openScreen(ShareRequest, ShareOutcome, adapter.share, request);
 	const manageCollectionReviews = (request: RyotManageCollectionReviewsRequest) =>
 		openScreen(
 			ManageCollectionReviewsRequest,
@@ -554,6 +559,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		uploads: { uploadPermanent, uploadTemporary },
 		calendarSources: { setVisibility: setCalendarSourceVisibility },
 		screens: {
+			share,
 			pickEntity,
 			reportEntity,
 			editCollection,

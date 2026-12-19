@@ -16,6 +16,8 @@ import type {
 	PluginPageSearchUpdate,
 	ReportEntityOutcome,
 	ReportEntityRequest,
+	ShareOutcome,
+	ShareRequest,
 } from "@ryot-io/plugin-client-contract";
 import { Effect } from "effect";
 import {
@@ -37,6 +39,7 @@ export type ClientPageDocument = {
 	readonly prepared: PreparedClientPage;
 	readonly onPageSearch?: (update: PluginPageSearchUpdate) => void;
 	readonly onCaptureReady?: (capture: undefined | PreviewCapture) => void;
+	readonly onShare?: (request: ShareRequest) => Effect.Effect<ShareOutcome>;
 	readonly onReportEntity?: (request: ReportEntityRequest) => Effect.Effect<ReportEntityOutcome>;
 	readonly onPickEntity?: (
 		request: PluginBridgePickEntityScreen,
@@ -104,6 +107,7 @@ export function useClientPageDocument(document: ClientPageDocument) {
 			prepared: document.prepared,
 			onCaptureReady: document.onCaptureReady,
 			onPageSearch: (update) => latest.current.onPageSearch?.(update),
+			onShare: (request) => latest.current.onShare?.(request) ?? cancelled,
 			onPickEntity: (request) => latest.current.onPickEntity?.(request) ?? cancelled,
 			onReportEntity: (request) => latest.current.onReportEntity?.(request) ?? cancelled,
 			onEditCollection: (request) => latest.current.onEditCollection?.(request) ?? cancelled,

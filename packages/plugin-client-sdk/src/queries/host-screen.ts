@@ -4,7 +4,11 @@ import type { ReportEntityOutcome } from "@ryot-io/plugin-client-contract";
 import type { MenuItem } from "@ryot-io/plugin-ui-sdk";
 import { Effect } from "effect";
 
-import type { RyotManageRemindersRequest, RyotReportEntityRequest } from "../client/adapter";
+import type {
+	RyotManageRemindersRequest,
+	RyotReportEntityRequest,
+	RyotShareRequest,
+} from "../client/adapter";
 import { createRyotMutation } from "./definitions";
 import { useRyotMutation } from "./hooks";
 import { useRyot, useRyotSchedule } from "./provider";
@@ -36,13 +40,21 @@ const reportEntity = createRyotMutation<RyotReportEntityRequest, ReportEntityOut
 
 export const useReportEntity = () => useRyotMutation(reportEntity);
 
-export function useShareItem(entityId: string): MenuItem {
+/** Opens the window for sharing a list, an item or a number over the current screen. */
+export const useShare = () => {
 	const client = useRyot();
+	const open = useHostScreen();
+	return (target: RyotShareRequest["target"]) => void open(client.screens.share({ target }));
+};
+
+/** Share as a menu item, named as it is everywhere else. */
+export const useShareAction = (target: RyotShareRequest["target"]): MenuItem => {
+	const share = useShare();
 	const t = useT();
 	return {
 		key: "share",
 		icon: "share",
+		onSelect: () => share(target),
 		label: t(kernelMessage("common.action.share")),
-		onSelect: () => client.navigation.push({ entityId, kind: "share", collection: false }),
 	};
-}
+};

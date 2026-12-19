@@ -1,20 +1,18 @@
 import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
 import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
 import { isJsonValue, type JsonValue } from "@ryot-io/contract/schema/json";
-import { resolveWeekStart, type UserPreferences } from "@ryot-io/contract/schema/user-preferences";
 import type {
 	PluginAccountOutcome,
-	PluginUserPreferences,
 	PluginUserSettingsOutcome,
 	PluginUserSettingsRequest,
 } from "@ryot-io/plugin-client-contract";
 import { initialSchemaFormValues } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { pluginInstallationUserSettingsRecipe } from "@ryot-io/ryotql-recipes/plugin-user-settings";
-import { userSettingsRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import { Effect, Result } from "effect";
 
 import type { RyotQLApi } from "#/api/ryotql";
 import { type ApiScope, apiScopeKey } from "#/api/scope";
+import { loadAccount } from "#/modules/settings/account";
 
 import { hasPluginContributor, invalidRequest } from "./plugin-contributor";
 
@@ -24,12 +22,6 @@ const isCurrentScope = (scope: ApiScope, currentScope: () => ApiScope | undefine
 	const current = currentScope();
 	return current !== undefined && apiScopeKey(current) === apiScopeKey(scope);
 };
-
-const pluginUserPreferences = (preferences: UserPreferences): PluginUserPreferences => ({
-	ratingScale: preferences.ratingScale,
-	timeZone: preferences.reportingTimeZone,
-	weekStart: resolveWeekStart(preferences),
-});
 
 export const accountOutcome = (input: {
 	readonly scope: ApiScope;
@@ -41,32 +33,13 @@ export const accountOutcome = (input: {
 		if (!isCurrentScope(input.scope, input.currentScope)) {
 			return invalidRequest;
 		}
-		const recipe = userSettingsRecipe;
-		const [response, entitlements] = yield* Effect.all(
-			[
-				Effect.result(
-					input.api.execute(input.scope, {
-						payload: { source: { kind: "inline", document: recipe.document } },
-					}),
-				),
-				input.entitlements,
-			],
-			{ concurrency: "unbounded" },
-		);
+		const account = yield* Effect.result(loadAccount(input));
 		if (!isCurrentScope(input.scope, input.currentScope)) {
 			return invalidRequest;
 		}
-		if (Result.isFailure(response)) {
-			return transport;
-		}
-		const decoded = recipe.decode(response.success);
-		if (Result.isFailure(decoded)) {
-			return transport;
-		}
-		return {
-			outcome: "success",
-			account: { entitlements, preferences: pluginUserPreferences(decoded.success.preferences) },
-		} as const;
+		return Result.isFailure(account)
+			? transport
+			: ({ outcome: "success", account: account.success } as const);
 	});
 
 export const pluginUserSettingsOutcome = (input: {

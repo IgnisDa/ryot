@@ -5,7 +5,7 @@ import type {
 	TrackerDefinition,
 	TrackerGrant,
 } from "@ryot-io/contract/modules/applications/trackers";
-import { type ApiKeyId, EntityId } from "@ryot-io/contract/schema/brands";
+import type { ApiKeyId } from "@ryot-io/contract/schema/brands";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { Message } from "@ryot-io/i18n/message";
@@ -25,6 +25,7 @@ import {
 	Button,
 	Checkbox,
 	Dialog,
+	entitlementActionLabel,
 	FieldMessage,
 	LoadMoreButton,
 	Notice,
@@ -34,6 +35,7 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
+import { useNavigate } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useId, useState } from "react";
 
@@ -43,7 +45,7 @@ import { KernelHostServices } from "#/host-services";
 import { apiKeysQuery } from "#/modules/access/service";
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
 import { useEntitlement } from "#/modules/entitlements/context";
-import { SharedPages } from "#/modules/publishing/owner";
+import { ShareWindow } from "#/modules/publishing/share";
 
 import { answerSummary, isStructuredField } from "./records-answers";
 import type { TrackerRecordEntry } from "./records-service";
@@ -164,6 +166,7 @@ export function EntrySharing(props: {
 	const t = useT();
 	const formatters = useFormatters();
 	const access = useRyotQuery(trackerAccessQuery, props.entry.id);
+	const navigate = useNavigate();
 	const pro = useEntitlement("pro");
 	const [publishing, setPublishing] = useState(false);
 	const mutation = useRyotMutation(setTrackerAccessMutation);
@@ -198,9 +201,10 @@ export function EntrySharing(props: {
 	};
 	if (publishing) {
 		return (
-			<SharedPages
-				close={props.onClose}
-				source={{ kind: "entry", id: EntityId.make(props.entry.id) }}
+			<ShareWindow
+				onClose={props.onClose}
+				target={{ kind: "entry", entryId: props.entry.id }}
+				onCustomize={(id) => void navigate({ params: { id }, to: "/shared-pages/$id" })}
 			/>
 		);
 	}
@@ -263,12 +267,17 @@ export function EntrySharing(props: {
 				)
 			}
 		>
-			{body}
-			{pro ? (
+			<div className="grid gap-5">
+				{body}
 				<Button disabled={pending} variant="secondary" onClick={() => setPublishing(true)}>
-					{t(kernelMessage("client.publishing.link-entry"))}
+					{entitlementActionLabel(
+						t,
+						t(kernelMessage("client.shared-pages.share-entry")),
+						"pro",
+						pro,
+					)}
 				</Button>
-			) : null}
+			</div>
 		</Dialog>
 	);
 }

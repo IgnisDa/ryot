@@ -1,14 +1,24 @@
+import type { PublishedItem, PublishedSection } from "@ryot-io/contract/modules/publishing/schemas";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Button } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useRouteContext } from "@tanstack/react-router";
 import { Effect } from "effect";
+import { useState } from "react";
 
 import { PublishingApi } from "#/api/publishing";
 import { shareOrCopy } from "#/modules/device/share";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
-import { PageContent } from "#/modules/publishing/content";
+import { useIsDesktop } from "#/modules/shell/breakpoint";
 import type { RouterContext } from "#/routes/__root";
+
+import { ItemDialog, PageContent } from "./page";
+
+const RYOT_URL = "https://ryot.io";
+
+type Opened = { readonly item: PublishedItem; readonly section: undefined | PublishedSection };
 
 export function loadVisitor(
 	context: RouterContext,
@@ -34,39 +44,79 @@ export function loadVisitor(
 		),
 	);
 }
+
 export function VisitorPage({ page }: { readonly page: Awaited<ReturnType<typeof loadVisitor>> }) {
-	const { runtime } = useRouteContext({ from: "__root__" });
 	const t = useT();
-	usePageTitle(page?.content.title ?? t(kernelMessage("client.publishing.pages")));
+	const compact = !useIsDesktop();
+	const { runtime } = useRouteContext({ from: "__root__" });
+	const [copied, setCopied] = useState<null | string>(null);
+	const [opened, setOpened] = useState<null | Opened>(() =>
+		page?.opened
+			? {
+					item: page.opened.item,
+					section: page.content.sections.find(({ id }) => id === page.opened?.section),
+				}
+			: null,
+	);
+	usePageTitle(page?.content.title ?? t(kernelMessage("client.shared-pages.title")));
+	const copy = (key: string) => {
+		if (page) {
+			void Effect.runPromise(
+				shareOrCopy({ url: `${page.base}${key}` }).pipe(
+					Effect.match({ onSuccess: () => setCopied(key), onFailure: () => setCopied(null) }),
+				),
+			);
+		}
+	};
 	return (
 		<main
 			{...mainContentProps}
-			className="mx-auto grid w-full max-w-4xl gap-6 px-5 py-8 sm:px-10 sm:py-14"
+			className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-16 px-5 pt-8 pb-10 sm:px-10 sm:pt-12"
 		>
-			<div className="flex items-center gap-2 text-heading font-semibold text-brand-text">
-				<img alt="" src="/favicon.png" className="size-7 rounded-md" />
-				{t(kernelMessage("client.ui.catalog.kernel-group"))}
-			</div>
 			{page ? (
 				<PageContent
+					compact={compact}
 					key={page.grant.page}
 					content={page.content}
-					visitor={{
-						initial: page.detail,
-						next: page.content.nextCursor,
-						nextSection: page.content.nextSection,
-						copy: (key) => shareOrCopy({ url: `${page.base}${key}` }),
-						load: (after) => runtime.runSync(PublishingApi).read({ ...page.grant, after }),
-						open: (key) =>
-							runtime
-								.runSync(PublishingApi)
-								.read({ ...page.grant, item: key })
-								.pipe(Effect.map((result) => result.items[0])),
+					actions={{
+						open: (section, item) => setOpened({ item, section }),
+						more: (section, after) =>
+							runtime.runSync(PublishingApi).rows({ ...page.grant, after, section }),
 					}}
 				/>
 			) : (
-				<p role="alert">{t(kernelMessage("error.publishing.unavailable"))}</p>
+				<p role="alert" className="m-auto max-w-prose text-center">
+					{t(kernelMessage("error.publishing.unavailable"))}
+				</p>
 			)}
+			<footer className="mt-auto flex justify-center">
+				<a
+					target="_blank"
+					href={RYOT_URL}
+					rel="noopener noreferrer"
+					className="inline-flex items-center gap-2 text-label text-text-muted hover:text-text pointer-coarse:min-h-11"
+				>
+					<img alt="" src="/favicon.png" className="size-5 rounded-sm" />
+					{t(kernelMessage("client.shared-page.made-with"))}
+				</a>
+			</footer>
+			{opened ? (
+				<ItemDialog
+					item={opened.item}
+					section={opened.section}
+					onClose={() => setOpened(null)}
+					footer={
+						<Button variant="secondary" onClick={() => copy(opened.item.key)}>
+							<AppIcon name={copied === opened.item.key ? "check" : "link"} />
+							{t(
+								copied === opened.item.key
+									? kernelMessage("client.shared-page.link-copied")
+									: kernelMessage("client.shared-page.copy-link"),
+							)}
+						</Button>
+					}
+				/>
+			) : null}
 		</main>
 	);
 }

@@ -191,6 +191,7 @@ const connect = Effect.fnUntraced(function* (
 	options: {
 		readonly timeoutMs?: number;
 		readonly page?: ClientPageContext;
+		readonly onShare?: Parameters<typeof openPluginBridge>[0]["onShare"];
 		readonly onDevice?: Parameters<typeof openPluginBridge>[0]["onDevice"];
 		readonly onAssets?: Parameters<typeof openPluginBridge>[0]["onAssets"];
 		readonly onUpload?: Parameters<typeof openPluginBridge>[0]["onUpload"];
@@ -283,6 +284,8 @@ const connect = Effect.fnUntraced(function* (
 		onChangeCollectionMembers: () => Effect.succeed({ kind: "cancelled" as const }),
 		onCalendarSourceVisibility: options.onCalendarSourceVisibility ?? (() => Effect.never),
 		watchEntities: options.watchEntities ?? (() => ({ update: () => {}, dispose: () => {} })),
+		onShare: (request) =>
+			options.onShare?.(request) ?? Effect.succeed({ kind: "cancelled" as const }),
 		onReportEntity: (request) =>
 			options.onReportEntity?.(request) ?? Effect.succeed({ kind: "cancelled" as const }),
 		onPickEntity: (request) => {

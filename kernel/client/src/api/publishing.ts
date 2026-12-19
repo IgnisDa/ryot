@@ -4,7 +4,7 @@ import { HttpClient } from "effect/http";
 
 import { AuthenticatedApi } from "./authenticated";
 import { browserServerOrigin } from "./origin";
-import { readSharedPage, visitPage } from "./public";
+import { readSharedRows, visitPage } from "./public";
 import type { ApiScope } from "./scope";
 
 export class PublishingApi extends Context.Service<PublishingApi>()(
@@ -15,29 +15,33 @@ export class PublishingApi extends Context.Service<PublishingApi>()(
 			const http = yield* HttpClient.HttpClient;
 			return {
 				pages: (scope: ApiScope) => api.run(scope, (c) => c.publishing.pages()),
-				dataset: (scope: ApiScope) => api.run(scope, (c) => c.publishing.dataset()),
-				copy: (scope: ApiScope, payload: ContractPayload<"publishing", "copy">) =>
-					api.run(scope, (c) => c.publishing.copy({ payload })),
-				review: (scope: ApiScope, payload: ContractPayload<"publishing", "review">) =>
-					api.run(scope, (c) => c.publishing.review({ payload })),
-				records: (scope: ApiScope, payload: ContractPayload<"publishing", "records">) =>
-					api.run(scope, (c) => c.publishing.records({ payload })),
-				address: (scope: ApiScope, payload: ContractPayload<"publishing", "address">) =>
-					api.run(scope, (c) => c.publishing.address({ payload })),
+				sources: (scope: ApiScope) => api.run(scope, (c) => c.publishing.sources()),
+				page: (scope: ApiScope, page: string) =>
+					api.run(scope, (c) => c.publishing.page({ params: { page } })),
+				save: (scope: ApiScope, payload: ContractPayload<"publishing", "save">) =>
+					api.run(scope, (c) => c.publishing.save({ payload })),
+				link: (scope: ApiScope, payload: ContractPayload<"publishing", "link">) =>
+					api.run(scope, (c) => c.publishing.link({ payload })),
+				start: (scope: ApiScope, payload: ContractPayload<"publishing", "start">) =>
+					api.run(scope, (c) => c.publishing.start({ payload })),
+				remove: (scope: ApiScope, payload: ContractPayload<"publishing", "remove">) =>
+					api.run(scope, (c) => c.publishing.remove({ payload })),
 				addLink: (scope: ApiScope, payload: ContractPayload<"publishing", "addLink">) =>
 					api.run(scope, (c) => c.publishing.addLink({ payload })),
-				prepare: (scope: ApiScope, payload: ContractPayload<"publishing", "prepare">) =>
-					api.run(scope, (c) => c.publishing.prepare({ payload })),
+				preview: (scope: ApiScope, payload: ContractPayload<"publishing", "preview">) =>
+					api.run(scope, (c) => c.publishing.preview({ payload })),
 				publish: (scope: ApiScope, payload: ContractPayload<"publishing", "publish">) =>
 					api.run(scope, (c) => c.publishing.publish({ payload })),
-				read: (input: ContractPayload<"visitors", "read">) =>
-					Effect.flatMap(browserServerOrigin, (origin) => readSharedPage(http, origin, input)),
-				withdraw: (scope: ApiScope, payload: ContractPayload<"publishing", "withdraw">) =>
-					api.run(scope, (c) => c.publishing.withdraw({ payload })),
-				updateNow: (scope: ApiScope, payload: ContractPayload<"publishing", "updateNow">) =>
-					api.run(scope, (c) => c.publishing.updateNow({ payload })),
-				entryOptions: (scope: ApiScope, payload: ContractPayload<"publishing", "entryOptions">) =>
-					api.run(scope, (c) => c.publishing.entryOptions({ payload })),
+				rows: (input: ContractPayload<"visitors", "rows">) =>
+					Effect.flatMap(browserServerOrigin, (origin) => readSharedRows(http, origin, input)),
+				audience: (scope: ApiScope, payload: ContractPayload<"publishing", "audience">) =>
+					api.run(scope, (c) => c.publishing.audience({ payload })),
+				duplicate: (scope: ApiScope, payload: ContractPayload<"publishing", "duplicate">) =>
+					api.run(scope, (c) => c.publishing.duplicate({ payload })),
+				resetLink: (scope: ApiScope, payload: ContractPayload<"publishing", "resetLink">) =>
+					api.run(scope, (c) => c.publishing.resetLink({ payload })),
+				removeLink: (scope: ApiScope, payload: ContractPayload<"publishing", "removeLink">) =>
+					api.run(scope, (c) => c.publishing.removeLink({ payload })),
 				visit: (
 					input:
 						ContractPayload<"visitors", "exchange"> | ContractPayload<"visitors", "publicPage">,

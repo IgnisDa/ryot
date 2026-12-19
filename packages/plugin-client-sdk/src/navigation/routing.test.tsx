@@ -253,10 +253,6 @@ const openChannel = (
 					Match.exhaustive,
 				),
 			})),
-			Match.when({ kind: "share" }, (share) => ({
-				...share,
-				entityId: EntityId.make(share.entityId),
-			})),
 			Match.when({ kind: "kernel-page" }, ({ page }) => ({ page, kind: "kernel-page" as const })),
 			Match.exhaustive,
 		);

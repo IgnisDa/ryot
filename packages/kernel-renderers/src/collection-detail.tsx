@@ -218,6 +218,7 @@ const CollectionBrowser = ({
 			sortChoices={sortChoices}
 			filterFields={filterFields}
 			layouts={["grid", "list", "table"]}
+			share={{ id: collectionId, kind: "collection" }}
 			emptyMessage={t(kernelMessage("renderer.collection-detail.empty"))}
 			defaultSortLabel={t(kernelMessage("renderer.collection-order.label"))}
 			errorTitle={t(kernelMessage("renderer.collection-detail.unavailable"))}
@@ -244,13 +245,6 @@ const CollectionBrowser = ({
 			}}
 			menuActions={[
 				...pageActions,
-				{
-					key: "share",
-					icon: "share",
-					label: t(kernelMessage("common.action.share")),
-					onSelect: () =>
-						ryot.navigation.push({ kind: "share", collection: true, entityId: collectionId }),
-				},
 				{
 					icon: "star",
 					key: "reviews",

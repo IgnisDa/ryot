@@ -37,12 +37,6 @@ export const settingsGroups = [
 				label: kernelMessage("client.settings.section.reminders"),
 			},
 			{
-				icon: "share",
-				slug: "shared-pages",
-				path: "/settings/shared-pages",
-				label: kernelMessage("client.publishing.pages"),
-			},
-			{
 				icon: "eye-off",
 				slug: "hidden-titles",
 				path: "/settings/hidden-titles",

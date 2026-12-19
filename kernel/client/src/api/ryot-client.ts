@@ -8,6 +8,7 @@ import {
 import { Effect } from "effect";
 
 import { classifyCollectionFailure, CollectionsApi, mutateCollection } from "#/api/collections";
+import { PublicApi } from "#/api/public";
 import { classifyRyotQLFailure, RyotQLApi } from "#/api/ryotql";
 import { type ApiScope, apiScopeKey } from "#/api/scope";
 import { UploadsApi } from "#/api/uploads";
@@ -17,8 +18,10 @@ import {
 	mapManagedAssetResolutions,
 } from "#/modules/assets/managed-assets";
 import { classifyUploadFailure, Uploads } from "#/modules/assets/uploads";
+import { loadEntitlements } from "#/modules/entitlements/service";
 import { EntityWatchService } from "#/modules/entity-watches/service";
 import { ExternalLinks } from "#/modules/external-links/service";
+import { loadAccount } from "#/modules/settings/account";
 import type { ThemeStore } from "#/modules/theme/store";
 import type { ClientRuntime } from "#/runtime";
 
@@ -27,7 +30,7 @@ type KernelApiRuntime = {
 		effect: Effect.Effect<
 			A,
 			never,
-			Uploads | RyotQLApi | UploadsApi | CollectionsApi | EntityWatchService
+			Uploads | PublicApi | RyotQLApi | UploadsApi | CollectionsApi | EntityWatchService
 		>,
 	) => A;
 };
@@ -76,6 +79,16 @@ export const createKernelRyotClient = (
 				.pipe(
 					Effect.mapError((error) => new RyotClientError({ reason: classifyRyotQLFailure(error) })),
 				),
+		readAccount: () =>
+			loadAccount({
+				scope,
+				api: runtime.runSync(RyotQLApi),
+				entitlements: loadEntitlements(scope.serverUrl).pipe(
+					Effect.provideService(PublicApi, runtime.runSync(PublicApi)),
+				),
+			}).pipe(
+				Effect.mapError((error) => new RyotClientError({ reason: classifyRyotQLFailure(error) })),
+			),
 		resolveAssets: (assets) =>
 			runtime
 				.runSync(UploadsApi)

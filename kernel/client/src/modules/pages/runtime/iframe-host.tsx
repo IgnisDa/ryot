@@ -417,6 +417,7 @@ export function PageIframeHost(
 			onEditCollection: (request) => latest.current.onEditCollection(request),
 			onAddToCollection: (request) => latest.current.onAddToCollection(request),
 			onKernelShortcut: (shortcut) => latest.current.onKernelShortcut(shortcut),
+			onShare: (request) => manageScreen(() => latest.current.onShare(request)),
 			watchEntities: (interest, onUpdate) => latest.current.watchEntities(interest, onUpdate),
 			onReportEntity: (request) => manageScreen(() => latest.current.onReportEntity(request)),
 			onCalendarSourceVisibility: (request) => latest.current.onCalendarSourceVisibility(request),

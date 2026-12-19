@@ -6,11 +6,11 @@ import { useEffect, useEffectEvent, useRef } from "react";
  * affordance pops the one it pushed, falling back to a replace when the overlay was entered
  * directly. `markCompleted` defers the caller's reload until the overlay has actually left.
  */
-export function useSearchParamModal(input: {
+export function useSearchParamModal<Target extends readonly unknown[] = []>(input: {
 	readonly isOpen: boolean;
-	readonly open: () => void;
 	readonly close: () => void;
 	readonly onCompleted: () => void;
+	readonly open: (...target: Target) => void;
 }) {
 	const router = useRouter();
 	const pushed = useRef(false);
@@ -36,9 +36,9 @@ export function useSearchParamModal(input: {
 		markCompleted: () => {
 			completed.current = true;
 		},
-		open: () => {
+		open: (...target: Target) => {
 			pushed.current = true;
-			input.open();
+			input.open(...target);
 		},
 		close: () => {
 			if (pushed.current) {

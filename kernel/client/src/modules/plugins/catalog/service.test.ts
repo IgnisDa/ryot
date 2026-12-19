@@ -17,6 +17,7 @@ import {
 	makeCollectionsApi,
 	makeEntityWatchService,
 	makePluginsApi,
+	makePublicApi,
 	makeRyotQLApi,
 	makeUploadsApi,
 } from "#/api/ports.test-layer";
@@ -103,6 +104,7 @@ const makeCatalogRuntime = (
 			api,
 			makeCollectionsApi(),
 			makeEntityWatchService(),
+			makePublicApi(),
 			makeUploadsApi(),
 			PluginCatalogService.layer.pipe(Layer.provide(plugins)),
 		),

@@ -6,6 +6,7 @@ import { useReportEntityScreen } from "#/modules/content-reports/screens";
 import { type ClientPageDocument, useClientPageDocument } from "#/modules/pages/documents/state";
 import { EntityPickerModal } from "#/modules/provider-add/modal";
 import { useEntityPickerSession } from "#/modules/provider-add/picker-session";
+import { useShareScreen } from "#/modules/publishing/share";
 import { useReminderScreen } from "#/modules/reminders/screens";
 
 export function ClientPage(props: Pick<ClientPageDocument, "title" | "prepared">) {
@@ -15,16 +16,24 @@ export function ClientPage(props: Pick<ClientPageDocument, "title" | "prepared">
 	const reminders = useReminderScreen();
 	const reports = useReportEntityScreen();
 	const reviews = useCollectionReviewScreen();
+	const sharing = useShareScreen();
 	useClientPageDocument({
 		...props,
 		onPickEntity: open,
+		onShare: sharing.onShare,
 		onReportEntity: reports.onReportEntity,
 		onManageReminders: reminders.onManageReminders,
 		onEditCollection: collections.onEditCollection,
 		onAddToCollection: collections.onAddToCollection,
 		onManageCollectionReviews: reviews.onManageCollectionReviews,
 		onChangeCollectionMembers: collections.onChangeCollectionMembers,
-		inert: session !== null || collections.open || reviews.open || reminders.open || reports.open,
+		inert:
+			session !== null ||
+			collections.open ||
+			reviews.open ||
+			reminders.open ||
+			reports.open ||
+			sharing.open,
 	});
 	return (
 		<>
@@ -42,6 +51,7 @@ export function ClientPage(props: Pick<ClientPageDocument, "title" | "prepared">
 			{reviews.screen}
 			{reminders.screen}
 			{reports.screen}
+			{sharing.screen}
 		</>
 	);
 }

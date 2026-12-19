@@ -30,6 +30,7 @@ import type {
 	PluginThemeSnapshot,
 	PluginUploadRequest,
 	ReportEntityRequest,
+	ShareRequest,
 } from "@ryot-io/plugin-client-contract";
 import type { Effect, Schema } from "effect";
 
@@ -43,8 +44,9 @@ export type DeviceStorageAdapterRequest = DeviceStorageRequest;
 export type CollectionAdapterRequest = PluginCollectionRequest;
 
 export type ManagedAssetResolution = PluginManagedAssetResolution;
-export type EntityUpdate = Schema.Codec.Encoded<typeof EntityUpdatedMessage>;
+export type RyotShareRequest = Schema.Codec.Encoded<typeof ShareRequest>;
 
+export type EntityUpdate = Schema.Codec.Encoded<typeof EntityUpdatedMessage>;
 export type RyotPickEntityRequest = Schema.Codec.Encoded<typeof PickEntityRequest>;
 export type RyotReportEntityRequest = Schema.Codec.Encoded<typeof ReportEntityRequest>;
 
@@ -97,6 +99,7 @@ export type OperationInvocation<
 
 export type RyotClientAdapter = {
 	readonly readAccount?: () => Effect.Effect<unknown, RyotClientError>;
+	readonly share?: (request: ShareRequest) => Effect.Effect<unknown, RyotClientError>;
 	readonly navigate?: (mode: "push" | "replace", target: RyotNavigationTarget) => void;
 	readonly registerFlush?: (flush: () => Effect.Effect<void, RyotClientError>) => () => void;
 	readonly upload: (request: PluginUploadRequest) => Effect.Effect<unknown, RyotClientError>;

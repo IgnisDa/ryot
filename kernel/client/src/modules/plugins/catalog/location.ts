@@ -7,7 +7,6 @@ import {
 	type PluginBridgeNavigate,
 	type PluginNavigationTarget,
 	type PluginRouteLocation,
-	sharePath,
 } from "@ryot-io/plugin-client-contract";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { Match } from "effect";
@@ -111,7 +110,6 @@ export function toGlobalHref(target: PluginNavigationTarget, catalog: PluginClie
 				reference.kind === "plugin" ? catalogPackageId(catalog, reference.pluginId) : null,
 			),
 		),
-		Match.when({ kind: "share" }, sharePath),
 		Match.when({ kind: "kernel-page" }, ({ page }) => kernelPagePaths[page]),
 		Match.exhaustive,
 	);
@@ -144,7 +142,6 @@ export function toNavigationRequest(
 				Match.exhaustive,
 			);
 		}),
-		Match.when({ kind: "share" }, (share) => share),
 		Match.when({ kind: "kernel-page" }, (page) => page),
 		Match.exhaustive,
 	);

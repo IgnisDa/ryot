@@ -1,6 +1,13 @@
 import type { Text } from "@ryot-io/i18n/text";
 import { Modal } from "@ryot-io/plugin-ui-sdk";
+import clsx from "clsx";
 import type { ReactNode, RefObject } from "react";
+
+const sizeClasses = {
+	lg: "md:h-[85%] md:max-w-5xl",
+	full: "md:h-full md:max-w-none",
+	md: "md:max-h-[85%] md:max-w-2xl",
+} as const;
 
 export function SheetFooter(props: { readonly children: ReactNode }) {
 	return (
@@ -15,6 +22,7 @@ export function SheetModal(props: {
 	readonly label: Text;
 	readonly children: ReactNode;
 	readonly onClose: () => void;
+	readonly size?: keyof typeof sizeClasses;
 	readonly initialFocusRef?: RefObject<null | HTMLElement>;
 }) {
 	return (
@@ -23,7 +31,10 @@ export function SheetModal(props: {
 			onClose={props.onClose}
 			initialFocusRef={props.initialFocusRef}
 			containerClassName="md:items-center md:justify-center md:p-6"
-			className="flex w-full flex-1 flex-col overflow-hidden bg-bg pt-[env(safe-area-inset-top)] md:max-h-[85%] md:max-w-2xl md:flex-initial md:rounded-xl md:border md:border-border md:bg-surface md:shadow-raised md:pt-0"
+			className={clsx(
+				"flex w-full flex-1 flex-col overflow-hidden bg-bg pt-[env(safe-area-inset-top)] md:flex-initial md:rounded-xl md:border md:border-border md:bg-surface md:shadow-raised md:pt-0",
+				sizeClasses[props.size ?? "md"],
+			)}
 		>
 			{props.children}
 		</Modal>

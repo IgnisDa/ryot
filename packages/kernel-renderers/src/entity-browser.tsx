@@ -48,6 +48,7 @@ const controlsQuery = createRyotQuery<
 
 type EntityBrowserPageProps = {
 	readonly add?: AddAction | undefined;
+	readonly shareable?: boolean | undefined;
 	readonly renderResults?: undefined | EntityBrowserResultsRenderer;
 };
 
@@ -55,6 +56,7 @@ const EntityBrowserView = ({
 	add,
 	input,
 	controls,
+	shareable,
 	errorTitle,
 	selectable,
 	viewContext,
@@ -160,6 +162,7 @@ const EntityBrowserView = ({
 			filterFields={controls.filterFields}
 			identityKey={JSON.stringify(viewContext)}
 			canSearch={input.settings.controls?.search !== undefined}
+			share={shareable ? { kind: "view", reference: input.target.reference } : undefined}
 			defaultLayout={
 				input.settings.layouts.includes(input.settings.defaultLayout)
 					? input.settings.defaultLayout
@@ -211,6 +214,7 @@ const EntityBrowserView = ({
 const BrowseDefinitions = ({
 	add,
 	input,
+	shareable,
 	renderResults,
 }: EntityBrowserPageProps & { readonly input: typeof EntityBrowserPageInput.Type }) => {
 	const t = useT();
@@ -236,6 +240,7 @@ const BrowseDefinitions = ({
 			add={add}
 			selectable
 			input={input}
+			shareable={shareable}
 			errorTitle={errorTitle}
 			renderResults={renderResults}
 			key={JSON.stringify(controls.data)}
@@ -249,7 +254,11 @@ const BrowseDefinitions = ({
 	);
 };
 
-export default function EntityBrowserPage({ add, renderResults }: EntityBrowserPageProps = {}) {
+export default function EntityBrowserPage({
+	add,
+	renderResults,
+	shareable = true,
+}: EntityBrowserPageProps = {}) {
 	const t = useT();
 	const page = Schema.decodeUnknownResult(EntityBrowserPageInput)(usePageContext());
 	return Result.isFailure(page) ? (
@@ -257,6 +266,11 @@ export default function EntityBrowserPage({ add, renderResults }: EntityBrowserP
 			<StatusMessage tone="error">{t(kernelMessage("renderer.view.invalid"))}</StatusMessage>
 		</PluginScreenFrame>
 	) : (
-		<BrowseDefinitions add={add} input={page.success} renderResults={renderResults} />
+		<BrowseDefinitions
+			add={add}
+			input={page.success}
+			shareable={shareable}
+			renderResults={renderResults}
+		/>
 	);
 }

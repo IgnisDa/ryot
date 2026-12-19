@@ -17,6 +17,7 @@ import { NotificationsApi } from "#/api/notifications";
 import { OAuthConnectionsApi } from "#/api/oauth-connections";
 import { PluginInstallationsApi } from "#/api/plugin-installations";
 import { PluginsApi } from "#/api/plugins";
+import { PublicApi } from "#/api/public";
 import { PublishingApi } from "#/api/publishing";
 import { ReleaseNotesApi } from "#/api/release-notes";
 import { RemindersApi } from "#/api/reminders";
@@ -34,6 +35,14 @@ export const unused = () => Effect.die("not used");
 
 export const makeLiveUpdatesApi = (overrides: Partial<LiveUpdatesApi["Service"]> = {}) =>
 	Layer.succeed(LiveUpdatesApi, { events: unused, populate: unused, ...overrides });
+
+export const makePublicApi = (overrides: Partial<PublicApi["Service"]> = {}) =>
+	Layer.succeed(PublicApi, {
+		checkHealth: unused,
+		getSystemConfig: unused,
+		getServerCompatibility: unused,
+		...overrides,
+	});
 
 export const makeEntityWatchService = (overrides: Partial<EntityWatchService["Service"]> = {}) =>
 	Layer.succeed(EntityWatchService, {
@@ -209,6 +218,27 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 		...overrides,
 	});
 
+export const makePublishingApi = (overrides: Partial<PublishingApi["Service"]> = {}) =>
+	Layer.succeed(PublishingApi, {
+		page: unused,
+		save: unused,
+		link: unused,
+		rows: unused,
+		pages: unused,
+		start: unused,
+		visit: unused,
+		remove: unused,
+		addLink: unused,
+		preview: unused,
+		publish: unused,
+		sources: unused,
+		audience: unused,
+		duplicate: unused,
+		resetLink: unused,
+		removeLink: unused,
+		...overrides,
+	});
+
 export const makeUpgradeReportApi = (overrides: Partial<UpgradeReportApi["Service"]> = {}) =>
 	Layer.succeed(UpgradeReportApi, { list: unused, ...overrides });
 
@@ -297,22 +327,7 @@ export const KernelApiTestLayer = Layer.mergeAll(
 	}),
 	makeRyotQLApi(),
 	makeCollectionsApi(),
-	Layer.succeed(PublishingApi, {
-		copy: unused,
-		read: unused,
-		visit: unused,
-		pages: unused,
-		review: unused,
-		dataset: unused,
-		records: unused,
-		address: unused,
-		addLink: unused,
-		prepare: unused,
-		publish: unused,
-		withdraw: unused,
-		updateNow: unused,
-		entryOptions: unused,
-	}),
+	makePublishingApi(),
 	makeEventsApi(),
 	makeCalendarSourcesApi(),
 	makeImportsApi(),

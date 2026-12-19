@@ -26,6 +26,7 @@ import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import type { Effect } from "effect";
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
+import type { RyotShareRequest } from "../client/adapter";
 import type { RyotClient } from "../client/client";
 import { FilterChips, FilterRules, type ViewFilter, type ViewFilterField } from "../filters";
 import { useDisplayText } from "../i18n/messages";
@@ -38,6 +39,7 @@ import {
 } from "../plugin-screen";
 import { createRyotQuery, type RyotQuery } from "../queries/definitions";
 import { useRyotQuery } from "../queries/hooks";
+import { useShare } from "../queries/host-screen";
 import { paginationItems } from "../queries/pagination";
 import { useRyotInfiniteQuery } from "../queries/pagination-hook";
 import { useRyot, useRyotSchedule } from "../queries/provider";
@@ -77,6 +79,8 @@ export type BrowserResultsInput<Page extends BrowserPage> = {
 	readonly items: readonly Page["items"][number][];
 };
 
+type ShareList = Extract<RyotShareRequest["target"], { readonly kind: "list" }>["source"];
+
 type BrowserItem = {
 	readonly entityId: string;
 	readonly name: null | string;
@@ -103,6 +107,8 @@ type EntityBrowserControllerProps<Page extends BrowserPage, Failure extends Erro
 	readonly errorMessage: Text;
 	readonly identityKey: string;
 	readonly add?: AddAction | undefined;
+	/** What the list shows now, as something to share. */
+	readonly share?: undefined | ShareList;
 	readonly canSearch?: boolean | undefined;
 	readonly knownTotal?: number | undefined;
 	readonly emptyMessage?: Text | undefined;
@@ -150,6 +156,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	noun,
 	query,
 	count,
+	share,
 	selection,
 	errorTitle,
 	knownTotal,
@@ -392,7 +399,20 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	const itemSelection: undefined | ItemSelection = selectionActive
 		? { toggle: selecting.toggle, isSelected: selecting.isSelected }
 		: undefined;
+	const openShare = useShare();
+	const shareLabel = t(kernelMessage("common.action.share"));
+	const shareList = () =>
+		share &&
+		openShare({
+			kind: "list",
+			source: share,
+			...(filter === undefined ? {} : { filter }),
+			...(sortChoice === "" ? {} : { sort: sortChoice }),
+		});
 	const actions: ReadonlyArray<MenuItem> = [
+		...(share && compact
+			? [{ key: "share", icon: "share", label: shareLabel, onSelect: shareList }]
+			: []),
 		...(menuActions ?? []),
 		...(selection !== undefined && hasItems && !selectionActive && !staleCollection
 			? [
@@ -493,17 +513,6 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 					</Button>
 				)
 			}
-			actions={
-				<>
-					{canSearch && searchField("w-60")}
-					<SegmentedControl
-						value={layout}
-						options={layouts}
-						onChange={setLayout}
-						label={t(kernelMessage("sdk.browser.layout", { name }))}
-					/>
-				</>
-			}
 			barActions={
 				canSearch && (
 					<ScreenBarButton
@@ -527,6 +536,23 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 						{searchField("flex-1", true)}
 					</>
 				) : undefined
+			}
+			actions={
+				<>
+					{canSearch && searchField("w-60")}
+					<SegmentedControl
+						value={layout}
+						options={layouts}
+						onChange={setLayout}
+						label={t(kernelMessage("sdk.browser.layout", { name }))}
+					/>
+					{share && (
+						<Button variant="secondary" onClick={shareList}>
+							<AppIcon name="share" className="text-text-muted" />
+							{shareLabel}
+						</Button>
+					)}
+				</>
 			}
 			meta={
 				<>

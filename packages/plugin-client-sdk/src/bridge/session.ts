@@ -66,6 +66,8 @@ import {
 	type PluginBridgeRyotQLCancel,
 	type PluginBridgeRyotQLRequest,
 	type PluginBridgeScreenState,
+	type PluginBridgeShareScreen,
+	type PluginBridgeShareScreenCancel,
 	type PluginBridgeUploadRequest,
 	type PluginBridgeUserSettingsRequest,
 	type PluginCalendarSourceVisibilityRequest,
@@ -76,6 +78,7 @@ import {
 	type PluginUploadRequest,
 	type RyotClientErrorReason,
 	type RyotClientPlainErrorReason,
+	type ShareRequest,
 } from "@ryot-io/plugin-client-contract";
 import { createListeners } from "@ryot-io/ts-utils/listeners";
 import { Effect, Match, Result, Schema } from "effect";
@@ -118,6 +121,7 @@ type RequestType =
 	| "operation"
 	| "collection"
 	| "enrichment"
+	| "share-screen"
 	| "external-link"
 	| "user-settings"
 	| "device-storage"
@@ -596,10 +600,6 @@ export const createPluginRuntime = (
 					() => new RyotClientError({ reason: "invalid-request" }),
 				),
 			})),
-			Match.when({ kind: "share" }, (share) => ({
-				...share,
-				entityId: EntityId.make(share.entityId),
-			})),
 			Match.when({ kind: "kernel-page" }, ({ page }) => ({ page, kind: "kernel-page" as const })),
 			Match.exhaustive,
 		);
@@ -700,6 +700,14 @@ export const createPluginRuntime = (
 					type: "report-entity-screen-cancel",
 				}) satisfies PluginBridgeReportEntityScreenCancel,
 		);
+	const share = (request: ShareRequest) =>
+		sendRequest(
+			"share-screen",
+			(requestId) =>
+				({ ...request, requestId, type: "share-screen" }) satisfies PluginBridgeShareScreen,
+			(requestId) =>
+				({ requestId, type: "share-screen-cancel" }) satisfies PluginBridgeShareScreenCancel,
+		);
 	const manageCollectionReviews = (request: RyotManageCollectionReviewsRequest) =>
 		sendRequest(
 			"manage-collection-reviews-screen",
@@ -732,6 +740,7 @@ export const createPluginRuntime = (
 		);
 
 	const client = createRyotClient({
+		share,
 		query,
 		upload,
 		describe,
@@ -1085,6 +1094,9 @@ export const createPluginRuntime = (
 					for (const press of pageShortcuts.get(message.shortcut) ?? []) {
 						press();
 					}
+					return;
+				case "share-screen-result":
+					settle("share-screen", message.requestId, message);
 					return;
 				case "external-link-result":
 					settle(

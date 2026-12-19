@@ -24,17 +24,18 @@ export { useDeviceStorage, type DeviceStorageState } from "./queries/device-stor
 export { useAssetUrl, useManagedAssetUrl, ManagedAssetProvider } from "./assets/provider";
 export { usePagination, useReportedPages, useRyotInfiniteQuery } from "./queries/pagination-hook";
 export {
-	useShareItem,
-	useHostScreen,
-	useReportEntity,
-	useManageReminders,
-} from "./queries/host-screen";
-export {
 	managedAssetKey,
 	managedAssetBatches,
 	canonicalAssetBatchKey,
 	type ManagedAssetBatch,
 } from "./assets/keys";
+export {
+	useShare,
+	useHostScreen,
+	useShareAction,
+	useReportEntity,
+	useManageReminders,
+} from "./queries/host-screen";
 export {
 	useMessages,
 	useDisplayText,

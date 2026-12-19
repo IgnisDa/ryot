@@ -36,6 +36,7 @@ import { ServerOrigin } from "#/api/origin";
 import {
 	makeCollectionsApi,
 	makeEntityWatchService,
+	makePublicApi,
 	makeRyotQLApi,
 	makeUploadsApi,
 } from "#/api/ports.test-layer";
@@ -74,6 +75,7 @@ const makeRuntime = (cause: unknown) =>
 			),
 			makeCollectionsApi(),
 			makeEntityWatchService(),
+			makePublicApi(),
 			makeUploadsApi(),
 			makeRyotQLApi({ execute: () => fails(cause) }),
 		),
@@ -135,6 +137,7 @@ const makeUploadsRuntime = (
 			makeCollectionsApi(),
 			makeEntityWatchService(),
 			makeRyotQLApi(),
+			makePublicApi(),
 			makeUploadsApi({
 				putBytes: (_scope, transfer) => {
 					events.push(`put:${transfer.uploadUrl}`);
@@ -180,6 +183,7 @@ describe("kernel Ryot client", () => {
 				Layer.mergeAll(
 					makeEntityWatchService(),
 					makeRyotQLApi(),
+					makePublicApi(),
 					makeUploadsApi(),
 					makeCollectionsApi({
 						create: (receivedScope, request) => {
@@ -245,6 +249,7 @@ describe("kernel Ryot client", () => {
 						Layer.mergeAll(
 							makeEntityWatchService(),
 							makeRyotQLApi(),
+							makePublicApi(),
 							makeUploadsApi(),
 							makeCollectionsApi({
 								reorderMembership: () => fails(new CollectionConflict({ reason: { code } })),
@@ -277,6 +282,7 @@ describe("kernel Ryot client", () => {
 						Layer.mergeAll(
 							makeEntityWatchService(),
 							makeRyotQLApi(),
+							makePublicApi(),
 							makeUploadsApi(),
 							makeCollectionsApi({ create: () => fails(failure) }),
 						),
@@ -317,6 +323,7 @@ describe("kernel Ryot client", () => {
 				Layer.mergeAll(
 					makeCollectionsApi(),
 					makeRyotQLApi(),
+					makePublicApi(),
 					makeUploadsApi(),
 					makeEntityWatchService({
 						acquire: () => {
@@ -418,6 +425,7 @@ describe("kernel Ryot client", () => {
 				Layer.mergeAll(
 					makeCollectionsApi(),
 					makeEntityWatchService(),
+					makePublicApi(),
 					makeUploadsApi(),
 					makeRyotQLApi({ execute: () => Effect.never }),
 				),
@@ -449,6 +457,7 @@ describe("kernel Ryot client", () => {
 					makeCollectionsApi(),
 					makeEntityWatchService(),
 					makeRyotQLApi(),
+					makePublicApi(),
 					makeUploadsApi({
 						resolveDownloads: (receivedScope, request) => {
 							calls.push({ request, scope: receivedScope });
@@ -482,6 +491,7 @@ describe("kernel Ryot client", () => {
 				Layer.mergeAll(
 					makeCollectionsApi(),
 					makeEntityWatchService(),
+					makePublicApi(),
 					makeUploadsApi({ resolveDownloads: () => Effect.never }),
 					makeRyotQLApi(),
 				),
@@ -521,6 +531,7 @@ describe("kernel Ryot client", () => {
 						makeCollectionsApi(),
 						makeEntityWatchService(),
 						makeRyotQLApi(),
+						makePublicApi(),
 						makeUploadsApi({ resolveDownloads: () => fails(failure) }),
 					),
 				);
@@ -545,6 +556,7 @@ describe("kernel Ryot client", () => {
 					makeCollectionsApi(),
 					makeRyotQLApi(),
 					makeEntityWatchService(),
+					makePublicApi(),
 					makeUploadsApi({
 						resolveDownloads: () => fails(new TypeError("private network detail")),
 					}),
@@ -574,6 +586,7 @@ describe("kernel temporary uploads", () => {
 					makeCollectionsApi(),
 					makeEntityWatchService(),
 					makeRyotQLApi(),
+					makePublicApi(),
 					makeUploadsApi({
 						createIntent: (_scope, request) => {
 							events.push(`create-intent:${request.payload.fileName}`);
@@ -723,6 +736,7 @@ describe("kernel permanent uploads", () => {
 					makeCollectionsApi(),
 					makeEntityWatchService(),
 					makeRyotQLApi(),
+					makePublicApi(),
 					makeUploadsApi({
 						putBytes: () => Effect.succeed(asset),
 						createIntent: (_scope, request) => {

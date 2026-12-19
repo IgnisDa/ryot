@@ -67,6 +67,13 @@ export class PublicApi extends Context.Service<
 	static readonly layer = Layer.effect(this, this.make);
 }
 
+export const readSharedRows = (
+	http: HttpClient.HttpClient,
+	origin: ServerOrigin,
+	payload: ContractRequest<"visitors", "rows">["payload"],
+) => runServerContract(http, origin, (client) => client.visitors.rows({ payload }));
+
+/** Opens a page, and the item its link points to. A link to a removed item still opens the page. */
 export const visitPage = (
 	http: HttpClient.HttpClient,
 	origin: ServerOrigin,
@@ -81,15 +88,17 @@ export const visitPage = (
 				? client.visitors.publicPage({ payload: link })
 				: client.visitors.exchange({ payload: link }),
 		);
-		const content = yield* readSharedPage(http, origin, grant);
-		const detail = initial
-			? (yield* readSharedPage(http, origin, { ...grant, item: initial })).items[0]
-			: undefined;
-		return { grant, detail, content };
+		const content = yield* runServerContract(http, origin, (client) =>
+			client.visitors.read({ payload: grant }),
+		);
+		const opened = initial
+			? yield* readSharedRows(http, origin, { ...grant, item: initial }).pipe(
+					Effect.map(({ items, section }) => {
+						const item = items.at(0);
+						return item ? { item, section } : null;
+					}),
+					Effect.orElseSucceed(() => null),
+				)
+			: null;
+		return { grant, opened, content };
 	});
-
-export const readSharedPage = (
-	http: HttpClient.HttpClient,
-	origin: ServerOrigin,
-	payload: ContractRequest<"visitors", "read">["payload"],
-) => runServerContract(http, origin, (client) => client.visitors.read({ payload }));
