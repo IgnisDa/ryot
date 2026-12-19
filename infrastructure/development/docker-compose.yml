@@ -5,6 +5,11 @@ services:
     shm_size: "512m"
     restart: unless-stopped
     image: postgres:18-alpine
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
     ports:
       - "5432:5432"
     volumes:
@@ -15,7 +20,7 @@ services:
       POSTGRES_PASSWORD: postgres
 
   ryot-s3:
-    image: rustfs/rustfs
+    image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
     environment:
       RUSTFS_ACCESS_KEY: rustfsadmin
       RUSTFS_SECRET_KEY: rustfsadmin

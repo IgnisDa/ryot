@@ -7,6 +7,7 @@
 		"fix": "ryot-fix"
 	},
 	"devDependencies": {
+		"@ryot-io/development": "workspace:*",
 		"bun-types": "catalog:",
 		"oxc-parser": "0.162.0"
 	},

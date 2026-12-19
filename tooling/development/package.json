@@ -3,6 +3,7 @@
 	"private": true,
 	"type": "module",
 	"exports": {
+		"./toolchain": "./toolchain.ts",
 		"./version": "./version.ts"
 	},
 	"scripts": {
@@ -10,6 +11,8 @@
 		"fix": "ryot-fix"
 	},
 	"devDependencies": {
+		"@effect/platform-bun": "catalog:",
+		"effect": "catalog:",
 		"@ryot-io/contract": "workspace:*",
 		"bun-types": "catalog:"
 	}

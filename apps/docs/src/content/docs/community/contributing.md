@@ -12,48 +12,33 @@ project's editing rules.
 
 ## Prerequisites
 
-- [Bun](https://bun.sh)
-- [Rust](https://rustup.rs), using the toolchain pinned in
-  `kernel/sandbox/native/rust-toolchain.toml`
-- [Docker](https://www.docker.com)
+- [Bun](https://bun.sh) at the version pinned by `packageManager` in the root `package.json`
+- Git and Node.js with npm for the development tools and native dependencies
+- [Rustup](https://rustup.rs) and a C/C++ toolchain for the sandbox. Install the channel pinned in
+  `kernel/sandbox/native/rust-toolchain.toml` with the default profile, including rustfmt and Clippy.
+- [Docker](https://www.docker.com) with Docker Compose
 
 ## Set up a development environment
 
-1. Install dependencies:
+Run these commands from the repository root with Docker running.
 
-   ```bash
-   bun install
-   ```
+```bash
+bun install --frozen-lockfile
+bun run setup
+bun dev
+```
 
-2. Start PostgreSQL and local S3-compatible storage:
+Open `http://localhost:3005`. The server builds the shipped plugins and rebuilds them when you
+change them. The client and server run together. Use `bun dev:docs`, `bun dev:website` or
+`bun dev:emails` to run a separate preview.
 
-   ```bash
-   bun run docker:up
-   ```
+Setup checks prerequisites, creates `apps/server/.env` with a random administration token if
+the file is missing, starts PostgreSQL and object storage, prepares the `ryot` bucket and generates
+workspace sources. You can repeat setup without replacing an existing configuration.
+Run `bun run doctor` to diagnose prerequisites without starting services or writing files.
 
-   This creates the `postgres` database and the local `ryot` storage bucket.
-
-3. Create `apps/server/.env` with these settings:
-
-   ```txt title="apps/server/.env"
-   FILE_STORAGE_S3_BUCKET_NAME=ryot
-   FRONTEND_URL=http://localhost:3005
-   FILE_STORAGE_S3_URL=http://localhost:9000
-   FILE_STORAGE_S3_ACCESS_KEY_ID=rustfsadmin
-   FILE_STORAGE_S3_SECRET_ACCESS_KEY=rustfsadmin
-   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres
-   SERVER_ADMIN_ACCESS_TOKEN=super-secret-token-that-should-be-changed
-   ```
-
-4. Start the server and the web app, each in its own terminal:
-
-   ```bash
-   bun turbo --filter=@ryot-io/server dev
-   bun turbo --filter=@ryot-io/kernel-client dev
-   ```
-
-   Open `http://localhost:3005`. The server task also builds the shipped plugins and rebuilds them
-   when you change them.
+Use `bun services:down` to stop the containers and retain their data. Run `bun services:up`
+to restart them. The default ports are 5432 for PostgreSQL and 9000 and 9001 for RustFS.
 
 ### Optional: traces and metrics
 

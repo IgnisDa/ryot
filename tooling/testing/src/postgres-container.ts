@@ -119,7 +119,7 @@ export const postgresTestSetup = Effect.fn(function* (input: {
 		withPlatform(startPostgresContainerEffect(input)).pipe(
 			Effect.mapError((cause) =>
 				containerError(
-					`Could not start PostgreSQL for the ${input.label} suite. Start a container runtime (a non-default socket needs DOCKER_HOST and TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE in the package's .env, as in e2e/.env), or point TEST_DATABASE_URL at a running instance (bun run docker:up).`,
+					`Could not start PostgreSQL for the ${input.label} suite. Start a container runtime (a non-default socket needs DOCKER_HOST and TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE in the package's .env, as in e2e/.env), or point TEST_DATABASE_URL at a running instance (bun run services:up).`,
 					cause,
 				),
 			),

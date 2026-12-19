@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 
+import { bunVersion, rustVersion } from "@ryot-io/development/toolchain";
+
 import rootPackage from "../../package.json" with { type: "json" };
 
 const root = new URL("../..", import.meta.url).pathname;
@@ -13,15 +15,23 @@ const texts = await Promise.all(
 const files = (list: Array<string>, start: number) =>
 	list.map((path, index) => ({ path, text: texts[start + index] ?? "" }));
 
-const bun = rootPackage.packageManager.replace(/^bun@/, "");
+assert.equal(rootPackage.catalog["bun-types"], bunVersion, "bun-types must match packageManager.");
+const rustImages = files(dockerfiles, 0).flatMap(({ text }) =>
+	[...text.matchAll(/^FROM rust:([^\s-]+)/gm)].map((match) => match[1]),
+);
+assert.deepEqual(
+	[...new Set(rustImages)],
+	[rustVersion],
+	"Rust images must match the sandbox toolchain.",
+);
 const bunImages = files(dockerfiles, 0).flatMap(({ path, text }) =>
 	[...text.matchAll(/^FROM oven\/bun:([^\s-]+)/gm)].map((match) => ({ path, version: match[1] })),
 );
 assert.ok(bunImages.length > 0, "Expected Dockerfiles built on oven/bun images.");
 assert.deepEqual(
-	bunImages.filter(({ version }) => version !== bun),
+	bunImages.filter(({ version }) => version !== bunVersion),
 	[],
-	`Dockerfiles must build on the packageManager Bun version ${bun}.`,
+	`Dockerfiles must build on the packageManager Bun version ${bunVersion}.`,
 );
 
 const workflows = files(workflowFiles, dockerfiles.length);

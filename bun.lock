@@ -915,8 +915,10 @@
     "tooling/development": {
       "name": "@ryot-io/development",
       "devDependencies": {
+        "@effect/platform-bun": "catalog:",
         "@ryot-io/contract": "workspace:*",
         "bun-types": "catalog:",
+        "effect": "catalog:",
       },
     },
     "tooling/lint": {
@@ -954,6 +956,7 @@
     "tooling/repository": {
       "name": "@ryot-io/repository",
       "devDependencies": {
+        "@ryot-io/development": "workspace:*",
         "bun-types": "catalog:",
         "oxc-parser": "0.162.0",
       },
