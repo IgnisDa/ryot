@@ -5,7 +5,7 @@ import { PARALLAX_RATIO } from "./gesture";
 const SETTLE_MS = 240;
 const SCRIM_OPACITY = 0.25;
 
-export type ScreenFrame = {
+type ScreenFrame = {
 	readonly scrim: null | HTMLElement;
 	readonly incoming: null | HTMLElement;
 	readonly outgoing: null | HTMLElement;

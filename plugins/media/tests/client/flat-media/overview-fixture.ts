@@ -80,7 +80,7 @@ export const flatGroupRow = {
 	relatedPopulationStatus: { state: "succeeded", availability: "complete" },
 };
 
-export type FlatOverviewRows = {
+type FlatOverviewRows = {
 	readonly groups?: readonly Record<string, unknown>[];
 	readonly people?: readonly Record<string, unknown>[];
 	readonly members?: readonly Record<string, unknown>[];

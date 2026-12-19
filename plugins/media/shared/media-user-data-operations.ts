@@ -21,8 +21,6 @@ export const MediaUserDataInput = Schema.Union([
 	}),
 ]);
 
-export type MediaUserDataInput = typeof MediaUserDataInput.Type;
-
 export type MediaUserDataAction =
 	| Omit<
 			Extract<MediaUserDataInput, { readonly action: "merge" }>,
@@ -32,6 +30,8 @@ export type MediaUserDataAction =
 			Extract<MediaUserDataInput, { readonly action: "remove" }>,
 			keyof typeof SubmissionEnvelope.fields
 	  >;
+
+type MediaUserDataInput = typeof MediaUserDataInput.Type;
 
 export const MediaUserDataOutput = Schema.Struct({});
 

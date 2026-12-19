@@ -47,12 +47,6 @@ export type MediaActivityCollectionRow = ActivityAnchor & {
 	readonly change: "added" | "removed";
 };
 
-export type MediaActivityCompletedWatch<Row extends ActivityAnchor> = {
-	readonly key: string;
-	readonly completion: Row;
-	readonly rows: NonEmpty<Row>;
-};
-
 export type MediaActivityBeatRow<Beat extends string> = ActivityAnchor & {
 	readonly beat: Beat;
 	readonly type: "beat";
@@ -114,6 +108,12 @@ export type MediaActivityReviewRow<Subject> = ActivityAnchor & {
 	readonly event: MediaActivityEventRef;
 	readonly events: readonly MediaActivityEventRef[];
 	readonly body: undefined | { readonly text: string; readonly isSpoiler: boolean };
+};
+
+type MediaActivityCompletedWatch<Row extends ActivityAnchor> = {
+	readonly key: string;
+	readonly completion: Row;
+	readonly rows: NonEmpty<Row>;
 };
 
 type ActivityRowPredicates<Row extends ActivityAnchor> = {

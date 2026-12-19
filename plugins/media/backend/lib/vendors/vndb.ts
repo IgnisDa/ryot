@@ -5,7 +5,7 @@ import { DateTime, Option } from "@ryot-io/plugin-kit/effect";
 import type { UnknownRecord } from "../records";
 import { fetchVendorJson } from "./http";
 
-export type VndbHost = Pick<ScriptHost, "httpCall">;
+type VndbHost = Pick<ScriptHost, "httpCall">;
 
 const BASE_URL = "https://api.vndb.org/kana";
 

@@ -2,7 +2,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import type { HttpHost } from "../../../backend/imports/source-api";
 
-export type StubResponse = { body?: unknown; headers?: Record<string, string> };
+type StubResponse = { body?: unknown; headers?: Record<string, string> };
 
 export const stubHttpHost = (
 	respond: (request: {

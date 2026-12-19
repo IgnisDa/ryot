@@ -9,7 +9,7 @@ import type { UnknownRecord } from "../records";
 import { normalizeRichDescription } from "../rich-description";
 import { fetchVendorJson } from "./http";
 
-export type GiantBombHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
+type GiantBombHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 
 const BASE_URL = "https://www.giantbomb.com/api";
 export const GUID_PATTERN = /^\d+-\d+$/;

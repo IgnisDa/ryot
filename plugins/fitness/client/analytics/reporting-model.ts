@@ -103,7 +103,7 @@ export const metricDisplay = (
 	};
 };
 
-export type TrendBucket<Point> = {
+type TrendBucket<Point> = {
 	readonly at: string;
 	readonly value: null | number;
 	readonly source: null | Point;

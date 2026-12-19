@@ -34,6 +34,6 @@ export const flatUngroupedFixtureRecipes = mediaFlatRecipes({
 
 export type UngroupedFixtureActivityEvent = UngroupedFixtureActivityResult["events"][number];
 
-export type UngroupedFixtureActivityResult = Recipe.Success<
+type UngroupedFixtureActivityResult = Recipe.Success<
 	ReturnType<typeof flatUngroupedFixtureRecipes.activityRecipe>
 >;

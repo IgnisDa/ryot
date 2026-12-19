@@ -46,7 +46,7 @@ const Occurrence = Schema.Struct({
 	rule: Schema.Literals(["progress", "coverage"]),
 	status: Schema.Literals(["active", "inactive", "suppressed", "overridden"]),
 });
-export type Occurrence = typeof Occurrence.Type;
+type Occurrence = typeof Occurrence.Type;
 
 const HistoryPosition = Schema.Struct({
 	id: Schema.String,

@@ -3,7 +3,7 @@ import { DateTimeField } from "@ryot-io/plugin-ui-sdk";
 import { resolveDateTimeInput, toDateTimeInput } from "@ryot-io/plugin-ui-sdk/datetime";
 import type { Ref } from "react";
 
-export type DateTimeDraft = { readonly input: string; readonly occurrence: string | undefined };
+type DateTimeDraft = { readonly input: string; readonly occurrence: string | undefined };
 
 export const dateTimeDraft = (original: null | string | undefined): DateTimeDraft => ({
 	occurrence: undefined,

@@ -26,7 +26,7 @@ export const MediaApiState = Schema.Struct({
 	tasks: Schema.Array(MediaApiTask),
 	credentials: Schema.Record(Schema.String, Schema.String),
 });
-export type MediaApiState = typeof MediaApiState.Type;
+type MediaApiState = typeof MediaApiState.Type;
 export const loadMediaApiState = Effect.fn(function* (
 	input: MediaSourceInput,
 	tasks: MediaApiTask[],

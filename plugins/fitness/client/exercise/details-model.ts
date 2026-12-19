@@ -92,7 +92,9 @@ export type Metric = {
 	readonly unit: MetricUnit;
 	readonly value: (month: Month) => null | number;
 };
-export type MetricKey =
+type MetricUnit = "kmh" | "reps" | "weight" | "kg-reps" | "distance" | "duration" | "sessions";
+
+type MetricKey =
 	| "pace"
 	| "reps"
 	| "oneRm"
@@ -103,8 +105,6 @@ export type MetricKey =
 	| "sessions"
 	| "maxWeight"
 	| "maxDuration";
-
-type MetricUnit = "kmh" | "reps" | "weight" | "kg-reps" | "distance" | "duration" | "sessions";
 
 const secondsPerHour = 3600;
 

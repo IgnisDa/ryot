@@ -30,7 +30,7 @@ import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaMessages } from "../messages";
 import { createMediaPresentationPrepare, mediaEntityPresentation } from "./entity-presentation";
 
-export type MediaPresentationViewData = MediaPresentationData & {
+type MediaPresentationViewData = MediaPresentationData & {
 	readonly batchAssets: readonly ManagedAssetLocator[];
 };
 
