@@ -4832,6 +4832,8 @@
 	"client.publishing.empty": "Open an item or collection and choose Share to create your first page.",
 	"client.publishing.excluded": "Some items can’t be shared and were left out.",
 	"client.publishing.grid": "Grid view",
+	"client.publishing.total": "Total",
+	"client.publishing.active-days": "Active days",
 	"client.publishing.images": "Images",
 	"client.publishing.list": "List view",
 	"client.publishing.none": "No matching items",

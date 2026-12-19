@@ -2,7 +2,12 @@ import type { PublicationPlot } from "@ryot-io/contract/modules/publishing/schem
 import { useFormatters } from "@ryot-io/i18n/react";
 import { useState } from "react";
 
-type Point = { readonly tick: string; readonly label: string; readonly value: number };
+type Point = {
+	readonly tick: string;
+	readonly label: string;
+	readonly value: number;
+	readonly position: number;
+};
 const draw = (plot: PublicationPlot, points: readonly Point[], number: Intl.NumberFormat) => {
 	const doc = document.implementation.createHTMLDocument();
 	const policy = doc.createElement("meta");
@@ -35,7 +40,8 @@ const draw = (plot: PublicationPlot, points: readonly Point[], number: Intl.Numb
 	const peak = Math.max(...values);
 	const range = Math.max(0, peak) - min || 1;
 	const y = (value: number) => 100 - 100 * ((value - min) / range);
-	const width = 100 / points.length;
+	const slots = (points.at(-1)?.position ?? 0) + 1;
+	const width = 100 / slots;
 	const highlight = plot.emphasis === "peak" ? values.indexOf(peak) : points.length - 1;
 	const mark = (
 		parent: Element,
@@ -53,7 +59,9 @@ const draw = (plot: PublicationPlot, points: readonly Point[], number: Intl.Numb
 			const track = doc.createElementNS(svg.namespaceURI, "svg");
 			track.setAttribute("viewBox", "0 0 100 100");
 			track.setAttribute("preserveAspectRatio", "none");
-			const coords = values.map((value, index) => `${width * (index + 0.5)},${y(value)}`).join(" ");
+			const coords = points
+				.map(({ value, position }) => `${width * (position + 0.5)},${y(value)}`)
+				.join(" ");
 			if (layer === "line") {
 				mark(track, "polyline", {
 					fill: "none",
@@ -72,15 +80,15 @@ const draw = (plot: PublicationPlot, points: readonly Point[], number: Intl.Numb
 			svg.append(track);
 			continue;
 		}
-		values.forEach((value, index) => {
+		points.forEach(({ value, position }, index) => {
 			const fill = index === highlight ? theme.getPropertyValue("--chart-accent") : "currentColor";
 			if (layer === "bars") {
 				mark(svg, "rect", {
 					fill,
 					rx: ".25rem",
 					width: `${width * 0.64}%`,
-					x: `${width * (index + 0.18)}%`,
 					y: `${Math.min(y(value), y(0))}%`,
+					x: `${width * (position + 0.18)}%`,
 					height: `${Math.abs(y(0) - y(value))}%`,
 				});
 			} else {
@@ -88,15 +96,16 @@ const draw = (plot: PublicationPlot, points: readonly Point[], number: Intl.Numb
 					fill,
 					r: ".32rem",
 					cy: `${y(value)}%`,
-					cx: `${width * (index + 0.5)}%`,
+					cx: `${width * (position + 0.5)}%`,
 				});
 			}
 		});
 	}
-	const stride = Math.ceil(points.length / 6);
-	points.forEach(({ tick, label, value }, index) => {
+	const stride = Math.ceil(slots / 4);
+	let nextLabel = 0;
+	points.forEach(({ tick, label, value, position }, index) => {
 		const button = doc.createElement("button");
-		button.style.left = `${width * index}%`;
+		button.style.left = `${width * position}%`;
 		button.style.width = `${width}%`;
 		if (index === highlight) {
 			button.dataset.highlight = "";
@@ -111,7 +120,8 @@ const draw = (plot: PublicationPlot, points: readonly Point[], number: Intl.Numb
 		button.setAttribute("aria-labelledby", `${name.id} ${amount.id}`);
 		tooltip.append(name, amount);
 		button.append(tooltip);
-		if (index % stride === 0) {
+		if (position >= nextLabel && position + stride <= slots) {
+			nextLabel = position + stride;
 			const axis = doc.createElement("small");
 			axis.textContent = tick;
 			axis.style.width = `${stride * 100}%`;

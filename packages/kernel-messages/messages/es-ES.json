@@ -2945,6 +2945,8 @@
 	"client.publishing.empty": "Abre un elemento o una colección y elige Compartir para crear tu primera página.",
 	"client.publishing.excluded": "Se han omitido algunos elementos que no se pueden compartir.",
 	"client.publishing.grid": "Cuadrícula",
+	"client.publishing.total": "Total",
+	"client.publishing.active-days": "Días activos",
 	"client.publishing.images": "Imágenes",
 	"client.publishing.list": "Lista",
 	"client.publishing.none": "Sin resultados",

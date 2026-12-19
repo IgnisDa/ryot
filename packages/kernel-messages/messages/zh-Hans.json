@@ -2945,6 +2945,8 @@
 	"client.publishing.empty": "打开一个项目或合集，选择“分享”即可创建第一个分享页面。",
 	"client.publishing.excluded": "已略过无法分享的条目。",
 	"client.publishing.grid": "网格视图",
+	"client.publishing.total": "总计",
+	"client.publishing.active-days": "活跃天数",
 	"client.publishing.images": "图片",
 	"client.publishing.list": "列表视图",
 	"client.publishing.none": "没有匹配的条目",

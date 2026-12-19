@@ -2945,6 +2945,8 @@
 	"client.publishing.empty": "Öffne einen Eintrag oder eine Sammlung und wähle „Teilen“, um deine erste Seite zu erstellen.",
 	"client.publishing.excluded": "Einige Einträge können nicht geteilt werden und wurden ausgelassen.",
 	"client.publishing.grid": "Rasteransicht",
+	"client.publishing.total": "Gesamt",
+	"client.publishing.active-days": "Aktive Tage",
 	"client.publishing.images": "Bilder",
 	"client.publishing.list": "Listenansicht",
 	"client.publishing.none": "Keine Treffer",
