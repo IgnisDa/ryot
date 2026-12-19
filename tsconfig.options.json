@@ -1,16 +1,12 @@
 {
 	"compilerOptions": {
-		"composite": true,
-		"declaration": true,
-		"declarationMap": true,
-		"emitDeclarationOnly": true,
+		"noEmit": true,
 		"target": "es2022",
 		"lib": ["esnext"],
 		"module": "esnext",
-		"moduleResolution": "nodenext",
+		"moduleResolution": "bundler",
 		"incremental": true,
 		"skipLibCheck": true,
-		"noEmitOnError": true,
 		"strict": true,
 		"isolatedModules": true,
 		"verbatimModuleSyntax": true,
