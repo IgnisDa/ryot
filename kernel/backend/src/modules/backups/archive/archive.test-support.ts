@@ -43,6 +43,7 @@ const archiveFixtureSections = (
 	records: ArchiveRecords,
 	events: ArchiveFixtureEvents,
 ): ReadonlyArray<ArchiveSectionInput> => [
+	encodeSection("shared-pages.ndjson", [], ARCHIVE_CODECS["shared-pages.ndjson"]),
 	encodeSection("trackers.ndjson", [], ARCHIVE_CODECS["trackers.ndjson"]),
 	encodeSection("entities.ndjson", records.entities, ARCHIVE_CODECS["entities.ndjson"]),
 	encodeSection(

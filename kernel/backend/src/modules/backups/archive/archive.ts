@@ -811,7 +811,7 @@ const manifestSections = (sections: ReadonlyArray<ArchiveSectionManifest>) => {
 		byPath.set(section.path, section);
 	}
 	for (const path of ARCHIVE_SECTION_PATHS) {
-		if (!byPath.has(path)) {
+		if (!byPath.has(path) && path !== "shared-pages.ndjson") {
 			throw archiveError("missing_entry", "Manifest section is missing", path);
 		}
 	}
@@ -1019,6 +1019,9 @@ const validateExtracted = (
 	validateRequiredPlugins(manifest.requiredPlugins, limits.maxPluginRecords);
 	const sections = manifestSections(manifest.sections);
 	for (const path of ARCHIVE_SECTION_PATHS) {
+		if (path === "shared-pages.ndjson" && !sections.has(path) && !entries.has(path)) {
+			continue;
+		}
 		const entry = requireEntry(entries, path);
 		const section = sections.get(path);
 		if (section === undefined) {
@@ -1068,6 +1071,13 @@ const validateExtracted = (
 		path: StreamedSectionPath,
 		codec: Schema.Codec<A, I>,
 	): ArchiveSectionReader<A> => {
+		if (path === "shared-pages.ndjson" && !sections.has(path)) {
+			return {
+				count: 0,
+				read: () => Stream.empty,
+				sha256: new IncrementalSha256().digest().sha256,
+			};
+		}
 		const entry = requireEntry(entries, path);
 		const section = sections.get(path);
 		if (section === undefined) {
@@ -1095,6 +1105,10 @@ const validateExtracted = (
 		"fold-values.ndjson": createSectionReader(
 			"fold-values.ndjson",
 			ARCHIVE_CODECS["fold-values.ndjson"],
+		),
+		"shared-pages.ndjson": createSectionReader(
+			"shared-pages.ndjson",
+			ARCHIVE_CODECS["shared-pages.ndjson"],
 		),
 		"integrations.ndjson": createSectionReader(
 			"integrations.ndjson",

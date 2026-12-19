@@ -5,6 +5,7 @@ import {
 	definitionOwner,
 	pluginPackageKey,
 } from "@ryot-io/contract/modules/plugins/references";
+import { manualSharing } from "@ryot-io/contract/modules/publishing/schemas";
 import {
 	type BackupRunId,
 	EntityId,
@@ -1539,6 +1540,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						trackers: spool("trackers.ndjson", ARCHIVE_CODECS["trackers.ndjson"]),
 						reminders: spool("reminders.ndjson", ARCHIVE_CODECS["reminders.ndjson"]),
 						foldValues: spool("fold-values.ndjson", ARCHIVE_CODECS["fold-values.ndjson"]),
+						sharedPages: spool("shared-pages.ndjson", ARCHIVE_CODECS["shared-pages.ndjson"]),
 						integrations: spool("integrations.ndjson", ARCHIVE_CODECS["integrations.ndjson"]),
 						relationships: spool("relationships.ndjson", ARCHIVE_CODECS["relationships.ndjson"]),
 						entityDependencies: spool(
@@ -1742,6 +1744,37 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 								]);
 							}
 							cursor = last.id;
+						}
+					}
+					let lastPage = "";
+					for (let page = 0; ; page++) {
+						const [current] = yield* exportRepository.nextSharedPage(userId, lastPage);
+						if (!current) {
+							break;
+						}
+						lastPage = current.page;
+						const { title, count, request: original } = current;
+						yield* spools.sharedPages.append([
+							{ page, title, count, kind: "page", request: manualSharing(original) },
+						]);
+						let after = -1,
+							ordinal = 0;
+						while (ordinal < count) {
+							const rows = yield* exportRepository.sharedRows(current.edition, after);
+							if (!rows.length) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Incomplete shared page",
+									"shared-pages.ndjson",
+								);
+							}
+							yield* spools.sharedPages.append(
+								rows.map((row, index) =>
+									Object.assign({ page, kind: "row" as const }, row, { ordinal: ordinal + index }),
+								),
+							);
+							after = rows.at(-1)?.ordinal ?? after;
+							ordinal += rows.length;
 						}
 					}
 					const sections = Object.values(spools).map((section) => section.summary());

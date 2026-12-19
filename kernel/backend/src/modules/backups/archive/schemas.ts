@@ -24,6 +24,7 @@ import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
+import { ShareRequest } from "@ryot-io/contract/modules/publishing/schemas";
 import {
 	ReminderReason,
 	ReminderScheduleEvidence,
@@ -68,6 +69,7 @@ export const ARCHIVE_SECTION_PATHS = [
 	"notification-subscriptions.ndjson",
 	"reminders.ndjson",
 	"fold-values.ndjson",
+	"shared-pages.ndjson",
 ] as const;
 
 export type ArchiveSectionPath = (typeof ARCHIVE_SECTION_PATHS)[number];
@@ -596,6 +598,33 @@ export const ArchiveReminder = strictStruct({
 );
 export type ArchiveReminder = typeof ArchiveReminder.Type;
 
+const pageIndex = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 99999999 }));
+export const ArchiveSharedPage = Schema.Union([
+	strictStruct({
+		page: pageIndex,
+		request: ShareRequest,
+		kind: Schema.Literal("page"),
+		title: Schema.NonEmptyString,
+		count: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10000 })),
+	}),
+	strictStruct({
+		page: pageIndex,
+		ordinal: pageIndex,
+		name: Schema.String,
+		kind: Schema.Literal("row"),
+		subject: Schema.NonEmptyString,
+		value: Schema.NullOr(Schema.Finite),
+		detail: Schema.NullOr(Schema.String),
+		section: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 15 })),
+		image: Schema.NullOr(
+			Schema.String.check(
+				Schema.isMaxLength(524288),
+				Schema.isPattern(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/),
+			),
+		),
+	}),
+]);
+
 export const ArchiveTrackerRecord = Schema.Union([
 	strictStruct({ kind: Schema.Literal("definition"), ...TrackerDefinition.fields }),
 	strictStruct({ kind: Schema.Literal("item"), ...TrackerItem.fields }),
@@ -620,6 +649,7 @@ export const ARCHIVE_CODECS = {
 	"entities.ndjson": ArchiveUserEntity,
 	"fold-values.ndjson": ArchiveFoldValue,
 	"trackers.ndjson": ArchiveTrackerRecord,
+	"shared-pages.ndjson": ArchiveSharedPage,
 	"integrations.ndjson": ArchiveIntegration,
 	"installations.ndjson": ArchiveInstallation,
 	"relationships.ndjson": ArchiveRelationship,

@@ -14,6 +14,7 @@ export const STREAMED_SECTION_PATHS = [
 	"notification-subscriptions.ndjson",
 	"reminders.ndjson",
 	"fold-values.ndjson",
+	"shared-pages.ndjson",
 ] as const;
 
 export type StreamedSectionPath = (typeof STREAMED_SECTION_PATHS)[number];

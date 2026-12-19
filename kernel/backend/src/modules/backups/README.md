@@ -9,7 +9,7 @@ Creating a run queues its `backup-export` or `backup-restore` [job](../../platfo
 A backup is a non-Zip64 ZIP with entries in this order:
 
 1. `manifest.json` at entry 0.
-2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `trackers.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, and `fold-values.ndjson`.
+2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `trackers.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, `fold-values.ndjson` and `shared-pages.ndjson`.
 3. Uncompressed content-addressed assets at `assets/<sha256>` and generic binary blobs at `blobs/<sha256>`.
 
 The manifest contains `format: "ryot-backup"`, version 1, the archive ID, `appVersion`, creation time, redaction paths, required plugins, ordered section `{ path, count, sha256 }` records, and asset and binary blob `{ path, size, sha256, contentType }` records. `appVersion` is the release the exporting server runs (`ServerRelease`, the value the system configuration reports). Other versions are rejected as unsupported. Export and restore use the same current archive schema and validate paths, digests, references, and ordering.
@@ -58,6 +58,8 @@ format adds its own fixture beside it.
 that dependency order. The destination account supplies the owner and keeps the local
 IDs, creation times, retired choices and answers. Access grants stay behind. The writer
 validates each parent and answer before saving it in the restore transaction.
+
+Shared pages stream in page and row order. Each header carries a private definition and the approved title. Rows carry the selected values and inline derivatives. Restore remaps known subjects and assigns fresh identities to detached ones. Access credentials, address claims, pending previews and automatic approvals stay behind. Whole-database recovery can restore previously revoked access. Start with `SERVER_DISABLE_PUBLICATIONS=true` while reviewing the restored state.
 
 An edited Home adds the current shortcuts to `profile.json`; the change history stays behind. Each shortcut refers to an installation by archive package key and an option by entity ID. Restore assigns fresh placement IDs and resolves both references in the destination account. A missing target stays unavailable. Pending saves and drafts remain on the device. An edited Home, including an intentionally empty one, prevents restore over that account.
 

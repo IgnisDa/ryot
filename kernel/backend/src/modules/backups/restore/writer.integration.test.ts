@@ -2103,6 +2103,44 @@ describe("account backup restore in PostgreSQL", () => {
 							sources.push({ sourceId, entityId, packageValue });
 						}
 						const applications = yield* ApplicationsRepository.make;
+						yield* session.run((db) =>
+							db
+								.insert(tables.sharedPage)
+								.values({
+									source: "private",
+									userId: sourceUser,
+									id: "original-page",
+									edition: "original-edition",
+									linkHash: "unexported-secret",
+								}),
+						);
+						yield* session.run((db) =>
+							db
+								.insert(tables.sharedEdition)
+								.values({
+									count: 1,
+									title: "A selection",
+									evidence: "approval",
+									id: "original-edition",
+									pageId: "original-page",
+									request: {
+										images: false,
+										details: false,
+										source: { kind: "item", id: EntityId.make("detached-item") },
+									},
+								}),
+						);
+						yield* session.run((db) =>
+							db
+								.insert(tables.sharedRow)
+								.values({
+									ordinal: 0,
+									key: "old-key",
+									name: "Detached",
+									subject: "detached-item",
+									editionId: "original-edition",
+								}),
+						);
 						const selected = sources[1];
 						assert(selected);
 						const originalInstallation = yield* installations.findByUserAndPlugin(
@@ -2264,7 +2302,25 @@ describe("account backup restore in PostgreSQL", () => {
 							validated.sections["events.ndjson"],
 							ids,
 							restoredDefinitions,
+							validated.sections["shared-pages.ndjson"],
 						);
+						const [copy] = yield* session.run((db) =>
+							db
+								.select()
+								.from(tables.sharedPage)
+								.where(eq(tables.sharedPage.userId, destinationUser)),
+						);
+						assert(copy?.edition);
+						expect(copy.id).not.toBe("original-page");
+						expect(copy.linkHash).toBeNull();
+						expect(copy.secret).toBeNull();
+						const editionId = copy.edition;
+						const [saved] = yield* session.run((db) =>
+							db.select().from(tables.sharedRow).where(eq(tables.sharedRow.editionId, editionId)),
+						);
+						expect(saved?.name).toBe("Detached");
+						expect(saved?.key).not.toBe("old-key");
+						expect(saved?.subject).not.toBe("detached-item");
 						const restoredApps = yield* applications.listApps(destinationUser);
 						const extra = restoredApps.find((app) => !app.isDefault);
 						assert(extra);

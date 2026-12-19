@@ -35,6 +35,7 @@ const fixtureArchiveReaders = (
 ): ArchiveSections => ({
 	"events.ndjson": eventReader,
 	"trackers.ndjson": fixtureReader([]),
+	"shared-pages.ndjson": fixtureReader([]),
 	"entities.ndjson": fixtureReader(records.entities),
 	"reminders.ndjson": fixtureReader(records.reminders),
 	"fold-values.ndjson": fixtureReader(records.foldValues),
@@ -226,6 +227,7 @@ export const restoreFixtureRecords = (
 	eventReader: ArchiveSectionReader<ArchiveEvent>,
 	pluginIds: ReadonlyMap<string, string>,
 	definitions: Parameters<BackupRestoreWriter["Service"]["stageArchive"]>[4],
+	sharedPages?: ArchiveSections["shared-pages.ndjson"],
 ) =>
 	Effect.scoped(
 		Effect.gen(function* () {
@@ -254,7 +256,10 @@ export const restoreFixtureRecords = (
 			yield* writer.stageArchive(
 				runId,
 				metadata,
-				fixtureArchiveReaders(records, eventReader),
+				{
+					...fixtureArchiveReaders(records, eventReader),
+					...(sharedPages ? { "shared-pages.ndjson": sharedPages } : {}),
+				},
 				pluginIds,
 				definitions,
 			);
