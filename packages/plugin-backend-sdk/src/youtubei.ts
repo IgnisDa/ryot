@@ -72,7 +72,7 @@ const makeFetch = (host: YoutubeiHost): Types.FetchFunction =>
 const wrapClient = <Client extends object>(client: Client): Client =>
 	new Proxy(client, {
 		get(target, property) {
-			const value = Reflect.get(target, property, target);
+			const value: unknown = Reflect.get(target, property, target);
 			if (typeof value === "function") {
 				return (...args: readonly unknown[]) =>
 					withApprovedDependencyRuntime(() => Promise.resolve(value.apply(target, args)));

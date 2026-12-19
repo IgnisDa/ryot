@@ -1,3 +1,5 @@
+import { expectTypeOf } from "bun:test";
+
 import { defineAutomation, defineAutomationPolicy } from "@ryot-io/plugin-backend-sdk/automation";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { defineQuery } from "@ryot-io/plugin-backend-sdk/query";
@@ -118,7 +120,7 @@ const query = defineQuery({
 	contract: totalsContract,
 	description: "Counts items by kind",
 	run: (input, host) => {
-		true satisfies Equal<typeof host, PolicyHost>;
+		expectTypeOf(host).toEqualTypeOf<PolicyHost>();
 		return input.kind === ""
 			? Effect.fail({ _tag: "QueryFailure" as const })
 			: Effect.succeed({ totals: [{ count: 1 }] });
@@ -135,26 +137,24 @@ defineQuery({
 	run: () => Effect.succeed({ others: [] }),
 });
 
-true satisfies Equal<Parameters<typeof query.run>[0], { readonly kind: null | string }>;
+expectTypeOf(query.run).parameter(0).branded.toEqualTypeOf<{ readonly kind: null | string }>();
 true satisfies Equal<Effect.Error<ReturnType<typeof query.run>>, { _tag: "QueryFailure" }>;
-true satisfies Equal<Parameters<typeof script.run>[0], { readonly key: string }>;
+expectTypeOf(script.run).parameter(0).toEqualTypeOf<{ readonly key: string }>();
 true satisfies Equal<
 	Effect.Error<ReturnType<typeof script.run>>,
 	SandboxHostError | { _tag: "InvalidCachedValue" }
 >;
-true satisfies Equal<Effect.Success<ReturnType<typeof operation.run>>, { output: string }>;
-true satisfies Equal<Effect.Error<ReturnType<typeof operation.run>>, never>;
-true satisfies Equal<
-	Effect.Error<ReturnType<typeof failingOperation.run>>,
-	{ _tag: "InvalidOperationInput" }
->;
-true satisfies Equal<
-	Effect.Error<ReturnType<typeof automation.run>>,
-	{ _tag: "AutomationFailure" }
->;
-true satisfies Equal<Effect.Error<ReturnType<typeof policy.run>>, { _tag: "PolicyFailure" }>;
-true satisfies Equal<Effect.Success<ReturnType<typeof workflow.run>>, WorkflowReplayEnvelope>;
-true satisfies Equal<Effect.Error<ReturnType<typeof workflow.run>>, SandboxHostError>;
+expectTypeOf(operation.run).returns.toEqualTypeOf<Effect.Effect<{ output: string }>>();
+expectTypeOf(failingOperation.run).returns.toEqualTypeOf<
+	Effect.Effect<{ output: string }> | Effect.Effect<never, { _tag: "InvalidOperationInput" }>
+>();
+expectTypeOf(automation.run).returns.toEqualTypeOf<
+	Effect.Effect<never, { _tag: "AutomationFailure" }>
+>();
+expectTypeOf(policy.run).returns.toEqualTypeOf<Effect.Effect<never, { _tag: "PolicyFailure" }>>();
+expectTypeOf(workflow.run).returns.toEqualTypeOf<
+	Effect.Effect<WorkflowReplayEnvelope, SandboxHostError>
+>();
 
 defineWorkflow({
 	...workflowIdentity,

@@ -1,3 +1,5 @@
+import { expectTypeOf } from "bun:test";
+
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineProvider,
@@ -44,10 +46,9 @@ true satisfies Equal<
 	SandboxHostError | { _tag: "MissingProviderValue" }
 >;
 true satisfies Equal<ProviderResolveResult["externalId"], null | string>;
-true satisfies Equal<
-	(typeof provider.manifest.providerOperations)[number],
+expectTypeOf(provider.manifest.providerOperations).items.toEqualTypeOf<
 	"search" | "assets" | "details" | "related" | "resolve" | "translate" | "search-options"
->;
+>();
 
 defineProvider({
 	...identity,

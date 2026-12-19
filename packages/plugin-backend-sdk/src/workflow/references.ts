@@ -38,19 +38,19 @@ export const defineWorkflowReference = <
 	readonly workflowSlug: Slug;
 }) => ({ ...reference, referenceKind: "workflow" as const });
 
+type ExecutableAlternatives = {
+	readonly id: string;
+	readonly stage: "record" | "settings";
+	readonly references: Readonly<Record<string, ExecutableReference>>;
+};
+
 type ExecutableReference =
 	| WorkflowReference<Schema.Constraint, Schema.ConstraintDecoder<unknown>>
 	| OperationReference<Schema.Constraint, Schema.ConstraintDecoder<unknown>>;
 
-export const defineExecutableAlternatives = <
-	const Id extends string,
-	const Stage extends "record" | "settings",
-	const References extends Readonly<Record<string, ExecutableReference>>,
->(definition: {
-	readonly id: Id;
-	readonly stage: Stage;
-	readonly references: References;
-}) => definition;
+export const defineExecutableAlternatives = <const Definition extends ExecutableAlternatives>(
+	definition: Definition,
+): Definition => definition;
 
 type SelectedReference<
 	Id extends string,
@@ -71,11 +71,7 @@ export function selectExecutable<
 	key: string,
 ): SelectedReference<Id, Stage, References>;
 export function selectExecutable(
-	definition: {
-		readonly id: string;
-		readonly stage: "record" | "settings";
-		readonly references: Readonly<Record<string, ExecutableReference>>;
-	},
+	definition: ExecutableAlternatives,
 	key: string,
 ): ExecutableReference {
 	const reference = Object.hasOwn(definition.references, key)

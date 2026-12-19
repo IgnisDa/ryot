@@ -1,3 +1,5 @@
+import { expectTypeOf } from "bun:test";
+
 import { defineAutomationPolicy } from "@ryot-io/plugin-backend-sdk/automation";
 import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
 import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
@@ -113,11 +115,11 @@ defineOperation({
 			const query = yield* host.executeRyotql({
 				source: { kind: "inline", document: { queries: {} } },
 			});
-			true satisfies Equal<typeof query, unknown>;
+			expectTypeOf(query).toEqualTypeOf<unknown>();
 			const entities = yield* executeRyotqlRecipe(host.executeRyotql, entityReadRecipe, {
 				entityIds: ["entity-1"],
 			});
-			true satisfies Equal<typeof entities, EntityReadResult>;
+			expectTypeOf(entities).toEqualTypeOf<EntityReadResult>();
 			return { output: true };
 		}),
 });
@@ -138,7 +140,7 @@ defineAutomationPolicy({
 		],
 	},
 	run: (_input, host) => {
-		true satisfies Equal<keyof typeof host, keyof PolicyHost>;
+		expectTypeOf(host).toEqualTypeOf<PolicyHost>();
 		true satisfies Equal<Extract<keyof PolicyHost, "httpCall" | "executeWorkflow">, never>;
 		return Effect.succeed({
 			items: _input.items.map(({ itemIdentity }) => ({
