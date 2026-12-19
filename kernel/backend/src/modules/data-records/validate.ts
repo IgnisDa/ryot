@@ -1,25 +1,12 @@
-import {
-	DataDocumentEntityRecord,
-	DataDocumentEventRecord,
-	DataDocumentRelationshipRecord,
-} from "@ryot-io/contract/modules/data-records/records";
 import type { DataJsonDocument } from "@ryot-io/contract/modules/imports/data-json";
 import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { definitionLookup, type DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
-import { Schema } from "effect";
 
 import { collectEmbeddedReferenceIds } from "./references";
 
-const DataGraphRecordSchema = Schema.Union([
-	Schema.Struct({ kind: Schema.Literal("entity"), record: DataDocumentEntityRecord }),
-	Schema.Struct({ kind: Schema.Literal("relationship"), record: DataDocumentRelationshipRecord }),
-	Schema.Struct({ kind: Schema.Literal("event"), record: DataDocumentEventRecord }),
-]);
-
-type DataGraphRecord = typeof DataGraphRecordSchema.Type;
-
-const dataGraphRecords = (document: DataJsonDocument): ReadonlyArray<DataGraphRecord> => [
+type DataGraphRecord = ReturnType<typeof dataGraphRecords>[number];
+const dataGraphRecords = (document: DataJsonDocument) => [
 	...document.entities.map((record) => ({ record, kind: "entity" as const })),
 	...document.relationships.map((record) => ({ record, kind: "relationship" as const })),
 	...document.events.map((record) => ({ record, kind: "event" as const })),

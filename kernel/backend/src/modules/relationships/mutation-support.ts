@@ -14,10 +14,10 @@ import {
 	type CreateRelationshipBody,
 	RelationshipBadRequest,
 	RelationshipNotFound,
-	RelationshipScope,
+	type RelationshipScope,
 } from "@ryot-io/contract/modules/relationships/schemas";
-import { EntityId, type UserId } from "@ryot-io/contract/schema/brands";
-import { PropertySchema } from "@ryot-io/contract/schema/property-schema";
+import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import type { RelationshipSchemaDefinition } from "@ryot-io/definitions/snapshot";
 import { stableStringify } from "@ryot-io/ts-utils/json";
@@ -32,21 +32,21 @@ import {
 import type { DefinitionRepository } from "#modules/definitions/repository";
 import type { EntitiesRepository } from "#modules/entities/repository";
 import {
-	DomainLifecycleCommand,
+	type DomainLifecycleCommand,
 	type DomainWriteChecks,
 	DomainWriteConflict,
 	writerPropertiesSchema,
 } from "#modules/entities/write-context";
 import type { AccountAdmission } from "#modules/mutations/account-admission";
 import type { IdempotencyKeys, ImportItemResult } from "#modules/mutations/idempotency";
-import {
+import type {
 	CatalogDefinitionFingerprint,
-	type PluginRuntimeResolver,
+	PluginRuntimeResolver,
 } from "#modules/plugins/catalog/runtime-resolver";
 import type { DatabaseSession } from "#platform/db/session";
 
 import {
-	RelationshipIdentityInput,
+	type RelationshipIdentityInput,
 	relationshipMutationLockKey,
 	type RelationshipsRepository,
 } from "./repository";
@@ -64,6 +64,21 @@ export type PlannedRelationshipReconciliationResult = ReadonlyArray<{
 	readonly deleted: number;
 	readonly upserted: number;
 }>;
+export type RelationshipWriteResult = {
+	readonly operation: "noop" | "create" | "update" | "delete";
+	readonly relationship: null | (RelationshipScope & { readonly updatedAt: string });
+};
+export type Mutation = {
+	readonly properties?: unknown;
+	readonly command: DomainLifecycleCommand;
+	readonly input: RelationshipIdentityInput;
+	readonly expectedTargetEntityId?: EntityId;
+	readonly propertiesSchema?: undefined | PropertySchema;
+	readonly expectedProperties?: Readonly<Record<string, unknown>>;
+	readonly mode: "merge" | "upsert" | "update" | "delete" | "ensure";
+	readonly schemaFingerprint?: undefined | typeof CatalogDefinitionFingerprint.Type;
+};
+
 export type ReconcileGlobalRelationshipGroup = {
 	/** Writes each relationship only when absent, keeping the properties of one that exists. */
 	preserveExisting?: boolean;
@@ -84,27 +99,8 @@ export type ReconcileGlobalRelationshipGroup = {
 		| { type: "self"; entitySchema: EntitySchemaReference }
 		| { type: "anchored"; anchorEntityId: EntityId; direction: "incoming" | "outgoing" };
 };
+
 type UserRelationshipIdentity = Omit<CreateRelationshipBody, "properties">;
-
-const RelationshipMutation = Schema.Struct({
-	command: DomainLifecycleCommand,
-	input: RelationshipIdentityInput,
-	properties: Schema.optional(Schema.Unknown),
-	propertiesSchema: Schema.optional(PropertySchema),
-	expectedTargetEntityId: Schema.optionalKey(EntityId),
-	schemaFingerprint: Schema.optional(CatalogDefinitionFingerprint),
-	mode: Schema.Literals(["upsert", "update", "delete", "merge", "ensure"]),
-	expectedProperties: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
-});
-export type Mutation = typeof RelationshipMutation.Type;
-
-const RelationshipWriteResult = Schema.Struct({
-	operation: Schema.Literals(["create", "update", "delete", "noop"]),
-	relationship: Schema.NullOr(
-		Schema.Struct({ ...RelationshipScope.fields, updatedAt: Schema.String }),
-	),
-});
-export type RelationshipWriteResult = typeof RelationshipWriteResult.Type;
 
 export const recordRelationshipImportItem = (
 	keys: IdempotencyKeys["Service"],

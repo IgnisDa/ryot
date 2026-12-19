@@ -30,11 +30,9 @@ export const EntityImportScope = Schema.Union([
 	Schema.Struct({ userId: UserId, type: Schema.Literal("user") }),
 ]);
 
-const EntityImportPayload = Schema.Struct({
-	...entityImportPayloadFields,
-	entityScope: EntityImportScope,
-});
-export type EntityImportPayload = typeof EntityImportPayload.Type;
+export type EntityImportPayload = Schema.Struct.Type<typeof entityImportPayloadFields> & {
+	readonly entityScope: typeof EntityImportScope.Type;
+};
 
 export const ProviderEntityImportWorkflowPayload = Schema.Struct({
 	...entityImportPayloadFields,

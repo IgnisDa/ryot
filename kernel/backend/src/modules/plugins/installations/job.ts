@@ -1,12 +1,12 @@
 import type { InternalError } from "@ryot-io/contract/errors";
-import { PluginUserBootstrapEntity } from "@ryot-io/contract/modules/plugins/manifest";
-import { PluginId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import type { PluginUserBootstrapEntity } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginId, type SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer, Result, Schedule, Schema } from "effect";
 
 import { asUnexpected, unexpected } from "#lib/domain/logged-rejection";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { AccountAdmission } from "#modules/mutations/account-admission";
-import { ScriptPluginRevision } from "#modules/scripts/authorization/principal";
+import type { ScriptPluginRevision } from "#modules/scripts/authorization/principal";
 import { runUserBootstrapScript } from "#modules/scripts/executions/bootstrap";
 import { registerSandboxJobHandler } from "#modules/scripts/executions/calls";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
@@ -27,21 +27,18 @@ const PluginInstallationPayload = Schema.Struct({
 });
 type PluginInstallationPayload = typeof PluginInstallationPayload.Type;
 
-const PluginInstallationBootstrap = Schema.Struct({
-	userId: UserId,
-	accountUserId: UserId,
-	entries: Schema.Array(
-		Schema.Union([
-			Schema.Struct({
-				slug: Schema.String,
-				scriptId: SandboxScriptId,
-				pluginRevision: ScriptPluginRevision,
-			}),
-			Schema.Struct({ slug: Schema.String, entities: Schema.Array(PluginUserBootstrapEntity) }),
-		]),
-	),
-});
-type PluginInstallationBootstrap = typeof PluginInstallationBootstrap.Type;
+type PluginInstallationBootstrap = {
+	readonly userId: UserId;
+	readonly accountUserId: UserId;
+	readonly entries: ReadonlyArray<
+		| { readonly slug: string; readonly entities: ReadonlyArray<PluginUserBootstrapEntity> }
+		| {
+				readonly slug: string;
+				readonly scriptId: SandboxScriptId;
+				readonly pluginRevision: ScriptPluginRevision;
+		  }
+	>;
+};
 
 const PluginInstallationJob = makeJobKind("plugin-installation", {
 	maxAttempts: 3,

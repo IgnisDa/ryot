@@ -1,25 +1,24 @@
 import { DbError, unknownToDbError } from "@ryot-io/contract/errors";
-import type { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
-	AutomationEntityDraft,
+	type AutomationEntityDraft,
 	AutomationEventDraft,
-	AutomationEventSnapshot,
-	LifecycleCommand,
+	type AutomationEventSnapshot,
+	type AutomationTrigger,
+	type LifecycleCommand,
 } from "@ryot-io/contract/modules/automations/lifecycle";
 import { PolicyRejected } from "@ryot-io/contract/modules/changes/policies";
-import { EventDelete, EventUpdate } from "@ryot-io/contract/modules/events/mutations";
+import type { EventDelete, EventUpdate } from "@ryot-io/contract/modules/events/mutations";
 import {
-	CreateEventItem,
+	type CreateEventItem,
 	EventBadRequest,
-	EventCreateFailureReason,
+	type EventCreateFailureReason,
 	EventNotFound,
 	EventStale,
 	type EventWritePrecondition,
 } from "@ryot-io/contract/modules/events/schemas";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
-import type { UserId } from "@ryot-io/contract/schema/brands";
-import { EntityId, EventId } from "@ryot-io/contract/schema/brands";
-import { PropertySchema } from "@ryot-io/contract/schema/property-schema";
+import { EntityId, EventId, type UserId } from "@ryot-io/contract/schema/brands";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
@@ -59,7 +58,7 @@ import {
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import {
-	CatalogDefinitionFingerprint,
+	type CatalogDefinitionFingerprint,
 	catalogDefinitionFingerprint,
 } from "#modules/plugins/catalog/runtime-resolver";
 import { DatabaseSession } from "#platform/db/session";
@@ -71,17 +70,21 @@ import { EventGroupConstraints } from "./event-group-constraints";
 import { eventReferenceBadRequest, pendingReferenceClears } from "./event-references";
 import { EventsRepository } from "./repository";
 
-const EventWriteIdentity = Schema.Struct({
-	itemIdentity: Schema.String,
-	accountUserId: LifecycleCommand.fields.accountUserId,
-	executionId: LifecycleCommand.fields.causation.fields.executionId,
-});
-
 const eventWriteIdentity = (command: LifecycleCommand) => ({
 	itemIdentity: command.itemIdentity,
 	accountUserId: command.accountUserId,
 	executionId: command.causation.executionId,
 });
+
+export type PreparedEventChanges = {
+	readonly items: ReadonlyArray<PreparedEventChange>;
+	readonly propertiesSchemas: Readonly<Record<string, PropertySchema>>;
+	readonly references: Readonly<Record<EntityId, AutomationEntityDraft>>;
+	readonly failures: ReadonlyArray<{
+		readonly itemIdentity: string;
+		readonly reason: EventCreateFailureReason;
+	}>;
+};
 
 /**
  * An event change a kernel writer prepares: the contract's changes, a delete authorized by the
@@ -89,59 +92,42 @@ const eventWriteIdentity = (command: LifecycleCommand) => ({
  * plugin writer record a kernel collection membership event and change the kernel collection events
  * the user data it owns carries.
  */
-const EventMutation = Schema.Union([
-	Schema.Struct({
-		item: CreateEventItem,
-		kind: Schema.Literal("create"),
-		itemIdentity: Schema.NonEmptyString,
-		kernelCollection: Schema.optionalKey(Schema.Literal(true)),
-	}),
-	EventUpdate,
-	Schema.Struct({
-		...EventDelete.fields,
-		kernelCollection: Schema.optionalKey(Schema.Literal(true)),
-		cascadeEntityIds: Schema.optionalKey(Schema.Array(EntityId)),
-	}),
-	Schema.Struct({
-		eventId: EventId,
-		mergeFrom: EntityId,
-		mergeInto: EntityId,
-		kind: Schema.Literal("move"),
-		itemIdentity: Schema.NonEmptyString,
-		kernelCollection: Schema.optionalKey(Schema.Literal(true)),
-		properties: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
-		references: Schema.optionalKey(Schema.Array(Schema.Struct({ from: EntityId, into: EntityId }))),
-	}),
-]);
-export type EventMutation = typeof EventMutation.Type;
-
-const PreparedEventChange = Schema.Struct({
-	position: Schema.Int,
-	change: EventMutation,
-	draft: AutomationEventDraft,
-	identity: EventWriteIdentity,
-	schemaFingerprint: CatalogDefinitionFingerprint,
-	source: Schema.NullOr(Schema.Struct({ revision: Schema.Int, snapshot: AutomationEventSnapshot })),
-	order: Schema.optionalKey(
-		Schema.NullOr(
-			Schema.Struct({
-				anchorId: EventId,
-				key: Schema.String,
-				revision: Schema.Int,
-				createdAt: Schema.String,
-			}),
-		),
-	),
-});
-const PreparedEventChanges = Schema.Struct({
-	items: Schema.Array(PreparedEventChange),
-	references: Schema.Record(EntityId, AutomationEntityDraft),
-	propertiesSchemas: Schema.Record(Schema.String, PropertySchema),
-	failures: Schema.Array(
-		Schema.Struct({ itemIdentity: Schema.String, reason: EventCreateFailureReason }),
-	),
-});
-export type PreparedEventChanges = typeof PreparedEventChanges.Type;
+export type EventMutation =
+	| EventUpdate
+	| (EventDelete & {
+			readonly kernelCollection?: true;
+			readonly cascadeEntityIds?: ReadonlyArray<EntityId>;
+	  })
+	| {
+			readonly kind: "create";
+			readonly itemIdentity: string;
+			readonly item: CreateEventItem;
+			readonly kernelCollection?: true;
+	  }
+	| {
+			readonly kind: "move";
+			readonly eventId: EventId;
+			readonly mergeFrom: EntityId;
+			readonly mergeInto: EntityId;
+			readonly itemIdentity: string;
+			readonly kernelCollection?: true;
+			readonly properties?: Readonly<Record<string, unknown>>;
+			readonly references?: ReadonlyArray<{ readonly from: EntityId; readonly into: EntityId }>;
+	  };
+type PreparedEventChange = {
+	readonly position: number;
+	readonly change: EventMutation;
+	readonly draft: AutomationEventDraft;
+	readonly identity: ReturnType<typeof eventWriteIdentity>;
+	readonly schemaFingerprint: typeof CatalogDefinitionFingerprint.Type;
+	readonly source: null | { readonly revision: number; readonly snapshot: AutomationEventSnapshot };
+	readonly order?: null | {
+		readonly key: string;
+		readonly revision: number;
+		readonly anchorId: EventId;
+		readonly createdAt: string;
+	};
+};
 
 const preparedMutationReferences = (input: {
 	readonly userId: UserId;
@@ -167,7 +153,7 @@ const preparedMutationReferences = (input: {
 	]),
 });
 
-const preparedEventId = (row: typeof PreparedEventChange.Type) =>
+const preparedEventId = (row: PreparedEventChange) =>
 	EventId.make(
 		`event_${row.position.toString(36).padStart(4, "0")}_${sha256Base64Url(stableStringify([row.identity.executionId, row.identity.itemIdentity]))}`,
 	);
@@ -249,7 +235,7 @@ export const acceptedEventBatches = Effect.fnUntraced(function* (input: {
 	readonly command: DomainLifecycleCommand;
 	readonly chunks: ReadonlyArray<{
 		readonly decisions: PolicyDecisions;
-		readonly items: ReadonlyArray<typeof PreparedEventChange.Type>;
+		readonly items: ReadonlyArray<PreparedEventChange>;
 	}>;
 }) {
 	const accepted = acceptedPolicyRequests(input.chunks);
@@ -564,7 +550,7 @@ export class EventMutations extends Context.Service<EventMutations>()(
 						if (item.change.kind === "update") {
 							anchor = item.change.item.patch.orderAfter;
 						}
-						let order: typeof PreparedEventChange.Type.order;
+						let order: PreparedEventChange["order"];
 						if (anchor === null) {
 							order = null;
 						} else if (anchor) {
@@ -605,9 +591,9 @@ export class EventMutations extends Context.Service<EventMutations>()(
 						};
 					}).pipe(Effect.result),
 				);
-				const items: Array<typeof PreparedEventChange.Type> = [];
+				const items: Array<PreparedEventChange> = [];
 				const propertiesSchemas: Record<string, PropertySchema> = {};
-				const failures: Array<(typeof PreparedEventChanges.Type.failures)[number]> = [];
+				const failures: Array<PreparedEventChanges["failures"][number]> = [];
 				// An independent change naming an asset it may not reference fails alone; the commit's lock
 				// still fails every change of an asset that changes after this check.
 				const checked = input.independent

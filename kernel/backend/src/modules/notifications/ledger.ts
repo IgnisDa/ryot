@@ -1,9 +1,9 @@
-import {
-	type NotificationChannelOutcome,
-	type NotificationOutcome,
+import type {
+	NotificationChannelOutcome,
+	NotificationOutcome,
 	NotificationRequest,
 } from "@ryot-io/contract/modules/notifications/delivery";
-import { NotificationChannelId, UserId } from "@ryot-io/contract/schema/brands";
+import { type NotificationChannelId, UserId } from "@ryot-io/contract/schema/brands";
 import { Schema } from "effect";
 
 export const NOTIFICATION_BATCH_SIZE = 50;
@@ -11,16 +11,15 @@ export const NOTIFICATION_CHANNEL_LIMIT = 200;
 export const NOTIFICATION_ATTEMPT_TIMEOUT_MS = 15_000;
 export const NOTIFICATION_ABANDONED_AFTER_MS = 60_000;
 
-const NotificationAdmission = Schema.Struct({
-	userId: UserId,
-	accountUserId: UserId,
-	sourceKey: Schema.String,
-	request: NotificationRequest,
-	sourceRunId: Schema.NullOr(Schema.String),
-	sourceSubmittedAt: Schema.NullOr(Schema.String),
-	channelId: Schema.optionalKey(NotificationChannelId),
-});
-export type NotificationAdmission = typeof NotificationAdmission.Type;
+export type NotificationAdmission = {
+	readonly userId: UserId;
+	readonly sourceKey: string;
+	readonly accountUserId: UserId;
+	readonly sourceRunId: null | string;
+	readonly request: NotificationRequest;
+	readonly sourceSubmittedAt: null | string;
+	readonly channelId?: NotificationChannelId;
+};
 
 export const NotificationDeliveryPayload = Schema.Struct({
 	accountUserId: UserId,

@@ -1,18 +1,18 @@
 import { DbError } from "@ryot-io/contract/errors";
 import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
+import type { RelationshipScope } from "@ryot-io/contract/modules/relationships/schemas";
 import {
 	EntityId,
-	EntitySchemaSlug,
+	type EntitySchemaSlug,
 	PluginId,
 	RelationshipId,
-	RelationshipKey,
 	RelationshipSchemaSlug,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { generateId } from "better-auth";
 import { and, asc, eq, getTableName, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
 
 import { DefinitionCatalog } from "#modules/definitions/catalog";
@@ -28,7 +28,18 @@ import * as schema from "#schema/tables/combined";
 
 import { makeCollectionOrderPersistence } from "./collection-order";
 
+export type CreateRelationshipInput = RelationshipIdentityInput & {
+	properties: Record<string, unknown>;
+};
+
+export type RelationshipIdentityInput = RelationshipVisibility & {
+	readonly relationshipSchemaPluginId: null | string;
+} & Pick<RelationshipScope, "key" | "sourceEntityId" | "targetEntityId" | "relationshipSchemaSlug">;
+
 type RelationshipRow = RelationshipSnapshotRow & { readonly wasInserted: boolean };
+
+type RelationshipVisibility =
+	{ readonly scope: "global" } | { readonly scope: "user"; readonly userId: UserId };
 
 type RelationshipSnapshotRow = Pick<
 	typeof schema.relationship.$inferSelect,
@@ -43,25 +54,6 @@ type RelationshipSnapshotRow = Pick<
 	| "relationshipSchemaPluginId"
 >;
 
-const relationshipIdentityFields = {
-	sourceEntityId: EntityId,
-	targetEntityId: EntityId,
-	key: Schema.optionalKey(RelationshipKey),
-	relationshipSchemaSlug: RelationshipSchemaSlug,
-	relationshipSchemaPluginId: Schema.NullOr(Schema.String),
-};
-
-export const RelationshipIdentityInput = Schema.Union([
-	Schema.Struct({ ...relationshipIdentityFields, scope: Schema.Literal("global") }),
-	Schema.Struct({ ...relationshipIdentityFields, userId: UserId, scope: Schema.Literal("user") }),
-]);
-
-export type RelationshipIdentityInput = typeof RelationshipIdentityInput.Type;
-
-export type CreateRelationshipInput = RelationshipIdentityInput & {
-	properties: Record<string, unknown>;
-};
-
 export const relationshipMutationLockKey = (input: RelationshipIdentityInput) =>
 	JSON.stringify([
 		"relationship",
@@ -73,30 +65,24 @@ export const relationshipMutationLockKey = (input: RelationshipIdentityInput) =>
 		input.key === undefined ? input.targetEntityId : ["key", input.key],
 	]);
 
-const globalRelationshipListFields = {
-	relationshipSchemaSlug: RelationshipSchemaSlug,
-	relationshipSchemaPluginId: Schema.NullOr(Schema.String),
-};
-
-const GlobalRelationshipListInput = Schema.Union([
-	Schema.Struct({
-		...globalRelationshipListFields,
-		type: Schema.Literal("self"),
-		entitySchemaSlug: EntitySchemaSlug,
-		entitySchemaPluginId: Schema.NullOr(Schema.String),
-	}),
-	Schema.Struct({
-		...globalRelationshipListFields,
-		anchorEntityId: EntityId,
-		type: Schema.Literal("anchored"),
-		direction: Schema.Literals(["incoming", "outgoing"]),
-	}),
-]);
-
-export type RelationshipReconciliationListInput = GlobalRelationshipListInput &
-	({ scope: "global" } | { scope: "user"; userId: UserId });
-
-type GlobalRelationshipListInput = typeof GlobalRelationshipListInput.Type;
+export type RelationshipReconciliationListInput = RelationshipVisibility &
+	GlobalRelationshipListInput;
+type GlobalRelationshipListInput = Pick<
+	RelationshipIdentityInput,
+	"relationshipSchemaSlug" | "relationshipSchemaPluginId"
+> &
+	(
+		| {
+				readonly type: "anchored";
+				readonly anchorEntityId: EntityId;
+				readonly direction: "incoming" | "outgoing";
+		  }
+		| {
+				readonly type: "self";
+				readonly entitySchemaSlug: EntitySchemaSlug;
+				readonly entitySchemaPluginId: null | string;
+		  }
+	);
 
 const relationshipSnapshotSelection = {
 	id: schema.relationship.id,

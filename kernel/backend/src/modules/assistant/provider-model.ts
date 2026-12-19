@@ -1,11 +1,11 @@
 import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic";
 import { OpenAiClient, OpenAiLanguageModel } from "@effect/ai-openai-compat";
-import {
-	type AssistantCaptureRendering,
-	type AssistantMessage,
-	type AssistantPreviewCapturePart,
+import type {
+	AssistantCaptureRendering,
+	AssistantMessage,
+	AssistantPreviewCapturePart,
 	AssistantReasoningBlock,
-	type AssistantReasoningField,
+	AssistantReasoningField,
 } from "@ryot-io/contract/modules/assistant/schemas";
 import type { AgentToolDescriptor } from "@ryot-io/contract/schema/agent-tool";
 import { JsonValue } from "@ryot-io/contract/schema/json";
@@ -24,7 +24,7 @@ import {
 	Schema,
 	Stream,
 } from "effect";
-import { AiError, Prompt, Response, Tool, Toolkit } from "effect/ai";
+import { AiError, Prompt, type Response, Tool, Toolkit } from "effect/ai";
 import { HttpClient } from "effect/http";
 
 import { EgressHttpClientLive } from "#platform/http/egress-client";
@@ -33,31 +33,6 @@ import { type AssistantPromptImage, captureRendering, newestCapture } from "./co
 import { retainedPreview } from "./local-tools";
 import type { AssistantProvider } from "./provider-configuration";
 
-export class AssistantModelError extends Schema.TaggedError<
-	AssistantModelError,
-	{ readonly brand: unique symbol }
->()("AssistantModelError", { code: Schema.Literals(["provider-failed", "context-overflow"]) }) {}
-const AssistantModelEvent = Schema.Union([
-	Schema.Struct({ text: Schema.String, type: Schema.Literal("text-delta") }),
-	Schema.Struct({
-		id: Schema.String,
-		text: Schema.String,
-		type: Schema.Literal("reasoning-delta"),
-		replay: Schema.optional(AssistantReasoningBlock),
-	}),
-	Schema.Struct({
-		arguments: JsonValue,
-		name: Schema.NonEmptyString,
-		type: Schema.Literal("tool-call"),
-		modelCallId: Schema.NonEmptyString,
-	}),
-	Schema.Struct({
-		reason: Schema.String,
-		type: Schema.Literal("finish"),
-		usage: Schema.Struct(Response.Usage.fields),
-	}),
-]);
-export type AssistantModelEvent = typeof AssistantModelEvent.Type;
 export type AssistantModelUsage = Extract<AssistantModelEvent, { type: "finish" }>["usage"];
 export type AssistantModelTool = { readonly name: string } & Pick<
 	AgentToolDescriptor,
@@ -69,6 +44,25 @@ export type AssistantModelRequest = {
 	readonly tools: readonly AssistantModelTool[];
 	readonly provider: AssistantProvider & { readonly check: Effect.Effect<void, unknown> };
 };
+export type AssistantModelEvent =
+	| { readonly text: string; readonly type: "text-delta" }
+	| { readonly type: "finish"; readonly reason: string; readonly usage: Response.Usage }
+	| {
+			readonly name: string;
+			readonly type: "tool-call";
+			readonly modelCallId: string;
+			readonly arguments: JsonValue;
+	  }
+	| {
+			readonly id: string;
+			readonly text: string;
+			readonly type: "reasoning-delta";
+			readonly replay?: undefined | AssistantReasoningBlock;
+	  };
+export class AssistantModelError extends Schema.TaggedError<
+	AssistantModelError,
+	{ readonly brand: unique symbol }
+>()("AssistantModelError", { code: Schema.Literals(["provider-failed", "context-overflow"]) }) {}
 const IDLE_TIMEOUT = "2 minutes";
 const RETRIES = 4;
 const overflowPattern =

@@ -1,6 +1,6 @@
 import { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import { EntityId, SandboxProviderId, UserId } from "@ryot-io/contract/schema/brands";
-import { JsonValue } from "@ryot-io/contract/schema/json";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Duration, Schema } from "effect";
@@ -27,14 +27,10 @@ export const TranslationRequestPayload = Schema.Struct({
 
 export type TranslationRequestPayload = typeof TranslationRequestPayload.Type;
 
-const TranslationExecution = Schema.Struct({
-	name: Schema.String,
-	contentGeneration: Schema.Int,
-	principal: ScriptExecutionPrincipal,
-	entityScopeUserId: Schema.NullOr(UserId),
-	properties: Schema.Record(Schema.String, JsonValue),
-});
-export type TranslationExecution = typeof TranslationExecution.Type;
+export type TranslationExecution = {
+	readonly name: string;
+	readonly properties: Readonly<Record<string, JsonValue>>;
+} & Pick<TranslationRequestPayload, "principal" | "contentGeneration" | "entityScopeUserId">;
 
 export const translateEntityExecutionId = (
 	input: Pick<TranslationRequestPayload, "userId" | "entityId" | "language" | "contentGeneration">,

@@ -1,5 +1,3 @@
-import { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
-import { Schema } from "effect";
+import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
 
-const EntitySnapshotResult = Schema.Struct({ entity: ListedEntity });
-export type EntitySnapshotResult = typeof EntitySnapshotResult.Type;
+export type EntitySnapshotResult = { readonly entity: ListedEntity };

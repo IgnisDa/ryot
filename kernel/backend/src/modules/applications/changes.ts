@@ -1,27 +1,23 @@
 import type { SetupChange } from "@ryot-io/contract/modules/applications/changes";
-import { TemplateOrigin } from "@ryot-io/contract/modules/applications/templates";
-import { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
-import { strictStruct } from "@ryot-io/contract/schema/utils";
-import { DisplayText, type Message } from "@ryot-io/i18n/message";
+import type { TemplateOrigin } from "@ryot-io/contract/modules/applications/templates";
+import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
+import type { DisplayText, Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Schema } from "effect";
 
-const SetupChangeRecord = Schema.Union([
-	strictStruct({ kind: Schema.Literals(["created", "settings", "navigation", "shortcuts"]) }),
-	strictStruct({ of: Schema.Int, kind: Schema.Literal("revert") }),
-	strictStruct({ name: DisplayText, pinned: Schema.Boolean, kind: Schema.Literal("pin") }),
-	strictStruct({ name: DisplayText, kind: Schema.Literal("form") }),
-	strictStruct({
-		id: Schema.String,
-		name: Schema.String,
-		revision: Schema.Int,
-		kind: Schema.Literal("tracker"),
-		before: Schema.NullOr(TrackerDefinition),
-		origin: Schema.optionalKey(Schema.NullOr(TemplateOrigin)),
-		action: Schema.Literals(["create", "change", "archive", "restore"]),
-	}),
-]);
-export type SetupChangeRecord = typeof SetupChangeRecord.Type;
+export type SetupChangeRecord =
+	| { readonly of: number; readonly kind: "revert" }
+	| { readonly kind: "form"; readonly name: DisplayText }
+	| { readonly kind: "created" | "settings" | "shortcuts" | "navigation" }
+	| { readonly kind: "pin"; readonly pinned: boolean; readonly name: DisplayText }
+	| {
+			readonly id: string;
+			readonly kind: "tracker";
+			readonly revision: number;
+			readonly name: DisplayText;
+			readonly origin?: null | TemplateOrigin;
+			readonly before: null | TrackerDefinition;
+			readonly action: "create" | "change" | "archive" | "restore";
+	  };
 
 export const setupChange = (
 	applicationId: string,

@@ -1,8 +1,10 @@
 import { unknownToMessage } from "@ryot-io/contract/errors";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import { isJsonValue } from "@ryot-io/contract/schema/json";
-import type { httpCallOptionsSchema } from "@ryot-io/plugin-backend-sdk/core";
-import { httpCallResponseSchema } from "@ryot-io/plugin-backend-sdk/core";
+import type {
+	httpCallOptionsSchema,
+	httpCallResponseSchema,
+} from "@ryot-io/plugin-backend-sdk/core";
 import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
 import { sandboxHostEffect, sandboxHostFailure } from "@ryot-io/sandbox/host/invocation";
 import {
@@ -159,10 +161,6 @@ export type SandboxHttpHop = typeof SandboxHttpHop.Type;
 /** A hop the classifier stopped; it stays in the host and never reaches scripts. */
 export const SandboxHttpRedirect = Schema.TaggedStruct("redirected", { next: SandboxHttpHop });
 
-const HttpHopResult = Schema.Union([
-	Schema.TaggedStruct("completed", { result: httpCallResponseSchema }),
-	SandboxHttpRedirect,
-]);
 /** `follow` only for a hop proven unmatched by rate-limit policy; `stop` otherwise. */
 export type SandboxHttpClassify = (url: string) => Effect.Effect<"stop" | "follow">;
 
@@ -171,9 +169,11 @@ export type SandboxHttpPermit = (
 	url: string,
 ) => Effect.Effect<void, SandboxHostError>;
 
-type HttpHopResult = typeof HttpHopResult.Type;
-
 type SandboxHttpOptions = typeof httpCallOptionsSchema.Type;
+
+type HttpHopResult =
+	| typeof SandboxHttpRedirect.Type
+	| { readonly _tag: "completed"; readonly result: typeof httpCallResponseSchema.Type };
 
 export const prepareSandboxHttpRequest = (
 	method: string,

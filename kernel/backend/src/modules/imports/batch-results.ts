@@ -1,6 +1,6 @@
 import {
 	INGESTION_CAPTURE_MAX_BYTES,
-	IngestionAttribution,
+	type IngestionAttribution,
 	type IngestionBatch,
 	type IngestionIssue,
 	type IngestionReason,
@@ -27,14 +27,13 @@ import {
 } from "./outcomes";
 import { ImportsRepository } from "./repository";
 
-const IngestionOperation = Schema.Struct({
-	unit: Schema.NonEmptyString,
-	recordKind: Schema.NonEmptyString,
-	attribution: IngestionAttribution,
-	operationId: Schema.NonEmptyString,
-	itemIdentity: Schema.NonEmptyString,
-});
-export type IngestionOperation = typeof IngestionOperation.Type;
+export type IngestionOperation = {
+	readonly unit: string;
+	readonly recordKind: string;
+	readonly operationId: string;
+	readonly itemIdentity: string;
+	readonly attribution: IngestionAttribution;
+};
 
 export const operationIssue = (
 	operation: IngestionOperation,

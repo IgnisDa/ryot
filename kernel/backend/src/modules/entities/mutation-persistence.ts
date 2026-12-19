@@ -1,7 +1,7 @@
 import { DbError } from "@ryot-io/contract/errors";
 import {
 	type AutomationEntityChangePayload,
-	AutomationEntityDraft,
+	type AutomationEntityDraft,
 	AutomationEntitySnapshot,
 } from "@ryot-io/contract/modules/automations/lifecycle";
 import { EntityBadRequest, type ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
@@ -9,7 +9,7 @@ import {
 	type DefinitionOwner,
 	definitionOwner,
 } from "@ryot-io/contract/modules/plugins/references";
-import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
+import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { DateTime, Effect, Schema } from "effect";
@@ -24,24 +24,23 @@ import type { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import type { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { type AccountAdmission, mutationUserIds } from "#modules/mutations/account-admission";
 import type { IdempotencyKeys } from "#modules/mutations/idempotency";
-import { CatalogDefinitionFingerprint } from "#modules/plugins/catalog/runtime-resolver";
+import type { CatalogDefinitionFingerprint } from "#modules/plugins/catalog/runtime-resolver";
 import { isUniqueConstraintError } from "#platform/db/errors";
 import type { WriteScope, WriteTransaction } from "#platform/db/write-transaction";
 
 import type { EntitiesRepository, MutationEntity } from "./repository";
-import { DomainLifecycleCommand, type DomainWritePin } from "./write-context";
+import type { DomainLifecycleCommand, DomainWritePin } from "./write-context";
 
-const PreparedEntityMutation = Schema.Struct({
-	entityId: EntityId,
-	draft: AutomationEntityDraft,
-	lifecycle: DomainLifecycleCommand,
-	scopeUserId: Schema.NullOr(UserId),
-	before: Schema.NullOr(AutomationEntitySnapshot),
-	entitySchemaPluginId: Schema.NullOr(Schema.String),
-	entitySchemaFingerprint: CatalogDefinitionFingerprint,
-	operation: Schema.Literals(["create", "update", "delete"]),
-});
-export type PreparedMutation = typeof PreparedEntityMutation.Type;
+export type PreparedMutation = {
+	readonly entityId: EntityId;
+	readonly scopeUserId: null | UserId;
+	readonly draft: AutomationEntityDraft;
+	readonly lifecycle: DomainLifecycleCommand;
+	readonly entitySchemaPluginId: null | string;
+	readonly before: null | AutomationEntitySnapshot;
+	readonly operation: "create" | "update" | "delete";
+	readonly entitySchemaFingerprint: typeof CatalogDefinitionFingerprint.Type;
+};
 
 export const snapshot = (entity: ListedEntity) =>
 	Schema.decodeUnknownEffect(AutomationEntitySnapshot)(entity).pipe(
