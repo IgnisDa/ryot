@@ -75,6 +75,19 @@ for (const path of [
 	});
 }
 
+for (const path of ["tooling/lint/ryot-plugin.ts", "tooling/workspace/check.ts", "bunfig.toml"]) {
+	test(`changes to ${path} select every workspace`, () => {
+		const { outputs } = plan({ paths: [path] });
+		assert.equal(outputs["affected-filters"], "--filter=*");
+	});
+}
+
+test("an isolated lint fixture change leaves workspace selection to Turbo", () => {
+	const { outputs } = plan({ paths: ["tooling/lint/ryot-plugin.test.ts"] });
+	assert.equal(outputs["affected-filters"], "--filter=...[HEAD^1]");
+	assert.equal(outputs.relevant, false);
+});
+
 test("an affected workspace with integration tests runs only its own in the image", () => {
 	const { outputs } = plan({
 		paths: ["kernel/backend/src/index.ts"],
