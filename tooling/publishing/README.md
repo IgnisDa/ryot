@@ -14,8 +14,8 @@ consistent:
   and the Media and Fitness plugins) must be published, and a published package may depend only on
   published packages.
 - Every published package has `"version": "0.0.0"`, a `repository` that names its folder,
-  `publishConfig.access: "public"`, a `README.md`, a `LICENSE` file, and `files` that list its source roots
-  to include.
+  `publishConfig.access: "public"`, a `README.md`, a `LICENSE` file, and `files` that list the source
+  roots to include.
 - Plugins are licensed under the Elastic License 2.0 and carry a copy of the root `LICENSE`. Every
   other published package is MIT.
 

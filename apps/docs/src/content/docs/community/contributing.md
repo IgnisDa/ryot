@@ -53,8 +53,21 @@ setting out when the collector is not running.
 
 ## Validate your changes
 
-Follow the validation steps in the root `AGENTS.md` before you submit: make the affected packages'
-checks pass, then run their tests. At the end, `bun run check` must pass for the whole repository.
+Use a Turbo filter for the workspace you are editing. For example, to check the client and
+then run its unit tests, use these commands from the root.
+
+```bash
+bun turbo run check --filter=@ryot-io/kernel-client
+bun turbo run test --filter=@ryot-io/kernel-client
+```
+
+Use `bun run fix` to apply lint fixes and formatting. Turbo prepares the required generated
+sources for workspace commands. Run `bun run generate` to refresh them separately.
+
+Before submitting, run `bun run check`, then rerun the tests for affected workspaces as
+described in the root `AGENTS.md`. The full check includes repository-wide rules such as
+message references, package metadata and import boundaries. Run `bun run check:repo` to
+check those rules on their own.
 
 ## Pull requests
 
