@@ -1,1 +1,0 @@
-ALTER TABLE "shared_row" ADD COLUMN "format" text DEFAULT 'list' NOT NULL;
