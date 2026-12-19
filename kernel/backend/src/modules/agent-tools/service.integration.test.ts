@@ -755,7 +755,7 @@ layer(registryLayer)("agent tools", (test) => {
 				yield* installRevisionPackage(registryPackage("search-owner"), owner);
 				expect(value((yield* call("search", {}, gate)).result)).toMatchObject({
 					namespaces: [
-						{ writes: 4, namespace: "kernel" },
+						{ writes: 5, namespace: "kernel" },
 						{ writes: 1, capabilities: 2, namespace: "testing/search-owner" },
 					],
 				});
@@ -1133,6 +1133,52 @@ layer(registryLayer)("agent tools", (test) => {
 		testTimeout,
 	);
 
+	test.effect(
+		"keeps agent-created shared pages private and requires write approval",
+		() =>
+			Effect.gen(function* () {
+				yield* installRevisionPackage(registryPackage("page-owner"), owner);
+				yield* bootstrapped;
+				const calls = [
+					{
+						id: "kernel:publishing.draft",
+						input: { title: "Reading list", source: { id: "reading", kind: "collection" } },
+					},
+				];
+				expect(yield* execute(calls, { _tag: "decline", reason: "read-only" })).toEqual([
+					{ error: "This connection is read-only." },
+				]);
+				expect(yield* execute(calls, { _tag: "approve" })).toEqual([{ value: { saved: true } }]);
+				const db = yield* DatabaseSession;
+				const [draft] = yield* db.run((q) =>
+					q.select().from(tables.sharedPage).where(eq(tables.sharedPage.userId, owner)),
+				);
+				expect(draft).toMatchObject({
+					secret: null,
+					linkHash: null,
+					publicPath: null,
+					preparation: null,
+					nextRefreshAt: null,
+				});
+				const hidden = yield* execute(
+					[
+						"publish",
+						"copy",
+						"address",
+						"addLink",
+						"withdraw",
+						"prepare",
+						"review",
+						"records",
+						"entryOptions",
+						"updateNow",
+					].map((name) => ({ input: {}, id: `kernel:publishing.${name}` })),
+					{ _tag: "approve" },
+				);
+				expect(hidden.every((entry) => "error" in entry)).toBe(true);
+			}),
+		testTimeout,
+	);
 	test.effect(
 		"applies the caller's write policy and refusals to execute writes",
 		() =>

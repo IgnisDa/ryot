@@ -267,7 +267,7 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 				return [
 					entry(
 						KERNEL_CAPABILITY_OWNER,
-						"Ryot data schemas, inline RyotQL queries, collections and saved views",
+						"Ryot data schemas, inline RyotQL queries, collections, saved views and private page drafts",
 						null,
 					),
 					...sortBy(listed, (listing) => listing.namespace),
