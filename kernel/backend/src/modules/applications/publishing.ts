@@ -1,4 +1,4 @@
-import type { EntrySelection } from "@ryot-io/contract/modules/publishing/schemas";
+import type { AnswerFormat, EntrySelection } from "@ryot-io/contract/modules/publishing/schemas";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
@@ -32,21 +32,23 @@ export const makeEntryProjection = Effect.gen(function* () {
 	) {
 		const { entry, fields, definition } = yield* available(owner, id);
 		const selected = [];
-		const row = (name: string, detail: null | string, jpeg?: string) => ({
-			name,
-			jpeg,
-			detail,
-			image: null,
-			subject: id,
-			membershipId: null,
-		});
+		const row = (
+			name: string,
+			detail: null | string,
+			format: typeof AnswerFormat.Type,
+			jpeg?: string,
+		) => ({ name, jpeg, format, detail, image: null, subject: id, membershipId: null });
 		if (consent.name) {
 			const item = yield* Effect.fromNullishOr(yield* repository.item(owner, entry.itemId));
-			selected.push(row(definition.itemName, item.name));
+			selected.push(row(definition.itemName, item.name, "text"));
 		}
 		if (consent.date) {
 			selected.push(
-				row(definition.entryName, entry.localDate ?? entry.occurredAt.toISOString().slice(0, 10)),
+				row(
+					definition.entryName,
+					entry.localDate ?? entry.occurredAt.toISOString().slice(0, 10),
+					"date",
+				),
 			);
 		}
 		for (const key of new Set(consent.fields)) {
@@ -54,7 +56,7 @@ export const makeEntryProjection = Effect.gen(function* () {
 			const answer = yield* Effect.fromNullishOr(entry.answers[key]);
 			if (typeof answer === "object" && "kind" in answer) {
 				if (answer.kind === "location" && field.kind === "location") {
-					selected.push(row(field.name, `${answer.latitude}, ${answer.longitude}`));
+					selected.push(row(field.name, `${answer.latitude}, ${answer.longitude}`, "location"));
 				}
 				if (answer.kind === "photos" && field.kind === "photos") {
 					for (const photoId of answer.ids) {
@@ -62,18 +64,18 @@ export const makeEntryProjection = Effect.gen(function* () {
 						if (photo.entryId !== id) {
 							return yield* Effect.fail("Missing photo");
 						}
-						selected.push(row(field.name, null, photo.thumbnail));
+						selected.push(row(field.name, null, "photos", photo.thumbnail));
 					}
 				}
 			} else if (field.kind === "choice" || field.kind === "multiple") {
 				const values = Array.isArray(answer) ? answer : [answer];
 				for (const option of field.options) {
 					if (values.includes(option.id)) {
-						selected.push(row(field.name, option.name));
+						selected.push(row(field.name, option.name, field.kind));
 					}
 				}
-			} else if (typeof answer !== "object") {
-				selected.push(row(field.name, String(answer)));
+			} else if (typeof answer !== "object" && field.kind !== "ratings" && field.kind !== "links") {
+				selected.push(row(field.name, String(answer), field.kind));
 			}
 		}
 		return { selected, excluded: 0, title: title ?? definition.entryName };

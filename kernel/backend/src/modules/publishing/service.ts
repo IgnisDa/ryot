@@ -32,12 +32,12 @@ import { PublishingRepository } from "./repository";
 
 const publishedItem = (
 	request: ShareRequest,
-	{ key, name, image, value, detail, section }: PublishedItem,
+	{ key, name, image, value, detail, format, section }: PublishedItem,
 ): PublishedItem => {
 	const fields = request.sections?.[(section ?? 0) - 1]?.record?.percent
 		? { percent: value }
 		: { value };
-	return { key, name, image, detail, section, ...(value === undefined ? {} : fields) };
+	return { key, name, image, detail, format, section, ...(value === undefined ? {} : fields) };
 };
 const presentation = (request: ShareRequest, active?: ReadonlySet<string>) => ({
 	...(request.intro ? { intro: request.intro } : {}),

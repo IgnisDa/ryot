@@ -1,4 +1,8 @@
-import type { PublicAddress, ShareRequest } from "@ryot-io/contract/modules/publishing/schemas";
+import type {
+	PublicAddress,
+	PublishedFormat,
+	ShareRequest,
+} from "@ryot-io/contract/modules/publishing/schemas";
 import {
 	boolean,
 	doublePrecision,
@@ -92,6 +96,7 @@ export const sharedRow = snakeCase.table(
 		subject: text().notNull(),
 		ordinal: integer().notNull(),
 		section: integer().notNull().default(0),
+		format: text().$type<PublishedFormat>().notNull().default("list"),
 		membershipId: text().references(() => relationship.id, { onDelete: "set null" }),
 		editionId: text()
 			.notNull()

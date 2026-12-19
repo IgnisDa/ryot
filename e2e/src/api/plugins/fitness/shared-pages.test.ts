@@ -63,6 +63,7 @@ it.live("publishes only periods and workout counts from a declared trend", () =>
 			image: null,
 			detail: null,
 			key: point.key,
+			format: "series",
 			name: point.name,
 		});
 		const updated = yield* client.call((api) =>
@@ -117,7 +118,14 @@ it.live("resolves only the exercises referenced by the chosen template", () =>
 		const [item] = preview.content.items;
 		assertPresent(item, "Missing exercise");
 		expect(preview.content.items).toEqual([
-			{ section: 1, image: null, detail: null, key: item.key, name: "Front squat" },
+			{
+				section: 1,
+				image: null,
+				detail: null,
+				key: item.key,
+				format: "sequence",
+				name: "Front squat",
+			},
 		]);
 	}),
 );

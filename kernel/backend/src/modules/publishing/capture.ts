@@ -3,6 +3,7 @@ import { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type Dataset,
+	type PublishedFormat,
 	type ShareRequest,
 	SharingError,
 } from "@ryot-io/contract/modules/publishing/schemas";
@@ -169,6 +170,7 @@ export class PageCapture extends Context.Service<PageCapture>()(
 					}
 				}
 				const selected = [];
+				const format: PublishedFormat = collection ? "gallery" : "feature";
 				for (const item of output.items) {
 					if (
 						item.restriction !== null ||
@@ -191,6 +193,7 @@ export class PageCapture extends Context.Service<PageCapture>()(
 							: null;
 					selected.push({
 						image,
+						format,
 						name: item.name,
 						subject: item.id,
 						membershipId: request.automatic ? item.membershipId : null,
@@ -371,6 +374,7 @@ export class PageCapture extends Context.Service<PageCapture>()(
 								selected.push({
 									...base,
 									name: row.name,
+									format: "article",
 									subject: row.subject,
 									detail: choice.text ? row.text : null,
 									...(choice.percent && row.percent !== null ? { value: row.percent } : {}),
@@ -425,7 +429,12 @@ export class PageCapture extends Context.Service<PageCapture>()(
 								return yield* large();
 							}
 							for (const item of items) {
-								selected.push({ ...base, name: item.name, subject: item.id });
+								selected.push({
+									...base,
+									name: item.name,
+									subject: item.id,
+									format: mapping.selection === "ordered" ? "sequence" : "gallery",
+								});
 							}
 							continue;
 						}
@@ -460,6 +469,7 @@ export class PageCapture extends Context.Service<PageCapture>()(
 								value,
 								image: null,
 								detail: null,
+								format: "series",
 								section: index + 1,
 								membershipId: null,
 								subject: request.source.id,
@@ -531,6 +541,7 @@ export class PageCapture extends Context.Service<PageCapture>()(
 							}
 							return {
 								name: item.name,
+								format: item.format,
 								detail: item.detail,
 								subject: item.subject,
 								section: item.section,

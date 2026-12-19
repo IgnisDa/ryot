@@ -92,8 +92,10 @@ it.live(
 					}),
 				);
 			const answersOnly = yield* preview(["return"]);
+			expect(answersOnly.content.items[0]?.format).toBe("boolean");
 			expect(answersOnly.content.items.map((item) => item.detail)).toEqual(["true"]);
 			const location = yield* preview(["pin"]);
+			expect(location.content.items[0]?.format).toBe("location");
 			expect(location.content.items.map((item) => item.detail)).toEqual(["59.32, 18.07"]);
 			const withName = yield* preview([], true, true);
 			expect(withName.content.items.map((item) => item.detail)).toEqual([
@@ -101,6 +103,7 @@ it.live(
 				first.localDate,
 			]);
 			const photos = yield* preview(["images"]);
+			expect(photos.content.items[0]?.format).toBe("photos");
 			expect(photos.content.items[0]?.image).toStartWith("data:image/jpeg;base64,");
 			const { url } = yield* client.call((api) =>
 				api.publishing.publish({ payload: { preparation: photos.preparation } }),

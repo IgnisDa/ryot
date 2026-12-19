@@ -288,7 +288,7 @@ it.live("publishes each owned title once without inventory details or unowned ti
 		const [item] = preview.content.items;
 		assertPresent(item, "Missing movie");
 		expect(preview.content.items).toEqual([
-			{ section: 1, image: null, name: "Moon", detail: null, key: item.key },
+			{ section: 1, image: null, name: "Moon", detail: null, key: item.key, format: "gallery" },
 		]);
 	}),
 );
@@ -348,6 +348,7 @@ it.live("shares a single review only after choosing individual fields", () =>
 			percent: 82,
 			detail: null,
 			key: rating.key,
+			format: "article",
 			name: "Night train",
 		});
 		const [text] = (yield* prepare(true, false)).content.items;
@@ -356,6 +357,7 @@ it.live("shares a single review only after choosing individual fields", () =>
 			section: 1,
 			image: null,
 			key: text.key,
+			format: "article",
 			name: "Night train",
 			detail: "The last shot stayed with me.",
 		});

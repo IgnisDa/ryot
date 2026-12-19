@@ -92,9 +92,26 @@ export const manualSharing = ({
 		? { sections: sections.map(({ plot: _plot, automatic: _automatic, ...part }) => part) }
 		: {}),
 });
+export const AnswerFormat = Schema.Literals([
+	"text",
+	"number",
+	"boolean",
+	"date",
+	"choice",
+	"multiple",
+	"photos",
+	"location",
+	"rating",
+]);
+export const PublishedFormat = Schema.Union([
+	AnswerFormat,
+	Schema.Literals(["feature", "gallery", "list", "article", "sequence", "series", "daily"]),
+]);
+export type PublishedFormat = typeof PublishedFormat.Type;
 export const PublishedItem = strictStruct({
 	key: token,
 	name: Schema.String,
+	format: PublishedFormat,
 	image: Schema.NullOr(Schema.String),
 	section: Schema.optional(Schema.Int),
 	detail: Schema.NullOr(Schema.String),
