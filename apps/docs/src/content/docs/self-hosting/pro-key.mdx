@@ -1,0 +1,115 @@
+---
+title: Ryot Pro
+description: What Ryot Pro adds to a self-hosted server, how to activate it with a Pro key, and how to fix activation problems.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import { proFeatureGroups } from "@ryot-io/product-facts/pro";
+
+Ryot Pro adds extra features to your own server. Buy a Pro key, add it to your server's settings,
+and everyone on that server gets the Pro features. Without a key, your server runs the free
+Community edition. Both use the same data, so you can switch at any time.
+
+## What Pro adds
+
+Without Pro, Ryot marks these features as needing Ryot Pro.
+
+{proFeatureGroups.map((group) => (
+
+  <>
+    <p>
+      <strong>{group.title}</strong>
+    </p>
+    <ul>
+      {group.features.map((feature) => (
+        <li>
+          {feature.map((part) => {
+            if (typeof part === "string") {
+              return part;
+            }
+            return "control" in part ? (
+              <strong>{part.control}</strong>
+            ) : (
+              <a href={part.docsPath}>{part.name}</a>
+            );
+          })}
+        </li>
+      ))}
+    </ul>
+  </>
+))}
+
+## Activate Pro
+
+<Steps>
+
+1. Buy a Pro key from the [Ryot website](https://ryot.io).
+
+2. Add it to the `ryot` service as `SERVER_PRO_KEY`:
+
+   ```yaml title="docker-compose.yml" ins={6}
+   services:
+     ryot:
+       environment:
+         - FRONTEND_URL=https://ryot.example.com
+         # ...your other settings
+         - SERVER_PRO_KEY=<your-pro-key>
+   ```
+
+   On Kubernetes, set `secret.proKey.value` or `secret.proKey.existingSecret` in the
+   [Helm chart](/self-hosting/deployment#kubernetes-helm).
+
+3. Restart Ryot.
+
+4. Check that Pro is on. A small sparkle appears on your avatar at the bottom of the sidebar (in
+   the menu on phones).
+
+</Steps>
+
+## How verification works
+
+Ryot checks your key with `https://ryot.io` when it first needs to, then again every hour.
+Restarting Ryot checks it again right away.
+
+If the key can't be confirmed, your server switches to the Community edition. Nothing is deleted,
+and Pro features come back as soon as a check succeeds.
+
+| Situation                               | What happens                                   |
+| --------------------------------------- | ---------------------------------------------- |
+| No `SERVER_PRO_KEY` set                 | Community edition.                             |
+| Key is not valid                        | Community edition.                             |
+| Subscription has expired                | Community edition, with a warning in the logs. |
+| `ryot.io` can't be reached, or is slow  | Community edition, with a warning in the logs. |
+| `ryot.io` sends a reply Ryot can't read | Community edition, with a warning in the logs. |
+
+Because Ryot checks once an hour, Pro can keep working for up to an hour after a subscription ends.
+After a failed check, Pro can stay off for up to an hour unless you restart Ryot.
+
+### What happens to your data without Pro
+
+Everything people made with Pro features stays. They can still see it, but can't make changes that
+need Pro until Pro is back. For example, Pro integrations stop, and editing a workout template says
+it needs Ryot Pro.
+
+## If something goes wrong
+
+<Steps>
+
+1. Check `SERVER_PRO_KEY` for extra spaces or quotation marks.
+2. Check that your subscription is active on the [Ryot website](https://ryot.io).
+   If you bought your key before Ryot `v11`, make a new one there, as described in
+   [Upgrading](/self-hosting/upgrading#7-make-a-new-pro-key).
+3. Check that your server can reach `https://ryot.io` over HTTPS.
+4. Restart Ryot to check the key again right away, for example after renewing.
+5. To check that Pro is on, open `<FRONTEND_URL>/api/system/config`. It lists `"pro"` under
+   `entitlements` when your key is accepted.
+6. For more detail, set `SERVER_LOG_LEVEL=debug`, restart, and download the log file in
+   **Instance Admin**, under **Server logs**. It says whether the key was accepted.
+
+</Steps>
+
+## Privacy
+
+To check your key, Ryot sends only the key itself. Keys bought before Ryot `v11` are checked with
+Unkey, a licensing service, until they stop working. No account data or usage information is
+sent.

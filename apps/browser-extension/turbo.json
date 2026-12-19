@@ -1,0 +1,18 @@
+{
+	"extends": ["//"],
+	"tasks": {
+		"build": {
+			"env": ["RYOT_VERSION"],
+			"dependsOn": [
+				"^transit",
+				"messages",
+				"@ryot-io/brand#build",
+				"@ryot-io/kernel-messages#build"
+			]
+		},
+		"messages": {
+			"outputs": ["dist/messages/**"],
+			"inputs": ["messages/**", "src/**", "tooling/**", "$TURBO_ROOT$/packages/i18n/src/**"]
+		}
+	}
+}

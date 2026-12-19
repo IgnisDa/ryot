@@ -1,0 +1,45 @@
+---
+title: Kodi
+description: Record the movies and episodes you play in Kodi in Ryot, using the Ryot add-on for Kodi.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+The Ryot add-on for [Kodi](https://kodi.tv) records your progress in Ryot while you watch movies
+and episodes.
+
+## Before you start
+
+- Your movies and shows must be in your Kodi library, identified with Kodi's usual scrapers. Files
+  you play from outside the library aren't recorded.
+- Your server administrator needs to have set up TMDB. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **Kodi**.
+2. Select **Continue**, then **Connect**.
+3. Open the new integration and copy its **Webhook URL**.
+4. Download `script.ryot.zip` from the latest
+   [Ryot release on GitHub](https://github.com/ignisda/ryot/releases).
+5. In Kodi,
+   [install the add-on from the ZIP file](https://kodi.wiki/view/Add-on_manager#How_to_install_from_a_ZIP_file).
+   It appears under **Services** as **Ryot**.
+6. Open the add-on's **Configure** screen, paste the URL into **Ryot webhook URL** and save.
+
+</Steps>
+
+## What comes across
+
+Your progress through movies and episodes in your Kodi library, with Kodi as where you watched.
+[Minimum progress and Maximum progress](/integrations/overview#common-settings) decide when progress
+is too small to keep and when it counts as finished.
+
+## If something goes wrong
+
+**Nothing arrives.**
+Check that the add-on is turned on and the webhook URL is filled in. Kodi's debug log has lines
+starting with `Ryot:` that say why something was skipped.

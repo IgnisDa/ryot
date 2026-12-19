@@ -1,0 +1,94 @@
+{
+	"name": "@ryot-io/plugin-kit",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/plugin-kit"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
+	"sideEffects": false,
+	"exports": {
+		"./config": {
+			"types": "./src/config.ts",
+			"default": "./src/config.ts"
+		},
+		"./compression": {
+			"types": "./src/compression.ts",
+			"default": "./src/compression.ts"
+		},
+		"./effect": {
+			"types": "./src/effect.ts",
+			"default": "./src/effect.ts"
+		},
+		"./operations": {
+			"types": "./src/operations.ts",
+			"default": "./src/operations.ts"
+		},
+		"./ryotql": {
+			"types": "./src/ryotql.ts",
+			"default": "./src/ryotql.ts"
+		},
+		"./schema": {
+			"types": "./src/schema.ts",
+			"default": "./src/schema.ts"
+		},
+		"./import-inputs": {
+			"types": "./src/import-inputs.ts",
+			"default": "./src/import-inputs.ts"
+		},
+		"./languages": {
+			"types": "./src/languages.ts",
+			"default": "./src/languages.ts"
+		},
+		"./manifest": {
+			"types": "./src/manifest.ts",
+			"default": "./src/manifest.ts"
+		},
+		"./messages": {
+			"types": "./src/messages.ts",
+			"default": "./src/messages.ts"
+		},
+		"./messages-module": {
+			"types": "./src/messages-module.ts",
+			"default": "./src/messages-module.ts"
+		},
+		"./testing": {
+			"types": "./src/testing.ts",
+			"default": "./src/testing.ts"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@ryot-io/config": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/ryotql": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"effect": "4.2.1",
+		"fflate": "0.8.3",
+		"@ryot-io/languages": "workspace:*"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*",
+		"bun-types": "1.4.5"
+	}
+}

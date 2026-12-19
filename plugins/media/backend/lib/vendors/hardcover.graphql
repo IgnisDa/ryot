@@ -1,0 +1,138 @@
+schema {
+	query: query_root
+}
+
+input Boolean_comparison_exp {
+	_eq: Boolean
+}
+
+input Int_comparison_exp {
+	_eq: Int
+}
+
+type SearchOutput {
+	results: jsonb
+}
+
+input String_comparison_exp {
+	_eq: String
+}
+
+type authors {
+	alternate_names: jsonb!
+	bio: String
+	born_date: date
+	contributions: [contributions!]!
+	death_date: date
+	image: images
+	links: jsonb!
+	name: String!
+	slug: String
+}
+
+scalar bigint
+
+type book_series {
+	book: books
+	series: series
+}
+
+input book_series_bool_exp {
+	book: books_bool_exp
+}
+
+input book_series_order_by {
+	position: order_by
+}
+
+type books {
+	book_series: [book_series!]!
+	cached_tags: jsonb!
+	contributions: [contributions!]!
+	default_physical_edition: editions
+	description: String
+	id: Int!
+	image: images
+	images: [images!]!
+	pages: Int
+	release_date: date
+	release_year: Int
+	slug: String
+	title: String
+}
+
+input books_bool_exp {
+	book_status_id: smallint_comparison_exp
+	compilation: Boolean_comparison_exp
+	default_physical_edition: editions_bool_exp
+	slug: String_comparison_exp
+}
+
+type contributions {
+	author: authors
+	author_id: Int!
+	book: books
+	contribution: String
+}
+
+scalar date
+
+type editions {
+	book: books!
+	book_id: Int!
+	publisher: publishers
+}
+
+input editions_bool_exp {
+	_or: [editions_bool_exp!]
+	isbn_10: String_comparison_exp
+	isbn_13: String_comparison_exp
+	language_id: Int_comparison_exp
+}
+
+type images {
+	url: String
+}
+
+scalar jsonb
+
+enum order_by {
+	asc
+	asc_nulls_first
+	asc_nulls_last
+	desc
+	desc_nulls_first
+	desc_nulls_last
+}
+
+type publishers {
+	editions: [editions!]!
+	id: bigint!
+	name: String
+	slug: String!
+}
+
+type query_root {
+	authors_by_pk(id: Int!): authors
+	books(where: books_bool_exp): [books!]!
+	books_by_pk(id: Int!): books
+	editions(limit: Int, where: editions_bool_exp): [editions!]!
+	publishers_by_pk(id: bigint!): publishers
+	search(page: Int, per_page: Int, query: String!, query_type: String): SearchOutput
+	series_by_pk(id: Int!): series
+}
+
+type series {
+	book_series(order_by: [book_series_order_by!], where: book_series_bool_exp): [book_series!]!
+	books_count: Int!
+	description: String
+	id: Int!
+	name: String!
+	slug: String!
+}
+
+scalar smallint
+
+input smallint_comparison_exp {
+	_eq: smallint
+}

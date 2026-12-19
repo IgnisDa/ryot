@@ -1,0 +1,262 @@
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import {
+	type AddAction,
+	addToCollectionAction,
+	BrowserInlineError,
+	type BrowserQueryInput,
+	type BrowserResultsInput,
+	EntityBrowserController,
+	EntityBrowserResults,
+} from "@ryot-io/plugin-client-sdk/browser";
+import { usePageContext } from "@ryot-io/plugin-client-sdk/plugin";
+import {
+	createRyotQuery,
+	useDisplayText,
+	useRyot,
+	useRyotQuery,
+	useRyotSchedule,
+	useT,
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import type { DescribeResponse, PluginExecutionSource } from "@ryot-io/plugin-kit/ryotql";
+import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { queryFilterFields } from "@ryot-io/ryotql-recipes/filters";
+import {
+	decodeEntityBrowserResult,
+	decodeSavedViewCount,
+	decodeSavedViewIds,
+	EntityBrowserPageInput,
+	type EntityBrowserResult,
+} from "@ryot-io/ryotql-recipes/saved-views";
+import { type ComponentProps, type ReactNode, useState } from "react";
+
+export type EntityBrowserResultsRenderer = (
+	input: BrowserResultsInput<EntityBrowserResult>,
+) => ReactNode;
+
+type BrowserViewInput = Pick<typeof EntityBrowserPageInput.Type, "view" | "target" | "settings">;
+
+type ControllerProps = ComponentProps<typeof EntityBrowserController<EntityBrowserResult, Error>>;
+
+const controlsQuery = createRyotQuery<
+	typeof EntityBrowserPageInput.Type.target,
+	typeof DescribeResponse.Type
+>(({ input, client }) =>
+	client.data.describe({ query: "count", kind: "savedView", reference: input.reference }),
+);
+
+type EntityBrowserPageProps = {
+	readonly add?: AddAction | undefined;
+	readonly renderResults?: undefined | EntityBrowserResultsRenderer;
+};
+
+const EntityBrowserView = ({
+	add,
+	input,
+	controls,
+	errorTitle,
+	selectable,
+	viewContext,
+	menuActions,
+	errorMessage,
+	renderSummary,
+	renderResults,
+}: EntityBrowserPageProps & {
+	readonly selectable: boolean;
+	readonly input: BrowserViewInput;
+	readonly errorTitle: ControllerProps["errorTitle"];
+	readonly menuActions?: ControllerProps["menuActions"];
+	readonly errorMessage: ControllerProps["errorMessage"];
+	readonly renderSummary?: ControllerProps["renderSummary"];
+	readonly viewContext: ComponentProps<typeof EntityBrowserResults>["viewContext"];
+	readonly controls: {
+		readonly sortChoices: typeof DescribeResponse.Type.sort;
+		readonly filterFields: ReturnType<typeof queryFilterFields>;
+	};
+}) => {
+	const ryot = useRyot();
+	const schedule = useRyotSchedule();
+	const source = (query: string): PluginExecutionSource => ({
+		query,
+		kind: "savedView",
+		reference: input.target.reference,
+	});
+	const argumentsFor = (searchText: string) =>
+		input.settings.controls?.search === undefined
+			? {}
+			: { [input.settings.controls.search]: searchText };
+	const [query] = useState(() =>
+		createRyotQuery<BrowserQueryInput, EntityBrowserResult, Error>(
+			({ client, input: { filter, cursor, searchText, sortChoice } }) =>
+				client.data.execute(
+					{
+						arguments: argumentsFor(searchText),
+						source: source(input.settings.sourceName),
+						...(filter === null ? {} : { filter }),
+						...(sortChoice === "" ? {} : { sort: sortChoice }),
+						pages: {
+							[input.settings.sourceName]: {
+								limit: input.settings.pageSize,
+								...(cursor === null ? {} : { after: cursor }),
+							},
+						},
+					},
+					(response) =>
+						decodeEntityBrowserResult(response, input.settings.sourceName, input.settings),
+				),
+			{ cancelOnUnmount: true },
+		),
+	);
+	const t = useT();
+	const displayText = useDisplayText();
+	const viewName = input.view
+		? displayText(input.view.name)
+		: t(kernelMessage("renderer.entity-browser.title"));
+	const route = input.view?.createRoute;
+	const library = input.view?.library;
+	const subject = input.settings.subject.schemas[0];
+	const schema =
+		subject.owner.kind === "plugin" ? { slug: subject.slug, owner: subject.owner } : undefined;
+	const browserAdd = (): AddAction | undefined => {
+		if (add) {
+			return add;
+		}
+		const label = t(kernelMessage("common.action.add"));
+		if (route) {
+			return {
+				label,
+				searchesOnline: false,
+				open: () => ryot.navigation.push({ ...route, search: {}, kind: "plugin-route" }),
+			};
+		}
+		if (!library || !schema) {
+			return undefined;
+		}
+		return {
+			label,
+			searchesOnline: true,
+			open: (initialQuery) =>
+				schedule.run(
+					ryot.screens
+						.pickEntity({ schema, library, ...(initialQuery ? { initialQuery } : {}) })
+						.pipe(Effect.ignore),
+					() => undefined,
+				),
+		};
+	};
+	return (
+		<EntityBrowserController
+			query={query}
+			name={viewName}
+			add={browserAdd()}
+			errorTitle={errorTitle}
+			menuActions={menuActions}
+			errorMessage={errorMessage}
+			renderSummary={renderSummary}
+			layouts={input.settings.layouts}
+			sortChoices={controls.sortChoices}
+			icon={input.view?.icon ?? "library"}
+			filterFields={controls.filterFields}
+			identityKey={JSON.stringify(viewContext)}
+			canSearch={input.settings.controls?.search !== undefined}
+			defaultLayout={
+				input.settings.layouts.includes(input.settings.defaultLayout)
+					? input.settings.defaultLayout
+					: input.settings.layouts[0]
+			}
+			count={(client, { filter, searchText }) =>
+				client.data.execute(
+					{
+						source: source("count"),
+						arguments: argumentsFor(searchText),
+						...(filter === null ? {} : { filter }),
+					},
+					decodeSavedViewCount,
+				)
+			}
+			renderResults={(results) =>
+				renderResults?.(results) ?? (
+					<EntityBrowserResults
+						items={results.items}
+						layout={results.layout}
+						settled={results.settled}
+						viewContext={viewContext}
+						selection={results.selection}
+						columns={input.settings.tableColumns}
+					/>
+				)
+			}
+			selection={
+				selectable
+					? {
+							actions: [addToCollectionAction(ryot)],
+							readIds: (client, { after, filter, searchText }) =>
+								client.data.execute(
+									{
+										source: source("ids"),
+										arguments: argumentsFor(searchText),
+										...(filter === null ? {} : { filter }),
+										pages: { ids: after === undefined ? {} : { after } },
+									},
+									decodeSavedViewIds,
+								),
+						}
+					: undefined
+			}
+		/>
+	);
+};
+
+const BrowseDefinitions = ({
+	add,
+	input,
+	renderResults,
+}: EntityBrowserPageProps & { readonly input: typeof EntityBrowserPageInput.Type }) => {
+	const t = useT();
+	const controls = useRyotQuery(controlsQuery, input.target);
+	const errorTitle = t(kernelMessage("renderer.entity-browser.unavailable"));
+	if (controls.data === undefined) {
+		return (
+			<PluginScreenFrame
+				title={input.view ? input.view.name : kernelMessage("renderer.entity-browser.title")}
+			>
+				{controls.isError ? (
+					<BrowserInlineError
+						title={errorTitle}
+						onRetry={controls.refetch}
+						message={t(kernelMessage("renderer.entity-browser.filters-failed"))}
+					/>
+				) : null}
+			</PluginScreenFrame>
+		);
+	}
+	return (
+		<EntityBrowserView
+			add={add}
+			selectable
+			input={input}
+			errorTitle={errorTitle}
+			renderResults={renderResults}
+			key={JSON.stringify(controls.data)}
+			viewContext={{ savedView: input.target.reference }}
+			errorMessage={t(kernelMessage("renderer.entity-browser.results-failed"))}
+			controls={{
+				sortChoices: controls.data.sort,
+				filterFields: queryFilterFields(controls.data.filter),
+			}}
+		/>
+	);
+};
+
+export default function EntityBrowserPage({ add, renderResults }: EntityBrowserPageProps = {}) {
+	const t = useT();
+	const page = Schema.decodeUnknownResult(EntityBrowserPageInput)(usePageContext());
+	return Result.isFailure(page) ? (
+		<PluginScreenFrame title={kernelMessage("renderer.entity-browser.title")}>
+			<StatusMessage tone="error">{t(kernelMessage("renderer.view.invalid"))}</StatusMessage>
+		</PluginScreenFrame>
+	) : (
+		<BrowseDefinitions add={add} input={page.success} renderResults={renderResults} />
+	);
+}

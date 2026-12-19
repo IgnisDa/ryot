@@ -1,0 +1,127 @@
+---
+title: Exercises and personal bests
+description: See each exercise's history and personal bests, keep private notes, set per-exercise defaults, and create, duplicate or merge exercises.
+sidebar:
+  label: Exercises and personal bests
+  order: 5
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Every exercise has its own page with your full history: how your numbers have changed, your
+personal bests, recent workouts and your own notes on form and setup.
+
+## Your exercises
+
+**Exercises** lists the exercises in your library. An exercise joins your library the first time
+you add it to a workout, add it from search, or create it yourself.
+
+Use **Add** at the top to find more exercises. Filters narrow the list by muscle, equipment, kind,
+level and more, including **Times performed** and **Last done**.
+
+Each exercise has a **kind** that decides what you record for each set:
+
+| Kind                            | You record                       |
+| ------------------------------- | -------------------------------- |
+| **Reps and weight**             | Weight and reps                  |
+| **Reps**                        | Reps only, such as pull-ups      |
+| **Duration**                    | Time, such as a plank            |
+| **Distance and duration**       | Distance and time, such as a run |
+| **Reps and duration**           | Reps and time                    |
+| **Reps, duration and distance** | All three                        |
+
+## An exercise's page
+
+- **Muscles worked**, marked **Primary**, **Secondary** or **Stabilizer**, and the equipment it
+  uses.
+- **How to perform**: step-by-step instructions, with pictures where available.
+- **Your history**: monthly charts of your volume, reps, best set, estimated one-rep max and more,
+  over 1 year, 3 years or all time. **Best weight by rep count** shows your heaviest set for each
+  number of reps.
+- **Personal bests** and **Recent sessions**.
+- **Your notes**, plus notes you wrote on this exercise's sets **From your workouts**.
+
+If a workout is going, **Add to current workout** adds the exercise to it.
+
+## Personal bests
+
+Ryot finds your personal bests from every set you've logged. Depending on the exercise, these
+include:
+
+- **Heaviest weight**
+- **Est. 1RM**
+- **Best set volume** (weight × reps)
+- **Most reps**
+- **Longest set** (time)
+- **Longest distance**
+- **Fastest speed**
+
+A new personal best is marked on the workout's page and listed under **Recent personal bests** on
+the Fitness home page. If you edit or delete an old workout, Ryot updates your personal bests.
+
+## Keep notes on an exercise
+
+<Steps>
+
+1. Open the exercise and choose **Post a review** from **More exercise actions**, or select
+   **New note** under **Your notes**.
+2. Write your cues, setup or how it felt. You can add a rating too.
+3. Select **Save note**.
+
+</Steps>
+
+Only you can see your notes. Edit or delete them from the note's menu.
+
+## Set per-exercise defaults
+
+Choose **Preferences** from **More exercise actions** to set this exercise's units, such as pounds
+instead of kilograms, and its rest times for each kind of set. Leave a field blank to use your
+[Fitness settings](/fitness/settings), or enter 0 for no rest. These apply to every future workout
+with this exercise.
+
+## Create a custom exercise
+
+<Steps>
+
+1. Open **Exercises** and select **Add**, or select **Add exercises** in a workout.
+2. Select **Create manually**.
+3. Enter a **Name** and choose its **Kind**. You can't change the kind later.
+4. If you like, add instructions, level, force and mechanic, the muscles it works and the
+   equipment it uses. If a muscle or piece of equipment is missing, you can add your own from the
+   same list.
+5. Save.
+
+</Steps>
+
+Your own exercises show **Created by you** and have an **Edit** button. You can't edit the
+exercises Ryot finds for you, but **Duplicate** in **More exercise actions** makes a copy you can
+edit.
+
+Changing an exercise's muscles or equipment doesn't change your past workouts.
+
+## Merge two exercises
+
+If you've logged the same movement under two exercises, merge them.
+
+<Steps>
+
+1. Open the exercise you want to get rid of.
+2. Choose **Merge into…** from **More exercise actions**.
+3. Pick the exercise to keep. Only exercises of the same kind are offered.
+4. Confirm with **Merge**.
+
+</Steps>
+
+Your history, notes and collections move to the exercise you kept, your templates switch to it, and
+the other exercise leaves your library.
+
+You can't merge an exercise that's in a workout or template you're editing. Finish or discard it
+first.
+
+## If something goes wrong
+
+**"This exercise isn't in your library, so it wasn't added."**
+Add the exercise to your library from its page first, then add it to the workout.
+
+**"Couldn't finish merging. Try again."**
+A template that uses the exercise may have changed at the same time. Try the merge again.

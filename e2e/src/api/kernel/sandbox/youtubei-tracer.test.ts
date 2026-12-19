@@ -1,0 +1,112 @@
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
+import { randomUuid } from "@ryot-io/testing/random";
+import { Deferred, Effect } from "effect";
+
+import {
+	createAuthenticatedClient,
+	enqueueSandboxScript,
+	installTestPluginBundle,
+	pollSandboxResult,
+	pollUntil,
+	requireCompletedSandboxValue,
+	uninstallTestPlugin,
+} from "~/fixtures/kernel";
+import { requireArray, requireNumber } from "~/support/assertions";
+import { describe, expect, it } from "~/support/effect-test";
+
+const youtubeiSource = (input: { readonly name: string; readonly slug: string }) => `
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";
+
+export default defineOperation({
+  name: ${JSON.stringify(input.name)},
+  slug: ${JSON.stringify(input.slug)},
+  output: Schema.Array(Schema.Number),
+  input: Schema.Struct({ firstUrl: Schema.String, secondUrl: Schema.String }),
+  run: (input, host) => Effect.gen(function* () {
+    const clientHost: Pick<ScriptHost, "httpCall"> = {
+      httpCall: (method, url, options) => host.httpCall(
+        method,
+					new URL(url, "https://www.youtube.com").pathname.includes("/first")
+          ? input.firstUrl
+          : input.secondUrl,
+        options,
+      ),
+    };
+    const client = yield* createYoutubeMusicClient(clientHost, undefined, {
+      retrievePlayer: false,
+      retrieveInnertubeConfig: false,
+    });
+			const first = yield* Effect.tryPromise(() => client.actions.execute("/first", { value: 1 })).pipe(
+				Effect.catch(() => Effect.succeed({ status_code: 599 })),
+			);
+    yield* host.httpCall("GET", new URL("/checkpoint", input.firstUrl).href);
+    const second = yield* Effect.tryPromise(() => client.actions.execute("/second", { value: 2 }));
+    return [first.status_code, second.status_code];
+  }).pipe(Effect.map((output) => ({ output }))),
+});
+`;
+
+describe("Youtubei durable tracer", () => {
+	it.live("replays sequential internal fetches without repeating completed HTTP", () =>
+		Effect.gen(function* () {
+			const secondRequestReleased = yield* Deferred.make<void>();
+			const http = yield* startFakeHttpServerScoped((url) =>
+				url.pathname === "/second"
+					? Deferred.await(secondRequestReleased).pipe(Effect.as(Response.json({ ok: true })))
+					: Response.json({ ok: true }),
+			);
+			yield* Effect.addFinalizer(() => Deferred.succeed(secondRequestReleased, undefined));
+			const scriptSlug = `youtubei-tracer-${yield* randomUuid}`;
+			const entry = "backend/scripts/youtubei-tracer.sandbox.ts";
+			const plugin = yield* Effect.acquireRelease(
+				installTestPluginBundle({
+					scope: "system",
+					httpOrigins: [new URL(http.url).origin],
+					pluginSlug: `e2e-youtubei-tracer-${yield* randomUuid}`,
+					files: { [entry]: youtubeiSource({ slug: scriptSlug, name: "Youtubei tracer" }) },
+					httpRateLimits: [
+						{
+							requests: 1,
+							intervalMs: 2_000,
+							origins: [new URL(http.url).origin],
+							key: `e2e.youtubei-tracer.${yield* randomUuid}`,
+						},
+					],
+					scripts: [
+						{
+							entry,
+							slug: scriptSlug,
+							kind: "operation",
+							name: "Youtubei tracer",
+							capabilities: ["httpCall"],
+							requiredPluginConfigKeys: [],
+						},
+					],
+				}),
+				uninstallTestPlugin,
+			);
+			const { userId } = yield* createAuthenticatedClient();
+			const { jobId } = yield* enqueueSandboxScript(userId, {
+				lane: "interactive",
+				scriptId: plugin.scriptIds[scriptSlug] ?? plugin.scriptId,
+				context: { firstUrl: `${http.url}/first`, secondUrl: `${http.url}/second` },
+			});
+
+			yield* pollUntil(
+				"Youtubei tracer checkpoint request",
+				Effect.sync(() => (http.requests.some(({ path }) => path === "/checkpoint") ? true : null)),
+			);
+			yield* Deferred.succeed(secondRequestReleased, undefined);
+
+			const value = requireArray(
+				requireCompletedSandboxValue(yield* pollSandboxResult(userId, jobId), "Youtubei tracer"),
+				"Youtubei tracer output must be an array",
+			);
+			expect(value.map((status) => requireNumber(status, "Youtubei status"))).toEqual([200, 200]);
+			expect(http.requests.map(({ path }) => path)).toEqual(["/first", "/checkpoint", "/second"]);
+		}),
+	);
+});

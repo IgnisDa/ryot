@@ -1,0 +1,47 @@
+---
+title: Emby library
+description: Have Ryot keep a list of the movies and episodes on your Emby server as owned copies.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
+Ryot checks your Emby server every few minutes and records every movie and episode on it as a copy
+you own, with details such as resolution, HDR and audio format. It doesn't record what you watch;
+use [Emby playback](/integrations/emby-playback) for that.
+
+## Before you start
+
+- You need your Emby address and an Emby API key, which an Emby administrator can create in Emby's
+  server settings.
+- You need the ID of the Emby user whose libraries Ryot should read. Open that user in Emby's user
+  settings; the ID is in the page address.
+- Your server administrator needs to have set up TMDB. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+<PrivateServerAccess server="Emby" />
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **Emby library**.
+2. Enter the Emby address under **Base URL**, the user ID under **Server user ID** and the key
+   under **API key**.
+3. Select **Continue**, then **Connect**.
+
+</Steps>
+
+## What comes across
+
+Every movie and episode that user can see becomes an owned copy in Ryot, with its details. If a file
+has more than one version, each version is its own copy. When you remove a file from Emby, Ryot
+removes its copy too.
+
+## If something goes wrong
+
+**"Couldn't read this entry."**
+Emby doesn't know what the item is, an episode has no season or episode number, or the item has no
+file. Fix the item's details in Emby.

@@ -1,0 +1,59 @@
+{
+	"name": "@ryot-io/kernel-messages",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/kernel-messages"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"dist",
+		"src",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
+	"exports": {
+		"./catalog": {
+			"types": "./dist/catalog.ts",
+			"default": "./dist/catalog.ts"
+		},
+		"./locales/*": {
+			"types": "./dist/locales/*.d.mts",
+			"default": "./dist/locales/*.mjs"
+		},
+		"./message": {
+			"types": "./src/message.ts",
+			"default": "./src/message.ts"
+		},
+		"./testing": {
+			"types": "./src/testing.ts",
+			"default": "./src/testing.ts"
+		}
+	},
+	"scripts": {
+		"build": "bun run tooling/build-catalogs.ts",
+		"check:references": "bun run tooling/check-references.ts",
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@ryot-io/i18n": "workspace:*",
+		"effect": "4.2.1"
+	},
+	"devDependencies": {
+		"@effect/platform-bun": "4.2.1",
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"bun-types": "1.4.5"
+	}
+}

@@ -1,0 +1,38 @@
+import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
+import { Schema } from "effect";
+
+import { IngestionRecoveryCursor } from "#modules/imports/runtime/recovery-cursor";
+
+const IntegrationWebhookDelivery = Schema.Struct({
+	rawBody: Schema.String,
+	contentType: Schema.String,
+});
+
+type IntegrationWebhookDelivery = typeof IntegrationWebhookDelivery.Type;
+
+export const IntegrationRunJobData = Schema.Struct({
+	userId: UserId,
+	runId: ImportRunId,
+	accountUserId: UserId,
+	integrationId: IntegrationId,
+});
+
+export type IntegrationRunJobData = typeof IntegrationRunJobData.Type;
+
+const IntegrationSyncRun = Schema.Struct({
+	userId: UserId,
+	runId: ImportRunId,
+	accountUserId: UserId,
+	integrationId: IntegrationId,
+});
+
+export type IntegrationSyncRun = typeof IntegrationSyncRun.Type;
+export const IntegrationRecoveryPage = Schema.Struct({
+	runs: Schema.Array(IntegrationSyncRun),
+	next: Schema.NullOr(IngestionRecoveryCursor),
+});
+
+export class IntegrationRunError extends Schema.TaggedError<
+	IntegrationRunError,
+	{ readonly brand: unique symbol }
+>()("IntegrationRunError", { message: Schema.String }) {}

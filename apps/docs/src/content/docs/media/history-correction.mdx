@@ -1,0 +1,62 @@
+---
+title: Fix your media history
+description: Edit or delete activity records for a title, and understand how Ryot updates completions when you do.
+sidebar:
+  label: Fix your history
+  order: 3
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+You can edit or delete anything you logged on a title, for example when you picked the wrong
+episode or date, or imported something twice. Ryot then checks again whether the title counts as
+finished, so your stats stay right.
+
+## Edit an entry
+
+<Steps>
+
+1. Open the title and go to its **Activity** tab. For older entries, choose
+   **View complete history**.
+2. Open the entry's **Record actions** menu and choose **Edit**.
+3. Change what you need, such as the date, progress or time spent, then choose **Save changes**.
+
+</Steps>
+
+Some rows group several episodes you watched on one day. To edit those, open
+**View complete history** and edit each episode there.
+
+For a show or podcast, you can move an entry to a different episode of the same show or podcast.
+
+## Delete entries
+
+Open the entry's **Record actions** menu and choose **Delete**. If a row covers several entries,
+Ryot tells you how many it'll delete. You can't undo this.
+
+## How finishes update
+
+Ryot marks a title finished for you when your progress reaches the end or you've seen every
+episode. When you fix your history, it updates those for you too:
+
+- Raising progress to 100% can mark the title finished. Lowering it can undo that.
+- Fixing or deleting an episode updates whether the show or podcast counts as finished.
+- A finish you logged yourself is never removed for you. Edit or delete it yourself.
+- If you edit a finish Ryot added, it becomes yours, and Ryot stops changing it.
+- If you delete a finish Ryot added, Ryot won't add that same finish again. Watching or reading it
+  again later can still finish the title.
+
+Fixing your history doesn't change anything else. The title stays in your library, monitoring
+stays as it was, and Ryot doesn't send notifications or update connected apps such as Jellyfin.
+
+## If something goes wrong
+
+**The save failed.**
+Nothing changed, so your history is as it was. Try again. If Ryot says the entry changed elsewhere,
+reload the title first.
+
+**Ryot says a field can't be changed.**
+Some details can't be edited, such as the progress an imported entry came with. Delete the entry
+and log it again.
+
+**I deleted entries and the title is no longer finished.**
+The entries you deleted were what finished it. If you did finish it, log it again.

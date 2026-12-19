@@ -1,0 +1,86 @@
+---
+title: Jellyfin playback
+description: Record the movies and episodes you watch on Jellyfin in Ryot as you watch them, using a Jellyfin webhook plugin.
+---
+
+import { Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+
+Jellyfin playback records what you watch on [Jellyfin](https://jellyfin.org) while you watch it.
+Jellyfin tells Ryot when you start, keep watching or stop, and Ryot updates your progress. When you
+play something to the end, or mark it played in Jellyfin, Ryot records it as finished.
+
+This covers what you watch from now on. To bring over what you watched before, use the
+[Jellyfin import](/importing/jellyfin). To bring in which titles you own, use
+[Jellyfin library](/integrations/jellyfin-library).
+
+## Before you start
+
+- Your server administrator needs to have set up both TMDB and TVDB. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+- Jellyfin needs a webhook plugin. Either of these works:
+  - the [official Webhook plugin](https://github.com/jellyfin/jellyfin-plugin-webhook), from the
+    Jellyfin plugin catalog
+  - the [unofficial webhooks plugin](https://github.com/shemanaev/jellyfin-plugin-webhooks)
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **Jellyfin playback**.
+2. To record only your own plays, enter your Jellyfin username under **Username**. Leave it empty to
+   record everyone on the Jellyfin server.
+3. Under **Metadata provider**, keep `tmdb`. Choose `tvdb` only if your Jellyfin library uses TVDB.
+4. Select **Continue**, then **Connect**.
+5. Open the new integration and copy its **Webhook URL**.
+6. Add the URL to your Jellyfin webhook plugin as shown below.
+
+</Steps>
+
+<Tabs syncKey="jellyfin-webhook">
+<TabItem label="Official plugin">
+
+<Steps>
+
+1. Install **Webhook** from the Jellyfin plugin catalog and restart Jellyfin.
+2. In the plugin's settings, add a **Generic** destination with the URL you copied. Set the request
+   content type to `application/json`. If the destination doesn't set one itself, add a
+   `Content-Type: application/json` header.
+3. Under notification types, select **Playback Start** and **Playback Stop**. Add
+   **Playback Progress** for more frequent updates.
+4. Under item types, select **Movies** and **Episodes**. You can also limit it to your user.
+5. Turn on **Send All Properties** and save.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Unofficial plugin">
+
+<Steps>
+
+1. In the webhooks plugin's settings, add the URL you copied.
+2. Choose the **Default** payload format and select your user.
+3. Select the events **Play**, **Pause**, **Resume**, **Stop** and **Progress**, and save.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+## What comes across
+
+- Your progress through movies and episodes.
+- A movie or episode is finished when you play it to the end or mark it played. Marking it unplayed
+  in Jellyfin doesn't change Ryot.
+- With **Username** filled in, other people's plays are ignored.
+- Episodes are recorded on their show. The show doesn't need to be in your library first.
+
+## If something goes wrong
+
+**The service says "Set tvdbApiKey on your server."**
+This integration needs TVDB, even if you chose `tmdb`. Ask your server administrator to set
+`RYOT_PLUGIN__RYOT__MEDIA__TVDB_API_KEY`.
+
+**Runs fail with "Jellyfin didn't send a TMDB ID." or "Couldn't find the Jellyfin episode on TMDB."**
+Jellyfin hasn't identified that item, or only knows its IMDb ID. Use **Identify** in Jellyfin to
+fix it.

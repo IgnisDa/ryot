@@ -1,0 +1,66 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "f0d8375d-319d-4597-81f6-92316bcd55ed",
+	"prevIds": ["549f8b54-abcf-4a5b-b52b-b682bd83e5bf"],
+	"footprints": [
+		{
+			"statementType": "drop_check",
+			"statementTarget": ["table", "public", "customer_purchase"],
+			"writes": [
+				"s|ck|public.customer_purchase.customer_purchase_cloud_grant",
+				"n|ck|public.customer_purchase.customer_purchase_cloud_grant",
+				"e|ck|public.customer_purchase.customer_purchase_cloud_grant",
+				"n|con|public.customer_purchase.customer_purchase_cloud_grant"
+			],
+			"reads": [
+				"n|tbl|public.customer_purchase",
+				"n|sch|public",
+				"e|col|public.customer_purchase.is_grant",
+				"e|col|public.customer_purchase.product_type",
+				"e|col|public.customer_purchase.plan_type",
+				"e|col|public.customer_purchase.renew_on",
+				"e|col|public.customer_purchase.payment_provider",
+				"e|col|public.customer_purchase.provider_price_id",
+				"e|col|public.customer_purchase.provider_product_id"
+			]
+		},
+		{
+			"statementType": "add_check",
+			"statementTarget": ["table", "public", "customer_purchase"],
+			"writes": [
+				"s|ck|public.customer_purchase.customer_purchase_lifetime_grant",
+				"n|ck|public.customer_purchase.customer_purchase_lifetime_grant",
+				"e|ck|public.customer_purchase.customer_purchase_lifetime_grant",
+				"n|con|public.customer_purchase.customer_purchase_lifetime_grant"
+			],
+			"reads": [
+				"n|tbl|public.customer_purchase",
+				"n|sch|public",
+				"n|col|public.customer_purchase.is_grant",
+				"n|col|public.customer_purchase.plan_type",
+				"n|col|public.customer_purchase.renew_on",
+				"n|col|public.customer_purchase.payment_provider",
+				"n|col|public.customer_purchase.provider_price_id",
+				"n|col|public.customer_purchase.provider_product_id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "customer_purchase_lifetime_grant",
+				"value": "not \"customer_purchase\".\"is_grant\" or (\n\t\t\t\t\"customer_purchase\".\"plan_type\" = 'lifetime'\n\t\t\t\tand \"customer_purchase\".\"renew_on\" is null and \"customer_purchase\".\"payment_provider\" is null\n\t\t\t\tand \"customer_purchase\".\"provider_price_id\" is null and \"customer_purchase\".\"provider_product_id\" is null\n\t\t\t)",
+				"entityType": "checks"
+			}
+		},
+		{
+			"op": "drop",
+			"key": "checks\u0000[\"public\",\"customer_purchase\",\"customer_purchase_cloud_grant\"]"
+		}
+	]
+}

@@ -1,0 +1,11 @@
+{
+	"plugin.name": "Lookup",
+	"plugin.description": "Find items from an online source.",
+	"entity-schema.item.name": "Item",
+	"provider.example.name": "Example",
+	"property.description": "Description",
+	"query-parameter.item": "Item",
+	"home.add": "Add item",
+	"home.empty": "No items yet",
+	"item.not-found": "Item not found"
+}

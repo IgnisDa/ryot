@@ -1,0 +1,164 @@
+import type { ContractPayload } from "@ryot-io/contract/client";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import {
+	type DefinitionOwner,
+	definitionOwner,
+} from "@ryot-io/contract/modules/plugins/references";
+import type { PluginId } from "@ryot-io/contract/schema/brands";
+import { entityDefinitionsRecipe } from "@ryot-io/ryotql-recipes/definitions";
+import { randomUuid } from "@ryot-io/testing/random";
+import { Brand, Effect } from "effect";
+
+import { manifestText } from "~/fixtures/kernel/manifest-text";
+import { assertPresent, requirePresent } from "~/support/assertions";
+
+import { listAdminSandboxScripts } from "./admin-sandbox-scripts";
+import type { Client } from "./auth";
+import { createPluginScope, findPluginInstallationByPluginId } from "./plugins";
+import { pollUntil } from "./polling";
+import { collectRyotQLRecipeItems } from "./ryotql";
+import { installTestDefinitions } from "./test-plugin";
+
+type PluginEntitySchema = PluginManifest["entitySchemas"][number];
+type ImportProviderEntityBody = ContractPayload<"entityProviders", "import">;
+type SearchProviderEntitiesBody = ContractPayload<"entityProviders", "search">;
+type EntitySchemaInputSlug = ContractPayload<"entities", "create">["entitySchema"]["slug"];
+
+export const makeEntitySchemaSlug = Brand.nominal<EntitySchemaInputSlug>();
+type CreateEntitySchemaOptions = { pluginSlug: string } & Partial<
+	Pick<PluginEntitySchema, "icon" | "name" | "slug" | "propertiesSchema">
+>;
+
+export const createEntitySchema = (client: Client, options: CreateEntitySchemaOptions) =>
+	Effect.gen(function* () {
+		const {
+			pluginSlug,
+			icon = "book",
+			name = manifestText("Test Schema"),
+			slug = `schema-${yield* randomUuid}`,
+			propertiesSchema = {
+				fields: {
+					title: { description: "Title", type: "string" as const, label: manifestText("Title") },
+				},
+			},
+		} = options;
+		const schema = { icon, name, slug, propertiesSchema, eventSchemas: [] };
+		const installed = yield* installTestDefinitions({
+			client,
+			pluginSlug,
+			entitySchemas: [schema],
+		});
+		const schemaSlug = makeEntitySchemaSlug(slug);
+		return {
+			slug: schemaSlug,
+			schemaId: schemaSlug,
+			pluginId: installed.pluginId,
+			data: { ...schema, pluginSlug, id: schemaSlug },
+			reference: { slug: schemaSlug, owner: definitionOwner(installed.pluginId) },
+		};
+	});
+
+export const listEntitySchemas = (
+	client: Client,
+	options: { slugs?: string[]; pluginId?: PluginId },
+) =>
+	Effect.gen(function* () {
+		const [schemas, scripts] = yield* Effect.all([
+			collectRyotQLRecipeItems(client, entityDefinitionsRecipe, {}, "entities"),
+			listAdminSandboxScripts(undefined, client.target),
+		]);
+		const providers = new Map(
+			scripts.flatMap(({ id, name, providerId, metadata: { kind, slug, providerOperations } }) =>
+				providerId && kind === "provider" && slug && providerOperations?.includes("details")
+					? [[providerId, { name, providerId, scriptId: id, providerSlug: slug }] as const]
+					: [],
+			),
+		);
+		return schemas
+			.filter((schema) => !options.slugs || options.slugs.includes(schema.slug))
+			.filter((schema) => !options.pluginId || schema.pluginId === options.pluginId)
+			.map((schema) =>
+				Object.assign({}, schema, {
+					isBuiltin: true,
+					id: makeEntitySchemaSlug(schema.slug),
+					reference: {
+						owner: definitionOwner(schema.pluginId),
+						slug: makeEntitySchemaSlug(schema.slug),
+					},
+					providers: schema.providers.items.map(({ name, providerId }) => ({
+						...requirePresent(providers.get(providerId), "Provider scripts missing"),
+						name,
+					})),
+				}),
+			);
+	});
+
+const getEntitySchema = (
+	client: Client,
+	reference: ContractPayload<"entities", "create">["entitySchema"],
+) =>
+	Effect.gen(function* () {
+		const schemas = yield* listEntitySchemas(client, { slugs: [reference.slug] });
+		const owner = reference.owner.kind === "kernel" ? null : reference.owner.pluginId;
+		return requirePresent(
+			schemas.find((schema) => schema.pluginId === owner),
+			`Entity schema '${reference.slug}' not found`,
+		);
+	});
+
+export const findBuiltinSchemaBySlug = (client: Client, slug: string, owner: DefinitionOwner) =>
+	Effect.gen(function* () {
+		const schema = yield* getEntitySchema(client, { owner, slug: makeEntitySchemaSlug(slug) });
+		const builtinPlugin =
+			owner.kind === "kernel"
+				? null
+				: yield* findPluginInstallationByPluginId(client, owner.pluginId);
+		return { schema, builtinPlugin };
+	});
+
+export const getBuiltinEntitySchemaSlug = (client: Client, slug: string, owner: DefinitionOwner) =>
+	Effect.gen(function* () {
+		const schemas = yield* collectRyotQLRecipeItems(
+			client,
+			entityDefinitionsRecipe,
+			{},
+			"entities",
+		);
+		const pluginId = owner.kind === "kernel" ? null : owner.pluginId;
+		const schema = schemas.find(
+			(candidate) => candidate.slug === slug && candidate.pluginId === pluginId,
+		);
+		assertPresent(schema, `Expected builtin entity schema '${slug}'`);
+		return makeEntitySchemaSlug(schema.slug);
+	});
+
+export const searchProviderEntities = (client: Client, body: SearchProviderEntitiesBody) =>
+	client.call((c) => c.entityProviders.search({ payload: body }));
+
+export const enqueueProviderEntityImport = (client: Client, body: ImportProviderEntityBody) =>
+	Effect.gen(function* () {
+		const result = yield* client.call((c) => c.entityProviders.import({ payload: body }));
+
+		return { jobId: requirePresent(result.jobId, "Failed to enqueue entity import") };
+	});
+
+export const pollProviderEntityImportResult = (client: Client, jobId: string) =>
+	pollUntil(
+		`entity import job '${jobId}'`,
+		Effect.gen(function* () {
+			const result = yield* client.call((c) =>
+				c.entityProviders.getImportResult({ params: { jobId } }),
+			);
+			return result.status === "queued" || result.status === "running" ? null : result;
+		}),
+	);
+
+export const createPluginSchema = (
+	client: Client,
+	options: Partial<Omit<CreateEntitySchemaOptions, "pluginSlug">> = {},
+) =>
+	Effect.gen(function* () {
+		const pluginSlug = createPluginScope();
+		const schema = yield* createEntitySchema(client, { ...options, pluginSlug });
+		return { ...schema, pluginSlug };
+	});

@@ -1,0 +1,129 @@
+import { describe, expect, it } from "bun:test";
+
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import {
+	defineSandboxTestHost,
+	providerTestOperation,
+	runSandboxTestScript,
+} from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+
+import provider from "./provider.sandbox";
+
+type GiantBombHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
+const httpSuccess = (body: unknown) =>
+	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
+const makeHost = (httpCall: GiantBombHost["httpCall"]) =>
+	defineSandboxTestHost(provider.manifest, {
+		httpCall,
+		getPluginConfig: ({ required: keys = [] }) =>
+			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "api-key"]))),
+	});
+const execution = { metadata: {}, sandboxScriptId: "script_test" };
+describe("video-game.giant-bomb sandbox script", () => {
+	it("maps search hits from the GiantBomb search endpoint", () => {
+		const host = makeHost((_method, url) => {
+			const requestUrl = new URL(url);
+			expect(requestUrl.host).toBe("www.giantbomb.com");
+			expect(requestUrl.pathname).toBe("/api/search/");
+			return httpSuccess({
+				error: "OK",
+				number_of_total_results: 1,
+				results: [
+					{
+						guid: "3030-1",
+						name: "My Game",
+						original_release_date: "2015-06-01 00:00:00",
+						image: { original_url: "https://img/gb.jpg" },
+					},
+				],
+			});
+		});
+		return Effect.runPromise(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "game" },
+				host,
+				execution,
+			).pipe(
+				Effect.map((result) => {
+					expect(result).toMatchObject({
+						details: { totalItems: 1, nextPage: null },
+						items: [{ title: "My Game", metadata: [2015], externalId: "3030-1" }],
+					});
+					return undefined;
+				}),
+			),
+		);
+	});
+	it("keeps similar games as related entities", () => {
+		const host = makeHost(() =>
+			httpSuccess({
+				error: "OK",
+				results: {
+					deck: null,
+					image: null,
+					platforms: [],
+					name: "Source",
+					developers: [],
+					publishers: [],
+					franchises: [],
+					description: null,
+					genres: [{ name: "Action" }],
+					themes: [{ name: "Shooter" }],
+					original_release_date: "2024-01-01",
+					site_detail_url: "https://www.giantbomb.com/games/source",
+					similar_games: [
+						{ name: "Pick One", api_detail_url: "https://www.giantbomb.com/api/game/3030-2/" },
+					],
+				},
+			}),
+		);
+		return Effect.runPromise(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "3030-1" },
+				host,
+				execution,
+			).pipe(
+				Effect.map((result) => {
+					expect(result.relatedEntityGroups).toEqual([
+						{
+							entities: [],
+							direction: "incoming",
+							synchronization: "authoritative",
+							coverage: { status: "complete" },
+							relationshipSchemaSlug: "company-to-video-game",
+						},
+						{
+							entities: [],
+							direction: "incoming",
+							synchronization: "additive",
+							coverage: { status: "complete" },
+							relationshipSchemaSlug: "video-game-group-to-video-game",
+						},
+						{
+							direction: "outgoing",
+							synchronization: "authoritative",
+							coverage: { status: "complete" },
+							relationshipSchemaSlug: "media-suggestion",
+							entities: [
+								{ name: "Pick One", externalId: "3030-2", providerSlug: "video-game.giant-bomb" },
+							],
+						},
+						{
+							direction: "outgoing",
+							synchronization: "authoritative",
+							coverage: { status: "complete" },
+							relationshipSchemaSlug: "video-game-to-genre",
+							entities: [
+								{ name: "Action", externalId: "action", providerSlug: "genre.media-catalog" },
+							],
+						},
+					]);
+					return undefined;
+				}),
+			),
+		);
+	});
+});

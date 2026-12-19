@@ -1,0 +1,16 @@
+---
+import { Aside } from "@astrojs/starlight/components";
+
+interface Props {
+	readonly server: string;
+}
+
+const { server } = Astro.props;
+---
+
+<Aside title="Servers on your own network">
+	If {server} runs on your home network, on the same machine as Ryot or in another container, allow
+	its network first, as described in <a href="/self-hosting/configuration#private-network-access"
+		>Private network access</a
+	>. Otherwise Ryot refuses to connect to it.
+</Aside>

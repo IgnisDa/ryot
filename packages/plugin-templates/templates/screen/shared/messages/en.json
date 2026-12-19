@@ -1,0 +1,9 @@
+{
+	"plugin.name": "Recently added",
+	"plugin.description": "See the latest items you added.",
+	"recent.empty": "Nothing added yet",
+	"recent.added": {
+		"message": "Added {date}",
+		"description": "Shown under an item in the list. {date} is the formatted date it was added."
+	}
+}

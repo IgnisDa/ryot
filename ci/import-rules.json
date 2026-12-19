@@ -1,0 +1,57 @@
+{
+	"$schema": "../node_modules/fallow/rule-pack-schema.json",
+	"version": 1,
+	"name": "ryot-imports",
+	"rules": [
+		{
+			"id": "sandbox-backend",
+			"kind": "banned-import",
+			"severity": "error",
+			"zones": ["sandbox"],
+			"specifiers": ["@ryot-io/kernel-backend"],
+			"message": "The sandbox receives product capabilities through its ports and never imports the backend."
+		},
+		{
+			"id": "platform-boot",
+			"kind": "banned-import",
+			"severity": "error",
+			"zones": ["backend-platform"],
+			"specifiers": ["#boot", "../boot", "../../boot"],
+			"message": "Platform code provides mechanisms to features and never imports composition."
+		},
+		{
+			"id": "plugin-environment-neutral",
+			"kind": "banned-import",
+			"severity": "error",
+			"zones": ["plugin-manifest", "plugin-shared"],
+			"specifiers": [
+				"@ryot-io/kernel-backend",
+				"@ryot-io/kernel-client",
+				"@ryot-io/plugin-backend-sdk",
+				"@ryot-io/plugin-client-sdk",
+				"@ryot-io/plugin-ui-sdk"
+			],
+			"message": "Plugin manifest and shared code is environment-neutral and never imports environment-specific implementations."
+		},
+		{
+			"id": "plugin-kit",
+			"kind": "banned-import",
+			"severity": "error",
+			"zones": [
+				"plugin-manifest",
+				"plugin-shared",
+				"plugin-backend-contracts",
+				"plugin-backend",
+				"plugin-client"
+			],
+			"specifiers": [
+				"@ryot-io/config",
+				"@ryot-io/contract",
+				"@ryot-io/ryotql",
+				"@ryot-io/ryotql-recipes",
+				"effect"
+			],
+			"message": "Plugin sources import environment-neutral code only from @ryot-io/plugin-kit and environment code only from the plugin SDKs."
+		}
+	]
+}

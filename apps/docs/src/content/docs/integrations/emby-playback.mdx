@@ -1,0 +1,44 @@
+---
+title: Emby playback
+description: Record the movies and episodes you watch on Emby in Ryot as you watch them, using an Emby webhook.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Emby playback records what you watch on [Emby](https://emby.media) while you watch it. Emby tells
+Ryot when you play, pause, resume or stop a movie or episode, and Ryot updates your progress.
+
+To bring in which titles you own on Emby, use [Emby library](/integrations/emby-library).
+
+## Before you start
+
+- Emby must have identified your movies and shows.
+- Your server administrator needs to have set up TMDB. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **Emby playback**.
+2. Select **Continue**, then **Connect**.
+3. Open the new integration and copy its **Webhook URL**.
+4. In Emby's server settings, add a webhook named `ryot` with the URL you copied and the
+   `application/json` request format.
+5. Select the events **Play**, **Pause**, **Resume**, **Stop** and **Progress**, choose your user,
+   and save.
+
+</Steps>
+
+## What comes across
+
+- Your progress through movies and episodes.
+- Episodes are recorded on their show. The show doesn't need to be in your library first.
+- Ryot records every play the webhook sends, so make sure you chose only your user in Emby.
+
+## If something goes wrong
+
+**Runs fail with "Couldn't find the Emby episode on TMDB."**
+Ryot couldn't tell which show the episode belongs to. Check the show's details in Emby, or log the
+episode in Ryot yourself.

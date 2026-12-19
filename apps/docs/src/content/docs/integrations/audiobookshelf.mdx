@@ -1,0 +1,55 @@
+---
+title: Audiobookshelf
+description: Keep your in-progress audiobooks, ebooks and podcasts in step between Audiobookshelf and Ryot.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
+Ryot checks your Audiobookshelf server every few minutes and updates your progress on everything
+you're listening to or reading. It can also record the items in your libraries as copies you own.
+
+It only follows what you're in the middle of. To bring over what you've already finished, use the
+[Audiobookshelf import](/importing/audiobookshelf).
+
+## Before you start
+
+- You need your Audiobookshelf address and an API token for your Audiobookshelf user. The
+  [Audiobookshelf docs](https://api.audiobookshelf.org/#authentication) show where to find the
+  token.
+- Use Audiobookshelf's **Match** feature on your items first. Ryot can only recognize audiobooks
+  with an Audible ASIN, ebooks with an ISBN and podcasts with an iTunes ID.
+- Your server administrator needs to have set up TMDB. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+<PrivateServerAccess server="Audiobookshelf" />
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **Audiobookshelf**.
+2. Enter your Audiobookshelf address under **Base URL** and your API token under **Token**.
+3. Turn on **Sync owned copies** if you want Ryot to record the items in your libraries as owned.
+4. Select **Continue**, then **Connect**.
+
+</Steps>
+
+## What comes across
+
+- **Progress:** how far you are in each item you've started. If you both listened to and read an
+  item, the further one counts. Items Audiobookshelf shows as finished are skipped.
+- **Podcasts:** progress goes to the episode you're on. Ryot finds it by title, so the title must
+  match the podcast's own episode title.
+- **Owned copies** (with **Sync owned copies**): each item in your libraries is recorded as a copy
+  you own. This doesn't add any history.
+
+## If something goes wrong
+
+**An item never shows up.**
+Check that it has an Audible ASIN, ISBN or iTunes ID in Audiobookshelf.
+
+**A podcast episode isn't recognized.**
+Its title in Audiobookshelf is different from the podcast's own. Log that episode in Ryot yourself.

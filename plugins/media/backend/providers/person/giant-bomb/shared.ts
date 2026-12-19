@@ -1,0 +1,168 @@
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
+import { asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+
+import { remoteImages } from "../../../lib/remote-images";
+import type { RoleRelatedEntity } from "../../../lib/role-accumulator";
+import {
+	combineDescription,
+	extractGiantBombGuid,
+	extractYear,
+	getPrioritizedImage,
+	giantBombRequest,
+	GUID_PATTERN,
+	searchGiantBomb,
+} from "../../../lib/vendors/giant-bomb";
+
+const lastNonEmptySegment = (value: unknown) => {
+	const apiUrl = typeof value === "string" ? value : "";
+	let lastSegment: null | string = null;
+	for (const segment of apiUrl.split("/")) {
+		if (segment.length > 0) {
+			lastSegment = segment;
+		}
+	}
+	return lastSegment;
+};
+
+const formatBirthDate = (dateStr: unknown) => {
+	const value = stringValue(dateStr);
+	if (!value) {
+		return null;
+	}
+	const match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(value);
+	if (!match) {
+		return null;
+	}
+	const year = Number.parseInt(match[1] ?? "", 10);
+	const month = Number.parseInt(match[2] ?? "", 10);
+	const day = Number.parseInt(match[3] ?? "", 10);
+	if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) {
+		return null;
+	}
+	return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+};
+
+export const search = defineProviderOperation("search", (input, host) =>
+	searchGiantBomb(host, input, "person", "GiantBomb person search request failed", (record) => {
+		if (!record) {
+			return [];
+		}
+		const guid = stringValue(record["guid"]);
+		if (!guid) {
+			const fallback = lastNonEmptySegment(record["api_detail_url"]);
+			if (!fallback || !GUID_PATTERN.test(fallback)) {
+				return [];
+			}
+		}
+		const name = stringValue(record["name"]);
+		if (!name) {
+			return [];
+		}
+		const externalId = guid ?? lastNonEmptySegment(record["api_detail_url"]) ?? "";
+		const birthYear = extractYear(record["birth_date"]);
+		const image = getPrioritizedImage(record["image"]);
+		return [
+			{
+				externalId,
+				title: name,
+				...(image === null ? {} : { imageUrl: image }),
+				...(birthYear === null ? {} : { metadata: [birthYear] as const }),
+			},
+		];
+	}),
+);
+
+const FIELD_LIST = [
+	"id",
+	"guid",
+	"name",
+	"deck",
+	"description",
+	"birth_date",
+	"date_of_birth",
+	"death_date",
+	"hometown",
+	"image",
+	"site_detail_url",
+	"franchises",
+	"games.guid",
+	"games.name",
+	"games.api_detail_url",
+].join(",");
+
+const collectRelated = (items: unknown, providerSlug: string): RoleRelatedEntity[] => {
+	if (!Array.isArray(items)) {
+		return [];
+	}
+	return items.flatMap((item) => {
+		const record = asRecord(item);
+		const apiDetailUrl = record?.["api_detail_url"];
+		if (typeof apiDetailUrl !== "string" || !apiDetailUrl) {
+			return [];
+		}
+		const externalId = extractGiantBombGuid(apiDetailUrl);
+		const name = stringValue(record["name"]);
+		if (!externalId || !name) {
+			return [];
+		}
+		return [{ name, externalId, providerSlug, relationshipProperties: { roles: [] } }];
+	});
+};
+
+export const details = defineProviderOperation("details", (input, host) => {
+	if (!GUID_PATTERN.test(input.externalId)) {
+		throw new Error("externalId must be a GiantBomb GUID (e.g., '4010-1')");
+	}
+	return giantBombRequest(
+		host,
+		`person/${encodeURIComponent(input.externalId)}/`,
+		{ field_list: FIELD_LIST },
+		"GiantBomb person details request failed",
+	).pipe(
+		Effect.flatMap((payload) =>
+			Effect.gen(function* () {
+				const person = asRecord(payload?.["results"]);
+				if (!person) {
+					throw new Error("GiantBomb returned no person data");
+				}
+				const name = stringValue(person["name"]);
+				if (!name) {
+					throw new Error("GiantBomb person payload is missing name");
+				}
+
+				const primaryImage = getPrioritizedImage(person["image"]);
+				const hometown = stringValue(person["hometown"]);
+
+				return {
+					name,
+					properties: {
+						alternateNames: [],
+						birthPlace: hometown,
+						images: remoteImages([primaryImage, "profile"]),
+						deathDate: formatBirthDate(person["death_date"]),
+						sourceUrl: stringValue(person["site_detail_url"]),
+						birthDate: formatBirthDate(person["birth_date"] ?? person["date_of_birth"]),
+						description: yield* combineDescription(person["deck"], person["description"]),
+					},
+					relatedEntityGroups: [
+						{
+							direction: "outgoing" as const,
+							synchronization: "additive" as const,
+							coverage: { status: "complete" as const },
+							relationshipSchemaSlug: "person-to-video-game",
+							entities: collectRelated(person["games"], "video-game.giant-bomb"),
+						},
+						{
+							direction: "outgoing" as const,
+							synchronization: "additive" as const,
+							coverage: { status: "complete" as const },
+							relationshipSchemaSlug: "person-to-video-game-group",
+							entities: collectRelated(person["franchises"], "video-game-group.giant-bomb"),
+						},
+					],
+				};
+			}),
+		),
+	);
+});

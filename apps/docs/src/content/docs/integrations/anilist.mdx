@@ -1,0 +1,76 @@
+---
+title: AniList
+description: Have Ryot follow your AniList anime and manga list, keeping status and progress in step.
+sidebar:
+  badge:
+    text: Pro
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Ryot checks your AniList account every few minutes and copies across where you are in your anime
+and manga: status, progress, how many times you rewatched or reread something, and start and
+finish dates. This integration needs [Ryot Pro](/self-hosting/pro-key).
+
+It follows your list from now on. Scores, notes and custom lists don't come across; bring those over
+once with the [AniList import](/importing/anilist), before you connect this integration.
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **AniList**.
+2. Under **AniList account**, select **Connect** and approve Ryot in the AniList window. If no
+   window opens, allow pop-ups for Ryot.
+3. Turn off **Sync anime** or **Sync manga** if you only want one of them.
+4. Select **Continue**, then **Connect**.
+
+</Steps>
+
+<Aside type="caution" title="Full account access">
+  AniList can't give Ryot limited access, so connecting gives Ryot full access to your AniList
+  account. Ryot only reads your lists.
+</Aside>
+
+## What comes across
+
+- Each entry's status, how far you are, how many times you rewatched or reread it, and any start or
+  finish dates.
+- The first check records where you are now. It doesn't add each episode you watched before.
+- Later changes in AniList update Ryot.
+- Removing an entry from AniList doesn't remove anything from Ryot.
+
+## For your server administrator
+
+Before anyone can connect AniList, register Ryot with AniList once:
+
+<Steps>
+
+1. Open [AniList developer settings](https://anilist.co/settings/developer) and create a client.
+2. Set its redirect URL to exactly this, with your `FRONTEND_URL` at the start:
+
+   ```txt
+   <FRONTEND_URL>/api/oauth-connections/providers/ryot/media/anilist/callback
+   ```
+
+3. Set `RYOT_PLUGIN__RYOT__MEDIA__ANILIST_CLIENT_ID` and
+   `RYOT_PLUGIN__RYOT__MEDIA__ANILIST_CLIENT_SECRET` to the client's ID and secret, and restart
+   Ryot.
+
+</Steps>
+
+TMDB must be set up too. See [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## If something goes wrong
+
+**Checks start failing after a year.**
+AniList connections last one year. Open the integration and select **Connect again** under
+**AniList account**.
+
+**"This service isn't set up for connecting on this server."**
+Your server administrator needs to finish the steps in
+[For your server administrator](#for-your-server-administrator).
+
+**A large list takes a while to come across.**
+AniList limits how fast Ryot can ask for details. Give it time.

@@ -1,0 +1,128 @@
+@import "@ryot-io/brand/fonts.css";
+@import "@ryot-io/brand/palette.css";
+
+/* Starlight resolves its colors where they are declared, so pine surfaces repeat the mapping. */
+:root,
+[data-surface="pine"] {
+	--sl-color-white: var(--text);
+	--sl-color-gray-1: var(--text);
+	--sl-color-gray-2: var(--text);
+	--sl-color-gray-3: var(--text-muted);
+	--sl-color-gray-4: var(--border-strong);
+	--sl-color-gray-5: var(--border);
+	--sl-color-gray-6: var(--surface-2);
+	--sl-color-gray-7: var(--surface-2);
+	--sl-color-black: var(--bg);
+
+	--sl-color-accent-low: var(--brand-soft);
+	--sl-color-accent: var(--brand);
+	--sl-color-accent-high: var(--brand-text);
+
+	--sl-color-text: var(--text);
+	--sl-color-text-accent: var(--brand-text);
+	--sl-color-text-invert: var(--bg);
+	--sl-color-bg: var(--bg);
+	--sl-color-bg-nav: var(--bg);
+	--sl-color-bg-sidebar: var(--bg);
+	--sl-color-bg-inline-code: var(--surface-2);
+	--sl-color-bg-accent: var(--brand-text);
+	--sl-color-hairline-light: var(--border);
+	--sl-color-hairline: var(--border);
+	--sl-color-hairline-shade: var(--border);
+	--sl-color-backdrop-overlay: var(--overlay);
+
+	--sl-color-orange-low: var(--warning-soft);
+	--sl-color-orange: var(--warning);
+	--sl-color-orange-high: var(--warning);
+	--sl-color-green-low: var(--success-soft);
+	--sl-color-green: var(--success);
+	--sl-color-green-high: var(--success);
+	--sl-color-blue-low: var(--info-soft);
+	--sl-color-blue: var(--info);
+	--sl-color-blue-high: var(--info);
+	--sl-color-purple-low: var(--group-purple-soft);
+	--sl-color-purple: var(--group-purple);
+	--sl-color-purple-high: var(--group-purple);
+	--sl-color-red-low: var(--danger-soft);
+	--sl-color-red: var(--danger);
+	--sl-color-red-high: var(--danger);
+
+	--sl-badge-default-border: var(--border);
+	--sl-badge-default-bg: var(--surface-2);
+	--sl-badge-default-text: var(--text-muted);
+
+	--sl-shadow-sm: var(--elevation-small);
+	--sl-shadow-md: var(--elevation-raised);
+	--sl-shadow-lg: var(--elevation-overlay);
+}
+
+[data-surface="pine"] {
+	--sl-color-text-accent: var(--text);
+}
+
+:root {
+	--sl-font: var(--font-family-ui);
+	--sl-text-body: 1.0625rem;
+	--sl-line-height: 1.65;
+	--sl-content-width: 46rem;
+}
+
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+
+.page > .header {
+	border-bottom: 0;
+}
+
+.sl-menu-button {
+	background-color: var(--surface);
+	color: var(--text);
+	box-shadow: var(--elevation-small);
+}
+
+.sl-menu-button:has(~ :popover-open) {
+	background-color: var(--surface-2);
+}
+
+h1#_top {
+	font-family: var(--font-family-display);
+	font-weight: 800;
+	font-size: clamp(2.25rem, 1.6rem + 2.2vw, 3.25rem);
+	line-height: 1.05;
+}
+
+.sl-markdown-content :is(h2, h3, h4) {
+	font-weight: 600;
+}
+
+.sl-markdown-content .sl-heading-wrapper.level-h2 {
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--sl-color-hairline);
+}
+
+.sl-markdown-content a:not(:where(.not-content *)) {
+	text-underline-offset: 0.18em;
+	text-decoration-thickness: 1px;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+	text-decoration-thickness: 2px;
+}
+
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover {
+	background: var(--brand-soft);
+	color: var(--brand);
+	font-weight: 600;
+}
+
+.starlight-aside {
+	border-radius: var(--r-lg);
+}
+
+/* Splash pages get a full-bleed hero, so drop the default content padding above it. */
+[data-has-hero] .main-pane .content-panel:first-of-type {
+	padding-top: 0;
+}

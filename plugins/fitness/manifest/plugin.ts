@@ -1,0 +1,241 @@
+import { definePlugin, publishingFields } from "@ryot-io/plugin-kit/manifest";
+
+import {
+	fitnessEntityPresentationSource,
+	fitnessPresentationSource,
+} from "../shared/entity-presentations";
+import { fitnessLibraryMembership } from "../shared/library-recipes";
+import { catalogMessage } from "../shared/messages.generated";
+import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+import { fitnessClientRoutes } from "../shared/workout-editor-routes";
+import { workoutPresentationSource } from "../shared/workout-list-recipes";
+import { fitnessBrowse } from "./browse";
+import { fitnessCalendarSources } from "./calendar-sources";
+import { fitnessConfigSchema } from "./config";
+import { fitnessDeclaredQueries } from "./queries";
+import { fitnessSavedViews } from "./saved-views";
+import { fitnessEntitySchemas } from "./schemas/entity";
+import { fitnessRelationshipSchemas } from "./schemas/relationship";
+import { fitnessSignalSchemas } from "./schemas/signal";
+import { fitnessUserSettingsSchema } from "./schemas/user-settings";
+
+export const fitnessPlugin = definePlugin({
+	crons: [],
+	httpRateLimits: [],
+	savedViews: fitnessSavedViews(),
+	queries: fitnessDeclaredQueries,
+	configSchema: fitnessConfigSchema,
+	signalSchemas: fitnessSignalSchemas(),
+	calendarSources: fitnessCalendarSources(),
+	userSettingsSchema: fitnessUserSettingsSchema,
+	relationshipSchemas: fitnessRelationshipSchemas(),
+	httpOrigins: ["https://raw.githubusercontent.com"],
+	metadata: {
+		version: "1.0.0",
+		icon: "heart-pulse",
+		packageId: PLUGIN_PACKAGE_ID,
+		name: catalogMessage("plugin.name"),
+		description: catalogMessage("plugin.description"),
+	},
+	userBootstrap: [
+		{
+			slug: "initialize-workspace",
+			description: "Initialize the user's fitness workspace",
+			entities: [{ properties: {}, name: "Fitness Library", entitySchemaSlug: "fitness-library" }],
+		},
+	],
+	entitySchemas: fitnessEntitySchemas.map((schema) => {
+		const browse = fitnessBrowse(schema.slug);
+		return Object.assign(
+			{},
+			schema,
+			browse ? { browse } : {},
+			schema.slug === "exercise" ? { library: fitnessLibraryMembership } : {},
+		);
+	}),
+	memberships: [
+		{
+			slug: "fitness-library",
+			memberEntitySchemaSlugs: ["exercise"],
+			targetEntitySchemaSlug: "fitness-library",
+			relationshipSchemaSlug: "in-fitness-library",
+			join: {
+				events: false,
+				providerImport: true,
+				entityCreate: ["exercise"],
+				kernelCollectionAdd: false,
+			},
+		},
+	],
+	client: {
+		homeView: null,
+		routes: fitnessClientRoutes,
+		capabilities: ["haptics", "scheduled-alerts", "keep-awake", "live-activities"],
+		analyticsSections: {
+			fitness: {
+				sortOrder: 20,
+				icon: "dumbbell",
+				exportName: "fitness-analytics",
+				name: catalogMessage("analytics-section.fitness.name"),
+			},
+		},
+		homeSections: {
+			"next-workout": {
+				sortOrder: 15,
+				icon: "dumbbell",
+				exportName: "fitness-home-next-workout",
+				name: catalogMessage("home-section.next-workout.name"),
+			},
+		},
+		assistantStarters: [
+			catalogMessage("assistant-starter.summarize-workouts"),
+			catalogMessage("assistant-starter.strongest-lift-progress"),
+			catalogMessage("assistant-starter.log-bodyweight"),
+		],
+		trackers: {
+			"all-workout-templates": { search: ["workout-template"] },
+			"all-exercises": {
+				search: ["exercise"],
+				providerSearch: true,
+				name: catalogMessage("saved-view.all-exercises.name"),
+			},
+			"all-workouts": {
+				suggested: true,
+				search: ["workout"],
+				capturePath: "/workouts/new",
+				name: catalogMessage("saved-view.all-workouts.name"),
+			},
+			"all-measurements": {
+				suggested: true,
+				action: "measurement-reading-log",
+				search: ["measurement-metric", "measurement-entry"],
+				name: catalogMessage("saved-view.all-measurements.name"),
+			},
+		},
+		entities: {
+			"measurement-metric": {
+				listPresentation: "entity-row",
+				gridPresentation: "entity-card",
+				presentation: {
+					owner: fitnessPresentationSource("measurement-metric").fields,
+					entity: fitnessEntityPresentationSource("measurement-metric").fields,
+				},
+			},
+			workout: {
+				detailPage: "workout-detail",
+				listPresentation: "workout-row",
+				gridPresentation: "workout-card",
+				presentation: {
+					settings: true,
+					owner: workoutPresentationSource().fields,
+					ownerIncludes: workoutPresentationSource().include,
+					entity: fitnessEntityPresentationSource("workout").fields,
+				},
+			},
+			"workout-template": {
+				createRoute: "/templates/new",
+				listPresentation: "entity-row",
+				gridPresentation: "entity-card",
+				detailPage: "workout-template-detail",
+				presentation: {
+					owner: fitnessPresentationSource("workout-template").fields,
+					entity: fitnessEntityPresentationSource("workout-template").fields,
+				},
+			},
+			exercise: {
+				createRoute: "/exercises/new",
+				detailPage: "exercise-detail",
+				listPresentation: "entity-row",
+				gridPresentation: "entity-card",
+				presentation: {
+					owner: fitnessPresentationSource("exercise").fields,
+					...publishingFields(fitnessEntityPresentationSource("exercise"), {
+						image: "presentationImage",
+					}),
+				},
+			},
+		},
+		exports: {
+			"entity-row": {
+				kind: "presentation",
+				automaticEntityPresentations: false,
+				entry: "client/entries/entity-row.ts",
+			},
+			"workout-row": {
+				kind: "presentation",
+				automaticEntityPresentations: false,
+				entry: "client/entries/workout-row.ts",
+			},
+			"entity-card": {
+				kind: "presentation",
+				automaticEntityPresentations: false,
+				entry: "client/entries/entity-card.ts",
+			},
+			"workout-card": {
+				kind: "presentation",
+				automaticEntityPresentations: false,
+				entry: "client/entries/workout-card.ts",
+			},
+			"fitness-analytics": {
+				kind: "analytics-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/analytics/section.tsx",
+			},
+			workouts: {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/entries/workouts/screen.tsx",
+			},
+			"fitness-home-next-workout": {
+				kind: "home-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/home-sections/next-workout.tsx",
+			},
+			"fitness-home": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/entries/home/screen.tsx",
+			},
+			"workout-detail": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/entries/workout/screen.tsx",
+			},
+			measurements: {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/entries/measurements/screen.tsx",
+			},
+			"exercise-detail": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/entries/exercise/screen.tsx",
+			},
+			"workout-editor": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/entries/workout-editor/page.tsx",
+			},
+			"exercise-editor": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/entries/exercise-editor/page.tsx",
+			},
+			"workout-template-detail": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/entries/workout-template/screen.tsx",
+			},
+		},
+	},
+});
+
+export default fitnessPlugin;

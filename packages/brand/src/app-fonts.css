@@ -1,0 +1,7 @@
+@import "@fontsource-variable/geist";
+
+:root,
+:root[data-theme] {
+	--font-family-ui: "Geist Variable", system-ui, sans-serif;
+	--font-family-display: var(--font-family-ui);
+}

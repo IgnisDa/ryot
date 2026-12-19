@@ -1,0 +1,137 @@
+@utility ui-chrome {
+	-webkit-touch-callout: none;
+	user-select: none;
+}
+
+@utility ui-stack {
+	@apply grid gap-4.5;
+}
+
+@utility ui-subtitle {
+	@apply mt-3 text-text-muted;
+}
+
+@utility ui-link {
+	@apply font-semibold text-accent-text underline underline-offset-2;
+}
+
+@utility ui-heading {
+	@apply font-display text-title;
+}
+
+@utility ui-scroll-end {
+	padding-bottom: max(--spacing(8), env(safe-area-inset-bottom));
+}
+
+@utility ui-page {
+	@apply ui-scroll-end grid min-h-dvh content-center gap-8 px-5;
+	padding-top: max(--spacing(18), calc(env(safe-area-inset-top) + --spacing(14)));
+}
+
+@utility ui-form-status {
+	@apply mt-2.5 mb-1.5 text-body;
+}
+
+.assistant-sprite :is(.assistant-sprite-body, .assistant-sprite-orbit) {
+	transform-box: view-box;
+}
+.assistant-sprite .assistant-sprite-body {
+	transform-origin: 60px 116px;
+}
+.assistant-sprite :is(.assistant-sprite-shadow, .assistant-sprite-eyes) {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+.assistant-sprite:is([data-mood="working"], [data-mood="thinking"]) .assistant-sprite-eyes {
+	animation: assistant-sprite-blink 4.6s infinite;
+}
+.assistant-sprite[data-mood="working"] .assistant-sprite-body {
+	animation: assistant-sprite-bob 0.8s ease-in-out infinite;
+}
+.assistant-sprite[data-mood="working"] .assistant-sprite-shadow {
+	animation: assistant-sprite-shadow 0.8s ease-in-out infinite;
+}
+.assistant-sprite[data-mood="thinking"] .assistant-sprite-body {
+	animation: assistant-sprite-tilt 3.4s ease-in-out infinite;
+}
+.assistant-sprite .assistant-sprite-think circle {
+	opacity: 0.25;
+	animation: assistant-sprite-dot 1.5s ease-in-out infinite;
+}
+.assistant-sprite .assistant-sprite-think circle:nth-child(2) {
+	animation-delay: 0.2s;
+}
+.assistant-sprite .assistant-sprite-think circle:nth-child(3) {
+	animation-delay: 0.4s;
+}
+.assistant-sprite .assistant-sprite-orbit {
+	transform-origin: 60px 72px;
+	animation: assistant-sprite-spin 4s linear infinite;
+}
+.assistant-sprite[data-mood="oops"] .assistant-sprite-body {
+	animation: assistant-sprite-wobble 1.3s ease-in-out;
+}
+.assistant-sprite .assistant-sprite-sweat {
+	animation: assistant-sprite-drip 1.2s ease-in both;
+}
+@keyframes assistant-sprite-bob {
+	50% {
+		transform: translateY(-4px);
+	}
+}
+@keyframes assistant-sprite-shadow {
+	50% {
+		transform: scaleX(0.84);
+		opacity: 0.65;
+	}
+}
+@keyframes assistant-sprite-blink {
+	0%,
+	92%,
+	100% {
+		transform: scaleY(1);
+	}
+	95% {
+		transform: scaleY(0.1);
+	}
+}
+@keyframes assistant-sprite-dot {
+	50% {
+		opacity: 1;
+	}
+}
+@keyframes assistant-sprite-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@keyframes assistant-sprite-drip {
+	0% {
+		transform: translateY(-4px);
+		opacity: 0;
+	}
+	40% {
+		opacity: 1;
+	}
+	100% {
+		transform: translateY(2px);
+		opacity: 1;
+	}
+}
+@keyframes assistant-sprite-tilt {
+	0%,
+	100% {
+		transform: rotate(-4deg);
+	}
+	50% {
+		transform: rotate(3deg) translateY(-3px);
+	}
+}
+@keyframes assistant-sprite-wobble {
+	25% {
+		transform: rotate(-4deg);
+	}
+	75% {
+		transform: rotate(4deg);
+	}
+}

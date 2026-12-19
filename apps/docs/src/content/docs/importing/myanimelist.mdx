@@ -1,0 +1,49 @@
+---
+title: MyAnimeList
+description: Import your MyAnimeList anime and manga lists, progress, scores and status into Ryot.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Bring over your MyAnimeList anime list, manga list or both: each entry's status, how many episodes,
+chapters or volumes you got through, your score, and your start and finish dates. Ryot records how
+far you are now, not each episode along the way.
+
+## Before you start
+
+Your server administrator needs to have set up MyAnimeList and TMDB, which every media import uses.
+See [Anime and manga](/self-hosting/providers/anime-and-manga) and
+[Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import your lists
+
+<Steps>
+
+1. Sign in to MyAnimeList and open the [export page](https://myanimelist.net/panel.php?go=export).
+2. Export your anime list and your manga list, and save both files. You can upload them as they are,
+   or unzipped.
+3. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose
+   **MyAnimeList**.
+4. Upload your files under **Anime export** and **Manga export**. You need at least one.
+5. Select **Continue**, then **Start import**.
+
+</Steps>
+
+## What comes across
+
+| In MyAnimeList                              | In Ryot                                       |
+| ------------------------------------------- | --------------------------------------------- |
+| Episodes watched, chapters and volumes read | How far you are in each title                 |
+| Watching / Reading                          | In progress                                   |
+| Completed                                   | Completed, on your finish date if there's one |
+| Plan to Watch / Plan to Read                | Backlog                                       |
+| On-Hold                                     | On hold                                       |
+| Dropped                                     | Dropped                                       |
+| Score                                       | A review                                      |
+
+## If something goes wrong
+
+**Every title fails to load details.**
+Ask your server administrator to check the MyAnimeList setup.

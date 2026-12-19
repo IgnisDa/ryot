@@ -1,0 +1,350 @@
+---
+title: Deployment
+description: Requirements for running Ryot and how to deploy it on Kubernetes, Fly, Railway, Dokku and one-click platforms.
+---
+
+import { Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+
+Most people run Ryot with [Docker Compose](/getting-started/installation). Below is what Ryot needs
+to run, and how to run it on other platforms.
+
+## Requirements
+
+| Requirement      | Details                                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Operating system | Linux on amd64 or arm64. The image is `ignisda/ryot` on Docker Hub, also published as `ghcr.io/ignisda/ryot`.          |
+| Database         | PostgreSQL 15 or later.                                                                                                |
+| Security         | Linux seccomp and, when available, Landlock. See [plugin runtime requirements](#plugin-runtime-requirements).          |
+| Storage          | A persistent volume at `/home/ryot/storage`, or S3-compatible storage. See [File storage](/self-hosting/file-storage). |
+| Processes        | Only one Ryot server for each database. A second one won't start while the first is running.                           |
+
+### CPU and memory
+
+Half a CPU core and 1 GB of memory is a good start for a personal server. Leave room for
+PostgreSQL and anything else on the same machine. None of the supplied setups put a cap on Ryot's
+CPU or memory.
+
+Plugins, including Media and Fitness, run in their own locked-down area, with a share of memory.
+That share is half of the memory Ryot can see (the container's limit, or else the machine's), up to
+1,536 MB. To change it, set `SANDBOX_MEMORY_BUDGET_MIB`, up to half of the memory Ryot can see. If a
+plugin runs out of memory, only that one task fails.
+
+More memory lets Ryot do more plugin work at once:
+
+| Memory Ryot can see | Plugin tasks at once |
+| ------------------- | -------------------- |
+| 2 to 2.5 GB         | 1                    |
+| 3 GB or more        | 2                    |
+
+Ryot runs one more plugin task for every 599 MB of the share after the first 256 MB.
+
+### PostgreSQL memory
+
+You only need this if you limit the database container's memory. PostgreSQL assumes it has several
+gigabytes to work with, so in a small container it can get slow. Tune it to the container's limit,
+starting from these values:
+
+| Container memory | `shared_buffers` | `effective_cache_size` | `maintenance_work_mem` | `work_mem` |
+| ---------------- | ---------------- | ---------------------- | ---------------------- | ---------- |
+| 512 MB           | 128MB            | 256MB                  | 32MB                   | 4MB        |
+| 768 MB           | 192MB            | 384MB                  | 48MB                   | 4MB        |
+| 1 GB             | 256MB            | 512MB                  | 64MB                   | 4MB        |
+| 2 GB             | 512MB            | 1GB                    | 128MB                  | 8MB        |
+
+- `shared_buffers` is about 25% of the container's memory. The default is 128MB.
+- `effective_cache_size` tells the planner how much data the operating system can cache. Use 50% to
+  75% of the container's memory and never more than the container has. The default is 4GB.
+- `work_mem` is the memory each sort or hash step of a query may use, so one query can use several
+  times it. Ryot opens 5 database connections, plus 3 for each plugin task it can run at once: 11
+  with two tasks. Keep `work_mem` multiplied by that many connections well inside the memory left
+  after `shared_buffers`.
+- `maintenance_work_mem` applies to index builds and vacuuming, and each autovacuum worker can use
+  it.
+- On SSD or NVMe storage, also set `random_page_cost=1.1`. Leave it at its default of 4 on spinning
+  disks.
+
+Ryot already turns off `jit` and sets the time zone to UTC on its own connections, so do not set
+them in PostgreSQL.
+
+Pass the settings to `postgres` in the database service of your Docker Compose file. This example
+is for a 768 MB container:
+
+```yaml title="docker-compose.yml"
+services:
+  ryot-db:
+    image: postgres:18-alpine
+    mem_limit: 768m
+    command:
+      - postgres
+      - -c
+      - shared_buffers=192MB
+      - -c
+      - effective_cache_size=384MB
+      - -c
+      - maintenance_work_mem=48MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - random_page_cost=1.1
+```
+
+Keep the other `ryot-db` settings from the [installation guide](/getting-started/installation),
+then run `docker compose up -d` to recreate the database container with the new settings.
+
+### Plugin runtime requirements
+
+Ryot requires seccomp to block plugins from opening files or making external connections
+directly. It also uses Landlock for an extra layer of isolation when the host supports it.
+
+If Linux reports that the Landlock system call is missing (`ENOSYS`), Ryot automatically runs
+with seccomp alone and logs a warning. No configuration is needed. If you see this warning on a
+host that supports Landlock, check whether your container policy hides the system call.
+
+Ryot stops if Landlock is disabled at boot, permission is denied, or a sandbox security check fails.
+
+- Keep the image's users. The server runs as UID/GID 1001 and plugin processes as UID/GID 1002.
+- Allow the image's setuid launcher. Do not enable `no-new-privileges` and do not mount the
+  launcher with `nosuid`.
+- Keep `/run/ryot-sandboxd` and the application directories under `/home/ryot` writable.
+
+## Reverse proxies
+
+A reverse proxy, such as Caddy or nginx, gives Ryot an `https://` address. Whichever proxy you
+use:
+
+- Set `FRONTEND_URL` to the public address people open in their browser.
+- Pass the original `Host` header through, and set `X-Forwarded-Proto` to the protocol the
+  visitor used (`https`).
+- Set `X-Forwarded-For` to the single address of the visitor, replacing anything the visitor sent.
+  Sign-in and shared-link rate limits use it. Requests without a usable address share one limit.
+- Pass `/api/auth/*` and the `Authorization` header through unchanged, and never cache sign-in or
+  token responses.
+- Allow large uploads. Restoring a backup uploads a file of up to about 1.1 GB.
+
+<Tabs syncKey="proxy">
+<TabItem label="Caddy">
+
+Caddy sets the forwarding headers for you and ignores the ones visitors send.
+
+```txt title="Caddyfile"
+ryot.example.com {
+	reverse_proxy ryot:8000
+}
+```
+
+</TabItem>
+<TabItem label="nginx">
+
+```nginx title="ryot.conf"
+server {
+    listen 443 ssl;
+    server_name ryot.example.com;
+    client_max_body_size 1100m;
+
+    location / {
+        proxy_pass http://ryot:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+}
+```
+
+</TabItem>
+</Tabs>
+
+## Logs
+
+Ryot always writes logs to `/home/ryot/logs/ryot.log` inside the container. The file is rotated
+daily or when it reaches 10 MB, and older files are compressed. You can download them in
+**Instance Admin**, under **Server logs**.
+
+- To keep logs when the container is replaced, mount a volume at `/home/ryot/logs`. Do not put
+  logs in the storage volume.
+- Change the file, rotation or level with the `SERVER_LOG_*` variables in the
+  [configuration reference](/self-hosting/configuration#all-parameters).
+- `SERVER_LOG_LEVEL` controls the log file and logs sent to `OTEL_EXPORTER_OTLP_ENDPOINT`. The
+  console always shows `info` and above.
+- Each Ryot server must write to its own log file.
+
+## Settings that live in the database
+
+Plugin settings and personal Ryo provider keys are encrypted with a key Ryot stores in PostgreSQL.
+There is nothing to configure; see [The encryption key](/self-hosting/backups#the-encryption-key).
+
+## Platforms
+
+### Kubernetes (Helm)
+
+The official Helm chart needs Helm 3.8 or later. It runs PostgreSQL for you by default, or can use
+your own database.
+
+```bash
+helm install ryot oci://ghcr.io/ignisda/charts/ryot \
+  --set secret.adminAccessToken.value="$(openssl rand -hex 32)" \
+  --set postgres.auth.password="$(openssl rand -hex 32)" \
+  --set config.frontendUrl="https://ryot.example.com"
+```
+
+- The chart creates an 8 GB volume for uploads at `/home/ryot/storage`. To use S3 instead, set
+  `persistence.enabled=false` and pass the `FILE_STORAGE_S3_*` variables through `secretEnv`.
+- Put provider credentials such as `RYOT_PLUGIN__RYOT__MEDIA__TMDB_ACCESS_TOKEN` in `secretEnv` or
+  `secretEnvFrom`, not `config.extraEnv`, which is stored in plain text.
+- Upgrades stop the old pod before starting the new one, so expect a short downtime.
+- The startup probe gives Ryot 30 minutes to finish upgrading its data before Kubernetes restarts
+  it. For a large library, raise `startupProbe.failureThreshold` and Helm's `--timeout`.
+- Kubernetes' Restricted pod security standard is not compatible, because the sandbox launcher
+  needs `allowPrivilegeEscalation: true`. Keep the chart's UID/GID 1001 and `RuntimeDefault`
+  seccomp settings.
+
+The chart's
+[README](https://github.com/ignisda/ryot/tree/main/ci/helm/ryot/README.md) covers external
+databases, ingress and secrets, and its commented
+[values.yaml](https://github.com/ignisda/ryot/tree/main/ci/helm/ryot/values.yaml) documents every value.
+
+### Fly
+
+<Steps>
+
+1. Create a PostgreSQL database.
+
+   ```bash
+   flyctl postgres create ryot-db
+   ```
+
+2. Copy the repository's
+   [fly.toml](https://github.com/ignisda/ryot/tree/main/ci/fly.toml), set its `app` key to a
+   unique name, and launch it. The file does not choose Machine resources, so pick them in Fly's
+   settings.
+
+   ```bash
+   flyctl launch
+   ```
+
+3. Connect the database to the app.
+
+   ```bash
+   fly postgres attach --app <app> ryot-db
+   ```
+
+4. Set the admin access token and the public address.
+
+   ```bash
+   fly secrets set SERVER_ADMIN_ACCESS_TOKEN="$(openssl rand -hex 32)" FRONTEND_URL='https://<app>.fly.dev'
+   ```
+
+5. Optional: store files in S3 instead. The supplied `fly.toml` mounts a `ryot_storage` volume at
+   `/home/ryot/storage`, which keeps uploads on that one Machine. Use
+   [S3-compatible storage](/self-hosting/file-storage#s3-compatible-storage) if you run more than
+   one Machine or want backups handled by your storage provider.
+
+</Steps>
+
+The `fly.toml` already checks `/api/system/health`.
+
+### Railway
+
+<Steps>
+
+1. Create an empty Railway project.
+2. Add a PostgreSQL service.
+3. Add a Docker image service for `ignisda/ryot`.
+4. Reference `DATABASE_URL` from the database service.
+5. Set `SERVER_ADMIN_ACCESS_TOKEN` to a long random value.
+6. Generate a domain and set `FRONTEND_URL` to its public address.
+7. Give Ryot permanent file storage: attach a volume at `/home/ryot/storage`, or set the
+   [S3 variables](/self-hosting/file-storage#s3-compatible-storage).
+8. Optional: set the [health check](https://docs.railway.app/deploy/healthchecks) path to
+   `/api/system/health`.
+
+</Steps>
+
+### Dokku
+
+This example needs Dokku's global domain, PostgreSQL and Let's Encrypt plugins. Replace `ryot` if
+you want a different app name.
+
+```bash
+dokku apps:create ryot
+dokku postgres:create ryot-service
+dokku postgres:link ryot-service ryot
+dokku ports:set ryot http:80:8000
+dokku config:set --no-restart ryot SERVER_ADMIN_ACCESS_TOKEN="$(openssl rand -hex 32)"
+dokku domains:add ryot "ryot.$(cat /home/dokku/VHOST)"
+dokku config:set --no-restart ryot FRONTEND_URL="https://ryot.$(cat /home/dokku/VHOST)"
+dokku letsencrypt:enable ryot
+dokku git:from-image ryot ignisda/ryot:v11
+```
+
+Mount persistent storage at `/home/ryot/storage`, or configure
+[S3](/self-hosting/file-storage#s3-compatible-storage), so uploads survive redeploys.
+
+### One-click and managed hosting
+
+These platforms offer ready-made Ryot templates. They are run by third parties, so check that they
+deploy a current version and follow the requirements above.
+
+<Tabs syncKey="one-click">
+<TabItem label="Pethost">
+
+[Deploy Ryot on Pethost](https://pethost.dev/templates/ryot/). The template starts Ryot and
+PostgreSQL, generates `SERVER_ADMIN_ACCESS_TOKEN` and the database password, sets `FRONTEND_URL`,
+and serves Ryot over HTTPS at an address under your account's domain.
+
+Open the address and create your first account. For a private server, then add
+`USERS_ALLOW_REGISTRATION=false` to the project's `.env` file and deploy again to stop new sign-ups.
+
+The database volume is kept across deploys and included in nightly backups. To deploy from a
+terminal instead, see Pethost's
+[step-by-step guide](https://pethost.dev/blog/self-host-ryot/).
+
+</TabItem>
+<TabItem label="Cosmos">
+
+Install Ryot from the
+[Cosmos marketplace](https://cosmos-cloud.io/proxy#cosmos-ui/market-listing/cosmos-cloud/Ryot).
+Review the generated address before installing. Cosmos creates the database and credentials.
+
+</TabItem>
+<TabItem label="Cloudzy">
+
+[Deploy Ryot on Cloudzy](https://cloudzy.com/marketplace/ryot/). The one-click installer runs Ryot
+with Docker Compose on Ubuntu Server 24.04 LTS. The marketplace page lists the Docker commands,
+configuration files and installation paths.
+
+</TabItem>
+<TabItem label="ZopDay">
+
+[Deploy Ryot on ZopDay](https://zop.dev/zopday/app/deploy?image=ignisda/ryot&port=8000&name=ryot).
+It opens a deploy screen for the `ignisda/ryot` image with port `8000` already set. Choose
+ZopCloud for a fully managed deployment, or connect your own AWS, GCP or Azure account.
+
+- On your own cloud account, create a PostgreSQL database from ZopDay in that account.
+- On ZopCloud, use a PostgreSQL database you provide that the deployment can reach.
+
+Set `DATABASE_URL` to its connection string and `SERVER_ADMIN_ACCESS_TOKEN` to a long random
+string before deploying. Then open the address and create your first account.
+
+</TabItem>
+<TabItem label="Simafri">
+
+On a Simafri managed VPS, follow Ryot's [Docker Compose instructions](/getting-started/installation)
+and check the [plugin runtime requirements](#plugin-runtime-requirements). Set `FRONTEND_URL` to
+your public HTTPS address and follow the [reverse proxy requirements](#reverse-proxies).
+
+[Simafri's guide](https://www.simafri.com/en/guides/self-host-ryot/) covers Caddy and PostgreSQL
+backups. Its installation steps were written for Ryot 10.5.8, so use the current image and
+settings from these docs.
+
+</TabItem>
+<TabItem label="Weeny Cloud">
+
+[Deploy Ryot on Weeny Cloud](https://weeny.cloud/deploy/ryot). The deployment starts Ryot and
+PostgreSQL on a private HTTPS address. Open it to create your first account. Weeny Cloud's
+[deployment guide](https://weeny.cloud/recipes/ryot) covers registration and database backups.
+
+</TabItem>
+</Tabs>
+
+Next, see [Configuration](/self-hosting/configuration) and
+[Back up and restore](/self-hosting/backups).

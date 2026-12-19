@@ -1,0 +1,111 @@
+---
+title: Install Ryot
+description: Run your own Ryot server with Docker Compose in a few minutes.
+sidebar:
+  label: Installation
+  order: 2
+---
+
+import { Code, Steps } from "@astrojs/starlight/components";
+import { composeFile } from "@ryot-io/product-facts/install";
+
+You can run Ryot on your own computer or server in about ten minutes. If you'd rather not run a
+server, use [Ryot Cloud](https://app.ryot.io) instead.
+
+## Before you start
+
+You need:
+
+- A 64-bit Linux computer or server (Intel, AMD or ARM) with [Docker](https://docs.docker.com/get-docker/) installed. Ryot
+  also runs in other places; see [Deployment](/self-hosting/deployment).
+- The address you'll open Ryot at, such as `http://192.168.1.20:8000` on your home network or
+  `https://ryot.example.com` on the internet.
+
+## The Compose file
+
+<Code code={composeFile} lang="yaml" title="docker-compose.yml" />
+
+## Start Ryot
+
+<Steps>
+
+1. Create an empty folder for Ryot. Save the file above in it as `docker-compose.yml`.
+
+2. Make a secret for `SERVER_ADMIN_ACCESS_TOKEN`. On Linux or macOS, run this command and paste
+   its output in place of the example value:
+
+   ```sh
+   openssl rand -hex 32
+   ```
+
+   Never keep the example value.
+
+3. Set `FRONTEND_URL` to the address you'll open Ryot at, such as `http://192.168.1.20:8000`.
+
+4. Set `TZ` in both places to your time zone, such as `America/New_York`.
+
+5. In the same folder, start Ryot:
+
+   ```sh
+   docker compose up -d
+   ```
+
+   The first start takes a little longer while Ryot gets ready.
+
+6. Open your `FRONTEND_URL` in a browser. You'll see the sign-in page.
+
+7. Select **Sign up**, enter your email address and a password of at least 8 characters, then
+   select **Create account**.
+
+</Steps>
+
+## The three required settings
+
+- `FRONTEND_URL` is the exact address you type into your browser to open Ryot. Include `http://`
+  or `https://` and the port if there is one, but no `/` at the end. Sign-in only works from this
+  address. Use `https://` if Ryot can be reached from the internet. The iPhone and Android apps
+  will only connect over HTTPS.
+- `DATABASE_URL` tells Ryot how to reach its database. The value in the file already works. If you
+  change `POSTGRES_USER`, `POSTGRES_PASSWORD` or `POSTGRES_DB`, change it to match.
+- `SERVER_ADMIN_ACCESS_TOKEN` is the secret you made in step 2. Ryot uses it to keep sign-ins
+  safe, and you enter it to manage the accounts on your server. Keep it somewhere safe and don't
+  change it later; [Configuration](/self-hosting/configuration#the-essentials) explains why.
+
+Every other setting is optional. See [Configuration](/self-hosting/configuration) for the full list.
+
+## Where your data is kept
+
+- Everything you track is in the database, kept in the `postgres_storage` volume.
+- Files you upload, such as images, are in the `ryot_storage` volume. You can keep them in cloud
+  storage instead; see [File storage](/self-hosting/file-storage).
+
+Don't add a volume for `/home/ryot/work`. It only holds temporary files.
+
+Back up the database regularly. See [Backups](/self-hosting/backups).
+
+## Updates
+
+The file uses the `v11` tag, so you get every update to Ryot 11 when you restart it. To stay on one
+version or move to a newer one, see [Upgrading](/self-hosting/upgrading).
+
+## If something goes wrong
+
+**"This server is configured for … Open that address to sign in."**
+You opened Ryot at a different address from `FRONTEND_URL`. Open the address shown, or change
+`FRONTEND_URL` and run `docker compose up -d` again.
+
+**There is no Sign up option.**
+Sign-ups are turned off with `USERS_ALLOW_REGISTRATION=false`, or password sign-in is turned off
+with `USERS_DISABLE_LOCAL_AUTH=true`. See [Authentication](/self-hosting/authentication).
+
+**"Sign-in unavailable"**
+Password sign-in is turned off and no single sign-on is set up. Set one up, or remove
+`USERS_DISABLE_LOCAL_AUTH`.
+
+**Ryot keeps restarting.**
+Run `docker compose logs ryot` and read the last lines. They usually name the setting or problem.
+If they mention Landlock or seccomp, check the
+[plugin runtime requirements](/self-hosting/deployment#plugin-runtime-requirements) for your
+computer.
+
+Next, continue with [First steps](/getting-started/first-steps).

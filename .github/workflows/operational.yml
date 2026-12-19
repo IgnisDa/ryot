@@ -1,0 +1,52 @@
+name: Operational Tests
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      build-version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  operational:
+    name: ${{ matrix.test }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - test: concurrent-imports
+            plugin: media
+          - test: overlapping-imports
+            plugin: media
+          - test: sync-checkpoints
+            plugin: media
+          - test: checkpoint-recovery
+            plugin: fitness
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-container
+      - name: Prepare test output
+        run: mkdir -p "$RUNNER_TEMP/e2e-output"
+      - name: Run the operational test
+        env:
+          TEST_OUTPUT_DIR: ${{ runner.temp }}/e2e-output
+          RYOT_VERSION: ${{ inputs.build-version || '0.0.0' }}
+          FILE: src/operational/${{ matrix.plugin }}/${{ matrix.test }}.test.ts
+        run: bash ci/images/run.sh --sandbox bun run --cwd e2e test:operational "$FILE"
+      - name: Upload failed test logs
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: operational-${{ matrix.test }}
+          path: ${{ runner.temp }}/e2e-output/ryot-*
+          if-no-files-found: ignore
+          retention-days: 7

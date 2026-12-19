@@ -7,14 +7,23 @@ export default defineConfig({
 	outDir: "dist",
 	webExt: { disabled: true },
 	modules: ["@wxt-dev/module-react", "@wxt-dev/auto-icons"],
-	vite: () => ({
-		plugins: [tailwindcss(), tsconfigPaths({ ignoreConfigErrors: true })],
-	}),
 	manifest: {
 		permissions: ["storage"],
 		name: "Ryot Browser Extension",
 		host_permissions: ["<all_urls>"],
 		description:
-			"Automatically scrobble media that you are watching on various streaming services to your self-hosted Ryot tracker.",
+			"Tracks what you watch on streaming sites in Ryot, on Ryot Cloud or your own server.",
 	},
+	vite: () => ({
+		plugins: [tailwindcss(), tsconfigPaths({ ignoreConfigErrors: true })],
+		define: { "import.meta.env.RYOT_VERSION": JSON.stringify(process.env["RYOT_VERSION"]) },
+		resolve: {
+			alias: [
+				{
+					find: /^@formatjs\/icu-messageformat-parser$/,
+					replacement: "@formatjs/icu-messageformat-parser/no-parser.js",
+				},
+			],
+		},
+	}),
 });

@@ -1,0 +1,17 @@
+{
+	"name": "@ryot-io/ci",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"devDependencies": {
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/release-notes": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"bun-types": "1.4.5",
+		"effect": "4.2.1",
+		"oxc-parser": "0.162.0"
+	}
+}

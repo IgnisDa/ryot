@@ -1,0 +1,39 @@
+{
+	"name": "@ryot-io/release-notes",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"exports": {
+		"./fragment": {
+			"types": "./src/fragment.ts",
+			"default": "./src/fragment.ts"
+		},
+		"./sections": {
+			"types": "./src/sections.ts",
+			"default": "./src/sections.ts"
+		},
+		"./release": {
+			"types": "./src/release.ts",
+			"default": "./src/release.ts"
+		},
+		"./version": {
+			"types": "./src/version.ts",
+			"default": "./src/version.ts"
+		}
+	},
+	"scripts": {
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix",
+		"test": "ryot-test"
+	},
+	"dependencies": {
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"effect": "4.2.1",
+		"yaml": "2.9.1"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*",
+		"bun-types": "1.4.5"
+	}
+}

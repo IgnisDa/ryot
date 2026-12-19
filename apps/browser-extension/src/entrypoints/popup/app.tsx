@@ -1,301 +1,303 @@
-import { Settings } from "lucide-react";
+import type { ClientCompatibility } from "@ryot-io/contract/modules/system/client-compatibility";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import {
+	Button,
+	Field,
+	IconButton,
+	Notice,
+	Row,
+	RowGroup,
+	StatusMessage,
+	SwitchRow,
+	TextField,
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { Effect } from "effect";
 import { useEffect, useState } from "react";
 import { match } from "ts-pattern";
+
 import { storage } from "#imports";
 import logo from "~/assets/icon.png";
-import { MESSAGE_TYPES, STORAGE_KEYS } from "../../lib/constants";
-import { ExtensionStatus, type FormState } from "../../lib/extension-types";
-import { logger } from "../../lib/logger";
 
-const getStatusMessage = (status: ExtensionStatus): string => {
-	return match(status)
-		.with(ExtensionStatus.Idle, () => "Idle, please watch a video to start")
-		.with(
-			ExtensionStatus.VideoDetected,
-			() => "Video found, starting tracking...",
+import { STORAGE_KEYS } from "../../lib/constants";
+import { ExtensionStatus, type FormState } from "../../lib/extension-types";
+import { extensionMessage } from "../../lib/i18n";
+import { logger } from "../../lib/logger";
+import { sendExtensionMessage } from "../../lib/messages";
+import { fromPlatform, run } from "../../lib/platform";
+
+const statusMessage = (status: ExtensionStatus, title: null | string): Message =>
+	match(status)
+		.with(ExtensionStatus.Idle, () => extensionMessage("status.idle"))
+		.with(ExtensionStatus.VideoDetected, ExtensionStatus.LookupInProgress, () =>
+			extensionMessage("status.looking-up"),
 		)
-		.with(
-			ExtensionStatus.LookupInProgress,
-			() => "Metadata lookup under way...",
+		.with(ExtensionStatus.TrackingActive, () =>
+			title
+				? extensionMessage("status.tracking-title", { title })
+				: extensionMessage("status.tracking"),
 		)
-		.with(ExtensionStatus.TrackingActive, () => "Tracking active")
-		.with(
-			ExtensionStatus.LookupFailed,
-			() => "Metadata lookup failed - extension inactive",
-		)
+		.with(ExtensionStatus.LookupFailed, () => extensionMessage("status.lookup-failed"))
 		.exhaustive();
+
+const statusTone = (status: ExtensionStatus) =>
+	match(status)
+		.with(ExtensionStatus.LookupFailed, () => "error" as const)
+		.with(ExtensionStatus.TrackingActive, () => "success" as const)
+		.otherwise(() => "pending" as const);
+
+const urlError = (value: string): Message | undefined => {
+	if (!value.trim()) {
+		return undefined;
+	}
+	try {
+		const { protocol } = new URL(value);
+		return protocol === "http:" || protocol === "https:"
+			? undefined
+			: extensionMessage("setup.url.unsupported-protocol");
+	} catch {
+		return extensionMessage("setup.url.invalid");
+	}
+};
+
+const compatible: ClientCompatibility = { code: "compatible" };
+
+const loadCompatibility = (onResult: (compatibility: ClientCompatibility) => void) =>
+	sendExtensionMessage({ type: "GET_COMPATIBILITY" }).pipe(
+		Effect.map((response) => onResult(response.success ? response.data : compatible)),
+		Effect.catch((error) =>
+			Effect.sync(() => {
+				logger.error("Failed to check server compatibility", { error });
+				onResult(compatible);
+			}),
+		),
+	);
+
+const UpdateRequired = (props: {
+	compatibility: Exclude<ClientCompatibility, { code: "compatible" }>;
+}) => {
+	const t = useT();
+	return props.compatibility.code === "client-update-required" ? (
+		<Notice tone="danger" title={t(extensionMessage("update.client.title"))}>
+			{t(extensionMessage("update.client.description"))}
+		</Notice>
+	) : (
+		<Notice tone="danger" title={t(extensionMessage("update.server.title"))}>
+			{t(extensionMessage("update.server.description", { release: props.compatibility.release }))}
+		</Notice>
+	);
 };
 
 const App = () => {
 	const [currentPage, setCurrentPage] = useState<"main" | "settings">("main");
 	const [url, setUrl] = useState("");
 	const [formState, setFormState] = useState<FormState>({ status: "idle" });
-	const [extensionStatus, setExtensionStatus] =
-		useState<ExtensionStatus | null>(null);
-	const [currentVideoTitle, setCurrentVideoTitle] = useState<string | null>(
-		null,
-	);
+	const [extensionStatus, setExtensionStatus] = useState<null | ExtensionStatus>(null);
+	const [currentVideoTitle, setCurrentVideoTitle] = useState<null | string>(null);
 	const [debugMode, setDebugMode] = useState(false);
+	const [compatibility, setCompatibility] = useState<null | ClientCompatibility>(null);
+
+	const t = useT();
 
 	const validateUrl = (urlString: string) => {
-		if (!urlString.trim()) {
-			setFormState((prev) => ({ ...prev, error: undefined }));
-			return false;
-		}
-
-		try {
-			const url = new URL(urlString);
-			if (url.protocol !== "http:" && url.protocol !== "https:") {
-				setFormState((prev) => ({
-					...prev,
-					error: "URL must start with http:// or https://",
-				}));
-				return false;
-			}
-			setFormState((prev) => ({ ...prev, error: undefined }));
-			return true;
-		} catch {
-			setFormState((prev) => ({ ...prev, error: "Please enter a valid URL" }));
-			return false;
-		}
+		const error = urlError(urlString);
+		setFormState((prev) => ({ ...prev, error }));
+		return urlString.trim() !== "" && error === undefined;
 	};
 
 	useEffect(() => {
-		const loadSavedUrl = async () => {
-			const savedUrl = await storage.getItem<string>(
-				STORAGE_KEYS.INTEGRATION_URL,
-			);
-			if (savedUrl) {
-				setUrl(savedUrl);
-				validateUrl(savedUrl);
-				setFormState({ status: "submitted" });
-			}
-		};
-
-		const loadExtensionStatus = async () => {
-			try {
-				const response = await browser.runtime.sendMessage({
-					type: MESSAGE_TYPES.GET_STATUS,
-				});
-				if (response.success) {
-					setExtensionStatus(response.data);
+		const loadSavedUrl = () =>
+			Effect.gen(function* () {
+				const savedUrl = yield* fromPlatform(() =>
+					storage.getItem<string>(STORAGE_KEYS.INTEGRATION_URL),
+				);
+				if (savedUrl) {
+					setUrl(savedUrl);
+					setFormState({ status: "submitted" });
+					yield* loadCompatibility(setCompatibility);
 				}
-			} catch (error) {
-				logger.error("Failed to get extension status", { error });
-			}
-		};
+			});
 
-		const loadCurrentVideoTitle = async () => {
-			try {
-				const response = await browser.runtime.sendMessage({
-					type: MESSAGE_TYPES.GET_CACHED_TITLE,
-				});
-				if (response.success) {
-					setCurrentVideoTitle(response.data);
-				}
-			} catch (error) {
-				logger.error("Failed to get cached title", { error });
-			}
-		};
-
-		const loadDebugMode = async () => {
-			const savedDebugMode = await storage.getItem<boolean>(
-				STORAGE_KEYS.DEBUG_MODE,
+		const loadExtensionStatus = () =>
+			sendExtensionMessage({ type: "GET_STATUS" }).pipe(
+				Effect.map((response) => {
+					if (response.success) {
+						setExtensionStatus(response.data);
+					}
+				}),
+				Effect.catch((error) =>
+					Effect.sync(() => {
+						logger.error("Failed to get extension status", { error });
+					}),
+				),
 			);
-			setDebugMode(savedDebugMode || false);
-		};
 
-		loadSavedUrl();
-		loadExtensionStatus();
-		loadCurrentVideoTitle();
-		loadDebugMode();
+		const loadCurrentVideoTitle = () =>
+			sendExtensionMessage({ type: "GET_CACHED_TITLE" }).pipe(
+				Effect.map((response) => {
+					if (response.success) {
+						setCurrentVideoTitle(response.data);
+					}
+				}),
+				Effect.catch((error) =>
+					Effect.sync(() => {
+						logger.error("Failed to get cached title", { error });
+					}),
+				),
+			);
+
+		const loadDebugMode = () =>
+			fromPlatform(() => storage.getItem<boolean>(STORAGE_KEYS.DEBUG_MODE)).pipe(
+				Effect.tap((savedDebugMode) => Effect.sync(() => setDebugMode(savedDebugMode ?? false))),
+			);
+
+		run(loadSavedUrl());
+		run(loadExtensionStatus());
+		run(loadCurrentVideoTitle());
+		run(loadDebugMode());
 
 		const handleStorageChange = () => {
-			loadExtensionStatus();
-			loadCurrentVideoTitle();
+			run(loadExtensionStatus());
+			run(loadCurrentVideoTitle());
 		};
 
-		const unwatch = storage.watch(
-			STORAGE_KEYS.EXTENSION_STATUS,
-			handleStorageChange,
-		);
+		const unwatch = storage.watch(STORAGE_KEYS.EXTENSION_STATUS, handleStorageChange);
 
 		return unwatch;
 	}, []);
 
-	const handleSubmit = async (e: React.FormEvent) => {
+	const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
 		e.preventDefault();
 
-		if (!validateUrl(url)) return;
+		if (!validateUrl(url)) {
+			return;
+		}
 
 		setFormState({ status: "submitting" });
-		await storage.setItem(STORAGE_KEYS.INTEGRATION_URL, url);
-		setFormState({ status: "submitted" });
+		setCompatibility(null);
+		void Effect.runPromise(
+			fromPlatform(() => storage.setItem(STORAGE_KEYS.INTEGRATION_URL, url)).pipe(
+				Effect.tap(() => Effect.sync(() => setFormState({ status: "submitted" }))),
+				Effect.andThen(loadCompatibility(setCompatibility)),
+			),
+		);
 	};
 
-	const handleClear = async () => {
-		await storage.clear("local");
-		setUrl("");
-		setFormState({ status: "idle" });
-		setExtensionStatus(null);
-		setCurrentVideoTitle(null);
-		setDebugMode(false);
-		setCurrentPage("main");
+	const handleClear = () => {
+		void Effect.runPromise(
+			fromPlatform(() => storage.clear("local")).pipe(
+				Effect.tap(() =>
+					Effect.sync(() => {
+						setUrl("");
+						setFormState({ status: "idle" });
+						setExtensionStatus(null);
+						setCurrentVideoTitle(null);
+						setDebugMode(false);
+						setCompatibility(null);
+						setCurrentPage("main");
+					}),
+				),
+			),
+		);
 	};
 
-	const handleDebugModeChange = async (enabled: boolean) => {
+	const handleDebugModeChange = (enabled: boolean) => {
 		setDebugMode(enabled);
-		await storage.setItem(STORAGE_KEYS.DEBUG_MODE, enabled);
+		void Effect.runPromise(fromPlatform(() => storage.setItem(STORAGE_KEYS.DEBUG_MODE, enabled)));
 	};
 
 	if (currentPage === "settings") {
 		return (
-			<div className="w-75 p-5 font-sans">
-				<div className="flex items-center justify-between mb-5">
-					<button
-						type="button"
+			<main className="grid w-75 gap-4 p-4">
+				<header className="flex items-center gap-2">
+					<IconButton
 						onClick={() => setCurrentPage("main")}
-						className="text-blue-600 text-sm hover:text-blue-700 transition-colors"
+						label={t(extensionMessage("popup.back"))}
 					>
-						← Back
-					</button>
-					<h1 className="text-xl font-semibold text-gray-800">Settings</h1>
-					<div className="w-10" />
-				</div>
-				<div className="space-y-4">
-					<div className="p-4 bg-gray-50 rounded-md">
-						<h3 className="font-medium text-gray-800 mb-3">Debug Mode</h3>
-						<div className="flex items-center gap-3">
-							<input
-								type="checkbox"
-								id="debug-mode"
-								checked={debugMode}
-								onChange={(e) => handleDebugModeChange(e.target.checked)}
-								className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded"
-							/>
-							<label htmlFor="debug-mode" className="text-sm text-gray-700">
-								Enable debug logging
-							</label>
-						</div>
-						<p className="text-xs text-gray-500 mt-2">
-							Show detailed debug logs in browser console for troubleshooting.
-						</p>
-					</div>
-					<div className="p-4 bg-gray-50 rounded-md">
-						<h3 className="font-medium text-gray-800 mb-2">Reset Extension</h3>
-						<p className="text-sm text-gray-600 mb-3">
-							Clear all extension data including integration URL, cached
-							metadata, and status information.
-						</p>
-						<button
-							type="button"
-							onClick={handleClear}
-							className="w-full py-2.5 px-4 bg-red-500 text-white border-none rounded-md text-sm font-medium cursor-pointer transition-colors hover:bg-red-600"
-						>
-							Clear All Data
-						</button>
-					</div>
-				</div>
-			</div>
+						<AppIcon name="chevron-left" />
+					</IconButton>
+					<h1 className="text-heading font-semibold">{t(extensionMessage("popup.settings"))}</h1>
+				</header>
+				<RowGroup>
+					<SwitchRow
+						checked={debugMode}
+						onChange={handleDebugModeChange}
+						title={t(extensionMessage("settings.debug.title"))}
+						description={t(extensionMessage("settings.debug.description"))}
+					/>
+					<Row
+						title={t(extensionMessage("settings.reset.title"))}
+						description={t(extensionMessage("settings.reset.description"))}
+						trailing={
+							<Button size="sm" variant="dangerGhost" onClick={() => handleClear()}>
+								{t(extensionMessage("settings.reset.action"))}
+							</Button>
+						}
+					/>
+				</RowGroup>
+			</main>
 		);
 	}
 
 	return (
-		<div className="w-75 p-5 font-sans">
-			<div className="flex items-center justify-between mb-5">
+		<main className="grid w-75 gap-4 p-4">
+			<header className="flex items-center justify-between gap-3">
 				<div className="flex items-center gap-2">
-					<img src={logo} alt="Ryot Logo" className="w-8 h-8" />
-					<h1 className="text-2xl font-semibold text-gray-800">Ryot</h1>
+					<span
+						aria-hidden="true"
+						className="size-8 bg-brand"
+						style={{ mask: `url("${logo}") center / contain no-repeat` }}
+					/>
+					<h1 className="text-heading font-semibold">{t(extensionMessage("popup.title"))}</h1>
 				</div>
-				<button
-					type="button"
+				<IconButton
 					onClick={() => setCurrentPage("settings")}
-					className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-md transition-colors"
-					title="Settings"
+					label={t(extensionMessage("popup.settings"))}
 				>
-					<Settings size={18} />
-				</button>
-			</div>
-			<form onSubmit={handleSubmit} className="flex flex-col gap-3">
-				{formState.status !== "submitted" && (
-					<>
-						<label
-							htmlFor="url-input"
-							className="text-sm font-medium text-gray-600 mb-1"
-						>
-							Integration URL
-						</label>
-						<input
-							type="text"
-							value={url}
-							id="url-input"
-							className={`w-full py-2.5 px-3 border-2 rounded-md text-sm transition-colors box-border focus:outline-none ${formState.error ? "border-red-500 focus:border-red-500" : "border-gray-300 focus:border-blue-600"}`}
-							onChange={(e) => {
-								const newUrl = e.target.value;
-								setUrl(newUrl);
-								validateUrl(newUrl);
-							}}
-							placeholder="Enter your integration URL"
-						/>
-						{formState.error && (
-							<div className="text-red-500 text-xs mt-1">{formState.error}</div>
+					<AppIcon name="settings" />
+				</IconButton>
+			</header>
+			{formState.status !== "submitted" && (
+				<form className="grid gap-3" onSubmit={(e) => handleSubmit(e)}>
+					<Field
+						hint={t(extensionMessage("setup.url.hint"))}
+						error={formState.error && t(formState.error)}
+						label={t(extensionMessage("setup.url.label"))}
+					>
+						{(control) => (
+							<TextField
+								{...control}
+								type="text"
+								value={url}
+								className="w-full"
+								onChange={(e) => {
+									const newUrl = e.target.value;
+									setUrl(newUrl);
+									validateUrl(newUrl);
+								}}
+							/>
 						)}
-					</>
-				)}
-				<div className="flex gap-2 mt-2">
-					{formState.status !== "submitted" && (
-						<button
-							type="submit"
-							className="flex-2 py-2.5 px-4 bg-blue-600 text-white border-none rounded-md text-sm font-medium cursor-pointer transition-colors hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-							disabled={
-								formState.status === "submitting" ||
-								!url.trim() ||
-								!!formState.error
-							}
-						>
-							{formState.status === "submitting" ? "Saving..." : "Submit"}
-						</button>
-					)}
-					{formState.status === "submitted" && (
-						<div className="w-full">
-							{extensionStatus ? (
-								<div
-									className={`p-3 rounded-md ${
-										extensionStatus === ExtensionStatus.LookupFailed
-											? "bg-red-50"
-											: extensionStatus === ExtensionStatus.TrackingActive
-												? "bg-green-50"
-												: "bg-gray-100"
-									}`}
-								>
-									<div
-										className={`text-sm font-medium mb-1 ${
-											extensionStatus === ExtensionStatus.LookupFailed
-												? "text-red-800"
-												: extensionStatus === ExtensionStatus.TrackingActive
-													? "text-green-800"
-													: "text-gray-800"
-										}`}
-									>
-										Status: {getStatusMessage(extensionStatus)}
-									</div>
-									{currentVideoTitle &&
-										extensionStatus !== ExtensionStatus.Idle && (
-											<div className="text-xs text-gray-600 mb-1">
-												{currentVideoTitle}
-											</div>
-										)}
-								</div>
-							) : (
-								<div className="p-3 bg-gray-100 rounded-md text-sm text-gray-600">
-									{getStatusMessage(ExtensionStatus.Idle)}
-								</div>
-							)}
-						</div>
-					)}
-				</div>
-			</form>
-		</div>
+					</Field>
+					<Button
+						width="full"
+						type="submit"
+						loading={formState.status === "submitting"}
+						disabled={!url.trim() || formState.error !== undefined}
+					>
+						{t(extensionMessage("setup.save"))}
+					</Button>
+				</form>
+			)}
+			{formState.status === "submitted" &&
+				compatibility !== null &&
+				compatibility.code !== "compatible" && <UpdateRequired compatibility={compatibility} />}
+			{formState.status === "submitted" && compatibility?.code === "compatible" && (
+				<StatusMessage tone={statusTone(extensionStatus ?? ExtensionStatus.Idle)}>
+					{t(statusMessage(extensionStatus ?? ExtensionStatus.Idle, currentVideoTitle))}
+				</StatusMessage>
+			)}
+		</main>
 	);
 };
 

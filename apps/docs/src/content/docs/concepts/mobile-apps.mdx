@@ -1,0 +1,25 @@
+---
+title: Mobile apps
+description: The iPhone and Android apps are coming soon. Use the web app on your phone until then.
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+The iPhone and Android apps are coming soon and aren't in the app stores yet. Until then, open Ryot
+in your phone's browser. It fits small screens and works the same way as on a computer.
+
+The apps will run on iPhone (iOS 15 or later) and Android, and will connect to Ryot Cloud or to your
+own server.
+
+<Aside type="caution" title="Your server will need HTTPS">
+  Phones block connections to addresses that start with `http://`, such as
+  `http://192.168.1.20:8000`, so the apps won't connect to them. If you run your own server, give it
+  an `https://` address. See [Deployment](/self-hosting/deployment).
+</Aside>
+
+## Adult titles
+
+The apps never show sexually explicit titles in search, Home or recommendations. A title like this
+that you already track appears as **Restricted movie**, or the matching type, without its name,
+artwork or description. You can still log it, rate it and delete your data for it. Open Ryot in a
+browser to see it in full. Songs and podcasts with explicit lyrics show an **Explicit** label.

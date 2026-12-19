@@ -1,0 +1,30 @@
+{
+	"name": "@ryot-io/product-facts",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"exports": {
+		"./install": {
+			"types": "./src/install.ts",
+			"default": "./src/install.ts"
+		},
+		"./pro": {
+			"types": "./src/pro.ts",
+			"default": "./src/pro.ts"
+		},
+		"./sources": {
+			"types": "./src/sources.ts",
+			"default": "./src/sources.ts"
+		}
+	},
+	"scripts": {
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@ryot-io/i18n": "workspace:*"
+	},
+	"devDependencies": {
+		"bun-types": "1.4.5"
+	}
+}

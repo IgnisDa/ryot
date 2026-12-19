@@ -14,49 +14,48 @@ import {
 	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core";
-import type { PaymentEvent } from "~/lib/purchase";
+import { z } from "zod";
+
+import type { PaymentEvent } from "../features/billing/purchase";
 
 export const productTypes = pgEnum("product_type", ["cloud", "self_hosted"]);
 
-export type TProductTypes = (typeof productTypes.enumValues)[number];
+export const ProductTypes = z.enum(productTypes.enumValues);
 
-export const planTypes = pgEnum("plan_type", [
-	"free",
-	"monthly",
-	"yearly",
-	"lifetime",
-]);
+export type TProductTypes = z.infer<typeof ProductTypes>;
 
-export type TPlanTypes = (typeof planTypes.enumValues)[number];
+export const planTypes = pgEnum("plan_type", ["free", "monthly", "yearly", "lifetime"]);
+
+export const PlanTypes = z.enum(planTypes.enumValues);
+
+export type TPlanTypes = z.infer<typeof PlanTypes>;
 
 export const paymentProviders = pgEnum("payment_provider", ["paddle", "polar"]);
 
-export type TPaymentProviders = (typeof paymentProviders.enumValues)[number];
+export const PaymentProviders = z.enum(paymentProviders.enumValues);
 
-export const customers = pgTable("customer", {
+export type TPaymentProviders = z.infer<typeof PaymentProviders>;
+
+export const customer = pgTable("customer", {
 	unkeyKeyId: text("unkey_key_id"),
 	ryotUserId: text("ryot_user_id"),
 	email: text("email").notNull().unique(),
+	deletingUserId: text("deleting_user_id"),
 	proKeyHash: text("pro_key_hash").unique(),
-	proKeyVerifiedOn: timestamp("pro_key_verified_on", { withTimezone: true }),
+	deletionOperation: text("deletion_operation"),
 	oidcIssuerId: text("oidc_issuer_id").unique(),
+	polarCustomerId: text("polar_customer_id").unique(),
 	id: uuid("id").notNull().primaryKey().defaultRandom(),
 	paddleCustomerId: text("paddle_customer_id").unique(),
-	polarCustomerId: text("polar_customer_id").unique(),
-	paymentProvider: paymentProviders("payment_provider")
-		.notNull()
-		.default("paddle"),
-	createdOn: timestamp("created_on", { withTimezone: true })
-		.defaultNow()
-		.notNull(),
+	deletionCancelled: boolean("deletion_cancelled").default(false).notNull(),
+	proKeyVerifiedOn: timestamp("pro_key_verified_on", { withTimezone: true }),
+	paymentProvider: paymentProviders("payment_provider").notNull().default("paddle"),
+	createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const ticketNumberSequence = pgSequence("ticket_number_seq", {
-	startWith: 1,
-	increment: 1,
-});
+export const ticketNumberSequence = pgSequence("ticket_number_seq", { startWith: 1, increment: 1 });
 
-export const contactSubmissions = pgTable("contact_submission", {
+export const contactSubmission = pgTable("contact_submission", {
 	isSpam: boolean("is_spam"),
 	email: text("email").notNull(),
 	message: text("message").notNull(),
@@ -68,6 +67,14 @@ export const contactSubmissions = pgTable("contact_submission", {
 	ticketNumber: bigint("ticket_number", { mode: "bigint" }),
 });
 
+export const deletionNotice = pgTable("deletion_notice", {
+	recipient: text("recipient").notNull(),
+	id: uuid("id").defaultRandom().primaryKey(),
+	createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const ticketProducts = pgEnum("ticket_product", [...productTypes.enumValues, "general"]);
+
 export const ticketStatuses = pgEnum("ticket_status", [
 	"awaiting_support",
 	"awaiting_customer",
@@ -76,88 +83,71 @@ export const ticketStatuses = pgEnum("ticket_status", [
 
 export type TTicketStatuses = (typeof ticketStatuses.enumValues)[number];
 
-export const ticketMessageAuthors = pgEnum("ticket_message_author", [
-	"customer",
-	"support",
-]);
+export const ticketMessageAuthors = pgEnum("ticket_message_author", ["customer", "support"]);
 
-export type TTicketMessageAuthors =
-	(typeof ticketMessageAuthors.enumValues)[number];
+export type TTicketMessageAuthors = (typeof ticketMessageAuthors.enumValues)[number];
 
-export const tickets = pgTable(
+export const ticket = pgTable(
 	"ticket",
 	{
 		subject: text("subject").notNull(),
 		id: uuid("id").notNull().primaryKey().defaultRandom(),
 		status: ticketStatuses("status").notNull().default("awaiting_support"),
+		productType: ticketProducts("product_type").notNull().default("general"),
 		customerId: uuid("customer_id")
 			.notNull()
-			.references(() => customers.id),
+			.references(() => customer.id),
+		createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
+		updatedOn: timestamp("updated_on", { withTimezone: true }).defaultNow().notNull(),
 		ticketNumber: bigint("ticket_number", { mode: "number" })
 			.notNull()
 			.unique()
 			.default(sql`nextval('ticket_number_seq')`),
-		createdOn: timestamp("created_on", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
-		updatedOn: timestamp("updated_on", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
 	},
-	(table) => ({
-		customerIdIdx: index("ticket_customer_id_idx").on(table.customerId),
-		statusUpdatedOnIdx: index("ticket_status_updated_on_idx").on(
-			table.status,
-			table.updatedOn,
-		),
-	}),
+	(table) => [
+		index("ticket_customer_id_idx").on(table.customerId),
+		index("ticket_status_updated_on_idx").on(table.status, table.updatedOn),
+	],
 );
 
-export const ticketMessages = pgTable(
+export const ticketMessage = pgTable(
 	"ticket_message",
 	{
 		body: text("body").notNull(),
-		id: uuid("id").notNull().primaryKey().defaultRandom(),
 		author: ticketMessageAuthors("author").notNull(),
+		id: uuid("id").notNull().primaryKey().defaultRandom(),
+		createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
 		ticketId: uuid("ticket_id")
 			.notNull()
-			.references(() => tickets.id, { onDelete: "cascade" }),
-		createdOn: timestamp("created_on", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
+			.references(() => ticket.id, { onDelete: "cascade" }),
 	},
-	(table) => ({
-		ticketIdIdx: index("ticket_message_ticket_id_idx").on(table.ticketId),
-	}),
+	(table) => [index("ticket_message_ticket_id_idx").on(table.ticketId)],
 );
 
-export const customerPurchases = pgTable(
+export const customerPurchase = pgTable(
 	"customer_purchase",
 	{
 		planType: planTypes("plan_type").notNull(),
 		providerPriceId: text("provider_price_id"),
+		providerOrderId: text("provider_order_id"),
 		providerProductId: text("provider_product_id"),
 		productType: productTypes("product_type").notNull(),
-		isGrant: boolean("is_grant").default(false).notNull(),
-		providerOrderId: text("provider_order_id"),
-		providerSubscriptionId: text("provider_subscription_id"),
-		providerUpdatedOn: timestamp("provider_updated_on", { withTimezone: true }),
-		isSuspended: boolean("is_suspended").default(false).notNull(),
-		isTrial: boolean("is_trial").default(false).notNull(),
 		endsOn: timestamp("ends_on", { withTimezone: true }),
+		retired: boolean("retired").default(false).notNull(),
+		isGrant: boolean("is_grant").default(false).notNull(),
+		isTrial: boolean("is_trial").default(false).notNull(),
 		paymentProvider: paymentProviders("payment_provider"),
 		id: uuid("id").notNull().primaryKey().defaultRandom(),
 		renewOn: timestamp("renew_on", { withTimezone: true }),
+		providerSubscriptionId: text("provider_subscription_id"),
+		isSuspended: boolean("is_suspended").default(false).notNull(),
 		cancelledOn: timestamp("cancelled_on", { withTimezone: true }),
+		providerUpdatedOn: timestamp("provider_updated_on", { withTimezone: true }),
 		customerId: uuid("customer_id")
 			.notNull()
-			.references(() => customers.id),
-		createdOn: timestamp("created_on", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
-		updatedOn: timestamp("updated_on", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
+			.references(() => customer.id),
+		createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
+		updatedOn: timestamp("updated_on", { withTimezone: true }).defaultNow().notNull(),
 	},
 	(table) => [
 		check(
@@ -167,6 +157,11 @@ export const customerPurchases = pgTable(
 				and ${table.renewOn} is null and ${table.paymentProvider} is null
 				and ${table.providerPriceId} is null and ${table.providerProductId} is null
 			)`,
+		),
+		check(
+			"customer_purchase_open_reference",
+			sql`${table.cancelledOn} is not null or ${table.isGrant}
+				or ${table.providerSubscriptionId} is not null or ${table.providerOrderId} is not null`,
 		),
 		check(
 			"customer_purchase_reference",
@@ -187,10 +182,7 @@ export const customerPurchases = pgTable(
 			table.paymentProvider,
 			table.providerSubscriptionId,
 		),
-		uniqueIndex("customer_purchase_order").on(
-			table.paymentProvider,
-			table.providerOrderId,
-		),
+		uniqueIndex("customer_purchase_order").on(table.paymentProvider, table.providerOrderId),
 		index("customer_purchase_customer_id_idx").on(table.customerId),
 		index("customer_purchase_provider_lookup_idx").on(
 			table.paymentProvider,
@@ -204,19 +196,17 @@ export const customerPurchases = pgTable(
 export const billingEvent = pgTable(
 	"billing_event",
 	{
-		pending: jsonb("pending").$type<PaymentEvent>(),
-		encryptedKey: text("encrypted_key"),
-		productType: productTypes("product_type").notNull(),
 		id: text("id").notNull(),
+		notice: text("encrypted_key"),
+		pending: jsonb("pending").$type<PaymentEvent>(),
 		provider: paymentProviders("provider").notNull(),
+		productType: productTypes("product_type").notNull(),
 		notifiedOn: timestamp("notified_on", { withTimezone: true }),
 		completedOn: timestamp("completed_on", { withTimezone: true }),
 		customerId: uuid("customer_id")
 			.notNull()
-			.references(() => customers.id),
-		createdOn: timestamp("created_on", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
+			.references(() => customer.id),
+		createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
 	},
 	(table) => [
 		primaryKey({ columns: [table.provider, table.id] }),
@@ -234,7 +224,25 @@ export const checkoutSession = pgTable(
 		productType: productTypes("product_type").notNull(),
 		customerId: uuid("customer_id")
 			.notNull()
-			.references(() => customers.id),
+			.references(() => customer.id),
 	},
 	(table) => [primaryKey({ columns: [table.customerId, table.productType] })],
+);
+
+export const responseReport = pgTable("response_report", {
+	excerpt: text(),
+	outcome: text(),
+	explanation: text(),
+	reason: text().notNull(),
+	id: uuid().primaryKey().defaultRandom(),
+	created: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+export const responseReportTotal = pgTable(
+	"response_report_total",
+	{
+		reason: text().notNull(),
+		outcome: text().notNull(),
+		total: bigint({ mode: "number" }).notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.reason, t.outcome] })],
 );

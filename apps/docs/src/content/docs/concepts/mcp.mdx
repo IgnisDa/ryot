@@ -1,0 +1,121 @@
+---
+title: Connect an AI app with MCP
+description: Let AI apps such as Claude, ChatGPT or Cursor read and update your Ryot data over MCP.
+sidebar:
+  label: AI apps (MCP)
+  badge:
+    text: Pro
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+You can connect AI apps such as Claude, ChatGPT or Cursor to Ryot. Then you can ask them about your
+library, or have them log things for you, from the app you already use. You decide how much they
+may change. These apps connect through MCP, a common way for AI apps to talk to other services.
+
+Connecting AI apps needs [Ryot Pro](/self-hosting/pro-key).
+
+## Your MCP address
+
+Your MCP address is your Ryot address followed by `/api/mcp`. If you open Ryot at
+`https://ryot.example.com`, use:
+
+```text
+https://ryot.example.com/api/mcp
+```
+
+In your AI app, add it as a remote MCP server or connector. If the app asks for a transport, choose
+**Streamable HTTP**.
+
+## Choose an access level
+
+Pick the lowest level that does what you need.
+
+| Level                            | What the app can do                                                               |
+| -------------------------------- | --------------------------------------------------------------------------------- |
+| **Read only**                    | Read your data. It can never change anything.                                     |
+| **Ask before each change**       | Read your data. It shows you each change, and makes it only after you approve it. |
+| **Allow changes without asking** | Read and change your data without asking first.                                   |
+
+The same levels apply to [API keys](/concepts/account-and-security#api-keys).
+
+Not every AI app can show Ryot's approval prompt. With **Ask before each change**, those apps can
+read but not change anything, and Ryot tells you so. If you trust the app, connect it again with
+**Allow changes without asking**. A change you don't answer within 24 hours is declined.
+
+## Connect by signing in
+
+This is the easiest way, and most AI apps support it. Add your MCP address with no other settings,
+then:
+
+<Steps>
+
+1. Your browser opens Ryot's sign-in page. Sign in as usual.
+2. Check the app's name and the address it'll send you back to. The app names itself, so Ryot
+   can't confirm who made it.
+3. Choose an **Access** level. It starts at **Ask before each change**.
+4. Choose **Approve**, or **Deny** to cancel.
+
+</Steps>
+
+If the app asks for a resource address, enter your MCP address again. To give an app more access
+later, connect it again.
+
+## Connect with an API key
+
+Use this for apps that can't sign in but let you add a request header.
+
+<Steps>
+
+1. Open **Settings**, then **Access**, and choose **Create key**.
+2. Give it a **Name**, choose an **Access** level and an **Expiration**, then choose **Create key**.
+3. Copy the key. Ryot shows it only once, so keep it somewhere safe.
+4. In your AI app, add your MCP address and this header:
+
+   ```text
+   X-Api-Key: <your key>
+   ```
+
+</Steps>
+
+A key can't use **Ask before each change** to make changes. Choose **Read only** or
+**Allow changes without asking**.
+
+## Build plugins
+
+An AI app that can make changes can also build private plugins for you. Before a plugin is turned
+on, you approve anything new it can do and any change to your saved data. With
+**Ask before each change**, the app asks you. With **Allow changes without asking**, the approval
+waits for you in **Settings**, under **Plugins**. See
+[Build plugins with an agent](/plugins/authoring/with-agents).
+
+## See and remove access
+
+**Access** in **Settings** lists your **Connected apps** and **API keys**, with their access level
+and when they were last used.
+
+- To disconnect an app, choose **Revoke access**. It loses access within 15 minutes.
+- To stop a key, choose **Revoke**. It stops working right away.
+
+## Make your server reachable
+
+This part is for your server administrator. The AI app must be able to reach your Ryot address.
+
+- AI services that run online, such as claude.ai or ChatGPT, can't reach an address on your home
+  network. Give Ryot a public `https://` address, for example with a reverse proxy or tunnel.
+- A VPN such as Tailscale only helps if the AI app runs on a device inside that VPN.
+- `FRONTEND_URL` must be the exact address people use to open Ryot. See
+  [Authentication](/self-hosting/authentication).
+
+## If something goes wrong
+
+**The app says it isn't authorized, or keeps asking me to sign in.**
+Check that your server has Pro, that `FRONTEND_URL` matches the address you entered, and that the
+app can reach your server.
+
+**Ryot refuses changes from the app.**
+The connection is **Read only**, or it's **Ask before each change** and the app can't show Ryot's
+approval prompt. Connect again with a different level.
+
+**The app doesn't offer a way to connect.**
+Not every app supports remote MCP servers, custom headers or signing in. Check your app's help pages.

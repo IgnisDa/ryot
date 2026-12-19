@@ -1,0 +1,251 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "3e753fc1-cfa1-4ab8-9670-6be85b3cb054",
+	"prevIds": ["60e58e36-ce0b-46ea-be3d-02b8b9cc5f8d"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "customer_purchase"],
+			"writes": [
+				"s|tbl|public.customer_purchase",
+				"n|tbl|public.customer_purchase",
+				"e|tbl|public.customer_purchase",
+				"n|rel|public.customer_purchase",
+				"n|type|public.customer_purchase",
+				"n|rel|public.customer_purchase_pkey"
+			],
+			"reads": ["n|sch|public", "n|enum|public.plan_type", "n|enum|public.product_type"]
+		},
+		{
+			"statementType": "drop_column",
+			"statementTarget": ["column", "public", "customer", "product_type"],
+			"writes": [
+				"s|col|public.customer.product_type",
+				"n|col|public.customer.product_type",
+				"e|col|public.customer.product_type"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		},
+		{
+			"statementType": "drop_column",
+			"statementTarget": ["column", "public", "customer", "plan_type"],
+			"writes": [
+				"s|col|public.customer.plan_type",
+				"n|col|public.customer.plan_type",
+				"e|col|public.customer.plan_type"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		},
+		{
+			"statementType": "drop_column",
+			"statementTarget": ["column", "public", "customer", "renew_on"],
+			"writes": [
+				"s|col|public.customer.renew_on",
+				"n|col|public.customer.renew_on",
+				"e|col|public.customer.renew_on"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		},
+		{
+			"statementType": "drop_column",
+			"statementTarget": ["column", "public", "customer", "has_cancelled"],
+			"writes": [
+				"s|col|public.customer.has_cancelled",
+				"n|col|public.customer.has_cancelled",
+				"e|col|public.customer.has_cancelled"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "customer_purchase"],
+			"writes": [
+				"s|fk|public.customer_purchase.customer_purchase_customer_id_customer_id_fk",
+				"n|fk|public.customer_purchase.customer_purchase_customer_id_customer_id_fk",
+				"e|fk|public.customer_purchase.customer_purchase_customer_id_customer_id_fk",
+				"n|con|public.customer_purchase.customer_purchase_customer_id_customer_id_fk"
+			],
+			"reads": [
+				"n|tbl|public.customer_purchase",
+				"n|sch|public",
+				"n|tbl|public.customer",
+				"n|sch|public",
+				"n|col|public.customer_purchase.customer_id",
+				"n|col|public.customer.id",
+				"e|uniqueness|public.customer.id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "customer_purchase",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "gen_random_uuid()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "customer_id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "plan_type",
+				"type": "plan_type",
+				"typeSchema": "public",
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "cancelled_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "product_type",
+				"type": "product_type",
+				"typeSchema": "public",
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "renew_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "created_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "updated_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "customer_purchase_customer_id_customer_id_fk",
+				"nameExplicit": false,
+				"columns": ["customer_id"],
+				"schemaTo": "public",
+				"tableTo": "customer",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "NO ACTION",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "customer_purchase_pkey",
+				"columns": ["id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"customer\",\"product_type\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"customer\",\"plan_type\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"customer\",\"renew_on\"]" },
+		{ "op": "drop", "key": "columns\u0000[\"public\",\"customer\",\"has_cancelled\"]" }
+	]
+}

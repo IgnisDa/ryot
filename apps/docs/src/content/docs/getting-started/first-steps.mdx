@@ -1,0 +1,76 @@
+---
+title: First steps
+description: What to do after you sign in to Ryot for the first time.
+sidebar:
+  order: 3
+---
+
+## Find your way around
+
+You start on [Home](/concepts/home). The sidebar lists the pages you track, starting with
+suggestions such as Books, Movies and Workouts. On a phone, select **More** in the bar at the
+bottom to see them all.
+
+- Select **Edit navigation** to add, remove or reorder pages. See [Navigation](/concepts/sidebar).
+- Open **Calendar** to see your activity by day.
+- Use [Search](/concepts/search) to find anything or jump to a page.
+- Select **Ask Ryo** to ask [Ryo](/concepts/ryo) about your history.
+- Select your name at the bottom of the sidebar to open **Settings**.
+- To [track something else](/concepts/trackers) with your own questions, select
+  **Edit navigation**, then **New tracker**.
+
+## Set your preferences
+
+Before you start logging, open **Settings**, then **Preferences**, and check these:
+
+- **Reporting time zone** decides which day something counts towards in reports and on the
+  calendar.
+- **Rating scale** is how you rate things, such as **Out of 10** or **5 stars**.
+- **Interface language** and **Content language** set the language of the app, and of titles and
+  descriptions.
+
+See [Preferences](/concepts/preferences) for every option.
+
+## Add your first items
+
+You rarely need to type in details yourself. Ryot looks things up in online databases, such as
+TMDB for movies and shows or OpenLibrary for books, and fills in the details and artwork for you.
+
+Open a page such as **Movies** or **Books**, select **Add**, then search. See
+[Add items](/concepts/adding-items) for every way to add things, including things no database
+knows about.
+
+Some databases work right away. Others, such as TMDB, need a free key that the person who runs
+your server adds; see [Metadata providers](/self-hosting/providers).
+
+The Fitness home page has a **Get set up** checklist to help you start; see [Fitness](/fitness).
+
+## Bring in your history
+
+If you tracked things somewhere else before, you can bring that history into Ryot.
+
+- To import a file or an account from another app, such as Trakt, Goodreads or Hevy, open
+  **Settings**, then **Import data**. See [Importing](/importing/overview).
+- To keep Ryot updated on its own from apps such as Plex, Jellyfin or Audiobookshelf, open
+  **Settings**, then **Integrations**. See [Integrations](/integrations/overview).
+
+Import each file only once. [Importing it twice](/importing/overview) can create duplicates.
+
+## Use Ryot on your phone
+
+Open your Ryot address in your phone's browser and sign in. Apps for iPhone and Android are coming
+soon; see [Mobile apps](/concepts/mobile-apps).
+
+## Add family members
+
+Everyone who uses your server gets their own account and their own private library. Send them your
+Ryot address and ask them to select **Sign up** on the sign-in page.
+
+Once everyone has an account, you can stop new sign-ups by setting `USERS_ALLOW_REGISTRATION=false`
+on the server. See [Configuration](/self-hosting/configuration).
+
+To manage accounts, open **Settings**, then **Instance Admin** under **Administration**, and enter
+your admin access token. There you can disable or delete accounts, and make a password reset link
+for someone who forgot their password.
+
+Next, read [How Ryot works](/concepts/how-ryot-works).

@@ -1,0 +1,177 @@
+---
+title: Back up and restore
+sidebar:
+  label: Backups
+description: Protect your Ryot data with account backups and whole-server backups, and restore them when you need to.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Ryot has two kinds of backup:
+
+- An **account backup** is a copy of one person's data, which they make themselves in Ryot.
+- A **whole-server backup** is a copy of everything on the server, which the server administrator
+  makes.
+
+## Which backup should I use?
+
+| You want to…                                                    | Use                                          |
+| --------------------------------------------------------------- | -------------------------------------------- |
+| Prepare for an upgrade, a server move or a disk failure         | [Whole-server backup](#whole-server-backups) |
+| Keep everything, including passwords, settings and integrations | [Whole-server backup](#whole-server-backups) |
+| Keep a personal copy of your own data                           | [Account backup](#account-backups)           |
+| Move your account to a different Ryot server                    | [Account backup](#account-backups)           |
+
+If you run a server, make whole-server backups regularly. Account backups don't replace them.
+
+## Whole-server backups
+
+A whole-server backup has two parts. Back up both at the same time:
+
+1. **The database.** It holds almost everything, including accounts and settings.
+2. **Permanent file storage.** This is the volume mounted at `/home/ryot/storage`, or your S3
+   bucket if you [use S3](/self-hosting/file-storage). For S3, follow your provider's backup
+   instructions.
+
+You don't need to back up `/home/ryot/work`. It only holds temporary files.
+
+With the [Docker Compose setup](/getting-started/installation), you can back up the database like
+this. Stopping Ryot first makes sure the database and files match:
+
+```bash
+docker compose stop ryot
+docker exec ryot-db pg_dump -U postgres -Fc postgres > ryot-db.dump
+docker compose start ryot
+```
+
+Then copy the `ryot_storage` volume using your usual volume backup tool.
+
+### The encryption key
+
+Ryot keeps passwords and keys that people save, such as in plugin settings or for Ryo, locked
+with an encryption key. It creates the key the first time it starts and keeps it in the database,
+so it moves with the database. There's nothing to set up. Account backups don't include this key or
+the settings it locks.
+
+<Aside type="caution" title="Restore the whole database">
+  Restore a whole-server backup as a complete database, not part by part. If the key is missing,
+  Ryot won't start, so saved settings aren't lost.
+</Aside>
+
+## Account backups
+
+An account backup is a single ZIP file with everything in your account. Anyone can make one of
+their own account.
+
+### What an account backup includes
+
+- Your preferences.
+- Everything you track: media, workouts, measurements and collections.
+- Your personal trackers, with their items, entries and photos.
+- Your history, reviews and other activity.
+- Your apps, with their navigation, Home shortcuts, pins and forms.
+- Reminders and notification preferences.
+- Integrations, without their passwords or keys.
+- Images, videos and other files you uploaded to Ryot.
+- Private plugins you installed or built.
+
+### What an account backup leaves out
+
+- Your password, sign-in sessions, connected accounts and API keys.
+- Answers and tracker designs you shared with Ryo or an API key.
+- Notification channels.
+- Passwords, tokens and API keys saved in integrations and plugin settings.
+- Your Ryo provider and conversations.
+- Plugins that you or Ryo haven't turned on yet.
+- Server settings.
+- Files linked from other websites.
+
+### Create an account backup
+
+<Steps>
+
+1. Open **Settings**, then **Backups**.
+2. Choose **Create a backup**. You can leave the page while Ryot makes it.
+3. When it shows **Ready to download**, download the file and keep it somewhere safe.
+
+</Steps>
+
+- You can download a backup for 24 hours. After that, create a new one.
+- You can make or restore only one backup at a time.
+- Deleting a backup from the list only deletes the file on the server. Nothing in your account
+  changes, and copies you downloaded still work.
+- The file holds your private history and files, so keep it safe.
+
+### Restore an account backup
+
+You can only restore a backup into a **new, empty account**. The server needs the same plugins and
+online databases set up as the one you made the backup on, and the same Ryot version or a newer
+one. If the backup is from a newer Ryot, update the server first.
+
+<Steps>
+
+1. Create a new account on the server, or ask your server administrator to reset yours (see
+   below).
+2. Open **Settings**, then **Backups**, and choose **Restore from a backup**.
+3. Choose the file exactly as you downloaded it.
+4. Read the checklist and choose **Restore this backup**.
+
+</Steps>
+
+Ryot checks the whole file first. If anything is wrong, the restore stops and your account stays
+as it was. A restore either finishes completely or changes nothing.
+
+After restoring:
+
+- **Add your notification channels again.** They aren't in the backup.
+- **Enter your integrations' passwords and keys again.** Integrations that need one stay off until
+  you do. Integrations that other apps send to, such as Plex or Jellyfin, get new webhook URLs, so
+  update them in those apps.
+- **Set up your AI service for Ryo again** in **Settings**, under **Ryo**, if you used your own.
+- **Enter passwords and keys in plugin settings again.** A plugin that needs one stays off until
+  you do.
+- Stats such as progress and personal bests can take a while to appear.
+
+To restore into the same account again, it must be reset first. Your server administrator can do
+this in **Instance Admin**, under **Users**, with **Reset account**. This deletes everything in
+that account for good.
+
+<Aside>
+  Don't upload a backup in **Import data**. Use **Restore from a backup** in **Backups** instead.
+</Aside>
+
+### Plugins and restores
+
+- The server must already have every plugin that comes with Ryot that the backup needs, at the
+  same version or newer. Restoring never changes those plugins for anyone else.
+- Plugins you installed or built come back with your account. If the server's Ryot can't run one,
+  because it was built for an older or newer Ryot, it comes back turned off with its data kept.
+  Rebuild it, or update the server, then turn it back on.
+- If one of your plugins is the same plugin as one already on the server, it comes back turned off,
+  with its data kept. Check it and turn it on yourself.
+- A plugin's code may have passwords or keys written into it, which Ryot can't remove from a
+  backup.
+
+## Shared pages
+
+An account backup includes your [shared pages](/concepts/sharing) and copies of their images.
+Restore makes them private. Links, public addresses and automatic updates stay off. Open
+**Settings → Shared pages** and choose **Review saved copy** before creating a new link.
+
+A whole-server restore can bring back a link you revoked after the backup. Set
+`SERVER_DISABLE_PUBLICATIONS=true` before starting the restored server. Review the pages,
+revoke any unwanted links, then remove the setting and restart.
+
+## If a restore goes wrong
+
+| Message                   | What to do                                                                       |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| **Account not empty**     | Restore into a new account, or ask your server administrator to reset this one.  |
+| **Archive damaged**       | Download the backup again and retry.                                             |
+| **Archive unsupported**   | Upload the file exactly as you downloaded it, not a copy you zipped again.       |
+| **Newer Ryot needed**     | Update the server to the version the message names, then restore again.          |
+| **Plugin missing**        | Install the plugin the backup needs on this server, then restore again.          |
+| **Plugin needs updating** | Rebuild the plugin, or update Ryot, then back up again.                          |
+| **Backup too large**      | The backup is bigger than Ryot supports. Nothing was changed.                    |
+| **Stopped early**         | The backup or restore was interrupted. Nothing was left half-written. Try again. |
+| **Upload expired**        | The uploaded file was cleaned up before the restore ran. Upload it again.        |

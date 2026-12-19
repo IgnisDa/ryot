@@ -1,0 +1,95 @@
+---
+title: Trakt
+description: Import your Trakt history, ratings, watchlist, lists and collection into Ryot, from an export file or straight from Trakt.
+sidebar:
+  order: 10
+---
+
+import { Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+
+Bring over your movies and shows from Trakt. There are three ways to do it:
+
+- **Export file**: upload the file Trakt gives you. This brings the most across, including comments
+  and season and episode ratings, and your profile can stay private.
+- **Username**: Ryot reads your public Trakt profile.
+- **List**: Ryot adds everything on one public Trakt list to a collection.
+
+## Before you start
+
+Your server administrator needs to have set up TMDB. **Username** and **List** also need Trakt set
+up. See [Movies and shows](/self-hosting/providers/movies-and-shows) and
+[Trakt](/self-hosting/providers/trakt).
+
+## Import from Trakt
+
+<Tabs syncKey="trakt-method">
+<TabItem label="Export file">
+
+<Steps>
+
+1. Ask for an export in your [Trakt data settings](https://app.trakt.tv/settings/data) and download
+   the ZIP file when it's ready. Don't unzip or change it.
+2. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose
+   **Trakt**.
+3. Set **Import method** to **Export file** and upload the ZIP file.
+4. Select **Continue**, then **Start import**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Username">
+
+<Steps>
+
+1. In Trakt, make your profile public, along with any lists you want to bring over.
+2. Find your profile name: it's the part after `/users/` in your profile address, usually your
+   username.
+3. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose
+   **Trakt**.
+4. Set **Import method** to **Username** and enter your profile name.
+5. Select **Continue**, then **Start import**.
+6. Once the import has finished, you can make your Trakt profile private again.
+
+</Steps>
+
+</TabItem>
+<TabItem label="List">
+
+<Steps>
+
+1. Open the public list on Trakt and copy its address. It looks like
+   `https://trakt.tv/users/someone/lists/best-movies`.
+2. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose
+   **Trakt**.
+3. Set **Import method** to **List**, paste the address under **List URL**, and type the name of the
+   **Collection** to add the items to. Ryot creates it if you don't have it yet.
+4. Select **Continue**, then **Start import**.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+## What comes across
+
+| In Trakt              | Export file                         | Username                         |
+| --------------------- | ----------------------------------- | -------------------------------- |
+| Watch history         | Each watch of a movie or episode    | Each watch of a movie or episode |
+| Ratings               | Movies, shows, seasons and episodes | Movies and shows                 |
+| Comments              | Reviews                             | Not imported                     |
+| Watchlist             | A **Watchlist** collection          | Backlog                          |
+| Favorites             | A **Favorites** collection          | Not imported                     |
+| Your lists            | Collections with the same names     | Collections with the same names  |
+| Your Trakt collection | Owned copies                        | Owned copies                     |
+
+## If something goes wrong
+
+**A List import fails straight away.**
+The **List URL** must be the address of a list on trakt.tv, such as
+`https://trakt.tv/users/someone/lists/best-movies`.
+
+**A Username import brings nothing across.**
+The profile or its lists are private. Make them public until the import finishes.
+
+**"No season or episode number could be found for the show." or "This entry has no ID Ryot can match to a title."**
+Trakt didn't include enough details for that item. Add it in Ryot yourself.

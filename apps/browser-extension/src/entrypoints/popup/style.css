@@ -1,1 +1,14 @@
+@import "@ryot-io/brand/fonts.css";
 @import "tailwindcss";
+@import "@ryot-io/plugin-ui-sdk/theme.css";
+@import "@ryot-io/brand/palette.css";
+
+@source "../../../node_modules/@ryot-io/plugin-ui-sdk/src";
+
+@layer base {
+	body {
+		color: var(--text);
+		background-color: var(--bg);
+		font-family: var(--font-family-ui);
+	}
+}

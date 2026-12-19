@@ -5,8 +5,8 @@
     </requires>
     <extension library="default.py" point="xbmc.service"  />
     <extension point="xbmc.addon.metadata">
-        <summary lang="en_GB">Ryot scrobbler</summary>
-        <description lang="en_GB">Sync movies and shows directly to your Ryot instance.</description>
+        <summary lang="en_GB">Tracks what you watch in Ryot</summary>
+        <description lang="en_GB">Sends the movies and shows you watch in Kodi to Ryot, on Ryot Cloud or your own server.</description>
         <language>en</language>
         <platform>all</platform>
     </extension>

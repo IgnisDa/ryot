@@ -1,0 +1,50 @@
+---
+title: Spotify
+description: Import every song you finished on Spotify from your extended streaming history.
+sidebar:
+  order: 10
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Bring over your full Spotify listening history. Every song you played to the end comes across, with
+when you finished it and how long you listened. Songs you skipped or stopped early are left out, and
+so are podcasts, audiobooks and videos. Plays from private sessions are included.
+
+## Before you start
+
+- You need Spotify's **Extended streaming history**. The basic **Account data** download doesn't
+  include every play, and Ryot can't use it.
+- Your server administrator needs to have set up Spotify and TMDB, which every media import uses.
+  See [Music](/self-hosting/providers/music) and
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import your history
+
+<Steps>
+
+1. Open Spotify's [privacy settings](https://www.spotify.com/account/privacy/). Under
+   **Download your data**, select only **Extended streaming history** and ask for it.
+2. Confirm from the email Spotify sends you. Spotify can take up to 30 days, and emails you a link
+   when it's ready.
+3. Download the ZIP file. Don't unzip, rename or change it.
+4. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose
+   **Spotify**.
+5. Upload the ZIP file under **Spotify export**, select **Continue**, then **Start import**.
+
+</Steps>
+
+<Aside type="caution" title="Avoid counting listens twice">
+  If you also use the [Spotify integration](/integrations/spotify), importing dates it already
+  brought in records those listens twice. Import first, then set up the integration.
+</Aside>
+
+## If something goes wrong
+
+**"The archive contains no files this source can import."**
+You uploaded the **Account data** download, or a ZIP file that was unzipped and zipped again. Ask
+Spotify for **Extended streaming history**.
+
+**The import takes hours.**
+Ryot looks up every song on Spotify, and Spotify limits how fast it can ask. A long history takes a
+while. You can close Ryot in the meantime.

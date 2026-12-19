@@ -1,0 +1,33 @@
+{
+	"popup.back": "Back",
+	"popup.settings": "Settings",
+	"popup.title": {
+		"message": "Ryot",
+		"description": "The product name, shown as the popup's heading."
+	},
+	"setup.save": "Save",
+	"setup.url.hint": "Find it on the Ryot browser extension integration, under Integrations in your Ryot settings.",
+	"setup.url.invalid": "Enter a valid URL.",
+	"setup.url.label": "Webhook URL",
+	"setup.url.unsupported-protocol": "Enter a URL that starts with http:// or https://.",
+	"settings.debug.description": "Writes details to the browser console.",
+	"settings.debug.title": "Debug logging",
+	"settings.reset.action": "Reset",
+	"settings.reset.description": "Removes your webhook URL and settings from this browser.",
+	"settings.reset.title": "Reset extension",
+	"status.idle": "Play a video on a streaming site to track it.",
+	"status.lookup-failed": "Couldn't find this video in Ryot, so it isn't being tracked.",
+	"status.looking-up": "Finding this video in Ryot…",
+	"status.tracking": "Tracking this video",
+	"status.tracking-title": {
+		"message": "Tracking “{title}”",
+		"description": "{title} is the title of the video playing on the page."
+	},
+	"update.client.description": "Your Ryot server needs a newer version of this extension. Install the latest one from Ryot's releases on GitHub.",
+	"update.client.title": "Extension update needed",
+	"update.server.description": {
+		"message": "This extension needs a server running Ryot {release} or later. Ask your server administrator to update it.",
+		"description": "{release} is a Ryot release number, such as 10.2.0."
+	},
+	"update.server.title": "Server update needed"
+}
