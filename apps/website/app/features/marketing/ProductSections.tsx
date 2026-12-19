@@ -132,8 +132,8 @@ export const SharingSection = () => (
 					width={1280}
 					height={1120}
 					loading="lazy"
-					src="/screenshots/shared-page.png"
-					alt="A shared reading list with a cover photo, an introduction and eight book covers"
+					src="/screenshots/shared-page.jpg"
+					alt="A shared reading list with ten book covers, their titles and publication years"
 				/>
 			</figure>
 			<div className="copy">
