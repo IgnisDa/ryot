@@ -6,10 +6,10 @@ import { SANDBOX_LIMITS } from "../protocol/limits";
 import {
 	SIDECAR_GENERATION_MAX,
 	type SidecarInboundLogicalMessage,
-	SidecarOutboundFrame,
-	SidecarTier,
+	type SidecarOutboundFrame,
+	type SidecarTier,
 } from "../protocol/messages";
-import { SandboxTrust } from "./authority";
+import type { SandboxTrust } from "./authority";
 import {
 	recordSandboxAggregateRss,
 	recordSandboxRuntimeGauges,
@@ -20,14 +20,30 @@ import { parseProcStatusRssBytes } from "./process-sampling";
 
 export const SANDBOX_LAUNCHER_PATH = "/usr/local/libexec/ryot-sandbox-launcher";
 
-const installationSchema = Schema.Union([
-	Schema.Struct({ launcher: Schema.String }),
-	Schema.Struct({ snapshots: Schema.String, executable: Schema.String }),
-]);
+type Installation =
+	{ readonly launcher: string } | { readonly snapshots: string; readonly executable: string };
+
+type ProcessSettings = {
+	readonly maxRss: number;
+	readonly threads: number;
+	readonly maxActive: number;
+	readonly generation: number;
+	readonly memoryBudget: number;
+	readonly tier: typeof SidecarTier.Type;
+	readonly trust: typeof SandboxTrust.Type;
+};
+
+class SidecarClientError extends Schema.TaggedError<
+	SidecarClientError,
+	{ readonly brand: unique symbol }
+>()("SidecarClientError", {
+	message: Schema.String,
+	reason: Schema.Literals(["exit", "startup", "disposal", "transport"]),
+}) {}
 
 class SandboxSidecarInstallation extends Context.Service<
 	SandboxSidecarInstallation,
-	typeof installationSchema.Type
+	Installation
 >()("@ryot-io/sandbox/host/client/SandboxSidecarInstallation") {
 	static readonly layer = Layer.effect(
 		this,
@@ -45,24 +61,6 @@ class SandboxSidecarInstallation extends Context.Service<
 		}),
 	);
 }
-
-const processSettingsSchema = Schema.Struct({
-	tier: SidecarTier,
-	maxRss: Schema.Int,
-	threads: Schema.Int,
-	trust: SandboxTrust,
-	maxActive: Schema.Int,
-	generation: Schema.Int,
-	memoryBudget: Schema.Int,
-});
-
-class SidecarClientError extends Schema.TaggedError<
-	SidecarClientError,
-	{ readonly brand: unique symbol }
->()("SidecarClientError", {
-	message: Schema.String,
-	reason: Schema.Literals(["exit", "startup", "disposal", "transport"]),
-}) {}
 
 const processExit = Effect.fnUntraced(function* (child: Bun.Subprocess) {
 	return yield* Effect.tryPromise({
@@ -108,10 +106,9 @@ const runProcess = Effect.fnUntraced(function* (command: ReadonlyArray<string>) 
 
 const queueFailure = () =>
 	new SidecarClientError({ reason: "transport", message: "Could not queue sidecar frame" });
-const sidecarClientEvent = Schema.Union([
-	SidecarOutboundFrame,
-	Schema.Struct({ handle: Schema.String, message: Schema.String, type: Schema.Literal("invalid") }),
-]);
+type SidecarClientEvent =
+	| SidecarOutboundFrame
+	| { readonly handle: string; readonly message: string; readonly type: "invalid" };
 export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>()(
 	"@ryot-io/sandbox/host/client/SandboxSidecarClient",
 	{
@@ -122,7 +119,7 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 				number,
 				{ bytes: null | number; readonly tier: string; readonly trust: typeof SandboxTrust.Type }
 			>();
-			const publishProcesses = (settings: typeof processSettingsSchema.Type) =>
+			const publishProcesses = (settings: ProcessSettings) =>
 				Effect.suspend(() => {
 					const processes = [...rss.values()].filter(
 						(entry) => entry.trust === settings.trust && entry.tier === settings.tier,
@@ -156,7 +153,7 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 				yield* Effect.logWarning("Sandbox sidecars use unconfined development mode");
 			}
 			const connect = Effect.fn("SandboxSidecarClient.connect")(function* (
-				settings: typeof processSettingsSchema.Type,
+				settings: ProcessSettings,
 			) {
 				const linux = process.platform === "linux";
 				let command: {
@@ -209,9 +206,7 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 					"--max-rss",
 					String(settings.maxRss),
 				];
-				const frames = yield* Queue.bounded<typeof sidecarClientEvent.Type>(
-					settings.threads * 8 + 8,
-				);
+				const frames = yield* Queue.bounded<SidecarClientEvent>(settings.threads * 8 + 8);
 				const failed = yield* Deferred.make<never, SidecarClientError>();
 				const handles = new Map<string, ExecutionLane>();
 				let closed = false;

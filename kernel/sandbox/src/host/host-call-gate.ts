@@ -189,17 +189,11 @@ export const decodeFrameArgs = (encoded: string) => {
 	}
 };
 
-type SidecarHostCallFrameType = typeof SidecarHostCallFrame.Type;
-type SidecarHostResultFrameType = typeof SidecarHostResultFrame.Type;
-type SandboxInvocationJournal = SandboxDefinitionInvocation["journal"];
-const scriptBudgetSchema = Schema.Struct({ settledMs: Schema.Finite, remainingMs: Schema.Finite });
-
 // Takes ownership of `released`, which must run once the reply is written or will never be.
 export type SandboxHostResultDelivery = (
 	reply: SidecarHostResultFrameType,
 	released: () => void,
 ) => Effect.Effect<void>;
-
 export type SandboxHostCallGateOptions = {
 	readonly handle: string;
 	readonly instance: string;
@@ -209,14 +203,16 @@ export type SandboxHostCallGateOptions = {
 	readonly parentSpan: Tracer.AnySpan;
 	readonly apiFunctions: Readonly<Record<string, BoundHostFunction>>;
 };
-
 export type SandboxHostCallGateRegistration = {
 	readonly close: Effect.Effect<void>;
 	readonly journal: SandboxInvocationJournal;
 	readonly extend: (ms: number) => Effect.Effect<void, GateError>;
-	readonly scriptBudget: Effect.Effect<typeof scriptBudgetSchema.Type>;
 	readonly pendingEntries: Effect.Effect<ReadonlyArray<SandboxInlineProgress>>;
 	readonly inlineEntries: Effect.Effect<ReadonlyArray<WorkflowReplayJournalEntry>>;
+	readonly scriptBudget: Effect.Effect<{
+		readonly settledMs: number;
+		readonly remainingMs: number;
+	}>;
 	readonly transientMemory: () => {
 		readonly used: number;
 		readonly waiting: number;
@@ -227,6 +223,12 @@ export type SandboxHostCallGateRegistration = {
 		deliver?: SandboxHostResultDelivery,
 	) => Effect.Effect<SidecarHostResultFrameType, GateError>;
 };
+
+type SidecarHostCallFrameType = typeof SidecarHostCallFrame.Type;
+
+type SidecarHostResultFrameType = typeof SidecarHostResultFrame.Type;
+
+type SandboxInvocationJournal = SandboxDefinitionInvocation["journal"];
 
 class GateError extends Schema.TaggedError<GateError, { readonly brand: unique symbol }>()(
 	"SandboxHostCallGateError",

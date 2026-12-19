@@ -21,13 +21,16 @@ const numberToString = uncurry(Number.prototype, "toString", isString);
 const nativeFunction = globalThis.Function;
 const nativeProxy = globalThis.Proxy;
 const reflectConstruct: (
-	target: Function,
+	target: Parameters<typeof Reflect.construct>[0],
 	args: ArrayLike<unknown>,
-	newTarget?: Function,
+	newTarget?: Parameters<typeof Reflect.construct>[2],
 ) => object = Reflect.construct;
 const reflectGet: (target: object, key: PropertyKey, receiver?: unknown) => unknown = Reflect.get;
-const reflectApply: (target: Function, thisArgument: unknown, args: ArrayLike<unknown>) => unknown =
-	Reflect.apply;
+const reflectApply: (
+	target: Parameters<typeof Reflect.apply>[0],
+	thisArgument: unknown,
+	args: ArrayLike<unknown>,
+) => unknown = Reflect.apply;
 const objectDefineProperty = Object.defineProperty;
 const objectSetPrototypeOf = Object.setPrototypeOf;
 const objectGetOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;

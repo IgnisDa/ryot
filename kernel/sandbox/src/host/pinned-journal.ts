@@ -1,33 +1,11 @@
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 
-import { MiB, SANDBOX_LIMITS } from "../protocol/limits";
+import { MiB } from "../protocol/limits";
 
 export const SANDBOX_JOURNAL_CHUNK_BYTES = MiB;
 
-const entryPin = Schema.Tuple([
-	Schema.Int.check(
-		Schema.isBetween({ minimum: 1, maximum: SANDBOX_LIMITS.bridge.durableResponseBytes }),
-	),
-	Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
-	Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/)),
-]).check(
-	Schema.makeFilter(
-		([bytes, chunks]) =>
-			chunks === Math.ceil(bytes / SANDBOX_JOURNAL_CHUNK_BYTES) ||
-			"Expected one chunk per started MiB",
-	),
-);
-type SandboxJournalPin = typeof entryPin.Type;
-const SandboxJournalPins = Schema.Array(entryPin).check(
-	Schema.isMaxLength(SANDBOX_LIMITS.hostCalls.total),
-);
-
-const SandboxJournalInspection = Schema.Struct({
-	entries: SandboxJournalPins,
-	bytes: Schema.Int.check(Schema.isBetween({ minimum: 2, maximum: SANDBOX_LIMITS.journalBytes })),
-});
-type SandboxJournalInspection = typeof SandboxJournalInspection.Type;
+type SandboxJournalPin = readonly [bytes: number, chunks: number, digest: string];
 
 const encoder = new TextEncoder();
 
@@ -41,7 +19,9 @@ const chunkSandboxJournalEntry = (text: string) => {
 	return { pin, chunks };
 };
 
-export type SandboxPinnedJournal = SandboxJournalInspection & {
+export type SandboxPinnedJournal = {
+	readonly bytes: number;
+	readonly entries: ReadonlyArray<SandboxJournalPin>;
 	// A fresh copy, which the reader zeroes once it is sent; null outside the pinned entries.
 	readonly readChunk: (index: number, chunk: number) => Effect.Effect<null | Uint8Array>;
 };
