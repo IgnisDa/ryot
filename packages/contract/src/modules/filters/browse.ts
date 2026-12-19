@@ -18,6 +18,21 @@ import { browseSort } from "./sort";
 
 export const BROWSE_SUBJECT_ALIAS = "subject";
 
+/**
+ * Offers a field when its item is shared. `item` describes the thing itself and may start
+ * `included`; `owner` covers everything about the person, such as ratings, progress and dates.
+ */
+export const BrowseSharing = Schema.Union([
+	strictStruct({
+		about: Schema.Literal("item"),
+		/** A number that names a year rather than an amount. */
+		as: Schema.optionalKey(Schema.Literal("year")),
+		included: Schema.optionalKey(Schema.Literal(true)),
+	}),
+	strictStruct({ about: Schema.Literal("owner") }),
+]);
+export type BrowseSharing = typeof BrowseSharing.Type;
+
 const browseFields = <
 	Text extends Schema.Top,
 	Relationship extends Schema.Top,
@@ -36,6 +51,7 @@ const browseFields = <
 		expression: ScalarExpression,
 		kind: Schema.Literal("value"),
 		sort: Schema.optionalKey(sort),
+		sharing: Schema.optionalKey(BrowseSharing),
 	};
 	const value = Schema.Union([
 		strictStruct({
@@ -61,7 +77,10 @@ const browseFields = <
 		field: Schema.Union([
 			value,
 			sortField,
-			relationshipFilterField(relationship, text),
+			strictStruct({
+				...relationshipFilterField(relationship, text).fields,
+				sharing: Schema.optionalKey(BrowseSharing),
+			}),
 			sessionEventFilterField(event, text),
 		]),
 	};
@@ -139,6 +158,7 @@ const resolveValueField = (
 		label: text(field.label),
 		expression: mapScalarExpression(field.expression, { reference }),
 		...(field.sort === undefined ? {} : { sort: resolveSort(field.sort, text) }),
+		...(field.sharing === undefined ? {} : { sharing: field.sharing }),
 	};
 	return field.type === "enum" || field.type === "enum-list"
 		? {

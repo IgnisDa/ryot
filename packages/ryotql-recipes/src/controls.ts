@@ -300,7 +300,7 @@ const resolveBrowse = (
 			}
 			const previous = filters.get(key);
 			if (field.kind === "value" && value) {
-				const { sort: __, expression: _, ...spec } = field;
+				const { sort: __, sharing: ___, expression: _, ...spec } = field;
 				const branch = { when, value };
 				filters.set(key, {
 					spec: { ...spec, key },
@@ -310,8 +310,10 @@ const resolveBrowse = (
 				const spec =
 					field.kind === "relationship"
 						? {
-								...field,
 								key,
+								kind: field.kind,
+								label: field.label,
+								direction: field.direction,
 								relationship: {
 									...field.relationship,
 									owner: ownerIdentityReference(field.relationship.owner),

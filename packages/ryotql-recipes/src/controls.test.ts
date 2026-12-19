@@ -1,9 +1,10 @@
 import { expect, it } from "bun:test";
 
 import type { NamedQuery, RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import { RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
 import { Result } from "effect";
 
-import { type ControlSchema, resolveControl } from "./controls";
+import { type ControlSchema, describeFilterFields, resolveControl } from "./controls";
 
 const text = (key: string) => ({ namespace: "test", key: `test.${key}` });
 
@@ -168,4 +169,47 @@ it("uses the source collection's persisted schema and refuses an unrelated raw c
 			}),
 		),
 	).toBe(true);
+});
+
+it("keeps what a field offers to shared pages out of the described filters", () => {
+	const links = {
+		key: "links",
+		label: text("links"),
+		kind: "relationship",
+		direction: "outgoing",
+		relationship: { owner: { kind: "kernel" }, slug: RelationshipSchemaSlug.make("links") },
+	} as const;
+	const label = {
+		key: "label",
+		type: "text",
+		kind: "value",
+		label: text("label"),
+		expression: { field: "name", type: "column", tableAlias: "subject" },
+	} as const;
+	const described = Result.getOrThrow(
+		Result.flatMap(
+			resolveControl(
+				browse,
+				query,
+				[
+					{
+						...schema,
+						browse: {
+							fields: [
+								{ ...label, sharing: { about: "item", included: true } },
+								{ ...links, sharing: { about: "owner" } },
+							],
+						},
+					},
+				],
+				document,
+			),
+			describeFilterFields,
+		),
+	);
+	const { expression: _, ...shown } = label;
+	expect(described.filter(({ key }) => key !== "collections")).toEqual([
+		{ ...shown, field: "label" },
+		links,
+	]);
 });

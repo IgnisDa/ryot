@@ -1,5 +1,6 @@
 import { ProviderLibraryMembership } from "@ryot-io/contract/modules/entity-providers/schemas";
 import { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
+import { ShareTarget } from "@ryot-io/contract/modules/publishing/schemas";
 import { EntityId } from "@ryot-io/contract/schema/brands";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
 import { NamespaceCatalog } from "@ryot-io/i18n/catalog";
@@ -424,6 +425,37 @@ export const PluginBridgeReportEntityScreenResult = hostScreenResult(
 
 export type PluginBridgeReportEntityScreenResult = Schema.Schema.Type<
 	typeof PluginBridgeReportEntityScreenResult
+>;
+
+export const ShareRequest = strictStruct({ target: ShareTarget });
+
+export type ShareRequest = Schema.Schema.Type<typeof ShareRequest>;
+
+export const PluginBridgeShareScreen = strictStruct({
+	...ShareRequest.fields,
+	requestId: Schema.String,
+	type: Schema.Literal("share-screen"),
+});
+
+export type PluginBridgeShareScreen = Schema.Schema.Type<typeof PluginBridgeShareScreen>;
+
+export const ShareOutcome = strictStruct({ kind: Schema.Literals(["shared", "cancelled"]) });
+
+export type ShareOutcome = Schema.Schema.Type<typeof ShareOutcome>;
+
+export const PluginBridgeShareScreenCancel = strictStruct({
+	requestId: Schema.String,
+	type: Schema.Literal("share-screen-cancel"),
+});
+
+export type PluginBridgeShareScreenCancel = Schema.Schema.Type<
+	typeof PluginBridgeShareScreenCancel
+>;
+
+export const PluginBridgeShareScreenResult = hostScreenResult("share-screen-result", ShareOutcome);
+
+export type PluginBridgeShareScreenResult = Schema.Schema.Type<
+	typeof PluginBridgeShareScreenResult
 >;
 
 export const ManageCollectionReviewsRequest = strictStruct({ collectionId: EntityId });

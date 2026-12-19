@@ -718,6 +718,17 @@ const collectionRecipe = (input?: CollectionMemberFields) => {
 				orderBy: [ascending(column(entity, "id"))],
 				selection: { entityId: selectedField(column(entity, "id"), EntityId) },
 			}),
+			ordered: selectedRows(source, {
+				joins,
+				where,
+				limit: ENTITY_IDS_PAGE_SIZE,
+				orderBy: sort([ascending(column(source, "rank")), ascending(column(entity, "id"))]),
+				selection: {
+					entityId: selectedField(column(entity, "id"), EntityId),
+					membershipId: selectedField(column(membership, "id"), Schema.String),
+					properties: selectedField(column(membership, "properties"), MembershipProperties),
+				},
+			}),
 			members: {
 				document: members.document,
 				decodeResult: (result: unknown) =>
@@ -770,6 +781,9 @@ export const collectionMemberIdsRecipe = (input?: { readonly fields?: Collection
 			})),
 	};
 };
+/** Members in the collection's own order or the chosen sort, with their membership fields. */
+export const collectionOrderRecipe = (input?: { readonly fields?: CollectionMemberFields }) =>
+	selectRecipe(collectionRecipe(input?.fields), "ordered");
 export const collectionMembersCountRecipe = (input?: {
 	readonly fields?: CollectionMemberFields;
 }) => {

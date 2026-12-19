@@ -111,7 +111,7 @@ export const ApplicationDestination = strictStruct({
 	search: Schema.Array(Schema.String),
 	packageId: Schema.NullOr(PluginPackageId),
 	installationId: Schema.NullOr(Schema.String),
-	kind: Schema.Literals(["view", "collection", "overview", "tracker"]),
+	kind: Schema.Literals(["view", "collection", "overview", "tracker", "shared-pages"]),
 	tracker: Schema.optionalKey(
 		strictStruct({
 			actionHref: Schema.String,

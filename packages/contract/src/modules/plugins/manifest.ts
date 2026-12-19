@@ -23,7 +23,8 @@ import {
 import { AuthoredProviderLibraryMembership } from "../entity-providers/schemas";
 import { FOLD_LIMITS } from "../events/folds";
 import { authoredBrowseFieldTexts, AuthoredEntitySchemaBrowse } from "../filters/browse";
-import { PublicationPlot } from "../publishing/schemas";
+import { Filter } from "../filters/schemas";
+import { ListLayout, PublishedMark, PublishedUnit } from "../publishing/schemas";
 import { relationshipEnds } from "../relationships/orientation";
 import {
 	FieldSelection,
@@ -1317,127 +1318,153 @@ const PluginQueryFields = {
 };
 
 /** A declared query whose RyotQL document the kernel executes. */
-const PluginDocumentQuery = strictStruct({
-	publishing: Schema.optional(
-		Schema.Union([
-			strictStruct({
-				label: ManifestText,
-				output: Schema.NonEmptyString,
-				images: Schema.optional(Schema.Boolean),
-				details: Schema.optional(Schema.Boolean),
-				presentation: Schema.Literals(["list", "gallery"]),
-			}),
-			strictStruct({
-				text: ManifestText,
-				label: ManifestText,
-				percent: ManifestText,
-				output: Schema.NonEmptyString,
-				presentation: Schema.Literal("article"),
-				images: Schema.optional(Schema.Boolean),
-			}),
-			strictStruct({
-				label: ManifestText,
-				output: Schema.NonEmptyString,
-				related: Schema.NonEmptyString,
-				position: Schema.NonEmptyString,
-				reference: Schema.NonEmptyString,
-				images: Schema.optional(Schema.Boolean),
-				presentation: Schema.Literal("sequence"),
-			}),
-			strictStruct({
-				label: ManifestText,
-				output: Schema.NonEmptyString,
-				measure: Schema.NonEmptyString,
-				category: Schema.NonEmptyString,
-				plot: Schema.optional(PublicationPlot),
-				presentation: Schema.Literals(["series", "daily"]),
-				arguments: Schema.Record(Schema.NonEmptyString, Schema.NonEmptyString),
-			}),
-		]),
+const PublishedArgument = strictStruct({
+	label: ManifestText,
+	/** This choice decides what is measured, so it names the values and gives their unit. */
+	measured: Schema.optional(Schema.Literal(true)),
+	choices: Schema.NonEmptyArray(
+		strictStruct({
+			label: ManifestText,
+			value: Schema.NonEmptyString,
+			unit: Schema.optional(PublishedUnit),
+		}),
 	),
+});
+/** Arguments of a published number: `fixed` ones, choices offered to the owner, and one picked item. */
+const PublishedNumbers = {
+	label: ManifestText,
+	fixed: Schema.optional(Schema.Record(Schema.NonEmptyString, JsonValue)),
+	offered: Schema.optional(Schema.Record(Schema.NonEmptyString, PublishedArgument)),
+	item: Schema.optional(
+		strictStruct({ parameter: Schema.NonEmptyString, entitySchemaSlug: Schema.NonEmptyString }),
+	),
+};
+export const PluginQueryPublishing = Schema.Union([
+	/** Related items in order, such as the exercises of a routine, offered with the item they belong to. */
+	strictStruct({
+		label: ManifestText,
+		kind: Schema.Literal("part"),
+		output: Schema.NonEmptyString,
+		parameter: Schema.NonEmptyString,
+		about: Schema.Literals(["item", "owner"]),
+		included: Schema.optional(Schema.Literal(true)),
+		entitySchemaSlugs: Schema.NonEmptyArray(Schema.NonEmptyString),
+	}),
+	strictStruct({
+		...PublishedNumbers,
+		kind: Schema.Literal("totals"),
+		measures: Schema.NonEmptyArray(
+			strictStruct({
+				label: ManifestText,
+				key: Schema.NonEmptyString,
+				output: Schema.NonEmptyString,
+				unit: Schema.optional(PublishedUnit),
+			}),
+		),
+	}),
+	strictStruct({
+		...PublishedNumbers,
+		mark: PublishedMark,
+		output: Schema.NonEmptyString,
+		measure: Schema.NonEmptyString,
+		kind: Schema.Literal("series"),
+		category: Schema.NonEmptyString,
+		unit: Schema.optional(PublishedUnit),
+	}),
+]);
+export type PluginQueryPublishing = typeof PluginQueryPublishing.Type;
+
+const publishedQueryIssue = (publishing: PluginQueryPublishing, document: PluginRyotQLDocument) => {
+	const declared = (key: string) => document.parameters?.fields[key] !== undefined;
+	if (publishing.kind === "part") {
+		const output = document.queries[publishing.output]?.output;
+		return output?.type === "rows" &&
+			declared(publishing.parameter) &&
+			output.fields.length === 2 &&
+			["id", "name"].every((key) =>
+				output.fields.some((field) => "key" in field && field.key === key),
+			)
+			? null
+			: "A published part must bind one item and select only id and name";
+	}
+	const names = [
+		...Object.keys(publishing.fixed ?? {}),
+		...Object.keys(publishing.offered ?? {}),
+		...(publishing.item === undefined ? [] : [publishing.item.parameter]),
+	];
+	if (!names.every(declared) || new Set(names).size !== names.length) {
+		return "Published arguments must be declared once by the query";
+	}
+	const measured = (query: string, key: string) => {
+		const output = document.queries[query]?.output;
+		return output?.type === "aggregate" && output.measures.some((measure) => measure.key === key)
+			? output
+			: null;
+	};
+	if (publishing.kind === "totals") {
+		return publishing.measures.every(({ key, output }) => {
+			const aggregate = measured(output, key);
+			return aggregate !== null && !aggregate.groupBy?.length;
+		})
+			? null
+			: "Published totals must name ungrouped measures";
+	}
+	return measured(publishing.output, publishing.measure)?.groupBy?.some(
+		(field) => field.key === publishing.category,
+	)
+		? null
+		: "A published series must name a group and a measure";
+};
+
+const PluginDocumentQuery = strictStruct({
 	...PluginQueryFields,
 	document: PluginRyotQLDocument,
 	kind: Schema.Literal("document"),
+	publishing: Schema.optional(PluginQueryPublishing),
 }).check(
-	Schema.makeFilter(({ document, publishing }) => {
-		if (!publishing) {
-			return true;
-		}
-		const query = document.queries[publishing.output];
-		const output = query?.output;
-		if (!("measure" in publishing)) {
-			const source = publishing.presentation === "article" ? "event" : "entity";
-			const fields = {
-				list: ["id", "name"],
-				gallery: ["id", "name"],
-				sequence: ["id", "name", "references"],
-				article: ["id", "name", "subject", "text", "percent", "at"],
-			}[publishing.presentation];
-			if (
-				!query ||
-				!("table" in query.from) ||
-				query.from.table !== source ||
-				output?.type !== "rows" ||
-				output.include ||
-				output.presentation ||
-				output.fields.length !== fields.length ||
-				!fields.every((key) => output.fields.some((f) => "key" in f && f.key === key)) ||
-				!output.fields.some(
-					(f) =>
-						"expr" in f &&
-						f.key === "id" &&
-						f.expr.type === "column" &&
-						f.expr.tableAlias === query.from.alias &&
-						f.expr.field === "id",
-				)
-			) {
-				return "Invalid publishing selection";
-			}
-			if (publishing.presentation === "article") {
-				return (
-					output.fields.some(
-						(f) =>
-							"expr" in f &&
-							f.key === "subject" &&
-							f.expr.type === "column" &&
-							f.expr.tableAlias === query.from.alias &&
-							f.expr.field === "entityId",
-					) || "A published record must identify its subject"
-				);
-			}
-			const entities =
-				publishing.presentation === "sequence" ? document.queries[publishing.related] : query;
-			const projection = entities?.output;
-			return entities &&
-				"table" in entities.from &&
-				entities.from.table === "entity" &&
-				projection?.type === "rows" &&
-				projection.fields.length === 2 &&
-				!projection.include &&
-				!projection.presentation &&
-				["id", "name"].every((key) =>
-					projection.fields.some(
-						(f) =>
-							"expr" in f &&
-							f.key === key &&
-							f.expr.type === "column" &&
-							f.expr.tableAlias === entities.from.alias &&
-							f.expr.field === key,
-					),
-				)
-				? true
-				: "A published selection must select only the source entity id and name";
-		}
-		return output?.type === "aggregate" &&
-			output.groupBy?.some((field) => field.key === publishing.category) &&
-			output.measures.some((field) => field.key === publishing.measure) &&
-			Object.keys(publishing.arguments).every(
-				(key) => document.parameters?.fields[key] !== undefined,
-			)
-			? true
-			: "Publishing requires a named group and measure with declared arguments";
-	}),
+	Schema.makeFilter(
+		({ document, publishing }) => (publishing && publishedQueryIssue(publishing, document)) ?? true,
+	),
 );
+
+const startingPointSection = { heading: Schema.optional(ManifestText) };
+/** A page a person can start from. Sections name the plugin's own views, queries and item types. */
+export const PluginStartingPoint = strictStruct({
+	title: ManifestText,
+	description: ManifestText,
+	icon: Schema.NonEmptyString,
+	sections: Schema.NonEmptyArray(
+		Schema.Union([
+			strictStruct({
+				...startingPointSection,
+				view: pluginManifestSlug,
+				kind: Schema.Literal("list"),
+				filter: Schema.optional(Filter),
+				show: Schema.optional(ListLayout),
+				sort: Schema.optional(Schema.NonEmptyString),
+				limit: Schema.optional(Schema.Int.check(Schema.isGreaterThan(0))),
+			}),
+			strictStruct({
+				...startingPointSection,
+				kind: Schema.Literal("item"),
+				entitySchemaSlug: Schema.NonEmptyString,
+			}),
+			strictStruct({
+				...startingPointSection,
+				query: Schema.NonEmptyString,
+				kind: Schema.Literal("numbers"),
+				arguments: Schema.optional(Schema.Record(Schema.NonEmptyString, JsonValue)),
+			}),
+		]),
+	),
+}).check(
+	Schema.makeFilter(
+		({ sections }) =>
+			sections.filter(({ kind }) => kind === "item").length < 2 ||
+			"A starting point can ask for one item",
+	),
+);
+export type PluginStartingPoint = typeof PluginStartingPoint.Type;
 
 /**
  * A declared query a `query` script computes; `ryot plugin build` derives it from `defineQuery`,
@@ -1476,6 +1503,7 @@ const PluginManifestAuthoredFields = {
 	calendarSources: Schema.optional(Schema.Array(PluginCalendarSource)),
 	signalSchedules: Schema.optional(Schema.Array(PluginSignalSchedule)),
 	queries: Schema.optional(Schema.Record(Schema.NonEmptyString, PluginDocumentQuery)),
+	startingPoints: Schema.optional(Schema.Record(pluginManifestSlug, PluginStartingPoint)),
 	agentInstructions: Schema.optional(
 		Schema.NonEmptyString.check(Schema.isMaxLength(PLUGIN_AGENT_INSTRUCTIONS_MAX_LENGTH)),
 	),
@@ -2312,6 +2340,46 @@ const schemaTexts = (path: string, schema: undefined | AuthoredPropertySchema) =
 		? []
 		: propertySchemaTexts(schema).map((use) => ({ text: use.text, path: `${path}.${use.path}` }));
 
+function* startingPointTexts(
+	points: ManifestTextSource["startingPoints"],
+): Generator<AuthoredTextUse> {
+	for (const [slug, point] of Object.entries(points ?? {})) {
+		const path = `startingPoints.${slug}`;
+		yield { text: point.title, path: `${path}.title` };
+		yield { text: point.description, path: `${path}.description` };
+		for (const [index, { heading }] of point.sections.entries()) {
+			if (heading !== undefined) {
+				yield { text: heading, path: `${path}.sections.${index}.heading` };
+			}
+		}
+	}
+}
+
+function* publishedQueryTexts(queries: ManifestTextSource["queries"]): Generator<AuthoredTextUse> {
+	for (const [name, query] of Object.entries(queries ?? {})) {
+		if (query.kind !== "document" || !query.publishing) {
+			continue;
+		}
+		const { publishing } = query;
+		const path = `queries.${name}.publishing`;
+		yield { path: `${path}.label`, text: publishing.label };
+		if (publishing.kind === "part") {
+			continue;
+		}
+		if (publishing.kind === "totals") {
+			for (const { key, label } of publishing.measures) {
+				yield { text: label, path: `${path}.measures.${key}.label` };
+			}
+		}
+		for (const [key, { label, choices }] of Object.entries(publishing.offered ?? {})) {
+			yield { text: label, path: `${path}.offered.${key}.label` };
+			for (const choice of choices) {
+				yield { text: choice.label, path: `${path}.offered.${key}.choices.${choice.value}` };
+			}
+		}
+	}
+}
+
 /** Every display text of a manifest with its path, so builds and ingestion can check catalog keys. */
 const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredTextUse> => [
 	{ path: "metadata.name", text: manifest.metadata.name },
@@ -2388,20 +2456,8 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 			? schemaTexts(`queries.${name}.document.parameters`, query.document.parameters)
 			: schemaTexts(`queries.${name}.parameters`, query.parameters),
 	),
-	...Object.entries(manifest.queries ?? {}).flatMap(([name, query]) => {
-		if (query.kind !== "document" || !query.publishing) {
-			return [];
-		}
-		const p = query.publishing;
-		const entries = [{ text: p.label, path: `queries.${name}.publishing.label` }];
-		if (p.presentation === "article") {
-			entries.push(
-				{ text: p.text, path: `queries.${name}.publishing.text` },
-				{ text: p.percent, path: `queries.${name}.publishing.percent` },
-			);
-		}
-		return entries;
-	}),
+	...publishedQueryTexts(manifest.queries),
+	...startingPointTexts(manifest.startingPoints),
 	...(manifest.operations ?? []).flatMap((operation) =>
 		operation.auth === "user" && operation.numericAction
 			? [

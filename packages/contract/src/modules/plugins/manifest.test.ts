@@ -880,12 +880,12 @@ describe("definePlugin", () => {
 				Result.isSuccess(Schema.decodeUnknownResult(PluginManifest)({ ...manifest, client })),
 			];
 		};
-		expect(check({ detail: "title" })).toEqual([true, true]);
-		expect(check({ detail: "rating" })).toEqual([false, false]);
+		expect(check({ image: "title" })).toEqual([true, true]);
+		expect(check({ image: "rating" })).toEqual([false, false]);
 		expect(check({ image: "missing" })).toEqual([false, false]);
-		expect(check({ private: true, detail: "title" })).toEqual([false, false]);
+		expect(check({ private: true, image: "title" })).toEqual([false, false]);
 		expect(
-			check({ detail: "title" }, [{ ...column, expr: { ...column.expr, tableAlias: "other" } }]),
+			check({ image: "title" }, [{ ...column, expr: { ...column.expr, tableAlias: "other" } }]),
 		).toEqual([false, false]);
 	});
 	it.effect(

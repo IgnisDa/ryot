@@ -134,7 +134,7 @@
 			{
 				"name": "backend-publishing",
 				"patterns": ["kernel/backend/src/modules/publishing/**"],
-				"publicFiles": ["kernel/backend/src/modules/publishing/{drafts,layer,repository,service}.ts"]
+				"publicFiles": ["kernel/backend/src/modules/publishing/{drafts,layer,references,refresh,repository,service}.ts"]
 			},
 			{
 				"name": "backend-collections",

@@ -4,65 +4,32 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/ht
 import { AuthMiddleware } from "../../auth-middleware";
 import { MutationPolicy } from "../../http-annotations";
 import {
-	AccessChange,
-	Dataset,
-	DatasetOption,
-	EntryOptions,
+	AudienceChange,
 	LinkReference,
 	LinkResponse,
 	NewLink,
+	OwnedPage,
+	PageDraft,
 	PageReference,
 	PublicVisit,
-	RecordOption,
+	PublishedContent,
+	PublishPage,
+	PublishProgress,
+	SavedPage,
+	SavePage,
 	SharedPageSummary,
 	SharePreview,
-	ShareRequest,
-	ShareSource,
+	ShareSources,
 	SharingError,
+	StartPage,
 	VisitorAccess,
-	VisitorRead,
-	VisitorResults,
+	VisitorRows,
+	VisitorRowsResult,
 } from "./schemas";
 
 const error = SharingError.pipe(HttpApiSchema.status(400));
 export const PublishingGroup = HttpApiGroup.make("publishing")
-	.annotate(OpenApi.Description, "Prepare and manage unlisted pages")
-	.add(
-		HttpApiEndpoint.post("prepare", "/publishing/prepare", {
-			error,
-			payload: ShareRequest,
-			success: SharePreview,
-		}).annotate(OpenApi.Description, "Prepare a private copy for review"),
-	)
-	.add(
-		HttpApiEndpoint.post("publish", "/publishing/publish", {
-			error,
-			success: LinkResponse,
-			payload: Schema.Struct({ preparation: SharePreview.fields.preparation }),
-		}).annotate(OpenApi.Description, "Approve the prepared copy"),
-	)
-	.add(
-		HttpApiEndpoint.post("entryOptions", "/publishing/entry-options", {
-			error,
-			payload: ShareSource,
-			success: EntryOptions,
-		}).annotate(OpenApi.Description, "Choose answers to share"),
-	)
-	.add(
-		HttpApiEndpoint.post("records", "/publishing/records", {
-			error,
-			payload: Dataset,
-			success: Schema.Array(RecordOption),
-		})
-			.annotate(MutationPolicy, "read")
-			.annotate(OpenApi.Description, "Choose a record to share"),
-	)
-	.add(
-		HttpApiEndpoint.get("dataset", "/publishing/dataset", {
-			error,
-			success: Schema.Array(DatasetOption),
-		}).annotate(OpenApi.Description, "List available publishing sources"),
-	)
+	.annotate(OpenApi.Description, "Create, edit and publish shared pages")
 	.add(
 		HttpApiEndpoint.get("pages", "/publishing", {
 			error,
@@ -70,59 +37,104 @@ export const PublishingGroup = HttpApiGroup.make("publishing")
 		}).annotate(OpenApi.Description, "List the owner's shared pages"),
 	)
 	.add(
-		HttpApiEndpoint.post("addLink", "/publishing/link", {
+		HttpApiEndpoint.get("sources", "/publishing/sources", {
+			error,
+			success: ShareSources,
+		}).annotate(OpenApi.Description, "List what can be added to a page"),
+	)
+	.add(
+		HttpApiEndpoint.get("page", "/publishing/page/:page", {
+			error,
+			success: OwnedPage,
+			params: PageReference.fields,
+		}).annotate(OpenApi.Description, "Open a page for editing"),
+	)
+	.add(
+		HttpApiEndpoint.post("start", "/publishing/start", {
+			error,
+			success: PageDraft,
+			payload: StartPage,
+		})
+			.annotate(MutationPolicy, "read")
+			.annotate(OpenApi.Description, "Suggest a page for something to share"),
+	)
+	.add(
+		HttpApiEndpoint.post("preview", "/publishing/preview", {
+			error,
+			success: SharePreview,
+			payload: Schema.Struct({ draft: PageDraft }),
+		})
+			.annotate(MutationPolicy, "read")
+			.annotate(OpenApi.Description, "Show what visitors would see"),
+	)
+	.add(
+		HttpApiEndpoint.post("save", "/publishing/save", {
+			error,
+			payload: SavePage,
+			success: SavedPage,
+		}).annotate(OpenApi.Description, "Save a page without publishing it"),
+	)
+	.add(
+		HttpApiEndpoint.post("publish", "/publishing/publish", {
+			error,
+			payload: PublishPage,
+			success: PublishProgress,
+		}).annotate(OpenApi.Description, "Show the previewed page to visitors"),
+	)
+	.add(
+		HttpApiEndpoint.post("audience", "/publishing/audience", {
+			error,
+			success: Schema.Void,
+			payload: AudienceChange,
+		}).annotate(OpenApi.Description, "Choose who can see a page"),
+	)
+	.add(
+		HttpApiEndpoint.post("link", "/publishing/link", {
+			error,
+			success: LinkResponse,
+			payload: LinkReference,
+		})
+			.annotate(MutationPolicy, "read")
+			.annotate(OpenApi.Description, "Read a page's link"),
+	)
+	.add(
+		HttpApiEndpoint.post("addLink", "/publishing/link/add", {
 			error,
 			payload: NewLink,
 			success: LinkResponse,
 		}).annotate(OpenApi.Description, "Create a labeled link"),
 	)
 	.add(
-		HttpApiEndpoint.post("address", "/publishing/address", {
-			error,
-			success: Schema.Void,
-			payload: AccessChange,
-		}).annotate(OpenApi.Description, "Set or withdraw the public address"),
-	)
-	.add(
-		HttpApiEndpoint.post("updateNow", "/publishing/update-now", {
-			error,
-			success: Schema.Void,
-			payload: PageReference,
-		}).annotate(OpenApi.Description, "Update automatic collections"),
-	)
-	.add(
-		HttpApiEndpoint.post("review", "/publishing/review", {
-			error,
-			success: SharePreview,
-			payload: Schema.Struct({
-				...PageReference.fields,
-				section: Schema.optional(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 15 }))),
-			}),
-		}).annotate(OpenApi.Description, "Review a stored copy"),
-	)
-	.add(
-		HttpApiEndpoint.post("copy", "/publishing/copy", {
+		HttpApiEndpoint.post("resetLink", "/publishing/link/reset", {
 			error,
 			success: LinkResponse,
 			payload: LinkReference,
-		})
-			.annotate(MutationPolicy, "read")
-			.annotate(OpenApi.Description, "Recover an active sharing link"),
+		}).annotate(OpenApi.Description, "Replace a link so the old one stops working"),
 	)
 	.add(
-		HttpApiEndpoint.post("withdraw", "/publishing/withdraw", {
+		HttpApiEndpoint.post("removeLink", "/publishing/link/remove", {
 			error,
 			success: Schema.Void,
-			payload: Schema.Struct({
-				...LinkReference.fields,
-				item: VisitorRead.fields.item,
-				action: Schema.Literals(["revoke", "stop", "delete", "remove"]),
-			}),
-		}).annotate(OpenApi.Description, "Revoke a link, withdraw a page or delete it"),
+			payload: LinkReference,
+		}).annotate(OpenApi.Description, "Remove a labeled link"),
+	)
+	.add(
+		HttpApiEndpoint.post("duplicate", "/publishing/duplicate", {
+			error,
+			success: SavedPage,
+			payload: PageReference,
+		}).annotate(OpenApi.Description, "Copy a page into a new draft"),
+	)
+	.add(
+		HttpApiEndpoint.post("remove", "/publishing/remove", {
+			error,
+			success: Schema.Void,
+			payload: PageReference,
+		}).annotate(OpenApi.Description, "Delete a page"),
 	)
 	.middleware(AuthMiddleware);
 export const VisitorsGroup = HttpApiGroup.make("visitors")
-	.annotate(OpenApi.Description, "Read an unlisted page")
+	.annotate(OpenApi.Description, "Read a shared page")
 	.add(
 		HttpApiEndpoint.post("publicPage", "/visitors/public", {
 			error,
@@ -140,7 +152,14 @@ export const VisitorsGroup = HttpApiGroup.make("visitors")
 	.add(
 		HttpApiEndpoint.post("read", "/visitors/read", {
 			error,
-			payload: VisitorRead,
-			success: VisitorResults,
-		}).annotate(OpenApi.Description, "Read the approved copy"),
+			payload: VisitorAccess,
+			success: PublishedContent,
+		}).annotate(OpenApi.Description, "Read the published page"),
+	)
+	.add(
+		HttpApiEndpoint.post("rows", "/visitors/rows", {
+			error,
+			payload: VisitorRows,
+			success: VisitorRowsResult,
+		}).annotate(OpenApi.Description, "Read more of a section"),
 	);
