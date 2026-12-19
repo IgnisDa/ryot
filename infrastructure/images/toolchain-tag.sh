@@ -18,7 +18,7 @@ if [[ -z "$playwright" ]]; then
 fi
 digest="$(
 	{
-		cat ci/images/toolchain.Dockerfile ci/images/toolchain.Dockerfile.dockerignore \
+		cat infrastructure/images/toolchain.Dockerfile infrastructure/images/toolchain.Dockerfile.dockerignore \
 			kernel/sandbox/native/Cargo.toml kernel/sandbox/native/Cargo.lock \
 			kernel/sandbox/native/rust-toolchain.toml
 		printf 'playwright-core=%s\n' "$playwright"

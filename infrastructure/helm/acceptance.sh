@@ -12,7 +12,7 @@ values=(
   --set config.frontendUrl=http://ryot.ci.local
   --wait --timeout 35m
 )
-helm install ryot ci/helm/ryot --create-namespace "${values[@]}"
+helm install ryot infrastructure/helm/ryot --create-namespace "${values[@]}"
 helm test ryot --namespace ryot --logs
 kubectl exec -n ryot deployment/ryot -- bun dist/prepare-sandbox-runtime.js
 kubectl exec -n ryot deployment/ryot -- sh -ec 'printf retained > /home/ryot/storage/acceptance-marker'
@@ -21,7 +21,7 @@ kubectl delete pod -n ryot -l app.kubernetes.io/name=ryot,app.kubernetes.io/comp
 kubectl rollout status -n ryot deployment/ryot --timeout=10m
 kubectl exec -n ryot deployment/ryot -- sh -ec 'test "$(cat /home/ryot/storage/acceptance-marker)" = retained'
 
-helm upgrade ryot ci/helm/ryot "${values[@]}" --set config.disableTelemetry=true
+helm upgrade ryot infrastructure/helm/ryot "${values[@]}" --set config.disableTelemetry=true
 helm test ryot --namespace ryot --logs
 kubectl exec -n ryot deployment/ryot -- sh -ec 'test "$(cat /home/ryot/storage/acceptance-marker)" = retained'
 kubectl exec -n ryot deployment/ryot -- bun dist/prepare-sandbox-runtime.js

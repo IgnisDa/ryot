@@ -33,9 +33,9 @@ use, the container runs outside the host network so Chromium does not see the in
 containers add and remove. The Turbo cache server listens only on the runner's loopback, so those
 runs reuse builds an earlier run on the host network restored into the checkout.
 
-Locally, build the image with `docker buildx build -f ci/images/toolchain.Dockerfile --build-arg
+Locally, build the image with `docker buildx build -f infrastructure/images/toolchain.Dockerfile --build-arg
 PLAYWRIGHT_VERSION=<version> --load -t ryot-ci .`, set `RYOT_CI_IMAGE=ryot-ci`, and use `run.sh` as
-CI does. To build the release image, run `bash ci/images/run.sh bash ci/images/stage-runner.sh
+CI does. To build the release image, run `bash infrastructure/images/run.sh bash infrastructure/images/stage-runner.sh
 tmp/runner-image`, then `docker build -f Dockerfile tmp/runner-image`.
 
 ## Validation
@@ -67,7 +67,7 @@ Main Publication takes protected main pushes, protected release tags on main or 
 maintenance branch, and manual runs on protected main. It promotes both architectures from the
 current run. Release builds and publishers run with Actions caches disabled. The release tag run also
 publishes the release notes, the chart, bundled extensions, and, for the newest release, the
-documentation; see [releasing](../release/README.md).
+documentation; see [releasing](../../ci/release/README.md).
 
 Publish PR Preview runs on the protected default branch and accepts a PR number. It finds a
 successful PR Validation run for the current same-repository PR and downloads both OCI archives

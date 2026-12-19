@@ -41,7 +41,7 @@ jobs:
           TEST_OUTPUT_DIR: ${{ runner.temp }}/e2e-output
           RYOT_VERSION: ${{ inputs.build-version || '0.0.0' }}
           FILE: src/operational/${{ matrix.plugin }}/${{ matrix.test }}.test.ts
-        run: bash ci/images/run.sh --sandbox bun run --cwd e2e test:operational "$FILE"
+        run: bash infrastructure/images/run.sh --sandbox bun run --cwd e2e test:operational "$FILE"
       - name: Upload failed test logs
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

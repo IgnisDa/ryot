@@ -37,7 +37,7 @@ jobs:
           echo "Releasing chart version: $VERSION"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           export VERSION
-          yq -i '.version = strenv(VERSION) | .appVersion = strenv(TAG)' ci/helm/ryot/Chart.yaml
+          yq -i '.version = strenv(VERSION) | .appVersion = strenv(TAG)' infrastructure/helm/ryot/Chart.yaml
 
       - name: Log in to GHCR
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
@@ -48,5 +48,5 @@ jobs:
 
       - name: Package and push chart
         run: |
-          helm package ci/helm/ryot
+          helm package infrastructure/helm/ryot
           helm push "ryot-${VERSION}.tgz" oci://ghcr.io/ignisda/charts

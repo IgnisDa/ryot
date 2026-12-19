@@ -42,7 +42,7 @@ Images are published to [Docker Hub](https://hub.docker.com/r/ignisda/ryot) and 
    ```
 
    On Kubernetes, run `helm upgrade` with the same values you installed with. See the chart's
-   [upgrade notes](https://github.com/ignisda/ryot/tree/main/ci/helm/ryot/README.md#upgrades).
+   [upgrade notes](https://github.com/ignisda/ryot/tree/main/infrastructure/helm/ryot/README.md#upgrades).
 
 4. Wait for `<FRONTEND_URL>/api/system/health` to respond. Ryot applies any database changes
    before it starts answering requests, then follow any steps under "After upgrading".

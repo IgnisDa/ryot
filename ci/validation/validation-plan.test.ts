@@ -136,7 +136,7 @@ test("an agent guidance docs change also validates the backend that bundles it",
 });
 
 test("a chart change runs only the Kubernetes validation", () => {
-	const { outputs } = plan({ paths: ["ci/helm/ryot/values.yaml"] });
+	const { outputs } = plan({ paths: ["infrastructure/helm/ryot/values.yaml"] });
 	assert.equal(outputs.relevant, true);
 	assert.equal(outputs["integration-filters"], "");
 	assert.equal(outputs["run-kubernetes"], true);

@@ -21,7 +21,7 @@ Omit `--version` to install the latest chart. Each GitHub release publishes a ch
 ### Local checkout
 
 ```bash
-helm install ryot ./ci/helm/ryot \
+helm install ryot ./infrastructure/helm/ryot \
   --set secret.adminAccessToken.value="$(openssl rand -hex 32)" \
   --set postgres.auth.password="$(openssl rand -hex 32)" \
   --set config.frontendUrl="https://ryot.your-domain.com"
@@ -143,10 +143,10 @@ Keep the original bundled PostgreSQL password unless it has first been rotated i
 The chart rejects missing image or service settings, inconsistent secret references, incomplete external database settings, invalid persistence settings, and incomplete ingress hosts.
 
 ```bash
-helm lint ci/helm/ryot \
+helm lint infrastructure/helm/ryot \
   --set secret.adminAccessToken.value=tok \
   --set postgres.auth.password=pw
-helm template ryot ci/helm/ryot \
+helm template ryot infrastructure/helm/ryot \
   --set secret.adminAccessToken.value=tok \
   --set postgres.auth.password=pw
 ```
@@ -155,7 +155,7 @@ Render-time tests use the [helm-unittest](https://github.com/helm-unittest/helm-
 
 ```bash
 helm plugin install https://github.com/helm-unittest/helm-unittest
-helm unittest ci/helm/ryot
+helm unittest infrastructure/helm/ryot
 ```
 
 Post-install test pods verify `/api/system/health` through the service and validate the effective `DATABASE_URL` with `pg_isready` and `SELECT 1`. The database test accepts both `postgres://` and `postgresql://` URLs.

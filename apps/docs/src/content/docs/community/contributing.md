@@ -60,7 +60,7 @@ project's editing rules.
 Start the observability services and point the server at the collector:
 
 ```bash
-docker compose -f ci/dev/docker-compose.yml --profile observability up -d
+docker compose -f infrastructure/development/docker-compose.yml --profile observability up -d
 ```
 
 Then add `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` to `apps/server/.env`. Leave that

@@ -42,7 +42,7 @@ jobs:
         id: plan
         env:
           FULL_VALIDATION: ${{ inputs.full-validation }}
-        run: bun ci/validation-plan.ts >> "$GITHUB_OUTPUT"
+        run: bun ci/validation/validation-plan.ts >> "$GITHUB_OUTPUT"
 
   check-workspaces:
     needs: plan
@@ -100,7 +100,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/ci-container
-      - run: bash ci/images/run.sh bun turbo --filter=@ryot-io/website test:e2e
+      - run: bash infrastructure/images/run.sh bun turbo --filter=@ryot-io/website test:e2e
 
   validate-docs:
     needs: plan
@@ -196,7 +196,7 @@ jobs:
           path: ${{ runner.temp }}/candidate
           skip-decompress: true
       - name: Load the tested image
-        run: bash ci/images/load.sh "$RUNNER_TEMP/candidate/ryot-image-$GITHUB_SHA-amd64.tar"
+        run: bash infrastructure/images/load.sh "$RUNNER_TEMP/candidate/ryot-image-$GITHUB_SHA-amd64.tar"
       - name: Set up Helm
         uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
         with:
@@ -206,7 +206,7 @@ jobs:
         with:
           cluster_name: ryot-ci
       - name: Validate the candidate under Kubernetes
-        run: bash ci/helm/acceptance.sh
+        run: bash infrastructure/helm/acceptance.sh
       - name: Kubernetes diagnostics on failure
         if: failure()
         run: |

@@ -1,4 +1,4 @@
-# ci/images/stage-runner.sh prepares the build context.
+# infrastructure/images/stage-runner.sh prepares the build context.
 FROM oven/bun:1.5.0-debian
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && \
     rm -rf /var/lib/apt/lists/*

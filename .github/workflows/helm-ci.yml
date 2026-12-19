@@ -22,13 +22,13 @@ jobs:
 
       - name: helm lint
         run: |
-          helm lint ci/helm/ryot \
+          helm lint infrastructure/helm/ryot \
             --set secret.adminAccessToken.value=ci-admin-token \
             --set postgres.auth.password=ci-postgres-password
 
       - name: helm template (render sanity)
         run: |
-          helm template ryot ci/helm/ryot \
+          helm template ryot infrastructure/helm/ryot \
             --set secret.adminAccessToken.value=ci-admin-token \
             --set postgres.auth.password=ci-postgres-password \
             > /dev/null
@@ -37,4 +37,4 @@ jobs:
         run: helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.2.1
 
       - name: Run helm-unittest (guardrails + rendering + DATABASE_URL)
-        run: helm unittest --strict ci/helm/ryot
+        run: helm unittest --strict infrastructure/helm/ryot

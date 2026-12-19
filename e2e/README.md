@@ -39,8 +39,8 @@ The live suite covers OpenLibrary, Apple Podcasts, AniList, Free Exercise DB and
 
 ## CI
 
-CI runs e2e on the checkout inside the CI toolchain image through `ci/images/run.sh` (see
-[`ci/images`](../ci/images/README.md)), as UID/GID 1001 with the host Docker socket for the PostgreSQL
+CI runs e2e on the checkout inside the CI toolchain image through `infrastructure/images/run.sh` (see
+[`infrastructure/images`](../infrastructure/images/README.md)), as UID/GID 1001 with the host Docker socket for the PostgreSQL
 and object-storage containers. It runs whenever Turbo reports this workspace affected, as eight
 parallel jobs that each run `test:e2e` with `RYOT_TEST_SHARD`, so each job owns its backend
 and an eighth of every file group. Each job first runs `build:artifacts` on the host network, which

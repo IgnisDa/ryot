@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { api, output, required } from "../github";
+import { api, output, required } from "./actions";
 
 const idSchema = Schema.Struct({ id: Schema.Finite });
 const repositorySchema = Schema.Struct({ id: Schema.Finite, default_branch: Schema.String });

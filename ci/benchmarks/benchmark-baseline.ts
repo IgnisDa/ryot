@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { api, output, required } from "./github";
+import { api, output, required } from "../github/actions";
 
 const branch = encodeURIComponent(required("DEFAULT_BRANCH"));
 const runs = api(

@@ -7,9 +7,11 @@ const problem = (lines: string[]) => releaseNoteProblem(parseNameStatus(lines.jo
 
 test("a shipped change needs a fragment", () => {
 	assert.match(
-		problem(["M\tkernel/backend/src/modules/system/routes.ts", "A\tci/helm/ryot/values.yaml"]) ??
-			"",
-		/kernel\/backend\/src\/modules\/system\/routes\.ts, ci\/helm\/ryot\/values\.yaml/,
+		problem([
+			"M\tkernel/backend/src/modules/system/routes.ts",
+			"A\tinfrastructure/helm/ryot/values.yaml",
+		]) ?? "",
+		/kernel\/backend\/src\/modules\/system\/routes\.ts, infrastructure\/helm\/ryot\/values\.yaml/,
 	);
 	assert.match(problem(["M\tDockerfile"]) ?? "", /without a release-note fragment/);
 });

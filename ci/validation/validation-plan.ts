@@ -1,10 +1,10 @@
 import { Schema } from "effect";
 
-import { command, output, required } from "./github";
+import { command, output, required } from "../github/actions";
 
 const imagePaths =
-	/^(Dockerfile|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json)$|^(patches|ci\/(images|lint)|\.github\/actions)\/|^ci\/(validation-plan|github)\.ts$|^\.github\/workflows\/(main|pr-ci|validate|image-validation|operational|image-candidate)\.yml$/;
-const kubernetesPaths = /^ci\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/;
+	/^(Dockerfile|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json)$|^(patches|infrastructure\/images|ci\/lint|\.github\/actions)\/|^ci\/(validation|github)\/|^\.github\/workflows\/(main|pr-ci|validate|image-validation|operational|image-candidate)\.yml$/;
+const kubernetesPaths = /^infrastructure\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/;
 const previewPaths = /^\.github\/workflows\/preview\.yml$/;
 const packagePaths =
 	/^ci\/packages\/|^apps\/docs\/src\/content\/docs\/plugins\/authoring\/(quick-start\.mdx|backend\.mdx|screens\.md|testing\.md)$/;
@@ -127,7 +127,7 @@ if (import.meta.main) {
 				throw new Error("Invalid Turbo workspace list");
 			}
 			return data.packages.items.map(({ name, path }) => {
-				const manifest: unknown = import.meta.require("../" + path + "/package.json");
+				const manifest: unknown = import.meta.require("../../" + path + "/package.json");
 				if (
 					!Schema.is(
 						Schema.Struct({

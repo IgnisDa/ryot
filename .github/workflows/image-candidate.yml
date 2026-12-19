@@ -33,7 +33,7 @@ jobs:
       - name: Build and stage the image contents
         env:
           RYOT_VERSION: ${{ inputs.build-version }}
-        run: bash ci/images/run.sh bash ci/images/stage-runner.sh tmp/runner-image
+        run: bash infrastructure/images/run.sh bash infrastructure/images/stage-runner.sh tmp/runner-image
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
       - name: Package the candidate image
@@ -53,9 +53,9 @@ jobs:
         env:
           IMAGE: ${{ steps.image.outputs.archive }}
         run: |
-          bash ci/images/load.sh "$IMAGE"
+          bash infrastructure/images/load.sh "$IMAGE"
           docker run --rm --network none ryot-image bun run dist/prepare-sandbox-runtime.js
-          bash ci/images/smoke-server.sh ryot-image
+          bash infrastructure/images/smoke-server.sh ryot-image
       - name: Upload the tested candidate
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

@@ -35,7 +35,7 @@ jobs:
       - uses: ./.github/actions/ci-container
       - name: Test the launcher under Docker defaults
         if: matrix.shard == 1
-        run: bash ci/images/run.sh --sandbox --root bun run --cwd kernel/sandbox test:launcher
+        run: bash infrastructure/images/run.sh --sandbox --root bun run --cwd kernel/sandbox test:launcher
       - name: Test the affected integration workspaces
         env:
           RYOT_VERSION: ${{ inputs.build-version }}
@@ -43,7 +43,7 @@ jobs:
           INTEGRATION_FILTERS: ${{ inputs.integration-filters }}
           INTEGRATION_TASKS: ${{ matrix.shard == 1 && 'test:integration test:memory' || 'test:integration' }}
         run: >-
-          bash ci/images/run.sh --sandbox
+          bash infrastructure/images/run.sh --sandbox
           bun turbo run $INTEGRATION_TASKS --concurrency=1 $INTEGRATION_FILTERS
 
   operational:
@@ -67,7 +67,7 @@ jobs:
       - name: Build the e2e artifacts into the checkout's Turbo cache
         env:
           RYOT_VERSION: ${{ inputs.build-version }}
-        run: bash ci/images/run.sh bun run --cwd e2e build:artifacts
+        run: bash infrastructure/images/run.sh bun run --cwd e2e build:artifacts
       - name: Prepare the test output directory
         run: mkdir -p "$RUNNER_TEMP/e2e-output/ryot-e2e-traces"
       - name: Run the e2e shard
@@ -77,7 +77,7 @@ jobs:
           ISOLATED_NETWORK: "true"
           TEST_OUTPUT_DIR: ${{ runner.temp }}/e2e-output
           E2E_TRACE_DIRECTORY: ${{ runner.temp }}/e2e-output/ryot-e2e-traces
-        run: bash ci/images/run.sh --sandbox bun turbo --filter=@ryot-io/e2e test:e2e
+        run: bash infrastructure/images/run.sh --sandbox bun turbo --filter=@ryot-io/e2e test:e2e
       - name: Upload the server logs and failed-test traces
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

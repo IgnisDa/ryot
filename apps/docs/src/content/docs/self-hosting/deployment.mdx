@@ -198,9 +198,9 @@ helm install ryot oci://ghcr.io/ignisda/charts/ryot \
   seccomp settings.
 
 The chart's
-[README](https://github.com/ignisda/ryot/tree/main/ci/helm/ryot/README.md) covers external
+[README](https://github.com/ignisda/ryot/tree/main/infrastructure/helm/ryot/README.md) covers external
 databases, ingress and secrets, and its commented
-[values.yaml](https://github.com/ignisda/ryot/tree/main/ci/helm/ryot/values.yaml) documents every value.
+[values.yaml](https://github.com/ignisda/ryot/tree/main/infrastructure/helm/ryot/values.yaml) documents every value.
 
 ### Fly
 
@@ -213,7 +213,7 @@ databases, ingress and secrets, and its commented
    ```
 
 2. Copy the repository's
-   [fly.toml](https://github.com/ignisda/ryot/tree/main/ci/fly.toml), set its `app` key to a
+   [fly.toml](https://github.com/ignisda/ryot/tree/main/infrastructure/fly.toml), set its `app` key to a
    unique name, and launch it. The file does not choose Machine resources, so pick them in Fly's
    settings.
 

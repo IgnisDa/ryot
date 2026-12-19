@@ -1,6 +1,6 @@
 const fragmentPath = /^\.changes\/(?!README\.md$)[^/]+\.md$/;
 const shippedPaths =
-	/^(kernel|plugins|packages)\/|^apps\/(server|browser-extension|kodi)\/|^ci\/helm\/|^Dockerfile$/;
+	/^(kernel|plugins|packages)\/|^apps\/(server|browser-extension|kodi)\/|^infrastructure\/helm\/|^Dockerfile$/;
 const unshippedPaths =
 	/^plugins\/fixture\/|^packages\/testing\/|(^|\/)(fixtures|test-fixtures)\/|\.test(-support)?\.tsx?$|\.md$/;
 

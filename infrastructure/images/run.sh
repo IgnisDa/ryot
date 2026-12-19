@@ -23,7 +23,7 @@ socket=/var/run/docker.sock
 socket_group="$(docker run --rm --volume "$socket:$socket" --entrypoint stat "$image" -c %g "$socket")"
 if [[ "$sandbox" == true ]]; then
 	identity=(--user 0:0)
-	set -- bash ci/images/provision-sandbox.sh "$socket_group" "$runner" "$@"
+	set -- bash infrastructure/images/provision-sandbox.sh "$socket_group" "$runner" "$@"
 elif [[ "$runner" == root ]]; then
 	identity=(--user 0:0)
 else

@@ -220,11 +220,11 @@ executes the fixed installed sidecar and snapshots. `ryot-sandbox-launcher termi
 only a direct child of the caller that matches its root-owned launch attestation, through a pidfd.
 
 `native/provision.sh <launcher> <sidecar> <snapshots>` installs the release artifacts at the fixed paths and
-creates the 1001/1002 accounts; the release image runs it as root, and `ci/images/run.sh --sandbox`
-runs it against the checkout's build before tests (see [`ci/images`](../../ci/images/README.md)).
+creates the 1001/1002 accounts; the release image runs it as root, and `infrastructure/images/run.sh --sandbox`
+runs it against the checkout's build before tests (see [`infrastructure/images`](../../infrastructure/images/README.md)).
 `test:launcher` runs the launcher suite against the installed launcher, which must run as root under
 Docker's default seccomp profile and capabilities, without extra `docker run` flags: `bash
-ci/images/run.sh --sandbox --root bun run --cwd kernel/sandbox test:launcher`. The root-only launcher tests are `#[ignore]`d, so plain `cargo test`
+infrastructure/images/run.sh --sandbox --root bun run --cwd kernel/sandbox test:launcher`. The root-only launcher tests are `#[ignore]`d, so plain `cargo test`
 skips them.
 
 ## Protocol

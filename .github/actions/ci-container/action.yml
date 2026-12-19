@@ -1,6 +1,6 @@
 name: CI container
 description: >-
-  Prepares the checkout to run in the CI toolchain image through ci/images/run.sh: loads the image,
+  Prepares the checkout to run in the CI toolchain image through infrastructure/images/run.sh: loads the image,
   serves the Turbo cache on pull requests, and installs dependencies inside the image.
 runs:
   using: composite
@@ -17,4 +17,4 @@ runs:
         RYOT_CI_IMAGE: ${{ steps.image.outputs.image }}
       run: |
         echo "RYOT_CI_IMAGE=$RYOT_CI_IMAGE" >> "$GITHUB_ENV"
-        bash ci/images/run.sh bun install --frozen-lockfile
+        bash infrastructure/images/run.sh bun install --frozen-lockfile
