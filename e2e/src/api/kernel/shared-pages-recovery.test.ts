@@ -4,11 +4,18 @@ import { Effect } from "effect";
 import {
 	createApiKey,
 	createAuthenticatedClient,
-	createCollection,
 	getApiClient,
 	makeSession,
 } from "~/fixtures/kernel";
-import { assertPresent } from "~/support/assertions";
+import {
+	openLink,
+	pageOf,
+	publishDraft,
+	readMainLink,
+	readShared,
+	startPage,
+} from "~/fixtures/kernel/publishing";
+import { createBuiltinMediaLifecycleFixture } from "~/fixtures/plugins/media";
 import { expect, it } from "~/support/effect-test";
 import {
 	buildApiEnv,
@@ -35,41 +42,38 @@ it.live("keeps a page private during a server switch-off and recovers access aft
 		const { client, sessionCookie } = yield* createAuthenticatedClient(original.target);
 		const key = yield* createApiKey(sessionCookie, "Reading", original.target.apiUrl);
 		const agent = makeSession(original.target, { "X-Api-Key": key });
-		const collection = yield* createCollection(client, { name: "Shortlist" });
-		const source = { id: collection.id, kind: "item" as const };
-		const payload = { source, images: false, details: false, intro: "For the weekend" };
-		const prepare = client.call((api) => api.publishing.prepare({ payload }));
-		const preview = yield* prepare;
-		const approval = { preparation: preview.preparation };
-		expect(
-			yield* Effect.isFailure(agent.call((api) => api.publishing.publish({ payload: approval }))),
-		).toBe(true);
-		const link = yield* client.call((api) => api.publishing.publish({ payload: approval }));
-		const [page] = yield* client.call((api) => api.publishing.pages());
-		assertPresent(page, "Missing page");
-		const ref = { page: page.page };
-		const anon = getApiClient(original.target);
-		const open = anon.call((api) =>
-			api.visitors.exchange({ payload: { ...ref, token: new URL(link.url).hash.slice(1) } }),
+		const { entityId } = yield* createBuiltinMediaLifecycleFixture(client, { name: "Moon" });
+		const draft = pageOf(
+			[
+				{ entityId, id: "list", include: [], kind: "item", keepUpdated: true },
+				{ id: "note", kind: "text", body: "Bring snacks" },
+			],
+			{ introduction: "For the weekend" },
 		);
-		const read = Effect.flatMap(open, (grant) =>
-			anon.call((api) => api.visitors.read({ payload: grant })),
-		);
-		expect((yield* read).intro).toBe(payload.intro);
-		expect(yield* Effect.isFailure(agent.call((api) => api.publishing.pages()))).toBe(true);
-		expect(yield* Effect.isFailure(agent.call((api) => api.publishing.dataset()))).toBe(true);
-		expect(
-			yield* Effect.isFailure(agent.call((api) => api.publishing.review({ payload: ref }))),
-		).toBe(true);
-		expect(
-			yield* Effect.isFailure(
-				agent.call((api) => api.publishing.withdraw({ payload: { ...ref, action: "stop" } })),
-			),
-		).toBe(true);
-		expect((yield* read).intro).toBe(payload.intro);
-		expect(
-			yield* Effect.isFailure(agent.call((api) => api.publishing.copy({ payload: ref }))),
-		).toBe(true);
+		const { page, revision } = yield* publishDraft(client, draft);
+		const { url, link } = yield* readMainLink(client, page);
+		const anonymous = getApiClient(original.target);
+		const open = openLink(page, url, anonymous);
+		const read = Effect.flatMap(open, (grant) => readShared(grant, anonymous));
+		expect((yield* read).introduction).toBe(draft.introduction);
+
+		const target = { entityId, kind: "item" } as const;
+		const start = startPage(client, target);
+		yield* start;
+		for (const attempt of [
+			agent.call((api) => api.publishing.pages()),
+			agent.call((api) => api.publishing.sources()),
+			agent.call((api) => api.publishing.page({ params: { page } })),
+			agent.call((api) => api.publishing.save({ payload: { draft } })),
+			agent.call((api) => api.publishing.link({ payload: { page, link } })),
+			agent.call((api) => api.publishing.audience({ payload: { page, audience: "private" } })),
+			agent.call((api) => api.publishing.remove({ payload: { page } })),
+			startPage(agent, target),
+		]) {
+			expect(yield* Effect.isFailure(attempt)).toBe(true);
+		}
+		expect((yield* read).introduction).toBe(draft.introduction);
+
 		yield* Effect.sync(() => original.kill("SIGTERM"));
 		yield* Effect.promise(() => original.exited);
 		const disabled = yield* startApiProcess(
@@ -81,18 +85,27 @@ it.live("keeps a page private during a server switch-off and recovers access aft
 			"Sharing switched off",
 		);
 		expect(yield* Effect.isFailure(open)).toBe(true);
-		expect(yield* Effect.isFailure(prepare)).toBe(true);
+		expect(yield* Effect.flip(start)).toMatchObject({ code: "disabled" });
 		expect(yield* client.call((api) => api.publishing.pages())).toHaveLength(1);
 		yield* Effect.sync(() => disabled.kill("SIGTERM"));
 		yield* Effect.promise(() => disabled.exited);
+
 		yield* startApiProcess(
 			{ ...env, SERVER_PRO_KEY: "", SERVER_LOG_FILE: `${env.SERVER_LOG_FILE}.community` },
 			"Sharing after Pro",
 		);
-		expect((yield* read).intro).toBe(payload.intro);
-		expect(yield* client.call((api) => api.publishing.copy({ payload: ref }))).toEqual(link);
-		expect(yield* Effect.isFailure(prepare)).toBe(true);
-		yield* client.call((api) => api.publishing.withdraw({ payload: { ...ref, action: "stop" } }));
+		expect((yield* read).introduction).toBe(draft.introduction);
+		expect((yield* readMainLink(client, page)).url).toBe(url);
+		const republish = publishDraft(
+			client,
+			{ ...draft, introduction: "For next weekend" },
+			{ revision, id: page },
+		);
+		expect(yield* Effect.flip(republish)).toMatchObject({ code: "pro" });
+		expect((yield* read).introduction).toBe(draft.introduction);
+		yield* client.call((api) =>
+			api.publishing.audience({ payload: { page, audience: "private" } }),
+		);
 		expect(yield* Effect.isFailure(open)).toBe(true);
 	}),
 );

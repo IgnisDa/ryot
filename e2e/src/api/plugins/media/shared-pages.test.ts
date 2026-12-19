@@ -1,7 +1,6 @@
-import {
-	mediaCopyWriteRecipe,
-	mediaReviewCreateRecipe,
-} from "@ryot-io/media-plugin/contracts/operation-recipes";
+import type { VisitorRows } from "@ryot-io/contract/modules/publishing/schemas";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import { mediaReviewCreateRecipe } from "@ryot-io/media-plugin/contracts/operation-recipes";
 import { Effect } from "effect";
 
 import {
@@ -12,11 +11,30 @@ import {
 	uploadPermanentAsset,
 } from "~/fixtures/kernel";
 import { invokeOperation } from "~/fixtures/kernel/operations";
-import { findMediaEntitySchema } from "~/fixtures/plugins/media";
-import { assertPresent } from "~/support/assertions";
+import {
+	asText,
+	collectionSection,
+	findSharedPage,
+	openLink,
+	pageOf,
+	previewPage,
+	publishDraft,
+	publishSaved,
+	readMainLink,
+	readShared,
+	startPage,
+} from "~/fixtures/kernel/publishing";
+import {
+	createBuiltinMediaLifecycleFixture,
+	findMediaEntitySchema,
+} from "~/fixtures/plugins/media";
+import { assertPresent, requirePresent } from "~/support/assertions";
 import { expect, it } from "~/support/effect-test";
+import { nowIso } from "~/support/time";
 
-const coverFor = (client: Parameters<typeof uploadPermanentAsset>[0]) =>
+type Client = Parameters<typeof uploadPermanentAsset>[0];
+
+const uploadCover = (client: Client) =>
 	uploadPermanentAsset(client, {
 		contentType: "image/png",
 		fileName: "private-cover.png",
@@ -25,292 +43,192 @@ const coverFor = (client: Parameters<typeof uploadPermanentAsset>[0]) =>
 			"base64",
 		),
 	});
+
+const addTo = (client: Client, collectionId: EntityId, entityId: EntityId) =>
+	client.call((api) => api.collections.createMembership({ payload: { entityId, collectionId } }));
+
+const readRows = (payload: VisitorRows) =>
+	getApiClient().call((api) => api.visitors.rows({ payload }));
+
+const namesOn = (grant: Parameters<typeof readShared>[0]) =>
+	Effect.map(readShared(grant), ({ sections }) =>
+		sections.flatMap(({ items }) => items.map(({ name }) => name)),
+	);
+
+const visit = (embed: boolean) =>
+	getApiClient().call((api) =>
+		api.visitors.publicPage({ payload: { embed, path: "/@test-gallery/picks" } }),
+	);
+
 it.live(
-	"captures all ordered members, rejects stale approval and restricts images to the published edition",
+	"shares a long list in order, only as it was approved, and only to people with access",
 	() =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
 			const collection = yield* createCollection(client);
 			const { schema } = yield* findMediaEntitySchema(client, "movie");
-			const cover = yield* coverFor(client);
-			const include = (entityId: typeof collection.id) =>
-				client.call((api) =>
-					api.collections.createMembership({ payload: { entityId, collectionId: collection.id } }),
-				);
-			const names = [];
-			for (let index = 0; index < 101; index++) {
-				const name = `Entry ${index}`;
-				const entity = yield* createEntity(client, {
-					name,
-					entitySchema: schema.reference,
-					properties: {
-						publishYear: 1990,
-						images: index === 100 ? [{ ...cover, purpose: "cover" }] : [],
-					},
-				});
-				yield* include(entity.id);
-				names.unshift(name);
+			const cover = yield* uploadCover(client);
+			const movies = yield* Effect.forEach(
+				Array.from({ length: 101 }, (_, index) => index),
+				(index) =>
+					createEntity(client, {
+						name: `Entry ${index}`,
+						entitySchema: schema.reference,
+						properties: {
+							publishYear: 1990,
+							images: index === 100 ? [{ ...cover, purpose: "cover" }] : [],
+						},
+					}),
+				{ concurrency: 8 },
+			);
+			for (const { id } of movies) {
+				yield* addTo(client, collection.id, id);
 			}
-			const prepare = client.call((api) =>
-				api.publishing.prepare({
-					payload: {
-						images: true,
-						details: true,
-						source: { id: collection.id, kind: "collection" },
-					},
-				}),
-			);
-			const preview = yield* prepare;
-			expect(preview.content.items.map((item) => item.name)).toEqual(names);
-			expect(preview.content.items[0]?.image).toStartWith("data:image/jpeg;base64,");
-			const skipped = yield* createCollection(client);
-			yield* include(skipped.id);
-			const publish = (preparation: string) =>
-				client.call((api) => api.publishing.publish({ payload: { preparation } }));
-			expect(yield* Effect.isFailure(publish(preview.preparation))).toBe(true);
-			const approved = yield* prepare;
-			expect(approved.excluded).toBe(1);
-			const { url } = yield* publish(approved.preparation);
-			const [summary] = yield* client.call((api) => api.publishing.pages());
-			assertPresent(summary, "Page missing");
-			const anonymous = getApiClient();
-			const grant = yield* anonymous.call((api) =>
-				api.visitors.exchange({
-					payload: { page: summary.page, token: new URL(url).hash.slice(1) },
-				}),
-			);
-			const first = yield* anonymous.call((api) => api.visitors.read({ payload: grant }));
-			expect(first.items).toEqual(approved.content.items.slice(0, 24));
-			expect(first.nextSection).toBe(0);
-			const after = first.nextCursor;
-			assertPresent(after, "Missing continuation");
-			const more = anonymous.call((api) => api.visitors.read({ payload: { ...grant, after } }));
-			expect((yield* more).items).toEqual(approved.content.items.slice(24, 48));
-			const key = first.items[0]?.key;
-			assertPresent(key, "Missing image key");
-			const image = anonymous.call((api) =>
-				api.visitors.read({ payload: { ...grant, item: key } }),
-			);
-			expect((yield* image).items).toEqual(approved.content.items.slice(0, 1));
-			const replacement = yield* prepare;
-			yield* publish(replacement.preparation);
-			expect((yield* image).items[0]?.key).toBe(key);
-			expect(yield* Effect.isFailure(more)).toBe(true);
-			yield* client.call((api) =>
-				api.publishing.withdraw({ payload: { item: key, action: "remove", page: summary.page } }),
-			);
-			expect(yield* Effect.isFailure(image)).toBe(true);
-			const reduced = yield* client.call((api) =>
-				api.publishing.review({ payload: { page: summary.page } }),
-			);
-			expect(reduced.content.items).toHaveLength(100);
-			expect(reduced.readOnly).toBe(true);
-			yield* client.call((api) =>
-				api.publishing.withdraw({ payload: { action: "revoke", page: summary.page } }),
-			);
-			expect(yield* Effect.isFailure(more)).toBe(true);
-			expect(yield* Effect.isFailure(image)).toBe(true);
-		}),
-);
+			const names = movies.map(({ name }) => name).toReversed();
+			const draft = pageOf([collectionSection(collection.id, { include: ["photo"] })]);
+			const saved = yield* client.call((api) => api.publishing.save({ payload: { draft } }));
+			const seen = yield* previewPage(client, draft);
+			expect(seen.sections[0]?.total).toBe(101);
+			expect(seen.content.sections[0]?.items.map(({ name }) => name)).toEqual(names.slice(0, 24));
 
-it.live(
-	"checks each audience independently and drops removed automatic members before a refresh",
-	() =>
-		Effect.gen(function* () {
-			const { client } = yield* createAuthenticatedClient();
-			const collection = yield* createCollection(client);
-			const { schema } = yield* findMediaEntitySchema(client, "movie");
-			const entity = yield* createEntity(client, {
-				name: "Published",
-				entitySchema: schema.reference,
-				properties: { publishYear: 2001 },
-			});
-			const membership = { entityId: entity.id, collectionId: collection.id };
-			yield* client.call((api) => api.collections.createMembership({ payload: membership }));
-			const other = yield* createCollection(client);
-			const otherSource = { id: other.id, kind: "collection" as const };
-			const second = { entityId: entity.id, collectionId: other.id };
-			yield* client.call((api) => api.collections.createMembership({ payload: second }));
-			const source = { id: collection.id, kind: "collection" as const };
-			const prepared = yield* client.call((api) =>
-				api.publishing.prepare({
-					payload: {
-						source,
-						images: false,
-						details: false,
-						sections: [
-							{
-								images: false,
-								details: false,
-								automatic: true,
-								source: otherSource,
-								heading: "Another list",
-							},
-							{ source, images: false, details: false, automatic: true, heading: "Updated picks" },
-						],
-					},
-				}),
-			);
-			const original = yield* client.call((api) =>
-				api.publishing.publish({ payload: { preparation: prepared.preparation } }),
-			);
-			const [summary] = yield* client.call((api) => api.publishing.pages());
-			assertPresent(summary, "Missing page");
-			const page = summary.page;
-			const extra = yield* client.call((api) =>
-				api.publishing.addLink({ payload: { page, label: "Class" } }),
-			);
-			const expired = client.call((api) =>
-				api.publishing.addLink({
-					payload: { page, label: "Expired", expiresAt: "2000-01-01T00:00:00.000Z" },
-				}),
-			);
-			expect(yield* Effect.isFailure(expired)).toBe(true);
-			const [updated] = yield* client.call((api) => api.publishing.pages());
-			const link = updated?.links[0]?.id;
-			assertPresent(link, "Missing link");
-			const anon = getApiClient();
-			const open = (url: string) =>
-				anon.call((api) =>
-					api.visitors.exchange({ payload: { page, token: new URL(url).hash.slice(1) } }),
-				);
-			const read = (grant: { page: string; token: string }) =>
-				anon.call((api) => api.visitors.read({ payload: grant }));
-			const primary = yield* open(original.url);
-			const secondary = yield* open(extra.url);
-			expect((yield* read(secondary)).items).toEqual(prepared.content.items);
-			yield* client.call((api) =>
-				api.publishing.withdraw({ payload: { page, link, action: "revoke" } }),
-			);
-			expect(yield* Effect.isFailure(read(secondary))).toBe(true);
-			expect(yield* Effect.isFailure(open(extra.url))).toBe(true);
-			const address = { embed: false, path: "picks", indexed: false, handle: "test-gallery" };
-			const publicPage = (embed: boolean) =>
-				anon.call((api) =>
-					api.visitors.publicPage({ payload: { embed, path: "/@test-gallery/picks" } }),
-				);
-			yield* client.call((api) => api.publishing.address({ payload: { page, address } }));
-			const publicGrant = yield* publicPage(false);
-			expect(yield* Effect.isFailure(publicPage(true))).toBe(true);
-			yield* client.call((api) =>
-				api.publishing.address({ payload: { page, address: { ...address, embed: true } } }),
-			);
-			const framed = yield* publicPage(true);
-			expect((yield* read(framed)).items).toEqual(prepared.content.items);
-			yield* client.call((api) => api.publishing.address({ payload: { page, address: null } }));
-			expect(yield* Effect.isFailure(read(framed))).toBe(true);
-			expect(yield* Effect.isFailure(read(publicGrant))).toBe(true);
-			expect((yield* read(primary)).items).toEqual(prepared.content.items);
-			yield* client.call((api) => api.collections.deleteMembership({ payload: membership }));
-			yield* client.call((api) => api.collections.deleteMembership({ payload: second }));
-			expect((yield* read(primary)).items).toEqual(
-				prepared.content.items.filter((item) => item.section === 0),
-			);
-			expect(
-				(yield* client.call((api) => api.publishing.review({ payload: { page } }))).content.items,
-			).toEqual((yield* read(primary)).items);
-			const added = yield* createEntity(client, {
+			const late = yield* createEntity(client, {
 				properties: {},
-				name: "New addition",
 				entitySchema: schema.reference,
+				name: "Added after the preview",
 			});
+			yield* addTo(client, collection.id, late.id);
+			const outdated = publishSaved(client, { ...saved, digest: seen.digest });
+			expect(yield* Effect.flip(outdated)).toMatchObject({ code: "changed" });
 			yield* client.call((api) =>
-				api.collections.createMembership({
-					payload: { entityId: added.id, collectionId: collection.id },
+				api.collections.deleteMembership({
+					payload: { entityId: late.id, collectionId: collection.id },
 				}),
 			);
-			const refresh = client.call((api) => api.publishing.updateNow({ payload: { page } }));
-			yield* refresh;
-			expect((yield* read(primary)).items.map((item) => item.name)).toEqual([
-				"Published",
-				"New addition",
-			]);
-			expect((yield* client.call((api) => api.publishing.pages()))[0]?.paused).toBe(true);
-			yield* client.call((api) => api.collections.createMembership({ payload: second }));
-			yield* refresh;
-			const latest = yield* read(primary);
-			expect(latest.items.map((item) => item.name)).toEqual([
-				"Published",
-				"Published",
-				"New addition",
-			]);
-			expect((yield* client.call((api) => api.publishing.pages()))[0]?.paused).toBe(false);
-			const addedKey = latest.items[2]?.key;
-			assertPresent(addedKey, "Missing automatic member");
-			yield* client.call((api) =>
-				api.publishing.withdraw({ payload: { page, item: addedKey, action: "remove" } }),
+			yield* outdated;
+
+			const { page } = saved;
+			const { url } = yield* readMainLink(client, page);
+			const grant = yield* openLink(page, url);
+			const read = Effect.map(readShared(grant), ({ sections }) =>
+				requirePresent(sections[0], "Missing list"),
 			);
-			expect(yield* Effect.isFailure(refresh)).toBe(true);
-			expect((yield* read(primary)).items).toHaveLength(2);
+			const first = yield* read;
+			const shown = first.items.map(({ name }) => name);
+			let after = first.next;
+			while (after !== null) {
+				const more = yield* readRows({ ...grant, after, section: first.id });
+				shown.push(...more.items.map(({ name }) => name));
+				after = more.next;
+			}
+			expect(shown).toEqual(names);
+			expect(yield* asText(first)).not.toContain("1990");
+
+			const [illustrated] = first.items;
+			assertPresent(illustrated, "Missing item");
+			expect(illustrated.image).toStartWith("data:image/jpeg;base64,");
+			const item = readRows({ ...grant, item: illustrated.key });
+			expect((yield* item).items).toEqual([illustrated]);
+
+			yield* publishDraft(
+				client,
+				{ ...draft, introduction: "Second edition" },
+				{ id: page, revision: saved.revision },
+			);
+			const again = yield* read;
+			expect(again.items.map(({ key }) => key)).toEqual(first.items.map(({ key }) => key));
+			const { link } = yield* readMainLink(client, page);
+			const reset = yield* client.call((api) =>
+				api.publishing.resetLink({ payload: { page, link } }),
+			);
+			expect(yield* Effect.isFailure(item)).toBe(true);
+			expect(yield* Effect.isFailure(read)).toBe(true);
+			expect(yield* Effect.isFailure(openLink(page, url))).toBe(true);
+			expect((yield* readShared(yield* openLink(page, reset.url))).introduction).toBe(
+				"Second edition",
+			);
 		}),
 );
 
-it.live("publishes each owned title once without inventory details or unowned titles", () =>
+it.live("controls every way into a page separately and drops removed items straight away", () =>
 	Effect.gen(function* () {
 		const { client } = yield* createAuthenticatedClient();
+		const collection = yield* createCollection(client);
 		const { schema } = yield* findMediaEntitySchema(client, "movie");
-		const cover = yield* coverFor(client);
-		const movie = yield* createEntity(client, {
-			name: "Moon",
-			entitySchema: schema.reference,
-			properties: { publishYear: 2009, images: [{ ...cover, purpose: "cover" }] },
-		});
-		yield* createEntity(client, {
-			properties: {},
-			name: "Arrival",
-			entitySchema: schema.reference,
-		});
-		for (const copyId of ["disc", "download"]) {
-			yield* invokeOperation(
-				client,
-				mediaCopyWriteRecipe,
-				{
-					copyId,
-					action: "add",
-					entityId: movie.id,
-					details: { format: "digital", resolution: "1080" },
-				},
-				{ idempotencyKey: copyId },
-			);
+		const ids = [];
+		for (const name of ["Moon", "Arrival"]) {
+			const { id } = yield* createEntity(client, {
+				name,
+				properties: {},
+				entitySchema: schema.reference,
+			});
+			yield* addTo(client, collection.id, id);
+			ids.push(id);
 		}
-		const options = yield* client.call((api) => api.publishing.dataset());
-		const selection = options.find((option) => option.dataset.query === "owned-movies");
-		assertPresent(selection, "Missing selection");
-		const prepare = (include: boolean) =>
+		const [removed] = ids;
+		assertPresent(removed, "Missing movie");
+		const { page } = yield* publishDraft(
+			client,
+			pageOf([
+				{ id: "note", kind: "text", body: "Updated every week" },
+				collectionSection(collection.id, { keepUpdated: true }),
+			]),
+		);
+		const main = yield* readMainLink(client, page);
+		const extra = yield* client.call((api) =>
+			api.publishing.addLink({ payload: { page, label: "Class" } }),
+		);
+		const expired = client.call((api) =>
+			api.publishing.addLink({
+				payload: { page, label: "Expired", expiresAt: "2000-01-01T00:00:00.000Z" },
+			}),
+		);
+		expect(yield* Effect.flip(expired)).toMatchObject({ code: "expiry" });
+		const labeled = (yield* findSharedPage(client, page)).links.find(
+			({ label }) => label === "Class",
+		);
+		assertPresent(labeled, "Missing link");
+		const primary = yield* openLink(page, main.url);
+		const secondary = yield* openLink(page, extra.url);
+		expect(yield* namesOn(secondary)).toEqual(["Arrival", "Moon"]);
+		yield* client.call((api) => api.publishing.removeLink({ payload: { page, link: labeled.id } }));
+		expect(yield* Effect.isFailure(namesOn(secondary))).toBe(true);
+		expect(yield* Effect.isFailure(openLink(page, extra.url))).toBe(true);
+
+		const address = { embed: false, path: "picks", indexed: false, handle: "test-gallery" };
+		const makePublic = (embed: boolean) =>
 			client.call((api) =>
-				api.publishing.prepare({
-					payload: {
-						images: false,
-						details: false,
-						title: "My collection",
-						source: { kind: "page", id: movie.id },
-						sections: [
-							{ images: include, details: include, heading: "Movies", dataset: selection.dataset },
-						],
-					},
+				api.publishing.audience({
+					payload: { page, audience: "public", address: { ...address, embed } },
 				}),
 			);
-		const illustrated = yield* prepare(true);
-		expect(illustrated.content.items[0]?.detail).toBe("2009");
-		expect(illustrated.content.items[0]?.image).toStartWith("data:image/jpeg;base64,");
-		const preview = yield* prepare(false);
-		const [item] = preview.content.items;
-		assertPresent(item, "Missing movie");
-		expect(preview.content.items).toEqual([
-			{ section: 1, image: null, name: "Moon", detail: null, key: item.key, format: "gallery" },
-		]);
+		yield* makePublic(false);
+		const visitor = yield* visit(false);
+		expect(yield* Effect.isFailure(visit(true))).toBe(true);
+		yield* makePublic(true);
+		expect(yield* namesOn(yield* visit(true))).toEqual(["Arrival", "Moon"]);
+		yield* client.call((api) => api.publishing.audience({ payload: { page, audience: "link" } }));
+		expect(yield* Effect.isFailure(visit(false))).toBe(true);
+		expect(yield* Effect.isFailure(namesOn(visitor))).toBe(true);
+		expect(yield* namesOn(primary)).toEqual(["Arrival", "Moon"]);
+
+		yield* client.call((api) =>
+			api.collections.deleteMembership({
+				payload: { entityId: removed, collectionId: collection.id },
+			}),
+		);
+		expect(yield* namesOn(primary)).toEqual(["Arrival"]);
 	}),
 );
 
-it.live("shares a single review only after choosing individual fields", () =>
+it.live("shows a rating and a review only after the owner includes each of them", () =>
 	Effect.gen(function* () {
 		const { client } = yield* createAuthenticatedClient();
 		const { schema } = yield* findMediaEntitySchema(client, "movie");
-		const cover = yield* coverFor(client);
+		const cover = yield* uploadCover(client);
 		const movie = yield* createEntity(client, {
 			name: "Night train",
 			entitySchema: schema.reference,
-			properties: { images: [{ ...cover, purpose: "cover" }] },
+			properties: { publishYear: 1959, images: [{ ...cover, purpose: "cover" }] },
 		});
 		yield* invokeOperation(
 			client,
@@ -318,66 +236,113 @@ it.live("shares a single review only after choosing individual fields", () =>
 			{ rating: 82, isSpoiler: false, entityId: movie.id, text: "The last shot stayed with me." },
 			{ idempotencyKey: "new-review" },
 		);
-		const options = yield* client.call((api) => api.publishing.dataset());
-		const option = options.find((item) => item.dataset.query === "share-review");
-		assertPresent(option, "Missing reviews");
-		const { dataset } = option;
-		const records = yield* client.call((api) => api.publishing.records({ payload: dataset }));
-		const [record] = records;
-		assertPresent(record, "Missing review");
-		expect(records).toEqual([
-			{ text: true, id: record.id, percent: true, at: record.at, name: "Night train" },
+		const start = yield* startPage(client, { kind: "item", entityId: movie.id });
+		const { content, sections } = yield* previewPage(client, start);
+		const offered = requirePresent(sections[0], "Missing section").fields;
+		const idOf = (key: string) =>
+			requirePresent(
+				offered.find(({ id }) => id.endsWith(`/${key}`)),
+				`Missing ${key}`,
+			).id;
+		const [year, rating, review] = [idOf("publishYear"), idOf("userRating"), idOf("review")];
+		expect(content.title).toBe("Night train");
+		expect(content.sections[0]?.items).toMatchObject([
+			{ image: null, name: "Night train", values: { [year]: 1959 } },
 		]);
-		const prepare = (text: boolean, percent: boolean, id = record.id, images = false) =>
-			client.call((api) =>
-				api.publishing.prepare({
-					payload: {
-						images: false,
-						details: false,
-						title: "Film club",
-						source: { kind: "page", id: movie.id },
-						sections: [
-							{ images, dataset, details: false, heading: "Friday", record: { id, text, percent } },
-						],
+		expect(
+			offered.filter(({ about }) => about === "owner").every(({ included }) => !included),
+		).toBe(true);
+		const including = Effect.fn(function* (include: readonly string[]) {
+			const draft = pageOf([
+				{ include, id: "movie", kind: "item", keepUpdated: false, entityId: movie.id },
+			]);
+			const { page } = yield* publishDraft(client, draft);
+			const { url } = yield* readMainLink(client, page);
+			const [section] = (yield* readShared(yield* openLink(page, url))).sections;
+			return requirePresent(section?.items[0], "Missing movie");
+		});
+		expect((yield* including([rating])).values).toEqual({ [rating]: 82 });
+		expect((yield* including([review])).values).toEqual({
+			[review]: "The last shot stayed with me.",
+		});
+		const complete = yield* including([year, rating, review, "photo"]);
+		expect(complete.image).toStartWith("data:image/jpeg;base64,");
+		expect(complete.values).toEqual({
+			[year]: 1959,
+			[rating]: 82,
+			[review]: "The last shot stayed with me.",
+		});
+	}),
+);
+
+it.live("starts a page only from what the library holds, and copies it without its links", () =>
+	Effect.gen(function* () {
+		const { client } = yield* createAuthenticatedClient();
+		const suggested = Effect.map(
+			client.call((api) => api.publishing.sources()),
+			({ startingPoints }) => startingPoints.map(({ reference }) => reference),
+		);
+		expect((yield* suggested).map(({ kind }) => kind)).not.toContain("plugin");
+		const { entityId, completeEventSchemaSlug } = yield* createBuiltinMediaLifecycleFixture(client);
+		yield* client.call((api) =>
+			api.events.create({
+				payload: [
+					{
+						entityId,
+						properties: {},
+						occurredAt: nowIso(),
+						eventSchemaSlug: completeEventSchemaSlug,
 					},
-				}),
-			);
-		expect(yield* Effect.isFailure(prepare(false, false))).toBe(true);
-		expect(yield* Effect.isFailure(prepare(true, true, "unknown"))).toBe(true);
-		const [rating] = (yield* prepare(false, true)).content.items;
-		assertPresent(rating, "Missing rating");
-		expect(rating).toEqual({
-			section: 1,
-			image: null,
-			percent: 82,
-			detail: null,
-			key: rating.key,
-			format: "article",
-			name: "Night train",
+				],
+			}),
+		);
+		const reference = requirePresent(
+			(yield* suggested).find(({ kind }) => kind === "plugin"),
+			"Missing starting point",
+		);
+		const draft = yield* client.call((api) =>
+			api.publishing.start({ payload: { reference, kind: "starting-point" } }),
+		);
+		expect(draft.sections.map(({ kind }) => kind)).toEqual(["numbers", "numbers", "list"]);
+
+		const { page } = yield* publishDraft(client, draft);
+		const copy = yield* client.call((api) => api.publishing.duplicate({ payload: { page } }));
+		expect(yield* findSharedPage(client, copy.page)).toMatchObject({
+			links: [],
+			draft: true,
+			audience: "private",
 		});
-		const [text] = (yield* prepare(true, false)).content.items;
-		assertPresent(text, "Missing text");
-		expect(text).toEqual({
-			section: 1,
-			image: null,
-			key: text.key,
-			format: "article",
-			name: "Night train",
-			detail: "The last shot stayed with me.",
-		});
-		const preview = yield* prepare(true, true, record.id, true);
-		expect(preview.content.items[0]?.image).toStartWith("data:image/jpeg;base64,");
-		const { url } = yield* client.call((api) =>
-			api.publishing.publish({ payload: { preparation: preview.preparation } }),
+		const copied = yield* client.call((api) =>
+			api.publishing.page({ params: { page: copy.page } }),
 		);
-		const [page] = yield* client.call((api) => api.publishing.pages());
-		assertPresent(page, "Missing page");
-		const anon = getApiClient();
-		const grant = yield* anon.call((api) =>
-			api.visitors.exchange({ payload: { page: page.page, token: new URL(url).hash.slice(1) } }),
+		expect(copied.draft).toEqual(draft);
+	}),
+);
+
+it.live("offers Shared pages in the sidebar once, and not after it was removed", () =>
+	Effect.gen(function* () {
+		const { client } = yield* createAuthenticatedClient();
+		const arrangement = client.call((api) => api.applications.arrangement());
+		const sharedPages = Effect.map(arrangement, ({ active, catalog }) =>
+			catalog.filter(({ key, kind }) => kind === "shared-pages" && active.includes(key)),
 		);
-		expect((yield* anon.call((api) => api.visitors.read({ payload: grant }))).items).toEqual(
-			preview.content.items,
+		const text = pageOf([{ id: "note", kind: "text", body: "Hello" }]);
+		expect(yield* sharedPages).toEqual([]);
+		yield* publishDraft(client, text);
+		const [offered] = yield* sharedPages;
+		assertPresent(offered, "Shared pages were not offered");
+		const { active, revision } = yield* arrangement;
+		yield* client.call((api) =>
+			api.applications.replaceSelection({
+				payload: {
+					submittedAt: nowIso(),
+					expectedRevision: revision,
+					idempotencyKey: "remove-shared-pages",
+					selection: active.filter((key) => key !== offered.key),
+				},
+			}),
 		);
+		yield* publishDraft(client, text);
+		expect(yield* sharedPages).toEqual([]);
 	}),
 );

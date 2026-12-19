@@ -1,14 +1,21 @@
 import type { TrackerWrite } from "@ryot-io/contract/modules/applications/trackers";
-import { EntityId } from "@ryot-io/contract/schema/brands";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import {
 	createAuthenticatedClient,
 	exportAndDownloadBackup,
-	getApiClient,
 	restoreBackup,
 } from "~/fixtures/kernel";
+import {
+	openLink,
+	pageOf,
+	previewPage,
+	publishDraft,
+	readMainLink,
+	readShared,
+	startPage,
+} from "~/fixtures/kernel/publishing";
 import { journalImage, places } from "~/fixtures/kernel/trackers";
 import { createBuiltinMediaLifecycleFixture } from "~/fixtures/plugins/media";
 import { assertCompleted, assertTaggedError, requirePresent } from "~/support/assertions";
@@ -84,42 +91,39 @@ it.live(
 				},
 			} as const;
 			yield* write({ ...first, answers });
-			const source = { kind: "entry" as const, id: EntityId.make(first.id) };
-			const preview = (fields: string[], name = false, date = false) =>
-				client.call((api) =>
-					api.publishing.prepare({
-						payload: { source, images: false, details: false, entry: { name, date, fields } },
-					}),
-				);
-			const answersOnly = yield* preview(["return"]);
-			expect(answersOnly.content.items[0]?.format).toBe("boolean");
-			expect(answersOnly.content.items.map((item) => item.detail)).toEqual(["true"]);
-			const location = yield* preview(["pin"]);
-			expect(location.content.items[0]?.format).toBe("location");
-			expect(location.content.items.map((item) => item.detail)).toEqual(["59.32, 18.07"]);
-			const withName = yield* preview([], true, true);
-			expect(withName.content.items.map((item) => item.detail)).toEqual([
-				"Corner Cafe",
-				first.localDate,
+			const entryPage = (...include: string[]) =>
+				pageOf([{ include, id: "entry", kind: "entry", entryId: first.id, keepUpdated: false }]);
+			const suggested = yield* startPage(client, { kind: "entry", entryId: first.id });
+			expect(suggested.sections).toMatchObject([{ include: ["name"], entryId: first.id }]);
+			const answered = yield* previewPage(
+				client,
+				entryPage("answer/return", "answer/pin", "name", "date"),
+			);
+			const [details] = answered.content.sections;
+			expect(details?.columns.map(({ id, type }) => [id, type])).toEqual([
+				["name", "text"],
+				["date", "date"],
+				["answer/return", "boolean"],
+				["answer/pin", "location"],
 			]);
-			const photos = yield* preview(["images"]);
-			expect(photos.content.items[0]?.format).toBe("photos");
-			expect(photos.content.items[0]?.image).toStartWith("data:image/jpeg;base64,");
-			const { url } = yield* client.call((api) =>
-				api.publishing.publish({ payload: { preparation: photos.preparation } }),
-			);
-			const shared = requirePresent(
-				(yield* client.call((api) => api.publishing.pages()))[0],
-				"Missing page",
-			);
-			const visitor = getApiClient();
-			const grant = yield* visitor.call((api) =>
-				api.visitors.exchange({
-					payload: { page: shared.page, token: new URL(url).hash.slice(1) },
-				}),
-			);
-			const publicCopy = visitor.call((api) => api.visitors.read({ payload: grant }));
-			expect((yield* publicCopy).items).toEqual(photos.content.items);
+			expect(details?.items.map(({ values }) => values)).toEqual([
+				{
+					name: "Corner Cafe",
+					date: first.localDate,
+					"answer/return": true,
+					"answer/pin": "59.32, 18.07",
+				},
+			]);
+			const { page: sharedPage } = yield* publishDraft(client, entryPage("answer/images"));
+			const { url } = yield* readMainLink(client, sharedPage);
+			const grant = yield* openLink(sharedPage, url);
+			const publicCopy = readShared(grant);
+			const [published] = (yield* publicCopy).sections;
+			expect(published?.items.map(({ part, values }) => ({ part, values }))).toEqual([
+				{ values: {}, part: undefined },
+				{ values: {}, part: "answer/images" },
+			]);
+			expect(published?.items[1]?.image).toStartWith("data:image/jpeg;base64,");
 			const access = yield* apps.trackerAccess({ query: { entryId: first.id } });
 			assertTaggedError(
 				yield* Effect.flip(
@@ -233,9 +237,9 @@ it.live(
 			const [restoredCopy] = yield* other.client.call((api) => api.publishing.pages());
 			expect(restoredCopy).toMatchObject({
 				links: [],
-				active: false,
+				draft: true,
 				address: null,
-				primary: false,
+				audience: "private",
 			});
 			const prior = requirePresent(
 				page.entries.find((entry) => entry.id === first.id),
@@ -250,8 +254,7 @@ it.live(
 					change: { id: first.id, kind: "delete-entry", revision: prior.revision },
 				},
 			});
-			expect(yield* Effect.isFailure(publicCopy)).toBe(true);
-			expect(yield* client.call((api) => api.publishing.pages())).toEqual([]);
+			expect((yield* publicCopy).sections).toEqual([]);
 			expect(page.entries.map((row) => row.localDate)).toEqual([second.localDate, first.localDate]);
 			expect((yield* restored.photo({ query })).data).toBe(payload.original);
 			expect((yield* restored.photo({ query: { ...query, size: "thumbnail" } })).data).toBe(
