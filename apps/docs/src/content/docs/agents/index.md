@@ -203,8 +203,9 @@ the original visits and completions in their own trackers.
 
 ## Shared pages
 
-Use `kernel:publishing.sources` to find item types, filtered lists and charts for a shared page.
-With Pro, `kernel:publishing.draft` starts a private draft from an item or collection.
-Choose a title and add text or collections as requested. Leave images and details off.
-Ask the owner to open **Settings → Shared pages** to check the preview and choose who
-can see it. Never request a link secret or claim a draft is visible to visitors.
+With Pro, `kernel:publishing.sources` lists the collections, views, item types and numbers a page
+can show. `kernel:publishing.draft` saves a private page with the sections the person asked for, and
+returns the details each section can include. Add the IDs they want to `include`. Leave out anything
+about the person, such as ratings and dates, unless they asked for it.
+Send the person to the returned `path`, where they check the page and choose **Create link**. Never
+ask for a link or say that visitors can see a draft.

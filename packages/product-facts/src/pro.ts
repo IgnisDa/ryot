@@ -39,12 +39,12 @@ export const proFeatureGroups: readonly ProFeatureGroup[] = [
 		title: "Shared pages",
 		features: [
 			[
-				"Sharing multiple ",
+				"Sharing as many ",
 				{ name: "pages", docsPath: "/concepts/sharing" },
-				" and combining collections, reviews, workout templates and charts",
+				" as you like and combining lists, items, charts, text and photos on them",
 			],
-			["Choosing which collections update automatically and setting an expiry date for each link"],
-			["Publishing a profile and embedding pages on other websites"],
+			["Pages that keep up to date, with their own color and cover image"],
+			["Separate links with an end date, and a public address that other websites can embed"],
 		],
 	},
 	{

@@ -154,13 +154,13 @@ that account for good.
 
 ## Shared pages
 
-An account backup includes your [shared pages](/concepts/sharing) and copies of their images.
-Restore makes them private. Links, public addresses and automatic updates stay off. Open
-**Settings → Shared pages** and choose **Review saved copy** before creating a new link.
+An account backup includes the drafts of your [shared pages](/concepts/sharing). After a restore,
+only you can see them, and their old links don't work. Open a page and choose **Create link** to
+share it again.
 
 A whole-server restore can bring back a link you revoked after the backup. Set
 `SERVER_DISABLE_PUBLICATIONS=true` before starting the restored server. Review the pages,
-revoke any unwanted links, then remove the setting and restart.
+make the unwanted ones private, then remove the setting and restart.
 
 ## If a restore goes wrong
 

@@ -133,19 +133,18 @@ export const SharingSection = () => (
 					height={1120}
 					loading="lazy"
 					src="/screenshots/shared-page.png"
-					alt="A shared reading list with eight book covers, titles and publication years"
+					alt="A shared reading list with a cover photo, an introduction and eight book covers"
 				/>
 			</figure>
 			<div className="copy">
 				<h2>Send a reading list to a friend</h2>
 				<p>
-					Pick a collection, choose whether to include covers and years, then preview it. Anyone
-					with the link can open it without an account. Sharing a collection leaves out your ratings
-					and activity.
+					Choose Share on any list, see the page as your friend will, and send the link. They can
+					open it without an account. Your ratings, reviews and dates stay out unless you tick them.
 				</p>
 				<p className="small">
-					Share one page at a time for free. With Pro, add a review, include a workout routine or
-					choose which collections update automatically.
+					Share one page at a time for free. With Pro, put lists, charts, workout routines and your
+					own words on one page and keep it up to date.
 				</p>
 			</div>
 		</div>

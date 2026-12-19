@@ -317,14 +317,17 @@ describe every export, and the
 [fixture plugin's screens](https://github.com/IgnisDa/ryot/tree/main/plugins/fixture/client) use
 most of them.
 
-## Share an item
+## Let people share your items
 
-Use `publishingFields` from Plugin Kit in the entity presentation to select an optional
-detail and image. Choose values that make sense outside the app, such as a year and a cover.
-Keep account-specific fields out of the projection. Ryot shows names by default and asks
-the owner whether to include the other fields. See the [manifest reference](/plugins/reference/manifest/).
+People can put your items on a [shared page](/concepts/sharing). Visitors see values that Ryot
+copied, and never load your screen or run its queries. Without any declarations, a page shows an
+item's name only.
 
-Check the visitor preview with both switches on and off. Also try a mixed collection.
-Ryot presents a single shared item with its title and any approved artwork. For sections
-such as reviews or exercise sequences, choose a [query presentation](/plugins/reference/manifest/#fields-for-shared-pages).
-Visitors never load your screen or run its queries.
+- Pass the cover image to `publishingFields` in the entity's presentation.
+- Add `sharing` to the browse fields a page may show. Say whether each one is about the item or
+  about its owner. A rating, a date or a status says something about the owner.
+- Add `publishing` to a query whose totals or chart people would want to show.
+- Add `startingPoints` for pages people are likely to want from your plugin.
+
+The [manifest reference](/plugins/reference/manifest/#shared-pages) describes each of them. Then
+share one of your items and check that everything about you starts unticked.

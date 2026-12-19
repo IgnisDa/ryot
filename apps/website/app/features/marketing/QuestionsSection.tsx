@@ -14,7 +14,7 @@ const questions = [
 	{
 		question: "Can I send a collection to someone without a Ryot account?",
 		answer:
-			"Yes. Preview a read-only copy and send the link. Anyone with it can open the page and save what they see. You can share one page for free. Pro adds multiple pages, automatic updates and public profiles. If you host Ryot yourself, visitors need to be able to reach your server.",
+			"Yes. Choose Share, check the page and send the link. Anyone with it can open the page and save what they see. You can share one page for free. With Pro you can share more pages, keep them up to date and give them a public address. If you host Ryot yourself, visitors need to be able to reach your server.",
 	},
 	{
 		question: "Where does Ryo send my data?",

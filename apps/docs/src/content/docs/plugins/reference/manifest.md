@@ -72,6 +72,7 @@ export default definePlugin({
 | `calendarSources`      | No       | Dated occurrences listed by the kernel calendar                             | [Calendar sources](#calendar-sources)                                          |
 | `signalSchedules`      | No       | Signals emitted when dated rows fall due                                    | [Signal schedules](#signal-schedules)                                          |
 | `client`               | No       | Client exports, routes, entity registrations and assistant starters         | [Client entry](#client-entry)                                                  |
+| `startingPoints`       | No       | Shared pages people can start from                                          | [Shared pages](#starting-points)                                               |
 | `agentInstructions`    | No       | Domain guidance for agents                                                  | [Agent instructions](#agent-instructions)                                      |
 
 ### Reference rules
@@ -462,95 +463,101 @@ heading and the module's loading and failure states; the section owns its data, 
 its own retries. Home shows the sections of visible, ready plugins in one column and sizes itself to
 their content.
 
-## Fields for shared pages
+## Shared pages
 
-Opt an entity type into [shared collections](/concepts/sharing) with `publishingFields` from
-`@ryot-io/plugin-kit/manifest`. In the entity's `presentation`, spread the result alongside
-your existing `owner` selection. For example, if `source` selects a year and an image locator, use the following declaration.
+A [shared page](/concepts/sharing) shows copies of values, so visitors never run your plugin. Your
+manifest says which values a page may show. Anything you don't declare is never offered.
+
+### Covers
+
+`publishingFields` from `@ryot-io/plugin-kit/manifest` names the output of the entity selection that
+holds the item's cover, as an asset locator. Spread it into the entity's `presentation`:
 
 ```ts
-const presentation = {
-  owner: ownerSource.fields,
-  ...publishingFields(source, { detail: "year", image: "cover" }),
-};
+const presentation = { owner: ownerSource.fields, ...publishingFields(source, { image: "cover" }) };
 ```
 
-The keys refer to named outputs of the entity selection. Use a string or number for the detail
-and an asset locator for the image. Keep private notes, account fields and unrelated values out
-of the mapping. Owners decide whether to include details and images. Check the preview with
-both choices off and then with each on. Visitors receive the selected values and image copies.
-They can't run your plugin or access its other screens.
+### Fields
 
-### Filtered lists
+Add `sharing` to a `value` or `relationship` [browse field](#browse-fields) to offer it on pages.
 
-Choose a presentation for each document query. Use `list` for names or `gallery` when
-artwork helps people browse. A gallery opens as a list when there are no images unless
-the owner chooses a grid. Visitors can change the layout of one collection at a time.
+```ts
+{ key: "publishYear", sharing: { about: "item", as: "year", included: true }, /* … */ }
+{ key: "userRating", sharing: { about: "owner" }, /* … */ }
+```
+
+| Property   | Meaning                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| `about`    | `item` for a fact about the thing itself, such as a genre. `owner` for anything the person did or thinks. |
+| `included` | Starts ticked. Only for fields about the item.                                                            |
+| `as`       | `year` shows a number as a year, without digit grouping. Only for `number` fields about the item.         |
+
+Ratings, reviews, progress, dates of use and ownership are about the owner. If you aren't sure, use
+`owner`. The person can still choose to show it.
+
+### Numbers
+
+Add `publishing` to a document query in `queries` to offer its result as totals or a chart. `fixed`
+sets arguments the person never sees. `offered` lists the arguments they can choose, and each value
+they can pick. The first choice is the default. Mark the argument that decides what is measured with
+`measured`, and give its choices a `unit` of `minutes` or `seconds` where the values are durations.
 
 ```ts
 publishing: {
-  label: catalogMessage("publishing.owned-movies"),
-  output: "movies",
-  presentation: "gallery",
-  images: true,
-  details: true,
-}
-```
-
-Select only `id` and `name` from the source entity. The two optional flags offer the owner
-separate switches. Ryot looks up approved values through your plugin’s `publishingFields`
-mapping for the selected entities. For example, a movie can show its poster and year while
-purchase details and the original identifiers stay private.
-
-### Single records
-
-Use `presentation: "article"` for one event. Supply a translated `label`, the output name and
-translated labels for `text` and `percent`. Project the event ID as `id`, its entity ID as
-`subject`, the title as `name` and the time as `at`. The picker uses the time to distinguish
-entries with the same title. Map the two optional values to nullable text and a number
-from 0 to 100. The owner must select at least one available field. Visitors receive the
-title and the selected values. Set `images: true` to offer the subject’s artwork.
-See Media’s `share-review` query.
-
-### Ordered lists
-
-For a workout template, Fitness declares `presentation: "sequence"` with `output: "templates"`
-and `related: "exercises"`. The first output has `id`, `name` and `references`. Each reference
-contains the fields named by `reference` and `position`. The second output selects only
-entity IDs and names. Ryot resolves the chosen template’s references against that output,
-orders the names by position and stops preparation if a reference is missing. The original
-references and the other templates stay private. Repeated exercises keep their positions.
-Set `images: true` to offer illustrations for the selected exercises.
-
-### Charts
-
-A document query can offer an aggregate as a chart. Give it a translated `label` and select
-one named output. The category must be a string group and the measure a finite number.
-The Fitness workout trend uses the following projection.
-
-```ts
-publishing: {
-  label: catalogMessage("client.analytics.workouts.trend"),
-  presentation: "daily",
+  kind: "series",
+  mark: "bar",
   output: "workoutTrend",
-  plot: publishingPlot(["bars"], "peak"),
   category: "at",
   measure: "value",
-  arguments: { metric: "workouts", grouping: "day", range: "rolling-30" },
+  label: catalogMessage("publishing.trend"),
+  fixed: { grouping: "auto" },
+  offered: { range: publishedPeriods, metric: publishedMetrics },
 }
 ```
 
-Choose `daily` for counts grouped by calendar day. Use a calendar date or the start of the day in the owner's reporting time zone. Return one nonnegative whole number per day.
-Ryot spaces the bars by date and sums the counts after the entire section has loaded.
-Choose `series` for other measures or categories. Ryot keeps the order from the query.
+- `series` draws one grouped aggregate. `category` is a date and `measure` a number. Use `bar` for
+  amounts per period and `line` for levels, such as a weight. With a `range` argument, Ryot fills the
+  periods without data.
+- `totals` shows `measures` from ungrouped aggregates. Each names its `output`, `key` and `label`.
+- `item` asks the person to pick one entity, such as a measurement, and passes its ID as `parameter`.
 
-The server supplies those fixed arguments on capture. Visitors get the category and value of
-each point. Other measures, query arguments and plugin code stay on the server. Use a heading
-that describes the unit and time range. A chart needs at least one point.
+### Parts of an item
 
-Import `publishingPlot` from `@ryot-io/plugin-kit/manifest` to layer `area`, `line`, `bars`
-or `points` in drawing order. Use `peak` or `last` to choose the initial reading. Visitors
-can focus a point to see its value. Ryot builds a script-free frame from the approved
-labels and values. Visitors can open **Table** for exact values. Ryot shows the table directly
-when the plugin changes or is removed, after restore, or when the data exceeds the chart’s
-48 positions.
+`kind: "part"` offers rows that belong to one item, such as the exercises of a workout template. They
+appear with the item, in the order of the query. The query takes the item's ID as `parameter` and
+selects only `id` and `name`.
+
+```ts
+publishing: {
+  kind: "part",
+  about: "item",
+  included: true,
+  output: "exercises",
+  parameter: "templateId",
+  entitySchemaSlugs: ["workout-template"],
+  label: catalogMessage("property.exercises"),
+}
+```
+
+### Starting points
+
+`startingPoints` suggests whole pages on the **Shared pages** screen. Each has a `title`, a
+`description`, an `icon` and `sections` made from your own saved views, published queries and entity
+types. Ryot suggests one only when the person has something to show on it.
+
+```ts
+startingPoints: {
+  routine: {
+    icon: "dumbbell",
+    title: catalogMessage("publishing.routine.title"),
+    description: catalogMessage("publishing.routine.description"),
+    sections: [{ kind: "item", entitySchemaSlug: "workout-template" }],
+  },
+}
+```
+
+- `list` names a `view` and can set `filter`, `sort`, `limit` and `show` (`gallery`, `shelf`, `list`
+  or `table`).
+- `numbers` names a `query` and its `arguments`.
+- `item` names an `entitySchemaSlug`. Ryot asks which one before it opens the page. A starting point
+  can ask for one item.
