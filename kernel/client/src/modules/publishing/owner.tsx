@@ -695,19 +695,23 @@ function Editor({
 													onChange={(e) => change(id, { body: e.target.value })}
 												/>
 											</label>
-											{value.source ? (
+											{value.source || option?.details || option?.images ? (
 												<RowGroup>
-													<SwitchRow
-														checked={value.details}
-														title={t(kernelMessage("client.publishing.details"))}
-														onChange={(checked) => change(id, { details: checked })}
-													/>
-													<SwitchRow
-														checked={value.images}
-														title={t(kernelMessage("client.publishing.images"))}
-														onChange={(checked) => change(id, { images: checked })}
-													/>
-													{value.source.kind === "collection" && !value.filter ? (
+													{value.source || option?.details ? (
+														<SwitchRow
+															checked={value.details}
+															title={t(kernelMessage("client.publishing.details"))}
+															onChange={(checked) => change(id, { details: checked })}
+														/>
+													) : null}
+													{value.source || option?.images ? (
+														<SwitchRow
+															checked={value.images}
+															title={t(kernelMessage("client.publishing.images"))}
+															onChange={(checked) => change(id, { images: checked })}
+														/>
+													) : null}
+													{value.source?.kind === "collection" && !value.filter ? (
 														<SwitchRow
 															checked={value.automatic ?? false}
 															title={t(kernelMessage("client.publishing.automatic"))}
