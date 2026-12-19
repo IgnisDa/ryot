@@ -6,7 +6,7 @@ sidebar:
 ---
 
 The `ryot` CLI (package `@ryot-io/cli`) turns a plugin package into an installable archive or
-pushes it to a Ryot server. It has three commands, `ryot plugin build`, `ryot plugin push` and
+pushes it to a Ryot server. It requires Bun 1.5.0 or newer and has three commands, `ryot plugin build`, `ryot plugin push` and
 `ryot plugin messages`. Run them from the plugin package root, the directory that holds its
 `package.json`.
 
@@ -48,12 +48,12 @@ A build stops at the first failing step and leaves any existing archive untouche
    [Dependency resolution](#dependency-resolution)).
 6. **Lint.** Rejects any comment that suppresses a check (`eslint-disable`, `oxlint-disable`,
    `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`), then runs type-aware
-   [oxlint](https://oxc.rs/docs/guide/usage/linter) over the `.ts` and `.tsx` sources in
+   [`bun lint`](https://bun.com/docs/lint) over the `.ts` and `.tsx` sources in
    `manifest/`, `backend/`, `shared/` and `client/`, with the client compiler's TypeScript options,
    the SDK types and each dependency's sources. It reports the rules of hooks and missing effect
    dependencies, unhandled or misused promises (including `void` ones), `await` on values that are
    not promises, non-exhaustive `switch` statements over unions, components defined inside other
-   components, unused variables not named with a leading `_`, and oxlint's correctness rules. Each
+   components, unused variables not named with a leading `_`, and Bun's correctness rules. Each
    finding is a `lint` diagnostic named after its rule, such as `react-hooks/exhaustive-deps`. A lint
    that takes longer than 90 seconds fails with `lint-timeout`.
 7. **Full manifest.** Validates the manifest together with its derived entries and `scripts`.

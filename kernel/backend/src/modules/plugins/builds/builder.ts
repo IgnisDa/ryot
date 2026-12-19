@@ -6,7 +6,7 @@ import type { PluginArchivePackage } from "@ryot-io/plugin-archive";
 import type { PluginSourceTree } from "@ryot-io/plugin-archive/source";
 import { buildPluginSource } from "@ryot-io/plugin-build/build";
 import { PluginBuildUnavailable } from "@ryot-io/plugin-build/diagnostics";
-import { oxlintPluginSourceLinter } from "@ryot-io/plugin-build/lint";
+import { bunPluginSourceLinter } from "@ryot-io/plugin-build/lint";
 import {
 	type PluginBackendCompiler,
 	type PluginClientCompiler,
@@ -52,9 +52,8 @@ const ownerDependencySources = (
 	});
 
 /**
- * Builds plugin source trees on the server: supervised compiler workers compile them and sandbox runs
- * declare them, so no authored code runs in the server process; oxlint lints them in a child
- * process. Dependencies resolve for the build's owner.
+ * Authored code stays outside the server process. Workers compile it, the sandbox declares it
+ * and a Bun subprocess lints it. Dependencies resolve for the build's owner.
  */
 export class PluginSourceBuilder extends Context.Service<PluginSourceBuilder>()(
 	"@ryot-io/kernel-backend/modules/plugins/builds/builder/PluginSourceBuilder",
@@ -98,7 +97,7 @@ export class PluginSourceBuilder extends Context.Service<PluginSourceBuilder>()(
 			Layer.mergeAll(
 				PluginBackendCompilerLive,
 				PluginClientCompilerLive.pipe(Layer.provide(ClientPluginCompiler.layer)),
-				oxlintPluginSourceLinter().pipe(Layer.provide(BunServices.layer)),
+				bunPluginSourceLinter().pipe(Layer.provide(BunServices.layer)),
 			),
 		),
 	);

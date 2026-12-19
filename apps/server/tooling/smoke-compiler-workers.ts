@@ -13,7 +13,7 @@ import {
 import { SANDBOX_COMPILER_WARM_UP_SOURCE } from "@ryot-io/plugin-build/backend/warm-up";
 import { makeClientCompilerSupervisor } from "@ryot-io/plugin-build/client/supervisor";
 import { CLIENT_COMPILER_WARM_UP_INPUT } from "@ryot-io/plugin-build/client/warm-up";
-import { lintPluginSources, oxlintPluginSourceLinter } from "@ryot-io/plugin-build/lint";
+import { bunPluginSourceLinter, lintPluginSources } from "@ryot-io/plugin-build/lint";
 import { Effect, Layer, Path, Result } from "effect";
 
 const packagedWorkerPath = (specifier: string, file: string) =>
@@ -110,7 +110,9 @@ export const Smoke = () => {
 	if (
 		Result.isSuccess(linted) ||
 		linted.failure._tag !== "PluginBuildFailure" ||
-		!linted.failure.diagnostics.some(({ code }) => code === "typescript/no-floating-promises")
+		!linted.failure.diagnostics.some(
+			({ code }) => code === "@typescript-eslint/no-floating-promises",
+		)
 	) {
 		return yield* Effect.die(
 			new Error("Plugin linter missed an unhandled SDK promise", { cause: linted }),
@@ -129,7 +131,7 @@ BunRuntime.runMain(
 		Effect.provide(
 			Layer.mergeAll(
 				BunServices.layer,
-				oxlintPluginSourceLinter().pipe(Layer.provide(BunServices.layer)),
+				bunPluginSourceLinter().pipe(Layer.provide(BunServices.layer)),
 			),
 		),
 	),

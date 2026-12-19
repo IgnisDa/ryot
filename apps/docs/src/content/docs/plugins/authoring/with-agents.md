@@ -115,7 +115,7 @@ Prefer `plugin_edit` for changes to existing files.
 - A failed build lists its `diagnostics`, each with its phase, code, message and, where it has one,
   its file, line and column. Fix them with another edit at the returned revision. `lint` diagnostics
   name the rule a source breaks, such as `react-hooks/exhaustive-deps` or
-  `typescript/no-floating-promises`; fix the code, since comments that suppress a check fail the
+  `@typescript-eslint/no-floating-promises`; fix the code, since comments that suppress a check fail the
   build too.
 - A successful build returns the staged `revisionId`, its `warnings`, and its `changes`: what the
   build can do that the active plugin can't, such as a new site, action, schedule or data type. For a

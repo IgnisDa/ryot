@@ -1,0 +1,18 @@
+[lint]
+maxWarnings = 0
+
+[lint.categories]
+correctness = "error"
+
+[lint.rules]
+"react-hooks/rules-of-hooks" = "error"
+"@typescript-eslint/await-thenable" = "error"
+"react-hooks/exhaustive-deps" = "error"
+"@typescript-eslint/no-misused-promises" = "error"
+"@typescript-eslint/no-floating-promises" = ["error", { ignoreVoid = false }]
+"react/no-unstable-nested-components" = "error"
+"@typescript-eslint/switch-exhaustiveness-check" = "error"
+"@typescript-eslint/no-unused-vars" = [
+	"error",
+	{ varsIgnorePattern = "^_", argsIgnorePattern = "^_", caughtErrorsIgnorePattern = "^_" },
+]

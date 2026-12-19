@@ -15,7 +15,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 
 import { buildPluginSource } from "./build";
 import { PluginBuildFailure } from "./diagnostics";
-import { oxlintPluginSourceLinter, PLUGIN_LINT_LIMITS } from "./lint";
+import { bunPluginSourceLinter, PLUGIN_LINT_LIMITS } from "./lint";
 import {
 	PluginBackendCompiler,
 	PluginClientCompiler,
@@ -189,7 +189,7 @@ const linted = (limits: typeof PLUGIN_LINT_LIMITS) =>
 	layer(
 		Layer.mergeAll(
 			BunServices.layer,
-			oxlintPluginSourceLinter(limits).pipe(Layer.provide(BunServices.layer)),
+			bunPluginSourceLinter(limits).pipe(Layer.provide(BunServices.layer)),
 		),
 		{ excludeTestServices: true },
 	);
@@ -518,7 +518,7 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 		}),
 	);
 
-	it.effect("rejects hook misuse and unhandled promises the type-aware lint finds", () =>
+	it.effect("rejects hook misuse, unhandled promises and variables used only in types", () =>
 		Effect.gen(function* () {
 			const failure = yield* Effect.flip(
 				buildPluginSource({
@@ -530,6 +530,8 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 							"\tsave();",
 							"\tvoid save();",
 							"};",
+							"const count = 1;",
+							"export type Count = typeof count;",
 						].join("\n"),
 						"client/home.tsx": [
 							'import { useAppForm } from "@ryot-io/plugin-ui-sdk/form";',
@@ -556,9 +558,10 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 				]),
 			).toEqual([
 				["lint", "react-hooks/rules-of-hooks", "client/home.tsx", 5, 3],
-				["lint", "typescript/no-floating-promises", "client/home.tsx", 8, 48],
-				["lint", "typescript/no-floating-promises", "shared/tasks.ts", 3, 2],
-				["lint", "typescript/no-floating-promises", "shared/tasks.ts", 4, 7],
+				["lint", "@typescript-eslint/no-floating-promises", "client/home.tsx", 8, 48],
+				["lint", "@typescript-eslint/no-floating-promises", "shared/tasks.ts", 3, 2],
+				["lint", "@typescript-eslint/no-floating-promises", "shared/tasks.ts", 4, 2],
+				["lint", "@typescript-eslint/no-unused-vars", "shared/tasks.ts", 6, 7],
 			]);
 		}),
 	);
@@ -607,7 +610,7 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 					column: 2,
 					phase: "lint",
 					file: "client/entries/home.tsx",
-					code: "typescript/no-floating-promises",
+					code: "@typescript-eslint/no-floating-promises",
 				},
 			]);
 		}),

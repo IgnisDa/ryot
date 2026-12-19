@@ -74,7 +74,7 @@ export const makeClientCompilerSupervisor = Effect.fnUntraced(function* (
 		memoryPollIntervalMs: CLIENT_PLUGIN_COMPILER_LIMITS.memoryPollIntervalMs,
 		// Workspaces stay beneath the compiler package so package resolution finds its dependencies.
 		workspaceDirectory: path.dirname(
-			Bun.resolveSync("@ryot-io/plugin-build/plugin-lint.json", import.meta.dir),
+			Bun.resolveSync("@ryot-io/plugin-build/plugin-lint.toml", import.meta.dir),
 		),
 		...(options.verifyEnvironment === undefined
 			? {}

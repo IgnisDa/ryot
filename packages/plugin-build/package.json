@@ -13,7 +13,7 @@
 	},
 	"files": [
 		"src",
-		"plugin-lint.json",
+		"plugin-lint.toml",
 		"!**/*.test.ts",
 		"!**/*.test.tsx",
 		"!**/*.test-support.ts",
@@ -27,7 +27,7 @@
 			"types": "./src/*.ts",
 			"default": "./src/*.ts"
 		},
-		"./plugin-lint.json": "./plugin-lint.json"
+		"./plugin-lint.toml": "./plugin-lint.toml"
 	},
 	"scripts": {
 		"test": "ryot-test --timeout=60000",
@@ -54,8 +54,6 @@
 		"@types/react-dom": "19.3.0",
 		"clsx": "2.1.1",
 		"effect": "4.2.1",
-		"oxlint": "1.97.0",
-		"oxlint-tsgolint": "7.0.2009",
 		"postcss": "8.5.34",
 		"postcss-value-parser": "4.2.0",
 		"react": "19.3.1",

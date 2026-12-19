@@ -13,18 +13,18 @@ import { CLIENT_PLUGIN_COMPILER_LIMITS } from "./client/limits";
 import { buildError, pluginBuildFailure, PluginBuildUnavailable, position } from "./diagnostics";
 import { type PluginLintInput, type PluginLintSource, PluginSourceLinter } from "./ports";
 import { sanitizeEnvironment } from "./vite/environment";
+import { preferAsOomVictim, superviseProcessMemory } from "./worker/process";
 
 export const LINTED_SOURCE_ROOTS = ["backend/", "client/", "manifest/", "shared/"];
 
-type PluginLintLimits = Readonly<
-	Record<"threads" | "timeoutMs" | "concurrency" | "goMemoryLimitBytes", number>
->;
-
-export const PLUGIN_LINT_LIMITS: PluginLintLimits = {
+export const PLUGIN_LINT_LIMITS: Readonly<
+	Record<"threads" | "timeoutMs" | "concurrency" | "memoryBytes" | "memoryPollIntervalMs", number>
+> = {
 	threads: 2,
 	concurrency: 2,
 	timeoutMs: CLIENT_PLUGIN_COMPILER_LIMITS.timeoutMs,
-	goMemoryLimitBytes: CLIENT_PLUGIN_COMPILER_LIMITS.goMemoryLimitBytes,
+	memoryBytes: CLIENT_PLUGIN_COMPILER_LIMITS.memoryBytes,
+	memoryPollIntervalMs: CLIENT_PLUGIN_COMPILER_LIMITS.memoryPollIntervalMs,
 };
 
 const AMBIENT_FILE = "__ryot_client_imports__.d.ts";
@@ -59,27 +59,21 @@ const LINTED_PACKAGES = [
 
 const JsonText = Schema.fromJsonString(Schema.Unknown);
 
-const OxlintReport = Schema.fromJsonString(
-	Schema.Struct({
-		diagnostics: Schema.Array(
-			Schema.Struct({
-				message: Schema.String,
-				filename: Schema.String,
-				code: Schema.optional(Schema.String),
-				labels: Schema.Array(
-					Schema.Struct({ span: Schema.Struct({ line: Schema.Int, column: Schema.Int }) }),
-				),
-			}),
-		),
-	}),
+const LintReport = Schema.fromJsonString(
+	Schema.Array(
+		Schema.Struct({
+			filePath: Schema.String,
+			messages: Schema.Array(
+				Schema.Struct({
+					message: Schema.String,
+					line: Schema.optional(Schema.Int),
+					column: Schema.optional(Schema.Int),
+					ruleId: Schema.NullOr(Schema.String),
+				}),
+			),
+		}),
+	),
 );
-
-const RULE_CODE = /^(.+)\((.+)\)$/;
-
-const ruleCode = (code: string | undefined) => {
-	const match = code?.match(RULE_CODE);
-	return match === null || match === undefined ? (code ?? "lint") : `${match[1]}/${match[2]}`;
-};
 
 const lintError = (
 	code: string,
@@ -130,28 +124,14 @@ const resolveLinter = Effect.try({
 		const from = import.meta.dir;
 		const packageRoot = (name: string) =>
 			Bun.resolveSync(`${name}/package.json`, from).slice(0, -"/package.json".length);
-		const tsgolintRoot = packageRoot("oxlint-tsgolint");
-		const executable = process.platform === "win32" ? "tsgolint.exe" : "tsgolint";
 		return {
-			oxlint: `${packageRoot("oxlint")}/bin/oxlint`,
-			config: Bun.resolveSync("@ryot-io/plugin-build/plugin-lint.json", from),
+			config: Bun.resolveSync("@ryot-io/plugin-build/plugin-lint.toml", from),
 			packages: LINTED_PACKAGES.map((name) => ({ name, root: packageRoot(name) })),
-			tsgolint: Bun.resolveSync(
-				`@oxlint-tsgolint/${process.platform}-${process.arch}/${executable}`,
-				tsgolintRoot,
-			),
 		};
 	},
 });
 
-/**
- * Lints plugin sources with type-aware oxlint in a child process, at most `concurrency` at a time,
- * each within `timeoutMs` and with tsgolint held to `threads` and `goMemoryLimitBytes`. The sources
- * are staged in a temporary directory with a `tsconfig.json` holding the client compiler's options
- * and ambient declarations, links to the packages the compilers let plugin sources import, the
- * generated message builder and each dependency's staged sources.
- */
-export const oxlintPluginSourceLinter = (limits: PluginLintLimits = PLUGIN_LINT_LIMITS) =>
+export const bunPluginSourceLinter = (limits = PLUGIN_LINT_LIMITS) =>
 	Layer.effect(
 		PluginSourceLinter,
 		Effect.gen(function* () {
@@ -168,17 +148,15 @@ export const oxlintPluginSourceLinter = (limits: PluginLintLimits = PLUGIN_LINT_
 				yield* fs.writeFileString(target, content);
 			});
 
-			const run = Effect.fnUntraced(function* (
-				files: Readonly<Record<string, string>>,
-				linter: Effect.Success<typeof resolveLinter>,
-			) {
-				const directory = yield* fs.makeTempDirectoryScoped({ prefix: "ryot-plugin-lint-" });
+			const run = Effect.fnUntraced(function* (files: Readonly<Record<string, string>>) {
+				const linter = yield* resolveLinter;
+				const directory = yield* fs.realPath(
+					yield* fs.makeTempDirectoryScoped({ prefix: "ryot-plugin-lint-" }),
+				);
+				yield* fs.copyFile(linter.config, path.join(directory, "bunfig.toml"));
 				yield* Effect.forEach(Object.entries(files), ([file, content]) =>
 					writeFile(path.join(directory, file), content),
 				);
-				for (const root of LINTED_SOURCE_ROOTS) {
-					yield* fs.makeDirectory(path.join(directory, root), { recursive: true });
-				}
 				yield* Effect.forEach(linter.packages, ({ name, root }) =>
 					Effect.gen(function* () {
 						const link = path.join(directory, "node_modules", name);
@@ -190,44 +168,52 @@ export const oxlintPluginSourceLinter = (limits: PluginLintLimits = PLUGIN_LINT_
 					ChildProcess.make(
 						process.execPath,
 						[
-							linter.oxlint,
-							"--type-aware",
+							"lint",
+							"--no-script",
 							"--format=json",
-							"--disable-nested-config",
+							"--no-error-on-unmatched-pattern",
+							"--no-inline-config",
+							"--ignore-pattern",
+							CATALOG_MESSAGES_MODULE,
 							`--threads=${limits.threads}`,
-							"--config=.oxlintrc.json",
 							...LINTED_SOURCE_ROOTS,
 						],
-						{
-							cwd: directory,
-							extendEnv: false,
-							killSignal: "SIGKILL",
-							env: {
-								...env,
-								GOMAXPROCS: String(limits.threads),
-								OXLINT_TSGOLINT_PATH: linter.tsgolint,
-								GOMEMLIMIT: String(limits.goMemoryLimitBytes),
-							},
-						},
+						{ env, cwd: directory, extendEnv: false, killSignal: "SIGKILL" },
 					),
 				);
-				const [stdout, stderr] = yield* Effect.all(
-					[
-						Stream.mkString(handle.stdout.pipe(Stream.decodeText())),
-						Stream.mkString(handle.stderr.pipe(Stream.decodeText())),
-					],
-					{ concurrency: 2 },
+				const pid = Number(handle.pid);
+				yield* preferAsOomVictim(pid);
+				const monitor = superviseProcessMemory(fs, pid, handle.isRunning, limits).pipe(
+					Effect.flatMap((outcome) =>
+						Effect.fail(
+							outcome === "MemoryExceeded"
+								? pluginBuildFailure([
+										buildError("lint", "lint-memory", "Plugin linting exceeded its memory limit"),
+									])
+								: new PluginBuildUnavailable({
+										message: "Could not measure plugin linter memory usage",
+									}),
+						),
+					),
 				);
-				return { stdout, stderr };
+				const read = Effect.all(
+					{
+						exitCode: handle.exitCode,
+						stdout: Stream.mkString(handle.stdout.pipe(Stream.decodeText())),
+						stderr: Stream.mkString(handle.stderr.pipe(Stream.decodeText())),
+					},
+					{ concurrency: "unbounded" },
+				);
+				const output = yield* Effect.raceFirst(read, monitor);
+				if (output.exitCode !== 0 && output.exitCode !== 1) {
+					return yield* new PluginBuildUnavailable({
+						message: `Plugin linting failed: ${output.stderr.slice(0, 500)}`,
+					});
+				}
+				return { ...output, directory };
 			});
 
 			const lint = Effect.fn("PluginSourceLinter.lint")(function* (input: PluginLintInput) {
-				const linter = yield* resolveLinter;
-				const config = yield* Schema.encodeEffect(JsonText)({
-					extends: [linter.config],
-					ignorePatterns: [CATALOG_MESSAGES_MODULE],
-					rules: { "typescript/no-floating-promises": ["error", { ignoreVoid: false }] },
-				}).pipe(Effect.orDie);
 				const tsconfig = yield* Schema.encodeEffect(JsonText)({
 					include: [...LINTED_SOURCE_ROOTS, AMBIENT_FILE],
 					compilerOptions: {
@@ -241,19 +227,13 @@ export const oxlintPluginSourceLinter = (limits: PluginLintLimits = PLUGIN_LINT_
 					},
 				}).pipe(Effect.orDie);
 				const output = yield* Effect.scoped(
-					run(
-						{
-							...input.dependencies.files,
-							...Object.fromEntries(
-								input.sources.map(({ content, path: file }) => [file, content]),
-							),
-							".oxlintrc.json": config,
-							"tsconfig.json": tsconfig,
-							[CATALOG_MESSAGES_MODULE]: input.messagesModule,
-							[AMBIENT_FILE]: PLUGIN_CLIENT_AMBIENT_DECLARATIONS,
-						},
-						linter,
-					),
+					run({
+						...input.dependencies.files,
+						...Object.fromEntries(input.sources.map(({ content, path: file }) => [file, content])),
+						"tsconfig.json": tsconfig,
+						[CATALOG_MESSAGES_MODULE]: input.messagesModule,
+						[AMBIENT_FILE]: PLUGIN_CLIENT_AMBIENT_DECLARATIONS,
+					}),
 				).pipe(
 					Effect.catchTag("PlatformError", (error) =>
 						Effect.fail(
@@ -277,7 +257,7 @@ export const oxlintPluginSourceLinter = (limits: PluginLintLimits = PLUGIN_LINT_
 					}),
 					permits.withPermits(1),
 				);
-				const report = yield* Schema.decodeEffect(OxlintReport)(output.stdout).pipe(
+				const report = yield* Schema.decodeEffect(LintReport)(output.stdout).pipe(
 					Effect.mapError(
 						() =>
 							new PluginBuildUnavailable({
@@ -285,24 +265,20 @@ export const oxlintPluginSourceLinter = (limits: PluginLintLimits = PLUGIN_LINT_
 							}),
 					),
 				);
-				return yield* report.diagnostics.length === 0
+				const diagnostics = report.flatMap(({ filePath, messages }) => {
+					const file = path.relative(output.directory, filePath).replaceAll("\\", "/");
+					return messages.map(({ line, ruleId, column, message }) =>
+						lintError(ruleId ?? "lint", message, file, position(line), position(column)),
+					);
+				});
+				if (diagnostics.length > 0) {
+					return yield* pluginBuildFailure(
+						sortBy(diagnostics, ["file", "line", "column", "code", "message"]),
+					);
+				}
+				return yield* output.exitCode === 0
 					? Effect.void
-					: Effect.fail(
-							pluginBuildFailure(
-								sortBy(
-									report.diagnostics.map(({ code, labels, message, filename }) =>
-										lintError(
-											ruleCode(code),
-											message,
-											filename,
-											position(labels[0]?.span.line),
-											position(labels[0]?.span.column),
-										),
-									),
-									["file", "line", "column", "code", "message"],
-								),
-							),
-						);
+					: new PluginBuildUnavailable({ message: output.stderr.slice(0, 500) });
 			});
 
 			return PluginSourceLinter.of({ lint });
