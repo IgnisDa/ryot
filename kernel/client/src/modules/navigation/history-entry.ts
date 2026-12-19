@@ -1,4 +1,4 @@
-// oxlint-disable eslint/no-underscore-dangle -- TanStack owns these ParsedHistoryState field names
+// eslint-disable no-underscore-dangle -- TanStack owns these ParsedHistoryState field names
 import type { ParsedLocation } from "@tanstack/react-router";
 
 export const historyEntry = (state: ParsedLocation["state"]) => {

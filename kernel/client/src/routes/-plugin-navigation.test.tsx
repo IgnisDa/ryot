@@ -22,7 +22,7 @@ import {
 	SavedViewId,
 } from "@ryot-io/contract/schema/brands";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-// oxlint-disable unicorn/require-post-message-target-origin -- MessagePort has no target origin
+// eslint-disable unicorn/require-post-message-target-origin -- MessagePort has no target origin
 import {
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,

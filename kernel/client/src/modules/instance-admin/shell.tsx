@@ -91,7 +91,7 @@ export function InstanceAdminShell({ server, runtime }: InstanceAdminShellProps)
 
 	return (
 		// The provider only exists for one unlocked session and is removed when it changes.
-		// oxlint-disable-next-line react/jsx-no-constructed-context-values
+		// eslint-disable-next-line react/jsx-no-constructed-context-values
 		<InstanceAdminContext.Provider value={{ lock, sessionId, unauthorized }}>
 			<InstanceAdminWorkspace onLock={lock} />
 		</InstanceAdminContext.Provider>

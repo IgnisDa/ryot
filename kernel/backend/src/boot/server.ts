@@ -262,7 +262,7 @@ const requestLogger = HttpMiddleware.make((httpApp) =>
 	}),
 );
 
-// oxlint-disable-next-line react-hooks/rules-of-hooks -- Effect router registration, not React.
+// eslint-disable-next-line react-hooks/rules-of-hooks -- Effect router registration, not React.
 const RootRoutesLive = HttpRouter.use((router) =>
 	Effect.gen(function* () {
 		const auth = yield* AuthService;

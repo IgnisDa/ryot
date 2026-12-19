@@ -100,7 +100,7 @@ export const defineEntityPresentation = <Data,>(definition: {
 	readonly component: ComponentType<EntityPresentationComponentProps<Data>>;
 }): EntityPresentationDefinition => {
 	// This is the existential boundary: callers are checked with Data, then registries erase it.
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
 	return definition as unknown as EntityPresentationDefinition;
 };
 

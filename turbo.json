@@ -23,18 +23,9 @@
 		"check": {
 			"outputLogs": "errors-only",
 			"dependsOn": ["^check", "^build", "messages"],
-			"inputs": [
-				"$TURBO_DEFAULT$",
-				"$TURBO_ROOT$/.oxlintrc.json",
-				"$TURBO_ROOT$/packages/plugin-build/plugin-lint.json",
-				"$TURBO_ROOT$/ci/oxlint/**"
-			]
+			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/ci/lint/**"]
 		},
-		"fix": {
-			"cache": false,
-			"outputLogs": "errors-only",
-			"dependsOn": ["^build", "messages"]
-		},
+		"fix": { "cache": false, "outputLogs": "errors-only", "dependsOn": ["^build", "messages"] },
 		"messages": {
 			"outputLogs": "errors-only",
 			"outputs": ["shared/messages.generated.ts"],

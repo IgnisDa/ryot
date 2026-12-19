@@ -150,8 +150,8 @@
 	},
 	"scripts": {
 		"test": "ryot-test",
-		"check": "bun --check && bun --cwd tests --check && effect-tsgo diagnostics --project tests/tsconfig.json --strict --format text && bun fmt . --check && oxlint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
-		"fix": "bun fmt . --write && oxlint . --fix"
+		"check": "bun --check && bun --cwd tests --check && effect-tsgo diagnostics --project tests/tsconfig.json --strict --format text && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
+		"fix": "bun fmt . --write && bun lint --fix ."
 	},
 	"dependencies": {
 		"@nodable/entities": "3.1.0",

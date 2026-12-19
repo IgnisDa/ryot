@@ -1,6 +1,6 @@
-# Oxlint plugin
+# Bun lint plugin
 
-`ryot-plugin.ts` holds the repository's `ryot/*` rules, enabled in the root `.oxlintrc.json` and
+`ryot-plugin.ts` holds the repository's `ryot/*` rules, enabled in the root `bunfig.toml` and
 tested by `ryot-plugin.test.ts` (`bun test`, part of `bun run check:tooling`).
 
 Client sources (kernel client, kernel renderers, the UI and client SDKs, and `plugins/*/client`,
@@ -14,3 +14,10 @@ JSX text, because class names reach components through constants and helpers as 
 - `ryot/no-uppercase-tracking`: no `uppercase` or `tracking-wide|wider|widest` class tokens.
 - `ryot/no-dot-separator`: no `" · "` joins (or a lone `"·"` string); compose with an ICU message or
   a list formatter. A decorative `<span aria-hidden>·</span>` between elements is allowed.
+
+`ryot/no-untranslated-props` checks literal text in user-facing JSX attributes such as `label`,
+`placeholder` and `aria-label`. The built-in `react/jsx-no-literals` rule checks JSX children.
+
+Workspace checks run `bun lint` with type information and Perfectionist, followed by
+`effect-tsgo diagnostics --strict` for the Effect rules configured in `tsconfig.effect.json`.
+Both commands fail on warnings. Plugin builds use their own [lint configuration](../../packages/plugin-build/plugin-lint.toml).

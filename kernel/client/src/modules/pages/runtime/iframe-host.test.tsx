@@ -3,7 +3,7 @@ import { describe, expect } from "bun:test";
 import type { ClientCompositionDocument } from "@ryot-io/contract/modules/pages/schemas";
 import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { testText } from "@ryot-io/kernel-messages/testing";
-// oxlint-disable unicorn/require-post-message-target-origin -- MessagePort has no target origin
+// eslint-disable unicorn/require-post-message-target-origin -- MessagePort has no target origin
 import {
 	type AddToCollectionOutcome,
 	type AddToCollectionRequest,

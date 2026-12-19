@@ -303,7 +303,7 @@ describe("kernel Ryot client", () => {
 			const runtime = makeRuntime(new Error("not used"));
 			return Effect.sync(() => {
 				// This focused runtime provides the services used by the kernel client adapter.
-				// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+				// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
 				const store = createKernelRyotClientStore(runtime as ClientRuntime, theme);
 				const first = store.get(scope);
 				expect(store.get({ ...scope })).toBe(first);

@@ -462,7 +462,7 @@ describe("Effect-native client capabilities", () => {
 				const invalidUpload = {
 					fileName: "x",
 					contentType: "text/plain",
-					// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The test feeds a non-Blob to trigger runtime input validation
+					// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- The test feeds a non-Blob to trigger runtime input validation
 					source: "not a Blob" as unknown as Blob,
 				};
 				expect(

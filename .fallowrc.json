@@ -1,6 +1,14 @@
 {
 	"$schema": "./node_modules/fallow/schema.json",
 	"minimumVersion": "3.54.0",
+	"framework": [
+		{
+			"name": "bun-lint",
+			"detection": { "type": "fileExists", "pattern": "bunfig.toml" },
+			"configPatterns": ["ci/lint/ryot-plugin.ts"],
+			"toolingDependencies": ["eslint-plugin-perfectionist"]
+		}
+	],
 	"entry": [
 		"apps/website/server.ts",
 		"ci/release/prepare.ts",

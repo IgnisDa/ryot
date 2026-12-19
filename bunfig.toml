@@ -25,3 +25,212 @@ ignorePatterns = [
 [[fmt.overrides]]
 files = ["*.md", "*.mdx"]
 options = { useTabs = false }
+
+[lint]
+typeAware = true
+maxWarnings = 0
+reportUnusedDisableDirectives = "error"
+plugins = ["eslint-plugin-perfectionist", "./ci/lint/ryot-plugin.ts"]
+ignorePatterns = [
+	"**/dist/**",
+	"**/.wxt/**",
+	"**/build/**",
+	"**/.astro/**",
+	"kernel/sandbox/native/**",
+	"kernel/sandbox/protocol-fixtures/**",
+]
+
+[lint.settings.react]
+version = "19.0.0"
+
+[lint.categories]
+correctness = "error"
+suspicious = "warn"
+perf = "warn"
+
+[lint.rules]
+"prefer-const" = ["warn", { ignoreReadBeforeAssign = true }]
+"@typescript-eslint/no-namespace" = ["warn", { allowDeclarations = true }]
+"react-perf/*" = "off"
+"jsx-a11y/*" = "off"
+"react-hooks/rules-of-hooks" = "error"
+"@typescript-eslint/await-thenable" = "error"
+"react-hooks/exhaustive-deps" = "error"
+"@typescript-eslint/no-misused-promises" = "error"
+"@typescript-eslint/no-floating-promises" = "error"
+"react/no-unstable-nested-components" = "error"
+"@typescript-eslint/switch-exhaustiveness-check" = "error"
+"@typescript-eslint/no-unused-vars" = ["error", { varsIgnorePattern = "^_", argsIgnorePattern = "^_", caughtErrorsIgnorePattern = "^_" }]
+"curly" = "error"
+"no-else-return" = "warn"
+"ryot/no-test-doubles" = "error"
+"import/no-cycle" = "error"
+"react/react-in-jsx-scope" = "off"
+"eqeqeq" = ["error", "smart"]
+"no-param-reassign" = "error"
+"default-param-last" = "error"
+"unicorn/no-array-sort" = "off"
+"import/no-duplicates" = "error"
+"import/no-self-import" = "error"
+"import/no-unassigned-import" = ["error", { allow = ["**/*.css"] }]
+"promise/no-return-wrap" = "error"
+"ryot/no-promise-chains" = "error"
+"@typescript-eslint/prefer-find" = "error"
+"react/self-closing-comp" = "error"
+"@typescript-eslint/require-await" = "warn"
+"react/no-array-index-key" = "warn"
+"@typescript-eslint/return-await" = "error"
+"@typescript-eslint/no-deprecated" = "error"
+"no-nested-ternary" = "error"
+"import/no-named-as-default" = "off"
+"@typescript-eslint/no-unsafe-call" = "error"
+"@typescript-eslint/no-explicit-any" = "warn"
+"ryot/no-workflow-to-layer" = "error"
+"@typescript-eslint/prefer-as-const" = "error"
+"@typescript-eslint/prefer-includes" = "error"
+"@typescript-eslint/only-throw-error" = ["error", { allow = [{ from = "package", package = "@tanstack/router-core", name = ["Redirect", "NotFoundError"] }] }]
+"import/newline-after-import" = "error"
+"@typescript-eslint/no-unsafe-return" = "error"
+"react/jsx-no-useless-fragment" = "warn"
+"react/jsx-curly-brace-presence" = "warn"
+"@typescript-eslint/no-unsafe-argument" = "error"
+"@typescript-eslint/no-inferrable-types" = "error"
+"@typescript-eslint/prefer-optional-chain" = ["warn", { requireNullish = true }]
+"@typescript-eslint/no-non-null-assertion" = "warn"
+"@typescript-eslint/no-unsafe-assignment" = "error"
+"import/first" = ["error", "absolute-first"]
+"unicorn/prefer-number-properties" = "error"
+"unicorn/no-await-expression-member" = "warn"
+"@typescript-eslint/consistent-type-imports" = "warn"
+"@typescript-eslint/restrict-plus-operands" = "error"
+"unicorn/prefer-string-replace-all" = "error"
+"@typescript-eslint/no-unnecessary-condition" = "warn"
+"@typescript-eslint/consistent-type-exports" = "error"
+"@typescript-eslint/no-unsafe-member-access" = "error"
+"@typescript-eslint/prefer-nullish-coalescing" = "warn"
+"@typescript-eslint/prefer-enum-initializers" = "error"
+"@typescript-eslint/no-import-type-side-effects" = "warn"
+"@typescript-eslint/require-array-sort-compare" = "error"
+"react/jsx-no-constructed-context-values" = "warn"
+"@typescript-eslint/no-unnecessary-type-assertion" = "warn"
+"@typescript-eslint/prefer-promise-reject-errors" = "error"
+"@typescript-eslint/no-unnecessary-type-arguments" = "error"
+"@typescript-eslint/restrict-template-expressions" = "error"
+"@typescript-eslint/no-useless-default-assignment" = "error"
+"@typescript-eslint/no-unnecessary-type-parameters" = "error"
+"@typescript-eslint/no-unnecessary-template-expression" = "error"
+"@typescript-eslint/use-unknown-in-catch-callback-variable" = "error"
+"no-underscore-dangle" = ["error", { allow = ["_tag"] }]
+"perfectionist/sort-sets" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-maps" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-enums" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-classes" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-exports" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-modules" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-decorators" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-interfaces" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-union-types" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-switch-case" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-object-types" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-named-exports" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-array-includes" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-heritage-clauses" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-import-attributes" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-export-attributes" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-intersection-types" = ["error", { type = "line-length", order = "asc" }]
+"perfectionist/sort-objects" = ["error", { type = "line-length", order = "asc", partitionByNewLine = true }]
+"perfectionist/sort-jsx-props" = ["error", { type = "line-length", order = "asc", partitionByNewLine = true }]
+"perfectionist/sort-variable-declarations" = ["error", { type = "line-length", order = "asc" }]
+"no-restricted-properties" = [
+	"error",
+	{ property = "toSorted", message = "Use sortBy from @ryot-io/ts-utils instead." },
+	{ property = "make", object = "Activity", message = "Create activities with makeActivity from kernel/backend/src/platform/workflow/scope.ts." },
+	{ object = "Intl", property = "DateTimeFormat", message = "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)." },
+	{ object = "Intl", property = "NumberFormat", message = "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)." },
+	{ object = "Intl", property = "RelativeTimeFormat", message = "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)." },
+	{ object = "Intl", property = "ListFormat", message = "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)." },
+	{ object = "Intl", property = "PluralRules", message = "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)." },
+	{ object = "Intl", property = "DisplayNames", message = "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)." },
+	{ object = "Intl", property = "Collator", message = "Order text people read with formatters.compareText from @ryot-io/i18n (useFormatters, or formatters passed in)." },
+	{ property = "localeCompare", message = "Order machine values with compareCodeUnits from @ryot-io/ts-utils/order, and text people read with formatters.compareText from @ryot-io/i18n." },
+	{ property = "toLocaleString", message = "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)." },
+	{ property = "toLocaleDateString", message = "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)." },
+	{ property = "toLocaleTimeString", message = "Format through the active locale's formatters from @ryot-io/i18n (useFormatters, or formatters passed in)." },
+]
+
+[[lint.overrides]]
+files = [
+	"kernel/**",
+	"packages/**",
+	"plugins/**",
+	"apps/server/src/**",
+]
+[lint.overrides.rules]
+"no-console" = "error"
+
+[[lint.overrides]]
+files = [
+	"kernel/backend/src/platform/observability/observability.ts",
+	"kernel/sandbox/src/guest/invocation.ts",
+	"**/*.test.ts",
+	"**/*.test.tsx",
+]
+[lint.overrides.rules]
+"no-console" = "off"
+
+[[lint.overrides]]
+files = ["kernel/backend/src/**/*.ts"]
+[lint.overrides.rules]
+"ryot/no-hot-manifest-read" = ["error", { allow = [
+	{ file = "kernel/backend/src/modules/plugins/packages/repository.ts", owners = ["revisionFields", "loadRevisionsForSession", "hasDefinitionReferences", "listCompiledPackageArtifacts", "findRevisionClientArtifact", "persistRevision", "activateRevision", "findReferencedRemovedDeclarations"] },
+	{ file = "kernel/backend/src/modules/plugins/installations/repository.ts", owners = ["privateInstallation", "listPrivateInstallations"] },
+	{ file = "kernel/backend/src/schema/tables/core.ts", owners = ["pluginRevisionManifest"] },
+	{ file = "kernel/backend/src/platform/db/immutable-revisions.ts", owners = "*" },
+] }]
+
+[[lint.overrides]]
+files = ["packages/i18n/**", "apps/website/**", "e2e/src/browser/**"]
+[lint.overrides.rules]
+"no-restricted-properties" = [
+	"error",
+	{ property = "toSorted", message = "Use sortBy from @ryot-io/ts-utils instead." },
+	{ property = "make", object = "Activity", message = "Create activities with makeActivity from kernel/backend/src/platform/workflow/scope.ts." },
+]
+
+[[lint.overrides]]
+files = [
+	"packages/plugin-ui-sdk/src/**/*.tsx",
+	"packages/plugin-client-sdk/src/**/*.tsx",
+	"packages/kernel-renderers/src/**/*.tsx",
+	"kernel/client/src/**/*.tsx",
+	"packages/email-templates/layout.tsx",
+	"packages/email-templates/emails/generic.tsx",
+	"plugins/fitness/client/**/*.tsx",
+	"plugins/fixture/client/**/*.tsx",
+	"plugins/media/client/**/*.tsx",
+	"packages/plugin-templates/templates/*/client/**/*.tsx",
+]
+excludeFiles = ["**/*.test.tsx", "**/*.test-support.tsx"]
+[lint.overrides.rules]
+"ryot/no-untranslated-props" = "error"
+"react/jsx-no-literals" = ["error", { noStrings = true, ignoreProps = true, allowedStrings = [" ", "·", "—", "–", "★", "≥"] }]
+
+[[lint.overrides]]
+files = [
+	"kernel/client/src/**",
+	"packages/kernel-renderers/src/**",
+	"packages/plugin-ui-sdk/src/**",
+	"packages/plugin-client-sdk/src/**",
+	"plugins/*/client/**",
+	"packages/plugin-templates/templates/*/client/**",
+]
+excludeFiles = ["**/*.test.ts", "**/*.test.tsx", "**/*.test-support.ts", "**/*.test-support.tsx", "**/*.generated.ts"]
+[lint.overrides.rules]
+"ryot/no-dot-separator" = "error"
+"ryot/no-uppercase-tracking" = "error"
+"ryot/no-off-scale-text-size" = "error"
+
+[[lint.overrides]]
+files = ["e2e/src/api/**"]
+[lint.overrides.rules]
+"no-restricted-imports" = ["error", { paths = [{ name = "bun:test", message = "Import the runner surface from ~/support/effect-test." }, { name = "@voila.dev/effect-bun-test", message = "Import the runner surface from ~/support/effect-test." }] }]

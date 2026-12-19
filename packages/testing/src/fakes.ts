@@ -1,5 +1,5 @@
 // Test fakes implement only the members and overloads a test exercises.
-// oxlint-disable-next-line typescript/no-unnecessary-type-parameters, typescript/no-unsafe-type-assertion
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters, @typescript-eslint/no-unsafe-type-assertion
 export const partialFake = <T extends object>(implementation: object): T => implementation as T;
 
 export const derivedFake = <T extends object>(base: T, overrides: object): T => {

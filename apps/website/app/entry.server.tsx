@@ -48,7 +48,7 @@ export default function handleRequest(
 					renderToReadableStream(<ServerRouter url={request.url} context={reactRouterContext} />, {
 						signal,
 						onError(error: unknown) {
-							// oxlint-disable-next-line no-param-reassign
+							// eslint-disable-next-line no-param-reassign
 							responseStatusCode = 500;
 							console.error(error);
 						},

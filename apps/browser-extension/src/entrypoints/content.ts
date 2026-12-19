@@ -321,7 +321,7 @@ export default defineContentScript({
 				}
 			});
 
-			// oxlint-disable-next-line typescript/no-unnecessary-condition -- document.body can be null at document_start despite the non-null lib.dom.d.ts type
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- document.body can be null at document_start despite the non-null lib.dom.d.ts type
 			if (document.body) {
 				observer.observe(document.body, {
 					subtree: true,

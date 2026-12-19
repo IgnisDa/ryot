@@ -210,10 +210,10 @@
 	"scripts": {
 		"build": "ryot plugin build --cache",
 		"messages": "ryot plugin messages",
-		"fix": "bun fmt . --write && oxlint . --fix",
+		"fix": "bun fmt . --write && bun lint --fix .",
 		"test": "ryot-test --parallel=4 --timeout=120000",
 		"graphql-schemas": "bun tooling/graphql-schemas.ts && bun fmt backend/lib/vendors --write",
-		"check": "bun --check && bun fmt . --check && oxlint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
+		"check": "bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
 		"test:integration": "ryot-database-test --timeout=120000"
 	},
 	"dependencies": {

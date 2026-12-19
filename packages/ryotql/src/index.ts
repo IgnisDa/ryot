@@ -562,7 +562,7 @@ const fromEntries = <const T extends Readonly<Record<string, unknown>>>(
 	entries: readonly (readonly [keyof T, unknown])[],
 ): T =>
 	// Each entry is decoded by the codec its key declares; TypeScript cannot map runtime entries onto a generic keyed type.
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
 	Object.fromEntries(entries) as T;
 
 type SelectedCodec = { readonly codec: Schema.Codec<unknown, unknown> };

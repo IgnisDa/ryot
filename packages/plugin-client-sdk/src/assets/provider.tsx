@@ -30,7 +30,7 @@ const useStableManagedAssetLocators = (locators: readonly ManagedAssetLocator[])
 
 const managedAssetBatchQuery = createRyotQuery<string, readonly ManagedAssetResolution[]>(
 	({ input, client }) => {
-		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The key is created only from schema-validated locator values.
+		// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- The key is created only from schema-validated locator values.
 		const locators = JSON.parse(input) as readonly ManagedAssetLocator[];
 		return client.assets.resolve(locators);
 	},

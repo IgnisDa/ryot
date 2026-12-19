@@ -153,7 +153,7 @@ export const projectAutomationAfterInput = (
 	if (!projection) {
 		return null;
 	}
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- projection preserves the payload discriminants while TypeScript cannot map the transformed union
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- projection preserves the payload discriminants while TypeScript cannot map the transformed union
 	return projectMutation(payload, projection) as AutomationProjectedAfterPayload;
 };
 
@@ -165,6 +165,6 @@ export const projectAutomationPolicyInput = (
 	if (!projection) {
 		return null;
 	}
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- projection preserves the payload discriminants while TypeScript cannot map the transformed union
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- projection preserves the payload discriminants while TypeScript cannot map the transformed union
 	return projectMutation(payload, projection) as AutomationProjectedRequestPayload;
 };

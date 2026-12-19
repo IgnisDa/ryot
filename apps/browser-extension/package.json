@@ -9,8 +9,8 @@
 		"build-firefox": "RYOT_VERSION=${RYOT_VERSION:-$(git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty)} wxt zip -b firefox",
 		"messages": "bun run tooling/build-messages.ts",
 		"build": "bun run build-chrome && bun run build-firefox",
-		"check": "wxt prepare && bun --check && bun fmt . --check && oxlint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
-		"fix": "bun fmt . --write && oxlint . --fix"
+		"check": "wxt prepare && bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
+		"fix": "bun fmt . --write && bun lint --fix ."
 	},
 	"dependencies": {
 		"@ryot-io/brand": "workspace:*",

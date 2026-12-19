@@ -124,8 +124,8 @@
 	"scripts": {
 		"build": "ryot plugin build --cache",
 		"messages": "ryot plugin messages",
-		"check": "bun --check && bun fmt . --check && oxlint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
-		"fix": "bun fmt . --write && oxlint . --fix",
+		"check": "bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
+		"fix": "bun fmt . --write && bun lint --fix .",
 		"test": "ryot-test --timeout=120000"
 	},
 	"dependencies": {

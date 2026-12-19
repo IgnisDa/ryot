@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { tmpdir } from "node:os";
 
-import { Schema } from "effect";
+import { Result, Schema } from "effect";
 
 type Example = {
 	code: string;
@@ -9,10 +9,16 @@ type Example = {
 	options?: unknown[];
 	errors?: { message: RegExp }[];
 };
-const isResult = Schema.is(
-	Schema.Struct({
-		diagnostics: Schema.Array(Schema.Struct({ code: Schema.String, message: Schema.String })),
-	}),
+const parseResult = Schema.decodeUnknownResult(
+	Schema.fromJsonString(
+		Schema.Array(
+			Schema.Struct({
+				messages: Schema.Array(
+					Schema.Struct({ message: Schema.String, ruleId: Schema.NullOr(Schema.String) }),
+				),
+			}),
+		),
+	),
 );
 function checkRule(
 	name: string,
@@ -21,7 +27,7 @@ function checkRule(
 	for (const example of [...cases.valid, ...cases.invalid]) {
 		const item = typeof example === "string" ? { code: example } : example;
 		const errors = item.errors ?? [];
-		// oxlint-disable-next-line effecttsgo/async-function -- Bun test callback.
+		// @effect-diagnostics-next-line asyncFunction:off -- Bun test callback.
 		test(name + " " + item.code, async () => {
 			const cwd = tmpdir() + "/ryot-lint-" + crypto.randomUUID();
 			try {
@@ -29,33 +35,21 @@ function checkRule(
 
 				await Bun.write(cwd + "/" + file, item.code);
 				await Bun.write(
-					cwd + "/.oxlintrc.json",
-					JSON.stringify({
-						env: { node: true, browser: true },
-						categories: { correctness: "off" },
-						jsPlugins: [import.meta.dir + "/ryot-plugin.ts"],
-						rules: { ["ryot/" + name]: ["error", ...(item.options ?? [])] },
+					cwd + "/bunfig.toml",
+					Bun.TOML.stringify({
+						lint: {
+							plugins: [import.meta.dir + "/ryot-plugin.ts"],
+							rules: { ["ryot/" + name]: ["error", ...(item.options ?? [])] },
+						},
 					}),
 				);
-				const result = Bun.spawnSync(
-					[
-						process.execPath,
-						import.meta.dir + "/../../node_modules/oxlint/bin/oxlint",
-						"-f",
-						"json",
-						file,
-					],
-					{ cwd },
+				const result = Bun.spawnSync([process.execPath, "lint", "-f", "json", file], { cwd });
+				expect(result.exitCode, result.stderr.toString()).toBeLessThan(2);
+				const diagnostics = Result.getOrThrow(parseResult(result.stdout.toString())).flatMap(
+					({ messages }) => messages.filter(({ ruleId }) => ruleId === "ryot/" + name),
 				);
-				expect(result.exitCode, result.stderr.toString()).toBe(errors.length ? 1 : 0);
-				const data: unknown = JSON.parse(result.stdout.toString());
-				if (!isResult(data)) {
-					throw new Error("Unexpected diagnostics");
-				}
-				const { diagnostics } = data;
 				expect(diagnostics).toHaveLength(errors.length);
 				for (const [i, error] of errors.entries()) {
-					expect(diagnostics[i]?.code).toBe("ryot(" + name + ")");
 					expect(diagnostics[i]?.message).toMatch(error.message);
 				}
 			} finally {
@@ -257,6 +251,10 @@ checkRule("no-hot-manifest-read", {
 			code: 'import type { pluginRevisionManifest } from "#schema"; type Row = pluginRevisionManifest;',
 		},
 		{ filename: manifestFile, code: "db.update(schema.plugin).set({ status });" },
+		{
+			filename: manifestFile,
+			code: 'const constraint = "plugin_revision_manifest_sections_check";',
+		},
 	],
 });
 
@@ -315,5 +313,19 @@ checkRule("no-dot-separator", {
 		{ errors: [separatorError], code: "const a = `${name} · ${caption}`;" },
 		{ errors: [separatorError], code: 'const a = parts.join("·");' },
 		{ errors: [separatorError], code: "const a = <p>{name} · {caption}</p>;" },
+	],
+});
+
+const translatedPropError = { message: /Translate user-facing JSX attributes/ };
+
+checkRule("no-untranslated-props", {
+	valid: [
+		'const input = <input className="input" placeholder={t("name")} />;',
+		'const image = <img alt="" />;',
+	],
+	invalid: [
+		{ errors: [translatedPropError], code: 'const input = <input placeholder="Name" />;' },
+		{ errors: [translatedPropError], code: 'const button = <button aria-label={"Save"} />;' },
+		{ errors: [translatedPropError], code: "const item = <Item title={`Edit ${name}`} />;" },
 	],
 });

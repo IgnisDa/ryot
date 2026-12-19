@@ -10,7 +10,7 @@ import type { Route } from "./+types/blog.$slug";
 export function loader({ params }: Route.LoaderArgs) {
 	if (!getBlogPost(params.slug)) {
 		// React Router uses thrown responses to render the route-level 404 boundary.
-		// oxlint-disable-next-line typescript/only-throw-error
+		// eslint-disable-next-line @typescript-eslint/only-throw-error
 		throw new Response("Not Found", { status: 404 });
 	}
 

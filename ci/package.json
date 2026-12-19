@@ -3,13 +3,14 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"check": "bun --check && bun fmt . --check && oxlint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
-		"fix": "bun fmt . --write && oxlint . --fix"
+		"check": "bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
+		"fix": "bun fmt . --write && bun lint --fix ."
 	},
 	"devDependencies": {
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/release-notes": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
+		"@typescript-eslint/utils": "8.75.0",
 		"bun-types": "1.5.0",
 		"effect": "4.2.1",
 		"oxc-parser": "0.162.0"

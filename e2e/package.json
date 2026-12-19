@@ -7,9 +7,9 @@
 		"test:live": "bun ./test.ts live",
 		"test:perf": "bun ./test.ts perf",
 		"build:artifacts": "bun ./build.ts",
-		"fix": "bun fmt . --write && oxlint . --fix",
+		"fix": "bun fmt . --write && bun lint --fix .",
 		"test:operational": "bun ./test.ts operational",
-		"check": "bun --check && bun fmt . --check && oxlint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text"
+		"check": "bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text"
 	},
 	"devDependencies": {
 		"@aws-sdk/client-s3": "3.1188.0",

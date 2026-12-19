@@ -16,7 +16,7 @@ export const WorkflowCheckpoint = Context.Reference<{
 });
 
 export const makeActivity: typeof Activity.make = (options) =>
-	// oxlint-disable-next-line no-restricted-properties -- This wrapper marks activity bodies for lifecycle ownership.
+	// eslint-disable-next-line no-restricted-properties -- This wrapper marks activity bodies for lifecycle ownership.
 	Activity.make({
 		...options,
 		execute: options.execute.pipe(Effect.provideService(ActivityBody, true)),

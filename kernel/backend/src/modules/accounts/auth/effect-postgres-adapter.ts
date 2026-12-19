@@ -284,7 +284,7 @@ export const effectPostgresAuthAdapter = (args: {
 						);
 					});
 					// Better Auth supplies the result type from its model registry, which is not exposed to custom adapters.
-					// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+					// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
 					return deleted as Promise<never>;
 				},
 				findOne: ({ join, model, where, select }) => {
@@ -305,7 +305,7 @@ export const effectPostgresAuthAdapter = (args: {
 						}),
 					);
 					// Better Auth supplies the result type from its model registry, which is not exposed to custom adapters.
-					// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+					// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
 					return found as Promise<never>;
 				},
 				update: ({ model, where, update }) => {
@@ -326,7 +326,7 @@ export const effectPostgresAuthAdapter = (args: {
 						);
 					});
 					// Better Auth supplies the result type from its model registry, which is not exposed to custom adapters.
-					// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+					// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
 					return updated as Promise<never>;
 				},
 				incrementOne: ({ set, model, where, increment }) => {
@@ -351,7 +351,7 @@ export const effectPostgresAuthAdapter = (args: {
 						);
 					});
 					// Better Auth supplies the result type from its model registry, which is not exposed to custom adapters.
-					// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+					// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
 					return incremented as Promise<never>;
 				},
 				findMany: ({ join, model, where, limit, select, sortBy, offset }) => {
@@ -382,7 +382,7 @@ export const effectPostgresAuthAdapter = (args: {
 						}),
 					);
 					// Better Auth supplies the result type from its model registry, which is not exposed to custom adapters.
-					// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+					// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
 					return found as Promise<never>;
 				},
 			};

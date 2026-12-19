@@ -15,7 +15,7 @@ import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { emptyCatalogRegistry, registerCatalog } from "@ryot-io/i18n/catalog";
 import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-// oxlint-disable unicorn/require-post-message-target-origin -- MessagePort takes a transfer list, not an origin
+// eslint-disable unicorn/require-post-message-target-origin -- MessagePort takes a transfer list, not an origin
 import {
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
@@ -2413,7 +2413,7 @@ describe("plugin bridge", () => {
 						return Effect.succeed(
 							count === 1
 								? { outcome: "success", response: membership }
-								: // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- injects an invalid runtime boundary value
+								: // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- injects an invalid runtime boundary value
 									(invalidFailure as unknown as PluginCollectionOutcome),
 						);
 					},
@@ -2713,7 +2713,7 @@ describe("plugin bridge", () => {
 				const outcomes: DeviceStorageOutcome[] = [
 					{ outcome: "success", value: { order: "aired" } },
 					{ reason: "quota", outcome: "failure" },
-					// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- verifies runtime detail redaction
+					// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- verifies runtime detail redaction
 					{ reason: "private", outcome: "failure" } as unknown as DeviceStorageOutcome,
 				];
 				const { init, received, failures, pluginPort } = yield* connect({
@@ -3201,7 +3201,7 @@ describe("plugin bridge", () => {
 				const { init, received, pluginPort } = yield* connect({
 					onOperation: () =>
 						Effect.succeed(
-							// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- injects an invalid runtime boundary value
+							// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- injects an invalid runtime boundary value
 							{
 								outcome: "failure",
 								reason: "private-failure",

@@ -41,7 +41,7 @@ Run this pass yourself in the main session; do not delegate it. The root `AGENTS
 
    ```bash
    { git diff <base> -U0; git ls-files -o --exclude-standard | while read -r f; do git diff --no-index -U0 /dev/null "$f"; done; } |
-     grep -E '^\+\+\+ |^\+(\s*(//|/\*|\*\s)|.*(oxlint-disable|@ts-|[^A-Za-z_]as [A-Za-z{(]|[A-Za-z0-9_)\]]!(\.|\)|;|,|\[|$)|export (type )?(\*|\{[^}]*\} from)|TODO))'
+     grep -E '^\+\+\+ |^\+(\s*(//|/\*|\*\s)|.*(eslint-disable|@effect-diagnostics|@ts-|[^A-Za-z_]as [A-Za-z{(]|[A-Za-z0-9_)\]]!(\.|\)|;|,|\[|$)|export (type )?(\*|\{[^}]*\} from)|TODO))'
    ```
 
 3. Verify each candidate, then make the smallest removal or simplification.

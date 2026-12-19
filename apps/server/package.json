@@ -9,8 +9,8 @@
 		"test:integration": "ryot-database-test --parallel=2 --timeout=120000",
 		"build": "bun run tooling/build.ts",
 		"assemble": "bun run tooling/assemble.ts",
-		"check": "bun --check && bun fmt . --check && oxlint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
-		"fix": "bun fmt . --write && oxlint . --fix",
+		"check": "bun --check && bun fmt . --check && bun lint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
+		"fix": "bun fmt . --write && bun lint --fix .",
 		"run-migration": "bun turbo --filter=@ryot-io/kernel-backend --filter=@ryot-io/kernel-renderers build && RUN_MIGRATION_ONLY=true bun run src/main.ts"
 	},
 	"dependencies": {
