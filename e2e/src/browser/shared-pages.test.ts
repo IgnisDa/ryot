@@ -6,8 +6,10 @@ import { Playwright, PlaywrightSpawner } from "effect-playwright";
 import {
 	createAuthenticatedClient,
 	createCollection,
+	createEntity,
 	exportAndDownloadBackup,
 	restoreBackup,
+	uploadPermanentAsset,
 } from "~/fixtures/kernel";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import {
@@ -16,6 +18,7 @@ import {
 	uninstallPrivatePlugin,
 } from "~/fixtures/kernel/private-plugin";
 import {
+	collectionSection,
 	openLink,
 	pageOf,
 	previewPage,
@@ -24,8 +27,11 @@ import {
 	readShared,
 } from "~/fixtures/kernel/publishing";
 import { testPluginManifest } from "~/fixtures/kernel/test-plugin";
-import { createBuiltinMediaLifecycleFixture } from "~/fixtures/plugins/media";
-import { assertCompleted, assertPresent } from "~/support/assertions";
+import {
+	createBuiltinMediaLifecycleFixture,
+	findMediaEntitySchema,
+} from "~/fixtures/plugins/media";
+import { assertCompleted, assertPresent, requirePresent } from "~/support/assertions";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
@@ -217,5 +223,62 @@ it.live("keeps published private numbers after their plugin is gone", () =>
 			api.publishing.page({ params: { page: restored.page } }),
 		);
 		expect(owned.draft).toEqual(draft);
+	}).pipe(PlaywrightSpawner.withBrowser),
+);
+
+it.live("scrolls a long shelf without widening the page a visitor opens", () =>
+	Effect.gen(function* () {
+		const { client } = yield* createAuthenticatedClient();
+		const collection = yield* createCollection(client);
+		const { schema } = yield* findMediaEntitySchema(client, "movie");
+		const cover = yield* uploadPermanentAsset(client, {
+			fileName: "cover.png",
+			contentType: "image/png",
+			body: Buffer.from(
+				"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
+				"base64",
+			),
+		});
+		for (let index = 0; index < 12; index += 1) {
+			const { id } = yield* createEntity(client, {
+				name: `Film ${index}`,
+				entitySchema: schema.reference,
+				properties: { publishYear: 1990, images: [{ ...cover, purpose: "cover" }] },
+			});
+			yield* client.call((api) =>
+				api.collections.createMembership({
+					payload: { entityId: id, collectionId: collection.id },
+				}),
+			);
+		}
+		const shelf = collectionSection(collection.id, { show: "shelf", heading: "Films" });
+		const { sections } = yield* previewPage(client, pageOf([shelf]));
+		const year = requirePresent(
+			sections[0]?.fields.find(({ id }) => id.includes("publishYear")),
+			"Missing publish year",
+		);
+		const { page: id } = yield* publishDraft(
+			client,
+			pageOf([{ ...shelf, include: ["photo", year.id] }]),
+		);
+		const { url } = yield* readMainLink(client, id);
+
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage();
+		for (const viewport of [
+			{ width: 1280, height: 800 },
+			{ width: 390, height: 844 },
+		]) {
+			yield* page.setViewportSize(viewport);
+			yield* page.goto(url);
+			const scroller = page.getByRole("list", { exact: true, name: "Films" });
+			yield* scroller.getByText("1990").first().waitFor();
+			expect(
+				yield* scroller.evaluate(({ scrollWidth, clientWidth }) => scrollWidth > clientWidth),
+			).toBe(true);
+			expect(yield* page.evaluate(() => window.document.documentElement.scrollWidth)).toBe(
+				viewport.width,
+			);
+		}
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

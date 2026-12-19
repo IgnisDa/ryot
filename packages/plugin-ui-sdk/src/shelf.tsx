@@ -94,7 +94,7 @@ export function Shelf(props: {
 		);
 
 	return (
-		<div className={clsx("group/shelf relative", props.className)}>
+		<div className={clsx("group/shelf relative min-w-0", props.className)}>
 			{control(-1, edges.start)}
 			<ul
 				ref={scroller}
@@ -102,7 +102,7 @@ export function Shelf(props: {
 				onKeyDown={moveFocus}
 				aria-label={props.label}
 				className={clsx(
-					"flex snap-x snap-proximity overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+					"relative flex snap-x snap-proximity overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
 					props.compact ? "-mx-4 scroll-px-4 gap-3 px-4" : "gap-4",
 				)}
 			>
