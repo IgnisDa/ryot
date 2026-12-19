@@ -1,3 +1,4 @@
+import { palette, type Theme } from "@ryot-io/brand";
 import type { PublicationPlot } from "@ryot-io/contract/modules/publishing/schemas";
 import { useFormatters } from "@ryot-io/i18n/react";
 import { useState } from "react";
@@ -8,6 +9,10 @@ type Point = {
 	readonly value: number;
 	readonly position: number;
 };
+const colors = (mode: Theme) => {
+	const tokens = palette[mode];
+	return `:root { color-scheme:${mode}; background:${tokens.bg}; --ink:${tokens["brand-text"]}; --muted:${tokens["text-muted"]}; --accent:${tokens["chart-accent"]}; }`;
+};
 const draw = (plot: PublicationPlot, points: readonly Point[], number: Intl.NumberFormat) => {
 	const doc = document.implementation.createHTMLDocument();
 	const policy = doc.createElement("meta");
@@ -16,17 +21,18 @@ const draw = (plot: PublicationPlot, points: readonly Point[], number: Intl.Numb
 		"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
 	doc.head.prepend(policy);
 	const style = doc.createElement("style");
-	const theme = getComputedStyle(document.documentElement);
 	style.textContent = `
- body { margin: 0; font: 1rem system-ui; color: ${theme.getPropertyValue("--text")}; }
- main { position:absolute; inset:2.5rem 0 2rem; color:${theme.getPropertyValue("--brand-text")}; }
+ ${colors("light")}
+ @media(prefers-color-scheme:dark){${colors("dark")}}
+ body { margin: 0; font: 1rem system-ui; color:var(--ink); }
+ main { position:absolute; inset:2.5rem 0 2rem;  }
  svg {width:100%;height:100%;overflow:visible}
  button { border:none; background:none; position:absolute; top:0; bottom:0; padding:0; color:inherit; cursor:crosshair }
  button:hover,button:focus-visible { background:color-mix(in srgb,currentColor 10%,transparent) }
  button strong {display:none;position:fixed;inset:.3rem 0 auto;font:600 1rem system-ui;justify-content:space-between;gap:1em}
  button:hover strong,button:focus strong,main:not(:has(button:is(:focus,:hover))) button[data-highlight] strong {display:flex}
  main:has(button:hover) button:focus:not(:hover) strong {display:none}
- small {position:absolute;top:calc(100% + .5rem);left:0;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font: .8rem system-ui;color:${theme.getPropertyValue("--text-muted")}}
+ small {position:absolute;top:calc(100% + .5rem);left:0;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font: .8rem system-ui;color:var(--muted)}
  span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  b {font-variant-numeric:tabular-nums}
  `;
@@ -81,7 +87,7 @@ const draw = (plot: PublicationPlot, points: readonly Point[], number: Intl.Numb
 			continue;
 		}
 		points.forEach(({ value, position }, index) => {
-			const fill = index === highlight ? theme.getPropertyValue("--chart-accent") : "currentColor";
+			const fill = index === highlight ? "var(--accent)" : "currentColor";
 			if (layer === "bars") {
 				mark(svg, "rect", {
 					fill,
@@ -120,11 +126,24 @@ const draw = (plot: PublicationPlot, points: readonly Point[], number: Intl.Numb
 		button.setAttribute("aria-labelledby", `${name.id} ${amount.id}`);
 		tooltip.append(name, amount);
 		button.append(tooltip);
-		if (position >= nextLabel && position + stride <= slots) {
-			nextLabel = position + stride;
+		if (
+			index === 0 ||
+			position === slots - 1 ||
+			(position >= nextLabel && position + stride * 1.5 < slots)
+		) {
+			nextLabel = position + stride * (index === 0 ? 1.5 : 1);
 			const axis = doc.createElement("small");
 			axis.textContent = tick;
 			axis.style.width = `${stride * 100}%`;
+			if (index === 0) {
+				axis.style.textAlign = "left";
+			} else if (position === slots - 1) {
+				axis.style.left = "auto";
+				axis.style.right = "0";
+				axis.style.textAlign = "right";
+			} else {
+				axis.style.left = `${(1 - stride) * 50}%`;
+			}
 			button.append(axis);
 		}
 		root.append(button);
