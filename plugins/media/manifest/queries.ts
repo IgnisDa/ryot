@@ -31,7 +31,7 @@ import {
 import { historyCategory, mediaEventHistoryRecipe } from "../shared/history-recipes";
 import { podcastEpisodicKindConfig, showEpisodicKindConfig } from "../shared/lifecycle-expressions";
 import { libraryByLifecycleStateRecipe } from "../shared/lifecycle-list-recipes";
-import { mediaCopiesRecipe } from "../shared/media-copy-recipes";
+import { mediaCopiesRecipe, ownedMovies } from "../shared/media-copy-recipes";
 import {
 	creditCharacterSelection,
 	mediaCollectionEventsQuery,
@@ -40,6 +40,7 @@ import {
 	mediaPeopleRecipe,
 	mediaReviewActivityEventSelection,
 	mediaReviewActivityRecipe,
+	publishingReviews,
 } from "../shared/media-recipes";
 import { builtinMediaEntitySchemaSlugs } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
@@ -153,6 +154,18 @@ export const mediaDeclaredQueries = {
 		description:
 			"Compare media consumption and reviews across selected reporting periods. Totals distinguish recorded, estimated, missing, and superseded measurements, and include processing state and undated activity.",
 	},
+	"owned-movies": {
+		kind: "document" as const,
+		title: "List owned movies",
+		document: { queries: { movies: ownedMovies() } },
+		publishing: {
+			output: "movies",
+			selection: "entities" as const,
+			label: catalogMessage("publishing.owned-movies"),
+		},
+		description:
+			"Read movie titles with at least one recorded copy. Each movie appears once, without purchase or copy details.",
+	},
 	"title-history": {
 		kind: "document" as const,
 		title: "Read title history",
@@ -170,6 +183,19 @@ export const mediaDeclaredQueries = {
 		document: collectionRecommendationsRecipe({ reference }).document,
 		description:
 			"Recommend titles suggested by a collection's members that are not yet in it, ordered by how many members suggest them. Bind collectionId and optionally searchText; page recommendations for more titles.",
+	},
+	"share-review": {
+		title: "Choose a review",
+		kind: "document" as const,
+		document: { queries: { reviews: publishingReviews() } },
+		description: "Select a review to share its text, rating or both.",
+		publishing: {
+			output: "reviews",
+			selection: "record" as const,
+			text: catalogMessage("publishing.review-text"),
+			label: catalogMessage("event-schema.review.name"),
+			percent: catalogMessage("browse.field.user-rating"),
+		},
 	},
 	"library-by-state": {
 		kind: "document" as const,

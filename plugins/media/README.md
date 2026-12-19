@@ -518,6 +518,8 @@ Owned uses keyed `media-copy` relationships from the personal Media Library to a
 Open **Owned** or **Owned copies** in the title or episode details to manage copies and record
 acquisition and technical details. The Owned browse filter matches titles with copies recorded directly
 on them. Show and podcast headers count episodes with copies separately.
+The **Movies I own** shared page section applies the same predicate and projects just movie
+titles. A second copy does not duplicate the movie or reveal any inventory information.
 
 Use the user-authenticated `media-copy-write` plugin operation to add, update, and remove copies.
 An add takes a client-selected ID and returns the complete copy ID. Use the returned ID for

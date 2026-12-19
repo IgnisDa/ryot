@@ -13,6 +13,7 @@ import {
 	MediaMonitoringEnableInput,
 	MediaMonitoringOutput,
 } from "../../shared/media-monitoring-operations";
+import { MediaCopyWriteInput, MediaCopyWriteOutput } from "../../shared/media-ownership-operations";
 import {
 	MediaReviewCreateInput,
 	MediaReviewDeleteInput,
@@ -22,6 +23,12 @@ import {
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 
 const packageId = PLUGIN_PACKAGE_ID;
+export const mediaCopyWriteRecipe = defineOperationRecipe({
+	packageId,
+	input: MediaCopyWriteInput,
+	output: MediaCopyWriteOutput,
+	operationSlug: "media-copy-write",
+});
 
 export const mediaMonitoringEnableRecipe = defineOperationRecipe({
 	packageId,

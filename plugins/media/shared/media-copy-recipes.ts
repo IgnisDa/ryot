@@ -18,6 +18,7 @@ import {
 	parameters,
 	propertyText,
 	relationshipSchemaPredicate,
+	schemaOwnerPredicate,
 	selectedField,
 	selectedRows,
 	table,
@@ -40,6 +41,23 @@ export const mediaHasCopies = (entity: Table) => {
 	});
 };
 
+export const ownedMovies = () => {
+	const title = table("entity", "movie");
+	return selectedRows(title, {
+		limit: 100,
+		orderBy: [ascending(column(title, "name")), ascending(column(title, "id"))],
+		selection: {
+			id: selectedField(column(title, "id"), Schema.String),
+			name: selectedField(column(title, "name"), Schema.String),
+		},
+		where: and(
+			schemaOwnerPredicate(title, "entitySchemaPluginId", { kind: "self" }),
+			eq(column(title, "entitySchemaSlug"), literal("movie")),
+			isNull(column(title, "restriction")),
+			mediaHasCopies(title),
+		),
+	}).document;
+};
 const mediaCopyEnumFilters = [
 	"format",
 	"resolution",

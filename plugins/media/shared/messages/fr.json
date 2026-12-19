@@ -863,6 +863,8 @@
 	"property.order": "Ordre",
 	"property.original-language": "Langue d’origine",
 	"property.original-source-progress": "Progression importée",
+	"publishing.review-text": "Texte de la critique",
+	"publishing.owned-movies": "Films que je possède",
 	"property.owned": "Possédé",
 	"property.owned-on": "Date d’acquisition",
 	"property.ownership-sources": "Sources des exemplaires possédés",

@@ -1814,6 +1814,8 @@
 	"property.order": "Order",
 	"property.original-language": "Original language",
 	"property.original-source-progress": "Imported progress",
+	"publishing.review-text": "Review text",
+	"publishing.owned-movies": "Movies I own",
 	"property.owned": "Owned",
 	"property.owned-on": "Owned on",
 	"property.ownership-sources": "Owned copy sources",

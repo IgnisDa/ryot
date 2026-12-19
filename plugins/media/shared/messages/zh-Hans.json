@@ -913,6 +913,8 @@
 	"property.order": "顺序",
 	"property.original-language": "原始语言",
 	"property.original-source-progress": "导入的进度",
+	"publishing.review-text": "评论正文",
+	"publishing.owned-movies": "我拥有的电影",
 	"property.owned": "已拥有",
 	"property.owned-on": "拥有日期",
 	"property.ownership-sources": "已拥有副本的来源",

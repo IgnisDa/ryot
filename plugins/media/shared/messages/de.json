@@ -863,6 +863,8 @@
 	"property.order": "Reihenfolge",
 	"property.original-language": "Originalsprache",
 	"property.original-source-progress": "Importierter Fortschritt",
+	"publishing.review-text": "Rezensionstext",
+	"publishing.owned-movies": "Filme in meinem Besitz",
 	"property.owned": "Im Besitz",
 	"property.owned-on": "Erworben am",
 	"property.ownership-sources": "Quellen eigener Exemplare",
