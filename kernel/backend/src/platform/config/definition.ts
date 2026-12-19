@@ -285,6 +285,12 @@ const server = group(
 			envKey: "SERVER_DISABLE_NOTIFICATIONS",
 			description: "Disable delivery of all notifications",
 		}),
+		disablePublications: booleanField({
+			defaultValue: false,
+			label: "Disable shared pages",
+			envKey: "SERVER_DISABLE_PUBLICATIONS",
+			description: "Disable publishing and visitor access to shared pages",
+		}),
 		adminAccessToken: stringField({
 			secret: true,
 			label: "Admin access token",

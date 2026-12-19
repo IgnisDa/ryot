@@ -188,6 +188,7 @@ export const makeAppConfigLayer = (
 			clientDir: "./client",
 			deployment: "self-hosted",
 			egressAllowedNetworks: [],
+			disablePublications: false,
 			disableNotifications: false,
 			pluginsSystemDir: "./plugins",
 			adminAccessToken: Redacted.make("test-admin-token"),
