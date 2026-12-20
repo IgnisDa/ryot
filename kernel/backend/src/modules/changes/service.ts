@@ -25,7 +25,6 @@ import {
 import {
 	type DefinitionOwner,
 	definitionOwner,
-	definitionOwnerPluginId,
 } from "@ryot-io/contract/modules/plugins/references";
 import {
 	RelationshipBadRequest,
@@ -103,11 +102,6 @@ import {
 } from "#modules/mutations/idempotency";
 import { NotificationsService } from "#modules/notifications/service";
 import {
-	impactTargetDefinition,
-	type SchemaDataImpact,
-	type SchemaImpactTarget,
-} from "#modules/plugins/packages/schema-evolution";
-import {
 	PluginUserSettingsPatchError,
 	PluginUserSettingsWriter,
 } from "#modules/plugins/preferences/user-settings-writer";
@@ -129,7 +123,6 @@ import {
 	type ScriptExecutionPrincipal,
 } from "#modules/scripts/authorization/principal";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
-import type { PropertyRetirement } from "#platform/db/property-retirement";
 import { DatabaseSession } from "#platform/db/session";
 import { WritePreparation, WriteTransaction } from "#platform/db/write-transaction";
 import { JobQueue } from "#platform/jobs/queue";
@@ -208,11 +201,9 @@ export type ImportItemCommit = {
 /**
  * How a commit runs. `writer` decides whose the changes are. `verbatimIdentities` keeps each entity
  * (global upserts included), event or relationship item's own identity rather than prefixing it with
- * the command's; `independentEvents` gives each event create its own outcome; `queueFolds` queues the
- * folds the commit marks whatever its lane.
+ * the command's. `independentEvents` gives each event create its own outcome.
  */
 export type CommitOptions<E = never> = {
-	readonly queueFolds?: true;
 	readonly writer: ChangesWriter;
 	readonly independentEvents?: true;
 	readonly precondition?: CommitPrecondition<E>;
@@ -327,21 +318,12 @@ const upsertedKey = (
 
 const wroteAnything = (result: CommitResult) =>
 	result.signals.length > 0 ||
-	result.retired.length > 0 ||
 	result.entities.length > 0 ||
 	result.deleted.length > 0 ||
 	result.cleared.length > 0 ||
 	result.merged.length > 0 ||
 	result.committed.events.length > 0 ||
 	result.relationships.some(({ operation }) => operation !== "noop");
-
-const retirementOrder: ReadonlyArray<SchemaDataImpact["kind"]> = [
-	"type-removed",
-	"property-removed",
-	"values-removed",
-	"default-backfilled",
-	"settings-dropped",
-];
 
 const globalReferences = (group: NonNullable<Changes["globalRelationships"]>[number]) => [
 	...(group.selector.type === "anchored" ? [group.selector.anchor] : []),
@@ -1635,107 +1617,8 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				return { committed, entities: saved, relationships: relationshipResults };
 			});
 			/**
-			 * Applies a plugin's retirements to every user's rows: removed types first, then removed
-			 * properties, removed values and backfilled defaults, which assume values were removed first,
-			 * then user settings. Answers each impact that deleted or rewrote rows.
-			 */
-			const retire = Effect.fnUntraced(function* (
-				transaction: WriteTransaction,
-				pluginId: string,
-				retirements: NonNullable<Changes["retirements"]>,
-			) {
-				const { manifest } = retirements;
-				const protectedHistory = new ChangeSetRejected({
-					part: "retirements",
-					message: "The update would alter recorded history",
-				});
-				for (const impact of retirements.impacts) {
-					if (
-						impact.kind === "type-removed" &&
-						impact.target.type === "entity" &&
-						(yield* eventRows.hasLinkedEvents(pluginId, impact.target.slug))
-					) {
-						return yield* protectedHistory;
-					}
-				}
-				const retired: Array<CommitResult["retired"][number]> = [];
-				const propertyOf = (target: SchemaImpactTarget, property: string) => {
-					const definition = impactTargetDefinition(manifest, target)?.propertiesSchema.fields[
-						property
-					];
-					return definition
-						? Effect.succeed(definition)
-						: Effect.die(`A retirement names the undeclared property ${property}`);
-				};
-				const retireRows = (
-					target: SchemaImpactTarget,
-					retirement: PropertyRetirement | { readonly kind: "type-removed" },
-				) => {
-					if (target.type === "entity") {
-						return entities.writeRetirement(
-							transaction,
-							{ pluginId, slug: target.slug },
-							retirement,
-						);
-					}
-					if (target.type === "relationship") {
-						return relationships.writeRetirement({ pluginId, slug: target.slug }, retirement);
-					}
-					return eventRows.writeRetirement(
-						transaction,
-						{ pluginId, slug: target.slug, entitySchemaSlug: target.entity },
-						retirement,
-					);
-				};
-				for (const impact of sortBy(retirements.impacts, (item) =>
-					retirementOrder.indexOf(item.kind),
-				)) {
-					let count: number;
-					if (impact.kind === "settings-dropped") {
-						count = yield* settingsWriter.retireWithin(
-							pluginId,
-							retirements.base.userSettingsSchema,
-							manifest.userSettingsSchema,
-						);
-					} else if (impact.kind === "type-removed") {
-						count =
-							impact.target.type === "signal"
-								? yield* signals.retireSchema({ pluginId, slug: impact.target.slug })
-								: yield* retireRows(impact.target, impact);
-					} else if (impact.kind === "property-removed") {
-						count = yield* retireRows(impact.target, {
-							kind: impact.kind,
-							property: impact.property,
-						});
-					} else if (impact.kind === "values-removed") {
-						count = yield* retireRows(impact.target, {
-							kind: impact.kind,
-							property: impact.property,
-							definition: yield* propertyOf(impact.target, impact.property),
-						});
-					} else {
-						const { defaultValue } = yield* propertyOf(impact.target, impact.property);
-						if (defaultValue === undefined) {
-							return yield* Effect.die(`The backfilled property ${impact.property} has no default`);
-						}
-						count = yield* retireRows(impact.target, {
-							kind: impact.kind,
-							value: defaultValue,
-							property: impact.property,
-						});
-					}
-					if (count > 0) {
-						if (impact.kind !== "settings-dropped" && impact.target.type === "event") {
-							return yield* protectedHistory;
-						}
-						retired.push({ count, impact });
-					}
-				}
-				return retired;
-			});
-			/**
 			 * Writes the prepared changes with their validated policies and event batches: the settings
-			 * patch, source writes, ensures, entity deletes, retirements, then the rest of each clear and
+			 * patch, source writes, ensures, entity deletes, then the rest of each clear and
 			 * merge.
 			 */
 			const writePrepared = Effect.fnUntraced(function* (
@@ -1778,11 +1661,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					const work = yield* entities.writeDeletes(transaction, deletes, validated.entities);
 					deleted.push(...work);
 				}
-				const ownerPluginId = definitionOwnerPluginId(writer.owner);
-				const retired =
-					input.retirements && ownerPluginId !== null
-						? yield* retire(transaction, ownerPluginId, input.retirements)
-						: [];
 				const cleared = [];
 				for (const clear of prepared.clears) {
 					cleared.push(yield* clear.write(transaction, accept));
@@ -1815,7 +1693,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					merged,
 					cleared,
 					deleted,
-					retired,
 					outcomes,
 					signals: [],
 					entities: sources.entities,
@@ -2065,12 +1942,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					);
 				const transaction = <X, E, R>(
 					work: (transaction: WriteTransaction) => Effect.Effect<X, E, R>,
-				) =>
-					eventMutations.transaction(
-						work,
-						command.causation.lane === "background" || options.queueFolds ? "queue" : "eager",
-						preparation,
-					);
+				) => eventMutations.transaction(work, preparation);
 				// Every catalog read and write check of a commit transaction follows its catalog lock, so they
 				// share one current reading of the user's plugins.
 				const lockCatalog = Effect.fnUntraced(function* (writes: WriteTransaction) {
@@ -2331,15 +2203,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						return yield* new ChangeSetRejected({
 							part: scriptPart,
 							message: `${scriptPart} requires a script writer`,
-						});
-					}
-					if (
-						input.retirements !== undefined &&
-						definitionOwnerPluginId(options.writer.owner ?? kernelOwner) === null
-					) {
-						return yield* new ChangeSetRejected({
-							part: "retirements",
-							message: "Retirements require a plugin owner",
 						});
 					}
 					const userPart = options.writer.scopeUserId === null ? userOnlyPart(input) : undefined;

@@ -19,8 +19,8 @@ schema, and otherwise to its own entity.
 `entityProperties` lists the properties of entities the fold reads: of its subjects and of the
 entities and sessions its events are on. Validation requires each own schema and property to be
 declared. The script must be a fold of that plugin; validation limits it to read-only host
-capabilities and disallows workflow dependencies. A fold whose subject another owner defines runs
-only in the background and writes only its subject value and rollup rows; the derived-values
+capabilities and disallows workflow dependencies. A fold whose subject another owner defines writes
+only its subject value and rollup rows. The derived-values
 [README](../derived-values/README.md) describes scheduling and storage.
 
 ## Event IDs and ordering
@@ -84,8 +84,10 @@ writes events outside the repository.
 
 An anchor schema can declare a session-scoped `eventGroup`. Its scalar key properties identify one
 anchor per user, exact plugin owner, and session, independently of the anchor's entity. Declared
-dependent schemas belong to the same entity schema. Each dependent must match one anchor's entity
-and declared properties, and each anchor must retain at least one dependent of each declared schema.
+dependent schemas belong to the same entity schema. The optional scalar `positionProperty`
+requires a second unique value in the session, independently of the binding key. Each dependent
+matches one anchor's entity and declared properties. Each anchor keeps at least one dependent of
+each declared schema.
 
 Event writes run inside the events-owned transaction (`EventMutations.transaction`), which validates every touched group once as its last statement and
 fails with the typed error. It creates the transaction's `WriteTransaction` and hands it to every

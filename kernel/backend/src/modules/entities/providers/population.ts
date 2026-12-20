@@ -76,7 +76,6 @@ const commitOwned = Effect.fnUntraced(function* (
 	});
 	return yield* changeSets
 		.commit(input.changes, input.command, {
-			queueFolds: true,
 			writer: input.writer,
 			verbatimIdentities: { entities: true },
 			precondition: { check: () => check, written: () => input.written ?? Effect.void },

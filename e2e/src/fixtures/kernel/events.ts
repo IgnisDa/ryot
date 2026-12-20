@@ -50,7 +50,7 @@ const eventProjectionsRecipe = (() => {
 	});
 })();
 
-/** Writes outside an events transaction, such as imports and restores, fold in jobs; readers wait for them. */
+/** Waits for background folds after writing source events. */
 export const waitForEventProjections = (client: Client) =>
 	pollUntil(
 		"event projections settled",

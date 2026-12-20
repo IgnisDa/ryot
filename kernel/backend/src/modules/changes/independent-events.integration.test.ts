@@ -705,15 +705,15 @@ const run = (input = payload, folds = unfoldedFolds) =>
 const recordingFolds = (calls: Array<string>) =>
 	Folds.of({
 		...unfoldedFolds,
-		fold: (input) =>
+		fold: () =>
 			Effect.sync(() => {
-				calls.push(`fold ${input.lane}`);
+				calls.push("fold");
 				return true;
 			}),
-		queue: (_transaction, eager) =>
+		queue: () =>
 			Effect.sync(() => {
-				calls.push(eager ? "queue eagerly" : "queue");
-				return [{ userId, entityId, pluginId: PluginId.make("folding") }];
+				calls.push("queue");
+				return [];
 			}),
 	});
 
@@ -1569,22 +1569,20 @@ const revokedPrincipal = Schema.decodeEffect(ScriptExecutionPrincipal)({
 }).pipe(Effect.orDie);
 
 layer(harnessLayer({ noHooks: true }))("independent event folds", (test) => {
-	test.effect(
-		"queues a background write's folds and folds an interactive write's after its commit",
-		() =>
-			Effect.gen(function* () {
-				const calls: Array<string> = [];
-				const folds = recordingFolds(calls);
-				const background = {
-					...command,
-					causation: { ...command.causation, lane: "background" as const },
-				};
-				yield* run(payload, folds);
-				expect(calls).toEqual(["queue eagerly", "fold interactive"]);
-				calls.length = 0;
-				yield* run({ ...payload, command: background }, folds);
-				expect(calls).toEqual(["queue"]);
-			}),
+	test.effect("queues event folds for both execution lanes", () =>
+		Effect.gen(function* () {
+			const calls: Array<string> = [];
+			const folds = recordingFolds(calls);
+			const background = {
+				...command,
+				causation: { ...command.causation, lane: "background" as const },
+			};
+			yield* run(payload, folds);
+			expect(calls).toEqual(["queue"]);
+			calls.length = 0;
+			yield* run({ ...payload, command: background }, folds);
+			expect(calls).toEqual(["queue"]);
+		}),
 	);
 });
 
@@ -1742,33 +1740,11 @@ layer(
 layer(harnessLayer({ policies: [{ position: 1, slug: "policy" }] }))(
 	"independent event folds",
 	(test) => {
-		test.effect("folds both transactions of a policy-matched commit by its lane", () =>
+		test.effect("queues folds in both transactions of a policy-matched commit", () =>
 			Effect.gen(function* () {
 				const calls: Array<string> = [];
-				const folds = recordingFolds(calls);
-				yield* run(
-					{
-						...payload,
-						command: {
-							...command,
-							causation: {
-								...command.causation,
-								lane: "background",
-								executionId: AutomationExecutionId.make("background"),
-							},
-						},
-					},
-					folds,
-				);
+				yield* run(payload, recordingFolds(calls));
 				expect(calls).toEqual(["queue", "queue"]);
-				calls.length = 0;
-				yield* run(payload, folds);
-				expect(calls).toEqual([
-					"queue eagerly",
-					"fold interactive",
-					"queue eagerly",
-					"fold interactive",
-				]);
 			}),
 		);
 	},

@@ -1,21 +1,15 @@
 import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
-import { DbError } from "@ryot-io/contract/errors";
 import { ChangeSet } from "@ryot-io/contract/modules/changes/change-set";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
-import {
-	EntityId,
-	EntitySchemaSlug,
-	EventSchemaSlug,
-	PluginId,
-} from "@ryot-io/contract/schema/brands";
+import { EntityId, EntitySchemaSlug, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Effect, Exit, Layer, Schema } from "effect";
 
 import {
@@ -26,8 +20,6 @@ import {
 import { kernelWriter } from "#modules/changes/changes";
 import { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
-import { Folds } from "#modules/derived-values/service";
-import { unfoldedFolds } from "#modules/derived-values/test-support";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { command } from "#modules/relationships/lifecycle.test-support";
 import { DatabaseSession } from "#platform/db/session";
@@ -39,7 +31,6 @@ import {
 	eventGroupFixture,
 	eventGroupWorkflowLayer,
 } from "./event-groups.test-support";
-import { EventMutations } from "./mutations";
 
 const compound = Effect.fnUntraced(function* (memberCount?: number) {
 	const fixture = yield* eventGroupFixture();
@@ -76,54 +67,6 @@ const compound = Effect.fnUntraced(function* (memberCount?: number) {
 });
 
 layer(Layer.provideMerge(eventGroupWorkflowLayer, BunCrypto.layerSecureRandom))((test) => {
-	test.effect(
-		"folds a commit's subjects after the commit, outside any transaction, and keeps the write when that fails",
-		() =>
-			Effect.gen(function* () {
-				const fixture = yield* eventGroupFixture();
-				const session = yield* DatabaseSession;
-				const folded: Array<boolean> = [];
-				const mutations = yield* EventMutations.make.pipe(
-					Effect.provideService(Folds, {
-						...unfoldedFolds,
-						fold: () =>
-							Effect.gen(function* () {
-								folded.push(yield* session.isTransactionActive);
-								return folded.length === 1 ? true : yield* new DbError({ message: "Fold failed" });
-							}),
-						queue: () =>
-							Effect.succeed([
-								{
-									userId: fixture.userId,
-									entityId: EntityId.make(fixture.subjectId),
-									pluginId: PluginId.make(fixture.installed.pluginId),
-								},
-							]),
-					}),
-				);
-				const rename = (name: string) =>
-					mutations.transaction(
-						() =>
-							session.run((db) =>
-								db.execute(sql`update entity set name = ${name} where id = ${fixture.subjectId}`),
-							),
-						"eager",
-					);
-				const subjectName = session.run((db) =>
-					db
-						.select({ name: tables.entity.name })
-						.from(tables.entity)
-						.where(eq(tables.entity.id, fixture.subjectId)),
-				);
-				yield* rename("Changed");
-				expect(yield* subjectName).toEqual([{ name: "Changed" }]);
-				yield* rename("Kept");
-				expect(folded).toEqual([false, false]);
-				expect(yield* subjectName).toEqual([{ name: "Kept" }]);
-			}),
-		testTimeout,
-	);
-
 	test.effect(
 		"commits a complete group across event preparation pages and replays the same result",
 		() =>

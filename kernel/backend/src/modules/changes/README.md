@@ -54,19 +54,6 @@ those checks and change `kernelWriter` instead of reshaping the writer.
   (`{ kind: "sweep", kept }`) or `preserveExisting`.
 - `triggers` and `population` (kernel writers only): changes recorded for a scope's hooks, and
   related-population claims and stamps.
-- `retirements` (kernel writers naming a plugin `owner` only): the slug-level `SchemaDataImpact`s
-  `diffSchemaEvolution` classifies, with the `manifest` that activates them in place of `base`. Each
-  is applied set-based to every user's rows of the owner's schema, through the owning service: a
-  removed entity schema deletes its entities (the events on them or in their sessions, their
-  relationships and collection memberships go by cascade, and references to those events are
-  released), a removed event, relationship or signal schema deletes its events (matched by slug and
-  parent entity schema), relationships or subscriptions, a removed property is stripped, values the
-  manifest's property no longer accepts are removed, required defaults are backfilled after that, and
-  stored user settings of every installation, uninstalled ones included, whose definition changed
-  since `base` and whose value the manifest no longer accepts are dropped. Rewritten events advance their
-  revision and scopes. Retirements run no policies and record no triggers, and the result's
-  `retired` lists each impact's affected row count. They take no locks of their own, so the writer
-  holds the owner's ingestion lock exclusively through its precondition's `lock`.
 - `folds`: requests to fold entities again with no change, for the writer's user or, with
   `scope: "all-users"`, every user with events on them.
 
@@ -130,7 +117,7 @@ relationship or entity rejection or invalid transform fails the change set with 
 The commit transaction runs, in order: the precondition's `lock`, the catalog lock, the receipt's
 `load`, the precondition's `check`, the settings patch, source writes (event group capture; each clear
 and merge's admission, locks and recheck; entity saves as one set; relationships and the events they
-record; events; baselines), ensures, entity deletes, retirements, the rest of each clear and merge, global upserts
+record; events; baselines), ensures, entity deletes, the rest of each clear and merge, global upserts
 and reconciliation, population, triggers, signals, notifications, fold requests, the precondition's
 `written`, and the receipt's `record`. A failure anywhere rolls everything back; lifecycle dispatch
 starts after commit, and durable callers run the commit inside one activity. Entity, relationship,
@@ -141,10 +128,8 @@ event persistence steps) are called only from this pipeline.
 
 Each attempt has one `WritePreparation` and each transaction one `WriteTransaction`, handed to every
 step; features keep per-scope state through `writeState`. Every commit stores its fold change lists and
-queues fold jobs. An interactive commit then folds outside any transaction before returning, so a save
-normally includes its derived state; a background commit, or one passing `queueFolds`, leaves them to
-their jobs (see [folds](../derived-values/README.md#when-a-fold-runs)). A failing fold never rolls back
-the commit.
+queues fold jobs atomically with the source writes. The jobs process derived state after commit (see
+[folds](../derived-values/README.md#when-a-fold-runs)).
 
 ### Validation
 
@@ -183,7 +168,6 @@ durable state decides whether to write:
 | Provider population      | The request attempt owns its population; a related write's generation is current | The root base check                              |
 | Signal schedule delivery | Account admission, then the occurrence is undelivered under its lock             | The `signal_schedule_delivery` row               |
 | Reminder due             | The reminder is still due under its lock                                         | Its admitted notification or disabled settlement |
-| Plugin activation        | The reviewed activation is current and its recounted data impact is approved     | Activating the plugin's revision                 |
 
 ### Independent event creates
 

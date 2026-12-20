@@ -41,12 +41,7 @@ import {
 	unchangedPolicies,
 } from "#modules/automations/lifecycle/policies";
 import { EventSchemaReader } from "#modules/definitions/event-schemas";
-import {
-	type ApplyFoldChanges,
-	type FoldMode,
-	Folds,
-	type FoldWriter,
-} from "#modules/derived-values/service";
+import { type ApplyFoldChanges, Folds, type FoldWriter } from "#modules/derived-values/service";
 import { EntitiesRepository } from "#modules/entities/repository";
 import {
 	assertStableUnder,
@@ -999,15 +994,10 @@ export class EventMutations extends Context.Service<EventMutations>()(
 				);
 				yield* clearPendingReferences(transaction);
 			});
-			/**
-			 * Runs event writes in one transaction with their own write state, then clears the references
-			 * their deletions released, queues the folds of what they changed, and validates their event
-			 * groups; returns the work's value and the queued subjects.
-			 */
 			const commit = <A, E, R>(
 				work: (transaction: WriteTransaction) => Effect.Effect<A, E, R>,
-				eager: boolean,
 				preparation: null | WritePreparation,
+				followUpFor?: Parameters<Folds["Service"]["fold"]>[0],
 			) =>
 				runRootTransaction(
 					session,
@@ -1015,53 +1005,25 @@ export class EventMutations extends Context.Service<EventMutations>()(
 						const state = new WriteTransaction(preparation);
 						const value = yield* work(state);
 						yield* clearPendingReferences(state);
-						const queued = yield* folds.queue(state, eager);
+						const followUp = yield* folds.queue(state, followUpFor);
 						yield* groups.validateCaptured(state);
-						return { value, queued };
+						return { value, followUp };
 					}),
 				);
-			const writer: FoldWriter = {
-				apply: applyFoldChanges,
-				commit: (work) =>
-					commit(work, true, null).pipe(
-						Effect.mapError((error) =>
-							error instanceof DbError ? error : unknownToDbError(error),
+			const fold = (input: Parameters<Folds["Service"]["fold"]>[0]) =>
+				folds.fold(input, {
+					apply: applyFoldChanges,
+					commit: (work) =>
+						commit(work, null, input).pipe(
+							Effect.mapError((error) =>
+								error instanceof DbError ? error : unknownToDbError(error),
+							),
 						),
-					),
-			};
-			const fold = (input: Parameters<Folds["Service"]["fold"]>[0]) => folds.fold(input, writer);
-			/**
-			 * Commits event writes. An `eager` commit then folds the subjects it queued on the interactive
-			 * lane before returning; a fold that fails leaves its subjects pending for their jobs.
-			 */
+				} satisfies FoldWriter);
 			const transaction = <A, E, R>(
 				work: (transaction: WriteTransaction) => Effect.Effect<A, E, R>,
-				mode: FoldMode,
 				preparation: null | WritePreparation = null,
-			) =>
-				Effect.gen(function* () {
-					const { value, queued } = yield* commit(work, mode === "eager", preparation);
-					if (mode === "eager") {
-						yield* Effect.forEach(
-							Object.values(
-								Arr.groupBy(queued, ({ userId, pluginId }): string => `${userId}:${pluginId}`),
-							),
-							(subjects) =>
-								fold({
-									lane: "interactive",
-									userId: subjects[0].userId,
-									pluginId: subjects[0].pluginId,
-									entityIds: subjects.map(({ entityId }) => entityId),
-								}).pipe(
-									Effect.catchCause((cause) =>
-										Effect.logWarning("Folding a commit's subjects failed", cause),
-									),
-								),
-							{ discard: true },
-						);
-					}
-					return value;
-				});
+			) => Effect.map(commit(work, preparation), ({ value }) => value);
 			return {
 				fold,
 				prepare,
