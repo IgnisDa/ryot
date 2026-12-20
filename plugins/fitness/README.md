@@ -4,8 +4,11 @@
 [plugin authoring reference](../../apps/docs/src/content/docs/plugins/reference/index.mdx). Domain recipes and operation schemas live in
 `shared/` so client and sandbox code use the same contracts through neutral imports.
 
-Workout details load metadata plus cursor-paged exercises, sets, and previous-session sets; totals
-use the complete loaded set collection. Exercise details combine targets/equipment, kind-aware
+Workout details page the current exercises, sets, and recorded taxonomy independently of
+comparisons. A grouped query returns the previous workout date and complete measurement totals
+per exercise. The latest strictly earlier workout wins, using workout ID ascending when starts
+tie. Totals are unknown if any relevant value is missing, and comparison cards require a single
+current occurrence and ready records. Exercise details combine targets/equipment, kind-aware
 history, personal bests, recent sessions, instructions, private reviews, and read-only workout/set
 notes. Attachments use managed URLs with renewal, image preview, and video playback.
 
@@ -28,8 +31,8 @@ historical set meaning or measurements.
 ### Recorded taxonomy and canonical metrics
 
 Each performed exercise occurrence has one `workout-exercise` event owned by its exercise,
-with `sessionEntityId` pointing to the workout. Sets join it by session, exercise and
-`exerciseOrder`. Templates do not produce these events. The editor commits occurrence evidence
+with `sessionEntityId` pointing to the workout. Sets join it by session, exercise, recorded kind, and
+the immutable `occurrenceKey`. The anchor alone stores the current `exerciseOrder`. Templates do not produce these events. The editor commits occurrence evidence
 with sets, preserves it across historical edits/reorder and removes it when the occurrence is
 removed. Strong/Hevy import intents include occurrence events too.
 
@@ -37,6 +40,7 @@ The strict properties are:
 
 ```ts
 {
+  occurrenceKey: number; // nonnegative integer scoped to this workout
   exerciseOrder: number; // nonnegative integer
   exerciseKind: ExerciseKind;
   targets: { entityId: string; role: "primary" | "secondary" | "stabilizer" | null }[];
@@ -123,17 +127,16 @@ Values that exist are always shown; pending or failed state adds a note and neve
 show one note from the processing query over the user's `workout-set` events, narrowed to one
 workout or exercise on its screen. Queries refresh on
 the kernel's projection page refresh when a fold job finishes.
-Set queries inner join each set's occurrence by user, plugin, session, exercise, order and recorded
-kind; the kernel's unique anchor positions keep that join one-to-one, and taxonomy filters reuse the
-joined occurrence.
+Set queries join their occurrences by user, plugin, session, exercise, occurrence key, and recorded
+kind. The session's unique occurrence keys keep the join one-to-one, and taxonomy filters reuse it.
 
-The editor fences evidence reads with the workout event-scope revision and rejects evidence that
+The editor captures the workout event-scope revision before reading its source and rejects evidence that
 disagrees with the original set owner/kind. The manifest's
-session-scoped `eventGroup` keys anchors by `exerciseOrder`; sets must match the anchor's exercise,
-order and recorded kind. The kernel validates final state in the commit transaction, including
-unique positions, nonempty anchors, immutable session/taxonomy/kind and retained set-to-anchor
-identity. Atomic editor commands can swap positions, replace exercises and remove the last set with
-its anchor. Imports use the existing generic atomic event adapter and omit empty occurrences.
+session-scoped `eventGroup` keys anchors by `occurrenceKey` and validates unique `exerciseOrder`
+positions. Sets match the anchor's exercise, key, and recorded kind. The kernel validates final state in the commit transaction, including
+unique positions, nonempty anchors, immutable session/key/taxonomy/kind and retained set-to-anchor
+identity. Atomic editor commands swap positions by updating anchors, replace exercises and remove the
+last set with its anchor. Imports use the existing generic atomic event adapter and omit empty occurrences.
 Standalone set writes require a matching anchor; adding a new occurrence or deleting its last set
 requires an atomic command that includes the anchor. Before policies capture facts but do not enforce
 cross-command cardinality. See [atomic event groups](../../kernel/backend/src/modules/events/README.md#atomic-event-groups).
@@ -328,7 +331,8 @@ restores inheritance, while omitted fields stay unchanged. An exercise missing f
 `rejection.exercise-override.missing-exercise`.
 
 `workout-editor-save` creates/updates workouts and templates. Baselines and source exercise positions
-preserve occurrence/event identity across reorder. Draft encoding and baseline decoding bound
+preserve occurrence/event identity across reorder. The scope revision in the baseline also fences retained sets that a reorder leaves
+untouched. Draft encoding and baseline decoding bound
 decompression to 128 KiB; encoded drafts and uncompressed complete save inputs have separate 64 KiB
 budgets. The draft's retained submission freezes data, baseline, ID, and timestamp, including across
 settings changes. The operation reads only and returns the entity, sets, relationships and any
@@ -410,8 +414,8 @@ belongs to the [kernel client](../../kernel/client/README.md#ios-live-activities
   `entityProperties` naming only the workout's `startedAt`, so a workout's new start replays the
   exercises whose sets it holds and no other workout or exercise change folds anything.
   `backend/exercise-records.sandbox.ts` writes statistics and badges per recorded kind as projections,
-  right after each write that changes a set. Sets order by occurrence, workout start, workout, exercise
-  order, set order and ID, and the value holds every personal best in that order. A full replay reads
+  right after each write that changes a set. Sets order by occurrence, workout start, workout, occurrence
+  key, set order and ID, and the value holds every personal best in that order. A full replay reads
   every set; `backend/exercise-records.ts` updates from a change list instead, keeping the bests
   before the earliest change and reading only later sets whose candidate lies between the maximum
   there and the largest changed candidate (none when no changed set sets a best). It replays when an

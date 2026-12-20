@@ -45,26 +45,37 @@ export const analyticsSummaryQuery = createComparedQuery<AnalyticsInput, Analyti
 		),
 );
 
-export const analyticsTrendQuery = createComparedQuery<
-	AnalyticsInput & { readonly metric: FitnessAnalyticsMetric },
-	AnalyticsTrend
->(({ input, query, selection, comparison }) =>
+const workoutTrendRequest = (
+	{
+		input,
+		query,
+		selection,
+		comparison,
+	}: Parameters<Parameters<typeof createComparedQuery<AnalyticsInput, AnalyticsTrend>>[0]>[0],
+	metric: FitnessAnalyticsMetric,
+	consistency?: true,
+) =>
 	query(
 		fitnessAnalyticsTrendRecipe({ reference: input.reference }),
 		{
 			...reportingArguments(selection, comparison),
 			...filteredArguments(input),
-			metric: input.metric,
+			metric,
+			consistency,
 		},
 		undefined,
 		(data, reporting) => ({
 			...data,
-			metric: input.metric,
+			metric,
 			grouping: reporting.grouping,
 			period: comparison === "previous" ? reporting.previous : reporting.current,
 		}),
-	),
-);
+	);
+
+export const analyticsTrendQuery = createComparedQuery<
+	AnalyticsInput & { readonly metric: FitnessAnalyticsMetric },
+	AnalyticsTrend
+>((request) => workoutTrendRequest(request, request.input.metric));
 
 export const workoutStartsByHourQuery = createReportedQuery<AnalyticsInput, WorkoutHours>(
 	({ input, query, selection, comparison }) =>
@@ -77,23 +88,7 @@ export const workoutStartsByHourQuery = createReportedQuery<AnalyticsInput, Work
 );
 
 export const analyticsConsistencyQuery = createConsistencyQuery<AnalyticsInput, AnalyticsTrend>(
-	({ input, query, selection, comparison }) =>
-		query(
-			fitnessAnalyticsTrendRecipe({ reference: input.reference }),
-			{
-				...reportingArguments(selection, comparison),
-				consistency: true,
-				...filteredArguments(input),
-				metric: "workouts",
-			},
-			undefined,
-			(data, reporting) => ({
-				...data,
-				metric: "workouts" as const,
-				grouping: reporting.grouping,
-				period: comparison === "previous" ? reporting.previous : reporting.current,
-			}),
-		),
+	(request) => workoutTrendRequest(request, "workouts", true),
 );
 
 export const analyticsWorkoutsQuery = createReportedPageQuery<AnalyticsInput, AnalyticsWorkouts>(

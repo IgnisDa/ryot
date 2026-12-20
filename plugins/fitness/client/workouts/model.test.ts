@@ -15,26 +15,9 @@ import {
 	comparisonLabel,
 	describeDuration,
 	groupByWeek,
-	summaryWindows,
 } from "./model";
 
 const now = Date.parse("2026-10-18T12:00:00.000Z");
-
-it("uses reporting-calendar boundaries across daylight-saving changes", () => {
-	const windows = summaryWindows(
-		"7D",
-		Date.parse("2026-11-01T18:00:00.000Z"),
-		TimeZone.make("America/New_York"),
-	);
-	expect(windows.current).toMatchObject({
-		endAt: "2026-11-02T05:00:00.000Z",
-		startAt: "2026-10-26T04:00:00.000Z",
-	});
-	expect(windows.previous).toMatchObject({
-		endAt: "2026-10-26T04:00:00.000Z",
-		startAt: "2026-10-19T04:00:00.000Z",
-	});
-});
 
 const set = (
 	exerciseId: string,

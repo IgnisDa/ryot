@@ -12,6 +12,7 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import { fitnessCatalogs, fitnessSavedViewPage } from "../../../tests/client/test-text";
 import {
+	workoutComparison,
 	workoutDetails,
 	workoutExercise,
 	workoutSet,
@@ -20,13 +21,17 @@ import { WorkoutDetailsView } from "./screen";
 
 afterEach(disposePluginBridges);
 
-const renderDetails = (workout: Parameters<typeof WorkoutDetailsView>[0]["workout"]) =>
+const renderDetails = (
+	workout: Parameters<typeof WorkoutDetailsView>[0]["workout"],
+	comparisons?: Parameters<typeof WorkoutDetailsView>[0]["comparisons"],
+) =>
 	mountPluginPage(
 		() => (
 			<WorkoutDetailsView
 				compact={false}
 				workout={workout}
 				proAvailable={false}
+				comparisons={comparisons}
 				settings={{ energyUnit: "kcal", unitSystem: "metric" }}
 			/>
 		),
@@ -111,17 +116,6 @@ describe("workout details view", () => {
 							workoutExercise({
 								id: "row",
 								name: "Upright Barbell Row",
-								previousWorkoutStartedAt: "2023-03-28T03:00:00.000Z",
-								previousSets: [
-									workoutSet({
-										reps: 30,
-										weight: 15,
-										volume: 450,
-										duration: null,
-										distance: null,
-										exerciseOrder: 0,
-									}),
-								],
 								sets: [
 									workoutSet({ id: "w", reps: 20, weight: 20, volume: 400, setLot: "warm_up" }),
 									workoutSet({
@@ -148,6 +142,13 @@ describe("workout details view", () => {
 							}),
 						],
 					}),
+					[
+						workoutComparison({
+							volume: 450,
+							exerciseId: "row",
+							startedAt: "2023-03-28T03:00:00.000Z",
+						}),
+					],
 				);
 				yield* Effect.promise(() =>
 					waitFor(() => expect(page.container?.textContent).toContain("Upright Barbell Row")),

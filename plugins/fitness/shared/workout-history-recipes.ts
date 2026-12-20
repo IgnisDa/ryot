@@ -30,6 +30,7 @@ import { projectionNumber } from "./entity-selections";
 import { exerciseKindSchema } from "./exercise-kinds";
 import { catalogMessage } from "./messages.generated";
 import { WorkoutSetLotSchema } from "./workout-set";
+import { workoutSetOccurrenceJoin } from "./workout-taxonomy-recipes";
 
 type Table = Parameters<typeof column>[0];
 const rowLimit = 100;
@@ -42,7 +43,7 @@ const workoutSetWhere = (event: Table, reference: PluginIdentityReference) =>
 		eq(column(event, "eventSchemaSlug"), literal("workout-set")),
 	);
 
-const workoutSetSelection = (event: Table) => ({
+const workoutSetSelection = (event: Table, occurrence: Table) => ({
 	id: selectedField(column(event, "id"), EventId),
 	exerciseId: selectedField(column(event, "entityId"), EntityId),
 	note: selectedField(propertyText(event, "note"), nullableString),
@@ -57,9 +58,9 @@ const workoutSetSelection = (event: Table) => ({
 	setOrder: selectedField(propertyNumber(event, "setOrder"), NullableNumber),
 	duration: selectedField(propertyNumber(event, "duration"), NullableNumber),
 	distance: selectedField(propertyNumber(event, "distance"), NullableNumber),
-	exerciseOrder: selectedField(propertyNumber(event, "exerciseOrder"), NullableNumber),
 	recordedKind: selectedField(propertyText(event, "exerciseKind"), nullableExerciseKind),
 	setLot: selectedField(propertyText(event, "setLot"), Schema.NullOr(WorkoutSetLotSchema)),
+	exerciseOrder: selectedField(propertyNumber(occurrence, "exerciseOrder"), NullableNumber),
 });
 export const workoutHistoryRecipe = (input: { readonly reference: PluginIdentityReference }) => {
 	const inputParameters = parameters({
@@ -140,6 +141,7 @@ export const workoutHistorySetsRecipe = (input: {
 		},
 	});
 	const event = table("event", "historySet");
+	const occurrence = table("event", "historySetOccurrence");
 	const workout = table("entity", "historySetWorkout");
 	return defineRecipe({
 		parameters: inputParameters.schema,
@@ -147,12 +149,13 @@ export const workoutHistorySetsRecipe = (input: {
 		queries: {
 			sets: selectedRows(event, {
 				limit: rowLimit,
-				selection: workoutSetSelection(event),
+				selection: workoutSetSelection(event, occurrence),
 				joins: [
 					join("inner", workout, eq(column(event, "sessionEntityId"), column(workout, "id"))),
+					workoutSetOccurrenceJoin(event, occurrence),
 				],
 				orderBy: [
-					ascending(propertyNumber(event, "exerciseOrder")),
+					ascending(propertyNumber(occurrence, "exerciseOrder")),
 					ascending(propertyNumber(event, "setOrder")),
 					ascending(column(event, "id")),
 				],
@@ -209,6 +212,7 @@ export const workoutExercisePreviousValuesRecipe = (input: {
 		},
 	});
 	const event = table("event", "previousWorkoutSet");
+	const occurrence = table("event", "previousSetOccurrence");
 	const workout = table("entity", "previousWorkout");
 	const startedAt = propertyDate(workout, "startedAt");
 	return defineRecipe({
@@ -219,16 +223,17 @@ export const workoutExercisePreviousValuesRecipe = (input: {
 				limit: rowLimit,
 				joins: [
 					join("inner", workout, eq(column(event, "sessionEntityId"), column(workout, "id"))),
+					workoutSetOccurrenceJoin(event, occurrence),
 				],
 				selection: {
-					...workoutSetSelection(event),
+					...workoutSetSelection(event, occurrence),
 					workoutStartedAt: selectedField(startedAt, IsoDateString),
 					workoutId: selectedField(column(event, "sessionEntityId"), EntityId),
 				},
 				orderBy: [
 					descending(startedAt),
 					ascending(column(event, "sessionEntityId")),
-					ascending(propertyNumber(event, "exerciseOrder")),
+					ascending(propertyNumber(occurrence, "exerciseOrder")),
 					ascending(propertyNumber(event, "setOrder")),
 					ascending(column(event, "id")),
 				],

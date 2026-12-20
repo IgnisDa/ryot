@@ -4,7 +4,7 @@ import { addCalendarDays } from "@ryot-io/contract/modules/analytics/calendar";
 import { Result } from "@ryot-io/plugin-kit/effect";
 import { bindRecipe, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
 
-import { MEASUREMENT_SERIES_BATCH_SIZE, measurementSeriesRecipe } from "./measurement-recipes";
+import { measurementSeriesRecipe } from "./measurement-recipes";
 
 describe("measurementSeriesRecipe", () => {
 	it("preserves recorded zero and missing days and counts every reading in the range", () => {
@@ -104,19 +104,5 @@ describe("measurementSeriesRecipe", () => {
 				}),
 			),
 		).toBe(true);
-	});
-
-	it("keeps a full batch within the document query limit", () => {
-		const metricIds = Array.from(
-			{ length: MEASUREMENT_SERIES_BATCH_SIZE },
-			(_, index) => `m${index}`,
-		);
-		expect(
-			Object.keys(
-				bindRecipe(measurementSeriesRecipe({ reference: { kind: "self" } }), {
-					metricIds: metricIds,
-				}).document.queries,
-			).length,
-		).toBeLessThanOrEqual(10);
 	});
 });

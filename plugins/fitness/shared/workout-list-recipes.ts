@@ -71,6 +71,7 @@ import {
 	occurrenceHasTaxonomy,
 	occurrenceSets,
 	recordedTargetRole,
+	workoutSetOccurrenceJoin,
 } from "./workout-taxonomy-recipes";
 
 type Reference = PluginIdentityReference;
@@ -95,7 +96,7 @@ export const workoutTotals = (workout: Table, setAlias: string) => {
 	return {
 		setCount: count(set, { where: sets }),
 		personalBests: sum(set, personalBestAwardCount(set), { where: sets }),
-		exerciseCount: countDistinct(set, propertyNumber(set, "exerciseOrder"), { where: sets }),
+		exerciseCount: countDistinct(set, propertyNumber(set, "occurrenceKey"), { where: sets }),
 	};
 };
 
@@ -168,12 +169,16 @@ const previousTemplateWorkoutId = (workout: Table, reference: Reference) => {
 const workoutSetsInclude = (workout: Table) => {
 	const set = table("event", "listWorkoutSet");
 	const exercise = table("entity", "listWorkoutExercise");
+	const occurrence = table("event", "listWorkoutOccurrence");
 	return selectedInclude(set, {
 		limit: 100,
-		joins: [join("inner", exercise, eq(column(set, "entityId"), column(exercise, "id")))],
 		orderBy: [
-			ascending(propertyNumber(set, "exerciseOrder")),
+			ascending(propertyNumber(occurrence, "exerciseOrder")),
 			ascending(propertyNumber(set, "setOrder")),
+		],
+		joins: [
+			join("inner", exercise, eq(column(set, "entityId"), column(exercise, "id"))),
+			workoutSetOccurrenceJoin(set, occurrence),
 		],
 		where: and(
 			eq(column(set, "sessionEntityId"), column(workout, "id")),
@@ -193,7 +198,7 @@ const workoutSetsInclude = (workout: Table) => {
 			duration: selectedField(propertyNumber(set, "duration"), NullableNumber),
 			distance: selectedField(propertyNumber(set, "distance"), NullableNumber),
 			exerciseKind: selectedField(propertyText(set, "exerciseKind"), exerciseKindSchema),
-			exerciseOrder: selectedField(propertyNumber(set, "exerciseOrder"), NullableNumber),
+			exerciseOrder: selectedField(propertyNumber(occurrence, "exerciseOrder"), NullableNumber),
 			personalBests: selectedField(
 				projectionProperty(set, "personalBests"),
 				Schema.NullOr(Schema.Array(PersonalBestSchema)),

@@ -31,7 +31,7 @@ const workoutRecord = (id: string, weight: number, occurredAt: string) => ({
 	setOrder: 0,
 	duration: null,
 	distance: null,
-	exerciseOrder: 0,
+	occurrenceKey: 0,
 	startedAt: occurredAt,
 	sessionEntityId: `workout-${id}`,
 	exerciseKind: "reps_and_weight" as const,
@@ -267,7 +267,7 @@ const addedSet = (index: number) => {
 					weight: set.weight,
 					setOrder: set.setOrder,
 					exerciseKind: set.exerciseKind,
-					exerciseOrder: set.exerciseOrder,
+					occurrenceKey: set.occurrenceKey,
 				},
 			},
 		},
@@ -460,7 +460,7 @@ const setOf = (
 		setOrder: next(4) === 0 ? null : next(3),
 		startedAt: next(5) === 0 ? null : occurredAt,
 		sessionEntityId: `workout-${day}-${next(2)}`,
-		exerciseOrder: next(4) === 0 ? null : next(2),
+		occurrenceKey: next(4) === 0 ? null : next(2),
 	} satisfies HistorySet;
 };
 
@@ -508,7 +508,7 @@ const benchSet = (id: string, day: number, weight: number) => ({
 	weight,
 	reps: 5,
 	setOrder: 0,
-	exerciseOrder: 0,
+	occurrenceKey: 0,
 	sessionEntityId: `workout-${day}`,
 	startedAt: new Date(Date.UTC(2026, 0, day)).toISOString(),
 	occurredAt: new Date(Date.UTC(2026, 0, day)).toISOString(),

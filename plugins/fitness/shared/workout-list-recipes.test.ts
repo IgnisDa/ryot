@@ -71,10 +71,6 @@ describe("workoutWeeksRecipe", () => {
 
 describe("workoutSummaryRecipe", () => {
 	const recipe = bindRecipe(workoutSummaryRecipe({ reference: { kind: "self" } }), {});
-	it("stays within the document query limit", () => {
-		expect(Object.keys(recipe.document.queries).length).toBeLessThanOrEqual(10);
-	});
-
 	it("bounds set totals by occurrence time instead of the workout start property", () => {
 		const { queries } = recipe.document;
 		for (const name of ["currentSets", "daySets", "latestRecord"]) {

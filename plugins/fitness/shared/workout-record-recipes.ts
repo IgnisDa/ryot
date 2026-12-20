@@ -98,8 +98,8 @@ const recordSelection = {
 	duration: selectedField(propertyNumber(event, "duration"), Schema.NullOr(Schema.Finite)),
 	distance: selectedField(propertyNumber(event, "distance"), Schema.NullOr(Schema.Finite)),
 	startedAt: selectedField(propertyDate(workout, "startedAt"), Schema.NullOr(IsoDateString)),
-	exerciseOrder: selectedField(
-		propertyNumber(event, "exerciseOrder"),
+	occurrenceKey: selectedField(
+		propertyNumber(event, "occurrenceKey"),
 		Schema.NullOr(Schema.Finite),
 	),
 };
@@ -120,7 +120,7 @@ const recordRows = <Selection extends typeof recordSelection>(
 			ascending(column(event, "occurredAt")),
 			ascending(propertyDate(workout, "startedAt")),
 			ascending(column(event, "sessionEntityId")),
-			ascending(coalesce(propertyNumber(event, "exerciseOrder"), literal(unorderedLast))),
+			ascending(coalesce(propertyNumber(event, "occurrenceKey"), literal(unorderedLast))),
 			ascending(coalesce(propertyNumber(event, "setOrder"), literal(unorderedLast))),
 			ascending(column(event, "id")),
 		],
@@ -285,12 +285,12 @@ export const workoutRecordPosition = (set: WorkoutRecordSet): WorkoutRecordPosit
 	set.occurredAt,
 	set.startedAt,
 	set.sessionEntityId,
-	set.exerciseOrder ?? unorderedLast,
+	set.occurrenceKey ?? unorderedLast,
 	set.setOrder ?? unorderedLast,
 	set.id,
 ];
 
-/** Record order: occurrence, workout start (a missing one last), workout, exercise and set order, ID. */
+/** Record order: occurrence, workout start (a missing one last), workout, occurrence key, set order, ID. */
 export const compareWorkoutRecordPositions = (
 	left: WorkoutRecordPosition,
 	right: WorkoutRecordPosition,

@@ -24,7 +24,7 @@ const workoutRecord = (overrides: Readonly<Record<string, unknown>> = {}) => ({
 	setOrder: 1,
 	distance: null,
 	duration: null,
-	exerciseOrder: null,
+	occurrenceKey: null,
 	sessionEntityId: "workout-1",
 	exerciseKind: "reps_and_weight",
 	startedAt: "2026-01-01T00:00:00.000Z",
@@ -91,7 +91,7 @@ describe("workout record recipes", () => {
 				direction: "asc",
 				expr: { type: "column", field: "sessionEntityId", tableAlias: "workoutRecord" },
 			},
-			orderedLast("exerciseOrder"),
+			orderedLast("occurrenceKey"),
 			orderedLast("setOrder"),
 			{ direction: "asc", expr: { field: "id", type: "column", tableAlias: "workoutRecord" } },
 		]);

@@ -2,6 +2,7 @@ import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 import { DateTime } from "@ryot-io/plugin-kit/effect";
 import {
 	addCalendarDays,
+	calendarBuckets,
 	calendarPeriod,
 	localDateOf,
 	type ReportingCalendar,
@@ -50,22 +51,6 @@ export const periodRange = (key: PeriodKey) => ({
 	kind: "rolling" as const,
 	days: periodOf(key).days,
 });
-
-export const summaryWindows = (period: PeriodKey, now: number, timeZone: TimeZone) => {
-	const today = localDateOf(now, timeZone);
-	const days = periodOf(period).days;
-	const window = (endOffset: number, length: number) =>
-		calendarPeriod(
-			addCalendarDays(today, endOffset - length + 1),
-			addCalendarDays(today, endOffset),
-			timeZone,
-		);
-	return {
-		current: window(0, days),
-		previous: window(-days, days),
-		days: window(0, HEATMAP_WEEKS * 7 + 2),
-	};
-};
 
 const keyDate = (key: string) => new Date(`${key}T00:00:00.000Z`);
 
@@ -492,14 +477,29 @@ export const buildHeatmap = (
 	now: number,
 	{ timeZone, weekStart }: ReportingCalendar,
 ) => {
-	const days = new Map(summary.days.map((day) => [localDateOf(day.at, timeZone), day]));
-	const volumes = [...days.values()]
+	const today = localDateOf(now, timeZone);
+	const currentWeek = startOfCalendarUnit(today, "week", weekStart);
+	const first = addCalendarDays(currentWeek, (1 - HEATMAP_WEEKS) * 7);
+	const days = new Map(
+		calendarBuckets(summary.days, {
+			timeZone,
+			weekStart,
+			grouping: "day",
+			at: (day) => day.at,
+			period: calendarPeriod(first, today, timeZone),
+		}).map(({ date, points }) => [
+			date,
+			{
+				trained: points.some(({ workouts }) => workouts > 0),
+				volume: points.reduce((volume, point) => volume + point.volume, 0),
+			},
+		]),
+	);
+	const volumes = summary.days
 		.flatMap(({ volume }) => (volume > 0 ? [volume] : []))
 		.sort((left, right) => left - right);
 	const quartile = (fraction: number) => volumes[Math.floor((volumes.length - 1) * fraction)] ?? 0;
 	const thresholds = [quartile(0.25), quartile(0.5), quartile(0.75)];
-	const today = localDateOf(now, timeZone);
-	const currentWeek = startOfCalendarUnit(localDateOf(now, timeZone), "week", weekStart);
 	const weeks = Array.from({ length: HEATMAP_WEEKS }, (_week, index) => {
 		const key = addCalendarDays(currentWeek, (index - HEATMAP_WEEKS + 1) * 7);
 		const cells = Array.from({ length: 7 }, (_day, offset) => {
@@ -508,7 +508,7 @@ export const buildHeatmap = (
 			if (day > today) {
 				return { key: day, level: null };
 			}
-			if (entry === undefined || entry.workouts === 0) {
+			if (!entry?.trained) {
 				return { key: day, level: 0 };
 			}
 			return { key: day, level: 1 + thresholds.filter((value) => entry.volume > value).length };

@@ -13,7 +13,10 @@ import clsx from "clsx";
 import { useMemo } from "react";
 
 import { countEquipmentOccurrences, countMuscleSets } from "../../../shared/fitness-metrics";
-import type { WorkoutDetails } from "../../../shared/workout-details-recipes";
+import type {
+	WorkoutDetailComparison,
+	WorkoutDetails,
+} from "../../../shared/workout-details-recipes";
 import type { WorkoutPreferenceSettings } from "../../../shared/workout-editor-preferences";
 import { DisplayPreferences } from "../../display-preferences";
 import { WorkoutMediaViewer } from "../../media-viewer";
@@ -32,7 +35,7 @@ import {
 	WorkoutSession,
 	WorkoutSummaryRow,
 } from "../../workout/overview";
-import { workoutDetailsQuery } from "../../workout/queries";
+import { workoutDetailsComparisonsQuery, workoutDetailsQuery } from "../../workout/queries";
 
 export default function WorkoutDetailsPage() {
 	const location = usePluginLocation();
@@ -43,15 +46,16 @@ export function WorkoutDetailsView(props: {
 	readonly compact: boolean;
 	readonly proAvailable: boolean;
 	readonly workout: WorkoutDetails;
+	readonly comparisons?: undefined | readonly WorkoutDetailComparison[];
 	readonly settings: Pick<WorkoutPreferenceSettings, "unitSystem" | "energyUnit">;
 }) {
 	const displayText = useDisplayText();
 	const formatters = useFormatters();
 	const text = useFitnessMessages();
-	const { compact, workout } = props;
+	const { compact, workout, comparisons } = props;
 	const imperial = props.settings.unitSystem === "imperial";
 	const view = useMemo(() => {
-		const groups = buildExerciseGroups(workout);
+		const groups = buildExerciseGroups(workout, comparisons);
 		const summary = summarizeWorkout(workout, groups);
 		return {
 			groups,
@@ -65,7 +69,7 @@ export function WorkoutDetailsView(props: {
 				formatters.compareText,
 			),
 		};
-	}, [formatters, workout]);
+	}, [formatters, workout, comparisons]);
 	return (
 		<ManagedAssetProvider
 			assets={collectManagedAssetLocators(
@@ -117,7 +121,8 @@ export function WorkoutDetailsView(props: {
 
 function WorkoutDetailsScreen(props: { readonly entityId: string }) {
 	const { compact } = useRyotViewport();
-	const result = useRyotQuery(workoutDetailsQuery, { entityId: props.entityId });
+	const result = useRyotQuery(workoutDetailsQuery, props);
+	const comparisons = useRyotQuery(workoutDetailsComparisonsQuery, props);
 	return (
 		<WorkoutProcessing workoutId={props.entityId}>
 			<PluginScreenFrame hideTitle title={result.data?.name ?? null}>
@@ -128,6 +133,7 @@ function WorkoutDetailsScreen(props: { readonly entityId: string }) {
 							compact={compact}
 							proAvailable={context.pro}
 							settings={context.settings}
+							comparisons={comparisons.data}
 						/>
 					)}
 				</DisplayPreferences>
@@ -140,6 +146,7 @@ function WorkoutDetailsBody(props: {
 	readonly compact: boolean;
 	readonly proAvailable: boolean;
 	readonly result: RyotQueryResult<null | WorkoutDetails>;
+	readonly comparisons: undefined | readonly WorkoutDetailComparison[];
 	readonly settings: Pick<WorkoutPreferenceSettings, "unitSystem" | "energyUnit">;
 }) {
 	const text = useFitnessMessages();
@@ -151,6 +158,7 @@ function WorkoutDetailsBody(props: {
 				compact={compact}
 				workout={workout}
 				settings={props.settings}
+				comparisons={props.comparisons}
 				proAvailable={props.proAvailable}
 			/>
 		);

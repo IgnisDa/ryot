@@ -35,7 +35,7 @@ const SetProperties = Schema.Struct({
 	duration: Schema.optional(Schema.Finite),
 	distance: Schema.optional(Schema.Finite),
 	setOrder: Schema.optional(Schema.Finite),
-	exerciseOrder: Schema.optional(Schema.Finite),
+	occurrenceKey: Schema.optional(Schema.Finite),
 });
 
 const setOf = Effect.fnUntraced(function* (image: FoldEventImage) {
@@ -49,7 +49,7 @@ const setOf = Effect.fnUntraced(function* (image: FoldEventImage) {
 		distance: properties.distance ?? null,
 		setOrder: properties.setOrder ?? null,
 		exerciseKind: properties.exerciseKind,
-		exerciseOrder: properties.exerciseOrder ?? null,
+		occurrenceKey: properties.occurrenceKey ?? null,
 	};
 });
 
