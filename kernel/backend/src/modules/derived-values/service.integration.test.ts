@@ -1368,6 +1368,76 @@ layer(testLayer)((test) => {
 	);
 
 	test.effect(
+		"waits to export restored fold evidence until replay can carry it into the next archive",
+		() =>
+			Effect.gen(function* () {
+				const { first, second, installed } = yield* setup((subject) =>
+					Effect.map(countingFold(subject), (output) => ({
+						...output,
+						value: subject.absorbed[0]?.value ?? output.value,
+					})),
+				);
+				const pluginId = PluginId.make(installed.pluginId);
+				const session = yield* DatabaseSession;
+				const backup = yield* BackupExportRepository.make;
+				const unsettled = backup.hasUnsettledCalculatedEvents(userId);
+				yield* queueEvents(installed.pluginId, [{ entityId: second, value: "pending" }]);
+				expect(yield* unsettled).toBe(false);
+				const folds = yield* Folds;
+				const pending = yield* folds.pendingRevisions(userId, pluginId, [second]);
+				yield* session.transaction(folds.failed(userId, pluginId, pending));
+				expect(yield* subjectState(second)).toEqual([{ replay: true, status: "failed" }]);
+				expect(yield* unsettled).toBe(false);
+
+				const events = yield* EventsRepository;
+				const marks = yield* FoldMarks;
+				const eventId = yield* randomUuid;
+				const value = { runs: 7 };
+				yield* session.transaction(
+					Effect.gen(function* () {
+						yield* events.insertMany([
+							{
+								userId,
+								id: eventId,
+								entityId: first,
+								sessionEntityId: null,
+								eventSchemaSlug: "changed",
+								eventSchemaPluginId: pluginId,
+								properties: { value: "restored" },
+								occurredAt: DateTime.toDate(DateTime.makeUnsafe("2026-01-01T00:00:00.000Z")),
+							},
+						]);
+						yield* marks.insertMany([
+							{
+								userId,
+								pluginId,
+								targetId: first,
+								kind: "absorbed",
+								subjectEntityId: first,
+								value: { value, ids: { archived: first } },
+							},
+						]);
+						yield* marks.queueRebuilds([{ userId, pluginId }]);
+					}),
+				);
+				expect(yield* subjectState(first)).toEqual([]);
+				expect(yield* storedChanges(first)).toEqual([]);
+				expect(yield* unsettled).toBe(true);
+
+				yield* runRebuildJob(pluginId);
+				expect(yield* unsettled).toBe(true);
+				yield* runFoldJob(pluginId, [first]);
+				expect(yield* unsettled).toBe(false);
+				const exported = yield* backup.listFoldValues(userId, {
+					limit: 1,
+					after: { entityId: first, pluginId: "" },
+				});
+				expect(exported).toEqual([{ value, pluginId, entityId: first }]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"writes a fold's result when a write lands during its run, keeps the changes it did not read and replays next",
 		() =>
 			Effect.scoped(
@@ -1593,7 +1663,7 @@ layer(testLayer)((test) => {
 				);
 				const { pluginId } = installed;
 				yield* createChanged(pluginId, first, ["one"]);
-				const [event] = yield* queueEvents(pluginId, [{ entityId: first, value: "two" }]);
+				const [event] = yield* queueEvents(pluginId, [{ value: "two", entityId: first }]);
 				assert(event);
 				const key = `${userId}:${pluginId}:${first}`;
 				const session = yield* DatabaseSession;

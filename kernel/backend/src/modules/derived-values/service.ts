@@ -950,8 +950,8 @@ export class Folds extends Context.Service<Folds>()(
 					run.userId,
 					run.pluginId,
 					kept.map(({ prepared }) => ({
-						entityId: prepared.entry.subject.entityId,
 						revision: prepared.revision,
+						entityId: prepared.entry.subject.entityId,
 					})),
 				);
 				const { changed, revisions } = yield* persist(transaction, run, applied, timeZone);

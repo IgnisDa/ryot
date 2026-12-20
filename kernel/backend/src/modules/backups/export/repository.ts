@@ -441,6 +441,20 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 											and e.properties ? (event_schema.history->>'calculatedBy'))
 									))
 								)
+						) or exists (
+							select 1
+							from derived_value v
+							join plugin p on p.id = v.plugin_id
+							join definition_entity_schema entity_schema
+								on entity_schema.plugin_revision_id = p.active_revision_id
+							join definition_event_schema event_schema on event_schema.entity_schema_id = entity_schema.id
+							where v.user_id = ${userId} and v.kind = 'absorbed'
+								and v.target_id = v.subject_entity_id and v.value->'value' <> 'null'::jsonb
+								and event_schema.history->>'calculatedBy' is not null
+								and exists (
+									select 1 from event e where e.user_id = v.user_id
+										and (e.entity_id = v.subject_entity_id or e.session_entity_id = v.subject_entity_id)
+								)
 						) as unsettled`,
 						"objects",
 					),
