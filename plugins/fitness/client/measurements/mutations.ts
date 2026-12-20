@@ -4,46 +4,40 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
-import {
+import type {
 	MeasurementMetricPinInput,
-	measurementMetricPinOperationSlug,
 	MeasurementMetricPinOutput,
 } from "../../shared/measurement-metric-operations";
-import {
-	type MeasurementEntry,
+import type {
+	MeasurementEntry,
 	MeasurementReadingDeleteInput,
-	measurementReadingDeleteOperationSlug,
-	MeasurementReadingLogInput,
-	measurementReadingLogOperationSlug,
 	MeasurementReadingUpdateInput,
-	measurementReadingUpdateOperationSlug,
 } from "../../shared/measurement-reading-operations";
 import { catalogMessage } from "../../shared/messages.generated";
-import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import {
+	measurementMetricPinContract,
+	measurementReadingDeleteContract,
+	measurementReadingLogContract,
+	measurementReadingUpdateContract,
+} from "../../shared/operation-contracts";
 import type { FitnessText } from "../messages";
 
 export const logReadingsSubmission = createRyotBackgroundSubmission({
-	packageId: PLUGIN_PACKAGE_ID,
-	inputSchema: MeasurementReadingLogInput,
-	slug: measurementReadingLogOperationSlug,
+	contract: measurementReadingLogContract,
 	input: ({ input, submittedAt, submissionId }) => ({ ...input.entry, submittedAt, submissionId }),
 	label: (input: { readonly label: LocalMessage; readonly entry: MeasurementEntry }) => input.label,
 });
 
 export const updateReadingsSubmission = createRyotBackgroundSubmission({
-	packageId: PLUGIN_PACKAGE_ID,
 	input: ({ input }) => input.update,
-	inputSchema: MeasurementReadingUpdateInput,
-	slug: measurementReadingUpdateOperationSlug,
+	contract: measurementReadingUpdateContract,
 	label: (_input: { readonly update: typeof MeasurementReadingUpdateInput.Type }) =>
 		catalogMessage("client.measurements.updated"),
 });
 
 export const deleteReadingsSubmission = createRyotBackgroundSubmission({
-	packageId: PLUGIN_PACKAGE_ID,
 	input: ({ input }) => input.remove,
-	inputSchema: MeasurementReadingDeleteInput,
-	slug: measurementReadingDeleteOperationSlug,
+	contract: measurementReadingDeleteContract,
 	label: (_input: { readonly remove: typeof MeasurementReadingDeleteInput.Type }) =>
 		catalogMessage("client.measurements.deleted"),
 });
@@ -52,13 +46,7 @@ export const pinMetricMutation = createRyotMutation<
 	MeasurementMetricPinInput,
 	typeof MeasurementMetricPinOutput.Type
 >(({ input, client }) =>
-	client.operations.invoke({
-		input,
-		packageId: PLUGIN_PACKAGE_ID,
-		output: MeasurementMetricPinOutput,
-		inputSchema: MeasurementMetricPinInput,
-		slug: measurementMetricPinOperationSlug,
-	}),
+	client.operations.invoke({ input, contract: measurementMetricPinContract }),
 );
 
 export const readingFailureMessage = (

@@ -17,8 +17,8 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";
 
+import { exerciseOverrideUpdateContract } from "../../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
-import { exerciseOverrideUpdateOperationSlug } from "../../../shared/workout-editor-operations";
 import {
 	emptyTotals,
 	exerciseDetails,
@@ -478,7 +478,7 @@ describe("exercise details view", () => {
 						return operation;
 					}),
 				);
-				expect(request.operationSlug).toBe(exerciseOverrideUpdateOperationSlug);
+				expect(request.operationSlug).toBe(exerciseOverrideUpdateContract.operationSlug);
 				expect(request.input).toEqual({
 					exerciseId: "exercise-1",
 					overrides: {

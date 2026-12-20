@@ -12,12 +12,9 @@ import { DestructiveConfirmation, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useRef, useState } from "react";
 
 import type { ExerciseKind } from "../../shared/exercise-kinds";
-import {
-	ExerciseMergeInputSchema,
-	exerciseMergeOperationSlug,
-	ExerciseMergeOutputSchema,
-} from "../../shared/exercise-merge-operations";
-import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import type { ExerciseMergeOutputSchema } from "../../shared/exercise-merge-operations";
+import { ExerciseMergeInputSchema } from "../../shared/exercise-merge-operations";
+import { exerciseMergeContract } from "../../shared/operation-contracts";
 import { type FitnessText, useExerciseLabels, useFitnessMessages } from "../messages";
 import { ExercisePicker } from "../workout-editor/exercise-picker";
 import type { PickerExercise } from "../workout-editor/picker-model";
@@ -28,10 +25,7 @@ const mergeMutation = createRyotMutation<
 >(({ input, client }) =>
 	client.operations.invoke({
 		refreshOnSuccess: false,
-		packageId: PLUGIN_PACKAGE_ID,
-		slug: exerciseMergeOperationSlug,
-		output: ExerciseMergeOutputSchema,
-		inputSchema: ExerciseMergeInputSchema,
+		contract: exerciseMergeContract,
 		input: {
 			mergeFrom: ExerciseMergeInputSchema.fields.mergeFrom.make(input.mergeFrom),
 			mergeInto: ExerciseMergeInputSchema.fields.mergeInto.make(input.mergeInto),

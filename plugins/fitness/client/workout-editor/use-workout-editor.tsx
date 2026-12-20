@@ -19,12 +19,8 @@ import {
 import { Effect, Semaphore } from "@ryot-io/plugin-kit/effect";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
+import { workoutEditorSaveContract } from "../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import {
-	WorkoutEditorSaveInputSchema,
-	workoutEditorSaveOperationSlug,
-	WorkoutEditorSaveOutputSchema,
-} from "../../shared/workout-editor-operations";
 import { type FitnessText, useFitnessMessages } from "../messages";
 import type { FitnessT } from "../workout/format";
 import { loadWorkoutEditorContext } from "./context-query";
@@ -89,12 +85,9 @@ const createEditorSession = (
 			client.operations
 				.invokeCommitted({
 					input: submission,
-					packageId: PLUGIN_PACKAGE_ID,
 					submittedAt: submission.submittedAt,
-					slug: workoutEditorSaveOperationSlug,
-					output: WorkoutEditorSaveOutputSchema,
+					contract: workoutEditorSaveContract,
 					idempotencyKey: submission.submissionId,
-					inputSchema: WorkoutEditorSaveInputSchema,
 				})
 				.pipe(
 					Effect.flatMap(

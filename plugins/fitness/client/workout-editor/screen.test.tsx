@@ -22,18 +22,18 @@ import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";
 
 import type { ExerciseKind } from "../../shared/exercise-kinds";
-import {
-	MeasurementReadingLogInput,
-	measurementReadingLogOperationSlug,
-} from "../../shared/measurement-reading-operations";
+import { MeasurementReadingLogInput } from "../../shared/measurement-reading-operations";
 import type { MeasurementSummary } from "../../shared/measurement-recipes";
+import {
+	measurementReadingLogContract,
+	workoutEditorSaveContract,
+} from "../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import {
 	decodeWorkoutEditorDraft,
 	encodeWorkoutEditorDraft,
 	WorkoutEditorDraftSchema,
 } from "../../shared/workout-editor-draft";
-import { workoutEditorSaveOperationSlug } from "../../shared/workout-editor-operations";
 import { fitnessCatalogs } from "../../tests/client/test-text";
 import { WorkoutEditorScreen } from "./screen";
 
@@ -267,7 +267,7 @@ const openEditor = (
 					type: "ios-live-activity-result",
 				});
 			} else if (request.type === "background-operation-request") {
-				if (request.operationSlug === measurementReadingLogOperationSlug) {
+				if (request.operationSlug === measurementReadingLogContract.operationSlug) {
 					readingInputs.push(request.input);
 				}
 				page.send({
@@ -294,10 +294,10 @@ const openEditor = (
 					},
 				});
 			} else if (request.type === "operation-request") {
-				if (request.operationSlug === workoutEditorSaveOperationSlug) {
+				if (request.operationSlug === workoutEditorSaveContract.operationSlug) {
 					saveInputs.push(request.input);
 				}
-				if (storage.offline && request.operationSlug === workoutEditorSaveOperationSlug) {
+				if (storage.offline && request.operationSlug === workoutEditorSaveContract.operationSlug) {
 					page.send({
 						outcome: "failure",
 						reason: "transport",
@@ -308,18 +308,18 @@ const openEditor = (
 					continue;
 				}
 				const value: JsonValue =
-					request.operationSlug === measurementReadingLogOperationSlug ? { count: 2 } : {};
+					request.operationSlug === measurementReadingLogContract.operationSlug ? { count: 2 } : {};
 				page.send({
 					value,
 					outcome: "success",
 					type: "operation-result",
 					requestId: request.requestId,
 					committed:
-						request.operationSlug === workoutEditorSaveOperationSlug
+						request.operationSlug === workoutEditorSaveContract.operationSlug
 							? { events: [], entityId: EntityId.make("saved-workout") }
 							: { events: [] },
 				});
-				if (request.operationSlug === workoutEditorSaveOperationSlug) {
+				if (request.operationSlug === workoutEditorSaveContract.operationSlug) {
 					saveListeners.forEach((listener) => listener(request.input));
 				}
 			} else if (request.type === "ryotql-request") {

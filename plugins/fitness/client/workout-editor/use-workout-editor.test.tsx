@@ -22,16 +22,14 @@ import { it } from "@voila.dev/effect-bun-test";
 import * as Deferred from "effect/Deferred";
 import { act, useEffect, useRef, useState } from "react";
 
+import { workoutEditorSaveContract } from "../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import {
 	decodeWorkoutEditorDraft,
 	encodeWorkoutEditorDraft,
 	WorkoutEditorDraftSchema,
 } from "../../shared/workout-editor-draft";
-import {
-	type WorkoutEditorSaveInputSchema,
-	workoutEditorSaveOperationSlug,
-} from "../../shared/workout-editor-operations";
+import type { WorkoutEditorSaveInputSchema } from "../../shared/workout-editor-operations";
 import { liveDraft, preferenceSettings, startTime } from "../../tests/client/draft-fixtures";
 import { fitnessCatalogs } from "../../tests/client/test-text";
 import { useInitialDraft } from "./use-initial-draft";
@@ -364,7 +362,7 @@ const saveProbeHarness = Effect.fnUntraced(function* (
 						requestId: request.requestId,
 					});
 				} else if (request.type === "operation-request") {
-					const isSave = request.operationSlug === workoutEditorSaveOperationSlug;
+					const isSave = request.operationSlug === workoutEditorSaveContract.operationSlug;
 					if (isSave && saveFailure !== undefined) {
 						page.send({
 							outcome: "failure",
@@ -405,7 +403,7 @@ const saveProbeHarness = Effect.fnUntraced(function* (
 				stage = "persistence";
 			} else if (
 				request.type === "operation-request" &&
-				request.operationSlug === workoutEditorSaveOperationSlug
+				request.operationSlug === workoutEditorSaveContract.operationSlug
 			) {
 				stage = "invocation";
 			} else if (request.type === "device-storage-request" && request.action === "remove") {
@@ -498,7 +496,7 @@ it.live(
 						.filter(
 							(request) =>
 								request.type === "operation-request" &&
-								request.operationSlug === workoutEditorSaveOperationSlug,
+								request.operationSlug === workoutEditorSaveContract.operationSlug,
 						),
 				).toHaveLength(1);
 				expect(
@@ -536,7 +534,7 @@ it.live(
 					.filter(
 						(request) =>
 							request.type === "operation-request" &&
-							request.operationSlug === workoutEditorSaveOperationSlug,
+							request.operationSlug === workoutEditorSaveContract.operationSlug,
 					);
 			try {
 				yield* Effect.promise(() =>
@@ -644,7 +642,7 @@ for (const stage of ["persistence", "invocation", "cleanup"] as const) {
 							.filter(
 								(request) =>
 									request.type === "operation-request" &&
-									request.operationSlug === workoutEditorSaveOperationSlug,
+									request.operationSlug === workoutEditorSaveContract.operationSlug,
 							),
 					).toHaveLength(1);
 					expect(

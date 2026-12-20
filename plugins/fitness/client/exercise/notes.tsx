@@ -20,14 +20,17 @@ import clsx from "clsx";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import type { ExerciseDetails } from "../../shared/exercise-details-recipes";
-import {
+import type {
 	ExerciseNoteCreateInput,
 	ExerciseNoteDeleteInput,
-	exerciseNoteOperationSlugs,
 	ExerciseNoteUpdateInput,
 } from "../../shared/exercise-note-operations";
 import { catalogMessage } from "../../shared/messages.generated";
-import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import {
+	exerciseNoteCreateContract,
+	exerciseNoteDeleteContract,
+	exerciseNoteUpdateContract,
+} from "../../shared/operation-contracts";
 import { type FitnessText, useFitnessMessages } from "../messages";
 import { formatShortDate, joinMeta } from "../workout/format";
 import type { WorkoutNote } from "./details-model";
@@ -36,28 +39,22 @@ import { cardHeadingClass, sectionHeadingClass } from "./styles";
 type Note = ExerciseDetails["notes"][number];
 
 const createNote = createRyotBackgroundSubmission({
-	packageId: PLUGIN_PACKAGE_ID,
 	input: ({ input }) => input.note,
-	inputSchema: ExerciseNoteCreateInput,
-	slug: exerciseNoteOperationSlugs.create,
+	contract: exerciseNoteCreateContract,
 	label: (_input: { readonly note: ExerciseNoteCreateInput }) =>
 		catalogMessage("client.exercise.notes.saved"),
 });
 
 const updateNote = createRyotBackgroundSubmission({
-	packageId: PLUGIN_PACKAGE_ID,
 	input: ({ input }) => input.note,
-	inputSchema: ExerciseNoteUpdateInput,
-	slug: exerciseNoteOperationSlugs.update,
+	contract: exerciseNoteUpdateContract,
 	label: (_input: { readonly note: ExerciseNoteUpdateInput }) =>
 		catalogMessage("client.exercise.notes.updated"),
 });
 
 const deleteNote = createRyotBackgroundSubmission({
-	packageId: PLUGIN_PACKAGE_ID,
 	input: ({ input }) => input.note,
-	inputSchema: ExerciseNoteDeleteInput,
-	slug: exerciseNoteOperationSlugs.delete,
+	contract: exerciseNoteDeleteContract,
 	label: (_input: { readonly note: ExerciseNoteDeleteInput }) =>
 		catalogMessage("client.exercise.notes.deleted"),
 });

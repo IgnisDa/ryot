@@ -11,21 +11,18 @@ import {
 import { DestructiveConfirmation } from "@ryot-io/plugin-ui-sdk";
 import { useEffect } from "react";
 
-import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 import {
-	WorkoutDeleteInputSchema,
-	workoutDeleteOperationSlug,
-	WorkoutDeleteOutputSchema,
-	workoutTemplateDeleteOperationSlug,
-} from "../shared/workout-delete-operations";
+	workoutDeleteContract,
+	workoutTemplateDeleteContract,
+} from "../shared/operation-contracts";
+import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+import type { WorkoutDeleteOutputSchema } from "../shared/workout-delete-operations";
+import { WorkoutDeleteInputSchema } from "../shared/workout-delete-operations";
 import { useFitnessMessages } from "./messages";
 
 const entityKinds = {
-	workout: { savedViewSlug: "all-workouts", operationSlug: workoutDeleteOperationSlug },
-	template: {
-		savedViewSlug: "all-workout-templates",
-		operationSlug: workoutTemplateDeleteOperationSlug,
-	},
+	workout: { savedViewSlug: "all-workouts", contract: workoutDeleteContract },
+	template: { savedViewSlug: "all-workout-templates", contract: workoutTemplateDeleteContract },
 };
 
 type DeleteInput = { readonly entityId: string; readonly kind: keyof typeof entityKinds };
@@ -36,10 +33,7 @@ const deleteEntity = createRyotMutation<
 >(({ input, client }) =>
 	client.operations.invoke({
 		refreshOnSuccess: false,
-		packageId: PLUGIN_PACKAGE_ID,
-		output: WorkoutDeleteOutputSchema,
-		inputSchema: WorkoutDeleteInputSchema,
-		slug: entityKinds[input.input.kind].operationSlug,
+		contract: entityKinds[input.input.kind].contract,
 		...submissionInvocation({
 			...input,
 			input: { entityId: WorkoutDeleteInputSchema.fields.entityId.make(input.input.entityId) },

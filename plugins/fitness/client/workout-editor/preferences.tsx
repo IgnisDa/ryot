@@ -10,16 +10,13 @@ import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { useEffect } from "react";
 
 import type { ExerciseKind } from "../../shared/exercise-kinds";
-import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import { exerciseOverrideUpdateContract } from "../../shared/operation-contracts";
 import type {
 	WorkoutEditorDisplay,
 	WorkoutEditorOccurrence,
 } from "../../shared/workout-editor-draft";
-import {
-	ExerciseOverrideUpdateInputSchema,
-	exerciseOverrideUpdateOperationSlug,
-	ExerciseOverrideUpdateOutputSchema,
-} from "../../shared/workout-editor-operations";
+import type { ExerciseOverrideUpdateOutputSchema } from "../../shared/workout-editor-operations";
+import { ExerciseOverrideUpdateInputSchema } from "../../shared/workout-editor-operations";
 import {
 	type WorkoutExerciseOverrides,
 	WorkoutExerciseOverridesSchema,
@@ -263,13 +260,7 @@ const updateOverrides = createRyotMutation<
 	typeof ExerciseOverrideUpdateInputSchema.Type,
 	typeof ExerciseOverrideUpdateOutputSchema.Type
 >(({ input, client }) =>
-	client.operations.invoke({
-		input,
-		packageId: PLUGIN_PACKAGE_ID,
-		slug: exerciseOverrideUpdateOperationSlug,
-		output: ExerciseOverrideUpdateOutputSchema,
-		inputSchema: ExerciseOverrideUpdateInputSchema,
-	}),
+	client.operations.invoke({ input, contract: exerciseOverrideUpdateContract }),
 );
 
 function useExerciseDefaults(

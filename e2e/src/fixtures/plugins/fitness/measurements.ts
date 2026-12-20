@@ -1,8 +1,8 @@
 import {
-	measurementMetricCreateRecipe,
-	measurementReadingLogRecipe,
-	measurementReadingUpdateRecipe,
-} from "@ryot-io/fitness-plugin/contracts/operation-recipes";
+	measurementMetricCreateContract,
+	measurementReadingLogContract,
+	measurementReadingUpdateContract,
+} from "@ryot-io/fitness-plugin/contracts/operation-contracts";
 import {
 	type MeasurementEntryReading,
 	measurementPageReadingsRecipe,
@@ -18,8 +18,8 @@ import {
 	invokeEncodedCommittingOperation,
 	invokeEncodedOperation,
 	invokeOperation,
-	type RecipeEncodedInput,
-	type RecipeInput,
+	type OperationEncodedInput,
+	type OperationInput,
 } from "~/fixtures/kernel/operations";
 import type { RyotQLPayload } from "~/fixtures/kernel/ryotql";
 import { requirePresent } from "~/support/assertions";
@@ -28,16 +28,19 @@ import { fitnessRecipes } from "./exercises";
 
 export const createMeasurementMetric = (
 	client: Client,
-	input: RecipeEncodedInput<typeof measurementMetricCreateRecipe>,
+	input: OperationEncodedInput<typeof measurementMetricCreateContract>,
 ) =>
-	invokeEncodedCommittingOperation(client, measurementMetricCreateRecipe, input).pipe(
+	invokeEncodedCommittingOperation(client, measurementMetricCreateContract, input).pipe(
 		Effect.map(({ committed }) => ({
 			entityId: requirePresent(committed.entityId, "Expected the created metric ID"),
 		})),
 	);
 
 type SubmissionKeys = "submittedAt" | "submissionId";
-type ReadingLogInput = RecipeEncodedInput<typeof measurementReadingLogRecipe>;
+type ReadingLogInput = Extract<
+	OperationEncodedInput<typeof measurementReadingLogContract>,
+	{ readonly values: readonly unknown[] }
+>;
 
 export const logMeasurementReadings = (
 	client: Client,
@@ -46,7 +49,7 @@ export const logMeasurementReadings = (
 	const submissionId = input.submissionId ?? crypto.randomUUID();
 	return invokeEncodedOperation(
 		client,
-		measurementReadingLogRecipe,
+		measurementReadingLogContract,
 		{ ...input, submissionId, submittedAt: input.submittedAt ?? new Date().toISOString() },
 		{ idempotencyKey: submissionId },
 	);
@@ -54,8 +57,8 @@ export const logMeasurementReadings = (
 
 export const updateMeasurementReadings = (
 	client: Client,
-	input: RecipeInput<typeof measurementReadingUpdateRecipe>,
-) => invokeOperation(client, measurementReadingUpdateRecipe, input);
+	input: OperationInput<typeof measurementReadingUpdateContract>,
+) => invokeOperation(client, measurementReadingUpdateContract, input);
 
 export const readMeasurementLogReadings = Effect.fn(function* (
 	client: Client,

@@ -4,27 +4,18 @@ import { Button, Dialog, Field, StatusMessage, TextField } from "@ryot-io/plugin
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { type RefObject, useEffect, useRef } from "react";
 
-import {
-	MeasurementMetricCreateInput,
-	measurementMetricCreateOperationSlug,
-	MeasurementMetricCreateOutput,
-} from "../../shared/measurement-metric-operations";
+import type { MeasurementMetricCreateOutput } from "../../shared/measurement-metric-operations";
+import { MeasurementMetricCreateInput } from "../../shared/measurement-metric-operations";
 import { measurementMetricKey, measurementMetricUnit } from "../../shared/measurement-metrics";
 import type { MeasurementSummary } from "../../shared/measurement-recipes";
-import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import { measurementMetricCreateContract } from "../../shared/operation-contracts";
 import { useFitnessMessages } from "../messages";
 
 const createMetricMutation = createRyotMutation<
 	MeasurementMetricCreateInput,
 	typeof MeasurementMetricCreateOutput.Type
 >(({ input, client }) =>
-	client.operations.invoke({
-		input,
-		packageId: PLUGIN_PACKAGE_ID,
-		output: MeasurementMetricCreateOutput,
-		inputSchema: MeasurementMetricCreateInput,
-		slug: measurementMetricCreateOperationSlug,
-	}),
+	client.operations.invoke({ input, contract: measurementMetricCreateContract }),
 );
 
 export function AddMetricDialog(props: {

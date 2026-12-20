@@ -14,8 +14,8 @@ import { Button, Dialog, Notice, SegmentedControl } from "@ryot-io/plugin-ui-sdk
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { useEffect, useState } from "react";
 
+import { workoutTimeCorrectionContract } from "../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { workoutTimeCorrectionOperationSlug } from "../../shared/workout-editor-operations";
 import {
 	type WorkoutProperties,
 	WorkoutPropertiesSchema,
@@ -25,7 +25,7 @@ import {
 	type WorkoutEditorBaseline,
 	workoutEditorEntityRecipe,
 } from "../../shared/workout-editor-recipes";
-import {
+import type {
 	WorkoutTimeCorrectionInputSchema,
 	WorkoutTimeCorrectionOutputSchema,
 } from "../../shared/workout-time-operations";
@@ -47,10 +47,7 @@ const correctTime = createRyotMutation<
 	typeof WorkoutTimeCorrectionOutputSchema.Type
 >(({ input, client }) =>
 	client.operations.invoke({
-		packageId: PLUGIN_PACKAGE_ID,
-		slug: workoutTimeCorrectionOperationSlug,
-		output: WorkoutTimeCorrectionOutputSchema,
-		inputSchema: WorkoutTimeCorrectionInputSchema,
+		contract: workoutTimeCorrectionContract,
 		...submissionInvocation(input),
 	}),
 );
