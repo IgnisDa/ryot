@@ -10,6 +10,11 @@
 		"test": { "dependsOn": ["$TURBO_EXTENDS$", "build"] },
 		"test:integration": {
 			"dependsOn": ["$TURBO_EXTENDS$", "build", "@ryot-io/fixture-plugin#build"]
+		},
+		"test:integration:bun": {
+			"env": ["RYOT_TEST_SHARD"],
+			"outputLogs": "errors-only",
+			"dependsOn": ["build", "@ryot-io/fixture-plugin#build"]
 		}
 	}
 }

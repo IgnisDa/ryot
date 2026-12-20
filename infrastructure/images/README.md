@@ -58,7 +58,10 @@ Worker stacks use the map named after their JavaScript file.
 
 Integration tests then run in three shards per architecture and e2e in
 eight amd64 shards, each in `ryot-ci` on the checkout, restoring the candidate's builds from the
-Turbo cache. Each of the four operational tests also runs on a separate amd64 runner when e2e is selected. Integration shard 1 also runs the sandbox launcher suite as root. The website's e2e
+Turbo cache. Each of the four operational tests also runs on a separate amd64 runner when e2e is
+selected. When sandbox integration is selected, its Bun tests run on all three shards and its
+Cargo suite runs on shard 1 of each architecture. Integration shard 1 also runs the sandbox
+launcher suite as root. The website's e2e
 tests run in `ryot-ci` too. Kubernetes acceptance runs on the amd64 candidate archive.
 
 On pull requests, the Actions cache holds only what a later commit can reuse: Turbo task outputs,

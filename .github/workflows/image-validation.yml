@@ -36,7 +36,21 @@ jobs:
       - name: Test the launcher under Docker defaults
         if: matrix.shard == 1
         run: bash infrastructure/images/run.sh --sandbox --root bun run --cwd kernel/sandbox test:launcher
+      - name: Test the native sandbox
+        if: matrix.shard == 1 && contains(format(' {0} ', inputs.integration-filters), ' --filter=@ryot-io/sandbox ')
+        env:
+          RYOT_VERSION: ${{ inputs.build-version }}
+        run: bash infrastructure/images/run.sh bun run --cwd kernel/sandbox test:native
+      - name: Test the Bun sandbox integration shard
+        if: contains(format(' {0} ', inputs.integration-filters), ' --filter=@ryot-io/sandbox ')
+        env:
+          RYOT_VERSION: ${{ inputs.build-version }}
+          RYOT_TEST_SHARD: ${{ matrix.shard }}/3
+        run: >-
+          bash infrastructure/images/run.sh --sandbox
+          bun turbo run test:integration:bun --filter=@ryot-io/sandbox
       - name: Test the affected integration workspaces
+        if: inputs.integration-filters != '--filter=@ryot-io/sandbox'
         env:
           RYOT_VERSION: ${{ inputs.build-version }}
           RYOT_TEST_SHARD: ${{ matrix.shard }}/3
@@ -44,7 +58,7 @@ jobs:
           INTEGRATION_TASKS: ${{ matrix.shard == 1 && 'test:integration test:memory' || 'test:integration' }}
         run: >-
           bash infrastructure/images/run.sh --sandbox
-          bun turbo run $INTEGRATION_TASKS --concurrency=1 $INTEGRATION_FILTERS
+          bun turbo run $INTEGRATION_TASKS --concurrency=1 $INTEGRATION_FILTERS --filter='!@ryot-io/sandbox'
 
   operational:
     if: inputs.run-e2e
