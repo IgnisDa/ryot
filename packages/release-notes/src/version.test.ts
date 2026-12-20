@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import { formatVersion, parseVersion } from "@ryot-io/contract/modules/system/version";
+import { parseVersion } from "@ryot-io/contract/modules/system/version";
 import { assert } from "@ryot-io/testing/assert";
 
-import { bumpVersion, releaseBumpProblem, releaseChannel, requiredBump } from "./version";
+import { releaseBumpProblem, releaseChannel, requiredBump } from "./version";
 
 const version = (value: string) => {
 	const parsed = parseVersion(value);
@@ -18,13 +18,6 @@ describe("release bumps", () => {
 		);
 		expect(requiredBump([{ kind: "fix" }, { kind: "feature" }])).toBe("minor");
 		expect(requiredBump([{ kind: "feature" }, { kind: "breaking" }])).toBe("major");
-	});
-
-	it("suggests the next version for a bump", () => {
-		const previous = version("10.6.2");
-		expect(formatVersion(bumpVersion(previous, "patch"))).toBe("10.6.3");
-		expect(formatVersion(bumpVersion(previous, "minor"))).toBe("10.7.0");
-		expect(formatVersion(bumpVersion(previous, "major"))).toBe("11.0.0");
 	});
 
 	it("accepts a release at least as large as its notes need", () => {

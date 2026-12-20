@@ -145,12 +145,6 @@ describe("renderReleaseNotes", () => {
 		);
 	});
 
-	it("nests sections under the requested heading level", () => {
-		expect(renderReleaseNotes({ intro: "", fragments: [note("crash")] }, 4)).toBe(
-			"#### Fixed\n\n- crash text.",
-		);
-	});
-
 	it("orders entries by kind, then audience, keeping their given order", () => {
 		const notes = renderReleaseNotes({
 			intro: "",

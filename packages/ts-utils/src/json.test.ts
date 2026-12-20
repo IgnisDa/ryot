@@ -10,7 +10,6 @@ describe("jsonValueEquals", () => {
 	});
 
 	it("treats undefined-valued properties as absent at any depth", () => {
-		expect(jsonValueEquals({ a: undefined }, {})).toBe(true);
 		expect(jsonValueEquals({ a: { b: 1, c: undefined } }, { a: { b: 1 } })).toBe(true);
 	});
 

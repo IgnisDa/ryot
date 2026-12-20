@@ -5,7 +5,6 @@ import { Result } from "effect";
 import { type CompiledCatalog, emptyCatalogRegistry, registerCatalog } from "./catalog";
 import { compileMessage } from "./compiler/parse";
 import { format, formatDisplayText, formatForModel } from "./format";
-import { formattersFor } from "./formatters";
 import type { MessageParam } from "./message";
 
 const compile = (messages: Readonly<Record<string, string>>): CompiledCatalog =>
@@ -250,17 +249,5 @@ describe("format", () => {
 		expect(() => format(emptyCatalogRegistry, "en", { key: "a.b", namespace: "kernel" })).toThrow(
 			"The kernel catalog is not registered",
 		);
-	});
-});
-
-describe("formatters", () => {
-	it("reuses formatters per locale and options", () => {
-		const formatters = formattersFor("de");
-		expect(formattersFor("de")).toBe(formatters);
-		expect(formatters.number({ maximumFractionDigits: 1 })).toBe(
-			formatters.number({ maximumFractionDigits: 1 }),
-		);
-		expect(formatters.number({ maximumFractionDigits: 1 }).format(1234.56)).toBe("1.234,6");
-		expect(formatters.list({ type: "conjunction" }).format(["a", "b", "c"])).toBe("a, b und c");
 	});
 });

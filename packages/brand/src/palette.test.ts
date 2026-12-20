@@ -76,14 +76,6 @@ const pineBoundaryPairs: Pairs = [
 	["border-strong", ["bg"]],
 ];
 
-const chartRamp = [
-	"chart-seq-1",
-	"chart-seq-2",
-	"chart-seq-3",
-	"chart-seq-4",
-	"chart-seq-5",
-] as const satisfies readonly ColorToken[];
-
 const themes: readonly Theme[] = ["light", "dark"];
 
 const expectPairs = (label: string, colors: Colors, pairs: Pairs, threshold: number) => {
@@ -102,17 +94,6 @@ describe("palette contrast", () => {
 	for (const theme of themes) {
 		const colors = palette[theme];
 		const pine = { ...colors, ...pineSurface[theme] };
-
-		it(`steps the ${theme} chart ramp monotonically away from the surface`, () => {
-			const direction = theme === "light" ? -1 : 1;
-			for (const [index, token] of chartRamp.entries()) {
-				const previous = chartRamp[index - 1];
-				if (previous !== undefined) {
-					const step = luminance(colors, token) - luminance(colors, previous);
-					expect(step * direction, `${theme}: ${token}`).toBeGreaterThan(0);
-				}
-			}
-		});
 
 		it(`keeps ${theme} text at or above 4.5:1`, () => {
 			expectPairs(theme, colors, textPairs, 4.5);

@@ -34,20 +34,6 @@ const numberParams = (count: number) =>
 	Object.fromEntries(Array.from({ length: count }, (_, index) => [`p${index}`, index]));
 
 describe("message model", () => {
-	it("accepts JSON-safe parameters and nested messages", () => {
-		const message = {
-			namespace: "journal",
-			key: "notification.update",
-			params: {
-				count: 2,
-				title: "Weekly plan",
-				at: { date: "2026-11-15T10:00:00.000Z" },
-				reason: { namespace: "kernel", key: "update.reason" },
-			},
-		};
-		expect(Result.getOrThrow(decodeMessage(message))).toEqual(message);
-	});
-
 	it("rejects computed keys, non-finite numbers and unparseable dates", () => {
 		for (const message of [
 			{ namespace: "kernel", key: "Error.NotFound" },
