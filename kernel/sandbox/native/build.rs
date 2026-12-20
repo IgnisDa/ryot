@@ -15,32 +15,6 @@ use deno_core::{
 use deno_error::JsErrorBox;
 use serde_json::{Value, json};
 
-const TIER_ADDITIONS: [(&str, &[&str]); 3] = [
-    (
-        "core",
-        &[
-            "effect",
-            "ryotql",
-            "ryotql-execution",
-            "dependency-runtime",
-            "filesystem",
-        ],
-    ),
-    (
-        "data",
-        &[
-            "languages",
-            "compression",
-            "fflate",
-            "papaparse",
-            "fast-xml-parser",
-            "cheerio",
-            "markdown",
-        ],
-    ),
-    ("full", &["youtubei"]),
-];
-
 const TRUSTED_RUNNER_SPECIFIER: &str = "ryot-bootstrap:/runner.mjs";
 
 struct PayloadLoader {
@@ -178,32 +152,35 @@ fn main() {
     }
 
     let metadata = read_json(&payload.join("runtime-metadata.json"));
-    let dependencies = metadata["dependencies"]
+    let mut dependencies: BTreeMap<_, _> = metadata["dependencies"]
         .as_array()
-        .expect("runtime dependencies");
-    let tiered: BTreeSet<&str> = TIER_ADDITIONS
+        .expect("runtime dependencies")
         .iter()
-        .flat_map(|(_, names)| names.iter().copied())
+        .map(|dependency| {
+            (
+                dependency["name"].as_str().expect("dependency name"),
+                dependency,
+            )
+        })
         .collect();
-    let mut manifest = serde_json::Map::new();
-    for dependency in dependencies {
-        let name = dependency["name"].as_str().expect("dependency name");
-        assert!(
-            tiered.contains(name),
-            "runtime dependency {name} is not assigned to a snapshot tier"
-        );
-    }
+    let tier_additions = read_json(&payload.join("snapshot-tiers.json"));
+    let tier_additions = tier_additions.as_array().expect("snapshot tier additions");
+    let tiers = ["core", "data", "full"];
+    assert_eq!(tier_additions.len(), tiers.len(), "snapshot tier count");
 
-    let mut names: Vec<&str> = vec![];
-    for (tier, additions) in TIER_ADDITIONS {
-        names.extend(additions);
-        let mut imports = BTreeMap::new();
-        let mut modules = Vec::new();
-        for name in &names {
-            let dependency = dependencies
-                .iter()
-                .find(|dependency| dependency["name"] == *name)
-                .unwrap_or_else(|| panic!("runtime payload is missing {name}"));
+    let mut manifest = serde_json::Map::new();
+    let mut imports = BTreeMap::new();
+    let mut modules = Vec::new();
+    for (tier, additions) in tiers.into_iter().zip(tier_additions) {
+        assert_eq!(additions["tier"], tier, "snapshot tier order");
+        for name in additions["modules"]
+            .as_array()
+            .expect("snapshot tier modules")
+        {
+            let name = name.as_str().expect("snapshot module name");
+            let dependency = dependencies.remove(name).unwrap_or_else(|| {
+                panic!("runtime dependency {name} is missing or assigned twice")
+            });
             let target = format!(
                 "ryot-runtime:/{}",
                 dependency["runtimeFile"].as_str().expect("runtime file")
@@ -231,6 +208,10 @@ fn main() {
             }),
         );
     }
+    assert!(
+        dependencies.is_empty(),
+        "runtime dependencies without a snapshot tier: {dependencies:?}"
+    );
     std::fs::write(
         out_dir.join("snapshots.json"),
         serde_json::to_vec_pretty(&manifest).expect("manifest"),

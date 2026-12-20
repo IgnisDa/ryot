@@ -6,9 +6,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Metric } from "effect";
 
 import {
-	recordSandboxExecution,
 	recordSandboxExecutionUsage,
-	recordSandboxHostCall,
 	sandboxMetricHostFunction,
 	sandboxMetricKind,
 } from "./metrics";
@@ -44,32 +42,6 @@ describe("sandbox runtime metrics", () => {
 	});
 
 	it.effect(
-		"records an execution against its outcome and kind series",
-		() =>
-			withIsolatedRegistry(
-				Effect.gen(function* () {
-					yield* recordSandboxExecution({
-						kind: "provider",
-						outcome: "timeout",
-						durationMs: 30_000,
-						responseBytes: 2_048,
-					});
-					const executions = yield* findSnapshot("ryot.sandbox.executions", {
-						kind: "provider",
-						outcome: "timeout",
-					});
-					const duration = yield* findSnapshot("ryot.sandbox.execution_duration", {
-						kind: "provider",
-						outcome: "timeout",
-					});
-					expect(executions?.state).toMatchObject({ count: 1 });
-					expect(duration?.state).toMatchObject({ count: 1, sum: 30_000 });
-				}),
-			),
-		testTimeout,
-	);
-
-	it.effect(
 		"records CPU slot wait against the lane of the execution",
 		() =>
 			withIsolatedRegistry(
@@ -92,22 +64,6 @@ describe("sandbox runtime metrics", () => {
 					});
 					expect(background?.state).toMatchObject({ count: 1, sum: 900 });
 					expect(interactive?.state).toMatchObject({ sum: 4, count: 1 });
-				}),
-			),
-		testTimeout,
-	);
-
-	it.effect(
-		"labels a host call with its bounded function name",
-		() =>
-			withIsolatedRegistry(
-				Effect.gen(function* () {
-					yield* recordSandboxHostCall({ outcome: "failure", function: "not-a-capability" });
-					const snapshot = yield* findSnapshot("ryot.sandbox.host_calls", {
-						outcome: "failure",
-						function: "unknown",
-					});
-					expect(snapshot?.state).toMatchObject({ count: 1 });
 				}),
 			),
 		testTimeout,

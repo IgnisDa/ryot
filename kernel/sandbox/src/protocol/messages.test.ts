@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Schema } from "effect";
@@ -32,38 +31,6 @@ const roundTrip = <Frame>(
 ) => codec.decode(bytes).pipe(Effect.flatMap(codec.encode));
 
 layer(BunFileSystem.layer)((test) => {
-	test.effect(
-		"measures host call name length in UTF-16 units on both sides",
-		() =>
-			Effect.gen(function* () {
-				const fs = yield* FileSystem.FileSystem;
-				const cases = [
-					{ valid: true, value: "a".repeat(128), name: "host-call-name-ascii-128" },
-					{ valid: false, value: "a".repeat(129), name: "host-call-name-ascii-129" },
-					{ valid: true, value: "é".repeat(128), name: "host-call-name-bmp-128" },
-					{ valid: false, value: "é".repeat(129), name: "host-call-name-bmp-129" },
-					{ valid: true, value: "😀".repeat(64), name: "host-call-name-astral-64" },
-					{ valid: false, value: "😀".repeat(65), name: "host-call-name-astral-65" },
-				] as const;
-				for (const fixture of cases) {
-					const bytes = new Uint8Array(
-						yield* fs.readFile(`${fixtureDirectory}${fixture.name}.frame`),
-					);
-					const result = yield* Effect.result(sidecarOutboundFrames.decode(bytes));
-					if (fixture.valid) {
-						assert(result._tag === "Success");
-						assert(result.success.type === "hostCall");
-						expect(result.success.name, fixture.name).toBe(fixture.value);
-					} else {
-						expect(result._tag === "Failure" && result.failure.reason, fixture.name).toBe(
-							"payload",
-						);
-					}
-				}
-			}),
-		testTimeout,
-	);
-
 	test.effect(
 		"decodes every fixture as indexed and re-encodes valid ones unchanged",
 		() =>

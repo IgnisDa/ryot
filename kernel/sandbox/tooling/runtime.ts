@@ -8,7 +8,10 @@ import { walkSourceFiles } from "@ryot-io/plugin-build/backend/runtime-build/sou
 import { buildSandboxEsm } from "@ryot-io/plugin-build/vite/sandbox";
 import { ViteBuildService } from "@ryot-io/plugin-build/vite/vite";
 import { canonicalFileRecordHash } from "@ryot-io/ts-utils/crypto";
+import { encodeJsonOrDie } from "@ryot-io/ts-utils/json";
 import { Effect, FileSystem, Layer, Path, Ref, Schema } from "effect";
+
+import { snapshotTierAdditions } from "../src/host/snapshot-tier";
 
 class RunnerGenerationError extends Schema.TaggedError<
 	RunnerGenerationError,
@@ -23,6 +26,7 @@ const GUEST_SOURCE_FILES = [
 	"protocol/limits.ts",
 	"protocol/messages.ts",
 ];
+const RUNTIME_SOURCE_FILES = [...GUEST_SOURCE_FILES, "host/snapshot-tier.ts"];
 
 const compileTrustedRunner = (sandboxDirectory: string) =>
 	Effect.gen(function* () {
@@ -119,6 +123,10 @@ const compileRuntimePayload = (sandboxDirectory: string) =>
 			(file) => fs.writeFileString(path.join(payloadDirectory, file.path), file.contents),
 			{ discard: true },
 		);
+		yield* fs.writeFileString(
+			path.join(payloadDirectory, "snapshot-tiers.json"),
+			`${yield* encodeJsonOrDie(snapshotTierAdditions)}\n`,
+		);
 		yield* Effect.logInfo("Compiled trusted sandbox runtime payload");
 	});
 
@@ -138,11 +146,11 @@ const program = Effect.gen(function* () {
 		return yield* Effect.void;
 	}
 
-	const sources = yield* sandboxRuntimeInputs(sandboxDirectory, GUEST_SOURCE_FILES);
+	const sources = yield* sandboxRuntimeInputs(sandboxDirectory, RUNTIME_SOURCE_FILES);
 	const currentFingerprint = yield* Ref.make(canonicalFileRecordHash(sources));
 	return yield* Effect.gen(function* () {
 		yield* Effect.sleep("250 millis");
-		const nextSources = yield* sandboxRuntimeInputs(sandboxDirectory, GUEST_SOURCE_FILES);
+		const nextSources = yield* sandboxRuntimeInputs(sandboxDirectory, RUNTIME_SOURCE_FILES);
 		const nextFingerprint = canonicalFileRecordHash(nextSources);
 		if (nextFingerprint !== (yield* Ref.get(currentFingerprint))) {
 			const compiled = yield* Effect.result(generateRuntime(sandboxDirectory));

@@ -253,8 +253,9 @@ are stale, and both the Rust and TypeScript tests decode and re-encode every fix
 
 `bun turbo build --filter=@ryot-io/sandbox` runs `tooling/runtime.ts`, which bundles the trusted
 guest runner from `src/guest`, `src/protocol` and the declaration extractor, and the runtime modules,
-into `native/payload/`. The
-crate's build script builds the `core`, `data`, and `full` snapshots from it, checks the registered
+into `native/payload/`. Host tier selection and the generated snapshot module order share the
+membership in `src/host/snapshot-tier.ts`. The crate's build script builds the `core`, `data`, and
+`full` snapshots from that payload, checks the registered
 ops against `native/ops.inventory`, and writes the digest manifest. The isolate surface is `native/js/bootstrap.js`,
 plus `native/js/full.js` on the `full` tier.
 
