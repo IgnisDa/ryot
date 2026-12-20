@@ -175,20 +175,6 @@ const makeWorkflowStep = (
 	};
 
 	return {
-		activity: (name, reference, input) =>
-			Schema.encodeEffect(Schema.toCodecJson(reference.input))(input).pipe(
-				RuntimeEffect.flatMap((payload) =>
-					register(
-						{
-							name,
-							kind: "activity",
-							index: requests.length,
-							args: { input: payload, scriptSlug: reference.operationSlug },
-						},
-						Schema.toCodecJson(reference.output),
-					),
-				),
-			),
 		child: (name, reference, input) => {
 			const decoded = Schema.decodeUnknownResult(JsonValue)(input);
 			if (decoded._tag === "Failure") {
@@ -202,6 +188,21 @@ const makeWorkflowStep = (
 					args: { input: decoded.success, workflowSlug: reference.workflowSlug },
 				},
 				reference.output,
+			);
+		},
+		activity: (name, reference, input) => {
+			const payload = Schema.encodeResult(Schema.toCodecJson(reference.input))(input);
+			if (payload._tag === "Failure") {
+				return RuntimeEffect.fail(payload.failure);
+			}
+			return register(
+				{
+					name,
+					kind: "activity",
+					index: requests.length,
+					args: { input: payload.success, scriptSlug: reference.operationSlug },
+				},
+				Schema.toCodecJson(reference.output),
 			);
 		},
 	};
