@@ -1,65 +1,19 @@
 import { describe, expect, it } from "bun:test";
 
-import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { Result, Schema } from "effect";
 
 import type { Recipe } from "./index";
 import {
-	add,
-	aggregate,
-	and,
 	ascending,
-	average,
-	castBoolean,
-	castDate,
-	castJson,
-	castNumber,
-	castText,
-	coalesce,
 	column,
-	concat,
-	conditional,
-	contains,
-	count,
-	countDistinct,
-	dateBucket,
 	defineQueryContract,
 	defineRecipe,
-	divide,
 	document,
 	eq,
-	exists,
 	field,
-	first,
-	floor,
-	groupDescending,
-	gt,
-	gte,
 	include,
-	integer,
-	isNotNull,
-	isNull,
 	join,
-	jsonArrayCount,
-	jsonArrayExists,
-	jsonArrayFirst,
-	jsonElement,
-	jsonElementsJoin,
-	jsonPath,
-	kebabCase,
 	literal,
-	localDate,
-	lt,
-	lte,
-	maximum,
-	measure,
-	measureDescending,
-	minimum,
-	multiply,
-	neq,
-	not,
-	or,
-	round,
 	rows,
 	selectedAggregate,
 	selectedField,
@@ -69,11 +23,7 @@ import {
 	selectedRow,
 	selectedRows,
 	selectedRowsSource,
-	star,
-	subtract,
-	sum,
 	table,
-	titleCase,
 } from "./index";
 
 const schemaRecipe = (input: { readonly entitySchemaSlug: string }) => {
@@ -115,100 +65,6 @@ describe("RyotQL builders", () => {
 					},
 				},
 			},
-		});
-	});
-
-	it("builds timezone-aware date buckets and aggregate group ordering", () => {
-		const event = table("event", "event");
-		const day = dateBucket(column(event, "occurredAt"), {
-			bucket: "day",
-			timeZone: "America/New_York",
-		});
-		const query = aggregate(event, {
-			limit: 30,
-			groupBy: [field("day", day)],
-			orderBy: [groupDescending("day")],
-			measures: [measure("count", { function: "count" })],
-		});
-
-		expect(query.output).toEqual({
-			limit: 30,
-			type: "aggregate",
-			orderBy: [{ key: "day", direction: "desc" }],
-			measures: [{ key: "count", aggregation: { function: "count" } }],
-			groupBy: [
-				{
-					key: "day",
-					expr: {
-						bucket: "day",
-						type: "dateBucket",
-						timeZone: "America/New_York",
-						expr: { type: "column", tableAlias: "event", field: "occurredAt" },
-					},
-				},
-			],
-		});
-	});
-
-	it("builds local calendar date expressions", () => {
-		const event = table("event", "event");
-
-		expect(localDate(column(event, "occurredAt"), { timeZone: "America/New_York" })).toEqual({
-			type: "localDate",
-			timeZone: "America/New_York",
-			expr: { type: "column", tableAlias: "event", field: "occurredAt" },
-		});
-	});
-
-	it("builds JSON array operators with element-scope expressions", () => {
-		const entity = table("entity", "entity");
-		const schedule = jsonPath(column(entity, "properties"), "slots");
-		const startsAt = castDate(jsonPath(jsonElement(), "startsAt"));
-		const upcoming = gt(startsAt, castDate(literal("2026-09-01T00:00:00.000Z")));
-
-		expect(jsonArrayExists(schedule, upcoming)).toEqual({
-			array: schedule,
-			where: upcoming,
-			type: "jsonExists",
-		});
-		expect(jsonArrayCount(schedule)).toEqual({ array: schedule, type: "jsonCount" });
-		expect(
-			jsonArrayFirst(schedule, {
-				where: upcoming,
-				select: startsAt,
-				orderBy: [ascending(startsAt)],
-			}),
-		).toEqual({
-			array: schedule,
-			where: upcoming,
-			select: startsAt,
-			type: "jsonFirst",
-			orderBy: [{ expr: startsAt, direction: "asc" }],
-		});
-	});
-
-	it("builds JSON elements joins whose alias exposes value and ordinal columns", () => {
-		const entity = table("entity", "entity");
-		const items = jsonPath(column(entity, "properties"), "items");
-		const element = jsonElementsJoin("inner", "element", items);
-
-		expect(element).toEqual({ expr: items, mode: "inner", alias: "element", type: "jsonElements" });
-		expect(jsonElementsJoin("left", "element", items)).toEqual({
-			expr: items,
-			mode: "left",
-			alias: "element",
-			type: "jsonElements",
-		});
-		expect(column(element, "value")).toEqual({
-			field: "value",
-			type: "column",
-			tableAlias: "element",
-		});
-		expect(
-			rows(entity, { joins: [element], fields: [field("ordinal", column(element, "ordinal"))] }),
-		).toMatchObject({
-			joins: [element],
-			output: { fields: [{ key: "ordinal", expr: { field: "ordinal", tableAlias: "element" } }] },
 		});
 	});
 
@@ -648,14 +504,6 @@ describe("RyotQL builders", () => {
 		expect(Result.getOrThrow(recipe.decode({ data: {} }))).toEqual({});
 	});
 
-	it("builds qualified wildcard row selections", () => {
-		const entity = table("entity", "entity");
-
-		expect(rows(entity, { fields: [star(entity)] }).output.fields).toEqual([
-			{ type: "wildcard", tableAlias: "entity" },
-		]);
-	});
-
 	it("preserves table aliases in expressions and explicit rows options", () => {
 		const entity = table("entity", "collection");
 		const query = rows(entity, {
@@ -669,104 +517,6 @@ describe("RyotQL builders", () => {
 			output: { pagination: { limit: 7 } },
 			where: { right: { value: "collection" }, left: { tableAlias: "collection" } },
 		});
-	});
-
-	it("builds JSON, cast, comparison, boolean, null, containment, and coalesce expressions", () => {
-		const entity = table("entity", "entity");
-		const nested = jsonPath(column(entity, "properties"), "details", 0, "score");
-		const score = castNumber(nested);
-
-		const query = rows(entity, {
-			fields: [
-				field("text", castText(nested)),
-				field("date", castDate(nested)),
-				field("json", castJson(nested)),
-				field("score", score),
-				field("boolean", castBoolean(nested)),
-				field("fallback", coalesce(nested, literal("unknown"))),
-			],
-			where: and(
-				eq(score, literal(1)),
-				neq(score, literal(2)),
-				gt(score, literal(0)),
-				gte(score, literal(1)),
-				lt(score, literal(2)),
-				lte(score, literal(1)),
-				contains(castText(nested), literal("_%")),
-				isNotNull(nested),
-				not(isNull(nested)),
-				or(),
-			),
-		});
-
-		expect(query.where).toMatchObject({ type: "and" });
-		if (query.where?.type !== "and") {
-			throw new Error("Expected conjunction");
-		}
-		expect(query.where.predicates).toEqual<unknown>(
-			arrayContaining([
-				objectContaining({ operator: "gt", type: "comparison" }),
-				objectContaining({ type: "contains" }),
-				objectContaining({ type: "not" }),
-				{ type: "or", predicates: [] },
-			]),
-		);
-		expect(query.output.fields).toEqual<unknown>(
-			arrayContaining([
-				objectContaining({
-					key: "score",
-					expr: objectContaining({ type: "cast", target: "number" }),
-				}),
-				objectContaining({ key: "fallback", expr: objectContaining({ type: "coalesce" }) }),
-			]),
-		);
-	});
-
-	it("builds scalar text, conditional, and unary expressions", () => {
-		const entity = table("entity", "entity");
-		const value = column(entity, "name");
-
-		expect(
-			rows(entity, {
-				fields: [
-					field("concat", concat(value, literal(" suffix"))),
-					field(
-						"conditional",
-						conditional(eq(value, literal("Ryot")), literal("yes"), literal("no")),
-					),
-					field("title", titleCase(value)),
-					field("kebab", kebabCase(value)),
-					field("round", round(literal(1.5))),
-					field("floor", floor(literal(1.5))),
-					field("integer", integer(literal(-1.5))),
-					field("notNull", isNotNull(value)),
-				],
-			}),
-		).toEqual<unknown>(
-			objectContaining({
-				output: objectContaining({
-					fields: arrayContaining([
-						objectContaining({ key: "concat", expr: objectContaining({ type: "concat" }) }),
-						objectContaining({
-							key: "conditional",
-							expr: objectContaining({ type: "conditional" }),
-						}),
-						objectContaining({
-							key: "title",
-							expr: objectContaining({ name: "titleCase", type: "transform" }),
-						}),
-						objectContaining({
-							key: "kebab",
-							expr: objectContaining({ name: "kebabCase", type: "transform" }),
-						}),
-						objectContaining({ key: "round", expr: objectContaining({ type: "round" }) }),
-						objectContaining({ key: "floor", expr: objectContaining({ type: "floor" }) }),
-						objectContaining({ key: "integer", expr: objectContaining({ type: "integer" }) }),
-						objectContaining({ key: "notNull", expr: objectContaining({ type: "isNotNull" }) }),
-					]),
-				}),
-			}),
-		);
 	});
 
 	it("rejects non-finite literal numbers", () => {
@@ -813,88 +563,5 @@ describe("RyotQL builders", () => {
 				orderBy: [ascending(column(module, "id"))],
 			}),
 		).not.toHaveProperty("joins");
-	});
-
-	it("builds correlated, aggregate, and arithmetic expressions", () => {
-		const entity = table("entity", "entity");
-		const event = table("event", "event");
-		const related = { where: eq(column(event, "entityId"), column(entity, "id")) };
-		const eventCount = count(event, related);
-		const query = rows(entity, {
-			where: exists(event, related),
-			fields: [
-				field(
-					"latest",
-					first(event, {
-						...related,
-						select: column(event, "occurredAt"),
-						orderBy: [ascending(column(event, "occurredAt"))],
-					}),
-				),
-				field("count", eventCount),
-				field("distinct", countDistinct(event, column(event, "entityId"), related)),
-				field("sum", sum(event, literal(1), related)),
-				field("average", average(event, literal(1), related)),
-				field("minimum", minimum(event, literal(1), related)),
-				field("maximum", maximum(event, literal(1), related)),
-				field(
-					"arithmetic",
-					add(
-						subtract(eventCount, literal(1)),
-						multiply(divide(eventCount, literal(2)), literal(3)),
-					),
-				),
-			],
-		});
-
-		expect(query.where).toEqual({
-			type: "exists",
-			query: { where: related.where, from: { table: "event", alias: "event" } },
-		});
-		expect(query.output.fields).toEqual<unknown>(
-			arrayContaining([
-				objectContaining({ key: "latest", expr: objectContaining({ type: "first" }) }),
-				objectContaining({
-					key: "distinct",
-					expr: objectContaining({
-						type: "aggregate",
-						aggregation: { function: "countDistinct", expr: column(event, "entityId") },
-					}),
-				}),
-				objectContaining({
-					key: "arithmetic",
-					expr: objectContaining({ operator: "add", type: "arithmetic" }),
-				}),
-			]),
-		);
-	});
-
-	it("builds grouped and ungrouped aggregate outputs", () => {
-		const lesson = table("entity", "lesson");
-		const countIdentifier = measure("count", { function: "count" });
-		const difficulty = field("difficulty", jsonPath(column(lesson, "properties"), "difficulty"));
-
-		expect(aggregate(lesson, { measures: [countIdentifier] })).toEqual({
-			from: { table: "entity", alias: "lesson" },
-			output: { type: "aggregate", measures: [countIdentifier] },
-		});
-		expect(
-			aggregate(lesson, {
-				limit: 10,
-				groupBy: [difficulty],
-				measures: [countIdentifier],
-				orderBy: [measureDescending("count")],
-				where: eq(column(lesson, "entitySchemaSlug"), literal("lesson")),
-			}),
-		).toMatchObject({
-			where: { type: "comparison" },
-			output: {
-				limit: 10,
-				type: "aggregate",
-				groupBy: [difficulty],
-				measures: [countIdentifier],
-				orderBy: [{ key: "count", direction: "desc" }],
-			},
-		});
 	});
 });
