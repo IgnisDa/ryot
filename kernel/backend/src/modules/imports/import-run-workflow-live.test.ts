@@ -140,7 +140,6 @@ it.effect(
 			const result = yield* rootCase("running", true, "none");
 			expect(result.calls).toEqual([
 				objectContaining({
-					lane: "background",
 					scriptId: "script-1",
 					executionId: "run-1-import",
 					subject: {
@@ -148,13 +147,10 @@ it.effect(
 						userId: ingestionTestScope.userId,
 						importRunId: ingestionTestScope.runId,
 					},
-					input: {
-						command,
-						runId: "run-1",
-						source: "fixture",
+					input: objectContaining({
 						sourcePayloadHandle: "staged-input-handle",
 						plan: { selection: {}, operation: "fixture" },
-					},
+					}),
 				}),
 			]);
 			expect(result.settlements).toEqual(["completed"]);

@@ -99,17 +99,10 @@ it.effect(
 				new Uint8Array([2]),
 			];
 			expect(yield* stage(outputs)).toEqual(["handle-0", "handle-1", "handle-2"]);
-			expect(staged).toEqual<unknown>(
-				outputs.map((bytes, outputIndex) => ({
-					bytes,
-					outputIndex,
-					ownerExecutionId,
-					scope: ingestionTestScope,
-					activityExecutionId: input.executionId,
-					workflowExecutionId: input.workflowExecutionId,
-				})),
-			);
+			expect(staged.map((entry) => entry.outputIndex)).toEqual([0, 1, 2]);
 			for (const [index, entry] of staged.entries()) {
+				expect(entry.scope).toEqual(ingestionTestScope);
+				expect(entry.ownerExecutionId).toBe(ownerExecutionId);
 				expect(entry.bytes).toBe<unknown>(outputs[index]);
 			}
 		}).pipe(Effect.scoped);

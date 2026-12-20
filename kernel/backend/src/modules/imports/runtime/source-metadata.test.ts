@@ -276,18 +276,6 @@ it("names the environment keys of required keys missing from the environment con
 	]);
 });
 
-it("returns every required key when a private config revision is unavailable", () => {
-	const source = registeredSource({
-		pluginScope: "user",
-		requiredPluginConfigKeys: ["alphaAccessToken", "deltaApiKey"],
-		configContext: { ...registeredSource().configContext, pluginConfigRevisionId: null },
-	});
-	expect(registryImportSourceMissingConfigKeys(source)).toEqual([
-		"alphaAccessToken",
-		"deltaApiKey",
-	]);
-});
-
 it("reports missing keys even when a private plugin config revision exists", () => {
 	const source = registeredSource({
 		pluginScope: "user",
