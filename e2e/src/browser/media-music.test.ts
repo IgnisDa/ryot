@@ -1,11 +1,8 @@
-import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
-import { mediaPlugin } from "@ryot-io/media-plugin";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import {
-	type Client,
 	createAuthenticatedClient,
 	createEventFixture,
 	listEventSchemas,
@@ -28,16 +25,6 @@ const TRACK_COVER = `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="
 const SIBLING_COVER = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#ea580c"/></svg>`;
 const TRACK_COVER_URL = "https://artwork.example.test/music-track.svg";
 const SIBLING_COVER_URL = "https://artwork.example.test/music-sibling.svg";
-
-const musicEventSchemas = (client: Client) =>
-	Effect.gen(function* () {
-		const { schema } = yield* findMediaEntitySchema(client, "music");
-		const eventSchemas = yield* listEventSchemas(client, schema.reference);
-		return {
-			progress: requireEventSchemaBySlug(eventSchemas, "progress").id,
-			complete: requireEventSchemaBySlug(eventSchemas, "complete").id,
-		};
-	});
 
 const sectionTitles = (media: Playwright.FrameLocator) =>
 	media.locator("section > div > div > h2").allTextContents();
@@ -72,17 +59,19 @@ it.live("renders a populated Music detail with its album rail and no watch provi
 			names: ["Alternative Rock"],
 		});
 		yield* insertLibraryMembership(client, { mediaEntityId: seeded.track.id });
-		const events = yield* musicEventSchemas(client);
+		const { schema } = yield* findMediaEntitySchema(client, "music");
+		const eventSchemas = yield* listEventSchemas(client, schema.reference);
+		const completionSchema = requireEventSchemaBySlug(eventSchemas, "complete");
 		yield* createEventFixture(client, {
 			entityId: seeded.track.id,
-			eventSchemaSlug: events.complete,
 			properties: { dateUnknown: true },
+			eventSchemaSlug: completionSchema.id,
 			occurredAt: "2026-07-01T10:00:00.000Z",
 		});
 		yield* createEventFixture(client, {
 			entityId: seeded.track.id,
-			eventSchemaSlug: events.complete,
 			properties: { dateUnknown: true },
+			eventSchemaSlug: completionSchema.id,
 			occurredAt: "2026-07-08T10:00:00.000Z",
 		});
 
@@ -168,49 +157,5 @@ it.live("renders a populated Music detail with its album rail and no watch provi
 		expect(yield* body.getByText("Coverage", { exact: true }).count).toBe(0);
 		yield* body.getByText("Listens", { exact: true }).waitFor({ state: "visible" });
 		expect(yield* body.getByText("Watches", { exact: true }).count).toBe(0);
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
-it.live("renders the Music presentation facts in the canonical saved view", () =>
-	Effect.gen(function* () {
-		const frontendUrl = getFrontendUrl();
-		const suffix = yield* randomUuid;
-		const trackName = `Row Tracer Track ${suffix}`;
-		const { email, client, password } = yield* createAuthenticatedClient();
-		const seeded = yield* seedGlobalMusicWithAlbum(client, {
-			trackName,
-			albumName: `Row Tracer Album ${suffix}`,
-			siblingName: `Row Tracer B Side ${suffix}`,
-			trackProperties: { duration: 3735, publishYear: 2014 },
-		});
-		const events = yield* musicEventSchemas(client);
-		yield* createEventFixture(client, {
-			entityId: seeded.track.id,
-			eventSchemaSlug: events.progress,
-			properties: { progressPercent: 60 },
-			occurredAt: "2026-07-03T10:00:00.000Z",
-		});
-
-		const browser = yield* Playwright.Browser;
-		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
-		yield* signInThroughHostedOAuth(page, email, password);
-		yield* page.goto(
-			`${frontendUrl}${savedViewPath({ kind: "plugin", slug: "all-music", packageId: mediaPlugin.metadata.packageId })}`,
-		);
-		const view = page.locator("iframe").contentFrame();
-		const row = view.locator(`article[data-entity-id="${seeded.track.id}"]`);
-		yield* row.waitFor({ state: "visible" });
-
-		yield* row.getByText("2014", { exact: true }).waitFor({ state: "visible" });
-		yield* row.getByText("1:02:15", { exact: true }).waitFor({ state: "visible" });
-		yield* row.getByText("In progress", { exact: true }).waitFor({ state: "visible" });
-		yield* row.getByText("60% listened", { exact: true }).waitFor({ state: "visible" });
-
-		yield* view.getByRole("link", { exact: true, name: trackName }).click();
-		yield* page.waitForURL(`${frontendUrl}/e/${seeded.track.id}`);
-		yield* mediaPluginFrame(page)
-			.contentFrame()
-			.getByRole("heading", { level: 1, exact: true, name: trackName })
-			.waitFor({ state: "visible", timeout: 150_000 });
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

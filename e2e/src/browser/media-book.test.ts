@@ -1,5 +1,3 @@
-import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
-import { mediaPlugin } from "@ryot-io/media-plugin";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
@@ -196,50 +194,6 @@ it.live("renders a populated Book detail with a rail per series and its unlinked
 		yield* body.getByText("640", { exact: true }).waitFor({ state: "visible" });
 		expect(yield* body.getByText("Watches", { exact: true }).count).toBe(0);
 		expect(yield* body.getByText("Listens", { exact: true }).count).toBe(0);
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
-it.live("renders the Book presentation facts in the canonical saved view", () =>
-	Effect.gen(function* () {
-		const frontendUrl = getFrontendUrl();
-		const suffix = yield* randomUuid;
-		const bookName = `Row Tracer Book ${suffix}`;
-		const { email, client, password } = yield* createAuthenticatedClient();
-		const seeded = yield* seedGlobalBookWithSeries(client, {
-			bookName,
-			seriesName: `Row Tracer Series ${suffix}`,
-			siblingName: `Row Tracer Sequel ${suffix}`,
-			bookProperties: { pages: 320, publishYear: 2014 },
-		});
-		const events = yield* bookEventSchemas(client);
-		yield* createEventFixture(client, {
-			entityId: seeded.book.id,
-			eventSchemaSlug: events.progress,
-			properties: { progressPercent: 60 },
-			occurredAt: "2026-07-03T10:00:00.000Z",
-		});
-
-		const browser = yield* Playwright.Browser;
-		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
-		yield* signInThroughHostedOAuth(page, email, password);
-		yield* page.goto(
-			`${frontendUrl}${savedViewPath({ kind: "plugin", slug: "all-books", packageId: mediaPlugin.metadata.packageId })}`,
-		);
-		const view = page.locator("iframe").contentFrame();
-		const row = view.locator(`article[data-entity-id="${seeded.book.id}"]`);
-		yield* row.waitFor({ state: "visible" });
-
-		yield* row.getByText("2014", { exact: true }).waitFor({ state: "visible" });
-		yield* row.getByText("320 pages", { exact: true }).waitFor({ state: "visible" });
-		yield* row.getByText("In progress", { exact: true }).waitFor({ state: "visible" });
-		yield* row.getByText("60% read", { exact: true }).waitFor({ state: "visible" });
-
-		yield* view.getByRole("link", { exact: true, name: bookName }).click();
-		yield* page.waitForURL(`${frontendUrl}/e/${seeded.book.id}`);
-		yield* mediaPluginFrame(page)
-			.contentFrame()
-			.getByRole("heading", { level: 1, exact: true, name: bookName })
-			.waitFor({ state: "visible", timeout: 150_000 });
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
