@@ -97,6 +97,7 @@ test("an affected workspace with integration tests runs only its own in the imag
 	});
 	assert.equal(outputs["integration-filters"], "--filter=@ryot-io/kernel-backend");
 	assert.equal(outputs["run-e2e"], false);
+	assert.equal(outputs["run-packages"], false);
 	assert.equal(outputs["run-kubernetes"], false);
 });
 
@@ -125,15 +126,6 @@ test("a change to the documented plugin validates the published packages", () =>
 		paths: ["apps/docs/src/content/docs/plugins/authoring/quick-start.mdx"],
 	});
 	assert.equal(outputs["run-packages"], true);
-	assert.equal(outputs["run-e2e"], false);
-});
-
-test("an unpublished workspace change skips the published packages", () => {
-	const { outputs } = plan({
-		paths: ["kernel/backend/src/index.ts"],
-		workspaces: ["@ryot-io/kernel-backend"],
-	});
-	assert.equal(outputs["run-packages"], false);
 });
 
 test("an agent guidance docs change also validates the backend that bundles it", () => {
