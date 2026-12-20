@@ -57,11 +57,7 @@ type FrameEntry = {
 	readonly location: { readonly pathname: string; readonly searchStr: string };
 };
 
-export function retainCompositionRuntime<T>(
-	entries: ReadonlyMap<string, T>,
-	key: string,
-	value: T,
-) {
+function retainCompositionRuntime<T>(entries: ReadonlyMap<string, T>, key: string, value: T) {
 	const next = new Map(entries);
 	next.delete(key);
 	next.set(key, value);

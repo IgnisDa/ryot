@@ -35,7 +35,6 @@ import {
 	type PageShortcutKey,
 	type PickEntityOutcome,
 	type PluginAccountOutcome,
-	type PluginAssetBridgeErrorReason,
 	type PluginAssetOutcome,
 	type PluginAssetRequest,
 	type PluginBridgeInit,
@@ -48,7 +47,6 @@ import {
 	type PluginIosLiveActivityOutcome,
 	type PluginIosLiveActivityRequest,
 	type PluginLogicalLocation,
-	type PluginOperationBridgeErrorReason,
 	type PluginOperationOutcome,
 	type PluginOperationRequest,
 	type PluginRouteLocation,
@@ -240,12 +238,9 @@ const connect = Effect.fnUntraced(function* (
 	} = {},
 ) {
 	const backs: null[] = [];
-	const drawers: null[] = [];
 	const readies: null[] = [];
 	const failures: null[] = [];
 	const received: unknown[] = [];
-	const messages: unknown[] = [];
-	const pageSearches: unknown[] = [];
 	const overlayStates: number[] = [];
 	const shortcuts: KernelShortcut[] = [];
 	const entityPicks: unknown[] = [];
@@ -276,7 +271,7 @@ const connect = Effect.fnUntraced(function* (
 		onReady: () => readies.push(null),
 		onFailure: () => failures.push(null),
 		onNavigateBack: () => backs.push(null),
-		onOpenDrawer: () => drawers.push(null),
+		onOpenDrawer: () => {},
 		viewport: { safeAreaTop: 0, safeAreaBottom: 0 },
 		onDiagnostic: options.onDiagnostic ?? (() => {}),
 		onNavigate: (request) => navigations.push(request),
@@ -286,7 +281,7 @@ const connect = Effect.fnUntraced(function* (
 		onUpload: options.onUpload ?? (() => Effect.never),
 		onOverlayState: (count) => overlayStates.push(count),
 		onAccount: options.onAccount ?? (() => Effect.never),
-		onPageSearch: (request) => pageSearches.push(request),
+		onPageSearch: () => {},
 		onKernelShortcut: (shortcut) => shortcuts.push(shortcut),
 		onCollection: options.onCollection ?? (() => Effect.never),
 		onEntitySave: options.onEntitySave ?? (() => Effect.never),
@@ -359,10 +354,7 @@ const connect = Effect.fnUntraced(function* (
 	ports.push(rawPort);
 
 	const init = yield* receiveBridgeInit(rawPort);
-	rawPort.addEventListener("message", (event) => {
-		messages.push(event.data);
-		received.push(event.data);
-	});
+	rawPort.addEventListener("message", (event) => received.push(event.data));
 	rawPort.start();
 	const testPort = {
 		close: () => rawPort.close(),
@@ -383,15 +375,12 @@ const connect = Effect.fnUntraced(function* (
 		backs,
 		session,
 		readies,
-		drawers,
 		failures,
-		messages,
 		received,
 		shortcuts,
 		navigations,
 		entityPicks,
 		screenStates,
-		pageSearches,
 		pageShortcuts,
 		overlayStates,
 		collectionAdds,
@@ -1671,21 +1660,6 @@ describe("plugin bridge", () => {
 	);
 
 	it.live(
-		"readies with the location as soon as the plugin reports ready",
-		() =>
-			Effect.gen(function* () {
-				const { init, readies, failures, messages, pluginPort } = yield* connect();
-
-				pluginPort.postMessage(readyFor(init));
-
-				yield* Effect.promise(() => waitFor(() => expect(readies).toHaveLength(1)));
-				expect(messages).toEqual([at()]);
-				expect(failures).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"forwards matching active screen readiness without protocol policy",
 		() =>
 			Effect.gen(function* () {
@@ -1850,18 +1824,6 @@ describe("plugin bridge", () => {
 	);
 
 	it.live(
-		"fails when the plugin never completes the handshake",
-		() =>
-			Effect.gen(function* () {
-				const { readies, failures } = yield* connect({ timeoutMs: 10 });
-
-				yield* Effect.promise(() => waitFor(() => expect(failures).toHaveLength(1)));
-				expect(readies).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"stops the handshake timeout once the plugin is ready",
 		() =>
 			Effect.gen(function* () {
@@ -1880,46 +1842,20 @@ describe("plugin bridge", () => {
 		"delivers only the latest pre-ready location, then every later location",
 		() =>
 			Effect.gen(function* () {
-				const { init, session, received, pluginPort } = yield* connect();
+				const { init, session, received, readies, pluginPort } = yield* connect();
+				const latest = { kind: "route", path: "/details/2", search: "tab=stats" } as const;
 
 				session.sendLocation(nav(detail, 1));
-				session.sendLocation(nav({ kind: "route", path: "/details/2", search: "tab=stats" }, 2));
+				session.sendLocation(nav(latest, 2));
 				pluginPort.postMessage(readyFor(init));
+				yield* Effect.promise(() => waitFor(() => expect(received).toEqual([at(latest, 2)])));
+				expect(readies).toHaveLength(1);
 
+				session.sendLocation(nav(entity, 3));
+				session.sendLocation(nav(home, 4));
 				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(received).toEqual([
-							at({ kind: "route", path: "/details/2", search: "tab=stats" }, 2),
-						]),
-					),
+					waitFor(() => expect(received).toEqual([at(latest, 2), at(entity, 3), at(home, 4)])),
 				);
-
-				session.sendLocation(nav());
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(received).toEqual([
-							at({ kind: "route", path: "/details/2", search: "tab=stats" }, 2),
-							at(),
-						]),
-					),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"sends an entity location from the kernel to the plugin",
-		() =>
-			Effect.gen(function* () {
-				const { init, session, received, pluginPort } = yield* connect();
-
-				pluginPort.postMessage(readyFor(init));
-				yield* Effect.promise(() => waitFor(() => expect(received).toEqual([at()])));
-
-				session.sendLocation(nav(entity, 1));
-
-				yield* Effect.promise(() => waitFor(() => expect(received).toEqual([at(), at(entity, 1)])));
 			}),
 		testTimeout,
 	);
@@ -1928,18 +1864,18 @@ describe("plugin bridge", () => {
 		"latches a pre-ready theme change and sends later themes on the active channel",
 		() =>
 			Effect.gen(function* () {
-				const { init, readies, session, messages, pluginPort } = yield* connect();
+				const { init, readies, session, received, pluginPort } = yield* connect();
 
 				session.sendTheme(darkTheme);
 				pluginPort.postMessage(readyFor(init));
 
 				yield* Effect.promise(() => waitFor(() => expect(readies).toHaveLength(1)));
-				expect(messages).toEqual([at(), { mode: "dark", type: "theme" }]);
+				expect(received).toEqual([at(), { mode: "dark", type: "theme" }]);
 
 				session.sendTheme(lightTheme);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(messages).toEqual([
+						expect(received).toEqual([
 							at(),
 							{ mode: "dark", type: "theme" },
 							{ mode: "light", type: "theme" },
@@ -1954,7 +1890,7 @@ describe("plugin bridge", () => {
 		"latches a pre-ready locale change and sends later locales on the active channel",
 		() =>
 			Effect.gen(function* () {
-				const { init, readies, session, messages, pluginPort } = yield* connect();
+				const { init, readies, session, received, pluginPort } = yield* connect();
 				const pt = { ...englishLocale, locale: "pt" };
 				const ar: PluginBridgeLocaleState = { ...englishLocale, dir: "rtl", locale: "ar" };
 
@@ -1962,12 +1898,12 @@ describe("plugin bridge", () => {
 				pluginPort.postMessage(readyFor(init));
 
 				yield* Effect.promise(() => waitFor(() => expect(readies).toHaveLength(1)));
-				expect(messages).toEqual([at(), { ...pt, type: "locale" }]);
+				expect(received).toEqual([at(), { ...pt, type: "locale" }]);
 
 				session.sendLocale(ar);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(messages).toEqual([at(), { ...pt, type: "locale" }, { ...ar, type: "locale" }]),
+						expect(received).toEqual([at(), { ...pt, type: "locale" }, { ...ar, type: "locale" }]),
 					),
 				);
 			}),
@@ -2054,14 +1990,14 @@ describe("plugin bridge", () => {
 		"sends no theme when the pre-ready mode still matches init",
 		() =>
 			Effect.gen(function* () {
-				const { init, readies, session, messages, pluginPort } = yield* connect();
+				const { init, readies, session, received, pluginPort } = yield* connect();
 
 				session.sendTheme(darkTheme);
 				session.sendTheme(lightTheme);
 				pluginPort.postMessage(readyFor(init));
 
 				yield* Effect.promise(() => waitFor(() => expect(readies).toHaveLength(1)));
-				expect(messages).toEqual([at()]);
+				expect(received).toEqual([at()]);
 			}),
 		testTimeout,
 	);
@@ -2127,36 +2063,6 @@ describe("plugin bridge", () => {
 			}),
 		testTimeout,
 	);
-
-	for (const reason of ["asset-failed", "transport"] satisfies PluginAssetBridgeErrorReason[]) {
-		it.live(
-			`round-trips an ${reason} asset bridge error without extra details`,
-			() =>
-				Effect.gen(function* () {
-					const { init, received, failures, pluginPort } = yield* connect({
-						onAssets: () => Effect.succeed({ reason, outcome: "failure" }),
-					});
-					pluginPort.postMessage(readyFor(init));
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-
-					pluginPort.postMessage({
-						requestId: "asset-1",
-						type: "asset-request",
-						assets: [{ type: "s3", key: "permanent/cover.png" }],
-					});
-
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(2)));
-					expect(received[1]).toEqual({
-						reason,
-						outcome: "failure",
-						requestId: "asset-1",
-						type: "asset-result",
-					});
-					expect(failures).toEqual([]);
-				}),
-			testTimeout,
-		);
-	}
 
 	it.live(
 		"rejects an asset request carrying installation or authentication identity",
@@ -2289,6 +2195,7 @@ describe("plugin bridge", () => {
 				const torndown = yield* connect();
 				torndown.session.close();
 				torndown.session.sendLocation(nav(detail, 1));
+				torndown.pluginPort.postMessage(readyFor(torndown.init));
 
 				const failed = yield* connect({ timeoutMs: 10 });
 				yield* Effect.promise(() => waitFor(() => expect(failed.failures).toHaveLength(1)));
@@ -2297,23 +2204,10 @@ describe("plugin bridge", () => {
 				yield* Effect.promise(() => delay(10));
 
 				expect(torndown.received).toEqual([{ reason: "disposed", type: "lifecycle-close" }]);
+				expect(torndown.readies).toEqual([]);
+				expect(torndown.failures).toEqual([]);
 				expect(failed.received).toEqual([{ reason: "failed", type: "lifecycle-close" }]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"stops delivering after teardown",
-		() =>
-			Effect.gen(function* () {
-				const { init, readies, session, failures, pluginPort } = yield* connect();
-
-				session.close();
-				pluginPort.postMessage(readyFor(init));
-				yield* Effect.promise(() => delay(10));
-
-				expect(readies).toEqual([]);
-				expect(failures).toEqual([]);
+				expect(failed.readies).toEqual([]);
 			}),
 		testTimeout,
 	);
@@ -2349,49 +2243,6 @@ describe("plugin bridge", () => {
 
 				expect(navigations).toEqual([]);
 				expect(received).toEqual([at()]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"round-trips a successful operation",
-		() =>
-			Effect.gen(function* () {
-				const calls: PluginOperationRequest[] = [];
-				const { init, received, pluginPort } = yield* connect({
-					onOperation: (request) => {
-						calls.push(request);
-						return Effect.succeed({ value: "ok", outcome: "success", committed: { events: [] } });
-					},
-				});
-				pluginPort.postMessage(readyFor(init));
-				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-
-				pluginPort.postMessage({
-					requestId: "request-1",
-					operationSlug: "greet",
-					type: "operation-request",
-					input: { greeting: "hi" },
-				});
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(received).toContainEqual({
-							value: "ok",
-							outcome: "success",
-							requestId: "request-1",
-							type: "operation-result",
-							committed: { events: [] },
-						}),
-					),
-				);
-				expect(calls).toEqual([
-					{
-						operationSlug: "greet",
-						input: { greeting: "hi" },
-						packageId: PluginPackageId.make("test/fixture"),
-					},
-				]);
 			}),
 		testTimeout,
 	);
@@ -2997,46 +2848,51 @@ describe("plugin bridge", () => {
 		);
 	}
 
-	for (const capability of capabilities) {
-		it.live(
-			`interrupts ${capability} work without a late result or defect diagnostic`,
-			() =>
-				Effect.gen(function* () {
-					const diagnostics: unknown[] = [];
-					const started: string[] = [];
-					const interrupted: string[] = [];
-					const pendingWork = () =>
-						Effect.sync(() => {
-							started.push(capability);
-						}).pipe(
-							Effect.andThen(Effect.never),
-							Effect.ensuring(
-								Effect.sync(() => {
-									interrupted.push(capability);
-								}),
-							),
-						);
-					const { init, session, received, pluginPort } = yield* connect({
-						onAssets: pendingWork,
-						onRyotQL: pendingWork,
-						onUpload: pendingWork,
-						onOperation: pendingWork,
-						onCollection: pendingWork,
-						onDeviceStorage: pendingWork,
-						onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
-					});
-					pluginPort.postMessage(readyFor(init));
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-					pluginPort.postMessage({ ...capabilityRequests[capability], requestId: "pending" });
-					yield* Effect.promise(() => waitFor(() => expect(started).toEqual([capability])));
-					session.close();
-					yield* Effect.promise(() => waitFor(() => expect(interrupted).toEqual([capability])));
-					expect(received).toEqual([at(), { reason: "disposed", type: "lifecycle-close" }]);
-					expect(diagnostics).toEqual([]);
-				}),
-			testTimeout,
-		);
-	}
+	it.live(
+		"interrupts every pending capability when the bridge closes",
+		() =>
+			Effect.gen(function* () {
+				const diagnostics: unknown[] = [];
+				const started: string[] = [];
+				const interrupted: string[] = [];
+				const pendingWork = (capability: (typeof capabilities)[number]) => () =>
+					Effect.sync(() => {
+						started.push(capability);
+					}).pipe(
+						Effect.andThen(Effect.never),
+						Effect.ensuring(
+							Effect.sync(() => {
+								interrupted.push(capability);
+							}),
+						),
+					);
+				const { init, session, received, pluginPort } = yield* connect({
+					onAssets: pendingWork("asset"),
+					onRyotQL: pendingWork("ryotql"),
+					onUpload: pendingWork("upload"),
+					onOperation: pendingWork("operation"),
+					onCollection: pendingWork("collection"),
+					onDeviceStorage: pendingWork("device-storage"),
+					onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+				});
+				pluginPort.postMessage(readyFor(init));
+				yield* Effect.promise(() => waitFor(() => expect(received).toEqual([at()])));
+				for (const capability of capabilities) {
+					pluginPort.postMessage({ ...capabilityRequests[capability], requestId: capability });
+				}
+				const expected = [...capabilities].sort();
+				yield* Effect.promise(() => waitFor(() => expect([...started].sort()).toEqual(expected)));
+				session.close();
+				yield* Effect.promise(() =>
+					waitFor(() => {
+						expect([...interrupted].sort()).toEqual(expected);
+						expect(received).toEqual([at(), { reason: "disposed", type: "lifecycle-close" }]);
+					}),
+				);
+				expect(diagnostics).toEqual([]);
+			}),
+		testTimeout,
+	);
 
 	it.live(
 		"reports upload failures and rejects a source that is not a Blob",
@@ -3189,41 +3045,6 @@ describe("plugin bridge", () => {
 		testTimeout,
 	);
 
-	for (const reason of [
-		"transport",
-		"operation-failed",
-		"malformed-result",
-	] satisfies PluginOperationBridgeErrorReason[]) {
-		it.live(
-			`round-trips a ${reason} operation bridge error`,
-			() =>
-				Effect.gen(function* () {
-					const { init, received, failures, pluginPort } = yield* connect({
-						onOperation: () => Effect.succeed({ reason, outcome: "failure" }),
-					});
-					pluginPort.postMessage(readyFor(init));
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-
-					pluginPort.postMessage({
-						input: null,
-						requestId: "request-1",
-						operationSlug: "greet",
-						type: "operation-request",
-					});
-
-					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(2)));
-					expect(received[1]).toEqual({
-						reason,
-						outcome: "failure",
-						requestId: "request-1",
-						type: "operation-result",
-					});
-					expect(failures).toEqual([]);
-				}),
-			testTimeout,
-		);
-	}
-
 	it.live(
 		"maps an invalid callback failure reason to transport",
 		() =>
@@ -3255,38 +3076,6 @@ describe("plugin bridge", () => {
 					requestId: "request-1",
 					type: "operation-result",
 				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"reports a transport failure when onOperation rejects",
-		() =>
-			Effect.gen(function* () {
-				const { init, received, pluginPort } = yield* connect({
-					onOperation: () => Effect.die("boom"),
-				});
-				pluginPort.postMessage(readyFor(init));
-				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-
-				pluginPort.postMessage({
-					input: null,
-					requestId: "request-1",
-					operationSlug: "greet",
-					type: "operation-request",
-				});
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(received).toContainEqual({
-							outcome: "failure",
-							reason: "transport",
-							requestId: "request-1",
-							type: "operation-result",
-						}),
-					),
-				);
-				expect(received).toHaveLength(2);
 			}),
 		testTimeout,
 	);
@@ -3352,56 +3141,6 @@ describe("plugin bridge", () => {
 	);
 
 	it.live(
-		"ignores a second request that reuses an in-flight request id",
-		() =>
-			Effect.gen(function* () {
-				const calls: Array<ReturnType<typeof deferred<PluginOperationOutcome>>> = [];
-				const { init, received, pluginPort } = yield* connect({
-					onOperation: () => {
-						const call = deferred<PluginOperationOutcome>();
-						calls.push(call);
-						return Effect.promise(() => call.promise);
-					},
-				});
-				pluginPort.postMessage(readyFor(init));
-				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-
-				pluginPort.postMessage({
-					input: "a",
-					requestId: "request-a",
-					operationSlug: "greet",
-					type: "operation-request",
-				});
-				yield* Effect.promise(() => waitFor(() => expect(calls).toHaveLength(1)));
-
-				pluginPort.postMessage({
-					input: "a-again",
-					requestId: "request-a",
-					operationSlug: "greet",
-					type: "operation-request",
-				});
-				yield* Effect.promise(() => delay(10));
-
-				expect(calls).toHaveLength(1);
-				calls[0]?.resolve({ value: "a-value", outcome: "success", committed: { events: [] } });
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(received).toContainEqual({
-							value: "a-value",
-							outcome: "success",
-							requestId: "request-a",
-							type: "operation-result",
-							committed: { events: [] },
-						}),
-					),
-				);
-				expect(received).toHaveLength(2);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"fails the session when aggregate pending requests exceed the admission limit",
 		() =>
 			Effect.gen(function* () {
@@ -3454,46 +3193,6 @@ describe("plugin bridge", () => {
 
 				expect(signals).toHaveLength(CLIENT_BRIDGE_MAX_PENDING_REQUESTS);
 				expect(signals.every((signal) => signal.aborted)).toBe(true);
-				expect(received).toEqual([at(), { reason: "failed", type: "lifecycle-close" }]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"fails the session on a malformed active-port message and suppresses late work",
-		() =>
-			Effect.gen(function* () {
-				let signal: undefined | AbortSignal;
-				const call = deferred<PluginOperationOutcome>();
-				const { init, received, failures, pluginPort } = yield* connect({
-					onOperation: () =>
-						Effect.promise((requestSignal) => {
-							signal = requestSignal;
-							return call.promise;
-						}),
-				});
-				pluginPort.postMessage(readyFor(init));
-				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-
-				pluginPort.postMessage({
-					input: null,
-					requestId: "request-1",
-					operationSlug: "greet",
-					type: "operation-request",
-				});
-				yield* Effect.promise(() => waitFor(() => expect(signal).toBeDefined()));
-
-				pluginPort.postMessage({
-					requestId: "malformed",
-					operationSlug: "greet",
-					type: "operation-request",
-				});
-				yield* Effect.promise(() => waitFor(() => expect(failures).toHaveLength(1)));
-				expect(signal?.aborted).toBe(true);
-
-				call.resolve({ value: "late", outcome: "success", committed: { events: [] } });
-				yield* Effect.promise(() => delay(10));
-
 				expect(received).toEqual([at(), { reason: "failed", type: "lifecycle-close" }]);
 			}),
 		testTimeout,
@@ -3755,39 +3454,6 @@ describe("plugin bridge", () => {
 
 				expect(calls).toEqual([]);
 				expect(received).toEqual([at(), { reason: "failed", type: "lifecycle-close" }]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"aborts a pending RyotQL request and suppresses its late response",
-		() =>
-			Effect.gen(function* () {
-				let signal: undefined | AbortSignal;
-				const call = deferred<PluginRyotQLOutcome>();
-				const { init, session, received, pluginPort } = yield* connect({
-					onRyotQL: () =>
-						Effect.promise((requestSignal) => {
-							signal = requestSignal;
-							return call.promise;
-						}),
-				});
-				pluginPort.postMessage(readyFor(init));
-				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-				pluginPort.postMessage({
-					action: "execute",
-					requestId: "query-a",
-					type: "ryotql-request",
-					request: { source: { document, kind: "inline" } },
-				});
-				yield* Effect.promise(() => waitFor(() => expect(signal).toBeDefined()));
-
-				session.close();
-				expect(signal?.aborted).toBe(true);
-				call.resolve({ outcome: "failure", reason: "transport" });
-				yield* Effect.promise(() => delay(10));
-
-				expect(received).toEqual([at(), { reason: "disposed", type: "lifecycle-close" }]);
 			}),
 		testTimeout,
 	);

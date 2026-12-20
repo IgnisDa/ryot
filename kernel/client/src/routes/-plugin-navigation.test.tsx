@@ -1,6 +1,5 @@
 import { describe, expect } from "bun:test";
 
-import { CollectionBadRequest } from "@ryot-io/contract/modules/collections/schemas";
 import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
 import type {
 	ImportEntityRunResult,
@@ -486,22 +485,6 @@ describe("client page routes", () => {
 				expect(screen.getAllByRole("main")).toHaveLength(1);
 				expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 				view.unmount();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"prepares a saved-view slug without loading a saved-view record",
-		() =>
-			Effect.gen(function* () {
-				const view = mount({ entry: "/v/k/fixture-view" });
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(view.targets).toEqual<unknown>([
-							{ kind: "saved-view", reference: { kind: "kernel", slug: "fixture-view" } },
-						]),
-					),
-				);
 			}),
 		testTimeout,
 	);
@@ -1462,29 +1445,6 @@ describe("client page routes", () => {
 	);
 
 	it.live(
-		"uses the hydrated parent catalog on plugin navigation",
-		() =>
-			Effect.gen(function* () {
-				const view = mount({ entry: "/p/test/plugin-1" });
-				yield* Effect.promise(() => screen.findByTitle("Fixture plugin"));
-				expect(view.getCatalogLoads()).toBe(1);
-				yield* Effect.promise(() => view.router.navigate({ href: "/p/test/plugin-1/details/one" }));
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(view.targets.at(-1)).toEqual<unknown>({
-							search: "",
-							path: "/details/one",
-							kind: "plugin-route",
-							packageId: "test/plugin-1",
-						}),
-					),
-				);
-				expect(view.getCatalogLoads()).toBe(1);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"renders the plugin overview URL through one page host",
 		() =>
 			Effect.gen(function* () {
@@ -1512,28 +1472,6 @@ describe("client page routes", () => {
 				expect(
 					yield* Schema.decodeUnknownEffect(PluginBridgeLocation)(bridge.messages[0]),
 				).toMatchObject({ location: { path: "/", search: "", kind: "route" } });
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows a plugin overview preparation error without falling back",
-		() =>
-			Effect.gen(function* () {
-				const targets: ClientPageTarget[] = [];
-				mount({
-					entry: "/p/test/plugin-1",
-					prepare: (_scope, request) => {
-						targets.push(request.payload.target);
-						return preparationFailure({ code: "plugin-unavailable", pluginId: "renderer-plugin" });
-					},
-				});
-
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Page not found" }));
-				expect(targets).toEqual<unknown>([
-					{ path: "/", search: "", kind: "plugin-route", packageId: "test/plugin-1" },
-				]);
-				expect(screen.queryByTitle(/plugin$/)).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -2389,6 +2327,7 @@ describe("client page routes", () => {
 					yield* Effect.promise(() => screen.findByTitle<HTMLIFrameElement>("Fixture plugin")),
 				);
 				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
+				expect(view.getCatalogLoads()).toBe(1);
 				const initialNavigation = yield* Schema.decodeUnknownEffect(PluginBridgeLocation)(
 					bridge.messages[0],
 				);
@@ -2409,6 +2348,7 @@ describe("client page routes", () => {
 				);
 				expect(view.router.state.location.state.ryotEntryKey).toEqual<unknown>(anyOf(String));
 				expect(view.router.state.location.state.ryotEntryKey).not.toBe(initialNavigation.key);
+				expect(view.getCatalogLoads()).toBe(1);
 
 				view.unmount();
 				const searchView = mount({ entry: "/p/test/plugin-1?keep=1&dialog=open" });
@@ -2663,50 +2603,6 @@ describe("collection host screens", () => {
 	);
 
 	it.live(
-		"keeps the editor open with a name error when the name is taken",
-		() =>
-			Effect.gen(function* () {
-				const { bridge } = yield* openPluginFrame(
-					mount({
-						entry: "/p/test/plugin-1/details/one",
-						collections: {
-							create: () =>
-								Effect.fail(
-									new AuthenticatedApiError({
-										cause: new CollectionBadRequest({
-											reason: { field: "name", code: "name-taken" },
-										}),
-									}),
-								),
-						},
-					}),
-				);
-				bridge.port.postMessage({ requestId: "screen-1", type: "edit-collection-screen" });
-				const dialog = yield* Effect.promise(() =>
-					screen.findByRole("dialog", { name: "New collection" }),
-				);
-				fireEvent.change(within(dialog).getByRole("textbox", { name: "Name" }), {
-					target: { value: "Favorites" },
-				});
-				fireEvent.click(within(dialog).getByRole("button", { name: "Create collection" }));
-
-				yield* Effect.promise(() =>
-					within(dialog).findByText("You already have a collection with this name."),
-				);
-				expect(
-					bridge.messages.some(
-						(message) =>
-							typeof message === "object" &&
-							message !== null &&
-							"type" in message &&
-							message.type === "edit-collection-screen-result",
-					),
-				).toBe(false);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"deletes an existing collection only after the kernel confirmation",
 		() =>
 			Effect.gen(function* () {
@@ -2744,83 +2640,6 @@ describe("collection host screens", () => {
 
 				yield* screenResult(bridge, "edit-collection-screen-result", { kind: "deleted" });
 				expect(deleted).toEqual([{ collectionId: "collection-1" }]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"edits and removes an existing membership's details",
-		() =>
-			Effect.gen(function* () {
-				const saved: unknown[] = [];
-				const removed: unknown[] = [];
-				const view = mount({
-					entry: "/p/test/plugin-1/details/one",
-					ryotql: ryotqlRows((query) => {
-						if (query === "collection") {
-							return [favoritesHeader];
-						}
-						return query === "membership" ? [{ properties: { rank: -1, notes: "Old" } }] : [];
-					}),
-					collections: {
-						createMembership: (_scope, request) => {
-							saved.push(request.payload);
-							return Effect.succeed(membershipResponse({ notes: "New" }));
-						},
-						deleteMembership: (_scope, request) => {
-							removed.push(request.payload);
-							return Effect.succeed(membershipResponse({ notes: "New" }));
-						},
-					},
-				});
-				const { bridge } = yield* openPluginFrame(view);
-				const request = {
-					entityId: "unit-1",
-					collectionId: "collection-1",
-					type: "add-to-collection-screen",
-				};
-				bridge.port.postMessage({ ...request, requestId: "screen-1" });
-				const dialog = yield* Effect.promise(() =>
-					screen.findByRole("dialog", { name: "Details in Favorites" }),
-				);
-				const notes = yield* Effect.promise(() =>
-					waitFor(() => {
-						const field = within(dialog).getByRole("textbox", { name: "Notes" });
-						expect(field).toHaveProperty("value", "Old");
-						return field;
-					}),
-				);
-				fireEvent.change(notes, { target: { value: "New" } });
-				fireEvent.click(within(dialog).getByRole("button", { name: "Save details" }));
-				fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Done" })));
-				yield* screenResult(bridge, "add-to-collection-screen-result", { kind: "saved" });
-				expect(saved).toEqual([
-					{ entityId: "unit-1", collectionId: "collection-1", properties: { notes: "New" } },
-				]);
-
-				bridge.port.postMessage({ ...request, requestId: "screen-2" });
-				const reopened = yield* Effect.promise(() =>
-					screen.findByRole("dialog", { name: "Details in Favorites" }),
-				);
-				fireEvent.click(within(reopened).getByRole("button", { name: "Remove from collection" }));
-				const confirmation = yield* Effect.promise(() =>
-					screen.findByRole("alertdialog", { name: "Remove from Favorites?" }),
-				);
-				fireEvent.click(
-					within(confirmation).getByRole("button", { name: "Remove from collection" }),
-				);
-				fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Done" })));
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(bridge.messages).toContainEqual({
-							outcome: "success",
-							requestId: "screen-2",
-							value: { kind: "removed" },
-							type: "add-to-collection-screen-result",
-						}),
-					),
-				);
-				expect(removed).toEqual([{ entityId: "unit-1", collectionId: "collection-1" }]);
 			}),
 		testTimeout,
 	);

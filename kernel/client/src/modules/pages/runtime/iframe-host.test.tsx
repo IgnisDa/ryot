@@ -384,6 +384,8 @@ describe("PageIframeHost", () => {
 					screen.findByTitle<HTMLIFrameElement>("Fixture plugin"),
 				);
 				const proof = frameBootstrapProof(frame);
+				expect(frame.hasAttribute("src")).toBe(false);
+				expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
 				expect(proof.nonce).not.toBe(staleProof.nonce);
 				const unexpected: unknown[] = [];
 				const stale = offerFramePort(frame, staleProof);
@@ -772,6 +774,7 @@ describe("PageIframeHost", () => {
 				const frame = yield* Effect.promise(() =>
 					screen.findByTitle<HTMLIFrameElement>("Fixture plugin"),
 				);
+				const srcDoc = frame.srcdoc;
 				const bridge = yield* connectFrame(frame);
 				bridge.port.postMessage(bridge.ready);
 				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
@@ -791,6 +794,8 @@ describe("PageIframeHost", () => {
 					),
 				);
 				expect(screen.getByTitle("Fixture plugin")).toBe(frame);
+				expect(frame.srcdoc).toBe(srcDoc);
+				expect(host.documentLoads()).toBe(1);
 				expect(host.backInterceptors.run()).toBe(false);
 			}),
 		testTimeout,
@@ -810,56 +815,6 @@ describe("PageIframeHost", () => {
 				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
 				bridge.port.postMessage({ height: 480, type: "content-height" });
 				yield* Effect.promise(() => waitFor(() => expect(frame.style.height).toBe("480px")));
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"loads the document once into a sandboxed srcdoc frame",
-		() =>
-			Effect.gen(function* () {
-				const host = mount();
-				const frame = yield* Effect.promise(() =>
-					screen.findByTitle<HTMLIFrameElement>("Fixture plugin"),
-				);
-				expect(frame.srcdoc).toContain('<script type="module" src="/bootstrap.js"></script>');
-				expect(frame.hasAttribute("src")).toBe(false);
-				expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
-				expect(host.documentLoads()).toBe(1);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"never reloads the document when the frame rerenders or replaces its page",
-		() =>
-			Effect.gen(function* () {
-				const host = mount();
-				const frame = yield* Effect.promise(() =>
-					screen.findByTitle<HTMLIFrameElement>("Fixture plugin"),
-				);
-				const srcDoc = frame.srcdoc;
-				const bridge = yield* connectFrame(frame);
-				bridge.port.postMessage(bridge.ready);
-				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
-
-				host.move({ search: "", kind: "route", path: "/details" }, 1);
-				host.setActive(false);
-				host.setActive(true);
-				host.replace("page-2");
-				host.refresh();
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(bridge.messages).toContainEqual(
-							objectContaining({ type: "document", documentKey: "page-2" }),
-						),
-					),
-				);
-				expect(screen.getByTitle("Fixture plugin")).toBe(frame);
-				expect(frame.srcdoc).toBe(srcDoc);
-				expect(host.documentLoads()).toBe(1);
-				expect(screen.queryByRole("heading", { name: "Opening Fixture" })).toBeNull();
 			}),
 		testTimeout,
 	);
