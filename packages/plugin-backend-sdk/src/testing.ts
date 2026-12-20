@@ -193,9 +193,10 @@ export const runSandboxTestScript = <
 	execution: ExecutionMetadata,
 ) => {
 	const operation = script.manifest?.kind === "operation";
-	return Schema.decodeUnknownEffect(operation ? Schema.toCodecJson(script.input) : script.input)(
-		input,
-	).pipe(
+	const decoded = operation
+		? Schema.decodeUnknownEffect(Schema.toCodecJson(script.input))(input)
+		: Schema.decodeEffect(script.input)(input);
+	return decoded.pipe(
 		Effect.flatMap((parsedInput) => script.run(parsedInput, host, execution)),
 		Effect.flatMap(
 			Schema.decodeUnknownEffect(operation ? Schema.toType(script.output) : script.output),
