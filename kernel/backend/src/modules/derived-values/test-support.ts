@@ -7,4 +7,5 @@ export const unfoldedFolds = Folds.of({
 	rebuild: () => Effect.void,
 	queue: () => Effect.succeed([]),
 	fold: () => Effect.succeed(false),
+	pendingRevisions: () => Effect.succeed([]),
 });

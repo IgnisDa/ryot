@@ -1430,7 +1430,7 @@ layer(testLayer)((test) => {
 				expect(yield* unsettled).toBe(false);
 				const exported = yield* backup.listFoldValues(userId, {
 					limit: 1,
-					after: { entityId: first, pluginId: "" },
+					after: { pluginId: "", entityId: first },
 				});
 				expect(exported).toEqual([{ value, pluginId, entityId: first }]);
 			}),
@@ -1680,7 +1680,9 @@ layer(testLayer)((test) => {
 					),
 				);
 				const attempt = runFoldJob(pluginId, [first], FoldJob.maxAttempts).pipe(
-					Effect.catch((error) => (error instanceof DbError ? Effect.fail(error) : Effect.die(error))),
+					Effect.catch((error) =>
+						error instanceof DbError ? Effect.fail(error) : Effect.die(error),
+					),
 				);
 				assertExitFails(
 					yield* Effect.exit(attempt),
