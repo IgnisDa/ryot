@@ -2,12 +2,12 @@ import {
 	CreateOrUpdateUserWorkoutDocument,
 	SetLot,
 	UserExerciseDetailsDocument,
+	UserExercisesListDocument,
 	UserUnitSystem,
 	UserWorkoutDetailsDocument,
 	type UserWorkoutInput,
 } from "@ryot/generated/graphql/backend/graphql";
 import {
-	getFirstExerciseId,
 	getGraphqlClient,
 	getUserWorkoutsList,
 	registerTestUser,
@@ -20,12 +20,28 @@ describe("Workout creation and edits", () => {
 	const headers = (key: string) => ({ Authorization: `Bearer ${key}` });
 	let ownerKey: string;
 	let otherKey: string;
+	let thirdId: string;
+	let secondId: string;
 	let exerciseId: string;
 
 	beforeAll(async () => {
 		[ownerKey] = await registerTestUser(url);
 		[otherKey] = await registerTestUser(url);
-		exerciseId = await getFirstExerciseId(url, ownerKey);
+		const { userExercisesList } = await client.request(
+			UserExercisesListDocument,
+			{ input: { search: { query: "" } } },
+			headers(ownerKey),
+		);
+		const ids = userExercisesList.response.items;
+		expect(ids.length).toBeGreaterThanOrEqual(3);
+		[exerciseId, secondId, thirdId] = ids;
+	});
+
+	const exercise = (exerciseId: string) => ({
+		notes: [],
+		exerciseId,
+		unitSystem: UserUnitSystem.Metric,
+		sets: [{ lot: SetLot.Normal, statistic: { reps: "10", weight: "50" } }],
 	});
 
 	const saveWorkout = async (
@@ -36,18 +52,9 @@ describe("Workout creation and edits", () => {
 		const input = {
 			name,
 			supersets: [],
+			exercises: [exercise(exerciseId)],
 			startTime: new Date().toISOString(),
 			endTime: new Date(Date.now() + 3600000).toISOString(),
-			exercises: [
-				{
-					notes: [],
-					exerciseId,
-					unitSystem: UserUnitSystem.Metric,
-					sets: [
-						{ lot: SetLot.Normal, statistic: { reps: "10", weight: "50" } },
-					],
-				},
-			],
 			...overrides,
 		};
 		const { createOrUpdateUserWorkout } = await client.request(
@@ -67,10 +74,10 @@ describe("Workout creation and edits", () => {
 		return userWorkoutDetails.response.details;
 	};
 
-	const getExerciseDetails = async (key: string) => {
+	const getExerciseDetails = async (key: string, id = exerciseId) => {
 		const { userExerciseDetails } = await client.request(
 			UserExerciseDetailsDocument,
-			{ exerciseId },
+			{ exerciseId: id },
 			headers(key),
 		);
 		return userExerciseDetails;
@@ -125,5 +132,36 @@ describe("Workout creation and edits", () => {
 			id,
 		);
 		expect(await getOwnerWorkout(id)).toMatchObject({ id, name: "After" });
+	});
+
+	it("preserves exercise order and history when concurrent saves use opposite orders", async () => {
+		const reverse = [thirdId, secondId];
+		const forward = [secondId, thirdId, secondId];
+		const savePair = () =>
+			Promise.all([
+				saveWorkout(ownerKey, "Forward", { exercises: forward.map(exercise) }),
+				saveWorkout(ownerKey, "Reverse", { exercises: reverse.map(exercise) }),
+			]);
+
+		const initial = await savePair();
+		const existing = await savePair();
+		const third = await getExerciseDetails(ownerKey, thirdId);
+		const second = await getExerciseDetails(ownerKey, secondId);
+		expect(second.history).toHaveLength(6);
+		expect(third.history).toHaveLength(4);
+		const checkOrder = async (workoutId: string, order: string[]) => {
+			const workout = await getOwnerWorkout(workoutId);
+			expect(workout.information.exercises.map((ex) => ex.id)).toEqual(order);
+			for (const [idx, id] of order.entries()) {
+				const { history } = id === secondId ? second : third;
+				expect(history).toContainEqual(
+					expect.objectContaining({ idx, workoutId }),
+				);
+			}
+		};
+		for (const [forwardId, reverseId] of [initial, existing]) {
+			await checkOrder(forwardId, forward);
+			await checkOrder(reverseId, reverse);
+		}
 	});
 });
