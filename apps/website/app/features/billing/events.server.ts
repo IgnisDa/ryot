@@ -1,6 +1,7 @@
 import PurchaseCompleteEmail from "@ryot-io/email-templates/emails/purchase-complete";
+import { InstanceAdminRequestFailure } from "@ryot-io/instance-contract/account-admin";
 import dayjs, { type Dayjs } from "dayjs";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
 
 import { billingEvent, checkoutSession, customer, customerPurchase } from "~/drizzle/schema.server";
@@ -260,7 +261,20 @@ const processEvent = Effect.fn(function* (account: Customer, incoming: PaymentEv
 			yield* setPurchaseAccess(account, productType, enabled, renewOn);
 		}
 	} else if (!enabled) {
-		yield* setPurchaseAccess(account, productType, false, renewOn);
+		const requestId = productType === "cloud" ? record.provisioningRequestId : null;
+		const ryotUserId =
+			account.ryotUserId ??
+			(requestId
+				? yield* linkCloudUser(account, requestId, true).pipe(
+						Effect.catchIf(
+							({ cause }) =>
+								cause instanceof InstanceAdminRequestFailure &&
+								cause.reason.code === "provisioning-not-found",
+							() => Effect.succeed(null),
+						),
+					)
+				: null);
+		yield* setPurchaseAccess({ ...account, ryotUserId }, productType, false, renewOn);
 		if (values.isSuspended) {
 			return undefined;
 		}
@@ -268,7 +282,7 @@ const processEvent = Effect.fn(function* (account: Customer, incoming: PaymentEv
 		const notice =
 			record.notice && productType === "self_hosted"
 				? yield* openNotice(record.notice)
-				: yield* prepareNotice(account, event, productType, renewOn);
+				: yield* prepareNotice(account, event, record, renewOn);
 		const element = PurchaseCompleteEmail({
 			planType,
 			details: notice,
@@ -329,21 +343,65 @@ const processEvent = Effect.fn(function* (account: Customer, incoming: PaymentEv
 	return undefined;
 });
 
+const linkCloudUser = Effect.fn(function* (
+	account: Customer,
+	requestId: string,
+	replayOnly?: true,
+) {
+	const userId = yield* provisionCloudUser(account, requestId, replayOnly);
+	const linked = yield* fromPromise(() =>
+		getDb()
+			.update(customer)
+			.set({ ryotUserId: userId })
+			.where(
+				and(
+					eq(customer.id, account.id),
+					isNull(customer.ryotUserId),
+					isNull(customer.deletingUserId),
+				),
+			)
+			.returning({ id: customer.id }),
+	);
+	if (linked.length !== 1) {
+		return yield* new WebsiteFailure({
+			cause: "Cloud account ownership changed during enrollment",
+		});
+	}
+	return userId;
+});
+
 const prepareNotice = Effect.fn(function* (
 	account: Customer,
 	event: PaymentEvent,
-	productType: typeof customerPurchase.$inferSelect.productType,
+	record: typeof billingEvent.$inferSelect,
 	renewOn: null | Dayjs,
 ) {
 	const db = getDb();
-	if (productType === "cloud") {
-		const userId = yield* provisionCloudUser(account);
-		if (userId !== account.ryotUserId) {
-			yield* fromPromise(() =>
-				db.update(customer).set({ ryotUserId: userId }).where(eq(customer.id, account.id)),
-			);
+	if (record.productType === "cloud") {
+		if (account.ryotUserId) {
+			yield* setPurchaseAccess(account, "cloud", true);
+			return yield* cloudPurchaseNotice(account, account.ryotUserId);
 		}
-		return yield* cloudPurchaseNotice(account, userId);
+		const checkpoints = record.provisioningRequestId
+			? []
+			: yield* fromPromise(() =>
+					db
+						.update(billingEvent)
+						.set({ provisioningRequestId: sql`gen_random_uuid()` })
+						.where(
+							and(
+								eventFilter(event),
+								eq(billingEvent.customerId, account.id),
+								isNull(billingEvent.provisioningRequestId),
+							),
+						)
+						.returning({ requestId: billingEvent.provisioningRequestId }),
+				);
+		const requestId = record.provisioningRequestId ?? checkpoints.at(0)?.requestId;
+		if (!requestId) {
+			return yield* new WebsiteFailure({ cause: "Could not checkpoint Cloud enrollment" });
+		}
+		return yield* cloudPurchaseNotice(account, yield* linkCloudUser(account, requestId));
 	}
 
 	const issued = account.proKeyHash || account.unkeyKeyId ? undefined : yield* issueProKey;

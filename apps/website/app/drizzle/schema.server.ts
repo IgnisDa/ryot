@@ -38,9 +38,9 @@ export type TPaymentProviders = z.infer<typeof PaymentProviders>;
 
 export const customer = pgTable("customer", {
 	unkeyKeyId: text("unkey_key_id"),
-	ryotUserId: text("ryot_user_id"),
 	email: text("email").notNull().unique(),
 	deletingUserId: text("deleting_user_id"),
+	ryotUserId: text("ryot_user_id").unique(),
 	proKeyHash: text("pro_key_hash").unique(),
 	deletionOperation: text("deletion_operation"),
 	oidcIssuerId: text("oidc_issuer_id").unique(),
@@ -201,6 +201,7 @@ export const billingEvent = pgTable(
 		pending: jsonb("pending").$type<PaymentEvent>(),
 		provider: paymentProviders("provider").notNull(),
 		productType: productTypes("product_type").notNull(),
+		provisioningRequestId: uuid("provisioning_request_id"),
 		notifiedOn: timestamp("notified_on", { withTimezone: true }),
 		completedOn: timestamp("completed_on", { withTimezone: true }),
 		customerId: uuid("customer_id")

@@ -7,7 +7,10 @@ admin API through `@ryot-io/instance-contract`.
 
 Billing events are keyed by provider and event ID. A PostgreSQL advisory lock serializes processing
 per customer. The website checkpoints provisioned resources and enrollment email progress so a
-provider retry can resume after a failure. Pending email data is encrypted with a key derived from
+provider retry can resume after a failure. For Cloud enrollment, the website saves the request ID
+before contacting the instance. The instance commits the user, sign-in identity and replay receipt
+together. If a cancellation follows an interrupted enrollment, the website checks for a completed
+receipt and disables the account if it exists. Pending email data is encrypted with a key derived from
 `SERVER_ADMIN_ACCESS_TOKEN` and cleared after delivery. Changing that token invalidates active website
 and support admin sessions and prevents decryption of pending billing and deletion emails.
 

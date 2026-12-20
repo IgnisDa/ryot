@@ -39,16 +39,21 @@ export const setPurchaseAccess = Effect.fn(function* (
 	}
 });
 
-export const provisionCloudUser = Effect.fn(function* (customer: Customer) {
-	if (customer.ryotUserId) {
-		yield* setUserDisabled(UserId.make(customer.ryotUserId), false);
-		return customer.ryotUserId;
-	}
+export const provisionCloudUser = Effect.fn(function* (
+	customer: Customer,
+	requestId: string,
+	replayOnly: true | undefined,
+) {
 	const { email, oidcIssuerId } = customer;
+	const account = {
+		email,
+		name: email,
+		provisioning: { requestId, ownerId: customer.id, ...(replayOnly && { replayOnly }) },
+	};
 	const { userId } = yield* provisionUser(
 		oidcIssuerId
-			? { email, name: email, oidcIssuerId, provider: "oidc" }
-			: { email, name: email, provider: "credential" },
+			? { ...account, oidcIssuerId, provider: "oidc" }
+			: { ...account, provider: "credential" },
 	);
 	return userId;
 });

@@ -1,4 +1,5 @@
 import { instanceAdminUsersRecipe } from "@ryot-io/ryotql-recipes/instance-admin";
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
 import { randomUuid } from "@ryot-io/testing/random";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { readProKey, signInThroughWebsite, startWebsite } from "@ryot-io/website/test-harness";
@@ -8,19 +9,153 @@ import {
 	recordSubscription,
 } from "@ryot-io/website/test-payments";
 import { Effect, Schedule } from "effect";
+import { HttpClient } from "effect/http";
 
 import {
 	createAuthenticatedClient,
 	createTestAuthClient,
+	deleteUserAndWait,
 	executeAdminRyotQLRecipe,
+	getApiClient,
 	signInWithPassword,
 } from "~/fixtures/kernel";
+import { assertTaggedError } from "~/support/assertions";
 import { assert, expect, it } from "~/support/effect-test";
 import { getAdminAccessToken, getFrontendUrl } from "~/support/harness-target";
 import { startIsolatedApiServer } from "~/support/isolated-harness";
 
 const extractUrl = (text: string | undefined) =>
 	text?.match(/https?:[^\s)]+\/reset-password\?token=[\w-]+/)?.[0];
+
+it.live("replays a Cloud enrollment whose first instance response was lost", () =>
+	Effect.gen(function* () {
+		const provisionPath = "/api/instance-admin/users/provision";
+		const client = yield* HttpClient.HttpClient;
+		let loseNextResponse = true;
+		const proxy = yield* startFakeHttpServerScoped((url, request) =>
+			Effect.gen(function* () {
+				const response = yield* webRequest(
+					new URL(url.pathname + url.search, getFrontendUrl()),
+					request,
+				).pipe(Effect.provideService(HttpClient.HttpClient, client), Effect.orDie);
+				if (url.pathname === provisionPath && response.status === 201 && loseNextResponse) {
+					loseNextResponse = false;
+					return new Response(null, { status: 502 });
+				}
+				return response;
+			}),
+		);
+		const site = yield* startWebsite({
+			instance: { origin: proxy.url, adminToken: getAdminAccessToken() },
+		});
+		const email = `cloud-replay-${yield* randomUuid}@ryot.test`;
+		yield* signInThroughWebsite(site, email);
+		const customerId = yield* site.customerIdFor(email);
+		const sale = {
+			customerId,
+			product: "cloud" as const,
+			eventId: yield* randomUuid,
+			providerCustomerId: yield* randomUuid,
+		};
+		const list = executeAdminRyotQLRecipe(instanceAdminUsersRecipe, { search: email }, undefined, {
+			pages: { users: { limit: 2 } },
+		});
+		expect((yield* deliverPaddleEvent(site.origin, sale)).status).toBe(503);
+		expect((yield* site.customerFor(customerId)).ryotUserId).toBeNull();
+		const original = (yield* list).items;
+		expect(original).toHaveLength(1);
+		const userId = original[0]?.id;
+		assert(userId, "Expected the instance to have committed the account");
+		expect((yield* deliverPaddleEvent(site.origin, sale)).status).toBe(200);
+		expect((yield* deliverPaddleEvent(site.origin, sale)).status).toBe(200);
+		expect((yield* site.customerFor(customerId)).ryotUserId).toBe(userId);
+		expect((yield* list).items.map(({ id }) => id)).toEqual([userId]);
+		expect(yield* site.purchasesFor(customerId)).toHaveLength(1);
+		const [first, retry, ...extra] = proxy.requests.filter(({ path }) => path === provisionPath);
+		assert(first && retry, "Expected two provisioning calls");
+		expect(first.body).toMatchObject({ provisioning: { ownerId: customerId } });
+		expect(retry.body).toEqual(first.body);
+		expect(extra).toHaveLength(0);
+
+		const cancelledEmail = `cloud-replay-cancelled-${yield* randomUuid}@ryot.test`;
+		yield* signInThroughWebsite(site, cancelledEmail);
+		const cancelSale = {
+			...sale,
+			eventId: yield* randomUuid,
+			subscriptionId: yield* randomUuid,
+			providerCustomerId: yield* randomUuid,
+			customerId: yield* site.customerIdFor(cancelledEmail),
+		};
+		loseNextResponse = true;
+		expect((yield* deliverPaddleEvent(site.origin, cancelSale)).status).toBe(503);
+		expect((yield* site.customerFor(cancelSale.customerId)).ryotUserId).toBeNull();
+		expect(
+			(yield* deliverPaddleEvent(site.origin, { ...cancelSale, kind: "cancelled" })).status,
+		).toBe(200);
+		const { items } = yield* executeAdminRyotQLRecipe(instanceAdminUsersRecipe, {
+			search: cancelledEmail,
+		});
+		expect(items).toHaveLength(1);
+		assert(typeof items[0]?.disabledAt === "string");
+		expect((yield* site.customerFor(cancelSale.customerId)).ryotUserId).toBe(items[0].id);
+		expect(yield* site.purchasesFor(cancelSale.customerId)).toHaveLength(0);
+	}),
+);
+
+it.live("binds an enrollment receipt to its owner and rejects replay after deletion", () =>
+	Effect.gen(function* () {
+		const client = getApiClient();
+		const payload = {
+			name: "Cloud enrollment",
+			provider: "oidc" as const,
+			oidcIssuerId: yield* randomUuid,
+			email: `oidc-replay-${yield* randomUuid}@ryot.test`,
+			provisioning: { ownerId: yield* randomUuid, requestId: yield* randomUuid },
+		};
+		const provision = (input: typeof payload) =>
+			client.adminCall((api) => api.instanceAdmin.provisionUser({ payload: input }));
+		const [first, second] = yield* Effect.all([provision(payload), provision(payload)], {
+			concurrency: 2,
+		});
+		expect(first).toEqual(second);
+		for (const input of [
+			{ ...payload, name: "Changed enrollment" },
+			{ ...payload, provisioning: { ...payload.provisioning, ownerId: yield* randomUuid } },
+			{ ...payload, provisioning: { ...payload.provisioning, requestId: yield* randomUuid } },
+		]) {
+			const error = yield* Effect.flip(provision(input));
+			assertTaggedError(error, "InstanceAdminRequestFailure");
+			expect(error.reason.code).toBe("provisioning-conflict");
+		}
+		const other = { ownerId: yield* randomUuid, requestId: yield* randomUuid };
+		const emailCollision = yield* Effect.flip(provision({ ...payload, provisioning: other }));
+		assertTaggedError(emailCollision, "InstanceAdminRequestFailure");
+		expect(emailCollision.reason.code).toBe("user-already-exists");
+		const otherEmail = `oidc-collision-${yield* randomUuid}@ryot.test`;
+		const identityCollision = yield* Effect.flip(
+			provision({ ...payload, email: otherEmail, provisioning: other }),
+		);
+		assertTaggedError(identityCollision, "InstanceAdminRequestFailure");
+		expect(identityCollision.reason.code).toBe("identity-already-exists");
+		const users = yield* executeAdminRyotQLRecipe(instanceAdminUsersRecipe, { search: otherEmail });
+		expect(users.items).toHaveLength(0);
+		yield* client.adminCall((api) =>
+			api.instanceAdmin.deleteUser({ params: { userId: first.userId } }),
+		);
+		const retiring = yield* Effect.flip(provision(payload));
+		assertTaggedError(retiring, "InstanceAdminRequestFailure");
+		expect(retiring.reason.code).toBe("user-unavailable");
+		yield* deleteUserAndWait(first.userId);
+		const deleted = yield* Effect.flip(provision(payload));
+		assertTaggedError(deleted, "InstanceAdminRequestFailure");
+		expect(deleted.reason.code).toBe("user-unavailable");
+		const replacement = yield* provision({
+			...payload,
+			provisioning: { ...payload.provisioning, requestId: yield* randomUuid },
+		});
+		expect(replacement.userId).not.toBe(first.userId);
+	}),
+);
 
 it.live("cancelling a Cloud order after failed email disables the provisioned user", () =>
 	Effect.gen(function* () {
