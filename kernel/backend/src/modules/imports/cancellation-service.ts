@@ -1,26 +1,28 @@
-import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import type { IngestionScope } from "@ryot-io/contract/modules/imports/ingestion";
 import {
 	ImportConflictError,
 	ImportNotFoundError,
 } from "@ryot-io/contract/modules/imports/schemas";
-import type { ImportRunId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
+import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
-import { ImportRunExecutionController } from "./execution-controller";
+import { interruptExecution } from "#platform/workflow/interruption";
+
 import { ImportsRepository } from "./repository";
+import { ingestionRootIdentity } from "./root-identity";
 
 export class ImportRunCancellationService extends Context.Service<ImportRunCancellationService>()(
 	"@ryot-io/kernel-backend/modules/imports/cancellation-service/ImportRunCancellationService",
 	{
 		make: Effect.gen(function* () {
-			const controller = yield* ImportRunExecutionController;
+			const engine = yield* WorkflowEngine;
 			const repository = yield* ImportsRepository;
 
 			const cancelRun = Effect.fn("ImportRunCancellationService.cancelRun")(function* (
-				user: CurrentUserValue,
-				runId: ImportRunId,
+				scope: IngestionScope,
 			) {
-				const run = yield* repository.getRunControlForUser({ runId, userId: user.id });
+				const { runId } = scope;
+				const run = yield* repository.getRunControlForUser(scope);
 				if (!run) {
 					return yield* new ImportNotFoundError({ reason: { runId, code: "run-not-found" } });
 				}
@@ -30,12 +32,13 @@ export class ImportRunCancellationService extends Context.Service<ImportRunCance
 					});
 				}
 				if (run.status !== "cancelled") {
-					yield* repository.cancelIngestion({ runId, userId: user.id }).pipe(Effect.orDie);
-					const current = yield* repository.getRunControlForUser({ runId, userId: user.id });
+					yield* repository.cancelIngestion(scope).pipe(Effect.orDie);
+					const current = yield* repository.getRunControlForUser(scope);
 					if (current?.status === "cancelling") {
-						yield* controller
-							.interrupt({ runId, executionKind: current.executionKind })
-							.pipe(Effect.orDie);
+						yield* interruptExecution(ingestionRootIdentity(current)).pipe(
+							Effect.provideService(WorkflowEngine, engine),
+							Effect.orDie,
+						);
 					}
 				}
 				return { id: runId };

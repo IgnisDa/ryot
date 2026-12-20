@@ -3,12 +3,10 @@ import { expect } from "bun:test";
 import { PluginId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Deferred, Effect, Fiber, Layer, Schema } from "effect";
-import { Workflow } from "effect/workflow";
+import { Deferred, Effect, Fiber, Layer } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
-import { AdmittedWorkflowCatalogue } from "#modules/mutations/workflow-catalogue";
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
 import { makeWorkflowEngine } from "#testing/effect";
 
@@ -26,16 +24,9 @@ for (const mode of ["removal", "quarantine"] as const) {
 				const interrupted = yield* Deferred.make<void>();
 				const finish = yield* Deferred.make<void>();
 				const events: string[] = [];
-				const root = Workflow.make("ProcessIntegrationRunWorkflow", {
-					success: Schema.Void,
-					error: Schema.Unknown,
-					payload: Schema.Struct({}),
-					idempotencyKey: () => ingestionTestScope.runId,
-				});
 				const dependencies = Layer.mergeAll(
 					WorkflowExecutionNotifications.layer,
 					mutationAdmissionTestLayer,
-					Layer.succeed(AdmittedWorkflowCatalogue, [root]),
 					Layer.mock(IngestionCaptures)({}),
 					Layer.mock(ImportsRepository)({
 						retireRuns: () =>
@@ -67,8 +58,9 @@ for (const mode of ["removal", "quarantine"] as const) {
 						WorkflowEngine,
 						makeWorkflowEngine({
 							poll: () => (mode === "quarantine" ? Effect.never : Effect.succeedNone),
-							interrupt: (_workflow, id) =>
+							interrupt: (workflow, id) =>
 								Effect.gen(function* () {
+									expect(workflow._tag).toBe("ProcessIntegrationRunWorkflow");
 									events.push(`interrupt:${id}`);
 									yield* Deferred.succeed(interrupted, undefined);
 									if (mode === "removal") {

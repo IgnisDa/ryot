@@ -56,3 +56,8 @@ export const interruptWorkflowAndWait = Effect.fn("workflow.interruptAndWait")(f
 
 export const interruptExecutionAndWait = (identity: WorkflowIdentity) =>
 	interruptWorkflowAndWait(namedWorkflow(identity), identity.executionId);
+
+export const interruptExecution = (identity: WorkflowIdentity) =>
+	Effect.flatMap(WorkflowEngine, (engine) =>
+		engine.interrupt(namedWorkflow(identity), identity.executionId),
+	);

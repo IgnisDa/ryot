@@ -2,16 +2,16 @@ import { ImportRunId, type IntegrationId, type UserId } from "@ryot-io/contract/
 import { Context, Effect, Layer } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
-import { AdmittedWorkflowCatalogue } from "#modules/mutations/workflow-catalogue";
 import type { PluginIngestionRetirementPolicy } from "#modules/plugins/packages/ingestion-retirement";
 import { DatabaseSession } from "#platform/db/session";
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
-import { interruptWorkflowAndWait } from "#platform/workflow/interruption";
+import { interruptExecution, interruptExecutionAndWait } from "#platform/workflow/interruption";
 
 import { reconcileGenericIngestionBatch } from "./batch-results";
 import { IngestionCaptures } from "./capture-service";
 import { IngestionExecution } from "./execution-service";
 import { ImportsRepository } from "./repository";
+import { ingestionRootIdentity } from "./root-identity";
 import { ImportRunError } from "./runtime/workflow-errors";
 
 export class IngestionRetirement extends Context.Service<IngestionRetirement>()(
@@ -22,7 +22,6 @@ export class IngestionRetirement extends Context.Service<IngestionRetirement>()(
 			const repository = yield* ImportsRepository;
 			const execution = yield* IngestionExecution;
 			const captures = yield* IngestionCaptures;
-			const catalogue = yield* AdmittedWorkflowCatalogue;
 			const engine = yield* WorkflowEngine;
 			const notifications = yield* WorkflowExecutionNotifications;
 			const retire = Effect.fn("IngestionRetirement.retire")(function* (input: {
@@ -44,22 +43,14 @@ export class IngestionRetirement extends Context.Service<IngestionRetirement>()(
 						continue;
 					}
 					const scope = { userId: input.userId, runId: ImportRunId.make(run.id) };
-					const name =
-						run.integrationId === null
-							? "ProcessImportRunWorkflow"
-							: "ProcessIntegrationRunWorkflow";
-					const root = catalogue.find((workflow) => workflow._tag === name);
-					if (!root) {
-						return yield* new ImportRunError({
-							message: "Ingestion retirement root is not registered",
-						});
-					}
-					yield* input.policy.kind === "quarantine"
-						? engine.interrupt(root, scope.runId)
-						: interruptWorkflowAndWait(root, scope.runId).pipe(
-								Effect.provideService(WorkflowEngine, engine),
-								Effect.provideService(WorkflowExecutionNotifications, notifications),
-							);
+					const root = ingestionRootIdentity(run);
+					yield* (
+						input.policy.kind === "quarantine"
+							? interruptExecution(root)
+							: interruptExecutionAndWait(root).pipe(
+									Effect.provideService(WorkflowExecutionNotifications, notifications),
+								)
+					).pipe(Effect.provideService(WorkflowEngine, engine));
 					yield* execution
 						.settle({
 							scope,

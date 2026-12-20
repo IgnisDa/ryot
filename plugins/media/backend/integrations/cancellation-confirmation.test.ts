@@ -181,7 +181,6 @@ it.effect.each(["spotify", "youtube-music"] as const)(
 			};
 			let run = ingestionTestRun({
 				status: "cancelling",
-				executionKind: "integration",
 				integrationId: IntegrationId.make("integration-1"),
 				plan: {
 					operation: "integration",
