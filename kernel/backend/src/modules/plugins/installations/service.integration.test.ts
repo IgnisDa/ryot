@@ -82,7 +82,6 @@ import {
 	type PluginPrivateInstallationRow,
 } from "./repository";
 import { PluginInstallationService } from "./service";
-import { unavailableActivationRetirements } from "./service.test-support";
 
 const userId = UserId.make("user-1");
 const bytes = (value: string) => new TextEncoder().encode(value);
@@ -263,13 +262,11 @@ type FakeInstallationOptions = {
 	readonly hasIntegrationReferences?: boolean;
 	readonly pendingLifecycle?: ReadonlyArray<string>;
 	readonly dispatchFailsFor?: ReadonlyArray<string>;
-	readonly dataImpactCounts?: ReadonlyArray<number>;
 	readonly currentPrivatePluginOnLock?: StoredPlugin;
 	readonly systemPlugins?: ReadonlyArray<StoredPlugin>;
 	readonly systemPackageIdAddedOnLock?: PluginPackageId;
 	readonly privatePlugins?: ReadonlyArray<StoredPlugin>;
 	readonly reservedPackageIds?: ReadonlySet<PluginPackageId>;
-	readonly activeCatalogs?: ReturnType<typeof manifestCatalogs>;
 	readonly archiveBytes?: Uint8Array | Effect.Effect<Uint8Array>;
 	readonly retainedManifests?: Readonly<Record<string, unknown>>;
 	readonly currentInstallationOnLock?: PluginInstallationHydratedState;
@@ -496,7 +493,6 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 					findActiveClientImports: () => Effect.succeed([]),
 					findReferencedRemovedDeclarations: () => Effect.succeed([]),
 					deactivate: (pluginId) => record(recordings, "deactivated", pluginId),
-					findActiveCatalogs: () => Effect.succeed(options.activeCatalogs ?? {}),
 					findActiveRevisionId: (pluginId) => Effect.succeed(`${pluginId}-revision`),
 					listPrivatePluginIds: () => Effect.succeed(privatePlugins.map(({ id }) => id)),
 					hasEntityReferences: () => Effect.succeed(options.hasEntityReferences ?? false),
@@ -551,14 +547,6 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 									(plugin) => plugin.id === pluginId && plugin.contentHash === contentHash,
 								),
 						),
-					countDataImpact: (_pluginId, impacts) =>
-						Effect.succeed({
-							shared: false as const,
-							counted: impacts.flatMap((impact, index) => {
-								const count = options.dataImpactCounts?.[index] ?? 0;
-								return count > 0 ? [{ count, impact }] : [];
-							}),
-						}),
 					persistRevision: (plugin, identity) =>
 						record(recordings, "persisted", { identity, plugin: plugin.manifest }).pipe(
 							Effect.as({
@@ -783,7 +771,6 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 	);
 	return PluginInstallationService.layer.pipe(
 		Layer.provide(ingestionLockLayer),
-		Layer.provide(unavailableActivationRetirements),
 		Layer.provide(entitlementsLayer(options.entitlements ?? ["pro"])),
 		Layer.provide(builderLayer),
 		Layer.provideMerge(dependenciesLayer),
@@ -1009,8 +996,6 @@ layer(makeLayer(privateUpload(inspectedManifest)))("plugin installation harness"
 				expect(inspection).toEqual<unknown>({
 					configSchema: manifest.configSchema,
 					review: {
-						impact: [],
-						baseCatalogs: {},
 						metadata: manifest.metadata,
 						catalogs: manifestCatalogs(manifest),
 						changes: [{ kind: "site", origin: "https://example.com" }],
@@ -1032,46 +1017,30 @@ const widenedManifest = privateManifest({
 	httpOrigins: ["https://example.com", "https://api.example.org"],
 });
 
-for (const { name, changes, retainedManifests } of [
-	{
-		retainedManifests: {},
-		changes: [{ kind: "site", origin: "https://api.example.org" }],
-		name: "reviews only what an update candidate adds to the active revision",
-	},
-	{
-		name: "reviews everything an update candidate may do when the active revision is unreadable",
-		retainedManifests: { [inspectedPlugin.id]: { ...inspectedManifest, metadata: { slug: 42 } } },
-		changes: [
-			{ kind: "site", origin: "https://api.example.org" },
-			{ kind: "site", origin: "https://example.com" },
-		],
-	},
-]) {
-	layer(
-		makeLayer({
-			retainedManifests,
-			privatePlugins: [inspectedPlugin],
-			installations: [inspectedInstallation],
-			...privateUpload(widenedManifest),
-		}),
-	)("plugin installation harness", (test) => {
-		test.effect(
-			name,
-			() =>
-				Effect.gen(function* () {
-					const service = yield* PluginInstallationService;
-					const inspection = yield* service.inspectPrivatePlugin({
-						userId,
-						uploadToken: "plugin-upload-token",
-						installationId: inspectedInstallation.id,
-					});
-					expect(inspection.review.changes).toEqual<unknown>(changes);
-					expect(inspection.review.impact).toEqual([]);
-				}),
-			testTimeout,
-		);
-	});
-}
+layer(
+	makeLayer({
+		privatePlugins: [inspectedPlugin],
+		installations: [inspectedInstallation],
+		...privateUpload(widenedManifest),
+	}),
+)("plugin installation harness", (test) => {
+	test.effect(
+		"reviews only what an update candidate adds to the active revision",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* PluginInstallationService;
+				const inspection = yield* service.inspectPrivatePlugin({
+					userId,
+					uploadToken: "plugin-upload-token",
+					installationId: inspectedInstallation.id,
+				});
+				expect(inspection.review.changes).toEqual([
+					{ kind: "site", origin: "https://api.example.org" },
+				]);
+			}),
+		testTimeout,
+	);
+});
 
 const entitySchema = (
 	slug: string,
@@ -1106,61 +1075,37 @@ const breakingCandidate = privateManifest({
 });
 const breakingPlugin = storedPrivatePlugin(breakingBase);
 const breakingInstallation = installationRow({ pluginId: breakingPlugin.id });
-const breakingOptions = (dataImpactCounts: ReadonlyArray<number>) => ({
-	dataImpactCounts,
-	privatePlugins: [breakingPlugin],
-	installations: [breakingInstallation],
-	activeCatalogs: manifestCatalogs(breakingBase),
-	...privateUpload(breakingCandidate),
-});
-
-layer(makeLayer(breakingOptions([0, 4, 2])))("plugin installation harness", (test) => {
+layer(
+	makeLayer({
+		privatePlugins: [breakingPlugin],
+		installations: [breakingInstallation],
+		...privateUpload(breakingCandidate),
+	}),
+)("plugin installation harness", (test) => {
 	test.effect(
-		"reviews what an update candidate's breaking schema changes do to stored rows",
+		"refuses a candidate that narrows an enum and removes a property and schema",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* PluginInstallationService;
-				const { review } = yield* service.inspectPrivatePlugin({
-					userId,
-					uploadToken: "plugin-upload-token",
-					installationId: breakingInstallation.id,
-				});
-				expect(review.impact).toEqual<unknown>([
-					{
-						count: 4,
-						type: "entity",
-						kind: "property-removed",
-						name: { key: "test.notes" },
-						property: { key: "test.rating" },
-					},
-					{ count: 2, type: "entity", kind: "type-removed", name: { key: "test.old" } },
-				]);
-				expect(review.baseCatalogs).toEqual({
-					en: {
-						"test.old": [{ type: 0, value: "test.old" }],
-						"test.rating": [{ type: 0, value: "test.rating" }],
-					},
-				});
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer(breakingOptions([50_001])))("plugin installation harness", (test) => {
-	test.effect(
-		"refuses to review a candidate that rewrites or deletes too many stored rows",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PluginInstallationService;
-				expect(
-					yield* Effect.flip(
+				assertExitFails(
+					yield* Effect.exit(
 						service.inspectPrivatePlugin({
 							userId,
 							uploadToken: "plugin-upload-token",
 							installationId: breakingInstallation.id,
 						}),
 					),
-				).toEqual(new PluginRequestError({ reason: { code: "data-impact-too-large" } }));
+					new PluginRequestError({
+						reason: {
+							code: "schema-evolution-failed",
+							issues: [
+								{ code: "enum-narrowed", path: "entity:notes.kind" },
+								{ code: "property-removed", path: "entity:notes.rating" },
+								{ path: "entity:old", code: "schema-removed" },
+							],
+						},
+					}),
+				);
 			}),
 		testTimeout,
 	);
@@ -2850,35 +2795,31 @@ const unreadableLayer = (upload?: ReturnType<typeof privateUpload>) =>
 
 layer(unreadableLayer())("plugin installation harness", (test) => {
 	test.effect(
-		"updates a plugin whose retained revision this release can't read from a rebuilt archive",
+		"keeps the retained revision when Ryot cannot verify that an upgrade is additive",
 		() =>
 			Effect.gen(function* () {
 				const fake = yield* FakeInstallationDependencies;
 				const service = yield* PluginInstallationService;
-				const result = yield* service.updatePrivatePlugin(
-					recordedAsBuilt(
-						withCatalogs({
-							userId,
-							approver: false,
-							compiledScripts: [],
-							source: fixturePluginSource,
-							manifest: unreadablePlugin.manifest,
-							contentHash: unreadablePlugin.contentHash,
-							installationId: unreadableInstallation.id,
-						}),
+				assertExitFails(
+					yield* Effect.exit(
+						service.updatePrivatePlugin(
+							recordedAsBuilt(
+								withCatalogs({
+									userId,
+									approver: false,
+									compiledScripts: [],
+									source: fixturePluginSource,
+									manifest: unreadablePlugin.manifest,
+									contentHash: unreadablePlugin.contentHash,
+									installationId: unreadableInstallation.id,
+								}),
+							),
+						),
 					),
+					new PluginRequestError({ reason: { code: "rebuild-required" } }),
 				);
-				expect(result).toEqual<unknown>({
-					status: "active",
-					pluginId: unreadablePlugin.id,
-					id: unreadableInstallation.id,
-				});
-				expect((yield* fake.persisted).map(({ identity }) => identity)).toEqual([
-					{ scope: "user", ownerId: userId, pluginId: unreadablePlugin.id },
-				]);
-				expect(yield* fake.healthUpdates).toEqual([
-					{ health: "ready", healthReason: null, id: unreadableInstallation.id },
-				]);
+				expect(yield* fake.persisted).toEqual([]);
+				expect(yield* fake.healthUpdates).toEqual([]);
 			}),
 		testTimeout,
 	);

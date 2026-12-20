@@ -17,7 +17,6 @@ import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { JobQueue } from "#platform/jobs/queue";
 
 import { PluginPendingActivationRepository } from "../activations/repository";
-import { PluginActivationRetirements } from "../activations/retirements";
 import { PluginSourceBuilder } from "../builds/builder";
 import { PluginCatalogInvalidator } from "../catalog/events";
 import { PluginDraftRepository } from "../drafts/repository";
@@ -116,19 +115,8 @@ export const recordedUploads = (name: string) => {
 	return { layer, upload, uploadArchive };
 };
 
-/** Retirements for a service whose tests activate nothing that rewrites stored rows. */
-export const unavailableActivationRetirements = Layer.succeed(PluginActivationRetirements, {
-	commit: () => Effect.die("These tests activate nothing that rewrites stored rows"),
-});
-
-/**
- * The installation service, with the services it uses, over the caller's builder, upload storage and
- * activation retirements. Revision activation replays nothing, and lifecycle dispatch is recorded
- * nowhere.
- */
-const pluginServiceLayer = <E, R, RetirementsError, RetirementsRequirement>(
+const pluginServiceLayer = <E, R>(
 	uploads: Layer.Layer<PluginSourceBuilder | UploadIntentsService | ObjectStorageService, E, R>,
-	retirements: Layer.Layer<PluginActivationRetirements, RetirementsError, RetirementsRequirement>,
 ) =>
 	PluginInstallationService.layer.pipe(
 		Layer.provideMerge(PluginPublishers.layer.pipe(Layer.provide(AuthRepository.layer))),
@@ -140,7 +128,6 @@ const pluginServiceLayer = <E, R, RetirementsError, RetirementsRequirement>(
 		Layer.provideMerge(
 			Layer.mergeAll(
 				uploads,
-				retirements,
 				JobQueue.layer,
 				FoldMarks.layer,
 				entitlementsLayer(["pro"]),
@@ -155,23 +142,16 @@ const pluginServiceLayer = <E, R, RetirementsError, RetirementsRequirement>(
 		),
 	);
 
-/** The installation service over a fresh database schema, activating nothing that rewrites rows. */
+/** The installation service over a fresh database schema. */
 export const privatePluginServiceLayer = <E, R>(
 	uploads: Layer.Layer<PluginSourceBuilder | UploadIntentsService | ObjectStorageService, E, R>,
-) =>
-	pluginServiceLayer(uploads, unavailableActivationRetirements).pipe(
-		Layer.provideMerge(revisionDatabaseLayer),
-	);
+) => pluginServiceLayer(uploads).pipe(Layer.provideMerge(revisionDatabaseLayer));
 
-/**
- * The installation service over a fresh database with `ChangeSets`, whose activations rewrite stored
- * rows through `retirements`.
- */
-export const retiringPluginServiceLayer = <E, R, RetirementsError, RetirementsRequirement>(
+/** The installation service and ChangeSets over the same fresh database. */
+export const privatePluginChangeSetsLayer = <E, R>(
 	uploads: Layer.Layer<PluginSourceBuilder | UploadIntentsService | ObjectStorageService, E, R>,
-	retirements: Layer.Layer<PluginActivationRetirements, RetirementsError, RetirementsRequirement>,
 ) =>
-	pluginServiceLayer(uploads, retirements).pipe(
+	pluginServiceLayer(uploads).pipe(
 		Layer.provideMerge(SandboxWorkflowReferenceRepository.layer),
 		Layer.provideMerge(relationshipChangeSetsLayer()),
 	);

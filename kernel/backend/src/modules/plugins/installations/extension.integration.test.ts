@@ -36,11 +36,7 @@ import * as tables from "#schema/tables/combined";
 import { revisionCompiledScripts } from "../packages/revision.test-support";
 import { fixtureClientArtifact } from "../source.test-support";
 import { PluginInstallationService } from "./service";
-import {
-	recordedUploads,
-	retiringPluginServiceLayer,
-	unavailableActivationRetirements,
-} from "./service.test-support";
+import { privatePluginChangeSetsLayer, recordedUploads } from "./service.test-support";
 
 const { upload, layer: uploadsLayer } = recordedUploads("Shelf");
 
@@ -198,7 +194,7 @@ const installReviewed = (token: string) =>
 			userId: owner,
 			approver: true,
 			uploadToken: token,
-			approved: { impact: review.impact, changes: review.changes },
+			approved: { changes: review.changes },
 		});
 		assert(installed.status === "active");
 		yield* Effect.flatMap(DatabaseSession, (session) =>
@@ -305,7 +301,7 @@ const booksUnavailable = new PluginRequestError({
 	},
 });
 
-layer(retiringPluginServiceLayer(uploadsLayer, unavailableActivationRetirements))(
+layer(privatePluginChangeSetsLayer(uploadsLayer))(
 	"a plugin that extends another by depending on it",
 	(it) => {
 		it.effect(
@@ -361,10 +357,7 @@ layer(retiringPluginServiceLayer(uploadsLayer, unavailableActivationRetirements)
 						{ reference, kind: "plugin-export" },
 					]);
 					expect(
-						(yield* update(extension, extended, true, {
-							impact: review.impact,
-							changes: review.changes,
-						})).status,
+						(yield* update(extension, extended, true, { changes: review.changes })).status,
 					).toBe("active");
 					const items = [["Dune"], ["Reread Dune"]];
 					const pluginIds = [dependency.pluginId, extension.pluginId];
@@ -429,7 +422,7 @@ layer(retiringPluginServiceLayer(uploadsLayer, unavailableActivationRetirements)
 		);
 
 		it.effect(
-			"refuses to approve the dependency's pending removal of a type the extension came to browse",
+			"refuses to approve removing a client export that an extension began importing",
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
@@ -439,8 +432,8 @@ layer(retiringPluginServiceLayer(uploadsLayer, unavailableActivationRetirements)
 					const removing = versioned(
 						{
 							...shelf(shelfId),
-							entitySchemas: [entityType("magazine")],
 							httpOrigins: ["https://api.example.test"],
+							client: { homeView: null, exports: { badge: component("client/badge.tsx") } },
 						},
 						"1.1.0",
 					);
@@ -463,7 +456,13 @@ layer(retiringPluginServiceLayer(uploadsLayer, unavailableActivationRetirements)
 								reviewRevision: pending.reviewRevision,
 							}),
 						),
-						booksUnavailable,
+						new PluginConflictError({
+							reason: {
+								declarations: ["client-export:card"],
+								code: "referenced-definition-incompatible",
+								pluginId: PluginId.make(dependency.pluginId),
+							},
+						}),
 					);
 					expect(yield* activeRevision(dependency.pluginId)).toEqual(before);
 				}),

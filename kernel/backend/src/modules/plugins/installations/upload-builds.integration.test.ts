@@ -182,7 +182,7 @@ const inspectThenUpdate = <E, R>(
 			approver: true,
 			uploadToken: token,
 			installationId: installed.id,
-			approved: { impact: review.impact, changes: review.changes },
+			approved: { changes: review.changes },
 		});
 		expect(yield* activeContentHash(installed.pluginId)).not.toBe(contentHash);
 		return builds - inspectedBuilds;

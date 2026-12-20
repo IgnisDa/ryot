@@ -99,7 +99,7 @@ const installApproved = (token: string) =>
 			userId: owner,
 			approver: true,
 			uploadToken: token,
-			approved: { impact: review.impact, changes: review.changes },
+			approved: { changes: review.changes },
 		});
 	});
 
@@ -255,9 +255,9 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 							...input,
 							userId: owner,
 							contentHash: activeHash,
+							approved: { changes: [] },
 							uploadToken: upload(grown),
 							installationId: installed.id,
-							approved: { impact: [], changes: [] },
 						}),
 					);
 				expect(yield* update({ approver: true })).toEqual(
@@ -426,7 +426,7 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 	);
 
 	it.effect(
-		"refuses to approve a pending activation whose dependency since removed a type it browses",
+		"refuses to approve a pending activation whose dependency was uninstalled",
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
@@ -480,14 +480,13 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 				});
 				const pending = yield* pushPending(packageId, upload(browsing));
 
-				const removed = yield* push(
-					upload({
-						...library,
-						entitySchemas: [],
-						metadata: { ...library.metadata, version: "1.1.0" },
-					}),
+				const dependency = yield* pluginState(libraryId);
+				assert(dependency.plugin.activationId);
+				yield* (yield* PluginInstallationService).uninstallPlugin(
+					owner,
+					installed.id,
+					dependency.plugin.activationId,
 				);
-				expect(removed.status).toBe("active");
 				const invalid = { _tag: "PluginRequestError", reason: { code: "validation-failed" } };
 				expect(yield* Effect.flip(approve(pending))).toMatchObject(invalid);
 				expect(yield* Effect.flip(push(upload(browsing)))).toMatchObject(invalid);
