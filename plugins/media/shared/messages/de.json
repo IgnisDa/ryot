@@ -923,7 +923,6 @@
 	"property.source-link": "Quelllink",
 	"property.source-percent": "Quellprozent",
 	"property.source-position": "Quellposition",
-	"property.source-revision": "Importversion",
 	"property.source-run": "Import",
 	"property.source-unit": "Quelleinheit",
 	"property.source-updated-at": "Quelle aktualisiert am",
