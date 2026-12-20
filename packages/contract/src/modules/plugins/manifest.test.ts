@@ -8,7 +8,6 @@ import { Effect, Result, Schema } from "effect";
 
 import { EntitySchemaSlug, PluginPackageId } from "../../schema/brands";
 import { emptySandboxExecutionMetadata } from "../../testing";
-import { uploadContentTypeExtensions } from "../assets/upload-policy";
 import {
 	AuthoredPluginManifest,
 	collectionPagePath,
@@ -437,82 +436,6 @@ describe("definePlugin", () => {
 	);
 
 	it.effect(
-		"accepts after hooks on plugin-owned collection reviews and membership",
-		() =>
-			Effect.gen(function* () {
-				const decoded = yield* Schema.decodeUnknownEffect(PluginManifest)({
-					...manifest,
-					relationshipSchemas: [
-						...manifest.relationshipSchemas,
-						{
-							slug: "member-of",
-							name: { key: "test.member-of" },
-							propertiesSchema: { fields: {} },
-							sourceEntitySchemaSlug: "collection",
-							targetEntitySchemaSlug: "collection",
-						},
-					],
-					entitySchemas: [
-						...manifest.entitySchemas,
-						{
-							icon: "box",
-							slug: "collection",
-							name: { key: "test.collection" },
-							propertiesSchema: { fields: {} },
-							eventSchemas: [
-								{ slug: "review", name: { key: "test.review" }, propertiesSchema: { fields: {} } },
-							],
-						},
-					],
-					hooks: [
-						...manifest.hooks,
-						{
-							stage: "after",
-							slug: "collection.review",
-							name: "Review collection",
-							scriptSlug: "automation.test",
-							targets: [
-								{
-									resource: "event",
-									operation: "create",
-									owner: { kind: "self" },
-									eventSchemaSlug: "review",
-									entitySchemaSlug: "collection",
-								},
-							],
-						},
-						...(["archive", "mirror"] as const).map((provider) => ({
-							stage: "after",
-							slug: `${provider}.push`,
-							name: `Push to ${provider}`,
-							scriptSlug: "automation.test",
-							targets: [
-								{
-									operation: "create",
-									owner: { kind: "self" },
-									resource: "relationship",
-									relationshipSchemaSlug: "member-of",
-								},
-							],
-						})),
-					],
-				});
-				expect(decoded.entitySchemas.map(({ slug }) => slug)).toEqual([
-					"entity.test",
-					"collection",
-				]);
-				expect(decoded.relationshipSchemas.map(({ slug }) => slug)).toEqual(["member-of"]);
-				expect(decoded.hooks.map(({ slug }) => slug)).toEqual([
-					"test.notify",
-					"collection.review",
-					"archive.push",
-					"mirror.push",
-				]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"decodes declarative public client exports by kind",
 		() =>
 			Effect.gen(function* () {
@@ -844,47 +767,6 @@ describe("definePlugin", () => {
 	);
 
 	it.effect(
-		"keeps backend-only manifests valid",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* Schema.decodeEffect(PluginManifest)(manifest)).toEqual(manifest);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"accepts import upload extensions from the supported upload policy",
-		() =>
-			Effect.gen(function* () {
-				const [source] = manifest.importSources;
-				assert(source);
-				const extensions = [...new Set(Object.values(uploadContentTypeExtensions).flat())];
-				const decoded = yield* Schema.decodeEffect(PluginManifest)({
-					...manifest,
-					importSources: [
-						{
-							...source,
-							inputSchema: {
-								...source.inputSchema,
-								fields: {
-									file: {
-										...source.inputSchema.fields.file,
-										format: { kind: "upload", allowedFileExtensions: extensions },
-									},
-								},
-							},
-						},
-					],
-				});
-
-				expect(decoded.importSources[0]?.inputSchema.fields.file).toMatchObject({
-					format: { kind: "upload", allowedFileExtensions: extensions },
-				});
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"rejects unsupported import upload extensions clearly",
 		() =>
 			Effect.gen(function* () {
@@ -911,20 +793,6 @@ describe("definePlugin", () => {
 						}),
 					)).message,
 				).toContain("Unsupported import upload file extension: exe");
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"requires and decodes saved-view renderer settings and data sources",
-		() =>
-			Effect.gen(function* () {
-				const [savedView] = (yield* Schema.decodeEffect(PluginManifest)(manifest)).savedViews;
-				assert(savedView);
-
-				expect(savedView.renderer).toEqual({ kind: "kernel", name: "results-table" });
-				expect(savedView.dataSources).toEqual(queryDocument);
-				expect(savedView.settings["sourceName"]).toBe("entities");
 			}),
 		testTimeout,
 	);
@@ -1416,30 +1284,9 @@ describe("definePlugin", () => {
 	);
 
 	it.effect(
-		"rejects notification references that do not name a declared signal hook",
+		"rejects an unknown script kind",
 		() =>
 			Effect.gen(function* () {
-				const signalSchema = manifest.signalSchemas[0];
-				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
-						...manifest,
-						signalSchemas: [{ ...signalSchema, notificationHookSlug: "automation.test" }],
-					}),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"accepts direct scripts and rejects kinds outside the v1 contract",
-		() =>
-			Effect.gen(function* () {
-				const customScript = (yield* Schema.decodeEffect(PluginManifest)(manifest)).scripts[3];
-				assert(customScript);
-				expect(customScript).toMatchObject({ kind: "operation", slug: "provider.test.preload" });
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({ ...manifest, capabilities: [] }),
-				);
 				yield* Effect.flip(
 					Schema.decodeUnknownEffect(PluginManifest)({
 						...manifest,

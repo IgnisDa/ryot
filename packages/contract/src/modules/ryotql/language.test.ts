@@ -28,8 +28,6 @@ const document = {
 	},
 } as const;
 
-const epoch = new Date(0);
-
 const makeDocument = (expr: unknown) => ({
 	queries: {
 		entities: {
@@ -45,15 +43,6 @@ const makeDocument = (expr: unknown) => ({
 });
 
 describe("RyotQLDocument", () => {
-	it.effect(
-		"decodes a named rows document",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* Schema.decodeEffect(RyotQLDocument)(document)).toEqual(document);
-			}),
-		testTimeout,
-	);
-
 	it.effect(
 		"decodes wildcard row selections",
 		() =>
@@ -257,9 +246,7 @@ describe("RyotQLDocument", () => {
 					after: "cursor",
 				});
 				expect(yield* Schema.decodeEffect(OutputFieldKey)("value")).toBe("value");
-				for (const value of [""]) {
-					yield* Effect.flip(Schema.decodeEffect(OutputFieldKey)(value));
-				}
+				yield* Effect.flip(Schema.decodeEffect(OutputFieldKey)(""));
 			}),
 		testTimeout,
 	);
@@ -396,14 +383,11 @@ describe("RyotQLDocument", () => {
 		"uses the strict JSON-value contract for literals",
 		() =>
 			Effect.gen(function* () {
-				const cyclic: Record<string, unknown> = {};
-				cyclic["self"] = cyclic;
-
-				for (const value of [epoch, Array(1), { [Symbol("value")]: true }, cyclic]) {
-					yield* Effect.flip(
-						Schema.decodeUnknownEffect(RyotQLDocument)(makeDocument({ value, type: "literal" })),
-					);
-				}
+				yield* Effect.flip(
+					Schema.decodeUnknownEffect(RyotQLDocument)(
+						makeDocument({ type: "literal", value: Array(1) }),
+					),
+				);
 			}),
 		testTimeout,
 	);

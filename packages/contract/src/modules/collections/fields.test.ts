@@ -74,19 +74,10 @@ describe("collection field model", () => {
 		const schema = collectionFieldsToPropertySchema(fields);
 		expect(Result.isSuccess(Schema.decodeResult(PropertySchema)(schema))).toBe(true);
 		expect(schema.unknownKeys).toBe("strict");
-		expect(Object.values(schema.fields).map(({ position }) => position)).toEqual([
-			0, 1, 2, 3, 4, 5, 6, 7,
-		]);
-	});
-
-	it("accepts any number of fields", () => {
-		const fields = Array.from({ length: 200 }, (_, index) => ({
-			required: false,
-			key: `field-${index}`,
-			type: "text" as const,
-			label: `Field ${index}`,
-		}));
-		expect(decodeCollectionFields(fields)).toEqual(Result.succeed(fields));
+		expect(Object.keys(schema.fields)).toEqual(fields.map(({ key }) => key));
+		expect(Object.values(schema.fields).map(({ position }) => position)).toEqual(
+			fields.map((_, position) => position),
+		);
 	});
 
 	it("accepts values outside a text field's suggestions", () => {

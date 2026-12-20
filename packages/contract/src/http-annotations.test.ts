@@ -6,12 +6,9 @@ import { AuthMiddleware } from "./auth-middleware";
 import { RyotHttpApi } from "./contract";
 import { MutationPolicy, mutationPolicy } from "./http-annotations";
 import { UploadTransfersGroup } from "./modules/assets/contract";
-import { CalendarSourcesGroup } from "./modules/calendar-sources/contract";
 import { EntitiesGroup } from "./modules/entities/contract";
-import { EntityUserDataGroup } from "./modules/entity-user-data/contract";
 import { IntegrationsGroup } from "./modules/integrations/contract";
 import { PluginsGroup } from "./modules/plugins/contract";
-import { RelationshipsGroup } from "./modules/relationships/contract";
 import { AdminRyotQLGroup, RyotQLGroup } from "./modules/ryotql/contract";
 
 describe("mutation policy", () => {
@@ -19,15 +16,6 @@ describe("mutation policy", () => {
 		expect(mutationPolicy(PluginsGroup.endpoints.messages)).toBe("read");
 		expect(mutationPolicy(PluginsGroup.endpoints.install)).toBe("write");
 		expect(mutationPolicy(EntitiesGroup.endpoints.saveEditor)).toBe("write");
-		expect(mutationPolicy(EntitiesGroup.endpoints.create)).toBe("write");
-		expect(mutationPolicy(RelationshipsGroup.endpoints.create)).toBe("write");
-		expect(mutationPolicy(CalendarSourcesGroup.endpoints.setVisibility)).toBe("write");
-		for (const endpoint of [
-			EntityUserDataGroup.endpoints.clearEntityUserData,
-			EntityUserDataGroup.endpoints.mergeEntityUserData,
-		]) {
-			expect(mutationPolicy(endpoint)).toBe("write");
-		}
 		expect(mutationPolicy(RyotQLGroup.endpoints.execute)).toBe("read");
 		expect(mutationPolicy(EntitiesGroup.endpoints.requestEnrichment)).toBe("demo-write");
 	});

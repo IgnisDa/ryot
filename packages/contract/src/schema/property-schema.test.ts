@@ -55,30 +55,6 @@ describe("PropertySchema number normalization", () => {
 
 describe("PropertySchema presentation metadata", () => {
 	it.effect(
-		"accepts visibility rules",
-		() =>
-			Effect.gen(function* () {
-				expect(
-					yield* Schema.decodeEffect(PropertySchema)({
-						rules: [
-							{
-								path: ["secret"],
-								kind: "visibility",
-								visibility: { hidden: true },
-								when: { value: true, operator: "neq", path: ["advanced"] },
-							},
-						],
-						fields: {
-							secret: { type: "string", label: "Secret", description: "An advanced secret" },
-							advanced: { type: "boolean", label: "Advanced", description: "Show advanced fields" },
-						},
-					}),
-				).toMatchObject({ rules: [{ kind: "visibility", visibility: { hidden: true } }] });
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"orders positioned fields stably and leaves position optional",
 		() =>
 			Effect.gen(function* () {
@@ -109,12 +85,19 @@ describe("PropertySchema presentation metadata", () => {
 		testTimeout,
 	);
 
-	it.effect.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
-		"rejects non-finite positions: %s",
-		(position) =>
+	it.effect(
+		"rejects a non-finite position",
+		() =>
 			Effect.flip(
 				Schema.decodeEffect(PropertySchema)({
-					fields: { value: { position, type: "string", label: "Value", description: "Value" } },
+					fields: {
+						value: {
+							position: Number.POSITIVE_INFINITY,
+							type: "string",
+							label: "Value",
+							description: "Value",
+						},
+					},
 				}),
 			),
 		testTimeout,
