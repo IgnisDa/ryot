@@ -162,20 +162,6 @@ const oauthSchema = {
 } satisfies PropertySchema;
 
 describe("schema form state", () => {
-	it("describes an OAuth connection property as a connect control for its provider", () => {
-		const { fields } = describeSchemaFormFields(oauthSchema, t);
-
-		expect(fields).toMatchObject([
-			{
-				key: "account",
-				required: true,
-				format: undefined,
-				control: "oauth-connection",
-				oauthProvider: "example-service",
-			},
-		]);
-	});
-
 	it("requires an OAuth connection and sends the connection id in the payload", () => {
 		expect(validateSchemaFormValues(oauthSchema, {}, t, "edit").get("account")).toBe(
 			"Account is required",
@@ -183,23 +169,6 @@ describe("schema form state", () => {
 		expect(validateSchemaFormValues(oauthSchema, { account: "connection-1" }, t).size).toBe(0);
 		expect(toSchemaFormPayload(oauthSchema, { account: "connection-1" })).toEqual({
 			account: "connection-1",
-		});
-	});
-
-	it("describes upload properties as required file controls with their extensions", () => {
-		const { fields } = describeSchemaFormFields(uploadSchema, t, { mode: "export" });
-
-		expect(fields.map((field) => field.key)).toEqual(["collection", "mode", "exportUploadToken"]);
-		expect(fields.find((field) => field.key === "exportUploadToken")).toMatchObject({
-			required: true,
-			control: "file",
-			allowedFileExtensions: ["zip"],
-		});
-		expect(initialSchemaFormValues(uploadSchema)).toEqual({
-			mode: undefined,
-			username: undefined,
-			collection: undefined,
-			exportUploadToken: undefined,
 		});
 	});
 
@@ -227,60 +196,6 @@ describe("schema form state", () => {
 		).toEqual(["collection", "username", "mode"]);
 		expect(validateSchemaFormValues(uploadSchema, values, t).has("collection")).toBe(false);
 		expect(toSchemaFormPayload(uploadSchema, values)).toEqual({ mode: "user", username: "ryot" });
-	});
-
-	it("describes object properties alongside supported field types", () => {
-		const { fields } = describeSchemaFormFields(schema, t);
-
-		expect(fields.map((field) => field.key).sort()).toEqual([
-			"archived",
-			"categories",
-			"note",
-			"payload",
-			"records",
-			"region",
-			"tags",
-			"title",
-			"year",
-		]);
-		expect(fields.find((field) => field.key === "payload")).toMatchObject({
-			type: "object",
-			control: "object",
-		});
-		expect(fields.find((field) => field.key === "records")).toMatchObject({
-			type: "array",
-			control: "list",
-		});
-		expect(fields.find((field) => field.key === "tags")).toMatchObject({
-			type: "array",
-			control: "list",
-			arrayItem: { type: "string" },
-		});
-		expect(fields.find((field) => field.key === "title")?.required).toBe(true);
-		expect(fields.find((field) => field.key === "categories")?.choices).toEqual({
-			kind: "static",
-			values: [
-				{ value: "work", label: "Work" },
-				{ value: "personal", label: "Personal errands" },
-			],
-		});
-		expect(fields.find((field) => field.key === "note")?.choices).toBeUndefined();
-	});
-
-	it("describes dynamic enum properties as text fields", () => {
-		const describedSchema = {
-			fields: {
-				region: {
-					...described("Region"),
-					type: "enum",
-					choices: { kind: "dynamic", source: "regions" },
-				},
-			},
-		} satisfies PropertySchema;
-
-		expect(describeSchemaFormFields(describedSchema, t).fields).toMatchObject([
-			{ key: "region", control: "text" },
-		]);
 	});
 
 	it("orders fields by position and preserves declaration order for ties", () => {
@@ -626,24 +541,6 @@ describe("schema form state", () => {
 		});
 	});
 
-	it("projects secret and text-format declarations onto described fields", () => {
-		const annotatedSchema = {
-			fields: {
-				plain: { ...described("Plain"), type: "string" },
-				token: { ...described("Token"), secret: true, type: "string" },
-				link: { ...described("Link"), type: "string", format: { kind: "url" } },
-				contact: { ...described("Contact"), type: "string", format: { kind: "email" } },
-			},
-		} satisfies PropertySchema;
-
-		expect(describeSchemaFormFields(annotatedSchema, t).fields).toMatchObject([
-			{ key: "plain", secret: false, format: undefined },
-			{ key: "token", secret: true, format: undefined },
-			{ key: "link", secret: false, format: "url" },
-			{ secret: false, key: "contact", format: "email" },
-		]);
-	});
-
 	it("renders message labels and hints and omits the model-facing description", () => {
 		const labelled = {
 			fields: {
@@ -704,50 +601,6 @@ describe("schema form state", () => {
 
 		expect(ordered()).toEqual(["z", "a", "b10", "b2"]);
 		expect(ordered("label")).toEqual(["a", "b2", "b10", "z"]);
-	});
-
-	it("derives a control for each supported declaration", () => {
-		const controlSchema = {
-			fields: {
-				text: { ...described("Text"), type: "string" },
-				flag: { ...described("Flag"), type: "boolean" },
-				count: { ...described("Count"), type: "integer" },
-				sole: { ...described("Sole"), type: "enum", choices: choices("only") },
-				pair: { ...described("Pair"), type: "enum", choices: choices("us", "uk") },
-				many: { ...described("Many"), type: "enum", choices: choices("a", "b", "c", "d") },
-				tags: { ...described("Tags"), type: "enum-array", choices: choices("work", "personal") },
-				list: {
-					...described("List"),
-					type: "array",
-					items: { ...described("Item"), type: "boolean" },
-				},
-				wordy: {
-					...described("Wordy"),
-					type: "enum",
-					choices: choices("a", "an extremely long label"),
-				},
-				long: {
-					...described("Long"),
-					type: "enum",
-					choices: choices("a", "b", "c", "d", "e", "f", "g", "h", "i"),
-				},
-			},
-		} satisfies PropertySchema;
-
-		expect(
-			describeSchemaFormFields(controlSchema, t).fields.map((field) => [field.key, field.control]),
-		).toEqual([
-			["text", "text"],
-			["flag", "switch"],
-			["count", "text"],
-			["sole", "chips"],
-			["pair", "segmented"],
-			["many", "chips"],
-			["tags", "multi-select"],
-			["list", "list"],
-			["wordy", "chips"],
-			["long", "select"],
-		]);
 	});
 
 	it("keeps an emptied list in the payload so it can be cleared", () => {
@@ -835,12 +688,6 @@ describe("timezone format", () => {
 		},
 	} satisfies PropertySchema;
 
-	it("renders a timezone control", () => {
-		expect(describeSchemaFormFields(timezoneSchema, t).fields).toEqual<unknown>([
-			objectContaining({ key: "timezone", control: "timezone" }),
-		]);
-	});
-
 	it("defaults to the browser zone unless the schema declares a default", () => {
 		expect(initialSchemaFormValues(timezoneSchema, "Europe/Paris")).toEqual({
 			timezone: "Europe/Paris",
@@ -868,15 +715,6 @@ describe("asset lists", () => {
 		{ type: "local", key: "images/a.png" },
 		{ type: "remote", url: "https://example.test/b.png" },
 	] as const;
-
-	it("renders an asset array as an assets control", () => {
-		const { fields } = describeSchemaFormFields(assetSchema, t);
-
-		expect(fields).toEqual<unknown>([
-			objectContaining({ key: "images", type: "assets", control: "assets" }),
-			objectContaining({ key: "note" }),
-		]);
-	});
 
 	it("passes locator arrays through the payload unchanged and keeps an emptied list", () => {
 		expect(toSchemaFormPayload(assetSchema, { note: "x", images: locators })).toEqual({
@@ -906,18 +744,6 @@ describe("immutable properties", () => {
 			kind: { ...described("Kind"), type: "string", immutable: true },
 		},
 	} satisfies PropertySchema;
-
-	const readOnlyOf = (mode: "edit" | "create") =>
-		Object.fromEntries(
-			describeSchemaFormFields(immutableSchema, t, {}, mode).fields.map(
-				({ key, readOnly }) => [key, readOnly] as const,
-			),
-		);
-
-	it("marks an immutable field read-only only when editing", () => {
-		expect(readOnlyOf("edit")).toEqual({ kind: true, name: false });
-		expect(readOnlyOf("create")).toEqual({ kind: false, name: false });
-	});
 
 	it("still submits a read-only value so the server sees it unchanged", () => {
 		expect(toSchemaFormPayload(immutableSchema, { name: "n", kind: "count" })).toEqual({

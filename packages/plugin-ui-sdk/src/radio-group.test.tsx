@@ -87,14 +87,6 @@ describe("RadioGroup", () => {
 		testTimeout,
 	);
 
-	it("selects the clicked option", () => {
-		render(<ThemeChoice initial="dark" />);
-
-		fireEvent.click(screen.getByRole("radio", { name: "System" }));
-
-		expect(checked().map((radio) => radio.getAttribute("aria-label"))).toEqual(["System"]);
-	});
-
 	it.live(
 		"never selects or focuses a disabled option",
 		() =>

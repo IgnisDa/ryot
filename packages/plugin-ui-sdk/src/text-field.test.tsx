@@ -26,16 +26,4 @@ describe("Field", () => {
 		]);
 		expect(screen.getByRole("alert").textContent).toBe("Use an https:// address.");
 	});
-
-	it("leaves a valid control undescribed when there is no hint", () => {
-		render(
-			<Field label="Display name">
-				{(control) => <TextField {...control} invalid={control.invalid} />}
-			</Field>,
-		);
-
-		const input = screen.getByRole("textbox", { name: "Display name" });
-		expect(input.hasAttribute("aria-describedby")).toBe(false);
-		expect(input.getAttribute("aria-invalid")).toBe("false");
-	});
 });

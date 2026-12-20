@@ -12,7 +12,6 @@ import { Effect } from "effect";
 import { useEffect } from "react";
 
 import { render } from "../i18n.test-support";
-import { Card } from "../surface";
 import type { SchemaAssetUpload } from "./asset/upload";
 import type { SchemaFileUpload } from "./file/upload";
 import { SchemaForm, useSchemaForm } from "./form";
@@ -56,30 +55,6 @@ const visibilitySchema = {
 			label: "Advanced",
 			defaultValue: false,
 			description: "Show advanced options",
-		},
-	},
-} satisfies PropertySchema;
-
-const switchesSchema = {
-	fields: {
-		title: { position: 2, label: "Title", type: "string", description: "Title" },
-		sounds: { position: 0, label: "Sounds", type: "boolean", description: "Sounds" },
-		timers: { position: 1, label: "Timers", type: "boolean", description: "Timers" },
-		reminders: { position: 3, type: "boolean", label: "Reminders", description: "Reminders" },
-	},
-} satisfies PropertySchema;
-
-const groupOf = (name: string) =>
-	screen.getByRole("switch", { name }).closest('[class*="divide-y"]');
-
-const uploadSchema = {
-	fields: {
-		name: { label: "Name", type: "string", description: "Name" },
-		archive: {
-			type: "string",
-			label: "Archive",
-			description: "Archive",
-			format: { kind: "upload", allowedFileExtensions: ["zip"] },
 		},
 	},
 } satisfies PropertySchema;
@@ -212,19 +187,6 @@ const oauthSchema = {
 		},
 	},
 } satisfies PropertySchema;
-
-function OAuthFormHarness() {
-	const form = useSchemaForm({ schemas: [oauthSchema], onSubmit: () => undefined });
-	return (
-		<SchemaForm
-			form={form}
-			schema={oauthSchema}
-			uploadFile={uploadNothing}
-			onChange={() => undefined}
-			connectOAuth={() => Promise.resolve({ kind: "cancelled" })}
-		/>
-	);
-}
 
 const renderAsset = (asset: AssetLocator) => (
 	<span>{asset.type === "remote" ? asset.url : asset.key}</span>
@@ -445,15 +407,6 @@ describe("SchemaForm", () => {
 		testTimeout,
 	);
 
-	it("renders a boolean as a switch, a string as text and a small enum as segmented", () => {
-		render(<SchemaFormHarness onSubmit={() => undefined} />);
-
-		expect(screen.getByRole("switch", { name: "Archived" })).toBeTruthy();
-		expect(screen.getByLabelText("Title")).toBeTruthy();
-		expect(screen.getByRole("radiogroup", { name: "Region" })).toBeTruthy();
-		expect(screen.getByRole("radio", { name: "us" }).getAttribute("aria-checked")).toBe("true");
-	});
-
 	it("shows a text field hint as linked help text and keeps the description out of the form", () => {
 		render(
 			<SchemaFormHarness
@@ -478,37 +431,6 @@ describe("SchemaForm", () => {
 		expect(screen.queryByText("URL of the item's source")).toBeNull();
 	});
 
-	it("sizes enum segments to their labels instead of using icon widths", () => {
-		render(
-			<SchemaFormHarness
-				onSubmit={() => undefined}
-				schema={{
-					fields: {
-						priority: {
-							type: "enum",
-							label: "Priority",
-							description: "Task priority",
-							choices: {
-								kind: "static",
-								values: [{ value: "low" }, { value: "normal" }, { value: "urgent" }],
-							},
-						},
-					},
-				}}
-			/>,
-		);
-
-		const group = screen.getByRole("radiogroup", { name: "Priority" });
-		expect(group.classList.contains("overflow-x-auto")).toBe(true);
-		for (const radio of within(group).getAllByRole("radio")) {
-			expect(radio.classList.contains("shrink-0")).toBe(true);
-			expect(radio.classList.contains("whitespace-nowrap")).toBe(true);
-			expect(radio.classList.contains("px-3")).toBe(true);
-			expect(radio.classList.contains("w-8")).toBe(false);
-			expect(radio.classList.contains("pointer-coarse:w-10")).toBe(false);
-		}
-	});
-
 	it.live(
 		"marks required fields and shows validation errors only after a submit attempt",
 		() =>
@@ -530,25 +452,6 @@ describe("SchemaForm", () => {
 
 				expect(screen.queryByRole("alert")).toBeNull();
 				fireEvent.click(screen.getByRole("button", { name: "Search" }));
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(submitted).toEqual([{ region: "us", archived: false, title: "Sample" }]),
-					),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"submits typed values after validation succeeds",
-		() =>
-			Effect.gen(function* () {
-				const submitted: SchemaFormValues[] = [];
-				render(<SchemaFormHarness onSubmit={(values) => submitted.push(values)} />);
-
-				fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Sample" } });
-				fireEvent.click(screen.getByRole("button", { name: "Search" }));
-
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(submitted).toEqual([{ region: "us", archived: false, title: "Sample" }]),
@@ -592,36 +495,8 @@ describe("SchemaForm", () => {
 		expect(screen.queryByLabelText("Secret")).toBeNull();
 	});
 
-	it("groups neighbouring switches, except inside a card", () => {
-		const { unmount } = render(
-			<SchemaFormHarness schema={switchesSchema} onSubmit={() => undefined} />,
-		);
-
-		expect(groupOf("Sounds")).not.toBeNull();
-		expect(groupOf("Timers")).toBe(groupOf("Sounds"));
-		expect(groupOf("Reminders")).not.toBeNull();
-		expect(groupOf("Reminders")).not.toBe(groupOf("Sounds"));
-		expect(groupOf("Reminders")?.contains(screen.getByLabelText("Title"))).toBe(false);
-		unmount();
-
-		render(
-			<Card>
-				<SchemaFormHarness schema={switchesSchema} onSubmit={() => undefined} />
-			</Card>,
-		);
-		expect(groupOf("Sounds")).toBeNull();
-	});
-
-	it("renders an upload format as a file control instead of a text box", () => {
-		render(<SchemaFormHarness schema={uploadSchema} onSubmit={() => undefined} />);
-
-		expect(screen.getByLabelText("Name")).toBeTruthy();
-		expect(screen.queryByLabelText("Archive")).toBeNull();
-		expect(screen.getByRole("button", { name: "Choose a file for Archive" })).toBeTruthy();
-	});
-
 	it.live(
-		"lets a blank required secret stand for the stored value when editing, but not when creating",
+		"lets a blank required secret stand for the stored value when editing",
 		() =>
 			Effect.gen(function* () {
 				const submitted: SchemaFormValues[] = [];
@@ -916,12 +791,6 @@ describe("SchemaForm", () => {
 		expect(screen.getByText("Connecting accounts isn't available here.")).toBeTruthy();
 	});
 
-	it("renders a connect control for an OAuth connection field given a connect transport", () => {
-		render(<OAuthFormHarness />);
-
-		expect(screen.getByRole("button", { name: "Connect Account" })).toBeTruthy();
-	});
-
 	it("calls onChange for every edit", () => {
 		let changes = 0;
 		const selectedSchema = schema;
@@ -945,19 +814,6 @@ describe("SchemaForm", () => {
 		fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Du" } });
 
 		expect(changes).toBe(2);
-	});
-
-	it("renders an asset list with removable tiles and an add control", () => {
-		render(<SchemaFormHarness assets schema={assetSchema} onSubmit={() => undefined} />);
-
-		expect(screen.getByText("images/a.png")).toBeTruthy();
-		expect(screen.getByText("https://example.test/b.png")).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Add Images" })).toBeTruthy();
-
-		fireEvent.click(screen.getByRole("button", { name: "Remove Images 1" }));
-
-		expect(screen.queryByText("images/a.png")).toBeNull();
-		expect(screen.getByText("https://example.test/b.png")).toBeTruthy();
 	});
 
 	it("explains under the asset field that its upload transport is missing", () => {

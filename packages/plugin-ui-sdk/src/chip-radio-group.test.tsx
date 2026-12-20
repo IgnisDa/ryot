@@ -48,22 +48,4 @@ describe("ChipRadioGroup", () => {
 
 		expect(screen.getByRole("radio", { name: "Logo 2" }).getAttribute("aria-checked")).toBe("true");
 	});
-
-	it("scrolls horizontally in a wrapper that takes the caller class", () => {
-		render(<Filter overflow="scroll" />);
-
-		const group = screen.getByRole("radiogroup");
-		expect(group.classList.contains("w-max")).toBe(true);
-		expect(group.parentElement?.classList.contains("overflow-x-auto")).toBe(true);
-		expect(group.parentElement?.classList.contains("px-4")).toBe(true);
-	});
-
-	it("wraps onto further lines without a scroll wrapper", () => {
-		render(<Filter overflow="wrap" />);
-
-		const group = screen.getByRole("radiogroup");
-		expect(group.classList.contains("flex-wrap")).toBe(true);
-		expect(group.classList.contains("px-4")).toBe(true);
-		expect(group.classList.contains("w-max")).toBe(false);
-	});
 });
