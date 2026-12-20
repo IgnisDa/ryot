@@ -76,7 +76,10 @@ export class SystemPluginBootstrap extends Context.Service<SystemPluginBootstrap
 			const ingest = Effect.fn("SystemPluginBootstrap.ingest")(function* () {
 				yield* repository.validateConfigurationKeys();
 				const compiledScripts = yield* loadKernelScripts();
-				yield* ingestion.validateActiveSystemPlugins(
+				yield* ingestion.synchronizeSystemPlugins(
+					systemPlugins.sources.map((source) =>
+						"bytes" in source ? source : archiveSource(source),
+					),
 					Effect.gen(function* () {
 						yield* Effect.forEach(
 							compiledScripts,
@@ -86,7 +89,7 @@ export class SystemPluginBootstrap extends Context.Service<SystemPluginBootstrap
 						yield* definitions.replaceKernelDefinitions(kernelDefinitionSource());
 					}),
 				);
-				yield* ingestion.synchronizeSystemPlugins(systemPlugins.sources.map(archiveSource));
+
 				yield* installations.reconcileSystemInstallations();
 				yield* scriptGarbageCollector.collect();
 			});

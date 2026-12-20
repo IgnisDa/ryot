@@ -7,7 +7,15 @@ export type UsageCommand = ContractRequest<"account", "usage">["payload"];
 export const dayMs = 86_400_000;
 export const monthOf = (day: number) => new Date(day * dayMs).toISOString().slice(0, 7);
 
-export function usageCatalog(manifests: ReadonlyArray<PluginManifest>) {
+export function usageCatalog(
+	manifests: ReadonlyArray<{
+		readonly metadata: Pick<PluginManifest["metadata"], "packageId">;
+		readonly importSources: ReadonlyArray<Pick<PluginManifest["importSources"][number], "slug">>;
+		readonly integrationProviders: ReadonlyArray<
+			Pick<PluginManifest["integrationProviders"][number], "slug">
+		>;
+	}>,
+) {
 	const plugins = new Set<string>(),
 		sources = new Set<string>(),
 		providers = new Set<string>();

@@ -19,6 +19,8 @@ import {
 	encodeValidateDefinitionSetRequest,
 } from "./validation-worker-protocol";
 
+declare const RYOT_DEFINITION_VALIDATOR: string;
+
 const MiB = 1024 ** 2;
 
 export const PLUGIN_VALIDATION_WORKER_LIMITS = {
@@ -107,7 +109,11 @@ export const makePluginValidationWorker = Effect.fnUntraced(function* (
 			return response.contentHash;
 		}),
 	}));
-	return { session };
+	return {
+		session,
+		validatorHash:
+			typeof RYOT_DEFINITION_VALIDATOR === "undefined" ? undefined : RYOT_DEFINITION_VALIDATOR,
+	};
 });
 
 export type PluginValidationSession = Effect.Success<

@@ -733,12 +733,24 @@ their reviews.
 resolution. Interactive installation resolves the installed plugin's environment
 configuration in its ingestion transaction.
 
-Boot uses `synchronizeSystemPlugins` to ingest all bundled sources with environment
-resolution deferred. After ingestion completes, the service takes the ingestion lock
-and resolves environment configuration once for every active system plugin. This bulk
-pass includes plugins that are active but are not bundled by the current server build.
+The production server embeds an index of the shipped ZIPs. The build uses the archive reader,
+source audits and system manifest checks to derive each exact archive digest, revision content hash
+and usage catalog entries. Discovery hashes the bytes it actually reads. A match skips the source
+audit and can leave the ZIP compressed if the same revision is active. Other ZIPs go through the
+normal archive reader and worker checks. Private installs always compile from source.
 
-Callers must not add a separate boot-time environment resolution pass.
+Boot prepares all sources before taking the ingestion lock. `synchronizeSystemPlugins` rechecks
+the active revisions under that lock and replaces the kernel definitions and all changed bundled
+revisions in one transaction. It validates the resulting system set, resolves environment configuration
+once for all active system plugins (including those outside the bundle), and quarantines conflicting
+installations. Retirement runs after commit. A failed transaction also rolls back its validation record.
+
+The production build hashes the standalone validation worker and includes the Bun revision in
+its identity. The database retains one fingerprint of a successful full definition check, covering
+that identity, the kernel definitions and every active system plugin's ID, scope, content hash
+and decoded manifest in package order. Only the worker's definition check can reuse this record.
+Deployment, script and reference checks run every boot. Source execution and incremental
+validation run without this cache.
 
 System config uses `RYOT_PLUGIN__<PUBLISHER>__<NAME>__<NORMALIZED_KEY>`, with package ID segments uppercased and `-` replaced by `_`.
 Private config never reads environment values. The persisted catalog is authoritative and ingestion
@@ -790,8 +802,7 @@ rows; decoding a recorded manifest rejects a row schema that does not convert ba
 (`@ryot-io/contract/modules/plugins/query-rows`). Operation metadata is independent and retains its
 existing shape. Ingestion validates all document query branches and catalog-dependent controls
 against the effective system/private definition set; script entries have no document to validate. A definition set is validated once, in the transaction that produces it:
-kernel definition replacement at startup, a changed system package, uninstall, and installation changes.
-An unchanged system package is not revalidated. The immutable `plugin_revision.queries` section is the runtime read
+startup synchronization, a changed system package, uninstall, and installation changes. The immutable `plugin_revision.queries` section is the runtime read
 source; execution does not load the cold manifest. Readers resolve a declaration with
 `resolvePluginDocument`, which stamps its labels with the plugin's namespace and binds `self`
 references. User calls require the exact available installation;
@@ -803,12 +814,12 @@ from `@ryot-io/definitions/kernel-definitions` and the complete available plugin
 authored branch, resolves owners against that set, rejects unavailable or wrong-scope owners, checks
 controls independently, and builds the definition snapshot. Invalid declarations throw.
 `ryot plugin build` runs the same definition validator over the plugin and its declared dependency
-closure; ingestion still validates every archive.
+closure.
 
 System package ingestion runs its CPU-heavy checks in `PluginValidationWorker`, a pool of one
 `@ryot-io/plugin-build/worker` process (`packages/plugin-validation-worker.ts`) speaking
 `packages/validation-worker-protocol.ts`. An ingestion leases the worker before it takes the ingestion
-lock, so a lock holder never waits for it, and runs two jobs on it:
+lock, so a lock holder never waits for it, and can run two jobs on it.
 
 - `checkSource` runs `checkPluginSource`: catalogs, integration and import schemas, compiled script
   matching, encoding and output audits, the client artifact and the content hash.
@@ -816,8 +827,7 @@ lock, so a lock holder never waits for it, and runs two jobs on it:
   answering `{ valid: true }` or `{ valid: false, issue }`.
 
 The manifest decode, `validateSystemPluginDeployment` and each package's manifest references stay in
-process and run first, so their errors are reported first. Boot's kernel definition replacement runs
-through `validateActiveSystemPlugins`. User installations validate in process
+process and run first, so their errors are reported first. User installations validate in process
 (`normalizePluginSource`, `buildValidatedDefinitionSnapshot`): their scoped checks are shorter than a
 worker round trip and would serialize concurrent installs behind one process.
 

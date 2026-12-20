@@ -1,14 +1,50 @@
 import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { readPluginArchive } from "@ryot-io/plugin-archive";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Context, Effect, FileSystem, Layer, Path } from "effect";
 
 import { AppConfig } from "#platform/config/service";
 
-import { cachedPluginPackage } from "./pipeline";
+import { archiveSource, cachedPluginPackage, normalizePluginSource } from "./pipeline";
 import type { BuiltPluginPackage } from "./types";
-import { PluginValidationError } from "./validation";
+import {
+	PluginValidationError,
+	validatePluginManifestPolicy,
+	validatePluginScriptEntries,
+} from "./validation";
 
-export const discoverSystemPlugins = Effect.fn("discoverSystemPlugins")(function* (root: string) {
+export const readSystemPlugin = Effect.fnUntraced(function* (bytes: Uint8Array) {
+	return yield* cachedPluginPackage(yield* readPluginArchive(bytes, WORKSPACE_VERSION));
+});
+
+export const indexSystemPlugin = Effect.fn("indexSystemPlugin")(function* (bytes: Uint8Array) {
+	const pkg = yield* readSystemPlugin(bytes);
+	const { manifest } = pkg;
+	const { contentHash } = yield* normalizePluginSource(manifest, archiveSource(pkg));
+	yield* validatePluginManifestPolicy(manifest, { scope: "system" });
+	yield* validatePluginScriptEntries(manifest);
+	return {
+		contentHash,
+		archiveHash: sha256Hex(bytes),
+		manifest: {
+			metadata: { packageId: manifest.metadata.packageId },
+			importSources: manifest.importSources.map(({ slug }) => ({ slug })),
+			integrationProviders: manifest.integrationProviders.map(({ slug }) => ({ slug })),
+		},
+	};
+});
+
+export type IndexedSystemPlugin = IndexEntry & { readonly bytes: Uint8Array };
+type IndexEntry = Effect.Success<ReturnType<typeof indexSystemPlugin>>;
+
+declare const RYOT_SHIPPED_PLUGINS: ReadonlyArray<IndexEntry>;
+
+export const discoverSystemPlugins = Effect.fn("discoverSystemPlugins")(function* (
+	root: string,
+	index: ReadonlyArray<IndexEntry> = typeof RYOT_SHIPPED_PLUGINS === "undefined"
+		? []
+		: RYOT_SHIPPED_PLUGINS,
+) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	if (!(yield* fs.exists(root))) {
@@ -28,11 +64,12 @@ export const discoverSystemPlugins = Effect.fn("discoverSystemPlugins")(function
 			}
 		}
 	}
-	const sources: Array<BuiltPluginPackage> = [];
+	const sources: Array<BuiltPluginPackage | IndexedSystemPlugin> = [];
 	for (const archivePath of archivePaths) {
-		const source = yield* cachedPluginPackage(
-			yield* readPluginArchive(yield* fs.readFile(archivePath), WORKSPACE_VERSION),
-		);
+		const bytes = yield* fs.readFile(archivePath);
+		const hash = sha256Hex(bytes);
+		const indexed = index.find((entry) => entry.archiveHash === hash);
+		const source = indexed ? { ...indexed, bytes } : yield* readSystemPlugin(bytes);
 		if (
 			sources.some(
 				({ manifest }) => manifest.metadata.packageId === source.manifest.metadata.packageId,

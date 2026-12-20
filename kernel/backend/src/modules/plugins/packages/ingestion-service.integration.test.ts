@@ -550,7 +550,7 @@ layer(makeLayer({}))((test) => {
 				const ingestion = yield* PluginIngestionService;
 				const source = yield* loadPluginSource(fixturePackageRoot(), fixtureManifest());
 
-				yield* ingestion.synchronizeSystemPlugins([source, source]);
+				yield* ingestion.synchronizeSystemPlugins([source], Effect.void);
 
 				expect((yield* fake.events).filter((event) => event.startsWith("resolve-"))).toEqual([
 					"resolve-all-environments",
@@ -871,7 +871,7 @@ layer(makeLayer({ initialInstalled: [danglingFormatterPlugin] }))((test) => {
 		() => {
 			return Effect.gen(function* () {
 				const ingestion = yield* PluginIngestionService;
-				const exit = yield* Effect.exit(ingestion.validateActiveSystemPlugins(Effect.void));
+				const exit = yield* Effect.exit(ingestion.synchronizeSystemPlugins([], Effect.void));
 
 				assert(Exit.isFailure(exit));
 				const failure = Cause.findErrorOption(exit.cause);

@@ -5,6 +5,8 @@ import {
 } from "@ryot-io/contract/modules/plugins/schemas";
 import { PluginId } from "@ryot-io/contract/schema/brands";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { encodeJsonOrDie } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
 import { kernelScripts } from "#modules/definitions/builtin-scripts";
@@ -19,6 +21,7 @@ import {
 	retireQuarantinedInstallations,
 } from "./ingestion-retirement";
 import {
+	archiveSource,
 	checkedPluginSource,
 	normalizePluginPackage,
 	structurePluginFailure,
@@ -27,7 +30,7 @@ import {
 import { PluginRepository } from "./repository";
 import { PluginRevisionActivation } from "./revision-activation";
 import { validateAdditiveSchemaEvolution } from "./schema-evolution";
-import { SystemPlugins } from "./system";
+import { type IndexedSystemPlugin, readSystemPlugin, SystemPlugins } from "./system";
 import { validateSystemPluginDeployment } from "./system-set";
 import type { NormalizedPlugin, PluginSource, StoredPlugin } from "./types";
 import {
@@ -43,9 +46,6 @@ import {
 	validateSignalSchemaFormatterReferences,
 } from "./validation";
 import { type PluginValidationSession, PluginValidationWorker } from "./validation-worker";
-
-type EnvironmentResolutionTiming = "deferred" | "immediate";
-type SystemSetEntry = Pick<StoredPlugin, "id" | "scripts" | "manifest">;
 
 const toSystemPluginItem = (plugin: Pick<NormalizedPlugin, "manifest" | "contentHash">) => ({
 	...plugin.manifest.metadata,
@@ -70,7 +70,7 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 			);
 			const validateSystemSet = Effect.fn("PluginIngestionService.validateSystemSet")(function* (
 				worker: PluginValidationSession,
-				plugins: ReadonlyArray<SystemSetEntry>,
+				plugins: ReadonlyArray<StoredPlugin>,
 				changedPluginIds?: ReadonlySet<string>,
 			) {
 				const kernel = yield* definitions.readKernelSource;
@@ -93,6 +93,24 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 						),
 					{ discard: true },
 				);
+				const fingerprint =
+					!changedPluginIds && validationWorker.validatorHash
+						? sha256Hex(
+								yield* encodeJsonOrDie({
+									kernel,
+									validator: validationWorker.validatorHash,
+									plugins: plugins.map(({ id, scope, manifest, contentHash }) => ({
+										id,
+										scope,
+										manifest,
+										contentHash,
+									})),
+								}),
+							)
+						: undefined;
+				if (fingerprint && (yield* repository.hasValidatedSystemDefinitions(fingerprint))) {
+					return;
+				}
 				yield* worker
 					.validateDefinitionSet(
 						kernel,
@@ -100,6 +118,9 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 						changedPluginIds && { scope: "system", pluginIds: changedPluginIds },
 					)
 					.pipe(Effect.catchTag("CompilerWorkerUnavailable", Effect.die));
+				if (fingerprint) {
+					yield* repository.recordSystemDefinitionValidation(fingerprint);
+				}
 			});
 			const inTransaction = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 				Effect.uninterruptible(
@@ -116,18 +137,6 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 						Effect.flatMap(use),
 					),
 				);
-			const validateActiveSystemPlugins = Effect.fn(
-				"PluginIngestionService.validateActiveSystemPlugins",
-			)(<E, R>(changes: Effect.Effect<void, E, R>) =>
-				withValidationWorker((worker) =>
-					inTransaction(
-						changes.pipe(
-							Effect.andThen(repository.listActiveSystemPlugins()),
-							Effect.flatMap((plugins) => validateSystemSet(worker, plugins)),
-						),
-					),
-				),
-			);
 			const prepareSource = Effect.fn("PluginIngestionService.prepareSource")(function* (
 				worker: PluginValidationSession,
 				source: PluginSource,
@@ -136,24 +145,55 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 				const contentHash = yield* worker
 					.checkSource(source)
 					.pipe(Effect.catchTag("CompilerWorkerUnavailable", Effect.die));
+				yield* validatePluginManifestPolicy(manifest, { scope: "system" });
+				yield* validatePluginScriptEntries(manifest);
 				return checkedPluginSource(manifest, source, contentHash);
 			});
 
+			const persistSystemChange = Effect.fn("PluginIngestionService.persistSystemChange")(
+				function* (
+					normalized: NormalizedPlugin,
+					previous: null | undefined | StoredPlugin,
+					target?: { readonly pluginId: string },
+				) {
+					if (previous) {
+						yield* validateAdditiveSchemaEvolution(previous.manifest, normalized.manifest);
+						const declarations = yield* repository.findReferencedRemovedDeclarations(
+							previous,
+							normalized.manifest,
+						);
+						if (declarations.length > 0) {
+							return yield* new PluginConflictError({
+								reason: {
+									declarations,
+									pluginId: PluginId.make(previous.id),
+									code: "referenced-definition-incompatible",
+								},
+							});
+						}
+					}
+					const pluginId = yield* repository.persist(normalized, {
+						...(target ? { pluginId: target.pluginId } : {}),
+						ownerId: null,
+						scope: "system",
+					});
+					yield* activation.activated(pluginId);
+					return pluginId;
+				},
+			);
 			const ingestSystemPluginUnlocked = Effect.fn(
 				"PluginIngestionService.ingestSystemPluginUnlocked",
 			)(function* (
 				worker: PluginValidationSession,
 				normalizedSource: Effect.Success<ReturnType<typeof prepareSource>>,
-				environmentResolution: EnvironmentResolutionTiming,
 				target?: { readonly pluginId: string; readonly expectedContentHash: string },
 				createOnly = false,
 			) {
 				const { manifest, contentHash } = normalizedSource;
-				yield* validatePluginManifestPolicy(manifest, { scope: "system" });
-				yield* validatePluginScriptEntries(manifest);
 				const packageId = manifest.metadata.packageId;
-				const installed = yield* repository.listActiveSystemPlugins();
-				const selected = target ? installed.find(({ id }) => id === target.pluginId) : undefined;
+				const selected = target
+					? yield* repository.findActiveSystemPluginById(target.pluginId)
+					: undefined;
 				if (selected && selected.packageId !== packageId) {
 					return yield* new PluginRequestError({
 						reason: {
@@ -181,9 +221,7 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 							if (!authoritative) {
 								return null;
 							}
-							if (environmentResolution === "immediate") {
-								yield* repository.resolveEnvironmentConfig(authoritative);
-							}
+							yield* repository.resolveEnvironmentConfig(authoritative);
 							yield* invalidator.all;
 							const quarantined = yield* quarantinePackageConflicts(
 								installations,
@@ -225,28 +263,7 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 								},
 							});
 						}
-						if (previous) {
-							yield* validateAdditiveSchemaEvolution(previous.manifest, manifest);
-							const declarations = yield* repository.findReferencedRemovedDeclarations(
-								previous,
-								manifest,
-							);
-							if (declarations.length > 0) {
-								return yield* new PluginConflictError({
-									reason: {
-										declarations,
-										pluginId: PluginId.make(previous.id),
-										code: "referenced-definition-incompatible",
-									},
-								});
-							}
-						}
-						const pluginId = yield* repository.persist(normalized, {
-							...(target ? { pluginId: target.pluginId } : {}),
-							ownerId: null,
-							scope: "system",
-						});
-						yield* activation.activated(pluginId);
+						const pluginId = yield* persistSystemChange(normalized, previous, target);
 						const plugins = yield* repository.listActiveSystemPlugins();
 						yield* validateSystemSet(worker, plugins, new Set([pluginId]));
 						const entry = plugins.find((plugin) => plugin.id === pluginId);
@@ -255,9 +272,7 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 								issues: [`System plugin ${packageId} is not active after ingestion`],
 							});
 						}
-						if (environmentResolution === "immediate") {
-							yield* repository.resolveEnvironmentConfig(entry);
-						}
+						yield* repository.resolveEnvironmentConfig(entry);
 						yield* invalidator.all;
 						const quarantined = yield* quarantinePackageConflicts(
 							installations,
@@ -270,27 +285,88 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 				yield* retireQuarantinedInstallations(retirement, stored.quarantined);
 				return stored.entry;
 			});
-			const ingestSystemPluginSource = (
-				source: PluginSource,
-				environmentResolution: EnvironmentResolutionTiming,
-			) =>
-				withValidationWorker((worker) =>
-					prepareSource(worker, source).pipe(
-						Effect.flatMap((prepared) =>
-							ingestSystemPluginUnlocked(worker, prepared, environmentResolution),
-						),
-					),
-				).pipe(structurePluginFailure);
 			const ingestSystemPlugin = Effect.fn("PluginIngestionService.ingestSystemPlugin")(
-				(source: PluginSource) => ingestSystemPluginSource(source, "immediate"),
+				(source: PluginSource) =>
+					withValidationWorker((worker) =>
+						prepareSource(worker, source).pipe(
+							Effect.flatMap((prepared) => ingestSystemPluginUnlocked(worker, prepared)),
+						),
+					).pipe(structurePluginFailure),
 			);
+
+			const prepareBundledSource = Effect.fnUntraced(function* (
+				worker: PluginValidationSession,
+				source: PluginSource | IndexedSystemPlugin,
+				initial: ReadonlyArray<StoredPlugin>,
+			) {
+				if (!("bytes" in source)) {
+					const checked = yield* prepareSource(worker, source);
+					return {
+						checked,
+						contentHash: checked.contentHash,
+						packageId: checked.manifest.metadata.packageId,
+					};
+				}
+				const { packageId } = source.manifest.metadata;
+				const { contentHash } = source;
+				if (
+					initial.some(
+						(plugin) => plugin.packageId === packageId && plugin.contentHash === contentHash,
+					)
+				) {
+					return { packageId, contentHash };
+				}
+				const pkg = yield* readSystemPlugin(source.bytes);
+				return {
+					packageId,
+					contentHash,
+					checked: checkedPluginSource(pkg.manifest, archiveSource(pkg), contentHash),
+				};
+			});
+
 			const synchronizeSystemPlugins = Effect.fn("PluginIngestionService.synchronizeSystemPlugins")(
-				function* (sources: ReadonlyArray<PluginSource>) {
-					for (const source of sources) {
-						yield* ingestSystemPluginSource(source, "deferred");
-					}
-					yield* inTransaction(repository.resolveEnvironmentConfigs());
-				},
+				<E, R>(
+					sources: ReadonlyArray<PluginSource | IndexedSystemPlugin>,
+					replaceKernel: Effect.Effect<void, E, R>,
+				) =>
+					withValidationWorker((worker) =>
+						Effect.gen(function* () {
+							const initial = yield* repository.listActiveSystemPlugins();
+							const prepared = yield* Effect.forEach(sources, (source) =>
+								prepareBundledSource(worker, source, initial),
+							);
+							const quarantined = yield* inTransaction(
+								Effect.gen(function* () {
+									yield* replaceKernel;
+									const installed = yield* repository.listActiveSystemPlugins();
+									let changed = false;
+									for (const entry of prepared) {
+										const previous = installed.find(
+											(plugin) => plugin.packageId === entry.packageId,
+										);
+										if (previous?.contentHash === entry.contentHash) {
+											continue;
+										}
+										if (!("checked" in entry)) {
+											return yield* new PluginValidationError({
+												issues: ["Bundled plugin changed during startup: " + entry.packageId],
+											});
+										}
+										yield* persistSystemChange(normalizePluginPackage(entry.checked), previous);
+										changed = true;
+									}
+									const active = changed ? yield* repository.listActiveSystemPlugins() : installed;
+									yield* validateSystemSet(worker, active);
+									yield* repository.resolveEnvironmentConfigs();
+									yield* invalidator.all;
+									return yield* Effect.forEach(prepared, ({ packageId }) =>
+										quarantinePackageConflicts(installations, invalidator, packageId),
+									);
+								}),
+							);
+							yield* retireQuarantinedInstallations(retirement, quarantined.flat());
+						}),
+					),
 			);
 
 			const listPlugins = Effect.fn("PluginIngestionService.listPlugins")(function* () {
@@ -310,13 +386,7 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 								reason: { packageId, code: "already-installed" },
 							});
 						}
-						return yield* ingestSystemPluginUnlocked(
-							worker,
-							prepared,
-							"immediate",
-							undefined,
-							true,
-						);
+						return yield* ingestSystemPluginUnlocked(worker, prepared, undefined, true);
 					}),
 				).pipe(structurePluginFailure);
 				return { pluginId: PluginId.make(installed.id) };
@@ -327,7 +397,7 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 				const installed = yield* withValidationWorker((worker) =>
 					prepareSource(worker, input).pipe(
 						Effect.flatMap((prepared) =>
-							ingestSystemPluginUnlocked(worker, prepared, "immediate", {
+							ingestSystemPluginUnlocked(worker, prepared, {
 								pluginId: input.pluginId,
 								expectedContentHash: input.contentHash,
 							}),
@@ -411,7 +481,7 @@ export class PluginIngestionService extends Context.Service<PluginIngestionServi
 				uninstallPlugin,
 				ingestSystemPlugin,
 				synchronizeSystemPlugins,
-				validateActiveSystemPlugins,
+
 				findTestSupportOperationResult: repository.findTestSupportOperationResult,
 			};
 		}),
