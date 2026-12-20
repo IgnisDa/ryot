@@ -12,7 +12,6 @@ import { EntityId, RelationshipId } from "@ryot-io/contract/schema/brands";
 import { Effect, Schema } from "effect";
 
 import type { LifecyclePlan } from "#modules/automations/lifecycle/planning";
-import type { SchemaDataImpact } from "#modules/plugins/packages/schema-evolution";
 import type { RelationshipWriteResult } from "#modules/relationships/mutation-support";
 
 import { toCreateEventsResponse } from "./outcomes";
@@ -21,8 +20,7 @@ import { toCreateEventsResponse } from "./outcomes";
  * What a commit wrote; `outcomes` lists every event create by position in independent-items mode,
  * `cleared` and `merged` each entity data clear and merge in order, `relationships` each user
  * relationship change, `entities` each saved root entity, entity create, update, reference and global
- * upsert, and `signals` each planned signal, under its item identity, `deleted` every deleted
- * entity, and `retired` each retirement impact with the rows it deleted or rewrote, when any.
+ * upsert, `signals` each planned signal under its item identity, and `deleted` every deleted entity.
  */
 export type CommitResult = {
 	readonly committed: CommittedChanges;
@@ -30,7 +28,6 @@ export type CommitResult = {
 	readonly outcomes: ReadonlyArray<EventCreateItemOutcome>;
 	readonly merged: ReadonlyArray<MergeEntityUserDataResponse>;
 	readonly cleared: ReadonlyArray<ClearEntityUserDataResponse>;
-	readonly retired: ReadonlyArray<{ readonly count: number; readonly impact: SchemaDataImpact }>;
 	readonly signals: ReadonlyArray<{ readonly plan: LifecyclePlan; readonly itemIdentity: string }>;
 	readonly relationships: ReadonlyArray<
 		RelationshipWriteResult & { readonly itemIdentity: string }
@@ -46,7 +43,6 @@ export const emptyCommitResult: CommitResult = {
 	signals: [],
 	cleared: [],
 	deleted: [],
-	retired: [],
 	entities: [],
 	outcomes: [],
 	relationships: [],
