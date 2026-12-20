@@ -3,7 +3,11 @@
 	"tasks": {
 		"generate": {
 			"dependsOn": ["^build"],
-			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/releases/**"],
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"$TURBO_ROOT$/releases/**",
+				"$TURBO_ROOT$/packages/product-facts/src/public-catalog.json"
+			],
 			"outputs": [".astro/**", "src/data/configuration.json", "src/content/docs/changelog.md"]
 		},
 		"build": { "dependsOn": ["^transit", "generate"] },
