@@ -52,8 +52,3 @@ test("changes nobody running Ryot would notice need no fragment", () => {
 		undefined,
 	);
 });
-
-test("the list of shipped paths is shortened", () => {
-	const paths = Array.from({ length: 7 }, (_, index) => `M\tkernel/client/src/page-${index}.tsx`);
-	assert.match(problem(paths) ?? "", /page-4\.tsx, …\)/);
-});

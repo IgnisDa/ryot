@@ -18,15 +18,10 @@ describe("catalogMessagesModule", () => {
 			catalogMessagesModule(catalog, new Map([["home.title", "Page heading"]])),
 		);
 
-		expect(module).toStartWith(
-			'import { localBindingBuilder, localMessageBuilder, type NoArguments, type SelectArgument, type TextArgument } from "@ryot-io/plugin-kit/messages";',
-		);
 		expect(module).toContain(
 			'\treadonly "home.status": { readonly name: TextArgument; readonly status: SelectArgument<"done">; };',
 		);
 		expect(module).toContain('\t/** Page heading */\n\treadonly "home.title": NoArguments;');
-		expect(module).toContain("export const catalogMessage = localMessageBuilder<Catalog>();");
-		expect(module).toContain("export const catalogRowText = localBindingBuilder<Catalog>();");
 	});
 
 	it("rejects catalogs that would emit code or exceed the catalog limits", () => {

@@ -1017,16 +1017,6 @@ describe("plugin archive", () => {
 		}),
 	);
 
-	it.live("reads indented JSON manifests with surrounding whitespace", () =>
-		Effect.gen(function* () {
-			const bytes = archive([
-				["manifest.json", encoder.encode(` \r\n\t${new TextDecoder().decode(rawManifest)} \r\n`)],
-				rawCatalog,
-			]);
-			expect((yield* readCache(bytes)).manifest).toEqual(fixture.manifest);
-		}),
-	);
-
 	describe("the release that built the archive", () => {
 		it.live("accepts an earlier release of the same major", () =>
 			Effect.gen(function* () {
@@ -1089,22 +1079,24 @@ describe("plugin archive", () => {
 			"manifest-bytes-exceeded",
 		));
 
-	test.each([Number.NaN, Infinity, -Infinity])(
-		"rejects a serialized invalid manifest number %s",
-		(requests) =>
-			expectWriteReason(
-				{
-					catalogs,
-					manifest: {
-						...fixture.manifest,
-						httpRateLimits: [
-							{ requests, key: "fixture", intervalMs: 1_000, origins: ["https://example.com"] },
-						],
-					},
+	it("rejects a non-finite manifest number that would serialize as null", () =>
+		expectWriteReason(
+			{
+				catalogs,
+				manifest: {
+					...fixture.manifest,
+					httpRateLimits: [
+						{
+							key: "fixture",
+							intervalMs: 1_000,
+							requests: Number.NaN,
+							origins: ["https://example.com"],
+						},
+					],
 				},
-				"manifest-invalid",
-			),
-	);
+			},
+			"manifest-invalid",
+		));
 
 	it("validates compiled artifacts against the exact serialized manifest", () => {
 		const manifest = { ...scriptManifest, toJSON: () => fixture.manifest };

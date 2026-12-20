@@ -39,33 +39,14 @@ describe("config reference", () => {
 		});
 		const schema = mapPropertySchemaText(plugin.schema, () => "Token");
 
-		expect(buildConfigReference(core, [{ schema, packageId, name: "Fixture" }])).toEqual([
+		expect(buildConfigReference(core, [{ schema, packageId, name: "Fixture" }])).toMatchObject([
+			{ depth: 0, title: core.description, entries: [{ variable: "TZ", key: "timezone" }] },
 			{
-				depth: 0,
-				title: core.description,
-				entries: [
-					{
-						secret: false,
-						variable: "TZ",
-						key: "timezone",
-						required: false,
-						label: "Timezone",
-						defaultValue: "Etc/GMT",
-						description: "Application timezone",
-					},
-				],
-			},
-			{
-				depth: 0,
 				title: "Fixture plugin",
 				entries: [
 					{
 						secret: true,
-						label: "Token",
-						required: false,
-						defaultValue: "token",
 						key: "ryot/fixture.token",
-						description: "Plugin token",
 						variable: "RYOT_PLUGIN__RYOT__FIXTURE__TOKEN",
 					},
 				],

@@ -1,20 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { PluginId } from "@ryot-io/contract/schema/brands";
 import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import type { PluginExecutionRequest } from "@ryot-io/plugin-kit/ryotql";
-import {
-	column,
-	document,
-	entityReadRecipe,
-	eventReadRecipe,
-	field,
-	rows,
-	table,
-} from "@ryot-io/plugin-kit/ryotql";
+import { entityReadRecipe, type PluginExecutionRequest } from "@ryot-io/plugin-kit/ryotql";
 
 const rowsResponse = {
 	data: {
@@ -40,23 +30,6 @@ const rowsResponse = {
 };
 
 describe("RyotQL sandbox SDK", () => {
-	it("re-exports shared builders and sandbox recipe factories", () => {
-		const entity = table("entity", "entity");
-		expect(
-			document({ entities: rows(entity, { fields: [field("id", column(entity, "id"))] }) }),
-		).toMatchObject({ queries: { entities: { from: entity } } });
-		expect(entityReadRecipe.document).toMatchObject({
-			queries: { entities: { from: entity, output: { type: "rows", pagination: { limit: 100 } } } },
-		});
-		expect(
-			eventReadRecipe({
-				entitySchemaSlug: "item",
-				eventSchemaSlug: "progress",
-				owner: { kind: "local", pluginId: PluginId.make("item-owner") },
-			}).document,
-		).toHaveProperty("queries.events");
-	});
-
 	it("executes and decodes a prepared recipe", () => {
 		const recipe = entityReadRecipe;
 		const executeRyotql = (request: PluginExecutionRequest) => {

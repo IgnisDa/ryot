@@ -77,8 +77,8 @@ describe("plugin source trees", () => {
 		const tree = { "shared/b.ts": encoder.encode("b"), "manifest/plugin.ts": encoder.encode("é") };
 		expect(pluginSourceHash(tree)).toBe(
 			pluginSourceHash({
-				"shared/b.ts": encoder.encode("b"),
-				"manifest/plugin.ts": encoder.encode("é"),
+				"shared/b.ts": tree["shared/b.ts"],
+				"manifest/plugin.ts": tree["manifest/plugin.ts"],
 			}),
 		);
 		expect(pluginSourceHash(tree)).toBe(

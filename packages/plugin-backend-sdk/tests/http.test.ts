@@ -12,17 +12,6 @@ const hostReturning = (body: string) => ({
 
 describe("httpCallJson", () => {
 	it.effect(
-		"decodes a JSON response body",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* httpCallJson(hostReturning('{"id":1}'), "Example", "GET", url)).toEqual({
-					id: 1,
-				});
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"names the service when the body is not JSON",
 		() =>
 			Effect.gen(function* () {

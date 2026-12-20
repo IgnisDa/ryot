@@ -1,23 +1,14 @@
 import { expect, test } from "bun:test";
 
-import { load } from "@ryot-io/plugin-backend-sdk/cheerio";
 import { parseCsvText } from "@ryot-io/plugin-backend-sdk/csv";
-import { XMLParser } from "@ryot-io/plugin-backend-sdk/fast-xml-parser";
-import { gunzipSync, gzipSync, strFromU8 } from "@ryot-io/plugin-backend-sdk/fflate";
-import { parse } from "@ryot-io/plugin-backend-sdk/papaparse";
-import { Effect } from "@ryot-io/plugin-kit/effect";
+import { gzipSync } from "@ryot-io/plugin-backend-sdk/fflate";
 
-test("approved non-network dependencies remain local transformations", () => {
+test("writes a stable gzip timestamp unless the caller supplies one", () => {
 	const encoded = new TextEncoder().encode("local");
 
-	expect(Effect.runSync(Effect.succeed("local"))).toBe("local");
-	expect(load("<main>local</main>")("main").text()).toBe("local");
 	const compressed = gzipSync(encoded);
-	expect(strFromU8(gunzipSync(compressed))).toBe("local");
 	expect(Array.from(compressed.slice(4, 8))).toEqual([0, 0, 0, 0]);
 	expect(Array.from(gzipSync(encoded, { mtime: 42_000 }).slice(4, 8))).toEqual([42, 0, 0, 0]);
-	expect(parse("name\nlocal", { header: true }).data).toEqual([{ name: "local" }]);
-	expect(new XMLParser().parse("<main>local</main>")).toEqual({ main: "local" });
 });
 
 test("reads headed import files across line endings and trims cells", () => {

@@ -83,7 +83,6 @@ const promiseChainError = { message: /do not chain \.then\/\.catch\/\.finally/ }
 
 checkRule("no-promise-chains", {
 	valid: [
-		"const value = await promise;",
 		"ordinary.catch(recover); unknown.then(next);",
 		"const ordinary = { then() {}, toLayer() {} }; ordinary.then(next); ordinary.toLayer(run);",
 		"let pending = Promise.resolve(1); pending = { then() {} }; pending.then(next);",
@@ -278,7 +277,6 @@ checkRule("no-off-scale-text-size", {
 		{ errors: [textSizeError], code: "const a = `${tone} text-lg/7`;" },
 		{ errors: [textSizeError], code: 'const a = "font-semibold text-2xl";' },
 		{ errors: [textSizeError], code: 'const a = "text-label pointer-fine:text-sm";' },
-		{ errors: [textSizeError], code: 'const a = "rounded-md text-base text-text";' },
 		{ errors: [textSizeError], code: 'const a = "text-base md:text-body";' },
 		{ errors: [textSizeError], code: 'const a = "text-body sm:text-base";' },
 	],

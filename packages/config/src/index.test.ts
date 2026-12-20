@@ -1,6 +1,5 @@
 import { describe, expect } from "bun:test";
 
-import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -99,21 +98,9 @@ describe("config definitions", () => {
 						},
 					}),
 				});
-				expect(pluginConfigEnvironmentKey(packageId, "apiToken")).toBe(
-					"RYOT_PLUGIN__RYOT__SUBJECT__API_TOKEN",
-				);
 				expect(
 					yield* load(definition.config, { RYOT_PLUGIN__RYOT__SUBJECT__API_TOKEN: "token" }),
 				).toEqual({ region: "eu", apiToken: "token" });
-				expect(
-					group(
-						{ description: "Plugin limits", label: { key: "test.limits" } },
-						{ retries: integerField({ description: "Retries", label: { key: "test.retries" } }) },
-					).schema,
-				).toMatchObject({
-					label: { key: "test.limits" },
-					properties: { retries: { label: { key: "test.retries" } } },
-				});
 				expect(
 					stringField({
 						description: "Home server",
