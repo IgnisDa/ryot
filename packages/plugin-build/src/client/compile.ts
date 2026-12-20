@@ -1,4 +1,3 @@
-import { PLUGIN_DEPENDENCY_LIMITS } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	CATALOG_MESSAGES_MODULE,
 	catalogMessagesModule,
@@ -59,24 +58,6 @@ export const validateClientPluginPackage = (input: PluginClientCompilerPackageIn
 				plan.entry,
 				"RYOT_CLIENT_SOURCE_SIZE",
 				`Client plugin source exceeds ${CLIENT_PLUGIN_COMPILER_LIMITS.sourceBytes} bytes`,
-			);
-		}
-		let dependencyBytes = 0;
-		for (const [alias, bytes] of Object.entries(plan.dependencyBytes)) {
-			if (bytes > PLUGIN_DEPENDENCY_LIMITS.sourceBytes) {
-				return yield* clientPluginEntryFailure(
-					plan.entry,
-					"RYOT_CLIENT_DEPENDENCY_SIZE",
-					`Dependency "${alias}" source exceeds ${PLUGIN_DEPENDENCY_LIMITS.sourceBytes} bytes`,
-				);
-			}
-			dependencyBytes += bytes;
-		}
-		if (dependencyBytes > PLUGIN_DEPENDENCY_LIMITS.totalSourceBytes) {
-			return yield* clientPluginEntryFailure(
-				plan.entry,
-				"RYOT_CLIENT_DEPENDENCY_SIZE",
-				`Dependency sources exceed ${PLUGIN_DEPENDENCY_LIMITS.totalSourceBytes} bytes`,
 			);
 		}
 		const oversizedSourceAsset = sourceAssetEntries(plan.files).find(

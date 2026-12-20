@@ -1,77 +1,70 @@
 import type { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
 import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
-import { isPluginSourceFile } from "@ryot-io/plugin-client-contract";
+import { pluginSourcePathIssue } from "@ryot-io/plugin-archive/source";
 import {
 	CATALOG_MESSAGES_MODULE,
 	catalogMessagesModule,
 } from "@ryot-io/plugin-kit/messages-module";
-import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { decodeExecutableText } from "@ryot-io/ts-utils/executable-text";
 import { Result } from "effect";
+
+import type { PluginDependencySource } from "../ports";
+import type { PreparedDependencySource } from "./input";
 
 const DEPENDENCY_SOURCE_ROOT = "__dependencies";
 const TYPESCRIPT_SOURCE = /\.tsx?$/;
 
-type StagedDependencySource = {
-	readonly catalog: CompiledCatalog;
-	readonly reference: PluginPackageReference;
-	readonly files: Readonly<Record<string, Uint8Array>>;
-	readonly exports: Readonly<Record<string, { readonly entry: string }>>;
-};
+export const dependencySourceKey = ({ scope, packageId }: PluginPackageReference) =>
+	`${scope}/${packageId}`;
 
-export const isStagedDependencySource = (path: string) =>
-	isPluginSourceFile(path) &&
-	canonicalRelativePosixPathIssue(path) === null &&
+export const isDependencySourcePath = (path: string) =>
 	(path.startsWith("client/") || path.startsWith("shared/")) &&
 	TYPESCRIPT_SOURCE.test(path) &&
-	path !== CATALOG_MESSAGES_MODULE;
+	pluginSourcePathIssue(path) === null;
 
-/**
- * Stages each dependency package's TypeScript sources and generated message builder once, under
- * `__dependencies/<alias>/` for the first alias that names it, and maps every alias's exports to
- * them in `paths`. `bytes` counts what each package stages, by that alias. Fails with the alias of a
- * package whose catalog has no message builder.
- */
-export const stageDependencySources = (
-	dependencies: Readonly<Record<string, StagedDependencySource>>,
-): Result.Result<
-	{
-		readonly files: Readonly<Record<string, string>>;
-		readonly paths: Readonly<Record<string, string>>;
-		readonly bytes: Readonly<Record<string, number>>;
-	},
-	string
-> => {
-	const decoder = new TextDecoder();
-	const encoder = new TextEncoder();
-	const roots = new Map<string, string>();
-	const files: Record<string, string> = {};
-	const paths: Record<string, string> = {};
-	const bytes: Record<string, number> = {};
-	for (const [alias, { reference, ...source }] of Object.entries(dependencies)) {
-		const packageKey = `${reference.scope}:${reference.packageId}`;
-		let root = roots.get(packageKey);
-		if (root === undefined) {
-			const catalogModule = catalogMessagesModule(source.catalog);
-			if (Result.isFailure(catalogModule)) {
-				return Result.fail(alias);
+export const stageDependencySource = (source: PluginDependencySource, catalog: CompiledCatalog) => {
+	const module = catalogMessagesModule(catalog);
+	if (Result.isFailure(module)) {
+		return Result.fail("catalog");
+	}
+	const files: Record<string, string> = { [CATALOG_MESSAGES_MODULE]: module.success };
+	let bytes = utf8ByteLength(module.success);
+	for (const [path, contents] of Object.entries(source.files)) {
+		if (isDependencySourcePath(path)) {
+			try {
+				files[path] = decodeExecutableText(contents);
+			} catch {
+				return Result.fail("source");
 			}
-			root = `${DEPENDENCY_SOURCE_ROOT}/${alias}`;
-			roots.set(packageKey, root);
-			files[`${root}/${CATALOG_MESSAGES_MODULE}`] = catalogModule.success;
-			let staged = encoder.encode(catalogModule.success).byteLength;
-			for (const [path, contents] of Object.entries(source.files)) {
-				if (isStagedDependencySource(path)) {
-					files[`${root}/${path}`] = decoder.decode(contents);
-					staged += contents.byteLength;
-				}
-			}
-			bytes[alias] = staged;
-		}
-		for (const [name, { entry }] of Object.entries(source.exports)) {
-			if (canonicalRelativePosixPathIssue(entry) === null) {
-				paths[`@ryot-io/plugins/${alias}/${name}`] = `${root}/${entry}`;
-			}
+			bytes += contents.byteLength;
 		}
 	}
-	return Result.succeed({ files, paths, bytes });
+	const exports = Object.fromEntries(
+		Object.entries(source.exports)
+			.filter(([, { entry }]) => isDependencySourcePath(entry) && entry.startsWith("client/"))
+			.map(([name, { entry }]) => [name, entry]),
+	);
+	const prepared: PreparedDependencySource = { files, exports };
+	return Result.succeed({ bytes, prepared });
+};
+
+export const dependencySourceLayout = (
+	aliases: Readonly<Record<string, PluginPackageReference>>,
+	packages: Readonly<Record<string, PreparedDependencySource>>,
+) => {
+	const files: Record<string, string> = {};
+	const paths: Record<string, string> = {};
+	for (const [key, source] of Object.entries(packages)) {
+		for (const [path, contents] of Object.entries(source.files)) {
+			files[`${DEPENDENCY_SOURCE_ROOT}/${key}/${path}`] = contents;
+		}
+	}
+	for (const [alias, reference] of Object.entries(aliases)) {
+		const key = dependencySourceKey(reference);
+		for (const [name, entry] of Object.entries(packages[key]?.exports ?? {})) {
+			paths[`@ryot-io/plugins/${alias}/${name}`] = `${DEPENDENCY_SOURCE_ROOT}/${key}/${entry}`;
+		}
+	}
+	return { files, paths };
 };

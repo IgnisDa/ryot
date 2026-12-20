@@ -8,7 +8,10 @@ import {
 	clientDeclarationHash,
 	type PluginClientArtifact,
 } from "@ryot-io/plugin-client-contract";
-import { catalogMessagesModule } from "@ryot-io/plugin-kit/messages-module";
+import {
+	CATALOG_MESSAGES_MODULE,
+	catalogMessagesModule,
+} from "@ryot-io/plugin-kit/messages-module";
 import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
@@ -678,13 +681,12 @@ it.layer(emittedLayer("export default {};"))("authored client import forms", (te
 	);
 });
 
+const dependencyMessageModule = Result.getOrThrow(
+	catalogMessagesModule({ "card.title": [{ type: 0, value: "Card" }] }),
+);
 const dependencySource = (files: Readonly<Record<string, string>>) => ({
-	catalog: { "card.title": [{ value: "Card", type: 0 as const }] },
-	files: Object.fromEntries(Object.entries(files).map(([path, source]) => [path, bytes(source)])),
-	exports: {
-		"item-card": { kind: "component" as const, entry: "client/entries/card.tsx" },
-		"item-list": { kind: "component" as const, entry: "client/entries/list.tsx" },
-	},
+	files: { ...files, [CATALOG_MESSAGES_MODULE]: dependencyMessageModule },
+	exports: { "item-card": "client/entries/card.tsx", "item-list": "client/entries/list.tsx" },
 });
 const typedDependency = dependencySource({
 	"shared/broken.ts": "export const broken: string = 1;",
@@ -701,7 +703,7 @@ const compileWithDependency = (home: string, dependency = typedDependency) =>
 	compileClientPluginModule({
 		...emittedInput,
 		files: { "client/home.tsx": bytes(home) },
-		dependencySources: { sample: dependency },
+		dependencySources: { [`user/${dependencyPackageId}`]: dependency },
 		pluginDependencies: { sample: { scope: "user", packageId: dependencyPackageId } },
 	}).pipe(
 		Effect.provideService(
@@ -717,10 +719,7 @@ const compileWithHostImport = (module: string) =>
 			"client/entries/card.tsx": `export * from ${JSON.stringify(module)};\nexport default function Card() { return null; }`,
 		}),
 	);
-const catalogModuleBytes = bytes(
-	Result.getOrThrow(catalogMessagesModule(typedDependency.catalog)),
-).byteLength;
-/** Dependencies that each stage `sizes[index]` bytes, as `packageOf(index)`. */
+const catalogModuleBytes = bytes(dependencyMessageModule).byteLength;
 const dependencyInputAtSize = (
 	sizes: readonly number[],
 	packageOf = (index: number) => `test/dependency-${index}`,
@@ -734,18 +733,11 @@ const dependencyInputAtSize = (
 	),
 	dependencySources: Object.fromEntries(
 		sizes.map((size, index) => [
-			`dependency-${index}`,
-			{
-				...typedDependency,
-				files: {
-					"client/padding.css": new Uint8Array(size),
-					"client/padding.ts": new Uint8Array(size - catalogModuleBytes),
-				},
-			},
+			`user/${packageOf(index)}`,
+			dependencySource({ "client/padding.ts": " ".repeat(size - catalogModuleBytes) }),
 		]),
 	),
 });
-
 it.layer(emittedLayer("export default {};"))("typed plugin dependencies", (test) => {
 	test.effect(
 		"types imports against the dependency source and ignores its internal errors",
@@ -753,7 +745,7 @@ it.layer(emittedLayer("export default {};"))("typed plugin dependencies", (test)
 			Effect.gen(function* () {
 				const compiled = yield* compileClientPluginModule({
 					...emittedInput,
-					dependencySources: { sample: typedDependency },
+					dependencySources: { [`user/${dependencyPackageId}`]: typedDependency },
 					pluginDependencies: { sample: { scope: "user", packageId: dependencyPackageId } },
 					files: {
 						"client/home.tsx": bytes(
@@ -1005,7 +997,7 @@ it.layer(compilerPlatformLayer)("compileClientPluginModule", (test) => {
 						alpha: { entry: "client/alpha.tsx", kind: "component" as const },
 					},
 					dependencySources: {
-						sample: dependencySource({
+						[`system/${dependencyPackageId}`]: dependencySource({
 							"client/entries/card.tsx":
 								"export default function Card(props: { count: number; label: string }) { return <p>{props.label}{props.count}</p>; }",
 						}),
@@ -1227,11 +1219,11 @@ export default function Alpha() {
 						"client/entries/card.tsx":
 							"export default function Card(props: { label: string }) { return <p>{props.label}</p>; }",
 					}),
-					exports: { card: { kind: "component" as const, entry: "client/entries/card.tsx" } },
+					exports: { card: "client/entries/card.tsx" },
 				};
 				const first = yield* compileClientPluginModule({
 					...input,
-					dependencySources: { whiskey },
+					dependencySources: { [`system/${packageId}`]: whiskey },
 					pluginDependencies: {
 						whiskey: { packageId, scope: "system" },
 						unused: { scope: "user", packageId: dependencyPackageId },
@@ -1239,7 +1231,7 @@ export default function Alpha() {
 				});
 				const second = yield* compileClientPluginModule({
 					...input,
-					dependencySources: { whiskey },
+					dependencySources: { [`user/${dependencyPackageId}`]: whiskey },
 					pluginDependencies: { whiskey: { scope: "user", packageId: dependencyPackageId } },
 				});
 				const firstJavascript = text(requiredFile(first.artifact, "module.js").contents);

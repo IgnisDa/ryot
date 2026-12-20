@@ -1,3 +1,4 @@
+import { PLUGIN_DEPENDENCY_LIMITS } from "@ryot-io/contract/modules/plugins/manifest";
 import type { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
 import { isPluginSharedSource } from "@ryot-io/contract/modules/plugins/shared-file-policy";
 import {
@@ -6,11 +7,16 @@ import {
 	pluginClientFileExtension,
 } from "@ryot-io/plugin-client-contract";
 import { CATALOG_MESSAGES_MODULE } from "@ryot-io/plugin-kit/messages-module";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
-import { Effect, Result } from "effect";
+import { Effect } from "effect";
 
-import { stageDependencySources } from "./dependency-staging";
+import {
+	dependencySourceKey,
+	dependencySourceLayout,
+	isDependencySourcePath,
+} from "./dependency-staging";
 import { clientPluginEntryFailure, type PluginClientCompilerFailure } from "./diagnostics";
 import { packageValidationSource } from "./generated-source";
 import type { PluginClientCompilerPackageInput } from "./input";
@@ -46,8 +52,6 @@ interface ClientCompilationPlan {
 	readonly files: Readonly<Record<string, Uint8Array>>;
 	readonly typeAliases: Readonly<Record<string, string>>;
 	readonly referenceFiles: Readonly<Record<string, string>>;
-	/** The bytes each dependency package stages, by the first alias that names it. */
-	readonly dependencyBytes: Readonly<Record<string, number>>;
 	readonly pluginDependencies: Readonly<Record<string, PlannedPluginDependency>>;
 }
 
@@ -89,26 +93,62 @@ export const planClientCompilation = (
 				);
 			}
 		}
-		const staged = stageDependencySources(
-			Object.fromEntries(
-				Object.entries(input.pluginDependencies ?? {}).flatMap(([alias, reference]) => {
-					const source = input.dependencySources?.[alias];
-					return source === undefined ? [] : [[alias, { ...source, reference }]];
-				}),
-			),
-		);
-		if (Result.isFailure(staged)) {
+		const aliases = input.pluginDependencies ?? {};
+		const packages = input.dependencySources ?? {};
+		const firstAliases = new Map<string, string>();
+		for (const [alias, reference] of Object.entries(aliases)) {
+			const key = dependencySourceKey(reference);
+			if (!firstAliases.has(key)) {
+				firstAliases.set(key, alias);
+			}
+		}
+		let totalBytes = 0;
+		for (const [key, source] of Object.entries(packages)) {
+			const alias = firstAliases.get(key);
+			if (
+				alias === undefined ||
+				!Object.hasOwn(source.files, CATALOG_MESSAGES_MODULE) ||
+				Object.keys(source.files).some(
+					(path) => path !== CATALOG_MESSAGES_MODULE && !isDependencySourcePath(path),
+				) ||
+				Object.entries(source.exports).some(
+					([name, entry]) =>
+						!PUBLIC_EXPORT_NAME.test(name) ||
+						!entry.startsWith(CLIENT_SOURCE_ROOT) ||
+						!isDependencySourcePath(entry),
+				)
+			) {
+				return yield* clientPluginEntryFailure(
+					"client",
+					"RYOT_CLIENT_DEPENDENCY_SOURCE",
+					`Invalid prepared sources for dependency "${alias ?? key}"`,
+				);
+			}
+			const bytes = Object.values(source.files).reduce(
+				(sum, contents) => sum + utf8ByteLength(contents),
+				0,
+			);
+			if (bytes > PLUGIN_DEPENDENCY_LIMITS.sourceBytes) {
+				return yield* clientPluginEntryFailure(
+					"client",
+					"RYOT_CLIENT_DEPENDENCY_SIZE",
+					`Dependency "${alias}" source exceeds ${PLUGIN_DEPENDENCY_LIMITS.sourceBytes} bytes`,
+				);
+			}
+			totalBytes += bytes;
+		}
+		if (totalBytes > PLUGIN_DEPENDENCY_LIMITS.totalSourceBytes) {
 			return yield* clientPluginEntryFailure(
 				"client",
-				"RYOT_CLIENT_MESSAGES",
-				`Dependency "${staged.failure}" has an invalid message catalog`,
+				"RYOT_CLIENT_DEPENDENCY_SIZE",
+				`Dependency sources exceed ${PLUGIN_DEPENDENCY_LIMITS.totalSourceBytes} bytes`,
 			);
 		}
+		const staged = dependencySourceLayout(aliases, packages);
 		return {
 			entry: "client",
 			files: input.files,
-			referenceFiles: staged.success.files,
-			dependencyBytes: staged.success.bytes,
+			referenceFiles: staged.files,
 			validationSource: packageValidationSource(input.publicExports),
 			typeAliases: {
 				...Object.fromEntries(
@@ -119,18 +159,18 @@ export const planClientCompilation = (
 						],
 					),
 				),
-				...staged.success.paths,
+				...staged.paths,
 			},
 			pluginDependencies: Object.fromEntries(
-				Object.entries(input.pluginDependencies ?? {}).map(
-					([alias, reference]): [string, PlannedPluginDependency] => [
-						alias,
-						{
-							reference,
-							exportNames: new Set(Object.keys(input.dependencySources?.[alias]?.exports ?? {})),
-						},
-					],
-				),
+				Object.entries(aliases).map(([alias, reference]): [string, PlannedPluginDependency] => [
+					alias,
+					{
+						reference,
+						exportNames: new Set(
+							Object.keys(packages[dependencySourceKey(reference)]?.exports ?? {}),
+						),
+					},
+				]),
 			),
 		};
 	});
