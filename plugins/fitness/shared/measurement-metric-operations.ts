@@ -3,9 +3,6 @@ import { NonBlankString } from "@ryot-io/plugin-kit/schema";
 
 import { measurementMetricKey, measurementMetricUnit } from "./measurement-metrics";
 
-export const measurementMetricCreateOperationSlug = "measurement-metric-create";
-export const measurementMetricPinOperationSlug = "measurement-metric-pin";
-
 export const MEASUREMENT_PIN_LIMIT = 3;
 
 export const MeasurementMetricCreateInput = Schema.Struct({

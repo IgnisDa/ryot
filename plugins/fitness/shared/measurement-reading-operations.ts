@@ -1,10 +1,6 @@
 import { Schema } from "@ryot-io/plugin-kit/effect";
 import { IsoTimestamp, NonBlankString, SubmissionEnvelope } from "@ryot-io/plugin-kit/schema";
 
-export const measurementReadingLogOperationSlug = "measurement-reading-log";
-export const measurementReadingUpdateOperationSlug = "measurement-reading-update";
-export const measurementReadingDeleteOperationSlug = "measurement-reading-delete";
-
 export const MEASUREMENT_EVENT_BATCH_SIZE = 100;
 
 const MeasurementEntry = Schema.Struct({
@@ -42,5 +38,3 @@ export const MeasurementReadingUpdateInput = Schema.Struct({
 export const MeasurementReadingDeleteInput = Schema.Struct({ entryId: NonBlankString });
 
 export const MeasurementReadingOutput = Schema.Struct({ count: Schema.Int });
-
-export const MeasurementReadingLogOutput = Schema.Struct({ count: Schema.Int });

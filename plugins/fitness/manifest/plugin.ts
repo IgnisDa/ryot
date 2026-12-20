@@ -6,8 +6,8 @@ import {
 } from "../shared/entity-presentations";
 import { fitnessLibraryMembership } from "../shared/library-recipes";
 import { catalogMessage } from "../shared/messages.generated";
+import { measurementReadingLogContract } from "../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
-import { fitnessClientRoutes } from "../shared/workout-editor-routes";
 import { workoutPresentationSource } from "../shared/workout-list-recipes";
 import { fitnessBrowse } from "./browse";
 import { fitnessCalendarSources } from "./calendar-sources";
@@ -77,24 +77,7 @@ export const fitnessPlugin = definePlugin({
 	],
 	client: {
 		homeView: null,
-		routes: fitnessClientRoutes,
 		capabilities: ["haptics", "scheduled-alerts", "keep-awake", "live-activities"],
-		analyticsSections: {
-			fitness: {
-				sortOrder: 20,
-				icon: "dumbbell",
-				exportName: "fitness-analytics",
-				name: catalogMessage("analytics-section.fitness.name"),
-			},
-		},
-		homeSections: {
-			"next-workout": {
-				sortOrder: 15,
-				icon: "dumbbell",
-				exportName: "fitness-home-next-workout",
-				name: catalogMessage("home-section.next-workout.name"),
-			},
-		},
 		assistantStarters: [
 			catalogMessage("assistant-starter.summarize-workouts"),
 			catalogMessage("assistant-starter.strongest-lift-progress"),
@@ -115,7 +98,7 @@ export const fitnessPlugin = definePlugin({
 			},
 			"all-measurements": {
 				suggested: true,
-				action: "measurement-reading-log",
+				action: measurementReadingLogContract.operationSlug,
 				search: ["measurement-metric", "measurement-entry"],
 				name: catalogMessage("saved-view.all-measurements.name"),
 			},
@@ -184,27 +167,11 @@ export const fitnessPlugin = definePlugin({
 				automaticEntityPresentations: false,
 				entry: "client/entries/workout-card.ts",
 			},
-			"fitness-analytics": {
-				kind: "analytics-section",
-				automaticEntityPresentations: false,
-				entry: "client/entries/analytics/section.tsx",
-			},
 			workouts: {
 				kind: "page",
 				settingsSchema: { fields: {} },
 				automaticEntityPresentations: false,
 				entry: "client/entries/workouts/screen.tsx",
-			},
-			"fitness-home-next-workout": {
-				kind: "home-section",
-				automaticEntityPresentations: false,
-				entry: "client/entries/home-sections/next-workout.tsx",
-			},
-			"fitness-home": {
-				kind: "page",
-				settingsSchema: { fields: {} },
-				automaticEntityPresentations: false,
-				entry: "client/entries/home/screen.tsx",
 			},
 			"workout-detail": {
 				kind: "page",
@@ -224,23 +191,65 @@ export const fitnessPlugin = definePlugin({
 				automaticEntityPresentations: false,
 				entry: "client/entries/exercise/screen.tsx",
 			},
-			"workout-editor": {
+			"fitness-home": {
 				kind: "page",
+				routes: ["/"],
 				settingsSchema: { fields: {} },
 				automaticEntityPresentations: false,
-				entry: "client/entries/workout-editor/page.tsx",
-			},
-			"exercise-editor": {
-				kind: "page",
-				settingsSchema: { fields: {} },
-				automaticEntityPresentations: false,
-				entry: "client/entries/exercise-editor/page.tsx",
+				entry: "client/entries/home/screen.tsx",
 			},
 			"workout-template-detail": {
 				kind: "page",
 				settingsSchema: { fields: {} },
 				automaticEntityPresentations: false,
 				entry: "client/entries/workout-template/screen.tsx",
+			},
+			"exercise-editor": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/entries/exercise-editor/page.tsx",
+				routes: ["/exercises/new", "/exercises/$exerciseId/edit"],
+			},
+			"fitness-analytics": {
+				kind: "analytics-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/analytics/section.tsx",
+				sections: {
+					fitness: {
+						sortOrder: 20,
+						icon: "dumbbell",
+						name: catalogMessage("analytics-section.fitness.name"),
+					},
+				},
+			},
+			"fitness-home-next-workout": {
+				kind: "home-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/home-sections/next-workout.tsx",
+				sections: {
+					"next-workout": {
+						sortOrder: 15,
+						icon: "dumbbell",
+						name: catalogMessage("home-section.next-workout.name"),
+					},
+				},
+			},
+			"workout-editor": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/entries/workout-editor/page.tsx",
+				routes: [
+					"/workouts/new",
+					"/templates/new",
+					"/workout-editor",
+					"/workouts/$workoutId/edit",
+					"/workouts/$workoutId/repeat",
+					"/templates/$templateId/edit",
+					"/templates/$templateId/start",
+					"/workouts/$workoutId/create-template",
+				],
 			},
 		},
 	},

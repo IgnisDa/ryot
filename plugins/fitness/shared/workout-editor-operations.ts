@@ -13,10 +13,6 @@ import { WorkoutExerciseOverridesSchema } from "./workout-editor-preferences";
 import { WorkoutSetMeasurementsSchema } from "./workout-records";
 import { WorkoutEditorMediaSchema, WorkoutSetLotSchema } from "./workout-set";
 
-export const exerciseOverrideUpdateOperationSlug = "exercise-override-update";
-export const workoutEditorSaveOperationSlug = "workout-editor-save";
-export const workoutTimeCorrectionOperationSlug = "workout-time-correction";
-
 const nonEmptyEntityId = EntityId.pipe(Schema.check(Schema.isMinLength(1)));
 const nonEmptyEventId = EventId.pipe(Schema.check(Schema.isMinLength(1)));
 
