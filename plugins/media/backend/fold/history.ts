@@ -288,11 +288,23 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 	const changes: Array<EventChange> = [];
 	const sorted = [...input.events].sort(compareHistory);
 	const previous = new Map(input.previous.occurrences.map((value) => [value.key, value]));
+	const progress = sorted.filter(({ eventSchemaSlug }) => eventSchemaSlug === "progress");
+	const progressIds = new Set(progress.map(({ id }) => id));
+	const progressSourcesByOrder = new Map(
+		progress.map((event) => [`${time(event.orderCreatedAt)}:${event.orderKey}~complete`, event.id]),
+	);
 	const outputs = new Map<string, FoldEvent>();
 	for (const event of sorted) {
 		const key = completionKeyOf(event);
 		if (key !== undefined) {
-			outputs.set(renamedKey(key, renameId), event);
+			const renamed = renamedKey(key, renameId);
+			const sourceId = progressSourceOf(renamed);
+			// A restored active progress completion can still name its archived source ID.
+			const restored =
+				sourceId !== undefined && !progressIds.has(sourceId)
+					? progressSourcesByOrder.get(`${time(event.orderCreatedAt)}:${event.orderKey}`)
+					: undefined;
+			outputs.set(restored === undefined ? renamed : `${progressKeyPrefix}${restored}`, event);
 		}
 	}
 	const overridden = new Set<string>();

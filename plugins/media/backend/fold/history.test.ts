@@ -712,26 +712,19 @@ describe("absorbFoldValues", () => {
 		}),
 	);
 
-	it.effect("repairs a restored completion that still names its source's old key", () =>
+	it.effect("rekeys an active restored completion through its retained source order", () =>
 		Effect.gen(function* () {
 			const restored = event("new-event", {
+				orderKey: "old-event",
 				eventSchemaSlug: "progress",
 				properties: { progressPercent: 100, consumptionBasis: basis },
 			});
 			const completion = event("completion", {
 				eventSchemaSlug: "complete",
+				orderKey: "old-event~complete",
 				properties: { consumptionBasis: basis, completionKey: "progress:old-event" },
 			});
-			const { value, renameId } = absorbFoldValues({ occurrences: [] }, [
-				{ ids, value: { occurrences: [] } },
-			]);
-			const { events } = yield* fold(
-				[restored, completion],
-				{ value, recorded: new Map() },
-				movie,
-				[],
-				renameId,
-			);
+			const { events } = yield* fold([restored, completion]);
 			expect(
 				completions(events).map(({ id, properties }) => [id, properties["completionKey"]]),
 			).toEqual([["completion", "progress:new-event"]]);

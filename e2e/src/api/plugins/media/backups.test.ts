@@ -11,7 +11,11 @@ import {
 	restoreBackup,
 } from "~/fixtures/kernel/backups";
 import { getEntity, getGlobalEntityByProvenance } from "~/fixtures/kernel/entities";
-import { listEventsForEntity, waitForEventProjections } from "~/fixtures/kernel/events";
+import {
+	listEventsForEntity,
+	waitForEventProjections,
+	waitForEventWithSchema,
+} from "~/fixtures/kernel/events";
 import { pollUntil } from "~/fixtures/kernel/polling";
 import { deleteUserAndWait } from "~/fixtures/kernel/user-lifecycle";
 import { logMediaActivity } from "~/fixtures/plugins/media/activity-log";
@@ -47,13 +51,10 @@ it.live("restores a deleted automatic completion as deleted and keeps a remainin
 			});
 		const kept = yield* seed();
 		const deleted = yield* seed();
-		const completion = requirePresent(
-			(yield* listEventsForEntity(source.client, deleted.id, undefined, 100)).find(
-				({ eventSchemaSlug }) => eventSchemaSlug === "complete",
-			),
-			"Missing automatic completion",
-		);
+		yield* waitForEventWithSchema(source.client, kept.id, "complete");
+		const completion = yield* waitForEventWithSchema(source.client, deleted.id, "complete");
 		yield* source.client.call((c) => c.events.delete({ params: { eventId: completion.id } }));
+		yield* waitForEventProjections(source.client);
 		const { bytes } = yield* exportAndDownloadBackup(source.client);
 		yield* deleteUserAndWait(source.userId);
 		assertCompleted((yield* restoreBackup(target.client, bytes)).run, "Media fold value restore");
