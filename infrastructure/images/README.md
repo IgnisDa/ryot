@@ -44,13 +44,14 @@ Workspace checks and tests run on the runner, in three `RYOT_TEST_SHARD` jobs fo
 pass, `stage-runner.sh` builds the server, client, plugins and sandbox with Turbo in `ryot-ci`.
 The server's `build:production` task compiles TypeScript directly to Bun AOT on each native Linux
 runner. The Turbo key includes the toolchain image, platform, architecture, Bun revision and release
-version. The root Dockerfile copies the production dependency tree as a separate layer, followed by
-the application. The image runs `dist/main.aot` and retains Bun to launch JavaScript workers.
+version. The Dockerfile's `runtime` target contains the application and native parser binding.
+CI verifies a fresh start and restart on this target. The default `production` target adds the
+compiler workspace in one layer. Only this complete image is published. The image runs `dist/main.aot` and retains Bun to launch JavaScript workers.
 
 Before upload, each runner loads the exported OCI archive. It mounts the compiler smoke program
 read-only, checks the workers and linter without network access and runs the sandbox checks.
 `bash ci/benchmarks/image.sh ryot-image` starts the default command with disposable PostgreSQL
-and waits for a healthy response from `/api/system/health` over loopback. The workflow uploads
+and waits for a healthy response from `/api/system/health` on first boot and restart over loopback. The workflow uploads
 `server-debug-<sha>-<arch>` separately for 30 days. For a `compiled.js:line:column` stack frame,
 use the matching `main.aot.map` with Node's `module.SourceMap.findEntry(line - 1, column - 1)`.
 Worker stacks use the map named after their JavaScript file.
@@ -71,8 +72,8 @@ no caches.
 The scheduled and manual performance workflow builds the same candidates on native AMD64 and ARM64.
 It sums compressed OCI layer sizes and counts decompressed layer bytes, including tar metadata.
 Each architecture gets three fresh databases. Each trial measures time from Docker start to health
-on first boot and restart, startup and load CPU time, memory three seconds after restart, and peak
-memory across both boots. The server has two CPUs and 2 GiB of memory. PostgreSQL and the load
+on first boot and restart, startup and load CPU time, memory three seconds after restart, peak memory at restart readiness,
+and peak memory across both boots and the load test. The server has two CPUs and 2 GiB of memory. PostgreSQL and the load
 generator run in separate containers outside that limit.
 
 From the repository root on Linux with Docker and cgroup v2, run

@@ -56,6 +56,7 @@ const imageSample = Schema.Struct({
 	idleBytes: positive,
 	peakBytes: positive,
 	startupCpuMs: positive,
+	restartPeakBytes: positive,
 	load: Schema.Array(workload),
 });
 
@@ -145,6 +146,7 @@ export function summarizeImage(arch: string, sizes: unknown, runs: unknown) {
 	record("Startup CPU", "ms", median(runs.map((r) => r.startupCpuMs)));
 	record("Load CPU", "ms", median(runs.map((r) => r.loadCpuMs)));
 	record("Idle memory", "bytes", median(runs.map((r) => r.idleBytes)));
+	record("Restart peak memory", "bytes", median(runs.map((r) => r.restartPeakBytes)));
 	record("Peak memory", "bytes", median(runs.map((r) => r.peakBytes)));
 	for (const name of workloads) {
 		const measurements = runs.map((run) => {

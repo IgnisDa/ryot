@@ -59,6 +59,7 @@ const sample = (ms: number) => ({
 	idleBytes: 100,
 	peakBytes: 200,
 	startupCpuMs: 5,
+	restartPeakBytes: ms * 10,
 	load: ["Health", "Config", "Admin logs"].map((name) => ({
 		name,
 		p50: ms,
@@ -75,6 +76,7 @@ test("image reports take each architecture's median and flag falling throughput"
 	const throughput = "Image / arm64 / Health / throughput";
 	const restart = "Image / arm64 / Restart";
 	assert.deepEqual(images["Image / arm64 / Health / p95"], { value: 20, unit: "ms" });
+	assert.deepEqual(images["Image / arm64 / Restart peak memory"], { value: 100, unit: "bytes" });
 	assert.deepEqual(images["Image / arm64 / Download"], { value: 100, unit: "bytes" });
 	const result = compare(
 		{ images, timings: {}, failures: [] },

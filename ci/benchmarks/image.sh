@@ -30,13 +30,16 @@ cpu_usec() {
 
 cold="$(start_server)"
 if [[ $# == 1 ]]; then
-    echo "Fresh database ready in $cold ms"
+    docker stop "$server" >/dev/null
+    warm="$(start_server)"
+    echo "Fresh database ready in $cold ms, restart ready in $warm ms"
     exit 0
 fi
 startup_cpu="$(cpu_usec)"
 cold_peak="$(docker exec "$server" cat /sys/fs/cgroup/memory.peak)"
 docker stop "$server" >/dev/null
 warm="$(start_server)"
+restart_peak="$(docker exec "$server" cat /sys/fs/cgroup/memory.peak)"
 sleep 3
 idle="$(docker exec "$server" cat /sys/fs/cgroup/memory.current)"
 before="$(cpu_usec)"
@@ -44,7 +47,7 @@ load="$(docker run --rm -i --network "container:$database" --entrypoint bun "$im
 after="$(cpu_usec)"
 peak="$(docker exec "$server" cat /sys/fs/cgroup/memory.peak)"
 jq -cn --argjson load "$load" --argjson cold "$cold" --argjson warm "$warm" \
-    --argjson idle "$idle" --argjson peak "$peak" --argjson coldPeak "$cold_peak" \
+    --argjson restartPeak "$restart_peak" --argjson idle "$idle" --argjson peak "$peak" --argjson coldPeak "$cold_peak" \
     --argjson startupCpu "$startup_cpu" --argjson loadCpu "$((after - before))" \
-    '{coldMs:$cold,warmMs:$warm,idleBytes:$idle,peakBytes:([$coldPeak,$peak]|max),
+    '{coldMs:$cold,warmMs:$warm,restartPeakBytes:$restartPeak,idleBytes:$idle,peakBytes:([$coldPeak,$peak]|max),
       startupCpuMs:($startupCpu/1000),loadCpuMs:($loadCpu/1000),load:$load}' >>"$2"
