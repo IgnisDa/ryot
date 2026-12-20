@@ -7,7 +7,7 @@ import {
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Console, Effect, FileSystem, Path, Stream } from "effect";
 
-import { BuildError } from "./declare";
+import { BuildError } from "./diagnostics";
 
 /** Reads the package at `cwd` into the source tree the build and the server receive. */
 export const collectPluginSourceTree = Effect.fn("collectPluginSourceTree")(function* (
