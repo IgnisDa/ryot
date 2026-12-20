@@ -1,5 +1,6 @@
 import { EntityId, EventId, SignalSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
 import { entitlementRequired } from "@ryot-io/contract/schema/entitlement";
+import { workoutDetailsComparisonsRecipe } from "@ryot-io/fitness-plugin/workout-details-recipes";
 import {
 	type WorkoutEditorBaseline,
 	workoutEditorEntityRecipe,
@@ -350,11 +351,11 @@ describe("Workout editor E2E", () => {
 			);
 			const original = yield* loadWorkoutBaseline(client, created.entityId);
 			const firstSet = requirePresent(
-				original.baseline.sets.find(({ properties }) => properties["exerciseOrder"] === 0),
+				original.baseline.sets.find(({ exerciseOrder }) => exerciseOrder === 0),
 				"Expected the first occurrence set",
 			);
 			const secondSet = requirePresent(
-				original.baseline.sets.find(({ properties }) => properties["exerciseOrder"] === 1),
+				original.baseline.sets.find(({ exerciseOrder }) => exerciseOrder === 1),
 				"Expected the second occurrence set",
 			);
 			yield* saveWorkoutData(
@@ -377,19 +378,108 @@ describe("Workout editor E2E", () => {
 				}),
 			);
 			const current = yield* loadWorkoutBaseline(client, created.entityId);
+			const anchors = yield* readWorkoutOccurrences(client, exerciseId, created.entityId);
+			const firstAnchor = requirePresent(
+				anchors.find(({ properties }) => properties.exerciseOrder === 0),
+				"Expected the reordered anchor",
+			);
+			const duplicate = yield* Effect.flip(
+				client.call((c) =>
+					c.events.update({
+						params: { eventId: firstAnchor.id },
+						payload: { properties: { remove: [], set: { exerciseOrder: 1 } } },
+					}),
+				),
+			);
+			assertTaggedError(duplicate, "EventBadRequest");
+			expect(duplicate.reason).toMatchObject({ code: "mutation-conflict" });
 			expect(current.baseline.entity.properties["exerciseMedia"]).toMatchObject([
 				{ exerciseOrder: 0, images: secondImages, videos: secondVideos },
 				{ exerciseOrder: 1, images: firstImages, videos: firstVideos },
 			]);
 			expect(
-				current.baseline.sets.map(({ id, properties }) => [id, properties["exerciseOrder"]]),
+				current.baseline.sets.map(({ id, properties, exerciseOrder }) => [
+					id,
+					exerciseOrder,
+					properties["occurrenceKey"],
+				]),
 			).toEqual<unknown>(
 				arrayContaining([
-					[secondSet.id, 0],
-					[firstSet.id, 1],
+					[secondSet.id, 0, secondSet.properties["occurrenceKey"]],
+					[firstSet.id, 1, firstSet.properties["occurrenceKey"]],
 				]),
 			);
 		}),
+	);
+
+	it.live(
+		"batches complete comparisons for exercises with over 100 previous sets",
+		() =>
+			Effect.gen(function* () {
+				const { client } = yield* createAuthenticatedClient(target);
+				const previousStart = "2026-09-30T10:00:00.000Z";
+				const saveReps = (exerciseId: EntityId, count: number, reps: number) =>
+					saveWorkoutData(
+						client,
+						workoutData({
+							startedAt: previousStart,
+							occurrences: [
+								workoutOccurrence(
+									exerciseId,
+									Array.from({ length: count }, () =>
+										workoutSet({
+											exerciseKind: "reps",
+											measurements: { reps },
+											occurredAt: previousStart,
+											confirmedAt: previousStart,
+										}),
+									),
+								),
+							],
+						}),
+					);
+				const prior = yield* Effect.forEach([0, 2, 3], (reps) =>
+					Effect.gen(function* () {
+						const { exerciseId } = yield* createExerciseEntityFixture(client, { kind: "reps" });
+						const first = yield* saveReps(exerciseId, 101, reps);
+						if (reps !== 3) {
+							return { exerciseId, expectedReps: 101 * reps };
+						}
+						const tied = yield* saveReps(exerciseId, 101, 4);
+						return { exerciseId, expectedReps: first.entityId < tied.entityId ? 303 : 404 };
+					}),
+				);
+				const current = yield* saveWorkoutData(
+					client,
+					workoutData({
+						occurrences: prior.map(({ exerciseId }) =>
+							workoutOccurrence(exerciseId, [
+								workoutSet({ exerciseKind: "reps", measurements: { reps: 5 } }),
+							]),
+						),
+					}),
+				);
+				const comparisons = yield* fitnessRecipes.execute(
+					client,
+					workoutDetailsComparisonsRecipe({ reference: yield* workoutReference(client) }),
+					{ workoutId: current.entityId },
+				);
+				expect(comparisons.pageInfo.hasMore).toBe(false);
+				expect(comparisons.items).toHaveLength(prior.length);
+				expect(comparisons.items).toEqual<unknown>(
+					arrayContaining(
+						prior.map(({ exerciseId, expectedReps }) => ({
+							exerciseId,
+							volume: null,
+							distance: null,
+							duration: null,
+							reps: expectedReps,
+							startedAt: previousStart,
+						})),
+					),
+				);
+			}),
+		LARGE_WORKOUT_BUDGET.testMs,
 	);
 
 	it.live("updates an exercise override", () =>

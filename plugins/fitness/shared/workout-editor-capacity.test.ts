@@ -188,8 +188,10 @@ it.effect(
 			assert(representativeSave.data.kind === "workout");
 			const original = representativeSave.data;
 			const baseline = yield* Schema.decodeUnknownEffect(WorkoutEditorBaselineSchema)({
+				scopeRevision: 7,
 				sets: original.occurrences.flatMap((item, exerciseOrder) =>
 					item.sets.map((set, setOrder) => ({
+						exerciseOrder,
 						id: set.eventId,
 						entityId: item.exerciseId,
 						occurredAt: set.occurredAt,
@@ -198,7 +200,7 @@ it.effect(
 							...set,
 							...set.measurements,
 							setOrder,
-							exerciseOrder,
+							occurrenceKey: exerciseOrder,
 						}),
 					})),
 				),

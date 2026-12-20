@@ -172,14 +172,14 @@ const workoutDraft = (
 		if (!exercisesById.has(event.entityId)) {
 			blockers.push({ code: "missing-exercise", exerciseId: event.entityId });
 		}
-		const group = groups.get(setProperties.exerciseOrder);
+		const group = groups.get(event.exerciseOrder);
 		if (group !== undefined && group.exerciseId !== event.entityId) {
 			blockers.push({ code: "invalid-record", exerciseId: event.entityId });
 			continue;
 		}
 		const next = group ?? { sets: [], exerciseId: event.entityId };
 		next.sets.push({ event, properties: setProperties });
-		groups.set(setProperties.exerciseOrder, next);
+		groups.set(event.exerciseOrder, next);
 	}
 	const mediaOrders = new Set<number>();
 	for (const media of properties.exerciseMedia ?? []) {

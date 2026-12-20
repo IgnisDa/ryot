@@ -33,18 +33,23 @@ const exercise = (id: string, kind = "reps_and_weight"): Effect.Effect<WorkoutEd
 		})),
 	);
 
-const event = (id: string, exerciseId: string, properties: Record<string, unknown> = {}) =>
+const event = (
+	id: string,
+	exerciseId: string,
+	{ exerciseOrder = 0, ...properties }: Record<string, unknown> & { exerciseOrder?: number } = {},
+) =>
 	Schema.decodeEffect(WorkoutEditorPropertiesSchema)({
 		reps: 5,
 		setOrder: 0,
 		weight: 100,
-		exerciseOrder: 0,
 		setLot: "normal",
+		occurrenceKey: exerciseOrder,
 		exerciseKind: "reps_and_weight",
 		...properties,
 	}).pipe(
 		Effect.orDie,
 		Effect.map((decoded) => ({
+			exerciseOrder,
 			properties: decoded,
 			id: EventId.make(id),
 			occurredAt: startedAt,
@@ -61,6 +66,7 @@ const baseline = (
 		Effect.flatMap((decoded) =>
 			Schema.decodeEffect(WorkoutEditorBaselineSchema)({
 				sets,
+				scopeRevision: 7,
 				entity: {
 					properties: decoded,
 					updatedAt: startedAt,

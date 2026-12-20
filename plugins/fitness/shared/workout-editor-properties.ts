@@ -70,7 +70,7 @@ export const TemplatePropertiesSchema = Schema.Struct({
 
 export const WorkoutSetPropertiesSchema = Schema.Struct({
 	...TemplateSetPropertiesSchema.fields,
-	exerciseOrder: NonNegativeInt,
+	occurrenceKey: NonNegativeInt,
 	exerciseKind: exerciseKindSchema,
 	confirmedAt: optionalNullableString,
 	restTimerStartedAt: optionalNullableString,

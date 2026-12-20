@@ -1,7 +1,7 @@
 import { type RyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { readAllPages } from "@ryot-io/plugin-kit/ryotql";
+import { entityEventScopeRevisionRecipe, readAllPages } from "@ryot-io/plugin-kit/ryotql";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -92,6 +92,10 @@ export const loadEditorSource = Effect.fnUntraced(function* (
 	},
 ) {
 	const reference = client.pluginIdentity(PLUGIN_PACKAGE_ID);
+	const scopeRevision =
+		input.kind === "workout"
+			? yield* client.data.query(entityEventScopeRevisionRecipe, { entityId: input.entityId })
+			: undefined;
 	const entity = yield* client.data.query(workoutEditorEntityRecipe({ reference: reference }), {
 		entityId: input.entityId,
 		kind: input.kind === "workout" ? "workout" : "workout-template",
@@ -122,7 +126,11 @@ export const loadEditorSource = Effect.fnUntraced(function* (
 					}),
 				);
 	const exercises = yield* readEditorExercises(client, [...new Set(sourceIds)]);
-	return hydrateWorkoutEditorSource({ ...input, exercises, baseline: { sets, entity } });
+	return hydrateWorkoutEditorSource({
+		...input,
+		exercises,
+		baseline: { sets, entity, scopeRevision },
+	});
 });
 
 export const editorHistoryQuery = createRyotQuery(

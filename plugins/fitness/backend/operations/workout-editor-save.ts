@@ -18,7 +18,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/core";
 import { reject, StaleBaselineError } from "@ryot-io/plugin-backend-sdk/operation";
 import { Array, Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
-import { entityEventScopeRevisionRecipe, readAllPages } from "@ryot-io/plugin-kit/ryotql";
+import { readAllPages } from "@ryot-io/plugin-kit/ryotql";
 import { EntityId, EventId, isEntitled, jsonValueEquals } from "@ryot-io/plugin-kit/schema";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
@@ -68,6 +68,7 @@ type SourceSet = WorkoutEditorEvent & { readonly set: WorkoutSetProperties };
 type Baseline = {
 	readonly startedAt: string | undefined;
 	readonly sets: ReadonlyArray<SourceSet>;
+	readonly scopeRevision: number | undefined;
 	readonly endedAt: null | string | undefined;
 	readonly entity: WorkoutEditorBaseline["entity"];
 	readonly media: ReadonlyArray<WorkoutSetAssetLocator>;
@@ -236,7 +237,10 @@ const loadBaseline = Effect.fn("loadBaseline")(function* (data: Data) {
 	if (decoded._tag === "Failure" || decoded.success.entity.id !== data.target.entityId) {
 		return yield* invalid("invalid-source");
 	}
-	const { entity } = decoded.success;
+	const { entity, scopeRevision } = decoded.success;
+	if (data.kind === "workout" && scopeRevision === undefined) {
+		return yield* invalid("invalid-source");
+	}
 	const properties = decodeBaselineProperties(data.kind, entity);
 	const sets = decoded.success.sets.map((event) => ({
 		event,
@@ -248,6 +252,7 @@ const loadBaseline = Effect.fn("loadBaseline")(function* (data: Data) {
 	return {
 		...properties,
 		entity,
+		scopeRevision,
 		sets: sets.flatMap(({ set, event }) =>
 			Option.isSome(set) ? [{ ...event, set: set.value }] : [],
 		),
@@ -291,7 +296,7 @@ const validateGraph = (data: Data, baseline: Baseline | undefined): undefined | 
 				!original ||
 				events.has(set.eventId) ||
 				original.sessionEntityId !== baseline?.entity.id ||
-				occurrence.sourceExerciseOrder !== original.set.exerciseOrder
+				occurrence.sourceExerciseOrder !== original.exerciseOrder
 			) {
 				return "unrelated-event";
 			}
@@ -466,8 +471,9 @@ const validateWorkoutOccurrences = Effect.fn("validateWorkoutOccurrences")(funct
 	for (const occurrence of data.occurrences) {
 		const currentKind = exerciseKindOf(exercises.find(({ id }) => id === occurrence.exerciseId));
 		const sourceSets =
-			baseline?.sets.filter(({ set }) => set.exerciseOrder === occurrence.sourceExerciseOrder) ??
-			[];
+			baseline?.sets.filter(
+				({ exerciseOrder }) => exerciseOrder === occurrence.sourceExerciseOrder,
+			) ?? [];
 		yield* checkReplacement(
 			occurrence,
 			{
@@ -640,58 +646,54 @@ export const saveWorkoutEditor = Effect.fn("saveWorkoutEditor")(function* (
 	const updates: EventChange[] = [];
 	const creates: EventCreate[] = [];
 	const occurrenceChanges: EventChange[] = [];
-	let scopeRevision: number | undefined;
+	const retained = new Set<string>();
 	if (data.kind === "workout") {
-		if (baseline) {
-			scopeRevision = yield* executeRyotqlRecipe(
-				host.executeRyotql,
-				entityEventScopeRevisionRecipe,
-				{ entityId: baseline.entity.id },
-			);
-		}
 		const recorded = baseline ? yield* readWorkoutOccurrences(host, baseline.entity.id) : [];
+		const byOrder = new Map(recorded.map((item) => [item.properties.exerciseOrder, item]));
+		for (const original of baseline?.sets ?? []) {
+			const anchor = byOrder.get(original.exerciseOrder);
+			if (!anchor) {
+				return yield* new StaleBaselineError({ conflict: "event-not-found" });
+			}
+			if (
+				anchor.entityId !== original.entityId ||
+				anchor.properties.occurrenceKey !== original.set.occurrenceKey ||
+				anchor.properties.exerciseKind !== original.set.exerciseKind
+			) {
+				return yield* new StaleBaselineError({ conflict: "event-stale" });
+			}
+		}
+		let nextKey = recorded.reduce(
+			(next, item) => Math.max(next, item.properties.occurrenceKey + 1),
+			0,
+		);
 		const retainedOccurrences = new Set<string>();
 		for (const [exerciseOrder, occurrence] of data.occurrences.entries()) {
-			if (occurrence.sets.length === 0) {
+			const firstSet = occurrence.sets[0];
+			if (!firstSet) {
 				continue;
 			}
-			const previous = recorded.find(
-				(item) => item.properties.exerciseOrder === occurrence.sourceExerciseOrder,
-			);
+			const previous =
+				occurrence.sourceExerciseOrder === undefined
+					? undefined
+					: byOrder.get(occurrence.sourceExerciseOrder);
 			if (occurrence.sourceExerciseOrder !== undefined && !previous) {
 				return yield* new StaleBaselineError({ conflict: "event-not-found" });
 			}
-			if (previous) {
-				const originalSets =
-					baseline?.sets.filter(
-						({ set }) => set.exerciseOrder === occurrence.sourceExerciseOrder,
-					) ?? [];
-				if (
-					originalSets.some(
-						(set) =>
-							set.entityId !== previous.entityId ||
-							set.set.exerciseKind !== previous.properties.exerciseKind,
-					)
-				) {
-					return yield* new StaleBaselineError({ conflict: "event-stale" });
-				}
-			}
-			if (previous?.entityId === occurrence.exerciseId) {
-				retainedOccurrences.add(previous.id);
-				if (previous.properties.exerciseOrder !== exerciseOrder) {
+			const existing = previous?.entityId === occurrence.exerciseId ? previous : undefined;
+			const occurrenceKey = existing?.properties.occurrenceKey ?? nextKey++;
+			if (existing) {
+				retainedOccurrences.add(existing.id);
+				if (existing.properties.exerciseOrder !== exerciseOrder) {
 					occurrenceChanges.push(
 						updateEventChange(
-							previous.id,
+							existing.id,
 							{ properties: { remove: [], set: { exerciseOrder } } },
-							expectedEventFields(previous),
+							expectedEventFields(existing),
 						),
 					);
 				}
 			} else {
-				const firstSet = occurrence.sets[0];
-				if (!firstSet) {
-					continue;
-				}
 				creates.push(
 					createEventChange(`occurrence:${occurrence.clientId}`, {
 						session: rootEntity,
@@ -701,59 +703,54 @@ export const saveWorkoutEditor = Effect.fn("saveWorkoutEditor")(function* (
 						properties: {
 							targets: [],
 							exerciseOrder,
+							occurrenceKey,
 							equipment: [],
 							exerciseKind: firstSet.exerciseKind,
 						},
 					}),
 				);
 			}
+			for (const [setOrder, set] of occurrence.sets.entries()) {
+				const setProperties = buildWorkoutSetEventProperties({
+					...set.measurements,
+					...set,
+					setOrder,
+					occurrenceKey,
+				});
+				const original = baseline?.sets.find(({ id }) => id === set.eventId);
+				if (original === undefined || original.entityId !== occurrence.exerciseId) {
+					creates.push(
+						createEventChange(`set:${set.clientId}`, {
+							session: rootEntity,
+							properties: setProperties,
+							eventSchemaSlug: "workout-set",
+							occurredAt: original?.occurredAt ?? set.occurredAt,
+							entity: existingEntity(EntityId.make(occurrence.exerciseId)),
+						}),
+					);
+				} else {
+					if (!jsonValueEquals(workoutEditableSetProperties(original.properties), setProperties)) {
+						updates.push(
+							updateEventChange(
+								EventId.make(original.id),
+								{
+									occurredAt: original.occurredAt,
+									properties: {
+										set: setProperties,
+										remove: editableFields.filter((key) => !Object.hasOwn(setProperties, key)),
+									},
+								},
+								eventExpected(original),
+							),
+						);
+					}
+					retained.add(original.id);
+				}
+			}
 		}
 		for (const previous of recorded) {
 			if (!retainedOccurrences.has(previous.id)) {
 				occurrenceChanges.push(deleteEventChange(previous.id, expectedEventFields(previous)));
-			}
-		}
-	}
-	const retained = new Set<string>();
-	for (const [exerciseOrder, occurrence] of (data.kind === "workout"
-		? data.occurrences
-		: []
-	).entries()) {
-		for (const [setOrder, set] of occurrence.sets.entries()) {
-			const setProperties = buildWorkoutSetEventProperties({
-				...set.measurements,
-				...set,
-				setOrder,
-				exerciseOrder,
-			});
-			const original = baseline?.sets.find(({ id }) => id === set.eventId);
-			if (original === undefined || original.entityId !== occurrence.exerciseId) {
-				creates.push(
-					createEventChange(`set:${set.clientId}`, {
-						session: rootEntity,
-						properties: setProperties,
-						eventSchemaSlug: "workout-set",
-						occurredAt: original?.occurredAt ?? set.occurredAt,
-						entity: existingEntity(EntityId.make(occurrence.exerciseId)),
-					}),
-				);
-			} else {
-				if (!jsonValueEquals(workoutEditableSetProperties(original.properties), setProperties)) {
-					updates.push(
-						updateEventChange(
-							EventId.make(original.id),
-							{
-								occurredAt: original.occurredAt,
-								properties: {
-									set: setProperties,
-									remove: editableFields.filter((key) => !Object.hasOwn(setProperties, key)),
-								},
-							},
-							eventExpected(original),
-						),
-					);
-				}
-				retained.add(original.id);
 			}
 		}
 	}
@@ -777,8 +774,8 @@ export const saveWorkoutEditor = Effect.fn("saveWorkoutEditor")(function* (
 			target: baseline === undefined ? { kind: "create" } : entityUpdateTarget(baseline.entity),
 		},
 		events: {
-			...(baseline && scopeRevision !== undefined
-				? { baselines: [{ revision: scopeRevision, entityId: baseline.entity.id }] }
+			...(baseline?.scopeRevision !== undefined
+				? { baselines: [{ entityId: baseline.entity.id, revision: baseline.scopeRevision }] }
 				: {}),
 			changes: [
 				...creates,

@@ -10,6 +10,7 @@ import {
 	literal,
 	parameters,
 	propertyJson,
+	propertyNumber,
 	type Recipe,
 	relationshipSchemaPredicate,
 	schemaOwnerPredicate,
@@ -25,9 +26,11 @@ import {
 	type PluginIdentityReference,
 } from "@ryot-io/plugin-kit/schema";
 
+import { NonNegativeInt } from "./fitness-primitives";
 import { catalogMessage } from "./messages.generated";
 import { decodeWorkoutEditorJson, encodeWorkoutEditorJson } from "./workout-editor-codec";
 import { WorkoutEditorMediaSchema, workoutSetEditableFields } from "./workout-set";
+import { workoutSetOccurrenceJoin } from "./workout-taxonomy-recipes";
 
 export const WORKOUT_EDITOR_PAGE_SIZE = 100;
 
@@ -43,11 +46,13 @@ const WorkoutEditorEventSchema = Schema.Struct({
 	entityId: EntityId,
 	occurredAt: Schema.String,
 	sessionEntityId: EntityId,
+	exerciseOrder: NonNegativeInt,
 	properties: WorkoutEditorPropertiesSchema,
 });
 export const WorkoutEditorBaselineSchema = Schema.Struct({
 	entity: WorkoutEditorEntitySchema,
 	sets: Schema.Array(WorkoutEditorEventSchema),
+	scopeRevision: Schema.optional(NonNegativeInt),
 });
 export type WorkoutEditorEvent = typeof WorkoutEditorEventSchema.Type;
 export type WorkoutEditorBaseline = typeof WorkoutEditorBaselineSchema.Type;
@@ -107,6 +112,7 @@ export const workoutEditorSetsRecipe = (input: { readonly reference: PluginIdent
 		},
 	});
 	const event = table("event", "editorSet");
+	const occurrence = table("event", "editorOccurrence");
 	return defineRecipe({
 		parameters: inputParameters.schema,
 		map: ({ sets }) => Result.succeed(sets),
@@ -114,6 +120,7 @@ export const workoutEditorSetsRecipe = (input: { readonly reference: PluginIdent
 			sets: selectedRows(event, {
 				limit: WORKOUT_EDITOR_PAGE_SIZE,
 				orderBy: [ascending(column(event, "id"))],
+				joins: [workoutSetOccurrenceJoin(event, occurrence)],
 				where: and(
 					schemaOwnerPredicate(event, "eventSchemaPluginId", input.reference),
 					eq(column(event, "eventSchemaSlug"), literal("workout-set")),
@@ -125,6 +132,7 @@ export const workoutEditorSetsRecipe = (input: { readonly reference: PluginIdent
 					occurredAt: selectedField(column(event, "occurredAt"), Schema.String),
 					sessionEntityId: selectedField(column(event, "sessionEntityId"), EntityId),
 					properties: selectedField(column(event, "properties"), WorkoutEditorPropertiesSchema),
+					exerciseOrder: selectedField(propertyNumber(occurrence, "exerciseOrder"), NonNegativeInt),
 				},
 			}),
 		},

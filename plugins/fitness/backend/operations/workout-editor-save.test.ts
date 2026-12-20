@@ -27,6 +27,7 @@ const exerciseId = EntityId.make("exercise-1");
 const occurrenceImages = [{ type: "local", key: "permanent/imported-exercise.jpg" }];
 const occurrenceVideos = [{ type: "remote", url: "https://example.com/imported-exercise.mp4" }];
 const original: WorkoutEditorEvent = {
+	exerciseOrder: 0,
 	occurredAt: setTime,
 	entityId: exerciseId,
 	sessionEntityId: entityId,
@@ -36,13 +37,14 @@ const original: WorkoutEditorEvent = {
 		weight: 50,
 		setOrder: 0,
 		setLot: "normal",
-		exerciseOrder: 0,
+		occurrenceKey: 0,
 		note: "Imported note",
 		exerciseKind: "reps_and_weight",
 	},
 };
 const baseline: WorkoutEditorBaseline = {
 	sets: [original],
+	scopeRevision: 7,
 	entity: {
 		id: entityId,
 		name: "Workout",
@@ -124,8 +126,8 @@ const harness = (
 		assetForbidden?: boolean;
 		baseline?: WorkoutEditorBaseline;
 		identities?: readonly WorkoutEditorEvent[];
-		occurrences?: readonly WorkoutEditorEvent[];
 		exercises?: readonly WorkoutEditorExercise[];
+		occurrences?: readonly Omit<WorkoutEditorEvent, "exerciseOrder">[];
 	} = {},
 ) => {
 	const calls: { method: string; args: unknown[] }[] = [];
@@ -133,9 +135,6 @@ const harness = (
 		(options.baseline?.sets ?? []).map((set) => [set.id, set]),
 	);
 	const rowsFor = (key: string): readonly unknown[] => {
-		if (key === "scope") {
-			return [{ revision: 7 }];
-		}
 		if (key === "entity") {
 			return options.baseline && options.current !== null ? [options.baseline.entity] : [];
 		}
@@ -162,26 +161,24 @@ const harness = (
 			if (options.occurrences !== undefined) {
 				return options.occurrences;
 			}
-			return [
-				...new Map(
-					[...events.values()].map((set) => [set.properties["exerciseOrder"], set]),
-				).values(),
-			].map((set) => {
-				const exerciseOrder = set.properties["exerciseOrder"];
-				assert(typeof exerciseOrder === "number");
-				return {
-					occurredAt: time,
-					entityId: set.entityId,
-					id: `occurrence-${exerciseOrder}`,
-					sessionEntityId: set.sessionEntityId,
-					properties: {
-						equipment: ["barbell"],
-						exerciseKind: set.properties["exerciseKind"],
-						exerciseOrder: set.properties["exerciseOrder"],
-						targets: [{ role: "primary", entityId: "chest" }],
-					},
-				};
-			});
+			return [...new Map([...events.values()].map((set) => [set.exerciseOrder, set])).values()].map(
+				(set) => {
+					const exerciseOrder = set.exerciseOrder;
+					return {
+						occurredAt: time,
+						entityId: set.entityId,
+						id: `occurrence-${exerciseOrder}`,
+						sessionEntityId: set.sessionEntityId,
+						properties: {
+							equipment: ["barbell"],
+							exerciseOrder: set.exerciseOrder,
+							exerciseKind: set.properties["exerciseKind"],
+							occurrenceKey: set.properties["occurrenceKey"],
+							targets: [{ role: "primary", entityId: "chest" }],
+						},
+					};
+				},
+			);
 		}
 		if (key === "identities") {
 			return (options.identities ?? [...events.values()]).map((set) =>
@@ -224,6 +221,7 @@ describe("workout editor save", () => {
 						targets: [],
 						equipment: [],
 						exerciseOrder: 0,
+						occurrenceKey: 0,
 						exerciseKind: "reps_and_weight",
 					},
 				};
@@ -273,6 +271,7 @@ describe("workout editor save", () => {
 										expected: objectContaining({
 											properties: {
 												exerciseOrder: 0,
+												occurrenceKey: 0,
 												equipment: ["barbell"],
 												exerciseKind: "reps_and_weight",
 												targets: [{ role: "primary", entityId: "chest" }],
@@ -291,15 +290,29 @@ describe("workout editor save", () => {
 			Effect.gen(function* () {
 				const source = yield* input(true);
 				assert(source.data.kind === "workout");
-				const first = source.data.occurrences[0];
-				assert(first);
+				const candidate = source.data.occurrences[0];
+				assert(candidate);
+				const first = {
+					...candidate,
+					sets: candidate.sets.map((set) =>
+						Object.assign({}, set, { measurements: { reps: 10, weight: 50 } }),
+					),
+				};
+				const secondOccurrenceKey = 4;
+				const secondMeasurements = { reps: 8, weight: 55 };
 				const second: WorkoutEditorEvent = {
 					...original,
+					exerciseOrder: 1,
 					id: EventId.make("set-2"),
-					properties: { ...original.properties, exerciseOrder: 1 },
+					occurredAt: "2026-10-01T10:20:00.000Z",
+					properties: {
+						...original.properties,
+						...secondMeasurements,
+						occurrenceKey: secondOccurrenceKey,
+					},
 				};
 				const repeated = { ...baseline, sets: [original, second] };
-				const occurrences: WorkoutEditorEvent[] = [0, 1].map((exerciseOrder) => ({
+				const occurrences = [0, 1].map((exerciseOrder) => ({
 					occurredAt: time,
 					entityId: exerciseId,
 					sessionEntityId: entityId,
@@ -308,6 +321,7 @@ describe("workout editor save", () => {
 						exerciseOrder,
 						exerciseKind: "reps_and_weight",
 						equipment: [`equipment-${exerciseOrder}`],
+						occurrenceKey: exerciseOrder === 0 ? 0 : secondOccurrenceKey,
 						targets: [{ role: "primary", entityId: `target-${exerciseOrder}` }],
 					},
 				}));
@@ -331,6 +345,8 @@ describe("workout editor save", () => {
 										...set,
 										eventId: second.id,
 										clientId: "second-set",
+										occurredAt: second.occurredAt,
+										measurements: secondMeasurements,
 									})),
 								},
 								first,
@@ -342,38 +358,15 @@ describe("workout editor save", () => {
 				expect(result.output).toEqual({});
 				const command = result.changes;
 				expect(command).toMatchObject({ events: { baselines: [{ entityId, revision: 7 }] } });
-				for (const [oldOrder, eventId] of [original.id, second.id].entries()) {
-					expect(command).toEqual<unknown>(
-						objectContaining({
-							events: objectContaining({
-								changes: arrayContaining([
-									{
-										kind: "update",
-										itemIdentity: `update:anchor-${oldOrder}`,
-										item: {
-											eventId: `anchor-${oldOrder}`,
-											patch: { properties: { remove: [], set: { exerciseOrder: 1 - oldOrder } } },
-											expected: objectContaining({
-												sessionEntityId: entityId,
-												properties: occurrences[oldOrder]?.properties,
-											}),
-										},
-									},
-									objectContaining({
-										kind: "update",
-										item: objectContaining({
-											eventId,
-											patch: objectContaining({
-												properties: objectContaining({
-													set: objectContaining({ exerciseOrder: 1 - oldOrder }),
-												}),
-											}),
-										}),
-									}),
-								]),
-							}),
-						}),
+				expect(command.events.changes).toHaveLength(occurrences.length);
+				for (const { id, properties } of occurrences) {
+					const change = command.events.changes.find(
+						(entry) => entry.kind === "update" && entry.item.eventId === id,
 					);
+					assert(change?.kind === "update");
+					const exerciseOrder = 1 - properties.exerciseOrder;
+					expect(change.item.patch).toEqual({ properties: { remove: [], set: { exerciseOrder } } });
+					expect(change.item.expected).toMatchObject({ properties, sessionEntityId: entityId });
 				}
 			}),
 		));
@@ -416,7 +409,7 @@ describe("workout editor save", () => {
 									itemIdentity: "set:replacement",
 									session: objectContaining({ kind: "root" }),
 									properties: objectContaining({
-										exerciseOrder: 0,
+										occurrenceKey: 0,
 										exerciseKind: "reps_and_weight",
 									}),
 								}),

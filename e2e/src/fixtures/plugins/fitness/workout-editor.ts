@@ -1,21 +1,22 @@
 import {
-	exerciseOverrideUpdateRecipe,
-	workoutEditorSaveRecipe,
-	workoutTimeCorrectionRecipe,
-} from "@ryot-io/fitness-plugin/contracts/operation-recipes";
+	exerciseOverrideUpdateContract,
+	workoutEditorSaveContract,
+	workoutTimeCorrectionContract,
+} from "@ryot-io/fitness-plugin/contracts/operation-contracts";
 import {
 	encodeWorkoutEditorBaseline,
 	type WorkoutEditorBaseline,
 	workoutEditorEntityRecipe,
 	workoutEditorSetsRecipe,
 } from "@ryot-io/fitness-plugin/workout-editor-recipes";
+import { entityEventScopeRevisionRecipe } from "@ryot-io/plugin-kit/ryotql";
 import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";
 import {
 	invokeCommittingOperation,
 	invokeOperation,
-	type RecipeInput,
+	type OperationInput,
 } from "~/fixtures/kernel/operations";
 import { requirePresent } from "~/support/assertions";
 
@@ -33,12 +34,15 @@ export const workoutEditorTimes = {
  */
 export const saveWorkoutEditor = (
 	client: Client,
-	input: RecipeInput<typeof workoutEditorSaveRecipe>,
+	input: OperationInput<typeof workoutEditorSaveContract>,
 ) =>
 	Effect.gen(function* () {
-		const { committed } = yield* invokeCommittingOperation(client, workoutEditorSaveRecipe, input, {
-			idempotencyKey: input.submissionId,
-		});
+		const { committed } = yield* invokeCommittingOperation(
+			client,
+			workoutEditorSaveContract,
+			input,
+			{ idempotencyKey: input.submissionId },
+		);
 		const entityId = requirePresent(committed.entityId, "Expected the saved workout ID");
 		if (input.data.kind === "template") {
 			return { entityId, sets: [], committed };
@@ -57,8 +61,7 @@ export const saveWorkoutEditor = (
 					clientId,
 					eventId: requirePresent(
 						stored.find(
-							({ properties }) =>
-								properties.exerciseOrder === exerciseOrder && properties.setOrder === setOrder,
+							(set) => set.exerciseOrder === exerciseOrder && set.properties.setOrder === setOrder,
 						),
 						`Expected a saved set for input set ${clientId}`,
 					).id,
@@ -69,18 +72,18 @@ export const saveWorkoutEditor = (
 
 export const correctWorkoutTimes = (
 	client: Client,
-	input: RecipeInput<typeof workoutTimeCorrectionRecipe>,
-) => invokeOperation(client, workoutTimeCorrectionRecipe, input);
+	input: OperationInput<typeof workoutTimeCorrectionContract>,
+) => invokeOperation(client, workoutTimeCorrectionContract, input);
 
 export const updateExerciseOverrides = (
 	client: Client,
-	input: RecipeInput<typeof exerciseOverrideUpdateRecipe>,
-) => invokeOperation(client, exerciseOverrideUpdateRecipe, input);
+	input: OperationInput<typeof exerciseOverrideUpdateContract>,
+) => invokeOperation(client, exerciseOverrideUpdateContract, input);
 
 export type WorkoutOccurrenceInput = WorkoutData["occurrences"][number];
 export type WorkoutData = Extract<SaveInput["data"], { kind: "workout" }>;
-type SaveInput = RecipeInput<typeof workoutEditorSaveRecipe>;
 type WorkoutSetInput = WorkoutOccurrenceInput["sets"][number];
+type SaveInput = OperationInput<typeof workoutEditorSaveContract>;
 type TemplateData = Extract<SaveInput["data"], { kind: "template" }>;
 
 export const workoutReference = (client: Client) =>
@@ -95,6 +98,10 @@ export const loadWorkoutBaseline = (
 ) =>
 	Effect.gen(function* () {
 		const reference = yield* workoutReference(client);
+		const scopeRevision =
+			kind === "workout"
+				? yield* fitnessRecipes.execute(client, entityEventScopeRevisionRecipe, { entityId })
+				: undefined;
 		const entity = requirePresent(
 			yield* fitnessRecipes.execute(client, workoutEditorEntityRecipe({ reference }), {
 				kind,
@@ -108,7 +115,7 @@ export const loadWorkoutBaseline = (
 			{ workoutId: entityId },
 			"sets",
 		);
-		const baseline: WorkoutEditorBaseline = { sets, entity };
+		const baseline: WorkoutEditorBaseline = { sets, entity, scopeRevision };
 		const conflictToken = yield* Effect.fromResult(encodeWorkoutEditorBaseline(baseline)).pipe(
 			Effect.orDie,
 		);
