@@ -52,8 +52,13 @@ pub async fn create_or_update_user_workout(
     let mut input = input;
     let (new_workout_id, to_update_workout) = match &input.update_workout_id {
         Some(id) => {
-            // DEV: Unwrap to make sure we error out early if the workout to edit does not exist
-            let model = Workout::find_by_id(id).one(&ss.db).await?.unwrap();
+            let Some(model) = Workout::find_by_id(id)
+                .filter(workout::Column::UserId.eq(user_id))
+                .one(&ss.db)
+                .await?
+            else {
+                bail!("Workout does not exist for user");
+            };
             duration = model.duration;
             (id.to_owned(), Some(model))
         }
