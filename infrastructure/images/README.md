@@ -66,6 +66,22 @@ archives move between jobs as artifacts. Pull request caches are visible only to
 and `PR Cache Cleanup` deletes them when it closes. Main Publication and other release workflows use
 no caches.
 
+## Production image benchmarks
+
+The scheduled and manual performance workflow builds the same candidates on native AMD64 and ARM64.
+It sums compressed OCI layer sizes and counts decompressed layer bytes, including tar metadata.
+Each architecture gets three fresh databases. Each trial measures time from Docker start to health
+on first boot and restart, startup and load CPU time, memory three seconds after restart, and peak
+memory across both boots. The server has two CPUs and 2 GiB of memory. PostgreSQL and the load
+generator run in separate containers outside that limit.
+
+From the repository root on Linux with Docker and cgroup v2, run
+`bash ci/benchmarks/image.sh ryot-image results.ndjson` once per trial. Four clients exercise
+health, configuration and authenticated log listing for five seconds each after a warm-up request.
+The report compares median throughput, p50/p95/p99 latency and resource measurements with the last
+successful scheduled run for that architecture. A 20% drop in throughput or a 20% increase in other
+image metrics flags a regression for investigation.
+
 ## Publication
 
 Main Publication takes protected main pushes, protected release tags on main or a `release/v*`

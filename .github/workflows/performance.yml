@@ -10,6 +10,12 @@ permissions:
   packages: read
 
 jobs:
+  images:
+    uses: ./.github/workflows/image-candidate.yml
+    with:
+      build-version: "0.0.0"
+      benchmark: true
+
   benchmark:
     name: ${{ matrix.group }}
     timeout-minutes: 120
@@ -58,7 +64,7 @@ jobs:
           retention-days: 7
 
   report:
-    needs: benchmark
+    needs: [benchmark, images]
     runs-on: ubuntu-24.04
     permissions:
       contents: read

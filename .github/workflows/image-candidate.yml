@@ -6,6 +6,9 @@ on:
       build-version:
         required: true
         type: string
+      benchmark:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -60,8 +63,27 @@ jobs:
           docker run --rm --network none ryot-image bun run dist/prepare-sandbox-runtime.js
           bash ci/benchmarks/image-size.sh "$IMAGE" > "$RUNNER_TEMP/size-${{ matrix.arch }}.json"
           jq -r '.[0] | "Image size in bytes | compressed \(.compressedBytes) | unpacked \(.unpackedBytes)"' "$RUNNER_TEMP/size-${{ matrix.arch }}.json" >> "$GITHUB_STEP_SUMMARY"
-          bash ci/benchmarks/image.sh ryot-image
+      - name: Check startup with a fresh database
+        if: ${{ !inputs.benchmark }}
+        run: bash ci/benchmarks/image.sh ryot-image
+      - name: Benchmark the exported image
+        if: inputs.benchmark
+        run: |
+          for trial in 1 2 3; do
+            bash ci/benchmarks/image.sh ryot-image "$RUNNER_TEMP/image-${{ matrix.arch }}.ndjson"
+          done
+      - name: Upload image measurements
+        if: inputs.benchmark
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: measurements-image-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/size-${{ matrix.arch }}.json
+            ${{ runner.temp }}/image-${{ matrix.arch }}.ndjson
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload server source maps
+        if: ${{ !inputs.benchmark }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: server-debug-${{ github.sha }}-${{ matrix.arch }}
@@ -70,6 +92,7 @@ jobs:
           overwrite: true
           retention-days: 30
       - name: Upload the tested candidate
+        if: ${{ !inputs.benchmark }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           path: ${{ steps.image.outputs.archive }}
