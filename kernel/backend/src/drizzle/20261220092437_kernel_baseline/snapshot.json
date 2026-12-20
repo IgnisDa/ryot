@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "3ad57d47-e73e-49e6-ad1d-9d01677b3e9b",
+	"id": "aeaa3734-4967-46f2-bb5c-0ffde9149ae6",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -1516,6 +1516,19 @@
 				"n|rel|public.signal_schedule_evaluation",
 				"n|type|public.signal_schedule_evaluation",
 				"n|rel|public.signal_schedule_evaluation_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "system_definition_validation"],
+			"writes": [
+				"s|tbl|public.system_definition_validation",
+				"n|tbl|public.system_definition_validation",
+				"e|tbl|public.system_definition_validation",
+				"n|rel|public.system_definition_validation",
+				"n|type|public.system_definition_validation",
+				"n|rel|public.system_definition_validation_pkey"
 			],
 			"reads": ["n|sch|public"]
 		},
@@ -9088,6 +9101,12 @@
 		{
 			"schema": "public",
 			"name": "signal_schedule_evaluation",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "system_definition_validation",
 			"isRlsEnabled": false,
 			"entityType": "tables"
 		},
@@ -23725,6 +23744,32 @@
 		},
 		{
 			"schema": "public",
+			"table": "system_definition_validation",
+			"name": "fingerprint",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "system_definition_validation",
+			"name": "singleton",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "true",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
 			"table": "transient_value",
 			"name": "value",
 			"type": "text",
@@ -33384,6 +33429,14 @@
 		},
 		{
 			"schema": "public",
+			"table": "system_definition_validation",
+			"name": "system_definition_validation_pkey",
+			"columns": ["singleton"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
 			"table": "transient_value",
 			"name": "transient_value_pkey",
 			"columns": ["key"],
@@ -34460,6 +34513,13 @@
 			"table": "script_run",
 			"name": "script_run_live_script_check",
 			"value": "\"kind\" = 'assistant' or \"status\" not in ('queued', 'running') or \"sandbox_script_id\" is not null",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "system_definition_validation",
+			"name": "system_definition_validation_singleton_check",
+			"value": "\"singleton\" = true",
 			"entityType": "checks"
 		},
 		{

@@ -1607,6 +1607,12 @@ CREATE TABLE "signal_schedule_evaluation" (
 	CONSTRAINT "signal_schedule_evaluation_pkey" PRIMARY KEY("user_id","plugin_id","schedule_slug")
 );
 --> statement-breakpoint
+CREATE TABLE "system_definition_validation" (
+	"fingerprint" text NOT NULL,
+	"singleton" boolean PRIMARY KEY DEFAULT true,
+	CONSTRAINT "system_definition_validation_singleton_check" CHECK ("singleton" = true)
+);
+--> statement-breakpoint
 CREATE TABLE "transient_value" (
 	"value" text NOT NULL,
 	"key" text PRIMARY KEY,
