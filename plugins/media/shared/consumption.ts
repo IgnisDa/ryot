@@ -1,6 +1,10 @@
 import { Schema } from "@ryot-io/plugin-kit/effect";
 
-import { mediaPositionUnits } from "./media-activity-profiles";
+import {
+	consumptionBasisRule,
+	mediaActivityProfiles,
+	mediaPositionUnits,
+} from "./media-activity-profiles";
 import { catalogMessage } from "./messages.generated";
 
 export const ConsumptionUnit = Schema.Literals([
@@ -21,6 +25,8 @@ export const ConsumptionBasisProperty = Schema.Literals([
 	"chapters",
 	"volumes",
 ]);
+
+export type ConsumptionBasisProperty = typeof ConsumptionBasisProperty.Type;
 
 export const ConsumptionBasis = Schema.Struct({
 	unit: ConsumptionUnit,
@@ -89,39 +95,9 @@ export const sameMediaPosition = (
 	left?.position === right?.position &&
 	left?.volume === right?.volume;
 
-type ConsumptionBasisRule = {
-	readonly divisor?: number;
-	readonly unit: ConsumptionUnit;
-	readonly property?: typeof ConsumptionBasisProperty.Type;
-};
-
-export const defaultConsumptionBasisRule: ConsumptionBasisRule = {
-	unit: "minutes",
-	property: "runtime",
-};
-
-export const consumptionBasisRules: ReadonlyMap<string, ConsumptionBasisRule> = new Map([
-	["show", { unit: "episodes" }],
-	["podcast", { unit: "episodes" }],
-	["video-game", { unit: "minutes" }],
-	["book", { unit: "pages", property: "pages" }],
-	["comic-book", { unit: "pages", property: "pages" }],
-	["anime", { unit: "episodes", property: "episodes" }],
-	["manga", { unit: "chapters", property: "chapters" }],
-	["visual-novel", { unit: "minutes", property: "lengthMinutes" }],
-	["music", { divisor: 60, unit: "minutes", property: "duration" }],
-]);
-
-const volumeBasisRule: ConsumptionBasisRule = { unit: "volumes", property: "volumes" };
-
-/** A cumulative volume position is a volume run, measured against the title's volume total. */
-export const consumptionBasisRule = (
-	slug: string,
-	positionUnit?: MediaPositionUnit,
-): ConsumptionBasisRule =>
-	slug === "manga" && positionUnit === "volumes"
-		? volumeBasisRule
-		: (consumptionBasisRules.get(slug) ?? defaultConsumptionBasisRule);
+export const defaultConsumptionBasisRule = consumptionBasisRule("");
+export const consumptionBasisRules: ReadonlyMap<string, typeof defaultConsumptionBasisRule> =
+	new Map(Object.entries(mediaActivityProfiles).map(([slug, profile]) => [slug, profile.basis]));
 
 export const consumptionBasisFor = (
 	slug: string,

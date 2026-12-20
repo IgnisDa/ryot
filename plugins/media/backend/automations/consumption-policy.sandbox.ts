@@ -26,12 +26,15 @@ import {
 	CALENDAR_DATE_TOLERANCE_DAYS,
 	ConsumptionBasis,
 	consumptionBasisFor,
-	consumptionBasisRule,
 	hasStrayVolume,
 	MediaPosition,
 	SourceProgress,
 } from "../../shared/consumption";
 import { canonicalGamePlatform } from "../../shared/game-platforms";
+import {
+	consumptionBasisRule,
+	mediaSupportsPageProgress,
+} from "../../shared/media-activity-profiles";
 import { catalogMessage } from "../../shared/messages.generated";
 import { consumedEntitySchemaSlugs, eventTarget } from "./triggers";
 
@@ -134,7 +137,7 @@ const decideBasis = Effect.fn("retainConsumptionFacts")(function* (
 	}
 	if (
 		properties["progressPages"] !== undefined &&
-		!["book", "comic-book"].includes(draft.entitySchemaSlug)
+		!mediaSupportsPageProgress(draft.entitySchemaSlug)
 	) {
 		return reject(catalogMessage("rejection.consumption.pages-unsupported"));
 	}

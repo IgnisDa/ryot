@@ -7,7 +7,7 @@ import type { MediaPositionUnit } from "../../shared/consumption";
 import {
 	isEpisodicParent,
 	mediaPositionUnits,
-	mediaProgressUnit,
+	mediaSupportsPageProgress,
 } from "../../shared/media-activity-profiles";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaPositionField, withConsumptionFacts } from "./consumption";
@@ -69,8 +69,7 @@ const progressPropertiesSchemaByEntity = (
 	entitySchemaSlug: string | undefined,
 ): AuthoredPropertySchema => {
 	const units = positionUnitsOf(entitySchemaSlug);
-	const pages =
-		entitySchemaSlug !== undefined && mediaProgressUnit(entitySchemaSlug)?.field === "pages";
+	const pages = entitySchemaSlug !== undefined && mediaSupportsPageProgress(entitySchemaSlug);
 	return {
 		fields: {
 			...progressPercentPropertiesSchema().fields,

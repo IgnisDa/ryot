@@ -7,10 +7,18 @@ import { expressionDateWindow } from "@ryot-io/ryotql-recipes/reporting-paramete
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 import { validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 
+import { animeRecipes } from "./anime-recipes";
+import { audiobookRecipes } from "./audiobook-recipes";
 import { bookRecipes } from "./book-recipes";
+import { comicBookRecipes } from "./comic-book-recipes";
 import { consumptionPeriod } from "./consumption-recipes";
+import { mangaRecipes } from "./manga-recipes";
+import { movieRecipes } from "./movie-recipes";
+import { musicRecipes } from "./music-recipes";
 import { podcastRecipes } from "./podcast-recipes";
 import { showRecipes } from "./show-recipes";
+import { videoGameRecipes } from "./video-game-recipes";
+import { visualNovelRecipes } from "./visual-novel-recipes";
 
 const rows = (items: readonly unknown[]) => ({
 	items,
@@ -43,6 +51,37 @@ describe("consumption periods", () => {
 });
 
 describe("canonical consumption reads", () => {
+	it.each([
+		[animeRecipes, "episodes"],
+		[bookRecipes, "pages"],
+		[comicBookRecipes, "pages"],
+		[mangaRecipes, "chapters"],
+		[audiobookRecipes, "minutes"],
+		[movieRecipes, "minutes"],
+		[musicRecipes, "minutes"],
+		[podcastRecipes, "minutes"],
+		[showRecipes, "minutes"],
+		[videoGameRecipes, "minutes"],
+		[visualNovelRecipes, "minutes"],
+	] as const)("uses the configured units for canonical detail totals", (recipes, unit) => {
+		const output = recipes.activityRecipe({ reference: { kind: "self" } }).document.queries[
+			"totals"
+		]?.output;
+		if (output?.type !== "rows") {
+			throw new Error("Expected an activity totals row");
+		}
+		for (const [field, measure] of [
+			["consumedAmount", "recorded"],
+			["consumedAmount", "estimated"],
+			["unknownAmountCount", "missing"],
+		]) {
+			const expression = output.fields.find(
+				(selection) => "key" in selection && selection.key === field,
+			);
+			expect(JSON.stringify(expression)).toContain(JSON.stringify(["contribution", unit, measure]));
+		}
+	});
+
 	it("keeps episodic lifetime and coverage reads within production query limits", () => {
 		for (const recipes of [showRecipes, podcastRecipes]) {
 			const recipe = bindRecipe(recipes.activityRecipe({ reference: { kind: "self" } }), {

@@ -1,5 +1,5 @@
 import type { MediaActivityDetailKey } from "./activity-details";
-import type { MediaPositionUnit } from "./consumption";
+import type { ConsumptionBasisProperty, ConsumptionUnit, MediaPositionUnit } from "./consumption";
 import type { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 
 /**
@@ -27,19 +27,64 @@ const commonDetails = {
 	consumedOn: { prominent: true },
 } as const satisfies MediaActivityDetailUses;
 
+type ConsumptionBasisRule = {
+	readonly divisor?: number;
+	readonly unit: ConsumptionUnit;
+	readonly property?: ConsumptionBasisProperty;
+};
+
+type Measurements = {
+	readonly basis: ConsumptionBasisRule;
+	readonly totalsUnit?: ConsumptionUnit;
+	readonly volumes?: ConsumptionBasisRule;
+};
+
+const defaultConsumptionBasisRule: ConsumptionBasisRule = { unit: "minutes", property: "runtime" };
+const runtime = { basis: defaultConsumptionBasisRule };
+const pages = {
+	progressUnit: { field: "pages" },
+	basis: { unit: "pages", property: "pages" },
+} as const;
+const episodeParent = { totalsUnit: "minutes", basis: { unit: "episodes" } } as const;
+
 export const mediaActivityProfiles = {
-	show: { family: "show", details: commonDetails },
-	music: { family: "flat", details: commonDetails },
-	podcast: { family: "podcast", details: commonDetails },
-	"visual-novel": { family: "flat", details: commonDetails },
-	anime: { units: ["episodes"], family: "positional", details: commonDetails },
-	book: { family: "flat", details: commonDetails, progressUnit: { field: "pages" } },
-	movie: { family: "flat", details: commonDetails, progressUnit: { field: "runtime" } },
-	manga: { family: "positional", details: commonDetails, units: ["chapters", "volumes"] },
-	audiobook: { family: "flat", details: commonDetails, progressUnit: { field: "runtime" } },
-	"comic-book": { family: "flat", details: commonDetails, progressUnit: { field: "pages" } },
+	book: { ...pages, family: "flat", details: commonDetails },
+	show: { ...episodeParent, family: "show", details: commonDetails },
+	"comic-book": { ...pages, family: "flat", details: commonDetails },
+	podcast: { ...episodeParent, family: "podcast", details: commonDetails },
+	movie: { ...runtime, family: "flat", details: commonDetails, progressUnit: { field: "runtime" } },
+	audiobook: {
+		...runtime,
+		family: "flat",
+		details: commonDetails,
+		progressUnit: { field: "runtime" },
+	},
+	music: {
+		family: "flat",
+		details: commonDetails,
+		basis: { divisor: 60, unit: "minutes", property: "duration" },
+	},
+	"visual-novel": {
+		family: "flat",
+		details: commonDetails,
+		basis: { unit: "minutes", property: "lengthMinutes" },
+	},
+	anime: {
+		units: ["episodes"],
+		family: "positional",
+		details: commonDetails,
+		basis: { unit: "episodes", property: "episodes" },
+	},
+	manga: {
+		family: "positional",
+		details: commonDetails,
+		units: ["chapters", "volumes"],
+		basis: { unit: "chapters", property: "chapters" },
+		volumes: { unit: "volumes", property: "volumes" },
+	},
 	"video-game": {
 		family: "flat",
+		basis: { unit: "minutes" },
 		details: {
 			platform: { prominent: true },
 			timeSpent: { prominent: true },
@@ -47,9 +92,14 @@ export const mediaActivityProfiles = {
 			completionExtent: { prominent: true },
 		},
 	},
-} as const satisfies Record<(typeof builtinMediaEntitySchemaSlugs)[number], MediaActivityProfile>;
+} as const satisfies Record<
+	(typeof builtinMediaEntitySchemaSlugs)[number],
+	Measurements & MediaActivityProfile
+>;
 
-const profilesBySlug = new Map<string, MediaActivityProfile>(Object.entries(mediaActivityProfiles));
+const profilesBySlug = new Map<string, Measurements & MediaActivityProfile>(
+	Object.entries(mediaActivityProfiles),
+);
 
 const mediaActivityProfile = (entitySchemaSlug: string) => profilesBySlug.get(entitySchemaSlug);
 
@@ -73,7 +123,21 @@ export const isEpisodicParent = (entitySchemaSlug: string) => {
 	return family === "show" || family === "podcast";
 };
 
-export const mediaProgressUnit = (entitySchemaSlug: string) => {
+export const mediaSupportsPageProgress = (entitySchemaSlug: string) => {
 	const profile = mediaActivityProfile(entitySchemaSlug);
-	return profile?.family === "flat" ? profile.progressUnit : undefined;
+	return profile?.family === "flat" && profile.progressUnit?.field === "pages";
+};
+
+export const consumptionBasisRule = (slug: string, positionUnit?: MediaPositionUnit) => {
+	const profile = mediaActivityProfile(slug);
+	return (
+		(positionUnit === "volumes" ? profile?.volumes : undefined) ??
+		profile?.basis ??
+		defaultConsumptionBasisRule
+	);
+};
+
+export const mediaTotalsUnit = (slug: string) => {
+	const profile = mediaActivityProfile(slug);
+	return profile?.totalsUnit ?? profile?.basis.unit ?? defaultConsumptionBasisRule.unit;
 };

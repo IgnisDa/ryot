@@ -101,13 +101,17 @@ describe("complete activity history", () => {
 									history: rows(
 										appending
 											? [
-													historyRow(bindTestRequest(document), 0, {
+													historyRow(bindTestRequest(document), "media", {
 														...flatProgressEventRow,
 														progressPercent: 12,
 													}),
-													historyRow(bindTestRequest(document), 1, flatCollectionAddedEventRow),
+													historyRow(
+														bindTestRequest(document),
+														"collection",
+														flatCollectionAddedEventRow,
+													),
 												]
-											: [historyRow(bindTestRequest(document), 0, flatReviewEventRow)],
+											: [historyRow(bindTestRequest(document), "media", flatReviewEventRow)],
 										!appending,
 									),
 								},

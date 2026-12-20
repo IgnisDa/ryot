@@ -1,7 +1,11 @@
 import { reviewPropertyKeys } from "@ryot-io/plugin-kit/schema";
 
 import { mediaActivityDetailKeys, mediaActivityDetailKeysFor } from "./activity-details";
-import { isEpisodicParent, isPositional, mediaProgressUnit } from "./media-activity-profiles";
+import {
+	isEpisodicParent,
+	isPositional,
+	mediaSupportsPageProgress,
+} from "./media-activity-profiles";
 import { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 
@@ -39,7 +43,7 @@ export const mediaActivityPatchableKeys = [
 
 const progressFields = (entitySchemaSlug: string): readonly string[] => [
 	"progressPercent",
-	...(mediaProgressUnit(entitySchemaSlug)?.field === "pages" ? ["progressPages"] : []),
+	...(mediaSupportsPageProgress(entitySchemaSlug) ? ["progressPages"] : []),
 	...(isPositional(entitySchemaSlug) ? ["position"] : []),
 ];
 
