@@ -115,7 +115,7 @@ trusted writer and revision; a plugin cannot borrow kernel or another plugin's d
 
 ## Root ownership and IDs
 
-Every import run has one durable root selected by its persisted `executionKind`:
+Every import run has one durable root selected by its persisted integration ownership:
 
 - A manual source run is owned by `ProcessImportRunWorkflow`.
 - An integration run is owned by `ProcessIntegrationRunWorkflow`, including integration

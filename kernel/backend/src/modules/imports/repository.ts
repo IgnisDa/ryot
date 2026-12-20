@@ -62,11 +62,6 @@ const IngestionRunControl = Schema.Struct(
 	Struct.omit(IngestionRun.fields, ["summary", "activities"]),
 );
 
-export type ImportRunExecutionKind = "source" | "integration";
-
-const executionKind = (row: { integrationId: null | string }) =>
-	row.integrationId === null ? ("source" as const) : ("integration" as const);
-
 const normalizeRun = (row: ImportRunRow): ListedImportRun => ({
 	source: row.source,
 	status: row.status,
@@ -566,13 +561,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 							)
 							.limit(1),
 					);
-					return row
-						? {
-								status: row.status,
-								id: ImportRunId.make(row.id),
-								executionKind: executionKind(row),
-							}
-						: null;
+					return row ?? null;
 				},
 			);
 
@@ -1483,7 +1472,6 @@ AND o.operation_id=w."operationId" AND o.status='pending'`),
 					}
 					return yield* Schema.decodeEffect(IngestionRunControl)({
 						...run,
-						executionKind: executionKind(run),
 						acceptedAt: run.createdAt.toISOString(),
 						startedAt: run.startedAt?.toISOString() ?? null,
 						finishedAt: run.finishedAt?.toISOString() ?? null,

@@ -154,7 +154,6 @@ export const IngestionRun = Schema.Struct({
 	blockReasons: Schema.Array(IngestionBlockReason),
 	pluginInstallationId: Schema.NullOr(Schema.String),
 	failureReason: Schema.NullOr(ImportRunFailureReason),
-	executionKind: Schema.Literals(["source", "integration"]),
 	expiryReason: Schema.NullOr(Schema.Literal("setup-deadline-expired")),
 });
 export type IngestionRun = typeof IngestionRun.Type;

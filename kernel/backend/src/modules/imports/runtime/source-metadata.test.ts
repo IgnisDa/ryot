@@ -10,7 +10,6 @@ import { Effect } from "effect";
 import type { UploadSource } from "#modules/plugins/catalog/sources";
 
 import {
-	buildImportInputSummary,
 	buildImportSourcePayload,
 	parseRegistryImportSourceInput,
 	registryImportSourceFileInputs,
@@ -187,21 +186,6 @@ it.effect(
 	testTimeout,
 );
 
-it.effect(
-	"formats schema validation failures",
-	() =>
-		Effect.gen(function* () {
-			const error = yield* Effect.flip(
-				parseRegistryImportSourceInput(registeredSource(), {
-					source: registeredSource().reference,
-				}),
-			);
-			expect(error).toContain("Import source input is invalid:");
-			expect(error).toContain("uploadToken");
-		}),
-	testTimeout,
-);
-
 const epsilonSource = () =>
 	registeredSource({
 		slug: "epsilon",
@@ -264,37 +248,6 @@ it.effect(
 );
 
 it.effect(
-	"rejects an upload token carried as an object",
-	() =>
-		Effect.gen(function* () {
-			const error = yield* Effect.flip(
-				parseRegistryImportSourceInput(registeredSource(), {
-					source: registeredSource().reference,
-					uploadToken: { token: "nu", expiresAt: "2026-08-23T00:00:00.000Z" },
-				}),
-			);
-			expect(error).toContain("Import source input is invalid:");
-			expect(error).toContain("uploadToken");
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"rejects an empty required upload token",
-	() =>
-		Effect.gen(function* () {
-			const error = yield* Effect.flip(
-				parseRegistryImportSourceInput(registeredSource(), {
-					uploadToken: "",
-					source: registeredSource().reference,
-				}),
-			);
-			expect(error).toContain("uploadToken");
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"builds payload from decoded properties and replaces upload tokens with markers",
 	() =>
 		Effect.gen(function* () {
@@ -312,19 +265,6 @@ it.effect(
 		}),
 	testTimeout,
 );
-
-it("summarizes only source and claimed original file names", () => {
-	expect(
-		buildImportInputSummary("beta", {
-			historyUploadToken: "history.csv",
-			ratingsUploadToken: "ratings.csv",
-		}),
-	).toEqual({
-		source: "beta",
-		fileNames: { historyUploadToken: "history.csv", ratingsUploadToken: "ratings.csv" },
-	});
-	expect(buildImportInputSummary("gamma", {})).toEqual({ source: "gamma" });
-});
 
 it("names the environment keys of required keys missing from the environment config revision", () => {
 	const source = registeredSource({

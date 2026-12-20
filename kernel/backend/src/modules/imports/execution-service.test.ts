@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { PluginId } from "@ryot-io/contract/schema/brands";
+import { IntegrationId, PluginId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Exit, Fiber, Layer, Option } from "effect";
@@ -34,10 +34,13 @@ for (const mode of ["removal", "quarantine"] as const) {
 				} as const;
 				let run = ingestionTestRun({
 					status: "cancelling",
-					...(mode === "quarantine" ? { failureReason: reason } : {}),
+					...(mode === "quarantine"
+						? { failureReason: reason, integrationId: IntegrationId.make("integration-1") }
+						: {}),
 				});
 				let applied = false;
 				let polled = false;
+				const completed = new Set<string>();
 				const waiting = yield* Deferred.make<void>();
 				const batch = {
 					ordinal: 0,
@@ -57,8 +60,14 @@ for (const mode of ["removal", "quarantine"] as const) {
 								Effect.sync(() => {
 									events.push("interrupt");
 								}),
-							poll: () =>
+							poll: (workflow, executionId) =>
 								Effect.gen(function* () {
+									if (mode === "quarantine") {
+										events.push(`${workflow._tag}:${executionId}`);
+										return completed.has(executionId)
+											? Option.some(new Workflow.Complete({ exit: Exit.void }))
+											: Option.none();
+									}
 									if (!polled) {
 										polled = true;
 										events.push("waiting");
@@ -155,9 +164,16 @@ for (const mode of ["removal", "quarantine"] as const) {
 							"reconcile",
 							"close-activities",
 							"cancelled",
-							"waiting",
+							"ProcessIntegrationRunWorkflow:run-1",
 						]);
 						expect(run.pins).not.toBeNull();
+						completed.add(ingestionTestScope.runId);
+						yield* execution.cleanup(ingestionTestScope);
+						expect(events.at(-1)).toBe("ScriptExecutionWorkflow:run-1-import");
+						expect(run.pins).not.toBeNull();
+						completed.add("run-1-import");
+						yield* execution.cleanup(ingestionTestScope);
+						expect(events.slice(-3)).toEqual(["delete-bytes", "release-pin", "clear-pins"]);
 					}
 				}).pipe(
 					Effect.provideContext(

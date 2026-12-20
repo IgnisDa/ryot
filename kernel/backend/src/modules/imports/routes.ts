@@ -23,7 +23,9 @@ export const ImportsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "imports", (h
 			Effect.gen(function* () {
 				const user = yield* CurrentUser;
 				const service = yield* ImportRunCancellationService;
-				return yield* service.cancelRun(user, params.runId).pipe(dieOnDbError);
+				return yield* service
+					.cancelRun({ userId: user.id, runId: params.runId })
+					.pipe(dieOnDbError);
 			}),
 		)
 		.handle("deleteRun", ({ params }) =>

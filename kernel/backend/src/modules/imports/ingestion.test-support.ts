@@ -32,7 +32,6 @@ export const ingestionTestRun = (overrides: Partial<IngestionRun> = {}): Ingesti
 	failureReason: null,
 	integrationId: null,
 	blockDeadline: null,
-	executionKind: "source",
 	collectionSealed: false,
 	startedAt: ingestionTestNow,
 	id: ingestionTestScope.runId,

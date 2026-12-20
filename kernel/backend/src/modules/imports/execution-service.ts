@@ -17,6 +17,7 @@ import { interruptWorkflowAndWait, isExecutionSettled } from "#platform/workflow
 
 import { IngestionCaptures } from "./capture-service";
 import { ImportsRepository } from "./repository";
+import { ingestionRootIdentity } from "./root-identity";
 import { ImportRunError } from "./runtime/workflow-errors";
 import { ImportWorkflowPinning } from "./workflow-pinning";
 
@@ -54,27 +55,24 @@ export class IngestionExecution extends Context.Service<IngestionExecution>()(
 			});
 			const canCleanup = Effect.fn("IngestionExecution.canCleanup")(function* (
 				scope: IngestionScope,
+				run: Effect.Success<ReturnType<typeof repository.getIngestionRunControl>>,
 			) {
-				const run = yield* repository.getIngestionRunControl(scope);
 				if (run?.failureReason?.code !== "package-identity-conflict") {
 					return true;
 				}
 				const instance = yield* Effect.serviceOption(WorkflowInstance);
-				const currentExecutionId = Option.isSome(instance) ? instance.value.executionId : null;
+				const current = Option.getOrUndefined(instance);
 				const writer = yield* chunkWriter(scope, run);
 				const owners = [
-					{
-						executionId: scope.runId,
-						workflowName:
-							run.integrationId === null
-								? "ProcessImportRunWorkflow"
-								: "ProcessIntegrationRunWorkflow",
-					},
+					ingestionRootIdentity(run),
 					...(writer ? [{ executionId: writer, workflowName: ScriptExecutionWorkflow._tag }] : []),
 				];
 				for (const owner of owners) {
 					if (
-						owner.executionId !== currentExecutionId &&
+						!(
+							owner.executionId === current?.executionId &&
+							owner.workflowName === current.workflow._tag
+						) &&
 						!(yield* isExecutionSettled(owner).pipe(Effect.provideService(WorkflowEngine, engine)))
 					) {
 						return false;
@@ -87,7 +85,7 @@ export class IngestionExecution extends Context.Service<IngestionExecution>()(
 				if (!run || !isTerminalImportRunStatus(run.status)) {
 					return;
 				}
-				if (!(yield* canCleanup(scope))) {
+				if (!(yield* canCleanup(scope, run))) {
 					return;
 				}
 				yield* captures.cleanup(scope);
@@ -210,7 +208,8 @@ export class IngestionExecution extends Context.Service<IngestionExecution>()(
 			const deleteReport = Effect.fn("IngestionExecution.deleteReport")(function* (
 				scope: IngestionScope,
 			) {
-				if (!(yield* canCleanup(scope))) {
+				const run = yield* repository.getIngestionRunControl(scope);
+				if (!(yield* canCleanup(scope, run))) {
 					return yield* new ImportRunError({ message: "Ingestion execution is still settling" });
 				}
 				yield* cleanup(scope);

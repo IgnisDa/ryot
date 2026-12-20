@@ -182,7 +182,6 @@ import { TransientValues } from "#platform/transient-values";
 
 import { AdmittedWorkflowCatalogueLive } from "./admitted-workflows";
 import { FrequentCronJobLive } from "./frequent-cron-job";
-import { ImportRunExecutionControllerLive } from "./import-run-execution-controller";
 import { KernelWorkflowReferencesLive } from "./kernel-workflow-references";
 import {
 	RuntimeSandboxExecutorLive,
@@ -278,9 +277,7 @@ const ServicesLive = Layer.mergeAll(
 	EntityPopulationLive,
 	InstanceAdminServiceLive,
 	ImportsServiceLive,
-	ImportRunCancellationService.layer.pipe(
-		Layer.provide(Layer.merge(ImportsRepository.layer, ImportRunExecutionControllerLive)),
-	),
+	ImportRunCancellationService.layer.pipe(Layer.provide(ImportsRepository.layer)),
 	IntegrationsServiceLive,
 	LiveUpdates.layer,
 	NotificationDeliveryServiceLive,
