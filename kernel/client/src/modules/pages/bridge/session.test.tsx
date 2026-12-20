@@ -267,11 +267,12 @@ const connect = Effect.fnUntraced(function* (
 		onHeader: () => {},
 		locale: englishLocale,
 		documentKey: "page-1",
+		onOpenDrawer: () => {},
+		onPageSearch: () => {},
 		timeoutMs: options.timeoutMs,
 		onReady: () => readies.push(null),
 		onFailure: () => failures.push(null),
 		onNavigateBack: () => backs.push(null),
-		onOpenDrawer: () => {},
 		viewport: { safeAreaTop: 0, safeAreaBottom: 0 },
 		onDiagnostic: options.onDiagnostic ?? (() => {}),
 		onNavigate: (request) => navigations.push(request),
@@ -281,7 +282,6 @@ const connect = Effect.fnUntraced(function* (
 		onUpload: options.onUpload ?? (() => Effect.never),
 		onOverlayState: (count) => overlayStates.push(count),
 		onAccount: options.onAccount ?? (() => Effect.never),
-		onPageSearch: () => {},
 		onKernelShortcut: (shortcut) => shortcuts.push(shortcut),
 		onCollection: options.onCollection ?? (() => Effect.never),
 		onEntitySave: options.onEntitySave ?? (() => Effect.never),
@@ -1842,7 +1842,7 @@ describe("plugin bridge", () => {
 		"delivers only the latest pre-ready location, then every later location",
 		() =>
 			Effect.gen(function* () {
-				const { init, session, received, readies, pluginPort } = yield* connect();
+				const { init, session, readies, received, pluginPort } = yield* connect();
 				const latest = { kind: "route", path: "/details/2", search: "tab=stats" } as const;
 
 				session.sendLocation(nav(detail, 1));

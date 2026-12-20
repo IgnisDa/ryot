@@ -17,8 +17,8 @@ const detail = {
 	name: "Primary integration",
 	createdAt: "2026-01-01T01:00:00+02:00",
 	updatedAt: "2026-01-02T01:00:00+02:00",
-	lastFinishedAt: "2026-01-03T01:00:00+02:00",
 	providerSpecifics: { kind: "provider" },
+	lastFinishedAt: "2026-01-03T01:00:00+02:00",
 	extraSettings: { disableOnContinuousErrors: true },
 };
 const pageInfo = { limit: 2, hasMore: false, nextCursor: null };
@@ -68,8 +68,8 @@ describe("integration recipes", () => {
 			_tag: "Some",
 			value: {
 				webhookToken: "secret",
-				lastFinishedAt: "2026-01-02T23:00:00.000Z",
 				providerSpecifics: { kind: "provider" },
+				lastFinishedAt: "2026-01-02T23:00:00.000Z",
 			},
 		});
 

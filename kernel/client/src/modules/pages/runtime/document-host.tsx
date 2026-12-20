@@ -57,20 +57,6 @@ type FrameEntry = {
 	readonly location: { readonly pathname: string; readonly searchStr: string };
 };
 
-function retainCompositionRuntime<T>(entries: ReadonlyMap<string, T>, key: string, value: T) {
-	const next = new Map(entries);
-	next.delete(key);
-	next.set(key, value);
-	while (next.size > MAX_RETAINED_FRAMES) {
-		const oldest = next.keys().next().value;
-		if (oldest === undefined) {
-			break;
-		}
-		next.delete(oldest);
-	}
-	return next;
-}
-
 export function ClientPageDocumentHost({ children }: { readonly children: ReactNode }) {
 	const edge = useEdge();
 	const router = useRouter();
@@ -361,4 +347,18 @@ export function ClientPageDocumentHost({ children }: { readonly children: ReactN
 function ClientPageTitle(props: { readonly title: string }) {
 	usePageTitle(props.title);
 	return null;
+}
+
+function retainCompositionRuntime<T>(entries: ReadonlyMap<string, T>, key: string, value: T) {
+	const next = new Map(entries);
+	next.delete(key);
+	next.set(key, value);
+	while (next.size > MAX_RETAINED_FRAMES) {
+		const oldest = next.keys().next().value;
+		if (oldest === undefined) {
+			break;
+		}
+		next.delete(oldest);
+	}
+	return next;
 }
