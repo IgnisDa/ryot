@@ -108,8 +108,3 @@ export const mediaFolds = mediaLibraryMemberEntitySchemaSlugs.map((entitySchemaS
 	events: mediaFoldEvents,
 	subject: { owner: self, entitySchemaSlug },
 }));
-
-export const mediaLibraryEligibleEntitySchemaSlugs = [
-	"media-library",
-	...mediaLibraryMemberEntitySchemaSlugs,
-] as const;

@@ -79,9 +79,6 @@ export const mediaEntityEditors: Readonly<Record<string, MediaEntityEditor>> = {
 
 export const mediaEntityCreateRoute = (entitySchemaSlug: string) => `/${entitySchemaSlug}/new`;
 
-export const mediaEntityEditRoutePattern = (entitySchemaSlug: string) =>
-	`/${entitySchemaSlug}/$entityId/edit`;
-
 export const mediaEntityEditRoute = (entitySchemaSlug: string, entityId: string) =>
 	`/${entitySchemaSlug}/${encodeURIComponent(entityId)}/edit`;
 
@@ -124,7 +121,7 @@ const editorRoutes: Record<
 > = {};
 for (const entitySchemaSlug of Object.keys(mediaEntityEditors)) {
 	editorRoutes[mediaEntityCreateRoute(entitySchemaSlug)] = { kind: "create", entitySchemaSlug };
-	editorRoutes[mediaEntityEditRoutePattern(entitySchemaSlug)] = { kind: "edit", entitySchemaSlug };
+	editorRoutes[`/${entitySchemaSlug}/$entityId/edit`] = { kind: "edit", entitySchemaSlug };
 }
 
 export const mediaEntityEditorRoutes: Readonly<typeof editorRoutes> = editorRoutes;

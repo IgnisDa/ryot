@@ -26,5 +26,3 @@ export const ExerciseNoteDeleteInput = Schema.Struct({ noteId: ExerciseNoteId })
 export type ExerciseNoteDeleteInput = Schema.Schema.Type<typeof ExerciseNoteDeleteInput>;
 
 export const ExerciseNoteOutput = Schema.Struct({ count: Schema.Int });
-
-export type ExerciseNoteOutput = Schema.Schema.Type<typeof ExerciseNoteOutput>;
