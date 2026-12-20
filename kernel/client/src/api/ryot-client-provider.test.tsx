@@ -10,10 +10,11 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import { StrictMode, useEffect } from "react";
 
-import { ServerOrigin } from "#/api/origin";
+import { clientLoginFor } from "#/api/login";
 import { KernelApiTestLayer } from "#/api/ports.test-layer";
-import { createKernelRyotClientStore } from "#/api/ryot-client";
 import { KernelRyotProvider } from "#/api/ryot-client-provider";
+import { makeStoredTokenSet } from "#/modules/auth/oauth-storage.test-support";
+import { OAuthTokenService } from "#/modules/auth/token-service";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
@@ -92,7 +93,7 @@ const makeProbe = () => {
 
 describe("committed kernel SDK runtime", () => {
 	it.live(
-		"leaves an abandoned authenticated preload with client and host values only",
+		"prepares a login runtime during preload without mounting its shell",
 		() => {
 			const runtime = makeRuntime();
 			return Effect.gen(function* () {
@@ -103,11 +104,9 @@ describe("committed kernel SDK runtime", () => {
 				const matches = yield* Effect.promise(() => router.preloadRoute({ to: "/settings" }));
 				const authenticated = matches?.find((match) => match.routeId === "/_authenticated");
 				expect(authenticated?.context).toMatchObject({ scope });
-				expect(authenticated?.context).not.toHaveProperty("ryotRuntime");
-				expect(Object.keys(router.options.context.ryotClients.get(scope)).sort()).toEqual([
-					"client",
-					"hostServices",
-				]);
+				const login = router.options.context.getLogin(scope);
+				expect(authenticated?.context).toMatchObject({ login });
+				expect(login.tray.getSnapshot().entries).toEqual([]);
 				expect(screen.queryByTestId("runtime-probe")).toBeNull();
 			}).pipe(Effect.ensuring(runtime.disposeEffect));
 		},
@@ -115,69 +114,44 @@ describe("committed kernel SDK runtime", () => {
 	);
 
 	it.live(
-		"keeps equivalent scopes stable even after another scope was preloaded",
+		"retains the runtime on token rotation and closes it on same-user login replacement",
 		() => {
 			const runtime = makeRuntime();
 			return Effect.gen(function* () {
-				const store = createKernelRyotClientStore(runtime, theme);
-				const first = store.get(scope);
+				const auth = runtime.runSync(OAuthTokenService).authorization.forServer(scope.serverUrl);
+				const tokens = (suffix: string) =>
+					makeStoredTokenSet({
+						accessToken: `header.${btoa(JSON.stringify({ sub: scope.userId, sid: "same-session" }))}.${suffix}`,
+					});
+				auth.replace(tokens("first"));
+				const getLogin = clientLoginFor(runtime, theme, () => undefined);
+				const login = getLogin(scope);
 				const probe = makeProbe();
 				const view = render(
-					<KernelRyotProvider store={store} {...first}>
+					<KernelRyotProvider login={login} key={login.id}>
 						<probe.Probe />
 					</KernelRyotProvider>,
 				);
-				const element = yield* Effect.promise(() => screen.findByTestId("runtime-probe"));
-				store.get({ ...scope, userId: "user-2" });
-				const equivalent = store.get({ ...scope });
-				expect(equivalent.client).toBe(first.client);
-				view.rerender(
-					<KernelRyotProvider store={store} {...equivalent}>
-						<probe.Probe />
-					</KernelRyotProvider>,
-				);
-				expect(screen.getByTestId("runtime-probe")).toBe(element);
-				expect(probe.starts).toHaveLength(1);
-				expect(probe.starts[0]?.client).toBe(first.client);
+				yield* Effect.promise(() => screen.findByTestId("runtime-probe"));
+				auth.observe(tokens("refreshed"));
+				expect(getLogin(scope)).toBe(login);
 				expect(probe.exits).toEqual([]);
-				view.unmount();
-				yield* Effect.promise(() => waitFor(() => expect(probe.exits).toHaveLength(1)));
-				expect(probe.delayed).toEqual([]);
-				expect(store.get({ ...scope }).client).not.toBe(first.client);
-			}).pipe(Effect.ensuring(runtime.disposeEffect));
-		},
-		testTimeout,
-	);
 
-	it.live.each([
-		{ ...scope, userId: "user-2" },
-		{ ...scope, serverUrl: ServerOrigin.make("https://other.example") },
-	])(
-		"closes departing scheduled work on replacement with %j and layout removal",
-		(replacement) => {
-			const runtime = makeRuntime();
-			return Effect.gen(function* () {
-				const store = createKernelRyotClientStore(runtime, theme);
-				const probe = makeProbe();
-				const view = render(
-					<KernelRyotProvider store={store} {...store.get(scope)}>
-						<probe.Probe />
-					</KernelRyotProvider>,
-				);
-				const element = yield* Effect.promise(() => screen.findByTestId("runtime-probe"));
-				view.rerender(
-					<KernelRyotProvider store={store} {...store.get(replacement)}>
-						<probe.Probe />
-					</KernelRyotProvider>,
-				);
-				yield* Effect.promise(() => waitFor(() => expect(probe.starts).toHaveLength(2)));
+				auth.replace(tokens("new-login"));
 				yield* Effect.promise(() => waitFor(() => expect(probe.exits).toHaveLength(1)));
-				expect(screen.getByTestId("runtime-probe")).not.toBe(element);
-				expect(probe.exits).toEqual([probe.starts[0]?.schedule]);
-				view.rerender(null);
-				yield* Effect.promise(() => waitFor(() => expect(probe.exits).toHaveLength(2)));
-				expect(probe.exits).toEqual(probe.starts.map((start) => start.schedule));
-				expect(probe.delayed).toEqual([]);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(screen.queryByTestId("runtime-probe")).toBeNull()),
+				);
+
+				const next = getLogin(scope);
+				view.rerender(
+					<KernelRyotProvider login={next} key={next.id}>
+						<probe.Probe />
+					</KernelRyotProvider>,
+				);
+				yield* Effect.promise(() => screen.findByTestId("runtime-probe"));
+				expect(probe.starts[1]?.client).not.toBe(probe.starts[0]?.client);
+				view.unmount();
 			}).pipe(Effect.ensuring(runtime.disposeEffect));
 		},
 		testTimeout,
@@ -188,10 +162,10 @@ describe("committed kernel SDK runtime", () => {
 		() => {
 			const runtime = makeRuntime();
 			return Effect.gen(function* () {
-				const store = createKernelRyotClientStore(runtime, theme);
+				const getLogin = clientLoginFor(runtime, theme, () => undefined);
 				const probe = makeProbe();
 				const view = render(
-					<KernelRyotProvider store={store} {...store.get(scope)}>
+					<KernelRyotProvider login={getLogin(scope)}>
 						<probe.Probe />
 					</KernelRyotProvider>,
 				);
@@ -210,11 +184,11 @@ describe("committed kernel SDK runtime", () => {
 		() => {
 			const runtime = makeRuntime();
 			return Effect.gen(function* () {
-				const store = createKernelRyotClientStore(runtime, theme);
+				const getLogin = clientLoginFor(runtime, theme, () => undefined);
 				const probe = makeProbe();
 				const view = render(
 					<StrictMode>
-						<KernelRyotProvider store={store} {...store.get(scope)}>
+						<KernelRyotProvider login={getLogin(scope)}>
 							<probe.Probe />
 						</KernelRyotProvider>
 					</StrictMode>,

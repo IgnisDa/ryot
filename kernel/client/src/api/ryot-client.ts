@@ -10,9 +10,8 @@ import { Effect } from "effect";
 import { classifyCollectionFailure, CollectionsApi, mutateCollection } from "#/api/collections";
 import { PublicApi } from "#/api/public";
 import { classifyRyotQLFailure, RyotQLApi } from "#/api/ryotql";
-import { type ApiScope, apiScopeKey } from "#/api/scope";
+import type { ApiScope } from "#/api/scope";
 import { UploadsApi } from "#/api/uploads";
-import type { KernelHostServices } from "#/host-services";
 import {
 	classifyManagedAssetFailure,
 	mapManagedAssetResolutions,
@@ -20,10 +19,8 @@ import {
 import { classifyUploadFailure, Uploads } from "#/modules/assets/uploads";
 import { loadEntitlements } from "#/modules/entitlements/service";
 import { EntityWatchService } from "#/modules/entity-watches/service";
-import { ExternalLinks } from "#/modules/external-links/service";
 import { loadAccount } from "#/modules/settings/account";
 import type { ThemeStore } from "#/modules/theme/store";
-import type { ClientRuntime } from "#/runtime";
 
 type KernelApiRuntime = {
 	readonly runSync: <A>(
@@ -104,51 +101,3 @@ export const createKernelRyotClient = (
 };
 
 export type KernelRyotClient = ReturnType<typeof createKernelRyotClient>;
-
-export type KernelRyotClientEntry = {
-	readonly client: KernelRyotClient;
-	readonly hostServices: KernelHostServices;
-};
-
-export type KernelRyotClientStore = {
-	readonly get: (scope: ApiScope) => KernelRyotClientEntry;
-	readonly commit: (entry: KernelRyotClientEntry) => () => void;
-};
-
-export const createKernelRyotClientStore = (
-	runtime: ClientRuntime,
-	theme: ThemeStore,
-): KernelRyotClientStore => {
-	type Slot = { readonly key: string; readonly entry: KernelRyotClientEntry };
-	let last: Slot | undefined;
-	let committed: Slot | undefined;
-	return {
-		commit: (entry) => {
-			const slot = { entry, key: apiScopeKey(entry.hostServices.scope) };
-			committed = slot;
-			return () => {
-				if (committed === slot) {
-					committed = undefined;
-				}
-			};
-		},
-		get: (scope) => {
-			const key = apiScopeKey(scope);
-			if (committed?.key === key) {
-				return committed.entry;
-			}
-			if (last?.key === key) {
-				return last.entry;
-			}
-			const client = createKernelRyotClient(
-				runtime,
-				scope,
-				theme,
-				runtime.runSync(ExternalLinks).open,
-			);
-			const entry = { client, hostServices: { scope, runtime } };
-			last = { key, entry };
-			return entry;
-		},
-	};
-};

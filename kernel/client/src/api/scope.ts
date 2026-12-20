@@ -2,6 +2,7 @@ import type { ServerOrigin } from "#/api/origin";
 
 export type ApiScope = {
 	readonly userId: string;
+	readonly loginId?: string;
 	readonly readOnlyFrame?: true;
 	readonly serverUrl: ServerOrigin;
 };

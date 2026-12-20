@@ -17,7 +17,5 @@ export const oauthTokenSessionKey = (tokens: null | StoredTokenSet) => {
 		return null;
 	}
 	const identity = decodeOAuthTokenIdentity(tokens.accessToken);
-	return identity === null
-		? tokens.accessToken
-		: JSON.stringify([identity.sub, identity.sid ?? null]);
+	return identity?.sid === undefined ? null : JSON.stringify([identity.sub, identity.sid]);
 };

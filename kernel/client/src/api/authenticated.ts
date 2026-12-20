@@ -57,12 +57,18 @@ export const requestAuthorization = (
 		null | Record<string, string>,
 		OAuthTokenError | AuthenticatedApiError
 	> {
+		const record = tokens.authorization.forServer(scope.serverUrl);
+		const checkLogin = () =>
+			scope.loginId === undefined || scope.loginId === record.login.id
+				? Effect.void
+				: Effect.fail(new AuthenticatedApiError({ cause: "Login ended." }));
+		yield* checkLogin();
 		if (tokens.web) {
-			const record = tokens.authorization.forServer(scope.serverUrl);
 			if (record.current.browser === null || forceRefresh) {
 				const { result } = yield* tokens.access(scope.serverUrl);
 				yield* Effect.fromResult(result);
 			}
+			yield* checkLogin();
 			const profile = record.current.browser;
 			if (profile === null) {
 				return null;
@@ -75,6 +81,7 @@ export const requestAuthorization = (
 			return { [BROWSER_SESSION_HEADER]: profile.session };
 		}
 		const token = yield* tokens.accessToken(scope.serverUrl, forceRefresh);
+		yield* checkLogin();
 		if (token !== null && decodeOAuthTokenIdentity(token)?.sub !== scope.userId) {
 			return yield* new AuthenticatedApiError({
 				cause: "OAuth token does not match the API scope.",

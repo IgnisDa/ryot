@@ -1,10 +1,12 @@
 import { type BrowserSessionProfile, StoredTokenSet } from "@ryot-io/contract/oauth";
 import { createListeners } from "@ryot-io/ts-utils/listeners";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Schema, Semaphore } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
 import type { AuthSessionSnapshot, SettledAuthSession } from "#/modules/auth/service";
 import { makeSingleFlight } from "#/modules/auth/single-flight";
+import { oauthTokenSessionKey } from "#/modules/auth/token-identity";
 import type { OAuthTokenError } from "#/modules/auth/token-service";
 
 const equivalentTokens = Schema.toEquivalence(Schema.NullOr(StoredTokenSet));
@@ -21,6 +23,8 @@ const makeAuthorization = (
 export type Authorization = ReturnType<typeof makeAuthorization>;
 
 const makeServerAuthorization = () => {
+	let login = { id: createUuid() };
+	const loginListeners = createListeners();
 	let current = makeAuthorization(null);
 	let restoreAllowed = true;
 	let snapshot: AuthSessionSnapshot = { status: "pending" };
@@ -36,17 +40,30 @@ const makeServerAuthorization = () => {
 		snapshot = next;
 		listeners.notify();
 	};
-	const adopt = (tokens: null | StoredTokenSet, browser: null | BrowserSessionProfile = null) => {
+	const adopt = (
+		tokens: null | StoredTokenSet,
+		browser: null | BrowserSessionProfile = null,
+		sameLogin = false,
+	) => {
 		current = makeAuthorization(tokens, browser);
+		if (sameLogin) {
+			return current;
+		}
+		login = { id: createUuid() };
 		publish(current, { status: tokens === null && browser === null ? "missing" : "pending" });
+		loginListeners.notify();
 		return current;
 	};
 	return {
 		mutex,
 		publish,
+		get login() {
+			return login;
+		},
 		get current() {
 			return current;
 		},
+		subscribeLogin: loginListeners.subscribe,
 		isCurrent: (authorization: Authorization) => authorization === current,
 		store: { getSnapshot: () => snapshot, subscribe: listeners.subscribe },
 		replace: (tokens: null | StoredTokenSet) => {
@@ -57,8 +74,6 @@ const makeServerAuthorization = () => {
 			restoreAllowed = true;
 			return adopt(null, profile);
 		},
-		observe: (tokens: null | StoredTokenSet) =>
-			!restoreAllowed || equivalentTokens(tokens, current.tokens) ? current : adopt(tokens),
 		observeBrowser: (profile: null | BrowserSessionProfile) => {
 			if (!restoreAllowed) {
 				return current;
@@ -68,6 +83,13 @@ const makeServerAuthorization = () => {
 			}
 			current.browser = profile;
 			return current;
+		},
+		observe: (tokens: null | StoredTokenSet) => {
+			if (!restoreAllowed || equivalentTokens(tokens, current.tokens)) {
+				return current;
+			}
+			const key = oauthTokenSessionKey(tokens);
+			return adopt(tokens, null, key !== null && key === oauthTokenSessionKey(current.tokens));
 		},
 	};
 };

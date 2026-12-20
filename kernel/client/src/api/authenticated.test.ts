@@ -14,6 +14,8 @@ import {
 	makeAuthenticatedApi,
 } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
+import { makeAuthorizationState } from "#/modules/auth/authorization";
+import { makeStoredTokenSet } from "#/modules/auth/oauth-storage.test-support";
 import type { OAuthTokenService } from "#/modules/auth/token-service";
 import { makeOAuthTokenServiceStub } from "#/modules/auth/token-service.test-layer";
 
@@ -176,6 +178,31 @@ describe("authenticated API", () => {
 
 				expect(failure).toMatchObject({ _tag: "AuthenticatedApiError" });
 				expect(attempts).toBe(0);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"refuses credentials from a replacement login for the same user",
+		() =>
+			Effect.gen(function* () {
+				const authorization = makeAuthorizationState();
+				const session = authorization.forServer(scope.serverUrl);
+				const loginScope = { ...scope, loginId: session.login.id };
+				const accessToken = bearerToken(scope.userId);
+				const api = makeAuthenticatedApi(
+					makeOAuthTokenServiceStub({
+						authorization,
+						accessToken: () =>
+							Effect.sync(() => {
+								session.replace(makeStoredTokenSet({ accessToken }));
+								return accessToken;
+							}),
+					}),
+					unusedHttp,
+				);
+				const error = yield* Effect.flip(api.run(loginScope, () => Effect.die("not used")));
+				expect(error).toBeInstanceOf(AuthenticatedApiError);
 			}),
 		testTimeout,
 	);

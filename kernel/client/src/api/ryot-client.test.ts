@@ -40,10 +40,9 @@ import {
 	makeRyotQLApi,
 	makeUploadsApi,
 } from "#/api/ports.test-layer";
-import { createKernelRyotClient, createKernelRyotClientStore } from "#/api/ryot-client";
+import { createKernelRyotClient } from "#/api/ryot-client";
 import { ExternalLinkPlatform, ExternalLinks } from "#/modules/external-links/service";
 import type { ThemeStore } from "#/modules/theme/store";
-import type { ClientRuntime } from "#/runtime";
 
 const scope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
 const document: Recipe<unknown>["document"] = { queries: {} };
@@ -294,24 +293,6 @@ describe("kernel Ryot client", () => {
 					expect(result).toMatchObject({ failure: { reason } });
 				}
 			}),
-		testTimeout,
-	);
-
-	it.live(
-		"reuses one client for equivalent API scopes and separates users",
-		() => {
-			const runtime = makeRuntime(new Error("not used"));
-			return Effect.sync(() => {
-				// This focused runtime provides the services used by the kernel client adapter.
-				// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-				const store = createKernelRyotClientStore(runtime as ClientRuntime, theme);
-				const first = store.get(scope);
-				expect(store.get({ ...scope })).toBe(first);
-				expect(first.hostServices).toEqual<unknown>({ scope, runtime });
-				expect(store.get({ ...scope, userId: "user-2" })).not.toBe(first);
-				expect(store.get(scope)).not.toBe(first);
-			}).pipe(Effect.ensuring(Effect.promise(() => runtime.dispose())));
-		},
 		testTimeout,
 	);
 
