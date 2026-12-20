@@ -268,7 +268,12 @@ const searchLibraryView = <Failure>(
 			{
 				count: execute({
 					arguments: argumentsValue,
-					source: { kind: "savedView", reference: view.reference, query: "librarySearchCount" },
+					source: {
+						result: "count",
+						kind: "savedView",
+						query: "librarySearch",
+						reference: view.reference,
+					},
 				}),
 				hits: execute({
 					arguments: argumentsValue,

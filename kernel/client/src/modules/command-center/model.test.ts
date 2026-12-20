@@ -82,10 +82,8 @@ const libraryTransport =
 	(request: PluginExecutionRequest) =>
 		read().pipe(
 			Effect.map((result) =>
-				request.source.kind === "savedView" && request.source.query === "librarySearchCount"
-					? {
-							data: { librarySearchCount: { type: "aggregate", items: [{ count: result.total }] } },
-						}
+				request.source.kind === "savedView" && request.source.result === "count"
+					? { data: { librarySearch: { type: "aggregate", items: [{ count: result.total }] } } }
 					: {
 							data: {
 								librarySearch: {

@@ -29,20 +29,22 @@ See [the foundation API](../ryotql/README.md) for authored grammar and server bi
 
 ## Saved views and controls
 
-Saved-view renderers execute named queries by saved-view reference and request controls through
-`client.data.describe(source)`. Settings identify control parameter names; search predicates and sort
-expressions live in the static document. Backend derivation injects the reserved provenance fields
-from `contract/modules/saved-views/entity-browser-fields`, plus `count.count` and `ids.id`.
-Authored sources must not select those reserved fields or entity sync state. Recipe decoders return
-entity references and typed display cells for renderers.
+Saved-view renderers execute a named query by saved-view reference and describe its controls through
+`client.data.describe(source)`. Settings identify the search parameter. The authored selection owns
+ordering and predicates. Definition materialization adds subject guards and the reserved provenance
+fields from `contract/modules/saved-views/entity-browser-fields`.
 
-`librarySearchQuery({ source, entity, searchExpressions, search, image?, subtitle? })` authors a
-ranked named `librarySearch` query. `searchExpressions` and `search` are structural expressions and a
-parameter handle. The backend derives `librarySearchCount`; global search offers only views with
-this explicit query. `decodeLibrarySearch` shares the hit/count wire decoding.
+A saved-view request can set `source.result` to `"count"` or `"ids"` for the renderer's selection.
+The count uses distinct entity IDs for entity browsers and counts rows for results tables. The ID
+projection keeps the selection's ordering and returns entity IDs or the table's configured row keys.
+Results and page requests use the authored query name in all modes.
 
-Controls declare browse targets, projected-output targets, or a flat composite of both. Outputs can
-identify the canonical rows query with `query` so count and ID selections resolve the same expressions.
+`librarySearchQuery({ source, entity, searchExpressions, search, image?, subtitle? })` authors a ranked
+`librarySearch` query. Global search requests its rows and its count through that same query name.
+`decodeLibrarySearch` shares the hit and count decoding.
+
+Controls declare browse targets, projected-output targets, or a flat composite of both. An outputs
+target can name a rows projection with `query`.
 Optional output sort metadata supplies labels and the default direction. Renderers consume described
 fields and sort choices; server binding compiles request values under caller authority.
 `queryFilterFields` adapts described fields for the shared filter UI. `filters` owns URL/draft helpers,

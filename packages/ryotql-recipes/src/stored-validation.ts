@@ -1,7 +1,4 @@
-import {
-	NamedQuery as AuthoredQuery,
-	type RyotQLDocument,
-} from "@ryot-io/contract/modules/ryotql/authored";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	OrderBy,
 	Predicate,
@@ -27,13 +24,6 @@ import {
 } from "./controls";
 
 type ExecutableQuery = ExecutableDocument["queries"][string];
-
-const controlQuery = (query: ExecutableQuery) =>
-	Schema.decodeResult(AuthoredQuery)(
-		query.output.type === "rows"
-			? query
-			: { ...query, output: { ...query.output, limit: query.output.limit ?? 1 } },
-	);
 
 const memoizeSample = <A>(decode: (input: unknown) => Result.Result<A, unknown>) => {
 	const results = new Map<string, Result.Result<A, unknown>>();
@@ -65,7 +55,7 @@ const querySampleIssue = (
 
 export const storedValidationBranches = (
 	document: RyotQLDocument,
-	schemas: readonly ControlSchema[],
+	schemas: undefined | readonly ControlSchema[],
 	access: RyotQLAccess = savedViewDataSourceAccess,
 ): Result.Result<readonly ExecutableDocument[], Error> => {
 	const projections = Result.flatMap(validateAuthoredDocument(document), (validated) =>
@@ -83,25 +73,13 @@ export const storedValidationBranches = (
 		if (issue) {
 			return Result.fail(issue);
 		}
-		if (controlTargets.length === 0) {
+		if (schemas === undefined || controlTargets.length === 0) {
 			continue;
 		}
-		const queries = Result.all(
-			Object.entries(branch.queries).map(([name, query]) =>
-				Result.map(controlQuery(query), (value) => [name, value] as const),
-			),
-		);
-		if (Result.isFailure(queries)) {
-			return Result.fail(new Error("Invalid control projection", { cause: queries.failure }));
-		}
-		const fullDocument = { ...document, queries: Object.fromEntries(queries.success) };
+		const fullDocument: RyotQLDocument = { ...document, queries: branch.queries };
 		for (const [name, query] of Object.entries(branch.queries)) {
-			const source = fullDocument.queries[name];
-			if (!source) {
-				return Result.fail(new Error("Missing control source"));
-			}
 			for (const [kind, target] of controlTargets) {
-				const controls = resolveControl(target, source, schemas, fullDocument);
+				const controls = resolveControl(target, query, schemas, fullDocument);
 				if (Result.isFailure(controls)) {
 					return Result.fail(controls.failure);
 				}
@@ -134,7 +112,7 @@ export const storedValidationBranches = (
 					for (const operator of filterOperatorsFor(filter.spec)) {
 						const predicate = compileControlFilter(
 							{ ...controls.success, filters: [filter] },
-							source,
+							query,
 							sampleFilterRule(operator, filter.spec),
 							new Date(0),
 						);

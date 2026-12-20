@@ -40,10 +40,14 @@ type BrowserViewInput = Pick<typeof EntityBrowserPageInput.Type, "view" | "targe
 type ControllerProps = ComponentProps<typeof EntityBrowserController<EntityBrowserResult, Error>>;
 
 const controlsQuery = createRyotQuery<
-	typeof EntityBrowserPageInput.Type.target,
+	Pick<BrowserViewInput, "target" | "settings">,
 	typeof DescribeResponse.Type
 >(({ input, client }) =>
-	client.data.describe({ query: "count", kind: "savedView", reference: input.reference }),
+	client.data.describe({
+		kind: "savedView",
+		query: input.settings.sourceName,
+		reference: input.target.reference,
+	}),
 );
 
 type EntityBrowserPageProps = {
@@ -79,8 +83,9 @@ const EntityBrowserView = ({
 }) => {
 	const ryot = useRyot();
 	const schedule = useRyotSchedule();
-	const source = (query: string): PluginExecutionSource => ({
-		query,
+	const source = (result?: "ids" | "count"): PluginExecutionSource => ({
+		query: input.settings.sourceName,
+		...(result === undefined ? {} : { result }),
 		kind: "savedView",
 		reference: input.target.reference,
 	});
@@ -93,8 +98,8 @@ const EntityBrowserView = ({
 			({ client, input: { filter, cursor, searchText, sortChoice } }) =>
 				client.data.execute(
 					{
+						source: source(),
 						arguments: argumentsFor(searchText),
-						source: source(input.settings.sourceName),
 						...(filter === null ? {} : { filter }),
 						...(sortChoice === "" ? {} : { sort: sortChoice }),
 						pages: {
@@ -175,7 +180,7 @@ const EntityBrowserView = ({
 						arguments: argumentsFor(searchText),
 						...(filter === null ? {} : { filter }),
 					},
-					decodeSavedViewCount,
+					decodeSavedViewCount(input.settings.sourceName),
 				)
 			}
 			renderResults={(results) =>
@@ -200,9 +205,9 @@ const EntityBrowserView = ({
 										source: source("ids"),
 										arguments: argumentsFor(searchText),
 										...(filter === null ? {} : { filter }),
-										pages: { ids: after === undefined ? {} : { after } },
+										pages: { [input.settings.sourceName]: after === undefined ? {} : { after } },
 									},
-									decodeSavedViewIds,
+									decodeSavedViewIds(input.settings.sourceName),
 								),
 						}
 					: undefined
@@ -218,7 +223,7 @@ const BrowseDefinitions = ({
 	renderResults,
 }: EntityBrowserPageProps & { readonly input: typeof EntityBrowserPageInput.Type }) => {
 	const t = useT();
-	const controls = useRyotQuery(controlsQuery, input.target);
+	const controls = useRyotQuery(controlsQuery, { target: input.target, settings: input.settings });
 	const errorTitle = t(kernelMessage("renderer.entity-browser.unavailable"));
 	if (controls.data === undefined) {
 		return (

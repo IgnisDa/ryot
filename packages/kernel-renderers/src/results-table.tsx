@@ -67,17 +67,21 @@ const resultsTableColumns = (
 	}));
 
 const controlsQuery = createRyotQuery<
-	typeof ResultsTablePageInput.Type.target,
+	Pick<typeof ResultsTablePageInput.Type, "target" | "settings">,
 	typeof DescribeResponse.Type.filter
 >(({ input, client }) =>
 	client.data
-		.describe({ query: "count", kind: "savedView", reference: input.reference })
+		.describe({
+			kind: "savedView",
+			query: input.settings.sourceName,
+			reference: input.target.reference,
+		})
 		.pipe(Effect.map((description) => description.filter)),
 );
 
 const ResultsTable = ({ input }: { readonly input: typeof ResultsTablePageInput.Type }) => {
 	const t = useT();
-	const controls = useRyotQuery(controlsQuery, input.target);
+	const controls = useRyotQuery(controlsQuery, { target: input.target, settings: input.settings });
 	if (controls.data === undefined) {
 		return (
 			<PluginScreenFrame

@@ -265,32 +265,40 @@ export const decodeEntityBrowserResult = (
 		return { items, pageInfo: page.pageInfo };
 	});
 
-export const decodeSavedViewCount = (response: unknown) =>
+export const decodeSavedViewCount = (query: string) => (response: unknown) =>
 	Result.flatMap(
 		Schema.decodeUnknownResult(
 			Schema.Struct({
-				data: Schema.Struct({
-					count: Schema.Struct({
+				data: Schema.Record(
+					Schema.String,
+					Schema.Struct({
 						type: Schema.Literal("aggregate"),
 						items: Schema.Array(Schema.Struct({ count: Schema.Finite })),
 					}),
-				}),
+				),
 			}),
 		)(response),
-		({ data }) =>
-			data.count.items.length === 1 && data.count.items[0] !== undefined
-				? Result.succeed(data.count.items[0].count)
-				: Result.fail(new Error("Saved-view count must contain one row")),
+		({ data }) => {
+			const items = data[query]?.items;
+			return items?.length === 1 && items[0] !== undefined
+				? Result.succeed(items[0].count)
+				: Result.fail(new Error("Saved-view count must contain one row"));
+		},
 	);
 
-export const decodeSavedViewIds = (response: unknown) =>
-	Result.map(
+export const decodeSavedViewIds = (query: string) => (response: unknown) =>
+	Result.flatMap(
 		Schema.decodeUnknownResult(
 			Schema.Struct({
-				data: Schema.Struct({ ids: rowsResultSchema(Schema.Struct({ id: Schema.String })) }),
+				data: Schema.Record(Schema.String, rowsResultSchema(Schema.Struct({ id: Schema.String }))),
 			}),
 		)(response),
-		({ data }) => ({ pageInfo: data.ids.pageInfo, items: data.ids.items.map(({ id }) => id) }),
+		({ data }) => {
+			const page = data[query];
+			return page === undefined
+				? Result.fail(new Error(`Missing saved query '${query}'`))
+				: Result.succeed({ pageInfo: page.pageInfo, items: page.items.map(({ id }) => id) });
+		},
 	);
 
 export const decodeResultsTableResult = (

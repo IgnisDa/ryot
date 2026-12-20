@@ -85,19 +85,27 @@ describe("saved-view response decoding", () => {
 	it("decodes explicit count.count and ids.id results", () => {
 		expect(
 			Result.getOrThrow(
-				decodeSavedViewCount({ data: { count: { type: "aggregate", items: [{ count: 3 }] } } }),
+				decodeSavedViewCount("items")({
+					data: { items: { type: "aggregate", items: [{ count: 3 }] } },
+				}),
 			),
 		).toBe(3);
 		expect(
 			Result.getOrThrow(
-				decodeSavedViewIds(rowsResponse("ids", [{ id: "one" }, { id: "two" }], pageInfo)),
+				decodeSavedViewIds("items")(
+					rowsResponse("items", [{ id: "one" }, { id: "two" }], pageInfo),
+				),
 			),
 		).toEqual({ pageInfo, items: ["one", "two"] });
 		expect(
-			Result.isFailure(decodeSavedViewCount({ data: { count: { items: [], type: "aggregate" } } })),
+			Result.isFailure(
+				decodeSavedViewCount("items")({ data: { items: { items: [], type: "aggregate" } } }),
+			),
 		).toBe(true);
 		expect(
-			Result.isFailure(decodeSavedViewIds(rowsResponse("ids", [{ entityId: "one" }], pageInfo))),
+			Result.isFailure(
+				decodeSavedViewIds("items")(rowsResponse("items", [{ entityId: "one" }], pageInfo)),
+			),
 		).toBe(true);
 	});
 	it("keeps results-table object keys deterministic and rejects duplicate/null keys", () => {

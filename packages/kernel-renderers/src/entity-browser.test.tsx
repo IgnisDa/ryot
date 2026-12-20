@@ -105,12 +105,17 @@ const testClock = () => {
 };
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
+const viewRequests = (page: ReturnType<typeof mountPluginPage>, result?: "ids" | "count") =>
+	page
+		.queryRequests("savedView")
+		.filter(({ request: { source } }) => source.kind === "savedView" && source.result === result);
+
 const browserRequest = (page: ReturnType<typeof mountPluginPage>, index: number) =>
 	Effect.gen(function* () {
 		yield* Effect.promise(() =>
-			waitFor(() => expect(page.queryRequests("savedView").length).toBeGreaterThan(index)),
+			waitFor(() => expect(viewRequests(page).length).toBeGreaterThan(index)),
 		);
-		const request = page.queryRequests("savedView")[index];
+		const request = viewRequests(page)[index];
 		if (!request) {
 			return yield* Effect.die(new Error(`Entity browser request ${index} was not issued`));
 		}
@@ -144,9 +149,7 @@ const answerBrowser = (
 	nextCursor: null | string = null,
 ) =>
 	waitFor(() => {
-		const pending = page
-			.queryRequests("savedView")
-			.filter(({ requestId }) => !answered.has(requestId));
+		const pending = viewRequests(page).filter(({ requestId }) => !answered.has(requestId));
 		expect(pending.length).toBeGreaterThan(0);
 		for (const request of pending) {
 			answered.add(request.requestId);
@@ -234,7 +237,7 @@ describe("entity browser", () => {
 						),
 					),
 				);
-				expect(page.queryRequests("ids")).toEqual([]);
+				expect(viewRequests(page, "ids")).toEqual([]);
 			}),
 		testTimeout,
 	);
@@ -335,7 +338,7 @@ describe("entity browser", () => {
 						expect(page.container?.textContent).toContain("Presented SecondPresented First"),
 					),
 				);
-				expect(page.queryRequests("savedView")).toHaveLength(1);
+				expect(viewRequests(page)).toHaveLength(1);
 			}),
 		testTimeout,
 	);
@@ -423,15 +426,15 @@ describe("entity browser", () => {
 				);
 				fireEvent.click(screen.getByRole("button", { name: "Count all" }));
 				yield* Effect.promise(() =>
-					waitFor(() => expect(page.queryRequests("count")).toHaveLength(1)),
+					waitFor(() => expect(viewRequests(page, "count")).toHaveLength(1)),
 				);
-				const count = page.queryRequests("count")[0];
+				const count = viewRequests(page, "count")[0];
 				if (!count) {
 					throw new Error("The count action never issued a request");
 				}
 				page.replyQuery(count.requestId, {
 					outcome: "success",
-					response: { data: { count: { type: "aggregate", items: [{ count: 42 }] } } },
+					response: { data: { savedView: { type: "aggregate", items: [{ count: 42 }] } } },
 				});
 				yield* Effect.promise(() =>
 					waitFor(() => expect(page.container?.textContent).toContain("1 of 42 results")),
@@ -462,7 +465,7 @@ describe("entity browser", () => {
 						).toContain("0 items");
 					}),
 				);
-				expect(page.queryRequests("savedView")).toHaveLength(1);
+				expect(viewRequests(page)).toHaveLength(1);
 			}),
 		testTimeout,
 	);
@@ -592,9 +595,9 @@ describe("entity browser", () => {
 				fireEvent.change(search, { target: { value: "p" } });
 				fireEvent.change(search, { target: { value: "pi" } });
 				fireEvent.change(search, { target: { value: "pir" } });
-				expect(page.queryRequests("savedView")).toHaveLength(1);
+				expect(viewRequests(page)).toHaveLength(1);
 				yield* Effect.promise(() => clock.advance(299));
-				expect(page.queryRequests("savedView")).toHaveLength(1);
+				expect(viewRequests(page)).toHaveLength(1);
 
 				yield* Effect.promise(() => clock.advance(1));
 				const request = yield* browserRequest(page, 1);
@@ -719,7 +722,7 @@ describe("entity browser", () => {
 						).toBe(""),
 					),
 				);
-				expect(page.queryRequests("savedView")).toHaveLength(2);
+				expect(viewRequests(page)).toHaveLength(2);
 
 				yield* Effect.promise(() => clock.advance(300));
 				yield* browserRequest(page, 2);
@@ -789,7 +792,7 @@ describe("entity browser", () => {
 						expect(screen.getByRole("button", { name: "Load more results" })).toBeTruthy(),
 					),
 				);
-				expect(page.queryRequests("savedView")).toHaveLength(1);
+				expect(viewRequests(page)).toHaveLength(1);
 
 				fireEvent.click(screen.getByRole("button", { name: "Load more results" }));
 				const second = yield* browserRequest(page, 1);
@@ -801,7 +804,7 @@ describe("entity browser", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(page.container?.textContent).toContain("2+ results")),
 				);
-				expect(page.queryRequests("savedView")).toHaveLength(2);
+				expect(viewRequests(page)).toHaveLength(2);
 
 				fireEvent.click(screen.getByRole("button", { name: "Load more results" }));
 				const third = yield* browserRequest(page, 2);
@@ -838,7 +841,7 @@ describe("entity browser", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(page.container?.textContent).toContain("Refreshed")),
 				);
-				expect(page.queryRequests("savedView")).toHaveLength(2);
+				expect(viewRequests(page)).toHaveLength(2);
 			}),
 		testTimeout,
 	);
@@ -883,7 +886,7 @@ describe("entity browser", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(page.container?.textContent).toContain("Two updated")),
 				);
-				expect(page.queryRequests("savedView")).toHaveLength(4);
+				expect(viewRequests(page)).toHaveLength(4);
 			}),
 		testTimeout,
 	);
@@ -939,7 +942,7 @@ describe("entity browser", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(secondPage.container?.textContent).toContain("New mount refreshed")),
 				);
-				expect(secondPage.queryRequests("savedView")).toHaveLength(2);
+				expect(viewRequests(secondPage)).toHaveLength(2);
 			}),
 		testTimeout,
 	);
@@ -1136,7 +1139,7 @@ describe("entity browser sorting", () => {
 						.getByRole("button", { name: "Sort direction: Oldest first" })
 						.querySelector('[data-app-icon="arrow-up"]'),
 				).not.toBeNull();
-				expect(page.queryRequests("savedView")).toHaveLength(4);
+				expect(viewRequests(page)).toHaveLength(4);
 				yield* selectBrowserSort("Name");
 				const named = yield* browserRequest(page, 4);
 				expect(named.request.sort).toBe("name-asc");
@@ -1195,7 +1198,7 @@ describe("entity browser filters", () => {
 				);
 				const count = yield* Effect.promise(() =>
 					waitFor(() => {
-						const request = page.queryRequests("count")[0];
+						const request = viewRequests(page, "count")[0];
 						if (request === undefined) {
 							throw new Error("Count request was not issued");
 						}
@@ -1206,21 +1209,21 @@ describe("entity browser filters", () => {
 				page.navigate(routeLocation("/v/all-items", `${search}&panel=details`));
 				yield* openFilters();
 				yield* waitForMessagePortMacrotask;
-				expect(page.queryRequests("savedView")).toHaveLength(1);
-				expect(page.queryRequests("count")).toHaveLength(1);
+				expect(viewRequests(page)).toHaveLength(1);
+				expect(viewRequests(page, "count")).toHaveLength(1);
 				expect(screen.getByText("Counting…")).toBeTruthy();
 
 				page.replyQuery(count.requestId, {
 					outcome: "success",
-					response: { data: { count: { type: "aggregate", items: [{ count: 9 }] } } },
+					response: { data: { savedView: { type: "aggregate", items: [{ count: 9 }] } } },
 				});
 				yield* Effect.promise(() => screen.findByText("1 of 9 results"));
 				fireEvent.click(screen.getByRole("button", { name: "Close" }));
 				page.navigate(routeLocation("/v/all-items", search));
 				yield* openFilters();
 				yield* waitForMessagePortMacrotask;
-				expect(page.queryRequests("savedView")).toHaveLength(1);
-				expect(page.queryRequests("count")).toHaveLength(1);
+				expect(viewRequests(page)).toHaveLength(1);
+				expect(viewRequests(page, "count")).toHaveLength(1);
 				expect(screen.getByText("1 of 9 results")).toBeTruthy();
 			}),
 		testTimeout,
@@ -1270,7 +1273,7 @@ describe("entity browser filters", () => {
 				yield* Effect.promise(() => answerBrowser(page, answered, [browserRow("item-1", "One")]));
 				yield* openFilters();
 				yield* addFilter("Year");
-				expect(page.queryRequests("savedView")).toHaveLength(1);
+				expect(viewRequests(page)).toHaveLength(1);
 				expect(lastFiltersUpdate(page)).toBeUndefined();
 				fireEvent.click(screen.getByRole("button", { name: "Close" }));
 				yield* Effect.promise(() =>
@@ -1378,9 +1381,9 @@ describe("entity browser filters", () => {
 				);
 				fireEvent.click(screen.getByRole("button", { name: "Count all" }));
 				yield* Effect.promise(() =>
-					waitFor(() => expect(page.queryRequests("count")).toHaveLength(1)),
+					waitFor(() => expect(viewRequests(page, "count")).toHaveLength(1)),
 				);
-				const count = page.queryRequests("count")[0];
+				const count = viewRequests(page, "count")[0];
 				const document = yield* encodeJson(count?.request);
 				expect(document).toContain('"archived"');
 				expect(document).toContain("status");

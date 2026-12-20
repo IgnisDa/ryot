@@ -313,10 +313,10 @@ const mediaReads = Effect.fn("mediaReads")(function* (
 				const ids = new Set<string>();
 				for (let pageIndex = 0; pageIndex < 3; pageIndex++) {
 					const response = yield* executeRyotQL(pageClient, {
-						pages: { ids: { after } },
-						source: { ...source, query: "ids" },
+						pages: { [source.query]: { after } },
+						source: { ...source, result: "ids" },
 					});
-					const page = yield* Effect.fromResult(decodeSavedViewIds(response));
+					const page = yield* Effect.fromResult(decodeSavedViewIds(source.query)(response));
 					for (const id of page.items) {
 						expect(ids.has(id)).toBe(false);
 						ids.add(id);
@@ -328,7 +328,7 @@ const mediaReads = Effect.fn("mediaReads")(function* (
 				}
 			});
 		browsing[`${name}-count`] = (pageClient) =>
-			executeRyotQL(pageClient, { source: { ...source, query: "count" } }).pipe(Effect.asVoid);
+			executeRyotQL(pageClient, { source: { ...source, result: "count" } }).pipe(Effect.asVoid);
 	}
 	const shell: Reads = {
 		"plugin-catalog": read((pageClient) =>

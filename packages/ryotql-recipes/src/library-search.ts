@@ -87,7 +87,7 @@ export const decodeLibrarySearch = (
 		const countEnvelope = yield* Schema.decodeUnknownResult(envelope)(count);
 		const page = yield* Schema.decodeUnknownResult(hitsResult)(hitEnvelope.data["librarySearch"]);
 		const totals = yield* Schema.decodeUnknownResult(countResult)(
-			countEnvelope.data["librarySearchCount"],
+			countEnvelope.data["librarySearch"],
 		);
 		const total = totals.items[0];
 		if (totals.items.length !== 1 || total === undefined) {
