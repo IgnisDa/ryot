@@ -16,6 +16,7 @@ import { AuthenticatedApiError } from "#/api/authenticated";
 import { KernelApiTestLayer, makeEntityWatchService, makeRyotQLApi } from "#/api/ports.test-layer";
 import { PublicApi, PublicApiError } from "#/api/public";
 import type { RyotQLApi } from "#/api/ryotql";
+import { makeAuthorizationState } from "#/modules/auth/authorization";
 import type { AuthService, SettledAuthSession } from "#/modules/auth/service";
 import { testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
@@ -1027,6 +1028,51 @@ describe("settings navigation", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(view.router.state.location.pathname).toBe("/auth")),
 				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"completes sign-out after the login closes during token removal",
+		() =>
+			Effect.gen(function* () {
+				const authorization = makeAuthorizationState();
+				const removeTokens = yield* Deferred.make<void>();
+				const endSession = yield* Deferred.make<void>();
+				let session: SettledAuthSession = authenticated;
+				const view = mountView(
+					"/settings/account",
+					undefined,
+					makeAuthStub({
+						settledSession: () => Effect.sync(() => session),
+						signOut: (origin) =>
+							Effect.gen(function* () {
+								session = unauthenticated;
+								authorization.forServer(origin).replace(null);
+								yield* Deferred.await(removeTokens);
+								yield* Deferred.succeed(endSession, undefined);
+								return true;
+							}),
+					}),
+					undefined,
+					undefined,
+					undefined,
+					makeOAuthRouteStubs({ authorization }),
+				);
+				yield* Effect.gen(function* () {
+					const button = yield* Effect.promise(() =>
+						screen.findByRole("button", { name: "Sign out" }),
+					);
+					fireEvent.click(button);
+					yield* Effect.promise(() =>
+						waitFor(() => {
+							expect(view.interestEvents).toEqual(["acquire", "release"]);
+							expect(button.isConnected).toBe(false);
+						}),
+					);
+					yield* Deferred.succeed(removeTokens, undefined);
+					yield* Deferred.await(endSession);
+				}).pipe(Effect.ensuring(view.runtime.disposeEffect));
 			}),
 		testTimeout,
 	);

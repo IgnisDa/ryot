@@ -15,7 +15,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Effect } from "effect";
+import { Effect, Fiber } from "effect";
 import { useState } from "react";
 
 import { AccountApi } from "#/api/account";
@@ -115,8 +115,10 @@ const renameMutation = createRyotHostMutation<
 );
 
 const signOutMutation = createRyotHostMutation<void, boolean, KernelHostServices, OAuthTokenError>(
-	({ hostServices }) =>
-		hostServices.runtime.runSync(AuthService).signOut(hostServices.scope.serverUrl),
+	({ hostServices: { runtime, scope } }) => {
+		const signOut = Effect.flatMap(AuthService, (auth) => auth.signOut(scope.serverUrl));
+		return Fiber.join(runtime.runFork(signOut));
+	},
 	{ hostServices: KernelHostServices },
 );
 
