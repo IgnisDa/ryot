@@ -72,5 +72,8 @@ describe("integration recipes", () => {
 				providerSpecifics: { kind: "provider" },
 			},
 		});
+
+		const absent = Result.getOrThrow(recipe.decode(rowsResponse("integration", [], pageInfo)));
+		expect(absent._tag).toBe("None");
 	});
 });

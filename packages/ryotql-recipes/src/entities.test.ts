@@ -31,7 +31,13 @@ describe("entity recipes", () => {
 
 		expect(query.output.pagination).toEqual({ limit: 2 });
 		expect(query.where).toMatchObject({ values: [{ value: "entity-1" }, { value: "entity-2" }] });
-		const pending = { ...item, externalId: null, providerId: null, populatedAt: null };
+		const pending = {
+			...item,
+			externalId: null,
+			providerId: null,
+			populatedAt: null,
+			entitySchemaPluginId: null,
+		};
 		expect(
 			Result.getOrThrow(recipe.decode(rowsResponse("entities", [pending], pageInfo))),
 		).toEqual<unknown>([pending]);
