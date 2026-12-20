@@ -1,7 +1,7 @@
 import { EntityId, EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 
 import type { WorkoutExercise, WorkoutSet } from "../../client/workout/details-model";
-import type { WorkoutDetails } from "../../shared/workout-details-recipes";
+import type { WorkoutDetailComparison, WorkoutDetails } from "../../shared/workout-details-recipes";
 
 export const page = <Item>(items: readonly Item[]) => ({
 	items,
@@ -31,24 +31,32 @@ export const workoutSet = (overrides: Partial<WorkoutSet> = {}): WorkoutSet => (
 });
 
 export const workoutExercise = (
-	overrides: Partial<Omit<WorkoutExercise, "sets" | "targets" | "equipment" | "previousSets">> & {
+	overrides: Partial<Omit<WorkoutExercise, "sets" | "targets" | "equipment">> & {
 		readonly sets?: readonly WorkoutSet[];
 		readonly targets?: WorkoutExercise["targets"]["items"];
 		readonly equipment?: WorkoutExercise["equipment"]["items"];
-		readonly previousSets?: WorkoutExercise["previousSets"]["items"];
 	} = {},
 ): WorkoutExercise => ({
 	images: null,
 	id: "exercise-1",
-	previousWorkoutId: null,
 	defaultDurationUnit: null,
 	name: "Seated Dumbbell Curl",
-	previousWorkoutStartedAt: null,
 	...overrides,
 	targets: page(overrides.targets ?? []),
 	equipment: page(overrides.equipment ?? []),
 	sets: page(overrides.sets ?? [workoutSet()]),
-	previousSets: page(overrides.previousSets ?? []),
+});
+
+export const workoutComparison = (
+	overrides: Partial<WorkoutDetailComparison> = {},
+): WorkoutDetailComparison => ({
+	reps: 10,
+	volume: 200,
+	distance: null,
+	duration: null,
+	exerciseId: "exercise-1",
+	startedAt: "2024-12-17T02:53:12.000Z",
+	...overrides,
 });
 
 export const workoutDetails = (

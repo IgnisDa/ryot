@@ -89,6 +89,7 @@ it.live("remaps Fitness occurrence targets and equipment without replacing froze
 		const workoutId = saved.entityId;
 		const facts = {
 			exerciseOrder: 0,
+			occurrenceKey: 0,
 			exerciseKind: "reps_and_weight",
 			equipment: [recordedEquipment.id],
 			targets: [{ role: "primary", entityId: recordedTarget.id }],
@@ -161,7 +162,10 @@ it.live("remaps Fitness occurrence targets and equipment without replacing froze
 			({ eventSchemaSlug: slug }) => slug === "workout-set",
 		);
 		expect(restoredSetEvents).toContainEqual<unknown>(
-			objectContaining({ sessionEntityId: restoredWorkoutId }),
+			objectContaining({
+				sessionEntityId: restoredWorkoutId,
+				properties: objectContaining({ occurrenceKey: facts.occurrenceKey }),
+			}),
 		);
 		expect(
 			(yield* findRelationshipBySchema(target.client, {

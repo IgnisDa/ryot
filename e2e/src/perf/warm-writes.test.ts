@@ -2,9 +2,9 @@ import type { CommittedChanges } from "@ryot-io/contract/modules/changes/change-
 import { EntityId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import {
-	workoutDeleteRecipe,
-	workoutEditorSaveRecipe,
-} from "@ryot-io/fitness-plugin/contracts/operation-recipes";
+	workoutDeleteContract,
+	workoutEditorSaveContract,
+} from "@ryot-io/fitness-plugin/contracts/operation-contracts";
 import { exerciseKindSchema } from "@ryot-io/fitness-plugin/exercise-kinds";
 import { WorkoutSetMeasurementsSchema } from "@ryot-io/fitness-plugin/workout-records";
 import {
@@ -12,13 +12,13 @@ import {
 	WorkoutSetLotSchema,
 } from "@ryot-io/fitness-plugin/workout-set";
 import {
-	mediaActivityDeleteRecipe,
-	mediaActivityLogRecipe,
-	mediaReviewCreateRecipe,
-	mediaReviewDeleteRecipe,
-} from "@ryot-io/media-plugin/contracts/operation-recipes";
+	mediaActivityDeleteContract,
+	mediaActivityLogContract,
+	mediaReviewCreateContract,
+	mediaReviewDeleteContract,
+} from "@ryot-io/media-plugin/contracts/operation-contracts";
 import type { MediaActivityEntry } from "@ryot-io/media-plugin/shared/media-activity-operations";
-import type { OperationRecipe } from "@ryot-io/plugin-kit/operations";
+import type { OperationContract } from "@ryot-io/plugin-kit/operations";
 import { Effect, Predicate, Schema } from "effect";
 import type { HttpClient } from "effect/http";
 
@@ -57,12 +57,15 @@ const submission = () => ({
 	submittedAt: new Date().toISOString(),
 });
 
-const commit = <Input, InputEncoded extends JsonValue, Output, OutputEncoded>(
+const commit = <
+	Input extends Schema.Codec<unknown, JsonValue>,
+	Output extends Schema.Codec<unknown, unknown>,
+>(
 	client: Client,
-	recipe: OperationRecipe<Input, InputEncoded, Output, OutputEncoded>,
-	input: Input,
+	contract: OperationContract<Input, Output>,
+	input: NoInfer<Input["Type"]>,
 ) =>
-	invokeCommittingOperation(client, recipe, input, { idempotencyKey: crypto.randomUUID() }).pipe(
+	invokeCommittingOperation(client, contract, input, { idempotencyKey: crypto.randomUUID() }).pipe(
 		Effect.map(({ committed }) => committed),
 	);
 
@@ -91,7 +94,7 @@ const SetRows = Schema.Array(
 			exerciseKind: exerciseKindSchema,
 			restTime: Schema.optional(Schema.Finite),
 			setLot: Schema.optional(WorkoutSetLotSchema),
-			exerciseOrder: Schema.optional(Schema.Finite),
+			occurrenceKey: Schema.optional(Schema.Finite),
 		}),
 	}),
 );
@@ -127,9 +130,9 @@ const reviewScenario = Effect.fn("reviewScenario")(function* (
 	let eventId = target.id;
 	return {
 		info: { subjectHistory: target.history },
-		act: (client) => commit(client, mediaReviewDeleteRecipe, { ...submission(), eventId }),
+		act: (client) => commit(client, mediaReviewDeleteContract, { ...submission(), eventId }),
 		undo: (client) =>
-			commit(client, mediaReviewCreateRecipe, {
+			commit(client, mediaReviewCreateContract, {
 				entityId: target.entityId,
 				text: properties.text ?? null,
 				rating: properties.rating ?? null,
@@ -147,9 +150,9 @@ const activityScenario = (info: Scenario["info"], entry: MediaActivityEntry): Sc
 	return {
 		info,
 		undo: (client) =>
-			commit(client, mediaActivityDeleteRecipe, { ...submission(), eventIds: created }),
+			commit(client, mediaActivityDeleteContract, { ...submission(), eventIds: created }),
 		act: (client) =>
-			commit(client, mediaActivityLogRecipe, { ...submission(), entry }).pipe(
+			commit(client, mediaActivityLogContract, { ...submission(), entry }).pipe(
 				Effect.tap((changes) =>
 					Effect.sync(() => {
 						created = eventIds(changes);
@@ -234,7 +237,7 @@ const workoutScenario = (
 	return {
 		info: { sets, history, exercises: occurrences.length },
 		undo: (client) =>
-			commit(client, workoutDeleteRecipe, {
+			commit(client, workoutDeleteContract, {
 				...submission(),
 				entityId: EntityId.make(requirePresent(workoutId, "Expected the saved workout")),
 			}),
@@ -242,7 +245,7 @@ const workoutScenario = (
 			const endedAt = Date.now() - 5000;
 			const startedAt = endedAt - 3_600_000;
 			let index = 0;
-			return commit(client, workoutEditorSaveRecipe, {
+			return commit(client, workoutEditorSaveContract, {
 				...submission(),
 				data: workoutData({
 					name: "Measurement workout",
@@ -333,9 +336,14 @@ const repeatLatestScenario = Effect.fn("repeatLatestScenario")(function* (
 	for (const workout of workouts) {
 		sets = yield* db.query(
 			SetRows,
-			`select entity_id as "entityId", properties from event
-			where session_entity_id = $1 and event_schema_slug = 'workout-set'
-			order by (properties->>'exerciseOrder')::int, (properties->>'setOrder')::int`,
+			`select s.entity_id as "entityId", s.properties from event s
+			join event a on a.session_entity_id = s.session_entity_id
+				and a.entity_id = s.entity_id and a.user_id = s.user_id
+				and a.event_schema_plugin_id = s.event_schema_plugin_id
+				and a.event_schema_slug = 'workout-exercise'
+				and a.properties->'occurrenceKey' = s.properties->'occurrenceKey'
+			where s.session_entity_id = $1 and s.event_schema_slug = 'workout-set'
+			order by (a.properties->>'exerciseOrder')::int, (s.properties->>'setOrder')::int`,
 			[workout.id],
 		);
 		if (sets.every(complete)) {
@@ -347,10 +355,10 @@ const repeatLatestScenario = Effect.fn("repeatLatestScenario")(function* (
 	}
 	const occurrences = new Map<number, { sets: StoredSet[]; exerciseId: EntityId }>();
 	for (const set of sets) {
-		const order = set.properties.exerciseOrder ?? 0;
-		const occurrence = occurrences.get(order) ?? { sets: [], exerciseId: set.entityId };
+		const key = set.properties.occurrenceKey ?? 0;
+		const occurrence = occurrences.get(key) ?? { sets: [], exerciseId: set.entityId };
 		occurrence.sets.push(set);
-		occurrences.set(order, occurrence);
+		occurrences.set(key, occurrence);
 	}
 	return workoutScenario(sets.length, [...occurrences.values()]);
 });
