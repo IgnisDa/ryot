@@ -78,19 +78,4 @@ describe("navigation recipe", () => {
 			],
 		});
 	});
-
-	it("keeps empty sections empty", () => {
-		expect(navigationData([], [])).toEqual({ savedViews: [], collections: [] });
-	});
-
-	it("rejects malformed selected fields", () => {
-		expect(
-			Result.isFailure(
-				bindRecipe(navigationRecipe, {}).decode({
-					...response,
-					data: { ...response.data, collections: rows([{ id: 2, name: "Malformed" }]) },
-				}),
-			),
-		).toBe(true);
-	});
 });

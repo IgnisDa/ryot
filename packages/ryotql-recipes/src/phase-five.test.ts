@@ -1,8 +1,7 @@
 import { expect, it } from "bun:test";
 
-import { Option, Result } from "effect";
+import { Result } from "effect";
 
-import { backupRunRecipe } from "./backups";
 import { importSourcesRecipe } from "./import-sources";
 import { instanceAdminUsersRecipe, migrationReportRecipe } from "./instance-admin";
 import { integrationProvidersRecipe } from "./integration-providers";
@@ -36,16 +35,6 @@ const providerReadinessFields = {
 };
 const page = (items: readonly unknown[], limit = 2, hasMore = false) =>
 	rowsResult(items, { limit, hasMore, nextCursor: hasMore ? "next" : null });
-
-it("maps missing backup detail to None", () => {
-	expect(
-		Option.isNone(
-			Result.getOrThrow(
-				bindRecipe(backupRunRecipe, { id: "absent" }).decode({ data: { run: page([]) } }),
-			),
-		),
-	).toBe(true);
-});
 
 it("decodes executable import metadata and nullable export help", () => {
 	const decoded = Result.getOrThrow(

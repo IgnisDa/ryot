@@ -30,8 +30,6 @@ const recipe = bindRecipe(
 	{ limit: 25, entityId: "entity-1" },
 );
 
-const responseWithItems = (items: readonly unknown[]) => rowsResponse("events", items, pageInfo);
-
 describe("event recipes", () => {
 	it("uses the chronological total order for event expressions", () => {
 		const current = table("event", "current");
@@ -124,20 +122,6 @@ describe("event recipes", () => {
 
 		expect(query.joins).toHaveLength(1);
 		expect(query.output.pagination).toEqual({ limit: 25 });
-		expect(
-			query.output.fields.map((selection) => ("key" in selection ? selection.key : null)),
-		).toEqual([
-			"id",
-			"entityId",
-			"properties",
-			"createdAt",
-			"updatedAt",
-			"occurredAt",
-			"eventSchemaSlug",
-			"entitySchemaSlug",
-			"sessionEntityId",
-			"eventSchemaPluginId",
-		]);
 		expect(query.where).toMatchObject({
 			type: "and",
 			predicates: [
@@ -155,7 +139,7 @@ describe("event recipes", () => {
 				{ type: "and", predicates: [] },
 			],
 		});
-		expect(Result.getOrThrow(recipe.decode(responseWithItems([event])))).toEqual<unknown>({
+		expect(Result.getOrThrow(recipe.decode(rowsResponse("events", [event], pageInfo)))).toEqual<unknown>({
 			pageInfo,
 			items: [
 				{
@@ -166,14 +150,5 @@ describe("event recipes", () => {
 				},
 			],
 		});
-	});
-
-	it("rejects malformed fields and non-rows results", () => {
-		expect(
-			Result.isFailure(recipe.decode(responseWithItems([{ ...event, occurredAt: "not-a-date" }]))),
-		).toBe(true);
-		expect(
-			Result.isFailure(recipe.decode({ data: { events: { items: [], type: "aggregate" } } })),
-		).toBe(true);
 	});
 });

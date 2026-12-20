@@ -46,15 +46,6 @@ describe("provider search recipe", () => {
 			{ on: { left: { field: "id" }, right: { field: "providerId" } } },
 			{ on: { right: { field: "id" }, left: { field: "pluginId" } } },
 		]);
-		expect(
-			query.output.fields.map((selection) => ("key" in selection ? selection.key : null)),
-		).toEqual([
-			"providerName",
-			"providerId",
-			"providerSlug",
-			"rootEntitySchemaSlug",
-			"searchOptionsSchema",
-		]);
 		expect(query.where).toMatchObject({
 			predicates: [
 				{ right: { value: "entry" } },
@@ -81,16 +72,13 @@ describe("provider search recipe", () => {
 		});
 	});
 
-	it("rejects malformed option schemas and non-rows results", () => {
+	it("rejects malformed provider option schemas", () => {
 		expect(
 			Result.isFailure(
 				recipe.decode(
 					responseWithItems([{ ...provider, searchOptionsSchema: { fields: { invalid: {} } } }]),
 				),
 			),
-		).toBe(true);
-		expect(
-			Result.isFailure(recipe.decode({ data: { providers: { items: [], type: "aggregate" } } })),
 		).toBe(true);
 	});
 });

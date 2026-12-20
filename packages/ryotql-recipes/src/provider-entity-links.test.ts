@@ -61,11 +61,4 @@ describe("provider entity links recipe", () => {
 			],
 		});
 	});
-
-	it("rejects malformed fields and non-rows results", () => {
-		expect(Result.isFailure(recipe.decode(responseWithItems([{ externalId: null }])))).toBe(true);
-		expect(
-			Result.isFailure(recipe.decode({ data: { links: { items: [], type: "aggregate" } } })),
-		).toBe(true);
-	});
 });

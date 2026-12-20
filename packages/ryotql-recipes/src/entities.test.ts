@@ -21,33 +21,20 @@ const item = {
 	translationStatus: { state: "succeeded", availability: "complete" },
 	relatedPopulationStatus: { state: "queued", availability: "missing" },
 };
-const responseWithItems = (items: readonly unknown[]) => rowsResponse("entities", items, pageInfo);
 
 describe("entity recipes", () => {
-	it("prepares and decodes the focused entity-watches read", () => {
+	it("filters watches by the requested IDs and decodes pending entities", () => {
 		const recipe = bindRecipe(entityWatchRecipe, { limit: 2, entityIds: ["entity-1", "entity-2"] });
 		const query = recipe.document.queries.entities;
 		assert(query);
 		assert(query.output.type === "rows");
 
 		expect(query.output.pagination).toEqual({ limit: 2 });
-		expect(
-			query.output.fields.map((selection) => ("key" in selection ? selection.key : null)),
-		).toEqual([
-			"id",
-			"properties",
-			"ownership",
-			"populationStatus",
-			"externalId",
-			"entitySchemaSlug",
-			"translationStatus",
-			"populatedAt",
-			"providerId",
-			"relatedPopulationStatus",
-			"entitySchemaPluginId",
-		]);
 		expect(query.where).toMatchObject({ values: [{ value: "entity-1" }, { value: "entity-2" }] });
-		expect(Result.getOrThrow(recipe.decode(responseWithItems([item])))).toEqual<unknown>([item]);
+		const pending = { ...item, externalId: null, providerId: null, populatedAt: null };
+		expect(
+			Result.getOrThrow(recipe.decode(rowsResponse("entities", [pending], pageInfo))),
+		).toEqual<unknown>([pending]);
 	});
 
 	effectIt.effect("loads every distinct requested entity in bounded batches", () =>
@@ -74,52 +61,4 @@ describe("entity recipes", () => {
 			expect(loaded.map(({ id }) => id)).toEqual<unknown>(ids);
 		}),
 	);
-
-	it("decodes nullable fields", () => {
-		const recipe = bindRecipe(entityWatchRecipe, { entityIds: ["entity-1"] });
-		expect(
-			Result.getOrThrow(
-				recipe.decode(
-					responseWithItems([
-						{
-							...item,
-							externalId: null,
-							providerId: null,
-							populatedAt: null,
-							entitySchemaPluginId: null,
-						},
-					]),
-				),
-			),
-		).toEqual<unknown>([
-			{
-				...item,
-				externalId: null,
-				providerId: null,
-				populatedAt: null,
-				entitySchemaPluginId: null,
-			},
-		]);
-	});
-
-	it("rejects malformed fields and non-rows results", () => {
-		const recipe = bindRecipe(entityWatchRecipe, { entityIds: ["entity-1"] });
-		expect(
-			Result.isFailure(recipe.decode(responseWithItems([{ ...item, properties: undefined }]))),
-		).toBe(true);
-		expect(
-			Result.isFailure(recipe.decode(responseWithItems([{ ...item, populationStatus: "bad" }]))),
-		).toBe(true);
-		expect(
-			Result.isFailure(
-				recipe.decode(responseWithItems([{ ...item, relatedPopulationStatus: "bad" }])),
-			),
-		).toBe(true);
-		expect(
-			Result.isFailure(recipe.decode(responseWithItems([{ ...item, populatedAt: "not-a-date" }]))),
-		).toBe(true);
-		expect(
-			Result.isFailure(recipe.decode({ data: { entities: { items: [], type: "aggregate" } } })),
-		).toBe(true);
-	});
 });

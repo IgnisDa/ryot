@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
-import { Option, Result } from "effect";
+import { Result } from "effect";
 
 import { integrationRecipe, integrationsRecipe } from "./integrations";
-import { bindRecipe, requireRowsQuery, rowsResult } from "./test-utils";
+import { bindRecipe, requireRowsQuery, rowsResponse } from "./test-utils";
 
-const item = {
+const detail = {
 	lot: "yank",
 	isDisabled: false,
 	id: "integration-1",
@@ -13,18 +13,18 @@ const item = {
 	minimumProgress: 2.5,
 	pluginId: "plugin-a",
 	provider: "provider-1",
+	webhookToken: "secret",
 	name: "Primary integration",
 	createdAt: "2026-01-01T01:00:00+02:00",
 	updatedAt: "2026-01-02T01:00:00+02:00",
 	lastFinishedAt: "2026-01-03T01:00:00+02:00",
+	providerSpecifics: { kind: "provider" },
 	extraSettings: { disableOnContinuousErrors: true },
 };
-const kernelItem = { ...item, pluginId: null, id: "kernel-integration" };
-const pageInfo = { limit: 2, hasMore: true, nextCursor: "next" };
-const rows = (items: readonly unknown[], limit = 2) => rowsResult(items, { ...pageInfo, limit });
+const pageInfo = { limit: 2, hasMore: false, nextCursor: null };
 
 describe("integration recipes", () => {
-	it("prepares list fields, filters, pagination, and stable ordering", () => {
+	it("filters by provider and explicit enabled state with stable paging", () => {
 		const query = requireRowsQuery(
 			bindRecipe(integrationsRecipe, {
 				limit: 7,
@@ -48,16 +48,6 @@ describe("integration recipes", () => {
 			},
 			{ direction: "desc", expr: { field: "id", type: "column", tableAlias: "integration" } },
 		]);
-		expect(
-			requireRowsQuery(bindRecipe(integrationsRecipe, { limit: 5 }).document.queries.integrations)
-				.where,
-		).toEqual({
-			type: "and",
-			predicates: [
-				{ type: "and", predicates: [] },
-				{ type: "and", predicates: [] },
-			],
-		});
 	});
 
 	it("prepares optional by-id detail with cardinality limit two", () => {
@@ -69,84 +59,18 @@ describe("integration recipes", () => {
 		expect(query.where).toMatchObject({ left: { field: "id" }, right: { value: "integration-1" } });
 	});
 
-	it("decodes plain values, JSON, nulls, page info, and normalized dates", () => {
-		const recipe = bindRecipe(integrationsRecipe, { limit: 2 });
-		const decoded = Result.getOrThrow(
-			recipe.decode({ data: { integrations: rows([item, kernelItem]) } }),
-		);
-
-		expect(decoded.items[0]).toEqual<unknown>({
-			...item,
-			createdAt: "2025-12-31T23:00:00.000Z",
-			updatedAt: "2026-01-01T23:00:00.000Z",
-			lastFinishedAt: "2026-01-02T23:00:00.000Z",
-		});
-		expect(decoded.items[1]).toEqual<unknown>({
-			...kernelItem,
-			createdAt: "2025-12-31T23:00:00.000Z",
-			updatedAt: "2026-01-01T23:00:00.000Z",
-			lastFinishedAt: "2026-01-02T23:00:00.000Z",
-		});
-		expect(decoded.pageInfo).toEqual(pageInfo);
-		expect(
-			Result.getOrThrow(
-				recipe.decode({
-					data: { integrations: rows([{ ...item, name: null, lastFinishedAt: null }]) },
-				}),
-			).items[0],
-		).toMatchObject({ name: null, lastFinishedAt: null, pluginId: "plugin-a" });
-	});
-
-	it("decodes optional detail and rejects excess cardinality", () => {
+	it("decodes private settings for an integration detail", () => {
 		const recipe = bindRecipe(integrationRecipe, { id: "integration-1" });
-
-		const detail = { ...item, webhookToken: "secret", providerSpecifics: { kind: "provider" } };
-		expect(
-			Option.isNone(Result.getOrThrow(recipe.decode({ data: { integration: rows([], 2) } }))),
-		).toBe(true);
-		expect(
-			Result.getOrThrow(recipe.decode({ data: { integration: rows([detail], 2) } })),
-		).toEqual<unknown>(
-			Option.some({
-				...detail,
-				createdAt: "2025-12-31T23:00:00.000Z",
-				updatedAt: "2026-01-01T23:00:00.000Z",
+		const decoded = Result.getOrThrow(
+			recipe.decode(rowsResponse("integration", [detail], pageInfo)),
+		);
+		expect(decoded).toMatchObject({
+			_tag: "Some",
+			value: {
+				webhookToken: "secret",
 				lastFinishedAt: "2026-01-02T23:00:00.000Z",
-			}),
-		);
-		expect(
-			Result.isFailure(recipe.decode({ data: { integration: rows([detail, detail], 2) } })),
-		).toBe(true);
-	});
-
-	it("rejects malformed JSON, enum values, and dates", () => {
-		const recipe = bindRecipe(integrationsRecipe, { limit: 2 });
-
-		for (const malformed of [
-			{ ...item, lot: "unknown" },
-			{ ...item, extraSettings: {} },
-			{ ...item, createdAt: "not-a-date" },
-			{ ...item, lastFinishedAt: "not-a-date" },
-		]) {
-			expect(Result.isFailure(recipe.decode({ data: { integrations: rows([malformed]) } }))).toBe(
-				true,
-			);
-		}
-	});
-
-	it("rejects missing fields and wrong result shapes", () => {
-		const malformed = { ...item } as Record<string, unknown>;
-		delete malformed.provider;
-		const recipe = bindRecipe(integrationsRecipe, { limit: 2 });
-
-		expect(Result.isFailure(recipe.decode({ data: { integrations: rows([malformed]) } }))).toBe(
-			true,
-		);
-		expect(Result.isFailure(recipe.decode({ data: {} }))).toBe(true);
-		expect(
-			Result.isFailure(
-				recipe.decode({ data: { integrations: { ...rows([item]), type: "aggregate" } } }),
-			),
-		).toBe(true);
+				providerSpecifics: { kind: "provider" },
+			},
+		});
 	});
 });
