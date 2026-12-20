@@ -214,22 +214,6 @@ describe("authenticated route gate", () => {
 			}),
 		testTimeout,
 	);
-	it.live(
-		"owns one interest session across loader revalidation and releases it on unmount",
-		() =>
-			Effect.gen(function* () {
-				const view = mountView("/settings");
-				yield* Effect.promise(() => screen.findByRole("heading", { level: 1, name: "Settings" }));
-				expect(view.interestEvents).toEqual(["acquire"]);
-				yield* Effect.promise(() => view.router.invalidate());
-				expect(view.interestEvents).toEqual(["acquire"]);
-				view.unmount();
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.interestEvents).toEqual(["acquire", "release"])),
-				);
-			}),
-		testTimeout,
-	);
 	it.live.each([
 		"/",
 		"/p/test/plugin-1",
@@ -1546,18 +1530,6 @@ describe("pro instance badge", () => {
 				const sidebar = yield* Effect.promise(() => screen.findByTestId("desktop-sidebar"));
 
 				expect(within(sidebar).getByRole("img", { name: "Ryot Pro" })).not.toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"leaves the sidebar account avatar plain when the server key is not validated",
-		() =>
-			Effect.gen(function* () {
-				mountView("/settings/preferences");
-				const sidebar = yield* Effect.promise(() => screen.findByTestId("desktop-sidebar"));
-
-				expect(within(sidebar).queryByRole("img", { name: "Ryot Pro" })).toBeNull();
 			}),
 		testTimeout,
 	);

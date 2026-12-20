@@ -281,7 +281,9 @@ describe("background submission tray", () => {
 				const [entry] = tray.getSnapshot().entries;
 				expect(entry.state).toEqual({ status: "failed", reason: "transport" });
 
-				expect(tray.retry(entry.id, catalog)).toBe(true);
+				const { action } = present(tray, entry);
+				expect(action?.label).toBe("Try again");
+				action?.onClick();
 				yield* drain;
 				expect(test.calls).toHaveLength(2);
 				const [first, second] = test.calls.map(({ invocation }) => invocation);
@@ -300,33 +302,6 @@ describe("background submission tray", () => {
 				yield* reply(test, 1)({ value: null, outcome: "success", committed: { events: [] } });
 				expect(settled.at(-1)).toEqual({ status: "succeeded" });
 				expect(hints).toEqual(["hint"]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"offers Retry for an unconfirmed submission and resends the same input and key",
-		() =>
-			Effect.gen(function* () {
-				const test = harness();
-				const tray = yield* openTray(test);
-				tray.reserve({ target: journal, binding: binding(), request: request("k1") })?.start();
-				yield* drain;
-				yield* reply(test, 0)({ outcome: "failure", reason: "transport" });
-				const [entry] = tray.getSnapshot().entries;
-				const presented = present(tray, entry);
-				expect(presented).toMatchObject({
-					tone: "error",
-					source: "Journal",
-					title: "Logged k1",
-					action: { label: "Try again" },
-					status: "Couldn't confirm it was saved",
-					detail: "It may have been saved. Retrying won't save it twice.",
-				});
-
-				presented.action?.onClick();
-				yield* drain;
-				expect(test.calls[1].invocation.request).toEqual(test.calls[0].invocation.request);
 			}),
 		testTimeout,
 	);

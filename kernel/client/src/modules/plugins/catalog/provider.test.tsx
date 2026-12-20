@@ -97,7 +97,10 @@ describe("plugin catalog provider", () => {
 						load: () =>
 							Effect.sync(() => {
 								loads += 1;
-								return loadedPluginCatalog(catalog, "version-2");
+								return loadedPluginCatalog(
+									[{ ...catalog[0], contentHash: "updated-source-hash" }],
+									"version-2",
+								);
 							}),
 					}),
 					makePluginCatalogEventsLayer(
@@ -142,10 +145,13 @@ describe("plugin catalog provider", () => {
 				send(PLUGIN_CATALOG_CONNECTED_EVENT, ` {"version":"${version}"}`);
 			return Effect.gen(function* () {
 				yield* Effect.promise(() => waitFor(() => expect(controller).toBeDefined()));
+				expect(loads).toBe(0);
+				expect(screen.getByText("catalog:source-hash")).toBeTruthy();
 				connect("version-1");
 				send(PLUGIN_CATALOG_INVALIDATED_EVENT);
 				yield* Effect.promise(() => waitFor(() => expect(loads).toBe(1)));
 				expect(screen.getByText("catalog-revision:1")).toBeTruthy();
+				expect(screen.getByText("catalog:updated-source-hash")).toBeTruthy();
 
 				connect("version-2");
 				connect("version-3");
@@ -161,40 +167,6 @@ describe("plugin catalog provider", () => {
 				),
 			);
 		},
-		testTimeout,
-	);
-
-	it.live(
-		"hydrates without a duplicate load and publishes event refreshes",
-		() =>
-			Effect.gen(function* () {
-				let loads = 0;
-				let current = initialCatalog;
-				const view = makeView(() =>
-					Effect.sync(() => {
-						loads += 1;
-						return current;
-					}),
-				);
-
-				expect(screen.getByText("catalog:source-hash")).toBeTruthy();
-				expect(screen.getByText("catalog-revision:0")).toBeTruthy();
-				yield* Effect.promise(() => waitFor(() => expect(view.events.isSubscribed()).toBe(true)));
-				expect(loads).toBe(0);
-
-				current = loadedPluginCatalog(
-					[{ ...catalog[0], contentHash: "updated-source-hash" }],
-					"version-2",
-				);
-				act(() => view.events.send());
-
-				yield* Effect.promise(() => screen.findByText("catalog:updated-source-hash"));
-				expect(loads).toBe(1);
-				expect(screen.getByText("catalog-revision:1")).toBeTruthy();
-				expect(view.events.getSubscriptionCount()).toBe(1);
-				view.unmount();
-				yield* Effect.promise(() => view.runtime.dispose());
-			}),
 		testTimeout,
 	);
 

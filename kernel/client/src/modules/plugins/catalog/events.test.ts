@@ -125,7 +125,7 @@ const waitUntil = (predicate: () => boolean, message: string) =>
 
 describe("plugin catalog events service", () => {
 	it.live(
-		"routes the connected version and invalidations but not heartbeats",
+		"routes connected versions and chunked invalidations without routing unrelated events",
 		() => {
 			const { runtime, streams, requests } = makeRuntime({ token: "token-1" });
 			const { events, listeners } = recordEvents();
@@ -148,46 +148,14 @@ describe("plugin catalog events service", () => {
 					waitUntil(() => events.length === 1, "connection was never routed"),
 				);
 				streams[0]?.send(": ping\n\n");
-				streams[0]?.send(`${frame("unrelated")}${frame(PLUGIN_CATALOG_INVALIDATED_EVENT)}`);
+				streams[0]?.send(`${frame("unrelated")}event: ${PLUGIN_CATALOG_INVALIDATED_EVENT}`);
+				streams[0]?.send("\nid: 7\nretry: 5000\ndata:");
+				streams[0]?.send("\n\n");
 				yield* Effect.promise(() =>
 					waitUntil(() => events.length === 2, "catalog invalidation was never routed"),
 				);
 				yield* Effect.sleep("20 millis");
 				expect(events).toEqual(["connected:version-1", "invalidated"]);
-			}).pipe(
-				Effect.ensuring(
-					Fiber.interrupt(subscription).pipe(
-						Effect.andThen(Effect.promise(() => runtime.dispose())),
-					),
-				),
-			);
-		},
-		testTimeout,
-	);
-
-	it.live(
-		"routes events split across chunk boundaries",
-		() => {
-			const { runtime, streams } = makeRuntime({ token: "token-1" });
-			const { events, listeners } = recordEvents();
-			const subscription = runtime.runFork(
-				Effect.flatMap(PluginCatalogEventsService, (service) =>
-					service.subscribe(scope, listeners),
-				),
-			);
-
-			return Effect.gen(function* () {
-				yield* Effect.promise(() =>
-					waitUntil(() => streams.length === 1, "stream was never opened"),
-				);
-				streams[0]?.send(`event: ${PLUGIN_CATALOG_INVALIDATED_EVENT}`);
-				streams[0]?.send("\nid: 7\nretry: 5000\ndata:");
-				expect(events).toEqual([]);
-				streams[0]?.send("\n\n");
-				yield* Effect.promise(() =>
-					waitUntil(() => events.length === 1, "chunked catalog event was never routed"),
-				);
-				expect(events).toEqual(["invalidated"]);
 			}).pipe(
 				Effect.ensuring(
 					Fiber.interrupt(subscription).pipe(

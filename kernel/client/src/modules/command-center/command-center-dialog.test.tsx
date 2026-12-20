@@ -131,6 +131,7 @@ describe("command center dialog", () => {
 			yield* Effect.promise(() =>
 				waitFor(() => expect(activeLabel()).toBe('Find "example" to add')),
 			);
+			expect(screen.getByRole("status").textContent).toBe('No matches for "example"');
 			fireEvent.keyDown(input(), { key: "Enter" });
 			yield* Effect.promise(() => waitFor(() => expect(added).toEqual(["example"])));
 		}),
@@ -165,23 +166,17 @@ describe("command center dialog", () => {
 
 		expect(activeLabel()).toBe("Alpha");
 		fireEvent.keyDown(input(), { key: "ArrowDown" });
+		expect(activeLabel()).toBe("Beta");
+		fireEvent.keyDown(input(), { key: "ArrowDown" });
+		expect(activeLabel()).toBe("Gamma");
+		fireEvent.keyDown(input(), { key: "ArrowUp" });
+		expect(activeLabel()).toBe("Beta");
 		fireEvent.keyDown(input(), { key: "ArrowDown" });
 		fireEvent.keyDown(input(), { key: "ArrowDown" });
 		expect(activeLabel()).toBe(`Ask Ryo "what's next"`);
 		fireEvent.keyDown(input(), { key: "Enter" });
 		expect(asked).toEqual(["what's next"]);
 		expect(selected).toEqual([]);
-	});
-
-	it("moves the active option with the arrow keys", () => {
-		render(<Harness results={results()} />);
-
-		fireEvent.keyDown(input(), { key: "ArrowDown" });
-		expect(activeLabel()).toBe("Beta");
-		fireEvent.keyDown(input(), { key: "ArrowDown" });
-		expect(activeLabel()).toBe("Gamma");
-		fireEvent.keyDown(input(), { key: "ArrowUp" });
-		expect(activeLabel()).toBe("Beta");
 	});
 
 	it("keeps the highlighted option while it stays in the results", () => {
@@ -273,17 +268,6 @@ describe("command center dialog", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
 		expect(retried).toEqual(["retry"]);
-	});
-
-	it("shows the empty state above the remaining actions", () => {
-		render(
-			<Harness added={[]} initialQuery="zzz" results={results({ groups: [], empty: true })} />,
-		);
-
-		expect(screen.getByRole("status").textContent).toBe('No matches for "zzz"');
-		expect(screen.getAllByRole("option").map(({ textContent }) => textContent)).toEqual([
-			'Find "zzz" to add',
-		]);
 	});
 
 	it.live("widens the search from the actions and narrows it again from the chip", () =>

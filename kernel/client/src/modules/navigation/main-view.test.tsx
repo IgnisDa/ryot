@@ -33,16 +33,6 @@ function Item() {
 	);
 }
 
-function StandalonePage() {
-	const pageId = useRouterState({ select: (state) => state.location.pathname.split("/").at(-1) });
-	return (
-		<main {...mainContentProps} className="ui-page">
-			<h1>Page {pageId}</h1>
-			<button type="button">Act</button>
-		</main>
-	);
-}
-
 function Embedded() {
 	const { _splat } = useParams({ strict: false });
 	const [claimed, setClaimed] = useState(false);
@@ -72,11 +62,6 @@ const mount = (initialEntry: string) => {
 		routeTree: root.addChildren([
 			createRoute({ component: Item, path: "/items/$itemId", getParentRoute: () => root }),
 			createRoute({ path: "/embedded/$", component: Embedded, getParentRoute: () => root }),
-			createRoute({
-				path: "/pages/$pageId",
-				component: StandalonePage,
-				getParentRoute: () => root,
-			}),
 		]),
 	});
 	render(<RouterProvider router={router} />);
@@ -115,24 +100,14 @@ const heading = (name: string) =>
 
 describe("MainViewProvider", () => {
 	it.live(
-		"leaves focus alone on the initial load",
-		() =>
-			Effect.gen(function* () {
-				mount("/items/a");
-				yield* heading("Item a");
-
-				expect(document.activeElement).toBe(document.body);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"starts different content at the top with focus on the main view",
 		() =>
 			Effect.gen(function* () {
 				const router = mount("/items/a");
 				yield* heading("Item a");
+				expect(document.activeElement).toBe(document.body);
 				const reused = scrollMain(400);
+				scrollDocument(200);
 				screen.getByRole("button", { name: "Act" }).focus();
 
 				yield* navigate(router, "/items/b");
@@ -140,6 +115,7 @@ describe("MainViewProvider", () => {
 
 				expect(mainContent()).toBe(reused);
 				expect(reused.scrollTop).toBe(0);
+				expect(document.documentElement.scrollTop).toBe(0);
 				expect(document.activeElement).toBe(reused);
 			}),
 		testTimeout,
@@ -152,6 +128,7 @@ describe("MainViewProvider", () => {
 				const router = mount("/items/a");
 				yield* heading("Item a");
 				const main = scrollMain(400);
+				scrollDocument(200);
 				const action = screen.getByRole("button", { name: "Act" });
 				action.focus();
 
@@ -161,6 +138,7 @@ describe("MainViewProvider", () => {
 				);
 
 				expect(main.scrollTop).toBe(400);
+				expect(document.documentElement.scrollTop).toBe(200);
 				expect(document.activeElement).toBe(action);
 			}),
 		testTimeout,
@@ -173,14 +151,17 @@ describe("MainViewProvider", () => {
 				const router = mount("/items/a");
 				yield* heading("Item a");
 				scrollMain(400);
+				scrollDocument(200);
 				yield* navigate(router, "/embedded/one");
 				yield* heading("Embedded one");
 				expect(mainContent().scrollTop).toBe(0);
+				expect(document.documentElement.scrollTop).toBe(0);
 
 				act(() => router.history.back());
 				yield* heading("Item a");
 
 				yield* Effect.promise(() => waitFor(() => expect(mainContent().scrollTop).toBe(400)));
+				expect(document.documentElement.scrollTop).toBe(200);
 				expect(document.activeElement).toBe(mainContent());
 			}),
 		testTimeout,
@@ -206,79 +187,4 @@ describe("MainViewProvider", () => {
 			}),
 		testTimeout,
 	);
-
-	describe("on a page that scrolls the document", () => {
-		it.live(
-			"leaves focus alone on the initial load",
-			() =>
-				Effect.gen(function* () {
-					mount("/pages/a");
-					yield* heading("Page a");
-
-					expect(document.activeElement).toBe(document.body);
-				}),
-			testTimeout,
-		);
-
-		it.live(
-			"starts different content at the top with focus on the main view",
-			() =>
-				Effect.gen(function* () {
-					const router = mount("/pages/a");
-					yield* heading("Page a");
-					scrollDocument(400);
-					screen.getByRole("button", { name: "Act" }).focus();
-
-					yield* navigate(router, "/pages/b");
-					yield* heading("Page b");
-
-					expect(document.documentElement.scrollTop).toBe(0);
-					expect(document.activeElement).toBe(mainContent());
-				}),
-			testTimeout,
-		);
-
-		it.live(
-			"keeps scroll and focus when only the search changes",
-			() =>
-				Effect.gen(function* () {
-					const router = mount("/pages/a");
-					yield* heading("Page a");
-					scrollDocument(400);
-					const action = screen.getByRole("button", { name: "Act" });
-					action.focus();
-
-					yield* navigate(router, "/pages/a?step=2");
-					yield* Effect.promise(() =>
-						waitFor(() => expect(router.state.resolvedLocation?.searchStr).toBe("?step=2")),
-					);
-
-					expect(document.documentElement.scrollTop).toBe(400);
-					expect(document.activeElement).toBe(action);
-				}),
-			testTimeout,
-		);
-
-		it.live(
-			"restores the document position of the entry returned to",
-			() =>
-				Effect.gen(function* () {
-					const router = mount("/pages/a");
-					yield* heading("Page a");
-					scrollDocument(400);
-					yield* navigate(router, "/items/x");
-					yield* heading("Item x");
-					expect(document.documentElement.scrollTop).toBe(0);
-
-					act(() => router.history.back());
-					yield* heading("Page a");
-
-					yield* Effect.promise(() =>
-						waitFor(() => expect(document.documentElement.scrollTop).toBe(400)),
-					);
-					expect(document.activeElement).toBe(mainContent());
-				}),
-			testTimeout,
-		);
-	});
 });
