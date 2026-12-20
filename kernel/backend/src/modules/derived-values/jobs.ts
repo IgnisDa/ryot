@@ -23,7 +23,7 @@ const FoldJobLive = registerSandboxJobHandler(FoldJob, ({ userId, pluginId, enti
 		const marks = yield* FoldMarks.make;
 		const folds = yield* Folds;
 		const mutations = yield* EventMutations;
-		const fold = mutations.fold({ userId, pluginId, entityIds, lane: "background" });
+		const fold = mutations.fold({ userId, pluginId, entityIds });
 		const subjects = entityIds.map((entityId) => ({ userId, entityId }));
 		const written = yield* entityIds.length > 1
 			? fold.pipe(
