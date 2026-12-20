@@ -38,7 +38,7 @@ export default defineOperation({
 			}
 			const revision = yield* executeRyotqlRecipe(
 				host.executeRyotql,
-				entityEventScopeRevisionRecipe,
+				entityEventScopeRevisionRecipe({ kind: "self" }),
 				{ entityId: input.entityId },
 			);
 			const occurrences = yield* readWorkoutOccurrences(host, input.entityId);

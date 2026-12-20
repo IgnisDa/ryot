@@ -100,7 +100,9 @@ export const loadWorkoutBaseline = (
 		const reference = yield* workoutReference(client);
 		const scopeRevision =
 			kind === "workout"
-				? yield* fitnessRecipes.execute(client, entityEventScopeRevisionRecipe, { entityId })
+				? yield* fitnessRecipes.execute(client, entityEventScopeRevisionRecipe(reference), {
+						entityId,
+					})
 				: undefined;
 		const entity = requirePresent(
 			yield* fitnessRecipes.execute(client, workoutEditorEntityRecipe({ reference }), {

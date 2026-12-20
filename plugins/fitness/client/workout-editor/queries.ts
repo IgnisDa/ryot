@@ -94,7 +94,9 @@ export const loadEditorSource = Effect.fnUntraced(function* (
 	const reference = client.pluginIdentity(PLUGIN_PACKAGE_ID);
 	const scopeRevision =
 		input.kind === "workout"
-			? yield* client.data.query(entityEventScopeRevisionRecipe, { entityId: input.entityId })
+			? yield* client.data.query(entityEventScopeRevisionRecipe(reference), {
+					entityId: input.entityId,
+				})
 			: undefined;
 	const entity = yield* client.data.query(workoutEditorEntityRecipe({ reference: reference }), {
 		entityId: input.entityId,

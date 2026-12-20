@@ -39,7 +39,7 @@ export default defineOperation({
 			const entry = yield* requireMeasurementEntry(entryId, host.executeRyotql);
 			const revision = yield* executeRyotqlRecipe(
 				host.executeRyotql,
-				entityEventScopeRevisionRecipe,
+				entityEventScopeRevisionRecipe({ kind: "self" }),
 				{ entityId: entryId },
 			);
 			const readings = yield* readMeasurementEntryReadings(entryId, host.executeRyotql);

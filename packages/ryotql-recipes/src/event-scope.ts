@@ -1,3 +1,4 @@
+import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
@@ -16,7 +17,7 @@ import { Result, Schema } from "effect";
 const eventScope = table("eventScope", "entityEventScope");
 
 /** The revision a change set's `events.baselines` names for the entity, zero while its scope has no row. */
-export const entityEventScopeRevisionRecipe = (() => {
+export const entityEventScopeRevisionRecipe = (reference: PluginIdentityReference) => {
 	const recipeParameters = parameters({
 		fields: {
 			entityId: {
@@ -35,10 +36,10 @@ export const entityEventScopeRevisionRecipe = (() => {
 				orderBy: [ascending(column(eventScope, "id"))],
 				selection: { revision: selectedField(column(eventScope, "revision"), Schema.Int) },
 				where: and(
-					schemaOwnerPredicate(eventScope, "eventSchemaPluginId", { kind: "self" }),
+					schemaOwnerPredicate(eventScope, "eventSchemaPluginId", reference),
 					eq(column(eventScope, "entityId"), recipeParameters.value("entityId")),
 				),
 			}),
 		},
 	});
-})();
+};

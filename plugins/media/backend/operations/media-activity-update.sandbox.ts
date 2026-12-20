@@ -234,9 +234,11 @@ export default defineOperation({
 			const eventId = EventId.make(target.id);
 			const moved = patch.entityId !== undefined;
 			const scopeRevision = moved
-				? yield* executeRyotqlRecipe(host.executeRyotql, entityEventScopeRevisionRecipe, {
-						entityId: input.expected.entityId,
-					})
+				? yield* executeRyotqlRecipe(
+						host.executeRyotql,
+						entityEventScopeRevisionRecipe({ kind: "self" }),
+						{ entityId: input.expected.entityId },
+					)
 				: undefined;
 			const unlinked = moved ? yield* reviewsNamingConsumption(host, target.id) : [];
 			return {
