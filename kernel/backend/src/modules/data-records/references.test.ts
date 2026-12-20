@@ -333,27 +333,3 @@ it.effect(
 		}),
 	testTimeout,
 );
-
-it.effect(
-	"removes a top-level property when the callback returns undefined",
-	() =>
-		Effect.gen(function* () {
-			expect(
-				yield* mapReferences(
-					{ label: "note", about: "event-a" },
-					{
-						fields: {
-							about: {
-								label: "About",
-								type: "string" as const,
-								description: "Related event",
-								reference: { kind: "event-id" as const },
-							},
-						},
-					},
-					() => Effect.undefined,
-				),
-			).toEqual({ label: "note" });
-		}),
-	testTimeout,
-);

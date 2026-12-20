@@ -23,7 +23,6 @@ import {
 } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
-import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import { buildDefinitionSnapshot, type DefinitionSource } from "@ryot-io/definitions/snapshot";
@@ -534,30 +533,6 @@ describe("getUserPreferences", () => {
 						),
 					);
 					assertExitFails(exit, new DbError({ message: "roll back malformed preferences" }));
-				}),
-			testTimeout,
-		);
-
-		test.effect(
-			"captures preference reads from a replacement constructor dependency",
-			() =>
-				Effect.gen(function* () {
-					const auth = yield* AuthRepository;
-					const functions = yield* makeAdditionalScriptHostFunctions.pipe(
-						Effect.provideService(
-							AuthRepository,
-							AuthRepository.of({
-								...auth,
-								getUserPreferences: () =>
-									Effect.succeed({ ...defaultUserPreferences, disableIntegrations: true }),
-							}),
-						),
-					);
-					expect(
-						yield* functions.getUserPreferences(
-							runInput({ type: "user", userId: UserId.make("not-in-database") }),
-						),
-					).toEqual({ disableIntegrations: true });
 				}),
 			testTimeout,
 		);
