@@ -505,6 +505,27 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					),
 				);
 			});
+			const hasValidatedSystemDefinitions = Effect.fn(
+				"PluginRepository.hasValidatedSystemDefinitions",
+			)(function* (fingerprint: string) {
+				const [row] = yield* database.run((db) =>
+					db.select().from(schema.systemDefinitionValidation),
+				);
+				return row?.fingerprint === fingerprint;
+			});
+			const recordSystemDefinitionValidation = Effect.fn(
+				"PluginRepository.recordSystemDefinitionValidation",
+			)(function* (fingerprint: string) {
+				yield* database.run((db) =>
+					db
+						.insert(schema.systemDefinitionValidation)
+						.values({ fingerprint })
+						.onConflictDoUpdate({
+							set: { fingerprint },
+							target: schema.systemDefinitionValidation.singleton,
+						}),
+				);
+			});
 			const tryLockIngestion = Effect.fn("PluginRepository.tryLockIngestion")(function* () {
 				const [row] = yield* database.run((db) =>
 					db
@@ -2724,10 +2745,12 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				listUnreadablePrivateForUser,
 				listCompiledPackageArtifacts,
 				setEnvironmentConfigRevision,
+				hasValidatedSystemDefinitions,
 				findPrivateByPackageIdForUser,
 				findActiveRevisionByPackageId,
 				findTestSupportOperationResult,
 				listPrivateContentHashesForUser,
+				recordSystemDefinitionValidation,
 				findActiveSystemPluginByPackageId,
 				findReferencedRemovedDeclarations,
 				deleteInactiveUnreferencedPlugins,

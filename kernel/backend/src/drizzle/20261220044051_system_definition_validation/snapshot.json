@@ -1,0 +1,86 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "5ea26cc8-4d3c-485d-8059-3ae749e37419",
+	"prevIds": ["3ad57d47-e73e-49e6-ad1d-9d01677b3e9b"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "system_definition_validation"],
+			"writes": [
+				"s|tbl|public.system_definition_validation",
+				"n|tbl|public.system_definition_validation",
+				"e|tbl|public.system_definition_validation",
+				"n|rel|public.system_definition_validation",
+				"n|type|public.system_definition_validation",
+				"n|rel|public.system_definition_validation_pkey"
+			],
+			"reads": ["n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "system_definition_validation",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "system_definition_validation",
+				"name": "singleton",
+				"type": "boolean",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "true",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "system_definition_validation",
+				"name": "fingerprint",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "system_definition_validation",
+				"name": "system_definition_validation_pkey",
+				"columns": ["singleton"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "system_definition_validation",
+				"name": "system_definition_validation_singleton_check",
+				"value": "\"singleton\" = true",
+				"entityType": "checks"
+			}
+		}
+	]
+}

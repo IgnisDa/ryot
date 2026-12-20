@@ -58,6 +58,14 @@ export const pluginConfigEncryptionKey = snakeCase.table(
 	],
 );
 
+export const systemDefinitionValidation = snakeCase.table(
+	"system_definition_validation",
+	{ fingerprint: text().notNull(), singleton: boolean().primaryKey().default(true) },
+	(table) => [
+		check("system_definition_validation_singleton_check", sql`${table.singleton} = true`),
+	],
+);
+
 export const plugin = snakeCase.table(
 	"plugin",
 	{
