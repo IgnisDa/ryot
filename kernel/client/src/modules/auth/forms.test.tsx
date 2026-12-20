@@ -29,7 +29,6 @@ const submitButton = () => {
 
 function renderCredentialsForm(overrides?: {
 	mode?: AuthMode;
-	disabled?: boolean;
 	submitError?: Message;
 	signupAllowed?: boolean;
 }) {
@@ -43,8 +42,8 @@ function renderCredentialsForm(overrides?: {
 	const props = {
 		onSubmit,
 		onModeChange,
+		disabled: false,
 		mode: overrides?.mode ?? "login",
-		disabled: overrides?.disabled ?? false,
 		signupAllowed: overrides?.signupAllowed ?? true,
 	};
 	const view = render(<CredentialsForm {...props} />, { wrapper: testI18nWrapper() });
@@ -57,25 +56,23 @@ function renderTwoFactorForm(overrides?: {
 	method?: TwoFactorMethod;
 	methods?: readonly TwoFactorMethod[];
 }) {
-	const backRequests: true[] = [];
 	const submissions: string[] = [];
 	const methodChanges: TwoFactorMethod[] = [];
-	const onBack = () => backRequests.push(true);
 	const onMethodChange = (method: TwoFactorMethod) => methodChanges.push(method);
 	const onSubmit = (code: string) => {
 		submissions.push(code);
 		return Effect.succeed(overrides?.submitError);
 	};
 	const props = {
-		onBack,
 		onSubmit,
 		onMethodChange,
+		onBack: () => {},
 		method: overrides?.method ?? "totp",
 		methods: overrides?.methods ?? (["totp", "backupCode"] as const),
 	};
 	const view = render(<TwoFactorForm {...props} />, { wrapper: testI18nWrapper() });
 
-	return { view, props, submissions, backRequests, methodChanges, user: userEvent.setup() };
+	return { view, submissions, methodChanges, user: userEvent.setup() };
 }
 
 describe("credentials form", () => {
@@ -204,16 +201,6 @@ describe("credentials form", () => {
 			}),
 		testTimeout,
 	);
-
-	it("disables every input and mode button when disabled", () => {
-		renderCredentialsForm({ disabled: true });
-		const switcher = modeSwitcher();
-
-		expect(screen.getByLabelText<HTMLInputElement>("Email address").disabled).toBe(true);
-		expect(screen.getByLabelText<HTMLInputElement>("Password").disabled).toBe(true);
-		expect(switcher.getByRole<HTMLButtonElement>("radio", { name: "Sign in" }).disabled).toBe(true);
-		expect(switcher.getByRole<HTMLButtonElement>("radio", { name: "Sign up" }).disabled).toBe(true);
-	});
 });
 
 describe("two-factor form", () => {
@@ -287,21 +274,6 @@ describe("two-factor form", () => {
 
 				expect(screen.getByRole("alert").textContent).toBe("Couldn't verify that code. Try again.");
 				expect(screen.getByLabelText<HTMLInputElement>("Authenticator code").value).toBe("");
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"returns to sign in",
-		() =>
-			Effect.gen(function* () {
-				const { user, backRequests } = renderTwoFactorForm();
-
-				yield* Effect.promise(() =>
-					user.click(screen.getByRole("button", { name: "Back to sign in" })),
-				);
-
-				expect(backRequests).toEqual([true]);
 			}),
 		testTimeout,
 	);

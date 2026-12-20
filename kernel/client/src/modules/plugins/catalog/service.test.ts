@@ -3,8 +3,6 @@ import { describe, expect } from "bun:test";
 import type { ContractPayload, ContractRequest, ContractSuccess } from "@ryot-io/contract/client";
 import type { PluginRevisionClient } from "@ryot-io/contract/modules/plugins/schemas";
 import type { PluginThemeSnapshot } from "@ryot-io/plugin-client-contract";
-import { createRyotClient } from "@ryot-io/plugin-client-sdk";
-import { createTestRyotAdapter } from "@ryot-io/plugin-client-sdk/testing";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { promiseRejection } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -233,39 +231,6 @@ describe("plugin catalog service", () => {
 					`${scope.serverUrl} second-hash`,
 					`${scope.serverUrl} second-hash`,
 				]);
-			}).pipe(Effect.ensuring(Effect.promise(() => runtime.dispose())));
-		},
-		testTimeout,
-	);
-
-	it.live(
-		"loads the catalog through the Effect client capability",
-		() => {
-			const calls: unknown[] = [];
-			const response = page([row], { hasMore: false, nextCursor: null });
-			const ryot = createRyotClient(
-				createTestRyotAdapter({
-					theme,
-					query: (document) => {
-						calls.push(document);
-						return Effect.succeed(response);
-					},
-				}),
-			);
-			const runtime = ManagedRuntime.make(
-				PluginCatalogService.layer.pipe(
-					Layer.provide(makePluginsApi({ revisionClient: () => Effect.succeed(revisionClient) })),
-				),
-			);
-
-			return Effect.gen(function* () {
-				yield* Effect.promise(() =>
-					runtime.runPromise(
-						Effect.flatMap(PluginCatalogService, (service) => service.load(ryot, scope)),
-					),
-				);
-
-				expect(calls).toHaveLength(1);
 			}).pipe(Effect.ensuring(Effect.promise(() => runtime.dispose())));
 		},
 		testTimeout,

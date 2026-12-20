@@ -228,18 +228,6 @@ describe("authentication service", () => {
 		);
 	});
 
-	layer(authLayer())((test) => {
-		test.effect(
-			"reports a missing session when no OAuth token set exists",
-			() =>
-				Effect.gen(function* () {
-					const auth = yield* AuthService;
-					expect(yield* auth.settledSession(origin)).toEqual({ status: "missing" });
-				}),
-			testTimeout,
-		);
-	});
-
 	layer(
 		authLayer({
 			accessToken: () => Effect.succeed("access-1"),

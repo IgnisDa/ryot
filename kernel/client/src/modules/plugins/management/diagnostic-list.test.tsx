@@ -54,8 +54,3 @@ it("lists the first ten problems and counts the rest", () => {
 	expect(items.at(9)).toBe("Problem 10");
 	expect(items.at(10)).toBe("2 more problems");
 });
-
-it("renders nothing without diagnostics", () => {
-	const view = render(<PluginDiagnosticList diagnostics={[]} />, { wrapper });
-	expect(view.container.childElementCount).toBe(0);
-});

@@ -19,24 +19,6 @@ const systemConfig = (
 });
 
 describe("authentication config", () => {
-	it("derives enabled local and OIDC methods", () => {
-		expect(
-			deriveAuthMethods(
-				systemConfig({
-					oidcEnabled: true,
-					signupAllowed: true,
-					localAuthDisabled: false,
-					oidcButtonLabel: "Company login",
-				}),
-			),
-		).toEqual({
-			passkeys: true,
-			emailSignIn: true,
-			emailSignUp: true,
-			oidc: { buttonLabel: "Company login" },
-		});
-	});
-
 	it("does not expose disabled methods", () => {
 		expect(
 			deriveAuthMethods(

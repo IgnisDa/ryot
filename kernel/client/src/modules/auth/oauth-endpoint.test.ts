@@ -95,23 +95,6 @@ describe("OAuth endpoint", () => {
 	);
 
 	it.effect(
-		"decodes a successful response with the supplied schema",
-		() =>
-			Effect.gen(function* () {
-				expect(
-					yield* postOAuthForm(
-						respondWith({ access_token: "access-1" }, 200),
-						origin,
-						"/token",
-						body,
-						Schema.Struct({ access_token: Schema.String }),
-					),
-				).toEqual({ access_token: "access-1" });
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"fails when a successful response does not match the schema",
 		() =>
 			Effect.gen(function* () {

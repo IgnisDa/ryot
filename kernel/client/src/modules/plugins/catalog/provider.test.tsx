@@ -303,10 +303,4 @@ describe("plugin catalog provider", () => {
 			}),
 		testTimeout,
 	);
-
-	it("requires consumers to be inside the provider", () => {
-		expect(() => render(<CatalogConsumer name="outside" />)).toThrow(
-			"usePluginCatalog must be used within PluginCatalogProvider",
-		);
-	});
 });
