@@ -1,5 +1,5 @@
 import { EntityId, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
-import { mediaReviewCreateRecipe } from "@ryot-io/media-plugin/contracts/operation-recipes";
+import { mediaReviewCreateContract } from "@ryot-io/media-plugin/contracts/operation-contracts";
 import { flatByLifecycleStateRecipe } from "@ryot-io/media-plugin/shared/lifecycle-list-recipes";
 import { entityReadRecipe } from "@ryot-io/ryotql-recipes/scripts";
 import { randomUuid } from "@ryot-io/testing/random";
@@ -466,7 +466,7 @@ describe("flow probes", () => {
 						});
 						return yield* invokeOperation(
 							client,
-							mediaReviewCreateRecipe,
+							mediaReviewCreateContract,
 							{ rating: 80, text: null, isSpoiler: false, entityId: movie.entityId },
 							{ idempotencyKey: yield* randomUuid },
 						);

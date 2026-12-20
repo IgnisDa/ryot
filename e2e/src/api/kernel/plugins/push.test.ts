@@ -54,6 +54,7 @@ const echoSource = (
 				operationSandboxSource({
 					slug: "echo",
 					name: "E2E Push Operation",
+					packageId: manifest.metadata.packageId,
 					public: {
 						description,
 						auth: "user",
@@ -157,7 +158,19 @@ describe("ryot plugin push", () => {
 					}),
 				);
 				const directory = yield* fs.makeTempDirectoryScoped({ prefix: "ryot-e2e-push-" });
-				const manifest = echoManifest();
+				const manifest = {
+					...echoManifest(),
+					userSettingsSchema: {
+						fields: {
+							theme: {
+								type: "enum",
+								description: "Theme",
+								label: { key: "test.theme" },
+								choices: { kind: "static", values: [{ value: "light" }, { value: "dark" }] },
+							},
+						},
+					},
+				} satisfies ReturnType<typeof echoManifest>;
 				const packageId = manifest.metadata.packageId;
 				yield* Effect.addFinalizer(() =>
 					userInstallation(client, packageId).pipe(
@@ -188,6 +201,19 @@ describe("ryot plugin push", () => {
 				expect(next?.pluginId).toBe(ready.pluginId);
 				expect(next?.installationId).toBe(ready.installationId);
 				expect(next?.contentHash).not.toBe(ready.contentHash);
+
+				const { userSettingsSchema: _settings, ...withoutSettings } = manifest;
+				yield* writeSource(
+					directory,
+					echoSource(withoutSettings, "Uppercases every title it receives"),
+				);
+				const incompatible = yield* push(client, key, directory);
+				expect(incompatible.exitCode).not.toBe(0);
+				expect(incompatible.output).toContain("schema-evolution-failed");
+				expect((yield* userInstallation(client, packageId))?.contentHash).toBe(next?.contentHash);
+				expect(
+					(yield* executeRyotQLRecipe(client, pluginPendingActivationsRecipe, {})).items,
+				).toEqual([]);
 
 				yield* fs.writeFileString(`${directory}/${entry}`, "export default missingDefinition;\n");
 				const failed = yield* push(client, key, directory);

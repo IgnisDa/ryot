@@ -100,12 +100,10 @@ const namespaceBottlesRecipe = (input: { readonly reference: PluginIdentityRefer
 	});
 };
 
-const operationSource = (label: string) => `
-import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { createEventChange, deleteEventChange, existingEntity, updateEventChange, type ChangeSet } from "@ryot-io/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { genericImportSealReference } from "@ryot-io/plugin-backend-sdk/imports";
-import { EntityId, EventId } from "@ryot-io/plugin-kit/schema";
+const sharedOperationSource = (packageId: PluginPackageId) => `
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
+import { PluginPackageId } from "@ryot-io/plugin-kit/schema";
 const Input = Schema.Struct({
   action: Schema.optional(Schema.String),
   entityId: Schema.optional(Schema.String),
@@ -114,7 +112,22 @@ const Input = Schema.Struct({
   externalId: Schema.optional(Schema.String),
   kernelInput: Schema.optional(Schema.Unknown),
 });
-const changesFor = (input: typeof Input.Type): ChangeSet | undefined => {
+export const inspectContract = defineOperationContract({
+  input: Input,
+  output: Schema.Unknown,
+  operationSlug: "inspect",
+  packageId: PluginPackageId.make(${JSON.stringify(packageId)}),
+});
+`;
+
+const operationSource = (label: string) => `
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { createEventChange, deleteEventChange, existingEntity, updateEventChange, type ChangeSet } from "@ryot-io/plugin-backend-sdk/core";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { genericImportSealReference } from "@ryot-io/plugin-backend-sdk/imports";
+import { EntityId, EventId } from "@ryot-io/plugin-kit/schema";
+import { inspectContract } from "../../shared/operation-contracts";
+const changesFor = (input: typeof inspectContract.input.Type): ChangeSet | undefined => {
   if (input.action === "global") {
     return { globalEntities: [{ name: "Forbidden global bottle", entitySchemaSlug: "bottle", externalId: input.externalId ?? "forbidden", properties: {}, populatedAt: null }] };
   }
@@ -134,10 +147,8 @@ const changesFor = (input: typeof Input.Type): ChangeSet | undefined => {
 };
 export default defineOperation({
   name: "Whiskey operation",
-  slug: "inspect",
+  contract: inspectContract,
   public: { auth: "user", demoAccess: "allowed", title: "Fixture operation", description: "Inspect exact namespace", hints: { idempotent: false, destructive: false } },
-  input: Input,
-  output: Schema.Unknown,
   run: (input, host) => Effect.gen(function* () {
     if (input.action === "kernel-child" && input.kernelInput) {
       const kernelInput = yield* Schema.decodeUnknownEffect(genericImportSealReference.input)(input.kernelInput);
@@ -227,10 +238,16 @@ export default defineOperation({ name: "Whiskey checkpoint", slug: "checkpoint",
 }) });
 `;
 
-const integrationSource = (label: string) => `
+const integrationSource = (label: string, packageId: PluginPackageId) => `
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { PluginPackageId } from "@ryot-io/plugin-kit/schema";
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-export default defineOperation({ name: "Whiskey integration", slug: "inspect-integration", public: { auth: "integration", title: "Fixture operation", description: "Inspect an exact integration installation", hints: { idempotent: true, destructive: false } }, input: Schema.Struct({ integrationId: Schema.String }), output: Schema.Struct({ integrationId: Schema.String, label: Schema.String }), run: (input) => Effect.succeed({ output: { integrationId: input.integrationId, label: ${JSON.stringify(label)} } }) });
+export default defineOperation({ name: "Whiskey integration", contract: defineOperationContract({
+  operationSlug: "inspect-integration", packageId: PluginPackageId.make(${JSON.stringify(packageId)}),
+  input: Schema.Struct({ integrationId: Schema.String }),
+  output: Schema.Struct({ integrationId: Schema.String, label: Schema.String }),
+}), public: { auth: "integration", title: "Fixture operation", description: "Inspect an exact integration installation", hints: { idempotent: true, destructive: false } }, run: (input) => Effect.succeed({ output: { integrationId: input.integrationId, label: ${JSON.stringify(label)} } }) });
 `;
 
 const kernelWriteChunksSource = (label: string, strength: string | number) => `
@@ -293,13 +310,22 @@ export default defineOperation({
 });
 `;
 
-const retainedWriterSource = (label: string, strength: string | number) => `
+const retainedWriterSource = (
+	label: string,
+	strength: string | number,
+	packageId: PluginPackageId,
+) => `
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
+import { PluginPackageId } from "@ryot-io/plugin-kit/schema";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 export default defineOperation({
   name: "Retained Whiskey writer",
-  slug: "retained-writer",
-  public: { auth: "user", demoAccess: "protected", title: "Retained writer", description: "Write a bottle once its gate opens", hints: { idempotent: false, destructive: false } }, input: Schema.Struct({ gateUrl: Schema.String }), output: Schema.Unknown,
+  contract: defineOperationContract({
+    operationSlug: "retained-writer", packageId: PluginPackageId.make(${JSON.stringify(packageId)}),
+    input: Schema.Struct({ gateUrl: Schema.String }), output: Schema.Unknown,
+  }),
+  public: { auth: "user", demoAccess: "protected", title: "Retained writer", description: "Write a bottle once its gate opens", hints: { idempotent: false, destructive: false } },
   run: (input, host, execution) => Effect.gen(function* () {
     yield* host.httpCall("GET", input.gateUrl);
     const config = yield* host.getPluginConfig({ optional: ["writerMarker"] });
@@ -369,13 +395,20 @@ export const contributorBottlesRecipe = (reference: PluginIdentityReference) => 
 `;
 
 const clientSource = (label: string, packageId: PluginPackageId, contributor: boolean) => `
-import { Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { createRyotMutation, createRyotQuery, usePluginIdentity, useDeviceStorage, useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { PluginPackageId, type PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
+import { inspectContract } from "../../shared/operation-contracts";
 import { contributorBottlesRecipe } from "../../shared/query-recipes";
 ${contributor ? 'import Contributor from "@ryot-io/plugins/whiskey/catalog";' : ""}
-const invoke = createRyotMutation<{ packageId: typeof PluginPackageId.Type }, { label: string }>(({ input, client }) => client.operations.invoke({ packageId: input.packageId, slug: "inspect", input: {}, inputSchema: Schema.Struct({}), output: Schema.Struct({ label: Schema.String }) }));
+const invoke = createRyotMutation<void, { label: string }>(({ client }) =>
+  client.operations.invoke({ contract: inspectContract, input: {} }).pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(Schema.Struct({ label: Schema.String }))),
+    Effect.catchTag("SchemaError", () => Effect.fail(new RyotClientError({ reason: "malformed-result" }))),
+  ),
+);
 const bottlesQuery = createRyotQuery<PluginIdentityReference, readonly string[]>(({ input, client }) => client.data.query(contributorBottlesRecipe(input), {}));
 export const Catalog = () => {
   const identity = usePluginIdentity(PluginPackageId.make(${JSON.stringify(packageId)}));
@@ -387,7 +420,7 @@ export const Catalog = () => {
     <p data-testid="storage-value">{storage.status === "ready" ? storage.value ?? "empty" : "loading"}</p>
     <p data-testid="bottle-names">{bottles.data?.join(",") ?? "loading"}</p>
     <button disabled={storage.status !== "ready"} onClick={() => { if (storage.status === "ready") storage.set(${JSON.stringify(label)}); }}>Store ${label}</button>
-    <button onClick={() => operation.mutate({ packageId: PluginPackageId.make(${JSON.stringify(packageId)}) })}>Invoke ${label}</button>
+    <button onClick={() => operation.mutate(undefined)}>Invoke ${label}</button>
     <p data-testid="operation-result">{operation.data?.label ?? "idle"}</p>
   </section>;
 };
@@ -917,13 +950,10 @@ const namespacePackage = (input: {
 			"backend/automations/after.sandbox.ts": afterSource(input.label),
 			"backend/automations/policy.sandbox.ts": policySource(input.label),
 			"backend/scripts/retained.sandbox.ts": retainedSource(input.label),
-			"backend/scripts/integration.sandbox.ts": integrationSource(input.label),
+			"shared/operation-contracts.ts": sharedOperationSource(input.packageId),
 			"client/entries/home.tsx": 'export { Home as default } from "./catalog";',
 			"backend/scripts/kernel-write-workflow.sandbox.ts": kernelWriteWorkflowSource,
-			"backend/scripts/retained-writer.sandbox.ts": retainedWriterSource(
-				input.label,
-				input.strength,
-			),
+			"backend/scripts/integration.sandbox.ts": integrationSource(input.label, input.packageId),
 			"backend/scripts/kernel-write-chunks.sandbox.ts": kernelWriteChunksSource(
 				input.label,
 				input.strength,
@@ -937,6 +967,11 @@ const namespacePackage = (input: {
 				input.revision === 2 ? "A1" : input.label,
 				input.strength,
 				input.opaque,
+			),
+			"backend/scripts/retained-writer.sandbox.ts": retainedWriterSource(
+				input.label,
+				input.strength,
+				input.packageId,
 			),
 		}),
 	};

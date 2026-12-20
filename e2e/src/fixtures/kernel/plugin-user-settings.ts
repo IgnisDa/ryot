@@ -1,4 +1,5 @@
 import type { ContractPayload } from "@ryot-io/contract/client";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { pluginUserSettingsRecipe } from "@ryot-io/ryotql-recipes/plugin-user-settings";
 import { Effect } from "effect";
 
@@ -37,14 +38,24 @@ const preferencePluginUserSettingsSchema = {
 
 const encoder = new TextEncoder();
 
-const userSettingsOperationSource = (input: { readonly name: string; readonly slug: string }) => `
+const userSettingsOperationSource = (input: {
+	readonly name: string;
+	readonly slug: string;
+	readonly packageId: PluginPackageId;
+}) => `
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { JsonValue } from "@ryot-io/plugin-kit/schema";
+import { JsonValue, PluginPackageId } from "@ryot-io/plugin-kit/schema";
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 export default defineOperation({
   name: ${JSON.stringify(input.name)},
-  slug: ${JSON.stringify(input.slug)},
+  contract: defineOperationContract({
+    operationSlug: ${JSON.stringify(input.slug)},
+    packageId: PluginPackageId.make(${JSON.stringify(input.packageId)}),
+    input: Schema.Struct({ patch: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)) }),
+    output: Schema.Record(Schema.String, Schema.Unknown),
+  }),
   public: {
     auth: "user",
     demoAccess: "allowed",
@@ -52,8 +63,6 @@ export default defineOperation({
     hints: { idempotent: false, destructive: false },
     description: "Returns the caller's settings after applying a patch",
   },
-  input: Schema.Struct({ patch: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)) }),
-  output: Schema.Record(Schema.String, Schema.Unknown),
   run: (input, host) =>
     Effect.gen(function* () {
       const output = yield* host.getUserSettings();
@@ -76,7 +85,12 @@ const preferencePrivatePluginPackage = (
 		...pluginPackage,
 		files: {
 			...pluginPackage.files,
-			[script.entry]: encoder.encode(userSettingsOperationSource(script)),
+			[script.entry]: encoder.encode(
+				userSettingsOperationSource({
+					...script,
+					packageId: pluginPackage.manifest.metadata.packageId,
+				}),
+			),
 		},
 		manifest: {
 			...pluginPackage.manifest,

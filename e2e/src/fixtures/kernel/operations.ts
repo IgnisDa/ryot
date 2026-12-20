@@ -2,16 +2,17 @@ import type { ContractPayload } from "@ryot-io/contract/client";
 import { type PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { IsoUtcString } from "@ryot-io/contract/schema/utils";
-import { invokeOperationRecipe, type OperationRecipe } from "@ryot-io/plugin-kit/operations";
+import { invokeOperationContract, type OperationContract } from "@ryot-io/plugin-kit/operations";
 import { Effect, Schema } from "effect";
 
 import type { Client } from "./auth";
 
-export type RecipeInput<Recipe extends { readonly input: { readonly Type: unknown } }> =
-	Recipe["input"]["Type"];
+export type OperationInput<Contract extends { readonly input: { readonly Type: unknown } }> =
+	Contract["input"]["Type"];
 
-export type RecipeEncodedInput<Recipe extends { readonly input: { readonly Encoded: unknown } }> =
-	Recipe["input"]["Encoded"];
+export type OperationEncodedInput<
+	Contract extends { readonly input: { readonly Encoded: unknown } },
+> = Contract["input"]["Encoded"];
 
 const operationResponse =
 	(client: Client, idempotencyKey?: string) =>
@@ -41,64 +42,63 @@ const operationTransport =
 	(request: Parameters<ReturnType<typeof operationResponse>>[0]) =>
 		operationResponse(client, idempotencyKey)(request).pipe(Effect.map(({ result }) => result));
 
-export const invokeOperation = <Input, InputEncoded extends JsonValue, Output, OutputEncoded>(
-	client: Client,
-	recipe: OperationRecipe<Input, InputEncoded, Output, OutputEncoded>,
-	input: Input,
-	options?: Pick<ContractPayload<"plugins", "invoke">, "idempotencyKey">,
-) => invokeOperationRecipe(recipe, input, operationTransport(client, options?.idempotencyKey));
-
-export const invokeEncodedCommittingOperation = <
-	Input,
-	InputEncoded extends JsonValue,
-	Output,
-	OutputEncoded,
+export const invokeOperation = <
+	Input extends Schema.Codec<unknown, JsonValue>,
+	Output extends Schema.Codec<unknown, unknown>,
 >(
 	client: Client,
-	recipe: OperationRecipe<Input, InputEncoded, Output, OutputEncoded>,
-	payload: InputEncoded,
+	contract: OperationContract<Input, Output>,
+	input: NoInfer<Input["Type"]>,
+	options?: Pick<ContractPayload<"plugins", "invoke">, "idempotencyKey">,
+) => invokeOperationContract(contract, input, operationTransport(client, options?.idempotencyKey));
+
+export const invokeEncodedCommittingOperation = <
+	Input extends Schema.Codec<unknown, JsonValue>,
+	Output extends Schema.Codec<unknown, unknown>,
+>(
+	client: Client,
+	contract: OperationContract<Input, Output>,
+	payload: NoInfer<Input["Encoded"]>,
 	options?: Pick<ContractPayload<"plugins", "invoke">, "idempotencyKey">,
 ) =>
 	operationResponse(
 		client,
 		options?.idempotencyKey,
-	)({ payload, packageId: recipe.packageId, operationSlug: recipe.operationSlug }).pipe(
+	)({ payload, packageId: contract.packageId, operationSlug: contract.operationSlug }).pipe(
 		Effect.flatMap(({ result, committed }) =>
-			Schema.decodeUnknownEffect(recipe.output)(result).pipe(
+			Schema.decodeEffect(contract.output)(result).pipe(
 				Effect.map((output) => ({ output, committed })),
 			),
 		),
 	);
 
 export const invokeCommittingOperation = <
-	Input,
-	InputEncoded extends JsonValue,
-	Output,
-	OutputEncoded,
+	Input extends Schema.Codec<unknown, JsonValue>,
+	Output extends Schema.Codec<unknown, unknown>,
 >(
 	client: Client,
-	recipe: OperationRecipe<Input, InputEncoded, Output, OutputEncoded>,
-	input: Input,
+	contract: OperationContract<Input, Output>,
+	input: NoInfer<Input["Type"]>,
 	options?: Pick<ContractPayload<"plugins", "invoke">, "idempotencyKey">,
 ) =>
-	Schema.encodeEffect(recipe.input)(input).pipe(
-		Effect.flatMap((payload) => invokeEncodedCommittingOperation(client, recipe, payload, options)),
+	Schema.encodeEffect(contract.input)(input).pipe(
+		Effect.flatMap((payload) =>
+			invokeEncodedCommittingOperation(client, contract, payload, options),
+		),
 	);
 
 export const invokeEncodedOperation = <
-	Input,
-	InputEncoded extends JsonValue,
-	Output,
-	OutputEncoded,
+	Input extends Schema.Codec<unknown, JsonValue>,
+	Output extends Schema.Codec<unknown, unknown>,
 >(
 	client: Client,
-	recipe: OperationRecipe<Input, InputEncoded, Output, OutputEncoded>,
-	payload: InputEncoded,
+	contract: OperationContract<Input, Output>,
+	payload: NoInfer<Input["Encoded"]>,
 	options?: Pick<ContractPayload<"plugins", "invoke">, "idempotencyKey">,
 ) =>
 	operationTransport(
 		client,
 		options?.idempotencyKey,
-	)({ payload, packageId: recipe.packageId, operationSlug: recipe.operationSlug }).pipe(
-		Effect.flatMap(Schema.decodeUnknownEffect(recipe.output)),
+	)({ payload, packageId: contract.packageId, operationSlug: contract.operationSlug }).pipe(
+		Effect.flatMap(Schema.decodeUnknownEffect(contract.output)),
 	);

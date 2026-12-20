@@ -70,19 +70,6 @@ export const privatePluginPackage = (
 	const operationSlug = input.operationSlug ?? "read-config";
 	const configKey = input.configKey ?? PRIVATE_PLUGIN_CONFIG_KEY;
 	const pluginSlug = input.pluginSlug ?? `e2e-private-plugin-${crypto.randomUUID()}`;
-	const source = pluginConfigOperationSandboxSource({
-		name,
-		configKey,
-		slug: operationSlug,
-		transform: input.transform,
-		public: {
-			auth: "user",
-			demoAccess: "allowed",
-			title: "Fixture operation",
-			hints: { idempotent: true, destructive: false },
-			description: "Returns a value derived from the caller's own plugin config",
-		},
-	});
 	const manifest = testPluginManifest({
 		pluginSlug,
 		packageId: input.packageId,
@@ -100,6 +87,20 @@ export const privatePluginPackage = (
 				requiredPluginConfigKeys: [configKey],
 			},
 		],
+	});
+	const source = pluginConfigOperationSandboxSource({
+		name,
+		configKey,
+		slug: operationSlug,
+		transform: input.transform,
+		packageId: manifest.metadata.packageId,
+		public: {
+			auth: "user",
+			demoAccess: "allowed",
+			title: "Fixture operation",
+			hints: { idempotent: true, destructive: false },
+			description: "Returns a value derived from the caller's own plugin config",
+		},
 	});
 	return { manifest, pluginSlug, operationSlug, files: { [entry]: encoder.encode(source) } };
 };
@@ -251,6 +252,7 @@ export const installEchoOperationPlugin = (client: Client) => {
 							operationSandboxSource({
 								slug: "echo",
 								name: "E2E Echo Operation",
+								packageId: manifest.metadata.packageId,
 								public: {
 									auth: "user",
 									demoAccess: "allowed",

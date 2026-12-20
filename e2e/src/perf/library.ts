@@ -1,4 +1,4 @@
-import { mediaReviewCreateRecipe } from "@ryot-io/media-plugin/contracts/operation-recipes";
+import { mediaReviewCreateContract } from "@ryot-io/media-plugin/contracts/operation-contracts";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
@@ -41,7 +41,7 @@ export const seedBenchmarkLibrary = Effect.gen(function* () {
 		for (const entityId of [movie.entityId, show.show.id]) {
 			yield* invokeOperation(
 				client,
-				mediaReviewCreateRecipe,
+				mediaReviewCreateContract,
 				{ entityId, rating: 80, text: null, isSpoiler: false },
 				{ idempotencyKey: yield* randomUuid },
 			);

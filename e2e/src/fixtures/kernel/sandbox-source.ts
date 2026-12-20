@@ -1,17 +1,30 @@
 import type { PluginOperationPublic } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { JsonPrimitive } from "@ryot-io/contract/schema/json";
 
 import { sourceLiteral } from "~/support/source-literal";
 
-type SandboxSourceIdentity = {
-	readonly name: string;
-	readonly slug: string;
-	readonly public?: PluginOperationPublic;
-};
+type SandboxSourceIdentity = { readonly name: string; readonly slug: string } & (
+	| { readonly public?: never; readonly packageId?: never }
+	| { readonly packageId: PluginPackageId; readonly public: PluginOperationPublic }
+);
 
-/** The `public` declaration of an operation definition, when it has one. */
-const publicDeclaration = (operation: Pick<SandboxSourceIdentity, "public">) =>
-	operation.public === undefined ? "" : `\n  public: ${sourceLiteral(operation.public)},`;
+const operationContractImports = (identity: SandboxSourceIdentity) =>
+	identity.public === undefined
+		? ""
+		: `
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
+import { PluginPackageId } from "@ryot-io/plugin-kit/schema";`;
+
+const operationDeclaration = (operation: SandboxSourceIdentity, input: string, output: string) =>
+	operation.public === undefined
+		? `slug: ${sourceLiteral(operation.slug)}, input: ${input}, output: ${output},`
+		: `contract: defineOperationContract({
+    operationSlug: ${sourceLiteral(operation.slug)},
+    packageId: PluginPackageId.make(${sourceLiteral(operation.packageId)}),
+    input: ${input}, output: ${output},
+  }),
+  public: ${sourceLiteral(operation.public)},`;
 
 type ScriptModuleSourceInput = SandboxSourceIdentity & {
 	readonly run: string;
@@ -30,7 +43,7 @@ const scriptModuleSource = (input: ScriptModuleSourceInput) => {
 	return `
 import type { ExecutionMetadata, ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";${coreImportLine}
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";${operationContractImports(input)}
 
 const scriptInput = ${input.inputSchema};
 const scriptOutput = ${input.outputSchema};
@@ -42,9 +55,7 @@ const scriptRun: (
 
 export default defineOperation({
   name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},${publicDeclaration(input)}
-  input: scriptInput,
-  output: scriptOutput,
+  ${operationDeclaration(input, "scriptInput", "scriptOutput")}
   run: (input, host, execution) => Effect.map(scriptRun(input, host, execution), (output) => ({ output })),
 });
 `;
@@ -78,13 +89,11 @@ export function httpCallSandboxSource(
 export function operationSandboxSource(input: SandboxSourceIdentity) {
 	return `
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";${operationContractImports(input)}
 
 export default defineOperation({
   name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},${publicDeclaration(input)}
-  input: Schema.Struct({ titles: Schema.Array(Schema.String) }),
-  output: Schema.Struct({ results: Schema.Array(Schema.String) }),
+  ${operationDeclaration(input, "Schema.Struct({ titles: Schema.Array(Schema.String) })", "Schema.Struct({ results: Schema.Array(Schema.String) })")}
   run: (input) => Effect.succeed({ output: { results: input.titles.map((title) => title.toUpperCase()) } }),
 });
 `;
@@ -140,13 +149,11 @@ export function pluginConfigOperationSandboxSource(
 	const configKey = sourceLiteral(input.configKey);
 	return `
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";${operationContractImports(input)}
 
 export default defineOperation({
   name: ${sourceLiteral(input.name)},
-  slug: ${sourceLiteral(input.slug)},${publicDeclaration(input)}
-  input: Schema.Struct({ prefix: Schema.String }),
-  output: Schema.Struct({ label: Schema.String }),
+  ${operationDeclaration(input, "Schema.Struct({ prefix: Schema.String })", "Schema.Struct({ label: Schema.String })")}
   run: (input, host) => Effect.gen(function* () {
     const config = yield* host.getPluginConfig({ required: [${configKey}] });
     const value = yield* Schema.decodeUnknownEffect(Schema.String)(config[${configKey}]);
