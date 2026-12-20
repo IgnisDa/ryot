@@ -234,7 +234,8 @@ export default defineWorkflow({
 							value: objectContaining({
 								state: "failed",
 								journalLength: 2,
-								error: stringContaining("Expected number"),
+								kind: "script-failure",
+								error: stringContaining("SchemaError"),
 								requests: [activityRequest, childRequest].slice(0, index + 1),
 							}),
 						}),
