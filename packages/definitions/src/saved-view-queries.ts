@@ -7,14 +7,12 @@ import {
 	type SavedViewRenderer,
 } from "@ryot-io/contract/modules/saved-views/schemas";
 import { and, column, entitySchemaPredicate, or, table } from "@ryot-io/ryotql";
-import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Result, Schema } from "effect";
 
-export const deriveSavedViewQueries = (
+export const prepareSavedViewDocument = (
 	renderer: SavedViewRenderer,
 	settings: unknown,
 	document: RyotQLDocument,
-	trusted = false,
 ): Result.Result<RyotQLDocument, Error> => {
 	if (
 		renderer.kind !== "kernel" ||
@@ -46,14 +44,8 @@ export const deriveSavedViewQueries = (
 		return Result.fail(new Error("Renderer controls must be declared by the document"));
 	}
 	const source = document.queries[config.sourceName];
-	const derived = new Set(["ids", "count", "librarySearchCount"]);
-	if (source?.output.type !== "rows" || derived.has(config.sourceName)) {
+	if (source?.output.type !== "rows") {
 		return Result.fail(new Error("Invalid saved source query"));
-	}
-	if (!trusted && Object.keys(document.queries).some((name) => derived.has(name))) {
-		return Result.fail(
-			new Error("Saved query names count, ids and librarySearchCount are reserved"),
-		);
 	}
 	const entity = "subject" in config ? table("entity", config.subject.entityAlias) : undefined;
 	const subject =
@@ -83,27 +75,13 @@ export const deriveSavedViewQueries = (
 			if (!("key" in field) || !reservedFields.some(({ key }) => key === field.key)) {
 				continue;
 			}
-			const expected = reservedFields.find(({ key }) => key === field.key);
-			if (!trusted || stableStringify(expected) !== stableStringify(field)) {
-				return Result.fail(new Error(`Output '${field.key}' is reserved`));
-			}
+			return Result.fail(new Error(`Output '${field.key}' is reserved`));
 		}
-		const where =
-			subject !== undefined && !trusted
-				? and(...(query.where ? [query.where] : []), subject)
-				: query.where;
-		const fields = [
-			...query.output.fields.filter(
-				(field) => !("key" in field) || !reservedFields.some(({ key }) => key === field.key),
-			),
-			...reservedFields,
-		];
 		return Result.succeed({
 			...query,
-			...(where === undefined ? {} : { where }),
 			output: {
 				...query.output,
-				fields,
+				fields: [...query.output.fields, ...reservedFields],
 				...(entity === undefined
 					? {}
 					: { presentation: { scope: "owner" as const, entityId: entityBrowserFields.id } }),
@@ -114,39 +92,8 @@ export const deriveSavedViewQueries = (
 	if (Result.isFailure(selected)) {
 		return Result.fail(selected.failure);
 	}
-	const count = (query: NamedQuery): NamedQuery => ({
-		...query,
-		output: {
-			limit: 1,
-			type: "aggregate",
-			measures: [
-				{
-					key: "count",
-					aggregation: entity
-						? { function: "countDistinct", expr: column(entity, "id") }
-						: { function: "count" },
-				},
-			],
-		},
-	});
-	const { include: _, presentation: _presentation, ...output } = source.output;
-	const ids: NamedQuery = {
-		...selected.success,
-		output: {
-			...output,
-			pagination: { limit: 100 },
-			fields: entity
-				? [{ key: "id", expr: column(entity, "id") }]
-				: source.output.fields.filter(
-						(field) =>
-							"key" in field && "rowKeyFields" in config && config.rowKeyFields.includes(field.key),
-					),
-		},
-	};
 	const queries: Record<string, NamedQuery> = {
 		...document.queries,
-		ids,
-		count: count(selected.success),
 		[config.sourceName]: selected.success,
 	};
 	if (document.queries["librarySearch"] !== undefined) {
@@ -158,7 +105,14 @@ export const deriveSavedViewQueries = (
 			return Result.fail(search.failure);
 		}
 		queries["librarySearch"] = search.success;
-		queries["librarySearchCount"] = count(search.success);
+	}
+	if (subject !== undefined) {
+		for (const [name, query] of Object.entries(queries)) {
+			queries[name] = {
+				...query,
+				where: query.where === undefined ? subject : and(query.where, subject),
+			};
+		}
 	}
 	const atomic = (
 		value: Exclude<

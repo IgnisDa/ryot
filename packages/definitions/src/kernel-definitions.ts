@@ -18,7 +18,7 @@ import { librarySearchQuery } from "@ryot-io/ryotql-recipes/library-search";
 import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result } from "effect";
 
-import { deriveSavedViewQueries } from "./saved-view-queries";
+import { prepareSavedViewDocument } from "./saved-view-queries";
 import type { DefinitionSource } from "./snapshot";
 
 const kernelNotificationHookSlug = "automation.notification";
@@ -159,7 +159,7 @@ const collectionQuery = rows(collection, {
 	],
 });
 const collectionDataSources = Result.getOrThrow(
-	deriveSavedViewQueries({ kind: "kernel", name: "collection-browser" }, collectionSettings, {
+	prepareSavedViewDocument({ kind: "kernel", name: "collection-browser" }, collectionSettings, {
 		parameters: collectionParameters.schema,
 		...document({
 			savedView: collectionQuery,

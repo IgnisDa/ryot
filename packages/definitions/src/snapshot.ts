@@ -43,15 +43,14 @@ import { validatePropertySchemaDefinition } from "@ryot-io/contract/schema/prope
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
 import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { browseConsistencyIssue, browseIssue } from "@ryot-io/ryotql-recipes/browse-validation";
-import {
-	authoredValidationBranches,
-	storedValidationContext,
-	validateAuthoredDocument,
-} from "@ryot-io/ryotql/binding";
-import { Effect, Result, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { calendarSourceIssue } from "./row-source-validation";
-import { savedViewIssueMessage, savedViewSourceIssue } from "./saved-views";
+import {
+	savedViewDefinitionIssue,
+	type SavedViewIssue,
+	savedViewIssueMessage,
+} from "./saved-views";
 
 const pluginIdField = { pluginId: Schema.NullOr(Schema.String) };
 
@@ -276,26 +275,12 @@ const validateDefinitionSource = (
 	entitySchemas: Record<string, unknown>,
 	relationshipSchemas: Record<string, unknown>,
 	validates: (pluginId: null | string) => boolean,
+	savedViewIssue: (view: SavedViewDefinition) => undefined | SavedViewIssue,
 ) => {
 	for (const savedView of source.savedViews) {
-		if (!validates(savedView.pluginId)) {
-			continue;
-		}
-		const branches =
-			savedView.dataSources === null
-				? [null]
-				: Result.getOrThrow(
-						Result.flatMap(validateAuthoredDocument(savedView.dataSources), (validated) =>
-							authoredValidationBranches(validated, storedValidationContext()),
-						),
-					);
-		for (const branch of branches) {
-			const issue = savedViewSourceIssue(savedView.renderer, savedView.settings, branch, {
-				kernelBuiltin: savedView.pluginId === null,
-			});
-			if (issue) {
-				throw new Error(`Invalid saved view ${savedView.slug}: ${savedViewIssueMessage(issue)}`);
-			}
+		const issue = savedViewIssue(savedView);
+		if (issue) {
+			throw new Error(`Invalid saved view ${savedView.slug}: ${savedViewIssueMessage(issue)}`);
 		}
 	}
 	for (const calendarSource of source.calendarSources) {
@@ -501,6 +486,10 @@ const validateDefinitionSource = (
 export const buildDefinitionSnapshot = (
 	source: DefinitionSource,
 	validates: (pluginId: null | string) => boolean = () => true,
+	savedViewIssue: (view: SavedViewDefinition) => undefined | SavedViewIssue = (view) =>
+		validates(view.pluginId)
+			? savedViewDefinitionIssue({ ...view, options: { kernelBuiltin: view.pluginId === null } })
+			: undefined,
 ): DefinitionSnapshot => {
 	const cloned = structuredClone(source);
 	const savedViews = definitionRecord("saved-view", cloned.savedViews);
@@ -508,7 +497,7 @@ export const buildDefinitionSnapshot = (
 	const signalSchemas = definitionRecord("signal", cloned.signalSchemas);
 	const entitySchemas = definitionRecord("entity", cloned.entitySchemas);
 	const relationshipSchemas = definitionRecord("relationship", cloned.relationshipSchemas);
-	validateDefinitionSource(cloned, entitySchemas, relationshipSchemas, validates);
+	validateDefinitionSource(cloned, entitySchemas, relationshipSchemas, validates, savedViewIssue);
 	return deepFreeze({
 		savedViews,
 		signalSchemas,

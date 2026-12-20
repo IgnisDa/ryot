@@ -5,7 +5,7 @@ import { entityBrowserFields } from "@ryot-io/contract/modules/saved-views/entit
 import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
 import { Result } from "effect";
 
-import { deriveSavedViewQueries } from "./saved-view-queries";
+import { prepareSavedViewDocument } from "./saved-view-queries";
 
 const renderer = { kind: "kernel", name: "entity-browser" } as const;
 const settings = {
@@ -29,15 +29,9 @@ const query = {
 const document: RyotQLDocument = { queries: { items: query, librarySearch: query } };
 
 describe("server-derived saved selections", () => {
-	it("persists the fixed browser fields and separate primary and library counts idempotently", () => {
-		const derived = Result.getOrThrow(deriveSavedViewQueries(renderer, settings, document));
-		expect(Object.keys(derived.queries)).toEqual([
-			"items",
-			"librarySearch",
-			"ids",
-			"count",
-			"librarySearchCount",
-		]);
+	it("adds provenance to authored selections without persisting alternate results", () => {
+		const derived = Result.getOrThrow(prepareSavedViewDocument(renderer, settings, document));
+		expect(Object.keys(derived.queries)).toEqual(["items", "librarySearch"]);
 		const items = derived.queries["items"];
 		expect(
 			items?.output.type === "rows"
@@ -53,13 +47,9 @@ describe("server-derived saved selections", () => {
 			entityBrowserFields.population,
 			entityBrowserFields.translation,
 		]);
-		expect(Result.isSuccess(storedValidationBranches(derived, []))).toBe(true);
-		expect(Result.getOrThrow(deriveSavedViewQueries(renderer, settings, derived, true))).toEqual(
-			derived,
-		);
 	});
 
-	it("rejects authored reserved fields and derived query names", () => {
+	it("rejects authored fields that spoof browser provenance", () => {
 		const reserved: RyotQLDocument = {
 			queries: {
 				items: {
@@ -71,24 +61,12 @@ describe("server-derived saved selections", () => {
 				},
 			},
 		};
-		expect(Result.isFailure(deriveSavedViewQueries(renderer, settings, reserved))).toBe(true);
-		expect(
-			Result.isFailure(
-				deriveSavedViewQueries(renderer, settings, { queries: { items: query, count: query } }),
-			),
-		).toBe(true);
-		expect(
-			Result.isFailure(
-				deriveSavedViewQueries(renderer, settings, {
-					queries: { items: query, librarySearchCount: query },
-				}),
-			),
-		).toBe(true);
+		expect(Result.isFailure(prepareSavedViewDocument(renderer, settings, reserved))).toBe(true);
 	});
 
 	it("checks the library search subject independently of the primary projection", () => {
 		const derived = Result.getOrThrow(
-			deriveSavedViewQueries(renderer, settings, {
+			prepareSavedViewDocument(renderer, settings, {
 				queries: {
 					items: query,
 					librarySearch: { ...query, from: { alias: "other", table: "entity" } },

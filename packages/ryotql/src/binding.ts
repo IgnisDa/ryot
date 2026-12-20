@@ -320,105 +320,112 @@ export const bindDocument = (
 	document: ValidatedRyotQLDocument,
 	values: RequestValues,
 	context: BindingContext,
-): Result.Result<
-	{ readonly document: RyotQLDocument; readonly arguments: Readonly<Record<string, unknown>> },
-	Error
-> =>
+) =>
 	Result.flatMap(
 		Result.mapError(
 			bindArguments(document.parameters, values.arguments),
 			(issues) => new Error(argumentIssuesMessage(issues)),
 		),
-		(boundArguments) => {
-			if (
-				values.filter !== undefined &&
-				(document.controls?.filter === undefined || context.filter === undefined)
-			) {
-				return fail("Filter control resolution is required");
-			}
-			if (
-				values.sort !== undefined &&
-				(document.controls?.sort === undefined || context.sort === undefined)
-			) {
-				return fail("Sort control resolution is required");
-			}
-			if (Object.keys(values.pages ?? {}).some((name) => !Object.hasOwn(document.queries, name))) {
-				return fail("Page references an unknown query");
-			}
-			return Result.flatMap(
-				Result.all(
-					Object.entries(document.queries).map(([name, query]) => {
-						const filter =
-							values.filter !== undefined && context.filter !== undefined
-								? context.filter(name, document.controls?.filter, values.filter)
-								: Result.succeed(undefined);
-						const sort =
-							values.sort !== undefined && context.sort !== undefined
-								? context.sort(name, document.controls?.sort, values.sort)
-								: Result.succeed(undefined);
-						return Result.flatMap(Result.all({ sort, filter }), (controls) =>
-							Result.flatMap(
-								materialize(
-									query,
-									"query",
-									boundArguments,
-									context,
-									controls.filter,
-									controls.sort,
-									document.parameters?.fields ?? {},
-								),
-								(bound) => {
-									if (!isObjectRecord(bound) || !isObjectRecord(bound["output"])) {
-										return fail("Malformed bound query");
-									}
-									const output = bound["output"];
-									const page = values.pages?.[name];
-									const paging = queryPaging(query);
-									if (page !== undefined && paging === null) {
-										return fail(
-											`Query '${name}' cannot be paged; only rows and grouped aggregates with a limit support paging`,
-										);
-									}
-									if (paging === null) {
-										return Result.succeed([name, bound] as const);
-									}
-									const pagination = output["type"] === "rows" ? output["pagination"] : output;
-									if (!isObjectRecord(pagination) || typeof pagination["limit"] !== "number") {
-										return fail("Malformed query limits");
-									}
-									if (
-										page?.limit !== undefined &&
-										(!Number.isInteger(page.limit) || page.limit <= 0 || page.limit > MAX_PAGE_ROWS)
-									) {
-										return fail(
-											`Page limit for '${name}' must be an integer from 1 to ${MAX_PAGE_ROWS}`,
-										);
-									}
-									const paged = {
-										...pagination,
-										limit: page?.limit ?? pagination["limit"],
-										...(page?.after === undefined ? {} : { after: page.after }),
-									};
-									return Result.succeed([
-										name,
-										{
-											...bound,
-											output: output["type"] === "rows" ? { ...output, pagination: paged } : paged,
-										},
-									] as const);
-								},
-							),
-						);
-					}),
-				),
-				(queries) =>
-					Result.map(decodeDocument({ queries: Object.fromEntries(queries) }), (bound) => ({
-						document: bound,
-						arguments: boundArguments,
-					})),
-			);
-		},
+		(argumentsValue) => bindQueryValues(document, values, context, argumentsValue),
 	);
+
+export const bindQueryValues = (
+	document: ValidatedRyotQLDocument,
+	values: Omit<RequestValues, "arguments">,
+	context: BindingContext,
+	boundArguments: Readonly<Record<string, unknown>>,
+): Result.Result<
+	{ readonly document: RyotQLDocument; readonly arguments: Readonly<Record<string, unknown>> },
+	Error
+> => {
+	if (
+		values.filter !== undefined &&
+		(document.controls?.filter === undefined || context.filter === undefined)
+	) {
+		return fail("Filter control resolution is required");
+	}
+	if (
+		values.sort !== undefined &&
+		(document.controls?.sort === undefined || context.sort === undefined)
+	) {
+		return fail("Sort control resolution is required");
+	}
+	if (Object.keys(values.pages ?? {}).some((name) => !Object.hasOwn(document.queries, name))) {
+		return fail("Page references an unknown query");
+	}
+	return Result.flatMap(
+		Result.all(
+			Object.entries(document.queries).map(([name, query]) => {
+				const filter =
+					values.filter !== undefined && context.filter !== undefined
+						? context.filter(name, document.controls?.filter, values.filter)
+						: Result.succeed(undefined);
+				const sort =
+					values.sort !== undefined && context.sort !== undefined
+						? context.sort(name, document.controls?.sort, values.sort)
+						: Result.succeed(undefined);
+				return Result.flatMap(Result.all({ sort, filter }), (controls) =>
+					Result.flatMap(
+						materialize(
+							query,
+							"query",
+							boundArguments,
+							context,
+							controls.filter,
+							controls.sort,
+							document.parameters?.fields ?? {},
+						),
+						(bound) => {
+							if (!isObjectRecord(bound) || !isObjectRecord(bound["output"])) {
+								return fail("Malformed bound query");
+							}
+							const output = bound["output"];
+							const page = values.pages?.[name];
+							const paging = queryPaging(query);
+							if (page !== undefined && paging === null) {
+								return fail(
+									`Query '${name}' cannot be paged; only rows and grouped aggregates with a limit support paging`,
+								);
+							}
+							if (paging === null) {
+								return Result.succeed([name, bound] as const);
+							}
+							const pagination = output["type"] === "rows" ? output["pagination"] : output;
+							if (!isObjectRecord(pagination) || typeof pagination["limit"] !== "number") {
+								return fail("Malformed query limits");
+							}
+							if (
+								page?.limit !== undefined &&
+								(!Number.isInteger(page.limit) || page.limit <= 0 || page.limit > MAX_PAGE_ROWS)
+							) {
+								return fail(
+									`Page limit for '${name}' must be an integer from 1 to ${MAX_PAGE_ROWS}`,
+								);
+							}
+							const paged = {
+								...pagination,
+								limit: page?.limit ?? pagination["limit"],
+								...(page?.after === undefined ? {} : { after: page.after }),
+							};
+							return Result.succeed([
+								name,
+								{
+									...bound,
+									output: output["type"] === "rows" ? { ...output, pagination: paged } : paged,
+								},
+							] as const);
+						},
+					),
+				);
+			}),
+		),
+		(queries) =>
+			Result.map(decodeDocument({ queries: Object.fromEntries(queries) }), (bound) => ({
+				document: bound,
+				arguments: boundArguments,
+			})),
+	);
+};
 
 const sampleValue = (property: AppPropertyDefinition): unknown => {
 	switch (property.type) {

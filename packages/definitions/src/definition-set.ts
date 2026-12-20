@@ -9,13 +9,13 @@ import {
 	type RyotQLDocument,
 	stampRyotQLDocument,
 } from "@ryot-io/contract/modules/ryotql/authored";
-import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
 import { PluginId } from "@ryot-io/contract/schema/brands";
 import type { ControlSchema } from "@ryot-io/ryotql-recipes/controls";
 import { presentationDocument } from "@ryot-io/ryotql-recipes/presentations";
 import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
 import { Result, Schema } from "effect";
 
+import { savedViewDefinitionIssue } from "./saved-views";
 import { buildDefinitionSnapshot, type DefinitionSource } from "./snapshot";
 import { mergeManifestDefinitions } from "./source";
 
@@ -44,19 +44,6 @@ export const buildValidatedDefinitionSnapshot = (
 	source: DefinitionSource,
 	plugins: ReadonlyArray<DefinitionSetPlugin>,
 	change?: DefinitionSetChange,
-) => {
-	const snapshot = buildDefinitionSnapshot(
-		source,
-		change && ((pluginId) => pluginId !== null && change.pluginIds.has(pluginId)),
-	);
-	validateStoredQueries(source, plugins, change);
-	return snapshot;
-};
-
-const validateStoredQueries = (
-	source: DefinitionSource,
-	plugins: ReadonlyArray<DefinitionSetPlugin>,
-	change: undefined | DefinitionSetChange,
 ) => {
 	const ownerOf = (ownerId: null | string) => plugins.find(({ id }) => id === ownerId);
 	const resolveOwner = (
@@ -113,19 +100,22 @@ const validateStoredQueries = (
 				? null
 				: (plugins.find(({ id }) => id === schema.pluginId)?.scope ?? "system"),
 	}));
-	for (const view of source.savedViews) {
-		const { dataSources } = view;
-		if (dataSources === null || !isAffected(view.pluginId, dataSources)) {
-			continue;
+	const validates =
+		change && ((pluginId: null | string) => pluginId !== null && change.pluginIds.has(pluginId));
+	const snapshot = buildDefinitionSnapshot(source, validates, (view) => {
+		const { pluginId, dataSources } = view;
+		if (
+			dataSources === null ? validates && !validates(pluginId) : !isAffected(pluginId, dataSources)
+		) {
+			return undefined;
 		}
-		Result.getOrThrow(storedValidationBranches(bindOwners(dataSources, view.pluginId), schemas));
-		const argumentsResult = bindArguments(dataSources.parameters, view.arguments);
-		if (Result.isFailure(argumentsResult)) {
-			throw new Error(
-				`Saved view '${view.slug}': ${argumentsResult.failure.map(({ message }) => message).join("; ")}`,
-			);
-		}
-	}
+		return savedViewDefinitionIssue({
+			...view,
+			schemas,
+			options: { kernelBuiltin: pluginId === null },
+			dataSources: dataSources === null ? null : bindOwners(dataSources, pluginId),
+		});
+	});
 	for (const plugin of plugins) {
 		for (const [schemaSlug, registration] of Object.entries(
 			plugin.manifest.client?.entities ?? {},
@@ -162,4 +152,5 @@ const validateStoredQueries = (
 			}
 		}
 	}
+	return snapshot;
 };

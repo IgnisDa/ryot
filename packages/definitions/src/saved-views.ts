@@ -15,7 +15,6 @@ import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validati
 import { parsePropertyValuesSafe } from "@ryot-io/contract/schema/property-values";
 import type { ControlSchema } from "@ryot-io/ryotql-recipes/controls";
 import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
-import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 import { Result, Schema } from "effect";
 
 import {
@@ -51,19 +50,6 @@ export const isEntityBrowserRenderer = (renderer: {
 }) =>
 	renderer.kind === "kernel" &&
 	(renderer.name === "entity-browser" || renderer.name === "collection-browser");
-
-const storedDataSourcesIssue = (dataSources: RyotQLDocument) => {
-	const { error } = validateRyotQLDocument(dataSources, savedViewDataSourceAccess);
-	if (error) {
-		return incompatible(error);
-	}
-	for (const [name, query] of Object.entries(dataSources.queries)) {
-		if (query.output.type === "rows" && "after" in query.output.pagination) {
-			return incompatible(`Stored data source '${name}' must not contain a cursor`);
-		}
-	}
-	return undefined;
-};
 
 const queryScope = (query: NamedQuery) => {
 	const scope = new Map<string, string>([[query.from.alias, query.from.table]]);
@@ -102,10 +88,6 @@ const entityBrowserIssue = (settingsInput: Settings, dataSources: null | RyotQLD
 	if (dataSources === null) {
 		return incompatible("Entity-browser dataSources are required");
 	}
-	const sourceIssue = storedDataSourcesIssue(dataSources);
-	if (sourceIssue) {
-		return sourceIssue;
-	}
 	const query = dataSources.queries[settings.sourceName];
 	if (!query) {
 		return incompatible(`Entity-browser source '${settings.sourceName}' does not exist`);
@@ -141,10 +123,6 @@ const resultsTableIssue = (settingsInput: Settings, dataSources: null | RyotQLDo
 	const settings = decoded.success;
 	if (dataSources === null) {
 		return incompatible("Results-table dataSources are required");
-	}
-	const sourceIssue = storedDataSourcesIssue(dataSources);
-	if (sourceIssue) {
-		return sourceIssue;
 	}
 	const query = dataSources.queries[settings.sourceName];
 	if (!query) {
@@ -198,7 +176,7 @@ export const savedViewSourceIssue = (
 	options: SourceOptions,
 ): undefined | SavedViewIssue => {
 	if (renderer.kind === "plugin") {
-		return dataSources === null ? undefined : storedDataSourcesIssue(dataSources);
+		return undefined;
 	}
 	switch (renderer.name) {
 		case "calendar":
@@ -221,34 +199,26 @@ export const savedViewSourceIssue = (
 	}
 };
 
-export const validateSavedViewDefinition = (input: {
+export const savedViewDefinitionIssue = (input: {
 	readonly settings: Settings;
 	readonly options: SourceOptions;
 	readonly renderer: SavedViewRenderer;
-	readonly pluginPage: null | PluginPage;
-	readonly schemas: readonly ControlSchema[];
+	readonly schemas?: readonly ControlSchema[];
 	readonly dataSources: null | Authored.RyotQLDocument;
-}): Result.Result<readonly RyotQLDocument[], SavedViewIssue> => {
+}): undefined | SavedViewIssue => {
 	const { options, renderer, settings } = input;
-	if (renderer.kind === "plugin") {
-		const issue = pluginPageSettingsIssue(settings, input.pluginPage);
-		if (issue) {
-			return Result.fail(issue);
-		}
-	}
 	if (input.dataSources === null) {
-		const issue = savedViewSourceIssue(renderer, settings, null, options);
-		return issue ? Result.fail(issue) : Result.succeed([]);
+		return savedViewSourceIssue(renderer, settings, null, options);
 	}
 	const branches = storedValidationBranches(input.dataSources, input.schemas);
 	if (Result.isFailure(branches)) {
-		return Result.fail(incompatible(branches.failure.message));
+		return incompatible(branches.failure.message);
 	}
 	for (const branch of branches.success) {
 		const issue = savedViewSourceIssue(renderer, settings, branch, options);
 		if (issue) {
-			return Result.fail(issue);
+			return issue;
 		}
 	}
-	return Result.succeed(branches.success);
+	return undefined;
 };

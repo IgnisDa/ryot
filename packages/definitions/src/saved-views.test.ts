@@ -1,9 +1,8 @@
 import { expect, it } from "bun:test";
 
-import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type {
 	EntityBrowserSavedViewSettings,
-	ResultsTableSavedViewSettings,
 	SavedViewRenderer,
 } from "@ryot-io/contract/modules/saved-views/schemas";
 import { EntitySchemaSlug, PluginId } from "@ryot-io/contract/schema/brands";
@@ -21,31 +20,26 @@ import {
 	table,
 } from "@ryot-io/ryotql";
 import { executableFixture } from "@ryot-io/ryotql/fixture.test-support";
-import { Result, Schema } from "effect";
 
 import {
+	pluginPageSettingsIssue,
+	savedViewDefinitionIssue,
 	type SavedViewIssue,
 	savedViewSourceIssue,
-	validateSavedViewDefinition,
 } from "./saved-views";
 
-const validate = (
+const definitionIssue = (
 	renderer: SavedViewRenderer,
 	settings: Readonly<Record<string, unknown>>,
-	dataSources: Parameters<typeof validateSavedViewDefinition>[0]["dataSources"],
-	pluginPage: Parameters<typeof validateSavedViewDefinition>[0]["pluginPage"],
+	dataSources: null | RyotQLDocument,
 ) =>
-	validateSavedViewDefinition({
+	savedViewDefinitionIssue({
 		renderer,
 		settings,
-		pluginPage,
 		dataSources,
 		schemas: [],
 		options: { kernelBuiltin: false },
 	});
-
-const failure = (result: ReturnType<typeof validate>): undefined | SavedViewIssue =>
-	Result.isFailure(result) ? result.failure : undefined;
 
 const incompatible = (message: string): SavedViewIssue => ({
 	message,
@@ -90,17 +84,6 @@ const browserSettings = {
 
 const entityBrowser = { kind: "kernel", name: "entity-browser" } as const;
 const options = { kernelBuiltin: false };
-
-it("accepts a canonical entity-browser definition in both kernel browser renderers", () => {
-	expect(
-		savedViewSourceIssue(entityBrowser, browserSettings, executableFixture(dataSources), options),
-	).toBeUndefined();
-	for (const name of ["entity-browser", "collection-browser"] as const) {
-		expect(
-			Result.isSuccess(validate({ name, kind: "kernel" }, browserSettings, dataSources, null)),
-		).toBe(true);
-	}
-});
 
 const browserIssue = (
 	settings: EntityBrowserSavedViewSettings,
@@ -156,91 +139,6 @@ it("rejects duplicate subject schemas", () => {
 	).toEqual(incompatible("Entity-browser subject schemas must not contain duplicates"));
 });
 
-const resultsTable = { kind: "kernel", name: "results-table" } as const;
-
-const tableSettings = () => ({
-	pageSize: 20,
-	entityLink: null,
-	sourceName: "entities",
-	controls: { filter: true },
-	rowKeyFields: ["entityId"] as const,
-	columns: [{ label: "Name", field: "name", displayKind: "text" }] as const,
-});
-
-it("accepts valid results-table filter fields and rejects invalid ones", () => {
-	const nameField = {
-		key: "name",
-		type: "text",
-		label: "Name",
-		kind: "value",
-		field: "name",
-	} as const;
-	expect(
-		Result.isSuccess(
-			validate(
-				resultsTable,
-				tableSettings(),
-				{ ...dataSources, controls: { filter: { kind: "outputs", fields: [nameField] } } },
-				null,
-			),
-		),
-	).toBe(true);
-	for (const [filterFields, message] of [
-		[[nameField, nameField], "Control filter keys must be unique"],
-		[
-			[{ ...nameField, field: "missing" }],
-			"Filter field 'name' references missing output field 'missing'",
-		],
-	] as const) {
-		expect(
-			failure(
-				validate(
-					resultsTable,
-					tableSettings(),
-					{ ...dataSources, controls: { filter: { kind: "outputs", fields: filterFields } } },
-					null,
-				),
-			),
-		).toEqual(incompatible(message));
-	}
-});
-
-it("rejects relationship filter fields on results tables", () => {
-	const decoded = Schema.decodeUnknownResult(RyotQLDocument)({
-		...dataSources,
-		controls: {
-			filter: {
-				kind: "outputs",
-				fields: [
-					{
-						key: "tags",
-						label: "Tags",
-						kind: "relationship",
-						direction: "outgoing",
-						relationship: { slug: "tagged", owner: { kind: "kernel" } },
-					},
-				],
-			},
-		},
-	});
-	expect(Result.isFailure(decoded)).toBe(true);
-});
-
-it("accepts a canonical results-table definition", () => {
-	const settings = {
-		pageSize: 20,
-		sourceName: "entities",
-		rowKeyFields: ["entityId"],
-		entityLink: { entityIdField: "entityId" },
-		columns: [{ label: "Name", field: "name", displayKind: "text" }],
-	} satisfies ResultsTableSavedViewSettings;
-	expect(
-		savedViewSourceIssue(resultsTable, settings, executableFixture(dataSources), options),
-	).toBeUndefined();
-	expect(Result.isSuccess(validate(resultsTable, settings, dataSources, null))).toBe(true);
-});
-
-const pluginRenderer = { pluginId: "plugin-id", exportName: "summary", kind: "plugin" as const };
 const pluginPage = {
 	settingsSchema: {
 		unknownKeys: "strict" as const,
@@ -255,21 +153,10 @@ const pluginPage = {
 	},
 };
 
-it("authorizes plugin page renderers and validates their settings", () => {
-	for (const source of [null, dataSources]) {
-		expect(Result.isSuccess(validate(pluginRenderer, { title: "Home" }, source, pluginPage))).toBe(
-			true,
-		);
-	}
-	expect(failure(validate(pluginRenderer, {}, null, pluginPage))).toEqual(
-		incompatible("title: is missing"),
-	);
-});
-
-it("rejects plugin renderers without an available page export", () => {
-	expect(failure(validate(pluginRenderer, { title: "Home" }, null, null))).toEqual({
-		code: "renderer-not-found",
-	});
+it("checks that plugin views have an available page and valid settings", () => {
+	expect(pluginPageSettingsIssue({ title: "Home" }, pluginPage)).toBeUndefined();
+	expect(pluginPageSettingsIssue({}, pluginPage)).toEqual(incompatible("title: is missing"));
+	expect(pluginPageSettingsIssue({ title: "Home" }, null)).toEqual({ code: "renderer-not-found" });
 });
 
 const withCursor = () => {
@@ -287,25 +174,8 @@ const withCursor = () => {
 	};
 };
 
-it("validates plugin data sources and rejects stored cursors", () => {
-	const missing = table("missing-table", "missing");
-	expect(
-		failure(
-			validate(
-				pluginRenderer,
-				{ title: "Home" },
-				document({ invalid: rows(missing, { fields: [] }) }),
-				pluginPage,
-			),
-		)?.code,
-	).toBe("settings-incompatible");
-	expect(failure(validate(pluginRenderer, { title: "Home" }, withCursor(), pluginPage))).toEqual(
-		incompatible("Invalid authored document shape"),
-	);
-});
-
 it("rejects stored cursors", () => {
-	expect(failure(validate(entityBrowser, browserSettings, withCursor(), null))).toEqual(
+	expect(definitionIssue(entityBrowser, browserSettings, withCursor())).toEqual(
 		incompatible("Invalid authored document shape"),
 	);
 });
@@ -313,7 +183,7 @@ it("rejects stored cursors", () => {
 it("rejects the kernel calendar renderer outside kernel built-ins", () => {
 	const renderer = { kind: "kernel" as const, name: "calendar" as const };
 	const issue = incompatible("Calendar views are kernel built-ins only");
-	expect(failure(validate(renderer, {}, null, null))).toEqual(issue);
-	expect(failure(validate(renderer, {}, dataSources, null))).toEqual(issue);
+	expect(definitionIssue(renderer, {}, null)).toEqual(issue);
+	expect(definitionIssue(renderer, {}, dataSources)).toEqual(issue);
 	expect(savedViewSourceIssue(renderer, {}, null, { kernelBuiltin: true })).toBeUndefined();
 });

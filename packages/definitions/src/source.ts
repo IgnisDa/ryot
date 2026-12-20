@@ -28,7 +28,7 @@ import { JsonValue } from "@ryot-io/contract/schema/json";
 import { stampNamespace } from "@ryot-io/i18n/message";
 import { Array as Arr, Result, Schema } from "effect";
 
-import { deriveSavedViewQueries } from "./saved-view-queries";
+import { prepareSavedViewDocument } from "./saved-view-queries";
 import { pluginPageSettingsIssue } from "./saved-views";
 import { materializeSignalSchedule } from "./signal-schedules";
 import type { CalendarSourceDefinition, DefinitionSource, SavedViewDefinition } from "./snapshot";
@@ -109,7 +109,7 @@ export const materializeSavedView = (
 		dataSources:
 			dataSources === null
 				? null
-				: Result.getOrThrow(deriveSavedViewQueries(definition.renderer, settings, dataSources)),
+				: Result.getOrThrow(prepareSavedViewDocument(definition.renderer, settings, dataSources)),
 	};
 };
 
