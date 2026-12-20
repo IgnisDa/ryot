@@ -1,3 +1,4 @@
+import type { PlaybackPayload } from "@ryot-io/media-plugin/shared/playback-payload";
 import { Cause, Effect, Option, Schema } from "effect";
 import { FetchHttpClient, type HttpClient } from "effect/http";
 
@@ -59,7 +60,8 @@ const handleProgressData = (
 			return null;
 		}
 
-		const mediaSeen = {
+		const integrationPayload: PlaybackPayload = {
+			url: tabUrl,
 			lot: metadata.data.lot,
 			progress: rawData.progress,
 			identifier: metadata.data.identifier,
@@ -70,8 +72,6 @@ const handleProgressData = (
 					}
 				: {}),
 		};
-
-		const integrationPayload = { url: tabUrl, data: mediaSeen };
 
 		logger.debug("Sending integration data", { url: integrationUrl, payload: integrationPayload });
 

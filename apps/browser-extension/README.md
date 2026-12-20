@@ -4,6 +4,9 @@ The WXT extension looks up the current page's media through the Media plugin's o
 and posts progress to the integration webhook. The background script owns every network call; the
 popup reaches it through the messages in `src/lib/messages.ts`.
 
+The extension and Kodi send the same flat Media playback payload. The extension includes the tab
+URL so the browser integration can attribute progress to the site and skip disabled sites.
+
 ## Server Compatibility
 
 When an integration URL is saved, and each time the popup opens with one, the popup asks the

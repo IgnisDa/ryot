@@ -125,7 +125,13 @@ describe("Kodi sink", () => {
 		() =>
 			Effect.gen(function* () {
 				const result = yield* runKodi(
-					yield* encodeJson({ lot: "movie", progress: 30, identifier: "603" }),
+					yield* encodeJson({
+						lot: "movie",
+						progress: 30,
+						identifier: "603",
+						show_season_number: null,
+						show_episode_number: null,
+					}),
 				);
 				expect(result.failures).toEqual([]);
 				expect(result.entityGroups[0]?.entityRef).toMatchObject({
@@ -1021,8 +1027,10 @@ describe("browser extension sink", () => {
 			Effect.gen(function* () {
 				const result = yield* runBrowser(
 					yield* encodeJson({
+						lot: "movie",
+						progress: 80,
+						identifier: "12345",
 						url: "https://www.youtube.com/watch?v=1",
-						data: { progress: 80, lot: "movie", identifier: "12345" },
 					}),
 					["youtube.com"],
 				);
@@ -1038,14 +1046,12 @@ describe("browser extension sink", () => {
 			Effect.gen(function* () {
 				const result = yield* runBrowser(
 					yield* encodeJson({
+						lot: "show",
+						progress: 80,
+						identifier: "94997",
+						show_season_number: 1,
+						show_episode_number: 6,
 						url: "https://www.max.com/watch/1",
-						data: {
-							lot: "show",
-							progress: 80,
-							identifier: "94997",
-							show_season_number: 1,
-							show_episode_number: 6,
-						},
 					}),
 				);
 				expect(result.failures).toEqual([]);
