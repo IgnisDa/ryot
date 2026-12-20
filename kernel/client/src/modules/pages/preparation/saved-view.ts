@@ -1,0 +1,52 @@
+import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
+import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
+import { Effect, Schema } from "effect";
+
+import { ApplicationsApi } from "#/api/applications";
+import { PagesApi } from "#/api/pages";
+import type { ApiScope } from "#/api/scope";
+
+const entityBrowserRendererNames = new Set(["Entity browser", "Collection browser"]);
+
+const entityBrowserSettings = (prepared: PreparedClientPage) => {
+	const { renderer, settings } = prepared.context;
+	if (renderer.kind !== "kernel" || !entityBrowserRendererNames.has(renderer.name)) {
+		return Effect.succeed(null);
+	}
+	return Schema.decodeUnknownEffect(EntityBrowserSavedViewSettings)(settings);
+};
+
+export const validateSavedViewSearch = (search: Record<string, unknown>) => ({
+	add: search.add === true || search.add === "true" ? true : undefined,
+	q: typeof search.q === "string" && search.q !== "" ? search.q : undefined,
+	sort: typeof search.sort === "string" && search.sort !== "" ? search.sort : undefined,
+	layout: typeof search.layout === "string" && search.layout !== "" ? search.layout : undefined,
+	search: typeof search.search === "string" && search.search !== "" ? search.search : undefined,
+	dialog: typeof search.dialog === "string" && search.dialog !== "" ? search.dialog : undefined,
+	filters: typeof search.filters === "string" && search.filters !== "" ? search.filters : undefined,
+	entityId:
+		typeof search.entityId === "string" && search.entityId !== "" ? search.entityId : undefined,
+});
+
+export const loadSavedView = Effect.fn("loadSavedView")(function* (
+	scope: ApiScope,
+	reference: SavedViewReference,
+	viewPath: string,
+) {
+	const [prepared, preference] = yield* Effect.all(
+		[
+			Effect.flatMap(PagesApi, (api) =>
+				api.prepare(scope, { payload: { target: { reference, kind: "saved-view" } } }),
+			),
+			Effect.flatMap(ApplicationsApi, (api) =>
+				api.pagePreference(scope, { query: { href: viewPath } }),
+			),
+		],
+		{ concurrency: "unbounded" },
+	);
+	const entityBrowser = yield* entityBrowserSettings(prepared);
+	return { clientPage: { prepared, savedView: { preference, entityBrowser } } };
+});
+
+export type SavedViewDocument = Effect.Success<ReturnType<typeof loadSavedView>>["clientPage"];

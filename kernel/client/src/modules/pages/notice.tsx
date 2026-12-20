@@ -4,7 +4,6 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { buttonClassName, EmptyState } from "@ryot-io/plugin-ui-sdk";
 import { Link } from "@tanstack/react-router";
 
-import { useClearClientPageDocument } from "#/modules/pages/documents/state";
 import { AppScreen } from "#/modules/shell/app-screen";
 
 const recoveryLinks = [
@@ -14,7 +13,6 @@ const recoveryLinks = [
 
 export function ClientPageNotice(props: { readonly title: Message }) {
 	const t = useT();
-	useClearClientPageDocument();
 	return (
 		<AppScreen title={t(props.title)}>
 			<EmptyState action={<PageRecovery />} />

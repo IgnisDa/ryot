@@ -2,16 +2,16 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { ScreenFrame, Spinner } from "@ryot-io/plugin-ui-sdk";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useContext, useRef } from "react";
 
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
-import { useHasPublishedClientPageDocument } from "#/modules/pages/documents/state";
+import { VisibleClientPageContext } from "#/modules/pages/documents/route-document";
 import { useScreenLeadingControl } from "#/modules/shell/app-screen";
 import { useEdge, useShellChrome } from "#/modules/shell/authenticated-shell-context";
 
 export function ClientPagePending() {
-	return useHasPublishedClientPageDocument() ? null : <ClientPageLoadingScreen />;
+	return useContext(VisibleClientPageContext) ? null : <ClientPageLoadingScreen />;
 }
 
 export function ClientPageLoading(props: {
