@@ -115,7 +115,7 @@ describe("Workout creation and edits", () => {
 		);
 	});
 
-	it("rolls back the workout and exercise history when the replacement insert fails", async () => {
+	it("rolls back the workout and exercise history when the workout update fails", async () => {
 		const id = await saveWorkout(ownerKey, "Original");
 		const before = await getExerciseDetails(ownerKey);
 
@@ -130,13 +130,33 @@ describe("Workout creation and edits", () => {
 		expect(await getExerciseDetails(ownerKey)).toEqual(before);
 	});
 
-	it("lets the owner edit a workout under the same ID", async () => {
-		const id = await saveWorkout(ownerKey, "Before");
+	it("keeps the workout ID, duration and links from later workouts on edit", async () => {
+		const id = await saveWorkout(ownerKey, "Before", { duration: 1200 });
+		const repeat = await saveWorkout(ownerKey, "Repeat", { repeatedFrom: id });
 
 		expect(await saveWorkout(ownerKey, "After", { updateWorkoutId: id })).toBe(
 			id,
 		);
-		expect(await getOwnerWorkout(id)).toMatchObject({ id, name: "After" });
+		expect(await getOwnerWorkout(id)).toMatchObject({
+			id,
+			name: "After",
+			duration: 1200,
+		});
+		expect((await getOwnerWorkout(repeat)).repeatedFrom).toBe(id);
+	});
+
+	it("lets a waiting owner edit update the same workout after the first edit commits", async () => {
+		const id = await saveWorkout(ownerKey, "Original");
+		const edit = (name: string) =>
+			saveWorkout(ownerKey, name, { updateWorkoutId: id });
+		const saved = await overlapWorkoutSaves(
+			ownerId,
+			exerciseId,
+			() => edit("First"),
+			() => edit("Second"),
+		);
+		expect(saved).toEqual([id, id]);
+		expect(await getOwnerWorkout(id)).toMatchObject({ id, name: "Second" });
 	});
 
 	it("preserves exercise order and history when concurrent saves use opposite orders", async () => {

@@ -29,7 +29,7 @@ use itertools::Itertools;
 use nanoid::nanoid;
 use sea_orm::{
     ActiveModelTrait, ActiveValue, ColumnTrait, DatabaseTransaction, EntityTrait, IntoActiveModel,
-    ModelTrait, QueryFilter, QueryOrder, QuerySelect, TransactionTrait, prelude::DateTimeUtc,
+    QueryFilter, QueryOrder, QuerySelect, TransactionTrait, prelude::DateTimeUtc,
     sea_query::OnConflict,
 };
 use supporting_service::SupportingService;
@@ -51,11 +51,10 @@ pub async fn create_or_update_user_workout(
             .signed_duration_since(input.start_time)
             .num_seconds()
     });
-    let mut duration =
-        i32::try_from(duration_seconds).context("Workout duration is out of range")?;
+    let duration = i32::try_from(duration_seconds).context("Workout duration is out of range")?;
     let mut input = input;
     let txn = ss.db.begin().await?;
-    let (new_workout_id, to_update_workout) = match &input.update_workout_id {
+    let (workout_id, mut workout) = match &input.update_workout_id {
         Some(id) => {
             let Some(model) = Workout::find_by_id(id)
                 .filter(workout::Column::UserId.eq(user_id))
@@ -65,18 +64,26 @@ pub async fn create_or_update_user_workout(
             else {
                 bail!("Workout does not exist for user");
             };
-            duration = model.duration;
-            (id.to_owned(), Some(model))
+            (id.to_owned(), model.into_active_model())
         }
-        None => (
-            input
+        None => {
+            let id = input
                 .create_workout_id
                 .clone()
-                .unwrap_or_else(|| format!("wor_{}", nanoid!(12))),
-            None,
-        ),
+                .unwrap_or_else(|| format!("wor_{}", nanoid!(12)));
+            let workout = workout::ActiveModel {
+                id: ActiveValue::Set(id.clone()),
+                end_time: ActiveValue::Set(end_time),
+                duration: ActiveValue::Set(duration),
+                user_id: ActiveValue::Set(user_id.clone()),
+                start_time: ActiveValue::Set(input.start_time),
+                repeated_from: ActiveValue::Set(input.repeated_from),
+                ..Default::default()
+            };
+            (id, workout)
+        }
     };
-    ryot_log!(debug, "Creating workout with id = {}", new_workout_id);
+    ryot_log!(debug, "Creating workout with id = {}", workout_id);
     let mut exercises = vec![];
     let mut workout_totals = vec![];
     if input.exercises.is_empty() {
@@ -122,7 +129,7 @@ pub async fn create_or_update_user_workout(
         let history_item = UserToExerciseHistoryExtraInformation {
             idx: exercise_idx,
             workout_end_on: end_time,
-            workout_id: new_workout_id.clone(),
+            workout_id: workout_id.clone(),
             ..Default::default()
         };
         let last_updated_on = asc.last_updated_on;
@@ -224,7 +231,7 @@ pub async fn create_or_update_user_workout(
                     let to_insert_record = ExerciseBestSetRecord {
                         set_idx,
                         exercise_idx,
-                        workout_id: new_workout_id.clone(),
+                        workout_id: workout_id.clone(),
                     };
                     if let Some(record) = personal_bests.iter_mut().find(|pb| pb.lot == *best) {
                         let mut data = record.sets.clone();
@@ -278,63 +285,48 @@ pub async fn create_or_update_user_workout(
         .map(|(_, _, ex)| ex)
         .collect_vec();
     let focused = get_focused_workout_summary_with_exercises(&processed_exercises, &db_exercises)?;
-    let model = workout::Model {
-        end_time,
-        duration,
-        name: input.name,
-        user_id: user_id.clone(),
-        id: new_workout_id.clone(),
-        start_time: input.start_time,
-        template_id: input.template_id,
-        repeated_from: input.repeated_from,
-        calories_burnt: input.calories_burnt,
-        information: WorkoutInformation {
-            assets: input.assets,
-            comment: input.comment,
-            supersets: input.supersets,
-            exercises: processed_exercises,
-        },
-        summary: WorkoutSummary {
-            focused,
-            total: Some(summary_total),
-            exercises: exercises
-                .clone()
-                .into_iter()
-                .map(|(best_set, lot, e)| WorkoutSummaryExercise {
-                    best_set,
-                    lot: Some(lot),
-                    id: e.id.clone(),
-                    num_sets: e.sets.len(),
-                    unit_system: e.unit_system,
-                })
-                .collect(),
-        },
+    workout.name = ActiveValue::Set(input.name);
+    workout.template_id = ActiveValue::Set(input.template_id);
+    workout.calories_burnt = ActiveValue::Set(input.calories_burnt);
+    workout.information = ActiveValue::Set(WorkoutInformation {
+        assets: input.assets,
+        comment: input.comment,
+        supersets: input.supersets,
+        exercises: processed_exercises,
+    });
+    workout.summary = ActiveValue::Set(WorkoutSummary {
+        focused,
+        total: Some(summary_total),
+        exercises: exercises
+            .into_iter()
+            .map(|(best_set, lot, e)| WorkoutSummaryExercise {
+                best_set,
+                lot: Some(lot),
+                id: e.id.clone(),
+                num_sets: e.sets.len(),
+                unit_system: e.unit_system,
+            })
+            .collect(),
+    });
+    let data = if input.update_workout_id.is_some() {
+        workout.update(&txn).await?
+    } else {
+        workout.insert(&txn).await?
     };
-    let mut insert = model.into_active_model();
-    if let Some(old_workout) = to_update_workout.clone() {
-        insert.end_time = ActiveValue::Set(old_workout.end_time);
-        insert.start_time = ActiveValue::Set(old_workout.start_time);
-        insert.repeated_from = ActiveValue::Set(old_workout.repeated_from.clone());
-        old_workout.delete(&txn).await?;
-    }
-    let data = insert.insert(&txn).await?;
     txn.commit().await?;
-    match to_update_workout {
-        Some(_) => schedule_user_for_workout_revision(user_id, ss).await?,
-        None => {
-            if input.create_workout_id.is_none() {
-                send_notification_for_user(
-                    user_id,
-                    ss,
-                    UserNotificationContent::NewWorkoutCreated {
-                        workout_id: data.id.to_string(),
-                        workout_name: data.name.clone(),
-                    },
-                )
-                .await?
-            }
-        }
-    };
+    if input.update_workout_id.is_some() {
+        schedule_user_for_workout_revision(user_id, ss).await?;
+    } else if input.create_workout_id.is_none() {
+        send_notification_for_user(
+            user_id,
+            ss,
+            UserNotificationContent::NewWorkoutCreated {
+                workout_id: data.id.to_string(),
+                workout_name: data.name.clone(),
+            },
+        )
+        .await?;
+    }
     try_join!(
         expire_user_workouts_list_cache(user_id, ss),
         expire_user_exercises_list_cache(user_id, ss),
