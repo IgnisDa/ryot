@@ -363,9 +363,7 @@ const updateCloudUserLink = Effect.fn(function* (account: Customer, userId: null
 			.returning({ id: customer.id }),
 	);
 	if (linked.length !== 1) {
-		return yield* new WebsiteFailure({
-			cause: "Cloud account ownership changed during enrollment",
-		});
+		yield* new WebsiteFailure({ cause: "Cloud account ownership changed during enrollment" });
 	}
 });
 

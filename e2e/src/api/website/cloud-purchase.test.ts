@@ -282,7 +282,7 @@ it.live("settles a pending Cloud cancellation after the provisioned user was del
 		expect((yield* deliverPaddleEvent(site.origin, sale)).status).toBe(503);
 		const { ryotUserId } = yield* site.customerFor(sale.customerId);
 		const { items } = yield* executeAdminRyotQLRecipe(instanceAdminUsersRecipe, { search: email });
-		assert(items[0] && items[0].id === ryotUserId, "Expected the provisioned Cloud user");
+		assert(items[0]?.id === ryotUserId, "Expected the provisioned Cloud user");
 		yield* deleteUserAndWait(items[0].id);
 		expect(
 			(yield* deliverPaddleEvent(site.origin, {
