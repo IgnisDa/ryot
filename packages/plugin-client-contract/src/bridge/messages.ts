@@ -189,3 +189,13 @@ export const PluginBridgeHostMessage = Schema.Union([
 ]);
 
 export type PluginBridgeHostMessage = Schema.Schema.Type<typeof PluginBridgeHostMessage>;
+
+export type HostScreenRequest = Extract<
+	PluginBridgeClientMessage,
+	{ readonly type: `${string}-screen` }
+>;
+
+export type HostScreenOutcome = Extract<
+	PluginBridgeHostMessage,
+	{ readonly outcome: "success"; readonly type: `${string}-screen-result` }
+>["value"];

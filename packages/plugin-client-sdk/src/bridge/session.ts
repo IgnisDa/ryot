@@ -21,25 +21,20 @@ import {
 	type ClientPageContext,
 	type EditCollectionRequest,
 	type EntityWatch,
+	type HostScreenRequest,
 	type KernelShortcut,
 	PLUGIN_HEADER_TITLE_MAX,
 	type PluginBridgeAccountRequest,
-	type PluginBridgeAddToCollectionScreen,
-	type PluginBridgeAddToCollectionScreenCancel,
 	type PluginBridgeAssetCancel,
 	type PluginBridgeAssetRequest,
 	type PluginBridgeBackgroundOperationRequest,
 	type PluginBridgeBackgroundOperationSettled,
 	type PluginBridgeCalendarSourceVisibilityRequest,
 	type PluginBridgeCaptureResult,
-	type PluginBridgeChangeCollectionMembersScreen,
-	type PluginBridgeChangeCollectionMembersScreenCancel,
 	type PluginBridgeCollectionRequest,
 	type PluginBridgeContentHeight,
 	type PluginBridgeDeviceStorageRequest,
 	type PluginBridgeDismissOverlayResult,
-	type PluginBridgeEditCollectionScreen,
-	type PluginBridgeEditCollectionScreenCancel,
 	type PluginBridgeEnrichmentRequest,
 	type PluginBridgeEntitySaveRequest,
 	type PluginBridgeHeader,
@@ -47,10 +42,6 @@ import {
 	type PluginBridgeInit,
 	type PluginBridgeKernelShortcut,
 	type PluginBridgeLocation,
-	type PluginBridgeManageCollectionReviewsScreen,
-	type PluginBridgeManageCollectionReviewsScreenCancel,
-	type PluginBridgeManageRemindersScreen,
-	type PluginBridgeManageRemindersScreenCancel,
 	type PluginBridgeNavigate,
 	type PluginBridgeNavigateBack,
 	type PluginBridgeOpenDrawer,
@@ -58,16 +49,10 @@ import {
 	type PluginBridgeOverlayState,
 	type PluginBridgePageSearch,
 	type PluginBridgePageShortcuts,
-	type PluginBridgePickEntityScreen,
-	type PluginBridgePickEntityScreenCancel,
 	type PluginBridgeReady,
-	type PluginBridgeReportEntityScreen,
-	type PluginBridgeReportEntityScreenCancel,
 	type PluginBridgeRyotQLCancel,
 	type PluginBridgeRyotQLRequest,
 	type PluginBridgeScreenState,
-	type PluginBridgeShareScreen,
-	type PluginBridgeShareScreenCancel,
 	type PluginBridgeUploadRequest,
 	type PluginBridgeUserSettingsRequest,
 	type PluginCalendarSourceVisibilityRequest,
@@ -103,6 +88,8 @@ import type { PluginNavigationController, PluginNavigationSnapshot } from "../na
 import { type RenderCapture, renderVisibleViewport } from "./capture";
 import { decodeFromHost, isUnknownHostMessage } from "./receive";
 
+type HostScreenType = HostScreenRequest["type"];
+
 type PluginRuntimeState = "ready" | "active" | "failed" | "closing" | "disposed";
 
 type PluginDocumentRoot = { readonly setAttribute: (name: string, value: string) => void };
@@ -111,6 +98,9 @@ type PendingCall = {
 	readonly type: RequestType;
 	readonly complete: (result: Effect.Effect<unknown, RyotClientError>) => void;
 };
+
+type HostScreenInput<Request extends HostScreenRequest = HostScreenRequest> =
+	Request extends HostScreenRequest ? Omit<Request, "requestId"> : never;
 
 type RequestType =
 	| "asset"
@@ -121,21 +111,14 @@ type RequestType =
 	| "operation"
 	| "collection"
 	| "enrichment"
-	| "share-screen"
+	| HostScreenType
 	| "external-link"
 	| "user-settings"
 	| "device-storage"
 	| "ios-live-activity"
 	| "entity-editor-save"
-	| "pick-entity-screen"
 	| "background-operation"
-	| "report-entity-screen"
-	| "edit-collection-screen"
-	| "manage-reminders-screen"
-	| "add-to-collection-screen"
-	| "calendar-source-visibility"
-	| "manage-collection-reviews-screen"
-	| "change-collection-members-screen";
+	| "calendar-source-visibility";
 
 const decodeHostMessage = decodeFromHost(PluginBridgeHostMessage);
 const noOverlayToDismiss = () => false;
@@ -615,129 +598,39 @@ export const createPluginRuntime = (
 			throw new RyotClientError({ reason: terminalReason ?? "transport" });
 		}
 	};
+	const hostScreen = (request: HostScreenInput) =>
+		sendRequest(
+			request.type,
+			(requestId) => Object.assign({}, request, { requestId }) satisfies HostScreenRequest,
+			(requestId) => ({ requestId, type: `${request.type}-cancel` }),
+		);
 	const pickEntity = (request: RyotPickEntityRequest) =>
 		Schema.decodeEffect(EntitySchemaReference)(request.schema).pipe(
 			Effect.mapError(() => new RyotClientError({ reason: "invalid-request" })),
-			Effect.flatMap((schema) =>
-				sendRequest(
-					"pick-entity-screen",
-					(requestId) =>
-						({
-							...request,
-							schema,
-							requestId,
-							type: "pick-entity-screen",
-						}) satisfies PluginBridgePickEntityScreen,
-					(requestId) =>
-						({
-							requestId,
-							type: "pick-entity-screen-cancel",
-						}) satisfies PluginBridgePickEntityScreenCancel,
-				),
-			),
+			Effect.flatMap((schema) => hostScreen({ ...request, schema, type: "pick-entity-screen" })),
 		);
-
 	const editCollection = (request: EditCollectionRequest) =>
-		sendRequest(
-			"edit-collection-screen",
-			(requestId) =>
-				({
-					...request,
-					requestId,
-					type: "edit-collection-screen",
-				}) satisfies PluginBridgeEditCollectionScreen,
-			(requestId) =>
-				({
-					requestId,
-					type: "edit-collection-screen-cancel",
-				}) satisfies PluginBridgeEditCollectionScreenCancel,
-		);
+		hostScreen({ ...request, type: "edit-collection-screen" });
 	const addToCollection = (request: AddToCollectionRequest) =>
-		sendRequest(
-			"add-to-collection-screen",
-			(requestId) =>
-				({
-					...request,
-					requestId,
-					type: "add-to-collection-screen",
-				}) satisfies PluginBridgeAddToCollectionScreen,
-			(requestId) =>
-				({
-					requestId,
-					type: "add-to-collection-screen-cancel",
-				}) satisfies PluginBridgeAddToCollectionScreenCancel,
-		);
+		hostScreen({ ...request, type: "add-to-collection-screen" });
 	const manageReminders = (request: RyotManageRemindersRequest) =>
-		sendRequest(
-			"manage-reminders-screen",
-			(requestId) =>
-				({
-					requestId,
-					type: "manage-reminders-screen",
-					entityId: EntityId.make(request.entityId),
-					...(request.parentEntityId === undefined
-						? {}
-						: { parentEntityId: EntityId.make(request.parentEntityId) }),
-				}) satisfies PluginBridgeManageRemindersScreen,
-			(requestId) =>
-				({
-					requestId,
-					type: "manage-reminders-screen-cancel",
-				}) satisfies PluginBridgeManageRemindersScreenCancel,
-		);
+		hostScreen({
+			type: "manage-reminders-screen",
+			entityId: EntityId.make(request.entityId),
+			...(request.parentEntityId === undefined
+				? {}
+				: { parentEntityId: EntityId.make(request.parentEntityId) }),
+		});
 	const reportEntity = (request: RyotReportEntityRequest) =>
-		sendRequest(
-			"report-entity-screen",
-			(requestId) =>
-				({
-					requestId,
-					type: "report-entity-screen",
-					entityId: EntityId.make(request.entityId),
-				}) satisfies PluginBridgeReportEntityScreen,
-			(requestId) =>
-				({
-					requestId,
-					type: "report-entity-screen-cancel",
-				}) satisfies PluginBridgeReportEntityScreenCancel,
-		);
-	const share = (request: ShareRequest) =>
-		sendRequest(
-			"share-screen",
-			(requestId) =>
-				({ ...request, requestId, type: "share-screen" }) satisfies PluginBridgeShareScreen,
-			(requestId) =>
-				({ requestId, type: "share-screen-cancel" }) satisfies PluginBridgeShareScreenCancel,
-		);
+		hostScreen({ type: "report-entity-screen", entityId: EntityId.make(request.entityId) });
+	const share = (request: ShareRequest) => hostScreen({ ...request, type: "share-screen" });
 	const manageCollectionReviews = (request: RyotManageCollectionReviewsRequest) =>
-		sendRequest(
-			"manage-collection-reviews-screen",
-			(requestId) =>
-				({
-					requestId,
-					type: "manage-collection-reviews-screen",
-					collectionId: EntityId.make(request.collectionId),
-				}) satisfies PluginBridgeManageCollectionReviewsScreen,
-			(requestId) =>
-				({
-					requestId,
-					type: "manage-collection-reviews-screen-cancel",
-				}) satisfies PluginBridgeManageCollectionReviewsScreenCancel,
-		);
+		hostScreen({
+			type: "manage-collection-reviews-screen",
+			collectionId: EntityId.make(request.collectionId),
+		});
 	const changeCollectionMembers = (request: ChangeCollectionMembersRequest) =>
-		sendRequest(
-			"change-collection-members-screen",
-			(requestId) =>
-				({
-					...request,
-					requestId,
-					type: "change-collection-members-screen",
-				}) satisfies PluginBridgeChangeCollectionMembersScreen,
-			(requestId) =>
-				({
-					requestId,
-					type: "change-collection-members-screen-cancel",
-				}) satisfies PluginBridgeChangeCollectionMembersScreenCancel,
-		);
+		hostScreen({ ...request, type: "change-collection-members-screen" });
 
 	const client = createRyotClient({
 		share,

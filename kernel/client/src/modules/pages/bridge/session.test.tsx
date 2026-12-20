@@ -17,6 +17,8 @@ import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 // eslint-disable unicorn/require-post-message-target-origin -- MessagePort takes a transfer list, not an origin
 import {
+	type AddToCollectionOutcome,
+	type AddToCollectionRequest,
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
 	CLIENT_BRIDGE_MAX_PENDING_REQUESTS,
@@ -25,16 +27,20 @@ import {
 	type ClientPageContext,
 	type DeviceStorageOutcome,
 	type DeviceStorageRequest,
+	type EditCollectionOutcome,
+	type EditCollectionRequest,
 	type KernelShortcut,
 	type ManageRemindersOutcome,
 	type ManageRemindersRequest,
 	type PageShortcutKey,
+	type PickEntityOutcome,
 	type PluginAccountOutcome,
 	type PluginAssetBridgeErrorReason,
 	type PluginAssetOutcome,
 	type PluginAssetRequest,
 	type PluginBridgeInit,
 	type PluginBridgeNavigate,
+	type PluginBridgePickEntityScreen,
 	type PluginBridgeReady,
 	type PluginCollectionOutcome,
 	type PluginCollectionRequest,
@@ -52,6 +58,10 @@ import {
 	type PluginUploadOutcome,
 	type PluginUploadRequest,
 	type PluginUserSettingsOutcome,
+	type ReportEntityOutcome,
+	type ReportEntityRequest,
+	type ShareOutcome,
+	type ShareRequest,
 } from "@ryot-io/plugin-client-contract";
 import { createRyotClient } from "@ryot-io/plugin-client-sdk";
 import {
@@ -191,31 +201,39 @@ const connect = Effect.fnUntraced(function* (
 	options: {
 		readonly timeoutMs?: number;
 		readonly page?: ClientPageContext;
-		readonly onShare?: Parameters<typeof openPluginBridge>[0]["onShare"];
 		readonly onDevice?: Parameters<typeof openPluginBridge>[0]["onDevice"];
 		readonly onAssets?: Parameters<typeof openPluginBridge>[0]["onAssets"];
 		readonly onUpload?: Parameters<typeof openPluginBridge>[0]["onUpload"];
 		readonly onRyotQL?: Parameters<typeof openPluginBridge>[0]["onRyotQL"];
 		readonly onAccount?: Parameters<typeof openPluginBridge>[0]["onAccount"];
+		readonly onShare?: (request: ShareRequest) => Effect.Effect<ShareOutcome>;
 		readonly onOperation?: Parameters<typeof openPluginBridge>[0]["onOperation"];
 		readonly scheduleOverlayDismissTimeout?: (onTimeout: () => void) => () => void;
 		readonly onCollection?: Parameters<typeof openPluginBridge>[0]["onCollection"];
 		readonly onEntitySave?: Parameters<typeof openPluginBridge>[0]["onEntitySave"];
 		readonly onEnrichment?: Parameters<typeof openPluginBridge>[0]["onEnrichment"];
-		readonly onPickEntity?: Parameters<typeof openPluginBridge>[0]["onPickEntity"];
 		readonly onDiagnostic?: Parameters<typeof openPluginBridge>[0]["onDiagnostic"];
 		readonly watchEntities?: Parameters<typeof openPluginBridge>[0]["watchEntities"];
 		readonly onExternalLink?: Parameters<typeof openPluginBridge>[0]["onExternalLink"];
 		readonly onUserSettings?: Parameters<typeof openPluginBridge>[0]["onUserSettings"];
-		readonly onReportEntity?: Parameters<typeof openPluginBridge>[0]["onReportEntity"];
 		readonly onDeviceStorage?: Parameters<typeof openPluginBridge>[0]["onDeviceStorage"];
-		readonly onEditCollection?: Parameters<typeof openPluginBridge>[0]["onEditCollection"];
 		readonly onIosLiveActivity?: Parameters<typeof openPluginBridge>[0]["onIosLiveActivity"];
-		readonly onAddToCollection?: Parameters<typeof openPluginBridge>[0]["onAddToCollection"];
-		readonly onManageReminders?: Parameters<typeof openPluginBridge>[0]["onManageReminders"];
+		readonly onReportEntity?: (request: ReportEntityRequest) => Effect.Effect<ReportEntityOutcome>;
 		readonly onBackgroundOperation?: Parameters<
 			typeof openPluginBridge
 		>[0]["onBackgroundOperation"];
+		readonly onPickEntity?: (
+			request: PluginBridgePickEntityScreen,
+		) => Effect.Effect<PickEntityOutcome>;
+		readonly onEditCollection?: (
+			request: EditCollectionRequest,
+		) => Effect.Effect<EditCollectionOutcome>;
+		readonly onAddToCollection?: (
+			request: AddToCollectionRequest,
+		) => Effect.Effect<AddToCollectionOutcome>;
+		readonly onManageReminders?: (
+			request: ManageRemindersRequest,
+		) => Effect.Effect<ManageRemindersOutcome>;
 		readonly onCalendarSourceVisibility?: Parameters<
 			typeof openPluginBridge
 		>[0]["onCalendarSourceVisibility"];
@@ -280,26 +298,8 @@ const connect = Effect.fnUntraced(function* (
 		scheduleOverlayDismissTimeout: options.scheduleOverlayDismissTimeout,
 		onDevice: options.onDevice ?? (() => Effect.succeed(invalidDeviceRequest)),
 		onBackgroundOperation: options.onBackgroundOperation ?? (() => Effect.never),
-		onManageCollectionReviews: () => Effect.succeed({ kind: "cancelled" as const }),
-		onChangeCollectionMembers: () => Effect.succeed({ kind: "cancelled" as const }),
 		onCalendarSourceVisibility: options.onCalendarSourceVisibility ?? (() => Effect.never),
 		watchEntities: options.watchEntities ?? (() => ({ update: () => {}, dispose: () => {} })),
-		onShare: (request) =>
-			options.onShare?.(request) ?? Effect.succeed({ kind: "cancelled" as const }),
-		onReportEntity: (request) =>
-			options.onReportEntity?.(request) ?? Effect.succeed({ kind: "cancelled" as const }),
-		onPickEntity: (request) => {
-			entityPicks.push(request);
-			return options.onPickEntity?.(request) ?? Effect.succeed({ kind: "cancelled" as const });
-		},
-		onEditCollection: (request) => {
-			collectionEdits.push(request);
-			return options.onEditCollection?.(request) ?? Effect.succeed({ kind: "cancelled" as const });
-		},
-		onAddToCollection: (request) => {
-			collectionAdds.push(request);
-			return options.onAddToCollection?.(request) ?? Effect.succeed({ kind: "cancelled" as const });
-		},
 		onIosLiveActivity:
 			options.onIosLiveActivity ??
 			(() =>
@@ -307,13 +307,6 @@ const connect = Effect.fnUntraced(function* (
 					outcome: "success",
 					value: { status: "unsupported" },
 				})),
-		onManageReminders: (request) => {
-			reminderScreens.push(request);
-			return (
-				options.onManageReminders?.(request) ??
-				Effect.succeed<ManageRemindersOutcome>({ kind: "cancelled" })
-			);
-		},
 		onOperation:
 			options.onOperation ??
 			((request) => {
@@ -324,6 +317,43 @@ const connect = Effect.fnUntraced(function* (
 				});
 				return Effect.never;
 			}),
+		onHostScreen: (message) => {
+			const cancelled = Effect.succeed({ kind: "cancelled" as const });
+			switch (message.type) {
+				case "share-screen": {
+					const { type: _type, requestId: _requestId, ...request } = message;
+					return options.onShare?.(request) ?? cancelled;
+				}
+				case "pick-entity-screen": {
+					const request = message;
+					entityPicks.push(request);
+					return options.onPickEntity?.(request) ?? cancelled;
+				}
+				case "report-entity-screen": {
+					const { type: _type, requestId: _requestId, ...request } = message;
+					return options.onReportEntity?.(request) ?? cancelled;
+				}
+				case "edit-collection-screen": {
+					const { type: _type, requestId: _requestId, ...request } = message;
+					collectionEdits.push(request);
+					return options.onEditCollection?.(request) ?? cancelled;
+				}
+				case "manage-reminders-screen": {
+					const { type: _type, requestId: _requestId, ...request } = message;
+					reminderScreens.push(request);
+					return options.onManageReminders?.(request) ?? cancelled;
+				}
+				case "add-to-collection-screen": {
+					const { type: _type, requestId: _requestId, ...request } = message;
+					collectionAdds.push(request);
+					return options.onAddToCollection?.(request) ?? cancelled;
+				}
+				case "change-collection-members-screen":
+				case "manage-collection-reviews-screen":
+					break;
+			}
+			return cancelled;
+		},
 	});
 	sessions.push(session);
 	ports.push(rawPort);

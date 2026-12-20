@@ -7,11 +7,7 @@ import { catalogLocale, catalogLocales, type CatalogRegistry } from "@ryot-io/i1
 import { textDirection } from "@ryot-io/i18n/locale";
 import { type DisplayText, KERNEL_NAMESPACE, messageNamespaces } from "@ryot-io/i18n/message";
 import {
-	type AddToCollectionOutcome,
-	type AddToCollectionRequest,
 	type BackgroundSubmissionOutcome,
-	type ChangeCollectionMembersOutcome,
-	type ChangeCollectionMembersRequest,
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
 	CLIENT_BRIDGE_MAX_PENDING_REQUESTS,
@@ -20,18 +16,13 @@ import {
 	type ClientPageContext,
 	type DeviceStorageOutcome,
 	type DeviceStorageRequest,
-	type EditCollectionOutcome,
-	type EditCollectionRequest,
 	type ExternalLinkOutcome,
 	type ExternalLinkRequest,
+	type HostScreenOutcome,
+	type HostScreenRequest,
 	isPageShortcut,
 	type KernelShortcut,
-	type ManageCollectionReviewsOutcome,
-	type ManageCollectionReviewsRequest,
-	type ManageRemindersOutcome,
-	type ManageRemindersRequest,
 	type PageShortcutKey,
-	type PickEntityOutcome,
 	type PluginAccountOutcome,
 	type PluginAssetOutcome,
 	type PluginAssetRequest,
@@ -64,7 +55,6 @@ import {
 	type PluginBridgePageRefresh,
 	type PluginBridgePageSearch,
 	type PluginBridgePageShortcutPress,
-	type PluginBridgePickEntityScreen,
 	PluginBridgeReady,
 	type PluginBridgeRyotQLCancel,
 	type PluginBridgeRyotQLRequest,
@@ -92,10 +82,6 @@ import {
 	type PluginUploadRequest,
 	type PluginUserSettingsOutcome,
 	type PluginUserSettingsRequest,
-	type ReportEntityOutcome,
-	type ReportEntityRequest,
-	type ShareOutcome,
-	type ShareRequest,
 } from "@ryot-io/plugin-client-contract";
 import type { EntityWatchSubscription } from "@ryot-io/plugin-client-sdk";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
@@ -201,6 +187,7 @@ export type PluginBridgeSession = {
 	readonly requestFlush: () => Effect.Effect<boolean>;
 	readonly sendTheme: (theme: PluginThemeSnapshot) => void;
 	readonly sendShortcut: (shortcut: PageShortcutKey) => void;
+	readonly cancelHostScreens: (preservePicker: boolean) => void;
 	readonly sendLocale: (locale: PluginBridgeLocaleState) => void;
 	readonly sendViewport: (insets: PluginBridgeViewportInsets) => void;
 	readonly sendLocation: (navigation: PluginBridgeNavigationState) => void;
@@ -211,17 +198,9 @@ export type PluginBridgeSession = {
 	) => void;
 };
 
-type PluginBridgeState = "ready" | "active" | "failed" | "closing" | "disposed";
+type HostScreenType = HostScreenRequest["type"];
 
-type HostScreenType =
-	| "share-screen"
-	| "pick-entity-screen"
-	| "report-entity-screen"
-	| "edit-collection-screen"
-	| "manage-reminders-screen"
-	| "add-to-collection-screen"
-	| "manage-collection-reviews-screen"
-	| "change-collection-members-screen";
+type PluginBridgeState = "ready" | "active" | "failed" | "closing" | "disposed";
 
 type PendingRequest = {
 	readonly fiber: Fiber.Fiber<unknown, unknown>;
@@ -244,7 +223,7 @@ type PendingRequest = {
 		| "calendar-source-visibility";
 };
 
-const hostScreenTypes: ReadonlySet<PendingRequest["type"]> = new Set<HostScreenType>([
+const hostScreenTypes = [
 	"share-screen",
 	"pick-entity-screen",
 	"report-entity-screen",
@@ -253,7 +232,10 @@ const hostScreenTypes: ReadonlySet<PendingRequest["type"]> = new Set<HostScreenT
 	"add-to-collection-screen",
 	"manage-collection-reviews-screen",
 	"change-collection-members-screen",
-]);
+] as const satisfies readonly HostScreenType[];
+
+const isHostScreen = (type: PendingRequest["type"]): type is HostScreenType =>
+	hostScreenTypes.some((candidate) => candidate === type);
 
 export type PluginBridgeHostHandlers = {
 	readonly documentKey: string;
@@ -269,19 +251,12 @@ export type PluginBridgeHostHandlers = {
 	readonly onKernelShortcut: (shortcut: KernelShortcut) => void;
 	readonly onAccount: () => Effect.Effect<PluginAccountOutcome>;
 	readonly onPageSearch: (request: PluginBridgePageSearch) => void;
-	readonly onShare: (request: ShareRequest) => Effect.Effect<ShareOutcome>;
 	readonly onAssets: (request: PluginAssetRequest) => Effect.Effect<PluginAssetOutcome>;
+	readonly onHostScreen: (request: HostScreenRequest) => Effect.Effect<HostScreenOutcome>;
 	readonly onDevice: (request: PluginDeviceRequest) => Effect.Effect<PluginDeviceOutcome>;
 	readonly onUpload: (request: PluginUploadRequest) => Effect.Effect<PluginUploadOutcome>;
 	readonly onExternalLink: (request: ExternalLinkRequest) => Effect.Effect<ExternalLinkOutcome>;
-	readonly onReportEntity: (request: ReportEntityRequest) => Effect.Effect<ReportEntityOutcome>;
 	readonly onDeviceStorage: (request: DeviceStorageRequest) => Effect.Effect<DeviceStorageOutcome>;
-	readonly onPickEntity: (
-		request: PluginBridgePickEntityScreen,
-	) => Effect.Effect<PickEntityOutcome>;
-	readonly onEditCollection: (
-		request: EditCollectionRequest,
-	) => Effect.Effect<EditCollectionOutcome>;
 	readonly onCollection: (
 		request: PluginCollectionRequest,
 	) => Effect.Effect<PluginCollectionOutcome>;
@@ -291,24 +266,12 @@ export type PluginBridgeHostHandlers = {
 	readonly onEnrichment: (
 		request: PluginEnrichmentRequest,
 	) => Effect.Effect<PluginEnrichmentOutcome>;
-	readonly onAddToCollection: (
-		request: AddToCollectionRequest,
-	) => Effect.Effect<AddToCollectionOutcome>;
-	readonly onManageReminders: (
-		request: ManageRemindersRequest,
-	) => Effect.Effect<ManageRemindersOutcome>;
 	readonly onUserSettings: (
 		request: PluginUserSettingsRequest,
 	) => Effect.Effect<PluginUserSettingsOutcome>;
 	readonly onIosLiveActivity: (
 		request: PluginIosLiveActivityRequest,
 	) => Effect.Effect<PluginIosLiveActivityOutcome>;
-	readonly onManageCollectionReviews: (
-		request: ManageCollectionReviewsRequest,
-	) => Effect.Effect<ManageCollectionReviewsOutcome>;
-	readonly onChangeCollectionMembers: (
-		request: ChangeCollectionMembersRequest,
-	) => Effect.Effect<ChangeCollectionMembersOutcome>;
 	readonly onCalendarSourceVisibility: (
 		request: PluginCalendarSourceVisibilityRequest,
 	) => Effect.Effect<PluginCalendarSourceVisibilityOutcome>;
@@ -911,22 +874,20 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		Effect.runFork(Fiber.interrupt(current.fiber));
 	}
 
-	function openHostScreen(
-		requestId: string,
-		type: HostScreenType,
-		open: () => Effect.Effect<{ readonly kind: string }>,
-	) {
+	function openHostScreen(request: HostScreenRequest) {
+		const { type, requestId } = request;
 		if (currentPage?.target.kind === "plugin-draft") {
 			runRequest(requestId, type, () =>
 				Effect.succeed({ outcome: "success", value: { kind: "cancelled" } }),
 			);
 			return;
 		}
-		const busy = [...pending.values()].some((request) => hostScreenTypes.has(request.type));
+		const busy = [...pending.values()].some((call) => isHostScreen(call.type));
+		const screen = busy
+			? Effect.succeed<HostScreenOutcome>({ kind: "cancelled" })
+			: options.onHostScreen(request);
 		runRequest(requestId, type, () =>
-			(busy ? Effect.succeed({ kind: "cancelled" }) : open()).pipe(
-				Effect.map((value) => ({ value, outcome: "success" })),
-			),
+			screen.pipe(Effect.map((value) => ({ value, outcome: "success" }))),
 		);
 	}
 
@@ -936,6 +897,15 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 			return;
 		}
 		Effect.runFork(Fiber.interrupt(current.fiber));
+	}
+
+	function cancelHostScreens(preservePicker: boolean) {
+		for (const [requestId, { type }] of pending) {
+			if (isHostScreen(type) && !(preservePicker && type === "pick-entity-screen")) {
+				handleHostScreenCancel(type, requestId);
+				post(outgoingResult(type, requestId, { outcome: "success", value: { kind: "cancelled" } }));
+			}
+		}
 	}
 
 	port.addEventListener(
@@ -1040,39 +1010,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 						Match.when({ type: "header" }, (request) => options.onHeader(request)),
 						Match.when({ type: "navigate" }, (request) => options.onNavigate(request)),
 						Match.when({ type: "page-search" }, (request) => options.onPageSearch(request)),
-						Match.when({ type: "pick-entity-screen" }, (request) =>
-							openHostScreen(request.requestId, "pick-entity-screen", () =>
-								options.onPickEntity(request),
-							),
-						),
-						Match.when(
-							{ type: "edit-collection-screen" },
-							({ requestId, type: _type, ...request }) =>
-								openHostScreen(requestId, "edit-collection-screen", () =>
-									options.onEditCollection(request),
-								),
-						),
-						Match.when(
-							{ type: "add-to-collection-screen" },
-							({ requestId, type: _type, ...request }) =>
-								openHostScreen(requestId, "add-to-collection-screen", () =>
-									options.onAddToCollection(request),
-								),
-						),
-						Match.when(
-							{ type: "manage-reminders-screen" },
-							({ requestId, type: _type, ...request }) =>
-								openHostScreen(requestId, "manage-reminders-screen", () =>
-									options.onManageReminders(request),
-								),
-						),
-						Match.when(
-							{ type: "manage-collection-reviews-screen" },
-							({ requestId, type: _type, ...request }) =>
-								openHostScreen(requestId, "manage-collection-reviews-screen", () =>
-									options.onManageCollectionReviews(request),
-								),
-						),
+						Match.when({ type: Match.is(...hostScreenTypes) }, openHostScreen),
 						Match.when({ type: "lifecycle-close" }, ({ reason }) => handleLifecycleClose(reason)),
 						Match.when({ type: "ryotql-cancel" }, (request) => handleRyotQLCancel(request)),
 						Match.when({ type: "ryotql-request" }, (request) => handleRyotQL(request)),
@@ -1107,26 +1045,11 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 						Match.when({ type: "report-entity-screen-cancel" }, ({ requestId }) =>
 							handleHostScreenCancel("report-entity-screen", requestId),
 						),
-						Match.when({ type: "report-entity-screen" }, ({ requestId, type: _type, ...request }) =>
-							openHostScreen(requestId, "report-entity-screen", () =>
-								options.onReportEntity(request),
-							),
-						),
 						Match.when({ type: "share-screen-cancel" }, ({ requestId }) =>
 							handleHostScreenCancel("share-screen", requestId),
 						),
-						Match.when({ type: "share-screen" }, ({ target, requestId }) =>
-							openHostScreen(requestId, "share-screen", () => options.onShare({ target })),
-						),
 						Match.when({ type: "change-collection-members-screen-cancel" }, ({ requestId }) =>
 							handleHostScreenCancel("change-collection-members-screen", requestId),
-						),
-						Match.when(
-							{ type: "change-collection-members-screen" },
-							({ requestId, type: _type, ...request }) =>
-								openHostScreen(requestId, "change-collection-members-screen", () =>
-									options.onChangeCollectionMembers(request),
-								),
 						),
 						Match.exhaustive,
 					);
@@ -1188,6 +1111,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		sendViewport,
 		requestCapture,
 		sendPageRefresh,
+		cancelHostScreens,
 		requestOverlayDismiss,
 	};
 }

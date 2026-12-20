@@ -50,7 +50,7 @@ import {
 	type PluginBridgeSession,
 	servedCatalogRegistry,
 } from "#/modules/pages/bridge/session";
-import type { PreviewCapture } from "#/modules/pages/capture/service";
+import { type PreviewCapture, previewCaptureFailed } from "#/modules/pages/capture/service";
 import { renderClientDocument } from "#/modules/pages/documents/srcdoc";
 import { ClientPageLoading } from "#/modules/pages/loading";
 import type { PageHeaderPublication, PageScreenReadiness } from "#/modules/shell/page-presentation";
@@ -106,6 +106,7 @@ export function PageIframeHost(
 		readonly theme: ThemeStore;
 		readonly recovery?: ReactNode;
 		readonly serverUrl: ServerOrigin;
+		readonly preservePicker?: boolean;
 		readonly chromeLeading: ReactNode;
 		readonly onReloadCurrent: () => void;
 		readonly freshnessCheckRevision: number;
@@ -158,6 +159,36 @@ export function PageIframeHost(
 		latest.current = props;
 		updatePending.current = updateAvailable;
 	});
+	const { active, preservePicker, documentKey: currentDocumentKey } = props;
+	const screenOwner = useRef({
+		key,
+		active,
+		routePath,
+		preservePicker,
+		documentKey: currentDocumentKey,
+	});
+	useLayoutEffect(() => {
+		const previous = screenOwner.current;
+		if (
+			previous.active === active &&
+			previous.documentKey === currentDocumentKey &&
+			previous.key === key &&
+			previous.routePath === routePath &&
+			previous.preservePicker === preservePicker
+		) {
+			return;
+		}
+		screenOwner.current = {
+			key,
+			active,
+			routePath,
+			preservePicker,
+			documentKey: currentDocumentKey,
+		};
+		bridge.current?.cancelHostScreens(
+			active && preservePicker === true && previous.documentKey === currentDocumentKey,
+		);
+	}, [active, currentDocumentKey, key, routePath, preservePicker]);
 	const closeBridge = () => {
 		latest.current.onReleaseResources();
 		latest.current.onFlushReady(undefined);
@@ -173,7 +204,6 @@ export function PageIframeHost(
 		afterFlush(bridge.current, (flushed) => {
 			setPersistenceFailed(!flushed);
 			if (flushed) {
-				closeBridge();
 				latest.current.onReloadCurrent();
 			}
 		});
@@ -351,10 +381,19 @@ export function PageIframeHost(
 
 	const { onCaptureReady } = props;
 	useEffect(() => {
-		if (frameStatus === "ready" && bridge.current !== undefined) {
-			onCaptureReady?.(bridge.current.requestCapture);
+		const session = bridge.current;
+		if (frameStatus === "ready" && session !== undefined) {
+			onCaptureReady?.(() =>
+				Effect.suspend(() =>
+					latest.current.active &&
+					documentKey.current === props.documentKey &&
+					bridge.current === session
+						? session.requestCapture()
+						: Effect.fail(previewCaptureFailed()),
+				),
+			);
 		}
-	}, [frameStatus, onCaptureReady]);
+	}, [frameStatus, onCaptureReady, props.documentKey]);
 
 	useEffect(() => {
 		const hint = () => {
@@ -375,20 +414,6 @@ export function PageIframeHost(
 
 	const connect = useEffectEvent((port: MessagePort) => {
 		const connection: { failed: boolean; session?: PluginBridgeSession } = { failed: false };
-		const manageScreen = Effect.fnUntraced(function* <Outcome extends { readonly kind: string }>(
-			open: () => Effect.Effect<Outcome>,
-		) {
-			const acceptedDocumentKey = latest.current.documentKey;
-			const outcome = yield* open();
-			if (
-				outcome.kind === "changed" &&
-				latest.current.documentKey === acceptedDocumentKey &&
-				bridge.current === connection.session
-			) {
-				yield* latest.current.mutationCompleted.refresh;
-			}
-			return outcome;
-		});
 		const nextBridge = openPluginBridge({
 			port,
 			page: latest.current.page,
@@ -409,23 +434,13 @@ export function PageIframeHost(
 			onPageSearch: (request) => latest.current.onPageSearch(request),
 			onCollection: (request) => latest.current.onCollection(request),
 			onEntitySave: (request) => latest.current.onEntitySave(request),
-			onPickEntity: (request) => latest.current.onPickEntity(request),
 			onEnrichment: (request) => latest.current.onEnrichment(request),
 			onUserSettings: (request) => latest.current.onUserSettings(request),
 			onExternalLink: (request) => latest.current.onExternalLink(request),
 			onDeviceStorage: (request) => latest.current.onDeviceStorage(request),
-			onEditCollection: (request) => latest.current.onEditCollection(request),
-			onAddToCollection: (request) => latest.current.onAddToCollection(request),
 			onKernelShortcut: (shortcut) => latest.current.onKernelShortcut(shortcut),
-			onShare: (request) => manageScreen(() => latest.current.onShare(request)),
 			watchEntities: (interest, onUpdate) => latest.current.watchEntities(interest, onUpdate),
-			onReportEntity: (request) => manageScreen(() => latest.current.onReportEntity(request)),
 			onCalendarSourceVisibility: (request) => latest.current.onCalendarSourceVisibility(request),
-			onManageReminders: (request) => manageScreen(() => latest.current.onManageReminders(request)),
-			onManageCollectionReviews: (request) =>
-				manageScreen(() => latest.current.onManageCollectionReviews(request)),
-			onChangeCollectionMembers: (request) =>
-				manageScreen(() => latest.current.onChangeCollectionMembers(request)),
 			onFailure: () => {
 				connection.failed = true;
 				closeBridge();
@@ -500,6 +515,29 @@ export function PageIframeHost(
 				) {
 					latest.current.onHeader({ title, key: request.key, index: request.index });
 				}
+			},
+			onHostScreen: (request) => {
+				const accepted = latest.current;
+				if (
+					!accepted.active ||
+					accepted.inert ||
+					updatePending.current ||
+					documentKey.current !== accepted.documentKey
+				) {
+					return Effect.succeed({ kind: "cancelled" });
+				}
+				return Effect.suspend(() => {
+					const current = latest.current;
+					return current.active &&
+						current.documentKey === accepted.documentKey &&
+						current.navigation.key === accepted.navigation.key
+						? accepted.onHostScreen(request)
+						: Effect.succeed({ kind: "cancelled" as const });
+				}).pipe(
+					Effect.tap((outcome) =>
+						outcome.kind === "changed" ? accepted.mutationCompleted.refresh : Effect.void,
+					),
+				);
 			},
 		});
 		if (!connection.failed) {

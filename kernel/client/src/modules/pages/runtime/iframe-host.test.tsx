@@ -14,6 +14,8 @@ import {
 	type ClientPageContext,
 	type EditCollectionOutcome,
 	type EditCollectionRequest,
+	type HostScreenOutcome,
+	type HostScreenRequest,
 	type ManageRemindersOutcome,
 	type ManageRemindersRequest,
 	type PickEntityOutcome,
@@ -28,11 +30,12 @@ import {
 	createTestRyotClock,
 	waitForMessagePortMacrotask,
 } from "@ryot-io/plugin-client-sdk/testing";
+import { assert } from "@ryot-io/testing/assert";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Deferred, Effect, Layer, ManagedRuntime } from "effect";
+import { Deferred, Effect, Fiber, Layer, ManagedRuntime } from "effect";
 import type { ReactNode } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
@@ -203,7 +206,6 @@ function mount(
 		recovery: <p>Recovery paths</p>,
 		onNavigateBack: () => undefined,
 		onOverlayState: () => undefined,
-		onPickEntity: pickEntityHandler,
 		onKernelShortcut: () => undefined,
 		onReleaseResources: () => undefined,
 		chromeTriggerRef: { current: null },
@@ -214,12 +216,8 @@ function mount(
 		onPageSearch: (request: unknown) => searches.push(request),
 		onNavigate: (request: unknown) => navigations.push(request),
 		onReloadCurrent: options.onReloadCurrent ?? (() => undefined),
-		onShare: () => Effect.succeed({ kind: "cancelled" as const }),
-		onReportEntity: () => Effect.succeed({ kind: "cancelled" as const }),
 		onCheckFreshness: options.onCheckFreshness ?? (() => Effect.succeed(true)),
 		watchEntities: () => ({ update: () => undefined, dispose: () => undefined }),
-		onManageCollectionReviews: () => Effect.succeed({ kind: "cancelled" as const }),
-		onChangeCollectionMembers: () => Effect.succeed({ kind: "cancelled" as const }),
 		onAssets: () => Effect.succeed({ outcome: "failure" as const, reason: "transport" as const }),
 		onUpload: () => Effect.succeed({ outcome: "failure" as const, reason: "transport" as const }),
 		onAccount: () => Effect.succeed({ outcome: "failure" as const, reason: "transport" as const }),
@@ -239,18 +237,11 @@ function mount(
 			Effect.succeed({ outcome: "failure" as const, reason: "link-open-failed" as const }),
 		onCalendarSourceVisibility: () =>
 			Effect.succeed({ outcome: "failure" as const, reason: "transport" as const }),
-		onEditCollection: (request: EditCollectionRequest) =>
-			screens.onEditCollection?.(request) ?? Effect.succeed({ kind: "cancelled" as const }),
-		onAddToCollection: (request: AddToCollectionRequest) =>
-			screens.onAddToCollection?.(request) ?? Effect.succeed({ kind: "cancelled" as const }),
 		onIosLiveActivity: () =>
 			Effect.succeed({
 				outcome: "success",
 				value: { status: "unsupported" },
 			} satisfies PluginIosLiveActivityOutcome),
-		onManageReminders: (request: ManageRemindersRequest) =>
-			screens.onManageReminders?.(request) ??
-			Effect.succeed<ManageRemindersOutcome>({ kind: "cancelled" }),
 		onQuery: (request: PluginRyotQLRequest) => {
 			options.onQuery?.(request);
 			return Effect.succeed({ outcome: "failure" as const, reason: "transport" as const });
@@ -294,6 +285,31 @@ function mount(
 					submissionId: `submission-${request.idempotencyKey}`,
 				},
 			});
+		},
+		onHostScreen: (message: HostScreenRequest): Effect.Effect<HostScreenOutcome> => {
+			const cancelled = Effect.succeed({ kind: "cancelled" as const });
+			switch (message.type) {
+				case "share-screen":
+				case "report-entity-screen":
+				case "change-collection-members-screen":
+				case "manage-collection-reviews-screen":
+					break;
+				case "pick-entity-screen":
+					return pickEntityHandler(message);
+				case "edit-collection-screen": {
+					const { type: _type, requestId: _requestId, ...request } = message;
+					return screens.onEditCollection?.(request) ?? cancelled;
+				}
+				case "manage-reminders-screen": {
+					const { type: _type, requestId: _requestId, ...request } = message;
+					return screens.onManageReminders?.(request) ?? cancelled;
+				}
+				case "add-to-collection-screen": {
+					const { type: _type, requestId: _requestId, ...request } = message;
+					return screens.onAddToCollection?.(request) ?? cancelled;
+				}
+			}
+			return cancelled;
 		},
 	});
 	const view = render(
@@ -417,11 +433,27 @@ describe("PageIframeHost", () => {
 				expect(capture).toBeDefined();
 
 				view.setCaptureReady((next) => second.push(next));
-				expect(second).toEqual([capture]);
+				expect(second).toHaveLength(1);
+				const [replacementCapture] = second;
+				assert(replacementCapture !== undefined);
+				const pending = yield* Effect.forkChild(replacementCapture());
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(bridge.messages).toContainEqual({ type: "capture", requestId: "capture-1" }),
+					),
+				);
+				bridge.port.postMessage({
+					outcome: "success",
+					requestId: "capture-1",
+					type: "capture-result",
+					image: new Blob(["preview"], { type: "image/png" }),
+				});
+				const image = yield* Fiber.join(pending);
+				expect(yield* Effect.promise(() => image.text())).toBe("preview");
 
 				view.unmount();
 				expect(first).toEqual([capture]);
-				expect(second).toEqual([capture, undefined]);
+				expect(second).toEqual([replacementCapture, undefined]);
 			}),
 		testTimeout,
 	);
@@ -516,7 +548,7 @@ describe("PageIframeHost", () => {
 	);
 
 	it.live(
-		"routes collection screens to the current callbacks and keeps the frame inert",
+		"routes collection screens to the current callbacks and cancels requests while inert",
 		() =>
 			Effect.gen(function* () {
 				const host = mount();
@@ -539,14 +571,17 @@ describe("PageIframeHost", () => {
 
 				const edits: EditCollectionRequest[] = [];
 				const adds: AddToCollectionRequest[] = [];
-				host.setScreens({
-					inert: true,
+				const screens: Parameters<typeof host.setScreens>[0] = {
 					onAddToCollection: (request) =>
-						Effect.sync(() => adds.push(request)).pipe(Effect.as({ kind: "saved" as const })),
+						Effect.sync(() => adds.push(request)).pipe(
+							Effect.as<AddToCollectionOutcome>({ kind: "saved" }),
+						),
 					onEditCollection: (request) =>
-						Effect.sync(() => edits.push(request)).pipe(Effect.as({ kind: "deleted" as const })),
-				});
-				expect(frame.hasAttribute("inert")).toBe(true);
+						Effect.sync(() => edits.push(request)).pipe(
+							Effect.as<EditCollectionOutcome>({ kind: "deleted" }),
+						),
+				};
+				host.setScreens(screens);
 				bridge.port.postMessage({
 					requestId: "edit-2",
 					collectionId: "collection-1",
@@ -560,8 +595,6 @@ describe("PageIframeHost", () => {
 				});
 				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(4)));
 
-				expect(edits).toEqual<unknown>([{ collectionId: "collection-1" }]);
-				expect(adds).toEqual<unknown>([{ entityId: "entity-1" }]);
 				expect(bridge.messages.slice(2)).toEqual([
 					{
 						outcome: "success",
@@ -576,7 +609,24 @@ describe("PageIframeHost", () => {
 						type: "add-to-collection-screen-result",
 					},
 				]);
-				host.setScreens({});
+
+				host.setScreens({ ...screens, inert: true });
+				expect(frame.hasAttribute("inert")).toBe(true);
+				bridge.port.postMessage({
+					requestId: "edit-3",
+					collectionId: "collection-2",
+					type: "edit-collection-screen",
+				});
+				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(5)));
+				expect(bridge.messages[4]).toEqual({
+					outcome: "success",
+					requestId: "edit-3",
+					value: { kind: "cancelled" },
+					type: "edit-collection-screen-result",
+				});
+				expect(edits).toEqual<unknown>([{ collectionId: "collection-1" }]);
+				expect(adds).toEqual<unknown>([{ entityId: "entity-1" }]);
+				host.setScreens(screens);
 				expect(frame.hasAttribute("inert")).toBe(false);
 				expect(screen.getByTitle("Fixture plugin")).toBe(frame);
 			}),
@@ -656,7 +706,7 @@ describe("PageIframeHost", () => {
 	);
 
 	it.live(
-		"suppresses reminder replies and refreshes after document replacement",
+		"cancels reminders on document replacement and suppresses the late result",
 		() =>
 			Effect.gen(function* () {
 				const release = yield* Deferred.make<ManageRemindersOutcome>();
@@ -693,9 +743,22 @@ describe("PageIframeHost", () => {
 				yield* Deferred.succeed(release, changed);
 				yield* Effect.promise(() => flush());
 
-				expect(bridge.messages).not.toContainEqual(
-					objectContaining({ requestId: "reminders-stale" }),
-				);
+				expect(
+					bridge.messages.filter(
+						(message) =>
+							typeof message === "object" &&
+							message !== null &&
+							"requestId" in message &&
+							message.requestId === "reminders-stale",
+					),
+				).toEqual([
+					{
+						outcome: "success",
+						requestId: "reminders-stale",
+						value: { kind: "cancelled" },
+						type: "manage-reminders-screen-result",
+					},
+				]);
 				expect(bridge.messages).not.toContainEqual({ type: "page-refresh" });
 			}),
 		testTimeout,
