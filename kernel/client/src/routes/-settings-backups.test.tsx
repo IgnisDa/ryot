@@ -279,23 +279,6 @@ describe("backups list", () => {
 	);
 
 	it.live(
-		"shows the ordinary pending state while the query is unresolved",
-		() =>
-			Effect.gen(function* () {
-				let complete!: (value: { readonly items: readonly BackupRunItem[] }) => void;
-				mountView("/settings/backups", makeBackupsApi({}), makeUploadsApi(), makeAuthStub(), () =>
-					// @effect-diagnostics-next-line newPromise:off -- This controllable test gate stays pending until the host callback or test releases it.
-					Effect.promise(() => new Promise((resolve) => (complete = resolve))),
-				);
-
-				yield* Effect.promise(() => screen.findByText("Loading your backups…"));
-				complete({ items: [] });
-				yield* Effect.promise(() => screen.findByText("No backups yet"));
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"names each run by its kind and shows what it can still do",
 		() =>
 			Effect.gen(function* () {

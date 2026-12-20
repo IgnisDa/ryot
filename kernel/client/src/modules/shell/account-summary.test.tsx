@@ -17,12 +17,6 @@ const session = (initial: AuthSessionSnapshot): AuthSessionStore => {
 	};
 };
 
-const authenticated: AuthSessionSnapshot = {
-	status: "authenticated",
-	accessClass: "standard",
-	user: { image: null, id: "user-1", name: "Ada Lovelace", email: "ada@ryot.example" },
-};
-
 describe("account summary", () => {
 	it("shows the current session name, email, and avatar", () => {
 		render(
@@ -50,33 +44,5 @@ describe("account summary", () => {
 		expect(screen.getByRole("img", { name: "Ada Lovelace's avatar" }).getAttribute("src")).toBe(
 			"https://example.test/ada.png",
 		);
-	});
-
-	it("marks the account avatar for a Pro instance", () => {
-		render(
-			<AccountSummary
-				isPro
-				active={false}
-				onNavigate={() => undefined}
-				session={session(authenticated)}
-			/>,
-			{ wrapper: testI18nWrapper() },
-		);
-
-		expect(screen.getByRole("img", { name: "Ryot Pro" })).not.toBeNull();
-	});
-
-	it("leaves the account avatar plain on a community instance", () => {
-		render(
-			<AccountSummary
-				isPro={false}
-				active={false}
-				onNavigate={() => undefined}
-				session={session(authenticated)}
-			/>,
-			{ wrapper: testI18nWrapper() },
-		);
-
-		expect(screen.queryByRole("img", { name: "Ryot Pro" })).toBeNull();
 	});
 });

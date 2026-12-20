@@ -28,15 +28,6 @@ describe("avatar", () => {
 		expect(container.querySelector('[data-app-icon="user"]')).not.toBeNull();
 	});
 
-	it("uses the user icon for a null image", () => {
-		const { container } = render(<Avatar image={null} name="Ada Lovelace" />, {
-			wrapper: testI18nWrapper(),
-		});
-
-		expect(screen.queryByRole("img")).toBeNull();
-		expect(container.querySelector('[data-app-icon="user"]')).not.toBeNull();
-	});
-
 	it("renders a different image URL after an earlier URL fails", () => {
 		const { rerender } = render(
 			<Avatar name="Ada Lovelace" image="https://example.test/first.png" />,

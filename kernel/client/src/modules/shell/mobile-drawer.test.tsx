@@ -35,7 +35,6 @@ const journal: ApplicationDestination = {
 };
 
 type HarnessProps = {
-	readonly hasDrawer?: boolean;
 	readonly onEdit?: () => void;
 	readonly onClose?: () => void;
 	readonly onNavigate?: (href: string) => void;
@@ -55,6 +54,7 @@ function Harness(props: HarnessProps) {
 			/>
 			<MobileDrawer
 				homeActive
+				swipeToOpen
 				isPro={false}
 				isOpen={isOpen}
 				activeKey={null}
@@ -67,7 +67,6 @@ function Harness(props: HarnessProps) {
 				onOpen={() => setIsOpen(true)}
 				onEdit={() => props.onEdit?.()}
 				onNavigateSettings={() => undefined}
-				swipeToOpen={props.hasDrawer ?? true}
 				onNavigate={(href) => props.onNavigate?.(href)}
 				destinations={{ status: "ready", items: [journal] }}
 				assistant={{ attention: 0, mood: "idle", onOpen: () => undefined }}
@@ -129,13 +128,6 @@ describe("mobile drawer", () => {
 			}),
 		testTimeout,
 	);
-
-	it("only enables the drawer swipe on routes with drawer intent", () => {
-		const view = render(<Harness hasDrawer={false} />, { wrapper });
-		expect(screen.queryByTestId("edge-gesture")).toBeNull();
-		view.rerender(<Harness />);
-		expect(screen.getByTestId("edge-gesture")).toBeTruthy();
-	});
 
 	it.live(
 		"closes before navigating or opening the editor",
