@@ -1,109 +1,114 @@
-import type { PluginDiagnostic } from "@ryot-io/contract/modules/plugins/schemas";
-import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
 import { declarationFragment } from "@ryot-io/plugin-backend-sdk/declaration";
-import { assembleDeclaredManifest } from "@ryot-io/plugin-build/declarations";
+import { compilePluginPackage } from "@ryot-io/plugin-build/backend/plugin-manifest";
+import { pluginBackendSourceTexts, validatePluginSourceTree } from "@ryot-io/plugin-build/build";
+import { sourceCatalog } from "@ryot-io/plugin-build/catalogs";
 import {
-	buildError,
-	type PluginBuildFailure,
-	pluginBuildFailure,
-} from "@ryot-io/plugin-build/diagnostics";
-import { PluginDeclarer } from "@ryot-io/plugin-build/ports";
-import { Clock, Effect, Path, Random, Schema, Stream } from "effect";
+	declarationFailure,
+	declareCompiledPlugin,
+} from "@ryot-io/plugin-build/compiled-declarations";
+import { compilerPluginDiagnostics, pluginBuildFailure } from "@ryot-io/plugin-build/diagnostics";
+import { type PluginDeclarationModule, PluginDeclarer } from "@ryot-io/plugin-build/ports";
+import {
+	inspectJavaScriptReferences,
+	literalString,
+} from "@ryot-io/plugin-build/typescript/javascript-references";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
+import { Effect, Layer, Random } from "effect";
 
-export class BuildError extends Schema.TaggedError<BuildError, { readonly brand: unique symbol }>()(
-	"BuildError",
-	{ message: Schema.String },
-) {}
+import { buildFailureError } from "./diagnostics";
+import { collectPluginSourceTree } from "./source";
 
-const formatDiagnostic = ({ file, line, code, column, message, severity }: PluginDiagnostic) => {
-	const location = [file, line, column].filter((part) => part !== undefined).join(":");
-	return `  ${location === "" ? "" : `${location} `}${severity} ${code}: ${message}`;
+const bindRuntimeImports = ({ javascript, runtimeImports }: PluginDeclarationModule) => {
+	if (runtimeImports.length === 0) {
+		return javascript;
+	}
+	const urls = new Map(
+		runtimeImports.map((specifier) => [specifier, import.meta.resolve(specifier)]),
+	);
+	const imports: Array<{ readonly end: number; readonly url: string; readonly start: number }> = [];
+	inspectJavaScriptReferences(javascript, (node) => {
+		if (
+			node.type === "ImportDeclaration" ||
+			node.type === "ExportAllDeclaration" ||
+			node.type === "ExportNamedDeclaration" ||
+			node.type === "ImportExpression"
+		) {
+			const source = node.source;
+			const specifier = source === null ? undefined : literalString(source);
+			const url = specifier === undefined ? undefined : urls.get(specifier);
+			if (source !== null && url !== undefined) {
+				imports.push({ url, end: source.end, start: source.start });
+			}
+		}
+	});
+	let linked = javascript;
+	for (const { end, url, start } of imports.sort((left, right) => right.start - left.start)) {
+		linked = linked.slice(0, start) + JSON.stringify(url) + linked.slice(end);
+	}
+	return linked;
 };
 
-export const buildFailureError = (heading: string, failure: PluginBuildFailure) =>
-	new BuildError({
-		message: [`${heading}:`, ...failure.diagnostics.map(formatDiagnostic)].join("\n"),
-	});
-
-export const formatDiagnostics = (diagnostics: ReadonlyArray<PluginDiagnostic>) =>
-	diagnostics.map(formatDiagnostic);
-
-export const importModule = Effect.fn("importModule")(function* (directory: string, entry: string) {
-	const path = yield* Path.Path;
-	const moduleUrl = yield* path.toFileUrl(path.resolve(directory, entry));
-	const cacheBust = yield* Clock.currentTimeMillis;
-	const cacheBustNonce = yield* Random.nextInt;
-	return yield* Effect.tryPromise({
-		catch: (error) => new BuildError({ message: `Unable to load ${entry}: ${String(error)}` }),
-		try: (): Promise<unknown> =>
-			import(`${moduleUrl.href}?cacheBust=${cacheBust}-${cacheBustNonce}`),
-	});
-});
-
-/** Imports an authored module with Bun and declares its default export. */
-const declareModule = (directory: string, entry: string) =>
-	importModule(directory, entry).pipe(
-		Effect.flatMap((module) =>
-			Effect.try({
-				catch: (error) => new BuildError({ message: String(error) }),
-				try: () =>
-					declarationFragment(
-						typeof module === "object" && module !== null && "default" in module
-							? module.default
-							: undefined,
-					),
-			}),
-		),
-		Effect.mapError((error) =>
-			pluginBuildFailure([
-				buildError(
-					"declare",
-					"declaration-failed",
-					`Unable to declare ${entry}: ${error.message}`,
-					entry,
+export const bunPluginDeclarer = PluginDeclarer.of({
+	declare: Effect.fn("PluginDeclarer.declare")(function* (entry, compiled) {
+		const nonce = yield* Random.nextInt;
+		const failed = (error: unknown) =>
+			declarationFailure(
+				entry,
+				error instanceof Error ? error.message : String(error),
+				error instanceof Error ? error.stack : undefined,
+			);
+		const javascript = yield* Effect.try({
+			catch: failed,
+			try: () => bindRuntimeImports(compiled),
+		});
+		const encoded = Buffer.from(`${javascript}\n// ${nonce}\n`).toString("base64");
+		const module: unknown = yield* Effect.tryPromise({
+			catch: failed,
+			try: () => import(`data:text/javascript;base64,${encoded}`),
+		});
+		return yield* Effect.try({
+			catch: failed,
+			try: () =>
+				declarationFragment(
+					typeof module === "object" && module !== null && "default" in module
+						? module.default
+						: undefined,
 				),
-			]),
-		),
-	);
-
-/** Declares the authored modules of the package at `directory` by importing them with Bun. */
-export const bunPluginDeclarer = (directory: string, path: Path.Path) =>
-	PluginDeclarer.of({
-		declare: (entry) =>
-			declareModule(directory, entry).pipe(Effect.provideService(Path.Path, path)),
-	});
-
-const sandboxEntries = (cwd: string) =>
-	Stream.fromAsyncIterable(
-		new Bun.Glob("backend/**/*.sandbox.ts").scan({ cwd, onlyFiles: true }),
-		(error) => new BuildError({ message: `Unable to discover backend sources: ${String(error)}` }),
-	).pipe(
-		Stream.runCollect,
-		Effect.map((entries) => entries.sort()),
-	);
-
-/** Declares an authored plugin package's manifest from all its sandbox definitions, uncompiled. */
-export const declarePluginPackage = Effect.fn("declarePluginPackage")(function* (
-	directory: string,
-) {
-	const entries = yield* sandboxEntries(directory);
-	return yield* assembleDeclaredManifest(
-		{
-			entry: PLUGIN_SOURCE_MANIFEST_ENTRY,
-			fragment: yield* declareModule(directory, PLUGIN_SOURCE_MANIFEST_ENTRY),
-		},
-		yield* Effect.forEach(entries, (entry) =>
-			Effect.map(declareModule(directory, entry), (fragment) => ({ entry, fragment })),
-		),
-		[],
-	);
+		});
+	}),
 });
 
-/** The manifest `ryot plugin build` declares for the package at `cwd`, without its compiled scripts. */
-export const declarePluginManifest = Effect.fn("declarePluginManifest")(function* (cwd: string) {
-	return yield* declarePluginPackage(cwd).pipe(
-		Effect.catchTag("PluginBuildFailure", (failure) =>
-			Effect.fail(buildFailureError(`Unable to declare ${cwd}`, failure)),
-		),
-	);
+export const collectDeclarationInputs = Effect.fnUntraced(function* (directory: string) {
+	const tree = yield* collectPluginSourceTree(directory);
+	yield* validatePluginSourceTree(tree);
+	return {
+		tree,
+		catalog: yield* sourceCatalog(tree),
+		files: yield* pluginBackendSourceTexts(tree),
+	};
 });
+
+export const backendCompilationFailure = (
+	failure: Parameters<typeof compilerPluginDiagnostics>[0],
+) => pluginBuildFailure(compilerPluginDiagnostics(failure));
+
+export const declarePluginManifest = Effect.fn("declarePluginManifest")(
+	function* (cwd: string) {
+		const compiler = yield* Layer.build(compilerPlatformLayer);
+		const { files, catalog } = yield* collectDeclarationInputs(cwd);
+		const backend = yield* compilePluginPackage(files, catalog).pipe(
+			Effect.mapError(backendCompilationFailure),
+			Effect.provide(compiler),
+		);
+		return yield* declareCompiledPlugin(backend).pipe(
+			Effect.provideService(PluginDeclarer, bunPluginDeclarer),
+		);
+	},
+	Effect.scoped,
+	(effect, cwd) =>
+		effect.pipe(
+			Effect.catchTag("PluginBuildFailure", (failure) =>
+				Effect.fail(buildFailureError(`Unable to declare ${cwd}`, failure)),
+			),
+		),
+);

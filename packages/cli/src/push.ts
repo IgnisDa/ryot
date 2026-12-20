@@ -11,7 +11,7 @@ import { Config, Console, Effect, FileSystem, Path, Redacted, Schema } from "eff
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { checkPlugin, readCliRelease } from "./build";
-import { formatDiagnostics } from "./declare";
+import { formatDiagnostics } from "./diagnostics";
 import { collectPluginSourceTree } from "./source";
 
 type PushOptions = { readonly cwd: string; readonly check: boolean; readonly server: string };

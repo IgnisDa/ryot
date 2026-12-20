@@ -41,7 +41,12 @@ const createPlugin = Effect.fn("createPlugin")(function* () {
 
 const dependencyName = "@test/dependency-plugin";
 
-const dependencyManifest = (dependencyPackageId: string, entitySchemas: string) => `export default {
+const dependencyManifest = (
+	entitySchemas: string,
+) => `import { catalogMessage } from "../shared/messages.generated";
+import { dependencyPackageId } from "../shared/identity";
+
+export default {
 	crons: [],
 	savedViews: [],
 	entitySchemas: ${entitySchemas},
@@ -53,9 +58,9 @@ const dependencyManifest = (dependencyPackageId: string, entitySchemas: string) 
 	metadata: {
 		icon: "test",
 		version: "1.0.0",
-		name: { key: "plugin.name" },
-		description: { key: "plugin.description" },
-		packageId: "${dependencyPackageId}",
+		name: catalogMessage("plugin.name"),
+		description: catalogMessage("plugin.description"),
+		packageId: dependencyPackageId,
 	},
 	client: {
 		homeView: null,
@@ -100,7 +105,7 @@ const declareDependency = Effect.fn("declareDependency")(function* (
 	);
 	yield* fs.writeFileString(
 		path.join(directory, "manifest", "plugin.ts"),
-		dependencyManifest(dependencyPackageId, options.entitySchemas ?? "[]"),
+		dependencyManifest(options.entitySchemas ?? "[]"),
 	);
 	yield* fs.makeDirectory(path.join(directory, "client", "entries"), { recursive: true });
 	yield* fs.writeFileString(
@@ -108,6 +113,10 @@ const declareDependency = Effect.fn("declareDependency")(function* (
 		"export default function Card(props: { readonly count: number }) { return <p>{props.count}</p>; }\n",
 	);
 	yield* fs.makeDirectory(path.join(directory, "shared", "messages"), { recursive: true });
+	yield* fs.writeFileString(
+		path.join(directory, "shared", "identity.ts"),
+		`export const dependencyPackageId = "${dependencyPackageId}";\n`,
+	);
 	yield* fs.writeFileString(
 		path.join(directory, "shared", "messages", "en.json"),
 		'{ "plugin.name": "Other", "plugin.description": "Another plugin." }',
