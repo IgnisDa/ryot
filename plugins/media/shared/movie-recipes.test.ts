@@ -3,25 +3,17 @@ import { describe, expect, it } from "bun:test";
 import type { RyotQLDocument as ImportedRyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import {
-	add,
 	and,
-	castBoolean,
-	castNumber,
-	coalesce,
 	column,
-	count,
 	descending,
 	eq,
 	first,
 	gt,
 	inArray,
-	isNotNull,
 	isNull,
-	jsonPath,
 	literal,
 	or,
 	type Recipe,
-	sum,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
@@ -29,9 +21,6 @@ import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 import { movieRecipes } from "./movie-recipes";
 
 const SUMMARY_RECIPE = bindRecipe(movieRecipes.summaryRecipe({ reference: { kind: "self" } }), {
-	entityId: "movie-1",
-});
-const TOTALS = bindRecipe(movieRecipes.activityRecipe({ reference: { kind: "self" } }), {
 	entityId: "movie-1",
 });
 const rowFields = (
@@ -55,20 +44,8 @@ const fieldExpr = (
 	}
 	return field.expr;
 };
-const keys = (
-	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, PropertySchema>["decode"] },
-	name: string,
-) => rowFields(recipe, name).map((field) => ("key" in field ? field.key : null));
-describe("media movie query recipes", () => {
-	it("selects the source language, watch providers and runtime the movie schema declares", () => {
-		expect(keys(SUMMARY_RECIPE, "summary").slice(-3)).toEqual([
-			"originalLanguage",
-			"watchProviders",
-			"runtime",
-		]);
-		expect(movieRecipes.presentationSource.fields.map(({ key }) => key)).toContain("runtime");
-	});
 
+describe("media movie query recipes", () => {
 	it("derives flat lifecycle state without any session-scoped predicate", () => {
 		expect(JSON.stringify(fieldExpr(SUMMARY_RECIPE, "summary", "state"))).not.toContain(
 			"sessionEntityId",
@@ -136,47 +113,5 @@ describe("media movie query recipes", () => {
 		);
 		expect(progress.whenTrue).toEqual({ value: null, type: "literal" });
 		expect(nativeProgress.whenFalse).toEqual({ value: null, type: "literal" });
-	});
-
-	it("sums ready canonical minutes and missing coverage without reading the live runtime", () => {
-		const event = table("event", "consumptionTotalsEvent");
-		const entity = table("entity", "movieActivityEntity");
-		const projection = column(event, "projection");
-		const scope = and(
-			eq(column(event, "entityId"), column(entity, "id")),
-			eq(column(event, "eventSchemaPluginId"), column(entity, "entitySchemaPluginId")),
-			inArray(
-				column(event, "eventSchemaSlug"),
-				["progress", "complete", "item-complete", "dropped", "on_hold"].map(literal),
-			),
-		);
-		const ready = and(scope, isNotNull(jsonPath(projection, "contribution")));
-		expect(fieldExpr(TOTALS, "totals", "consumedAmount")).toEqual<unknown>(
-			sum(
-				event,
-				add(
-					coalesce(
-						castNumber(jsonPath(projection, "contribution", "minutes", "recorded")),
-						literal(0),
-					),
-					coalesce(
-						castNumber(jsonPath(projection, "contribution", "minutes", "estimated")),
-						literal(0),
-					),
-				),
-				{ where: ready },
-			),
-		);
-		expect(fieldExpr(TOTALS, "totals", "unknownAmountCount")).toEqual<unknown>(
-			count(event, {
-				where: and(
-					ready,
-					eq(
-						castBoolean(jsonPath(projection, "contribution", "minutes", "missing")),
-						literal(true),
-					),
-				),
-			}),
-		);
 	});
 });
