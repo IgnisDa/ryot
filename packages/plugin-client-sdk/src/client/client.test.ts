@@ -473,7 +473,7 @@ describe("Effect-native client capabilities", () => {
 						client.operations.invoke({
 							input: Number.NaN,
 							contract: defineOperationContract({
-								output: output,
+								output,
 								input: Schema.Finite,
 								operationSlug: "greet",
 								packageId: PluginPackageId.make("test/fixture"),
@@ -487,7 +487,7 @@ describe("Effect-native client capabilities", () => {
 						client.operations.invoke({
 							input: {},
 							contract: defineOperationContract({
-								output: output,
+								output,
 								operationSlug: "greet",
 								input: Schema.Struct({}),
 								packageId: PluginPackageId.make("test/fixture"),

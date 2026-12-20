@@ -26,7 +26,6 @@ const { upload, layer: uploadsLayer } = recordedUploads("Notes");
 
 type Fields = PluginManifest["entitySchemas"][number]["propertiesSchema"]["fields"];
 
-/** The fixture plugin with only its item type, whose fields `fields` reshapes. */
 const manifest = (packageId: PluginPackageId, fields: (fixture: Fields) => Fields = (f) => f) => {
 	const fixture = fixtureManifest(packageId);
 	const [notes] = fixture.entitySchemas;
@@ -49,7 +48,6 @@ const manifest = (packageId: PluginPackageId, fields: (fixture: Fields) => Field
 	} satisfies PluginManifest;
 };
 
-/** The fixture plugin whose theme preference offers only `themes`. */
 const withThemes = (base: PluginManifest, themes: ReadonlyArray<string>) =>
 	({
 		...base,
@@ -115,7 +113,6 @@ const addItems = (
 		),
 	);
 
-/** Installs from the Ryot app, approving the review its inspection showed. */
 const installApproved = (token: string) =>
 	Effect.gen(function* () {
 		const service = yield* PluginInstallationService;

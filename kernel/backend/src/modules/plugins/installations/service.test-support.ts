@@ -142,12 +142,10 @@ const pluginServiceLayer = <E, R>(
 		),
 	);
 
-/** The installation service over a fresh database schema. */
 export const privatePluginServiceLayer = <E, R>(
 	uploads: Layer.Layer<PluginSourceBuilder | UploadIntentsService | ObjectStorageService, E, R>,
 ) => pluginServiceLayer(uploads).pipe(Layer.provideMerge(revisionDatabaseLayer));
 
-/** The installation service and ChangeSets over the same fresh database. */
 export const privatePluginChangeSetsLayer = <E, R>(
 	uploads: Layer.Layer<PluginSourceBuilder | UploadIntentsService | ObjectStorageService, E, R>,
 ) =>

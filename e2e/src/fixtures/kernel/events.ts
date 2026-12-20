@@ -50,7 +50,6 @@ const eventProjectionsRecipe = (() => {
 	});
 })();
 
-/** Waits for background folds after writing source events. */
 export const waitForEventProjections = (client: Client) =>
 	pollUntil(
 		"event projections settled",
