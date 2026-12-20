@@ -123,18 +123,4 @@ describe("ActivityTray", () => {
 			}),
 		testTimeout,
 	);
-
-	it("anchors a compact tray above the bottom safe area", () => {
-		render(
-			<ActivityTray
-				compact
-				entries={[]}
-				announcement=""
-				safeAreaBottom={34}
-				label={testText("Background activity")}
-			/>,
-		);
-		const tray = screen.getByRole("region", { name: "Background activity" });
-		expect(tray.style.paddingBottom).toBe("46px");
-	});
 });

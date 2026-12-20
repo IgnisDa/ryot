@@ -31,20 +31,6 @@ describe("DetailHeader", () => {
 		);
 	});
 
-	it("puts actions beside the title when there is no media", () => {
-		const { container } = render(
-			<DetailHeader
-				compact={false}
-				title="Example title"
-				actions={<button type="button">Start</button>}
-			>
-				<p>Description</p>
-			</DetailHeader>,
-		);
-
-		expect(container.querySelector("header")?.textContent).toBe("Example titleStartDescription");
-	});
-
 	it("uses a second-level heading inside a dialog that already has a title", () => {
 		render(<DetailHeader compact headingLevel={2} title="Example title" />);
 

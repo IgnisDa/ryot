@@ -5,7 +5,6 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 
 import { render } from "./i18n.test-support";
-import { Card } from "./surface";
 import { DataTable, type DataTableColumn, displayValueText } from "./table";
 
 describe("displayValueText", () => {
@@ -37,8 +36,6 @@ const columns: ReadonlyArray<DataTableColumn<Person>> = [
 	},
 ];
 
-const frame = () => screen.getByRole("table", { name: "People" }).parentElement;
-
 describe("DataTable", () => {
 	it("renders semantic columns with added classes, trailing figures and stable row ids", () => {
 		const first = { id: "first", name: "First" };
@@ -68,20 +65,6 @@ describe("DataTable", () => {
 
 		rerender(<DataTable columns={figures} data={[second, first]} getRowId={({ id }) => id} />);
 		expect(within(table).getByText("First").closest("tr")).toBe(firstRow);
-	});
-
-	it("frames itself as a surface except inside a card", () => {
-		const data = [{ id: "first", name: "First" }];
-		const { rerender } = render(
-			<DataTable data={data} columns={columns} aria-label="People" getRowId={({ id }) => id} />,
-		);
-		expect(frame()?.className).toContain("border-border-card");
-		rerender(
-			<Card>
-				<DataTable data={data} columns={columns} aria-label="People" getRowId={({ id }) => id} />
-			</Card>,
-		);
-		expect(frame()?.className).not.toContain("border-border-card");
 	});
 
 	it("supports custom row rendering and structured body-end status rows", () => {

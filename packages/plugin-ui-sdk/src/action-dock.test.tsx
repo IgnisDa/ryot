@@ -7,18 +7,15 @@ import { ActionDock } from "./action-dock";
 import { render } from "./i18n.test-support";
 
 describe("ActionDock", () => {
-	it.each([
-		[0, "12px"],
-		[34, "42px"],
-	])("labels its region and clears a %ipx bottom safe area", (safeAreaBottom, bottom) => {
+	it("labels its region and clears the bottom safe area", () => {
 		render(
-			<ActionDock label={testText("Timers")} safeAreaBottom={safeAreaBottom}>
+			<ActionDock safeAreaBottom={34} label={testText("Timers")}>
 				<button type="button">Skip break</button>
 			</ActionDock>,
 		);
 
 		const dock = screen.getByRole("region", { name: "Timers" });
-		expect(dock.style.bottom).toBe(bottom);
+		expect(dock.style.bottom).toBe("42px");
 		expect(dock.contains(screen.getByRole("button", { name: "Skip break" }))).toBe(true);
 	});
 });

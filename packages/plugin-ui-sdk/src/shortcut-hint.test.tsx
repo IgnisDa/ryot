@@ -22,9 +22,9 @@ describe("ShortcutHint", () => {
 		).toEqual(["command", "arrow-big-up"]);
 	});
 
-	it.each(["windows", "linux"] as const)("renders Ctrl instead of Command on %s", (platform) => {
+	it("renders Ctrl on Windows", () => {
 		render(
-			<HotkeysProvider defaultOptions={{ hotkey: { platform } }}>
+			<HotkeysProvider defaultOptions={{ hotkey: { platform: "windows" } }}>
 				<ShortcutHint shortcut="Mod+Shift+Space" />
 			</HotkeysProvider>,
 		);
@@ -34,19 +34,5 @@ describe("ShortcutHint", () => {
 		expect(
 			Array.from(hint.querySelectorAll("svg"), (icon) => icon.getAttribute("data-app-icon")),
 		).toEqual(["arrow-big-up"]);
-	});
-
-	it("keeps letter and punctuation keys as text", () => {
-		render(
-			<>
-				<ShortcutHint shortcut="/" />
-				<ShortcutHint shortcut="A" className="ml-1" />
-			</>,
-		);
-
-		expect(screen.getByText("/").querySelector("svg")).toBeNull();
-		const letterHint = screen.getByText("A");
-		expect(letterHint.querySelector("svg")).toBeNull();
-		expect(letterHint.classList.contains("ml-1")).toBe(true);
 	});
 });

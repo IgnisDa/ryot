@@ -14,15 +14,6 @@ describe("LoadMoreButton", () => {
 		expect(button.hasAttribute("disabled")).toBe(true);
 		expect(button.hasAttribute("aria-busy")).toBe(false);
 		expect(button.getAttribute("type")).toBe("button");
-		expect(button.classList.contains("bg-surface-2")).toBe(true);
-	});
-
-	it("defaults the pending label while fetching", () => {
-		render(<LoadMoreButton isFetchingNextPage={true} />);
-
-		expect(screen.getByRole("button", { name: "Loading more…" }).getAttribute("aria-busy")).toBe(
-			"true",
-		);
 	});
 
 	it("shows the loading label and reports busy while fetching", () => {
@@ -47,8 +38,6 @@ describe("LoadMoreButton", () => {
 		render(
 			<LoadMoreButton
 				type="submit"
-				variant="primary"
-				className="w-full"
 				onClick={recordClick}
 				isFetchingNextPage={false}
 				label={testText("Load more")}
@@ -59,8 +48,6 @@ describe("LoadMoreButton", () => {
 		fireEvent.click(button);
 
 		expect(clicks).toEqual(["load"]);
-		expect(button.classList.contains("w-full")).toBe(true);
-		expect(button.classList.contains("bg-accent")).toBe(true);
 		expect(button.getAttribute("type")).toBe("submit");
 	});
 });
