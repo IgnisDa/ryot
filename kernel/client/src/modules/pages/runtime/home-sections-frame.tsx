@@ -70,13 +70,13 @@ export function HomeSectionsFrame(props: { readonly compact: boolean }) {
 			embedded="inline"
 			edgeLeading={null}
 			onReloadCurrent={reload}
+			prepared={prepared.data}
 			presentation={presentation}
 			backInterceptors={backInterceptors}
 			freshnessCheckRevision={invalidationRevision}
+			title={t(kernelMessage("client.shell.home"))}
 			key={`${prepared.data.composition.hash}:${generation}`}
-			operationTargets={prepared.data.identity.operationTargets}
 			chrome={{ ...chrome, triggerRef, safeAreaTop: 0, safeAreaBottom: 0 }}
-			document={{ prepared: prepared.data, title: t(kernelMessage("client.shell.home")) }}
 			navigation={{
 				...historyEntry(location.state),
 				leading: "none",

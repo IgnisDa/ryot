@@ -155,18 +155,15 @@ function EmbeddedPreview(props: {
 						runtime={runtime}
 						embedded="preview"
 						edgeLeading={null}
+						prepared={prepared}
+						title={props.title}
 						onReloadCurrent={retry}
 						freshnessCheckRevision={0}
 						presentation={presentation}
 						backInterceptors={backInterceptors}
-						operationTargets={prepared.identity.operationTargets}
+						onCaptureReady={(next) => setCapture(() => next)}
 						key={`${Object.values(target).join(":")}:${layout}:${generation}`}
 						chrome={{ ...chrome, triggerRef, safeAreaTop: 0, safeAreaBottom: 0 }}
-						document={{
-							prepared,
-							title: props.title,
-							onCaptureReady: (next) => setCapture(() => next),
-						}}
 						navigation={{
 							...entry,
 							leading: "none",

@@ -1,8 +1,10 @@
-import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { useRouteContext, useRouter, useRouterState } from "@tanstack/react-router";
 import { Effect, Match, Schema } from "effect";
-import { useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useLayoutEffect, useMemo, useState } from "react";
 
 import { historyEntry } from "#/modules/navigation/history-entry";
 import { useMainViewIdentity } from "#/modules/navigation/main-view";
@@ -10,10 +12,14 @@ import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
 import type { PluginBridgeNavigationState } from "#/modules/pages/bridge/session";
 import {
-	type ClientPageDocument,
-	usePublishedClientPageDocument,
-} from "#/modules/pages/documents/state";
-import { pluginDraftLocation, toPluginLocation } from "#/modules/plugins/catalog/location";
+	useRouteDocument,
+	VisibleClientPageContext,
+} from "#/modules/pages/documents/route-document";
+import {
+	effectiveCatalogPlugin,
+	pluginDraftLocation,
+	toPluginLocation,
+} from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { useScreenLeadingControl } from "#/modules/shell/app-screen";
 import {
@@ -22,9 +28,9 @@ import {
 	usePluginTitle,
 	useShellChrome,
 } from "#/modules/shell/authenticated-shell-context";
-import type { FileRoutesById } from "#/routeTree.gen";
 
 import { documentOwner } from "./document-key";
+import { useHostScreens } from "./host-screens";
 import { PageDocumentHost } from "./page-document-host";
 
 const MAX_RETAINED_FRAMES = 3;
@@ -33,14 +39,9 @@ class DocumentReloadError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("DocumentReloadError", { cause: Schema.Unknown }) {}
 
-const pluginRouteIds = new Set<string>([
-	"/_authenticated/plugin-preview/$pluginId",
-	"/_authenticated/p/$publisher/$name",
-	"/_authenticated/e/$entityId",
-	"/_authenticated/v/k/$slug",
-	"/_authenticated/v/p/$publisher/$name/$slug",
-] satisfies ReadonlyArray<keyof FileRoutesById>);
 const searchString = (value: string) => (value.startsWith("?") ? value.slice(1) : value);
+
+type RouteDocument = NonNullable<ReturnType<typeof useRouteDocument>>;
 
 type FramePool = {
 	readonly activeKey: null | string;
@@ -51,10 +52,9 @@ type FrameEntry = {
 	readonly key: string;
 	readonly generation: number;
 	readonly compositionHash: string;
-	readonly document: ClientPageDocument;
+	readonly document: RouteDocument;
 	readonly navigation: PluginBridgeNavigationState;
 	readonly location: { readonly pathname: string; readonly searchStr: string };
-	readonly operationTargets: PreparedClientPage["identity"]["operationTargets"];
 };
 
 export function retainCompositionRuntime<T>(
@@ -75,22 +75,32 @@ export function retainCompositionRuntime<T>(
 	return next;
 }
 
-export function ClientPageDocumentHost() {
+export function ClientPageDocumentHost({ children }: { readonly children: ReactNode }) {
 	const edge = useEdge();
 	const router = useRouter();
 	const chrome = useShellChrome();
 	const presentation = useClientPagePresentation();
 	const publishedTitle = usePluginTitle();
 	const chromeLeading = useScreenLeadingControl();
-	const document = usePublishedClientPageDocument();
-	const { invalidationRevision } = usePluginCatalog();
+	const routeDocument = useRouteDocument();
+	const t = useT();
+	const { catalog, invalidationRevision } = usePluginCatalog();
 	const { scope, theme, runtime, backInterceptors } = useRouteContext({ from: "/_authenticated" });
-	const location = useRouterState({
-		select: (current) => current.resolvedLocation ?? current.location,
+	const resolvedLocation = useRouterState({
+		select: (state) =>
+			state.status === "idle" ? (state.resolvedLocation ?? state.location) : undefined,
 	});
-	const rendersPluginSurface = useRouterState({
-		select: (state) => state.matches.some((match) => pluginRouteIds.has(match.routeId)),
-	});
+	const [selection, setSelection] = useState<{
+		readonly document: undefined | RouteDocument;
+		readonly location: typeof router.state.location;
+	}>(() => ({ document: undefined, location: router.state.location }));
+	if (
+		resolvedLocation &&
+		(selection.document !== routeDocument || selection.location !== resolvedLocation)
+	) {
+		setSelection({ document: routeDocument, location: resolvedLocation });
+	}
+	const { document, location } = selection;
 	const [pool, setPool] = useState<FramePool>(() => ({ activeKey: null, entries: new Map() }));
 	const { entries, activeKey } = pool;
 	const [reloadRequest, setReloadRequest] = useState<{
@@ -98,10 +108,8 @@ export function ClientPageDocumentHost() {
 		readonly pathname: string;
 		readonly searchStr: string;
 		readonly navigationKey: string;
-		readonly previousDocument: null | ClientPageDocument;
+		readonly previousDocument: undefined | RouteDocument;
 	}>();
-	const scopeKey = `${scope.serverUrl}\0${scope.userId}`;
-	const [poolScope, setPoolScope] = useState(scopeKey);
 
 	const rendererContributor = document?.prepared.identity.contributors.find(
 		(contributor) =>
@@ -155,130 +163,94 @@ export function ClientPageDocumentHost() {
 		[edge.compact, edge.intent, edge.owner, entry, logicalLocation],
 	);
 
-	const scopeChanged = poolScope !== scopeKey;
-	if (scopeChanged) {
-		setPoolScope(scopeKey);
-		setReloadRequest(undefined);
-		setPool({ activeKey: null, entries: new Map() });
-	}
-	const [syncedPool, setSyncedPool] = useState<{
+	const [lastSelection, setLastSelection] = useState<{
 		readonly pathname: string;
 		readonly searchStr: string;
-		readonly document: null | ClientPageDocument;
+		readonly document: undefined | RouteDocument;
 		readonly navigation: undefined | PluginBridgeNavigationState;
 	}>();
+	const { pathname, searchStr } = location;
 	if (
-		syncedPool === undefined ||
-		syncedPool.document !== document ||
-		syncedPool.navigation !== navigation ||
-		syncedPool.pathname !== location.pathname ||
-		syncedPool.searchStr !== location.searchStr
+		lastSelection === undefined ||
+		lastSelection.document !== document ||
+		lastSelection.navigation !== navigation ||
+		lastSelection.pathname !== pathname ||
+		lastSelection.searchStr !== searchStr
 	) {
-		setSyncedPool({
-			document,
-			navigation,
-			pathname: location.pathname,
-			searchStr: location.searchStr,
-		});
-		const syncPool = () => {
-			if (document === null || navigation === undefined) {
-				if (document === null) {
-					setReloadRequest(undefined);
-					setPool((current) =>
-						current.activeKey === null ? current : { ...current, activeKey: null },
-					);
-				}
-				return;
-			}
-			const compositionHash = document.prepared.composition.hash;
-			const requested = scopeChanged ? undefined : reloadRequest;
-			if (requested !== undefined && requested.previousDocument !== document) {
+		setLastSelection({ document, pathname, searchStr, navigation });
+		if (document === undefined || navigation === undefined) {
+			setReloadRequest(undefined);
+			setPool({ entries, activeKey: null });
+		} else {
+			const active = activeKey === null ? undefined : entries.get(activeKey);
+			const sameEntry =
+				active?.navigation.key === navigation.key &&
+				active.location.pathname === pathname &&
+				active.location.searchStr === searchStr;
+			const reload =
+				reloadRequest !== undefined &&
+				reloadRequest.key === activeKey &&
+				reloadRequest.navigationKey === navigation.key &&
+				reloadRequest.pathname === pathname &&
+				reloadRequest.searchStr === searchStr;
+			const replaceFrame = reload && reloadRequest.previousDocument !== document;
+			if (reloadRequest && (!reload || replaceFrame)) {
 				setReloadRequest(undefined);
-				if (
-					requested.navigationKey === navigation.key &&
-					requested.pathname === location.pathname &&
-					requested.searchStr === location.searchStr
-				) {
-					setPool((current) => {
-						const previous = current.entries.get(requested.key);
-						if (
-							current.activeKey !== requested.key ||
-							previous?.navigation.key !== requested.navigationKey
-						) {
-							return current;
-						}
-						const existing = [...current.entries.values()].find(
-							(candidate) => candidate.compositionHash === compositionHash,
-						);
-						const generation = (existing?.generation ?? -1) + 1;
-						const key = `${compositionHash}:${generation}`;
-						const next = new Map(current.entries);
-						next.delete(requested.key);
-						if (existing !== undefined) {
-							next.delete(existing.key);
-						}
-						return {
-							activeKey: key,
-							entries: retainCompositionRuntime(next, key, {
-								key,
-								document,
-								generation,
-								navigation,
-								compositionHash,
-								operationTargets: document.prepared.identity.operationTargets,
-								location: { pathname: location.pathname, searchStr: location.searchStr },
-							}),
-						};
-					});
-					return;
-				}
 			}
-			setPool((current) => {
-				const active =
-					current.activeKey === null ? undefined : current.entries.get(current.activeKey);
-				if (
-					active?.navigation.key === navigation.key &&
-					active.location.pathname === location.pathname &&
-					active.location.searchStr === location.searchStr &&
-					(active.compositionHash !== compositionHash ||
-						documentOwner(active.document.prepared) !== documentOwner(document.prepared))
-				) {
-					return current;
-				}
-				const existing = [...current.entries.values()].find(
+
+			const compositionHash = document.prepared.composition.hash;
+			const changedDocument =
+				active !== undefined &&
+				(active.compositionHash !== compositionHash ||
+					documentOwner(active.document.prepared) !== documentOwner(document.prepared));
+			if (!sameEntry || !changedDocument || replaceFrame) {
+				const existing = [...entries.values()].find(
 					(candidate) => candidate.compositionHash === compositionHash,
 				);
-				const generation = existing?.generation ?? 0;
-				const key = existing?.key ?? `${compositionHash}:${generation}`;
-				const next = retainCompositionRuntime(current.entries, key, {
-					key,
-					document,
-					generation,
-					navigation,
-					compositionHash,
-					operationTargets: document.prepared.identity.operationTargets,
-					location: { pathname: location.pathname, searchStr: location.searchStr },
+				const generation = replaceFrame
+					? (existing?.generation ?? -1) + 1
+					: (existing?.generation ?? 0);
+				const key = `${compositionHash}:${generation}`;
+				const next = new Map(entries);
+				if (replaceFrame) {
+					next.delete(reloadRequest.key);
+					if (existing) {
+						next.delete(existing.key);
+					}
+				}
+				setPool({
+					activeKey: key,
+					entries: retainCompositionRuntime(next, key, {
+						key,
+						document,
+						generation,
+						navigation,
+						compositionHash,
+						location: { pathname, searchStr },
+					}),
 				});
-				return { entries: next, activeKey: key };
-			});
-		};
-		syncPool();
+			}
+		}
 	}
 
-	const displayedKey = rendersPluginSurface ? activeKey : null;
+	const pendingPage = useRouterState({
+		select: (state) => state.matches.some((match) => match.status === "pending"),
+	});
+	const displayedKey = routeDocument === undefined && !pendingPage ? null : activeKey;
 	const activeDocument = displayedKey === null ? undefined : entries.get(displayedKey)?.document;
 	useMainViewIdentity(
 		activeDocument === undefined
 			? undefined
 			: `${displayedKey}\n${documentOwner(activeDocument.prepared)}`,
 	);
+	const presentationOwner = activeDocument && documentOwner(activeDocument.prepared);
 	useLayoutEffect(() => {
-		if (displayedKey === null || activeDocument === undefined) {
+		if (displayedKey === null || presentationOwner === undefined) {
 			return undefined;
 		}
 		presentation.activate(displayedKey);
 		return () => presentation.deactivate(displayedKey);
-	}, [displayedKey, activeDocument, presentation]);
+	}, [displayedKey, presentationOwner, presentation]);
 
 	const reloadCurrent = useCallback(
 		(key: string) => {
@@ -310,50 +282,80 @@ export function ClientPageDocumentHost() {
 		[document, entries, router],
 	);
 
-	if (entries.size === 0) {
-		return null;
-	}
+	const screens = useHostScreens(activeDocument?.savedView ? activeDocument : undefined, location);
+
+	const titleFor = ({ prepared }: RouteDocument) => {
+		const { view, target } = prepared.context;
+		return Match.value(target).pipe(
+			Match.when({ kind: "plugin-route" }, ({ packageId }) => {
+				const plugin = effectiveCatalogPlugin(catalog, packageId);
+				return t(plugin?.name ?? kernelMessage("client.route.plugin.fallback-title"));
+			}),
+			Match.when({ kind: "saved-view" }, () =>
+				view
+					? formatDisplayText(t, view.name)
+					: t(kernelMessage("client.route.saved-view.default-title")),
+			),
+			Match.when({ kind: "entity" }, () => t(kernelMessage("client.route.entity.details"))),
+			Match.when({ kind: "plugin-draft" }, () =>
+				t(kernelMessage("client.assistant.plugin-draft.default-name")),
+			),
+			Match.when({ kind: "home" }, () => t(kernelMessage("client.shell.home"))),
+			Match.exhaustive,
+		);
+	};
+
 	const activeEntry = displayedKey === null ? undefined : entries.get(displayedKey);
 	return (
-		<main
-			{...(activeEntry ? mainContentProps : {})}
-			aria-hidden={activeEntry ? undefined : true}
-			className="absolute inset-0 min-h-0 overflow-hidden"
-			style={{ visibility: activeEntry ? "visible" : "hidden" }}
-		>
-			{activeEntry ? (
-				<ClientPageTitle title={publishedTitle ?? activeEntry.document.title} />
-			) : null}
-			{/* Moving an iframe in the DOM reloads it, so surviving frames keep a fixed order. */}
-			{sortBy([...entries.values()], (frameEntry) => frameEntry.key).map((frameEntry) => {
-				const active = frameEntry.key === displayedKey;
-				return (
-					<div
-						key={frameEntry.key}
-						className="absolute inset-0"
-						aria-hidden={active ? undefined : true}
-						style={{ visibility: active ? "visible" : "hidden" }}
-					>
-						<PageDocumentHost
-							theme={theme}
-							scope={scope}
-							active={active}
-							chrome={chrome}
-							runtime={runtime}
-							owner={frameEntry.key}
-							presentation={presentation}
-							edgeLeading={chromeLeading}
-							document={frameEntry.document}
-							backInterceptors={backInterceptors}
-							freshnessCheckRevision={invalidationRevision}
-							operationTargets={frameEntry.operationTargets}
-							onReloadCurrent={() => reloadCurrent(frameEntry.key)}
-							navigation={active && navigation ? navigation : frameEntry.navigation}
-						/>
-					</div>
-				);
-			})}
-		</main>
+		<VisibleClientPageContext value={activeEntry !== undefined}>
+			{entries.size > 0 && (
+				<main
+					{...(activeEntry ? mainContentProps : {})}
+					aria-hidden={activeEntry ? undefined : true}
+					className="absolute inset-0 min-h-0 overflow-hidden"
+					style={{ visibility: activeEntry ? "visible" : "hidden" }}
+				>
+					{activeEntry ? (
+						<ClientPageTitle title={publishedTitle ?? titleFor(activeEntry.document)} />
+					) : null}
+					{/* Moving an iframe in the DOM reloads it, so surviving frames keep a fixed order. */}
+					{sortBy([...entries.values()], (frameEntry) => frameEntry.key).map((frameEntry) => {
+						const active = frameEntry.key === displayedKey;
+						return (
+							<div
+								key={frameEntry.key}
+								className="absolute inset-0"
+								aria-hidden={active ? undefined : true}
+								style={{ visibility: active ? "visible" : "hidden" }}
+							>
+								<PageDocumentHost
+									theme={theme}
+									scope={scope}
+									active={active}
+									chrome={chrome}
+									runtime={runtime}
+									owner={frameEntry.key}
+									presentation={presentation}
+									edgeLeading={chromeLeading}
+									inert={active && screens.inert}
+									backInterceptors={backInterceptors}
+									title={titleFor(frameEntry.document)}
+									prepared={frameEntry.document.prepared}
+									preservePicker={active && screens.addOpen}
+									freshnessCheckRevision={invalidationRevision}
+									onHostScreen={active ? screens.open : undefined}
+									onReloadCurrent={() => reloadCurrent(frameEntry.key)}
+									onPageSearch={active ? screens.onPageSearch : undefined}
+									navigation={active && navigation ? navigation : frameEntry.navigation}
+								/>
+							</div>
+						);
+					})}
+					{activeEntry ? screens.screen : null}
+				</main>
+			)}
+			{children}
+		</VisibleClientPageContext>
 	);
 }
 
