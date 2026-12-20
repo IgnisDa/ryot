@@ -1758,8 +1758,9 @@ CREATE TABLE "user_plugin" (
 CREATE TABLE "user_provisioning_receipt" (
 	"request_id" uuid PRIMARY KEY,
 	"owner_id" uuid NOT NULL,
-	"input_hash" text NOT NULL,
-	"user_id" text NOT NULL UNIQUE
+	"input_hash" text,
+	"user_id" text UNIQUE,
+	CONSTRAINT "user_provisioning_receipt_pair_check" CHECK (("input_hash" is null) = ("user_id" is null))
 );
 --> statement-breakpoint
 CREATE TABLE "verification" (

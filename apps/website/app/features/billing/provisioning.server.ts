@@ -39,17 +39,9 @@ export const setPurchaseAccess = Effect.fn(function* (
 	}
 });
 
-export const provisionCloudUser = Effect.fn(function* (
-	customer: Customer,
-	requestId: string,
-	replayOnly: true | undefined,
-) {
+export const provisionCloudUser = Effect.fn(function* (customer: Customer, requestId: string) {
 	const { email, oidcIssuerId } = customer;
-	const account = {
-		email,
-		name: email,
-		provisioning: { requestId, ownerId: customer.id, ...(replayOnly && { replayOnly }) },
-	};
+	const account = { email, name: email, provisioning: { requestId, ownerId: customer.id } };
 	const { userId } = yield* provisionUser(
 		oidcIssuerId
 			? { ...account, oidcIssuerId, provider: "oidc" }

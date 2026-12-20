@@ -8,7 +8,7 @@ import {
 	deliverPolarEvent,
 	recordSubscription,
 } from "@ryot-io/website/test-payments";
-import { Effect, Schedule } from "effect";
+import { Deferred, Effect, Schedule } from "effect";
 import { HttpClient } from "effect/http";
 
 import {
@@ -27,9 +27,10 @@ import { startIsolatedApiServer } from "~/support/isolated-harness";
 const extractUrl = (text: string | undefined) =>
 	text?.match(/https?:[^\s)]+\/reset-password\?token=[\w-]+/)?.[0];
 
+const provisionPath = "/api/instance-admin/users/provision";
+
 it.live("replays a Cloud enrollment whose first instance response was lost", () =>
 	Effect.gen(function* () {
-		const provisionPath = "/api/instance-admin/users/provision";
 		const client = yield* HttpClient.HttpClient;
 		let loseNextResponse = true;
 		const proxy = yield* startFakeHttpServerScoped((url, request) =>
@@ -90,7 +91,11 @@ it.live("replays a Cloud enrollment whose first instance response was lost", () 
 		expect((yield* deliverPaddleEvent(site.origin, cancelSale)).status).toBe(503);
 		expect((yield* site.customerFor(cancelSale.customerId)).ryotUserId).toBeNull();
 		expect(
-			(yield* deliverPaddleEvent(site.origin, { ...cancelSale, kind: "cancelled" })).status,
+			(yield* deliverPaddleEvent(site.origin, {
+				...cancelSale,
+				kind: "cancelled",
+				eventId: yield* randomUuid,
+			})).status,
 		).toBe(200);
 		const { items } = yield* executeAdminRyotQLRecipe(instanceAdminUsersRecipe, {
 			search: cancelledEmail,
@@ -99,6 +104,69 @@ it.live("replays a Cloud enrollment whose first instance response was lost", () 
 		assert(typeof items[0]?.disabledAt === "string");
 		expect((yield* site.customerFor(cancelSale.customerId)).ryotUserId).toBe(items[0].id);
 		expect(yield* site.purchasesFor(cancelSale.customerId)).toHaveLength(0);
+	}),
+);
+
+it.live("fences delayed Cloud enrollment when cancellation reaches the instance first", () =>
+	Effect.gen(function* () {
+		const client = yield* HttpClient.HttpClient;
+		const delayed = yield* Deferred.make<Request>();
+		let holdNextEnrollment = true;
+		const proxy = yield* startFakeHttpServerScoped((url, request) =>
+			Effect.gen(function* () {
+				if (url.pathname === provisionPath && holdNextEnrollment) {
+					holdNextEnrollment = false;
+					yield* Deferred.succeed(delayed, request.clone());
+					return new Response(null, { status: 502 });
+				}
+				return yield* webRequest(
+					new URL(url.pathname + url.search, getFrontendUrl()),
+					request,
+				).pipe(Effect.provideService(HttpClient.HttpClient, client), Effect.orDie);
+			}),
+		);
+		const site = yield* startWebsite({
+			instance: { origin: proxy.url, adminToken: getAdminAccessToken() },
+		});
+		const email = `cloud-delayed-${yield* randomUuid}@ryot.test`;
+		yield* signInThroughWebsite(site, email);
+		const sale = {
+			product: "cloud" as const,
+			eventId: yield* randomUuid,
+			subscriptionId: yield* randomUuid,
+			providerCustomerId: yield* randomUuid,
+			customerId: yield* site.customerIdFor(email),
+		};
+		expect((yield* deliverPaddleEvent(site.origin, sale)).status).toBe(503);
+		expect(
+			(yield* deliverPaddleEvent(site.origin, {
+				...sale,
+				kind: "cancelled",
+				eventId: yield* randomUuid,
+			})).status,
+		).toBe(200);
+		expect(yield* site.completedEvent(sale.eventId)).toMatchObject({ notice: null, pending: null });
+		const response = yield* webRequest(
+			new URL(provisionPath, getFrontendUrl()),
+			yield* Deferred.await(delayed),
+		);
+		expect(response.status).toBe(400);
+		expect(yield* Effect.promise((): Promise<unknown> => response.json())).toMatchObject({
+			reason: { code: "provisioning-cancelled" },
+		});
+		expect(
+			(yield* executeAdminRyotQLRecipe(instanceAdminUsersRecipe, { search: email })).items,
+		).toHaveLength(0);
+		expect((yield* site.customerFor(sale.customerId)).ryotUserId).toBeNull();
+		expect(yield* site.purchasesFor(sale.customerId)).toHaveLength(0);
+		expect(
+			(yield* deliverPaddleEvent(site.origin, {
+				...sale,
+				eventId: yield* randomUuid,
+				subscriptionId: yield* randomUuid,
+			})).status,
+		).toBe(200);
+		expect((yield* site.customerFor(sale.customerId)).ryotUserId).not.toBeNull();
 	}),
 );
 
@@ -193,6 +261,39 @@ it.live("cancelling a Cloud order after failed email disables the provisioned us
 		expect(site.inbox.messages.some((message) => message.subject === "Your Ryot Cloud plan")).toBe(
 			false,
 		);
+	}),
+);
+
+it.live("settles a pending Cloud cancellation after the provisioned user was deleted", () =>
+	Effect.gen(function* () {
+		const site = yield* startWebsite({
+			instance: { origin: getFrontendUrl(), adminToken: getAdminAccessToken() },
+		});
+		const email = `cloud-deleted-before-cancellation-${yield* randomUuid}@ryot.test`;
+		yield* signInThroughWebsite(site, email);
+		const sale = {
+			product: "cloud" as const,
+			eventId: yield* randomUuid,
+			subscriptionId: yield* randomUuid,
+			providerCustomerId: yield* randomUuid,
+			customerId: yield* site.customerIdFor(email),
+		};
+		site.inbox.rejectNextDelivery();
+		expect((yield* deliverPaddleEvent(site.origin, sale)).status).toBe(503);
+		const { ryotUserId } = yield* site.customerFor(sale.customerId);
+		const { items } = yield* executeAdminRyotQLRecipe(instanceAdminUsersRecipe, { search: email });
+		assert(items[0] && items[0].id === ryotUserId, "Expected the provisioned Cloud user");
+		yield* deleteUserAndWait(items[0].id);
+		expect(
+			(yield* deliverPaddleEvent(site.origin, {
+				...sale,
+				kind: "cancelled",
+				eventId: yield* randomUuid,
+			})).status,
+		).toBe(200);
+		expect(yield* site.completedEvent(sale.eventId)).toMatchObject({ notice: null, pending: null });
+		expect((yield* site.customerFor(sale.customerId)).ryotUserId).toBeNull();
+		expect(yield* site.purchasesFor(sale.customerId)).toHaveLength(0);
 	}),
 );
 

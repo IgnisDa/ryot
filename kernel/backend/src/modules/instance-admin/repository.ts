@@ -1,10 +1,17 @@
 import type { UserId } from "@ryot-io/contract/schema/brands";
-import { and, eq, inArray, notExists, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, notExists, sql, type SQLWrapper } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/auth";
 import { userLifecycleOperation } from "#schema/tables/user-lifecycle";
+
+const completedDeletionFor = (userId: string | SQLWrapper) =>
+	and(
+		eq(userLifecycleOperation.userId, userId),
+		eq(userLifecycleOperation.kind, "delete"),
+		eq(userLifecycleOperation.status, "completed"),
+	);
 
 export class InstanceAdminRepository extends Context.Service<InstanceAdminRepository>()(
 	"@ryot-io/kernel-backend/modules/instance-admin/repository/InstanceAdminRepository",
@@ -40,17 +47,12 @@ export class InstanceAdminRepository extends Context.Service<InstanceAdminReposi
 							.where(
 								and(
 									eq(receipt.ownerId, ownerId),
+									isNotNull(receipt.userId),
 									notExists(
 										db
 											.select({ id: operation.id })
 											.from(operation)
-											.where(
-												and(
-													eq(operation.userId, receipt.userId),
-													eq(operation.kind, "delete"),
-													eq(operation.status, "completed"),
-												),
-											),
+											.where(completedDeletionFor(receipt.userId)),
 									),
 								),
 							)
@@ -62,6 +64,19 @@ export class InstanceAdminRepository extends Context.Service<InstanceAdminReposi
 
 			const recordProvisioning = (receipt: typeof schema.userProvisioningReceipt.$inferInsert) =>
 				session.run((db) => db.insert(schema.userProvisioningReceipt).values(receipt));
+
+			const hasCompletedDeletion = Effect.fn("InstanceAdminRepository.hasCompletedDeletion")(
+				function* (userId: UserId) {
+					const [row] = yield* session.run((db) =>
+						db
+							.select({ id: userLifecycleOperation.id })
+							.from(userLifecycleOperation)
+							.where(completedDeletionFor(userId))
+							.limit(1),
+					);
+					return row !== undefined;
+				},
+			);
 
 			const findProvisionedUser = Effect.fn("InstanceAdminRepository.findProvisionedUser")(
 				function* (userId: string) {
@@ -120,6 +135,7 @@ export class InstanceAdminRepository extends Context.Service<InstanceAdminReposi
 				recordProvisioning,
 				hasProvisionedOwner,
 				findProvisionedUser,
+				hasCompletedDeletion,
 				listAccountsForUsers,
 				findUserDisabledState,
 				findProvisioningReceipt,

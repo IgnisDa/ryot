@@ -99,9 +99,14 @@ export function purchaseData(
 	event: PaymentEvent,
 	plan: Plan,
 	state: undefined | ReturnType<typeof subscriptionState>,
+	revokedAt?: Date,
 ) {
 	const lifetime = plan.planType === "lifetime";
-	if (lifetime ? !event.orderId || !!event.subscriptionId : !state || !event.subscriptionId) {
+	if (
+		lifetime
+			? !event.orderId || !!event.subscriptionId
+			: (!state && !revokedAt) || !event.subscriptionId
+	) {
 		throw new Error("Missing or incompatible purchase reference");
 	}
 	if (
@@ -110,24 +115,27 @@ export function purchaseData(
 	) {
 		throw new Error("Provider subscription ownership mismatch");
 	}
-	const enabled = !state || state.status === "active" || state.status === "trialing";
+	const cancelledOn =
+		revokedAt ?? (state?.status === "canceled" ? (state.canceled ?? state.updatedOn) : null);
+	const enabled =
+		!cancelledOn && (!state || state.status === "active" || state.status === "trialing");
 	const renewOn = state?.endsOn ?? state?.periodEnd ?? null;
 	if (enabled && !lifetime && !renewOn) {
 		throw new Error("No provider billing period");
 	}
 	return {
 		renewOn,
+		cancelledOn,
 		planType: plan.planType,
 		productType: plan.productType,
 		endsOn: state?.endsOn ?? null,
 		paymentProvider: event.provider,
 		isTrial: state?.status === "trialing",
-		providerUpdatedOn: state?.updatedOn ?? null,
+		isSuspended: !enabled && cancelledOn === null,
 		providerOrderId: lifetime ? event.orderId : null,
 		providerSubscriptionId: event.subscriptionId ?? null,
-		isSuspended: !enabled && state.status !== "canceled",
+		providerUpdatedOn: state?.updatedOn ?? revokedAt ?? null,
 		providerPriceId: state?.priceId ?? event.priceId ?? null,
 		providerProductId: state?.productId ?? event.productId ?? null,
-		cancelledOn: state?.status === "canceled" ? (state.canceled ?? state.updatedOn) : null,
 	};
 }

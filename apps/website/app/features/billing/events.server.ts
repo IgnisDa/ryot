@@ -1,5 +1,4 @@
 import PurchaseCompleteEmail from "@ryot-io/email-templates/emails/purchase-complete";
-import { InstanceAdminRequestFailure } from "@ryot-io/instance-contract/account-admin";
 import dayjs, { type Dayjs } from "dayjs";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
@@ -12,6 +11,7 @@ import {
 import { formatLongDate } from "~/lib/general";
 import { getDb, paymentEnvironment } from "~/server/config.server";
 import { fromPromise, WebsiteFailure } from "~/server/effect.server";
+import { revokeProvisioning } from "~/server/instance-admin.server";
 import { sendEmail } from "~/server/mail.server";
 import { transact, type Transaction } from "~/server/transaction.server";
 
@@ -149,8 +149,11 @@ const processEvent = Effect.fn(function* (account: Customer, incoming: PaymentEv
 		? yield* readSubscription(event.provider, event.subscriptionId).pipe(Effect.result)
 		: undefined;
 	const revoked = latestRevocation(event, incoming);
+	const pendingRevocation =
+		stateResult?._tag === "Failure" && !purchase && seen?.pending ? revoked : undefined;
 	if (
 		stateResult?._tag === "Failure" &&
+		!pendingRevocation &&
 		(!purchase ||
 			!revoked ||
 			purchase.customerId !== account.id ||
@@ -192,8 +195,8 @@ const processEvent = Effect.fn(function* (account: Customer, incoming: PaymentEv
 					providerSubscriptionId: fallback.providerSubscriptionId,
 				}
 			: yield* Effect.try({
-					try: () => purchaseData(event, plan, state),
 					catch: (cause) => new WebsiteFailure({ cause }),
+					try: () => purchaseData(event, plan, state, pendingRevocation),
 				});
 	if (
 		purchase &&
@@ -262,19 +265,16 @@ const processEvent = Effect.fn(function* (account: Customer, incoming: PaymentEv
 		}
 	} else if (!enabled) {
 		const requestId = productType === "cloud" ? record.provisioningRequestId : null;
-		const ryotUserId =
-			account.ryotUserId ??
-			(requestId
-				? yield* linkCloudUser(account, requestId, true).pipe(
-						Effect.catchIf(
-							({ cause }) =>
-								cause instanceof InstanceAdminRequestFailure &&
-								cause.reason.code === "provisioning-not-found",
-							() => Effect.succeed(null),
-						),
-					)
-				: null);
-		yield* setPurchaseAccess({ ...account, ryotUserId }, productType, false, renewOn);
+		if (requestId) {
+			const { userId } = yield* revokeProvisioning({
+				requestId,
+				ownerId: account.id,
+				disposition: values.isSuspended ? "suspend" : "cancel",
+			});
+			yield* updateCloudUserLink(account, userId);
+		} else {
+			yield* setPurchaseAccess(account, productType, false, renewOn);
+		}
 		if (values.isSuspended) {
 			return undefined;
 		}
@@ -343,12 +343,10 @@ const processEvent = Effect.fn(function* (account: Customer, incoming: PaymentEv
 	return undefined;
 });
 
-const linkCloudUser = Effect.fn(function* (
-	account: Customer,
-	requestId: string,
-	replayOnly?: true,
-) {
-	const userId = yield* provisionCloudUser(account, requestId, replayOnly);
+const updateCloudUserLink = Effect.fn(function* (account: Customer, userId: null | string) {
+	if (account.ryotUserId === userId) {
+		return;
+	}
 	const linked = yield* fromPromise(() =>
 		getDb()
 			.update(customer)
@@ -356,7 +354,9 @@ const linkCloudUser = Effect.fn(function* (
 			.where(
 				and(
 					eq(customer.id, account.id),
-					isNull(customer.ryotUserId),
+					account.ryotUserId === null
+						? isNull(customer.ryotUserId)
+						: eq(customer.ryotUserId, account.ryotUserId),
 					isNull(customer.deletingUserId),
 				),
 			)
@@ -367,7 +367,6 @@ const linkCloudUser = Effect.fn(function* (
 			cause: "Cloud account ownership changed during enrollment",
 		});
 	}
-	return userId;
 });
 
 const prepareNotice = Effect.fn(function* (
@@ -401,7 +400,9 @@ const prepareNotice = Effect.fn(function* (
 		if (!requestId) {
 			return yield* new WebsiteFailure({ cause: "Could not checkpoint Cloud enrollment" });
 		}
-		return yield* cloudPurchaseNotice(account, yield* linkCloudUser(account, requestId));
+		const userId = yield* provisionCloudUser(account, requestId);
+		yield* updateCloudUserLink(account, userId);
+		return yield* cloudPurchaseNotice(account, userId);
 	}
 
 	const issued = account.proKeyHash || account.unkeyKeyId ? undefined : yield* issueProKey;

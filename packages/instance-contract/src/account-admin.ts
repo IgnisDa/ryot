@@ -10,7 +10,7 @@ const InstanceAdminRequestFailureReason = Schema.Union([
 	Schema.Struct({ email: Email, code: Schema.Literal("user-already-exists") }),
 	Schema.Struct({ code: Schema.Literal("identity-already-exists") }),
 	Schema.Struct({ code: Schema.Literal("provisioning-conflict") }),
-	Schema.Struct({ code: Schema.Literal("provisioning-not-found") }),
+	Schema.Struct({ code: Schema.Literal("provisioning-cancelled") }),
 	Schema.Struct({ code: Schema.Literal("user-disabled") }),
 	Schema.Struct({ code: Schema.Literal("user-initializing") }),
 	Schema.Struct({ code: Schema.Literal("user-unavailable") }),
@@ -54,11 +54,14 @@ export class InstanceAdminInternalFailure extends Schema.TaggedError<
 ) {}
 
 const ProvisioningId = Schema.String.check(Schema.isUUID());
-const ProvisioningRequest = Schema.Struct({
-	ownerId: ProvisioningId,
-	requestId: ProvisioningId,
-	replayOnly: Schema.optional(Schema.Literal(true)),
-});
+const ProvisioningRequest = Schema.Struct({ ownerId: ProvisioningId, requestId: ProvisioningId });
+
+const RevokeProvisioningBody = ProvisioningRequest.mapFields((fields) => ({
+	...fields,
+	disposition: Schema.Literals(["suspend", "cancel"]),
+}));
+
+export type RevokeProvisioningBody = typeof RevokeProvisioningBody.Type;
 
 const ProvisionUserBody = Schema.Union([
 	Schema.Struct({
@@ -123,6 +126,18 @@ export const AccountAdminGroup = HttpApiGroup.make("instanceAdmin")
 		})
 			.middleware(AdminMiddleware)
 			.annotate(OpenApi.Description, "Provisions a credential or OIDC user"),
+	)
+	.add(
+		HttpApiEndpoint.post("revokeProvisioning", "/instance-admin/users/provision/revoke", {
+			payload: RevokeProvisioningBody,
+			success: Schema.Struct({ userId: Schema.NullOr(UserId) }),
+			error: [InstanceAdminRequestFailure, InstanceAdminInternalFailure],
+		})
+			.middleware(AdminMiddleware)
+			.annotate(
+				OpenApi.Description,
+				"Disables a provisioned account and fences cancelled requests",
+			),
 	)
 	.add(
 		HttpApiEndpoint.post("resetUserPassword", "/instance-admin/users/:userId/reset-password", {

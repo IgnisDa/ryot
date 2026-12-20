@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 
+import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { webRequest } from "@ryot-io/testing/web-request";
@@ -36,22 +37,38 @@ const failFirstUpdate = () => {
 
 websiteTest((test) => {
 	test.effect(
-		"a cancellation clears an interrupted Cloud order even before an instance user exists",
+		"a signed cancellation settles an interrupted Cloud order during a provider outage once the instance confirms it",
 		() =>
 			Effect.gen(function* () {
-				const site = yield* startWebsite();
+				const revokePath = "/api/instance-admin/users/provision/revoke";
+				let instanceAvailable = false;
+				const instance = yield* startFakeHttpServerScoped((url) =>
+					instanceAvailable && url.pathname === revokePath
+						? Response.json({ userId: null })
+						: new Response(null, { status: 503 }),
+				);
+				const site = yield* startWebsite({
+					instance: { origin: instance.url, adminToken: "test-website-admin-key" },
+				});
 				const { sale, customerId } = yield* subscription(site);
 				const eventId = yield* randomUuid;
 				const cloud = { ...sale, product: "cloud" as const };
 				expect((yield* deliverPaddleEvent(site.origin, { ...cloud, eventId })).status).toBe(503);
 				expect((yield* site.customerFor(customerId)).ryotUserId).toBeNull();
-				expect(
-					(yield* deliverPaddleEvent(site.origin, {
-						...cloud,
-						kind: "cancelled",
-						updatedOn: "2027-01-02T00:00:00Z",
-					})).status,
-				).toBe(200);
+				const cancel = {
+					...cloud,
+					unavailable: true,
+					kind: "cancelled" as const,
+					eventId: yield* randomUuid,
+					updatedOn: "2027-01-02T00:00:00Z",
+				};
+				expect((yield* deliverPaddleEvent(site.origin, cancel)).status).toBe(503);
+				expect(instance.requests.at(-1)).toMatchObject({
+					path: revokePath,
+					body: { ownerId: customerId, disposition: "cancel" },
+				});
+				instanceAvailable = true;
+				expect((yield* deliverPaddleEvent(site.origin, cancel)).status).toBe(200);
 				expect(yield* site.completedEvent(eventId)).toMatchObject({ notice: null, pending: null });
 				expect(yield* site.purchasesFor(customerId)).toHaveLength(0);
 			}),

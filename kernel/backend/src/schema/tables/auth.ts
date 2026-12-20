@@ -123,13 +123,19 @@ export const account = snakeCase.table(
 export const userProvisioningReceipt = snakeCase.table(
 	"user_provisioning_receipt",
 	{
-		ownerId: uuid().notNull(),
-		inputHash: text().notNull(),
-		requestId: uuid().primaryKey(),
+		inputHash: text(),
 		// The receipt survives permanent deletion and account reset, which recreates the same user ID.
-		userId: text().notNull().unique(),
+		userId: text().unique(),
+		ownerId: uuid().notNull(),
+		requestId: uuid().primaryKey(),
 	},
-	(table) => [index("user_provisioning_receipt_owner_id_idx").on(table.ownerId)],
+	(table) => [
+		index("user_provisioning_receipt_owner_id_idx").on(table.ownerId),
+		check(
+			"user_provisioning_receipt_pair_check",
+			sql`(${table.inputHash} is null) = (${table.userId} is null)`,
+		),
+	],
 );
 
 export const verification = snakeCase.table(

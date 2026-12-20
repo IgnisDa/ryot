@@ -4,6 +4,7 @@ import {
 	InstanceAdminNotFound,
 	InstanceAdminRequestFailure,
 	type ProvisionUserBody,
+	type RevokeProvisioningBody,
 } from "@ryot-io/instance-contract/account-admin";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
@@ -64,10 +65,17 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 							yield* repository.lockProvisioning;
 							const receipt = yield* repository.findProvisioningReceipt(request.requestId);
 							if (receipt) {
-								if (
-									receipt.ownerId !== request.ownerId ||
-									receipt.inputHash !== request.inputHash
-								) {
+								if (receipt.ownerId !== request.ownerId) {
+									return yield* new InstanceAdminRequestFailure({
+										reason: { code: "provisioning-conflict" },
+									});
+								}
+								if (receipt.userId === null) {
+									return yield* new InstanceAdminRequestFailure({
+										reason: { code: "provisioning-cancelled" },
+									});
+								}
+								if (receipt.inputHash !== request.inputHash) {
 									return yield* new InstanceAdminRequestFailure({
 										reason: { code: "provisioning-conflict" },
 									});
@@ -79,11 +87,6 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 									});
 								}
 								return { userId: UserId.make(receipt.userId) };
-							}
-							if (input.provisioning.replayOnly) {
-								return yield* new InstanceAdminRequestFailure({
-									reason: { code: "provisioning-not-found" },
-								});
 							}
 							if (yield* repository.hasProvisionedOwner(request.ownerId)) {
 								return yield* new InstanceAdminRequestFailure({
@@ -110,6 +113,53 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 						return { userId };
 					}),
 				);
+			});
+
+			const revokeProvisioning = Effect.fn("InstanceAdminService.revokeProvisioning")(function* (
+				input: RevokeProvisioningBody,
+			) {
+				const ownerId = input.ownerId.toLowerCase();
+				const requestId = input.requestId.toLowerCase();
+				const userId = yield* session.transaction(
+					Effect.gen(function* () {
+						yield* repository.lockProvisioning;
+						const receipt = yield* repository.findProvisioningReceipt(requestId);
+						if (!receipt) {
+							if (input.disposition === "cancel") {
+								yield* repository.recordProvisioning({ ownerId, requestId });
+							}
+							return null;
+						}
+						if (receipt.ownerId !== ownerId) {
+							return yield* new InstanceAdminRequestFailure({
+								reason: { code: "provisioning-conflict" },
+							});
+						}
+						if (receipt.userId === null) {
+							return null;
+						}
+						const id = UserId.make(receipt.userId);
+						const user = yield* repository.findUserDisabledState(id);
+						if (!user && (yield* repository.hasCompletedDeletion(id))) {
+							return null;
+						}
+						if (!user || user.retiringAt) {
+							return yield* new InstanceAdminRequestFailure({
+								reason: { code: "user-unavailable" },
+							});
+						}
+						const updatedAt = yield* DateTime.nowAsDate;
+						yield* updateAuthUserDisabled(id, {
+							updatedAt,
+							disabledAt: user.disabledAt ?? updatedAt,
+						});
+						return id;
+					}),
+				);
+				if (userId) {
+					yield* deleteUserSessions(userId);
+				}
+				return { userId };
 			});
 
 			const setUserDisabled = Effect.fn("InstanceAdminService.setUserDisabled")(function* (
@@ -184,6 +234,7 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				provisionUser,
 				setUserDisabled,
 				resetUserPassword,
+				revokeProvisioning,
 				startUserImpersonation,
 				resetUser: lifecycle.resetUser,
 				deleteUser: lifecycle.deleteUser,

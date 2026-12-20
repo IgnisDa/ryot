@@ -1,4 +1,7 @@
-import type { ProvisionUserBody } from "@ryot-io/instance-contract/account-admin";
+import type {
+	ProvisionUserBody,
+	RevokeProvisioningBody,
+} from "@ryot-io/instance-contract/account-admin";
 import {
 	type InstanceAdminClient,
 	makeInstanceAdminClient,
@@ -22,6 +25,9 @@ const runAdmin = <A, E>(program: (client: InstanceAdminClient) => Effect.Effect<
 
 export const provisionUser = (payload: ProvisionUserBody) =>
 	runAdmin((client) => client.instanceAdmin.provisionUser({ payload }));
+
+export const revokeProvisioning = (payload: RevokeProvisioningBody) =>
+	runAdmin((client) => client.instanceAdmin.revokeProvisioning({ payload }));
 
 export const resetUserPassword = (userId: UserId) =>
 	runAdmin((client) => client.instanceAdmin.resetUserPassword({ params: { userId } }));
