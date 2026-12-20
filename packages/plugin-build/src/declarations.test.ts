@@ -247,6 +247,7 @@ describe("assembleDeclaredManifest", () => {
 			for (const [route, message] of [
 				["/records/$recordId/edit", "Duplicate route"],
 				["/records?view=recent", "Invalid route"],
+				["/records/%2e/edit", "Invalid route"],
 			] as const) {
 				const failure = yield* Effect.flip(
 					assemble(

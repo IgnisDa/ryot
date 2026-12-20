@@ -12,6 +12,7 @@ import {
 	PluginProvider,
 	PluginScriptQuery,
 } from "@ryot-io/contract/modules/plugins/manifest";
+import { isPluginRoutePath } from "@ryot-io/contract/modules/plugins/navigation";
 import { PluginScriptQueryResult } from "@ryot-io/contract/modules/plugins/query-rows";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { Effect, Schema } from "effect";
@@ -88,13 +89,12 @@ const invalidManifest = (entry: string, reason: unknown) =>
 	declareError("invalid-manifest", `Invalid plugin manifest: ${String(reason)}`, entry);
 
 const routePattern = (path: string) => {
-	if (!/^\/(?:[^/?#\s\\]+(?:\/[^/?#\s\\]+)*)?$/.test(path)) {
+	if (!isPluginRoutePath(path) || path.includes("//") || (path !== "/" && path.endsWith("/"))) {
 		return null;
 	}
 	const segments = path.split("/");
 	const params = segments.filter((segment) => segment.startsWith("$"));
 	if (
-		segments.some((segment) => segment === "." || segment === "..") ||
 		params.some((param) => !/^\$[a-zA-Z_][a-zA-Z\d_]*$/.test(param) || param === "$__proto__") ||
 		new Set(params).size !== params.length
 	) {

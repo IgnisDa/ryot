@@ -5,6 +5,14 @@ type SavedViewPathReference =
 	| Exclude<SavedViewReference, { readonly kind: "plugin" }>
 	| { readonly slug: string; readonly kind: "plugin"; readonly packageId: PluginPackageId };
 
+const dotSegment = /^(?:\.|%2e)(?:\.|%2e)?$/i;
+const safePath = /^\/[\w\-.~!$&'()*+,;=:@%/]*$/;
+
+export const isPluginRoutePath = (path: string) =>
+	!path.startsWith("//") &&
+	safePath.test(path) &&
+	!path.split("/").some((segment) => dotSegment.test(segment));
+
 const packagePath = (packageId: PluginPackageId) => {
 	const { name, publisher } = pluginPackageSegments(packageId);
 	return `${encodeURIComponent(publisher)}/${encodeURIComponent(name)}`;

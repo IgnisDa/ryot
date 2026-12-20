@@ -1,5 +1,9 @@
 import type { PluginDraftIdentity } from "@ryot-io/contract/modules/plugins/drafts";
-import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
+import {
+	isPluginRoutePath,
+	pluginPath,
+	savedViewPath,
+} from "@ryot-io/contract/modules/plugins/navigation";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
@@ -16,9 +20,7 @@ type PluginNavigationRequest = { readonly href: string; readonly replace: boolea
 type PluginDraft = { readonly packageId: PluginPackageId; readonly identity: PluginDraftIdentity };
 
 const draftPreviewKeys = new Set(["path", "revisionId", "draftRevision"]);
-const dotSegment = /^(?:\.|%2e)(?:\.|%2e)?$/i;
 const safeSearch = /^[\w\-.~!$&'()*+,;=:@%/?]*$/;
-const safePath = /^\/[\w\-.~!$&'()*+,;=:@%/]*$/;
 
 const dropTrailingSlash = (path: string) =>
 	path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
@@ -38,6 +40,14 @@ export const savedViewHref = (
 	}
 	return packageId ? savedViewPath({ packageId, kind: "plugin", slug: reference.slug }) : undefined;
 };
+
+export function validatePluginLocation(location: PluginRouteLocation) {
+	const path = dropTrailingSlash(location.path);
+	if (!isPluginRoutePath(path) || !safeSearch.test(location.search)) {
+		return undefined;
+	}
+	return { path, kind: "route", search: location.search } satisfies PluginRouteLocation;
+}
 
 /** The previewed draft's location at `path`, without the preview route's own search keys. */
 export function pluginDraftLocation(path: string, searchStr: string): PluginRouteLocation {
@@ -60,17 +70,6 @@ export function toPluginLocation(
 		kind: "route",
 		search: searchStr.startsWith("?") ? searchStr.slice(1) : searchStr,
 	};
-}
-
-export function validatePluginLocation(location: PluginRouteLocation) {
-	const path = dropTrailingSlash(location.path);
-	if (path.startsWith("//") || !safePath.test(path) || !safeSearch.test(location.search)) {
-		return undefined;
-	}
-	if (path.split("/").some((segment) => dotSegment.test(segment))) {
-		return undefined;
-	}
-	return { path, kind: "route", search: location.search } satisfies PluginRouteLocation;
 }
 
 /** The preview route's address of `location` in a plugin draft, after the preview's own keys. */
