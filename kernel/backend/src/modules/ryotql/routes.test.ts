@@ -17,7 +17,10 @@ import { HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
 import { HttpApiMiddleware, HttpApiTest } from "effect/http-api";
 
 import { makeAuthMiddleware } from "#modules/accounts/auth/service";
+import { CollectionsRepository } from "#modules/collections/repository";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
+import { DefinitionRepository } from "#modules/definitions/repository";
+import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { mapDatabaseErrors } from "#platform/db/errors";
 import { dieOnSessionState } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
@@ -123,14 +126,17 @@ const routesLayer = (entitlements: Entitlements) =>
 				Layer.provide(entitlementsLayer(entitlements)),
 				Layer.provide(HmacSigner.layer),
 				Layer.provide(
+					Layer.effect(RyotQLSources, RyotQLSources.make).pipe(
+						Layer.provide(SavedViewsRepository.layer),
+						Layer.provide(CollectionsRepository.layer),
+						Layer.provide(DefinitionRepository.layer),
+					),
+				),
+				Layer.provide(
 					Layer.mock(DefinitionCatalog)({
 						userPlugins: () => Effect.succeed([]),
-						declaredQuery: () =>
-							Effect.succeed({
-								revisionId: "revision",
-								pluginId: PluginId.make("plugin"),
-								query: { kind: "document", entitlement: "pro", document: { queries: {} } },
-							}),
+						queryRevision: () =>
+							Effect.succeed({ revisionId: "changed", pluginId: PluginId.make("plugin") }),
 						forUser: (userId) =>
 							Effect.succeed({
 								userId,
@@ -145,20 +151,22 @@ const routesLayer = (entitlements: Entitlements) =>
 								relationshipSchemas: [],
 								integrationProviders: [],
 							}),
-					}),
-				),
-				Layer.provide(
-					Layer.mock(RyotQLSources)({
-						resolve: (_scope, source) =>
-							source.kind === "inline"
-								? Effect.succeed({
-										values: {},
-										kind: "document",
-										document: source.document,
-										selectedQuery: source.query,
-										identity: JSON.stringify(source),
-									})
-								: Effect.die("Unexpected source"),
+						declaredQuery: (_userId, _reference, query) =>
+							Effect.succeed(
+								query === "missing"
+									? null
+									: {
+											revisionId: "revision",
+											pluginId: PluginId.make("plugin"),
+											query: {
+												kind: "document",
+												entitlement: "pro",
+												document: {
+													queries: { items: rows(table("entity", "entity"), { fields: [] }) },
+												},
+											},
+										},
+							),
 					}),
 				),
 				Layer.provide(database),
@@ -292,6 +300,28 @@ layer(routesLayer(["pro"]).pipe(Layer.provide(makeAppConfigLayer())))((test) => 
 			});
 		},
 		testTimeout,
+	);
+});
+
+layer(routesLayer(["pro"]).pipe(Layer.provide(makeAppConfigLayer())))((test) => {
+	test.effect("rejects a revision change after admitting a declared query", () =>
+		Effect.gen(function* () {
+			const api = yield* client;
+			const source = {
+				kind: "plugin",
+				scope: "system",
+				query: "recommendations",
+				packageId: PluginPackageId.make("test/example"),
+			} as const;
+			for (const failure of [
+				yield* Effect.flip(api.ryotql.execute({ payload: { source } })),
+				yield* Effect.flip(api.ryotql.describe({ payload: { source } })),
+			]) {
+				expect(failure).toEqual(
+					new RyotQLBadRequest({ reason: { kind: "plugin", code: "source-unavailable" } }),
+				);
+			}
+		}),
 	);
 });
 

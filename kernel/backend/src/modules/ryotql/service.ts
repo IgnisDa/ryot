@@ -22,7 +22,7 @@ import { stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Cache, Context, DateTime, Duration, Effect, Exit, Layer, Result, Schema } from "effect";
 
-import { declaredQueryParameters, DefinitionCatalog } from "#modules/definitions/catalog";
+import { DefinitionCatalog } from "#modules/definitions/catalog";
 import type { DefinitionReadContext } from "#modules/definitions/read-context";
 import { EntitlementService } from "#platform/entitlements";
 import { HmacSigner } from "#platform/storage/hmac-signer";
@@ -32,7 +32,7 @@ import { ComputedQueries, type ComputedQueryRun } from "./computed";
 import { computedPage, type ComputedPageBudget, openComputedPages } from "./computed-page";
 import { RyotQLEngine } from "./engine";
 import { invalidQuery, sourceUnavailable } from "./errors";
-import { RyotQLSources, type ScriptSource } from "./sources";
+import { type ResolvedSource, RyotQLSources, type ScriptSource } from "./sources";
 
 type UserScope = Extract<RyotQLAuthorityScope, { readonly type: "user" }>;
 
@@ -102,7 +102,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 			);
 
 			const authorizeRequest = Effect.fnUntraced(function* (
-				userId: string,
+				scope: UserScope,
 				request: Pick<ExecutionRequest, "source" | "filter" | "arguments">,
 				authorization: AuthorizationContext | Pick<AuthorizationContext, "accessClass">,
 			) {
@@ -114,23 +114,23 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				) {
 					yield* entitlements.require("pro");
 				}
-				let declared = null;
-				if (source.kind === "plugin") {
-					declared = yield* catalogs.declaredQuery(userId, source, source.query).pipe(dieOnDbError);
-				} else if (source.kind === "plugin-draft") {
-					declared = (yield* sources.draftQuery(userId, source).pipe(dieOnDbError))?.declared;
-				}
-				const parameters =
-					inner.kind === "inline"
-						? inner.document.parameters
-						: declared && declaredQueryParameters(declared.query);
-				for (const required of executionEntitlements(
-					parameters ?? undefined,
-					request,
-					declared?.query.entitlement,
-				)) {
+				const resolution =
+					source.kind === "plugin" || source.kind === "plugin-draft"
+						? yield* Effect.result(sources.resolve(scope, source).pipe(dieOnDbError))
+						: undefined;
+				const resolved =
+					resolution && Result.isSuccess(resolution) ? resolution.success : undefined;
+				const declaredParameters =
+					resolved?.kind === "script"
+						? resolved.declaration.parameters
+						: resolved?.document.parameters;
+				const parameters = inner.kind === "inline" ? inner.document.parameters : declaredParameters;
+				const entitlement =
+					resolved?.kind === "script" ? resolved.declaration.entitlement : resolved?.entitlement;
+				for (const required of executionEntitlements(parameters, request, entitlement)) {
 					yield* entitlements.require(required);
 				}
+				return resolution === undefined ? undefined : yield* Effect.fromResult(resolution);
 			});
 
 			const computedRowSchemas = (revisionId: string) =>
@@ -209,9 +209,10 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				scope: UserScope,
 				request: ExecutionRequest,
 				audience: PageAudience,
+				resolved?: ResolvedSource,
 			) =>
 				engine
-					.execute(scope, request, audience)
+					.execute(scope, request, audience, resolved)
 					.pipe(
 						Effect.flatMap((executed) =>
 							executed.kind === "document"
@@ -249,33 +250,51 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					pageAudience,
 				);
 
-			const executeAuthorized = (
+			const executeAuthorized = Effect.fnUntraced(function* (
 				user: CurrentUserValue,
 				audience: RyotQLAudience,
 				request: ExecutionRequest,
 				authorization: AuthorizationContext | Pick<AuthorizationContext, "accessClass">,
 				restricted: boolean,
 				definitionContext?: DefinitionReadContext,
-			) =>
-				authorizeRequest(user.id, request, authorization).pipe(
-					Effect.andThen(
-						executeWithScope(
-							{
-								audience,
-								restricted,
-								type: "user",
-								userId: user.id,
-								definitionContext,
-								accessClass: authorization.accessClass,
-								language: user.preferences.contentLanguage,
-							},
-							request,
-							"screen",
-						),
-					),
+			) {
+				const scope: UserScope = {
+					audience,
+					restricted,
+					type: "user",
+					userId: user.id,
+					definitionContext,
+					accessClass: authorization.accessClass,
+					language: user.preferences.contentLanguage,
+				};
+				const resolved = yield* authorizeRequest(scope, request, authorization);
+				return yield* executeWithScope(scope, request, "screen", resolved);
+			});
+
+			const describe = Effect.fnUntraced(function* (
+				user: CurrentUserValue,
+				source: ExecutionSource,
+				audience: RyotQLAudience,
+				authorization: AuthorizationContext,
+				argumentsValue?: ExecutionRequest["arguments"],
+			) {
+				const scope: UserScope = {
+					audience,
+					type: "user",
+					userId: user.id,
+					accessClass: authorization.accessClass,
+					language: user.preferences.contentLanguage,
+				};
+				const resolved = yield* authorizeRequest(
+					scope,
+					{ source, arguments: argumentsValue },
+					authorization,
 				);
+				return yield* engine.describeWithScope(scope, source, argumentsValue, resolved);
+			});
 
 			return {
+				describe,
 				executeForUser,
 				computedRowSchemas,
 				executeForAdmin: engine.executeForAdmin,
@@ -294,28 +313,6 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					definitionContext?: DefinitionReadContext,
 				) =>
 					executeAuthorized(user, "plugin", request, authorization, restricted, definitionContext),
-				describe: (
-					user: CurrentUserValue,
-					source: ExecutionSource,
-					audience: RyotQLAudience,
-					authorization: AuthorizationContext,
-					argumentsValue?: ExecutionRequest["arguments"],
-				) =>
-					authorizeRequest(user.id, { source, arguments: argumentsValue }, authorization).pipe(
-						Effect.andThen(
-							engine.describeWithScope(
-								{
-									audience,
-									type: "user",
-									userId: user.id,
-									accessClass: authorization.accessClass,
-									language: user.preferences.contentLanguage,
-								},
-								source,
-								argumentsValue,
-							),
-						),
-					),
 			};
 		}),
 	},

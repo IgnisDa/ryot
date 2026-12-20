@@ -1039,39 +1039,7 @@ layer(makeServiceLayer())((test) => {
 
 layer(makeServiceLayer())((test) => {
 	test.effect(
-		"validates the complete document before opening a transaction",
-		() => {
-			const collectionQuery = getCollectionsQuery();
-			const invalid = {
-				queries: {
-					valid: collectionQuery,
-					invalid: { ...collectionQuery, from: { table: "auth", alias: "auth" } },
-				},
-			};
-			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				const error = yield* Effect.flip(
-					service.executeForUser(
-						"user-1",
-						null,
-						"kernel",
-						{ source: { kind: "inline", document: invalid } },
-						"internal",
-					),
-				);
-
-				expect(error).toMatchObject({ reason: { code: "invalid-query" } });
-				const statements = yield* (yield* RecordedStatements).statements;
-				expect(statements).toEqual([]);
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
-		"distinguishes demo-protected reads from invalid queries before opening a transaction",
+		"distinguishes demo-protected reads from invalid queries before running row SQL",
 		() => {
 			const backup = table("backupRun", "backup");
 			const integration = table("integration", "integration");
@@ -1122,7 +1090,11 @@ layer(makeServiceLayer())((test) => {
 				expect(error).toBeInstanceOf(RyotQLBadRequest);
 				expect(error).toMatchObject({ reason: { code: "invalid-query" } });
 				const statements = yield* (yield* RecordedStatements).statements;
-				expect(statements).toEqual([]);
+				expect(
+					statements.filter(
+						(statement) => !statement.startsWith("SET ") && !statement.includes("set_config("),
+					),
+				).toEqual([]);
 			});
 		},
 		testTimeout,
@@ -1243,7 +1215,11 @@ layer(makeServiceLayer())((test) => {
 				);
 				expect(sandboxError).toBeInstanceOf(RyotQLBadRequest);
 				const statements = yield* (yield* RecordedStatements).statements;
-				expect(statements).toEqual([]);
+				expect(
+					statements.filter(
+						(statement) => !statement.startsWith("SET ") && !statement.includes("set_config("),
+					),
+				).toEqual([]);
 			});
 		},
 		testTimeout,
@@ -2169,7 +2145,11 @@ layer(makeServiceLayer())((test) => {
 
 				expect(error).toMatchObject({ reason: { code: "invalid-query" } });
 				const statements = yield* (yield* RecordedStatements).statements;
-				expect(statements).toEqual([]);
+				expect(
+					statements.filter(
+						(statement) => !statement.startsWith("SET ") && !statement.includes("set_config("),
+					),
+				).toEqual([]);
 			});
 		},
 		testTimeout,
@@ -2274,7 +2254,11 @@ layer(makeServiceLayer())((test) => {
 
 				expect(error).toMatchObject({ reason: { code: "invalid-query" } });
 				const statements = yield* (yield* RecordedStatements).statements;
-				expect(statements).toEqual([]);
+				expect(
+					statements.filter(
+						(statement) => !statement.startsWith("SET ") && !statement.includes("set_config("),
+					),
+				).toEqual([]);
 			});
 		},
 		testTimeout,

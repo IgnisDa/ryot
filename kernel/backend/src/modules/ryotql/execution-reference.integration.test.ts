@@ -3,9 +3,21 @@ import { expect } from "bun:test";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { EntityId, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest } from "@ryot-io/contract/testing";
-import { column, isNotNull, isNull, or, table } from "@ryot-io/ryotql";
+import { prepareSavedViewDocument } from "@ryot-io/definitions/saved-view-queries";
+import {
+	and,
+	ascending,
+	column,
+	isNotNull,
+	isNull,
+	jsonElementsJoin,
+	literal,
+	or,
+	table,
+} from "@ryot-io/ryotql";
 import {
 	collectionArguments,
 	collectionMembersAggregateRecipe,
@@ -16,7 +28,7 @@ import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Result } from "effect";
 import { TestClock } from "effect/testing";
 
 import { insertPluginRevision } from "#modules/plugins/test-support";
@@ -99,6 +111,38 @@ const settings = {
 	summary: { image: null, subtitle: null },
 	subject: { entityAlias: "item", schemas: [{ slug: "root", owner: { kind: "kernel" } }] },
 } as const;
+const renderer = { kind: "kernel", name: "entity-browser" } as const;
+
+const savedSelection = () => {
+	const items = selection.queries["items"];
+	assert(items?.output.type === "rows");
+	const controlled = {
+		...items,
+		where: and(...(items.where ? [items.where] : []), { type: "filter" }),
+		output: {
+			...items.output,
+			orderBy: [ascending(column(table("entity", "item"), "entitySchemaSlug"))],
+		},
+	};
+	return Result.getOrThrow(
+		prepareSavedViewDocument(renderer, settings, {
+			...selection,
+			controls: {
+				filter: {
+					kind: "outputs",
+					fields: [{ key: "id", field: "id", label: "ID", type: "text", kind: "value" }],
+				},
+			},
+			queries: {
+				items: controlled,
+				librarySearch: {
+					...controlled,
+					joins: [jsonElementsJoin("inner", "matches", literal(["one", "two"]))],
+				},
+			},
+		}),
+	);
+};
 const savedReference = {
 	slug: "saved",
 	kind: "plugin",
@@ -213,8 +257,8 @@ const seed = Effect.gen(function* () {
 					position: 0,
 					sortOrder: 0,
 					slug: "saved",
-					dataSources: selection,
 					arguments: { prefix: "A" },
+					dataSources: savedSelection(),
 					pluginRevisionId: "owned-views-revision",
 					renderer: { kind: "kernel", name: "entity-browser" },
 					name: { key: "test.saved", namespace: "owned-views" },
@@ -252,54 +296,40 @@ const database = Layer.merge(
 );
 
 layer(database)((test) => {
-	test.effect("selects count alone while resolving its filter from the full rows projection", () =>
+	test.effect("projects filtered keys, rows, and distinct counts from saved selections", () =>
 		Effect.gen(function* () {
 			const service = yield* RyotQLService;
-			const items = selection.queries["items"];
-			assert(items);
-			const document: RyotQLDocument = {
-				...selection,
-				controls: {
-					filter: {
-						query: "items",
-						kind: "outputs",
-						fields: [{ key: "id", field: "id", label: "ID", type: "text", kind: "value" }],
-					},
-				},
-				queries: {
-					items,
-					count: {
-						...items,
-						where: {
-							type: "and",
-							predicates: [...(items.where === undefined ? [] : [items.where]), { type: "filter" }],
-						},
-						output: {
-							limit: 1,
-							type: "aggregate",
-							measures: [{ key: "count", aggregation: { function: "count" } }],
-						},
-					},
-				},
+			const source = { query: "items", kind: "savedView", reference: savedReference } as const;
+			const run = (request: ExecutionRequest) =>
+				service.executeForUser("owner", null, "plugin", request, "internal");
+			const first = (yield* run({ source })).data["items"];
+			assert(first?.type === "rows" && first.pageInfo.hasMore);
+			expect(first.items.map((row) => row["id"])).toEqual(["a"]);
+			const keys: ExecutionRequest = {
+				pages: { items: { limit: 1 } },
+				source: { ...source, result: "ids" },
 			};
-			const result = yield* service.executeForUser(
-				"owner",
-				null,
-				"plugin",
-				{
-					source: { document, kind: "inline", query: "count" },
-					filter: {
-						type: "or",
-						filters: [
-							{ value: "a", field: "id", operator: "is" },
-							{ value: "b", field: "id", operator: "is" },
-						],
-					},
-				},
-				"internal",
-			);
-			expect(Object.keys(result.data)).toEqual(["count"]);
-			expect(result.data["count"]?.items).toEqual([{ count: 2 }]);
+			const firstKeys = (yield* run(keys)).data["items"];
+			assert(firstKeys?.type === "rows" && firstKeys.pageInfo.nextCursor);
+			expect(firstKeys.items).toEqual([{ id: "a" }]);
+			expect(
+				(yield* run({ ...keys, pages: { items: { after: firstKeys.pageInfo.nextCursor } } })).data[
+					"items"
+				]?.items,
+			).toEqual([{ id: "b" }]);
+			const count = { ...source, result: "count" } as const;
+			expect(
+				(yield* run({ source: count, filter: { value: "b", field: "id", operator: "is" } })).data[
+					"items"
+				]?.items,
+			).toEqual([{ count: 1 }]);
+			expect(
+				(yield* run({ source: count, filter: { field: "id", operator: "is", value: "missing" } }))
+					.data["items"]?.items,
+			).toEqual([{ count: 0 }]);
+			expect(
+				(yield* run({ source: { ...count, query: "librarySearch" } })).data["librarySearch"]?.items,
+			).toEqual([{ count: 2 }]);
 		}),
 	);
 

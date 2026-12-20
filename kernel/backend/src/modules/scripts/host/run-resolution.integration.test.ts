@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 
 import { SandboxRunError } from "@ryot-io/contract/errors";
 import { PluginId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
-import { column, field, rows, table } from "@ryot-io/ryotql";
+import { column, field, pluginId, rows, table } from "@ryot-io/ryotql";
 import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
 import { SandboxHostFunctions } from "@ryot-io/sandbox/host/host-functions";
 import { assert } from "@ryot-io/testing/assert";
@@ -34,7 +34,13 @@ const entity = table("entity", "entity");
 const query = {
 	source: {
 		kind: "inline",
-		document: { queries: { items: rows(entity, { fields: [field("id", column(entity, "id"))] }) } },
+		document: {
+			queries: {
+				items: rows(entity, {
+					fields: [field("id", column(entity, "id")), field("owner", pluginId({ kind: "self" }))],
+				}),
+			},
+		},
 	},
 };
 

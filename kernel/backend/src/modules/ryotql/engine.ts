@@ -44,9 +44,9 @@ import {
 import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
 import {
 	bindDocument as bindAuthoredDocument,
+	bindQueryValues,
 	cursorBindingKey,
 	validateAuthoredDocument,
-	type ValidatedRyotQLDocument,
 } from "@ryot-io/ryotql/binding";
 import { PAGE_BUDGET_BYTES, type PageAudience, queryPaging } from "@ryot-io/ryotql/paging";
 import {
@@ -79,7 +79,13 @@ import {
 	responseOverheadBytes,
 	splitBudget,
 } from "./page-cut";
-import { type DocumentSource, RyotQLSources, type ScriptSource } from "./sources";
+import {
+	type DocumentSource,
+	projectSavedViewResult,
+	type ResolvedSource,
+	RyotQLSources,
+	type ScriptSource,
+} from "./sources";
 
 const RYOTQL_STATEMENT_TIMEOUT_MS = 30_000;
 const collectionSubjects = Result.getOrThrow(
@@ -118,13 +124,6 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 			const signer = yield* HmacSigner;
 			const catalogs = yield* DefinitionCatalog;
 			const sources = yield* RyotQLSources;
-			const resolveDocument = Effect.fnUntraced(function* (
-				scope: RyotQLAuthorityScope,
-				source: ExecutionSource,
-			) {
-				const resolved = yield* sources.resolve(scope, source);
-				return resolved.kind === "document" ? resolved : yield* sourceUnavailable(source.kind);
-			});
 
 			// Only rolling back a savepoint reverts READ ONLY and local settings; releasing it would leave
 			// them on the transaction of the write that is reading its own changes.
@@ -267,10 +266,6 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 				},
 			) {
 				const bound = yield* bindDocument(document, scope, options.loadCatalog);
-				const validated = validateRyotQLDocument(bound, scope);
-				if (validated.error !== null) {
-					return yield* invalidQuery(validated.error);
-				}
 				const projection = Effect.fnUntraced(function* (source: RyotQLDocument) {
 					const expanded = yield* Effect.fromResult(
 						Result.flatMap(validateAuthoredDocument(source), (authored) =>
@@ -293,10 +288,6 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 						scope,
 						options.loadCatalog,
 					);
-					const checked = validateRyotQLDocument(projectionDocument, scope);
-					if (checked.error !== null) {
-						return yield* invalidQuery(checked.error);
-					}
 					const query = projectionDocument.queries["items"];
 					if (!query) {
 						return yield* invalidQuery("Missing presentation query");
@@ -532,17 +523,17 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 			const prepareRequest = Effect.fn("RyotQLEngine.prepareRequest")(function* (
 				transaction: EffectPgDatabase,
 				requestScope: RyotQLAuthorityScope,
-				request: ExecutionRequest,
+				request: Omit<ExecutionRequest, "source">,
 				resolved: DocumentSource,
 				{
 					path = [],
+					preferences,
 					executionNow,
-					authored: validatedSelection,
 					budget = { sources: 0, revisions: {}, identities: [] },
 				}: {
 					readonly path?: readonly string[];
 					readonly executionNow?: Date | undefined;
-					readonly authored?: ValidatedRyotQLDocument;
+					readonly preferences?: Omit<QueryExecution, "now">;
 					readonly budget?: {
 						sources: number;
 						identities: string[];
@@ -577,25 +568,29 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 				if (Result.isFailure(argumentsResult)) {
 					return yield* invalidQuery(argumentIssuesMessage(argumentsResult.failure));
 				}
+				const { result, document, selectedQuery } = resolved;
+				const selectionQuery =
+					selectedQuery === undefined ? undefined : document.queries[selectedQuery];
 				const selected =
-					resolved.selectedQuery === undefined
-						? resolved.document
-						: {
-								...resolved.document,
-								queries: Object.fromEntries(
-									Object.entries(resolved.document.queries).filter(
-										([name]) => name === resolved.selectedQuery,
-									),
-								),
-							};
-				const authored =
-					validatedSelection ??
-					(yield* Effect.fromResult(validateAuthoredDocument(selected)).pipe(
-						Effect.mapError((error) => invalidQuery(error.message)),
-					));
+					selectedQuery !== undefined && selectionQuery !== undefined
+						? {
+								...document,
+								queries: {
+									[selectedQuery]:
+										result === undefined
+											? selectionQuery
+											: projectSavedViewResult(selectionQuery, result),
+								},
+							}
+						: document;
+				const authored = yield* Effect.fromResult(validateAuthoredDocument(selected)).pipe(
+					Effect.mapError((error) => invalidQuery(error.message)),
+				);
 				const now = executionNow ?? DateTime.toDateUtc(yield* DateTime.now);
-				const { timeZone, weekStart } = yield* ownerPreferences(transaction, scope);
-				const schemas = yield* controlSchemas(scope);
+				const { timeZone, weekStart } =
+					preferences ?? (yield* ownerPreferences(transaction, scope));
+				const hasControls = values.filter !== undefined || values.sort !== undefined;
+				const schemas = hasControls ? yield* controlSchemas(scope) : [];
 				const sourceSelections: Record<string, SQL> = {};
 				const references = new Set<string>();
 				const visit = (value: unknown): void => {
@@ -662,18 +657,12 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 						selection = validated.value;
 					} else {
 						subjectAlias = source.subjectAlias;
-						const savedView = {
-							kind: "savedView",
-							query: source.query,
-							reference: source.reference,
-						} as const;
-						const prepared = yield* prepareRequest(
-							transaction,
-							scope,
-							{ source: savedView },
-							yield* resolveDocument(scope, savedView),
-							{ budget, executionNow: now, path: [...path, resolved.identity] },
-						);
+						const prepared = yield* prepareRequest(transaction, scope, {}, source.resolved, {
+							budget,
+							executionNow: now,
+							path: [...path, resolved.identity],
+							preferences: { timeZone, weekStart },
+						});
 						selection = prepared.document;
 						if (prepared.scope.type !== "user") {
 							return yield* invalidQuery("Source saved views must run in a user scope");
@@ -703,47 +692,53 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 						subjectAlias,
 					);
 				}
-				const memberships = hasMembershipControls(resolved.document)
-					? yield* sources.membershipSources(scope, resolved.document, argumentsResult.success)
-					: [];
-				const bound = bindAuthoredDocument(authored, values, {
-					now,
-					reportingTimeZone: timeZone,
-					resolveSourceEntity: (reference, alias) =>
-						sourceSelections[`sourceEntity:${reference}`] === undefined
-							? Result.fail(new Error("Unresolved source"))
-							: Result.succeed({ alias, table: `sourceEntity:${reference}` }),
-					sort: (name, target, value) => {
-						const query = resolved.document.queries[name];
-						return query === undefined
-							? Result.fail(new Error("Unknown query"))
-							: Result.flatMap(
-									resolveControl(target, query, schemas, resolved.document, {
-										memberships,
-										arguments: argumentsResult.success,
-									}),
-									(controls) => {
-										budget.identities.push(stableStringify(controls));
-										return compileControlSort(controls, value);
-									},
-								);
+				const memberships =
+					hasControls && hasMembershipControls(resolved.document)
+						? yield* sources.membershipSources(scope, resolved.document, argumentsResult.success)
+						: [];
+				const bound = bindQueryValues(
+					authored,
+					values,
+					{
+						now,
+						reportingTimeZone: timeZone,
+						resolveSourceEntity: (reference, alias) =>
+							sourceSelections[`sourceEntity:${reference}`] === undefined
+								? Result.fail(new Error("Unresolved source"))
+								: Result.succeed({ alias, table: `sourceEntity:${reference}` }),
+						sort: (name, target, value) => {
+							const query = resolved.document.queries[name];
+							return query === undefined
+								? Result.fail(new Error("Unknown query"))
+								: Result.flatMap(
+										resolveControl(target, query, schemas, resolved.document, {
+											memberships,
+											arguments: argumentsResult.success,
+										}),
+										(controls) => {
+											budget.identities.push(stableStringify(controls));
+											return compileControlSort(controls, value);
+										},
+									);
+						},
+						filter: (name, target, value) => {
+							const query = resolved.document.queries[name];
+							return query === undefined
+								? Result.fail(new Error("Unknown query"))
+								: Result.flatMap(
+										resolveControl(target, query, schemas, resolved.document, {
+											memberships,
+											arguments: argumentsResult.success,
+										}),
+										(controls) => {
+											budget.identities.push(stableStringify(controls));
+											return compileControlFilter(controls, query, value, now);
+										},
+									);
+						},
 					},
-					filter: (name, target, value) => {
-						const query = resolved.document.queries[name];
-						return query === undefined
-							? Result.fail(new Error("Unknown query"))
-							: Result.flatMap(
-									resolveControl(target, query, schemas, resolved.document, {
-										memberships,
-										arguments: argumentsResult.success,
-									}),
-									(controls) => {
-										budget.identities.push(stableStringify(controls));
-										return compileControlFilter(controls, query, value, now);
-									},
-								);
-					},
-				});
+					argumentsResult.success,
+				);
 				if (Result.isFailure(bound)) {
 					return yield* invalidQuery(bound.failure.message);
 				}
@@ -787,65 +782,31 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 				};
 			});
 
+			const readSource = Effect.fnUntraced(function* (
+				scope: RyotQLAuthorityScope,
+				source: ExecutionSource,
+				admitted?: ResolvedSource,
+			) {
+				if (admitted === undefined) {
+					return yield* sources.resolve(scope, source);
+				}
+				if (!(yield* sources.isCurrentRevision(scope, source, admitted))) {
+					return yield* sourceUnavailable(source.kind);
+				}
+				return admitted;
+			});
+
 			const execute = Effect.fn("RyotQLEngine.execute")(function* (
 				scope: RyotQLAuthorityScope,
 				request: ExecutionRequest,
 				audience: PageAudience,
+				admitted?: ResolvedSource,
 				executionNow?: Date,
 				timeoutMs: number = RYOTQL_STATEMENT_TIMEOUT_MS,
 			) {
-				let authored: undefined | ValidatedRyotQLDocument;
-				if (request.source.kind === "inline" && request.source.document.controls === undefined) {
-					const unresolvedSources = new Set<string>();
-					const { query, document } = request.source;
-					const selected =
-						query === undefined
-							? document
-							: {
-									...document,
-									queries: Object.fromEntries(
-										Object.entries(document.queries).filter(([name]) => name === query),
-									),
-								};
-					const validated = validateAuthoredDocument(selected);
-					if (Result.isFailure(validated)) {
-						return yield* invalidQuery(validated.failure.message);
-					}
-					authored = validated.success;
-					const bound = bindAuthoredDocument(validated.success, request, {
-						reportingTimeZone: "UTC",
-						now: DateTime.toDateUtc(yield* DateTime.now),
-						resolveSourceEntity: (reference) => {
-							unresolvedSources.add(reference);
-							return Result.fail(new Error("Source resolution requires a transaction"));
-						},
-					});
-					if (unresolvedSources.size === 0) {
-						if (Result.isFailure(bound)) {
-							return yield* invalidQuery(bound.failure.message);
-						}
-						const checked = validateRyotQLDocument(bound.success.document, scope);
-						if (checked.error !== null) {
-							if (
-								scope.type === "user" &&
-								scope.accessClass === "demo" &&
-								validateRyotQLDocument(bound.success.document, {
-									...scope,
-									accessClass: "standard",
-								}).error === null
-							) {
-								return yield* new DemoOperationProtected({
-									reason: { code: "demo-operation-protected" },
-								});
-							}
-							return yield* invalidQuery(checked.error);
-						}
-					}
-				}
-
 				return yield* runRead(timeoutMs, (transaction) =>
 					Effect.gen(function* () {
-						const resolved = yield* sources.resolve(scope, request.source);
+						const resolved = yield* readSource(scope, request.source, admitted);
 						if (resolved.kind === "script") {
 							return {
 								kind: "script",
@@ -855,7 +816,6 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 						}
 						const prepared = yield* prepareRequest(transaction, scope, request, resolved, {
 							executionNow,
-							...(authored === undefined ? {} : { authored }),
 						});
 						const { data } = yield* runDocument(transaction, prepared.scope, prepared.document, {
 							audience,
@@ -877,7 +837,7 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 				executionNow?: Date,
 				timeoutMs?: number,
 			) =>
-				execute(scope, request, audience, executionNow, timeoutMs).pipe(
+				execute(scope, request, audience, undefined, executionNow, timeoutMs).pipe(
 					Effect.flatMap((executed) =>
 						executed.kind === "document"
 							? Effect.succeed(executed.response)
@@ -889,8 +849,9 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 				requestScope: RyotQLAuthorityScope,
 				source: ExecutionSource,
 				argumentsValue?: ExecutionRequest["arguments"],
+				admitted?: ResolvedSource,
 			) {
-				const resolved = yield* sources.resolve(requestScope, source);
+				const resolved = yield* readSource(requestScope, source, admitted);
 				if (resolved.kind === "script") {
 					return {
 						sort: [],
@@ -940,8 +901,11 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 				scope: RyotQLAuthorityScope,
 				source: ExecutionSource,
 				argumentsValue?: ExecutionRequest["arguments"],
+				admitted?: ResolvedSource,
 			) =>
-				runRead(RYOTQL_STATEMENT_TIMEOUT_MS, () => describeSource(scope, source, argumentsValue));
+				runRead(RYOTQL_STATEMENT_TIMEOUT_MS, () =>
+					describeSource(scope, source, argumentsValue, admitted),
+				);
 
 			return {
 				execute,

@@ -80,6 +80,12 @@ filter and name sort once. Membership output fields use `membership.<property>` 
 against the persisted schema of the collection the projection independently binds as its membership
 target, which the caller must own.
 
+A saved-view source names its authored query. The optional `result` selects a count or key page from
+that selection, with the same response key, subject guard and control definitions. Named plugin
+queries are resolved before entitlement verification. The read transaction checks that the admitted
+revision remains effective and that a draft still belongs to the caller. Entitlement verification
+and computed script execution happen outside that transaction.
+
 An `entity-source` string is encoded exclusively by `EntitySourceReference` in
 `@ryot-io/contract/modules/ryotql/entity-source`: tagged JSON for a collection ID or saved-view
 reference. Raw IDs are not source references. A source compiles into the consuming statement as a
