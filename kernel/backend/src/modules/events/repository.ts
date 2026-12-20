@@ -16,7 +16,7 @@ import type { Message } from "@ryot-io/i18n/message";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
-import { and, asc, eq, getTableColumns, gt, inArray, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, gt, inArray, or, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { chunksOf } from "effect/Array";
 
@@ -30,7 +30,6 @@ import {
 import { STATEMENT_CHUNK_SIZE } from "#modules/entities/repository";
 import { pluginIdWhere } from "#platform/db/definition-owner";
 import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
-import { type PropertyRetirement, retireProperty } from "#platform/db/property-retirement";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 import * as schema from "#schema/tables/combined";
@@ -70,13 +69,6 @@ export type BackupExcludedEventSchema = {
 	readonly entitySchemaSlug: string;
 };
 export const RESTORE_EVENT_BATCH_SIZE = 1_000;
-
-/** A plugin event schema, on entities of `entitySchemaSlug`, whose stored events a schema change retires. */
-type RetiredEventSchema = {
-	readonly slug: string;
-	readonly pluginId: string;
-	readonly entitySchemaSlug: string;
-};
 
 const createdEventSelection = {
 	id: schema.event.id,
@@ -914,122 +906,6 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 				);
 				return new Map(rows.flat().map(({ id, ...owner }) => [id, owner]));
 			});
-			const releaseReferencesTo = Effect.fnUntraced(function* (
-				transaction: WriteTransaction,
-				referenced: SQL | undefined,
-			) {
-				const released = yield* session.run((db) =>
-					db
-						.delete(schema.eventReference)
-						.where(
-							inArray(
-								schema.eventReference.referencedEventId,
-								db.select({ id: schema.event.id }).from(schema.event).where(referenced),
-							),
-						)
-						.returning({
-							property: schema.eventReference.property,
-							referencedEventId: schema.eventReference.referencedEventId,
-							referencingEventId: schema.eventReference.referencingEventId,
-						}),
-				);
-				pendingReferenceClears(transaction).push(...released);
-			});
-			/**
-			 * Releases the references to the events on `entityIds`, as entity or session, before a
-			 * set-based delete of those entities cascades to the events.
-			 */
-			const releaseEntityEventReferences = Effect.fn(
-				"EventsRepository.releaseEntityEventReferences",
-			)(function* (transaction: WriteTransaction, entityIds: ReadonlyArray<EntityId>) {
-				yield* requireTransaction;
-				yield* releaseReferencesTo(
-					transaction,
-					or(
-						inArray(schema.event.entityId, entityIds),
-						inArray(schema.event.sessionEntityId, entityIds),
-					),
-				);
-			});
-			const hasLinkedEvents = Effect.fnUntraced(function* (pluginId: string, slug: string) {
-				const [row] = yield* session.run((db) =>
-					db
-						.select({ id: schema.event.id })
-						.from(schema.event)
-						.innerJoin(
-							schema.entity,
-							or(
-								eq(schema.entity.id, schema.event.entityId),
-								eq(schema.entity.id, schema.event.sessionEntityId),
-							),
-						)
-						.where(
-							and(
-								eq(schema.entity.entitySchemaPluginId, pluginId),
-								eq(schema.entity.entitySchemaSlug, slug),
-							),
-						)
-						.limit(1),
-				);
-				return row !== undefined;
-			});
-			const writeRetirement = Effect.fn("EventsRepository.writeRetirement")(function* (
-				transaction: WriteTransaction,
-				target: RetiredEventSchema,
-				retirement: PropertyRetirement | { readonly kind: "type-removed" },
-			) {
-				yield* requireTransaction;
-				const where = and(
-					eq(schema.event.eventSchemaPluginId, target.pluginId),
-					eq(schema.event.eventSchemaSlug, target.slug),
-					sql`exists (
-						select 1 from ${schema.entity} parent
-						where parent.id = ${schema.event.entityId}
-						and parent.entity_schema_plugin_id = ${target.pluginId}
-						and parent.entity_schema_slug = ${target.entitySchemaSlug}
-					)`,
-				);
-				if (retirement.kind === "type-removed") {
-					yield* releaseReferencesTo(transaction, where);
-					const deleted = yield* session.run((db) =>
-						db.delete(schema.event).where(where).returning(eventSourceSelection),
-					);
-					yield* touchScopes(deleted);
-					return deleted.length;
-				}
-				const rewritten = yield* retireProperty(
-					session,
-					{ where, table: schema.event, id: schema.event.id, properties: schema.event.properties },
-					retirement,
-					(properties, rewrite) =>
-						session.run((db) =>
-							db
-								.update(schema.event)
-								.set({ properties, revision: sql`${schema.event.revision} + 1` })
-								.where(rewrite)
-								.returning({ id: schema.event.id, ...eventSourceSelection }),
-						),
-				);
-				if (retirement.kind !== "default-backfilled") {
-					for (const chunk of chunksOf(
-						rewritten.map(({ id }) => id),
-						STATEMENT_CHUNK_SIZE,
-					)) {
-						yield* session.run((db) =>
-							db
-								.delete(schema.eventReference)
-								.where(
-									and(
-										eq(schema.eventReference.property, retirement.property),
-										inArray(schema.eventReference.referencingEventId, chunk),
-									),
-								),
-						);
-					}
-				}
-				yield* touchScopes(rewritten);
-				return rewritten.length;
-			});
 			return {
 				insertMany,
 				createEvent,
@@ -1038,8 +914,6 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 				getEventOrder,
 				getEventOwners,
 				clearReferences,
-				hasLinkedEvents,
-				writeRetirement,
 				insertReferences,
 				getEventSnapshot,
 				getScopeRevision,
@@ -1050,7 +924,6 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 				lockMutationReferences,
 				listUserEventsForBackup,
 				listUserDataEventReferences,
-				releaseEntityEventReferences,
 				absorbFoldValues: folds.absorb,
 				listEventIdentitiesForEntities,
 			};

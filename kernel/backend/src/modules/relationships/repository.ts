@@ -21,7 +21,6 @@ import { lockSortedAdvisoryKeys, STATEMENT_CHUNK_SIZE } from "#modules/entities/
 import { kernelMembership } from "#platform/db/collection-order";
 import { pluginIdWhere } from "#platform/db/definition-owner";
 import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
-import { type PropertyRetirement, retireProperty } from "#platform/db/property-retirement";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 import * as schema from "#schema/tables/combined";
@@ -588,54 +587,8 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 			const listGlobalRelationships = (input: GlobalRelationshipListInput) =>
 				listRelationshipsForReconciliation({ ...input, scope: "global" });
 
-			/**
-			 * Retires every user's relationships of one plugin schema: deletes them, or rewrites one
-			 * property. Answers how many it deleted or rewrote.
-			 */
-			const writeRetirement = Effect.fn("RelationshipsRepository.writeRetirement")(function* (
-				target: { readonly slug: string; readonly pluginId: string },
-				retirement: PropertyRetirement | { readonly kind: "type-removed" },
-			) {
-				yield* session.requireTransaction.pipe(
-					Effect.mapError(
-						() =>
-							new DbError({ message: "Relationship retirements require an active transaction" }),
-					),
-				);
-				const where = and(
-					eq(schema.relationship.relationshipSchemaPluginId, target.pluginId),
-					eq(schema.relationship.relationshipSchemaSlug, target.slug),
-				);
-				if (retirement.kind === "type-removed") {
-					const deleted = yield* session.run((db) =>
-						db.delete(schema.relationship).where(where).returning({ id: schema.relationship.id }),
-					);
-					return deleted.length;
-				}
-				const rewritten = yield* retireProperty(
-					session,
-					{
-						where,
-						table: schema.relationship,
-						id: schema.relationship.id,
-						properties: schema.relationship.properties,
-					},
-					retirement,
-					(properties, rewrite) =>
-						session.run((db) =>
-							db
-								.update(schema.relationship)
-								.set({ properties })
-								.where(rewrite)
-								.returning({ id: schema.relationship.id }),
-						),
-				);
-				return rewritten.length;
-			});
-
 			return {
 				insertMany,
-				writeRetirement,
 				findRelationship,
 				findRelationships,
 				createRelationship,

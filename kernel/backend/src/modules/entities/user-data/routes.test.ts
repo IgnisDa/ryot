@@ -102,7 +102,6 @@ const routesLayer = Layer.unwrap(
 				]).pipe(
 					Effect.as({
 						deleted: [],
-						retired: [],
 						signals: [],
 						entities: [],
 						outcomes: [],

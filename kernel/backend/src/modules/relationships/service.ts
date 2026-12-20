@@ -33,7 +33,6 @@ export class RelationshipsService extends Context.Service<RelationshipsService>(
 			return {
 				...makePreparedRelationshipMutations(dependencies),
 				...makePlannedRelationshipReconciliation(dependencies),
-				writeRetirement: dependencies.repository.writeRetirement,
 			};
 		}),
 	},
