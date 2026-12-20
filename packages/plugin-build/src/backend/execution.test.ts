@@ -65,7 +65,7 @@ export default defineWorkflow({
 	);
 
 	test.effect(
-		"accepts deterministic workflow date parsing and metadata through both paths",
+		"accepts deterministic dates and inert nondeterministic text through both paths",
 		() =>
 			Effect.gen(function* () {
 				const entry = `
@@ -74,7 +74,13 @@ import { Schema } from "@ryot-io/plugin-kit/effect";
 export default defineWorkflow({
   slug: "parity",
   name: "Parity", input: Schema.Struct({ timestamp: Schema.String }), output: Schema.String,
-  run: ({ timestamp }) => Effect.succeed({ output: new Date(Date.parse(timestamp)).toISOString() }),
+  run: ({ timestamp }) => {
+    // Date.now() in a comment is inert.
+    const text = "crypto.randomUUID()";
+    return Effect.succeed({
+      output: text + new Date(timestamp).toISOString() + Date.parse(timestamp) + Date.UTC(2024, 0, 1),
+    });
+  },
 });
 `;
 				const standalone = yield* compileSandboxSource(entry);

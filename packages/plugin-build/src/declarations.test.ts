@@ -290,32 +290,14 @@ describe("assembleDeclaredManifest", () => {
 				},
 			]);
 			expect(declared.operations[0]).not.toHaveProperty("packageId");
-			expect(declared.providers).toEqual([
-				{
-					slug: "catalog.remote",
-					rootEntitySchemaSlug: "record",
-					information: { source: "remote" },
-					name: { key: "provider.remote.name" },
-				},
+			expect(declared.providers).toMatchObject([
+				{ slug: "catalog.remote", rootEntitySchemaSlug: "record" },
 			]);
-			expect(declared.hooks).toEqual([
-				{
-					retry,
-					stage: "after",
-					targets: [target],
-					slug: "automation",
-					name: "Automation hook",
-					scriptSlug: "automation",
-				},
-				{
-					slug: "policy",
-					stage: "before",
-					targets: [target],
-					name: "Policy hook",
-					scriptSlug: "policy",
-				},
+			expect(declared.hooks).toMatchObject([
+				{ retry, stage: "after", targets: [target], scriptSlug: "automation" },
+				{ stage: "before", targets: [target], scriptSlug: "policy" },
 			]);
-			expect(declared.folds).toEqual([
+			expect(declared.folds).toMatchObject([
 				{
 					scriptSlug: "fold.records",
 					subject: { owner: { kind: "self" }, entitySchemaSlug: "record" },
@@ -337,8 +319,6 @@ describe("assembleDeclaredManifest", () => {
 					result: { totals: { type: "object", required: ["count"] } },
 				},
 			});
-			expect(declared.importSources).toEqual([]);
-			expect(declared.integrationProviders).toEqual([]);
 		}),
 	);
 

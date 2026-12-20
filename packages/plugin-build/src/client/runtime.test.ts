@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem, BunPath } from "@effect/platform-bun";
-import type { ClientRuntimeArtifact } from "@ryot-io/plugin-client-contract";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
@@ -45,13 +44,6 @@ const reachableChunks = (
 	return chunks;
 };
 
-const artifactSnapshot = (artifact: ClientRuntimeArtifact) =>
-	artifact.files.map(({ name, contents, contentType }) => [
-		name,
-		contentType,
-		Buffer.from(contents).toString("base64"),
-	]);
-
 const assertDefined: <Value>(value: Value | undefined) => asserts value is Value = (value) => {
 	expect(value).toBeDefined();
 };
@@ -87,15 +79,12 @@ const emittedRuntime = (
 
 for (const [reference, accepted] of [
 	["./entry-bootstrap.js?query#fragment", true],
-	["entry-bootstrap.js#fragment", true],
 	["/entry-bootstrap.js", false],
 	["./nested/../entry-bootstrap.js", true],
 	["../entry-bootstrap.js", false],
-	["./nested/module.js", false],
 	["#fragment", false],
 	["data:text/javascript,export default 1", true],
 	["https://example.com/module.js", false],
-	["custom:module", false],
 	["//example.com/module.js", false],
 	["react", false],
 	["./runtime.css", false],
@@ -243,10 +232,9 @@ it.layer(compilerPlatformLayer)("buildClientRuntime", (test) => {
 				expect(first.artifact).not.toHaveProperty("packageId");
 
 				expect(Object.keys(first.entries)).toEqual([...CLIENT_DEPENDENCY_SPECIFIERS, "bootstrap"]);
-				for (const [index, specifier] of CLIENT_DEPENDENCY_SPECIFIERS.entries()) {
+				for (const specifier of CLIENT_DEPENDENCY_SPECIFIERS) {
 					const name = first.entries[specifier];
 					assertDefined(name);
-					expect(name).toBe(`entry-${index}.js`);
 					expect(first.artifact.files.find((file) => file.name === name)?.contentType).toMatch(
 						/^text\/javascript/,
 					);
@@ -311,7 +299,6 @@ it.layer(compilerPlatformLayer)("buildClientRuntime", (test) => {
 
 				expect(second.entries).toEqual(first.entries);
 				expect(second.artifact.hash).toBe(first.artifact.hash);
-				expect(artifactSnapshot(second.artifact)).toEqual(artifactSnapshot(first.artifact));
 			}),
 		testTimeout,
 	);

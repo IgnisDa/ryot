@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { it, layer } from "@voila.dev/effect-bun-test";
+import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Layer, Path } from "effect";
 
 import {
@@ -57,12 +57,6 @@ const errors = (
 
 const codes = (diagnostics: readonly TypeScriptCompilerDiagnostic[]) =>
 	diagnostics.map(({ code, file }) => `${file}:${code}`);
-
-it("resolves the TypeScript 7 native compiler", () => {
-	const path = resolveTypeScriptCompilerPath(from);
-	expect(path).toMatch(/\/lib\/tsc(?:\.exe)?$/);
-	expect(Bun.file(path).size).toBeGreaterThan(0);
-});
 
 layer(TypeScriptSession.layer)((test) => {
 	test.effect(

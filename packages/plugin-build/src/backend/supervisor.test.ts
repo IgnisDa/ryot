@@ -17,7 +17,10 @@ layer(BunServices.layer, { excludeTestServices: true })((test) => {
 		"compiles scripts and reports author type errors from one warm worker",
 		() =>
 			Effect.gen(function* () {
-				const compiler = yield* makeSandboxCompilerSupervisor({ workerPath });
+				const compiler = yield* makeSandboxCompilerSupervisor({
+					workerPath,
+					verifyEnvironment: true,
+				});
 
 				const compiled = yield* compiler.compile(SANDBOX_COMPILER_WARM_UP_SOURCE);
 				expect(compiled.manifest).toMatchObject({
@@ -34,21 +37,6 @@ layer(BunServices.layer, { excludeTestServices: true })((test) => {
 				expect((yield* compiler.compile(SANDBOX_COMPILER_WARM_UP_SOURCE)).javascript).toBe(
 					compiled.javascript,
 				);
-			}).pipe(Effect.scoped),
-		testTimeout,
-	);
-
-	test.effect(
-		"verifies the compiler's SDK and dependency types",
-		() =>
-			Effect.gen(function* () {
-				const compiler = yield* makeSandboxCompilerSupervisor({
-					workerPath,
-					verifyEnvironment: true,
-				});
-
-				const compiled = yield* compiler.compile(SANDBOX_COMPILER_WARM_UP_SOURCE);
-				expect(compiled.manifest.slug).toBe("compiler-warm-up");
 			}).pipe(Effect.scoped),
 		testTimeout,
 	);

@@ -316,43 +316,6 @@ export const nondeterministic = () => globalThis.Math.random();
 	);
 
 	test.effect(
-		"accepts deterministic workflow date parsing and inert nondeterministic text",
-		() =>
-			Effect.gen(function* () {
-				const source = `
-import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-io/plugin-kit/effect";
-
-export default defineWorkflow({
-	name: "Workflow",
-	slug: "workflow",
-	input: Schema.Struct({ timestamp: Schema.String }),
-	output: Schema.Struct({ iso: Schema.String, parsed: Schema.Number, utc: Schema.Number }),
-	run: (input) => {
-		// Date.now() and Math.random() in comments are inert.
-		const text = "crypto.randomUUID()";
-		void text;
-		return Effect.succeed({
-			output: {
-				iso: new Date(input.timestamp).toISOString(),
-				parsed: Date.parse(input.timestamp),
-				utc: Date.UTC(2024, 0, 1),
-			},
-		});
-	},
-});
-`;
-				const compiled = yield* compilePluginSandboxSourceEntries(
-					{ "workflow.sandbox.ts": source },
-					[{ kind: "workflow", entry: "workflow.sandbox.ts" }],
-				);
-
-				expect(compiled[0]?.compiled.manifest.kind).toBe("workflow");
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"rejects unrestricted Effect imports in workflow-reachable source",
 		() =>
 			Effect.gen(function* () {

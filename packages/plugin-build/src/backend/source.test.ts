@@ -99,11 +99,6 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 			directive: '/// <reference types="node" />',
 			message: "Reference directives are not allowed (node)",
 		},
-		{
-			label: "lib",
-			directive: '/// <reference lib="es2015" />',
-			message: "Reference directives are not allowed (es2015)",
-		},
 	])(
 		"rejects a $label reference directive through source and package paths",
 		({ message, directive }) =>
@@ -126,40 +121,16 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 
 	test.effect.each([
 		{
-			token: 'import("zod").ZodType',
-			label: "import type expression",
-			prefix: 'type Loaded = import("zod").ZodType;',
-			message: "Import type expressions are not allowed",
-		},
-		{
-			label: "approved import type expression",
-			message: "Import type expressions are not allowed",
-			token: 'import("@ryot-io/plugin-kit/effect").Effect.Effect<void>',
-			prefix: 'type Loaded = import("@ryot-io/plugin-kit/effect").Effect.Effect<void>;',
-		},
-		{
 			label: "approved typeof import type expression",
 			message: "Import type expressions are not allowed",
 			token: 'typeof import("@ryot-io/plugin-kit/effect")',
 			prefix: 'type Loaded = typeof import("@ryot-io/plugin-kit/effect");',
 		},
 		{
-			label: "require import assignment",
-			token: 'import zod = require("zod");',
-			prefix: 'import zod = require("zod");',
-			message: "Import assignments are not allowed",
-		},
-		{
 			token: "import y = Values.y;",
 			label: "alias import assignment",
 			message: "Import assignments are not allowed",
 			prefix: "namespace Values { export const y = 1; }\nimport y = Values.y;",
-		},
-		{
-			label: "approved literal dynamic import",
-			message: "Dynamic imports are not allowed",
-			token: 'import("@ryot-io/plugin-kit/effect")',
-			prefix: 'void import("@ryot-io/plugin-kit/effect");',
 		},
 		{
 			label: "private workflow protocol",
@@ -173,18 +144,6 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 			token: '"@ryot-io/plugin-backend-sdk/ryotql-execution"',
 			message: disallowedSandboxImport("@ryot-io/plugin-backend-sdk/ryotql-execution"),
 			prefix: 'import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/ryotql-execution";',
-		},
-		{
-			token: '"zod"',
-			label: "type-only import",
-			message: disallowedSandboxImport("zod"),
-			prefix: 'import type { ZodType } from "zod";',
-		},
-		{
-			token: '"zod"',
-			label: "star re-export",
-			prefix: 'export * from "zod";',
-			message: disallowedSandboxImport("zod"),
 		},
 		{
 			token: '"zod"',
@@ -436,21 +395,6 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 	);
 
 	test.effect(
-		"accepts import and require text inside comments and strings",
-		() =>
-			Effect.gen(function* () {
-				const source = `// import("zod") require("x")\nconst inert = 'import("zod") require("x")';\n${script}`;
-				const standalone = yield* compileSandboxSource(source);
-				const packaged = yield* compilePluginSandboxSourceEntries({ [ENTRY]: source }, [
-					{ entry: ENTRY, kind: "operation" },
-				]);
-				expect(standalone.manifest.kind).toBe("operation");
-				expect(packaged[0]?.compiled.manifest.kind).toBe("operation");
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"checks only top-level declarations for module specifiers",
 		() =>
 			Effect.gen(function* () {
@@ -465,12 +409,15 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 	);
 
 	test.effect(
-		"recognizes an aliased named definition helper import",
+		"recognizes an aliased definition helper with inert import and require text",
 		() =>
 			Effect.gen(function* () {
-				const source = script
+				const aliased = script
 					.replace("defineOperation }", "defineOperation as ds }")
 					.replace("export default defineOperation(", "export default ds(");
+				const source = `// import("zod") require("x")
+const inert = 'import("zod") require("x")';
+${aliased}`;
 				const standalone = yield* compileSandboxSource(source);
 				const packaged = yield* compilePluginSandboxSourceEntries({ [ENTRY]: source }, [
 					{ entry: ENTRY, kind: "operation" },

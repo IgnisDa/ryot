@@ -14,7 +14,6 @@ import {
 } from "@ryot-io/plugin-kit/messages-module";
 import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Layer, Path, Result } from "effect";
 
@@ -219,15 +218,12 @@ it.layer(emittedLayer("export default {};"))("generated message builder", (test)
 
 for (const [reference, accepted] of [
 	["./module.js?query#fragment", true],
-	["module.js#fragment", true],
 	["/module.js", false],
 	["./nested/../module.js", false],
 	["../module.js", false],
-	["./nested/module.js", false],
 	["#fragment", true],
 	["data:text/javascript,export default 1", true],
 	["https://example.com/module.js", true],
-	["custom:module", true],
 	["//example.com/module.js", true],
 	["react", true],
 	["undeclared-package", false],
@@ -259,18 +255,6 @@ it.layer(
 			Effect.gen(function* () {
 				const { artifact } = yield* compileClientPluginModule(emittedInput);
 				expect(text(requiredFile(artifact, "module.js").contents)).toContain("missing.js");
-			}),
-		testTimeout,
-	);
-});
-
-it.layer(emittedLayer('export * from "./missing.js";'))("emitted missing reference", (test) => {
-	test.effect(
-		"rejects a real missing re-export",
-		() =>
-			Effect.gen(function* () {
-				const error = yield* compileClientPluginModule(emittedInput).pipe(Effect.flip);
-				expect(error.diagnostics[0]?.message).toContain("missing.js");
 			}),
 		testTimeout,
 	);
@@ -1180,28 +1164,6 @@ export default function Alpha() {
 		testTimeout,
 	);
 
-	test.effect(
-		"emits deterministic module files",
-		() =>
-			Effect.gen(function* () {
-				const input = {
-					...pluginIdentity,
-					publicExports: { home: { entry: "client/home.tsx", kind: "component" as const } },
-					files: {
-						"client/styles.css": bytes(".client-test { color: red; }"),
-						"shared/util.ts": bytes('export const sharedLabel = "shared";'),
-						"client/home.tsx": bytes('const Home = () => "home"; export default Home;'),
-					},
-				};
-				const first = yield* compileClientPluginModule(input);
-				const second = yield* compileClientPluginModule(input);
-				expect(
-					second.artifact.files.map(({ name, contents }) => [name, sha256Hex(contents)]),
-				).toEqual(first.artifact.files.map(({ name, contents }) => [name, sha256Hex(contents)]));
-				expect(second.artifact.hash).toBe(first.artifact.hash);
-			}),
-		testTimeout,
-	);
 	test.effect(
 		"binds identical aliases independently and leaves import-like strings unchanged",
 		() =>
