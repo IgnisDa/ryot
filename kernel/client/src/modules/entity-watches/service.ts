@@ -27,6 +27,8 @@ type Owner = {
 
 const ASK_DELAY_MS = 100;
 
+const watchScopeKey = (scope: ApiScope) => `${apiScopeKey(scope)}:${scope.loginId ?? ""}`;
+
 export class EntityWatchService extends Context.Service<EntityWatchService>()(
 	"@ryot-io/kernel-client/modules/entity-watches/service/EntityWatchService",
 	{
@@ -40,7 +42,7 @@ export class EntityWatchService extends Context.Service<EntityWatchService>()(
 				PubSub.publishUnsafe(derivedData, key);
 			};
 			const derivedDataUpdates = (scope: ApiScope) => {
-				const key = apiScopeKey(scope);
+				const key = watchScopeKey(scope);
 				return Stream.fromPubSub(derivedData).pipe(
 					Stream.filter((updated) => updated === key),
 					Stream.map(() => undefined),
@@ -62,7 +64,7 @@ export class EntityWatchService extends Context.Service<EntityWatchService>()(
 				onUpdate: Owner["onUpdate"],
 				isActive: () => boolean = () => true,
 			) => {
-				const key = apiScopeKey(scope);
+				const key = watchScopeKey(scope);
 				const owners = declarations.get(key) ?? new Set<Owner>();
 				declarations.set(key, owners);
 				const owner = { interest, onUpdate, active: isActive };
@@ -94,7 +96,7 @@ export class EntityWatchService extends Context.Service<EntityWatchService>()(
 			};
 
 			const acquire = (scope: ApiScope) => {
-				const key = apiScopeKey(scope);
+				const key = watchScopeKey(scope);
 				if (active?.key === key) {
 					return active.retain();
 				}
@@ -311,12 +313,12 @@ export class EntityWatchService extends Context.Service<EntityWatchService>()(
 				acquire,
 				derivedDataUpdates,
 				refresh: (scope: ApiScope) => {
-					if (active?.key === apiScopeKey(scope)) {
+					if (active?.key === watchScopeKey(scope)) {
 						active.refresh();
 					}
 				},
 				reconnect: (scope: ApiScope) => {
-					if (active?.key === apiScopeKey(scope)) {
+					if (active?.key === watchScopeKey(scope)) {
 						active.reconnect();
 					}
 				},

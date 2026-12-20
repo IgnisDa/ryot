@@ -16,10 +16,6 @@ import { TestClock } from "effect/testing";
 
 import { ServerOrigin } from "#/api/origin";
 import type { ApiScope } from "#/api/scope";
-import { makeAuthorizationState } from "#/modules/auth/authorization";
-import { makeStoredTokenSet } from "#/modules/auth/oauth-storage.test-support";
-import { OAuthTokenService } from "#/modules/auth/token-service";
-import { makeOAuthTokenServiceStub } from "#/modules/auth/token-service.test-layer";
 import {
 	ANNOUNCEMENT_INTERVAL_MS,
 	type BackgroundSubmissionBinding,
@@ -81,9 +77,6 @@ const t = testTranslate([
 	testCatalog("fixture", { "operation.rejected": "Rejected by the plugin" }),
 ]);
 
-const sessionToken = (jti: string) =>
-	`header.${btoa(JSON.stringify({ jti, sub: "user-1", sid: "session-1" })).replaceAll("=", "")}.signature`;
-
 const request = (key: string): PluginBackgroundOperationRequest => ({
 	idempotencyKey: key,
 	operationSlug: "entry-log",
@@ -102,7 +95,6 @@ const harness = () => {
 		readonly reply: Deferred.Deferred<DispatchOutcome>;
 	}> = [];
 	const interrupted: string[] = [];
-	const authorization = makeAuthorizationState();
 	const operations: PluginOperationsService["Service"] = {
 		invoke: (invocation) =>
 			Effect.gen(function* () {
@@ -115,8 +107,7 @@ const harness = () => {
 				),
 			),
 	};
-	const tokens = makeOAuthTokenServiceStub({ authorization });
-	return { calls, tokens, operations, interrupted, authorization };
+	return { calls, operations, interrupted };
 };
 
 const settle = (deferred: Deferred.Deferred<DispatchOutcome>) => (outcome: DispatchOutcome) =>
@@ -155,7 +146,6 @@ const openTray = (test: ReturnType<typeof harness>, hints: string[] = []) =>
 	}).pipe(
 		Effect.provideServiceEffect(BackgroundSubmissionService, BackgroundSubmissionService.make),
 		Effect.provideService(PluginOperationsService, test.operations),
-		Effect.provideService(OAuthTokenService, test.tokens),
 	);
 
 const binding = (settled: BackgroundSubmissionOutcome[] = []): BackgroundSubmissionBinding => ({
@@ -568,73 +558,6 @@ describe("background submission tray", () => {
 				yield* drain;
 				expect(test.calls).toHaveLength(callsBefore);
 				expect(keys()).toHaveLength(BACKGROUND_SUBMISSION_LIMITS.entries);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"empties the tray and interrupts work when the same user logs in again",
-		() =>
-			Effect.gen(function* () {
-				const test = harness();
-				const settled: BackgroundSubmissionOutcome[] = [];
-				const server = test.authorization.forServer(scope.serverUrl);
-				server.replace(makeStoredTokenSet({ accessToken: "first" }));
-				const tray = yield* openTray(test);
-				tray
-					.reserve({ target: journal, request: request("k1"), binding: binding(settled) })
-					?.start();
-				tray
-					.reserve({ target: journal, request: request("k2"), binding: binding(settled) })
-					?.start();
-				yield* drain;
-				yield* reply(test, 0)({ outcome: "failure", reason: "transport" });
-				expect(tray.getSnapshot().entries).toHaveLength(2);
-
-				server.replace(null);
-				server.replace(makeStoredTokenSet({ accessToken: "second" }));
-				yield* drain;
-				expect(tray.getSnapshot().entries).toEqual([]);
-				expect(test.interrupted).toEqual(["k2"]);
-				expect(settled).toEqual([{ status: "failed", reason: "transport" }]);
-
-				tray.reserve({ target: journal, binding: binding(), request: request("k3") })?.start();
-				yield* drain;
-				expect<readonly string[]>(tray.getSnapshot().entries.map(({ label }) => t(label))).toEqual([
-					"Logged k3",
-				]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"keeps entries and pending work when another tab rotates the same session's tokens",
-		() =>
-			Effect.gen(function* () {
-				const test = harness();
-				const settled: BackgroundSubmissionOutcome[] = [];
-				const server = test.authorization.forServer(scope.serverUrl);
-				server.replace(makeStoredTokenSet({ accessToken: sessionToken("access-1") }));
-				const tray = yield* openTray(test);
-				tray
-					.reserve({ target: journal, request: request("k1"), binding: binding(settled) })
-					?.start();
-				yield* drain;
-
-				server.observe(makeStoredTokenSet({ accessToken: sessionToken("access-2") }));
-				yield* drain;
-				expect(test.interrupted).toEqual([]);
-				expect<readonly string[]>(tray.getSnapshot().entries.map(({ label }) => t(label))).toEqual([
-					"Logged k1",
-				]);
-
-				yield* reply(test, 0)({ value: null, outcome: "success", committed: { events: [] } });
-				expect(settled).toEqual([{ status: "succeeded" }]);
-				tray.reserve({ target: journal, binding: binding(), request: request("k2") })?.start();
-				yield* drain;
-				expect<readonly string[]>(
-					tray.getSnapshot().entries.map(({ label }) => t(label)),
-				).toEqual<unknown>(arrayContaining(["Logged k1", "Logged k2"]));
 			}),
 		testTimeout,
 	);

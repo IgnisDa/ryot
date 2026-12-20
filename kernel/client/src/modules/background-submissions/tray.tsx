@@ -4,59 +4,18 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { ActivityTray, type ActivityTrayEntry } from "@ryot-io/plugin-ui-sdk";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
-import { Effect } from "effect";
-import {
-	createContext,
-	type ReactNode,
-	useContext,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 
-import type { ApiScope } from "#/api/scope";
 import {
 	type BackgroundSubmissionEntry,
-	BackgroundSubmissionService,
 	backgroundSubmissionStatus,
 	type BackgroundSubmissionTray,
 	isRetryable,
 } from "#/modules/background-submissions/service";
-import type { ClientRuntime } from "#/runtime";
 
-const BackgroundSubmissionsContext = createContext<null | BackgroundSubmissionTray>(null);
+export const BackgroundSubmissionsContext = createContext<null | BackgroundSubmissionTray>(null);
 
 export const useBackgroundSubmissionTray = () => useContext(BackgroundSubmissionsContext);
-
-export function BackgroundSubmissionsProvider(props: {
-	readonly scope: ApiScope;
-	readonly children: ReactNode;
-	readonly runtime: ClientRuntime;
-	readonly onSucceeded: () => void;
-}) {
-	const { userId, serverUrl } = props.scope;
-	const { runtime } = props;
-	const onSucceeded = useRef(props.onSucceeded);
-	useLayoutEffect(() => {
-		onSucceeded.current = props.onSucceeded;
-	});
-	const [tray, setTray] = useState<null | BackgroundSubmissionTray>(null);
-	useEffect(() => {
-		const opened = runtime.runSync(
-			Effect.flatMap(BackgroundSubmissionService, (service) =>
-				service.open({ scope: { userId, serverUrl }, onSucceeded: () => onSucceeded.current() }),
-			),
-		);
-		setTray(opened);
-		return () => {
-			opened.dispose();
-			setTray(null);
-		};
-	}, [runtime, serverUrl, userId]);
-	return <BackgroundSubmissionsContext value={tray}>{props.children}</BackgroundSubmissionsContext>;
-}
 
 const detail = (
 	entry: BackgroundSubmissionEntry,

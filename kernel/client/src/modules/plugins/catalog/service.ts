@@ -36,9 +36,12 @@ export class PluginCatalogService extends Context.Service<PluginCatalogService>(
 	{
 		make: Effect.gen(function* () {
 			const api = yield* PluginsApi;
-			const revisions = new Map<string, Fiber.Fiber<PluginRevisionClient, AuthenticatedApiError>>();
+			type RevisionFetch = Fiber.Fiber<PluginRevisionClient, AuthenticatedApiError>;
+			type Revisions = Map<string, RevisionFetch>;
+			const revisionsByLogin = new WeakMap<KernelRyotClient, Revisions>();
 			// Fetches run detached, so one loader's interruption never cancels a fetch another awaits.
 			const revisionClient = Effect.fn("PluginCatalogService.revisionClient")(function* (
+				revisions: Revisions,
 				scope: ApiScope,
 				row: PluginClientCatalogRow,
 			) {
@@ -70,6 +73,8 @@ export class PluginCatalogService extends Context.Service<PluginCatalogService>(
 
 			const load = Effect.fn("PluginCatalogService.load")(
 				function* (ryot: KernelRyotClient, scope: ApiScope) {
+					const revisions = revisionsByLogin.get(ryot) ?? new Map<string, RevisionFetch>();
+					revisionsByLogin.set(ryot, revisions);
 					let version: string | undefined;
 					const { items: rows } = yield* readAllPages((after) =>
 						ryot.data
@@ -85,7 +90,7 @@ export class PluginCatalogService extends Context.Service<PluginCatalogService>(
 					const entries = yield* Effect.forEach(
 						rows,
 						(row) =>
-							Effect.map(revisionClient(scope, row), (client) =>
+							Effect.map(revisionClient(revisions, scope, row), (client) =>
 								pluginClientCatalogEntry(row, client),
 							),
 						{ concurrency: "unbounded" },
