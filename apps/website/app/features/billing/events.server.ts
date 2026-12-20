@@ -345,7 +345,7 @@ const processEvent = Effect.fn(function* (account: Customer, incoming: PaymentEv
 
 const updateCloudUserLink = Effect.fn(function* (account: Customer, userId: null | string) {
 	if (account.ryotUserId === userId) {
-		return;
+		return undefined;
 	}
 	const linked = yield* fromPromise(() =>
 		getDb()
@@ -363,8 +363,11 @@ const updateCloudUserLink = Effect.fn(function* (account: Customer, userId: null
 			.returning({ id: customer.id }),
 	);
 	if (linked.length !== 1) {
-		yield* new WebsiteFailure({ cause: "Cloud account ownership changed during enrollment" });
+		return yield* new WebsiteFailure({
+			cause: "Cloud account ownership changed during enrollment",
+		});
 	}
+	return undefined;
 });
 
 const prepareNotice = Effect.fn(function* (
