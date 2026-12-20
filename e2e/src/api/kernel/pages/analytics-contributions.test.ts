@@ -10,7 +10,7 @@ import {
 	installAnalyticsContribution,
 } from "~/fixtures/kernel/analytics-contributions";
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
-import { sourceArchiveWithManifest } from "~/fixtures/kernel/compiled-package";
+import { sourceArchiveWithClientExports } from "~/fixtures/kernel/compiled-package";
 import { checkClientPageFreshness, prepareClientPage } from "~/fixtures/kernel/pages";
 import { updatePluginState } from "~/fixtures/kernel/plugins";
 import {
@@ -159,49 +159,43 @@ describe("plugin section contributions", () => {
 		}),
 	);
 
-	it.live("rejects registrations with missing or wrong-kind exports before persistence", () =>
-		Effect.gen(function* () {
-			const { client } = yield* createAuthenticatedClient();
-			const installed = yield* installAnalyticsContribution(client);
-			const compiled = installed.pluginPackage;
-			const definition = requirePresent(compiled.manifest.client, "Missing client definition");
-			const registration = requirePresent(
-				definition.analyticsSections?.activity,
-				"Missing activity registration",
-			);
-			const declaration = requirePresent(definition.exports?.activity, "Missing activity export");
-			for (const invalid of [
-				{
-					...definition,
-					analyticsSections: {
-						...definition.analyticsSections,
-						activity: { ...registration, exportName: "foreign" },
-					},
-				},
-				{
-					...definition,
-					exports: { ...definition.exports, activity: { ...declaration, kind: "component" } },
-				},
-			]) {
-				const uploadToken = yield* uploadTemporaryArchive(
-					client,
-					sourceArchiveWithManifest(compiled.source, { ...compiled.manifest, client: invalid }),
-					{ fileName: "invalid-analytics.zip" },
+	it.live(
+		"rejects duplicate placements and placements on the wrong export kind before persistence",
+		() =>
+			Effect.gen(function* () {
+				const { client } = yield* createAuthenticatedClient();
+				const installed = yield* installAnalyticsContribution(client);
+				const compiled = installed.pluginPackage;
+				const definition = requirePresent(compiled.manifest.client, "Missing client definition");
+				const { exportName: _exportName, ...placement } = requirePresent(
+					definition.analyticsSections?.activity,
+					"Missing activity registration",
 				);
-				const failure = yield* client
-					.call((contract) => contract.plugins.install({ payload: { config: {}, uploadToken } }))
-					.pipe(Effect.flip);
-				assertTaggedError(failure, "PluginRequestError");
-				expect(failure.reason).toMatchObject({
-					code: "build-failed",
-					diagnostics: [
-						objectContaining({ code: "invalid-manifest", file: PLUGIN_SOURCE_MANIFEST_ENTRY }),
-					],
-				});
-			}
-			const page = yield* prepareClientPage(client, { kind: "kernel", slug: "analytics" });
-			expect(page.identity.kind).toBe("kernel-saved-view");
-		}),
+				const declaration = requirePresent(definition.exports?.activity, "Missing activity export");
+				const section = { ...declaration, sections: { activity: placement } };
+				for (const exports of [
+					{ activity: section, repeated: section },
+					{ activity: { ...section, kind: "component" } },
+				]) {
+					const uploadToken = yield* uploadTemporaryArchive(
+						client,
+						sourceArchiveWithClientExports(compiled.source, compiled.manifest, exports),
+						{ fileName: "invalid-analytics.zip" },
+					);
+					const failure = yield* client
+						.call((contract) => contract.plugins.install({ payload: { config: {}, uploadToken } }))
+						.pipe(Effect.flip);
+					assertTaggedError(failure, "PluginRequestError");
+					expect(failure.reason).toMatchObject({
+						code: "build-failed",
+						diagnostics: [
+							objectContaining({ code: "invalid-manifest", file: PLUGIN_SOURCE_MANIFEST_ENTRY }),
+						],
+					});
+				}
+				const page = yield* prepareClientPage(client, { kind: "kernel", slug: "analytics" });
+				expect(page.identity.kind).toBe("kernel-saved-view");
+			}),
 	);
 
 	it.live(

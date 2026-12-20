@@ -275,16 +275,28 @@ const PluginClientExportFields = {
 	automaticEntityPresentations: Schema.Boolean,
 };
 
+const PluginClientPageFields = {
+	...PluginClientExportFields,
+	kind: Schema.Literal("page"),
+	settingsSchema: PluginPropertySchema,
+};
+
+const PluginClientComponent = strictStruct({
+	...PluginClientExportFields,
+	kind: Schema.Literal("component"),
+});
+
+const PluginClientPresentation = strictStruct({
+	...PluginClientExportFields,
+	kind: Schema.Literal("presentation"),
+});
+
 const PluginClientExport = Schema.Union([
-	strictStruct({ ...PluginClientExportFields, kind: Schema.Literal("component") }),
+	PluginClientComponent,
 	strictStruct({ ...PluginClientExportFields, kind: Schema.Literal("analytics-section") }),
 	strictStruct({ ...PluginClientExportFields, kind: Schema.Literal("home-section") }),
-	strictStruct({ ...PluginClientExportFields, kind: Schema.Literal("presentation") }),
-	strictStruct({
-		...PluginClientExportFields,
-		kind: Schema.Literal("page"),
-		settingsSchema: PluginPropertySchema,
-	}),
+	PluginClientPresentation,
+	strictStruct(PluginClientPageFields),
 ]);
 
 type PluginClientExport = Schema.Schema.Type<typeof PluginClientExport>;
@@ -376,14 +388,15 @@ export const CLIENT_SECTION_SLOTS = {
 	{ readonly field: string; readonly exportKind: PluginClientExport["kind"] }
 >;
 
+const PluginClientSectionFields = {
+	name: ManifestText,
+	sortOrder: Schema.Finite,
+	icon: Schema.NonEmptyString,
+};
+
 const PluginClientSections = Schema.Record(
 	pluginManifestSlug,
-	strictStruct({
-		name: ManifestText,
-		sortOrder: Schema.Finite,
-		icon: Schema.NonEmptyString,
-		exportName: pluginManifestSlug,
-	}),
+	strictStruct({ ...PluginClientSectionFields, exportName: pluginManifestSlug }),
 );
 
 export const PluginClientCapability = Schema.Literals([
@@ -395,16 +408,12 @@ export const PluginClientCapability = Schema.Literals([
 ]);
 export type PluginClientCapability = typeof PluginClientCapability.Type;
 
-export const PluginClientEntry = strictStruct({
+const PluginClientFields = {
 	homeView: Schema.NullOr(pluginManifestSlug),
-	exports: Schema.optional(PluginClientExports),
 	entities: Schema.optional(PluginClientEntities),
 	notFoundPage: Schema.optional(pluginManifestSlug),
-	homeSections: Schema.optional(PluginClientSections),
-	analyticsSections: Schema.optional(PluginClientSections),
 	assistantStarters: Schema.optional(PluginAssistantStarters),
 	collectionPages: Schema.optional(PluginClientCollectionPages),
-	routes: Schema.optional(Schema.Record(Schema.String, pluginManifestSlug)),
 	capabilities: Schema.optional(Schema.Array(PluginClientCapability).check(Schema.isUnique())),
 	trackers: Schema.optional(
 		Schema.Record(
@@ -419,9 +428,39 @@ export const PluginClientEntry = strictStruct({
 			}),
 		),
 	),
+};
+
+export const PluginClientEntry = strictStruct({
+	...PluginClientFields,
+	exports: Schema.optional(PluginClientExports),
+	homeSections: Schema.optional(PluginClientSections),
+	analyticsSections: Schema.optional(PluginClientSections),
+	routes: Schema.optional(Schema.Record(Schema.String, pluginManifestSlug)),
 });
 
 export type PluginClientEntry = Schema.Schema.Type<typeof PluginClientEntry>;
+
+const PluginClientSectionSource = {
+	...PluginClientExportFields,
+	sections: Schema.optional(
+		Schema.Record(pluginManifestSlug, strictStruct(PluginClientSectionFields)),
+	),
+};
+
+const PluginClientExportSource = Schema.Union([
+	PluginClientComponent,
+	PluginClientPresentation,
+	strictStruct({ ...PluginClientSectionSource, kind: Schema.Literal("home-section") }),
+	strictStruct({ ...PluginClientSectionSource, kind: Schema.Literal("analytics-section") }),
+	strictStruct({ ...PluginClientPageFields, routes: Schema.optional(Schema.Array(Schema.String)) }),
+]);
+
+export const PluginClientSource = strictStruct({
+	...PluginClientFields,
+	exports: Schema.Record(Schema.String, PluginClientExportSource).pipe(
+		Schema.check(pluginManifestSlugKeys),
+	),
+});
 
 export const PluginMetadata = strictStruct({
 	name: ManifestText,
@@ -2307,8 +2346,12 @@ export const pluginNetworkAccess = (
 	},
 });
 
-export const definePlugin = <const Manifest extends AuthoredPluginManifest>(
-	manifest: Manifest & Record<Exclude<keyof Manifest, keyof AuthoredPluginManifest>, never>,
+type PluginManifestSource = Omit<AuthoredPluginManifest, "client"> & {
+	readonly client?: typeof PluginClientSource.Type;
+};
+
+export const definePlugin = <const Manifest extends PluginManifestSource>(
+	manifest: Manifest & Record<Exclude<keyof Manifest, keyof PluginManifestSource>, never>,
 ) => manifest;
 
 /** A built manifest, whose derived entries and provider search options carry display text too. */

@@ -1,5 +1,6 @@
 import {
 	DERIVED_MANIFEST_KEYS,
+	type PluginClientEntry,
 	type PluginManifest,
 	PluginScript,
 } from "@ryot-io/contract/modules/plugins/manifest";
@@ -62,16 +63,45 @@ const icuSource = (message: CompiledMessage) =>
 		})
 		.join("");
 
-/**
- * The `manifest/plugin.ts` of a fixture manifest: its authored part, without the entries the build
- * derives from definitions.
- */
-const pluginManifestModule = (manifest: Readonly<Record<string, unknown>>) => {
+const clientSource = (client: PluginClientEntry) => {
+	const { routes, exports, homeSections, analyticsSections, ...fields } = client;
+	return {
+		...fields,
+		exports: Object.fromEntries<unknown>(
+			Object.entries(exports ?? {}).map(([exportName, declaration]) => {
+				if (declaration.kind === "page") {
+					const paths = Object.keys(routes ?? {}).filter((path) => routes?.[path] === exportName);
+					return [exportName, { ...declaration, ...(paths.length === 0 ? {} : { routes: paths }) }];
+				}
+				if (declaration.kind === "home-section" || declaration.kind === "analytics-section") {
+					const slot = declaration.kind === "home-section" ? homeSections : analyticsSections;
+					const sections = Object.entries(slot ?? {}).flatMap(
+						([slug, { exportName: assigned, ...section }]) =>
+							assigned === exportName ? [[slug, section] as const] : [],
+					);
+					return [
+						exportName,
+						{
+							...declaration,
+							...(sections.length === 0 ? {} : { sections: Object.fromEntries<unknown>(sections) }),
+						},
+					];
+				}
+				return [exportName, declaration];
+			}),
+		),
+	};
+};
+
+const pluginManifestModule = (
+	manifest: PluginManifest,
+	client: unknown = manifest.client === undefined ? undefined : clientSource(manifest.client),
+) => {
 	const derived = new Set(DERIVED_MANIFEST_KEYS);
 	const authored = Object.fromEntries(
 		Object.entries(manifest).filter(([key]) => !derived.has(key)),
 	);
-	return `export default ${JSON.stringify(authored, null, "\t")};\n`;
+	return `export default ${JSON.stringify({ ...authored, client }, null, "\t")};\n`;
 };
 
 /**
@@ -122,18 +152,21 @@ export const pluginSourceTree = (
 	};
 };
 
-/** A source-only archive of `source` whose manifest module declares `manifest` instead. */
-export const sourceArchiveWithManifest = (
+export const sourceArchiveWithClientExports = (
 	source: PluginSourceTree,
-	manifest: Parameters<typeof pluginManifestModule>[0],
-) =>
-	writePluginArchive({
-		ryotRelease: WORKSPACE_VERSION,
-		source: {
-			...source,
-			[PLUGIN_SOURCE_MANIFEST_ENTRY]: encoder.encode(pluginManifestModule(manifest)),
-		},
+	manifest: PluginManifest,
+	exportOverrides: Readonly<Record<string, unknown>>,
+) => {
+	const client = clientSource(manifest.client ?? { homeView: null });
+	const module = pluginManifestModule(manifest, {
+		...client,
+		exports: { ...client.exports, ...exportOverrides },
 	});
+	return writePluginArchive({
+		ryotRelease: WORKSPACE_VERSION,
+		source: { ...source, [PLUGIN_SOURCE_MANIFEST_ENTRY]: encoder.encode(module) },
+	});
+};
 
 const sandboxSources = (files: PluginPackageInput["files"]) =>
 	Object.fromEntries(

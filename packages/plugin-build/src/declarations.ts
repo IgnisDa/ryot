@@ -1,6 +1,8 @@
 import {
 	AuthoredPluginManifest,
 	DERIVED_MANIFEST_KEYS,
+	type PluginClientEntry,
+	PluginClientSource,
 	PluginFoldDeclaration,
 	PluginHook,
 	PluginImportSource,
@@ -76,22 +78,89 @@ const ManifestFragment = Schema.Struct({
 				);
 			}),
 		),
-		Schema.decodeTo(AuthoredPluginManifest),
 	),
 });
 
 const declareError = (code: string, message: string, file: string) =>
 	pluginBuildFailure([buildError("declare", code, message, file)]);
 
-/** Decodes the declaration of `manifest/plugin.ts`: the strict authored manifest. */
-const decodeAuthoredManifest = (fragment: unknown, entry: string) =>
-	Schema.decodeUnknownEffect(ManifestFragment)(fragment).pipe(
-		Effect.mapBoth({
-			onSuccess: ({ manifest }) => manifest,
-			onFailure: (error) =>
-				declareError("invalid-manifest", `Invalid plugin manifest: ${String(error)}`, entry),
-		}),
+const invalidManifest = (entry: string, reason: unknown) =>
+	declareError("invalid-manifest", `Invalid plugin manifest: ${String(reason)}`, entry);
+
+const routePattern = (path: string) => {
+	if (!/^\/(?:[^/?#\s\\]+(?:\/[^/?#\s\\]+)*)?$/.test(path)) {
+		return null;
+	}
+	const segments = path.split("/");
+	const params = segments.filter((segment) => segment.startsWith("$"));
+	if (
+		segments.some((segment) => segment === "." || segment === "..") ||
+		params.some((param) => !/^\$[a-zA-Z_][a-zA-Z\d_]*$/.test(param) || param === "$__proto__") ||
+		new Set(params).size !== params.length
+	) {
+		return null;
+	}
+	return segments.map((segment) => (segment.startsWith("$") ? "$" : segment)).join("/");
+};
+
+const deriveClient = Effect.fnUntraced(function* (source: unknown, entry: string) {
+	const { exports, ...client } = yield* Schema.decodeUnknownEffect(PluginClientSource)(source).pipe(
+		Effect.mapError((error) => invalidManifest(entry, error)),
 	);
+	const pages = new Map<string, string>();
+	const patterns = new Set<string>();
+	const publicExports = new Map<string, NonNullable<PluginClientEntry["exports"]>[string]>();
+	const home = new Map<string, NonNullable<PluginClientEntry["homeSections"]>[string]>();
+	const analytics = new Map<string, NonNullable<PluginClientEntry["analyticsSections"]>[string]>();
+	for (const [exportName, declaration] of Object.entries(exports)) {
+		if (declaration.kind === "page") {
+			const { routes = [], ...publicExport } = declaration;
+			for (const path of routes) {
+				const pattern = routePattern(path);
+				if (pattern === null) {
+					return yield* invalidManifest(entry, `Invalid route "${path}" on ${exportName}`);
+				}
+				if (patterns.has(pattern)) {
+					return yield* invalidManifest(entry, `Duplicate route "${path}" on ${exportName}`);
+				}
+				patterns.add(pattern);
+				pages.set(path, exportName);
+			}
+			publicExports.set(exportName, publicExport);
+		} else if (declaration.kind === "home-section" || declaration.kind === "analytics-section") {
+			const { sections, ...publicExport } = declaration;
+			const slot = declaration.kind === "home-section" ? home : analytics;
+			for (const [slug, section] of Object.entries(sections ?? {})) {
+				if (slot.has(slug)) {
+					return yield* invalidManifest(entry, `Duplicate ${declaration.kind} placement ${slug}`);
+				}
+				slot.set(slug, { ...section, exportName });
+			}
+			publicExports.set(exportName, publicExport);
+		} else {
+			publicExports.set(exportName, declaration);
+		}
+	}
+	return {
+		...client,
+		exports: Object.fromEntries(publicExports),
+		...(pages.size === 0 ? {} : { routes: Object.fromEntries(pages) }),
+		...(home.size === 0 ? {} : { homeSections: Object.fromEntries(home) }),
+		...(analytics.size === 0 ? {} : { analyticsSections: Object.fromEntries(analytics) }),
+	};
+});
+
+const decodeAuthoredManifest = Effect.fnUntraced(function* (fragment: unknown, entry: string) {
+	const { manifest } = yield* Schema.decodeUnknownEffect(ManifestFragment)(fragment).pipe(
+		Effect.mapError((error) => invalidManifest(entry, error)),
+	);
+	const normalized = Object.hasOwn(manifest, "client")
+		? { ...manifest, client: yield* deriveClient(manifest["client"], entry) }
+		: manifest;
+	return yield* Schema.decodeUnknownEffect(AuthoredPluginManifest)(normalized).pipe(
+		Effect.mapError((error) => invalidManifest(entry, error)),
+	);
+});
 
 /** Decodes an entry the build derives from `entry`, naming the definition when it is invalid. */
 const declaration = <S extends Schema.Top>(
