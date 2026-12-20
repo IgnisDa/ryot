@@ -5,6 +5,7 @@ import type {
 import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { creditInventory, isCreditInventoryArray } from "../../../lib/credit-inventory";
 import { numericExternalId } from "../../../lib/external-id";
 import { toMediaSandboxError } from "../../../lib/failures";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
@@ -31,9 +32,8 @@ const buildDetailsResult = (
 	const creditsData = asRecord(movieData["credits"]) ?? {};
 	const recommendationsData = asRecord(movieData["recommendations"]) ?? {};
 	const watchProvidersData = asRecord(movieData["watch/providers"]) ?? {};
-	const hasCompleteCredits =
-		Array.isArray(creditsData["cast"]) && Array.isArray(creditsData["crew"]);
-	const hasCompleteCompanies = Array.isArray(movieData["production_companies"]);
+	const hasCredits = Array.isArray(creditsData["cast"]) && Array.isArray(creditsData["crew"]);
+	const hasCompanies = Array.isArray(movieData["production_companies"]);
 	const title = stringValue(movieData["title"]);
 	if (!title) {
 		throw new Error("TMDB returned no title for this movie");
@@ -55,7 +55,7 @@ const buildDetailsResult = (
 				},
 			]
 		: [];
-	const people = hasCompleteCredits ? collectPeople(creditsData["cast"], creditsData["crew"]) : [];
+	const people = hasCredits ? collectPeople(creditsData["cast"], creditsData["crew"]) : [];
 	return {
 		name: title,
 		properties: {
@@ -71,40 +71,26 @@ const buildDetailsResult = (
 			images: primaryTmdbArtwork(movieData["poster_path"], movieData["backdrop_path"]),
 		},
 		relatedEntityGroups: [
-			...(full
-				? [
-						{
-							direction: "incoming" as const,
-							synchronization: "authoritative" as const,
-							relationshipSchemaSlug: "person-to-movie",
-							entities: hasCompleteCredits ? people : [],
-							coverage: hasCompleteCredits
-								? { status: "complete" as const }
-								: {
-										status: "source-limited" as const,
-										reason: "TMDB movie credits did not include cast and crew arrays",
-									},
-						},
-					]
-				: []),
-			...(full
-				? [
-						{
-							direction: "incoming" as const,
-							synchronization: "authoritative" as const,
-							relationshipSchemaSlug: "company-to-movie",
-							entities: hasCompleteCompanies
-								? collectCompanies([[movieData["production_companies"], "production_company"]])
-								: [],
-							coverage: hasCompleteCompanies
-								? { status: "complete" as const }
-								: {
-										status: "source-limited" as const,
-										reason: "TMDB movie production companies inventory was missing or malformed",
-									},
-						},
-					]
-				: []),
+			...creditInventory(
+				"person-to-movie",
+				full && hasCredits ? people : undefined,
+				full &&
+					!(
+						isCreditInventoryArray(creditsData["cast"], "id") &&
+						isCreditInventoryArray(creditsData["crew"], "id")
+					)
+					? "TMDB movie credits did not include cast and crew arrays"
+					: undefined,
+			),
+			...creditInventory(
+				"company-to-movie",
+				full && hasCompanies
+					? collectCompanies([[movieData["production_companies"], "production_company"]])
+					: undefined,
+				full && !isCreditInventoryArray(movieData["production_companies"], "id")
+					? "TMDB movie production companies inventory was missing or malformed"
+					: undefined,
+			),
 			{
 				entities: groups,
 				direction: "incoming",

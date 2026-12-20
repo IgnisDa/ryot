@@ -2,6 +2,7 @@ import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { creditInventory, isCreditInventoryArray } from "../../../lib/credit-inventory";
 import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
@@ -17,6 +18,7 @@ import {
 	collectPeople,
 	getLocalizedArtwork,
 	getTranslationFields,
+	isTvdbCompanyInventory,
 	searchTvdb,
 	tvdbGet,
 	tvdbGetOptional,
@@ -94,38 +96,20 @@ export const details = defineProviderOperation("details", (input, host) => {
 				description: normalizePlainDescription(translation.description ?? movie["overview"]),
 			},
 			relatedEntityGroups: [
-				...(full || hasPeopleInventory
-					? [
-							{
-								direction: "incoming" as const,
-								synchronization: "authoritative" as const,
-								relationshipSchemaSlug: "person-to-movie",
-								entities: hasPeopleInventory ? relatedEntities : [],
-								coverage: hasPeopleInventory
-									? { status: "complete" as const }
-									: {
-											status: "source-limited" as const,
-											reason: "TVDB movie characters inventory was missing or malformed",
-										},
-							},
-						]
-					: []),
-				...(full || hasCompaniesInventory
-					? [
-							{
-								direction: "incoming" as const,
-								synchronization: "authoritative" as const,
-								relationshipSchemaSlug: "company-to-movie",
-								entities: hasCompaniesInventory ? companies : [],
-								coverage: hasCompaniesInventory
-									? { status: "complete" as const }
-									: {
-											status: "source-limited" as const,
-											reason: "TVDB movie companies inventory was missing or malformed",
-										},
-							},
-						]
-					: []),
+				...creditInventory(
+					"person-to-movie",
+					hasPeopleInventory ? relatedEntities : undefined,
+					(full || hasPeopleInventory) && !isCreditInventoryArray(movie["characters"], "peopleId")
+						? "TVDB movie characters inventory was missing or malformed"
+						: undefined,
+				),
+				...creditInventory(
+					"company-to-movie",
+					hasCompaniesInventory ? companies : undefined,
+					(full || hasCompaniesInventory) && !isTvdbCompanyInventory(companiesInventory)
+						? "TVDB movie companies inventory was missing or malformed"
+						: undefined,
+				),
 				{
 					direction: "incoming",
 					synchronization: "additive",

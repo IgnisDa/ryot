@@ -6,6 +6,7 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { languageCodeForIso6393 } from "@ryot-io/plugin-kit/languages";
 
 import type { CreditRoleCode } from "../../../shared/credit-roles";
+import { isCreditInventoryArray } from "../credit-inventory";
 import { MediaSandboxError } from "../failures";
 import { cacheBestEffort } from "../host";
 import { normalizePlainDescription } from "../plain-description";
@@ -248,6 +249,23 @@ const TVDB_COMPANY_ROLES: ReadonlyArray<readonly [string, CreditRoleCode]> = [
 	["distributor", "distributor"],
 	["special_effects", "special_effects"],
 ];
+
+export const isTvdbCompanyInventory = (value: unknown) => {
+	if (Array.isArray(value)) {
+		return isCreditInventoryArray(value, "id");
+	}
+	const group = asRecord(value);
+	if (group === null) {
+		return false;
+	}
+	const keys = Object.keys(group);
+	return (
+		(keys.length === 0 || TVDB_COMPANY_ROLES.some(([key]) => Object.hasOwn(group, key))) &&
+		TVDB_COMPANY_ROLES.every(
+			([key]) => !Object.hasOwn(group, key) || isCreditInventoryArray(group[key], "id"),
+		)
+	);
+};
 
 export const collectCompanies = (
 	companies: unknown,

@@ -354,8 +354,11 @@ describe("show.tvdb sandbox script", () => {
 						{
 							direction: "incoming",
 							synchronization: "authoritative",
-							coverage: { status: "complete" },
 							relationshipSchemaSlug: "person-to-show",
+							coverage: {
+								status: "source-limited",
+								reason: "TVDB show characters inventory was missing or malformed",
+							},
 							entities: [
 								{
 									name: "Alice",
@@ -385,8 +388,11 @@ describe("show.tvdb sandbox script", () => {
 						{
 							direction: "incoming",
 							synchronization: "authoritative",
-							coverage: { status: "complete" },
 							relationshipSchemaSlug: "company-to-show",
+							coverage: {
+								status: "source-limited",
+								reason: "TVDB show companies inventory was missing or malformed",
+							},
 							entities: [
 								{
 									externalId: "7",

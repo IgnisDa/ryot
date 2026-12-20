@@ -7,6 +7,7 @@ import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/
 import { Array, Effect } from "@ryot-io/plugin-kit/effect";
 
 import type { ShowEpisodeOrder } from "../../../../shared/show-episode-order";
+import { creditInventory, isCreditInventoryArray } from "../../../lib/credit-inventory";
 import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
@@ -181,9 +182,9 @@ const buildDetailsResult = (
 	}
 	const guestStarInventoryComplete =
 		episodes.length > 0 && episodes.every((episode) => Array.isArray(episode["guest_stars"]));
-	const hasCompleteAggregateCredits =
+	const hasAggregateCredits =
 		Array.isArray(aggregateCreditsData["cast"]) && Array.isArray(aggregateCreditsData["crew"]);
-	const people = hasCompleteAggregateCredits
+	const people = hasAggregateCredits
 		? collectPeople(
 				aggregateCreditsData["cast"],
 				aggregateCreditsData["crew"],
@@ -191,9 +192,9 @@ const buildDetailsResult = (
 				{ currentRegularCast, guestStarAppearances, guestStarInventoryComplete },
 			)
 		: [];
-	const hasCompleteCompanies =
+	const hasCompanies =
 		Array.isArray(showData["networks"]) && Array.isArray(showData["production_companies"]);
-	const companies = hasCompleteCompanies
+	const companies = hasCompanies
 		? collectCompanies([
 				[showData["networks"], "network"],
 				[showData["production_companies"], "production_company"],
@@ -218,38 +219,28 @@ const buildDetailsResult = (
 			images: primaryTmdbArtwork(showData["poster_path"], showData["backdrop_path"]),
 		},
 		relatedEntityGroups: [
-			...(full
-				? [
-						{
-							direction: "incoming" as const,
-							relationshipSchemaSlug: "person-to-show",
-							synchronization: "authoritative" as const,
-							entities: hasCompleteAggregateCredits ? people : [],
-							coverage: hasCompleteAggregateCredits
-								? { status: "complete" as const }
-								: {
-										status: "source-limited" as const,
-										reason: "TMDB show aggregate credits did not include cast and crew arrays",
-									},
-						},
-					]
-				: []),
-			...(full || hasCompleteCompanies
-				? [
-						{
-							entities: companies,
-							direction: "incoming" as const,
-							synchronization: "authoritative" as const,
-							relationshipSchemaSlug: "company-to-show",
-							coverage: hasCompleteCompanies
-								? { status: "complete" as const }
-								: {
-										status: "source-limited" as const,
-										reason: "TMDB show companies inventory was missing or malformed",
-									},
-						},
-					]
-				: []),
+			...creditInventory(
+				"person-to-show",
+				full && hasAggregateCredits ? people : undefined,
+				full &&
+					!(
+						isCreditInventoryArray(aggregateCreditsData["cast"], "id") &&
+						isCreditInventoryArray(aggregateCreditsData["crew"], "id")
+					)
+					? "TMDB show aggregate credits did not include cast and crew arrays"
+					: undefined,
+			),
+			...creditInventory(
+				"company-to-show",
+				hasCompanies ? companies : undefined,
+				(full || hasCompanies) &&
+					!(
+						isCreditInventoryArray(showData["networks"], "id") &&
+						isCreditInventoryArray(showData["production_companies"], "id")
+					)
+					? "TMDB show companies inventory was missing or malformed"
+					: undefined,
+			),
 			...(full
 				? [
 						{

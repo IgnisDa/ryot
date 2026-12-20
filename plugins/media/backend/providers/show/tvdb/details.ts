@@ -5,6 +5,7 @@ import type {
 import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { creditInventory, isCreditInventoryArray } from "../../../lib/credit-inventory";
 import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
@@ -19,6 +20,7 @@ import {
 	collectImages,
 	collectPeople,
 	getTranslationFields,
+	isTvdbCompanyInventory,
 	tvdbGet,
 	tvdbGetOptional,
 	type TvdbHost,
@@ -182,38 +184,20 @@ export const getTvdbShowDetails = (
 				description: normalizePlainDescription(translation.description ?? show["overview"]),
 			},
 			relatedEntityGroups: [
-				...(full || hasPeopleInventory
-					? [
-							{
-								direction: "incoming" as const,
-								relationshipSchemaSlug: "person-to-show",
-								synchronization: "authoritative" as const,
-								entities: hasPeopleInventory ? relatedEntities : [],
-								coverage: hasPeopleInventory
-									? { status: "complete" as const }
-									: {
-											status: "source-limited" as const,
-											reason: "TVDB show characters inventory was missing or malformed",
-										},
-							},
-						]
-					: []),
-				...(full || hasCompaniesInventory
-					? [
-							{
-								entities: companies,
-								direction: "incoming" as const,
-								synchronization: "authoritative" as const,
-								relationshipSchemaSlug: "company-to-show",
-								coverage: hasCompaniesInventory
-									? { status: "complete" as const }
-									: {
-											status: "source-limited" as const,
-											reason: "TVDB show companies inventory was missing or malformed",
-										},
-							},
-						]
-					: []),
+				...creditInventory(
+					"person-to-show",
+					hasPeopleInventory ? relatedEntities : undefined,
+					(full || hasPeopleInventory) && !isCreditInventoryArray(show["characters"], "peopleId")
+						? "TVDB show characters inventory was missing or malformed"
+						: undefined,
+				),
+				...creditInventory(
+					"company-to-show",
+					hasCompaniesInventory ? companies : undefined,
+					(full || hasCompaniesInventory) && !isTvdbCompanyInventory(companiesInventory)
+						? "TVDB show companies inventory was missing or malformed"
+						: undefined,
+				),
 				{
 					entities: [],
 					direction: "outgoing" as const,

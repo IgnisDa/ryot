@@ -96,8 +96,11 @@ describe("movie.tvdb sandbox script", () => {
 						{
 							direction: "incoming",
 							synchronization: "authoritative",
-							coverage: { status: "complete" },
 							relationshipSchemaSlug: "person-to-movie",
+							coverage: {
+								status: "source-limited",
+								reason: "TVDB movie characters inventory was missing or malformed",
+							},
 							entities: [
 								{
 									name: "Actor A",
@@ -170,6 +173,18 @@ describe("movie.tvdb sandbox script", () => {
 		{
 			inventories: {},
 			label: "missing inventories",
+			peopleCoverage: {
+				status: "source-limited",
+				reason: "TVDB movie characters inventory was missing or malformed",
+			},
+			companyCoverage: {
+				status: "source-limited",
+				reason: "TVDB movie companies inventory was missing or malformed",
+			},
+		},
+		{
+			label: "malformed inventories",
+			inventories: { characters: [{}], companies: { studio: "unavailable" } },
 			peopleCoverage: {
 				status: "source-limited",
 				reason: "TVDB movie characters inventory was missing or malformed",
