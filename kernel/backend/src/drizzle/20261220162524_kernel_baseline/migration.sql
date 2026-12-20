@@ -1755,6 +1755,13 @@ CREATE TABLE "user_plugin" (
 	CONSTRAINT "user_plugin_user_id_plugin_id_unique" UNIQUE("user_id","plugin_id")
 );
 --> statement-breakpoint
+CREATE TABLE "user_provisioning_receipt" (
+	"request_id" uuid PRIMARY KEY,
+	"owner_id" uuid NOT NULL,
+	"input_hash" text NOT NULL,
+	"user_id" text NOT NULL UNIQUE
+);
+--> statement-breakpoint
 CREATE TABLE "verification" (
 	"id" text PRIMARY KEY,
 	"value" text NOT NULL,
@@ -1800,6 +1807,7 @@ CREATE TABLE "workflow_step" (
 );
 --> statement-breakpoint
 CREATE INDEX "account_userId_idx" ON "account" ("user_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "account_oidc_subject_unique" ON "account" ("account_id") WHERE "provider_id" = 'oidc';--> statement-breakpoint
 CREATE INDEX "apikey_configId_idx" ON "apikey" ("config_id");--> statement-breakpoint
 CREATE INDEX "apikey_referenceId_idx" ON "apikey" ("reference_id");--> statement-breakpoint
 CREATE INDEX "apikey_key_idx" ON "apikey" ("key");--> statement-breakpoint
@@ -1990,6 +1998,7 @@ CREATE INDEX "user_lifecycle_operation_user_id_idx" ON "user_lifecycle_operation
 CREATE UNIQUE INDEX "user_lifecycle_operation_user_active_unique" ON "user_lifecycle_operation" ("user_id") WHERE "status" in ('pending', 'running');--> statement-breakpoint
 CREATE INDEX "user_plugin_plugin_id_idx" ON "user_plugin" ("plugin_id");--> statement-breakpoint
 CREATE INDEX "user_plugin_active_revision_id_idx" ON "user_plugin" ("active_revision_id");--> statement-breakpoint
+CREATE INDEX "user_provisioning_receipt_owner_id_idx" ON "user_provisioning_receipt" ("owner_id");--> statement-breakpoint
 CREATE INDEX "verification_identifier_idx" ON "verification" ("identifier");--> statement-breakpoint
 CREATE INDEX "workflow_execution_execution_id_idx" ON "workflow_execution" ("execution_id");--> statement-breakpoint
 CREATE INDEX "workflow_execution_root_idx" ON "workflow_execution" ("root_workflow_name","root_execution_id");--> statement-breakpoint

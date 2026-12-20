@@ -8,6 +8,9 @@ const UserAuthState = Schema.Literals(["credential", "oidc", "none", "mixed"]);
 
 const InstanceAdminRequestFailureReason = Schema.Union([
 	Schema.Struct({ email: Email, code: Schema.Literal("user-already-exists") }),
+	Schema.Struct({ code: Schema.Literal("identity-already-exists") }),
+	Schema.Struct({ code: Schema.Literal("provisioning-conflict") }),
+	Schema.Struct({ code: Schema.Literal("provisioning-not-found") }),
 	Schema.Struct({ code: Schema.Literal("user-disabled") }),
 	Schema.Struct({ code: Schema.Literal("user-initializing") }),
 	Schema.Struct({ code: Schema.Literal("user-unavailable") }),
@@ -50,8 +53,20 @@ export class InstanceAdminInternalFailure extends Schema.TaggedError<
 	{ httpApiStatus: 500 },
 ) {}
 
+const ProvisioningId = Schema.String.check(Schema.isUUID());
+const ProvisioningRequest = Schema.Struct({
+	ownerId: ProvisioningId,
+	requestId: ProvisioningId,
+	replayOnly: Schema.optional(Schema.Literal(true)),
+});
+
 const ProvisionUserBody = Schema.Union([
-	Schema.Struct({ email: Email, name: Schema.String, provider: Schema.Literal("credential") }).pipe(
+	Schema.Struct({
+		email: Email,
+		name: Schema.String,
+		provider: Schema.Literal("credential"),
+		provisioning: Schema.optional(ProvisioningRequest),
+	}).pipe(
 		Schema.annotate({
 			title: "Credential Provision User",
 			identifier: "CredentialProvisionUserBody",
@@ -60,8 +75,9 @@ const ProvisionUserBody = Schema.Union([
 	Schema.Struct({
 		email: Email,
 		name: Schema.String,
-		oidcIssuerId: Schema.String,
 		provider: Schema.Literal("oidc"),
+		oidcIssuerId: Schema.NonEmptyString,
+		provisioning: Schema.optional(ProvisioningRequest),
 	}).pipe(Schema.annotate({ title: "OIDC Provision User", identifier: "OidcProvisionUserBody" })),
 ]);
 

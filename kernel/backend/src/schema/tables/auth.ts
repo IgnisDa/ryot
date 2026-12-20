@@ -13,6 +13,7 @@ import {
 	snakeCase,
 	text,
 	uniqueIndex,
+	uuid,
 } from "drizzle-orm/pg-core";
 
 import { timestamptz, updatedAtColumn } from "./timestamps";
@@ -111,7 +112,24 @@ export const account = snakeCase.table(
 			.$onUpdate(() => /* @__PURE__ */ new Date())
 			.notNull(),
 	},
-	(table) => [index("account_userId_idx").on(table.userId)],
+	(table) => [
+		index("account_userId_idx").on(table.userId),
+		uniqueIndex("account_oidc_subject_unique")
+			.on(table.accountId)
+			.where(sql`${table.providerId} = 'oidc'`),
+	],
+);
+
+export const userProvisioningReceipt = snakeCase.table(
+	"user_provisioning_receipt",
+	{
+		ownerId: uuid().notNull(),
+		inputHash: text().notNull(),
+		requestId: uuid().primaryKey(),
+		// The receipt survives permanent deletion and account reset, which recreates the same user ID.
+		userId: text().notNull().unique(),
+	},
+	(table) => [index("user_provisioning_receipt_owner_id_idx").on(table.ownerId)],
 );
 
 export const verification = snakeCase.table(
