@@ -143,7 +143,9 @@
 			{
 				"name": "backend-publishing",
 				"patterns": ["kernel/backend/src/modules/publishing/**"],
-				"publicFiles": ["kernel/backend/src/modules/publishing/{drafts,layer,references,refresh,repository,service}.ts"]
+				"publicFiles": [
+					"kernel/backend/src/modules/publishing/{drafts,layer,references,refresh,repository,service}.ts"
+				]
 			},
 			{
 				"name": "backend-collections",
@@ -306,7 +308,6 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/plugins/{layer,service}.ts",
 					"kernel/backend/src/modules/plugins/*/{layer,service}.ts",
-					"kernel/backend/src/modules/plugins/activations/retirements.ts",
 					"kernel/backend/src/modules/plugins/builds/{client-compiler,rebuild-queue}.ts",
 					"kernel/backend/src/modules/plugins/catalog/{events,http-rate-limit-authority,http-rate-limits,messages,readiness-projection,readiness-service,runtime-resolver,script-resolver-live,sources,version}.ts",
 					"kernel/backend/src/modules/plugins/configuration/{access,encryption-key,redaction,revisions}.ts",

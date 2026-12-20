@@ -80,9 +80,8 @@ export default definePlugin({
 - All referenced scripts, workflows, providers and config keys must exist within the declaring
   package.
 - Local declaration names can repeat across packages.
-- A system plugin's schema evolution is additive. A private plugin may also remove schemas and
-  properties, change property types and narrow values; once its owner approves, activation deletes
-  or rewrites the stored data those changes no longer fit.
+- Schema changes in updates must be additive. Add new schemas, optional properties or static enum
+  choices. Ryot refuses removals, changes to existing property types, and other incompatible changes.
 
 ## Relationship schemas
 
@@ -139,23 +138,23 @@ to each user-owned link, such as a library item's status.
 | `page`              | Routes, `notFoundPage`, entity detail pages and plugin-rendered saved views; declares a `settingsSchema` |
 | `component`         | Components other plugins import                                                                          |
 | `presentation`      | Grid and list entity presentations                                                                       |
-| `analytics-section` | `client.analyticsSections`                                                                               |
-| `home-section`      | `client.homeSections`                                                                                    |
+| `analytics-section` | Sections on Analytics, specified by the export's `sections`                                              |
+| `home-section`      | Sections on Home, specified by the export's `sections`                                                   |
 
 | Field                    | Rule                                                                                                                                                                                                                |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `routes`                 | Map URL patterns to `page` exports                                                                                                                                                                                  |
 | `entities`               | Map owned schema slugs to a detail page and grid/list presentation exports. A grid or list presentation requires a [presentation source](/plugins/reference/queries#entity-presentation-sources).                   |
 | `entities.*.createRoute` | One of the declared routes. The kernel library picker offers it for creation with the search text as the `name` search parameter. Other picks, and schemas without one but with a manifest `editor`, create inline. |
 | `homeView`               | A plugin-owned saved view slug, or `null`                                                                                                                                                                           |
 | `notFoundPage`           | A `page` export shown for any address under the plugin that no route matches                                                                                                                                        |
 | `trackers`               | Trackers built on plugin-owned saved views (see below)                                                                                                                                                              |
 | `collectionPages`        | Actions on kernel collection detail (see below)                                                                                                                                                                     |
-| `homeSections`           | Named sections with `name`, `icon`, `sortOrder` and a `home-section` export (see below)                                                                                                                             |
-| `analyticsSections`      | Named sections with `name`, `icon`, `sortOrder` and an `analytics-section` export                                                                                                                                   |
 | `assistantStarters`      | Up to three example prompts that Ryo offers when a person starts a new chat. Keep each prompt specific to the plugin's data.                                                                                        |
 
-A `client` entry must declare at least one export.
+A `client` entry must declare at least one export. Add an optional `routes` list to each page
+export that has an address. One page can serve several paths, such as `/plants/new` and
+`/plants/$plantId/edit`. Use absolute paths within the plugin, with named `$` parameter segments.
+The build rejects duplicate patterns, including patterns that differ only in parameter names.
 
 ### Device capabilities
 
@@ -455,13 +454,15 @@ through. Private plugins can't declare them (see
 
 ## Sections on Home
 
-`client.homeSections` adds sections to the main column of Home. Each entry's key is a
-stable slug local to the plugin; `name` is the heading Home shows with the `icon`, and `sortOrder`
-places the section among every plugin's sections. `exportName` names a `home-section` export whose
-default export accepts `HomeSectionProps` from `@ryot-io/plugin-client-sdk/plugin`. Home owns the
-heading and the module's loading and failure states; the section owns its data, its empty state, and
-its own retries. Home shows the sections of visible, ready plugins in one column and sizes itself to
-their content.
+A `home-section` export adds placements to Home with its `sections` record. An
+`analytics-section` export uses the same field for Analytics. Keys are stable slugs local to the
+plugin and unique within each screen. Each placement has a `name` for the heading, an `icon` shown
+with the heading and a `sortOrder` across all plugins' sections.
+
+The entry's default export accepts `HomeSectionProps` or `AnalyticsSectionProps` from
+`@ryot-io/plugin-client-sdk/plugin`, according to its kind. The host owns the heading and module
+loading and failure states. The section owns its data, its empty state and its retries. Home
+shows the sections of visible, ready plugins in one column and sizes itself to their content.
 
 ## Shared pages
 

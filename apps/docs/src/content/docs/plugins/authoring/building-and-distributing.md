@@ -67,11 +67,9 @@ command prints `waiting for approval in Ryot`, and the new version waits under
   name.
 - **Version.** `metadata.version` is shown to people when they install or update, as in
   "v0.1.0 → v0.2.0". Raise it with every release so they can tell builds apart.
-- **Data type changes need approval.** An update may add entity types, properties, events and
-  relationships freely. It may also remove them, change a property's type or narrow the values it
-  accepts: people then approve the update after seeing how many of their records it deletes or
-  changes. Ryot refuses changes it can't apply to stored data, such as a new required property
-  without a default or a change to a type's rules.
+- **Additive schema updates.** You can add types, optional properties and static enum choices.
+  Keep existing schemas and the values they accept. If a field needs a different type, add a new
+  field and keep the original. Added permissions still need approval.
 
 ## Match the Ryot version
 
@@ -131,10 +129,9 @@ Ryot does not sign archives or verify publishers. Your package ID is a label, no
 People who install your plugin update it with your later archives. While it is under a publisher
 other than theirs, their agents can read its source but not change it. To add to it, they build a
 plugin that [depends on it](/plugins/reference/package-layout#dependencies). Your updates never
-change that plugin's data. While it depends on yours, an update that removes a client export, an
-operation, or an item type its queries browse is refused, so keep those once you have shared them.
-Other changes, such as removing a declared query or changing a property's type, can make their
-plugin show errors or nothing until they update it.
+change that plugin's data. While it depends on yours, an update that removes a client export or an
+operation is refused, so keep those once you have shared them. Removing a declared query can make
+their plugin show errors until they update it.
 
 ## Settings people fill in
 

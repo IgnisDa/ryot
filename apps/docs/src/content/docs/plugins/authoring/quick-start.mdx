@@ -202,11 +202,10 @@ export default definePlugin({
   ],
   client: {
     homeView: null,
-    routes: { "/": "home", "/new": "new-plant" },
     entities: { plant: { detailPage: "plant-page" } },
     exports: {
-      home: page("client/entries/home.tsx"),
-      "new-plant": page("client/entries/new-plant.tsx"),
+      home: { ...page("client/entries/home.tsx"), routes: ["/"] },
+      "new-plant": { ...page("client/entries/new-plant.tsx"), routes: ["/new"] },
       "plant-page": page("client/entries/plant-page.tsx"),
     },
   },
@@ -219,7 +218,7 @@ The important parts:
   **entity schemas**. Each plant has a name plus the two `properties` listed here.
 - **`editor`** lets people create, edit and delete plants with Ryot's built-in form, so you do not
   have to write one.
-- **`client`** lists the screens. `routes` maps addresses inside the plugin to screens, and
+- **`client`** lists the screens. Each page export can list the addresses that open it in `routes`.
   `entities` says which screen to show when someone opens a plant.
 - Each `label` is shown in forms. Each `description` is plain English for developers and AI tools,
   and is never shown in forms.
@@ -463,12 +462,8 @@ If something is wrong, the build stops and prints the file, line and reason.
 
 </Steps>
 
-<Aside type="caution" title="Removing data types deletes data">
-  An update can add item types, properties and history types freely. One that removes or changes
-  them shows, before you approve it, how many of your items it deletes or changes. Ryot refuses
-  changes it can't apply to existing data, such as a new required property without a default, with
-  "This update can't keep your existing data from this plugin."
-</Aside>
+An update can add item types, optional properties and history types. Ryot rejects updates that
+remove data types or fields, change field types, or narrow the values a field accepts.
 
 ## Troubleshooting
 
