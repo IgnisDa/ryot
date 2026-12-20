@@ -12,8 +12,6 @@ type Arrangement = typeof ApplicationArrangement.Type;
 
 export const HOME_HREF = "/home";
 
-export const CALENDAR_HREF = "/v/k/calendar";
-
 export const TRACKERS_HREF = "/trackers";
 
 export type NavigationItem = Pick<ApplicationDestination, "key" | "href" | "icon" | "name">;

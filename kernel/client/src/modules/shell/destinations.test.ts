@@ -3,7 +3,6 @@ import { describe, expect, it } from "bun:test";
 import type { ApplicationDestination } from "@ryot-io/contract/modules/applications/schemas";
 
 import {
-	CALENDAR_HREF,
 	isDestinationRoot,
 	navigationItems,
 	phoneDestinations,
@@ -28,7 +27,7 @@ const destination = (
 });
 
 const books = destination("k:books", "/v/k/books");
-const calendar = destination("k:calendar", CALENDAR_HREF);
+const calendar = destination("k:calendar", "/v/k/calendar");
 const media = destination("p:media", "/p/media", { kind: "overview", installationId: "media" });
 const movies = destination("v:media:movies", "/v/p/media/movies", { installationId: "media" });
 const shows = destination("v:media:shows", "/v/p/media/shows", { installationId: "media" });
@@ -42,7 +41,7 @@ const keys = (items: readonly { readonly key: string }[]) => items.map(({ key })
 describe("shell destinations", () => {
 	it("treats Home and shown pages as roots", () => {
 		expect(isDestinationRoot([], "/home")).toBe(true);
-		expect(isDestinationRoot([], CALENDAR_HREF)).toBe(false);
+		expect(isDestinationRoot([], "/v/k/calendar")).toBe(false);
 		expect(isDestinationRoot([books], "/v/k/books")).toBe(true);
 		expect(isDestinationRoot([books], "/v/k/books/item")).toBe(false);
 	});

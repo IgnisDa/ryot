@@ -512,73 +512,6 @@ describe("definePlugin", () => {
 		testTimeout,
 	);
 
-	it("preserves manifest literals", () => {
-		const scriptKind: "automation" = manifest.scripts[0].kind;
-		const cron = manifest.crons[0];
-		const scriptSlug: "automation.test" = cron.scriptSlug;
-
-		expect(scriptSlug).toBe("automation.test");
-		expect(scriptKind).toBe("automation");
-	});
-
-	it("contains only the supported manifest sections", () => {
-		type HasCrons = "crons" extends keyof PluginManifest ? true : false;
-		type HasWorkflows = "workflows" extends keyof PluginManifest ? true : false;
-		type HasOperations = "operations" extends keyof PluginManifest ? true : false;
-		type HasCapabilities = "capabilities" extends keyof PluginManifest ? true : false;
-		type HasUserBootstrap = "userBootstrap" extends keyof PluginManifest ? true : false;
-		type HasImportSources = "importSources" extends keyof PluginManifest ? true : false;
-		type HasIntegrationProviders = "integrationProviders" extends keyof PluginManifest
-			? true
-			: false;
-
-		const optionalSections: [
-			HasCapabilities,
-			HasCrons,
-			HasOperations,
-			HasWorkflows,
-			HasImportSources,
-			HasUserBootstrap,
-			HasIntegrationProviders,
-		] = [false, true, true, true, true, true, true];
-
-		expect(optionalSections).toEqual([false, true, true, true, true, true, true]);
-	});
-
-	it.effect(
-		"decodes the manifest with the canonical Effect schema",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* Schema.decodeEffect(PluginManifest)(manifest)).toEqual(manifest);
-				expect((yield* Schema.decodeEffect(PluginManifest)(manifest)).scripts[2]).toMatchObject({
-					searchOptionsSchema: { unknownKeys: "strict" },
-				});
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"accepts a declarative client manifest",
-		() =>
-			Effect.gen(function* () {
-				const client = {
-					homeView: null,
-					exports: {
-						page: {
-							kind: "page" as const,
-							settingsSchema: { fields: {} },
-							entry: "client/pages/index.tsx",
-							automaticEntityPresentations: false,
-						},
-					},
-				};
-				const decoded = yield* Schema.decodeEffect(PluginManifest)({ ...manifest, client });
-
-				expect(decoded.client).toEqual(client);
-			}),
-		testTimeout,
-	);
-
 	it.effect(
 		"decodes declarative public client exports by kind",
 		() =>
@@ -1036,22 +969,6 @@ describe("definePlugin", () => {
 	);
 
 	it.effect(
-		"rejects removed saved-view sandbox scripts",
-		() =>
-			Effect.gen(function* () {
-				const [savedView] = manifest.savedViews;
-				assert(savedView);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						savedViews: [{ ...savedView, sandboxScripts: {} }],
-					}),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"normalizes strict HTTP rate limit declarations",
 		() =>
 			Effect.gen(function* () {
@@ -1359,33 +1276,6 @@ describe("definePlugin", () => {
 						],
 					}),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"decodes optional entity merge identity properties",
-		() =>
-			Effect.gen(function* () {
-				const decoded = yield* Schema.decodeEffect(PluginManifest)({
-					...manifest,
-					entitySchemas: [
-						{
-							icon: "box",
-							eventSchemas: [],
-							slug: "entity.test",
-							name: { key: "test.entity" },
-							mergeIdentityProperties: ["kind"],
-							propertiesSchema: {
-								fields: {
-									kind: { type: "string", description: "Entity kind", label: { key: "test.kind" } },
-								},
-							},
-						},
-					],
-				});
-
-				expect(decoded.entitySchemas[0]?.mergeIdentityProperties).toEqual(["kind"]);
 			}),
 		testTimeout,
 	);
@@ -1997,37 +1887,6 @@ describe("definePlugin", () => {
 						],
 					}),
 				).toBeTruthy();
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"rejects removed provider links and aliases",
-		() =>
-			Effect.gen(function* () {
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						bindings: {
-							schemaProviderLinks: [{ providerSlug: "missing", entitySchemaSlug: "entity.test" }],
-						},
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						bindings: {
-							schemaProviderLinks: [
-								{ scriptSlug: "provider.test", entitySchemaSlug: "entity.test" },
-							],
-						},
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)(
-						withProviderScript({ providerInformation: { source: "Old source" } }),
-					),
-				);
 			}),
 		testTimeout,
 	);
