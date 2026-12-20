@@ -17,7 +17,7 @@ import {
 } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Effect } from "effect";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import { ManagedAssetProvider } from "../assets/provider";
 import { AssetImage, useSchemaAssetUpload } from "../assets/schema-form";
@@ -59,16 +59,6 @@ export type EntityEditorProps = {
 
 type DefinitionsInput = { readonly entitySchemaSlug: string; readonly packageId: PluginPackageId };
 
-type SourceInput = DefinitionsInput & {
-	readonly forEdit: boolean;
-	readonly entityId: null | string;
-	readonly parents: Readonly<Record<string, string>>;
-	readonly relationships: readonly Pick<
-		EditorRelationshipDefinition,
-		"slug" | "direction" | "relatedEntitySchemaSlug"
-	>[];
-};
-
 type EntityEditorMode =
 	| { readonly kind: "edit"; readonly entityId: string }
 	| {
@@ -78,6 +68,17 @@ type EntityEditorMode =
 			readonly initialProperties?: EditorProperties;
 			readonly parents?: Readonly<Record<string, string>>;
 	  };
+
+type SourceInput = DefinitionsInput & {
+	readonly editorId: string;
+	readonly forEdit: boolean;
+	readonly entityId: null | string;
+	readonly parents: Readonly<Record<string, string>>;
+	readonly relationships: readonly Pick<
+		EditorRelationshipDefinition,
+		"slug" | "direction" | "relatedEntitySchemaSlug"
+	>[];
+};
 
 const definitionsQuery = createRyotQuery(
 	({ input, client }: { readonly client: RyotClient; readonly input: DefinitionsInput }) =>
@@ -263,12 +264,14 @@ function EntityEditorSource(
 ) {
 	const t = useT();
 	const { mode, packageId, definitions, entitySchemaSlug } = props;
+	const editorId = useId();
 	const forEdit = mode.kind === "edit";
 	const entityId = mode.kind === "edit" ? mode.entityId : (mode.seedEntityId ?? null);
 	const source = useRyotQuery(
 		sourceQuery,
 		{
 			forEdit,
+			editorId,
 			entityId,
 			packageId,
 			entitySchemaSlug,
