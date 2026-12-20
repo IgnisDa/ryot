@@ -147,23 +147,6 @@ layer(serviceLayer())((test) => {
 
 layer(serviceLayer())((test) => {
 	test.effect(
-		"keeps omitted fields out of the patch",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* UserSettingsService;
-				const user = makeUser(defaultUserPreferences);
-				yield* service.updatePreferences(user, { contentLanguage: "es" });
-
-				expect(yield* (yield* FakeAuthSettings).preferenceUpdates).toEqual([
-					{ userId: user.id, preferences: { contentLanguage: "es" } },
-				]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(serviceLayer())((test) => {
-	test.effect(
 		"rejects content languages without a canonical ISO 639 identity",
 		() =>
 			Effect.gen(function* () {

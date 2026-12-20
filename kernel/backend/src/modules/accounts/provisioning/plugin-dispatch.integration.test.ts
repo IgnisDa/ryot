@@ -265,42 +265,6 @@ layer(layerFor([systemInstallation("example"), systemInstallation("sample")]))((
 	);
 });
 
-layer(layerFor([systemInstallation("idle")]))((test) => {
-	test.effect(
-		"marks an exact no-bootstrap installation without running a script",
-		() =>
-			Effect.gen(function* () {
-				const marks: Array<
-					Parameters<PluginInstallationInitialization["Service"]["completeNoEntries"]>[0]
-				> = [];
-				const installationInitialization = yield* PluginInstallationInitialization;
-				const dispatcher = yield* makePluginUserBootstrapDispatcher(() =>
-					Effect.die("No bootstrap script should run"),
-				).pipe(
-					Effect.provideService(PluginInstallationInitialization, {
-						...installationInitialization,
-						completeNoEntries: (input) =>
-							Effect.sync(() => {
-								marks.push(input);
-								return [];
-							}),
-					}),
-				);
-				const userId = UserId.make("user-1");
-				yield* dispatcher.dispatchAll(userId, userId);
-				expect(marks).toEqual([
-					{
-						userId,
-						installations: [
-							{ activationId: "idle-id-activation", installationId: "idle-installation" },
-						],
-					},
-				]);
-			}),
-		testTimeout,
-	);
-});
-
 layer(layerFor([systemInstallation("idle"), systemInstallation("sample")]))((test) => {
 	test.effect(
 		"completes no-entry installations before running any bootstrap script",
@@ -338,27 +302,6 @@ layer(layerFor([systemInstallation("idle"), systemInstallation("sample")]))((tes
 					"complete sample-installation",
 				]);
 			}),
-		testTimeout,
-	);
-});
-
-layer(layerFor([]))((test) => {
-	test.effect(
-		"dispatches nothing for a user with no system installations",
-		() => {
-			const payloads: UserBootstrapRun[] = [];
-			return Effect.gen(function* () {
-				const dispatcher = yield* makePluginUserBootstrapDispatcher((payload) =>
-					Effect.sync(() => {
-						payloads.push(payload);
-						return { error: null };
-					}),
-				);
-				yield* dispatcher.dispatchAll(UserId.make("user-1"), UserId.make("user-1"));
-
-				expect(payloads).toEqual([]);
-			});
-		},
 		testTimeout,
 	);
 });

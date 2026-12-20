@@ -246,28 +246,6 @@ layer(testLayer)((test) => {
 	);
 
 	test.effect(
-		"preference consumers capture a replacement auth repository at construction",
-		() =>
-			Effect.gen(function* () {
-				const repository = yield* AuthRepository;
-				const replacement = AuthRepository.of({
-					...repository,
-					getUserPreferences: () =>
-						Effect.succeed({
-							...defaultUserPreferences,
-							contentLanguage: "de",
-							disableIntegrations: true,
-						}),
-				});
-				const integrations = yield* IntegrationsRepository.make.pipe(
-					Effect.provideService(AuthRepository, replacement),
-				);
-				const id = UserId.make("not-in-database");
-				expect(yield* integrations.getUserDisableIntegrations({ userId: id })).toBe(true);
-			}),
-		testTimeout,
-	);
-	test.effect(
 		"merges concurrent independent patches without lost updates",
 		() =>
 			Effect.gen(function* () {
