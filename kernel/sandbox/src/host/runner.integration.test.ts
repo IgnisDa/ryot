@@ -60,13 +60,53 @@ export default { definitionType: "ryot:sandbox-script", manifest: { kind: "${com
 
 layer(runnerNativeLayer, { excludeTestServices: true })((test) => {
 	test.effect(
+		"encodes transformed public operation output before returning its changes",
+		() =>
+			Effect.gen(function* () {
+				const compiled = yield* compileTestScript(`
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
+import { PluginPackageId } from "@ryot-io/plugin-kit/schema";
+
+const contract = defineOperationContract({
+  operationSlug: "increment",
+  input: Schema.FiniteFromString,
+  output: Schema.FiniteFromString,
+  packageId: PluginPackageId.make("test/fixture"),
+});
+export default defineOperation({
+  contract,
+  name: "Increment",
+  public: {
+    auth: "user", demoAccess: "allowed", title: "Increment", description: "Increment a count",
+    hints: { idempotent: true, destructive: false },
+  },
+  run: (input) => Effect.succeed({ output: input + 1, changes: {} }),
+});`);
+				const { response } = yield* runNative(compiled, "7");
+				assert(response.success);
+				expect(response.value).toEqual({ output: "8", changes: {} });
+				const durable = yield* runNative(compiled, "7", {
+					workflowExecutionId: "increment-workflow",
+				});
+				assert(durable.response.success);
+				expect(durable.response.value).toMatchObject({
+					state: "completed",
+					output: { output: "8", changes: {} },
+				});
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"preserves pending, committed replay, and identity failures for an SDK root workflow without selected functions",
 		() =>
 			Effect.gen(function* () {
 				const compiled = yield* compileTestScript(`
 import { defineOperationReference, defineWorkflow, defineWorkflowReference, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
 import { Schema } from "@ryot-io/plugin-kit/effect";
-const activity = defineOperationReference({ operationSlug: "root-activity", input: Schema.Struct({ count: Schema.Number }), output: Schema.Number });
+const activity = defineOperationReference({ operationSlug: "root-activity", input: Schema.Struct({ count: Schema.FiniteFromString }), output: Schema.FiniteFromString });
 const child = defineWorkflowReference({ workflowSlug: "root-child", input: Schema.Struct({ count: Schema.Number }), output: Schema.Number });
 export default defineWorkflow({
   name: "SDK root workflow",
@@ -115,7 +155,7 @@ export default defineWorkflow({
 					index: 0,
 					name: "load-count",
 					kind: "activity" as const,
-					args: { input: { count: 7 }, scriptSlug: "root-activity" },
+					args: { input: { count: "7" }, scriptSlug: "root-activity" },
 				};
 				const childRequest = {
 					index: 1,
@@ -125,7 +165,7 @@ export default defineWorkflow({
 				};
 
 				const journal: WorkflowReplayJournalEntry[] = [
-					{ value: 8, request: activityRequest },
+					{ value: "8", request: activityRequest },
 					{ value: 16, request: childRequest },
 				];
 				for (const prefixLength of [0, 1, 2]) {
@@ -154,7 +194,7 @@ export default defineWorkflow({
 				for (const request of [
 					{ ...activityRequest, name: "different-name" },
 					{ ...activityRequest, args: { ...activityRequest.args, scriptSlug: "different-target" } },
-					{ ...activityRequest, args: { ...activityRequest.args, input: { count: 9 } } },
+					{ ...activityRequest, args: { ...activityRequest.args, input: { count: "9" } } },
 				]) {
 					const result = yield* run([{ request, value: 8 }]);
 					expect(result.response).toEqual<unknown>(

@@ -58,7 +58,7 @@ export type WorkflowStep = {
 		input: Input["Type"],
 	) => RuntimeEffect.Effect<Output["Type"], WorkflowStepFailure>;
 	readonly activity: <
-		Input extends Schema.Constraint,
+		Input extends Schema.ConstraintEncoder<unknown>,
 		Output extends Schema.ConstraintDecoder<unknown>,
 	>(
 		name: string,
@@ -175,6 +175,20 @@ const makeWorkflowStep = (
 	};
 
 	return {
+		activity: (name, reference, input) =>
+			Schema.encodeEffect(Schema.toCodecJson(reference.input))(input).pipe(
+				RuntimeEffect.flatMap((payload) =>
+					register(
+						{
+							name,
+							kind: "activity",
+							index: requests.length,
+							args: { input: payload, scriptSlug: reference.operationSlug },
+						},
+						Schema.toCodecJson(reference.output),
+					),
+				),
+			),
 		child: (name, reference, input) => {
 			const decoded = Schema.decodeUnknownResult(JsonValue)(input);
 			if (decoded._tag === "Failure") {
@@ -186,21 +200,6 @@ const makeWorkflowStep = (
 					kind: "child",
 					index: requests.length,
 					args: { input: decoded.success, workflowSlug: reference.workflowSlug },
-				},
-				reference.output,
-			);
-		},
-		activity: (name, reference, input) => {
-			const decoded = Schema.decodeUnknownResult(JsonValue)(input);
-			if (decoded._tag === "Failure") {
-				return RuntimeEffect.fail(decoded.failure);
-			}
-			return register(
-				{
-					name,
-					kind: "activity",
-					index: requests.length,
-					args: { input: decoded.success, scriptSlug: reference.operationSlug },
 				},
 				reference.output,
 			);

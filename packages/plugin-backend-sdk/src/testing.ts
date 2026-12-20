@@ -181,6 +181,7 @@ export const runSandboxTestScript = <
 	script: {
 		readonly input: Input;
 		readonly output: Output;
+		readonly manifest?: SandboxManifest;
 		readonly run: (
 			input: Input["Type"],
 			host: Host,
@@ -191,9 +192,14 @@ export const runSandboxTestScript = <
 	host: NoInfer<Host>,
 	execution: ExecutionMetadata,
 ) => {
-	return Schema.decodeEffect(script.input)(input).pipe(
+	const operation = script.manifest?.kind === "operation";
+	return Schema.decodeUnknownEffect(operation ? Schema.toCodecJson(script.input) : script.input)(
+		input,
+	).pipe(
 		Effect.flatMap((parsedInput) => script.run(parsedInput, host, execution)),
-		Effect.flatMap(Schema.decodeUnknownEffect(script.output)),
+		Effect.flatMap(
+			Schema.decodeUnknownEffect(operation ? Schema.toType(script.output) : script.output),
+		),
 	);
 };
 

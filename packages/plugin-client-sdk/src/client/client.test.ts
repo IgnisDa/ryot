@@ -516,7 +516,13 @@ describe("Effect-native client capabilities", () => {
 				let hints = 0;
 				const client = createRyotClient(
 					createTestRyotAdapter({
-						invokeOperation: () => Effect.succeed({ value: "saved", committed: { events: [] } }),
+						invokeOperation: ({ input }) => {
+							expect(input).toBe("7");
+							return Effect.succeed({
+								committed: { events: [] },
+								value: { count: "8", label: null },
+							});
+						},
 					}),
 				);
 				client.mutationCompleted.subscribe({
@@ -525,23 +531,26 @@ describe("Effect-native client capabilities", () => {
 				});
 				expect(
 					yield* client.operations.invoke({
-						input: {},
+						input: 7,
 						contract: defineOperationContract({
 							operationSlug: "save",
-							output: Schema.String,
-							input: Schema.Struct({}),
+							input: Schema.FiniteFromString,
 							packageId: PluginPackageId.make("test/fixture"),
+							output: Schema.Struct({
+								count: Schema.FiniteFromString,
+								label: Schema.optional(Schema.String),
+							}),
 						}),
 					}),
-				).toBe("saved");
+				).toEqual({ count: 8, label: undefined });
 				expect(
 					yield* Effect.flip(
 						client.operations.invoke({
-							input: {},
+							input: 7,
 							contract: defineOperationContract({
 								operationSlug: "save",
 								output: Schema.Finite,
-								input: Schema.Struct({}),
+								input: Schema.FiniteFromString,
 								packageId: PluginPackageId.make("test/fixture"),
 							}),
 						}),

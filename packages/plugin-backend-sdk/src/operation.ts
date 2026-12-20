@@ -17,7 +17,7 @@ import {
 type OperationManifest = Extract<SandboxManifest, { readonly kind: "operation" }>;
 
 type ResultWithChanges<Output extends Schema.Codec<unknown, unknown>> = ReturnType<
-	typeof OutputWithChanges<Output>
+	typeof OutputWithChanges<Schema.toCodecJson<Output>>
 >;
 
 type OperationRun<
@@ -81,7 +81,7 @@ export const defineOperation = <
 		name,
 		slug,
 		input,
-		output: OutputWithChanges(output),
+		output: OutputWithChanges(Schema.toCodecJson(output)),
 		...(contract === undefined ? {} : { contract, public: definition.public }),
 		definitionType: SANDBOX_SCRIPT_DEFINITION,
 		manifest: { slug, name, kind: "operation" },

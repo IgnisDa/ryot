@@ -12,24 +12,32 @@ import {
 const contract = defineOperationContract({
 	operationSlug: "resolve-subparts",
 	packageId: PluginPackageId.make("ryot/fixture"),
-	input: Schema.Struct({ count: Schema.FiniteFromString }),
-	output: Schema.Struct({ entityId: Schema.String, count: Schema.FiniteFromString }),
+	input: Schema.Struct({ count: Schema.FiniteFromString, label: Schema.optional(Schema.String) }),
+	output: Schema.Struct({
+		entityId: Schema.String,
+		count: Schema.FiniteFromString,
+		label: Schema.optional(Schema.String),
+	}),
 });
 
 describe("invokeOperationContract", () => {
 	it("encodes the input, forwards the request, and decodes the transport result", () => {
 		const request: { payload: unknown; operationSlug: string; packageId: PluginPackageId }[] = [];
 		const result = Effect.runSync(
-			invokeOperationContract(contract, { count: 3 }, (incoming) => {
+			invokeOperationContract(contract, { count: 3, label: undefined }, (incoming) => {
 				request.push(incoming);
-				return Effect.succeed({ count: "4", entityId: "entity-1" });
+				return Effect.succeed({ count: "4", label: null, entityId: "entity-1" });
 			}),
 		);
 
 		expect(request).toEqual<unknown>([
-			{ payload: { count: "3" }, packageId: "ryot/fixture", operationSlug: "resolve-subparts" },
+			{
+				packageId: "ryot/fixture",
+				operationSlug: "resolve-subparts",
+				payload: { count: "3", label: null },
+			},
 		]);
-		expect(result).toEqual({ count: 4, entityId: "entity-1" });
+		expect(result).toEqual({ count: 4, label: undefined, entityId: "entity-1" });
 	});
 
 	it("propagates input schema failures without invoking transport", () => {

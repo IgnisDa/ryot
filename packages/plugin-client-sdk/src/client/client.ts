@@ -536,7 +536,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 				}),
 			);
 			const { value, committed } = yield* decodeCapability(OperationAdapterResult, result);
-			const output = yield* decodeCapability(request.contract.output, value);
+			const output = yield* decodeCapability(Schema.toCodecJson(request.contract.output), value);
 			if (request.refreshOnSuccess !== false) {
 				yield* mutationCompleted.refresh;
 			}

@@ -346,10 +346,9 @@ describe("assembleDeclaredManifest", () => {
 		Effect.gen(function* () {
 			const entry = "backend/public.sandbox.ts";
 			const failure = yield* Effect.flip(
-				assemble(
-					{ ...authored, metadata: { ...authored.metadata, packageId: "test/other" } },
-					[definition(entry, operation)],
-				),
+				assemble({ ...authored, metadata: { ...authored.metadata, packageId: "test/other" } }, [
+					definition(entry, operation),
+				]),
 			);
 			expect(failure.diagnostics).toMatchObject([
 				{

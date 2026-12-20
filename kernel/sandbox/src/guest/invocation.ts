@@ -147,7 +147,7 @@ type SandboxDefinition = (SandboxExecution | { readonly operations: Record<strin
 };
 type SandboxExecution = {
 	readonly input: Schema.ConstraintDecoder<unknown>;
-	readonly output: Schema.ConstraintDecoder<unknown>;
+	readonly output: Schema.ConstraintCodec<unknown, unknown>;
 	readonly run: (
 		input: unknown,
 		host: Record<string, unknown>,
@@ -1193,6 +1193,10 @@ const executeDefinition = Effect.fnUntraced(function* (
 		return { state: "pending", requests: durable.requests, journalLength: durable.journalLength };
 	}
 	const outcome = yield* capturedExit;
+	const validateOutput =
+		manifest.kind === "operation"
+			? Schema.encodeUnknownEffect(definition.output)
+			: Schema.decodeUnknownEffect(definition.output);
 
 	if (durable) {
 		// A failure can stop sibling calls before they start; any already settled in a batch still ran.
@@ -1218,16 +1222,16 @@ const executeDefinition = Effect.fnUntraced(function* (
 			};
 		}
 		setPhase("output");
-		const decodedOutput = Schema.decodeUnknownEffect(definition.output)(outcome.value).pipe(
-			Effect.flatMap((decoded) =>
+		const validatedOutput = validateOutput(outcome.value).pipe(
+			Effect.flatMap((output) =>
 				Effect.try({
-					try: () => jsonClone(decoded, "Definition output"),
+					try: () => jsonClone(output, "Definition output"),
 					catch: (error) =>
 						createFailure("Definition output validation failed: " + nativeString(error)),
 				}),
 			),
 		);
-		const outputResult = yield* Effect.match(decodedOutput, {
+		const outputResult = yield* Effect.match(validatedOutput, {
 			onSuccess: (value) => ({ value, success: true as const }),
 			onFailure: (error) => ({ error, success: false as const }),
 		});
@@ -1257,7 +1261,7 @@ const executeDefinition = Effect.fnUntraced(function* (
 		} satisfies RunnerPhaseFailure);
 	}
 	setPhase("output");
-	return yield* Schema.decodeUnknownEffect(definition.output)(outcome.value).pipe(
+	return yield* validateOutput(outcome.value).pipe(
 		Effect.mapError(
 			(error) =>
 				({

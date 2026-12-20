@@ -29,16 +29,16 @@ export const invokeOperationContract = <
 	contract: OperationContract<Input, Output>,
 	input: NoInfer<Input["Type"]>,
 	transport: (request: {
+		readonly payload: Schema.Json;
 		readonly operationSlug: string;
-		readonly payload: Input["Encoded"];
 		readonly packageId: PluginPackageId;
 	}) => Effect.Effect<unknown, E, R>,
 ): Effect.Effect<Output["Type"], E | Schema.SchemaError, R> =>
-	Schema.encodeEffect(contract.input)(input).pipe(
+	Schema.encodeEffect(Schema.toCodecJson(contract.input))(input).pipe(
 		Effect.flatMap((payload) =>
 			transport({ payload, packageId: contract.packageId, operationSlug: contract.operationSlug }),
 		),
-		Effect.flatMap(Schema.decodeUnknownEffect(contract.output)),
+		Effect.flatMap(Schema.decodeUnknownEffect(Schema.toCodecJson(contract.output))),
 	);
 
 /**

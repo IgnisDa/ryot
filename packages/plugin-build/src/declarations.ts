@@ -29,10 +29,10 @@ const DefinitionFragment = Schema.Union([
 	Schema.Struct({
 		...Identity,
 		kind: Schema.Literal("operation"),
+		packageId: Schema.optional(PluginPackageId),
 		public: Schema.optional(PluginOperationPublic),
 		input: Schema.optional(PluginOperationJsonSchema),
 		output: Schema.optional(PluginOperationJsonSchema),
-		packageId: Schema.optional(PluginPackageId),
 	}),
 	Schema.Struct({
 		...Identity,
@@ -349,12 +349,12 @@ export const assembleDeclaredManifest = Effect.fn("assembleDeclaredManifest")(fu
 		importSources,
 		...(Object.keys(queries).length === 0 ? {} : { queries }),
 		hooks: yield* derive(hookOf),
-		operations: yield* derive((entry, definition) =>
-			operationOf(entry, definition, authored.metadata.packageId),
-		),
 		integrationProviders: yield* derive(integrationProvidersOf),
 		folds: definitions.flatMap(({ definition }) => foldsOf(definition)),
 		workflows: workflows.map(({ definition: { slug } }) => ({ slug, scriptSlug: slug })),
+		operations: yield* derive((entry, definition) =>
+			operationOf(entry, definition, authored.metadata.packageId),
+		),
 	};
 });
 
