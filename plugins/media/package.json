@@ -30,10 +30,6 @@
 			"types": "./shared/remembered-lists.ts",
 			"default": "./shared/remembered-lists.ts"
 		},
-		"./shared/consumption-recipes": {
-			"types": "./shared/consumption-recipes.ts",
-			"default": "./shared/consumption-recipes.ts"
-		},
 		"./shared/consumption": {
 			"types": "./shared/consumption.ts",
 			"default": "./shared/consumption.ts"
@@ -52,6 +48,7 @@
 			"types": "./shared/media-history.ts",
 			"default": "./shared/media-history.ts"
 		},
+		"./shared/playback-payload": "./shared/playback-payload.ts",
 		"./backend/lib/anilist-description": {
 			"types": "./backend/lib/anilist-description.ts",
 			"default": "./backend/lib/anilist-description.ts"
@@ -72,33 +69,9 @@
 			"types": "./manifest/plugin.ts",
 			"default": "./manifest/plugin.ts"
 		},
-		"./shared/anime-recipes": {
-			"types": "./shared/anime-recipes.ts",
-			"default": "./shared/anime-recipes.ts"
-		},
-		"./shared/audiobook-recipes": {
-			"types": "./shared/audiobook-recipes.ts",
-			"default": "./shared/audiobook-recipes.ts"
-		},
-		"./shared/comic-book-recipes": {
-			"types": "./shared/comic-book-recipes.ts",
-			"default": "./shared/comic-book-recipes.ts"
-		},
-		"./shared/visual-novel-recipes": {
-			"types": "./shared/visual-novel-recipes.ts",
-			"default": "./shared/visual-novel-recipes.ts"
-		},
 		"./shared/show-recipes": {
 			"types": "./shared/show-recipes.ts",
 			"default": "./shared/show-recipes.ts"
-		},
-		"./shared/podcast-recipes": {
-			"types": "./shared/podcast-recipes.ts",
-			"default": "./shared/podcast-recipes.ts"
-		},
-		"./shared/episodic-recipes": {
-			"types": "./shared/episodic-recipes.ts",
-			"default": "./shared/episodic-recipes.ts"
 		},
 		"./shared/library-summary": {
 			"types": "./shared/library-summary.ts",
@@ -112,14 +85,6 @@
 			"types": "./shared/lifecycle-list-recipes.ts",
 			"default": "./shared/lifecycle-list-recipes.ts"
 		},
-		"./shared/list-state": {
-			"types": "./shared/list-state.ts",
-			"default": "./shared/list-state.ts"
-		},
-		"./shared/list-state-recipes": {
-			"types": "./shared/list-state-recipes.ts",
-			"default": "./shared/list-state-recipes.ts"
-		},
 		"./shared/discovery-recipes": {
 			"types": "./shared/discovery-recipes.ts",
 			"default": "./shared/discovery-recipes.ts"
@@ -127,10 +92,6 @@
 		"./shared/upcoming-recipes": {
 			"types": "./shared/upcoming-recipes.ts",
 			"default": "./shared/upcoming-recipes.ts"
-		},
-		"./shared/activity-log-recipes": {
-			"types": "./shared/activity-log-recipes.ts",
-			"default": "./shared/activity-log-recipes.ts"
 		},
 		"./shared/media-activity-operations": {
 			"types": "./shared/media-activity-operations.ts",
@@ -152,34 +113,6 @@
 			"types": "./shared/movie-recipes.ts",
 			"default": "./shared/movie-recipes.ts"
 		},
-		"./shared/music-recipes": {
-			"types": "./shared/music-recipes.ts",
-			"default": "./shared/music-recipes.ts"
-		},
-		"./shared/book-recipes": {
-			"types": "./shared/book-recipes.ts",
-			"default": "./shared/book-recipes.ts"
-		},
-		"./shared/manga-recipes": {
-			"types": "./shared/manga-recipes.ts",
-			"default": "./shared/manga-recipes.ts"
-		},
-		"./shared/video-game-recipes": {
-			"types": "./shared/video-game-recipes.ts",
-			"default": "./shared/video-game-recipes.ts"
-		},
-		"./shared/creator-recipes": {
-			"types": "./shared/creator-recipes.ts",
-			"default": "./shared/creator-recipes.ts"
-		},
-		"./shared/person-recipes": {
-			"types": "./shared/person-recipes.ts",
-			"default": "./shared/person-recipes.ts"
-		},
-		"./shared/company-recipes": {
-			"types": "./shared/company-recipes.ts",
-			"default": "./shared/company-recipes.ts"
-		},
 		"./shared/game-platforms": {
 			"types": "./shared/game-platforms.ts",
 			"default": "./shared/game-platforms.ts"
@@ -196,9 +129,9 @@
 			"types": "./shared/integration-operations.ts",
 			"default": "./shared/integration-operations.ts"
 		},
-		"./contracts/operation-recipes": {
-			"types": "./backend/contracts/operation-recipes.ts",
-			"default": "./backend/contracts/operation-recipes.ts"
+		"./contracts/operation-contracts": {
+			"types": "./shared/operation-contracts.ts",
+			"default": "./shared/operation-contracts.ts"
 		}
 	},
 	"scripts": {

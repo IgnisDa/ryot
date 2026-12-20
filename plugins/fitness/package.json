@@ -38,18 +38,6 @@
 			"types": "./shared/workout-editor-recipes.ts",
 			"default": "./shared/workout-editor-recipes.ts"
 		},
-		"./workout-editor-operations": {
-			"types": "./shared/workout-editor-operations.ts",
-			"default": "./shared/workout-editor-operations.ts"
-		},
-		"./workout-exercise-recipes": {
-			"types": "./shared/workout-exercise-recipes.ts",
-			"default": "./shared/workout-exercise-recipes.ts"
-		},
-		"./workout-history-recipes": {
-			"types": "./shared/workout-history-recipes.ts",
-			"default": "./shared/workout-history-recipes.ts"
-		},
 		"./query-recipes": {
 			"types": "./shared/query-recipes.ts",
 			"default": "./shared/query-recipes.ts"
@@ -82,25 +70,9 @@
 			"types": "./shared/workout-list-recipes.ts",
 			"default": "./shared/workout-list-recipes.ts"
 		},
-		"./home-recipes": {
-			"types": "./shared/home-recipes.ts",
-			"default": "./shared/home-recipes.ts"
-		},
-		"./exercise-details-recipes": {
-			"types": "./shared/exercise-details-recipes.ts",
-			"default": "./shared/exercise-details-recipes.ts"
-		},
 		"./exercise-kinds": {
 			"types": "./shared/exercise-kinds.ts",
 			"default": "./shared/exercise-kinds.ts"
-		},
-		"./import-sources": {
-			"types": "./manifest/import-sources.ts",
-			"default": "./manifest/import-sources.ts"
-		},
-		"./exercise-note-operations": {
-			"types": "./shared/exercise-note-operations.ts",
-			"default": "./shared/exercise-note-operations.ts"
 		},
 		"./measurement-recipes": {
 			"types": "./shared/measurement-recipes.ts",
@@ -110,9 +82,9 @@
 			"types": "./shared/plugin-identity.ts",
 			"default": "./shared/plugin-identity.ts"
 		},
-		"./contracts/operation-recipes": {
-			"types": "./backend/contracts/operation-recipes.ts",
-			"default": "./backend/contracts/operation-recipes.ts"
+		"./contracts/operation-contracts": {
+			"types": "./shared/operation-contracts.ts",
+			"default": "./shared/operation-contracts.ts"
 		}
 	},
 	"scripts": {
