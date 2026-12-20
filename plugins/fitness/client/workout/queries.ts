@@ -1,4 +1,4 @@
-import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
+import type { RyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { type PaginationError, readAllPages } from "@ryot-io/plugin-kit/ryotql";
@@ -6,6 +6,7 @@ import { type PaginationError, readAllPages } from "@ryot-io/plugin-kit/ryotql";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import {
 	type WorkoutDetails,
+	workoutDetailsComparisonsRecipe,
 	workoutDetailsExercisesRecipe,
 	workoutDetailsRecipe,
 	workoutDetailsSetsRecipe,
@@ -51,30 +52,17 @@ export const workoutDetailsQuery = createRyotQuery<
 					{ pages: { taxonomy: { after: after } } },
 				),
 			);
-			const loaded = yield* Effect.forEach(
-				exercises,
-				(exercise) =>
-					Effect.gen(function* () {
-						const previousWorkoutId = exercise.previousWorkoutId;
-						const previousSets =
-							previousWorkoutId === null
-								? []
-								: yield* readItems((after) =>
-										client.data.query(
-											workoutDetailsSetsRecipe({ reference: reference }),
-											{ exerciseId: exercise.id, workoutId: previousWorkoutId },
-											{ pages: { sets: { after: after } } },
-										),
-									);
-						return {
-							...exercise,
-							previousSets: { items: previousSets },
+			return {
+				...workout,
+				taxonomy,
+				exercises: {
+					items: exercises.map((exercise) =>
+						Object.assign({}, exercise, {
 							sets: { items: sets.filter((set) => set.exerciseId === exercise.id) },
-						};
-					}),
-				{ concurrency: 4 },
-			);
-			return { ...workout, taxonomy, exercises: { items: loaded } };
+						}),
+					),
+				},
+			};
 		}),
 	{
 		entityWatch: ({ data, input }) => ({
@@ -82,4 +70,21 @@ export const workoutDetailsQuery = createRyotQuery<
 			visible: data?.exercises.items.map(({ id }) => id) ?? [],
 		}),
 	},
+);
+
+export const workoutDetailsComparisonsQuery = createRyotQuery(
+	({
+		input,
+		client,
+	}: {
+		readonly client: RyotClient;
+		readonly input: { readonly entityId: string };
+	}) =>
+		readItems((after) =>
+			client.data.query(
+				workoutDetailsComparisonsRecipe({ reference: client.pluginIdentity(PLUGIN_PACKAGE_ID) }),
+				{ workoutId: input.entityId },
+				{ pages: { comparisons: { after } } },
+			),
+		),
 );

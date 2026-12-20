@@ -4,7 +4,12 @@ import { testFormatters } from "@ryot-io/kernel-messages/testing";
 
 import { countMuscleSets } from "../../shared/fitness-metrics";
 import { testFitnessText } from "../../tests/client/test-text";
-import { workoutDetails, workoutExercise, workoutSet } from "../../tests/client/workout-fixtures";
+import {
+	workoutComparison,
+	workoutDetails,
+	workoutExercise,
+	workoutSet,
+} from "../../tests/client/workout-fixtures";
 import {
 	buildExerciseGroups,
 	buildTimeline,
@@ -79,21 +84,20 @@ describe("workout details model", () => {
 	it("compares against the previous session only for exercises done once", () => {
 		const compared = workoutExercise({
 			id: "single",
-			previousWorkoutStartedAt: "2024-12-17T02:53:12.000Z",
-			previousSets: [workoutSet({ reps: 30, weight: 10, volume: 300, exerciseOrder: 2 })],
 			sets: [workoutSet({ volume: 350 }), workoutSet({ id: "set-2", setOrder: 1, volume: 375 })],
 		});
 		const repeated = workoutExercise({
 			id: "repeated",
-			previousWorkoutStartedAt: "2024-12-17T02:53:12.000Z",
-			previousSets: [workoutSet({ reps: 30, weight: 10, volume: 300 })],
 			sets: [
 				workoutSet({ id: "r-1", exerciseOrder: 1 }),
 				workoutSet({ id: "r-2", exerciseOrder: 2 }),
 			],
 		});
 		const workout = workoutDetails({ exercises: [compared, repeated] });
-		const groups = buildExerciseGroups(workout);
+		const groups = buildExerciseGroups(workout, [
+			workoutComparison({ volume: 300, exerciseId: "single" }),
+			workoutComparison({ volume: 300, exerciseId: "repeated" }),
+		]);
 		const comparisons = groups.flatMap((group) =>
 			group.kind === "single" ? [[group.card.exercise.id, group.card.comparison?.delta]] : [],
 		);
@@ -112,13 +116,11 @@ describe("workout details model", () => {
 			const workout = workoutDetails({
 				exercises: [
 					workoutExercise({
-						previousSets: [workoutSet()],
-						previousWorkoutStartedAt: "2024-12-17T02:53:12.000Z",
 						sets: [workoutSet(), workoutSet({ recordStatus, volume: null, id: "pending" })],
 					}),
 				],
 			});
-			const groups = buildExerciseGroups(workout);
+			const groups = buildExerciseGroups(workout, [workoutComparison()]);
 			expect(groups[0]).toMatchObject({ card: { total: null, recordStatus, comparison: null } });
 			expect(summarizeWorkout(workout, groups)).toMatchObject({
 				sets: 2,
@@ -145,36 +147,14 @@ describe("workout details model", () => {
 		expect(groups[0]).toMatchObject({ card: { total: null, comparison: null } });
 	});
 
-	it("does not compare against incomplete previous weighted sets", () => {
-		const missingStatus = {
-			reps: 10,
-			weight: 20,
-			volume: 200,
-			duration: null,
-			distance: null,
-			exerciseOrder: 0,
-		};
-		for (const previous of [
-			missingStatus,
-			workoutSet({ volume: null }),
-			workoutSet({ recordStatus: "pending" }),
-			workoutSet({ recordStatus: "failed" }),
-		]) {
-			const groups = buildExerciseGroups(
-				workoutDetails({
-					exercises: [
-						workoutExercise({
-							sets: [workoutSet({ volume: 600 })],
-							previousSets: [workoutSet(), previous],
-							previousWorkoutStartedAt: "2024-12-17T02:53:12.000Z",
-						}),
-					],
-				}),
-			);
-			expect(groups[0]).toMatchObject({
-				card: { comparison: null, total: { value: 600, measure: "volume" } },
-			});
-		}
+	it("preserves a zero previous total and omits an incomplete previous total", () => {
+		const workout = workoutDetails({ exercises: [workoutExercise()] });
+		expect(buildExerciseGroups(workout, [workoutComparison({ volume: 0 })])[0]).toMatchObject({
+			card: { comparison: { delta: 200 } },
+		});
+		expect(buildExerciseGroups(workout, [workoutComparison({ volume: null })])[0]).toMatchObject({
+			card: { comparison: null },
+		});
 	});
 
 	it.each([

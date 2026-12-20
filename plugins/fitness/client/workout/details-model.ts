@@ -4,7 +4,7 @@ import {
 	type MuscleSource,
 	summarizeRecordedSets,
 } from "../../shared/fitness-metrics";
-import type { WorkoutDetails } from "../../shared/workout-details-recipes";
+import type { WorkoutDetailComparison, WorkoutDetails } from "../../shared/workout-details-recipes";
 import type { PersonalBest } from "../../shared/workout-records";
 import type { WorkoutTaxonomy } from "../../shared/workout-taxonomy-recipes";
 import { supersetLetter } from "../group-colors";
@@ -67,10 +67,6 @@ export type ExerciseCard = {
 
 type CardMeasure = Exclude<Measure, "weight">;
 
-type PreviousSet = WorkoutExercise["previousSets"]["items"][number];
-
-type Measured = Pick<PreviousSet, "reps" | "volume" | "distance" | "duration">;
-
 const measureByKind: Record<ExerciseKind, CardMeasure> = {
 	reps: "reps",
 	duration: "duration",
@@ -80,16 +76,9 @@ const measureByKind: Record<ExerciseKind, CardMeasure> = {
 	reps_and_duration_and_distance: "distance",
 };
 
-const measureOf = (set: Measured, measure: CardMeasure) => {
-	if (measure === "volume") {
-		return "recordStatus" in set && set.recordStatus === "ready" ? set.volume : null;
-	}
-	return set[measure];
-};
-
-const sumMeasure = (sets: readonly Measured[], measure: CardMeasure) =>
+const sumMeasure = (sets: readonly WorkoutSet[], measure: CardMeasure) =>
 	sets.reduce<null | number>((total, set) => {
-		const value = measureOf(set, measure);
+		const value = set[measure];
 		return total === null || value === null ? null : total + value;
 	}, 0);
 
@@ -102,7 +91,11 @@ const cardRecordStatus = (sets: readonly WorkoutSet[]): WorkoutSet["recordStatus
 	return sets.some((set) => set.recordStatus !== "ready") ? "pending" : "ready";
 };
 
-export const buildExerciseGroups = (workout: WorkoutDetails): readonly CardGroup[] => {
+export const buildExerciseGroups = (
+	workout: WorkoutDetails,
+	comparisons: readonly WorkoutDetailComparison[] = [],
+): readonly CardGroup[] => {
+	const comparisonByExercise = new Map(comparisons.map((item) => [item.exerciseId, item]));
 	const occurrences = workout.exercises.items.flatMap((exercise) => {
 		const byOrder = new Map<number, WorkoutSet[]>();
 		for (const set of exercise.sets.items) {
@@ -132,26 +125,26 @@ export const buildExerciseGroups = (workout: WorkoutDetails): readonly CardGroup
 			if (measure === "volume") {
 				value = sets.some((set) => set.volume === null) ? null : summarizeRecordedSets(sets).volume;
 			}
-			const previous = measure === null ? null : sumMeasure(exercise.previousSets.items, measure);
+			const prior = comparisonByExercise.get(exercise.id);
+			const previous = measure === null ? null : (prior?.[measure] ?? null);
 			const superset = supersets.find(({ orders }) => orders.includes(order));
-			const previousStartedAt = exercise.previousWorkoutStartedAt;
+			const recordStatus = cardRecordStatus(sets);
 			const comparison =
 				measure !== null &&
 				value !== null &&
 				previous !== null &&
-				cardRecordStatus(sets) === "ready" &&
-				previousStartedAt !== null &&
-				exercise.previousSets.items.length > 0 &&
+				recordStatus === "ready" &&
+				prior !== undefined &&
 				occurrenceCount.get(exercise.id) === 1
-					? { measure, previousStartedAt, delta: value - previous }
+					? { measure, delta: value - previous, previousStartedAt: prior.startedAt }
 					: null;
 			return {
 				kind,
 				sets,
 				order,
 				comparison,
+				recordStatus,
 				key: `${order}:${exercise.id}`,
-				recordStatus: cardRecordStatus(sets),
 				total: measure === null || value === null ? null : { value, measure },
 				media: workout.exerciseMedia?.find(({ exerciseOrder }) => exerciseOrder === order),
 				notes:

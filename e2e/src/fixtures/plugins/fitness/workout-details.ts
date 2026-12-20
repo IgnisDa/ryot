@@ -46,31 +46,16 @@ export const readWorkoutDetails = (client: Client, workoutId: string) =>
 			{ workoutIds: [workoutId] },
 			"taxonomy",
 		);
-		const detailsExercises = yield* Effect.forEach(exercises, (exercise) =>
-			Effect.gen(function* () {
-				const previousWorkoutId = exercise.previousWorkoutId;
-				const previousSets =
-					previousWorkoutId === null
-						? []
-						: yield* fitnessRecipes.collect(
-								client,
-								workoutDetailsSetsRecipe({ reference }),
-								{ exerciseId: exercise.id, workoutId: previousWorkoutId },
-								"sets",
-							);
-
-				return {
-					...exercise,
-					previousSets: { items: previousSets },
-					sets: { items: sets.filter((set) => set.exerciseId === exercise.id) },
-				};
-			}),
-		);
-
 		const details: WorkoutDetails = {
 			...workout,
 			taxonomy,
-			exercises: { items: detailsExercises },
+			exercises: {
+				items: exercises.map((exercise) =>
+					Object.assign({}, exercise, {
+						sets: { items: sets.filter((set) => set.exerciseId === exercise.id) },
+					}),
+				),
+			},
 		};
 		return details;
 	});

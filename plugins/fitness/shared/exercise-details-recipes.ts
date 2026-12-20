@@ -55,6 +55,7 @@ import { ExerciseNotesSchema, ImageLocatorsSchema } from "./workout-details-reci
 import { membershipField, membershipPropertiesSchema } from "./workout-exercise-recipes";
 import { PersonalBestSchema } from "./workout-records";
 import { WorkoutSetLotSchema } from "./workout-set";
+import { workoutSetOccurrenceJoin } from "./workout-taxonomy-recipes";
 
 type Table = Parameters<typeof column>[0];
 const rowLimit = 100;
@@ -253,6 +254,7 @@ const sessionsQuery = (
 	const workout = table("entity", "sessionWorkout");
 	const existing = table("event", "sessionExistingSet");
 	const set = table("event", "sessionSet");
+	const occurrence = table("event", "sessionOccurrence");
 	const startedAt = propertyDate(workout, "startedAt");
 	return selectedRows(workout, {
 		limit: 5,
@@ -269,12 +271,13 @@ const sessionsQuery = (
 		include: {
 			sets: selectedInclude(set, {
 				limit: rowLimit,
+				joins: [workoutSetOccurrenceJoin(set, occurrence)],
 				where: and(
 					exerciseSets(reference, set, exerciseId),
 					eq(column(set, "sessionEntityId"), column(workout, "id")),
 				),
 				orderBy: [
-					ascending(propertyNumber(set, "exerciseOrder")),
+					ascending(propertyNumber(occurrence, "exerciseOrder")),
 					ascending(propertyNumber(set, "setOrder")),
 					ascending(column(set, "id")),
 				],
@@ -326,6 +329,7 @@ const workoutNotesQuery = (
 	const workout = table("entity", "notesWorkout");
 	const existing = table("event", "notesExistingSet");
 	const set = table("event", "notesSet");
+	const occurrence = table("event", "notesOccurrence");
 	return selectedRows(workout, {
 		limit: 20,
 		orderBy: [descending(propertyDate(workout, "startedAt")), ascending(column(workout, "id"))],
@@ -344,7 +348,8 @@ const workoutNotesQuery = (
 			),
 			exerciseOrder: selectedField(
 				first(set, {
-					select: propertyNumber(set, "exerciseOrder"),
+					joins: [workoutSetOccurrenceJoin(set, occurrence)],
+					select: propertyNumber(occurrence, "exerciseOrder"),
 					orderBy: [ascending(propertyNumber(set, "setOrder")), ascending(column(set, "id"))],
 					where: and(
 						exerciseSets(reference, set, exerciseId),
