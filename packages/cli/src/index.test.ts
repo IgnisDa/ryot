@@ -919,7 +919,7 @@ export default ${helper}({
 						'export const dependencyPackageId = "test/duplicate";',
 					);
 				}
-				expect((yield* run(plugin, ["plugin", "build"])).exitCode).toBe(0);
+				expect((yield* run(plugin, ["plugin", "build"])).exitCode).toBe<unknown>(0);
 				const manifest = path.join(plugin, "manifest", "plugin.ts");
 				yield* fs.writeFileString(
 					manifest,
