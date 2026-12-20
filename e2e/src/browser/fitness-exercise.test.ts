@@ -194,8 +194,8 @@ const PIXEL_PNG = Buffer.from(
 	"base64",
 );
 
-const fieldValue = (frame: Playwright.FrameLocator, label: string) =>
-	frame.getByLabel(label, { exact: true }).inputValue();
+const exerciseName = (frame: Playwright.FrameLocator) =>
+	frame.getByRole("textbox", { exact: true, name: "Name" });
 
 it.live("duplicates an exercise into a pre-filled editor and adds it to the library", () =>
 	Effect.gen(function* () {
@@ -213,9 +213,9 @@ it.live("duplicates an exercise into a pre-filled editor and adds it to the libr
 		yield* openActionsMenu(frame);
 		yield* frame.getByRole("menuitem", { exact: true, name: "Duplicate" }).click();
 
-		yield* visible(frame.getByLabel("Name", { exact: true }));
-		expect(yield* fieldValue(frame, "Name")).toBe(`Dup source ${id}`);
-		yield* frame.getByLabel("Name", { exact: true }).fill(`Dup copy ${id}`);
+		yield* visible(exerciseName(frame));
+		expect(yield* exerciseName(frame).inputValue()).toBe(`Dup source ${id}`);
+		yield* exerciseName(frame).fill(`Dup copy ${id}`);
 		yield* frame.getByRole("button", { exact: true, name: "Create" }).click();
 		yield* visible(frame.getByRole("heading", { level: 1, exact: true, name: `Dup copy ${id}` }));
 
@@ -249,17 +249,17 @@ it.live("edits the name, targets, and images while keeping the kind read-only", 
 		yield* visible(frame.getByRole("heading", { level: 1, exact: true, name: `Edit me ${id}` }));
 		yield* frame.getByRole("button", { exact: true, name: "Edit" }).click();
 
-		yield* visible(frame.getByLabel("Name", { exact: true }));
+		yield* visible(exerciseName(frame));
 		expect(
 			yield* frame.getByRole("radio", { exact: true, name: "reps_and_weight" }).isDisabled(),
 		).toBe(true);
-		yield* frame.getByLabel("Name", { exact: true }).fill(`Edited ${id}`);
+		yield* exerciseName(frame).fill(`Edited ${id}`);
 
 		yield* frame.getByRole("button", { exact: true, name: "Add Muscles" }).click();
 		const picker = page.getByRole("dialog", { exact: true, name: "Choose Muscle" });
 		yield* picker.getByLabel("Search", { exact: true }).fill(`Edit target ${id}`);
 		yield* picker.getByRole("button", { exact: true, name: `Edit target ${id}` }).click();
-		yield* visible(frame.getByText(`Edit target ${id}`, { exact: true }));
+		yield* visible(frame.getByText(`Edit target ${id}`, { exact: true }).filter({ visible: true }));
 		yield* frame.getByRole("radio", { exact: true, name: "primary" }).click();
 
 		const chooser = yield* page
@@ -274,9 +274,9 @@ it.live("edits the name, targets, and images while keeping the kind read-only", 
 		yield* visible(frame.getByRole("heading", { level: 1, exact: true, name: `Edited ${id}` }));
 
 		yield* frame.getByRole("button", { exact: true, name: "Edit" }).click();
-		yield* visible(frame.getByLabel("Name", { exact: true }));
-		expect(yield* fieldValue(frame, "Name")).toBe(`Edited ${id}`);
-		yield* visible(frame.getByText(`Edit target ${id}`, { exact: true }));
+		yield* visible(exerciseName(frame));
+		expect(yield* exerciseName(frame).inputValue()).toBe(`Edited ${id}`);
+		yield* visible(frame.getByText(`Edit target ${id}`, { exact: true }).filter({ visible: true }));
 		yield* visible(frame.getByRole("button", { exact: true, name: "Remove Images 2" }));
 		expect(
 			yield* frame.getByRole("radio", { exact: true, name: "reps_and_weight" }).isDisabled(),
