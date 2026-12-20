@@ -81,7 +81,8 @@
 
 ## Testing
 
-- Test application behavior and branches, not library behavior, schema libraries, or TypeScript assignments. Compile-time tests may constrain Ryot-owned generics.
+- Each test and parameterized case must catch a distinct, realistic regression. Extend existing coverage when possible. Keep cross-layer tests where the boundary can fail independently.
+- Avoid mirroring configuration, static copy, styling, library behavior or TypeScript assignments. Compile-time tests may constrain Ryot-owned generics. When removing a helper, check its unique guarantees on the live path.
 - Keep assertions inline and extract duplicated setup, not intent. Use package assertion helpers for test-only narrowing.
 - DOM tests use `.test.tsx`; node tests use `.test.ts`. The shared test runner (`ryot-test`) selects the environment; do not add environment docblocks.
 - Name tests that need the database or the sandbox sidecar `*.integration.test.ts`; only a package's `test:integration` script runs them.
