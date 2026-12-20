@@ -108,11 +108,10 @@ use the grant and immutable artifact hash; plugin catalog entries do not select 
   kernel definitions, is the namespace. Text a user can rename, such as saved view names, is
   `DisplayText`: a message until the user renames it, then user-authored text.
 - `GET /plugins/messages/:locale` returns one locale's catalogs of the caller's listed plugins;
-  a plugin inspection's review returns the archive's catalogs for its manifest text, and the active
-  revision's catalogs for the removed types and properties its data impact names.
+  a plugin inspection's review returns the archive's catalogs for its manifest text.
 - `modules/plugins/activation-review` turns a `PluginActivationReview` into rows of text wherever a
-  review is shown: `registerReviewCatalogs` registers the review's candidate and active-revision
-  catalogs, and `activationReviewRows` describes each change and data impact with `plugin-review.*`
+  review is shown. `registerReviewCatalogs` registers the candidate's catalogs, and
+  `activationReviewRows` describes each authority change with `plugin-review.*`
   kernel messages, naming other plugins through the caller's lookup. The client approval screens
   and MCP confirmations share it. A review carries `activeVersion`, the version it updates, only
   when it updates a revision.

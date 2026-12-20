@@ -4,17 +4,15 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Match } from "effect";
 
 import type { SandboxHostCapability } from "../scripts/wire";
-import type { PluginAuthorityChange, PluginDataImpact } from "./authority";
+import type { PluginAuthorityChange } from "./authority";
 import { ANY_HTTPS_ORIGIN } from "./http-origins";
 import type { PluginClientCapability } from "./manifest";
-import type { AuthoredSchemaText, ManifestText } from "./manifest-text";
+import type { AuthoredSchemaText } from "./manifest-text";
 import type { PluginPackageReference } from "./references";
 import type { PluginActivationReview } from "./schemas";
 
 /** The namespace a review's candidate manifest text renders under. */
 export const REVIEW_NAMESPACE = "plugin-activation-review";
-
-const REVIEW_BASE_NAMESPACE = "plugin-activation-review-base";
 
 export type ActivationReviewRow = { readonly title: string; readonly details: readonly string[] };
 
@@ -68,24 +66,17 @@ const siteName = (origin: string) => {
 	return url.protocol === "https:" ? url.host : `${url.protocol}//${url.host}`;
 };
 
-/** Registers a review's candidate and active-revision catalogs, which its text renders from. */
 export const registerReviewCatalogs = (
 	registry: CatalogRegistry,
-	review: Pick<PluginActivationReview, "catalogs" | "baseCatalogs">,
-) => {
-	const withCandidate = Object.entries(review.catalogs).reduce(
+	review: Pick<PluginActivationReview, "catalogs">,
+) =>
+	Object.entries(review.catalogs).reduce(
 		(current, [locale, catalog]) => registerCatalog(current, REVIEW_NAMESPACE, locale, catalog),
 		registry,
 	);
-	return Object.entries(review.baseCatalogs).reduce(
-		(current, [locale, catalog]) =>
-			registerCatalog(current, REVIEW_BASE_NAMESPACE, locale, catalog),
-		withCandidate,
-	);
-};
 
 /**
- * Describes each change and data impact of a review as a row of text, rendered with `render`
+ * Describes each change in a review as a row of text, rendered with `render`
  * from a registry that holds the review's catalogs. A plugin `pluginName` doesn't know is
  * another plugin.
  */
@@ -95,10 +86,8 @@ export const activationReviewRows = (text: {
 	readonly pluginName: (reference: PluginPackageReference) => Message | undefined;
 }) => {
 	const { list, render } = text;
-	const authored = (namespace: string, value: AuthoredSchemaText) =>
-		render("namespace" in value ? value : stampNamespace(namespace, value));
-	const candidate = (value: AuthoredSchemaText) => authored(REVIEW_NAMESPACE, value);
-	const base = (value: ManifestText) => authored(REVIEW_BASE_NAMESPACE, value);
+	const candidate = (value: AuthoredSchemaText) =>
+		render("namespace" in value ? value : stampNamespace(REVIEW_NAMESPACE, value));
 	const namedIn = (name: string, parent: string) =>
 		render(kernelMessage("plugin-review.named-in", { name, parent }));
 	const pluginName = (reference: PluginPackageReference) =>
@@ -240,43 +229,5 @@ export const activationReviewRows = (text: {
 		}),
 	);
 
-	const impact = Match.type<PluginDataImpact>().pipe(
-		Match.discriminatorsExhaustive("kind")({
-			"links-removed": ({ name, count }) =>
-				row(base(name), kernelMessage("plugin-review.impact.links-removed", { count })),
-			"type-removed": ({ name, type, count }) =>
-				row(base(name), kernelMessage("plugin-review.impact.type-removed", { type, count })),
-			"references-cleared": ({ name, count }) =>
-				row(base(name), kernelMessage("plugin-review.impact.references-cleared", { count })),
-			"linked-events-removed": ({ name, count }) =>
-				row(base(name), kernelMessage("plugin-review.impact.linked-events-removed", { count })),
-			"collection-memberships-removed": ({ name, count }) =>
-				row(
-					base(name),
-					kernelMessage("plugin-review.impact.collection-memberships-removed", { count }),
-				),
-			"settings-dropped": ({ count }) =>
-				row(
-					render(kernelMessage("plugin-review.impact.settings")),
-					kernelMessage("plugin-review.impact.settings-dropped", { count }),
-				),
-			"values-removed": ({ name, type, count, property }) =>
-				row(
-					namedIn(authored(REVIEW_NAMESPACE, property), candidate(name)),
-					kernelMessage("plugin-review.impact.values-removed", { type, count }),
-				),
-			"default-backfilled": ({ name, type, count, property }) =>
-				row(
-					namedIn(authored(REVIEW_NAMESPACE, property), candidate(name)),
-					kernelMessage("plugin-review.impact.default-backfilled", { type, count }),
-				),
-			"property-removed": ({ name, type, count, property }) =>
-				row(
-					namedIn(authored(REVIEW_BASE_NAMESPACE, property), candidate(name)),
-					kernelMessage("plugin-review.impact.property-removed", { type, count }),
-				),
-		}),
-	);
-
-	return { change, impact };
+	return { change };
 };

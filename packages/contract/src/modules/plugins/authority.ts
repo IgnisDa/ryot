@@ -6,7 +6,7 @@ import { PluginClientCapability, PluginOperationAuth } from "./manifest";
 import { AuthoredSchemaText, ManifestText } from "./manifest-text";
 import { PluginPackageReference } from "./references";
 
-export const PLUGIN_ACTIVATION_REVIEW_LIMITS = { impact: 1_000, changes: 5_000 } as const;
+export const PLUGIN_ACTIVATION_REVIEW_LIMITS = { changes: 5_000 } as const;
 
 const change = <const Kind extends string, Fields extends Schema.Struct.Fields>(
 	kind: Kind,
@@ -100,38 +100,6 @@ export const PluginAuthorityChange = Schema.Union([
 ]);
 
 export type PluginAuthorityChange = typeof PluginAuthorityChange.Type;
-
-const count = Schema.Int.check(Schema.isGreaterThan(0));
-
-const PropertyImpactFields = {
-	count,
-	name: ManifestText,
-	property: AuthoredSchemaText,
-	type: Schema.Literals(["entity", "event", "relationship"]),
-};
-
-/**
- * Stored rows a candidate revision's breaking schema changes rewrite or delete on activation. A
- * removed type or property is named with the active revision's manifest text. Rows of other types
- * that deleting a removed type's rows deletes or rewrites are named by that removed type.
- */
-export const PluginDataImpact = Schema.Union([
-	change("type-removed", {
-		count,
-		name: ManifestText,
-		type: Schema.Literals(["entity", "event", "relationship", "signal"]),
-	}),
-	change("property-removed", PropertyImpactFields),
-	change("values-removed", PropertyImpactFields),
-	change("default-backfilled", PropertyImpactFields),
-	change("settings-dropped", { count }),
-	change("linked-events-removed", { count, name: ManifestText }),
-	change("links-removed", { count, name: ManifestText }),
-	change("collection-memberships-removed", { count, name: ManifestText }),
-	change("references-cleared", { count, name: ManifestText }),
-]);
-
-export type PluginDataImpact = typeof PluginDataImpact.Type;
 
 /** What submitted the candidate revision an activation waits on. */
 export const PluginActivationSource = Schema.Literals([

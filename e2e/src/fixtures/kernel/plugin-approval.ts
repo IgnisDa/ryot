@@ -6,10 +6,7 @@ import { Effect } from "effect";
 export const reviewedApproval = (
 	c: ContractClient,
 	payload: ContractPayload<"plugins", "inspect">,
-) =>
-	c.plugins
-		.inspect({ payload })
-		.pipe(Effect.map(({ review }) => ({ impact: review.impact, changes: review.changes })));
+) => c.plugins.inspect({ payload }).pipe(Effect.map(({ review }) => ({ changes: review.changes })));
 
 /** Installs as a first-party client with an approval it already holds. */
 export const installWithApproval = (

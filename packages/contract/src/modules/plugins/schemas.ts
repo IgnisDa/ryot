@@ -13,11 +13,7 @@ import { JsonValue } from "../../schema/json";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { CommitConflictCode, CommittedChanges } from "../changes/change-set";
 import { SandboxExecutionError } from "../scripts/schemas";
-import {
-	PLUGIN_ACTIVATION_REVIEW_LIMITS,
-	PluginAuthorityChange,
-	PluginDataImpact,
-} from "./authority";
+import { PLUGIN_ACTIVATION_REVIEW_LIMITS, PluginAuthorityChange } from "./authority";
 import {
 	PluginAssistantStarters,
 	PluginClientEntities,
@@ -137,9 +133,6 @@ const PluginRequestFailureReason = Schema.Union([
 		code: Schema.Literal("package-archive-invalid"),
 	}),
 	Schema.Struct({ code: Schema.Literal("rebuild-required") }),
-	Schema.Struct({ code: Schema.Literal("data-impact-too-large") }),
-	Schema.Struct({ code: Schema.Literal("data-used-by-other-plugins") }),
-	Schema.Struct({ code: Schema.Literal("recorded-history-at-risk") }),
 	Schema.Struct({ code: Schema.Literal("activation-review-too-large") }),
 	Schema.Struct({ release: Schema.String, code: Schema.Literal("ryot-upgrade-required") }),
 	Schema.Struct({ code: Schema.Literal("build-unavailable") }),
@@ -291,21 +284,15 @@ export const PluginRevisionClient = strictStruct({
 export type PluginRevisionClient = typeof PluginRevisionClient.Type;
 
 /**
- * What activating a candidate revision would change, and the catalogs that render its text. Impact
- * text naming a removed type or property resolves in `baseCatalogs`, the active revision's catalogs;
- * all other text resolves in `catalogs`, the candidate's. `activeVersion`, the version of the revision
- * it is reviewed against, is present only when the candidate updates one. `untried`, present only for
+ * The authority a candidate revision adds and the catalogs that render its text. `activeVersion`
+ * is present when the candidate updates an existing revision. `untried`, present only for
  * a draft build, counts the operations and queries it adds or changes that no dry run tried.
  */
 export const PluginActivationReview = Schema.Struct({
 	metadata: PluginMetadata,
 	catalogs: PluginMessageCatalogs,
-	baseCatalogs: PluginMessageCatalogs,
 	activeVersion: Schema.optionalKey(Schema.String),
 	untried: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
-	impact: Schema.Array(PluginDataImpact).check(
-		Schema.isMaxLength(PLUGIN_ACTIVATION_REVIEW_LIMITS.impact),
-	),
 	changes: Schema.Array(PluginAuthorityChange).check(
 		Schema.isMaxLength(PLUGIN_ACTIVATION_REVIEW_LIMITS.changes),
 	),
@@ -313,9 +300,8 @@ export const PluginActivationReview = Schema.Struct({
 
 export type PluginActivationReview = typeof PluginActivationReview.Type;
 
-/** The changes and data impact of the review a person approved, echoed back unchanged. */
+/** The authority changes in the review a person approved, echoed back unchanged. */
 export const PluginActivationApproval = strictStruct({
-	impact: PluginActivationReview.fields.impact,
 	changes: PluginActivationReview.fields.changes,
 });
 

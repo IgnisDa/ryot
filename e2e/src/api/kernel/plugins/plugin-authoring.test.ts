@@ -181,11 +181,7 @@ const installExported = (client: Client, archive: Uint8Array, fileName: string) 
 		const uploadToken = yield* uploadTemporaryArchive(client, archive, { fileName });
 		const { review } = yield* client.call((c) => c.plugins.inspect({ payload: { uploadToken } }));
 		const installed = yield* client.call((c) =>
-			installWithApproval(c, {
-				config: {},
-				uploadToken,
-				approved: { impact: review.impact, changes: review.changes },
-			}),
+			installWithApproval(c, { config: {}, uploadToken, approved: { changes: review.changes } }),
 		);
 		return { review, installation: yield* settledPrivateInstallation(client, installed.id) };
 	});
