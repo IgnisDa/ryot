@@ -169,7 +169,7 @@ it("accepts adding, changing, and removing entity editors", () => {
 	}
 });
 
-it("rejects merge identity and relationship endpoint changes", () => {
+it("rejects changes to entity and relationship identity", () => {
 	const previous = fixtureManifest();
 	const entity = previous.entitySchemas[0];
 	const relationship = previous.relationshipSchemas[0];
@@ -179,7 +179,7 @@ it("rejects merge identity and relationship endpoint changes", () => {
 		validateAdditiveSchemaEvolution(previous, {
 			...previous,
 			entitySchemas: [{ ...entity, mergeIdentityProperties: ["name"] }],
-			relationshipSchemas: [{ ...relationship, targetEntitySchemaSlug: null }],
+			relationshipSchemas: [{ ...relationship, keyed: true, targetEntitySchemaSlug: null }],
 		}),
 	);
 	assert(Exit.isFailure(exit));
@@ -191,6 +191,10 @@ it("rejects merge identity and relationship endpoint changes", () => {
 	expect(error.issues).toContainEqual({
 		code: "schema_changed",
 		path: `relationship:${relationship.slug}.endpoints`,
+	});
+	expect(error.issues).toContainEqual({
+		code: "schema_changed",
+		path: `relationship:${relationship.slug}.keyed`,
 	});
 });
 

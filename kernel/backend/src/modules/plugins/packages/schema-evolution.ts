@@ -176,6 +176,9 @@ const schemaEvolutionIssues = (previous: PluginManifest, next: PluginManifest) =
 	}
 	for (const relationship of previous.relationshipSchemas) {
 		const candidate = next.relationshipSchemas.find(({ slug }) => slug === relationship.slug);
+		if (candidate && relationship.keyed !== candidate.keyed) {
+			issues.push({ code: "schema_changed", path: `relationship:${relationship.slug}.keyed` });
+		}
 		if (
 			candidate &&
 			(relationship.sourceEntitySchemaSlug !== candidate.sourceEntitySchemaSlug ||
