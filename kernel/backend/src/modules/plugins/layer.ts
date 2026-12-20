@@ -5,7 +5,6 @@ import { Effect, Layer } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ObjectStorageServiceLive, UploadServicesLive } from "#modules/assets/layer";
-import { PluginActivationRetirementsRuntimeLive } from "#modules/changes/layer";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { IngestionRetirementLive } from "#modules/imports/layer";
@@ -15,7 +14,6 @@ import { NotificationAdmissionsLive } from "#modules/notifications/layer";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 
 import { PluginPendingActivationRepository } from "./activations/repository";
-import { PluginActivationRetirements } from "./activations/retirements";
 import { PluginSourceBuilder } from "./builds/builder";
 import {
 	PluginCatalogHub,
@@ -133,15 +131,6 @@ const installationRepositories = Layer.mergeAll(
 	FoldMarks.layer,
 );
 
-// Migrations never install private plugins: they run without the sandbox their builds need, and
-// activate nothing that rewrites stored rows.
-const migrationActivationRetirements = Layer.succeed(PluginActivationRetirements, {
-	commit: () =>
-		Effect.fail(
-			new DbError({ message: "Plugin activations do not rewrite data while migrations run" }),
-		),
-});
-
 const migrationPluginSourceBuilder = Layer.succeed(
 	PluginSourceBuilder,
 	PluginSourceBuilder.of({
@@ -157,7 +146,6 @@ export const PluginInstallationMigrationLive = PluginInstallationService.layerMi
 		Layer.mergeAll(
 			installationRepositories,
 			migrationPluginSourceBuilder,
-			migrationActivationRetirements,
 			pluginIngestionRetirement,
 			PluginCatalogInvalidator.layer,
 			PluginInstallationLifecycleDispatcher.layer,
@@ -172,7 +160,6 @@ export const PluginInstallationRuntimeLive = PluginInstallationService.layerRunt
 		Layer.mergeAll(
 			installationRepositories,
 			PluginSourceBuilderLive,
-			PluginActivationRetirementsRuntimeLive,
 			pluginIngestionRetirement,
 			PluginInstallationLifecycleDispatcherLive,
 			UploadServicesLive,

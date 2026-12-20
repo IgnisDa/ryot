@@ -36,7 +36,7 @@ import { readPluginArchiveStream, writePluginArchive } from "@ryot-io/plugin-arc
 import { PluginBuildFailure, PluginBuildUnavailable } from "@ryot-io/plugin-build/diagnostics";
 import type { PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
-import { Context, Effect, Layer, Ref, Result, Schema } from "effect";
+import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import {
 	ManagedAssetReferenceLocker,
@@ -49,14 +49,12 @@ import { FoldMarks } from "#modules/derived-values/marks";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { NotificationAdmissions } from "#modules/notifications/admission";
 import { ServerRelease } from "#platform/build-info";
-import { DatabaseSession, dieOnSessionState } from "#platform/db/session";
+import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { JobQueue } from "#platform/jobs/queue";
 
 import { PluginPendingActivationRepository } from "../activations/repository";
-import { PluginActivationRetirements } from "../activations/retirements";
 import { approvalCovers, needsApproval } from "../authority/approval";
-import { PLUGIN_DATA_IMPACT_LIMIT, pluginDataImpact } from "../authority/data-impact";
 import { authorityGrowth } from "../authority/growth";
 import { pluginAuthority } from "../authority/projection";
 import { PluginSourceBuilder } from "../builds/builder";
@@ -79,7 +77,7 @@ import {
 	structurePluginFailure,
 } from "../packages/pipeline";
 import { PluginRepository, type UnreadablePrivatePlugin } from "../packages/repository";
-import { diffSchemaEvolution, SchemaEvolutionError } from "../packages/schema-evolution";
+import { validateAdditiveSchemaEvolution } from "../packages/schema-evolution";
 import type {
 	BuiltPluginPackage,
 	NormalizedPlugin,
@@ -176,29 +174,20 @@ type UpdatePrivatePluginTarget = PrivatePluginPackageInput &
 		readonly installationId: string;
 	};
 
-/**
- * A staged revision activating as a person approved it. `fence` re-checks, under the activation's
- * locks, that it is still the activation they reviewed, and `stale` records a recounted data impact
- * their approval no longer covers.
- */
-type ReviewedActivation = {
-	readonly userId: UserId;
-	readonly baseRevisionId: null | string;
-	readonly approvedImpact: PluginActivationReview["impact"];
-	readonly config: undefined | Readonly<Record<string, unknown>>;
-	readonly staged: { readonly pluginId: string; readonly pluginRevisionId: string };
-	readonly fence: Effect.Effect<void, DbError | PluginConflictError | PluginNotFoundError>;
-	readonly stale: (
-		recounted: Pick<PluginActivationReview, "impact" | "baseCatalogs">,
-	) => Effect.Effect<void, DbError>;
-};
-
 const requireApprovalInRyot = (input: { readonly firstParty: boolean }) =>
 	input.firstParty
 		? Effect.void
 		: Effect.fail(new PluginApprovalRequired({ reason: { code: "approval-in-ryot-required" } }));
 
 const unattendedPush: ActivationInitiator = { source: "push", approver: false };
+
+const assertAdditiveUpgrade = (
+	current: StoredPlugin | UnreadablePrivatePlugin,
+	next: PluginManifest,
+) =>
+	"unreadable" in current
+		? Effect.fail(current.unreadable)
+		: validateAdditiveSchemaEvolution(current.manifest, next);
 
 const staleReview = () => new PluginConflictError({ reason: { code: "activation-review-stale" } });
 
@@ -311,7 +300,6 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			const ingestionLock = yield* PluginIngestionLock;
 			const pendingActivations = yield* PluginPendingActivationRepository;
 			const workspaces = yield* PluginDraftRepository;
-			const retirements = yield* PluginActivationRetirements;
 			const ingestionRetirement = yield* PluginIngestionRetirement;
 			const uploadIntents = yield* UploadIntentsService;
 			const objectStorage = yield* ObjectStorageService;
@@ -767,57 +755,12 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				}
 				yield* validateEffectiveDefinitions(userId, manifest, target?.id);
 				yield* validatePluginManifestReferences(manifest);
-				if (target !== undefined && "manifest" in target) {
-					const { refused } = diffSchemaEvolution(target.manifest, manifest);
-					if (refused.length > 0) {
-						return yield* new SchemaEvolutionError({ issues: refused });
-					}
+				if (target !== undefined) {
+					yield* assertAdditiveUpgrade(target, manifest);
 				}
 				const normalized = normalizePluginPackage(source);
 				yield* validatePluginExecutableScripts(normalized);
 				return normalized;
-			});
-			const reviewDataImpact = Effect.fn("PluginInstallationService.reviewDataImpact")(function* (
-				target: StoredPlugin,
-				next: PluginManifest,
-			) {
-				const result = yield* repository.countDataImpact(
-					target.id,
-					diffSchemaEvolution(target.manifest, next).impacts,
-					{ next, base: target.manifest },
-					PLUGIN_DATA_IMPACT_LIMIT,
-				);
-				if (result.shared) {
-					return yield* new PluginRequestError({ reason: { code: "data-used-by-other-plugins" } });
-				}
-				const { counted } = result;
-				if (
-					counted.some(
-						({ count, impact }) =>
-							count > 0 &&
-							(impact.kind === "linked-events-removed" ||
-								(impact.kind !== "settings-dropped" && impact.target.type === "event")),
-					)
-				) {
-					return yield* new PluginRequestError({ reason: { code: "recorded-history-at-risk" } });
-				}
-				if (
-					counted.length > PLUGIN_ACTIVATION_REVIEW_LIMITS.impact ||
-					counted.reduce((total, { count }) => total + count, 0) > PLUGIN_DATA_IMPACT_LIMIT
-				) {
-					return yield* new PluginRequestError({ reason: { code: "data-impact-too-large" } });
-				}
-				const { impact, baseTextKeys } = yield* pluginDataImpact(target.manifest, next, counted);
-				return {
-					impact,
-					baseCatalogs:
-						baseTextKeys.length === 0
-							? {}
-							: catalogsLimitedTo(
-									yield* repository.findActiveCatalogs(target.id),
-									new Set(baseTextKeys),
-								),
-				};
 			});
 			const candidateAuthorityGrowth = Effect.fn(function* (
 				normalized: ReviewedRevision,
@@ -845,9 +788,6 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				const base = target === undefined || "unreadable" in target ? undefined : target;
 				const textKeys = new Set(manifestTexts(normalized.manifest).map(({ text }) => text.key));
 				const review: PluginActivationReview = {
-					...(base === undefined
-						? { impact: [], baseCatalogs: {} }
-						: yield* reviewDataImpact(base, normalized.manifest)),
 					metadata: normalized.manifest.metadata,
 					catalogs: catalogsLimitedTo(normalized.catalogs, textKeys),
 					changes: yield* candidateAuthorityGrowth(normalized, base),
@@ -931,9 +871,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			/**
 			 * Stores a candidate revision under the owner's ingestion lock, as the plugin's built draft
 			 * unless it is a rebuild, then activates it when it needs no approval or its caller approved its
-			 * review. An approved revision that rewrites stored rows is left `retiring`, for
-			 * `settleActivation` once this transaction commits. Otherwise it waits as the plugin's pending
-			 * activation, superseding any earlier one.
+			 * review. Otherwise it supersedes any earlier pending activation.
 			 */
 			const activateOrStage = Effect.fn("PluginInstallationService.activateOrStage")(
 				function* (input: {
@@ -986,21 +924,6 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 							revisionId: staged.pluginRevisionId,
 						});
 					}
-					if (approved && review.impact.length > 0 && target !== undefined) {
-						const baseRevisionId = yield* repository.findActiveRevisionId(target.id);
-						const reviewed: ReviewedActivation = {
-							userId,
-							staged,
-							baseRevisionId,
-							config: input.config,
-							stale: () => Effect.void,
-							approvedImpact: initiator.approved?.impact ?? [],
-							fence: Effect.flatMap(repository.findActiveRevisionId(target.id), (active) =>
-								active === baseRevisionId ? Effect.void : Effect.fail(staleReview()),
-							),
-						};
-						return { reviewed, pluginId: staged.pluginId, status: "retiring" as const };
-					}
 					if (approved) {
 						const activated = yield* activateStaged({
 							userId,
@@ -1051,207 +974,74 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 						: undefined;
 				},
 			);
-			/** Refuses a candidate whose schema changes no activation can apply over `current`. */
-			const assertEvolvable = Effect.fn("PluginInstallationService.assertEvolvable")(function* (
-				current: StoredPlugin | UnreadablePrivatePlugin,
-				next: PluginManifest,
+			const findReviewedInstallation = Effect.fn(
+				"PluginInstallationService.findReviewedInstallation",
+			)(function* (
+				userId: UserId,
+				pluginId: string,
+				baseRevisionId: null | string,
+				manifest: PluginManifest,
 			) {
-				// A retained revision this release can't read has no declarations to compare.
-				if ("manifest" in current) {
-					const { refused } = diffSchemaEvolution(current.manifest, next);
-					if (refused.length > 0) {
-						return yield* new SchemaEvolutionError({ issues: refused });
-					}
+				if (baseRevisionId === null) {
+					yield* assertPackageAvailable(manifest);
+					return null;
 				}
-				return yield* assertRemovedDeclarationsUnreferenced(current, next);
-			});
-			// A reviewed revision passed the checks against its own plugin when it was staged, and the
-			// active revision is fenced; reservations and references by other plugins may have changed since.
-			const lockApprovalTarget = Effect.fn("PluginInstallationService.lockApprovalTarget")(
-				function* (
-					userId: UserId,
-					pending: { readonly pluginId: string; readonly baseRevisionId: null | string },
-					manifest: PluginManifest,
-				) {
-					const pluginId = PluginId.make(pending.pluginId);
-					if (pending.baseRevisionId === null) {
-						yield* assertPackageAvailable(manifest);
-						return { current: null, installation: null };
-					}
-					const current = yield* repository.findPrivateTargetForUser(pluginId, userId);
-					const reinstalled = current
-						? null
-						: yield* repository.findPrivateTargetForUser(pluginId, userId, "inactive");
-					if (reinstalled) {
-						yield* assertPackageAvailable(manifest, pluginId);
-						yield* assertRemovedDeclarationsUnreferenced(reinstalled, manifest);
-						return { installation: null, current: reinstalled };
-					}
-					const installation = yield* installations.findByUserAndPlugin(userId, pluginId);
-					if (!current || !installation) {
+				const current = yield* repository.findPrivateTargetForUser(pluginId, userId);
+				const retained =
+					current ?? (yield* repository.findPrivateTargetForUser(pluginId, userId, "inactive"));
+				if (retained === null) {
+					return yield* new PluginNotFoundError({
+						reason: { code: "plugin-not-found", pluginId: PluginId.make(pluginId) },
+					});
+				}
+				const installation =
+					current === null ? null : yield* installations.findByUserAndPlugin(userId, pluginId);
+				if (current !== null) {
+					if (installation === null) {
 						return yield* new PluginNotFoundError({
-							reason: { pluginId, code: "plugin-not-found" },
+							reason: { code: "plugin-not-found", pluginId: PluginId.make(pluginId) },
 						});
 					}
 					yield* installations.assertIngestionActive(userId, installation.id);
-					yield* assertPackageAvailable(manifest, pluginId);
-					yield* assertRemovedDeclarationsUnreferenced(current, manifest);
-					return { current, installation };
-				},
-			);
-			/**
-			 * Re-checks a reviewed activation against the owner's other plugins inside a transaction holding
-			 * the owner's ingestion lock, as staging did, and recounts its data impact against the approved one.
-			 */
-			const checkReviewed = Effect.fn("PluginInstallationService.checkReviewed")(function* (
-				input: ReviewedActivation,
+				}
+				yield* assertPackageAvailable(manifest, PluginId.make(pluginId));
+				yield* assertAdditiveUpgrade(retained, manifest);
+				yield* assertRemovedDeclarationsUnreferenced(retained, manifest);
+				return installation;
+			});
+
+			const activateReviewed = Effect.fn("PluginInstallationService.activateReviewed")(function* (
+				userId: UserId,
+				pluginId: string,
+				revisionId: string,
+				baseRevisionId: null | string,
+				revision: Effect.Success<ReturnType<typeof repository.findRevision>>,
 			) {
-				const { userId, staged } = input;
-				yield* input.fence;
-				const revision = yield* repository.findRevision(staged.pluginRevisionId);
-				const { manifest } = revision;
+				const { imports, manifest, contentHash } = revision;
 				const compatibility = pluginManifestCompatibility(manifest, yield* ServerRelease);
 				if (compatibility.code !== "compatible") {
 					return yield* new PluginRequestError({ reason: compatibility });
 				}
-				const { current, installation } = yield* lockApprovalTarget(
+				const installation = yield* findReviewedInstallation(
 					userId,
-					{ pluginId: staged.pluginId, baseRevisionId: input.baseRevisionId },
+					pluginId,
+					baseRevisionId,
 					manifest,
 				);
-				yield* validateEffectiveDefinitions(userId, manifest, staged.pluginId);
-				yield* validateDependencies(
-					{ manifest, compiledClient: { imports: revision.imports } },
-					userId,
-				);
+				yield* validateEffectiveDefinitions(userId, manifest, pluginId);
+				yield* validateDependencies({ manifest, compiledClient: { imports } }, userId);
 				const prepared = yield* prepareActivation({
 					manifest,
+					contentHash,
 					installation,
-					config: input.config,
-					contentHash: revision.contentHash,
+					config: undefined,
 				});
-				const recounted =
-					current !== null && "manifest" in current
-						? yield* reviewDataImpact(current, manifest)
-						: { impact: [], baseCatalogs: {} };
-				return {
+				return yield* activateStaged({
+					userId,
 					manifest,
 					prepared,
-					recounted,
-					covered: approvalCovers(
-						{ changes: [], impact: input.approvedImpact },
-						{ changes: [], impact: recounted.impact },
-					),
-				};
-			});
-			/**
-			 * Activates a reviewed revision. One that still rewrites stored rows commits their retirements
-			 * with it through `ChangeSets`; growth beyond the approved impact refuses the activation as
-			 * stale once `stale` recorded it.
-			 */
-			const activateReviewed = Effect.fn("PluginInstallationService.activateReviewed")(function* (
-				input: ReviewedActivation,
-			) {
-				const { userId, staged } = input;
-				if (input.approvedImpact.length > 0 && input.baseRevisionId !== null) {
-					const base = yield* repository.findRevision(input.baseRevisionId);
-					const { manifest } = yield* repository.findRevision(staged.pluginRevisionId);
-					const checked = yield* Ref.make<null | Effect.Success<ReturnType<typeof checkReviewed>>>(
-						null,
-					);
-					const activated = yield* Ref.make<null | Effect.Success<
-						ReturnType<typeof activateStaged>
-					>>(null);
-					yield* Effect.uninterruptible(
-						retirements.commit({
-							userId,
-							manifest,
-							base: base.manifest,
-							pluginId: PluginId.make(staged.pluginId),
-							impacts: diffSchemaEvolution(base.manifest, manifest).impacts,
-							lock: repository
-								.lockIngestionForUser(userId)
-								.pipe(Effect.andThen(installations.lockActivation(userId, staged.pluginId))),
-							check: dieOnSessionState(
-								Effect.gen(function* () {
-									const result = yield* checkReviewed(input);
-									if (!result.covered) {
-										yield* input.stale(result.recounted);
-										yield* invalidator.user(userId);
-										return yield* staleReview();
-									}
-									yield* Ref.set(checked, result);
-									return result.recounted.impact.length > 0;
-								}),
-							),
-							written: dieOnSessionState(
-								Effect.gen(function* () {
-									const result = yield* Ref.get(checked);
-									if (result === null) {
-										return yield* new DbError({
-											message: "Retired data activated no checked revision",
-										});
-									}
-									yield* Ref.set(
-										activated,
-										yield* activateStaged({
-											userId,
-											staged,
-											manifest: result.manifest,
-											prepared: result.prepared,
-										}),
-									);
-									yield* invalidator.user(userId);
-									return yield* Effect.void;
-								}),
-							),
-						}),
-					);
-					const retired = yield* Ref.get(activated);
-					if (retired !== null) {
-						return retired;
-					}
-				}
-				const outcome = yield* Effect.uninterruptible(
-					transaction(
-						userId,
-						Effect.gen(function* () {
-							yield* repository.lockIngestionForUser(userId);
-							const result = yield* checkReviewed(input);
-							if (!result.covered) {
-								yield* input.stale(result.recounted);
-								return { stale: true as const };
-							}
-							// Rows to rewrite appeared after the retirements found none.
-							if (result.recounted.impact.length > 0) {
-								return { stale: true as const };
-							}
-							return {
-								stale: false as const,
-								activated: yield* activateStaged({
-									userId,
-									staged,
-									manifest: result.manifest,
-									prepared: result.prepared,
-								}),
-							};
-						}),
-					),
-				);
-				if (outcome.stale) {
-					return yield* staleReview();
-				}
-				return outcome.activated;
-			});
-			/** Finishes an activation its staging transaction left to rewrite stored rows. */
-			const settleActivation = Effect.fn("PluginInstallationService.settleActivation")(function* (
-				staged: Effect.Success<ReturnType<typeof activateOrStage>>,
-			) {
-				if (staged.status !== "retiring") {
-					return staged;
-				}
-				const activated = yield* activateReviewed(staged.reviewed);
-				return { ...activated, status: "active" as const, pluginId: staged.pluginId };
+					staged: { pluginId, pluginRevisionId: revisionId },
+				});
 			});
 			const findPrivateTarget = Effect.fn("PluginInstallationService.findPrivateTarget")(function* (
 				userId: UserId,
@@ -1420,7 +1210,8 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 								}
 								const retained = yield* findReinstallTarget(input.userId, packageId);
 								if (retained) {
-									yield* assertEvolvable(retained, manifest);
+									yield* assertAdditiveUpgrade(retained, manifest);
+									yield* assertRemovedDeclarationsUnreferenced(retained, manifest);
 								}
 								yield* validateEffectiveDefinitions(input.userId, manifest, retained?.id);
 								yield* validateDependencies(normalized, input.userId);
@@ -1434,7 +1225,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 								});
 							}),
 						),
-					).pipe(Effect.flatMap(settleActivation));
+					);
 					const { contentHash } = normalized;
 					const pluginId = PluginId.make(installed.pluginId);
 					if (installed.status === "pending") {
@@ -1602,7 +1393,8 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 												reason: { pluginId, code: "plugin-not-found" },
 											});
 										}
-										yield* assertEvolvable(current, manifest);
+										yield* assertAdditiveUpgrade(current, manifest);
+										yield* assertRemovedDeclarationsUnreferenced(current, manifest);
 										if (current.contentHash !== input.contentHash) {
 											return yield* new PluginConflictError({
 												reason: { pluginId, code: "source-revision-stale" },
@@ -1620,7 +1412,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 										});
 									}),
 								),
-							).pipe(Effect.flatMap(settleActivation));
+							);
 							const { contentHash } = normalized;
 							if (updated.status === "pending") {
 								return { pluginId, contentHash, status: updated.status };
@@ -1699,31 +1491,30 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			const approvePendingActivationUnlocked = Effect.fn(
 				"PluginInstallationService.approvePendingActivationUnlocked",
 			)(function* (input: PendingActivationDecision) {
-				const pending = yield* findReviewedPendingActivation(input);
-				const activated = yield* activateReviewed({
-					config: undefined,
-					userId: input.userId,
-					approvedImpact: pending.review.impact,
-					baseRevisionId: pending.baseRevisionId,
-					fence: Effect.asVoid(findReviewedPendingActivation(input)),
-					staged: { pluginId: pending.pluginId, pluginRevisionId: pending.revisionId },
-					stale: (recounted) =>
-						pendingActivations
-							.upsert({
-								source: pending.source,
-								pluginId: pending.pluginId,
-								revisionId: pending.revisionId,
-								ownerUserId: pending.ownerUserId,
-								baseRevisionId: pending.baseRevisionId,
-								review: { ...pending.review, ...recounted },
-							})
-							.pipe(Effect.asVoid),
-				});
-				if (activated.lifecycle) {
-					yield* dispatchLifecycle(activated.lifecycle);
+				const { userId } = input;
+				const { result, pluginId } = yield* Effect.uninterruptible(
+					transaction(
+						userId,
+						Effect.gen(function* () {
+							yield* repository.lockIngestionForUser(userId);
+							const pending = yield* findReviewedPendingActivation(input);
+							const revision = yield* repository.findRevision(pending.revisionId);
+							const activated = yield* activateReviewed(
+								userId,
+								pending.pluginId,
+								pending.revisionId,
+								pending.baseRevisionId,
+								revision,
+							);
+							return { result: activated, pluginId: pending.pluginId };
+						}),
+					),
+				);
+				if (result.lifecycle) {
+					yield* dispatchLifecycle(result.lifecycle);
 				}
-				yield* queueRebuildIfStale(pending.pluginId);
-				return { id: activated.id, pluginId: PluginId.make(pending.pluginId) };
+				yield* queueRebuildIfStale(pluginId);
+				return { id: result.id, pluginId: PluginId.make(pluginId) };
 			});
 
 			/** Activates the caller's pending revision, installing a plugin that was only pending. */
@@ -1819,6 +1610,10 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 					(yield* repository.findPrivateTargetForUser(pluginId, userId)) ??
 					(yield* repository.findPrivateTargetForUser(pluginId, userId, "inactive"));
 				const stored = yield* repository.findRevision(revisionId);
+				if (target !== null) {
+					yield* assertAdditiveUpgrade(target, stored.manifest);
+					yield* assertRemovedDeclarationsUnreferenced(target, stored.manifest);
+				}
 				const revision: ReviewedRevision = {
 					scripts: stored.scripts,
 					manifest: stored.manifest,
@@ -1827,8 +1622,8 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				};
 				return {
 					target,
+					stored,
 					revision,
-					contentHash: stored.contentHash,
 					review: yield* reviewCandidate(revision, target ?? undefined),
 				};
 			});
@@ -1844,8 +1639,8 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 
 			/**
 			 * Activates the caller's workspace build at `draftRevision` when it needs no approval or its
-			 * approver approved its review, retiring the stored rows it rewrites; an approver's review that
-			 * no longer covers it is stale. Otherwise the build waits as the plugin's pending activation,
+			 * approver approved its review. An approver's review that no longer covers it is stale.
+			 * Otherwise the build waits as the plugin's pending activation,
 			 * whose review counts its `untried` operations and queries. The workspace's draft stays as it
 			 * is.
 			 */
@@ -1861,18 +1656,16 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 										Effect.gen(function* () {
 											yield* repository.lockIngestionForUser(userId);
 											const revisionId = yield* findBuiltDraft(input);
-											const { target, review, revision, contentHash } = yield* reviewBuiltDraft(
+											const { target, review, stored, revision } = yield* reviewBuiltDraft(
 												userId,
 												pluginId,
 												revisionId,
 											);
+											const { contentHash } = stored;
 											const baseRevisionId =
 												target === null ? null : yield* repository.findActiveRevisionId(pluginId);
 											if (baseRevisionId === revisionId && target?.status === "active") {
-												return { contentHash, status: "active" as const };
-											}
-											if (target !== null) {
-												yield* assertEvolvable(target, revision.manifest);
+												return { contentHash, activation: null, status: "active" as const };
 											}
 											const approved =
 												!needsApproval(review) ||
@@ -1897,40 +1690,27 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 												});
 												return { review, status: "pending" as const };
 											}
-											return {
+											const activation = yield* activateReviewed(
+												userId,
+												pluginId,
 												revisionId,
-												contentHash,
 												baseRevisionId,
-												status: "approved" as const,
-											};
+												stored,
+											);
+											return { activation, contentHash, status: "active" as const };
 										}),
 									),
 								);
-								if (decided.status !== "approved") {
+								if (decided.status === "pending") {
 									return decided;
 								}
-								const activated = yield* activateReviewed({
-									userId,
-									config: undefined,
-									stale: () => Effect.void,
-									baseRevisionId: decided.baseRevisionId,
-									approvedImpact: input.approved?.impact ?? [],
-									staged: { pluginId, pluginRevisionId: decided.revisionId },
-									fence: Effect.gen(function* () {
-										yield* findBuiltDraft(input);
-										if (
-											(yield* repository.findActiveRevisionId(pluginId)) !== decided.baseRevisionId
-										) {
-											return yield* staleReview();
-										}
-										return yield* Effect.void;
-									}),
-								});
-								if (activated.lifecycle) {
-									yield* dispatchLifecycle(activated.lifecycle);
+								if (decided.activation !== null) {
+									if (decided.activation.lifecycle) {
+										yield* dispatchLifecycle(decided.activation.lifecycle);
+									}
+									yield* queueRebuildIfStale(pluginId);
 								}
-								yield* queueRebuildIfStale(pluginId);
-								return { status: "active" as const, contentHash: decided.contentHash };
+								return { status: decided.status, contentHash: decided.contentHash };
 							}).pipe(structureOwnedPluginFailure),
 						),
 					),
