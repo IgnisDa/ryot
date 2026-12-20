@@ -13,7 +13,6 @@ const comicBookFields = (entity: Table) => ({
 export const comicBookRecipes = mediaFlatRecipes({
 	slug: "comic-book",
 	alias: "comicBook",
-	consumptionUnit: "pages",
 	groupSlug: "comic-book-group",
 	summaryFields: comicBookFields,
 	activityEventFields: () => ({}),

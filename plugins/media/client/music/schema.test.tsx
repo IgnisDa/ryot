@@ -85,9 +85,10 @@ describe("music schema", () => {
 
 		const row = mountRyotClient(
 			noopAdapter,
-			<musicSchema.RowContent compact data={data} entityId="media-1" />,
+			<musicSchema.RowContent compact entityId="media-1" data={{ ...data, duration: 3735 }} />,
 		);
 		expect(row.container.querySelector("article > a > *")?.className).toContain("h-14 w-14");
+		expect(row.container.textContent).toContain("1:02:15");
 		row.unmount();
 
 		expect(musicPresentationFacts(data, testMediaCopy)).toEqual(["3:42"]);

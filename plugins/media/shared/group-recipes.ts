@@ -220,7 +220,6 @@ export const mediaGroupRecipes = <
 	};
 	const activityRecipe = mediaReviewActivityRecipe(config);
 	const historyRecipe = mediaEntityHistoryRecipe({
-		alias: config.alias,
 		slugs: ["review", "add-to-media-library"],
 		selection: mediaReviewActivityEventSelection,
 	});

@@ -4,7 +4,6 @@ export const musicRecipes = mediaFlatRecipes({
 	slug: "music",
 	alias: "music",
 	groupSlug: "music-group",
-	consumptionUnit: "minutes",
 	activityEventFields: () => ({}),
 	extraOverviewQueries: () => ({}),
 	presentationFields: (entity) => ({

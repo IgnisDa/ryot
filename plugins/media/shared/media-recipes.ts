@@ -51,7 +51,6 @@ import {
 
 import { ConsumedOnSelection } from "./consumed-on";
 import { MediaPosition } from "./consumption";
-import type { ConsumptionMeasureUnit } from "./consumption-allocation";
 import { mediaConsumptionTotalsSelection } from "./consumption-recipes";
 import { CreditRoleCodeSchema, UnlinkedCreatorSchema } from "./credit-roles";
 import {
@@ -67,13 +66,18 @@ import {
 	syncedEntityIdentitySelection,
 	type Table,
 } from "./entity-selections";
-import { historyCategory, mediaEventHistoryRecipe } from "./history-recipes";
+import {
+	historyEvent,
+	historyProjection,
+	historySubject,
+	mediaEventHistoryRecipe,
+} from "./history-recipes";
 import {
 	mediaLifecycleExpressions,
 	MediaLifecycleStateSchema,
 	type ScalarExpression,
 } from "./lifecycle-expressions";
-import { isPositional } from "./media-activity-profiles";
+import { isPositional, mediaTotalsUnit } from "./media-activity-profiles";
 import { mediaHasCopies } from "./media-copy-recipes";
 import type { MediaImage } from "./media-image";
 import { mediaDetailLimits, mediaEntityParameters } from "./query-parameters";
@@ -661,6 +665,26 @@ export const mediaActivityEventSelection = (event: Table) => ({
 	timeSpent: selectedField(propertyNumber(event, "timeSpent"), Schema.NullOr(Schema.Finite)),
 });
 
+const collectionEventPredicate = (event: Table, collection: Table, target: ScalarExpression) =>
+	and(
+		entitySchemaPredicate(collection, "collection", { kind: "kernel" }),
+		schemaOwnerPredicate(event, "eventSchemaPluginId", { kind: "kernel" }),
+		eventSchemaIsOneOf(event, mediaActivityCollectionSlugs),
+		eq(propertyText(event, "entityId"), target),
+	);
+
+const collectionEventSelection = (event: Table, collection: Table) => ({
+	id: selectedField(column(event, "id"), EventId),
+	collectionId: selectedField(column(collection, "id"), EntityId),
+	createdAt: selectedField(column(event, "createdAt"), IsoDateString),
+	occurredAt: selectedField(column(event, "occurredAt"), IsoDateString),
+	collectionName: selectedField(column(collection, "name"), Schema.String),
+	eventSchemaSlug: selectedField(
+		column(event, "eventSchemaSlug"),
+		Schema.Literals(mediaActivityCollectionSlugs),
+	),
+});
+
 export const mediaCollectionEventsQuery = (input: {
 	readonly limit: number;
 	readonly entityId: ScalarExpression;
@@ -670,6 +694,8 @@ export const mediaCollectionEventsQuery = (input: {
 	return selectedRows(collectionEvent, {
 		limit: input.limit,
 		orderBy: eventOrderDescending(collectionEvent),
+		selection: collectionEventSelection(collectionEvent, eventCollection),
+		where: collectionEventPredicate(collectionEvent, eventCollection, input.entityId),
 		joins: [
 			join(
 				"inner",
@@ -677,23 +703,6 @@ export const mediaCollectionEventsQuery = (input: {
 				eq(column(collectionEvent, "entityId"), column(eventCollection, "id")),
 			),
 		],
-		where: and(
-			entitySchemaPredicate(eventCollection, "collection", { kind: "kernel" }),
-			schemaOwnerPredicate(collectionEvent, "eventSchemaPluginId", { kind: "kernel" }),
-			eventSchemaIsOneOf(collectionEvent, mediaActivityCollectionSlugs),
-			eq(propertyText(collectionEvent, "entityId"), input.entityId),
-		),
-		selection: {
-			id: selectedField(column(collectionEvent, "id"), EventId),
-			collectionId: selectedField(column(eventCollection, "id"), EntityId),
-			collectionName: selectedField(column(eventCollection, "name"), Schema.String),
-			createdAt: selectedField(column(collectionEvent, "createdAt"), IsoDateString),
-			occurredAt: selectedField(column(collectionEvent, "occurredAt"), IsoDateString),
-			eventSchemaSlug: selectedField(
-				column(collectionEvent, "eventSchemaSlug"),
-				Schema.Literals(mediaActivityCollectionSlugs),
-			),
-		},
 	});
 };
 
@@ -722,6 +731,49 @@ const mediaFlatActivityEventSelection = (event: Table, positional: boolean) => (
 	),
 });
 
+const mediaEntityEventPredicate = (
+	event: Table,
+	reference: PluginIdentityReference,
+	target: ScalarExpression,
+	slugs: readonly string[],
+) =>
+	and(
+		schemaOwnerPredicate(event, "eventSchemaPluginId", reference),
+		eq(column(event, "entityId"), target),
+		eventSchemaIsOneOf(event, slugs),
+	);
+
+export const mediaParentHistory = <const Selection extends SelectedSelection, Event>(input: {
+	readonly kind: "media" | "parent";
+	readonly slugs: readonly string[];
+	readonly reference: PluginIdentityReference;
+	readonly selection: (event: Table) => Selection;
+	readonly map: (row: SelectedRow<Selection>) => Event;
+}) =>
+	historyProjection({
+		...input,
+		selection: input.selection(historyEvent),
+		where: mediaEntityEventPredicate(
+			historyEvent,
+			input.reference,
+			mediaEntityParameters.value("entityId"),
+			input.slugs,
+		),
+	});
+
+export const mediaCollectionHistory = () =>
+	historyProjection({
+		kind: "collection",
+		map: mediaCollectionActivityEvent,
+		selection: collectionEventSelection(historyEvent, historySubject),
+		classify: eq(column(historySubject, "entitySchemaSlug"), literal("collection")),
+		where: collectionEventPredicate(
+			historyEvent,
+			historySubject,
+			mediaEntityParameters.value("entityId"),
+		),
+	});
+
 /** The entity's own events of `slugs`, newest first. */
 export const mediaEntityEventsQuery = <const Selection extends SelectedSelection>(input: {
 	readonly limit: number;
@@ -736,11 +788,7 @@ export const mediaEntityEventsQuery = <const Selection extends SelectedSelection
 		limit: input.limit,
 		selection: input.selection(event),
 		orderBy: eventOrderDescending(event),
-		where: and(
-			schemaOwnerPredicate(event, "eventSchemaPluginId", input.reference),
-			eq(column(event, "entityId"), input.entityId),
-			eventSchemaIsOneOf(event, input.slugs),
-		),
+		where: mediaEntityEventPredicate(event, input.reference, input.entityId, input.slugs),
 	});
 };
 
@@ -758,38 +806,21 @@ type MediaActivityOrdered = {
 };
 export const mediaEntityHistoryRecipe =
 	<const Selection extends SelectedSelection>(config: {
-		readonly alias: string;
 		readonly slugs: readonly string[];
 		readonly selection: (event: Table) => Selection;
 	}) =>
 	(input: { readonly reference: PluginIdentityReference }) => {
-		const eventQuery = mediaEntityEventsQuery({
-			limit: 100,
-			slugs: config.slugs,
-			reference: input.reference,
-			alias: `${config.alias}HistoryEvent`,
-			entityId: mediaEntityParameters.value("entityId"),
-			selection: (event) => ({
-				...mediaReviewActivityEventSelection(event),
-				...config.selection(event),
-			}),
+		const media = mediaParentHistory({
+			...config,
+			...input,
+			kind: "media",
+			map: (row) => ({ ...row, kind: "media" as const }),
 		});
-		const collectionQuery = mediaCollectionEventsQuery({
-			limit: 100,
-			entityId: mediaEntityParameters.value("entityId"),
-		});
-		type MediaRow = { readonly kind: "media" } & SelectedQuerySuccess<
-			typeof eventQuery
-		>["items"][number];
-		type CollectionRow = ReturnType<
-			typeof mediaCollectionActivityEvent<
-				SelectedQuerySuccess<typeof collectionQuery>["items"][number]
-			>
-		>;
-		return mediaEventHistoryRecipe<MediaRow | CollectionRow>([
-			historyCategory(eventQuery, (row) => ({ ...row, kind: "media" as const })),
-			historyCategory(collectionQuery, mediaCollectionActivityEvent),
-		]);
+		const collection = mediaCollectionHistory();
+		return mediaEventHistoryRecipe<
+			| Result.Result.Success<ReturnType<typeof media.decode>>
+			| Result.Result.Success<ReturnType<typeof collection.decode>>
+		>([media, collection]);
 	};
 type MediaCollectionActivityRow = MediaActivityOrdered & {
 	readonly collectionId: string;
@@ -981,7 +1012,6 @@ export const mediaFlatRecipes = <
 	readonly slug: string;
 	readonly alias: string;
 	readonly groupSlug?: string;
-	readonly consumptionUnit: ConsumptionMeasureUnit;
 	readonly summaryFields: (entity: Table) => SummaryFields;
 	readonly presentationFields: (entity: Table) => PresentationFields;
 	readonly activityEventFields: (event: Table) => ActivityEventFields;
@@ -1056,7 +1086,6 @@ export const mediaFlatRecipes = <
 		...config.activityEventFields(event),
 	});
 	const historyRecipe = mediaEntityHistoryRecipe({
-		alias: config.alias,
 		selection: activitySelection,
 		slugs: mediaFlatActivityParentSlugs,
 	});
@@ -1099,7 +1128,7 @@ export const mediaFlatRecipes = <
 					orderBy: [ascending(column(entity, "id"))],
 					selection: mediaConsumptionTotalsSelection(
 						entity,
-						config.consumptionUnit,
+						mediaTotalsUnit(config.slug),
 						input.reference,
 					),
 					where: and(

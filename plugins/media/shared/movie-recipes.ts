@@ -5,7 +5,6 @@ export const movieRecipes = mediaFlatRecipes({
 	slug: "movie",
 	alias: "movie",
 	groupSlug: "movie-group",
-	consumptionUnit: "minutes",
 	activityEventFields: () => ({}),
 	extraOverviewQueries: () => ({}),
 	presentationFields: (entity) => ({ runtime: mediaNumberField(entity, "runtime") }),

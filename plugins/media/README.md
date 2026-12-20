@@ -36,9 +36,10 @@ Title table views (every entity-browser view except people, companies, and group
 activity and progress verbs.
 
 Activity tabs show a bounded summary. When older activity exists, View complete history opens the
-shared detail modal with one event-root `history` query. Correlated category predicates match entity,
-episode, season, and collection events without multiplying events. `pages.history` carries the native
-cursor in descending occurrence/creation/ID order. Episode history includes each completion and progress log, rather
+shared detail modal with one event-root `history` query. It selects common event fields once, joins the
+event's subject by ID, and uses existence checks for episode and season membership. History rows carry
+`kind` and the fields for their subject. `pages.history` carries the native cursor in descending
+occurrence, creation, and ID order. Episode history includes each completion and progress log, rather
 than the summary's daily watches and latest progress milestones. Coverage truncation alone does not
 expose the history button. History reuses the summary's row renderers and the shared SDK pagination.
 
@@ -319,6 +320,8 @@ or epoch publication timestamps from its existing providers.
 TMDB and TVDB retain every returned credit rather than a fixed cast preview. TMDB keeps all crew
 jobs and billing order, including multiple roles for the same person. Show aggregate credits cover
 all episodes; guest and uncredited flags are recorded only when supported by source evidence.
+A malformed credit inventory can add usable returned credits without removing older ones. An explicitly
+empty complete inventory reconciles the provider's existing credits.
 TMDB episode credits are `person-to-show-episode` relationships populated by the `related` operation of
 `show.tmdb`, which declares `show-episode` in `relatedInputs` and reads `/tv/{show}/season/{n}/episode/{e}/credits`
 through the same child path as translation. Regular cast are not guests; guest stars are guests
@@ -438,8 +441,9 @@ provider says nothing, and a provider refresh fills them:
 
 ## Operations
 
-Operation inputs/outputs live in `shared/`, including integration contracts.
-Manifest JSON Schema documents are generated from the same Effect schemas as the scripts.
+Operation inputs and outputs live in `shared/`, including integration contracts.
+The public operation contracts in `shared/operation-contracts.ts` provide the slug and codecs
+for handlers, clients, and manifest JSON Schema generation.
 They publish structural constraints; business checks, including timestamp ordering and stale-update
 validation, remain authoritative at runtime. Every operation writes or calls a provider; reads are
 computed queries in `backend/queries/`, whose contracts also live in `shared/`.
@@ -625,7 +629,10 @@ a list holds 30. Sources, time spent, platform and completion extent travel as `
 `shared/activity-details.ts` declares each with the events that record it and
 `shared/media-activity-profiles.ts` declares, per media type, how it is logged (episodes, positions,
 or percent with pages or runtime) and which details it records and shows without More details. The
-manifest, log and edit operations, inherited completion facts, analytics and the Log activity sheet
+profile also supplies the basis captured when an event is written and the units of lifetime totals.
+Show and podcast completions use an episode basis for the parent and a runtime basis for each episode.
+Their activity totals sum episode minutes. Music tracks store seconds and capture their basis in minutes.
+The manifest, log and edit operations, inherited completion facts, analytics and the Log activity sheet
 derive from both. A detail
 the record does not declare is refused; episode batches take only sources. The kernel commits the change set atomically under the
 submission's idempotency key, so a retried submission writes nothing twice and a policy rejection of
@@ -669,8 +676,8 @@ record the sheet also shows the episode picker, prefilled with the current episo
 daily watches in an episodic summary carry no record IDs and are edited from complete history.
 Collection, library, and synced list-state rows have no menu.
 
-History creation, edits and deletions reconcile automatic completions through the fold, which runs
-right after the write. Full-progress corrections can create, move or remove their derived completion,
+The history fold reconciles automatic completions in a background job after creation, edits and
+deletions. Full-progress corrections can create, move or remove their derived completion,
 and episode corrections reconcile the affected parent and later cycles. Explicit completions are never
 removed by inference; editing an automatic completion makes it explicit, and deleting one suppresses
 its occurrence without deleting the supporting history, though a later independent repeat completes
@@ -911,9 +918,8 @@ reads the whole history; `backend/fold/incremental.ts` handles a change list wit
 
 Review, list-state and other non-consumption changes need no history work; links refresh on every run.
 Completion time follows the closing coverage event, and consumption sources are the deduplicated union
-of the sources of the episodes its cycle completed. A fold runs right after the write that caused it;
-if it cannot finish, the write stands, a `fold` job takes over, and the previous values stay visible
-as pending until it succeeds.
+of the sources of the episodes its cycle completed. While the fold job runs, the previous values
+stay visible with a pending status. The page refreshes when processing finishes.
 
 100% progress completes other flat media. Anime/Manga complete when a progress event's
 position reaches the total of its basis, in the same unit (episodes, chapters or volumes), or its

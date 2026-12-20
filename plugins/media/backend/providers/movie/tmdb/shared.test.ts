@@ -226,6 +226,19 @@ describe("movie.tmdb sandbox script", () => {
 			},
 		},
 		{
+			label: "malformed inventories",
+			appended: { credits: { crew: [], cast: [{}] } },
+			movie: { id: 1, title: "Source", production_companies: [{}] },
+			peopleCoverage: {
+				status: "source-limited",
+				reason: "TMDB movie credits did not include cast and crew arrays",
+			},
+			companyCoverage: {
+				status: "source-limited",
+				reason: "TMDB movie production companies inventory was missing or malformed",
+			},
+		},
+		{
 			label: "explicit empty inventories",
 			peopleCoverage: { status: "complete" },
 			companyCoverage: { status: "complete" },
