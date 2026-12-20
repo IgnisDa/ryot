@@ -27,58 +27,42 @@ import {
 	latestCompletionSuggestionsQuery,
 	latestCompletionSuggestionsRecipe,
 } from "../shared/discovery-recipes";
-import {
-	episodicEpisodeEventsQuery,
-	episodicSeasonReviewEventsQuery,
-} from "../shared/episodic-recipes";
-import { historyCategory, mediaEventHistoryRecipe } from "../shared/history-recipes";
+import { mediaEpisodeHistory, mediaSeasonHistory } from "../shared/episodic-recipes";
+import { mediaEventHistoryRecipe } from "../shared/history-recipes";
 import { podcastEpisodicKindConfig, showEpisodicKindConfig } from "../shared/lifecycle-expressions";
 import { libraryByLifecycleStateRecipe } from "../shared/lifecycle-list-recipes";
 import { mediaCopiesRecipe } from "../shared/media-copy-recipes";
 import {
 	creditCharacterSelection,
-	mediaCollectionEventsQuery,
-	mediaEntityEventsQuery,
+	mediaCollectionHistory,
 	mediaFlatActivityParentSlugs,
+	mediaParentHistory,
 	mediaPeopleRecipe,
 	mediaReviewActivityEventSelection,
 	mediaReviewActivityRecipe,
 } from "../shared/media-recipes";
 import { builtinMediaEntitySchemaSlugs } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
-import { mediaEntityParameters } from "../shared/query-parameters";
 import { publishedPeriods, sharedTrend } from "../shared/shared-trend";
 import { upcomingRecipe } from "../shared/upcoming-recipes";
 
 const reference = { kind: "self" } as const;
-const historyInput = { reference, limit: 100, entityId: mediaEntityParameters.value("entityId") };
 const history = mediaEventHistoryRecipe<unknown>([
-	historyCategory(
-		mediaEntityEventsQuery({
-			...historyInput,
-			alias: "titleHistory",
-			slugs: mediaFlatActivityParentSlugs,
-			selection: mediaReviewActivityEventSelection,
-		}),
-		(row) => row,
-	),
-	historyCategory(mediaCollectionEventsQuery(historyInput), (row) => row),
-	...[showEpisodicKindConfig, podcastEpisodicKindConfig].map((config) =>
-		historyCategory(
-			episodicEpisodeEventsQuery({
-				...historyInput,
-				config,
-				history: true,
-				episodeFields: () => ({}),
-				alias: `${config.kind}EpisodeHistory`,
-			}),
-			(row) => row,
-		),
-	),
-	historyCategory(
-		episodicSeasonReviewEventsQuery({ ...historyInput, alias: "titleSeasonHistory" }),
-		(row) => row,
-	),
+	mediaParentHistory({
+		reference,
+		kind: "media",
+		map: (row) => row,
+		slugs: mediaFlatActivityParentSlugs,
+		selection: mediaReviewActivityEventSelection,
+	}),
+	mediaEpisodeHistory({
+		reference,
+		episodeFields: () => ({}),
+		activityEpisode: (row) => row,
+		configs: [showEpisodicKindConfig, podcastEpisodicKindConfig],
+	}),
+	mediaSeasonHistory(reference),
+	mediaCollectionHistory(),
 ]);
 const people = mediaPeopleRecipe({
 	slug: builtinMediaEntitySchemaSlugs,

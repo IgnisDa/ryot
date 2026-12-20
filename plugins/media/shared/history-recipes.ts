@@ -1,129 +1,102 @@
 import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
-	and,
 	column,
 	conditional,
 	defineRecipe,
 	eq,
 	eventOrderDescending,
-	exists,
-	first,
+	join,
 	literal,
-	type NamedQuery,
 	or,
-	type RowsOutput,
+	type Predicate,
 	type ScalarExpression,
 	selectedField,
-	type SelectedQuery,
+	type SelectedRow,
 	selectedRows,
+	selectedRowsSource,
 	type SelectedSelection,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
 
 import { mediaEntityParameters } from "./query-parameters";
 
-type HistoryCategory<Event> = {
-	readonly query: NamedQuery & { readonly output: RowsOutput };
-	readonly decode: (row: Readonly<Record<string, unknown>>) => Result.Result<Event, unknown>;
+export const historyEvent = table("event", "history");
+export const historySubject = table("entity", "historySubject");
+
+type HistoryProjection<Event> = {
+	readonly kind: string;
+	readonly where: Predicate;
+	readonly classify: Predicate;
+	readonly selection: SelectedSelection;
+	readonly decode: (row: unknown) => Result.Result<Event, unknown>;
 };
 
-export const historyCategory = <Row, Event>(
-	query: SelectedQuery<
-		{ readonly items: readonly Row[] },
-		NamedQuery & { readonly output: RowsOutput }
-	>,
-	map: (row: Row) => Event,
-): HistoryCategory<Event> => ({
-	query: query.document,
-	decode: (row) =>
-		Result.flatMap(
-			query.decodeResult({
-				type: "rows",
-				items: [row],
-				pageInfo: { limit: 1, hasMore: false, nextCursor: null },
-			}),
-			({ items }) => {
-				const item = items[0];
-				return item === undefined
-					? Result.fail(new Error("History category is missing its event"))
-					: Result.succeed(map(item));
-			},
-		),
-});
+export const historyProjection = <const Selection extends SelectedSelection, Event>(input: {
+	readonly kind: string;
+	readonly selection: Selection;
+	readonly where: HistoryProjection<Event>["where"];
+	readonly map: (row: SelectedRow<Selection>) => Event;
+	readonly classify?: HistoryProjection<Event>["classify"];
+}): HistoryProjection<Event> => {
+	const source = selectedRowsSource(historyEvent, { selection: input.selection });
+	return {
+		kind: input.kind,
+		where: input.where,
+		selection: input.selection,
+		classify: input.classify ?? input.where,
+		decode: (row) => Result.map(source.decode(row), input.map),
+	};
+};
 
-export const mediaEventHistoryRecipe = <Event>(categories: readonly HistoryCategory<Event>[]) => {
-	const event = table("event", "history");
-	const sources = categories.map((category, index) => {
-		const query = category.query;
-		const where = and(query.where ?? and(), eq(column(query.from, "id"), column(event, "id")));
-		const scope = { ...(query.joins === undefined ? {} : { joins: query.joins }), where };
-		return {
-			index,
-			category,
-			matches: exists(query.from, scope),
-			fields: query.output.fields.map((field) => {
-				if ("type" in field) {
-					throw new Error("History categories require explicit fields");
-				}
-				return {
-					key: field.key,
-					projection: selectedField(
-						first(query.from, {
-							...scope,
-							select: field.expr,
-							orderBy: eventOrderDescending(table("event", query.from.alias)),
-						}),
-						Schema.Unknown,
-					),
-				};
-			}),
-		};
-	});
-	const selection: SelectedSelection = {
-		category: selectedField(
-			sources.reduceRight<ScalarExpression>(
-				(otherwise, source) =>
-					conditional(source.matches, literal(String(source.index)), otherwise),
-				literal("missing"),
+export const mediaEventHistoryRecipe = <Event>(
+	projections: readonly HistoryProjection<Event>[],
+) => {
+	const byKind = new Map(projections.map((projection) => [projection.kind, projection]));
+	const selection = {
+		...Object.fromEntries(
+			projections.flatMap(({ selection: fields }) =>
+				Object.entries(fields).map(([key, field]) => [
+					key,
+					selectedField(field.expr, Schema.Unknown),
+				]),
+			),
+		),
+		kind: selectedField(
+			projections.reduceRight<ScalarExpression>(
+				(otherwise, { kind, classify }) => conditional(classify, literal(kind), otherwise),
+				literal(null),
 			),
 			Schema.String,
 		),
-		...Object.fromEntries(
-			sources.flatMap((source) =>
-				source.fields.map((field) => [`category${source.index}_${field.key}`, field.projection]),
-			),
-		),
 	};
-
 	return defineRecipe({
 		parameters: mediaEntityParameters.schema,
-		queries: {
-			history: selectedRows(event, {
-				selection,
-				limit: 100,
-				orderBy: eventOrderDescending(event),
-				where: or(...sources.map((source) => source.matches)),
-			}),
-		},
 		map: ({ history }) =>
 			Result.map(
 				Result.all(
 					history.items.map((row) => {
-						const source = sources.find((candidate) => String(candidate.index) === row.category);
-						if (source === undefined) {
-							return Result.fail(new Error("History event has no matching category"));
-						}
-						return source.category.decode(
-							Object.fromEntries(
-								source.fields.map((field) => [
-									field.key,
-									row[`category${source.index}_${field.key}`],
-								]),
-							),
-						);
+						const projection = byKind.get(row.kind);
+						return projection === undefined
+							? Result.fail(new Error("History event has no matching subject"))
+							: projection.decode(row);
 					}),
 				),
 				(items) => ({ ...history, items }),
 			),
+		queries: {
+			history: selectedRows(historyEvent, {
+				selection,
+				limit: 100,
+				orderBy: eventOrderDescending(historyEvent),
+				where: or(...projections.map(({ where }) => where)),
+				joins: [
+					join(
+						"left",
+						historySubject,
+						eq(column(historyEvent, "entityId"), column(historySubject, "id")),
+					),
+				],
+			}),
+		},
 	});
 };
