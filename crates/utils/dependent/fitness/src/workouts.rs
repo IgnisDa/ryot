@@ -29,8 +29,9 @@ use itertools::Itertools;
 use nanoid::nanoid;
 use sea_orm::{
     ActiveModelTrait, ActiveValue, ColumnTrait, DatabaseTransaction, EntityTrait, IntoActiveModel,
-    QueryFilter, QueryOrder, QuerySelect, TransactionTrait, prelude::DateTimeUtc,
-    sea_query::OnConflict,
+    QueryFilter, QueryOrder, QuerySelect, TransactionTrait,
+    prelude::DateTimeUtc,
+    sea_query::{LockType, OnConflict},
 };
 use supporting_service::SupportingService;
 
@@ -58,7 +59,7 @@ pub async fn create_or_update_user_workout(
         Some(id) => {
             let Some(model) = Workout::find_by_id(id)
                 .filter(workout::Column::UserId.eq(user_id))
-                .lock_exclusive()
+                .lock(LockType::NoKeyUpdate)
                 .one(&txn)
                 .await?
             else {

@@ -70,11 +70,11 @@ describe("Workout creation and edits", () => {
 		return createOrUpdateUserWorkout;
 	};
 
-	const getOwnerWorkout = async (workoutId: string) => {
+	const getOwnerWorkout = async (workoutId: string, key = ownerKey) => {
 		const { userWorkoutDetails } = await client.request(
 			UserWorkoutDetailsDocument,
 			{ workoutId },
-			headers(ownerKey),
+			headers(key),
 		);
 		return userWorkoutDetails.response.details;
 	};
@@ -157,6 +157,24 @@ describe("Workout creation and edits", () => {
 		);
 		expect(saved).toEqual([id, id]);
 		expect(await getOwnerWorkout(id)).toMatchObject({ id, name: "Second" });
+	});
+
+	it("saves a repeat while an edit of the original waits on a shared exercise", async () => {
+		const [key, userId] = await registerTestUser(url);
+		const exercises = [exerciseId, secondId].map(exercise);
+		const id = await saveWorkout(key, "Original", { exercises });
+
+		const [repeatId, editedId] = await overlapWorkoutSaves(
+			userId,
+			secondId,
+			() => saveWorkout(key, "Repeat", { exercises, repeatedFrom: id }),
+			() => saveWorkout(key, "Edited", { updateWorkoutId: id }),
+			exerciseId,
+		);
+
+		expect(editedId).toBe(id);
+		expect((await getOwnerWorkout(id, key)).name).toBe("Edited");
+		expect((await getOwnerWorkout(repeatId, key)).repeatedFrom).toBe(id);
 	});
 
 	it("preserves exercise order and history when concurrent saves use opposite orders", async () => {
