@@ -693,10 +693,7 @@ describe("incremental media history", () => {
 				expect(completed.contributions.get(progress.id)).toMatchObject({
 					completion: {
 						subject: "movie",
-						written: {
-							occurredAt: completion.occurredAt,
-							properties: completion.properties,
-						},
+						written: { occurredAt: completion.occurredAt, properties: completion.properties },
 					},
 				});
 

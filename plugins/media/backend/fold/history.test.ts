@@ -279,7 +279,7 @@ describe("media history fold", () => {
 			Effect.gen(function* () {
 				const progress = event("progress-1", {
 					eventSchemaSlug: "progress",
-					properties: { progressPercent: 100, consumptionBasis: basis, timeSpent: 100 },
+					properties: { timeSpent: 100, progressPercent: 100, consumptionBasis: basis },
 				});
 				const completed = yield* fold([progress]);
 				const [completion] = completions(completed.events);
@@ -293,11 +293,7 @@ describe("media history fold", () => {
 				const settled = yield* fold([moved, edited], completed);
 
 				expect(completions(settled.events)).toEqual([
-					{
-						...edited,
-						revision: 2,
-						properties: { consumptionBasis: basis, timeSpent: 123 },
-					},
+					{ ...edited, revision: 2, properties: { timeSpent: 123, consumptionBasis: basis } },
 				]);
 			}),
 		testTimeout,
@@ -781,18 +777,18 @@ describe("absorbFoldValues", () => {
 				eventSchemaSlug: "complete",
 				orderKey: "old-event~complete",
 				properties: {
-					consumptionBasis: basis,
 					completionSilent: true,
+					consumptionBasis: basis,
 					completionKey: "progress:old-event",
 				},
 			});
-			const { changes, events } = yield* fold([restored, completion]);
+			const { events, changes } = yield* fold([restored, completion]);
 			expect(changes.map(({ kind }) => kind)).toEqual(["update"]);
 			expect(completions(events)).toMatchObject([
 				{
 					id: "completion",
 					orderKey: "old-event~complete",
-					properties: { completionKey: "progress:new-event", completionSilent: true },
+					properties: { completionSilent: true, completionKey: "progress:new-event" },
 				},
 			]);
 		}),

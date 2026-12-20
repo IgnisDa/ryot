@@ -25,11 +25,11 @@ const recordedCompletion = {
 	subject: "show",
 	written: {
 		entityId: "show",
-		orderKey: "show-progress~complete",
-		occurredAt: at(1).toISOString(),
-		orderCreatedAt: at(1).toISOString(),
 		sessionEntityId: null,
-		properties: { completionKey: "progress:show-progress", completionSilent: true },
+		occurredAt: at(1).toISOString(),
+		orderKey: "show-progress~complete",
+		orderCreatedAt: at(1).toISOString(),
+		properties: { completionSilent: true, completionKey: "progress:show-progress" },
 	},
 };
 
@@ -139,9 +139,9 @@ layer(Layer.effectDiscard(seed).pipe(Layer.provideMerge(mediaDatabaseLayer("medi
 						entitySchemaSlug: "show-episode",
 						occurredAt: "2026-01-01T02:00:00.000Z",
 					});
-				expect(events.find(({ id }) => id === "show-progress")?.completion).toEqual(
-					recordedCompletion,
-				);
+					expect(events.find(({ id }) => id === "show-progress")?.completion).toEqual(
+						recordedCompletion,
+					);
 					expect(
 						(yield* read({ subjectEntityIds: ["other-show"] })).map(({ id }) => id),
 					).toEqual<unknown>(["show-in-other-session"]);

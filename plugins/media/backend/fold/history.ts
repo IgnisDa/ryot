@@ -405,9 +405,9 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 			key,
 			written: null,
 			rule: "progress",
+			status: statusOf(prior),
 			sourceEventId: source.id,
 			silent: prior?.silent ?? silentOf(actual) ?? source.revision !== 0,
-			status: statusOf(prior),
 		};
 		progressOccurrences.push(occurrence);
 		if (occurrence.status === "active") {
@@ -623,6 +623,18 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 				value.status === "active" || value.status === "suppressed" ? [value.sourceEventId] : [],
 			),
 		),
+		records: new Map(
+			desired.flatMap(({ anchor, output, occurrence }) =>
+				occurrence.rule === "progress"
+					? [
+							[
+								anchor.id,
+								{ written: output, subject: input.subject.id } satisfies ProgressCompletion,
+							] as const,
+						]
+					: [],
+			),
+		),
 		value: {
 			occurrences: sortedOccurrences([...occurrences, ...exceptions, ...kept]),
 			...(input.subject.episodic
@@ -633,21 +645,6 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 					}
 				: {}),
 		} satisfies MediaFoldValue,
-		records: new Map(
-			desired.flatMap(({ anchor, occurrence, output }) =>
-				occurrence.rule === "progress"
-					? [
-							[
-								anchor.id,
-								{
-									written: output,
-									subject: input.subject.id,
-								} satisfies ProgressCompletion,
-							] as const,
-						]
-					: [],
-			),
-		),
 		automatic: new Map(
 			desired.flatMap((value) => {
 				const actual = outputs.get(value.occurrence.key);

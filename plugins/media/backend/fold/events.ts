@@ -16,10 +16,7 @@ export const WrittenOutput = Schema.Struct({
 });
 export type WrittenOutput = typeof WrittenOutput.Type;
 
-export const ProgressCompletion = Schema.Struct({
-	subject: Schema.String,
-	written: WrittenOutput,
-});
+export const ProgressCompletion = Schema.Struct({ subject: Schema.String, written: WrittenOutput });
 export type ProgressCompletion = typeof ProgressCompletion.Type;
 
 export type HistoryEvent = FoldEvent & { readonly completion: null | ProgressCompletion };
