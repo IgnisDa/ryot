@@ -3,14 +3,11 @@ import { expect, test } from "bun:test";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { it } from "@voila.dev/effect-bun-test";
 import { Cause, Effect, Exit, Option } from "effect";
 
-import {
-	diffSchemaEvolution,
-	SchemaEvolutionError,
-	validateAdditiveSchemaEvolution,
-} from "./schema-evolution";
+import { SchemaEvolutionError, validateAdditiveSchemaEvolution } from "./schema-evolution";
 
 const entityWithFields = (
 	manifest: PluginManifest,
@@ -295,299 +292,135 @@ test.each([
 	}
 });
 
-const entityTarget = { type: "entity", slug: "fixture-entity" } as const;
-
-const withEntityFields = (
-	update: (
-		fields: PluginManifest["entitySchemas"][number]["propertiesSchema"]["fields"],
-	) => PluginManifest["entitySchemas"][number]["propertiesSchema"]["fields"],
-) => {
-	const previous = fixtureManifest();
-	const entity = previous.entitySchemas[0];
-	assert(entity);
-	const next: PluginManifest = {
-		...previous,
-		entitySchemas: [entityWithFields(previous, update(entity.propertiesSchema.fields))],
-	};
-	return diffSchemaEvolution(previous, next);
-};
-
-test.each([
-	{
-		impacts: [{ kind: "type-removed", target: entityTarget }],
-		name: "a removed entity schema deletes its items, and its events leave with them",
-		next: (previous: PluginManifest): PluginManifest => ({ ...previous, entitySchemas: [] }),
-	},
-	{
-		name: "a removed event schema deletes its events",
-		impacts: [
-			{
-				kind: "type-removed",
-				target: { type: "event", slug: "changed", entity: "fixture-entity" },
-			},
-		],
-		next: (previous: PluginManifest): PluginManifest => {
-			const entity = previous.entitySchemas[0];
-			assert(entity);
-			return { ...previous, entitySchemas: [{ ...entity, eventSchemas: [] }] };
-		},
-	},
-	{
-		name: "removed relationship and signal schemas delete their rows",
-		next: (previous: PluginManifest): PluginManifest => ({
-			...previous,
-			signalSchemas: [],
-			relationshipSchemas: [],
-		}),
-		impacts: [
-			{ kind: "type-removed", target: { type: "relationship", slug: "fixture-link" } },
-			{ kind: "type-removed", target: { type: "signal", slug: "fixture.signal" } },
-		],
-	},
-	{
-		impacts: [],
-		name: "a changed signal property affects no stored rows",
-		next: (previous: PluginManifest): PluginManifest => {
-			const signal = previous.signalSchemas[0];
-			assert(signal);
-			return {
-				...previous,
-				signalSchemas: [
-					{
-						...signal,
-						propertiesSchema: {
-							fields: {
-								value: { type: "string", description: "Value", label: { key: "test.value" } },
-							},
-						},
-					},
-				],
-			};
-		},
-	},
-])("$name", ({ next, impacts }) => {
-	const previous = fixtureManifest();
-	const evolution = diffSchemaEvolution(previous, next(previous));
-	expect(evolution.refused).toEqual([]);
-	expect(evolution.impacts).toEqual<unknown>(impacts);
-});
-
-it("strips a removed property", () => {
-	const evolution = withEntityFields(({ name: _name, ...fields }) => fields);
-	expect(evolution.refused).toEqual([]);
-	expect(evolution.impacts).toEqual([
-		{ property: "name", target: entityTarget, kind: "property-removed" },
-	]);
-});
-
-it("removes values that a changed type, narrowed enum or new validation rejects", () => {
-	const evolution = withEntityFields((fields) => {
-		const { kind, name } = fields;
-		assert(kind?.type === "enum");
-		assert(name?.type === "string");
+it("rejects required fields with defaults on existing schemas", () => {
+	const exit = evolve((previous) => {
+		const entity = previous.entitySchemas[0];
+		assert(entity);
 		return {
-			name: { ...name, validation: { maxLength: 3 } },
-			kind: { ...kind, choices: { kind: "static", values: [{ value: "one" }] } },
-			added: { type: "number", description: "Added", label: { key: "test.added" } },
+			...previous,
+			entitySchemas: [
+				entityWithFields(previous, {
+					...entity.propertiesSchema.fields,
+					status: {
+						type: "string",
+						defaultValue: "new",
+						description: "Status",
+						label: { key: "test.status" },
+						validation: { required: true },
+					},
+				}),
+			],
 		};
 	});
-	expect(evolution.refused).toEqual([]);
-	expect(evolution.impacts).toEqual([
-		{ property: "name", target: entityTarget, kind: "values-removed" },
-		{ property: "kind", target: entityTarget, kind: "values-removed" },
-	]);
-});
-
-it("backfills a required property only when it declares a default", () => {
-	const required = {
-		type: "string",
-		description: "Required value",
-		validation: { required: true },
-		label: { key: "test.required" },
-	} as const;
-	const backfilled = withEntityFields((fields) => ({
-		...fields,
-		name: { ...required, defaultValue: "unnamed" },
-		required: { ...required, defaultValue: "none" },
-	}));
-	expect(backfilled.refused).toEqual([]);
-	expect(backfilled.impacts).toEqual([
-		{ property: "name", target: entityTarget, kind: "values-removed" },
-		{ property: "name", target: entityTarget, kind: "default-backfilled" },
-		{ property: "required", target: entityTarget, kind: "default-backfilled" },
-	]);
-	const refused = withEntityFields((fields) => ({ ...fields, required, name: required }));
-	expect(refused.impacts).toEqual([]);
-	expect(refused.refused).toEqual([
-		{ code: "required_property_added", path: "entity:fixture-entity.name" },
-		{ code: "required_property_added", path: "entity:fixture-entity.required" },
-	]);
-});
-
-const withRequiredKind = (choices: ReadonlyArray<string>) => {
-	const manifest = fixtureManifest();
-	const fields = manifest.entitySchemas[0]?.propertiesSchema.fields;
-	const kind = fields?.["kind"];
-	assert(fields && kind?.type === "enum");
-	return {
-		...manifest,
-		entitySchemas: [
-			entityWithFields(manifest, {
-				...fields,
-				kind: {
-					...kind,
-					defaultValue: "one",
-					validation: { required: true },
-					choices: { kind: "static", values: choices.map((value) => ({ value })) },
-				},
-			}),
-		],
-	};
-};
-
-it("backfills the default where an already required property's values are removed", () => {
-	const evolution = diffSchemaEvolution(
-		withRequiredKind(["one", "two"]),
-		withRequiredKind(["one"]),
+	assertExitFails(
+		exit,
+		new SchemaEvolutionError({
+			issues: [{ code: "required_property_added", path: "entity:fixture-entity.status" }],
+		}),
 	);
-	expect(evolution.refused).toEqual([]);
-	expect(evolution.impacts).toEqual([
-		{ property: "kind", target: entityTarget, kind: "values-removed" },
-		{ property: "kind", target: entityTarget, kind: "default-backfilled" },
-	]);
 });
 
-const requiredKind = (choices: ReadonlyArray<string>) => {
-	const fields = fixtureManifest().entitySchemas[0]?.propertiesSchema.fields;
-	const kind = fields?.["kind"];
-	assert(fields && kind?.type === "enum");
-	return {
-		...fields,
-		kind: {
-			...kind,
-			validation: { required: true as const },
-			choices: { kind: "static" as const, values: choices.map((value) => ({ value })) },
-		},
-	};
-};
-const requiredSchema = (choices: ReadonlyArray<string>) => {
+it("rejects new constraints on existing event groups and events", () => {
 	const manifest = fixtureManifest();
-	return { ...manifest, entitySchemas: [entityWithFields(manifest, requiredKind(choices))] };
-};
-
-it("refuses changes that stored values cannot be checked or rewritten against", () => {
-	const dynamic = withEntityFields((fields) => {
-		const kind = fields["kind"];
-		assert(kind?.type === "enum");
-		return { ...fields, kind: { ...kind, choices: { kind: "dynamic", source: "kinds" } } };
-	});
-	expect(dynamic.impacts).toEqual([]);
-	expect(dynamic.refused).toEqual([{ code: "enum_narrowed", path: "entity:fixture-entity.kind" }]);
-
-	const narrowedRequired = diffSchemaEvolution(
-		requiredSchema(["one", "two"]),
-		requiredSchema(["one"]),
+	const [entity] = manifest.entitySchemas;
+	const [event] = entity?.eventSchemas ?? [];
+	assert(entity && event);
+	const anchor = { ...event, slug: "anchor" };
+	const dependent = { ...event, slug: "dependent" };
+	const group: PluginManifest["entitySchemas"][number]["eventSchemas"][number]["eventGroup"] = {
+		immutableProperties: [],
+		keyProperties: ["order"],
+		dependents: [{ matchProperties: ["order"], eventSchemaSlug: "dependent" }],
+	};
+	const eventManifest = (
+		eventSchemas: PluginManifest["entitySchemas"][number]["eventSchemas"],
+	) => ({ ...manifest, entitySchemas: [{ ...entity, eventSchemas }] });
+	assertExitFails(
+		Effect.runSyncExit(
+			validateAdditiveSchemaEvolution(
+				eventManifest([anchor, dependent]),
+				eventManifest([{ ...anchor, eventGroup: group }, dependent]),
+			),
+		),
+		new SchemaEvolutionError({
+			issues: [{ code: "schema_changed", path: `event:${entity.slug}:anchor.eventGroup` }],
+		}),
 	);
-	expect(narrowedRequired.impacts).toEqual([]);
-	expect(narrowedRequired.refused).toEqual([
-		{ code: "enum_narrowed", path: "entity:fixture-entity.kind" },
-	]);
+	assertExitFails(
+		Effect.runSyncExit(
+			validateAdditiveSchemaEvolution(
+				eventManifest([{ ...anchor, eventGroup: group }, dependent]),
+				eventManifest([
+					{ ...anchor, eventGroup: { ...group, positionProperty: "position" } },
+					dependent,
+				]),
+			),
+		),
+		new SchemaEvolutionError({
+			issues: [{ code: "schema_changed", path: `event:${entity.slug}:anchor.eventGroup` }],
+		}),
+	);
+	assertExitFails(
+		Effect.runSyncExit(
+			validateAdditiveSchemaEvolution(
+				eventManifest([dependent]),
+				eventManifest([{ ...anchor, eventGroup: group }, dependent]),
+			),
+		),
+		new SchemaEvolutionError({
+			issues: [{ code: "schema_changed", path: `event:${entity.slug}:anchor.eventGroup` }],
+		}),
+	);
+	expect(
+		Effect.runSyncExit(
+			validateAdditiveSchemaEvolution(
+				eventManifest([]),
+				eventManifest([{ ...anchor, eventGroup: group }, dependent]),
+			),
+		),
+	).toEqual(Exit.void);
+});
 
+it("rejects new required fields in existing nested objects", () => {
 	const previous = fixtureManifest();
-	const entity = previous.entitySchemas[0];
-	const relationship = previous.relationshipSchemas[0];
+	const [entity] = previous.entitySchemas;
 	assert(entity);
-	assert(relationship);
-	const reshaped = diffSchemaEvolution(previous, {
-		...previous,
-		relationshipSchemas: [{ ...relationship, targetEntitySchemaSlug: null }],
-		entitySchemas: [
-			{ ...entity, propertiesSchema: { ...entity.propertiesSchema, unknownKeys: "strict" } },
-		],
-	});
-	expect(reshaped.impacts).toEqual([]);
-	expect(reshaped.refused).toEqual([
-		{ code: "schema_changed", path: "relationship:fixture-link.endpoints" },
-		{ code: "schema_changed", path: "entity:fixture-entity" },
-	]);
-
 	const nested = {
 		type: "object",
 		properties: {},
-		description: "Nested",
-		label: { key: "test.nested" },
+		description: "Details",
+		label: { key: "test.details" },
 	} as const;
-	const withNested: PluginManifest = {
+	const prior = {
 		...previous,
-		entitySchemas: [entityWithFields(previous, { ...entity.propertiesSchema.fields, nested })],
-	};
-	const nestedRequired = diffSchemaEvolution(withNested, {
-		...withNested,
 		entitySchemas: [
-			entityWithFields(withNested, {
+			entityWithFields(previous, { ...entity.propertiesSchema.fields, details: nested }),
+		],
+	};
+	const next = {
+		...prior,
+		entitySchemas: [
+			entityWithFields(prior, {
 				...entity.propertiesSchema.fields,
-				nested: {
+				details: {
 					...nested,
 					properties: {
-						inner: {
+						title: {
 							type: "string",
-							description: "Inner",
-							defaultValue: "inner",
-							label: { key: "test.inner" },
+							description: "Title",
+							defaultValue: "untitled",
+							label: { key: "test.title" },
 							validation: { required: true },
 						},
 					},
 				},
 			}),
 		],
-	});
-	expect(nestedRequired.impacts).toEqual([]);
-	expect(nestedRequired.refused).toEqual([
-		{ code: "required_property_added", path: "entity:fixture-entity.nested.inner" },
-	]);
-});
-
-it("summarizes every user settings change as dropped settings", () => {
-	const settings = {
-		fields: {
-			density: { type: "string", description: "Density", label: { key: "test.density" } },
-			theme: {
-				type: "enum",
-				description: "Theme",
-				label: { key: "test.theme" },
-				choices: { kind: "static", values: [{ value: "light" }, { value: "dark" }] },
-			},
-		},
-	} as const;
-	const previous: PluginManifest = { ...fixtureManifest(), userSettingsSchema: settings };
-	const changed = diffSchemaEvolution(previous, {
-		...previous,
-		userSettingsSchema: {
-			fields: {
-				theme: {
-					...settings.fields.theme,
-					choices: { kind: "static", values: [{ value: "dark" }] },
-				},
-			},
-		},
-	});
-	expect(changed.refused).toEqual([]);
-	expect(changed.impacts).toEqual([{ kind: "settings-dropped" }]);
-	const { userSettingsSchema: _removed, ...withoutSettings } = previous;
-	expect(diffSchemaEvolution(previous, withoutSettings).impacts).toEqual([
-		{ kind: "settings-dropped" },
-	]);
-	const required = { ...settings.fields.theme, validation: { required: true as const } };
-	const requiredSettings: PluginManifest = {
-		...previous,
-		userSettingsSchema: { fields: { theme: required } },
 	};
-	const narrowedRequired = diffSchemaEvolution(requiredSettings, {
-		...requiredSettings,
-		userSettingsSchema: {
-			fields: { theme: { ...required, choices: { kind: "static", values: [{ value: "dark" }] } } },
-		},
-	});
-	expect(narrowedRequired.impacts).toEqual([]);
-	expect(narrowedRequired.refused).toEqual([{ code: "enum_narrowed", path: "userSettings.theme" }]);
+	assertExitFails(
+		Effect.runSyncExit(validateAdditiveSchemaEvolution(prior, next)),
+		new SchemaEvolutionError({
+			issues: [{ code: "required_property_added", path: "entity:fixture-entity.details.title" }],
+		}),
+	);
 });

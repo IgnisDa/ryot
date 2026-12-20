@@ -20,37 +20,6 @@ const SchemaEvolutionIssue = Schema.Struct({
 	]),
 });
 
-export type SignalImpactTarget = { readonly slug: string; readonly type: "signal" };
-
-export type SchemaImpactTarget =
-	| { readonly slug: string; readonly type: "entity" }
-	| { readonly slug: string; readonly type: "relationship" }
-	| { readonly slug: string; readonly type: "event"; readonly entity: string };
-
-/**
- * Rows of other types that deleting a removed entity or event type's rows deletes or rewrites:
- * events whose session item it deletes, links and collection memberships of its items, and events
- * whose references to deleted events are cleared.
- */
-export type CascadeDataImpact = {
-	readonly target: Exclude<SchemaImpactTarget, { readonly type: "relationship" }>;
-	readonly kind:
-		| "links-removed"
-		| "references-cleared"
-		| "linked-events-removed"
-		| "collection-memberships-removed";
-};
-
-/** What activating a breaking schema change does to stored rows, before they are counted. */
-export type SchemaDataImpact =
-	| { readonly kind: "settings-dropped" }
-	| { readonly kind: "type-removed"; readonly target: SchemaImpactTarget | SignalImpactTarget }
-	| {
-			readonly property: string;
-			readonly target: SchemaImpactTarget;
-			readonly kind: "values-removed" | "property-removed" | "default-backfilled";
-	  };
-
 type SchemaEvolutionIssue = typeof SchemaEvolutionIssue.Type;
 
 type PropertySchemaDefinition = {
@@ -84,42 +53,14 @@ const comparableProperty = (property: AppPropertyDefinition<unknown>) => {
 	return behavior;
 };
 
-/** The stored rows one schema holds; signals and user settings have none of their own. */
-type ImpactScope = null | "settings" | SchemaImpactTarget;
-
-type Evolution = {
-	readonly impacts: Array<SchemaDataImpact>;
-	readonly issues: Array<SchemaEvolutionIssue>;
-	readonly refused: Array<SchemaEvolutionIssue>;
-};
-
-const allow = (evolution: Evolution, issue: SchemaEvolutionIssue) => {
-	evolution.issues.push(issue);
-};
-
-const refuse = (evolution: Evolution, issue: SchemaEvolutionIssue) => {
-	evolution.issues.push(issue);
-	evolution.refused.push(issue);
-};
-
-const hasDynamicChoices = (property: AppPropertyDefinition<unknown>): boolean => {
-	if (property.type === "enum" || property.type === "enum-array") {
-		return property.choices.kind === "dynamic";
-	}
-	if (property.type === "object") {
-		return Object.values(property.properties).some(hasDynamicChoices);
-	}
-	return property.type === "array" && hasDynamicChoices(property.items);
-};
-
 const compareProperty = (
 	path: string,
 	previous: AppPropertyDefinition<unknown>,
 	next: AppPropertyDefinition<unknown>,
-	evolution: Evolution,
+	issues: Array<SchemaEvolutionIssue>,
 ) => {
 	if (previous.type !== next.type) {
-		allow(evolution, { path, code: "property_type_changed" });
+		issues.push({ path, code: "property_type_changed" });
 		return;
 	}
 	if (
@@ -138,46 +79,17 @@ const compareProperty = (
 					(choice) => !nextChoices.values.some((nextChoice) => nextChoice.value === choice.value),
 				))
 		) {
-			allow(evolution, { path, code: "enum_narrowed" });
+			issues.push({ path, code: "enum_narrowed" });
 		}
 	}
 	if (previous.type === "object" && next.type === "object") {
-		for (const [key, previousProperty] of Object.entries(previous.properties)) {
-			const nextProperty = next.properties[key];
-			if (nextProperty) {
-				compareProperty(`${path}.${key}`, previousProperty, nextProperty, evolution);
-			} else {
-				allow(evolution, { path: `${path}.${key}`, code: "property_removed" });
-			}
-		}
-		for (const [key, nextProperty] of Object.entries(next.properties)) {
-			if (!previous.properties[key] && isAppPropertyRequired(nextProperty)) {
-				refuse(evolution, { path: `${path}.${key}`, code: "required_property_added" });
-			}
-		}
+		compareFields(path, previous.properties, next.properties, issues);
 	}
 	if (previous.type === "array" && next.type === "array") {
-		compareProperty(`${path}[]`, previous.items, next.items, evolution);
+		compareProperty(`${path}[]`, previous.items, next.items, issues);
 	}
 	if (!jsonValueEquals(comparableProperty(previous), comparableProperty(next))) {
-		allow(evolution, { path, code: "property_changed" });
-	}
-};
-
-const addImpact = (
-	evolution: Evolution,
-	scope: ImpactScope,
-	kind: "values-removed" | "property-removed" | "default-backfilled",
-	property: string,
-) => {
-	if (scope === "settings") {
-		if (!evolution.impacts.some((impact) => impact.kind === "settings-dropped")) {
-			evolution.impacts.push({ kind: "settings-dropped" });
-		}
-		return;
-	}
-	if (scope !== null) {
-		evolution.impacts.push({ kind, property, target: scope });
+		issues.push({ path, code: "property_changed" });
 	}
 };
 
@@ -185,55 +97,19 @@ const compareFields = (
 	path: string,
 	previous: PropertySchema<unknown>["fields"],
 	next: PropertySchema<unknown>["fields"],
-	scope: ImpactScope,
-	evolution: Evolution,
+	issues: Array<SchemaEvolutionIssue>,
 ) => {
 	for (const [key, previousProperty] of Object.entries(previous)) {
-		const propertyPath = `${path}.${key}`;
 		const nextProperty = next[key];
-		if (!nextProperty) {
-			allow(evolution, { path: propertyPath, code: "property_removed" });
-			addImpact(evolution, scope, "property-removed", key);
-			continue;
-		}
-		const issues = evolution.issues.length;
-		const refused = evolution.refused.length;
-		compareProperty(propertyPath, previousProperty, nextProperty, evolution);
-		const required =
-			isAppPropertyRequired(nextProperty) && !isAppPropertyRequired(previousProperty);
-		if (required && nextProperty.defaultValue === undefined) {
-			refuse(evolution, { path: propertyPath, code: "required_property_added" });
-		}
-		if (evolution.refused.length > refused || evolution.issues.length === issues) {
-			continue;
-		}
-		// Stored values can be checked only against static choices, and removing a required value
-		// with no default to backfill would leave its row failing validation on its next write.
-		if (
-			scope !== null &&
-			(hasDynamicChoices(nextProperty) ||
-				(isAppPropertyRequired(nextProperty) && nextProperty.defaultValue === undefined))
-		) {
-			evolution.refused.push(...evolution.issues.slice(issues));
-			continue;
-		}
-		addImpact(evolution, scope, "values-removed", key);
-		if (isAppPropertyRequired(nextProperty) && scope !== "settings") {
-			addImpact(evolution, scope, "default-backfilled", key);
+		if (nextProperty) {
+			compareProperty(`${path}.${key}`, previousProperty, nextProperty, issues);
+		} else {
+			issues.push({ path: `${path}.${key}`, code: "property_removed" });
 		}
 	}
 	for (const [key, nextProperty] of Object.entries(next)) {
-		if (previous[key] || !isAppPropertyRequired(nextProperty)) {
-			continue;
-		}
-		const issue = { path: `${path}.${key}`, code: "required_property_added" } as const;
-		if (nextProperty.defaultValue === undefined) {
-			refuse(evolution, issue);
-			continue;
-		}
-		allow(evolution, issue);
-		if (scope !== "settings") {
-			addImpact(evolution, scope, "default-backfilled", key);
+		if (!previous[key] && isAppPropertyRequired(nextProperty)) {
+			issues.push({ path: `${path}.${key}`, code: "required_property_added" });
 		}
 	}
 };
@@ -242,17 +118,16 @@ const comparePropertySchema = (
 	path: string,
 	previous: PropertySchema<unknown>,
 	next: PropertySchema<unknown>,
-	scope: ImpactScope,
-	evolution: Evolution,
+	issues: Array<SchemaEvolutionIssue>,
 ) => {
-	compareFields(path, previous.fields, next.fields, scope, evolution);
+	compareFields(path, previous.fields, next.fields, issues);
 	if (
 		!jsonValueEquals(
 			{ rules: previous.rules, unknownKeys: previous.unknownKeys },
 			{ rules: next.rules, unknownKeys: next.unknownKeys },
 		)
 	) {
-		refuse(evolution, { path, code: "schema_changed" });
+		issues.push({ path, code: "schema_changed" });
 	}
 };
 
@@ -260,40 +135,29 @@ const compareDefinitions = <Definition extends PropertySchemaDefinition>(
 	kind: string,
 	previous: ReadonlyArray<Definition>,
 	next: ReadonlyArray<Definition>,
-	evolution: Evolution,
-	target: (definition: Definition) => null | SchemaImpactTarget | SignalImpactTarget,
+	issues: Array<SchemaEvolutionIssue>,
 ) => {
 	const nextBySlug = new Map(next.map((definition) => [definition.slug, definition]));
 	for (const previousDefinition of previous) {
 		const path = `${kind}:${previousDefinition.slug}`;
 		const nextDefinition = nextBySlug.get(previousDefinition.slug);
-		const scope = target(previousDefinition);
 		if (!nextDefinition) {
-			allow(evolution, { path, code: "schema_removed" });
-			if (scope !== null) {
-				evolution.impacts.push({ target: scope, kind: "type-removed" });
-			}
+			issues.push({ path, code: "schema_removed" });
 			continue;
 		}
 		comparePropertySchema(
 			path,
 			previousDefinition.propertiesSchema,
 			nextDefinition.propertiesSchema,
-			scope?.type === "signal" ? null : scope,
-			evolution,
+			issues,
 		);
 	}
 };
 
-/**
- * Classifies how `next` changes the schemas of `previous`. `issues` lists every non-additive
- * change; `refused` are those no activation can apply, and `impacts` what applying the others does to
- * stored rows. Events of a removed entity schema leave with its items, so they add no impact.
- */
-export const diffSchemaEvolution = (previous: PluginManifest, next: PluginManifest) => {
-	const evolution: Evolution = { issues: [], impacts: [], refused: [] };
+const schemaEvolutionIssues = (previous: PluginManifest, next: PluginManifest) => {
+	const issues: Array<SchemaEvolutionIssue> = [];
 	if (previous.metadata.packageId !== next.metadata.packageId) {
-		refuse(evolution, { code: "schema_changed", path: "metadata.packageId" });
+		issues.push({ code: "schema_changed", path: "metadata.packageId" });
 	}
 	for (const entity of previous.entitySchemas) {
 		const candidate = next.entitySchemas.find(({ slug }) => slug === entity.slug);
@@ -304,7 +168,7 @@ export const diffSchemaEvolution = (previous: PluginManifest, next: PluginManife
 				candidate.mergeIdentityProperties ?? [],
 			)
 		) {
-			refuse(evolution, {
+			issues.push({
 				code: "schema_changed",
 				path: `entity:${entity.slug}.mergeIdentityProperties`,
 			});
@@ -317,16 +181,13 @@ export const diffSchemaEvolution = (previous: PluginManifest, next: PluginManife
 			(relationship.sourceEntitySchemaSlug !== candidate.sourceEntitySchemaSlug ||
 				relationship.targetEntitySchemaSlug !== candidate.targetEntitySchemaSlug)
 		) {
-			refuse(evolution, {
-				code: "schema_changed",
-				path: `relationship:${relationship.slug}.endpoints`,
-			});
+			issues.push({ code: "schema_changed", path: `relationship:${relationship.slug}.endpoints` });
 		}
 	}
 	for (const provider of previous.providers) {
 		const candidate = next.providers.find(({ slug }) => slug === provider.slug);
 		if (candidate && provider.rootEntitySchemaSlug !== candidate.rootEntitySchemaSlug) {
-			refuse(evolution, {
+			issues.push({
 				code: "schema_changed",
 				path: `provider:${provider.slug}.rootEntitySchemaSlug`,
 			});
@@ -334,77 +195,54 @@ export const diffSchemaEvolution = (previous: PluginManifest, next: PluginManife
 	}
 	if (previous.userSettingsSchema) {
 		if (!next.userSettingsSchema) {
-			allow(evolution, { path: "userSettings", code: "schema_removed" });
-			evolution.impacts.push({ kind: "settings-dropped" });
+			issues.push({ path: "userSettings", code: "schema_removed" });
 		} else {
 			comparePropertySchema(
 				"userSettings",
 				previous.userSettingsSchema,
 				next.userSettingsSchema,
-				"settings",
-				evolution,
+				issues,
 			);
 		}
 	}
-	compareDefinitions(
-		"entity",
-		previous.entitySchemas,
-		next.entitySchemas,
-		evolution,
-		({ slug }) => ({ slug, type: "entity" }),
-	);
+	compareDefinitions("entity", previous.entitySchemas, next.entitySchemas, issues);
 	for (const entity of previous.entitySchemas) {
 		const candidate = next.entitySchemas.find(({ slug }) => slug === entity.slug);
-		compareDefinitions(
-			`event:${entity.slug}`,
-			entity.eventSchemas,
-			candidate?.eventSchemas ?? [],
-			evolution,
-			({ slug }) => (candidate ? { slug, type: "event", entity: entity.slug } : null),
-		);
+		if (candidate) {
+			const path = `event:${entity.slug}`;
+			compareDefinitions(path, entity.eventSchemas, candidate.eventSchemas, issues);
+			const previousEvents = new Map(entity.eventSchemas.map((event) => [event.slug, event]));
+			for (const event of candidate.eventSchemas) {
+				const previousEvent = previousEvents.get(event.slug);
+				const changesExistingGroup =
+					previousEvent !== undefined &&
+					!jsonValueEquals(previousEvent.eventGroup ?? null, event.eventGroup ?? null);
+				const groupsExistingEvents =
+					previousEvent === undefined &&
+					event.eventGroup?.dependents.some(({ eventSchemaSlug }) =>
+						previousEvents.has(eventSchemaSlug),
+					);
+				if (changesExistingGroup || groupsExistingEvents) {
+					issues.push({ code: "schema_changed", path: `${path}:${event.slug}.eventGroup` });
+				}
+			}
+		}
 	}
 	compareDefinitions(
 		"relationship",
 		previous.relationshipSchemas,
 		next.relationshipSchemas,
-		evolution,
-		({ slug }) => ({ slug, type: "relationship" }),
+		issues,
 	);
-	compareDefinitions(
-		"signal",
-		previous.signalSchemas,
-		next.signalSchemas,
-		evolution,
-		({ slug }) => ({ slug, type: "signal" }),
-	);
-	return evolution;
+	compareDefinitions("signal", previous.signalSchemas, next.signalSchemas, issues);
+	return issues;
 };
 
-/** System ingestion and restores keep schemas additive: every non-additive change is refused. */
 export const validateAdditiveSchemaEvolution = (previous: PluginManifest, next: PluginManifest) =>
 	Effect.gen(function* () {
-		const { issues } = diffSchemaEvolution(previous, next);
+		const issues = schemaEvolutionIssues(previous, next);
 		if (issues.length > 0) {
 			return yield* new SchemaEvolutionError({ issues });
 		}
 		return yield* Effect.void;
 	});
-
-/** The schema an impact names, in `manifest`. */
-export const impactTargetDefinition = (
-	manifest: PluginManifest,
-	target: SchemaImpactTarget | SignalImpactTarget,
-) => {
-	if (target.type === "entity") {
-		return manifest.entitySchemas.find(({ slug }) => slug === target.slug);
-	}
-	if (target.type === "event") {
-		return manifest.entitySchemas
-			.find(({ slug }) => slug === target.entity)
-			?.eventSchemas.find(({ slug }) => slug === target.slug);
-	}
-	if (target.type === "relationship") {
-		return manifest.relationshipSchemas.find(({ slug }) => slug === target.slug);
-	}
-	return manifest.signalSchemas.find(({ slug }) => slug === target.slug);
-};
