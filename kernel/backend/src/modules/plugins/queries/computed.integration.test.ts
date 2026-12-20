@@ -187,7 +187,7 @@ const builtPlugin = (slug: string) =>
 			pluginId,
 			approver: true,
 			draftRevision: 1,
-			approved: review === null ? undefined : { impact: review.impact, changes: review.changes },
+			approved: review === null ? undefined : { changes: review.changes },
 		});
 		expect(activated.status).toBe("active");
 		yield* Effect.flatMap(DatabaseSession, (session) =>

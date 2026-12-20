@@ -315,7 +315,7 @@ layer(
 					userId: owner,
 					approver: true,
 					uploadToken: token,
-					approved: { impact: review.impact, changes: review.changes },
+					approved: { changes: review.changes },
 				});
 				assert(installed.status === "active");
 				const pluginId = PluginId.make(installed.pluginId);

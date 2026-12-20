@@ -278,13 +278,11 @@ as `WORKSPACE_VERSION`, so they accept the archives built there. Tests provide a
 - Retained revisions decode their stored manifest with `upgradePluginManifest`. Bulk reads never
   fail because of one that no longer decodes: `listPrivateForUser` leaves it out (it can't run, and
   the boot check turns it off) and `listUnreadablePrivateForUser` returns it. Backup export refuses
-  with the `plugin-unreadable` run failure instead of exporting the account without it. Update and
-  uninstall resolve their target with `findPrivateTargetForUser`, which returns the plugin's identity
-  without its manifest, so a rebuilt archive can replace an unreadable revision, without the
-  additive-evolution and removed-declaration checks that need the previous manifest, and the plugin
-  can be uninstalled. Reads that need the manifest fail with the typed
-  `PluginRevisionIncompatibleError`, never `DbError`, which routes answer as `PluginRequestError`
-  reasons, or `installation-not-ready` where an endpoint declares no request error.
+  with the `plugin-unreadable` run failure instead of exporting the account without it.
+  `findPrivateTargetForUser` still resolves the identity for uninstall. An upgrade requires a
+  readable retained manifest so Ryot can verify that its schema changes are additive. Reads that
+  need the manifest fail with the typed `PluginRevisionIncompatibleError`, which routes answer as
+  `PluginRequestError` reasons or `installation-not-ready` where an endpoint declares no request error.
 - Reads of a retained revision that decodes don't check its release: the server's release changes
   only with a restart, so boot (`reconcileSystemInstallations`) checks the active revision of every
   private plugin once and marks the installations it can't run `incompatible` with the reason
@@ -342,37 +340,17 @@ candidate has that the base lacks. A reaction on kernel schemas is named by the 
 text; one on a dependency's schemas names that dependency, its schema kind and operation, so one
 change covers every schema of that kind. A base wildcard origin covers the concrete origins it allows.
 Every added operation counts, as does an operation whose `auth` changes; a schema property, a hook
-slug, or screens, queries and saved views never count. The base is recomputed from the active revision with the current code, so nothing is stored;
-a first installation or an active revision this release cannot read is an empty base.
+slug, or screens, queries and saved views never count. The base is recomputed from the active revision with the current code. A first installation has no base.
 
-`diffSchemaEvolution` classifies how a candidate changes the active revision's schemas. It refuses
-what no activation can apply: a changed package ID, schema rules or unknown-key policy, merge
-identity, relationship endpoints or provider root; a required property without a default, whether
-added, made required, or changed so that stored values would be removed, leaving rows that fail
-validation; a nested required property; and a change to a property with dynamic choices, whose
-stored values can't be checked. The other changes become impacts on stored rows: a
-removed entity, event or relationship schema deletes its rows (an event schema leaves with its
-entity schema), a removed signal schema its subscriptions; a removed property is stripped; a changed
-type, narrowed enum or other changed property removes the values that no longer validate; a new
-required property with a default, or a required property with a default whose values are removed,
-is backfilled; and a user settings change drops the stored values of changed or removed settings
-that no longer validate, keeping unchanged settings as stored. Signal properties have no stored rows. System ingestion and
-restores keep `validateAdditiveSchemaEvolution`, which refuses every non-additive change.
+`validateAdditiveSchemaEvolution` checks private updates, system ingestion and restores. It
+allows new schemas, optional properties and additional static choices. It rejects removals, narrowed
+choices, changed property types or rules, new required properties on existing schemas, and
+event-group changes that affect existing event types.
+An incompatible update answers `schema-evolution-failed` before activation and leaves the active
+revision and stored data intact.
 
-`PluginRepository.countDataImpact` counts the owner's affected rows: removals and stripped
-properties in SQL, changed values by decoding each stored value against the candidate's property,
-and backfills as rows without a value plus the values removed from that property. Counting stops
-once the total passes `PLUGIN_DATA_IMPACT_LIMIT` (50,000); a larger impact, or more impact entries
-than a review holds, answers `data-impact-too-large`. Impacts that affect no row are left out.
-Removing a type also counts the rows that leave or change with its rows: events logged on its items,
-links from other types, collection memberships, and event references that are cleared. When any of
-those belongs to another plugin, or to the kernel other than a collection membership, the candidate
-answers `data-used-by-other-plugins`.
-
-Inspection's `review` holds the candidate's metadata, catalogs, changes against the active revision
-of the selected installation, and data impact. Reinstalling over an uninstalled plugin is
-reviewed against that plugin's last revision, as an update. A removed type or property is named with the active
-revision's manifest text, which `baseCatalogs` carries limited to those keys.
+Inspection's `review` holds the candidate's metadata, catalogs and the authority it adds. Reinstalling
+over an uninstalled plugin is reviewed against that plugin's last revision.
 
 ## Private installation
 
@@ -510,12 +488,9 @@ targets span every ready plugin.
 Updating the dependency never changes the extension's data: an additive update keeps every row of
 both plugins and leaves the extension's active revision as it was. While an active plugin depends on
 it, an update that removes a client export or an operation answers
-`referenced-definition-incompatible`, and removing an entity type that the dependent's browse fields
-use fails the dependent's stored-query validation. A removal whose rows another plugin's rows depend
-on answers `data-used-by-other-plugins`. Nothing else is checked: a type named only in a query's
-filter makes the query return no rows, and a removed declared query or a changed property type can
-make the extension show errors or nothing until it is updated, so extensions declare their own
-manifest queries over the dependency's entity types.
+`referenced-definition-incompatible`. A removed declared query can make the extension show errors
+until it is updated, so extensions declare their own manifest queries over the dependency's entity
+types.
 
 ## Drafts
 
@@ -677,11 +652,10 @@ workspace and are not backed up.
 ## Activation approval
 
 Each install, package update, push and rebuild stages its candidate as an inactive revision, reviews
-it against the active revision as inspection does, and activates it when the review lists no changes
-and no impact. Activating a workspace build (`activateDraft`) reviews the build its workspace already
-staged the same way, also refusing removed declarations that are still referenced. Otherwise only an
-approver whose `approved` changes and impacts cover the review activates it; an approver without
-that answers `activation-review-stale`, so the person reviews again. The approvers are a
+it against the active revision as inspection does, and activates it when it adds no authority.
+`activateDraft` reviews the revision the workspace staged. Activating added authority requires an
+approver whose `approved` changes cover the review. A stale approval answers
+`activation-review-stale` so the person can review again. The approvers are a
 first-party caller (approval in Ryot), Ryo once the person approved the review on its call, and an
 MCP client whose confirmation the person accepted (see [agent tools](../agent-tools/README.md)). Any other caller, and every push and rebuild, leaves the
 revision in `plugin_pending_activation` with its review and source (`install`, `update`, `push`,
@@ -694,30 +668,14 @@ restoring a package discards any activation pending over its plugin. A review wi
 `approval-in-ryot-required` (403), so configuration is only entered in Ryot. Activating deletes the
 pending row.
 
-Review blocks changes that would rewrite or remove stored events. The final transaction
-also guards against cascades that would remove recorded history. The existing revision
-stays active when Ryot refuses the update.
-
-An approved activation with data impact applies it through the `PluginActivationRetirements` port:
-one `ChangeSets` commit of a `retirements` part by a kernel writer naming the plugin, so the stored
-rows and the active revision change together or not at all. Its precondition's `lock` takes the
-owner's ingestion lock, the plugin's `plugin-config:` lock exclusively and the user's write lock
-before the commit's catalog lock; `check` re-checks the activation as approval does and recounts the
-impact; and `written` activates the revision. A recount beyond the approved counts answers
-`activation-review-stale`, after a pending activation records it in its review with a new
-`reviewRevision`. A recount that finds no affected rows activates without the commit. A first-party
-update whose approval covers an impact stages its revision, then commits once its staging
-transaction has; an approved workspace build, already staged, commits directly, fenced on the
-workspace still holding the build and on the active revision it was reviewed against.
-
 `POST /plugins/pending-activations/:id/approve` and `DELETE /plugins/pending-activations/:id/:reviewRevision`
 take a person's decision on a pending activation. Only a first-party credential may decide; any other
 answers `approval-in-ryot-required`. Both are fenced on the `reviewRevision` the person saw, and
 approval also on the active revision the candidate was reviewed against, so a replaced candidate, or
 for approval a moved active revision, answers `activation-review-stale`, and a decided one
 `pending-activation-not-found`. Approving re-checks package availability, the effective definitions
-with the owner's other plugins and the system's, dependencies, references to removed declarations,
-and the installation's configuration, then activates the revision as a covered install or update does; a
+with the owner's other plugins and the system's, schema compatibility, dependencies, references
+to removed declarations, and the installation's configuration, then activates the revision as a covered install or update does; a
 plugin that was only pending gets its installation with an empty configuration. Declining deletes the
 row: the plugin keeps its active revision, and one without an active revision becomes `inactive`
 unless it has a workspace, which keeps it `pending`. A

@@ -36,10 +36,7 @@ import { PluginSourceBuilder } from "../builds/builder";
 import { PluginConfigRevisions } from "../configuration/revisions";
 import { PluginDraftService } from "../drafts/service";
 import { PluginInstallationService } from "../installations/service";
-import {
-	retiringPluginServiceLayer,
-	unavailableActivationRetirements,
-} from "../installations/service.test-support";
+import { privatePluginChangeSetsLayer } from "../installations/service.test-support";
 import { revisionCompiledScripts } from "../packages/revision.test-support";
 import { recordedAsBuilt } from "../source.test-support";
 import { IntegrationOperationScopeResolver, OperationsService } from "./service";
@@ -222,7 +219,7 @@ const testLayer = Layer.mergeAll(
 		),
 	),
 	Layer.provideMerge(runsLayer),
-	Layer.provideMerge(retiringPluginServiceLayer(builderLayer, unavailableActivationRetirements)),
+	Layer.provideMerge(privatePluginChangeSetsLayer(builderLayer)),
 );
 
 /**
@@ -242,7 +239,7 @@ const builtDraft = (slug: string, draft = trackerManifest(slug)) =>
 			pluginId,
 			approver: true,
 			draftRevision: 1,
-			approved: review === null ? undefined : { impact: review.impact, changes: review.changes },
+			approved: review === null ? undefined : { changes: review.changes },
 		});
 		expect(activated.status).toBe("active");
 		yield* Effect.flatMap(DatabaseSession, (session) =>

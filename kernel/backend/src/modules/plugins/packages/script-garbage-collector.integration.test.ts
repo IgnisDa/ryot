@@ -270,13 +270,7 @@ layer(realCollectorLayer, { excludeTestServices: true })((test) => {
 					pluginId: staged.pluginId,
 					revisionId: staged.pluginRevisionId,
 					baseRevisionId: installed.revisionId,
-					review: {
-						impact: [],
-						changes: [],
-						catalogs: {},
-						baseCatalogs: {},
-						metadata: candidate.manifest.metadata,
-					},
+					review: { changes: [], catalogs: {}, metadata: candidate.manifest.metadata },
 				});
 				yield* repository.deactivate(installed.pluginId);
 				const scriptRevisions = session.run((db) =>
@@ -385,13 +379,7 @@ layer(realCollectorLayer, { excludeTestServices: true })((test) => {
 					pluginId: installed.pluginId,
 					baseRevisionId: installed.revisionId,
 					revisionId: candidate.pluginRevisionId,
-					review: {
-						impact: [],
-						changes: [],
-						catalogs: {},
-						baseCatalogs: {},
-						metadata: candidatePackage.manifest.metadata,
-					},
+					review: { changes: [], catalogs: {}, metadata: candidatePackage.manifest.metadata },
 				});
 				const draft = yield* stageCandidate(
 					installed.pluginId,

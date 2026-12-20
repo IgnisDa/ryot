@@ -544,9 +544,7 @@ describe("private package backup restore in PostgreSQL", () => {
 						pluginId: staged.pluginId,
 						revisionId: staged.pluginRevisionId,
 						review: {
-							impact: [],
 							catalogs: {},
-							baseCatalogs: {},
 							metadata: manifest.metadata,
 							changes: [{ kind: "site", origin: "https://api.example.test" }],
 						},

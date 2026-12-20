@@ -153,7 +153,7 @@ const buildAndActivate = (pluginId: string, draftRevision: number) =>
 			pluginId,
 			draftRevision,
 			approver: true,
-			approved: review === null ? undefined : { impact: review.impact, changes: review.changes },
+			approved: review === null ? undefined : { changes: review.changes },
 		});
 	});
 

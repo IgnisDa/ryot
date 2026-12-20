@@ -709,11 +709,7 @@ export class PluginDraftService extends Context.Service<PluginDraftService>()(
 				const outcome: PluginDraftActivation =
 					activated.status === "active"
 						? { ...draft, status: "active", contentHash: activated.contentHash }
-						: {
-								...draft,
-								status: "pending",
-								review: { impact: activated.review.impact, changes: activated.review.changes },
-							};
+						: { ...draft, status: "pending", review: { changes: activated.review.changes } };
 				if (identity !== undefined) {
 					yield* keys.record(identity, PluginDraftActivation, outcome);
 				}

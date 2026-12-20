@@ -410,9 +410,7 @@ const seedCatalog = Effect.gen(function* () {
 						revisionId: `${slug}-plugin-revision`,
 						ownerUserId: slug === "private" ? "owner" : "other",
 						review: {
-							impact: [],
 							catalogs: {},
-							baseCatalogs: {},
 							metadata: fixtureManifest().metadata,
 							changes: [{ kind: "site" as const, origin: "https://feeds.example.test" }],
 						},
@@ -1636,9 +1634,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							id: "private-pending",
 							pluginId: "private-plugin",
 							review: {
-								impact: [],
 								catalogs: {},
-								baseCatalogs: {},
 								metadata: fixtureManifest().metadata,
 								changes: [{ kind: "site", origin: "https://feeds.example.test" }],
 							},
