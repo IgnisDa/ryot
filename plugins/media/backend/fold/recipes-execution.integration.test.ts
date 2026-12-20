@@ -21,6 +21,18 @@ import { mediaFoldEventsRecipe } from "./recipes";
 
 const at = (hour: number) => new Date(Date.UTC(2026, 0, 1, hour));
 
+const recordedCompletion = {
+	subject: "show",
+	written: {
+		entityId: "show",
+		orderKey: "show-progress~complete",
+		occurredAt: at(1).toISOString(),
+		orderCreatedAt: at(1).toISOString(),
+		sessionEntityId: null,
+		properties: { completionKey: "progress:show-progress", completionSilent: true },
+	},
+};
+
 const seed = Effect.gen(function* () {
 	yield* insertEntities([
 		{ id: "show", slug: "show" },
@@ -63,7 +75,7 @@ const seed = Effect.gen(function* () {
 				pluginId: mediaPluginId,
 				subjectEntityId: "show",
 				targetId: "show-progress",
-				value: { contribution: {}, completion: { revision: 0, silent: true, subject: "show" } },
+				value: { contribution: {}, completion: recordedCompletion },
 			}),
 	);
 });
@@ -127,11 +139,9 @@ layer(Layer.effectDiscard(seed).pipe(Layer.provideMerge(mediaDatabaseLayer("medi
 						entitySchemaSlug: "show-episode",
 						occurredAt: "2026-01-01T02:00:00.000Z",
 					});
-					expect(events.find(({ id }) => id === "show-progress")?.completion).toEqual({
-						revision: 0,
-						silent: true,
-						subject: "show",
-					});
+				expect(events.find(({ id }) => id === "show-progress")?.completion).toEqual(
+					recordedCompletion,
+				);
 					expect(
 						(yield* read({ subjectEntityIds: ["other-show"] })).map(({ id }) => id),
 					).toEqual<unknown>(["show-in-other-session"]);

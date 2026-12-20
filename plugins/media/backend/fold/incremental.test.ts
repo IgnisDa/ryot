@@ -691,7 +691,13 @@ describe("incremental media history", () => {
 				const [completion] = completions(completed.history);
 				assert(completion);
 				expect(completed.contributions.get(progress.id)).toMatchObject({
-					completion: { revision: 0, silent: false, subject: "movie" },
+					completion: {
+						subject: "movie",
+						written: {
+							occurredAt: completion.occurredAt,
+							properties: completion.properties,
+						},
+					},
 				});
 
 				const deleted = yield* settle(

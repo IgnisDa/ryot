@@ -150,7 +150,7 @@ describe("media history fold", () => {
 		testTimeout,
 	);
 	it.effect(
-		"completes progress that reaches its total and repairs it when the source moves",
+		"updates, retracts, and recreates an automatic completion as its progress changes",
 		() =>
 			Effect.gen(function* () {
 				const progress = event("progress-1", {
@@ -175,16 +175,21 @@ describe("media history fold", () => {
 						},
 					},
 				]);
-				const moved = first.events.map((value) =>
-					value.id === progress.id
-						? { ...value, revision: 1, occurredAt: "2026-01-02T12:00:00.000Z" }
-						: value,
-				);
-				const second = yield* fold(moved, first);
+				const moved = { ...progress, revision: 1, occurredAt: "2026-01-02T12:00:00.000Z" };
+				const second = yield* fold([moved, ...completions(first.events)], first);
 				expect(second.changes.map(({ kind }) => kind)).toEqual(["update"]);
 				expect(completions(second.events)).toMatchObject([
 					{ occurredAt: "2026-01-02T12:00:00.000Z" },
 				]);
+				const lowered = {
+					...moved,
+					revision: 2,
+					properties: { ...moved.properties, progressPercent: 50 },
+				};
+				const partial = yield* fold([lowered, ...completions(second.events)], second);
+				expect(partial.changes.map(({ kind }) => kind)).toEqual(["delete"]);
+				const full = yield* fold([{ ...moved, revision: 3 }], partial);
+				expect(full.changes.map(({ kind }) => kind)).toEqual(["create"]);
 			}),
 		testTimeout,
 	);
@@ -264,6 +269,59 @@ describe("media history fold", () => {
 					{ id: derived.id, properties: { timeSpent: 123 } },
 				]);
 				expect(completions(reopened.events)[0]?.properties).not.toHaveProperty("completionKey");
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"keeps an edited completion explicit when its progress moves before the fold runs",
+		() =>
+			Effect.gen(function* () {
+				const progress = event("progress-1", {
+					eventSchemaSlug: "progress",
+					properties: { progressPercent: 100, consumptionBasis: basis, timeSpent: 100 },
+				});
+				const completed = yield* fold([progress]);
+				const [completion] = completions(completed.events);
+				assert(completion);
+				const moved = { ...progress, revision: 1, occurredAt: "2026-01-02T12:00:00.000Z" };
+				const edited = {
+					...completion,
+					revision: 1,
+					properties: { ...completion.properties, timeSpent: 123 },
+				};
+				const settled = yield* fold([moved, edited], completed);
+
+				expect(completions(settled.events)).toEqual([
+					{
+						...edited,
+						revision: 2,
+						properties: { consumptionBasis: basis, timeSpent: 123 },
+					},
+				]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"keeps a deleted completion suppressed when progress falls before the fold and later returns to full",
+		() =>
+			Effect.gen(function* () {
+				const progress = event("progress-1", {
+					eventSchemaSlug: "progress",
+					properties: { progressPercent: 100, consumptionBasis: basis },
+				});
+				const completed = yield* fold([progress]);
+				const lowered = {
+					...progress,
+					revision: 1,
+					properties: { ...progress.properties, progressPercent: 50 },
+				};
+				const partial = yield* fold([lowered], completed);
+				const full = yield* fold([{ ...progress, revision: 2 }], partial);
+
+				expect(full.changes).toEqual([]);
+				expect(completions(full.events)).toEqual([]);
 			}),
 		testTimeout,
 	);
@@ -722,12 +780,21 @@ describe("absorbFoldValues", () => {
 			const completion = event("completion", {
 				eventSchemaSlug: "complete",
 				orderKey: "old-event~complete",
-				properties: { consumptionBasis: basis, completionKey: "progress:old-event" },
+				properties: {
+					consumptionBasis: basis,
+					completionSilent: true,
+					completionKey: "progress:old-event",
+				},
 			});
-			const { events } = yield* fold([restored, completion]);
-			expect(
-				completions(events).map(({ id, properties }) => [id, properties["completionKey"]]),
-			).toEqual([["completion", "progress:new-event"]]);
+			const { changes, events } = yield* fold([restored, completion]);
+			expect(changes.map(({ kind }) => kind)).toEqual(["update"]);
+			expect(completions(events)).toMatchObject([
+				{
+					id: "completion",
+					orderKey: "old-event~complete",
+					properties: { completionKey: "progress:new-event", completionSilent: true },
+				},
+			]);
 		}),
 	);
 

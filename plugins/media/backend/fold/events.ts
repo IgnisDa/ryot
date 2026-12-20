@@ -6,15 +6,19 @@ import { consumptionEventSlugs } from "../../shared/consumption-projection";
 /** A fold event as history reads and change images both supply it, without ID brands. */
 export type FoldEvent = typeof FoldEventImage.Encoded;
 
-/**
- * What a progress event's consumption projection records of the automatic completion the fold last
- * wrote from it: the subject it was written for, the source revision it was written from and whether
- * it is silent.
- */
+export const WrittenOutput = Schema.Struct({
+	entityId: Schema.String,
+	orderKey: Schema.String,
+	occurredAt: Schema.String,
+	orderCreatedAt: Schema.String,
+	sessionEntityId: Schema.NullOr(Schema.String),
+	properties: Schema.Record(Schema.String, Schema.Json),
+});
+export type WrittenOutput = typeof WrittenOutput.Type;
+
 export const ProgressCompletion = Schema.Struct({
-	revision: Schema.Int,
 	subject: Schema.String,
-	silent: Schema.Boolean,
+	written: WrittenOutput,
 });
 export type ProgressCompletion = typeof ProgressCompletion.Type;
 

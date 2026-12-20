@@ -887,12 +887,11 @@ unless the title completes anew, and is `waiting` while its closing source is in
 
 **Progress completions.** The value keeps a progress occurrence only while a writer has deleted
 (`suppressed`) or edited (`overridden`) its completion. Each progress event's consumption projection
-records, as `completion`, the completion the fold last wrote from it (the title, the progress revision
-and whether it is silent); the fold returns that record with the completion, so both commit together,
-and every history read returns it. While the source still reaches its total, a recorded completion that
-is gone stays suppressed, and one edited while its source is unchanged becomes explicit; a changed
-source writes it again. A record for another title counts only when that title's value was merged or
-restored into this one. Projections are not backed up, so a restore compares completions afresh.
+records the title and the completion the fold last wrote from it. The fold commits that record with
+the completion and reads it on subsequent runs. A deleted completion stays suppressed and an edited
+completion becomes explicit even when the progress changes before the same fold run. An untouched
+completion follows changes to its progress. A record for another title counts only when that title's
+value was merged into this one. Restore rebuilds projections from the restored history.
 
 **Replays and refreshes.** A change to a declared title property replays the title for every user, and
 one to an episode replays the titles of the users with events on it; other content changes fold nothing.
