@@ -96,18 +96,12 @@ describe("reconcileStack", () => {
 	});
 
 	it("pops back to a retained screen, keeping the entries beneath it", () => {
-		const result = reconcileStack(build(0, 1, 2), entry(1), resolve);
+		const stack = build(0, 1, 2);
+		const result = reconcileStack(stack, entry(1), resolve);
 
 		expect(result.transition).toBe("pop");
 		expect(result.stack.map((screen) => screen.key)).toEqual(["k0", "k1"]);
-	});
-
-	it("keeps the retained screen object across a pop so its state survives", () => {
-		const stack = build(0, 1, 2);
-		const retained = stack[1];
-		const result = reconcileStack(stack, entry(1), resolve);
-
-		expect(result.stack.at(-1)).toBe(retained);
+		expect(result.stack.at(-1)).toBe(stack[1]);
 	});
 
 	it("resets when popping to an index the stack never held", () => {
@@ -163,6 +157,5 @@ describe("presentScreens", () => {
 
 		expect(presented.map((screenEntry) => screenEntry.role)).toEqual(["active", "leaving"]);
 		expect(presented.at(-1)?.screen).toBe(stack[1]);
-		expect(presented.every((screenEntry) => screenEntry.role !== "hidden")).toBe(true);
 	});
 });

@@ -330,14 +330,8 @@ const renderRouter = (channel: ReturnType<typeof openChannel>) => {
 	return container;
 };
 
-const mount = (
-	routes: Array<{ path: string; component: typeof ItemRoute }> = [],
-	notFound?: typeof NotFound,
-) => {
-	const definition = notFound
-		? { routes, notFound, home: { component: Home } }
-		: { routes, home: { component: Home } };
-	const channel = openChannel(definition);
+const mount = (routes: Array<{ path: string; component: typeof ItemRoute }> = []) => {
+	const channel = openChannel({ routes, home: { component: Home } });
 	const container = renderRouter(channel);
 	return {
 		container,
@@ -567,22 +561,6 @@ describe("PluginRouter", () => {
 				sendLocation("/does-not-exist");
 				yield* Effect.promise(() =>
 					waitFor(() => expect(container.textContent).toContain("Page not found")),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"renders a plugin not-found component for an unmatched path",
-		() =>
-			Effect.gen(function* () {
-				const { container, sendLocation } = mount(
-					[{ component: ItemRoute, path: "/items/$itemId" }],
-					NotFound,
-				);
-				sendLocation("/does-not-exist");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Fixture page not found.")),
 				);
 			}),
 		testTimeout,

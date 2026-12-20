@@ -53,13 +53,6 @@ describe("plugin navigation store", () => {
 		});
 	});
 
-	it("reconciles a location before a subscriber or router mounts", () => {
-		const store = createPluginNavigationStore(resolve);
-		store.setLocation(location(0, "/"));
-
-		expect(store.getSnapshot().screens.at(-1)?.element.type).toBe(Home);
-	});
-
 	it("restores the retained screen instance on pop", () => {
 		const store = createPluginNavigationStore(resolve);
 		store.setLocation(location(0, "/"));

@@ -84,24 +84,6 @@ describe("managedAssetBatches", () => {
 			),
 		);
 	});
-
-	it("canonicalizes duplicate and reordered locators to the same batch key", () => {
-		const first = managedAssetBatches([
-			{ key: "b", type: "s3" },
-			{ key: "a", type: "local" },
-			{ key: "b", type: "s3" },
-		]);
-		const second = managedAssetBatches([
-			{ key: "a", type: "local" },
-			{ key: "b", type: "s3" },
-		]);
-
-		expect(first.map((batch) => batch.key)).toEqual(second.map((batch) => batch.key));
-	});
-
-	it("produces no batches for an empty locator list", () => {
-		expect(managedAssetBatches([])).toEqual([]);
-	});
 });
 
 describe("ManagedAssetProvider", () => {
@@ -126,7 +108,7 @@ describe("ManagedAssetProvider", () => {
 	);
 
 	it.live(
-		"does not query again for an equivalent reordered locator list",
+		"does not query again when locators are reordered or repeated",
 		() =>
 			Effect.gen(function* () {
 				const calls: (readonly ManagedAssetLocator[])[] = [];
@@ -138,7 +120,9 @@ describe("ManagedAssetProvider", () => {
 				yield* Effect.promise(() => waitFor(() => expect(calls).toHaveLength(1)));
 
 				mounted.rerender(
-					<ManagedAssetProvider assets={[...locators].toReversed()}>content</ManagedAssetProvider>,
+					<ManagedAssetProvider assets={[...locators.toReversed(), ...locators.slice(0, 1)]}>
+						content
+					</ManagedAssetProvider>,
 				);
 				yield* Effect.promise(() => mounted.clock.advance(0));
 

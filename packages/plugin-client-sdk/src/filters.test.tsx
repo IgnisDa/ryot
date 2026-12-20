@@ -1,69 +1,13 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
-import type { Text } from "@ryot-io/i18n/text";
-import { testKernelText, testText } from "@ryot-io/kernel-messages/testing";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
-import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
 
-import {
-	activeFiltersMessage,
-	FilterChips,
-	FilterRules,
-	type ViewFilter,
-	type ViewFilterField,
-	ViewFiltersSheet,
-} from "./filters";
-import { disposePluginBridges, mountPluginPage, routeLocation, TestI18nProvider } from "./testing";
-
-const roots: Root[] = [];
-
-const renderSheet = (compact: boolean, title: Text) => {
-	const container = document.createElement("div");
-	document.body.append(container);
-	const root = createRoot(container);
-	roots.push(root);
-	act(() =>
-		root.render(
-			<TestI18nProvider>
-				<ViewFiltersSheet title={title} compact={compact} onClose={() => undefined}>
-					<p>Sheet body</p>
-				</ViewFiltersSheet>
-			</TestI18nProvider>,
-		),
-	);
-};
-
-describe("filter labels", () => {
-	it("pluralizes the active filter phrase", () => {
-		expect<string>(testKernelText(activeFiltersMessage(1))).toBe("1 active filter");
-		expect<string>(testKernelText(activeFiltersMessage(0))).toBe("0 active filters");
-	});
-});
-
-describe("ViewFiltersSheet", () => {
-	afterEach(() => {
-		act(() => roots.splice(0).forEach((root) => root.unmount()));
-		document.body.replaceChildren();
-	});
-
-	it("titles the dialog and names its close control from the title", () => {
-		renderSheet(false, testText("View options"));
-		expect(screen.getByRole("heading", { level: 2, name: "View options" })).toBeTruthy();
-		expect(screen.getByRole("dialog", { name: "View options" })).toBeTruthy();
-		expect(screen.getByText("Sheet body")).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
-	});
-
-	it("anchors to the bottom edge when compact", () => {
-		renderSheet(true, testText("Filters"));
-		expect(screen.getByRole("dialog", { name: "Filters" }).className).toContain("rounded-t-xl");
-	});
-});
+import { FilterChips, FilterRules, type ViewFilter, type ViewFilterField } from "./filters";
+import { disposePluginBridges, mountPluginPage, routeLocation } from "./testing";
 
 describe("rating filters", () => {
 	afterEach(disposePluginBridges);

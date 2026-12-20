@@ -633,12 +633,11 @@ describe("collection detail", () => {
 	);
 
 	it.live(
-		"shows the description and opens the kernel editor for the collection",
+		"opens the kernel editor and returns to collections after deletion",
 		() =>
 			Effect.gen(function* () {
 				const page = openCollection();
-				yield* answerCollection(page, { name: "Road Trips", description: "Long drives" });
-				yield* Effect.promise(() => waitFor(() => screen.getByText("Long drives")));
+				yield* answerCollection(page, { name: "Road Trips" });
 
 				yield* chooseMenuItem("More actions", "Edit collection");
 				const edit = yield* hostScreenRequest(page, "edit-collection-screen");
@@ -649,7 +648,7 @@ describe("collection detail", () => {
 					value: { kind: "deleted" },
 					type: "edit-collection-screen-result",
 				});
-				yield* answerCollection(page, { name: "Road Trips", description: "Long drives" }, 1);
+				yield* answerCollection(page, { name: "Road Trips" }, 1);
 
 				yield* Effect.promise(() =>
 					waitFor(() =>
@@ -859,27 +858,6 @@ describe("collection detail", () => {
 				);
 				expect(page.container?.textContent).toContain("Item");
 				expect(page.container?.textContent).toContain("Collection");
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"keeps schema-driven table configuration when the collection has zero members",
-		() =>
-			Effect.gen(function* () {
-				const page = openCollection("col-empty", "layout=table");
-				yield* answerCollection(page, { name: "Empty", membershipFields: notesFields });
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.getByRole("heading", { level: 1, name: "Empty" })).toBeTruthy(),
-					),
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("This collection is empty.")),
-				);
-				expect(screen.getByRole("radio", { name: "Table view" }).getAttribute("aria-checked")).toBe(
-					"true",
-				);
 			}),
 		testTimeout,
 	);

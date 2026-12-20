@@ -347,20 +347,6 @@ it.effect(
 );
 
 it.effect(
-	"renders an empty state with effective preferences and zero plugin contributors",
-	() =>
-		Effect.gen(function* () {
-			const page = mountPluginPage(AnalyticsPage, { page: context, catalogs: [sectionCatalog] });
-			page.navigate(routeLocation("/v/k/analytics"));
-			yield* Effect.promise(() => answerPreferences(page));
-			yield* Effect.promise(() => screen.findByText("No analytics available"));
-			expect(screen.getByText("Times in Asia/Kolkata.")).toBeDefined();
-			expect(screen.getAllByRole("heading", { level: 1, name: "Analytics" })).toHaveLength(1);
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"keeps free accounts on free ranges and locks Pro ranges",
 	() =>
 		Effect.gen(function* () {

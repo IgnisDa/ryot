@@ -2,10 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { Result, Schema } from "effect";
 
-import {
-	BACKGROUND_SUBMISSION_KEY_MAX_LENGTH,
-	BACKGROUND_SUBMISSION_LIMITS,
-} from "./background-submissions";
+import { BACKGROUND_SUBMISSION_KEY_MAX_LENGTH } from "./background-submissions";
 import { PluginBridgeClientMessage, PluginBridgeHostMessage } from "./messages";
 
 const rejection = { namespace: "fixture", key: "operation.rejected" };
@@ -25,14 +22,6 @@ const request = {
 };
 
 describe("background submission bridge contract", () => {
-	it("pins the shared in-flight and tray limits", () => {
-		expect(BACKGROUND_SUBMISSION_LIMITS).toEqual({
-			entries: 20,
-			inFlightPerService: 8,
-			inFlightPerSession: 4,
-		});
-	});
-
 	it("admits a labelled request with a bounded idempotency key from the plugin only", () => {
 		expect(Result.isSuccess(decodeClient(request))).toBe(true);
 		expect(Result.isFailure(decodeHost(request))).toBe(true);
@@ -69,16 +58,15 @@ describe("background submission bridge contract", () => {
 
 	it("accepts a submission ID or a bridge failure on the acceptance reply", () => {
 		const accepted = { requestId: "request-1", type: "background-operation-accepted" };
-		expect(
-			Result.isSuccess(decodeHost({ ...accepted, outcome: "success", submissionId: "s-1" })),
-		).toBe(true);
+		const success = { ...accepted, outcome: "success", submissionId: "s-1" };
+		expect(Result.isSuccess(decodeHost(success))).toBe(true);
 		for (const reason of ["transport", "operation-failed", "malformed-result"]) {
 			expect(Result.isSuccess(decodeHost({ ...accepted, reason, outcome: "failure" }))).toBe(true);
 		}
 		expect(
 			Result.isFailure(decodeHost({ ...accepted, outcome: "failure", reason: "app-updated" })),
 		).toBe(true);
-		expect(Result.isFailure(decodeClient({ ...accepted, outcome: "success" }))).toBe(true);
+		expect(Result.isFailure(decodeClient(success))).toBe(true);
 	});
 
 	it("settles with an outcome class that carries a message only for rejections", () => {

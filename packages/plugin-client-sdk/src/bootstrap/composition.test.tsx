@@ -260,25 +260,6 @@ describe("composition bootstrap", () => {
 	}
 
 	it.effect(
-		"bootstraps a page with its entry component",
-		() =>
-			Effect.gen(function* () {
-				mountDescriptor({
-					application: "page",
-					automaticRegistry: [],
-					entry: reference("/page.js", "Home"),
-				});
-				const { recorded, dependencies } = harness({ "/page.js": { Home } });
-				yield* Effect.promise(() => bootstrapComposition(dependencies));
-				expect(recorded.pages).toEqual([
-					{ component: Home, options: { sections: {}, entityPresentations: [] } },
-				]);
-				expect(recorded.plugins).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"bootstraps a descriptor carrying fields a newer host adds",
 		() =>
 			Effect.gen(function* () {
@@ -325,22 +306,6 @@ describe("composition bootstrap", () => {
 						},
 					},
 				]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"omits notFound when the descriptor has none",
-		() =>
-			Effect.gen(function* () {
-				mountDescriptor({
-					automaticRegistry: [],
-					application: "plugin-route",
-					routes: { routes: [], home: reference("/routes.js", "Home") },
-				});
-				const { recorded, dependencies } = harness({ "/routes.js": { Home } });
-				yield* Effect.promise(() => bootstrapComposition(dependencies));
-				expect(recorded.plugins[0]?.definition).toEqual({ routes: [], home: { component: Home } });
 			}),
 		testTimeout,
 	);

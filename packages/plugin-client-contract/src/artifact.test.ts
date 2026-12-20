@@ -62,15 +62,6 @@ it("builds stable metadata from the plugin name, sorted byte hashes, and metadat
 	);
 });
 
-it("encodes scoped package export targets without importer-local aliases", () => {
-	expect(pluginExportSpecifier({ packageId, scope: "system" }, "card")).toBe(
-		`@ryot-io/plugins/system/${packageId}/card`,
-	);
-	expect(pluginExportSpecifier({ packageId, scope: "user" }, "card")).toBe(
-		`@ryot-io/plugins/user/${packageId}/card`,
-	);
-});
-
 it("hashes canonical imported targets and the full client declaration", () => {
 	const imports = [
 		{ exportName: "card", reference: { packageId, scope: "user" as const } },

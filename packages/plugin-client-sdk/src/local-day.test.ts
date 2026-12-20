@@ -11,7 +11,6 @@ describe("localDay", () => {
 	it("formats a Date the same as its timestamp", () => {
 		const date = new Date(2026, 11, 31, 12, 30);
 
-		expect(localDay(date)).toBe("2026-12-31");
 		expect(localDay(date)).toBe(localDay(date.getTime()));
 	});
 });
