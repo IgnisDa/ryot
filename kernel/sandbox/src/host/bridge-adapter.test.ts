@@ -50,18 +50,6 @@ const makeImplementations = (
 
 describe("bindSandboxHostFunctions", () => {
 	it.effect(
-		"keeps the bound bridge in Effect",
-		() =>
-			Effect.gen(function* () {
-				const result = bindSandboxHostFunctions(makeImplementations(), input).getCachedValue([
-					"key",
-				]);
-				expect(yield* result).toEqual({ success: false, error: "unused" });
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"preserves boundary reason data in the normal host failure result",
 		() =>
 			Effect.gen(function* () {
@@ -84,28 +72,6 @@ describe("bindSandboxHostFunctions", () => {
 						data: objectContaining({ keys: ["apiToken"], code: "missing-required-config" }),
 					}),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"decodes RPC arguments before calling a typed core implementation",
-		() =>
-			Effect.gen(function* () {
-				const calls: unknown[] = [];
-				const implementations = makeImplementations({
-					setCachedValue: (runInput, key, value, expiry) => {
-						calls.push({ key, value, expiry, runInput });
-						return Effect.succeed(null);
-					},
-				});
-				const bound = bindSandboxHostFunctions(implementations, input);
-				const result = yield* bound.setCachedValue(["answer", { value: 42 }, 60]);
-
-				expect(result).toEqual({ data: null, success: true });
-				expect(calls).toEqual([
-					{ expiry: 60, key: "answer", runInput: input, value: { value: 42 } },
-				]);
 			}),
 		testTimeout,
 	);

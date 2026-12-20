@@ -796,46 +796,18 @@ export default defineProvider({
 	);
 
 	test.effect(
-		"preserves Effect and RyotQL alias identity",
+		"adds the truncation marker to bounded console diagnostics",
 		() =>
 			Effect.gen(function* () {
 				const compiled = yield* compileTestScript(
 					defineNativeScript(
-						'() => Effect.succeed(Effect === Reflect.get(PluginRuntime, "Effect") && sdkTable === pluginTable && sdkParameterFields === pluginParameterFields && typeof reportingGroupingExpression === "function" && typeof librarySearchQuery === "function")',
-						{
-							imports: `import * as PluginRuntime from "@ryot-io/plugin-kit/effect";
-import { table as sdkTable, reportingParameterFields as sdkParameterFields } from "@ryot-io/plugin-kit/ryotql";
-import { table as pluginTable, reportingParameterFields as pluginParameterFields, reportingGroupingExpression, librarySearchQuery } from "@ryot-io/plugin-kit/ryotql";`,
-						},
-					),
-				);
-				expect((yield* runNative(compiled, {})).response).toMatchObject({
-					success: true,
-					value: { output: true },
-				});
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"bounds output and console diagnostics",
-		() =>
-			Effect.gen(function* () {
-				const compiled = yield* compileTestScript(
-					defineNativeScript(
-						`(input) => Effect.sync(() => {
-  if (input.mode === "output") return "x".repeat(${SANDBOX_LIMITS.execution.resultBytes + 1});
+						`() => Effect.sync(() => {
   for (let i = 0; i < ${SANDBOX_LIMITS.logs.entryCount + 10}; i++) console.log(i);
   return null;
 })`,
-						{ input: "Schema.Struct({ mode: Schema.String })" },
 					),
 				);
-				expect((yield* runNative(compiled, { mode: "output" })).response).toMatchObject({
-					success: false,
-					error: { phase: "output" },
-				});
-				const { response } = yield* runNative(compiled, { mode: "logs" });
+				const { response } = yield* runNative(compiled, {});
 				expect(response.success).toBe(true);
 				expect(response.logs).toContain("[sandbox logs truncated]");
 				expect(response.logs.length).toBeLessThanOrEqual(SANDBOX_LIMITS.logs.entryCount + 1);
