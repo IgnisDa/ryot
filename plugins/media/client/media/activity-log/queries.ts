@@ -23,13 +23,15 @@ import {
 	podcastEpisodicKindConfig,
 	showEpisodicKindConfig,
 } from "../../../shared/lifecycle-expressions";
-import {
-	MediaActivityDeleteInput,
-	MediaActivityLogInput,
-	type MediaActivityPatch,
-	MediaActivityUpdateInput,
-	type MediaEventSnapshot,
+import type {
+	MediaActivityPatch,
+	MediaEventSnapshot,
 } from "../../../shared/media-activity-operations";
+import {
+	mediaActivityDeleteContract,
+	mediaActivityLogContract,
+	mediaActivityUpdateContract,
+} from "../../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { type ActivityEntryDraft, activityLogInput, EARLIER_PAGE_LIMIT } from "./state";
 
@@ -105,9 +107,7 @@ export const earlierEpisodesQuery = createRyotQuery<
 });
 
 export const logActivitySubmission = createRyotBackgroundSubmission({
-	slug: "media-activity-log",
-	packageId: PLUGIN_PACKAGE_ID,
-	inputSchema: MediaActivityLogInput,
+	contract: mediaActivityLogContract,
 	label: (input: { readonly label: LocalMessage; readonly entry: ActivityEntryDraft }) =>
 		input.label,
 	input: ({ input, submittedAt, submissionId }) =>
@@ -120,9 +120,7 @@ export const useActivityLogSubmission = () => useBackgroundSubmission(logActivit
 export type ActivityLogSubmission = ReturnType<typeof useActivityLogSubmission>;
 
 export const updateActivitySubmission = createRyotBackgroundSubmission({
-	packageId: PLUGIN_PACKAGE_ID,
-	slug: "media-activity-update",
-	inputSchema: MediaActivityUpdateInput,
+	contract: mediaActivityUpdateContract,
 	label: (input: { readonly label: LocalMessage }) => input.label,
 	input: ({
 		submittedAt,
@@ -137,9 +135,7 @@ export const updateActivitySubmission = createRyotBackgroundSubmission({
 });
 
 export const deleteActivitySubmission = createRyotBackgroundSubmission({
-	packageId: PLUGIN_PACKAGE_ID,
-	slug: "media-activity-delete",
-	inputSchema: MediaActivityDeleteInput,
+	contract: mediaActivityDeleteContract,
 	label: (input: { readonly label: LocalMessage }) => input.label,
 	input: ({
 		input,

@@ -6,28 +6,23 @@ import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { MenuItem } from "@ryot-io/plugin-ui-sdk";
 import { useState } from "react";
 
-import {
-	MediaMonitoringDisableInput,
-	MediaMonitoringEnableInput,
-} from "../../shared/media-monitoring-operations";
 import { catalogMessage } from "../../shared/messages.generated";
-import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import {
+	mediaMonitoringDisableContract,
+	mediaMonitoringEnableContract,
+} from "../../shared/operation-contracts";
 import { useMediaMessages } from "../messages";
 
 type MonitoringTarget = { readonly entityId: string; readonly label: LocalMessage };
 
 const enableMonitoring = createRyotBackgroundSubmission({
-	packageId: PLUGIN_PACKAGE_ID,
-	slug: "media-monitoring-enable",
-	inputSchema: MediaMonitoringEnableInput,
+	contract: mediaMonitoringEnableContract,
 	label: (input: MonitoringTarget) => input.label,
 	input: ({ input }: { readonly input: MonitoringTarget }) => ({ entityIds: [input.entityId] }),
 });
 
 const disableMonitoring = createRyotBackgroundSubmission({
-	packageId: PLUGIN_PACKAGE_ID,
-	slug: "media-monitoring-disable",
-	inputSchema: MediaMonitoringDisableInput,
+	contract: mediaMonitoringDisableContract,
 	label: (input: MonitoringTarget) => input.label,
 	input: ({ input }: { readonly input: MonitoringTarget }) => ({ entityIds: [input.entityId] }),
 });

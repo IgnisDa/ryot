@@ -12,13 +12,16 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from "react";
 
 import type { MediaPosition } from "../../shared/consumption";
-import {
+import type {
 	MediaReviewCreateInput,
-	MediaReviewDeleteInput,
 	MediaReviewUpdateInput,
 } from "../../shared/media-review-operations";
 import { catalogMessage } from "../../shared/messages.generated";
-import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import {
+	mediaReviewCreateContract,
+	mediaReviewDeleteContract,
+	mediaReviewUpdateContract,
+} from "../../shared/operation-contracts";
 import { useMediaMessages } from "../messages";
 import { eventPrecondition, type MediaActivityLogger } from "./activity-log/state";
 import type { MediaActivityEventRef } from "./activity-timeline";
@@ -36,9 +39,7 @@ export const RatingOnlyContext = createContext(false);
 type Labeled<Input> = Input & { readonly label: LocalMessage };
 
 const createReview = createRyotBackgroundSubmission({
-	slug: "media-review-create",
-	packageId: PLUGIN_PACKAGE_ID,
-	inputSchema: MediaReviewCreateInput,
+	contract: mediaReviewCreateContract,
 	label: (input: Labeled<MediaReviewCreateInput>) => input.label,
 	input: ({
 		input: { label: _label, ...input },
@@ -46,9 +47,7 @@ const createReview = createRyotBackgroundSubmission({
 });
 
 const updateReview = createRyotBackgroundSubmission({
-	slug: "media-review-update",
-	packageId: PLUGIN_PACKAGE_ID,
-	inputSchema: MediaReviewUpdateInput,
+	contract: mediaReviewUpdateContract,
 	label: (input: Labeled<Omit<MediaReviewUpdateInput, "submittedAt" | "submissionId">>) =>
 		input.label,
 	input: ({
@@ -63,9 +62,7 @@ const updateReview = createRyotBackgroundSubmission({
 });
 
 export const deleteReviewSubmission = createRyotBackgroundSubmission({
-	slug: "media-review-delete",
-	packageId: PLUGIN_PACKAGE_ID,
-	inputSchema: MediaReviewDeleteInput,
+	contract: mediaReviewDeleteContract,
 	label: (input: Labeled<{ readonly eventId: string }>) => input.label,
 	input: ({
 		input,

@@ -1,4 +1,4 @@
-import { mediaActivityLogRecipe } from "@ryot-io/media-plugin/contracts/operation-recipes";
+import { mediaActivityLogContract } from "@ryot-io/media-plugin/contracts/operation-contracts";
 import type { MediaActivityLogInput } from "@ryot-io/media-plugin/shared/media-activity-operations";
 import { Effect } from "effect";
 
@@ -8,7 +8,7 @@ import { invokeOperation } from "~/fixtures/kernel/operations";
 import { assertPresent } from "~/support/assertions";
 
 export const logMediaActivity = (client: Client, input: MediaActivityLogInput) =>
-	invokeOperation(client, mediaActivityLogRecipe, input, { idempotencyKey: input.submissionId });
+	invokeOperation(client, mediaActivityLogContract, input, { idempotencyKey: input.submissionId });
 
 export const mediaReferenceForEntity = (client: Client, entityId: string) =>
 	Effect.gen(function* () {

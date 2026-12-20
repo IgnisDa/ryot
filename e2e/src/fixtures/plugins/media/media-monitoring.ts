@@ -1,7 +1,7 @@
 import {
-	mediaMonitoringDisableRecipe,
-	mediaMonitoringEnableRecipe,
-} from "@ryot-io/media-plugin/contracts/operation-recipes";
+	mediaMonitoringDisableContract,
+	mediaMonitoringEnableContract,
+} from "@ryot-io/media-plugin/contracts/operation-contracts";
 import { mediaMonitoringStatusQuery } from "@ryot-io/media-plugin/shared/media-monitoring-operations";
 import { declaredQuerySource } from "@ryot-io/media-plugin/shared/plugin-identity";
 import {
@@ -58,12 +58,12 @@ export const getMediaMonitoringStatus = (client: Client, entityId: string) =>
 	);
 
 export const enableMediaMonitoring = (client: Client, entityId: string) =>
-	invokeOperation(client, mediaMonitoringEnableRecipe, { entityIds: [entityId] }).pipe(
+	invokeOperation(client, mediaMonitoringEnableContract, { entityIds: [entityId] }).pipe(
 		Effect.flatMap(({ results }) => singleResult(results)),
 	);
 
 export const disableMediaMonitoring = (client: Client, entityId: string) =>
-	invokeOperation(client, mediaMonitoringDisableRecipe, { entityIds: [entityId] }).pipe(
+	invokeOperation(client, mediaMonitoringDisableContract, { entityIds: [entityId] }).pipe(
 		Effect.flatMap(({ results }) => singleResult(results)),
 	);
 

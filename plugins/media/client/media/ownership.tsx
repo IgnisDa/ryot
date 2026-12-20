@@ -13,7 +13,11 @@ import { type ComponentProps, useState } from "react";
 
 import { MediaCopyDetails, mediaCopyFields } from "../../shared/media-copy";
 import { mediaCopiesRecipe, type MediaCopyRow } from "../../shared/media-copy-recipes";
-import { MediaCopyWriteInput, MediaCopyWriteOutput } from "../../shared/media-ownership-operations";
+import type {
+	MediaCopyWriteInput,
+	MediaCopyWriteOutput,
+} from "../../shared/media-ownership-operations";
+import { mediaCopyWriteContract } from "../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaCopy, useMediaMessages } from "../messages";
 import { mediaCopyBooleanOptions, mediaCopyOption } from "./copy-fields";
@@ -28,11 +32,8 @@ const writeCopy = createRyotMutation<
 	typeof MediaCopyWriteOutput.Type
 >(({ input, client }) =>
 	client.operations.invoke({
-		slug: "media-copy-write",
-		packageId: PLUGIN_PACKAGE_ID,
-		output: MediaCopyWriteOutput,
 		submittedAt: input.submittedAt,
-		inputSchema: MediaCopyWriteInput,
+		contract: mediaCopyWriteContract,
 		idempotencyKey: input.submissionId,
 		input:
 			input.input.action === "add" ? { ...input.input, copyId: input.submissionId } : input.input,

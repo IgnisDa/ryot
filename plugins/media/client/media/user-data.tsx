@@ -18,12 +18,12 @@ import { DestructiveConfirmation, MenuButton, type MenuItem } from "@ryot-io/plu
 import { useEffect, useRef, useState } from "react";
 
 import { mediaLibraryMemberEntitySchemaSlugs } from "../../shared/media-schema-slugs";
-import {
-	type MediaUserDataAction,
-	MediaUserDataInput,
+import type {
+	MediaUserDataAction,
 	MediaUserDataOutput,
 } from "../../shared/media-user-data-operations";
 import { mediaUserDataDestinationRecipe } from "../../shared/media-user-data-recipes";
+import { mediaUserDataContract } from "../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { type MediaText, useMediaMessages } from "../messages";
 import { useMediaReminders } from "./reminders";
@@ -47,11 +47,8 @@ const mediaUserDataMutation = createRyotMutation<
 	MediaUserDataOutput
 >(({ input, client }) =>
 	client.operations.invoke({
-		slug: "media-user-data",
 		refreshOnSuccess: false,
-		output: MediaUserDataOutput,
-		packageId: PLUGIN_PACKAGE_ID,
-		inputSchema: MediaUserDataInput,
+		contract: mediaUserDataContract,
 		...submissionInvocation(input),
 	}),
 );
