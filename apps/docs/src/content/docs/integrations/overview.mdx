@@ -8,7 +8,9 @@ sidebar:
 
 import { Aside, Steps } from "@astrojs/starlight/components";
 
-import IntegrationTable from "../../../components/IntegrationTable.astro";
+import { integrations } from "@ryot-io/product-facts/sources";
+
+import CatalogTable from "../../../components/CatalogTable.astro";
 
 An integration keeps Ryot up to date from another app on its own. What you watch in Plex, read in
 Komga or play on Spotify is recorded for you.
@@ -88,28 +90,10 @@ The other app sends what you play to a private address that Ryot gives you, call
 If your server still needs setting up when something arrives, Ryot holds it for up to seven days
 and adds it once setup is done. Its report shows **Waiting for setup** and what's missing.
 
-<IntegrationTable
+<CatalogTable
+  descriptionHeading="What it does"
   rows={[
-    {
-      docsPath: "/integrations/plex-playback",
-      description: "Records what you play in Plex as you watch it.",
-    },
-    {
-      docsPath: "/integrations/jellyfin-playback",
-      description: "Records what you play in Jellyfin as you watch it.",
-    },
-    {
-      docsPath: "/integrations/emby-playback",
-      description: "Records what you play in Emby as you watch it.",
-    },
-    {
-      docsPath: "/integrations/kodi",
-      description: "Records movies and episodes you play in Kodi.",
-    },
-    {
-      docsPath: "/integrations/ryot-browser-extension",
-      description: "Records what you watch on streaming sites.",
-    },
+    ...integrations.filter(({ lot }) => lot === "sink"),
     {
       docsPath: "/importing/data-json#send-a-webhook",
       name: "Data webhook",
@@ -124,38 +108,9 @@ Ryot checks scheduled integrations every five minutes. Your server administrator
 often with `SCHEDULER_FREQUENT_CRON_JOBS_SCHEDULE`; see
 [Configuration](/self-hosting/configuration).
 
-<IntegrationTable
-  rows={[
-    {
-      docsPath: "/integrations/plex-library",
-      description: "Brings in watched titles and the copies you own from Plex.",
-    },
-    {
-      docsPath: "/integrations/jellyfin-library",
-      description: "Brings in the movies and episodes you own on Jellyfin.",
-    },
-    {
-      docsPath: "/integrations/emby-library",
-      description: "Brings in the movies and episodes you own on Emby.",
-    },
-    {
-      docsPath: "/integrations/audiobookshelf",
-      description: "Keeps audiobooks, ebooks and podcasts you're listening to in step.",
-    },
-    {
-      docsPath: "/integrations/komga",
-      description: "Keeps comics, manga and books you're reading in step.",
-    },
-    {
-      docsPath: "/integrations/anilist",
-      description: "Follows your AniList anime and manga list.",
-    },
-    { docsPath: "/integrations/spotify", description: "Records songs you finish on Spotify." },
-    {
-      docsPath: "/integrations/youtube-music",
-      description: "Records songs from your YouTube Music history.",
-    },
-  ]}
+<CatalogTable
+  descriptionHeading="What it does"
+  rows={integrations.filter(({ lot }) => lot === "yank")}
 />
 
 ## Push
@@ -163,21 +118,9 @@ often with `SCHEDULER_FREQUENT_CRON_JOBS_SCHEDULE`; see
 Push integrations act when something changes in Ryot. They have no run history, and if the other
 app can't be reached, Ryot doesn't try again.
 
-<IntegrationTable
-  rows={[
-    {
-      docsPath: "/integrations/radarr",
-      description: "Sends movies you add to chosen collections to Radarr.",
-    },
-    {
-      docsPath: "/integrations/sonarr",
-      description: "Sends shows you add to chosen collections to Sonarr.",
-    },
-    {
-      docsPath: "/integrations/jellyfin-watched-status",
-      description: "Marks titles watched in Jellyfin when you finish them in Ryot.",
-    },
-  ]}
+<CatalogTable
+  descriptionHeading="What it does"
+  rows={integrations.filter(({ lot }) => lot === "push")}
 />
 
 ## If something goes wrong

@@ -7,6 +7,9 @@ sidebar:
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
+import { documentedImports } from "@ryot-io/product-facts/sources";
+
+import CatalogTable from "../../../components/CatalogTable.astro";
 
 An import copies your history from another app into Ryot in one go: what you watched, read, played
 or lifted, plus ratings, reviews and lists if the other app includes them. You usually do it once,
@@ -80,61 +83,64 @@ Open the import and select **Import actions**:
 
 ### Movies and shows
 
-| Service                                 | What comes across                                                   |
-| --------------------------------------- | ------------------------------------------------------------------- |
-| [Trakt](/importing/trakt)               | History, ratings, watchlist, lists and your Trakt collection.       |
-| [IMDb](/importing/imdb)                 | Your watchlist or ratings list.                                     |
-| [Netflix](/importing/netflix)           | Viewing activity, ratings and My List.                              |
-| [Plex](/importing/plex)                 | Movies and episodes you've watched on your Plex server.             |
-| [Jellyfin](/importing/jellyfin)         | Watched movies and episodes, and favorites.                         |
-| [Movary](/importing/movary)             | Movie history, ratings and watchlist.                               |
-| [Watcharr](/importing/watcharr)         | Movies, shows, episode history and reviews.                         |
-| [MediaTracker](/importing/mediatracker) | Movies, shows, books, audiobooks and games, with history and lists. |
+<CatalogTable
+  descriptionHeading="What comes across"
+  rows={documentedImports.filter(({ section }) => section === "Movies and shows")}
+/>
 
 ### Books and audiobooks
 
-| Service                                     | What comes across                                     |
-| ------------------------------------------- | ----------------------------------------------------- |
-| [Goodreads](/importing/goodreads)           | Books, read dates, ratings, reviews and shelves.      |
-| [StoryGraph](/importing/storygraph)         | Books, read dates, ratings, reviews and tags.         |
-| [Hardcover](/importing/hardcover)           | Books, reading dates, reviews, lists and owned books. |
-| [Audiobookshelf](/importing/audiobookshelf) | Finished audiobooks, ebooks and podcast episodes.     |
+<CatalogTable
+  descriptionHeading="What comes across"
+  rows={documentedImports.filter(({ section }) => section === "Books and audiobooks")}
+/>
 
 ### Anime and manga
 
-| Service                               | What comes across                                                      |
-| ------------------------------------- | ---------------------------------------------------------------------- |
-| [AniList](/importing/anilist)         | Anime and manga progress, scores, reviews, favorites and custom lists. |
-| [MyAnimeList](/importing/myanimelist) | Anime and manga progress, scores and status.                           |
+<CatalogTable
+  descriptionHeading="What comes across"
+  rows={documentedImports.filter(({ section }) => section === "Anime and manga")}
+/>
 
 ### Music
 
-| Service                       | What comes across                                      |
-| ----------------------------- | ------------------------------------------------------ |
-| [Spotify](/importing/spotify) | Every song you listened to the end, from your history. |
+<CatalogTable
+  descriptionHeading="What comes across"
+  rows={documentedImports.filter(({ section }) => section === "Music")}
+/>
 
 ### Video games
 
-| Service                       | What comes across                                |
-| ----------------------------- | ------------------------------------------------ |
-| [Grouvee](/importing/grouvee) | Games, play dates, reviews, ratings and shelves. |
-| [IGDB](/importing/igdb)       | One IGDB list at a time, into a collection.      |
+<CatalogTable
+  descriptionHeading="What comes across"
+  rows={documentedImports.filter(({ section }) => section === "Video games")}
+/>
 
 ### Fitness
 
-| Service                            | What comes across                  |
-| ---------------------------------- | ---------------------------------- |
-| [Strong](/importing/strong-app)    | Completed workouts and their sets. |
-| [Hevy](/importing/hevy)            | Completed workouts and their sets. |
-| [OpenScale](/importing/open-scale) | Body measurements such as weight.  |
+<CatalogTable
+  descriptionHeading="What comes across"
+  rows={documentedImports.filter(({ section }) => section === "Fitness")}
+/>
 
 ### Ryot's own formats
 
-| Format                                           | What it is                                                     |
-| ------------------------------------------------ | -------------------------------------------------------------- |
-| [Media history (JSON)](/importing/media-history) | A simple file of watch history and reviews you write yourself. |
-| [Data import (JSON)](/importing/data-json)       | A file format for bringing in any kind of record.              |
-| [Community importers](/importing/community)      | Tools other Ryot users built for more services.                |
+<CatalogTable
+  descriptionHeading="What it is"
+  rows={[
+    ...documentedImports.filter(({ section }) => section === "Ryot's own formats"),
+    {
+      docsPath: "/importing/data-json",
+      name: "Data import (JSON)",
+      description: "A file format for bringing in any kind of record.",
+    },
+    {
+      docsPath: "/importing/community",
+      name: "Community importers",
+      description: "Tools other Ryot users built for more services.",
+    },
+  ]}
+/>
 
 ## If something goes wrong
 
