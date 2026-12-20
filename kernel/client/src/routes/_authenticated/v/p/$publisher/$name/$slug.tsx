@@ -4,11 +4,13 @@ import { pluginSavedViewReferenceRecipe } from "@ryot-io/ryotql-recipes/saved-vi
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect } from "effect";
 
-import { loadSavedView, SavedViewPage, savedViewRouteOptions } from "../../../-saved-view-page";
+import { loadSavedView } from "#/modules/pages/preparation/saved-view";
+
+import { savedViewRouteOptions } from "../../../-saved-view-page";
 
 export const Route = createFileRoute("/_authenticated/v/p/$publisher/$name/$slug")({
 	...savedViewRouteOptions,
-	component: PluginSavedView,
+	component: () => null,
 	loader: ({ params, context, abortController }) =>
 		context.runtime.runPromise(
 			Effect.gen(function* () {
@@ -29,7 +31,3 @@ export const Route = createFileRoute("/_authenticated/v/p/$publisher/$name/$slug
 			{ signal: abortController.signal },
 		),
 });
-
-function PluginSavedView() {
-	return <SavedViewPage search={Route.useSearch()} loaded={Route.useLoaderData()} />;
-}

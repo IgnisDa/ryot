@@ -1,11 +1,13 @@
 import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { loadSavedView, SavedViewPage, savedViewRouteOptions } from "../-saved-view-page";
+import { loadSavedView } from "#/modules/pages/preparation/saved-view";
+
+import { savedViewRouteOptions } from "../-saved-view-page";
 
 export const Route = createFileRoute("/_authenticated/v/k/$slug")({
 	...savedViewRouteOptions,
-	component: KernelSavedView,
+	component: () => null,
 	loader: ({ params, context, abortController }) => {
 		const reference = { kind: "kernel", slug: params.slug } as const;
 		return context.runtime.runPromise(
@@ -14,7 +16,3 @@ export const Route = createFileRoute("/_authenticated/v/k/$slug")({
 		);
 	},
 });
-
-function KernelSavedView() {
-	return <SavedViewPage search={Route.useSearch()} loaded={Route.useLoaderData()} />;
-}
