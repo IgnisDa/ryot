@@ -34,9 +34,6 @@ type RunTiming = {
 export const isTerminalRunStatus = (status: PresentedRunStatus) =>
 	status === "completed" || status === "failed" || status === "cancelled" || status === "expired";
 
-export const formatRunCount = (formatters: Formatters, value: number) =>
-	formatters.number().format(Math.max(Math.round(value), 0));
-
 const runStatusIcons = {
 	pending: "clock",
 	blocked: "clock",

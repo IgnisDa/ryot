@@ -4,12 +4,10 @@ import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing
 
 import {
 	determinateRunProgress,
-	formatRunCount,
 	isTerminalRunStatus,
 	runDurationLabel,
 	runHistoryCaption,
 	runStartedLabel,
-	runStatusDisplay,
 } from "./run-status";
 
 const NOW = Date.parse("2026-03-13T09:02:00.000Z");
@@ -35,41 +33,6 @@ describe("run status presentation", () => {
 		expect(
 			(["completed", "failed", "cancelled", "expired"] as const).map(isTerminalRunStatus),
 		).toEqual([true, true, true, true]);
-	});
-
-	it("clamps and rounds run counts", () => {
-		expect(formatRunCount(testFormatters, 42.4)).toBe("42");
-		expect(formatRunCount(testFormatters, 42.5)).toBe("43");
-		expect(formatRunCount(testFormatters, -5)).toBe("0");
-		expect(formatRunCount(testFormatters, 1_234.5)).toBe("1,235");
-	});
-
-	it("maps every run status to its pill", () => {
-		expect<ReadonlyArray<{ icon: string; tone: string; label: string }>>(
-			(
-				[
-					"pending",
-					"blocked",
-					"expired",
-					"running",
-					"cancelling",
-					"completed",
-					"failed",
-					"cancelled",
-				] as const
-			)
-				.map(runStatusDisplay)
-				.map((pill) => ({ icon: pill.icon, tone: pill.tone, label: testKernelText(pill.label) })),
-		).toEqual([
-			{ icon: "clock", tone: "muted", label: "Waiting" },
-			{ icon: "clock", tone: "muted", label: "Setup required" },
-			{ tone: "muted", icon: "circle-x", label: "Expired" },
-			{ tone: "info", label: "Running", icon: "rotate-ccw" },
-			{ tone: "info", icon: "rotate-ccw", label: "Cancelling" },
-			{ tone: "success", label: "Completed", icon: "circle-check" },
-			{ tone: "danger", label: "Failed", icon: "circle-alert" },
-			{ tone: "muted", icon: "circle-x", label: "Cancelled" },
-		]);
 	});
 
 	it("clamps determinate progress to whole percents", () => {

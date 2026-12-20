@@ -56,7 +56,7 @@ const makePlan = (nativeApplicationId: OAuthLaunchPlan["client"]["nativeApplicat
 	} satisfies OAuthLaunchPlan;
 };
 
-const mountAuth = (plan: OAuthLaunchPlan) => {
+const mountAuth = (plan: OAuthLaunchPlan, path = "/auth") => {
 	const launched: OAuthLaunchPlan[] = [];
 	const changedServers: (null | ServerOrigin)[] = [];
 	const oauth = makeOAuthRouteStubs(
@@ -94,22 +94,25 @@ const mountAuth = (plan: OAuthLaunchPlan) => {
 	);
 	const router = getRouter(
 		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: ["/auth"] }),
+		createMemoryHistory({ initialEntries: [path] }),
 	);
 	render(<RouterProvider router={router} />);
-	return { launched, changedServers };
+	return { router, launched, changedServers };
 };
 
 describe("OAuth launch", () => {
 	it.live(
-		"opens web sign-in without waiting for the user",
+		"opens web sign-in and preserves the requested protected page",
 		() =>
 			Effect.gen(function* () {
 				const plan = makePlan(null);
-				const mounted = mountAuth(plan);
+				const mounted = mountAuth(plan, "/settings/account");
 
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "Opening sign-in" }));
 				yield* Effect.promise(() => waitFor(() => expect(mounted.launched).toEqual([plan])));
+				expect(mounted.router.state.location.search).toMatchObject({
+					redirect: "/settings/account",
+				});
 				expect(screen.queryByRole("button", { name: "Change server" })).toBeNull();
 			}),
 		testTimeout,

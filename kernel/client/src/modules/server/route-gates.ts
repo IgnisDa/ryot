@@ -3,10 +3,6 @@ import { type SafeRedirect, sanitizeRedirect } from "#/modules/server/redirect";
 
 type OnboardingCompletionDecision = Exclude<OnboardingGateDecision, { action: "stay" }>;
 
-type RootGateDecision =
-	| { readonly to: "/auth"; readonly action: "redirect" }
-	| { readonly to: "/onboarding"; readonly action: "redirect" };
-
 type OnboardingGateDecision =
 	| { readonly to: SafeRedirect; readonly action: "enter-instance-admin" }
 	| { readonly action: "stay"; readonly redirectTo: undefined | SafeRedirect }
@@ -15,14 +11,6 @@ type OnboardingGateDecision =
 			readonly action: "start-oauth";
 			readonly redirectTo: undefined | SafeRedirect;
 	  };
-
-export const decideRootGate = (
-	isNative: boolean,
-	server: null | ServerOrigin,
-): RootGateDecision => ({
-	action: "redirect",
-	to: isNative && server === null ? "/onboarding" : "/auth",
-});
 
 export function decideOnboardingGate(
 	isNative: boolean,

@@ -4,11 +4,7 @@ import { assert } from "@ryot-io/testing/assert";
 
 import { parseServerSelection } from "#/api/origin";
 import { sanitizeRedirect } from "#/modules/server/redirect";
-import {
-	decideOnboardingCompletion,
-	decideOnboardingGate,
-	decideRootGate,
-} from "#/modules/server/route-gates";
+import { decideOnboardingCompletion, decideOnboardingGate } from "#/modules/server/route-gates";
 
 describe("redirect sanitization", () => {
 	it.each([
@@ -45,12 +41,6 @@ describe("redirect sanitization", () => {
 describe("route gates", () => {
 	const result = parseServerSelection("https://example.com");
 	assert(result.ok);
-
-	it("always routes web to auth and keeps native onboarding", () => {
-		expect(decideRootGate(false, null)).toEqual({ to: "/auth", action: "redirect" });
-		expect(decideRootGate(true, null)).toEqual({ to: "/onboarding", action: "redirect" });
-		expect(decideRootGate(true, result.origin)).toEqual({ to: "/auth", action: "redirect" });
-	});
 
 	it("keeps safe intent while onboarding and uses it after connection", () => {
 		expect(decideOnboardingGate(true, null, "/library?tab=history")).toEqual({

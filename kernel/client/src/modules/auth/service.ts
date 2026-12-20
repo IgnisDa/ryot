@@ -36,11 +36,6 @@ class EndSessionOpenError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("EndSessionOpenError", { cause: Schema.Unknown }) {}
 
-export const toAuthSessionState = (session: SettledAuthSession) =>
-	session.status === "authenticated"
-		? { userId: session.user.id, status: "authenticated" as const }
-		: { status: "missing" as const };
-
 const isLostAuthorization = (error: OAuthTokenError) =>
 	error.reason === "invalid-grant" || error.reason === "missing-authorization";
 
