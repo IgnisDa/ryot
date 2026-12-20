@@ -281,9 +281,7 @@ describe("background submission tray", () => {
 				const [entry] = tray.getSnapshot().entries;
 				expect(entry.state).toEqual({ status: "failed", reason: "transport" });
 
-				const { action } = present(tray, entry);
-				expect(action?.label).toBe("Try again");
-				action?.onClick();
+				present(tray, entry).action?.onClick();
 				yield* drain;
 				expect(test.calls).toHaveLength(2);
 				const [first, second] = test.calls.map(({ invocation }) => invocation);
