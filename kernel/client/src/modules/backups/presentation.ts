@@ -118,6 +118,10 @@ export const backupRunFailureNotice = (failure: null | BackupRunFailure): Backup
 					label: kernelMessage("client.backups.failure.upload-expired.label"),
 					detail: kernelMessage("client.backups.failure.upload-expired.detail"),
 				})),
+				Match.when({ code: "history-changes-pending" }, () => ({
+					label: kernelMessage("client.backups.failure.history-changes-pending.label"),
+					detail: kernelMessage("client.backups.failure.history-changes-pending.detail"),
+				})),
 				Match.when({ code: "archive-invalid" }, ({ issue, maxCount }) =>
 					issue === "entry-too-large" ||
 					maxCount !== undefined ||

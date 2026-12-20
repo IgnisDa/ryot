@@ -364,6 +364,11 @@ const transientEvidenceSchemas = (context: {
 	return [...schemas.values()];
 };
 
+export class BackupFoldChangesPending extends Schema.TaggedError<
+	BackupFoldChangesPending,
+	{ readonly brand: unique symbol }
+>()("BackupFoldChangesPending", {}) {}
+
 export class BackupPluginUnreadable extends Schema.TaggedError<
 	BackupPluginUnreadable,
 	{ readonly brand: unique symbol }
@@ -1397,6 +1402,9 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 
 			const prepareExportSnapshot = Effect.fn("BackupExportSnapshot.prepareExportSnapshot")(
 				function* (userId: UserId, eventsPath: string, runId: BackupRunId) {
+					if (yield* exportRepository.hasUnsettledCalculatedEvents(userId)) {
+						return yield* new BackupFoldChangesPending();
+					}
 					yield* exportRepository.assertMetadataBounds(
 						userId,
 						ARCHIVE_LIMITS.maxMetadataEntryBytes,

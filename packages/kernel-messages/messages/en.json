@@ -692,6 +692,8 @@
 	"client.backups.failure.archive-damaged.label": "Archive damaged",
 	"client.backups.failure.archive-unsupported.detail": "Ryot can't open this zip file. Upload the original file exactly as Ryot exported it.",
 	"client.backups.failure.archive-unsupported.label": "Archive unsupported",
+	"client.backups.failure.history-changes-pending.detail": "Wait for your recent history changes to finish, then start a new backup. If the update failed, ask your server administrator for help.",
+	"client.backups.failure.history-changes-pending.label": "History changes still processing",
 	"client.backups.failure.limit-reached.detail": "This backup is too large to restore. Nothing in your account was changed.",
 	"client.backups.failure.limit-reached.label": "Backup too large",
 	"client.backups.failure.plugin-missing.detail": "This backup needs a plugin that isn't installed on this server. Install it, then restore again.",
@@ -1776,8 +1778,6 @@
 	"client.plugins.error.capture-not-found": "This capture is no longer available.",
 	"client.plugins.error.changes-conflict": "Your data changed while this was saving. Refresh and try again.",
 	"client.plugins.error.command-failed": "The plugin command failed.",
-	"client.plugins.error.data-impact-too-large": "This update would change too much of your existing data at once.",
-	"client.plugins.error.data-used-by-other-plugins": "This update would delete data that other plugins still use.",
 	"client.plugins.error.definition-referenced": "Your data still uses parts of this plugin that the update removes.",
 	"client.plugins.error.draft-revision-stale": "This draft changed. Refresh and try again.",
 	"client.plugins.error.entity-referenced": "Your library still has items from this plugin.",
@@ -1800,7 +1800,6 @@
 	"client.plugins.error.publisher-mismatch": "Your plugins use a different publisher. Change this plugin's publisher to yours and try again.",
 	"client.plugins.error.publisher-reserved": "This publisher is reserved for Ryot's own plugins. Choose another.",
 	"client.plugins.error.rebuild-required": "This archive wasn't built for this version of Ryot. Rebuild it with `ryot plugin build` and try again.",
-	"client.plugins.error.recorded-history-at-risk": "This update was blocked to protect your recorded history. The current version stays active.",
 	"client.plugins.error.referenced-definition-incompatible": "This update doesn't work with data you already have.",
 	"client.plugins.error.reserved-system-identity": "This package ID is reserved for Ryot's own plugins. Change the publisher in the plugin's package ID, rebuild it, and try again.",
 	"client.plugins.error.ryot-upgrade-required": "This archive needs Ryot {release} or later.",
@@ -2684,44 +2683,6 @@
 	"plugin-review.fold-input": {
 		"message": "{owner, select, dependency {Keeps derived data about your items in it} self {Keeps derived data about each one} other {Keeps derived data about each one}}",
 		"description": "Explains that a plugin's code keeps values it derives about items. With {owner} self, the items are of the type shown as the row's title; with {owner} dependency, they are in the other plugin it uses, whose name is the row's title."
-	},
-	"plugin-review.impact": "Changes to your data",
-	"plugin-review.impact.collection-memberships-removed": {
-		"message": "{count, plural, one {Removes # entry from your collections} other {Removes # entries from your collections}}",
-		"description": "Collection entries of the items of the removed type shown as the row's title, which a plugin update removes with them. {count} is how many."
-	},
-	"plugin-review.impact.default-backfilled": {
-		"message": "{type, select, entity {Fills in the default for {count, plural, one {# item} other {# items}}} event {Fills in the default for {count, plural, one {# event} other {# events}}} relationship {Fills in the default for {count, plural, one {# relationship} other {# relationships}}} other {Fills in the default for {count, plural, one {# relationship} other {# relationships}}}}",
-		"description": "Records a plugin update fills the field shown as the row's title in for, with its default value. {type} is entity, event or relationship; {count} is how many."
-	},
-	"plugin-review.impact.linked-events-removed": {
-		"message": "{count, plural, one {Deletes # event linked to them} other {Deletes # events linked to them}}",
-		"description": "Events linked to the items of the removed type shown as the row's title, which a plugin update deletes with them. {count} is how many."
-	},
-	"plugin-review.impact.links-removed": {
-		"message": "{count, plural, one {Deletes # link to other items} other {Deletes # links to other items}}",
-		"description": "Links from the items of the removed type shown as the row's title to other items, which a plugin update deletes with them. {count} is how many."
-	},
-	"plugin-review.impact.property-removed": {
-		"message": "{type, select, entity {Clears it from {count, plural, one {# item} other {# items}}} event {Clears it from {count, plural, one {# event} other {# events}}} relationship {Clears it from {count, plural, one {# relationship} other {# relationships}}} other {Clears it from {count, plural, one {# relationship} other {# relationships}}}}",
-		"description": "Records a plugin update clears the field shown as the row's title from. {type} is entity, event or relationship; {count} is how many."
-	},
-	"plugin-review.impact.references-cleared": {
-		"message": "{count, plural, one {Clears references to them from # event} other {Clears references to them from # events}}",
-		"description": "Events whose references to the deleted records of the removed type shown as the row's title a plugin update clears. {count} is how many events."
-	},
-	"plugin-review.impact.settings": "Preferences",
-	"plugin-review.impact.settings-dropped": {
-		"message": "{count, plural, one {Resets # choice that no longer applies} other {Resets # choices that no longer apply}}",
-		"description": "Stored preference choices that a plugin update resets because they are no longer valid. {count} is how many."
-	},
-	"plugin-review.impact.type-removed": {
-		"message": "{type, select, entity {Deletes {count, plural, one {# item} other {# items}}} event {Deletes {count, plural, one {# event} other {# events}}} relationship {Deletes {count, plural, one {# relationship} other {# relationships}}} signal {Deletes {count, plural, one {# subscription} other {# subscriptions}}} other {Deletes {count, plural, one {# subscription} other {# subscriptions}}}}",
-		"description": "Records a plugin update deletes along with the type shown as the row's title. {type} is entity, event, relationship or signal; {count} is how many."
-	},
-	"plugin-review.impact.values-removed": {
-		"message": "{type, select, entity {Clears values that no longer fit from {count, plural, one {# item} other {# items}}} event {Clears values that no longer fit from {count, plural, one {# event} other {# events}}} relationship {Clears values that no longer fit from {count, plural, one {# relationship} other {# relationships}}} other {Clears values that no longer fit from {count, plural, one {# relationship} other {# relationships}}}}",
-		"description": "Records whose values for the field shown as the row's title a plugin update clears because they no longer fit. {type} is entity, event or relationship; {count} is how many."
 	},
 	"plugin-review.import-source": "New import",
 	"plugin-review.infrequent-schedule": "Runs on a schedule your server sets",

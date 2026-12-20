@@ -157,6 +157,11 @@ as an `absorbed` row with a map of every archived entity and event ID it found i
 as a segment of a colon-separated string. The rebuild hands both to the fold, so what the plugin remembers
 beyond its events survives, and a merge moves a value the same way.
 
+If an edit or deletion of a calculated event still needs its fold to record the correction, export
+retries briefly before taking the snapshot. If the correction is still unresolved, the run asks the
+user to start a new backup after processing finishes. This keeps an incomplete correction out of
+the archive.
+
 After the complete event stream is inserted, restore checks declared event-group consistency with
 set-based SQL. It does not load account history into memory or recapture immutable recorded properties
 from current metadata. An inconsistent group rolls back the restore as an invalid event archive entry.
