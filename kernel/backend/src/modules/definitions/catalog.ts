@@ -99,9 +99,6 @@ export const resolveDeclaredQuery = (
 
 export type ResolvedDeclaredQuery = NonNullable<ReturnType<typeof resolveDeclaredQuery>>;
 
-export const declaredQueryParameters = (query: ResolvedDeclaredQuery) =>
-	query.kind === "document" ? query.document.parameters : query.parameters;
-
 export type UserPlugin = typeof schema.userPlugin.$inferSelect & {
 	readonly isAccountDisabled: boolean;
 };
@@ -675,24 +672,37 @@ export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
 				return (yield* catalogs([revisionId])).revisions.get(revisionId) ?? emptyRevision;
 			});
 
+			const queryRevision = Effect.fn("DefinitionCatalog.queryRevision")(function* (
+				userId: string,
+				reference: PluginPackageReference,
+				context?: { readonly pluginId: string; readonly pluginRevisionId: string },
+			) {
+				const installed = (yield* userPlugins(userId)).find(isReadyPackage(reference));
+				if (!installed) {
+					return null;
+				}
+				return {
+					pluginId: PluginId.make(installed.pluginId),
+					revisionId:
+						context?.pluginId === installed.pluginId
+							? context.pluginRevisionId
+							: installed.activeRevisionId,
+				};
+			});
+
 			const declaredQuery = Effect.fn("DefinitionCatalog.declaredQuery")(function* (
 				userId: string,
 				reference: PluginPackageReference,
 				query: string,
 				context?: { readonly pluginId: string; readonly pluginRevisionId: string },
 			) {
-				const installed = (yield* forUser(userId)).plugins.find(isReadyPackage(reference));
-				if (!installed) {
+				const pin = yield* queryRevision(userId, reference, context);
+				if (!pin) {
 					return null;
 				}
-				const revisionId =
-					context?.pluginId === installed.pluginId
-						? context.pluginRevisionId
-						: installed.activeRevisionId;
-				const declaration = (yield* revision(revisionId)).sections.queries?.[query];
-				const pluginId = PluginId.make(installed.pluginId);
-				const resolved = declaration && resolveDeclaredQuery(pluginId, declaration);
-				return resolved ? { pluginId, revisionId, query: resolved } : null;
+				const declaration = (yield* revision(pin.revisionId)).sections.queries?.[query];
+				const resolved = declaration && resolveDeclaredQuery(pin.pluginId, declaration);
+				return resolved ? { ...pin, query: resolved } : null;
 			});
 
 			return {
@@ -701,6 +711,7 @@ export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
 				revision,
 				userPlugins,
 				declaredQuery,
+				queryRevision,
 				globalPlugins,
 				listUserPlugins,
 				replaceKernel: Effect.sync(() => {

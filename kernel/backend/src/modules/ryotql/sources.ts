@@ -1,12 +1,15 @@
 import type { DbError } from "@ryot-io/contract/errors";
-import { ownerIdentityReference } from "@ryot-io/contract/modules/plugins/references";
-import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { NamedQuery, RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import { decodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import type { ExecutionRequest, ExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
-import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
+import {
+	EntityBrowserSavedViewSettings,
+	ResultsTableSavedViewSettings,
+} from "@ryot-io/contract/modules/saved-views/schemas";
 import { EntityId, PluginId, PluginRevisionId, UserId } from "@ryot-io/contract/schema/brands";
-import { and, entitySchemaPredicate, or, table } from "@ryot-io/ryotql";
+import type { Entitlement } from "@ryot-io/contract/schema/entitlement";
+import { column, table } from "@ryot-io/ryotql";
 import { membershipCollectionIds, type MembershipSource } from "@ryot-io/ryotql-recipes/controls";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
@@ -30,27 +33,71 @@ import type { RyotQLAuthorityScope } from "./catalog";
 import { sourceUnavailable } from "./errors";
 
 export type ScriptSource = {
+	readonly pin: QueryPin;
 	readonly kind: "script";
 	readonly identity: string;
 	readonly declaration: Extract<ResolvedDeclaredQuery, { readonly kind: "script" }>;
-	readonly pin: {
-		readonly draft: boolean;
-		readonly pluginId: PluginId;
-		readonly revisionId: PluginRevisionId;
+};
+
+type QueryPin = {
+	readonly draft: boolean;
+	readonly pluginId: PluginId;
+	readonly revisionId: PluginRevisionId;
+};
+
+type SavedViewResult =
+	| { readonly kind: "count" }
+	| { readonly kind: "ids"; readonly rowKeys: readonly string[] }
+	| { readonly entityAlias: string; readonly kind: "ids" | "count" };
+
+export const projectSavedViewResult = (query: NamedQuery, result: SavedViewResult): NamedQuery => {
+	if (query.output.type !== "rows") {
+		return query;
+	}
+	const id =
+		"entityAlias" in result ? column(table("entity", result.entityAlias), "id") : undefined;
+	if (result.kind === "count") {
+		return {
+			...query,
+			output: {
+				type: "aggregate",
+				measures: [
+					{
+						key: "count",
+						aggregation: id ? { expr: id, function: "countDistinct" } : { function: "count" },
+					},
+				],
+			},
+		};
+	}
+	const { include: _, presentation: _presentation, ...output } = query.output;
+	return {
+		...query,
+		output: {
+			...output,
+			pagination: { limit: 100 },
+			fields:
+				"rowKeys" in result
+					? output.fields.filter((field) => "key" in field && result.rowKeys.includes(field.key))
+					: [{ key: "id", expr: column(table("entity", result.entityAlias), "id") }],
+		},
 	};
 };
 
+export type ResolvedSource = ScriptSource | DocumentSource;
+
 export type DocumentSource = {
+	readonly pin?: QueryPin;
 	readonly kind: "document";
 	readonly identity: string;
 	readonly document: RyotQLDocument;
+	readonly result?: SavedViewResult;
+	readonly entitlement?: Entitlement;
 	readonly selectedQuery?: string | undefined;
 	readonly values: Omit<ExecutionRequest, "source">;
 	/** The plugin revision whose declarations the source's document reads in place of its plugin's. */
 	readonly definitionContext?: DefinitionReadContext;
 };
-
-type ResolvedSource = ScriptSource | DocumentSource;
 
 type DeclaredSource = NonNullable<
 	Effect.Success<ReturnType<DefinitionCatalog["Service"]["declaredQuery"]>>
@@ -62,21 +109,24 @@ const declaredSource = (
 	context: undefined | DefinitionReadContext,
 ): ResolvedSource => {
 	const { query, pluginId, revisionId } = declared;
+	const pin = {
+		pluginId,
+		revisionId: PluginRevisionId.make(revisionId),
+		draft: context?.draft === true && context.pluginId === pluginId,
+	};
 	if (query.kind === "script") {
 		return {
+			pin,
 			kind: "script",
 			declaration: query,
 			identity: stableStringify({ source, revisionId }),
-			pin: {
-				pluginId,
-				revisionId: PluginRevisionId.make(revisionId),
-				draft: context?.draft === true && context.pluginId === pluginId,
-			},
 		};
 	}
 	return {
+		pin,
 		values: {},
 		kind: "document",
+		...(query.entitlement === undefined ? {} : { entitlement: query.entitlement }),
 		document: query.document,
 		identity: stableStringify({ source, revisionId, document: query.document }),
 		...(context === undefined ? {} : { definitionContext: context }),
@@ -139,6 +189,68 @@ export class RyotQLSources extends Context.Service<RyotQLSources>()(
 						query,
 						pluginId: definitionContext.pluginId,
 						revisionId: definitionContext.pluginRevisionId,
+					},
+				};
+			});
+			const savedViewSource = Effect.fnUntraced(function* (
+				view: Effect.Success<ReturnType<typeof savedViews.findByReference>>,
+				source: Extract<ExecutionSource, { kind: "savedView" }>,
+			): Effect.fn.Return<DocumentSource, RyotQLBadRequest> {
+				const document = view?.dataSources;
+				if (!view || view.isHidden || !document || !Object.hasOwn(document.queries, source.query)) {
+					return yield* sourceUnavailable("savedView");
+				}
+				let result: undefined | SavedViewResult;
+				if (source.result !== undefined) {
+					if (
+						view.renderer.kind !== "kernel" ||
+						document.queries[source.query]?.output.type !== "rows"
+					) {
+						return yield* sourceUnavailable("savedView");
+					}
+					if (
+						view.renderer.name === "entity-browser" ||
+						view.renderer.name === "collection-browser"
+					) {
+						const settings = yield* Schema.decodeUnknownEffect(EntityBrowserSavedViewSettings)(
+							view.settings,
+						).pipe(Effect.mapError(() => sourceUnavailable("savedView")));
+						if (
+							source.query !== settings.sourceName &&
+							!(source.query === "librarySearch" && source.result === "count")
+						) {
+							return yield* sourceUnavailable("savedView");
+						}
+						result = { kind: source.result, entityAlias: settings.subject.entityAlias };
+					} else if (view.renderer.name === "results-table") {
+						const settings = yield* Schema.decodeUnknownEffect(ResultsTableSavedViewSettings)(
+							view.settings,
+						).pipe(Effect.mapError(() => sourceUnavailable("savedView")));
+						if (source.query !== settings.sourceName) {
+							return yield* sourceUnavailable("savedView");
+						}
+						result =
+							source.result === "count"
+								? { kind: "count" }
+								: { kind: "ids", rowKeys: settings.rowKeyFields };
+					} else {
+						return yield* sourceUnavailable("savedView");
+					}
+				}
+				return {
+					document,
+					kind: "document",
+					selectedQuery: source.query,
+					...(result === undefined ? {} : { result }),
+					identity: stableStringify({
+						source,
+						revision: view.revision,
+						document: view.dataSources,
+					}),
+					values: {
+						arguments: view.arguments,
+						...(view.filter === undefined ? {} : { filter: view.filter }),
+						...(view.sort === undefined ? {} : { sort: view.sort }),
 					},
 				};
 			});
@@ -207,49 +319,10 @@ export class RyotQLSources extends Context.Service<RyotQLSources>()(
 				}
 
 				if (source.kind === "savedView") {
-					const view = yield* savedViews.findByReference(
-						UserId.make(scope.userId),
-						source.reference,
+					return yield* savedViewSource(
+						yield* savedViews.findByReference(UserId.make(scope.userId), source.reference),
+						source,
 					);
-					let query = view?.dataSources?.queries[source.query];
-					if (!view || !query || view.isHidden || !view.dataSources) {
-						return yield* sourceUnavailable("savedView");
-					}
-					let document = view.dataSources;
-					if (
-						view.renderer.kind === "kernel" &&
-						(view.renderer.name === "entity-browser" || view.renderer.name === "collection-browser")
-					) {
-						const settings = yield* Schema.decodeUnknownEffect(EntityBrowserSavedViewSettings)(
-							view.settings,
-						).pipe(Effect.mapError(() => sourceUnavailable("savedView")));
-						const subject = table("entity", settings.subject.entityAlias);
-						const guard = or(
-							...settings.subject.schemas.map(({ slug, owner }) =>
-								entitySchemaPredicate(subject, slug, ownerIdentityReference(owner)),
-							),
-						);
-						query = {
-							...query,
-							where: and(...(query.where === undefined ? [] : [query.where]), guard),
-						};
-						document = { ...document, queries: { ...document.queries, [source.query]: query } };
-					}
-					return {
-						document,
-						kind: "document",
-						selectedQuery: source.query,
-						identity: stableStringify({
-							source,
-							revision: view.revision,
-							document: view.dataSources,
-						}),
-						values: {
-							arguments: view.arguments,
-							...(view.filter === undefined ? {} : { filter: view.filter }),
-							...(view.sort === undefined ? {} : { sort: view.sort }),
-						},
-					};
 				}
 				const declared = yield* catalogs.declaredQuery(
 					scope.userId,
@@ -264,6 +337,56 @@ export class RyotQLSources extends Context.Service<RyotQLSources>()(
 					return yield* sourceUnavailable("plugin");
 				}
 				return declaredSource(source, declared, scope.definitionContext);
+			});
+			const isCurrentRevision = Effect.fn("RyotQLSources.isCurrentRevision")(function* (
+				scope: RyotQLAuthorityScope,
+				source: ExecutionSource,
+				resolved: ResolvedSource,
+			) {
+				if (scope.type !== "user") {
+					return true;
+				}
+				const context =
+					source.kind === "plugin-draft"
+						? {
+								draft: true as const,
+								pluginId: PluginId.make(source.pluginId),
+								pluginRevisionId: PluginRevisionId.make(source.revisionId),
+							}
+						: scope.definitionContext;
+				if (context?.draft) {
+					const [draft] = yield* session.run((db) =>
+						db
+							.select({ id: plugin.id })
+							.from(plugin)
+							.where(
+								sqlAnd(
+									eq(plugin.id, context.pluginId),
+									isOwnDraftRevision(
+										context,
+										scope.userId,
+										source.kind === "plugin-draft" ? source.draftRevision : undefined,
+									),
+								),
+							)
+							.limit(1),
+					);
+					if (!draft) {
+						return false;
+					}
+				}
+				const inner = source.kind === "plugin-draft" ? source.source : source;
+				if (
+					inner.kind === "plugin" &&
+					resolved.pin !== undefined &&
+					!(source.kind === "plugin-draft" && resolved.pin.draft)
+				) {
+					const pin = yield* catalogs.queryRevision(scope.userId, inner, context);
+					return (
+						pin?.pluginId === resolved.pin.pluginId && pin.revisionId === resolved.pin.revisionId
+					);
+				}
+				return true;
 			});
 			const entitySource = Effect.fn("RyotQLSources.entitySource")(function* (
 				scope: RyotQLAuthorityScope,
@@ -297,11 +420,15 @@ export class RyotQLSources extends Context.Service<RyotQLSources>()(
 				const settings = yield* Schema.decodeUnknownEffect(EntityBrowserSavedViewSettings)(
 					view.settings,
 				).pipe(Effect.mapError(() => sourceUnavailable("savedView")));
-				return {
+				const savedView = {
 					kind: "savedView" as const,
 					query: settings.sourceName,
 					reference: source.reference,
+				};
+				return {
+					kind: "savedView" as const,
 					subjectAlias: settings.subject.entityAlias,
+					resolved: yield* savedViewSource(view, savedView),
 				};
 			});
 
@@ -333,7 +460,7 @@ export class RyotQLSources extends Context.Service<RyotQLSources>()(
 				}
 				return sources;
 			});
-			return { resolve, draftQuery, entitySource, membershipSources };
+			return { resolve, entitySource, isCurrentRevision, membershipSources };
 		}),
 	},
 ) {

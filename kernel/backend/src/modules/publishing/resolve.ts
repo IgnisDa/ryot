@@ -29,6 +29,7 @@ import {
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type { RyotQLResult } from "@ryot-io/contract/modules/ryotql/language";
 import type { ExecutionRequest, ExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
+import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
 import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
 import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
@@ -741,7 +742,14 @@ export class PageResolver extends Context.Service<PageResolver>()(
 					return null;
 				}
 				const { name, icon: _icon, reference: _reference, ...listing } = view;
-				const ids: ExecutionSource = { reference, query: "ids", kind: "savedView" };
+				const settings = Schema.decodeUnknownOption(EntityBrowserSavedViewSettings)(
+					listing.settings,
+				);
+				if (Option.isNone(settings)) {
+					return null;
+				}
+				const query = settings.value.sourceName;
+				const ids: ExecutionSource = { query, reference, result: "ids", kind: "savedView" };
 				const page = yield* unlessLocked(
 					readAllPages(
 						(after) =>
@@ -750,9 +758,9 @@ export class PageResolver extends Context.Service<PageResolver>()(
 									source: ids,
 									...(source.sort === undefined ? {} : { sort: source.sort }),
 									...(source.filter === undefined ? {} : { filter: source.filter }),
-									pages: { ids: after === undefined ? {} : { after } },
+									pages: { [query]: after === undefined ? {} : { after } },
 								}),
-								(response) => Effect.fromResult(decodeSavedViewIds(response)),
+								(response) => Effect.fromResult(decodeSavedViewIds(query)(response)),
 							),
 						{ maxItems: source.limit ?? MAX_LIST_ITEMS },
 					),

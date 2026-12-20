@@ -30,6 +30,7 @@ const executionSources = <Document extends Schema.Top>(document: Document) => {
 				query: Schema.NonEmptyString,
 				reference: SavedViewReference,
 				kind: Schema.Literal("savedView"),
+				result: Schema.optional(Schema.Literals(["count", "ids"])),
 			}),
 			plugin,
 		] as const,
