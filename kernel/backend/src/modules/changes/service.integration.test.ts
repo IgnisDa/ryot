@@ -1661,6 +1661,7 @@ layer(testLayer(false))((test) => {
 						),
 					),
 				).toBe(1);
+				expect((yield* eventRow(input, "policy-event-0"))?.entityId).toBe(target);
 				expect(
 					yield* policyRunsOf(
 						commitScriptChanges(
@@ -1729,37 +1730,6 @@ layer(testLayer(false))((test) => {
 					nextCommand(input),
 				);
 				expect(yield* rowsOf).toEqual({ events: [], entities: [], relationships: [] });
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"merges one entity's data into another",
-		() =>
-			Effect.gen(function* () {
-				const input = yield* fixture();
-				const root = yield* commitUserCommand(input);
-				const target = targetOf(input);
-				yield* commitScriptChanges(
-					{
-						entities: {
-							merges: [{ mergeInto: target, mergeFrom: root.entityId, entitySchemaSlug: "record" }],
-						},
-					},
-					nextCommand(input),
-				);
-				const moved = yield* input.session.run((db) =>
-					db
-						.select({ entityId: tables.event.entityId })
-						.from(tables.event)
-						.where(
-							inArray(
-								tables.event.id,
-								root.events.map(({ eventId }) => eventId),
-							),
-						),
-				);
-				expect(moved).toEqual([{ entityId: target }]);
 			}),
 		testTimeout,
 	);

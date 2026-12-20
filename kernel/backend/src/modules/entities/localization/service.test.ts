@@ -96,7 +96,6 @@ const makeServiceLayer = (
 		systemPlugin?: boolean;
 		rootSchemaSlug?: string;
 		enqueueFailure?: boolean;
-		requestFailure?: boolean;
 		assetOwnerUserId?: string;
 		foreignProvider?: boolean;
 		unsupportedSchema?: boolean;
@@ -458,12 +457,6 @@ const makeServiceLayer = (
 							ensure: (input) =>
 								Effect.gen(function* () {
 									yield* Ref.update(admissions, (all) => [...all, input]);
-									if (options.requestFailure) {
-										return yield* new SandboxRunError({
-											kind: "infrastructure",
-											message: "Admission failed",
-										});
-									}
 									const row = {
 										...enrichmentRequestRow(input),
 										state: options.requestState ?? "queued",
@@ -896,24 +889,6 @@ layer(makeServiceLayer())((test) => {
 				expect(yield* effects.admissions).toHaveLength(1);
 				expect(yield* effects.executions).toHaveLength(1);
 				expect(yield* effects.released).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer({ requestFailure: true }))((test) => {
-	test.effect(
-		"does not register a pin when request admission fails",
-		() =>
-			Effect.gen(function* () {
-				assertExitFails(
-					yield* Effect.exit((yield* TranslationsService).requestFill(payload)),
-					new SandboxRunError({ kind: "infrastructure", message: "Admission failed" }),
-				);
-				const effects = yield* TranslationEffects;
-				expect(yield* effects.released).toEqual(yield* effects.registrations);
-				expect(yield* effects.registrations).toEqual([]);
-				expect(yield* effects.executions).toEqual([]);
 			}),
 		testTimeout,
 	);

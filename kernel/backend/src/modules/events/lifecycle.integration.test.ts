@@ -1150,26 +1150,6 @@ describe("Event lifecycle PostgreSQL", () => {
 						expect(result.failure).toBeNull();
 						expect(result.count).toBe(1);
 						expect(yield* Ref.get(transactionCount)).toBe(1);
-					}),
-				testTimeout,
-			);
-		},
-	);
-
-	layer(Layer.merge(lifecycleDatabaseLayer(true), workflowLayer))(
-		"event lifecycle harness",
-		(test) => {
-			test.effect(
-				"creates a no-policy event in one transaction",
-				() =>
-					Effect.gen(function* () {
-						const session = yield* DatabaseSession;
-						const created = yield* runCreate({
-							userId,
-							command: command("direct-http-create"),
-							payload: [{ entityId, eventSchemaSlug, properties: { rating: 4 } }],
-						});
-						expect(created).toMatchObject({ count: 1, failure: null });
 						expect(yield* session.run((db) => db.select().from(tables.event))).toHaveLength(1);
 					}),
 				testTimeout,

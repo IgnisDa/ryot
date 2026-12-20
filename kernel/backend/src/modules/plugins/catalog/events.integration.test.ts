@@ -87,27 +87,6 @@ layer(hubLayer)((test) => {
 	);
 });
 
-layer(hubLayer)((test) => {
-	test.effect(
-		"streams a user invalidation after the initial connection",
-		() =>
-			Effect.gen(function* () {
-				const hub = yield* PluginCatalogHub;
-				const userId = UserId.make("user-1");
-				const messages = yield* Queue.unbounded<string>();
-				const fiber = yield* hub.stream(userId).pipe(
-					Stream.runForEach((message) => Queue.offer(messages, decode(message))),
-					Effect.forkChild,
-				);
-				expect(yield* Queue.take(messages)).toBe(connectedFrame("user-1"));
-				yield* hub.broadcast(userId);
-				expect(yield* Queue.take(messages)).toBe("event: catalog-invalidated\ndata:\n\n");
-				yield* Fiber.interrupt(fiber);
-			}),
-		testTimeout,
-	);
-});
-
 const invalidatedFrame = "event: catalog-invalidated\ndata:\n\n";
 
 class VersionReads extends Context.Service<

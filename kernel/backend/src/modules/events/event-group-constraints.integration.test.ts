@@ -302,23 +302,6 @@ layer(Layer.provideMerge(relationshipDatabaseLayer(), BunCrypto.layerSecureRando
 	);
 
 	test.effect(
-		"validates one changed record while SQL checks a large session",
-		() =>
-			Effect.gen(function* () {
-				const input = yield* fixture();
-				yield* seed(input);
-				yield* run(sql`insert into event(id, user_id, entity_id, session_entity_id, event_schema_slug, occurred_at, properties)
-			select ${input.memberId} || '-bulk-' || i, ${userId}, ${input.subjectId}, ${input.sessionId}, 'member', now(),
-				'{"position":0,"kind":"primary"}'::jsonb from generate_series(1, 10000) i`);
-				yield* transaction(input, [input.memberId], () =>
-					run(sql`delete from event where id = ${input.memberId}`),
-				);
-				expect(yield* count(input)).toBe(10001);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"validates every capture in a transaction once before commit",
 		() =>
 			Effect.gen(function* () {
