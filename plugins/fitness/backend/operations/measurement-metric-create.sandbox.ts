@@ -2,21 +2,16 @@ import { rootEntity } from "@ryot-io/plugin-backend-sdk/core";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import {
-	MeasurementMetricCreateInput,
-	MeasurementMetricCreateOutput,
-} from "../../shared/measurement-metric-operations";
 import { measurementMetricKey, measurementMetricUnit } from "../../shared/measurement-metrics";
 import { measurementMetricProperties } from "../../shared/measurement-properties";
+import { measurementMetricCreateContract } from "../../shared/operation-contracts";
 import { measurementMetricIds, measurementMetricPinChanges } from "./measurement-pins";
 
 const AUTO_PINNED_METRICS = 2;
 
 export default defineOperation({
 	name: "Create measurement metric",
-	slug: "measurement-metric-create",
-	input: MeasurementMetricCreateInput,
-	output: MeasurementMetricCreateOutput,
+	contract: measurementMetricCreateContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

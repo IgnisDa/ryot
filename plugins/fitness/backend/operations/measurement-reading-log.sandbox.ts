@@ -1,24 +1,19 @@
 import { createEventChange, existingEntity, rootEntity } from "@ryot-io/plugin-backend-sdk/core";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { EntityId, NumericActionInput } from "@ryot-io/plugin-kit/schema";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { EntityId } from "@ryot-io/plugin-kit/schema";
 
 import {
 	measurementEntryEntity,
 	measurementReadingProperties,
 } from "../../shared/measurement-properties";
-import {
-	MeasurementReadingLogInput,
-	MeasurementReadingLogOutput,
-} from "../../shared/measurement-reading-operations";
 import { catalogMessage } from "../../shared/messages.generated";
+import { measurementReadingLogContract } from "../../shared/operation-contracts";
 import { requireMeasurementMetrics } from "./measurement-readings";
 
 export default defineOperation({
-	slug: "measurement-reading-log",
 	name: "Log measurement readings",
-	output: MeasurementReadingLogOutput,
-	input: Schema.Union([MeasurementReadingLogInput, NumericActionInput]),
+	contract: measurementReadingLogContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

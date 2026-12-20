@@ -3,14 +3,12 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EventId } from "@ryot-io/plugin-kit/schema";
 
-import { ExerciseNoteDeleteInput, ExerciseNoteOutput } from "../../shared/exercise-note-operations";
+import { exerciseNoteDeleteContract } from "../../shared/operation-contracts";
 import { requireExerciseNote } from "./exercise-notes";
 
 export default defineOperation({
-	output: ExerciseNoteOutput,
 	name: "Delete exercise note",
-	slug: "exercise-note-delete",
-	input: ExerciseNoteDeleteInput,
+	contract: exerciseNoteDeleteContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

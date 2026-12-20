@@ -1,16 +1,11 @@
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import {
-	WorkoutDeleteInputSchema,
-	WorkoutDeleteOutputSchema,
-} from "../../shared/workout-delete-operations";
+import { workoutTemplateDeleteContract } from "../../shared/operation-contracts";
 
 export default defineOperation({
 	name: "Delete workout template",
-	slug: "workout-template-delete",
-	input: WorkoutDeleteInputSchema,
-	output: WorkoutDeleteOutputSchema,
+	contract: workoutTemplateDeleteContract,
 	run: (input) =>
 		Effect.succeed({
 			output: { entityId: input.entityId },

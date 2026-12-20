@@ -4,20 +4,15 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId, type JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import {
-	ExerciseOverrideUpdateInputSchema,
-	ExerciseOverrideUpdateOutputSchema,
-} from "../../shared/workout-editor-operations";
+import { exerciseOverrideUpdateContract } from "../../shared/operation-contracts";
 import {
 	workoutEditorExercisesRecipe,
 	workoutEditorMembershipRecipe,
 } from "../../shared/workout-editor-recipes";
 
 export default defineOperation({
-	slug: "exercise-override-update",
 	name: "Update exercise preferences",
-	input: ExerciseOverrideUpdateInputSchema,
-	output: ExerciseOverrideUpdateOutputSchema,
+	contract: exerciseOverrideUpdateContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

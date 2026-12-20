@@ -1,17 +1,12 @@
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 
-import {
-	WorkoutEditorSaveInputSchema,
-	WorkoutEditorSaveOutputSchema,
-} from "../../shared/workout-editor-operations";
+import { workoutEditorSaveContract } from "../../shared/operation-contracts";
 import { saveWorkoutEditor } from "./workout-editor-save";
 
 export default defineOperation({
 	run: saveWorkoutEditor,
-	slug: "workout-editor-save",
 	name: "Save workout or template",
-	input: WorkoutEditorSaveInputSchema,
-	output: WorkoutEditorSaveOutputSchema,
+	contract: workoutEditorSaveContract,
 	public: {
 		auth: "user",
 		title: "Save workout",

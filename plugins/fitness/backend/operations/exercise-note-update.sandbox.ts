@@ -3,14 +3,12 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EventId, reviewPropertiesPatch } from "@ryot-io/plugin-kit/schema";
 
-import { ExerciseNoteOutput, ExerciseNoteUpdateInput } from "../../shared/exercise-note-operations";
+import { exerciseNoteUpdateContract } from "../../shared/operation-contracts";
 import { requireExerciseNote } from "./exercise-notes";
 
 export default defineOperation({
-	output: ExerciseNoteOutput,
 	name: "Update exercise note",
-	slug: "exercise-note-update",
-	input: ExerciseNoteUpdateInput,
+	contract: exerciseNoteUpdateContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

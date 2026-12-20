@@ -10,19 +10,14 @@ import { entityEventScopeRevisionRecipe } from "@ryot-io/plugin-kit/ryotql";
 import { EventId } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
+import { workoutTimeCorrectionContract } from "../../shared/operation-contracts";
 import { applyWorkoutTimes } from "../../shared/workout-editor-properties";
 import { decodeWorkoutEditorBaseline } from "../../shared/workout-editor-recipes";
-import {
-	WorkoutTimeCorrectionInputSchema,
-	WorkoutTimeCorrectionOutputSchema,
-} from "../../shared/workout-time-operations";
 import { readWorkoutOccurrences } from "./workout-occurrences";
 
 export default defineOperation({
 	name: "Correct workout times",
-	slug: "workout-time-correction",
-	input: WorkoutTimeCorrectionInputSchema,
-	output: WorkoutTimeCorrectionOutputSchema,
+	contract: workoutTimeCorrectionContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

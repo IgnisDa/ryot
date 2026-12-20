@@ -3,20 +3,15 @@ import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId } from "@ryot-io/plugin-kit/schema";
 
-import {
-	MEASUREMENT_PIN_LIMIT,
-	MeasurementMetricPinInput,
-	MeasurementMetricPinOutput,
-} from "../../shared/measurement-metric-operations";
+import { MEASUREMENT_PIN_LIMIT } from "../../shared/measurement-metric-operations";
 import { catalogMessage } from "../../shared/messages.generated";
+import { measurementMetricPinContract } from "../../shared/operation-contracts";
 import { measurementMetricPinChanges, pinnedMeasurementMetricIds } from "./measurement-pins";
 import { requireMeasurementMetrics } from "./measurement-readings";
 
 export default defineOperation({
 	name: "Pin measurement metric",
-	slug: "measurement-metric-pin",
-	input: MeasurementMetricPinInput,
-	output: MeasurementMetricPinOutput,
+	contract: measurementMetricPinContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

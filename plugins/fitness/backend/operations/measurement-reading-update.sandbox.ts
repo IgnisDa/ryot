@@ -16,10 +16,7 @@ import {
 	measurementEntryProperties,
 	measurementReadingProperties,
 } from "../../shared/measurement-properties";
-import {
-	MeasurementReadingOutput,
-	MeasurementReadingUpdateInput,
-} from "../../shared/measurement-reading-operations";
+import { measurementReadingUpdateContract } from "../../shared/operation-contracts";
 import {
 	readMeasurementEntryReadings,
 	requireMeasurementEntry,
@@ -27,10 +24,8 @@ import {
 } from "./measurement-readings";
 
 export default defineOperation({
-	output: MeasurementReadingOutput,
-	slug: "measurement-reading-update",
 	name: "Update measurement readings",
-	input: MeasurementReadingUpdateInput,
+	contract: measurementReadingUpdateContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

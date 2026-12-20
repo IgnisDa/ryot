@@ -9,15 +9,12 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { readAllPages } from "@ryot-io/plugin-kit/ryotql";
 
 import {
-	ExerciseMergeInputSchema,
-	ExerciseMergeOutputSchema,
-} from "../../shared/exercise-merge-operations";
-import {
 	exerciseMergeLinksRecipe,
 	exerciseMergeSubjectsRecipe,
 	exerciseMergeTemplatesRecipe,
 } from "../../shared/exercise-merge-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
+import { exerciseMergeContract } from "../../shared/operation-contracts";
 import { WorkoutEditorPropertiesSchema } from "../../shared/workout-editor-recipes";
 
 const reference = { kind: "self" } as const;
@@ -47,9 +44,7 @@ const swapTemplateExercise = (
 
 export default defineOperation({
 	name: "Merge exercise",
-	slug: "exercise-merge",
-	input: ExerciseMergeInputSchema,
-	output: ExerciseMergeOutputSchema,
+	contract: exerciseMergeContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

@@ -2,17 +2,12 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId } from "@ryot-io/plugin-kit/schema";
 
-import {
-	MeasurementReadingDeleteInput,
-	MeasurementReadingOutput,
-} from "../../shared/measurement-reading-operations";
+import { measurementReadingDeleteContract } from "../../shared/operation-contracts";
 import { requireMeasurementEntry } from "./measurement-readings";
 
 export default defineOperation({
-	output: MeasurementReadingOutput,
-	slug: "measurement-reading-delete",
 	name: "Delete measurement readings",
-	input: MeasurementReadingDeleteInput,
+	contract: measurementReadingDeleteContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",
