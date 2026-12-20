@@ -520,11 +520,15 @@ const inspectScriptDefinition = (
 		}
 	}
 	const { kind } = definitionHelpers[helper];
-	const missing = requiredDefinitionProperties[kind].filter((name) => !declared.has(name));
+	const required =
+		kind === "operation" && (declared.has("public") || declared.has("contract"))
+			? ["name", "contract", "public", "run"]
+			: requiredDefinitionProperties[kind];
+	const missing = required.filter((name) => !declared.has(name));
 	if (missing.length > 0) {
 		return failedInspection(
 			definition,
-			`The ${kind} definition must declare ${requiredDefinitionProperties[kind].join(", ")}`,
+			`The ${kind} definition must declare ${required.join(", ")}`,
 		);
 	}
 	if (kind !== "provider") {

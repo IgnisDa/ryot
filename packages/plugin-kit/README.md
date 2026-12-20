@@ -15,7 +15,7 @@ SDK; plugin sources never import `@ryot-io/contract`, `@ryot-io/ryotql`,
 | `@ryot-io/plugin-kit/manifest`        | `definePlugin` and the manifest authoring schemas, fields and data sources     |
 | `@ryot-io/plugin-kit/messages`        | Message schemas and builder types                                              |
 | `@ryot-io/plugin-kit/messages-module` | The generated `catalogMessage` builder module                                  |
-| `@ryot-io/plugin-kit/operations`      | Operation recipes and `operationJsonSchemaDocument`                            |
+| `@ryot-io/plugin-kit/operations`      | Shared operation contracts, typed invocation and JSON Schema generation        |
 | `@ryot-io/plugin-kit/ryotql`          | RyotQL builders, recipe helpers and request types                              |
 | `@ryot-io/plugin-kit/schema`          | Shared schemas, brands, `JsonValue`, review and reporting helpers              |
 | `@ryot-io/plugin-kit/testing`         | `compilePluginCatalog` for plugin tests                                        |

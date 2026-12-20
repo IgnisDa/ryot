@@ -5,6 +5,7 @@ import {
 import type { PluginOperationPublic } from "@ryot-io/contract/modules/plugins/manifest";
 import { LocalMessage } from "@ryot-io/i18n/message";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import type { OperationContract } from "@ryot-io/plugin-kit/operations";
 
 import type { SandboxManifest } from "./core/script-manifest";
 import {
@@ -36,13 +37,27 @@ export const defineOperation = <
 	Failure,
 	Run extends OperationRun<Input, Output, Failure>,
 >(
-	definition: DefinitionIdentity & {
-		readonly run: Run;
-		readonly input: Input;
-		readonly output: Output;
-		readonly public?: PluginOperationPublic;
-	},
-): DefinitionIdentity & { readonly run: Run; readonly public?: PluginOperationPublic } & Omit<
+	definition: { readonly run: Run; readonly name: string } & (
+		| {
+				readonly slug: string;
+				readonly input: Input;
+				readonly public?: never;
+				readonly output: Output;
+				readonly contract?: never;
+		  }
+		| {
+				readonly slug?: never;
+				readonly input?: never;
+				readonly output?: never;
+				readonly public: PluginOperationPublic;
+				readonly contract: OperationContract<Input, Output>;
+		  }
+	),
+): DefinitionIdentity & {
+	readonly run: Run;
+	readonly public?: PluginOperationPublic;
+	readonly contract?: OperationContract<Input, Output>;
+} & Omit<
 		GenericScriptDefinition<
 			OperationManifest,
 			Input,
@@ -50,12 +65,28 @@ export const defineOperation = <
 			Effect.Error<ReturnType<Run>>
 		>,
 		"run"
-	> => ({
-	...definition,
-	definitionType: SANDBOX_SCRIPT_DEFINITION,
-	output: OutputWithChanges(definition.output),
-	manifest: { kind: "operation", slug: definition.slug, name: definition.name },
-});
+	> => {
+	const { run, name, contract } = definition;
+	const {
+		input,
+		output,
+		operationSlug: slug,
+	} = contract ?? {
+		input: definition.input,
+		output: definition.output,
+		operationSlug: definition.slug,
+	};
+	return {
+		run,
+		name,
+		slug,
+		input,
+		output: OutputWithChanges(output),
+		...(contract === undefined ? {} : { contract, public: definition.public }),
+		definitionType: SANDBOX_SCRIPT_DEFINITION,
+		manifest: { slug, name, kind: "operation" },
+	};
+};
 
 /**
  * A refusal the user sees. `reason` is a message from the plugin's own catalog; the kernel stamps

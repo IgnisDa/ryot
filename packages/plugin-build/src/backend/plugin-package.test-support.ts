@@ -16,17 +16,16 @@ import { PLUGIN_PACKAGE_ID } from "../shared/identity";
 
 export const configSchema = definePluginConfig(PLUGIN_PACKAGE_ID, {}).schema;
 `,
-	"backend/operations/echo.sandbox.ts": `import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+	"shared/operations.ts": `import { Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
 
-import { PLUGIN_PACKAGE_ID } from "../../shared/identity";
+import { PLUGIN_PACKAGE_ID } from "./identity";
 
-export default defineOperation({
-	slug: "echo",
-	name: "Echo",
+export const echoContract = defineOperationContract({
+	operationSlug: "echo",
 	input: Schema.Struct({}),
 	output: Schema.String,
-	run: () => Effect.succeed({ output: PLUGIN_PACKAGE_ID }),
+	packageId: PLUGIN_PACKAGE_ID,
 });
 `,
 	"manifest/plugin.ts": `import { stringField } from "@ryot-io/plugin-kit/manifest";
@@ -40,5 +39,24 @@ export default {
 	nameField: stringField,
 	metadata: { icon: "test", version: "1.0.0", packageId: PLUGIN_PACKAGE_ID, name: catalogMessage("plugin.name") },
 };
+`,
+	"backend/operations/echo.sandbox.ts": `import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+
+import { PLUGIN_PACKAGE_ID } from "../../shared/identity";
+import { echoContract } from "../../shared/operations";
+
+export default defineOperation({
+	name: "Echo",
+	contract: echoContract,
+	public: {
+		auth: "user",
+		title: "Echo",
+		description: "Returns the configured name.",
+		demoAccess: "allowed",
+		hints: { idempotent: true, destructive: false },
+	},
+	run: () => Effect.succeed({ output: PLUGIN_PACKAGE_ID }),
+});
 `,
 };

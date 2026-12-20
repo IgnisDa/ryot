@@ -7,7 +7,9 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
 import { defineQuery } from "@ryot-io/plugin-backend-sdk/query";
 import { defineWorkflow } from "@ryot-io/plugin-backend-sdk/workflow";
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
 import { defineQueryContract } from "@ryot-io/plugin-kit/ryotql";
+import { PluginPackageId } from "@ryot-io/plugin-kit/schema";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
@@ -46,11 +48,8 @@ const authored = {
 };
 
 const operation = defineOperation({
-	slug: "record-count",
 	name: "Record count",
-	output: Schema.String,
 	run: () => Effect.succeed({ output: "" }),
-	input: Schema.Struct({ limit: Schema.Int }),
 	public: {
 		auth: "user",
 		demoAccess: "allowed",
@@ -58,6 +57,12 @@ const operation = defineOperation({
 		description: "Counts records",
 		hints: { idempotent: true, destructive: false },
 	},
+	contract: defineOperationContract({
+		output: Schema.String,
+		operationSlug: "record-count",
+		input: Schema.Struct({ limit: Schema.Int }),
+		packageId: PluginPackageId.make("test/build"),
+	}),
 });
 
 const privateOperation = defineOperation({
@@ -195,6 +200,77 @@ const assemble = (
 	);
 
 describe("assembleDeclaredManifest", () => {
+	it.effect("derives distinct route and section indexes from the stable export names", () =>
+		Effect.gen(function* () {
+			const page = {
+				kind: "page" as const,
+				settingsSchema: { fields: {} },
+				entry: "client/entries/editor.tsx",
+				automaticEntityPresentations: false,
+			};
+			const section = {
+				kind: "home-section" as const,
+				entry: "client/entries/summary.tsx",
+				automaticEntityPresentations: false,
+			};
+			const placement = { sortOrder: 10, icon: "calendar", name: { key: "section.recent" } };
+			const { client } = yield* assemble(
+				{
+					...authored,
+					client: {
+						homeView: null,
+						exports: {
+							summary: { ...section, sections: { recent: placement } },
+							editor: { ...page, routes: ["/new", "/items/$itemId/edit"] },
+						},
+					},
+				},
+				[],
+			);
+			expect(client).toEqual({
+				homeView: null,
+				exports: { editor: page, summary: section },
+				routes: { "/new": "editor", "/items/$itemId/edit": "editor" },
+				homeSections: { recent: { ...placement, exportName: "summary" } },
+			});
+		}),
+	);
+
+	it.effect("rejects ambiguous route patterns and routes with a query string", () =>
+		Effect.gen(function* () {
+			const page = {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				entry: "client/entries/editor.tsx",
+				automaticEntityPresentations: false,
+			};
+			for (const [route, message] of [
+				["/records/$recordId/edit", "Duplicate route"],
+				["/records?view=recent", "Invalid route"],
+			] as const) {
+				const failure = yield* Effect.flip(
+					assemble(
+						{
+							...authored,
+							client: {
+								homeView: null,
+								exports: {
+									other: { ...page, routes: [route] },
+									editor: { ...page, routes: ["/records/$id/edit"] },
+								},
+							},
+						},
+						[],
+					),
+				);
+				expect(failure.diagnostics).toMatchObject([
+					{ phase: "declare", file: manifestEntry, code: "invalid-manifest" },
+				]);
+				expect(failure.diagnostics[0]?.message).toContain(message);
+			}
+		}),
+	);
+
 	it.effect("derives manifest entries from definition fragments", () =>
 		Effect.gen(function* () {
 			const declared = yield* assemble(authored);

@@ -42,10 +42,10 @@ Use `step.activity` to call an operation and `step.child` to call a workflow, bo
 references from `defineOperationReference({ operationSlug, input, output })` and
 `defineWorkflowReference({ workflowSlug, input, output })`. There is no workflow sleep API.
 
-`defineOperation` takes a `run` that returns `{ output, changes? }`. With `public` (`title`,
-`description`, `hints`, `auth`, `demoAccess`, optional `entitlement`) clients and the assistant can
-call it, and `ryot plugin build` lists it in the manifest's `operations` with JSON schemas derived
-from `input` and `output`; without `public` only workflows call it.
+`defineOperation` takes a `run` that returns `{ output, changes? }`. For a public operation,
+pass the shared `contract` and its access policy and metadata in `public`. The build reads the
+slug and JSON schemas from the contract. Internal operations declare `slug`, `input` and
+`output` directly for workflows, crons, and user bootstrap.
 
 `defineQuery` declares a computed query: `title`, `description`, optional `entitlement`, a
 `contract` from `defineQueryContract`, and a `run` that receives the contract's bound parameters and

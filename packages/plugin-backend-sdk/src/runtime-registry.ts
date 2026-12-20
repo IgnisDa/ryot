@@ -9,6 +9,7 @@ export const SANDBOX_SDK_RYOTQL_EXECUTION_IMPORT = "@ryot-io/plugin-backend-sdk/
 export const PLUGIN_KIT_EFFECT_IMPORT = "@ryot-io/plugin-kit/effect";
 export const PLUGIN_KIT_RYOTQL_IMPORT = "@ryot-io/plugin-kit/ryotql";
 export const PLUGIN_KIT_LANGUAGES_IMPORT = "@ryot-io/plugin-kit/languages";
+export const PLUGIN_KIT_OPERATIONS_IMPORT = "@ryot-io/plugin-kit/operations";
 export const PLUGIN_KIT_SCHEMA_IMPORT = "@ryot-io/plugin-kit/schema";
 export const PLUGIN_KIT_MESSAGES_IMPORT = "@ryot-io/plugin-kit/messages";
 export const PLUGIN_KIT_COMPRESSION_IMPORT = "@ryot-io/plugin-kit/compression";
@@ -142,6 +143,7 @@ export const PLUGIN_KIT_IMPORTS = [
 	PLUGIN_KIT_EFFECT_IMPORT,
 	PLUGIN_KIT_RYOTQL_IMPORT,
 	PLUGIN_KIT_SCHEMA_IMPORT,
+	PLUGIN_KIT_OPERATIONS_IMPORT,
 	PLUGIN_KIT_MESSAGES_IMPORT,
 	PLUGIN_KIT_COMPRESSION_IMPORT,
 ] as const;

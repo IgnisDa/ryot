@@ -1,31 +1,44 @@
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { Effect, Schema, type SchemaRepresentation } from "effect";
 
-export interface OperationRecipe<Input, InputEncoded, Output, OutputEncoded> {
-	readonly operationSlug: string;
+export interface OperationContract<
+	Input extends Schema.Codec<unknown, unknown>,
+	Output extends Schema.Codec<unknown, unknown>,
+	Slug extends string = string,
+> {
+	readonly input: Input;
+	readonly output: Output;
+	readonly operationSlug: Slug;
 	readonly packageId: PluginPackageId;
-	readonly input: Schema.Schema<Input> & Schema.Encoder<InputEncoded>;
-	readonly output: Schema.Decoder<Output> & Schema.Encoder<OutputEncoded>;
 }
 
-export const defineOperationRecipe = <Input, InputEncoded, Output, OutputEncoded>(
-	recipe: OperationRecipe<Input, InputEncoded, Output, OutputEncoded>,
-): OperationRecipe<Input, InputEncoded, Output, OutputEncoded> => recipe;
+export const defineOperationContract = <
+	Input extends Schema.Codec<unknown, unknown>,
+	Output extends Schema.Codec<unknown, unknown>,
+	const Slug extends string,
+>(
+	contract: OperationContract<Input, Output, Slug>,
+): OperationContract<Input, Output, Slug> => contract;
 
-export const invokeOperationRecipe = <Input, InputEncoded, Output, OutputEncoded, E, R>(
-	recipe: OperationRecipe<Input, InputEncoded, Output, OutputEncoded>,
-	input: Input,
+export const invokeOperationContract = <
+	Input extends Schema.Codec<unknown, unknown>,
+	Output extends Schema.Codec<unknown, unknown>,
+	E,
+	R,
+>(
+	contract: OperationContract<Input, Output>,
+	input: NoInfer<Input["Type"]>,
 	transport: (request: {
-		readonly payload: InputEncoded;
 		readonly operationSlug: string;
+		readonly payload: Input["Encoded"];
 		readonly packageId: PluginPackageId;
 	}) => Effect.Effect<unknown, E, R>,
-) =>
-	Schema.encodeEffect(recipe.input)(input).pipe(
+): Effect.Effect<Output["Type"], E | Schema.SchemaError, R> =>
+	Schema.encodeEffect(contract.input)(input).pipe(
 		Effect.flatMap((payload) =>
-			transport({ payload, packageId: recipe.packageId, operationSlug: recipe.operationSlug }),
+			transport({ payload, packageId: contract.packageId, operationSlug: contract.operationSlug }),
 		),
-		Effect.flatMap(Schema.decodeUnknownEffect(recipe.output)),
+		Effect.flatMap(Schema.decodeUnknownEffect(contract.output)),
 	);
 
 /**

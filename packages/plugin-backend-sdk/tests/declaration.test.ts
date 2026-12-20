@@ -5,12 +5,12 @@ import { declarationFragment } from "@ryot-io/plugin-backend-sdk/declaration";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { defineQuery } from "@ryot-io/plugin-backend-sdk/query";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
 import { defineQueryContract } from "@ryot-io/plugin-kit/ryotql";
+import { PluginPackageId } from "@ryot-io/plugin-kit/schema";
 
 const publicOperation = {
-	slug: "count",
 	name: "Count",
-	input: Schema.Struct({ limit: Schema.Int }),
 	public: {
 		auth: "user",
 		title: "Count",
@@ -20,16 +20,22 @@ const publicOperation = {
 	},
 } as const;
 
+const countContract = {
+	operationSlug: "count",
+	input: Schema.Struct({ limit: Schema.Int }),
+	packageId: PluginPackageId.make("test/fixture"),
+} as const;
+
 const counted = defineOperation({
 	...publicOperation,
-	output: Schema.String,
 	run: () => Effect.succeed({ output: "" }),
+	contract: defineOperationContract({ ...countContract, output: Schema.String }),
 });
 
 const unrepresentable = defineOperation({
 	...publicOperation,
-	output: Schema.BigInt,
 	run: () => Effect.succeed({ output: 0n }),
+	contract: defineOperationContract({ ...countContract, output: Schema.BigInt }),
 });
 
 describe("declarationFragment", () => {
@@ -54,7 +60,13 @@ describe("declarationFragment", () => {
 		expect(() => declarationFragment(unrepresentable)).toThrow(
 			"Operation count has no JSON schema",
 		);
-		const { public: _public, ...internal } = counted;
+		const internal = defineOperation({
+			name: "Count",
+			slug: "count",
+			output: Schema.Void,
+			input: Schema.Struct({}),
+			run: () => Effect.succeed({ output: undefined }),
+		});
 		expect(declarationFragment(internal)).toEqual({
 			slug: "count",
 			name: "Count",

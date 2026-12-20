@@ -32,17 +32,15 @@ const jsonValue = (value: unknown, label: string): JsonValue => {
 const optionalJson = (definition: Readonly<Record<string, unknown>>, key: string) =>
 	definition[key] === undefined ? {} : { [key]: jsonValue(definition[key], key) };
 
-const operationSchemas = (definition: Readonly<Record<string, unknown>>) => {
-	const input = definition["input"];
-	const output = definition["output"];
-	const fields = Schema.isSchema(output) && "fields" in output ? output.fields : undefined;
-	const outputSchema = isRecord(fields) ? fields["output"] : undefined;
-	if (!Schema.isSchema(input) || !Schema.isSchema(outputSchema)) {
+const operationSchemas = (contract: unknown) => {
+	const input = isRecord(contract) ? contract["input"] : undefined;
+	const output = isRecord(contract) ? contract["output"] : undefined;
+	if (!Schema.isSchema(input) || !Schema.isSchema(output)) {
 		throw new Error("The operation's input or output is not a schema");
 	}
 	return {
 		input: jsonValue(operationJsonSchemaDocument(input), "input"),
-		output: jsonValue(operationJsonSchemaDocument(outputSchema), "output"),
+		output: jsonValue(operationJsonSchemaDocument(output), "output"),
 	};
 };
 
@@ -103,7 +101,7 @@ export const declarationFragment = (defaultExport: unknown): JsonObject => {
 			try {
 				return {
 					...identity,
-					...operationSchemas(defaultExport),
+					...operationSchemas(defaultExport["contract"]),
 					public: jsonValue(defaultExport["public"], "public"),
 				};
 			} catch (error) {

@@ -203,6 +203,7 @@ export const extractDefinitionManifest = (
 	definition: ts.ObjectLiteralExpression,
 	kind: ReturnType<typeof definitionManifestKind>,
 	providerOperations: ReadonlyArray<string>,
+	operationSlug: string | undefined,
 ) => {
 	const value: Record<string, unknown> = { ...kind };
 	const read = (object: ts.ObjectLiteralExpression, key: string, label?: string) => {
@@ -215,8 +216,14 @@ export const extractDefinitionManifest = (
 		}
 		return undefined;
 	};
-	const keys =
-		kind.kind === "provider" ? ["slug", ...providerManifestProperties] : ["slug", "name"];
+	const keys = kind.kind === "provider" ? ["slug", ...providerManifestProperties] : ["name"];
+	if (operationSlug === undefined) {
+		if (kind.kind !== "provider") {
+			keys.unshift("slug");
+		}
+	} else {
+		value["slug"] = operationSlug;
+	}
 	for (const key of keys) {
 		const diagnostic = read(definition, key);
 		if (diagnostic) {

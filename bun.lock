@@ -671,6 +671,7 @@
         "@ryot-io/i18n": "workspace:*",
         "@ryot-io/kernel-messages": "workspace:*",
         "@ryot-io/plugin-client-contract": "workspace:*",
+        "@ryot-io/plugin-kit": "workspace:*",
         "@ryot-io/plugin-ui-sdk": "workspace:*",
         "@ryot-io/ryotql": "workspace:*",
         "@ryot-io/ryotql-recipes": "workspace:*",

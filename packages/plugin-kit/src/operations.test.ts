@@ -4,23 +4,23 @@ import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { Effect, Schema } from "effect";
 
 import {
-	defineOperationRecipe,
-	invokeOperationRecipe,
+	defineOperationContract,
+	invokeOperationContract,
 	operationJsonSchemaDocument,
 } from "./operations";
 
-const recipe = defineOperationRecipe({
+const contract = defineOperationContract({
 	operationSlug: "resolve-subparts",
 	packageId: PluginPackageId.make("ryot/fixture"),
 	input: Schema.Struct({ count: Schema.FiniteFromString }),
 	output: Schema.Struct({ entityId: Schema.String, count: Schema.FiniteFromString }),
 });
 
-describe("invokeOperationRecipe", () => {
+describe("invokeOperationContract", () => {
 	it("encodes the input, forwards the request, and decodes the transport result", () => {
 		const request: { payload: unknown; operationSlug: string; packageId: PluginPackageId }[] = [];
 		const result = Effect.runSync(
-			invokeOperationRecipe(recipe, { count: 3 }, (incoming) => {
+			invokeOperationContract(contract, { count: 3 }, (incoming) => {
 				request.push(incoming);
 				return Effect.succeed({ count: "4", entityId: "entity-1" });
 			}),
@@ -37,7 +37,7 @@ describe("invokeOperationRecipe", () => {
 
 		expect(() =>
 			Effect.runSync(
-				invokeOperationRecipe(recipe, { count: Number.NaN }, () => {
+				invokeOperationContract(contract, { count: Number.NaN }, () => {
 					invoked = true;
 					return Effect.succeed({ count: "4", entityId: "entity-1" });
 				}),
@@ -49,7 +49,7 @@ describe("invokeOperationRecipe", () => {
 	it("fails when the transport result does not match the output schema", () => {
 		expect(() =>
 			Effect.runSync(
-				invokeOperationRecipe(recipe, { count: 1 }, () => Effect.succeed({ entityId: 42 })),
+				invokeOperationContract(contract, { count: 1 }, () => Effect.succeed({ entityId: 42 })),
 			),
 		).toThrow();
 	});

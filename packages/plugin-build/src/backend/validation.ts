@@ -131,6 +131,7 @@ export const validateSandboxEntry = Effect.fn("validateSandboxEntry")(function* 
 		inspection.definition,
 		kind,
 		inspection.providerOperations,
+		execution.operationSlug,
 	);
 	if (extracted.diagnostic) {
 		return yield* sandboxCompilationFailure([extracted.diagnostic]);

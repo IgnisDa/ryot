@@ -20,6 +20,7 @@ import {
 	type PluginBackendCompilerFailure,
 	sandboxCompilationFailure,
 	sandboxDiagnosticAt,
+	sandboxPropertyName,
 } from "./diagnostics";
 import { SANDBOX_COMPILER_LIMITS } from "./limits";
 
@@ -97,6 +98,7 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 		maximumSteps: number = SANDBOX_COMPILER_LIMITS.executionAnalysisSteps,
 	) {
 		let steps = 0;
+		let operationSlug: string | undefined;
 		let currentNode: ts.Node = entry;
 		const analysisLimit = () =>
 			sandboxCompilationFailure([
@@ -467,6 +469,36 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 				const sdkMethod = declarations.some((declaration) =>
 					declaration?.getSourceFile().fileName.includes("/plugin-backend-sdk/src/"),
 				);
+				if (sdkMethod && symbol?.name === "defineOperation" && ts.isExportAssignment(node.parent)) {
+					const definition = node.arguments[0];
+					const contract =
+						definition && ts.isObjectLiteralExpression(definition)
+							? definition.properties.find(
+									(property): property is ts.PropertyAssignment | ts.ShorthandPropertyAssignment =>
+										(ts.isPropertyAssignment(property) ||
+											ts.isShorthandPropertyAssignment(property)) &&
+										sandboxPropertyName(property.name) === "contract",
+								)
+							: undefined;
+					const expression =
+						contract && (ts.isPropertyAssignment(contract) ? contract.initializer : contract.name);
+					if (expression) {
+						const type = yield* typeAt(expression, query);
+						const slugType = type
+							? yield* propertyType(type, "operationSlug", expression)
+							: undefined;
+						if (slugType?.isStringLiteralType()) {
+							operationSlug = slugType.value;
+						} else {
+							const diagnostic = sandboxDiagnosticAt(
+								expression,
+								"RYOT_MANIFEST",
+								"The operation contract must declare one literal operationSlug",
+							);
+							diagnostics.set("operationSlug", diagnostic);
+						}
+					}
+				}
 				definitionReceiver =
 					receiver !== false &&
 					sdkMethod &&
@@ -839,6 +871,7 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 			executables.map((dependency) => [JSON.stringify(dependency), dependency]),
 		);
 		return {
+			operationSlug,
 			diagnostics: [...diagnostics.values()],
 			metadata: {
 				capabilities: [...capabilities].sort(),
