@@ -14,6 +14,7 @@ import {
 } from "@ryot-io/contract/modules/plugins/manifest";
 import { isPluginRoutePath } from "@ryot-io/contract/modules/plugins/navigation";
 import { PluginScriptQueryResult } from "@ryot-io/contract/modules/plugins/query-rows";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { Effect, Schema } from "effect";
 
@@ -31,6 +32,7 @@ const DefinitionFragment = Schema.Union([
 		public: Schema.optional(PluginOperationPublic),
 		input: Schema.optional(PluginOperationJsonSchema),
 		output: Schema.optional(PluginOperationJsonSchema),
+		packageId: Schema.optional(PluginPackageId),
 	}),
 	Schema.Struct({
 		...Identity,
@@ -179,9 +181,18 @@ const declaration = <S extends Schema.Top>(
 		),
 	);
 
-const operationOf = (entry: string, definition: Definition) => {
+const operationOf = (entry: string, definition: Definition, packageId: PluginPackageId) => {
 	if (definition.kind !== "operation" || definition.public === undefined) {
 		return Effect.succeed([]);
+	}
+	if (definition.packageId !== packageId) {
+		return Effect.fail(
+			declareError(
+				"operation-package-mismatch",
+				`The contract for operation ${definition.slug} in ${entry} must declare package ${packageId}, found ${definition.packageId ?? "no package ID"}`,
+				entry,
+			),
+		);
 	}
 	const { input, output } = definition;
 	return input === undefined || output === undefined
@@ -338,7 +349,9 @@ export const assembleDeclaredManifest = Effect.fn("assembleDeclaredManifest")(fu
 		importSources,
 		...(Object.keys(queries).length === 0 ? {} : { queries }),
 		hooks: yield* derive(hookOf),
-		operations: yield* derive(operationOf),
+		operations: yield* derive((entry, definition) =>
+			operationOf(entry, definition, authored.metadata.packageId),
+		),
 		integrationProviders: yield* derive(integrationProvidersOf),
 		folds: definitions.flatMap(({ definition }) => foldsOf(definition)),
 		workflows: workflows.map(({ definition: { slug } }) => ({ slug, scriptSlug: slug })),

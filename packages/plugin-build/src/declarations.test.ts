@@ -289,6 +289,7 @@ describe("assembleDeclaredManifest", () => {
 					},
 				},
 			]);
+			expect(declared.operations[0]).not.toHaveProperty("packageId");
 			expect(declared.providers).toEqual([
 				{
 					slug: "catalog.remote",
@@ -338,6 +339,26 @@ describe("assembleDeclaredManifest", () => {
 			});
 			expect(declared.importSources).toEqual([]);
 			expect(declared.integrationProviders).toEqual([]);
+		}),
+	);
+
+	it.effect("rejects an operation contract owned by a different package", () =>
+		Effect.gen(function* () {
+			const entry = "backend/public.sandbox.ts";
+			const failure = yield* Effect.flip(
+				assemble(
+					{ ...authored, metadata: { ...authored.metadata, packageId: "test/other" } },
+					[definition(entry, operation)],
+				),
+			);
+			expect(failure.diagnostics).toMatchObject([
+				{
+					file: entry,
+					phase: "declare",
+					code: "operation-package-mismatch",
+					message: `The contract for operation record-count in ${entry} must declare package test/other, found test/build`,
+				},
+			]);
 		}),
 	);
 
