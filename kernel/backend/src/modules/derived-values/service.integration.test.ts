@@ -343,6 +343,11 @@ const setup = Effect.fn(function* (
 const write = <A, E, R>(work: (transaction: WriteTransaction) => Effect.Effect<A, E, R>) =>
 	Effect.flatMap(EventMutations, (mutations) => mutations.transaction(work));
 
+const replaySubject = (entityId: EntityId) =>
+	Effect.flatMap(FoldMarks, (marks) =>
+		write((transaction) => marks.markSubjects(transaction, [{ userId, entityId }])),
+	);
+
 const writer = (pluginId: string, apply: ApplyFoldChanges) =>
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
@@ -929,7 +934,7 @@ layer(testLayer)((test) => {
 					);
 					yield* createChanged(installed.pluginId, first, ["one"]);
 					yield* createChanged(installed.pluginId, first, ["two"]);
-					yield* (yield* Folds).failed(userId, PluginId.make(installed.pluginId), [first]);
+					yield* replaySubject(first);
 					yield* createChanged(installed.pluginId, first, ["three"]);
 					expect(recorded.map(({ changes }) => changes?.length ?? null)).toEqual([null, 1, null]);
 					expect(yield* subjectValue(first)).toEqual({ pad, runs: 3 });
@@ -1565,6 +1570,61 @@ layer(testLayer)((test) => {
 			),
 		testTimeout,
 	);
+
+	test.effect(
+		"leaves a newer subject revision pending when a running job's last attempt fails",
+		() =>
+			Effect.gen(function* () {
+				const during = yield* Ref.make<Effect.Effect<boolean>>(Effect.succeed(false));
+				const { first, installed } = yield* setup((subject) =>
+					Effect.gen(function* () {
+						const invalid = yield* Effect.flatten(Ref.getAndSet(during, Effect.succeed(false)));
+						const output = yield* countingFold(subject);
+						return invalid
+							? {
+									...output,
+									events: output.events.map(({ eventId }) => ({
+										eventId,
+										properties: { value: 5 },
+									})),
+								}
+							: output;
+					}),
+				);
+				const { pluginId } = installed;
+				yield* createChanged(pluginId, first, ["one"]);
+				const [event] = yield* queueEvents(pluginId, [{ entityId: first, value: "two" }]);
+				assert(event);
+				const key = `${userId}:${pluginId}:${first}`;
+				const session = yield* DatabaseSession;
+				yield* session.run((db) =>
+					db.update(tables.job).set({ status: "running" }).where(eq(tables.job.key, key)),
+				);
+				const services = yield* Effect.context<EventMutations | EventsRepository>();
+				yield* Ref.set(
+					during,
+					write((transaction) => changeValue(transaction, pluginId, event.id, "updated")).pipe(
+						Effect.as(true),
+						Effect.provideContext(services),
+						Effect.orDie,
+					),
+				);
+				assertExitFails(
+					yield* Effect.exit(runFoldJob(pluginId, [first], FoldJob.maxAttempts)),
+					new DbError({ message: "Fold returned invalid event properties" }),
+				);
+				expect(yield* subjectState(first)).toEqual([{ replay: false, status: "pending" }]);
+				expect(yield* claimOrder).toContainEqual({ key, priority: 1 });
+				yield* runFoldJob(pluginId, [first]);
+				expect(yield* subjectState(first)).toEqual([{ replay: false, status: "ready" }]);
+				expect(yield* derived(first)).toContainEqual({
+					kind: "event",
+					targetId: event.id,
+					value: { value: "updated" },
+				});
+			}),
+		testTimeout,
+	);
 });
 
 layer(testLayer)((test) => {
@@ -1745,7 +1805,7 @@ layer(testLayer)((test) => {
 					{ filter: "closed", slug: "folded-link", sort: "2026-01-03T00:00:00.000Z" },
 				]);
 				project({ phase: "late" });
-				yield* (yield* Folds).failed(userId, PluginId.make(installed.pluginId), [first]);
+				yield* replaySubject(first);
 				yield* createChanged(installed.pluginId, first, ["three"]);
 				expect(yield* linkKeys(link)).toEqual([{ sort: null, filter: null, slug: "folded-link" }]);
 
@@ -2049,7 +2109,7 @@ layer(testLayer)((test) => {
 					db.execute(`insert into derived_rollup (user_id, plugin_id, subject_entity_id, row_key, rollup)
 						values ('${userId}', '${installed.pluginId}', '${first}', 'departed', 'activity')`),
 				);
-				yield* (yield* Folds).failed(userId, PluginId.make(installed.pluginId), [first]);
+				yield* replaySubject(first);
 				yield* createChanged(installed.pluginId, first, ["timed"]);
 				expect(yield* rollupRows(first)).toEqual([timed, undated]);
 

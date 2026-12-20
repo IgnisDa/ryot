@@ -865,19 +865,44 @@ export class Folds extends Context.Service<Folds>()(
 				return { changed, revisions: yield* write(run.userId, run.pluginId, timeZone, writes) };
 			});
 
-			/** Marks subjects' last folds failed; their next folds replay in full. */
+			const pendingRevisions = Effect.fn("Folds.pendingRevisions")(function* (
+				userId: UserId,
+				pluginId: PluginId,
+				entityIds: ReadonlyArray<EntityId>,
+			) {
+				return yield* session.run((db) =>
+					db.execute<{ entityId: string; revision: number }>(
+						sql`select target_id as "entityId", revision from derived_value
+						where user_id = ${userId} and plugin_id = ${pluginId} and kind = 'subject'
+							and status = 'pending' and target_id in (${foldValuesSql(entityIds)})`,
+						"objects",
+					),
+				);
+			});
+
+			/** Marks unchanged pending subjects failed; their next folds replay in full. */
 			const failed = Effect.fn("Folds.failed")(function* (
 				userId: UserId,
 				pluginId: PluginId,
-				entityIds: ReadonlyArray<string>,
+				subjects: ReadonlyArray<{ readonly entityId: string; readonly revision: number }>,
 			) {
-				yield* session.run((db) =>
-					db.execute(sql`update derived_value set status = 'failed', replay = true,
-						revision = revision + 1, updated_at = now()
-						where user_id = ${userId} and plugin_id = ${pluginId} and kind = 'subject'
-							and target_id in (${foldValuesSql(entityIds)})`),
+				if (subjects.length === 0) {
+					return;
+				}
+				const updated = yield* session.run((db) =>
+					db.execute(
+						sql`update derived_value v set status = 'failed', replay = true,
+							revision = v.revision + 1, updated_at = now()
+						from jsonb_to_recordset(${JSON.stringify(subjects)}::jsonb) as s("entityId" text, revision integer)
+						where v.user_id = ${userId} and v.plugin_id = ${pluginId} and v.kind = 'subject'
+							and v.status = 'pending' and v.target_id = s."entityId" and v.revision = s.revision
+						returning v.target_id`,
+						"objects",
+					),
 				);
-				yield* publishUpdated(userId);
+				if (updated.length > 0) {
+					yield* publishUpdated(userId);
+				}
 			});
 
 			/**
@@ -921,9 +946,14 @@ export class Folds extends Context.Service<Folds>()(
 						written.get(prepared.entry.subject.entityId) === prepared.revision,
 				);
 				const applied = current.filter((result) => !kept.includes(result));
-				if (kept.length > 0) {
-					yield* failed(run.userId, run.pluginId, subjectIds(kept));
-				}
+				yield* failed(
+					run.userId,
+					run.pluginId,
+					kept.map(({ prepared }) => ({
+						entityId: prepared.entry.subject.entityId,
+						revision: prepared.revision,
+					})),
+				);
 				const { changed, revisions } = yield* persist(transaction, run, applied, timeZone);
 				yield* applyChanges(transaction, changed, apply);
 				return {
@@ -1140,7 +1170,7 @@ export class Folds extends Context.Service<Folds>()(
 				} while (after !== null);
 			});
 
-			return { fold, failed, rebuild, queue: queuePending };
+			return { fold, failed, rebuild, pendingRevisions, queue: queuePending };
 		}),
 	},
 ) {

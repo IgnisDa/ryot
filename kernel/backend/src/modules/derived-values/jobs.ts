@@ -23,6 +23,10 @@ const FoldJobLive = registerSandboxJobHandler(FoldJob, ({ userId, pluginId, enti
 		const marks = yield* FoldMarks.make;
 		const folds = yield* Folds;
 		const mutations = yield* EventMutations;
+		const attempted =
+			entityIds.length === 1 && job.attempt >= FoldJob.maxAttempts
+				? yield* folds.pendingRevisions(userId, pluginId, entityIds)
+				: [];
 		const fold = mutations.fold({ userId, pluginId, entityIds });
 		const subjects = entityIds.map((entityId) => ({ userId, entityId }));
 		const written = yield* entityIds.length > 1
@@ -42,8 +46,8 @@ const FoldJobLive = registerSandboxJobHandler(FoldJob, ({ userId, pluginId, enti
 				)
 			: fold.pipe(
 					Effect.tapError(() =>
-						job.attempt >= FoldJob.maxAttempts
-							? session.transaction(folds.failed(userId, pluginId, entityIds)).pipe(Effect.ignore)
+						attempted.length > 0
+							? session.transaction(folds.failed(userId, pluginId, attempted)).pipe(Effect.ignore)
 							: Effect.void,
 					),
 				);
