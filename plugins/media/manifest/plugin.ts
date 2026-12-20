@@ -461,58 +461,17 @@ export const mediaPlugin = definePlugin({
 		trackers: mediaTrackers,
 		capabilities: ["haptics"],
 		entities: Object.fromEntries(entityClients.map(({ slug, entity }) => [slug, entity])),
-		analyticsSections: {
-			media: {
-				icon: "film",
-				sortOrder: 10,
-				exportName: "media-analytics",
-				name: catalogMessage("analytics-section.media.name"),
-			},
-		},
 		assistantStarters: [
 			catalogMessage("assistant-starter.watch-next"),
 			catalogMessage("assistant-starter.finished-this-month"),
 			catalogMessage("assistant-starter.releasing-this-week"),
 		],
-		routes: {
-			"/": "media-home",
-			[COLLECTION_RECOMMENDATIONS_ROUTE]: "media-collection-recommendations",
-			...Object.fromEntries(
-				Object.keys(mediaEntityEditorRoutes).map((route) => [route, "media-entity-editor"]),
-			),
-		},
 		collectionPages: {
 			recommendations: {
 				icon: "layers-3",
 				route: COLLECTION_RECOMMENDATIONS_ROUTE,
 				entitySchemaSlugs: [...builtinMediaEntitySchemaSlugs],
 				label: catalogMessage("collection-page.recommendations.label"),
-			},
-		},
-		homeSections: {
-			trending: {
-				icon: "zap",
-				sortOrder: 40,
-				exportName: "media-home-trending",
-				name: catalogMessage("home.trending.title"),
-			},
-			continue: {
-				icon: "play",
-				sortOrder: 10,
-				exportName: "media-home-continue",
-				name: catalogMessage("home.continue.title"),
-			},
-			upcoming: {
-				sortOrder: 20,
-				icon: "calendar",
-				exportName: "media-home-upcoming",
-				name: catalogMessage("home.upcoming.title"),
-			},
-			suggestions: {
-				sortOrder: 30,
-				icon: "sparkles",
-				exportName: "media-home-suggestions",
-				name: catalogMessage("home-section.suggestions.name"),
 			},
 		},
 		exports: {
@@ -531,33 +490,9 @@ export const mediaPlugin = definePlugin({
 				automaticEntityPresentations: false,
 				entry: "client/entries/media-card-presentation.ts",
 			},
-			"media-analytics": {
-				kind: "analytics-section",
-				automaticEntityPresentations: false,
-				entry: "client/entries/analytics/section.tsx",
-			},
-			"media-home-continue": {
-				kind: "home-section",
-				automaticEntityPresentations: false,
-				entry: "client/entries/home-sections/continue.tsx",
-			},
-			"media-home-upcoming": {
-				kind: "home-section",
-				automaticEntityPresentations: false,
-				entry: "client/entries/home-sections/upcoming.tsx",
-			},
-			"media-home-trending": {
-				kind: "home-section",
-				automaticEntityPresentations: false,
-				entry: "client/entries/home-sections/trending.tsx",
-			},
-			"media-home-suggestions": {
-				kind: "home-section",
-				automaticEntityPresentations: false,
-				entry: "client/entries/home-sections/suggestions.tsx",
-			},
 			"media-home": {
 				kind: "page",
+				routes: ["/"],
 				settingsSchema: { fields: {} },
 				automaticEntityPresentations: false,
 				entry: "client/entries/home/screen.tsx",
@@ -566,13 +501,67 @@ export const mediaPlugin = definePlugin({
 				kind: "page",
 				settingsSchema: { fields: {} },
 				automaticEntityPresentations: false,
+				routes: Object.keys(mediaEntityEditorRoutes),
 				entry: "client/entries/entity-editor/page.tsx",
 			},
 			"media-collection-recommendations": {
 				kind: "page",
 				settingsSchema: { fields: {} },
 				automaticEntityPresentations: false,
+				routes: [COLLECTION_RECOMMENDATIONS_ROUTE],
 				entry: "client/entries/collection-recommendations/page.tsx",
+			},
+			"media-home-trending": {
+				kind: "home-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/home-sections/trending.tsx",
+				sections: {
+					trending: { icon: "zap", sortOrder: 40, name: catalogMessage("home.trending.title") },
+				},
+			},
+			"media-home-continue": {
+				kind: "home-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/home-sections/continue.tsx",
+				sections: {
+					continue: { icon: "play", sortOrder: 10, name: catalogMessage("home.continue.title") },
+				},
+			},
+			"media-analytics": {
+				kind: "analytics-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/analytics/section.tsx",
+				sections: {
+					media: {
+						icon: "film",
+						sortOrder: 10,
+						name: catalogMessage("analytics-section.media.name"),
+					},
+				},
+			},
+			"media-home-upcoming": {
+				kind: "home-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/home-sections/upcoming.tsx",
+				sections: {
+					upcoming: {
+						sortOrder: 20,
+						icon: "calendar",
+						name: catalogMessage("home.upcoming.title"),
+					},
+				},
+			},
+			"media-home-suggestions": {
+				kind: "home-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/home-sections/suggestions.tsx",
+				sections: {
+					suggestions: {
+						sortOrder: 30,
+						icon: "sparkles",
+						name: catalogMessage("home-section.suggestions.name"),
+					},
+				},
 			},
 			...Object.fromEntries(entityClients.flatMap((client) => Object.entries(client.exports))),
 		},

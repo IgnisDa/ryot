@@ -12,8 +12,10 @@ describe("fitness calendar sources", () => {
 		"declares the workouts source with the contract shape",
 		() =>
 			Effect.gen(function* () {
-				const { calendarSources = [] } =
-					yield* Schema.decodeEffect(AuthoredPluginManifest)(fitnessPlugin);
+				const calendarSources =
+					(yield* Schema.decodeEffect(AuthoredPluginManifest.fields.calendarSources)(
+						fitnessPlugin.calendarSources,
+					)) ?? [];
 				expect(
 					calendarSources.map(({ art, slug, done, subject, startAt, caption, precision }) => ({
 						art,

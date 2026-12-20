@@ -13,8 +13,10 @@ describe("fixture calendar sources", () => {
 		"declares one instant Pokemon source that the manifest schema accepts",
 		() =>
 			Effect.gen(function* () {
-				const manifest = yield* Schema.decodeEffect(AuthoredPluginManifest)(fixturePlugin);
-				expect(manifest.calendarSources).toEqual<unknown>([
+				const sources = yield* Schema.decodeEffect(AuthoredPluginManifest.fields.calendarSources)(
+					fixturePlugin.calendarSources,
+				);
+				expect(sources).toEqual<unknown>([
 					objectContaining({
 						startAt: "addedAt",
 						precision: "instant",
@@ -29,8 +31,8 @@ describe("fixture calendar sources", () => {
 						},
 					}),
 				]);
-				expect(manifest.calendarSources?.[0]).not.toHaveProperty("art");
-				expect(manifest.calendarSources?.[0]).not.toHaveProperty("done");
+				expect(sources?.[0]).not.toHaveProperty("art");
+				expect(sources?.[0]).not.toHaveProperty("done");
 			}),
 		testTimeout,
 	);

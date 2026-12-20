@@ -41,12 +41,6 @@ export const fixturePlugin = definePlugin({
 		homeView: null,
 		capabilities: ["haptics"],
 		notFoundPage: "fixture-not-found",
-		routes: {
-			"/": "fixture-home",
-			"/full-bleed": "fixture-full-bleed",
-			"/details/$itemId": "fixture-details",
-			"/all-field-controls/new": "all-field-controls-create",
-		},
 		entities: {
 			"all-field-controls": { createRoute: "/all-field-controls/new" },
 			move: {
@@ -98,29 +92,11 @@ export const fixturePlugin = definePlugin({
 				automaticEntityPresentations: false,
 				entry: "client/entries/pokemon-picker.tsx",
 			},
-			"fixture-home": {
-				kind: "page",
-				settingsSchema: { fields: {} },
-				entry: "client/entries/home.tsx",
-				automaticEntityPresentations: false,
-			},
-			"fixture-details": {
-				kind: "page",
-				settingsSchema: { fields: {} },
-				entry: "client/entries/details.tsx",
-				automaticEntityPresentations: false,
-			},
 			"fixture-not-found": {
 				kind: "page",
 				settingsSchema: { fields: {} },
 				automaticEntityPresentations: false,
 				entry: "client/entries/not-found.tsx",
-			},
-			"fixture-full-bleed": {
-				kind: "page",
-				settingsSchema: { fields: {} },
-				automaticEntityPresentations: false,
-				entry: "client/entries/full-bleed.tsx",
 			},
 			"pokemon-detail": {
 				kind: "page",
@@ -128,9 +104,31 @@ export const fixturePlugin = definePlugin({
 				automaticEntityPresentations: false,
 				entry: "client/entries/pokemon-detail.tsx",
 			},
+			"fixture-home": {
+				kind: "page",
+				routes: ["/"],
+				settingsSchema: { fields: {} },
+				entry: "client/entries/home.tsx",
+				automaticEntityPresentations: false,
+			},
+			"fixture-details": {
+				kind: "page",
+				routes: ["/details/$itemId"],
+				settingsSchema: { fields: {} },
+				entry: "client/entries/details.tsx",
+				automaticEntityPresentations: false,
+			},
+			"fixture-full-bleed": {
+				kind: "page",
+				routes: ["/full-bleed"],
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/entries/full-bleed.tsx",
+			},
 			"all-field-controls-create": {
 				kind: "page",
 				settingsSchema: { fields: {} },
+				routes: ["/all-field-controls/new"],
 				automaticEntityPresentations: false,
 				entry: "client/entries/all-field-controls-create.tsx",
 			},

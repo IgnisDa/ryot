@@ -5,11 +5,12 @@ import { compileClientPluginModule } from "@ryot-io/plugin-build/client/module";
 import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { CATALOG_MESSAGES_MODULE } from "@ryot-io/plugin-kit/messages-module";
+import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem } from "effect";
 
-import { fitnessPlugin } from "../../manifest/plugin";
+import { declaredManifest } from "../../tests/declared-manifest";
 import { englishCatalog } from "../../tests/english-catalog";
 
 layer(compilerPlatformLayer)((test) => {
@@ -24,14 +25,16 @@ layer(compilerPlatformLayer)((test) => {
 				const sources = yield* Effect.forEach(paths, (path) =>
 					fs.readFile(path).pipe(Effect.map((bytes) => [path, bytes] as const)),
 				);
+				const client = declaredManifest.client;
+				assert(client?.exports);
 				const input = {
 					name: "Fitness",
 					kind: "plugin" as const,
 					catalog: englishCatalog,
+					publicExports: client.exports,
 					files: Object.fromEntries(sources),
-					publicExports: fitnessPlugin.client.exports,
 					packageId: PluginPackageId.make("ryot/fitness"),
-					clientDeclarationHash: clientDeclarationHash(fitnessPlugin.client),
+					clientDeclarationHash: clientDeclarationHash(client),
 				};
 				const compiled = yield* compileClientPluginModule(input);
 				expect(compiled.artifact.files.some(({ name }) => name.endsWith(".js"))).toBe(true);
