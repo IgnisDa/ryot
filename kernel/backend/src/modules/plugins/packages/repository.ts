@@ -1,5 +1,4 @@
 import { DbError } from "@ryot-io/contract/errors";
-import { COLLECTION_MEMBERSHIP_SLUG } from "@ryot-io/contract/modules/collections/membership";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginRevisionClient } from "@ryot-io/contract/modules/plugins/schemas";
@@ -8,7 +7,6 @@ import {
 	SandboxProviderId,
 	SandboxScriptId,
 } from "@ryot-io/contract/schema/brands";
-import type { AppPropertyDefinition } from "@ryot-io/contract/schema/property-schema";
 import { revisionDefinitions } from "@ryot-io/definitions/source";
 import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
 import { PluginClientArtifact } from "@ryot-io/plugin-client-contract";
@@ -18,7 +16,6 @@ import { generateId } from "better-auth";
 import {
 	and,
 	asc,
-	count,
 	eq,
 	exists,
 	gt,
@@ -31,10 +28,8 @@ import {
 	notExists,
 	notInArray,
 	or,
-	type SQL,
 	sql,
 } from "drizzle-orm";
-import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -46,25 +41,13 @@ import {
 } from "#modules/plugins/packages/ingestion-fence";
 import { pluginSandboxAuthority } from "#modules/scripts/authorization/plugin-authority";
 import { pluginRevisionSections } from "#platform/db/immutable-revisions";
-import {
-	scanInvalidPropertyValues,
-	type SchemaPropertyRows,
-} from "#platform/db/property-retirement";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 
 import { redactPluginConfig } from "../configuration/redaction";
 import { PluginConfigRevisions } from "../configuration/revisions";
-import { retainedUserSettings } from "../preferences/retained-settings";
 import { pluginPointerFields, storedScriptFields } from "./persisted-projections";
 import { normalizePluginSource, storedPluginScripts, verifyPluginClientArtifact } from "./pipeline";
-import {
-	type CascadeDataImpact,
-	impactTargetDefinition,
-	type SchemaDataImpact,
-	type SchemaImpactTarget,
-	type SignalImpactTarget,
-} from "./schema-evolution";
 import type {
 	NormalizedPlugin,
 	NormalizedPluginScript,
@@ -96,194 +79,6 @@ const retainedScriptExecution = (now: Date) => sql<boolean>`(exists (
 	join ${schema.sandboxScript} pinned on pinned.id = w.script_id
 	where pinned.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
 ))`;
-
-type ImpactRows = {
-	readonly id: PgColumn;
-	readonly table: PgTable;
-	readonly where: SQL | undefined;
-};
-
-const impactPropertyRows = (pluginId: string, target: SchemaImpactTarget): SchemaPropertyRows => {
-	if (target.type === "entity") {
-		return {
-			table: schema.entity,
-			id: schema.entity.id,
-			properties: schema.entity.properties,
-			where: and(
-				eq(schema.entity.entitySchemaPluginId, pluginId),
-				eq(schema.entity.entitySchemaSlug, target.slug),
-			),
-		};
-	}
-	if (target.type === "relationship") {
-		return {
-			table: schema.relationship,
-			id: schema.relationship.id,
-			properties: schema.relationship.properties,
-			where: and(
-				eq(schema.relationship.relationshipSchemaPluginId, pluginId),
-				eq(schema.relationship.relationshipSchemaSlug, target.slug),
-			),
-		};
-	}
-	return {
-		table: schema.event,
-		id: schema.event.id,
-		properties: schema.event.properties,
-		where: and(
-			eq(schema.event.eventSchemaPluginId, pluginId),
-			eq(schema.event.eventSchemaSlug, target.slug),
-			sql`exists (
-				select 1 from ${schema.entity} parent
-				where parent.id = ${schema.event.entityId}
-				and parent.entity_schema_plugin_id = ${pluginId}
-				and parent.entity_schema_slug = ${target.entity}
-			)`,
-		),
-	};
-};
-
-const impactRows = (
-	pluginId: string,
-	target: SchemaImpactTarget | SignalImpactTarget,
-): ImpactRows =>
-	target.type === "signal"
-		? {
-				table: schema.notificationSubscription,
-				id: schema.notificationSubscription.id,
-				where: and(
-					eq(schema.notificationSubscription.signalSchemaPluginId, pluginId),
-					eq(schema.notificationSubscription.signalSchemaSlug, target.slug),
-				),
-			}
-		: impactPropertyRows(pluginId, target);
-
-type CascadeTarget = CascadeDataImpact["target"];
-
-/** The plugin's types an activation removes, whose rows its cascades leave uncounted. */
-type RemovedTypes = {
-	readonly entities: ReadonlyArray<string>;
-	readonly relationships: ReadonlyArray<string>;
-	readonly events: ReadonlyArray<Extract<CascadeTarget, { readonly type: "event" }>>;
-};
-
-const sqlList = (values: ReadonlyArray<string>) =>
-	sql.join(
-		values.map((value) => sql`${value}::text`),
-		sql`, `,
-	);
-
-const entityIdsOf = (pluginId: string, slugs: ReadonlyArray<string>) =>
-	sql`(select id from entity where entity_schema_plugin_id = ${pluginId} and entity_schema_slug in (${sqlList(slugs)}))`;
-
-/** Whether `alias`, an event row, belongs to one of the removed event types. */
-const ofRemovedEventType = (alias: SQL, pluginId: string, removed: RemovedTypes) =>
-	removed.events.length === 0
-		? sql`false`
-		: sql`(${alias}.event_schema_plugin_id = ${pluginId} and exists (
-				select 1 from entity parent where parent.id = ${alias}.entity_id
-				and (parent.entity_schema_slug, ${alias}.event_schema_slug) in (${sql.join(
-					removed.events.map(({ slug, entity }) => sql`(${entity}::text, ${slug}::text)`),
-					sql`, `,
-				)})
-			))`;
-
-/**
- * Whether `alias`, an event row, outlives the removed types' deletes: neither its type nor its item
- * is removed, nor, `withSession`, its session item.
- */
-const outlivesRemoval = (
-	alias: SQL,
-	pluginId: string,
-	removed: RemovedTypes,
-	withSession: boolean,
-) => {
-	const ofRemovedEvent = ofRemovedEventType(alias, pluginId, removed);
-	if (removed.entities.length === 0) {
-		return sql`not ${ofRemovedEvent}`;
-	}
-	const deleted = entityIdsOf(pluginId, removed.entities);
-	const session = withSession
-		? sql` and (${alias}.session_entity_id is null or ${alias}.session_entity_id not in ${deleted})`
-		: sql``;
-	return sql`(${alias}.entity_id not in ${deleted}${session} and not ${ofRemovedEvent})`;
-};
-
-const isCollectionMembership = (alias: SQL) =>
-	sql`(${alias}.relationship_schema_plugin_id is null and ${alias}.relationship_schema_slug = ${COLLECTION_MEMBERSHIP_SLUG})`;
-
-/** Events referencing the `deleted` events, as `referrer`, that `owned` selects. */
-const references = (deleted: SQL, owned: SQL) =>
-	sql`from event_reference ref join event referrer on referrer.id = ref.referencing_event_id
-		where ref.referenced_event_id in ${deleted} and ${owned}`;
-
-/**
- * The rows deleting `target`'s rows deletes or rewrites through other types, as `from` clauses:
- * `shared` holds rows of other plugins or the kernel that no activation may touch, apart from
- * collection memberships, and `cascades` the counted rest.
- */
-const cascadeRows = (pluginId: string, target: CascadeTarget, removed: RemovedTypes) => {
-	const event = sql.raw("e");
-	const relationship = sql.raw("r");
-	const referrer = sql.raw("referrer");
-	const ownedReferrer = sql`referrer.event_schema_plugin_id = ${pluginId} and ${outlivesRemoval(referrer, pluginId, removed, true)}`;
-	const sharedReferrer = sql`referrer.event_schema_plugin_id is distinct from ${pluginId}`;
-	if (target.type === "event") {
-		const deleted = sql`(select id from event e where e.event_schema_plugin_id = ${pluginId}
-			and e.event_schema_slug = ${target.slug} and exists (
-				select 1 from entity parent where parent.id = e.entity_id
-				and parent.entity_schema_plugin_id = ${pluginId} and parent.entity_schema_slug = ${target.entity}
-			))`;
-		return {
-			shared: [references(deleted, sharedReferrer)],
-			cascades: [
-				[
-					"references-cleared",
-					sql`from (select distinct ref.referencing_event_id ${references(deleted, ownedReferrer)}) referrers`,
-				],
-			] as const,
-		};
-	}
-	const items = entityIdsOf(pluginId, [target.slug]);
-	const deleted = sql`(select id from event where entity_id in ${items} or session_entity_id in ${items})`;
-	const linked = sql`(r.source_entity_id in ${items} or r.target_entity_id in ${items})`;
-	return {
-		shared: [
-			sql`from event e where (e.entity_id in ${items} or e.session_entity_id in ${items})
-				and e.event_schema_plugin_id is distinct from ${pluginId}`,
-			sql`from relationship r where ${linked}
-				and r.relationship_schema_plugin_id is distinct from ${pluginId}
-				and not ${isCollectionMembership(relationship)}`,
-			references(deleted, sharedReferrer),
-		],
-		cascades: [
-			[
-				"linked-events-removed",
-				sql`from event e where e.session_entity_id in ${items} and e.event_schema_plugin_id = ${pluginId}
-					and ${outlivesRemoval(event, pluginId, removed, false)}`,
-			],
-			[
-				"links-removed",
-				sql`from relationship r where ${linked} and r.relationship_schema_plugin_id = ${pluginId}${
-					removed.relationships.length === 0
-						? sql``
-						: sql` and r.relationship_schema_slug not in (${sqlList(removed.relationships)})`
-				}`,
-			],
-			[
-				"collection-memberships-removed",
-				sql`from relationship r where ${linked} and ${isCollectionMembership(relationship)}`,
-			],
-			[
-				"references-cleared",
-				sql`from (select distinct ref.referencing_event_id ${references(deleted, ownedReferrer)}) referrers`,
-			],
-		] as const,
-	};
-};
-
-const impactKey = (target: SchemaImpactTarget, property: string) =>
-	JSON.stringify([target.type, target.slug, "entity" in target ? target.entity : null, property]);
 
 const pendingRevisionScript = sql<boolean>`exists (
 	select 1 from ${schema.pluginPendingActivation} p
@@ -1735,192 +1530,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					contentHash: revision.contentHash,
 				};
 			});
-			const findActiveCatalogs = Effect.fn("PluginRepository.findActiveCatalogs")(function* (
-				pluginId: string,
-			) {
-				const activeRevisionId = yield* findActiveRevisionId(pluginId);
-				return activeRevisionId ? yield* listRevisionCatalogs(activeRevisionId) : {};
-			});
-			const countImpactRows = Effect.fn("PluginRepository.countImpactRows")(function* (
-				rows: ImpactRows,
-				condition: SQL | undefined,
-				cap: number,
-			) {
-				const [row] = yield* database.run((db) =>
-					db
-						.select({ affected: count() })
-						.from(
-							db
-								.select({ id: rows.id })
-								.from(rows.table)
-								.where(and(rows.where, condition))
-								.limit(cap)
-								.as("affected_rows"),
-						),
-				);
-				return row?.affected ?? 0;
-			});
-			const countInvalidValues = Effect.fn("PluginRepository.countInvalidValues")(function* (
-				rows: SchemaPropertyRows,
-				property: string,
-				definition: AppPropertyDefinition<unknown>,
-				cap: number,
-			) {
-				let invalid = 0;
-				yield* scanInvalidPropertyValues(database, rows, property, definition, (ids) =>
-					Effect.sync(() => {
-						invalid += ids.length;
-						return invalid < cap;
-					}),
-				);
-				return Math.min(invalid, cap);
-			});
-			const countDroppedSettings = Effect.fn("PluginRepository.countDroppedSettings")(function* (
-				pluginId: string,
-				base: PluginManifest["userSettingsSchema"],
-				next: PluginManifest["userSettingsSchema"],
-			) {
-				const rows = yield* database.run((db) =>
-					db
-						.select({ settings: schema.pluginInstallation.userSettings })
-						.from(schema.pluginInstallation)
-						.where(eq(schema.pluginInstallation.pluginId, pluginId)),
-				);
-				return rows.reduce(
-					(dropped, { settings }) =>
-						dropped +
-						Object.keys(settings).length -
-						Object.keys(retainedUserSettings(settings, base, next)).length,
-					0,
-				);
-			});
-			const countRows = Effect.fn("PluginRepository.countRows")(function* (from: SQL, cap: number) {
-				const [row] = yield* database.run((db) =>
-					db.execute<{ affected: number }>(
-						sql`select count(*)::int as affected from (select 1 ${from} limit ${cap}) affected_rows`,
-						"objects",
-					),
-				);
-				return row?.affected ?? 0;
-			});
-			const hasRows = Effect.fn("PluginRepository.hasRows")(function* (from: SQL) {
-				const [row] = yield* database.run((db) =>
-					db.execute<{ found: boolean }>(sql`select exists (select 1 ${from}) as found`, "objects"),
-				);
-				return row?.found === true;
-			});
-			/**
-			 * Counts the stored rows each impact rewrites or deletes when `next` replaces `base`, and the
-			 * rows of other types each removed type's deletes take with them. Counting stops once the
-			 * total passes `limit`; impacts that affect nothing are left out. `shared` answers whether
-			 * the deletes would reach rows another plugin or the kernel owns, apart from collection
-			 * memberships, without counting anything.
-			 */
-			const countDataImpact = Effect.fn("PluginRepository.countDataImpact")(function* (
-				pluginId: string,
-				impacts: ReadonlyArray<SchemaDataImpact>,
-				manifests: { readonly base: PluginManifest; readonly next: PluginManifest },
-				limit: number,
-			) {
-				const { base, next } = manifests;
-				const removedTargets = impacts.flatMap((impact) =>
-					impact.kind === "type-removed" ? [impact.target] : [],
-				);
-				const removed: RemovedTypes = {
-					events: removedTargets.flatMap((target) => (target.type === "event" ? [target] : [])),
-					entities: removedTargets.flatMap((target) =>
-						target.type === "entity" ? [target.slug] : [],
-					),
-					relationships: removedTargets.flatMap((target) =>
-						target.type === "relationship" ? [target.slug] : [],
-					),
-				};
-				const cascading = removedTargets.flatMap((target) =>
-					target.type === "entity" || target.type === "event"
-						? [{ target, rows: cascadeRows(pluginId, target, removed) }]
-						: [],
-				);
-				for (const { rows } of cascading) {
-					for (const from of rows.shared) {
-						if (yield* hasRows(from)) {
-							return { shared: true as const };
-						}
-					}
-				}
-				const counted: Array<{
-					readonly count: number;
-					readonly impact: SchemaDataImpact | CascadeDataImpact;
-				}> = [];
-				const removedValues = new Map<string, number>();
-				let total = 0;
-				for (const impact of impacts) {
-					if (total > limit) {
-						break;
-					}
-					const cap = limit + 1 - total;
-					let affected: number;
-					if (impact.kind === "settings-dropped") {
-						affected = Math.min(
-							cap,
-							yield* countDroppedSettings(
-								pluginId,
-								base.userSettingsSchema,
-								next.userSettingsSchema,
-							),
-						);
-					} else if (impact.kind === "type-removed") {
-						affected = yield* countImpactRows(impactRows(pluginId, impact.target), undefined, cap);
-					} else {
-						const rows = impactPropertyRows(pluginId, impact.target);
-						const key = impactKey(impact.target, impact.property);
-						if (impact.kind === "property-removed") {
-							affected = yield* countImpactRows(
-								rows,
-								sql`${rows.properties} ? ${impact.property}::text`,
-								cap,
-							);
-						} else if (impact.kind === "default-backfilled") {
-							affected = Math.min(
-								cap,
-								(removedValues.get(key) ?? 0) +
-									(yield* countImpactRows(
-										rows,
-										sql`coalesce(${rows.properties} -> ${impact.property}::text, 'null'::jsonb) = 'null'::jsonb`,
-										cap,
-									)),
-							);
-						} else {
-							const property = impactTargetDefinition(next, impact.target)?.propertiesSchema.fields[
-								impact.property
-							];
-							affected =
-								property === undefined
-									? 0
-									: yield* countInvalidValues(rows, impact.property, property, cap);
-							removedValues.set(key, affected);
-						}
-					}
-					total += affected;
-					if (affected > 0) {
-						counted.push({ impact, count: affected });
-					}
-					const cascade =
-						impact.kind === "type-removed"
-							? cascading.find(({ target }) => target === impact.target)
-							: undefined;
-					for (const [kind, from] of cascade?.rows.cascades ?? []) {
-						if (total > limit) {
-							break;
-						}
-						const linked = yield* countRows(from, limit + 1 - total);
-						total += linked;
-						if (cascade && linked > 0) {
-							counted.push({ count: linked, impact: { kind, target: cascade.target } });
-						}
-					}
-				}
-				return { counted, shared: false as const };
-			});
 			const findRevisionClient = Effect.fn("PluginRepository.findRevisionClient")(function* (
 				pluginId: string,
 				contentHash: string,
@@ -2698,7 +2307,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				findRevision,
 				lockIngestion,
 				persistRevision,
-				countDataImpact,
 				loadClientSource,
 				activateRevision,
 				findKernelScript,
@@ -2711,7 +2319,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				findOwnedRevision,
 				listPrivateForUser,
 				findRevisionClient,
-				findActiveCatalogs,
 				persistKernelScript,
 				hasEntityReferences,
 				listRevisionCatalogs,
