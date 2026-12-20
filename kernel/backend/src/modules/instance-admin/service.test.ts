@@ -41,11 +41,14 @@ class FakeInstanceAdminAuth extends Context.Service<
 const failWith = (message: string | undefined) =>
 	message === undefined ? Effect.void : Effect.fail(new DbError({ message }));
 
-const fakeAuthLayer = (errors: {
-	readonly createUser?: string;
-	readonly createAccount?: string;
-	readonly updateAuthUserDisabled?: string;
-}) =>
+const fakeAuthLayer = (
+	errors: {
+		readonly createUser?: string;
+		readonly createAccount?: string;
+		readonly updateAuthUserDisabled?: string;
+	},
+	emailExists: boolean,
+) =>
 	Layer.effectContext(
 		Effect.gen(function* () {
 			const sessionsDeleted = yield* Ref.make(false);
@@ -59,20 +62,25 @@ const fakeAuthLayer = (errors: {
 					currentUser: () => Effect.die("unused"),
 					deleteUserSessions: () => Ref.set(sessionsDeleted, true),
 					auth: { api: { requestPasswordReset: () => Promise.resolve(undefined) } },
-					createAuthUser: (user: Record<string, unknown>) =>
-						Ref.set(createdUser, user).pipe(
-							Effect.andThen(failWith(errors.createUser)),
-							Effect.as(user),
-						),
 					updateAuthUserDisabled: (_userId: UserId, input: DisabledUpdate) =>
 						Ref.set(lastDisabledUpdate, input).pipe(
 							Effect.andThen(failWith(errors.updateAuthUserDisabled)),
 						),
-					linkAuthAccount: (account: Record<string, unknown>) =>
-						Ref.set(createdAccount, account).pipe(
-							Effect.andThen(failWith(errors.createAccount)),
-							Effect.as(account),
-						),
+					createProvisionedUser: (
+						...[user, oidc]: Parameters<AuthService["Service"]["createProvisionedUser"]>
+					) =>
+						Effect.gen(function* () {
+							if (emailExists) {
+								return "user-already-exists" as const;
+							}
+							yield* Ref.set(createdUser, user);
+							yield* failWith(errors.createUser);
+							if (oidc) {
+								yield* Ref.set(createdAccount, { ...oidc, userId: user.id });
+								yield* failWith(errors.createAccount);
+							}
+							return null;
+						}),
 				}),
 			).pipe(
 				Context.add(
@@ -110,6 +118,7 @@ const defaultUserLifecycleServiceLayer = Layer.mock(UserLifecycleService)({
 });
 
 const instanceAdminLayer = (options: {
+	readonly emailExists?: boolean;
 	readonly disableLocalAuth?: boolean;
 	readonly rows: ReadonlyArray<object>;
 	readonly errors?: Parameters<typeof fakeAuthLayer>[0];
@@ -121,7 +130,7 @@ const instanceAdminLayer = (options: {
 				Layer.mergeAll(
 					InstanceAdminRepository.layer,
 					makeAppConfigLayer({ users: { disableLocalAuth: options.disableLocalAuth ?? false } }),
-					fakeAuthLayer(options.errors ?? {}),
+					fakeAuthLayer(options.errors ?? {}, options.emailExists ?? false),
 					Layer.mock(DefinitionRepository)({}),
 					Layer.mock(NotificationSubscriptionsService)({ ensureDefaultRules: () => Effect.void }),
 					Layer.mock(PluginUserBootstrapDispatcher)({ dispatchAll: () => Effect.void }),
@@ -347,11 +356,7 @@ layer(instanceAdminLayer({ rows: [] }))((test) => {
 				const auth = yield* FakeInstanceAdminAuth;
 				const createdUser = yield* auth.createdUser;
 				expect(result.userId).toBe<unknown>(createdUser?.["id"]);
-				expect(createdUser).toMatchObject({
-					emailVerified: true,
-					name: "new@example.com",
-					email: "new@example.com",
-				});
+				expect(createdUser).toMatchObject({ name: "new@example.com", email: "new@example.com" });
 				expect(yield* auth.createdAccount).toBeNull();
 			}),
 		testTimeout,
@@ -374,7 +379,6 @@ layer(instanceAdminLayer({ rows: [] }))((test) => {
 				const auth = yield* FakeInstanceAdminAuth;
 				expect(result.userId).toBe<unknown>((yield* auth.createdUser)?.["id"]);
 				expect(yield* auth.createdAccount).toMatchObject({
-					providerId: "oidc",
 					userId: result.userId,
 					accountId: "google|123",
 				});
@@ -383,7 +387,7 @@ layer(instanceAdminLayer({ rows: [] }))((test) => {
 	);
 });
 
-layer(instanceAdminLayer({ rows: [{ id: "existing" }] }))((test) => {
+layer(instanceAdminLayer({ rows: [], emailExists: true }))((test) => {
 	test.effect(
 		"returns a bad request when provisioning a user that already exists",
 		() =>

@@ -1,15 +1,81 @@
 import type { UserId } from "@ryot-io/contract/schema/brands";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, notExists, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/auth";
+import { userLifecycleOperation } from "#schema/tables/user-lifecycle";
 
 export class InstanceAdminRepository extends Context.Service<InstanceAdminRepository>()(
 	"@ryot-io/kernel-backend/modules/instance-admin/repository/InstanceAdminRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
+			const lockProvisioning = session.run((db) =>
+				db.execute(
+					sql`select pg_advisory_xact_lock(hashtextextended('ryot:user-provisioning', 0))`,
+				),
+			);
+
+			const findProvisioningReceipt = Effect.fn("InstanceAdminRepository.findProvisioningReceipt")(
+				function* (requestId: string) {
+					const [receipt] = yield* session.run((db) =>
+						db
+							.select()
+							.from(schema.userProvisioningReceipt)
+							.where(eq(schema.userProvisioningReceipt.requestId, requestId)),
+					);
+					return receipt;
+				},
+			);
+
+			const hasProvisionedOwner = Effect.fn("InstanceAdminRepository.hasProvisionedOwner")(
+				function* (ownerId: string) {
+					const receipt = schema.userProvisioningReceipt;
+					const operation = userLifecycleOperation;
+					const [unretired] = yield* session.run((db) =>
+						db
+							.select({ requestId: receipt.requestId })
+							.from(receipt)
+							.where(
+								and(
+									eq(receipt.ownerId, ownerId),
+									notExists(
+										db
+											.select({ id: operation.id })
+											.from(operation)
+											.where(
+												and(
+													eq(operation.userId, receipt.userId),
+													eq(operation.kind, "delete"),
+													eq(operation.status, "completed"),
+												),
+											),
+									),
+								),
+							)
+							.limit(1),
+					);
+					return unretired !== undefined;
+				},
+			);
+
+			const recordProvisioning = (receipt: typeof schema.userProvisioningReceipt.$inferInsert) =>
+				session.run((db) => db.insert(schema.userProvisioningReceipt).values(receipt));
+
+			const findProvisionedUser = Effect.fn("InstanceAdminRepository.findProvisionedUser")(
+				function* (userId: string) {
+					const [row] = yield* session.run((db) =>
+						db
+							.select({ retiringAt: schema.user.retiringAt })
+							.from(schema.user)
+							.where(eq(schema.user.id, userId))
+							.for("share"),
+					);
+					return row;
+				},
+			);
+
 			const listAccountsForUsers = Effect.fn("InstanceAdminRepository.listAccountsForUsers")(
 				function* (userIds: string[]) {
 					return yield* session.run((db) =>
@@ -34,24 +100,11 @@ export class InstanceAdminRepository extends Context.Service<InstanceAdminReposi
 				return row ?? null;
 			});
 
-			const findUserIdByEmail = Effect.fn("InstanceAdminRepository.findUserIdByEmail")(function* (
-				email: string,
-			) {
-				const [row] = yield* session.run((db) =>
-					db
-						.select({ id: schema.user.id })
-						.from(schema.user)
-						.where(eq(schema.user.email, email))
-						.limit(1),
-				);
-				return row ?? null;
-			});
-
 			const findUserDisabledState = Effect.fn("InstanceAdminRepository.findUserDisabledState")(
 				function* (userId: UserId) {
 					const [row] = yield* session.run((db) =>
 						db
-							.select({ id: schema.user.id, disabledAt: schema.user.disabledAt })
+							.select({ disabledAt: schema.user.disabledAt, retiringAt: schema.user.retiringAt })
 							.from(schema.user)
 							.where(eq(schema.user.id, userId))
 							.limit(1)
@@ -61,7 +114,16 @@ export class InstanceAdminRepository extends Context.Service<InstanceAdminReposi
 				},
 			);
 
-			return { findUserById, findUserIdByEmail, listAccountsForUsers, findUserDisabledState };
+			return {
+				findUserById,
+				lockProvisioning,
+				recordProvisioning,
+				hasProvisionedOwner,
+				findProvisionedUser,
+				listAccountsForUsers,
+				findUserDisabledState,
+				findProvisioningReceipt,
+			};
 		}),
 	},
 ) {

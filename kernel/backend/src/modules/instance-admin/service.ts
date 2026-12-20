@@ -5,6 +5,8 @@ import {
 	InstanceAdminRequestFailure,
 	type ProvisionUserBody,
 } from "@ryot-io/instance-contract/account-admin";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, DateTime, Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
 
@@ -38,9 +40,8 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 			const repository = yield* InstanceAdminRepository;
 			const lifecycle = yield* UserLifecycleService;
 			const {
-				createAuthUser,
-				linkAuthAccount,
 				deleteUserSessions,
+				createProvisionedUser,
 				updateAuthUserDisabled,
 				startUserImpersonation,
 				requestPasswordResetLink,
@@ -49,33 +50,66 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 			const provisionUser = Effect.fn("InstanceAdminService.provisionUser")(function* (
 				input: ProvisionUserBody,
 			) {
-				const existing = yield* repository.findUserIdByEmail(input.email);
-
-				if (existing) {
-					return yield* new InstanceAdminRequestFailure({
-						reason: { email: input.email, code: "user-already-exists" },
-					});
-				}
-
-				const userId = UserId.make(yield* random.uuidV4());
-
-				yield* createAuthUser({
-					id: userId,
-					name: input.name,
-					email: input.email,
-					emailVerified: true,
-				});
-
-				if (input.provider === "oidc") {
-					yield* linkAuthAccount({
-						userId,
-						providerId: "oidc",
-						id: yield* random.uuidV4(),
-						accountId: input.oidcIssuerId,
-					});
-				}
-
-				return { userId };
+				const oidcSubject = input.provider === "oidc" ? input.oidcIssuerId : null;
+				const request = input.provisioning && {
+					ownerId: input.provisioning.ownerId.toLowerCase(),
+					requestId: input.provisioning.requestId.toLowerCase(),
+					inputHash: sha256Hex(
+						stableStringify([input.email, input.name, input.provider, oidcSubject]),
+					),
+				};
+				return yield* session.transaction(
+					Effect.gen(function* () {
+						if (request) {
+							yield* repository.lockProvisioning;
+							const receipt = yield* repository.findProvisioningReceipt(request.requestId);
+							if (receipt) {
+								if (
+									receipt.ownerId !== request.ownerId ||
+									receipt.inputHash !== request.inputHash
+								) {
+									return yield* new InstanceAdminRequestFailure({
+										reason: { code: "provisioning-conflict" },
+									});
+								}
+								const user = yield* repository.findProvisionedUser(receipt.userId);
+								if (!user || user.retiringAt) {
+									return yield* new InstanceAdminRequestFailure({
+										reason: { code: "user-unavailable" },
+									});
+								}
+								return { userId: UserId.make(receipt.userId) };
+							}
+							if (input.provisioning.replayOnly) {
+								return yield* new InstanceAdminRequestFailure({
+									reason: { code: "provisioning-not-found" },
+								});
+							}
+							if (yield* repository.hasProvisionedOwner(request.ownerId)) {
+								return yield* new InstanceAdminRequestFailure({
+									reason: { code: "provisioning-conflict" },
+								});
+							}
+						}
+						const userId = UserId.make(yield* random.uuidV4());
+						const collision = yield* createProvisionedUser(
+							{ id: userId, name: input.name, email: input.email.toLowerCase() },
+							oidcSubject === null ? null : { accountId: oidcSubject, id: yield* random.uuidV4() },
+						);
+						if (collision) {
+							return yield* new InstanceAdminRequestFailure({
+								reason:
+									collision === "user-already-exists"
+										? { code: collision, email: input.email }
+										: { code: collision },
+							});
+						}
+						if (request) {
+							yield* repository.recordProvisioning({ ...request, userId });
+						}
+						return { userId };
+					}),
+				);
 			});
 
 			const setUserDisabled = Effect.fn("InstanceAdminService.setUserDisabled")(function* (
@@ -86,7 +120,7 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 					Effect.gen(function* () {
 						const user = yield* repository.findUserDisabledState(userId);
 
-						if (!user) {
+						if (!user || (!disabled && user.retiringAt)) {
 							return yield* new InstanceAdminNotFound({
 								reason: { userId, code: "user-not-found" },
 							});

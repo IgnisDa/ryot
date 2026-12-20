@@ -63,6 +63,37 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;
+			const createProvisionedUser = Effect.fn("AuthRepository.createProvisionedUser")(function* (
+				user: Pick<typeof schema.user.$inferInsert, "id" | "name" | "email">,
+				oidc: null | { readonly id: string; readonly accountId: string },
+			) {
+				const [created] = yield* database.run((db) =>
+					db
+						.insert(schema.user)
+						.values({ ...user, emailVerified: true })
+						.onConflictDoNothing({ target: schema.user.email })
+						.returning({ id: schema.user.id }),
+				);
+				if (!created) {
+					return "user-already-exists" as const;
+				}
+				if (oidc) {
+					const [linked] = yield* database.run((db) =>
+						db
+							.insert(schema.account)
+							.values({ ...oidc, userId: user.id, providerId: "oidc" })
+							.onConflictDoNothing({
+								target: schema.account.accountId,
+								where: sql`${schema.account.providerId} = 'oidc'`,
+							})
+							.returning({ id: schema.account.id }),
+					);
+					if (!linked) {
+						return "identity-already-exists" as const;
+					}
+				}
+				return null;
+			});
 			const getUserPreferences = Effect.fn("AuthRepository.getUserPreferences")(function* (
 				userId: UserId,
 			) {
@@ -537,6 +568,7 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				lockBootstrapState,
 				findPluginPublisher,
 				patchUserPreferences,
+				createProvisionedUser,
 				markBootstrapComplete,
 				revokeUserOAuthTokens,
 				revokeUserOAuthConsent,

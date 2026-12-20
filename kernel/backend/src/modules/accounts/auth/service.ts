@@ -1070,6 +1070,18 @@ export class AuthService extends Context.Service<AuthService>()(
 							{ method: "admin" },
 						),
 					),
+				createProvisionedUser: Effect.fn("AuthService.createProvisionedUser")(function* (
+					user: Parameters<typeof repository.createProvisionedUser>[0],
+					oidc: Parameters<typeof repository.createProvisionedUser>[1],
+				) {
+					const collision = yield* repository.createProvisionedUser(user, oidc);
+					if (!collision) {
+						yield* userBootstrap
+							.schedule(user.id)
+							.pipe(Effect.mapError(({ message }) => new DbError({ message })));
+					}
+					return collision;
+				}),
 			};
 		}),
 	},
