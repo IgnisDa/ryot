@@ -42,13 +42,18 @@ tmp/runner-image`, then `docker build -f Dockerfile tmp/runner-image`.
 
 Workspace checks and tests run on the runner, in three `RYOT_TEST_SHARD` jobs for tests. Once they
 pass, `stage-runner.sh` builds the server, client, plugins and sandbox with Turbo in `ryot-ci`.
-On each architecture the root `Dockerfile` uses Bun AOT to compile the server and the compiler
-smoke test. The build runs the compiled test against the installed JavaScript workers and linter.
-The same Bun executable runs `dist/main.aot` and launches the workers.
+The server's `build:production` task compiles TypeScript directly to Bun AOT on each native Linux
+runner. The Turbo key includes the toolchain image, platform, architecture, Bun revision and release
+version. The root Dockerfile copies the production dependency tree as a separate layer, followed by
+the application. The image runs `dist/main.aot` and retains Bun to launch JavaScript workers.
 
-Before upload, each runner checks the sandbox and runs `smoke-server.sh`, which starts the
-exported image with its default command and a disposable PostgreSQL instance, then waits for
-`/api/system/health` over loopback.
+Before upload, each runner loads the exported OCI archive. It mounts the compiler smoke program
+read-only, checks the workers and linter without network access and runs the sandbox checks.
+`bash infrastructure/images/smoke-server.sh ryot-image` starts the default command with disposable PostgreSQL
+and waits for a healthy response from `/api/system/health` over loopback. The workflow uploads
+`server-debug-<sha>-<arch>` separately for 30 days. For a `compiled.js:line:column` stack frame,
+use the matching `main.aot.map` with Node's `module.SourceMap.findEntry(line - 1, column - 1)`.
+Worker stacks use the map named after their JavaScript file.
 
 Integration tests then run in three shards per architecture and e2e in
 eight amd64 shards, each in `ryot-ci` on the checkout, restoring the candidate's builds from the

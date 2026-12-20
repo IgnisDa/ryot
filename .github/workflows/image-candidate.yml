@@ -54,8 +54,19 @@ jobs:
           IMAGE: ${{ steps.image.outputs.archive }}
         run: |
           bash infrastructure/images/load.sh "$IMAGE"
+          docker run --rm --network none \
+            --mount "type=bind,source=$PWD/apps/server/build/verification,target=/verification,readonly" \
+            ryot-image bun --aot-program-file /verification/smoke-compiler-workers.aot
           docker run --rm --network none ryot-image bun run dist/prepare-sandbox-runtime.js
           bash infrastructure/images/smoke-server.sh ryot-image
+      - name: Upload server source maps
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: server-debug-${{ github.sha }}-${{ matrix.arch }}
+          path: apps/server/build/debug/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
       - name: Upload the tested candidate
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

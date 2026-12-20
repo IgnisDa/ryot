@@ -11,9 +11,9 @@ implementations and SDK resolution. Workers type-check SDK sources from the imag
 install, so packages in that source closure declare the `@types/*` packages their source needs as
 dependencies. `tooling/smoke-compiler-workers.ts` validates the built client page artifact graph and
 compiles an agent SDK script through the backend worker, checking capability metadata and workspace
-cleanup, and compiles a plugin package through the backend worker's package pool. The Docker image runs both checks before startup.
+cleanup, and compiles a plugin package through the backend worker's package pool. CI mounts this check into the exported image and runs it before startup.
 
-The build also emits the kernel's `plugin-validation-worker.js` entry point, bundled like the server.
+The build also emits the kernel's `plugin-validation-worker.js` entry point.
 Its compiled-script audits load the same `rolldown` parser binding as the server, from the image's
 production install. The smoke check also validates the kernel definition set through it.
 
