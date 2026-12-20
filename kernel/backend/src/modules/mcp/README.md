@@ -28,7 +28,7 @@ execution. Clients without elicitation cannot write with `confirm` access.
 
 An accepted elicitation approves a plugin activation. When `plugin_activate`'s review needs
 approval, the confirmation lists the plugin's name, how many of the build's new or changed parts
-went untried, and every data impact and change in English, with the `plugin-review.*` wording the
+went untried, and every added permission in English, with the `plugin-review.*` wording the
 client's review uses, and an accepted answer activates the
 build with that review approved. Keying the answer by the review means a retry whose review changed
 asks again. `unattended` calls leave such a build pending in Ryot.

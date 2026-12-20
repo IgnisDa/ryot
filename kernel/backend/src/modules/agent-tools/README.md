@@ -174,7 +174,7 @@ through `PluginDraftService.recordTrial` (see [Trials](../plugins/README.md#tria
 
 `plugin_activate` activates the build of `{ pluginId, draftRevision }` through
 `PluginDraftService.activate` under the key `<key>:activate`, answering `{ status: "active",
-contentHash }` or `{ status: "pending", review, instruction }` with the changes and data impact the
+contentHash }` or `{ status: "pending", review, instruction }` with the added authority the
 user must approve in Ryot. Validation first asks `PluginDraftService.activationUntried` for the
 build's untried operations and queries; while there are any, the call needs no approval, records
 the answer (`answerUntried`) and answers `{ status: "untried", untried, instruction }`, naming each

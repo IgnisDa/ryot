@@ -501,8 +501,6 @@ it.live("refuses an approved write whose credential was revoked while it waited"
 );
 
 const review = (site = "https://api.example.com"): PluginActivationReview => ({
-	baseCatalogs: { en: { "type.cask": [{ type: 0, value: "Cask" }] } },
-	impact: [{ count: 3, type: "entity", kind: "type-removed", name: { key: "type.cask" } }],
 	changes: [
 		{ kind: "entity-type", name: { key: "type.bottle" } },
 		{ kind: "site", origin: site },
@@ -544,7 +542,6 @@ it.live("asks sessionful clients to approve a plugin activation's review in plai
 				"Whiskey Shelf",
 				"Activation and placement on Home are separate changes.",
 				"2 new or changed actions and data reads weren't tried first",
-				"Changes to your data:\n- Cask\n  Deletes 3 items",
 				"What it can do:\n- Bottle\n  New item type\n- api.example.com\n  Can send your data to this site",
 			].join("\n\n"),
 		);

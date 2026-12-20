@@ -1787,7 +1787,6 @@ layer(registryLayer)("agent tools", (test) => {
 					instruction:
 						"The activation waits for the user's approval in Ryot. Tell the user to review it there.",
 					review: objectContaining({
-						impact: [],
 						changes: arrayContaining([objectContaining({ kind: "entity-type" })]),
 					}),
 				};

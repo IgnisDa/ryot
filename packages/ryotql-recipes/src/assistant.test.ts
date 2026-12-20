@@ -288,10 +288,8 @@ describe("projectAssistantTranscript", () => {
 
 	it("reports a plugin installed in the turn whose Home arrangement was declined or failed, once the turn ends", () => {
 		const review = {
-			impact: [],
 			changes: [],
 			catalogs: {},
-			baseCatalogs: {},
 			metadata: {
 				icon: "puzzle",
 				version: "1.0.0",

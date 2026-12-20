@@ -88,9 +88,7 @@ const capture = (captureId: string) => ({
 });
 const noCaptures = { ownedCapture: () => Effect.succeed(null) };
 const activationReview: PluginActivationReview = {
-	impact: [],
 	catalogs: {},
-	baseCatalogs: {},
 	changes: [{ kind: "site", origin: "https://api.example.test" }],
 	metadata: fixtureManifest(PluginPackageId.make("owner/notes")).metadata,
 };

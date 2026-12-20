@@ -668,9 +668,7 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 							approver,
 							pluginId: input.pluginId,
 							draftRevision: input.draftRevision,
-							...(approved === undefined
-								? {}
-								: { approved: { impact: approved.impact, changes: approved.changes } }),
+							...(approved === undefined ? {} : { approved: { changes: approved.changes } }),
 						},
 						keyed(invocation.idempotencyKey, "activate"),
 					)

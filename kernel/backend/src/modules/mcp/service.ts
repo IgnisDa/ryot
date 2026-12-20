@@ -246,7 +246,6 @@ const activationConfirmationMessage = (
 			...(review.untried === undefined
 				? []
 				: [render(kernelMessage("plugin-review.untried", { count: review.untried }))]),
-			...section(kernelMessage("plugin-review.impact"), review.impact.map(rows.impact)),
 			...section(kernelMessage("plugin-review.changes"), review.changes.map(rows.change)),
 		].join("\n\n"),
 	);
