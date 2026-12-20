@@ -206,3 +206,9 @@ recreating it, and inviting other users from the users settings page. It also co
 TMDB and Twitch credentials, `pg_dump` backups and upgrades. You keep root access to the
 server, while Simafri handles its system updates, monitoring and encrypted nightly backups
 kept off the machine.
+
+## NoctHost
+
+You can deploy Ryot on a self-managed Ubuntu 24.04 VPS using the [NoctHost one-click Ryot recipe](https://nocthost.com/apps/ryot).
+
+The first-boot recipe installs Docker Compose with the official `ghcr.io/ignisda/ryot:v10.6.0` image and PostgreSQL 17 on a private Docker network, generates a random `SERVER_ADMIN_ACCESS_TOKEN` in `/root/ryot-admin.txt`, and binds Ryot to `127.0.0.1:8000` for private first sign-in over SSH before you configure your domain (`FRONTEND_URL`) and HTTPS reverse proxy.
