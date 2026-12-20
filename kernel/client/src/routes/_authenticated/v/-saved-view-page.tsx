@@ -14,6 +14,7 @@ export const savedViewRouteOptions = {
 	shouldReload: false,
 	errorComponent: SavedViewError,
 	pendingComponent: ClientPagePending,
+	staticData: { clientPage: true },
 	notFoundComponent: SavedViewNotFound,
 	validateSearch: validateSavedViewSearch,
 };

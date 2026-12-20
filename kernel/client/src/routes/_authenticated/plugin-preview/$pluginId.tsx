@@ -12,6 +12,7 @@ export const Route = createFileRoute("/_authenticated/plugin-preview/$pluginId")
 	component: () => null,
 	loaderDeps: ({ search }) => search,
 	pendingComponent: ClientPagePending,
+	staticData: { clientPage: true },
 	errorComponent: () => (
 		<ClientPageNotice title={kernelMessage("client.route.plugin-preview.unavailable")} />
 	),

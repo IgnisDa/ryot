@@ -11,6 +11,7 @@ export const Route = createFileRoute("/_authenticated/p/$publisher/$name/")({
 	component: PluginIndex,
 	loaderDeps: ({ search }) => search,
 	pendingComponent: ClientPagePending,
+	staticData: { clientPage: true },
 	loader: ({ params, context, location, abortController }) =>
 		context.runtime.runPromise(
 			prepareClientPage(context.scope, {

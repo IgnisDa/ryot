@@ -52,6 +52,7 @@ import type { RyotQLApi } from "#/api/ryotql";
 import { BackgroundSubmissionService } from "#/modules/background-submissions/service";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
+import { historyEntry } from "#/modules/navigation/history-entry";
 import { PluginOperationsService } from "#/modules/pages/bridge/operations";
 import {
 	makeDeviceStorage,
@@ -74,11 +75,11 @@ import {
 	clientCompositionDocument,
 	DeviceRouteStubs,
 	i18n,
-	ImportsRouteStubs,
 	InstanceAdminRouteStubs,
 	IntegrationRouteStubs,
 	makeApplicationRouteStubs,
 	makeAuthStub,
+	makeImportsStub,
 	makeProviderAddStub,
 	makePublicApiStub,
 	makeStorageStub,
@@ -202,13 +203,12 @@ const collectionResponse = (id: string, name: string) => ({
 	entitySchemaSlug: EntitySchemaSlug.make("collection"),
 });
 
-const prepareEntityBrowser: PagesApi["Service"]["prepare"] = (_scope, request) => {
-	const target = request.payload.target;
-	if (target.kind !== "saved-view") {
-		return Effect.die("not used");
-	}
-	const prepared = preparedSavedView("internal-id");
-	return Effect.succeed({
+const preparedEntityBrowser = (
+	target: Extract<ClientPageTarget, { readonly kind: "saved-view" }>,
+	schemaSlug = "unit",
+): PreparedClientPage => {
+	const prepared = preparedSavedView(`view-${target.reference.slug}`);
+	return {
 		...prepared,
 		context: {
 			...prepared.context,
@@ -233,12 +233,17 @@ const prepareEntityBrowser: PagesApi["Service"]["prepare"] = (_scope, request) =
 				summary: { image: null, subtitle: null },
 				subject: {
 					entityAlias: "entity",
-					schemas: [{ slug: "unit", owner: { kind: "plugin", pluginId: "plugin-1" } }],
+					schemas: [{ slug: schemaSlug, owner: { kind: "plugin", pluginId: "plugin-1" } }],
 				},
 			},
 		},
-	});
+	};
 };
+
+const prepareEntityBrowser: PagesApi["Service"]["prepare"] = (_scope, { payload: { target } }) =>
+	target.kind === "saved-view"
+		? Effect.succeed(preparedEntityBrowser(target))
+		: Effect.die("not used");
 
 function mount(options: {
 	readonly entry: string;
@@ -251,6 +256,7 @@ function mount(options: {
 	readonly check?: ClientPageFreshness["Service"]["check"];
 	readonly collections?: Partial<CollectionsApi["Service"]>;
 	readonly applications?: Partial<ApplicationsApi["Service"]>;
+	readonly imports?: Parameters<typeof makeImportsStub>[0];
 	readonly providerAdd?: Partial<ProviderAddService["Service"]>;
 	readonly invoke?: PluginOperationsService["Service"]["invoke"];
 	readonly loadProviders?: ProviderAddService["Service"]["loadProviders"];
@@ -308,7 +314,7 @@ function mount(options: {
 							: { loadProviders: options.loadProviders }),
 					})
 				: ProviderAddRouteStubs,
-			ImportsRouteStubs,
+			makeImportsStub(options.imports),
 			IntegrationRouteStubs,
 			NotificationChannelRouteStubs,
 			options.auth ?? makeAuthStub(),
@@ -693,6 +699,47 @@ describe("client page routes", () => {
 					),
 				);
 				expect(view.updates).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"initializes library add from each saved view and history entry",
+		() =>
+			Effect.gen(function* () {
+				const loadedSchemas = new Set<string>();
+				const view = mount({
+					entry: "/v/k/first-view?add=true&q=first",
+					prepare: (_scope, { payload: { target } }) =>
+						target.kind === "saved-view"
+							? Effect.succeed(
+									preparedEntityBrowser(
+										target,
+										target.reference.slug === "first-view" ? "unit" : "other",
+									),
+								)
+							: Effect.die("not used"),
+					loadProviders: (_client, schema) =>
+						Effect.sync(() => loadedSchemas.add(schema.slug)).pipe(Effect.andThen(noProviders)),
+				});
+				yield* Effect.promise(() => screen.findByDisplayValue("first"));
+				yield* Effect.promise(() =>
+					view.router.navigate({ href: "/v/k/first-view?add=true&q=next" }),
+				);
+				yield* Effect.promise(() => screen.findByDisplayValue("next"));
+
+				const entryKey = historyEntry(view.router.state.location.state).key;
+				yield* Effect.promise(() =>
+					view.router.navigate({
+						replace: true,
+						state: { ryotEntryKey: entryKey },
+						href: "/v/k/second-view?add=true&q=second",
+					}),
+				);
+				yield* Effect.promise(() => screen.findByDisplayValue("second"));
+				yield* Effect.promise(() =>
+					waitFor(() => expect([...loadedSchemas]).toEqual(["unit", "other"])),
+				);
 			}),
 		testTimeout,
 	);
@@ -1868,6 +1915,33 @@ describe("client page routes", () => {
 				);
 				expect(view.getDocumentLoads()).toBe(1);
 				view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"gives the pending import run the only main landmark and retains the hidden frame",
+		() =>
+			Effect.gen(function* () {
+				const finishLoad = yield* Deferred.make<void>();
+				const view = mount({
+					pendingMs: 0,
+					entry: "/p/test/plugin-1",
+					imports: {
+						loadRun: () => Deferred.await(finishLoad).pipe(Effect.as({ run: undefined })),
+					},
+				});
+				const frame = yield* Effect.promise(() => screen.findByTitle("Fixture plugin"));
+				yield* Effect.forkChild(
+					Effect.promise(() => view.router.navigate({ href: "/settings/import-data/run-1" })),
+					{ startImmediately: true },
+				);
+				const pending = yield* Effect.promise(() => screen.findByText("Loading this import…"));
+				expect(screen.getByRole("main")).toBe(pending.closest("main"));
+				expect(frame.closest("main")?.getAttribute("aria-hidden")).toBe("true");
+
+				yield* Deferred.succeed(finishLoad, undefined);
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "Import not found" }));
 			}),
 		testTimeout,
 	);

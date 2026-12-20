@@ -1,6 +1,12 @@
 import { useRouterState } from "@tanstack/react-router";
 import { createContext } from "react";
 
+declare module "@tanstack/react-router" {
+	interface StaticDataRouteOption {
+		readonly clientPage?: boolean;
+	}
+}
+
 export const VisibleClientPageContext = createContext(false);
 
 export const useRouteDocument = () =>

@@ -12,6 +12,7 @@ export const Route = createFileRoute("/_authenticated/p/$publisher/$name/$")({
 	component: PluginSplat,
 	loaderDeps: ({ search }) => search,
 	pendingComponent: ClientPagePending,
+	staticData: { clientPage: true },
 	loader: ({ params, context, location, abortController }) => {
 		const packageId = pluginPackageIdFromSegments(params);
 		const { path, search } = toPluginLocation(packageId, location.pathname, location.searchStr);

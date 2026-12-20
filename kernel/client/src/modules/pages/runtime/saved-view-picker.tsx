@@ -34,6 +34,7 @@ export function useSavedViewPicker(
 	const router = useRouter();
 	const navigate = useNavigate();
 	const { scope, runtime } = useRouteContext({ from: "/_authenticated" });
+	const entryKey = historyEntry(location.state).key;
 	const pushedAdd = useRef<string>(undefined);
 	const subject = loaded?.savedView.entityBrowser?.subject.schemas[0];
 	const library = loaded?.prepared.context.view?.library;
@@ -50,7 +51,7 @@ export function useSavedViewPicker(
 			update,
 			replace,
 			location,
-			entryKey: historyEntry(location.state).key,
+			entryKey,
 		});
 	const applyPreference = useEffectEvent((current: typeof loaded) => {
 		const update =
@@ -125,8 +126,11 @@ export function useSavedViewPicker(
 		}
 	}, [addOpen]);
 	useEffect(() => applyPreference(loaded), [loaded]);
+	const identity = loaded?.prepared.identity;
+	const viewKey = identity && "savedViewId" in identity ? identity.savedViewId : location.pathname;
 	const screen = addOpen ? (
 		<LibraryAdd
+			key={`${viewKey}:${entryKey}`}
 			initialQuery={q}
 			onBack={closeAdd}
 			initialSchema={schema}

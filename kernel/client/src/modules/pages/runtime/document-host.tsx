@@ -234,7 +234,10 @@ export function ClientPageDocumentHost({ children }: { readonly children: ReactN
 	}
 
 	const pendingPage = useRouterState({
-		select: (state) => state.matches.some((match) => match.status === "pending"),
+		select: ({ matches }) => {
+			const leaf = matches.at(-1);
+			return leaf?.status === "pending" && leaf.staticData.clientPage === true;
+		},
 	});
 	const displayedKey = routeDocument === undefined && !pendingPage ? null : activeKey;
 	const activeDocument = displayedKey === null ? undefined : entries.get(displayedKey)?.document;
