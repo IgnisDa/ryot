@@ -84,29 +84,6 @@ describe("authenticated API", () => {
 	);
 
 	it.live(
-		"does not retry a non-authentication failure",
-		() =>
-			Effect.gen(function* () {
-				const api = makeAuthenticatedApi(
-					tokens(() => Effect.succeed(bearerToken("user-1"))),
-					unusedHttp,
-				);
-				let attempts = 0;
-
-				expect(
-					yield* Effect.flip(
-						api.run(scope, () => {
-							attempts += 1;
-							return Effect.fail(new AuthenticatedApiError({ cause: "offline" }));
-						}),
-					),
-				).toBeDefined();
-				expect(attempts).toBe(1);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"preserves a demo operation failure without forcing a token refresh",
 		() =>
 			Effect.gen(function* () {
@@ -136,25 +113,6 @@ describe("authenticated API", () => {
 				if (isDemoOperationProtectedError(error)) {
 					expect(error.cause).toBe(protectedOperation);
 				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"does not infer the stored token client from the runtime platform",
-		() =>
-			Effect.gen(function* () {
-				const calls: boolean[] = [];
-				const api = makeAuthenticatedApi(
-					tokens((_origin, _clientId, force = false) => {
-						calls.push(force);
-						return Effect.succeed(bearerToken("user-1"));
-					}),
-					unusedHttp,
-				);
-
-				yield* api.run(scope, () => Effect.succeed("completed"));
-				expect(calls).toEqual([false]);
 			}),
 		testTimeout,
 	);

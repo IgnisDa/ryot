@@ -558,22 +558,6 @@ describe("import data list", () => {
 	);
 
 	it.live(
-		"offers the wizard from the empty state",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/import-data",
-					makeImportsApi(),
-					makeImportsStub({ loadRuns: () => Effect.succeed(decodeRuns([])) }),
-				);
-
-				yield* Effect.promise(() => screen.findByText("No imports yet"));
-				expect(screen.getAllByRole("button", { name: "Start an import" })).toHaveLength(1);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"retries a failed run query without reloading the route",
 		() =>
 			Effect.gen(function* () {

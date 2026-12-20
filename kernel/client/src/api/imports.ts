@@ -7,7 +7,7 @@ import { resolveApiUrl } from "#/api/origin";
 import type { ApiScope } from "#/api/scope";
 import { FileDownloads } from "#/modules/downloads/file";
 
-export const importRunIssuesFileName = (runId: string) => `ryot-import-issues-${runId}.json`;
+const importRunIssuesFileName = (runId: string) => `ryot-import-issues-${runId}.json`;
 
 export class ImportsApi extends Context.Service<ImportsApi>()(
 	"@ryot-io/kernel-client/api/imports/ImportsApi",

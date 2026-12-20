@@ -122,25 +122,6 @@ const asNative = <A, E>(effect: Effect.Effect<A, E>) => {
 
 describe("update required route", () => {
 	it.live(
-		"lets a native client through to a compatible server and checks it once",
-		() =>
-			asNative(
-				Effect.gen(function* () {
-					const view = makeView({ answer: { current: { version: "v11.5.0" } } });
-
-					yield* Effect.promise(findResetPage);
-					yield* Effect.promise(() =>
-						view.router.navigate({ to: "/reset-password", search: { token: undefined } }),
-					);
-
-					expect(view.router.state.location.pathname).toBe("/reset-password");
-					expect(view.checks).toEqual([{ version: "v11.5.0" }]);
-				}),
-			),
-		testTimeout,
-	);
-
-	it.live(
 		"never checks from the web client",
 		() =>
 			Effect.gen(function* () {
@@ -186,18 +167,25 @@ describe("update required route", () => {
 	);
 
 	it.live(
-		"shows that it is checking the server while the answer is slow",
+		"shows the pending compatibility check and reuses the compatible answer",
 		() =>
 			asNative(
 				Effect.gen(function* () {
 					const answered = Promise.withResolvers<void>();
-					makeView({ pending: answered.promise, answer: { current: { version: "v11.5.0" } } });
+					const view = makeView({
+						pending: answered.promise,
+						answer: { current: { version: "v11.5.0" } },
+					});
 
 					yield* Effect.promise(() =>
 						screen.findByRole("heading", { name: "Checking server…" }, { timeout: 3000 }),
 					);
 					answered.resolve();
 					yield* Effect.promise(findResetPage);
+					yield* Effect.promise(() =>
+						view.router.navigate({ to: "/reset-password", search: { token: undefined } }),
+					);
+					expect(view.checks).toEqual([{ version: "v11.5.0" }]);
 				}),
 			),
 		testTimeout,

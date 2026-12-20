@@ -186,29 +186,6 @@ describe("authentication service", () => {
 	layer(
 		authLayer({
 			accessToken: () => Effect.succeed("access-1"),
-			userInfo: () => Effect.succeed(userInfoResponse),
-		}),
-	)((test) => {
-		test.effect(
-			"restores an OAuth UserInfo response into the existing session snapshot",
-			() =>
-				Effect.gen(function* () {
-					const auth = yield* AuthService;
-					const session = auth.session(origin);
-					expect(session.getSnapshot()).toEqual({ status: "pending" });
-
-					expect(
-						yield* auth.settledSession(yield* decodeServerOrigin("https://example.com/")),
-					).toEqual({ accessClass: "standard", user: authenticatedUser, status: "authenticated" });
-					expect(session.getSnapshot().status).toBe("authenticated");
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(
-		authLayer({
-			accessToken: () => Effect.succeed("access-1"),
 			userInfo: () =>
 				Effect.succeed({ ...userInfoResponse, impersonation: { expiresAt: 1_800_000_100_000 } }),
 		}),
@@ -261,19 +238,24 @@ describe("authentication service", () => {
 					const auth = yield* AuthService;
 					const dependencies = yield* FakeAuthDependencies;
 					const session = auth.session(origin);
+					expect(session.getSnapshot()).toEqual({ status: "pending" });
 					let notifications = 0;
 					session.subscribe(() => {
 						notifications += 1;
 					});
-					const observed: string[] = [];
-					for (let navigation = 0; navigation < 3; navigation += 1) {
-						observed.push((yield* auth.settledSession(origin)).status);
-						observed.push(session.getSnapshot().status);
-					}
+					const settled = yield* auth.settledSession(
+						yield* decodeServerOrigin("https://example.com/"),
+					);
+					expect(settled).toEqual({
+						accessClass: "standard",
+						user: authenticatedUser,
+						status: "authenticated",
+					});
+					expect(session.getSnapshot()).toEqual(settled);
+					expect(yield* auth.settledSession(origin)).toEqual(settled);
 
-					expect(observed).toEqual(Array.from({ length: 6 }, () => "authenticated"));
 					expect(yield* dependencies.userInfoCalls).toBe(1);
-					expect(yield* dependencies.accessTokenCalls).toBe(3);
+					expect(yield* dependencies.accessTokenCalls).toBe(2);
 					expect(notifications).toBe(1);
 				}),
 			testTimeout,

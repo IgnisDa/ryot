@@ -7,7 +7,7 @@ import { resolveApiUrl } from "#/api/origin";
 import type { ApiScope } from "#/api/scope";
 import { FileDownloads } from "#/modules/downloads/file";
 
-export const backupArchiveFileName = (runId: BackupRunId) => `ryot-backup-${runId}.zip`;
+const backupArchiveFileName = (runId: BackupRunId) => `ryot-backup-${runId}.zip`;
 
 export class BackupsApi extends Context.Service<BackupsApi>()(
 	"@ryot-io/kernel-client/api/backups/BackupsApi",

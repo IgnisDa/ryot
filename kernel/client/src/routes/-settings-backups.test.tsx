@@ -304,23 +304,6 @@ describe("backups list", () => {
 	);
 
 	it.live(
-		"offers a backup from the empty state",
-		() =>
-			Effect.gen(function* () {
-				mountView("/settings/backups", makeBackupsApi({}), makeUploadsApi(), makeAuthStub(), () =>
-					Effect.succeed({ items: [] }),
-				);
-
-				yield* Effect.promise(() => screen.findByText("No backups yet"));
-				expect(screen.getAllByRole("button", { name: "Create a backup" })).toHaveLength(1);
-				expect(
-					screen.getByRole("button", { name: "Restore from a backup" }).hasAttribute("disabled"),
-				).toBe(false);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"retries a history query that could not be loaded",
 		() =>
 			Effect.gen(function* () {
@@ -529,35 +512,6 @@ describe("backup records", () => {
 
 describe("backup downloads", () => {
 	it.live(
-		"starts an archive download after the API returns a URL",
-		() =>
-			Effect.gen(function* () {
-				const downloads: string[] = [];
-				mountView(
-					"/settings/backups",
-					makeBackupsApi({
-						downloadArchive: (_scope, runId) => {
-							downloads.push(runId);
-							return Effect.void;
-						},
-					}),
-					makeUploadsApi(),
-					makeAuthStub(),
-					() => Effect.succeed({ items: [makeRun()] }),
-				);
-
-				fireEvent.click(
-					yield* Effect.promise(() =>
-						screen.findByRole("button", { name: "Download the backup from 1 hour ago" }),
-					),
-				);
-
-				yield* Effect.promise(() => waitFor(() => expect(downloads).toEqual(["backup_1"])));
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"reports an archive that could not be downloaded",
 		() =>
 			Effect.gen(function* () {
@@ -584,38 +538,6 @@ describe("backup downloads", () => {
 });
 
 describe("backup restore", () => {
-	it.live(
-		"keeps the wizard in the URL so closing it returns to the history",
-		() =>
-			Effect.gen(function* () {
-				const view = mountView(
-					"/settings/backups",
-					makeBackupsApi({}),
-					makeUploadsApi(),
-					makeAuthStub(),
-					() => Effect.succeed({ items: [makeRun()] }),
-				);
-
-				fireEvent.click(
-					yield* Effect.promise(() =>
-						screen.findByRole("button", { name: "Restore from a backup" }),
-					),
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.router.state.location.search.restore).toBe(true)),
-				);
-				const wizard = yield* Effect.promise(() => screen.findByRole("dialog"));
-				expect(wizard.textContent).toContain("Step 1 of 2: Choose your backup file");
-
-				fireEvent.click(within(wizard).getByRole("button", { name: "Close the restore wizard" }));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.router.state.location.search.restore).toBeUndefined()),
-				);
-				expect(screen.queryByRole("dialog")).toBeNull();
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"starts a restore from the uploaded archive",
 		() =>

@@ -72,21 +72,6 @@ const mountInitializing = (
 
 describe("OAuth initialization", () => {
 	it.live(
-		"renders the pending account state",
-		() =>
-			Effect.gen(function* () {
-				mountInitializing({ initializationStatus: Effect.never });
-
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { name: "Preparing your account" }),
-				);
-				expect(screen.getByText("This continues automatically.")).not.toBeNull();
-				expect(screen.getByRole("button", { name: "Sign out" })).not.toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"runs hosted sign-out and navigates to auth after it completes",
 		() =>
 			Effect.gen(function* () {
@@ -98,6 +83,9 @@ describe("OAuth initialization", () => {
 						signOuts += 1;
 					}).pipe(Effect.andThen(Deferred.await(gate))),
 				});
+				yield* Effect.promise(() =>
+					screen.findByRole("heading", { name: "Preparing your account" }),
+				);
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Sign out" }));
 
 				fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
