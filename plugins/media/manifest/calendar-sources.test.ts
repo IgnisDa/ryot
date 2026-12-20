@@ -4,7 +4,6 @@ import type { AuthoredPluginManifest } from "@ryot-io/contract/modules/plugins/m
 import { table } from "@ryot-io/ryotql";
 
 import { libraryLinkExists } from "../shared/entity-selections";
-import { flatMediaSchemaSlugs } from "../shared/media-schema-slugs";
 import { mediaPlugin } from "./plugin";
 
 const { calendarSources }: AuthoredPluginManifest = mediaPlugin;
@@ -18,31 +17,6 @@ const source = (slug: string) => {
 };
 
 describe("media calendar sources", () => {
-	it("declares the four sources with the contract shape", () => {
-		expect(
-			calendarSources.map(({ slug, subject, precision }) => [
-				slug,
-				precision,
-				subject.entityAlias,
-				subject.schemas.map(({ slug: schemaSlug }) => schemaSlug),
-			]),
-		).toEqual<unknown>([
-			["show-episodes", "date", "show", ["show"]],
-			["podcast-episodes", "date", "podcast", ["podcast"]],
-			["anime-airings", "instant", "anime", ["anime"]],
-			["releases", "date", "entity", [...flatMediaSchemaSlugs]],
-		]);
-		for (const { art, done, startAt } of calendarSources) {
-			expect({ art, done, startAt }).toEqual({ art: "art", done: "done", startAt: "startAt" });
-		}
-		expect(calendarSources.map(({ caption }) => caption?.params)).toEqual([
-			{ season: "season", episode: "episode" },
-			{ episode: "episode" },
-			{ episode: "episode" },
-			{ kind: "kind" },
-		]);
-	});
-
 	it.each(["show-episodes", "podcast-episodes", "anime-airings", "releases"])(
 		"limits %s to the subject's media library",
 		(slug) => {

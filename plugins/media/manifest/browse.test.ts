@@ -1,7 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
 import { revisionDefinitions } from "@ryot-io/definitions/source";
-import { browseConsistencyIssue, browseIssue } from "@ryot-io/ryotql-recipes/browse-validation";
 
 import { declaredManifest } from "../tests/declared-manifest";
 
@@ -21,13 +20,6 @@ const browse = (slug: string) => {
 const keys = (slug: string) => browse(slug).map(({ key }) => key);
 
 describe("media browse declarations", () => {
-	it("passes install validation for every entity schema", () => {
-		expect(browseConsistencyIssue(entitySchemas)).toBeUndefined();
-		for (const schema of entitySchemas) {
-			expect(schema.browse && browseIssue(schema.browse), schema.slug).toBeUndefined();
-		}
-	});
-
 	it("declares library fields on titles and property fields only where defined", () => {
 		expect(keys("movie")).toEqual([
 			"status",

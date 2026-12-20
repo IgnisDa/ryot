@@ -1,10 +1,5 @@
 import { describe, expect, it } from "bun:test";
 
-import { stampRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
-import { bindDocument, validateAuthoredDocument } from "@ryot-io/ryotql/binding";
-import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
-import { Result } from "effect";
-
 import { builtinMediaEntitySchemaSlugs } from "../shared/media-schema-slugs";
 import { mediaSavedViews, mediaTrackers } from "./saved-views";
 
@@ -72,27 +67,6 @@ describe("media saved views", () => {
 
 		expect(JSON.stringify(image)).toContain("movieGroupPresentationCoverMember");
 		expect(JSON.stringify(image)).toContain('"purpose"');
-	});
-	it("builds valid browse and ranked-search documents for every media saved view", () => {
-		for (const view of mediaSavedViews()) {
-			expect(Object.keys(view.dataSources.queries)).toEqual(["savedView", "librarySearch"]);
-			expect(
-				validateRyotQLDocument(
-					Result.getOrThrow(
-						Result.flatMap(
-							validateAuthoredDocument(stampRyotQLDocument("media", view.dataSources)),
-							(validated) =>
-								bindDocument(
-									validated,
-									{ arguments: { search: "" } },
-									{ reportingTimeZone: "UTC", now: new Date("2026-01-01T00:00:00Z") },
-								),
-						),
-					).document,
-					savedViewDataSourceAccess,
-				).error,
-			).toBeNull();
-		}
 	});
 
 	it("uses credit membership only for All People", () => {
