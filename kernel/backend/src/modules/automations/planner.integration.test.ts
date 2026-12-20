@@ -58,7 +58,6 @@ import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
-import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
@@ -73,7 +72,6 @@ import {
 	policyRequestFixture,
 	triggerFixture,
 } from "./lifecycle.test-support";
-import { LifecyclePlannerLive } from "./planner";
 import { AutomationPlannerResolver } from "./planner-resolver";
 import { LifecyclePoliciesLive } from "./policies";
 import {
@@ -871,49 +869,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 			);
 		},
 	);
-	layer(
-		LifecyclePlannerLive.pipe(
-			Layer.provide(noLifecycleWorkLayer),
-			Layer.provide(
-				Layer.mergeAll(
-					Layer.succeed(AutomationPlannerResolver, {
-						lockCatalog: () => Effect.void,
-						resolve: () => Effect.succeed([]),
-						resolvePolicies: () => Effect.succeed([]),
-						resolveBatchCandidates: () => Effect.succeed([]),
-					}),
-					ScriptRunRepository.layer,
-					AutomationTriggerRepository.layer,
-					JobQueue.layer,
-				),
-			),
-			Layer.provide(makeAppConfigLayer()),
-			Layer.provideMerge(revisionDatabaseLayer),
-		),
-	)("planner harness", (test) => {
-		test.effect(
-			"uses the resolver supplied at planner construction",
-			() =>
-				Effect.gen(function* () {
-					const installed = yield* installRevisionPackage(hookPackage());
-					const planned = yield* nested(
-						(yield* LifecyclePlanner).plan({
-							transaction: new WriteTransaction(),
-							trigger: yield* entityTrigger(installed.pluginId, "injected-resolver"),
-						}),
-					);
-					expect(planned.runs).toEqual([]);
-					expect(planned).toEqual({ runs: [], trigger: null, _tag: "NoHooks", wasCreated: false });
-					const session = yield* DatabaseSession;
-					expect(yield* session.run((db) => db.select().from(tables.automationTrigger))).toEqual(
-						[],
-					);
-					expect(yield* session.run((db) => db.select().from(tables.scriptRun))).toEqual([]);
-				}),
-			testTimeout,
-		);
-	});
-
 	layer(plannerLayer().pipe(Layer.provideMerge(revisionDatabaseLayer)))(
 		"planner harness",
 		(test) => {

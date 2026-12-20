@@ -56,7 +56,7 @@ import {
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { type IntegrationRecord, IntegrationsRepository } from "./repository";
-import { IntegrationsService, validateProgressThresholds } from "./service";
+import { IntegrationsService } from "./service";
 import { makeIntegration, makeRun, testWebhookToken } from "./test-support";
 
 const user: CurrentUserValue = {
@@ -95,46 +95,6 @@ const systemPlugin = (pluginSlug: string) =>
 	}) satisfies Partial<IntegrationSource>;
 
 const integrationsServiceLayer = IntegrationsService.layer;
-
-describe("validateProgressThresholds", () => {
-	it("returns null for valid thresholds", () => {
-		expect(validateProgressThresholds(2, 95)).toBeNull();
-		expect(validateProgressThresholds(0, 100)).toBeNull();
-		expect(validateProgressThresholds(50, 50)).toBeNull();
-	});
-
-	it("rejects minimumProgress below 0", () => {
-		expect(validateProgressThresholds(-1, 95)).toEqual({
-			value: -1,
-			field: "minimumProgress",
-			code: "progress-out-of-range",
-		});
-	});
-
-	it("rejects minimumProgress above 100", () => {
-		expect(validateProgressThresholds(101, 101)).toEqual({
-			value: 101,
-			field: "minimumProgress",
-			code: "progress-out-of-range",
-		});
-	});
-
-	it("rejects maximumProgress above 100", () => {
-		expect(validateProgressThresholds(2, 101)).toEqual({
-			value: 101,
-			field: "maximumProgress",
-			code: "progress-out-of-range",
-		});
-	});
-
-	it("rejects minimum greater than maximum", () => {
-		expect(validateProgressThresholds(96, 95)).toEqual({
-			minimumProgress: 96,
-			maximumProgress: 95,
-			code: "invalid-progress-range",
-		});
-	});
-});
 
 type RecordedCall = { readonly method: string; readonly input: unknown };
 
@@ -454,11 +414,19 @@ describe("create", () => {
 			"returns only the id without fetching client detail after persisting secrets",
 			() =>
 				Effect.gen(function* () {
-					const result = yield* (yield* IntegrationsService).create(user, {
-						providerSpecifics: { token: "create-secret" },
-						provider: { ...pushProvider.reference, slug: pushProvider.slug },
-					});
-					expect(result).toEqual({ id: makeIntegration().id });
+					const service = yield* IntegrationsService;
+					for (const [minimumProgress, maximumProgress] of [
+						[0, 100],
+						[50, 50],
+					] as const) {
+						const result = yield* service.create(user, {
+							minimumProgress,
+							maximumProgress,
+							providerSpecifics: { token: "create-secret" },
+							provider: { ...pushProvider.reference, slug: pushProvider.slug },
+						});
+						expect(result).toEqual({ id: makeIntegration().id });
+					}
 					expect((yield* (yield* FakeIntegrationDependencies).calls).at(-1)?.input).toEqual({
 						token: "create-secret",
 					});
@@ -477,6 +445,33 @@ describe("create", () => {
 			}),
 		}),
 	)((test) => {
+		test.effect(
+			"rejects out-of-range and reversed progress thresholds before persisting",
+			() =>
+				Effect.gen(function* () {
+					const service = yield* IntegrationsService;
+					for (const [minimumProgress, maximumProgress, reason] of [
+						[-1, 95, { value: -1, field: "minimumProgress", code: "progress-out-of-range" }],
+						[101, 101, { value: 101, field: "minimumProgress", code: "progress-out-of-range" }],
+						[2, 101, { value: 101, field: "maximumProgress", code: "progress-out-of-range" }],
+						[96, 95, { minimumProgress: 96, maximumProgress: 95, code: "invalid-progress-range" }],
+					] as const) {
+						assertExitFails(
+							yield* Effect.exit(
+								service.create(user, {
+									minimumProgress,
+									maximumProgress,
+									providerSpecifics: { token: "create-secret" },
+									provider: { ...pushProvider.reference, slug: pushProvider.slug },
+								}),
+							),
+							new IntegrationRequestError({ reason }),
+						);
+					}
+				}),
+			testTimeout,
+		);
+
 		test.effect(
 			"rejects settings over the integration settings cap",
 			() =>

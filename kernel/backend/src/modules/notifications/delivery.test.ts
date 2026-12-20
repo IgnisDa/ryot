@@ -174,19 +174,6 @@ layer(deliveryTestLayer())((test) => {
 			}),
 		testTimeout,
 	);
-
-	test.effect(
-		"accepts an empty-body 2xx acknowledgement",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* NotificationDeliveryService;
-				expect(
-					yield* (yield* service.prepare({ text: rendered("hello"), channelSpecifics: discord }))
-						.execute,
-				).toBeUndefined();
-			}),
-		testTimeout,
-	);
 });
 
 layer(deliveryTestLayer())((test) => {

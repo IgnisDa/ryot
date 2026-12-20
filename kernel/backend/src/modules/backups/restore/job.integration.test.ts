@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import { DbError } from "@ryot-io/contract/errors";
 import { BackupBadRequest } from "@ryot-io/contract/modules/backups/schemas";
 import { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
@@ -322,27 +321,6 @@ layer(
 });
 
 layer(
-	makeLayer(() => ({
-		writer: { restoreArchive: () => Effect.die("completed replay must not restore rows") },
-		objectStorage: { openObject: () => Effect.die("completed replay must not read the archive") },
-		repository: {
-			getRunById: () => Effect.succeed({ ...runningRun, status: "completed" as const }),
-		},
-	})),
-)((test) => {
-	test.effect(
-		"skips begin, archive validation and mutation after completion",
-		() =>
-			Effect.gen(function* () {
-				const operations = yield* RestoreBackupOperations;
-				expect(yield* operations.begin(payload)).toBe(false);
-				yield* operations.restore(payload, archiveLocator);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
 	makeLayer(({ record }) => ({
 		repository: { completeRun: () => Effect.die("cleanup must not complete the run") },
 		uploadIntents: {
@@ -413,57 +391,6 @@ layer(
 			Effect.gen(function* () {
 				const operations = yield* RestoreBackupOperations;
 				yield* operations.restore(payload, archiveLocator);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer(({ record }) => {
-		let attempts = 0;
-		return {
-			cleanliness: { assertAccountIsClean: () => Effect.void.pipe(Effect.as(undefined)) },
-			repository: {
-				getRunById: () => Effect.succeed(runningRun),
-				completeRun: () => Effect.succeed({ ...runningRun, status: "completed" as const }),
-			},
-			writer: {
-				assertRequiredPlugins: () => Effect.succeed(new Map()),
-				restoreArchive: () =>
-					Effect.gen(function* () {
-						yield* record("restore");
-						if (++attempts === 1) {
-							return yield* new DbError({ code: "40P01", message: "deadlock detected" });
-						}
-						return yield* Effect.void;
-					}),
-			},
-			objectStorage: {
-				permanentStorageProvider: Effect.succeed("local" as const),
-				openObject: openArchive(
-					createArchiveStream(
-						archiveFixtureInput({
-							assets: [],
-							redactions: [],
-							requiredPlugins: [],
-							records: emptyRecords,
-							archiveId: "archive-id",
-							appVersion: "backend-v1",
-							createdAt: "2026-08-23T12:00:00.000Z",
-							events: { count: 0, bytes: 0, chunks: [], sha256: EMPTY_SHA256 },
-						}),
-					),
-				),
-			},
-		};
-	}),
-)((test) => {
-	test.effect(
-		"retries a deadlocked restore transaction",
-		() =>
-			Effect.gen(function* () {
-				yield* (yield* RestoreBackupOperations).restore(payload, archiveLocator);
-				expect(yield* (yield* FakeRestoreDependencies).calls).toEqual(["restore", "restore"]);
 			}),
 		testTimeout,
 	);

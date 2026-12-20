@@ -118,7 +118,7 @@ const buildIntegrationInputSummary = (
 	...(integration.name ? { name: integration.name } : {}),
 });
 
-export const validateProgressThresholds = (
+const validateProgressThresholds = (
 	minimumProgress: number,
 	maximumProgress: number,
 ): null | IntegrationRequestFailureReason => {
