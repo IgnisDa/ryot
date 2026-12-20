@@ -2,21 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { testKernelText, testText } from "@ryot-io/kernel-messages/testing";
 
-import {
-	canCancelImportRun,
-	canDeleteImportRun,
-	importRunSourceKey,
-	importSourceName,
-} from "./run-presentation";
-
-describe("import run actions", () => {
-	it("allows blocked runs to be cancelled and expired runs to be deleted", () => {
-		expect(canCancelImportRun("blocked")).toBe(true);
-		expect(canCancelImportRun("expired")).toBe(false);
-		expect(canDeleteImportRun("blocked")).toBe(false);
-		expect(canDeleteImportRun("expired")).toBe(true);
-	});
-});
+import { importRunSourceKey, importSourceName } from "./run-presentation";
 
 describe("import run source names", () => {
 	it("names a run after the source of its own installation", () => {

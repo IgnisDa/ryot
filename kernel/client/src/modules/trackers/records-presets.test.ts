@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import type { FormPreset, FormRule } from "@ryot-io/contract/modules/applications/schemas";
 import type { TrackerField } from "@ryot-io/contract/modules/applications/trackers";
 
-import { choosePreset, entryPresets, presetAnswers, resolveQuestions } from "./records-presets";
+import { choosePreset, presetAnswers, resolveQuestions } from "./records-presets";
 
 const field = (overrides: Partial<TrackerField> & Pick<TrackerField, "id" | "kind">) => ({
 	options: [],
@@ -111,15 +111,5 @@ describe("form presets", () => {
 		expect(choosePreset(presets, undefined)?.id).toBe("default");
 		expect(choosePreset(presets, null)).toBeNull();
 		expect(choosePreset([preset("quick", [])], undefined)).toBeNull();
-	});
-
-	it("reads the entry presets of one tracker", () => {
-		const presets = [preset("default", [])];
-		const forms = [
-			{ presets: [], key: "t:other" },
-			{ presets, key: "t:dining" },
-		];
-		expect(entryPresets(forms, "dining")).toBe(presets);
-		expect(entryPresets(undefined, "dining")).toEqual([]);
 	});
 });

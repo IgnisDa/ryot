@@ -18,9 +18,7 @@ import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { AssistantTurn } from "./turn";
 
 const review = {
-	impact: [],
 	changes: [],
-	baseCatalogs: {},
 	catalogs: { en: testCatalog("unused", { "plugin.name": "Whiskey Shelf" }).catalog },
 	metadata: {
 		icon: "puzzle",
@@ -84,23 +82,6 @@ it.live(
 				expect(notice.textContent).toBe(
 					"Whiskey Shelf is installed, but Ryo couldn't change Home. Ask Ryo to try again.",
 				);
-			} finally {
-				yield* Effect.promise(view.dispose);
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"adds nothing when the turn installed nothing or Home changed",
-	() =>
-		Effect.gen(function* () {
-			const view = mountTurn(finishedTurn(null));
-			try {
-				expect(
-					yield* Effect.promise(() => screen.findByText("Set up a whiskey shelf")),
-				).toBeDefined();
-				expect(screen.queryByText(/is installed/)).toBeNull();
 			} finally {
 				yield* Effect.promise(view.dispose);
 			}

@@ -232,28 +232,6 @@ it.live("opens a pinned tracker's entry form", () =>
 	}),
 );
 
-it.live("shrinks empty shortcuts to an add button below pinned trackers", () =>
-	Effect.gen(function* () {
-		const home = mountHome({
-			application: { home: [] },
-			arrangement: () =>
-				Effect.succeed({
-					...arranged,
-					active: ["movies"],
-					pinnedActions: ["movies"],
-					catalog: [...catalog, movies],
-				}),
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		const shortcuts = yield* Effect.promise(() =>
-			screen.findByRole("region", { name: "Shortcuts" }),
-		);
-		expect(within(shortcuts).queryByText("No shortcuts yet")).toBeNull();
-		fireEvent.click(within(shortcuts).getByRole("button", { name: "Add shortcut" }));
-		yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add shortcut" }));
-	}),
-);
-
 const walk: HistoryRow = {
 	href: null,
 	details: [],

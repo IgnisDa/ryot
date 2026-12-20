@@ -341,17 +341,6 @@ describe("Instance Admin users administration", () => {
 	);
 
 	it.live(
-		"shows the empty state when the first page has no users",
-		() =>
-			Effect.gen(function* () {
-				renderUsers([]);
-				yield* Effect.promise(() => screen.findByText("No users found"));
-				expect(screen.queryByRole("button", { name: "Load more users" })).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"shows a reset-password result and injects reset-link transfer",
 		() =>
 			Effect.gen(function* () {

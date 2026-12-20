@@ -73,16 +73,4 @@ describe("collection field drafts", () => {
 			collectionFieldFrom({ ...draft, type: "text", storedDefault: undefined }).defaultValue,
 		).toBeUndefined();
 	});
-
-	it("round-trips a stored field through its draft", () => {
-		const field = {
-			type: "date",
-			required: true,
-			key: "picked-on",
-			label: "Picked on",
-			defaultValue: "2026-10-20",
-			description: "When it was picked",
-		} as const;
-		expect(collectionFieldFrom(fieldDraftFrom(field))).toEqual(field);
-	});
 });

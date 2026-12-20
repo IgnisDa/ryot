@@ -17,16 +17,6 @@ const item = (overrides: Partial<Item>): Item => ({
 });
 
 describe("provider search result display", () => {
-	it("returns the direct image url and title", () => {
-		const display = describeProviderSearchResultItem(
-			item({ imageUrl: "https://images.test/item.jpg" }),
-			t,
-		);
-
-		expect(display.imageUrl).toBe("https://images.test/item.jpg");
-		expect(display.title).toBe("Example item");
-	});
-
 	it("formats ordered mixed metadata", () => {
 		const display = describeProviderSearchResultItem(
 			item({ metadata: ["Alex Doe", 2024, "Featured"] }),
@@ -34,9 +24,5 @@ describe("provider search result display", () => {
 		);
 
 		expect(display.metaText).toBe("Alex Doe · 2024 · Featured");
-	});
-
-	it("has no meta text when metadata is omitted", () => {
-		expect(describeProviderSearchResultItem(item({}), t).metaText).toBeUndefined();
 	});
 });

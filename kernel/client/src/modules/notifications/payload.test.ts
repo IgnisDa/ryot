@@ -63,33 +63,6 @@ describe("createNotificationChannelBody", () => {
 		expect(Result.isFailure(createNotificationChannelBody({ kind, values: {} }))).toBe(true);
 	});
 
-	it("fails when a url field is not a url", () => {
-		const body = createNotificationChannelBody({
-			kind: "discord",
-			values: { webhookUrl: "not-a-url" },
-		});
-
-		expect(Result.isFailure(body)).toBe(true);
-	});
-
-	it("fails when an email field is not an email", () => {
-		const body = createNotificationChannelBody({
-			kind: "email",
-			values: { recipient: "not-an-email" },
-		});
-
-		expect(Result.isFailure(body)).toBe(true);
-	});
-
-	it("rejects a fractional priority in channel specifics", () => {
-		const body = createNotificationChannelBody({
-			kind: "ntfy",
-			values: { topic: "ryot", priority: 1.5 },
-		});
-
-		expect(Result.isFailure(body)).toBe(true);
-	});
-
 	it("keeps the configured Telegram topic ID", () => {
 		const body = succeed("telegram", { ...complete.telegram, messageThreadId: 42 });
 

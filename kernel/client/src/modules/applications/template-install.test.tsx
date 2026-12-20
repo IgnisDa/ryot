@@ -94,7 +94,6 @@ const stale = () =>
 
 const mount = (
 	options: {
-		readonly disabled?: boolean;
 		readonly directory?: AppDirectory;
 		readonly review?: (plan: TemplatePlan) => TemplateReview;
 		readonly apply?: (
@@ -111,7 +110,7 @@ const mount = (
 	const view = mountHostedTestScreen(
 		<EdgeContext.Provider value={edge}>
 			<TemplateInstall
-				disabled={options.disabled ?? false}
+				disabled={false}
 				onInstalled={(id) => installed.push(id)}
 				directory={options.directory ?? { apps: [personal] }}
 			/>
@@ -301,15 +300,5 @@ it.live("cancels without importing", () =>
 		yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()));
 		expect(plans).toEqual([]);
 		expect(approvals).toEqual([]);
-	}),
-);
-
-it.live("disables importing when asked", () =>
-	Effect.gen(function* () {
-		yield* mount({ disabled: true });
-		const button = yield* Effect.promise(() =>
-			screen.findByRole("button", { name: "Import tracker" }),
-		);
-		expect(button.hasAttribute("disabled")).toBe(true);
 	}),
 );

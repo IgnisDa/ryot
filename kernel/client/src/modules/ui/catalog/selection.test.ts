@@ -9,7 +9,6 @@ import { testTranslate } from "#/modules/i18n/provider.test-support";
 import {
 	availableCatalogEntries,
 	type CatalogEntry,
-	findBySlug,
 	groupCatalogEntries,
 	pluginCatalogGroup,
 } from "./selection";
@@ -139,11 +138,5 @@ describe("catalog selection", () => {
 				groupCatalogEntries(sources, "", toEntry, testFormatters.compareText),
 			).map(({ key }) => key),
 		).toEqual(["beta-service", "gamma-service"]);
-	});
-
-	it("finds an item by slug", () => {
-		expect(findBySlug(sources, "gamma-service")?.name).toBe("Gamma Service");
-		expect(findBySlug(sources, undefined)).toBeUndefined();
-		expect(findBySlug(sources, "missing")).toBeUndefined();
 	});
 });

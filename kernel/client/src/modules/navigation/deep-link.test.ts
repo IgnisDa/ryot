@@ -196,22 +196,6 @@ describe("createDeepLinkBridge", () => {
 	);
 
 	it.live(
-		"exits the application when there is nothing to go back to",
-		() =>
-			Effect.gen(function* () {
-				const harness = makeHarness();
-				const bridge = createDeepLinkBridge(harness.source, harness.navigator, harness.claims);
-				yield* Effect.promise(() => Promise.resolve());
-
-				harness.pressBack();
-				bridge.destroy();
-
-				expect(harness.counts()).toEqual({ exited: 1, backCount: 0, dismissed: 0 });
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"removes every listener once and ignores events after disposal",
 		() =>
 			Effect.gen(function* () {

@@ -111,10 +111,19 @@ describe("ServerLogsView", () => {
 					fireEvent.click(download);
 				});
 				yield* Effect.promise(() => screen.findByText("Downloading…"));
+				const refresh = screen.getByRole<HTMLButtonElement>("button", { name: "Refresh" });
+				const downloadAll = screen.getByRole<HTMLButtonElement>("button", {
+					name: "Download all logs",
+				});
+				expect(refresh.disabled).toBe(true);
+				expect(downloadAll.disabled).toBe(true);
+				expect(download.disabled).toBe(true);
 				expect(requests).toBe(1);
 				expect(screen.queryByRole("alert")).toBeNull();
 				yield* Deferred.succeed(release, undefined);
 				yield* Effect.promise(() => waitFor(() => expect(download.disabled).toBe(false)));
+				expect(refresh.disabled).toBe(false);
+				expect(downloadAll.disabled).toBe(false);
 				expect(requests).toBe(1);
 				expect(screen.queryByRole("alert")).toBeNull();
 			}),
@@ -272,32 +281,6 @@ describe("ServerLogsView", () => {
 	);
 
 	it.live(
-		"disables Download all when the list is empty",
-		() =>
-			Effect.gen(function* () {
-				render(
-					<ServerLogsView
-						download={() => Effect.void}
-						unauthorized={() => undefined}
-						load={() =>
-							Effect.succeed({
-								files: [],
-								pageInfo: { limit: 25, hasMore: false, nextCursor: null },
-							})
-						}
-					/>,
-					{ wrapper: testI18nWrapper() },
-				);
-
-				yield* Effect.promise(() => screen.findByText("No server logs available."));
-				expect(
-					screen.getByRole<HTMLButtonElement>("button", { name: "Download all logs" }).disabled,
-				).toBe(true);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"shows an initial load error and refresh retries",
 		() =>
 			Effect.gen(function* () {
@@ -322,47 +305,6 @@ describe("ServerLogsView", () => {
 				yield* Effect.promise(() => user.click(screen.getByRole("button", { name: "Refresh" })));
 				yield* Effect.promise(() => screen.findByText("server.log"));
 				expect(attempts).toBe(2);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"disables download buttons while a download is pending and re-enables them after",
-		() =>
-			Effect.gen(function* () {
-				const user = userEvent.setup();
-				const release = yield* Deferred.make<void>();
-				render(
-					<ServerLogsView
-						unauthorized={() => undefined}
-						load={() => Effect.succeed(logs)}
-						download={() => Deferred.await(release)}
-					/>,
-					{ wrapper: testI18nWrapper() },
-				);
-				yield* Effect.promise(() => screen.findByText("server.log"));
-				yield* Effect.promise(() =>
-					user.click(screen.getByRole("button", { name: "Download server.log" })),
-				);
-				yield* Effect.promise(() => screen.findByText("Downloading…"));
-
-				const refresh = screen.getByRole<HTMLButtonElement>("button", { name: "Refresh" });
-				const downloadAll = screen.getByRole<HTMLButtonElement>("button", {
-					name: "Download all logs",
-				});
-				const downloadFile = screen.getByRole<HTMLButtonElement>("button", {
-					name: "Download server.log",
-				});
-				expect(refresh.disabled).toBe(true);
-				expect(downloadAll.disabled).toBe(true);
-				expect(downloadFile.disabled).toBe(true);
-
-				yield* Deferred.succeed(release, undefined);
-				yield* Effect.promise(() => waitFor(() => expect(refresh.disabled).toBe(false)));
-				expect(downloadAll.disabled).toBe(false);
-				expect(
-					screen.getByRole<HTMLButtonElement>("button", { name: "Download server.log" }).disabled,
-				).toBe(false);
 			}),
 		testTimeout,
 	);

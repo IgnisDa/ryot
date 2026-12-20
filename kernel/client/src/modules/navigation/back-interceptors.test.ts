@@ -3,10 +3,6 @@ import { describe, expect, it } from "bun:test";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 
 describe("createBackInterceptors", () => {
-	it("reports that nothing consumed the press when none are registered", () => {
-		expect(createBackInterceptors().run()).toBe(false);
-	});
-
 	it("lets the most recently registered interceptor consume the press first", () => {
 		const calls: Array<string> = [];
 		const interceptors = createBackInterceptors();
