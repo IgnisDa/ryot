@@ -21,12 +21,9 @@ import {
 	mediaActivityPatchableProperties,
 	mediaProgressRuleError,
 } from "../../shared/media-activity-fields";
-import {
-	MediaActivityEditOutput,
-	type MediaActivityPatch,
-	MediaActivityUpdateInput,
-} from "../../shared/media-activity-operations";
+import type { MediaActivityPatch } from "../../shared/media-activity-operations";
 import { catalogMessage } from "../../shared/messages.generated";
+import { mediaActivityUpdateContract } from "../../shared/operation-contracts";
 import { resolveEpisodeParentRecipe } from "../contracts/episode-parent-recipe";
 import {
 	activityCombinations,
@@ -206,9 +203,7 @@ const buildPatch = (
 
 export default defineOperation({
 	name: "Update media activity",
-	slug: "media-activity-update",
-	output: MediaActivityEditOutput,
-	input: MediaActivityUpdateInput,
+	contract: mediaActivityUpdateContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

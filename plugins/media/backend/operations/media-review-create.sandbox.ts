@@ -20,13 +20,10 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 import { EntityId, reviewProperties } from "@ryot-io/plugin-kit/schema";
 
-import {
-	MediaReviewCreateInput,
-	MediaReviewOutput,
-	reviewPositionError,
-} from "../../shared/media-review-operations";
+import { reviewPositionError } from "../../shared/media-review-operations";
 import { mediaLibraryMemberEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
+import { mediaReviewCreateContract } from "../../shared/operation-contracts";
 import { requireReviewConsumption } from "./media-review-consumption";
 
 const reviewTargetRecipe = (() => {
@@ -64,10 +61,8 @@ const reviewTargetRecipe = (() => {
 	});
 })();
 export default defineOperation({
-	output: MediaReviewOutput,
 	name: "Create media review",
-	slug: "media-review-create",
-	input: MediaReviewCreateInput,
+	contract: mediaReviewCreateContract,
 	public: {
 		auth: "user",
 		title: "Write review",

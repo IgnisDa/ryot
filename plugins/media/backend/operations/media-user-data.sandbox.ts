@@ -2,13 +2,11 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId } from "@ryot-io/plugin-kit/schema";
 
-import { MediaUserDataInput, MediaUserDataOutput } from "../../shared/media-user-data-operations";
+import { mediaUserDataContract } from "../../shared/operation-contracts";
 
 export default defineOperation({
-	slug: "media-user-data",
-	input: MediaUserDataInput,
-	output: MediaUserDataOutput,
 	name: "Manage media user data",
+	contract: mediaUserDataContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

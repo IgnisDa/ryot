@@ -1,15 +1,13 @@
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import { MediaReviewDeleteInput, MediaReviewOutput } from "../../shared/media-review-operations";
 import { catalogMessage } from "../../shared/messages.generated";
+import { mediaReviewDeleteContract } from "../../shared/operation-contracts";
 import { deleteTargetChanges, loadEditTargets, reviewCombinations } from "./media-activity-edits";
 
 export default defineOperation({
-	output: MediaReviewOutput,
 	name: "Delete media review",
-	slug: "media-review-delete",
-	input: MediaReviewDeleteInput,
+	contract: mediaReviewDeleteContract,
 	public: {
 		auth: "user",
 		title: "Delete review",

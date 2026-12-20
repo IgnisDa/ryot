@@ -37,13 +37,13 @@ import {
 	showEpisodicKindConfig,
 } from "../../shared/lifecycle-expressions";
 import { mediaProgressRuleError } from "../../shared/media-activity-fields";
-import {
+import type {
 	MediaActivityLogInput,
-	MediaActivityLogOutput,
-	type MediaActivityWhen,
+	MediaActivityWhen,
 } from "../../shared/media-activity-operations";
 import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
+import { mediaActivityLogContract } from "../../shared/operation-contracts";
 import { rememberedDetails, rememberedListSettingKey } from "../../shared/remembered-lists";
 
 const EPISODE_MEMBERSHIP_PAGE_SIZE = 100;
@@ -367,9 +367,7 @@ const rememberedLists = (host: SettingsHost, schemaSlug: string, details: MediaA
 
 export default defineOperation({
 	name: "Log media activity",
-	slug: "media-activity-log",
-	input: MediaActivityLogInput,
-	output: MediaActivityLogOutput,
+	contract: mediaActivityLogContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

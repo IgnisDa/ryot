@@ -2,10 +2,7 @@ import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import {
-	MediaMonitoringEnableInput,
-	MediaMonitoringOutput,
-} from "../../shared/media-monitoring-operations";
+import { mediaMonitoringEnableContract } from "../../shared/operation-contracts";
 import { userMediaLibraryRecipe } from "../../shared/user-media-library";
 import { libraryLinkUpsert } from "../lib/library-links";
 import {
@@ -14,10 +11,8 @@ import {
 } from "./media-monitoring-shared";
 
 export default defineOperation({
-	output: MediaMonitoringOutput,
 	name: "Enable media monitoring",
-	slug: "media-monitoring-enable",
-	input: MediaMonitoringEnableInput,
+	contract: mediaMonitoringEnableContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

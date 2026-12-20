@@ -1,11 +1,8 @@
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import {
-	MetadataLookupInput,
-	MetadataLookupOutput,
-	type MetadataLookupResult,
-} from "../../shared/integration-operations";
+import type { MetadataLookupResult } from "../../shared/integration-operations";
+import { metadataLookupContract } from "../../shared/operation-contracts";
 import { MediaSandboxError } from "../lib/failures";
 import {
 	chooseBestMetadataLookupTitleMatch,
@@ -27,9 +24,7 @@ const notFound = { notFound: true, status: "notFound" } as const satisfies Metad
 
 export default defineOperation({
 	name: "Metadata Lookup",
-	slug: "metadata-lookup",
-	input: MetadataLookupInput,
-	output: MetadataLookupOutput,
+	contract: metadataLookupContract,
 	public: {
 		auth: "integration",
 		title: "Match extension titles",

@@ -22,9 +22,9 @@ import { EntityId } from "@ryot-io/plugin-kit/schema";
 
 import { mediaCopyRelationship } from "../../shared/media-copy";
 import { mediaCopiesRecipe } from "../../shared/media-copy-recipes";
-import { MediaCopyWriteInput, MediaCopyWriteOutput } from "../../shared/media-ownership-operations";
 import { mediaOwnableEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
+import { mediaCopyWriteContract } from "../../shared/operation-contracts";
 import { userMediaLibraryRecipe } from "../../shared/user-media-library";
 import { libraryLinkUpsert } from "../lib/library-links";
 
@@ -68,10 +68,8 @@ const ownershipTargetsRecipe = (() => {
 const reference = { kind: "self" } as const;
 
 export default defineOperation({
-	slug: "media-copy-write",
-	input: MediaCopyWriteInput,
 	name: "Manage owned copies",
-	output: MediaCopyWriteOutput,
+	contract: mediaCopyWriteContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

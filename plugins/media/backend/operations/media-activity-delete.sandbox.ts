@@ -1,18 +1,13 @@
 import { defineOperation, StaleBaselineError } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import {
-	MediaActivityDeleteInput,
-	MediaActivityEditOutput,
-} from "../../shared/media-activity-operations";
 import { catalogMessage } from "../../shared/messages.generated";
+import { mediaActivityDeleteContract } from "../../shared/operation-contracts";
 import { activityCombinations, deleteTargetChanges, loadEditTargets } from "./media-activity-edits";
 
 export default defineOperation({
 	name: "Delete media activity",
-	slug: "media-activity-delete",
-	output: MediaActivityEditOutput,
-	input: MediaActivityDeleteInput,
+	contract: mediaActivityDeleteContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",

@@ -4,12 +4,9 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EventId, reviewPropertiesPatch } from "@ryot-io/plugin-kit/schema";
 
 import { mediaReviewDeclaredProperties } from "../../shared/media-activity-fields";
-import {
-	MediaReviewOutput,
-	MediaReviewUpdateInput,
-	reviewPositionError,
-} from "../../shared/media-review-operations";
+import { reviewPositionError } from "../../shared/media-review-operations";
 import { catalogMessage } from "../../shared/messages.generated";
+import { mediaReviewUpdateContract } from "../../shared/operation-contracts";
 import {
 	loadEditTargets,
 	requireDeclaredProperties,
@@ -18,10 +15,8 @@ import {
 import { requireReviewConsumption } from "./media-review-consumption";
 
 export default defineOperation({
-	output: MediaReviewOutput,
 	name: "Update media review",
-	slug: "media-review-update",
-	input: MediaReviewUpdateInput,
+	contract: mediaReviewUpdateContract,
 	public: {
 		auth: "user",
 		title: "Update review",

@@ -1,6 +1,6 @@
 import type { VisitorRows } from "@ryot-io/contract/modules/publishing/schemas";
 import type { EntityId } from "@ryot-io/contract/schema/brands";
-import { mediaReviewCreateRecipe } from "@ryot-io/media-plugin/contracts/operation-recipes";
+import { mediaReviewCreateContract } from "@ryot-io/media-plugin/contracts/operation-contracts";
 import { Effect } from "effect";
 
 import {
@@ -232,7 +232,7 @@ it.live("shows a rating and a review only after the owner includes each of them"
 		});
 		yield* invokeOperation(
 			client,
-			mediaReviewCreateRecipe,
+			mediaReviewCreateContract,
 			{ rating: 82, isSpoiler: false, entityId: movie.id, text: "The last shot stayed with me." },
 			{ idempotencyKey: "new-review" },
 		);

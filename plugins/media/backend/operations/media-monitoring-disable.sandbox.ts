@@ -3,20 +3,15 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId } from "@ryot-io/plugin-kit/schema";
 
-import {
-	MediaMonitoringDisableInput,
-	MediaMonitoringOutput,
-} from "../../shared/media-monitoring-operations";
+import { mediaMonitoringDisableContract } from "../../shared/operation-contracts";
 import {
 	alignedMediaMonitoringResults,
 	queryMediaMonitoringTargets,
 } from "./media-monitoring-shared";
 
 export default defineOperation({
-	output: MediaMonitoringOutput,
 	name: "Disable media monitoring",
-	slug: "media-monitoring-disable",
-	input: MediaMonitoringDisableInput,
+	contract: mediaMonitoringDisableContract,
 	public: {
 		auth: "user",
 		demoAccess: "protected",
