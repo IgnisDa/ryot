@@ -27,24 +27,26 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
    bun add --exact @ryot-io/plugin-backend-sdk@$RYOT_VERSION
    ```
 
-2. Describe the input and output in `shared/`, so the manifest, the backend and your screens all
-   use the same schemas:
+2. Define the operation contract in `shared/`. The same contract gives the backend and screen the
+   operation's package ID, slug, and schemas.
 
    ```ts title="shared/water-plant.ts"
    import { Schema } from "@ryot-io/plugin-kit/effect";
+   import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
    import { IsoTimestamp } from "@ryot-io/plugin-kit/schema";
 
-   export const WaterPlantInput = Schema.Struct({
-     plantId: Schema.NonEmptyString,
-     wateredAt: IsoTimestamp,
-   });
+   import { PLUGIN_PACKAGE_ID } from "./plugin-identity";
 
-   export const WaterPlantOutput = Schema.Struct({ plantId: Schema.String });
+   export const waterPlantContract = defineOperationContract({
+     packageId: PLUGIN_PACKAGE_ID,
+     operationSlug: "water-plant",
+     input: Schema.Struct({ plantId: Schema.NonEmptyString, wateredAt: IsoTimestamp }),
+     output: Schema.Struct({ plantId: Schema.String }),
+   });
    ```
 
 3. Write the operation. Any file under `backend/` whose name ends in `.sandbox.ts` becomes a
-   sandbox script. Its `slug` is how screens and the manifest refer to it, and `public` makes it
-   callable by your screens, Ryo and AI tools:
+   sandbox script. Bind the contract to the handler and declare who can call it in `public`.
 
    ```ts title="backend/operations/water-plant.sandbox.ts"
    import { createEventChange, existingEntity } from "@ryot-io/plugin-backend-sdk/core";
@@ -52,13 +54,11 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
    import { Effect } from "@ryot-io/plugin-kit/effect";
    import { EntityId } from "@ryot-io/plugin-kit/schema";
 
-   import { WaterPlantInput, WaterPlantOutput } from "../../shared/water-plant";
+   import { waterPlantContract } from "../../shared/water-plant";
 
    export default defineOperation({
-     slug: "water-plant",
      name: "Water a plant",
-     input: WaterPlantInput,
-     output: WaterPlantOutput,
+     contract: waterPlantContract,
      public: {
        auth: "user",
        title: "Water plant",

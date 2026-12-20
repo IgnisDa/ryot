@@ -85,11 +85,11 @@ dependencies: {
   `@ryot-io/*` packages.
 - Dependencies grant no write authority. Your backend code can't write a dependency's item types or
   point changes at its items; screens change its data by invoking its operations with
-  `client.operations.invoke` and its package ID. Contributors share one JavaScript realm, so identity
+  `client.operations.invoke` and its shared operation contract. Contributors share one JavaScript realm, so identity
   bindings do not isolate modules.
 - An update of the dependency never changes your plugin's data. While your plugin depends on it, an
-  update that removes a client export, an operation, or an item type your plugin's browse fields use
-  is refused. Other changes, such as a removed declared query or a changed property type, can make
+  update that removes a client export your plugin imports or an operation is refused. Removing a
+  declared query can make
   your plugin show errors or nothing until you update it, so declare your own manifest queries over
   the dependency's item types. A hook on a type the update removes stops running, and your plugin is
   marked as needing an update. Your plugin keeps its build and loads the dependency's current
@@ -333,8 +333,9 @@ See the [archive format](https://github.com/IgnisDa/ryot/blob/main/packages/plug
 
 ### Script entries
 
-Each entry default-exports exactly one direct definition call: its `slug` and `name` as literals or
-module-level constants, its input and output schemas and an Effect-returning `run`.
+Each entry default-exports exactly one direct definition call. Its `name` and `slug` use literals or
+module-level constants. For public operations the compiler reads the slug and input and output
+schemas from the shared `contract`. An operation's `run` returns an Effect.
 
 ```ts title="backend/operations/exercise-note-delete.sandbox.ts"
 import { deleteEventChange } from "@ryot-io/plugin-backend-sdk/core";

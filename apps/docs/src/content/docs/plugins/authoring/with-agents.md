@@ -227,8 +227,8 @@ changing it. The plugin you extend keeps its data, and its own updates still arr
 3. Build on it:
    - Screens import its client exports as `@ryot-io/plugins/<alias>/<export>`.
    - Declared queries read its item types through a `package` reference to the dependency.
-   - Screens change its data by calling its operations with `client.operations.invoke` and its
-     package ID. Your own backend code can't write its item types.
+   - Screens change its data with `client.operations.invoke` and the dependency's shared operation
+     contracts. Your own backend code can't write its item types.
 
 The build type-checks imports against the source of the dependency's active version, not its draft;
 `draftDiffers` in its `api` says whether they differ. Importing an export it doesn't have fails with
@@ -238,10 +238,9 @@ dependency that isn't active, or a private plugin of another account, fails the 
 
 Activating a build that adds a dependency or imports another of its exports needs the person's
 approval. Updates of the dependency never change your plugin's data. While your plugin depends on
-it, Ryot refuses an update of it that removes a client export, an operation, or an item type your
-plugin's queries browse. Other changes, such as a removed declared query or a changed property
-type, can make your plugin show errors or nothing until you update it. Declare your own manifest
-queries over the dependency's item types rather than relying on its declared queries.
+it, Ryot refuses updates that remove a client export your plugin imports or an operation it uses.
+Removing a declared query can make your plugin show errors until you update it. Declare your
+own manifest queries over the dependency's item types to keep those queries under your control.
 
 ## Share a plugin
 

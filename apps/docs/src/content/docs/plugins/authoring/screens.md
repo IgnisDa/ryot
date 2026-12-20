@@ -19,11 +19,10 @@ rejects an entry anywhere else:
 ```ts
 client: {
 	homeView: null,
-	routes: { "/": "home", "/new": "new-plant" },
 	entities: { plant: { detailPage: "plant-page" } },
 	exports: {
-		home: page("client/entries/home.tsx"),
-		"new-plant": page("client/entries/new-plant.tsx"),
+		home: { ...page("client/entries/home.tsx"), routes: ["/"] },
+		"new-plant": { ...page("client/entries/new-plant.tsx"), routes: ["/new"] },
 		"plant-page": page("client/entries/plant-page.tsx"),
 	},
 },
@@ -32,15 +31,15 @@ client: {
 - **`exports`** names each entry. Its `kind` is `page` for a full screen, `component` for a piece
   other plugins or pages can import, `presentation` for how an item looks in a list or grid,
   `home-section` for a section of Home, or `analytics-section` for a section of the Analytics screen.
-- **`routes`** maps addresses inside your plugin to pages. `/` is the plugin's home page, which
-  people add to the sidebar. A segment
-  that starts with `$`, such as `/plants/$plantId`, is a parameter.
+- **`routes`** on a page export lists the addresses that open it. `/` is the plugin's home page,
+  which people add to the sidebar. A segment that starts with `$`, such as the final segment of
+  `/plants/$plantId`, is a parameter.
 - **`entities`** chooses what Ryot shows for your entity types: a `detailPage` when someone opens
   one, `listPresentation` and `gridPresentation` for views, and an optional `createRoute`.
 - **`homeView`** can name one of your saved views to use as the plugin's home page instead of a
   route.
-- **`homeSections`** and **`analyticsSections`** list the sections you add to Home and the Analytics
-  screen (see the [manifest reference](/plugins/reference/manifest#sections-on-home)).
+- **`sections`** on a section export gives each placement a slug, heading, icon and sort order.
+  See the [manifest reference](/plugins/reference/manifest#sections-on-home).
 - **`notFoundPage`** can name a page to show for unknown addresses.
 
 Your plugin's pages live at `/p/<publisher>/<name>` in the app. You never write those addresses
@@ -170,18 +169,12 @@ import { Button } from "@ryot-io/plugin-ui-sdk";
 
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
-import { WaterPlantInput, WaterPlantOutput } from "../shared/water-plant";
+import { waterPlantContract } from "../shared/water-plant";
 
-const waterPlant = createRyotMutation<typeof WaterPlantInput.Type, typeof WaterPlantOutput.Type>(
-  ({ input, client }) =>
-    client.operations.invoke({
-      input,
-      slug: "water-plant",
-      output: WaterPlantOutput,
-      inputSchema: WaterPlantInput,
-      packageId: PLUGIN_PACKAGE_ID,
-    }),
-);
+const waterPlant = createRyotMutation<
+  typeof waterPlantContract.input.Type,
+  typeof waterPlantContract.output.Type
+>(({ input, client }) => client.operations.invoke({ input, contract: waterPlantContract }));
 
 export function WaterButton(props: { readonly plantId: string }) {
   const water = useRyotMutation(waterPlant);

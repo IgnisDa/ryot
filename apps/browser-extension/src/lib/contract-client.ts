@@ -4,8 +4,8 @@ import {
 	readServerCompatibility,
 } from "@ryot-io/contract/modules/system/client-compatibility";
 import { IntegrationWebhookToken, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
-import { metadataLookupRecipe } from "@ryot-io/media-plugin/contracts/operation-recipes";
-import { invokeOperationRecipe } from "@ryot-io/plugin-kit/operations";
+import { metadataLookupContract } from "@ryot-io/media-plugin/contracts/operation-contracts";
+import { invokeOperationContract } from "@ryot-io/plugin-kit/operations";
 import { Effect } from "effect";
 
 const resolveConnection = (integrationUrl: string) => {
@@ -34,16 +34,19 @@ export const lookupMetadata = (integrationUrl: string, title: string) =>
 	Effect.gen(function* () {
 		const { webhookToken } = resolveConnection(integrationUrl);
 		const { results } = yield* runForIntegration(integrationUrl, (client) =>
-			invokeOperationRecipe(metadataLookupRecipe, { webhookToken, titles: [title] }, (request) =>
-				client.plugins
-					.invoke({
-						payload: { payload: request.payload },
-						params: {
-							operationSlug: request.operationSlug,
-							...pluginPackageSegments(request.packageId),
-						},
-					})
-					.pipe(Effect.map(({ result }) => result)),
+			invokeOperationContract(
+				metadataLookupContract,
+				{ webhookToken, titles: [title] },
+				(request) =>
+					client.plugins
+						.invoke({
+							payload: { payload: request.payload },
+							params: {
+								operationSlug: request.operationSlug,
+								...pluginPackageSegments(request.packageId),
+							},
+						})
+						.pipe(Effect.map(({ result }) => result)),
 			),
 		);
 

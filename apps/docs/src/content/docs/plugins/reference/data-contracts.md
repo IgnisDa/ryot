@@ -59,9 +59,8 @@ the kernel renders under **Settings → Plugin preferences**.
   `validation.required` accepts an empty record after defaults while rejecting null choices.
 - Values belong to the exact user's installation, separate from `configSchema`, and are included in
   account backups. Reset removes stored choices.
-- A system plugin's schema evolution is additive; incompatible changes are rejected. A private
-  plugin's approved update drops the stored choices its new schema no longer accepts. Property labels
-  and descriptions are display text and may change freely.
+- Updates can add optional settings and widen static enum choices. Ryot rejects an update that
+  removes an existing setting or narrows its accepted values. Labels and descriptions may change.
 
 ### Reading settings
 
@@ -231,7 +230,7 @@ never list operations for a demo account.
 ```ts title="backend/operations/exercise-note-delete.sandbox.ts"
 export default defineOperation({
   name: "Delete exercise note",
-  slug: "exercise-note-delete",
+  contract: exerciseNoteDeleteContract,
   public: {
     auth: "user",
     demoAccess: "protected",
@@ -240,16 +239,16 @@ export default defineOperation({
     description:
       "Permanently delete an existing private exercise note and return the deleted count.",
   },
-  output: ExerciseNoteOutput,
-  input: ExerciseNoteDeleteInput,
   run: (input, host) => deleteNote(input, host),
 });
 ```
 
 ### Input and output schemas
 
-The build generates each document with `operationJsonSchemaDocument` from
-`@ryot-io/plugin-kit/operations`, from the definition's own schemas.
+Create each public contract with `defineOperationContract` from `@ryot-io/plugin-kit/operations`.
+Declare the package ID, a literal `operationSlug`, and the `input` and `output` schemas. The build
+reads the slug from the contract and generates both JSON Schema documents from its codecs. For a
+backend-only operation, declare `slug`, `input` and `output` directly on the definition.
 
 - The helper rejects opaque declarations and non-JSON types, retains referenced definitions, and
   describes the encoded wire values as draft 2020-12 JSON Schema.
@@ -289,7 +288,8 @@ entity ID and each written event ID by item identity.
 - An operation that finds its baseline gone while reading fails with
   `StaleBaselineError({ conflict })`, which reaches the caller the same way as a stale baseline.
 
-On the client, `client.operations.invoke` resolves the output, and
+Pass `{ contract, input }` and any write identity to either client method.
+`client.operations.invoke` resolves the output.
 `client.operations.invokeCommitted` resolves `{ output, committed }` (`CommittedChanges`). Both fail a
 stale baseline with `ChangesConflict` (`isChangesConflict`), carrying the commit's `conflict` code, and
 a refusal with `OperationRejected` (`isOperationRejected`).

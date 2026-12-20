@@ -3,13 +3,11 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId } from "@ryot-io/plugin-kit/schema";
 
-import { LogItemInput, LogItemOutput } from "../../shared/log-item";
+import { logItemContract } from "../../shared/log-item";
 
 export default defineOperation({
-	slug: "log-item",
 	name: "Log an item",
-	input: LogItemInput,
-	output: LogItemOutput,
+	contract: logItemContract,
 	public: {
 		auth: "user",
 		title: "Log item",

@@ -25,7 +25,7 @@ import {
 import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import { type ItemsPage, itemsRecipe } from "../../shared/items-recipe";
-import { LogItemInput, LogItemOutput } from "../../shared/log-item";
+import { logItemContract } from "../../shared/log-item";
 import { catalogMessage } from "../../shared/messages.generated";
 import { declaredQuerySource, PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 
@@ -39,16 +39,10 @@ const itemsQuery = createRyotQuery<{ readonly after: string | undefined }, Items
 		),
 );
 
-const logItem = createRyotMutation<typeof LogItemInput.Type, typeof LogItemOutput.Type>(
-	({ input, client }) =>
-		client.operations.invoke({
-			input,
-			slug: "log-item",
-			output: LogItemOutput,
-			inputSchema: LogItemInput,
-			packageId: PLUGIN_PACKAGE_ID,
-		}),
-);
+const logItem = createRyotMutation<
+	typeof logItemContract.input.Type,
+	typeof logItemContract.output.Type
+>(({ input, client }) => client.operations.invoke({ input, contract: logItemContract }));
 
 export default function Home() {
 	const items = useRyotInfiniteQuery(

@@ -194,24 +194,13 @@ selectedRow(library, {
 });
 ```
 
-## Operation recipes
+## Operation contracts
 
-Operations change data or call outside services; reads are queries. `@ryot-io/plugin-kit/operations`
-provides an Effect-based typed operation invoker.
-
-- `defineOperationRecipe` pins the package ID, operation slug, and input/output Effect Schemas.
-- `invokeOperationRecipe` encodes the input, calls the supplied transport, and decodes the output.
-
-```ts title="backend/contracts/operation-recipes.ts"
-import { defineOperationRecipe } from "@ryot-io/plugin-kit/operations";
-
-export const deleteNoteRecipe = defineOperationRecipe({
-  packageId: PLUGIN_PACKAGE_ID,
-  operationSlug: "exercise-note-delete",
-  input: ExerciseNoteDeleteInput,
-  output: ExerciseNoteOutput,
-});
-```
+Define a public operation's package ID, slug and Effect Schemas once in `shared/`. Pass the
+contract to the backend [operation definition](/plugins/reference/data-contracts#operations)
+and to `client.operations.invoke` in screens. Other Effect clients can call
+`invokeOperationContract(contract, input, transport)` from `@ryot-io/plugin-kit/operations`
+to encode the input and decode the result through a supplied transport.
 
 ## Entity presentation sources
 

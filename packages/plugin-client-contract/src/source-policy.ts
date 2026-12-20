@@ -145,6 +145,7 @@ export const PLUGIN_CLIENT_DEPENDENCY_REGISTRY = [
 	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/compression" },
 	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/effect" },
 	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/ryotql" },
+	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/operations" },
 	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/schema" },
 	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/languages" },
 	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/messages" },
