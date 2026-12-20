@@ -34,7 +34,9 @@ gate submits overlapping 5/20-import waves and requires completion without Postg
 The checkpoint recovery gate imports 3,201 measurements and kills the API after a saved application
 checkpoint. It verifies unique records after restart and records checkpoint and journal sizes.
 The sync gate collects 101 provider windows twice and verifies that unchanged progress retains its
-event identities. Run these gates separately to keep their timing and memory samples interpretable.
+event identities. It uses the runner's shared target. The other three gates start their own
+PostgreSQL, object storage and API after the runner prepares the artifacts and verifies the sandbox.
+Run these gates separately to keep their timing and memory samples interpretable.
 The live suite covers OpenLibrary, Apple Podcasts, AniList, Free Exercise DB and PokéAPI.
 
 ## CI

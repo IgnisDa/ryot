@@ -4,7 +4,7 @@ import { BunRuntime } from "@effect/platform-bun";
 import { runTests } from "@ryot-io/testing/runner";
 import { Config, Effect, FileSystem, Option, Path, Result } from "effect";
 
-import setup from "./global-setup";
+import setup, { prepareE2e } from "./global-setup";
 import { provideE2eServices } from "./src/support/e2e-runtime";
 import { externalTargetEnv } from "./src/support/external-target";
 import { setFileHarnessTarget } from "./src/support/harness-target";
@@ -15,6 +15,11 @@ const roots = new Map([
 	["perf", ["perf"]],
 	["e2e", ["api", "browser"]],
 	["operational", ["operational"]],
+]);
+const selfHostedOperationalTests = new Set([
+	"src/operational/media/concurrent-imports.test.ts",
+	"src/operational/media/overlapping-imports.test.ts",
+	"src/operational/fitness/checkpoint-recovery.test.ts",
 ]);
 const requested = args
 	.filter((arg) => arg.endsWith(".test.ts"))
@@ -84,12 +89,14 @@ BunRuntime.runMain(
 		const results = yield* Effect.forEach(batches, (batch) =>
 			Effect.scoped(
 				Effect.gen(function* () {
-					const env = external ?? (yield* setup(batch));
-					if (!external && batch === library) {
+					const selfHosted = batch.every((file) => selfHostedOperationalTests.has(file));
+					const sharedEnv = external ?? (selfHosted ? undefined : yield* setup(batch));
+					const env = sharedEnv ?? (yield* provideE2eServices(prepareE2e(batch)));
+					if (!external && sharedEnv && batch === library) {
 						setFileHarnessTarget({
-							apiUrl: env.E2E_API_URL,
-							frontendUrl: env.E2E_FRONTEND_URL,
-							adminAccessToken: env.E2E_ADMIN_ACCESS_TOKEN,
+							apiUrl: sharedEnv.E2E_API_URL,
+							frontendUrl: sharedEnv.E2E_FRONTEND_URL,
+							adminAccessToken: sharedEnv.E2E_ADMIN_ACCESS_TOKEN,
 						});
 						const { seedBenchmarkLibrary } = yield* Effect.promise(
 							() => import("./src/perf/library"),

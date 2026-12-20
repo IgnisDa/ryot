@@ -35,16 +35,20 @@ describe("Fitness import checkpoint recovery at scale", () => {
 				const bucketName = "ryot-fitness-checkpoint-scale";
 				const infrastructure = yield* startCoreTestInfrastructure({ bucketName });
 				const port = yield* reserveTestPort;
-				const env = buildApiEnv({
-					port,
-					extraEnv: harnessApiEnv,
-					s3BucketName: bucketName,
-					dbUrl: infrastructure.dbUrl,
-					label: "Fitness checkpoint scale",
-					s3Endpoint: infrastructure.s3Endpoint,
-					frontendUrl: `http://127.0.0.1:${port}`,
-				});
-				const api = yield* startApiProcess(env, "Fitness checkpoint scale");
+				const start = (label: string) =>
+					startApiProcess(
+						buildApiEnv({
+							port,
+							label,
+							extraEnv: harnessApiEnv,
+							s3BucketName: bucketName,
+							dbUrl: infrastructure.dbUrl,
+							s3Endpoint: infrastructure.s3Endpoint,
+							frontendUrl: `http://127.0.0.1:${port}`,
+						}),
+						label,
+					);
+				const api = yield* start("Fitness checkpoint scale");
 				const { client, userId } = yield* createAuthenticatedClient(api.target);
 				const { pluginId } = yield* findFitnessEntitySchema(client, "measurement-metric");
 				const connection = yield* Effect.acquireRelease(
@@ -112,7 +116,7 @@ describe("Fitness import checkpoint recovery at scale", () => {
 						killedAt = yield* Clock.currentTimeMillis;
 						api.kill("SIGKILL");
 						yield* Effect.promise(() => api.exited);
-						yield* startApiProcess(env, "Fitness checkpoint scale recovered");
+						yield* start("Fitness checkpoint scale recovered");
 						healthyAfterKillMs = (yield* Clock.currentTimeMillis) - killedAt;
 					}
 					if (

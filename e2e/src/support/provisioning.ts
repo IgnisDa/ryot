@@ -16,8 +16,6 @@ import { apiProcessTarget } from "./harness-target";
 const S3_ACCESS_KEY = "rustfsadmin";
 const S3_SECRET_KEY = "rustfsadmin";
 
-type CoreTestInfrastructure = { dbUrl: string; pgLogPath: string; s3Endpoint: string };
-
 export const startCoreTestInfrastructure = Effect.fn("startCoreTestInfrastructure")(
 	function* (input: { bucketName: string; statementStats?: boolean }) {
 		const [postgres, storage] = yield* Effect.all(
@@ -40,6 +38,7 @@ export const startCoreTestInfrastructure = Effect.fn("startCoreTestInfrastructur
 			],
 			{ concurrency: "unbounded" },
 		);
+		yield* Effect.logInfo(`PostgreSQL logs: ${postgres.logPath}`);
 		const s3Endpoint = `http://${storage.getHost()}:${storage.getMappedPort(9000)}`;
 		const s3Client = yield* Effect.acquireRelease(
 			Effect.sync(
@@ -68,11 +67,7 @@ export const startCoreTestInfrastructure = Effect.fn("startCoreTestInfrastructur
 				}),
 			),
 		);
-		return {
-			s3Endpoint,
-			dbUrl: postgres.url,
-			pgLogPath: postgres.logPath,
-		} satisfies CoreTestInfrastructure;
+		return { s3Endpoint, dbUrl: postgres.url };
 	},
 	acquireInChildScope,
 );

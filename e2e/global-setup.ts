@@ -21,44 +21,51 @@ const S3_BUCKET_NAME = "ryot-test";
 const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
 const serverCwd = fileURLToPath(new URL("../apps/server", import.meta.url));
 
+export const prepareE2e = Effect.fnUntraced(function* (args: readonly string[]) {
+	if (process.platform === "darwin") {
+		yield* Effect.acquireRelease(
+			Effect.sync(() =>
+				Bun.spawn(["caffeinate", "-i", "-w", String(process.pid)], {
+					stdout: "ignore",
+					stderr: "ignore",
+				}),
+			),
+			(proc) =>
+				Effect.gen(function* () {
+					proc.kill();
+					yield* Effect.promise(() => proc.exited);
+				}),
+		);
+	}
+	yield* buildE2eArtifacts({
+		website: args.some((file) => /(?:^|\/)api\/website\/.+\.test\.ts$/.test(file)),
+	});
+	yield* verifyNativeSandboxProvisioning(repositoryRoot);
+
+	const assembly = Bun.spawnSync(["bun", "run", "assemble"], {
+		cwd: serverCwd,
+		stdin: "inherit",
+		stdout: "inherit",
+		stderr: "inherit",
+	});
+	if (assembly.exitCode !== 0) {
+		throw new Error(`Server assembly failed with exit code ${assembly.exitCode}`);
+	}
+	const verifier = yield* startFakeHttpServerScoped(() =>
+		Response.json({ valid: true, expiry: "2030-01-01" }),
+	);
+	return { SERVER_PRO_KEY: "e2e-pro-key", SERVER_PRO_KEY_VERIFICATION_URL: verifier.url };
+});
+
 export default Effect.fn(function* (args: readonly string[]) {
 	const resources = yield* Effect.acquireRelease(
 		Effect.sync(makeTestResourceScope),
 		(acquired) => acquired.close,
 	);
-	const setup = yield* provideE2eServices(
+	return yield* provideE2eServices(
 		resources.run(
 			Effect.gen(function* () {
-				if (process.platform === "darwin") {
-					yield* Effect.acquireRelease(
-						Effect.sync(() =>
-							Bun.spawn(["caffeinate", "-i", "-w", String(process.pid)], {
-								stdout: "ignore",
-								stderr: "ignore",
-							}),
-						),
-						(proc) =>
-							Effect.gen(function* () {
-								proc.kill();
-								yield* Effect.promise(() => proc.exited);
-							}),
-					);
-				}
-				yield* buildE2eArtifacts({
-					website: args.some((file) => /(?:^|\/)api\/website\/.+\.test\.ts$/.test(file)),
-				});
-				yield* verifyNativeSandboxProvisioning(repositoryRoot);
-
-				const assembly = Bun.spawnSync(["bun", "run", "assemble"], {
-					cwd: serverCwd,
-					stdin: "inherit",
-					stdout: "inherit",
-					stderr: "inherit",
-				});
-				if (assembly.exitCode !== 0) {
-					throw new Error(`Server assembly failed with exit code ${assembly.exitCode}`);
-				}
-
+				const proKeyEnv = yield* prepareE2e(args);
 				const statementStats = args.some((file) =>
 					/\/perf\/(flow-probes|library-check|warm-writes)\.test\.ts$/.test(file),
 				);
@@ -76,14 +83,6 @@ export default Effect.fn(function* (args: readonly string[]) {
 					);
 				}
 				const frontendUrl = `http://127.0.0.1:${apiPort}`;
-				const verifier = yield* startFakeHttpServerScoped(() =>
-					Response.json({ valid: true, expiry: "2030-01-01" }),
-				);
-				const proKeyEnv = {
-					SERVER_PRO_KEY: "e2e-pro-key",
-					SERVER_PRO_KEY_VERIFICATION_URL: verifier.url,
-				};
-
 				const fs = yield* FileSystem.FileSystem;
 				const path = yield* Path.Path;
 				const logDirectory = yield* fs.makeTempDirectory({ prefix: "ryot-e2e-server-logs-" });
@@ -107,26 +106,15 @@ export default Effect.fn(function* (args: readonly string[]) {
 				yield* waitForFrontend(apiProcess, frontendUrl);
 
 				return {
-					proKeyEnv,
-					frontendUrl,
-					apiPid: apiProcess.pid,
-					dbUrl: coreInfrastructure.dbUrl,
-					pgLogPath: coreInfrastructure.pgLogPath,
-					logFile: String(apiEnv.SERVER_LOG_FILE),
-					apiUrl: `http://127.0.0.1:${apiPort}/api`,
-					adminToken: String(apiEnv.SERVER_ADMIN_ACCESS_TOKEN),
+					...proKeyEnv,
+					E2E_FRONTEND_URL: frontendUrl,
+					E2E_API_URL: apiProcess.target.apiUrl,
+					E2E_SERVER_PID: String(apiProcess.pid),
+					E2E_DATABASE_URL: coreInfrastructure.dbUrl,
+					E2E_SERVER_LOG_FILE: String(apiEnv.SERVER_LOG_FILE),
+					E2E_ADMIN_ACCESS_TOKEN: apiProcess.target.adminAccessToken,
 				};
 			}),
 		),
 	);
-	yield* Effect.logInfo(`PostgreSQL logs: ${setup.pgLogPath}`);
-	return {
-		...setup.proKeyEnv,
-		E2E_API_URL: setup.apiUrl,
-		E2E_DATABASE_URL: setup.dbUrl,
-		E2E_SERVER_LOG_FILE: setup.logFile,
-		E2E_FRONTEND_URL: setup.frontendUrl,
-		E2E_SERVER_PID: String(setup.apiPid),
-		E2E_ADMIN_ACCESS_TOKEN: setup.adminToken,
-	};
 });
