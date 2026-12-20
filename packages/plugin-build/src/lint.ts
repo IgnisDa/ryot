@@ -13,6 +13,7 @@ import { CLIENT_PLUGIN_COMPILER_LIMITS } from "./client/limits";
 import { buildError, pluginBuildFailure, PluginBuildUnavailable, position } from "./diagnostics";
 import { type PluginLintInput, type PluginLintSource, PluginSourceLinter } from "./ports";
 import { sanitizeEnvironment } from "./vite/environment";
+import { compilerResolutionRoot } from "./worker/paths";
 import { preferAsOomVictim, superviseProcessMemory } from "./worker/process";
 
 export const LINTED_SOURCE_ROOTS = ["backend/", "client/", "manifest/", "shared/"];
@@ -120,15 +121,16 @@ const resolveLinter = Effect.try({
 		new PluginBuildUnavailable({
 			message: `The plugin linter could not be found: ${String(error)}`,
 		}),
-	try: () => {
-		const from = import.meta.dir;
-		const packageRoot = (name: string) =>
-			Bun.resolveSync(`${name}/package.json`, from).slice(0, -"/package.json".length);
-		return {
-			config: Bun.resolveSync("@ryot-io/plugin-build/plugin-lint.toml", from),
-			packages: LINTED_PACKAGES.map((name) => ({ name, root: packageRoot(name) })),
-		};
-	},
+	try: () => ({
+		config: Bun.resolveSync("@ryot-io/plugin-build/plugin-lint.toml", compilerResolutionRoot),
+		packages: LINTED_PACKAGES.map((name) => ({
+			name,
+			root: Bun.resolveSync(`${name}/package.json`, compilerResolutionRoot).slice(
+				0,
+				-"/package.json".length,
+			),
+		})),
+	}),
 });
 
 export const bunPluginSourceLinter = (limits = PLUGIN_LINT_LIMITS) =>

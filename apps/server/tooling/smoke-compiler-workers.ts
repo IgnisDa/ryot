@@ -6,6 +6,7 @@ import {
 	makePluginValidationWorker,
 	PLUGIN_VALIDATION_WORKER_LIMITS,
 } from "@ryot-io/kernel-backend/modules/plugins/packages/validation-worker";
+import { compilerWorkerPath } from "@ryot-io/kernel-backend/platform/process/compiler-worker";
 import {
 	makePluginPackageCompilerSupervisor,
 	makeSandboxCompilerSupervisor,
@@ -14,25 +15,15 @@ import { SANDBOX_COMPILER_WARM_UP_SOURCE } from "@ryot-io/plugin-build/backend/w
 import { makeClientCompilerSupervisor } from "@ryot-io/plugin-build/client/supervisor";
 import { CLIENT_COMPILER_WARM_UP_INPUT } from "@ryot-io/plugin-build/client/warm-up";
 import { bunPluginSourceLinter, lintPluginSources } from "@ryot-io/plugin-build/lint";
-import { Effect, Layer, Path, Result } from "effect";
-
-const packagedWorkerPath = (specifier: string, file: string) =>
-	Effect.gen(function* () {
-		const path = yield* Path.Path;
-		return import.meta.url.endsWith(".ts")
-			? Bun.resolveSync(specifier, import.meta.dir)
-			: path.join(import.meta.dir, file);
-	});
+import { Effect, Layer, Result } from "effect";
 
 const program = Effect.gen(function* () {
 	const client = yield* makeClientCompilerSupervisor({
 		verifyEnvironment: true,
-		workerPath:
-			process.argv[2] ??
-			(yield* packagedWorkerPath(
-				"@ryot-io/plugin-build/client/worker",
-				"plugin-client-compiler-worker.js",
-			)),
+		workerPath: yield* compilerWorkerPath(
+			"@ryot-io/plugin-build/client/worker",
+			"plugin-client-compiler-worker.js",
+		),
 	});
 	const artifact = yield* client.compileKernel(CLIENT_COMPILER_WARM_UP_INPUT);
 	const text = (name: string) =>
@@ -48,7 +39,7 @@ const program = Effect.gen(function* () {
 	}
 	yield* Effect.log("Client compiler worker smoke passed");
 
-	const backendWorkerPath = yield* packagedWorkerPath(
+	const backendWorkerPath = yield* compilerWorkerPath(
 		"@ryot-io/plugin-build/backend/worker",
 		"plugin-backend-compiler-worker.js",
 	);

@@ -4,6 +4,17 @@
 `RYOT_VERSION`. The root `bun run build` command resolves an explicit version or the Git description
 before Turbo runs. Unversioned workspace builds and the development server use `WORKSPACE_VERSION`.
 
+For a production build, run the following from the repository root on the target platform.
+
+```sh
+RYOT_BUILD_TARGET="$(bun -e 'console.log(process.platform, process.arch, Bun.revision)')" \
+  bun turbo run build:production --filter=@ryot-io/server
+```
+
+`build/production/` becomes the image's `dist/` directory. It contains the runtime-free AOT server,
+JavaScript workers and sandbox checks. `build/verification/` holds the AOT compiler smoke program
+and `build/debug/` holds external source maps. Production and workspace builds can coexist.
+
 `assemble.ts` copies the archives of the package IDs listed in `shipped-plugins.json` (resolved by `shipped-plugins.ts`), requires each to carry its prebuilt cache, verifies their client artifact
 hashes, compiles the client runtime and kernel renderers, and writes `plugins/client-image.json`.
 It also copies the canonical native executable, launcher, and snapshots to `sandboxd/`.

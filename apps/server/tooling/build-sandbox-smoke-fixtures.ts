@@ -8,7 +8,6 @@ import {
 	smokeTiers,
 } from "./sandbox-smoke-fixtures";
 
-const serverRoot = Bun.fileURLToPath(new URL("..", import.meta.url));
 const ambientGlobals = [
 	"Deno",
 	"Bun",
@@ -99,7 +98,7 @@ class SandboxSmokeFixtureError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("SandboxSmokeFixtureError", { message: Schema.String }) {}
 
-export const buildSandboxSmokeFixtures = Effect.gen(function* () {
+export const buildSandboxSmokeFixtures = Effect.fnUntraced(function* (output: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const compiled = yield* compilePluginSandboxSourceEntries(
 		Object.fromEntries(smokeTiers.map((tier) => [entryForTier(tier), makeDefinitionSource(tier)])),
@@ -120,6 +119,5 @@ export const buildSandboxSmokeFixtures = Effect.gen(function* () {
 		full: yield* fixtureForTier("full"),
 	};
 	const encoded = yield* Schema.encodeUnknownEffect(SandboxSmokeFixturesJson)(fixtures);
-	yield* fs.makeDirectory(`${serverRoot}/dist`, { recursive: true });
-	yield* fs.writeFileString(`${serverRoot}/dist/sandbox-smoke-fixtures.json`, encoded);
+	yield* fs.writeFileString(`${output}/sandbox-smoke-fixtures.json`, encoded);
 });
