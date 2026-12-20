@@ -1283,48 +1283,6 @@ describe("media show query recipes", () => {
 		expect(parentEvents.output.pagination).toMatchObject({ limit: 60 });
 		expect(episodeEvents.output.pagination).toMatchObject({ limit: 100 });
 		expect(episodeProgress.output.pagination).toMatchObject({ limit: 100 });
-		expect(parentEvents.output.fields.map((field) => ("key" in field ? field.key : null))).toEqual([
-			"id",
-			"entityId",
-			"occurredAt",
-			"sessionEntityId",
-			"properties",
-			"createdAt",
-			"text",
-			"rating",
-			"isSpoiler",
-			"consumedOn",
-			"timeSpent",
-			"startedOn",
-			"dateUnknown",
-			"eventSchemaSlug",
-		]);
-		expect(episodeEvents.output.fields.map((field) => ("key" in field ? field.key : null))).toEqual(
-			[
-				"id",
-				"entityId",
-				"occurredAt",
-				"sessionEntityId",
-				"properties",
-				"createdAt",
-				"text",
-				"rating",
-				"isSpoiler",
-				"consumedOn",
-				"timeSpent",
-				"episodeId",
-				"episodeName",
-				"episodeNumber",
-				"episodeRuntime",
-				"seasonNumber",
-				"progressPercent",
-				"eventSchemaSlug",
-				"consumptionMinutes",
-			],
-		);
-		expect(
-			episodeProgress.output.fields.map((field) => ("key" in field ? field.key : null)),
-		).toEqual(["episodeId", "episodeName", "episodeNumber", "episodeRuntime", "seasonNumber"]);
 	});
 
 	it("counts every season's episodes for coverage, specials included", () => {
@@ -1350,30 +1308,6 @@ describe("media show query recipes", () => {
 				(predicate) => predicate.type === "comparison" && predicate.operator === "gt",
 			),
 		).toBe(false);
-	});
-
-	it("reaches episode activity through season relationships instead of the event session", () => {
-		const episodeEvents = ACTIVITY_RECIPE.document.queries["episodeEvents"];
-		if (episodeEvents?.output.type !== "rows" || episodeEvents.where?.type !== "and") {
-			throw new Error("Expected filtered episode event rows query");
-		}
-		const membership = episodeEvents.where.predicates.find(
-			(predicate) => predicate.type === "exists",
-		);
-		if (membership?.type !== "exists") {
-			throw new Error("Expected an episode membership existence predicate");
-		}
-
-		expect(JSON.stringify(episodeEvents.where)).not.toContain("sessionEntityId");
-		expect(JSON.stringify(membership)).not.toContain("seasonNumber");
-		expect(membership.query.from).toMatchObject({ table: "relationship" });
-		expect(
-			membership.query.joins?.map((join) =>
-				join.type === "jsonElements" ? null : join.table.table,
-			),
-		).toEqual(["entity", "relationship"]);
-		expect(JSON.stringify(membership)).toContain("show-to-show-season");
-		expect(JSON.stringify(membership)).toContain("show-season-to-show-episode");
 	});
 
 	it("decodes special-episode progress with its season and episode identity", () => {

@@ -61,7 +61,12 @@ import {
 	syncedMediaPresentationSelection,
 } from "./entity-presentations";
 import { entityId, syncedEntityIdentitySelection, type Table } from "./entity-selections";
-import { historyCategory, mediaEventHistoryRecipe } from "./history-recipes";
+import {
+	historyEvent,
+	historyProjection,
+	historySubject,
+	mediaEventHistoryRecipe,
+} from "./history-recipes";
 import { librarySummary, ownLibraryLink } from "./library-summary";
 import {
 	entitySchemaIs,
@@ -82,6 +87,7 @@ import {
 	type ScalarExpression,
 	showEpisodicKindConfig,
 } from "./lifecycle-expressions";
+import { mediaTotalsUnit } from "./media-activity-profiles";
 import { mediaHasCopies } from "./media-copy-recipes";
 import {
 	compareMediaActivityDescending,
@@ -91,12 +97,14 @@ import {
 	mediaActivityParentSlugs,
 	mediaCollectionActivityEvent,
 	mediaCollectionEventsQuery,
+	mediaCollectionHistory,
 	mediaCompanyRecipe,
 	mediaEntityEventsQuery,
 	mediaEventSnapshotSelection,
 	type MediaExtraQueries,
 	mediaGenresInclude,
 	mediaOverviewQueries,
+	mediaParentHistory,
 	mediaPeopleRecipe,
 	mediaReviewEventSelection,
 	mediaSummaryQueries,
@@ -274,6 +282,16 @@ const episodicActivityEpisodeSelection = (episode: Table) => ({
 
 type EpisodicActivityEpisodeSelection = ReturnType<typeof episodicActivityEpisodeSelection>;
 
+const episodicParentActivitySelection = (event: Table) => ({
+	...mediaActivityEventSelection(event),
+	startedOn: selectedField(propertyText(event, "startedOn"), Schema.NullOr(IsoDateString)),
+	dateUnknown: selectedField(propertyBoolean(event, "dateUnknown"), Schema.NullOr(Schema.Boolean)),
+	eventSchemaSlug: selectedField(
+		column(event, "eventSchemaSlug"),
+		Schema.Literals(mediaActivityParentSlugs),
+	),
+});
+
 const episodicParentEventsQuery = (input: {
 	readonly limit: number;
 	readonly alias: string;
@@ -283,41 +301,68 @@ const episodicParentEventsQuery = (input: {
 	mediaEntityEventsQuery({
 		...input,
 		slugs: mediaActivityParentSlugs,
-		selection: (event) => ({
-			...mediaActivityEventSelection(event),
-			startedOn: selectedField(propertyText(event, "startedOn"), Schema.NullOr(IsoDateString)),
-			dateUnknown: selectedField(
-				propertyBoolean(event, "dateUnknown"),
-				Schema.NullOr(Schema.Boolean),
-			),
-			eventSchemaSlug: selectedField(
-				column(event, "eventSchemaSlug"),
-				Schema.Literals(mediaActivityParentSlugs),
-			),
-		}),
+		selection: episodicParentActivitySelection,
 	});
 
-const episodicEpisodeEventScope = (
+const episodicEpisodeMember = (
 	input: {
 		readonly alias: string;
 		readonly entityId: ScalarExpression;
 		readonly config: EpisodicKindConfig;
 		readonly reference: PluginIdentityReference;
 	},
+	episode: Table,
+) =>
+	and(
+		entitySchemaPredicate(episode, input.config.episodeSchemaSlug, input.reference),
+		episodicEpisodeMembership(input.config, episode, input.entityId, `${input.alias}Member`),
+	);
+
+const episodicEpisodeEventScope = (
+	input: Parameters<typeof episodicEpisodeMember>[0],
 	event: Table,
 	episode: Table,
 	slugs: readonly string[],
 ) => ({
 	joins: [join("inner", episode, eq(column(event, "entityId"), column(episode, "id")))],
 	where: and(
-		entitySchemaPredicate(episode, input.config.episodeSchemaSlug, input.reference),
 		schemaOwnerPredicate(event, "eventSchemaPluginId", input.reference),
 		eventSchemaIsOneOf(event, slugs),
-		episodicEpisodeMembership(input.config, episode, input.entityId, `${input.alias}Member`),
+		episodicEpisodeMember(input, episode),
 	),
 });
 
-export const episodicSeasonReviewEventsQuery = (input: {
+const seasonReviewPredicate = (event: Table, season: Table, reference: PluginIdentityReference) =>
+	and(
+		eq(column(event, "eventSchemaSlug"), literal("review")),
+		entitySchemaPredicate(season, "show-season", reference),
+		schemaOwnerPredicate(event, "eventSchemaPluginId", reference),
+	);
+
+const seasonRelationshipPredicate = (
+	relationship: Table,
+	season: Table,
+	parentId: ScalarExpression,
+	reference: PluginIdentityReference,
+) =>
+	and(
+		eq(column(relationship, "targetEntityId"), column(season, "id")),
+		eq(column(relationship, "sourceEntityId"), parentId),
+		relationshipSchemaPredicate(
+			relationship,
+			showEpisodicKindConfig.parentSeasonRelationshipSlug,
+			reference,
+		),
+	);
+
+const seasonReviewSelection = (event: Table, season: Table) => ({
+	...mediaReviewEventSelection(event),
+	seasonId: selectedField(column(season, "id"), EntityId),
+	seasonName: selectedField(column(season, "name"), Schema.String),
+	seasonNumber: selectedField(propertyNumber(season, "seasonNumber"), Schema.Finite),
+});
+
+const episodicSeasonReviewEventsQuery = (input: {
 	readonly limit: number;
 	readonly alias: string;
 	readonly entityId: ScalarExpression;
@@ -326,38 +371,74 @@ export const episodicSeasonReviewEventsQuery = (input: {
 	const event = table("event", `${input.alias}Event`);
 	const season = table("entity", `${input.alias}Season`);
 	const relationship = table("relationship", `${input.alias}Relationship`);
-	const scope = and(
-		eq(column(event, "eventSchemaSlug"), literal("review")),
-		entitySchemaPredicate(season, "show-season", input.reference),
-		schemaOwnerPredicate(event, "eventSchemaPluginId", input.reference),
-		eq(column(relationship, "sourceEntityId"), input.entityId),
-		relationshipSchemaPredicate(
-			relationship,
-			showEpisodicKindConfig.parentSeasonRelationshipSlug,
-			input.reference,
-		),
-	);
 	return selectedRows(event, {
-		where: scope,
 		limit: input.limit,
 		orderBy: eventOrderDescending(event),
+		selection: seasonReviewSelection(event, season),
+		where: seasonReviewPredicate(event, season, input.reference),
 		joins: [
 			join("inner", season, eq(column(event, "entityId"), column(season, "id"))),
-			join("inner", relationship, eq(column(relationship, "targetEntityId"), column(season, "id"))),
+			join(
+				"inner",
+				relationship,
+				seasonRelationshipPredicate(relationship, season, input.entityId, input.reference),
+			),
 		],
-		selection: {
-			...mediaReviewEventSelection(event),
-			seasonId: selectedField(column(season, "id"), EntityId),
-			seasonName: selectedField(column(season, "name"), Schema.String),
-			seasonNumber: selectedField(propertyNumber(season, "seasonNumber"), Schema.Finite),
-		},
 	});
 };
 
-export const episodicEpisodeEventsQuery = <const EpisodeFields extends SelectedSelection>(input: {
+export const mediaSeasonHistory = (reference: PluginIdentityReference) => {
+	const relationship = table("relationship", "historyShowSeason");
+	const season = seasonReviewSelection(historyEvent, historySubject);
+	return historyProjection({
+		kind: "season",
+		selection: season,
+		map: seasonReviewEvent,
+		classify: eq(column(historySubject, "entitySchemaSlug"), literal("show-season")),
+		where: and(
+			seasonReviewPredicate(historyEvent, historySubject, reference),
+			exists(relationship, {
+				where: seasonRelationshipPredicate(
+					relationship,
+					historySubject,
+					mediaEntityParameters.value("entityId"),
+					reference,
+				),
+			}),
+		),
+	});
+};
+
+const episodicEpisodeEventSelection = (event: Table, episode: Table) => ({
+	...mediaActivityEventSelection(event),
+	...episodicActivityEpisodeSelection(episode),
+	progressPercent: selectedField(
+		propertyNumber(event, "progressPercent"),
+		Schema.NullOr(Schema.Finite),
+	),
+	eventSchemaSlug: selectedField(
+		column(event, "eventSchemaSlug"),
+		Schema.Literals(episodicHistorySlugs),
+	),
+	consumptionMinutes: selectedField(
+		conditional(
+			and(
+				consumptionReady(event),
+				eq(
+					coalesce(castBoolean(consumptionValue(event, "minutes", "missing")), literal(false)),
+					literal(false),
+				),
+			),
+			consumptionAmount(event, "minutes"),
+			literal(null),
+		),
+		Schema.NullOr(Schema.Finite),
+	),
+});
+
+const episodicEpisodeEventsQuery = <const EpisodeFields extends SelectedSelection>(input: {
 	readonly limit: number;
 	readonly alias: string;
-	readonly history?: boolean;
 	readonly entityId: ScalarExpression;
 	readonly config: EpisodicKindConfig;
 	readonly reference: PluginIdentityReference;
@@ -365,46 +446,53 @@ export const episodicEpisodeEventsQuery = <const EpisodeFields extends SelectedS
 }) => {
 	const event = table("event", `${input.alias}Event`);
 	const episode = table("entity", `${input.alias}Episode`);
-	const scope = episodicEpisodeEventScope(
-		input,
-		event,
-		episode,
-		input.history ? episodicHistorySlugs : episodicEpisodeSlugs,
-	);
 	return selectedRows(event, {
+		...episodicEpisodeEventScope(input, event, episode, episodicEpisodeSlugs),
 		limit: input.limit,
-		joins: scope.joins,
-		where: scope.where,
 		orderBy: eventOrderDescending(event),
 		selection: {
-			...mediaActivityEventSelection(event),
-			...episodicActivityEpisodeSelection(episode),
+			...episodicEpisodeEventSelection(event, episode),
 			...input.episodeFields(episode),
-			progressPercent: selectedField(
-				propertyNumber(event, "progressPercent"),
-				Schema.NullOr(Schema.Finite),
-			),
-			eventSchemaSlug: selectedField(
-				column(event, "eventSchemaSlug"),
-				Schema.Literals(episodicHistorySlugs),
-			),
-			consumptionMinutes: selectedField(
-				conditional(
-					and(
-						consumptionReady(event),
-						eq(
-							coalesce(castBoolean(consumptionValue(event, "minutes", "missing")), literal(false)),
-							literal(false),
-						),
-					),
-					consumptionAmount(event, "minutes"),
-					literal(null),
-				),
-				Schema.NullOr(Schema.Finite),
-			),
 		},
 	});
 };
+
+export const mediaEpisodeHistory = <const EpisodeFields extends SelectedSelection, Episode>(input: {
+	readonly reference: PluginIdentityReference;
+	readonly configs: readonly EpisodicKindConfig[];
+	readonly episodeFields: (episode: Table) => EpisodeFields;
+	readonly activityEpisode: (
+		row: SelectedRow<EpisodeFields & EpisodicActivityEpisodeSelection>,
+	) => Episode;
+}) =>
+	historyProjection({
+		kind: "episode",
+		map: (row) => ({ ...row, kind: "episode" as const, episode: input.activityEpisode(row) }),
+		classify: or(
+			...input.configs.map((kind) => entitySchemaIs(historySubject, kind.episodeSchemaSlug)),
+		),
+		selection: {
+			...episodicEpisodeEventSelection(historyEvent, historySubject),
+			...input.episodeFields(historySubject),
+		},
+		where: and(
+			schemaOwnerPredicate(historyEvent, "eventSchemaPluginId", input.reference),
+			eventSchemaIsOneOf(historyEvent, episodicHistorySlugs),
+			or(
+				...input.configs.map((kind) =>
+					episodicEpisodeMember(
+						{
+							config: kind,
+							reference: input.reference,
+							alias: `history${kind.kind}`,
+							entityId: mediaEntityParameters.value("entityId"),
+						},
+						historySubject,
+					),
+				),
+			),
+		),
+	});
 
 const episodicEpisodeProgressQuery = <const EpisodeFields extends SelectedSelection>(input: {
 	readonly limit: number;
@@ -914,7 +1002,7 @@ export const mediaEpisodicRecipes = <
 				),
 			),
 		);
-		const historyEvent = table("event", `${config.alias}HistoryCountEvent`);
+		const historyCountEvent = table("event", `${config.alias}HistoryCountEvent`);
 		const historyEpisode = table("entity", `${config.alias}HistoryCountEpisode`);
 		return defineRecipe({
 			parameters: mediaEntityParameters.schema,
@@ -991,10 +1079,10 @@ export const mediaEpisodicRecipes = <
 					),
 					selection: {
 						...consumptionTotalsSelection({
-							unit: "minutes",
 							event: watchEvent,
 							scope: consumptionScope,
 							reference: input.reference,
+							unit: mediaTotalsUnit(config.slug),
 						}),
 						...episodicScopedCoverageSelection({
 							parent,
@@ -1012,10 +1100,10 @@ export const mediaEpisodicRecipes = <
 						}),
 						historyEventCount: selectedField(
 							count(
-								historyEvent,
+								historyCountEvent,
 								episodicEpisodeEventScope(
 									{ ...input, config: config.config, alias: `${config.alias}HistoryCount` },
-									historyEvent,
+									historyCountEvent,
 									historyEpisode,
 									episodicHistorySlugs,
 								),
@@ -1167,52 +1255,22 @@ export const mediaEpisodicRecipes = <
 
 	const peopleRecipe = mediaPeopleRecipe({ ...config, personFields: creditCharacterSelection });
 	const historyRecipe = (input: { readonly reference: PluginIdentityReference }) => {
-		const query = {
-			limit: 100,
-			reference: input.reference,
-			entityId: mediaEntityParameters.value("entityId"),
-		};
-		const parent = episodicParentEventsQuery({ ...query, alias: `${config.alias}HistoryParent` });
-		const season = episodicSeasonReviewEventsQuery({
-			...query,
-			alias: `${config.alias}HistorySeason`,
+		const parent = mediaParentHistory({
+			...input,
+			kind: "parent",
+			slugs: mediaActivityParentSlugs,
+			selection: episodicParentActivitySelection,
+			map: (row) => ({ ...row, kind: "parent" as const }),
 		});
-		const episode = episodicEpisodeEventsQuery({
-			...query,
-			history: true,
-			config: config.config,
-			episodeFields: config.episodeFields,
-			alias: `${config.alias}HistoryEpisode`,
-		});
-		const collection = mediaCollectionEventsQuery(query);
-		type Parent = { readonly kind: "parent" } & Result.Result.Success<
-			ReturnType<typeof parent.decodeResult>
-		>["items"][number];
-		type EpisodeHistoryRow = Result.Result.Success<
-			ReturnType<typeof episode.decodeResult>
-		>["items"][number] & {
-			readonly kind: "episode";
-			readonly episode: ReturnType<typeof config.activityEpisode>;
-		};
-		type Season = ReturnType<
-			typeof seasonReviewEvent<
-				Result.Result.Success<ReturnType<typeof season.decodeResult>>["items"][number]
-			>
-		>;
-		type Collection = ReturnType<
-			typeof mediaCollectionActivityEvent<
-				Result.Result.Success<ReturnType<typeof collection.decodeResult>>["items"][number]
-			>
-		>;
-		return mediaEventHistoryRecipe<Parent | Season | Collection | EpisodeHistoryRow>([
-			historyCategory(parent, (row) => ({ ...row, kind: "parent" as const })),
-			historyCategory(episode, (row) => ({
-				...row,
-				kind: "episode" as const,
-				episode: config.activityEpisode(row),
-			})),
-			historyCategory(season, seasonReviewEvent),
-			historyCategory(collection, mediaCollectionActivityEvent),
+		const episode = mediaEpisodeHistory({ ...config, ...input, configs: [config.config] });
+		const season = mediaSeasonHistory(input.reference);
+		const collection = mediaCollectionHistory();
+		type Projection = typeof parent | typeof season | typeof episode | typeof collection;
+		return mediaEventHistoryRecipe<Result.Result.Success<ReturnType<Projection["decode"]>>>([
+			parent,
+			episode,
+			season,
+			collection,
 		]);
 	};
 	return {

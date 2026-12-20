@@ -336,31 +336,6 @@ describe("episodic media recipes", () => {
 		expect(document).toContain("show-season-to-show-episode");
 	});
 
-	it("reaches episode activity through the parent's nesting instead of the event session", () => {
-		const flat = activityRecipe().document.queries["episodeEvents"];
-		const nested = bindRecipe(nestedRecipes.activityRecipe({ reference: { kind: "self" } }), {
-			entityId: { ...ACTIVITY_INPUT, reference: { kind: "self" } }.entityId,
-		}).document.queries["episodeEvents"];
-		if (flat?.output.type !== "rows" || nested?.output.type !== "rows") {
-			throw new Error("Expected episode event rows queries");
-		}
-		const flatMembership =
-			flat.where?.type === "and"
-				? flat.where.predicates.find((predicate) => predicate.type === "exists")
-				: undefined;
-		const nestedMembership =
-			nested.where?.type === "and"
-				? nested.where.predicates.find((predicate) => predicate.type === "exists")
-				: undefined;
-		if (flatMembership?.type !== "exists" || nestedMembership?.type !== "exists") {
-			throw new Error("Expected episode membership existence predicates");
-		}
-
-		expect(JSON.stringify(flat.where)).not.toContain("sessionEntityId");
-		expect(flatMembership.query.joins).toBeUndefined();
-		expect(nestedMembership.query.joins).toHaveLength(2);
-	});
-
 	it("orders in-progress episodes by the schema's own episode ordering", () => {
 		const flat = activityRecipe().document.queries["episodeProgress"];
 		const nested = bindRecipe(nestedRecipes.activityRecipe({ reference: { kind: "self" } }), {

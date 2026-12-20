@@ -7,7 +7,6 @@ import { mediaFlatRecipes, mediaNumberField } from "./media-recipes";
 export const animeRecipes = mediaFlatRecipes({
 	slug: "anime",
 	alias: "anime",
-	consumptionUnit: "episodes",
 	extraOverviewQueries: () => ({}),
 	presentationFields: (entity) => ({ episodes: mediaNumberField(entity, "episodes") }),
 	activityEventFields: (event) => ({ listState: listStateActivityPropertiesField(event) }),
