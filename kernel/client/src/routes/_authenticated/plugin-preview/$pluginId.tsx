@@ -10,9 +10,9 @@ import { ClientPageNotice } from "#/modules/pages/notice";
 export const Route = createFileRoute("/_authenticated/plugin-preview/$pluginId")({
 	gcTime: 0,
 	component: () => null,
+	staticData: { clientPage: true },
 	loaderDeps: ({ search }) => search,
 	pendingComponent: ClientPagePending,
-	staticData: { clientPage: true },
 	errorComponent: () => (
 		<ClientPageNotice title={kernelMessage("client.route.plugin-preview.unavailable")} />
 	),

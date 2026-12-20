@@ -9,9 +9,9 @@ import { PluginRoutePage } from "./route";
 export const Route = createFileRoute("/_authenticated/p/$publisher/$name/")({
 	shouldReload: false,
 	component: PluginIndex,
+	staticData: { clientPage: true },
 	loaderDeps: ({ search }) => search,
 	pendingComponent: ClientPagePending,
-	staticData: { clientPage: true },
 	loader: ({ params, context, location, abortController }) =>
 		context.runtime.runPromise(
 			prepareClientPage(context.scope, {

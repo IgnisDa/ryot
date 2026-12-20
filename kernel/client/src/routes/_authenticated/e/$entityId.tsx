@@ -10,8 +10,8 @@ export const Route = createFileRoute("/_authenticated/e/$entityId")({
 	staleTime: 30_000,
 	component: EntityPage,
 	errorComponent: EntityError,
-	pendingComponent: ClientPagePending,
 	staticData: { clientPage: true },
+	pendingComponent: ClientPagePending,
 	loader: ({ params, context, abortController }) =>
 		context.runtime.runPromise(
 			prepareClientPage(context.scope, {

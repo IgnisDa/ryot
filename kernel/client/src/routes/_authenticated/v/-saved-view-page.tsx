@@ -13,8 +13,8 @@ export const savedViewRouteOptions = {
 	gcTime: 0,
 	shouldReload: false,
 	errorComponent: SavedViewError,
-	pendingComponent: ClientPagePending,
 	staticData: { clientPage: true },
+	pendingComponent: ClientPagePending,
 	notFoundComponent: SavedViewNotFound,
 	validateSearch: validateSavedViewSearch,
 };

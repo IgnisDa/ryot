@@ -47,12 +47,7 @@ export function useSavedViewPicker(
 
 	const destinations = useLibraryDestinations(addOpen);
 	const navigateAddSearch = (update: Record<string, null | string>, replace: boolean) =>
-		navigatePageSearch(navigate, {
-			update,
-			replace,
-			location,
-			entryKey,
-		});
+		navigatePageSearch(navigate, { update, replace, location, entryKey });
 	const applyPreference = useEffectEvent((current: typeof loaded) => {
 		const update =
 			current === undefined || current.savedView.entityBrowser === null
@@ -130,11 +125,11 @@ export function useSavedViewPicker(
 	const viewKey = identity && "savedViewId" in identity ? identity.savedViewId : location.pathname;
 	const screen = addOpen ? (
 		<LibraryAdd
-			key={`${viewKey}:${entryKey}`}
 			initialQuery={q}
 			onBack={closeAdd}
 			initialSchema={schema}
 			initialLibrary={library}
+			key={`${viewKey}:${entryKey}`}
 			destinations={destinations.data ?? []}
 			onClose={() => {
 				if (session) {

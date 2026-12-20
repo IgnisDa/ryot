@@ -10,9 +10,9 @@ import { PluginRoutePage } from "./route";
 export const Route = createFileRoute("/_authenticated/p/$publisher/$name/$")({
 	shouldReload: false,
 	component: PluginSplat,
+	staticData: { clientPage: true },
 	loaderDeps: ({ search }) => search,
 	pendingComponent: ClientPagePending,
-	staticData: { clientPage: true },
 	loader: ({ params, context, location, abortController }) => {
 		const packageId = pluginPackageIdFromSegments(params);
 		const { path, search } = toPluginLocation(packageId, location.pathname, location.searchStr);

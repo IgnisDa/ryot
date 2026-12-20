@@ -254,9 +254,9 @@ function mount(options: {
 	readonly ryotql?: RyotQLApi["Service"]["execute"];
 	readonly catalogs?: readonly PluginBridgeCatalog[];
 	readonly check?: ClientPageFreshness["Service"]["check"];
+	readonly imports?: Parameters<typeof makeImportsStub>[0];
 	readonly collections?: Partial<CollectionsApi["Service"]>;
 	readonly applications?: Partial<ApplicationsApi["Service"]>;
-	readonly imports?: Parameters<typeof makeImportsStub>[0];
 	readonly providerAdd?: Partial<ProviderAddService["Service"]>;
 	readonly invoke?: PluginOperationsService["Service"]["invoke"];
 	readonly loadProviders?: ProviderAddService["Service"]["loadProviders"];
@@ -710,6 +710,8 @@ describe("client page routes", () => {
 				const loadedSchemas = new Set<string>();
 				const view = mount({
 					entry: "/v/k/first-view?add=true&q=first",
+					loadProviders: (_client, schema) =>
+						Effect.sync(() => loadedSchemas.add(schema.slug)).pipe(Effect.andThen(noProviders)),
 					prepare: (_scope, { payload: { target } }) =>
 						target.kind === "saved-view"
 							? Effect.succeed(
@@ -719,8 +721,6 @@ describe("client page routes", () => {
 									),
 								)
 							: Effect.die("not used"),
-					loadProviders: (_client, schema) =>
-						Effect.sync(() => loadedSchemas.add(schema.slug)).pipe(Effect.andThen(noProviders)),
 				});
 				yield* Effect.promise(() => screen.findByDisplayValue("first"));
 				yield* Effect.promise(() =>
@@ -1937,7 +1937,7 @@ describe("client page routes", () => {
 					{ startImmediately: true },
 				);
 				const pending = yield* Effect.promise(() => screen.findByText("Loading this import…"));
-				expect(screen.getByRole("main")).toBe(pending.closest("main"));
+				expect(pending.closest("main")).toBe(screen.getByRole("main"));
 				expect(frame.closest("main")?.getAttribute("aria-hidden")).toBe("true");
 
 				yield* Deferred.succeed(finishLoad, undefined);

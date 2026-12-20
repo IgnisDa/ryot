@@ -115,7 +115,7 @@ const renameMutation = createRyotHostMutation<
 );
 
 const signOutMutation = createRyotHostMutation<void, boolean, KernelHostServices, OAuthTokenError>(
-	({ hostServices: { runtime, scope } }) => {
+	({ hostServices: { scope, runtime } }) => {
 		const signOut = Effect.flatMap(AuthService, (auth) => auth.signOut(scope.serverUrl));
 		return Fiber.join(runtime.runFork(signOut));
 	},
