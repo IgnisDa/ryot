@@ -32,10 +32,10 @@ export default definePlugin({
 		entities: {},
 		homeView: null,
 		capabilities: [],
-		routes: { "/": "recent" },
 		exports: {
 			recent: {
 				kind: "page",
+				routes: ["/"],
 				settingsSchema: { fields: {} },
 				entry: "client/entries/recent.tsx",
 				automaticEntityPresentations: false,

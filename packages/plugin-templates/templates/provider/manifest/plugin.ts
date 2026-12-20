@@ -54,20 +54,20 @@ export default definePlugin({
 	client: {
 		homeView: null,
 		capabilities: [],
-		routes: { "/": "home" },
 		entities: { item: { detailPage: "item-page" } },
 		exports: {
-			home: {
-				kind: "page",
-				settingsSchema: { fields: {} },
-				entry: "client/entries/home.tsx",
-				automaticEntityPresentations: false,
-			},
 			"item-page": {
 				kind: "page",
 				settingsSchema: { fields: {} },
 				automaticEntityPresentations: false,
 				entry: "client/entries/item-page.tsx",
+			},
+			home: {
+				kind: "page",
+				routes: ["/"],
+				settingsSchema: { fields: {} },
+				entry: "client/entries/home.tsx",
+				automaticEntityPresentations: false,
 			},
 		},
 	},

@@ -106,7 +106,7 @@ Manifest display text accepts only `ManifestText`, a key without arguments. Pass
 | Import `exportHelp.steps`                                                                                                    |
 | Browse field, choice and sort labels                                                                                         |
 | The table column labels of kernel-rendered saved views                                                                       |
-| `client.collectionPages` labels, `client.homeSections` and `client.analyticsSections` names, and `client.assistantStarters`  |
+| `client.collectionPages` labels, `client.exports.*.sections.*.name`, and `client.assistantStarters`                          |
 | `client.trackers.*.name`                                                                                                     |
 | Property schema labels, hints and choice labels (see [Property schemas](/plugins/reference/data-contracts#property-schemas)) |
 

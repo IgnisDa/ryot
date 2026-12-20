@@ -23,10 +23,10 @@ export default definePlugin({
 		entities: {},
 		homeView: null,
 		capabilities: [],
-		routes: { "/": "home" },
 		exports: {
 			home: {
 				kind: "page",
+				routes: ["/"],
 				settingsSchema: { fields: {} },
 				entry: "client/entries/home.tsx",
 				automaticEntityPresentations: false,

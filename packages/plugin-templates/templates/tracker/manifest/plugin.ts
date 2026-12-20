@@ -37,12 +37,11 @@ export default definePlugin({
 	client: {
 		homeView: null,
 		capabilities: [],
-		routes: { "/": "home", "/new": "new-item" },
 		entities: { item: { detailPage: "item-page" } },
 		exports: {
-			home: page("client/entries/home.tsx"),
-			"new-item": page("client/entries/new-item.tsx"),
 			"item-page": page("client/entries/item-page.tsx"),
+			home: { ...page("client/entries/home.tsx"), routes: ["/"] },
+			"new-item": { ...page("client/entries/new-item.tsx"), routes: ["/new"] },
 		},
 	},
 	entitySchemas: [
