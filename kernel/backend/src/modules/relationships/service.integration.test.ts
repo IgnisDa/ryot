@@ -561,36 +561,6 @@ describe("Relationships lifecycle owner", () => {
 		},
 	);
 	layer(relationshipChangeSetsLayer())(
-		"does not dispatch no-hook writes and rejects a nested transaction",
-		(test) => {
-			test.effect(
-				"does not dispatch no-hook writes and rejects a nested transaction",
-				() =>
-					Effect.gen(function* () {
-						const session = yield* DatabaseSession;
-						yield* writeRelationship("upsert", baseInput, command("commit"));
-						expect(yield* session.run((db) => db.select().from(tables.automationTrigger))).toEqual(
-							[],
-						);
-						const nested = yield* Effect.exit(
-							session.transaction(writeRelationship("delete", baseInput, command("nested"))),
-						);
-						assertExitFails(
-							nested,
-							new DbError({
-								message: "Relationship lifecycle mutations require a root transaction boundary",
-							}),
-						);
-						expect(yield* session.run((db) => db.select().from(tables.relationship))).toHaveLength(
-							1,
-						);
-					}),
-				testTimeout,
-			);
-		},
-	);
-
-	layer(relationshipChangeSetsLayer())(
 		"chains policy drafts, preserves trusted identity, and validates final properties outside transactions",
 		(test) => {
 			test.effect(

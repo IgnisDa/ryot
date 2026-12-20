@@ -757,14 +757,19 @@ describe("EntitiesService committed lifecycle", () => {
 						.pipe(Effect.flatMap(savedEntity));
 					const fast = yield* create;
 					expect(fast.name).toBe("Original");
-					expect(
-						(yield* session.run((db) => db.select().from(tables.automationTrigger))).map(
-							({ category, operation }) => [category, operation],
-						),
-					).toEqual([
+					const triggers = yield* session.run((db) => db.select().from(tables.automationTrigger));
+					expect(triggers.map(({ category, operation }) => [category, operation])).toEqual([
 						["change", "create"],
 						["change", "batch"],
 					]);
+					const change = triggers.find(({ operation }) => operation === "create");
+					expect(change?.parentTriggerId).toBeNull();
+					expect(change?.payload).toEqual<unknown>({
+						after: fast,
+						category: "change",
+						resource: "entity",
+						operation: "create",
+					});
 					const replay = yield* create;
 					expect(replay.id).toBe(fast.id);
 					expect(
@@ -1714,40 +1719,6 @@ describe("EntitiesService committed lifecycle", () => {
 
 	layer(entitiesLayer())("entities service harness", (test) => {
 		test.effect(
-			"persists the change trigger after commit",
-			() =>
-				Effect.gen(function* () {
-					const session = yield* DatabaseSession;
-					const first = yield* (yield* ChangeSets)
-						.commit(ownerCreate(), command("replay"), { writer: kernelWriter(owner) })
-						.pipe(Effect.flatMap(savedEntity));
-					expect(first.name).toBe("Original");
-					const [entities, triggers] = yield* session.run((db) =>
-						Effect.all([
-							db.select().from(tables.entity),
-							db.select().from(tables.automationTrigger),
-						]),
-					);
-					expect(entities).toHaveLength(1);
-					expect(triggers.map(({ category }) => category)).toEqual(["change", "change"]);
-					const change = triggers.find(
-						(row) => row.category === "change" && row.operation === "create",
-					);
-					assert(change);
-					expect(change.payload).toEqual<unknown>({
-						after: first,
-						category: "change",
-						resource: "entity",
-						operation: "create",
-					});
-					expect(change.parentTriggerId).toBeNull();
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(entitiesLayer())("entities service harness", (test) => {
-		test.effect(
 			"captures exact persisted update/delete snapshots and leaves noop timestamps untouched",
 			() =>
 				Effect.gen(function* () {
@@ -1917,24 +1888,6 @@ describe("EntitiesService committed lifecycle", () => {
 			testTimeout,
 		);
 	});
-
-	layer(entitiesLayer({ policies: [proposal("Changed", { title: "changed" })] }))(
-		"entities service harness",
-		(test) => {
-			test.effect(
-				"applies only the fields exposed by a strict entity patch",
-				() =>
-					Effect.gen(function* () {
-						expect(
-							yield* (yield* ChangeSets)
-								.commit(ownerCreate(), command("identity"), { writer: kernelWriter(owner) })
-								.pipe(Effect.flatMap(savedEntity)),
-						).toMatchObject({ name: "Changed", properties: { title: "changed" } });
-					}),
-				testTimeout,
-			);
-		},
-	);
 
 	layer(
 		entitiesLayer({

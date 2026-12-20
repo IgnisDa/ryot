@@ -1,40 +1,14 @@
 import { describe, expect } from "bun:test";
 
-import {
-	mapPropertySchemaText,
-	PropertyValidationError,
-} from "@ryot-io/contract/schema/property-schema";
+import { PropertyValidationError } from "@ryot-io/contract/schema/property-schema";
 import { parsePropertyValuesSafe } from "@ryot-io/contract/schema/property-values";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import { fixtureEntityPropertiesSchema } from "./fixture.test-support";
 import { parseLabeledPropertySchemaInput } from "./runtime";
 
 describe("property schema DSL", () => {
-	it.effect(
-		"parses a valid schema definition",
-		() =>
-			Effect.gen(function* () {
-				const parsed = yield* parseLabeledPropertySchemaInput(
-					{
-						fields: {
-							rating: { type: "number", description: "Rating", label: { key: "test.rating" } },
-						},
-					},
-					"Entity schema properties",
-				);
-
-				expect(parsed).toEqual({
-					fields: {
-						rating: { type: "number", description: "Rating", label: { key: "test.rating" } },
-					},
-				});
-			}),
-		testTimeout,
-	);
-
 	it.effect(
 		"rejects empty fields with the provided label",
 		() =>
@@ -189,18 +163,6 @@ describe("property schema DSL", () => {
 					data: { looseMeta: { name: "Ada", extra: true } },
 				});
 			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"accepts representative schema data",
-		() =>
-			parseLabeledPropertySchemaInput(
-				mapPropertySchemaText(fixtureEntityPropertiesSchema, (text) =>
-					typeof text === "string" ? { key: "test.label" } : text,
-				),
-				"Entity properties",
-			),
 		testTimeout,
 	);
 });

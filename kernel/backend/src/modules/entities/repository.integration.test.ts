@@ -416,38 +416,6 @@ layer(entityRepositoriesLayer)((test) => {
 	);
 });
 
-layer(entityRepositoriesLayer)((test) => {
-	test.effect(
-		"stamps related population without touching populated_at",
-		() =>
-			Effect.gen(function* () {
-				const session = yield* DatabaseSession;
-				const repository = yield* EntitiesRepository;
-				const entityId = EntityId.make("related-stamp-entity");
-				const stampedAt = DateTime.toDateUtc(DateTime.makeUnsafe("2026-10-01T00:00:00.000Z"));
-				yield* session.run((db) =>
-					db
-						.insert(tables.entity)
-						.values({ id: entityId, name: "Related", entitySchemaSlug: "record" }),
-				);
-
-				yield* session.transaction(repository.stampRelatedPopulated(entityId, stampedAt));
-
-				const [row] = yield* session.run((db) =>
-					db
-						.select({
-							populatedAt: tables.entity.populatedAt,
-							relatedPopulatedAt: tables.entity.relatedPopulatedAt,
-						})
-						.from(tables.entity)
-						.where(eq(tables.entity.id, entityId)),
-				);
-				expect(row).toEqual({ populatedAt: null, relatedPopulatedAt: stampedAt });
-			}),
-		testTimeout,
-	);
-});
-
 const portableRow = {
 	name: "Entity",
 	properties: {},
@@ -677,7 +645,7 @@ layer(entityRepositoriesLayer)((test) => {
 	);
 
 	test.effect(
-		"stamps related population without changing content generation",
+		"stamps related population without changing full population or content generation",
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
@@ -686,9 +654,7 @@ layer(entityRepositoriesLayer)((test) => {
 				const earlier = DateTime.toDateUtc(DateTime.makeUnsafe("2026-09-01T00:00:00.000Z"));
 				const root = EntityId.make("related-root");
 				yield* session.run((db) =>
-					db
-						.insert(tables.entity)
-						.values([{ id: root, populatedAt, name: "Root", entitySchemaSlug: "record" }]),
+					db.insert(tables.entity).values([{ id: root, name: "Root", entitySchemaSlug: "record" }]),
 				);
 
 				yield* session.transaction(repository.stampRelatedPopulated(root, populatedAt));
@@ -698,26 +664,36 @@ layer(entityRepositoriesLayer)((test) => {
 				const [stamped] = yield* session.run((db) =>
 					db
 						.select({
+							populatedAt: tables.entity.populatedAt,
 							contentGeneration: tables.entity.contentGeneration,
 							relatedPopulatedAt: tables.entity.relatedPopulatedAt,
 						})
 						.from(tables.entity)
 						.where(eq(tables.entity.id, root)),
 				);
-				expect(stamped).toEqual({ contentGeneration: 1, relatedPopulatedAt: populatedAt });
+				expect(stamped).toEqual({
+					populatedAt: null,
+					contentGeneration: 1,
+					relatedPopulatedAt: populatedAt,
+				});
 				yield* session.transaction(
 					repository.invalidateRelatedPopulated(root, populatedAt, "current"),
 				);
 				const [invalidated] = yield* session.run((db) =>
 					db
 						.select({
+							populatedAt: tables.entity.populatedAt,
 							contentGeneration: tables.entity.contentGeneration,
 							relatedPopulatedAt: tables.entity.relatedPopulatedAt,
 						})
 						.from(tables.entity)
 						.where(eq(tables.entity.id, root)),
 				);
-				expect(invalidated).toEqual({ contentGeneration: 1, relatedPopulatedAt: null });
+				expect(invalidated).toEqual({
+					populatedAt: null,
+					contentGeneration: 1,
+					relatedPopulatedAt: null,
+				});
 			}),
 		testTimeout,
 	);

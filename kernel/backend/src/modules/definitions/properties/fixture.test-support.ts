@@ -44,22 +44,3 @@ export const fixtureExamplePropertiesSchema: PropertySchema = {
 		},
 	},
 };
-
-export const fixtureMemberPropertiesSchema: PropertySchema = {
-	fields: {
-		images,
-		name: { label: "Name", type: "string", description: "Name" },
-		description: {
-			type: "string",
-			translatable: true,
-			label: "Description",
-			description: "Description",
-		},
-	},
-};
-
-export const fixtureEntityPropertiesSchema: PropertySchema = {
-	fields: {
-		name: { label: "Name", type: "string", description: "Name", validation: { required: true } },
-	},
-};

@@ -344,7 +344,7 @@ layer(
 	}),
 )((test) => {
 	test.effect(
-		"executes and materializes dynamic search options",
+		"materializes dynamic search options and reuses the cached result",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* ProviderEntitySearchService;
@@ -354,6 +354,7 @@ layer(
 						status: { choices: { kind: "static", values: [{ value: "active", label: "Active" }] } },
 					},
 				});
+				expect(yield* service.resolveSearchOptionsSchema(user, providerId)).toEqual(schema);
 				const executions = yield* (yield* FakeProviderSearch).executions;
 				expect(executions).toHaveLength(1);
 				expect(executions[0]).toMatchObject({
@@ -362,34 +363,6 @@ layer(
 					subject: { type: "user", userId: user.id },
 					input: { input: {}, operation: "search-options" },
 				});
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		optionsSchema: dynamicOptionsSchema,
-		execute: (input) =>
-			!runsSearchOptions(input)
-				? Effect.die("unexpected search execution")
-				: Effect.succeed({
-						logs: [],
-						error: null,
-						status: "completed" as const,
-						value: { sources: { statuses: [{ value: "active" }] } },
-					}),
-	}),
-)((test) => {
-	test.effect(
-		"uses cached dynamic options without executing the auxiliary operation twice",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* ProviderEntitySearchService;
-				yield* service.resolveSearchOptionsSchema(user, providerId);
-				yield* service.resolveSearchOptionsSchema(user, providerId);
-				const search = yield* FakeProviderSearch;
-				expect((yield* search.executions).length).toBe(1);
 			}),
 		testTimeout,
 	);

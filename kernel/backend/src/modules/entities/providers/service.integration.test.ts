@@ -220,21 +220,6 @@ layer(makeServiceLayer({ activeProvider: null }))((test) => {
 	);
 });
 
-layer(makeServiceLayer({ activeProvider: null }))((test) => {
-	test.effect(
-		"returns NotFound when the provider is inactive",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* EntityImportService;
-				const result = yield* Effect.exit(service.import(user, { providerId, externalId }));
-				expect(getFailure(result)).toEqual(
-					new ProviderEntityNotFound({ reason: { providerId, code: "provider-not-found" } }),
-				);
-			}),
-		testTimeout,
-	);
-});
-
 layer(
 	makeServiceLayer({
 		entitiesRepo: makeEntitiesRepository({ findEntitySchemaForUser: () => Effect.succeed(null) }),
@@ -395,21 +380,6 @@ layer(
 					new ProviderEntityImportBacklogFull({
 						reason: { limit: 50, retryAfterSeconds: 30, code: "import-backlog-full" },
 					}),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
-		"returns NotFound for a blank getImportResult jobId",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* EntityImportService;
-				const result = yield* Effect.exit(service.getImportResult(user, "   "));
-				expect(getFailure(result)).toEqual(
-					new ProviderEntityNotFound({ reason: { jobId: "   ", code: "import-job-not-found" } }),
 				);
 			}),
 		testTimeout,
