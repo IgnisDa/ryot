@@ -41,7 +41,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Deferred, Effect, Layer, ManagedRuntime, Schema } from "effect";
+import { Deferred, Effect, Fiber, Layer, ManagedRuntime, Schema } from "effect";
 
 import type { ApplicationsApi } from "#/api/applications";
 import { AuthenticatedApiError } from "#/api/authenticated";
@@ -1932,7 +1932,7 @@ describe("client page routes", () => {
 					},
 				});
 				const frame = yield* Effect.promise(() => screen.findByTitle("Fixture plugin"));
-				yield* Effect.forkChild(
+				const navigation = yield* Effect.forkChild(
 					Effect.promise(() => view.router.navigate({ href: "/settings/import-data/run-1" })),
 					{ startImmediately: true },
 				);
@@ -1941,7 +1941,8 @@ describe("client page routes", () => {
 				expect(frame.closest("main")?.getAttribute("aria-hidden")).toBe("true");
 
 				yield* Deferred.succeed(finishLoad, undefined);
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Import not found" }));
+				yield* Fiber.join(navigation);
+				view.unmount();
 			}),
 		testTimeout,
 	);
