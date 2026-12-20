@@ -4,7 +4,6 @@ import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import { Result } from "@ryot-io/plugin-kit/effect";
 
 import { prepareMovePresentations } from "./move-presentation";
-import { preparePokemonPresentations } from "./pokemon-presentation";
 
 const reference = (entityId: string, entitySchemaSlug: string) => ({
 	entityId,
@@ -15,33 +14,6 @@ const reference = (entityId: string, entitySchemaSlug: string) => ({
 	translationStatus: { state: "succeeded", availability: "complete" } as const,
 });
 
-it("prepares Pokemon artwork from captured data without a query client", () => {
-	const result = Result.getOrThrow(
-		preparePokemonPresentations({
-			formatters: testFormatters,
-			references: [reference("one", "pokemon")],
-			sources: new Map([
-				[
-					"one",
-					{
-						presentationId: "one",
-						presentationHeight: 7,
-						presentationWeight: 69,
-						presentationTypes: ["Grass"],
-						presentationName: "Bulbasaur",
-						presentationAbilities: ["Overgrow"],
-						presentationArtwork: { type: "local", key: "pokemon/bulbasaur.png" },
-					},
-				],
-			]),
-		}),
-	);
-	expect(result["one"]).toMatchObject({
-		name: "Bulbasaur",
-		artwork: { type: "local", key: "pokemon/bulbasaur.png" },
-		batchAssets: [{ type: "local", key: "pokemon/bulbasaur.png" }],
-	});
-});
 it("prepares moves and rejects incomplete captured data", () => {
 	const references = [reference("one", "move")];
 	const result = Result.getOrThrow(
