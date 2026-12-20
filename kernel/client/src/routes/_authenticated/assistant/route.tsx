@@ -6,7 +6,6 @@ import { createFileRoute, Outlet, useNavigate, useParams } from "@tanstack/react
 
 import { AssistantConversationList } from "#/modules/assistant/conversation-list";
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
-import { useClearClientPageDocument } from "#/modules/pages/documents/state";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
 export const Route = createFileRoute("/_authenticated/assistant")({ component: AssistantLayout });
@@ -16,7 +15,6 @@ function AssistantLayout() {
 	const edge = useEdge();
 	const navigate = useNavigate();
 	const { conversationId } = useParams({ strict: false });
-	useClearClientPageDocument();
 	if (edge.compact) {
 		return <Outlet />;
 	}

@@ -1,0 +1,149 @@
+import { sameDeclaration } from "@ryot-io/contract/modules/plugins/references";
+import type {
+	PickEntityOutcome,
+	PickEntityRequest,
+	PluginPageSearchUpdate,
+} from "@ryot-io/plugin-client-contract";
+import {
+	type ParsedLocation,
+	useNavigate,
+	useRouteContext,
+	useRouter,
+} from "@tanstack/react-router";
+import { Effect } from "effect";
+import { useEffect, useEffectEvent, useRef } from "react";
+
+import { ApplicationsApi } from "#/api/applications";
+import { pagePreferenceChange, preferredPageSearch } from "#/modules/applications/page-preference";
+import { historyEntry } from "#/modules/navigation/history-entry";
+import {
+	type SavedViewDocument,
+	validateSavedViewSearch,
+} from "#/modules/pages/preparation/saved-view";
+import { LibraryAdd, useLibraryDestinations } from "#/modules/provider-add/library";
+import { useHostScreenSession } from "#/modules/ui/host-screen-session";
+
+import { navigatePageSearch } from "./page-search";
+
+export function useSavedViewPicker(
+	loaded: undefined | SavedViewDocument,
+	location: ParsedLocation,
+) {
+	const search = validateSavedViewSearch(location.search);
+	const { q, add } = search;
+	const router = useRouter();
+	const navigate = useNavigate();
+	const { scope, runtime } = useRouteContext({ from: "/_authenticated" });
+	const pushedAdd = useRef<string>(undefined);
+	const subject = loaded?.savedView.entityBrowser?.subject.schemas[0];
+	const library = loaded?.prepared.context.view?.library;
+	const schema =
+		subject?.owner.kind === "plugin" &&
+		loaded?.savedView.entityBrowser?.subject.schemas.length === 1
+			? { slug: subject.slug, owner: subject.owner }
+			: undefined;
+	const addOpen = add === true && schema !== undefined && library !== undefined;
+
+	const destinations = useLibraryDestinations(addOpen);
+	const navigateAddSearch = (update: Record<string, null | string>, replace: boolean) =>
+		navigatePageSearch(navigate, {
+			update,
+			replace,
+			location,
+			entryKey: historyEntry(location.state).key,
+		});
+	const applyPreference = useEffectEvent((current: typeof loaded) => {
+		const update =
+			current === undefined || current.savedView.entityBrowser === null
+				? null
+				: preferredPageSearch(
+						current.savedView.preference,
+						current.savedView.entityBrowser.layouts,
+						search,
+					);
+		const { location: entry } = router.state;
+		if (update !== null && entry.href === location.href) {
+			navigatePageSearch(navigate, {
+				update,
+				replace: true,
+				location: entry,
+				entryKey: historyEntry(entry.state).key,
+			});
+		}
+	});
+	const rememberControls = (update: PluginPageSearchUpdate) => {
+		const { preference, entityBrowser } = loaded?.savedView ?? {};
+		if (!preference || !entityBrowser) {
+			return;
+		}
+		const change = pagePreferenceChange(update, entityBrowser.layouts, search);
+		if (change === null) {
+			return;
+		}
+		runtime.runFork(
+			Effect.flatMap(ApplicationsApi, (api) =>
+				api.updatePagePreference(scope, { payload: { key: preference.key, ...change } }),
+			).pipe(Effect.ignore),
+		);
+	};
+	const closeAdd = () => {
+		if (pushedAdd.current === location.pathname) {
+			pushedAdd.current = undefined;
+			router.history.back();
+			return;
+		}
+		navigateAddSearch({ q: null, add: null }, true);
+	};
+	const { open, session } = useHostScreenSession<PickEntityRequest, PickEntityOutcome>(
+		{ kind: "cancelled" },
+		{
+			onOpen: (request) => {
+				pushedAdd.current = location.pathname;
+				navigateAddSearch({ add: "true", q: request.initialQuery ?? null }, false);
+			},
+			onDismiss: () => {
+				if (
+					router.state.location.pathname === location.pathname &&
+					router.state.location.search.add === true
+				) {
+					closeAdd();
+				}
+			},
+		},
+	);
+	const openAdd = (request: PickEntityRequest) =>
+		schema === undefined ||
+		library === undefined ||
+		request.library === undefined ||
+		!sameDeclaration(request.schema, schema)
+			? Effect.succeed<PickEntityOutcome>({ kind: "cancelled" })
+			: open(request);
+
+	useEffect(() => {
+		if (!addOpen) {
+			pushedAdd.current = undefined;
+		}
+	}, [addOpen]);
+	useEffect(() => applyPreference(loaded), [loaded]);
+	const screen = addOpen ? (
+		<LibraryAdd
+			initialQuery={q}
+			onBack={closeAdd}
+			initialSchema={schema}
+			initialLibrary={library}
+			destinations={destinations.data ?? []}
+			onClose={() => {
+				if (session) {
+					session.complete({ kind: "cancelled" });
+				} else {
+					closeAdd();
+				}
+			}}
+			onCreate={(href) => {
+				session?.complete({ kind: "create-requested" });
+				void navigate({ href, replace: true });
+			}}
+		/>
+	) : null;
+	return { screen, addOpen, open: openAdd, rememberControls };
+}
