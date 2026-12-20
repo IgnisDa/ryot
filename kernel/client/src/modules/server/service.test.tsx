@@ -16,11 +16,31 @@ const origin = ServerOrigin.make("https://example.com");
 describe("server service", () => {
 	it.effect(
 		"persists only after a healthy response and checks again when retried",
-		() => {
-			let healthChecks = 0;
-			const saved: string[] = [];
-			return Effect.gen(function* () {
-				const service = yield* ServerService;
+		() =>
+			Effect.gen(function* () {
+				let healthChecks = 0;
+				const saved: string[] = [];
+				const dependencies = yield* Layer.build(
+					Layer.mergeAll(
+						makePublicApi({
+							checkHealth: () =>
+								Effect.suspend(() => {
+									healthChecks += 1;
+									return healthChecks === 1
+										? Effect.fail(new PublicApiError({ cause: "unhealthy" }))
+										: Effect.void;
+								}),
+						}),
+						makeClientStorage({
+							setServerSelection: (serverOrigin) =>
+								Effect.sync(() => {
+									saved.push(serverOrigin);
+								}),
+						}),
+					),
+				);
+				const service = yield* Effect.provide(ServerService.make, dependencies);
+
 				expect(yield* service.selected).toBe<unknown>(window.location.origin);
 
 				expect(yield* service.connect(origin).pipe(Effect.isSuccess)).toBe(false);
@@ -28,41 +48,32 @@ describe("server service", () => {
 				expect(yield* service.connect(origin).pipe(Effect.isSuccess)).toBe(true);
 				expect(healthChecks).toBe(2);
 				expect(saved).toEqual([origin]);
-			}).pipe(
-				Effect.provide(
-					ServerService.layer.pipe(
-						Layer.provide(
-							Layer.mergeAll(
-								makePublicApi({
-									checkHealth: () =>
-										Effect.suspend(() => {
-											healthChecks += 1;
-											return healthChecks === 1
-												? Effect.fail(new PublicApiError({ cause: "unhealthy" }))
-												: Effect.void;
-										}),
-								}),
-								makeClientStorage({
-									setServerSelection: (serverOrigin) =>
-										Effect.sync(() => {
-											saved.push(serverOrigin);
-										}),
-								}),
-							),
-						),
-					),
-				),
-			);
-		},
+			}).pipe(Effect.scoped),
 		testTimeout,
 	);
 
 	it.effect(
 		"gives up on a silent server, retries it only after a while, and forgets answers on request",
-		() => {
-			let checks = 0;
-			return Effect.gen(function* () {
-				const service = yield* ServerService;
+		() =>
+			Effect.gen(function* () {
+				let checks = 0;
+				const dependencies = yield* Layer.build(
+					Layer.mergeAll(
+						Layer.succeed(ClientRelease, "11.4.0"),
+						makeClientStorage(),
+						makePublicApi({
+							getServerCompatibility: () =>
+								Effect.suspend(() => {
+									checks += 1;
+									return checks === 1
+										? Effect.never
+										: Effect.succeed({ version: "11.4.0", minimumClientVersion: "11.0.0-0" });
+								}),
+						}),
+					),
+				);
+				const service = yield* Effect.provide(ServerService.make, dependencies);
+
 				const silent = yield* Effect.forkChild(service.compatibility(origin));
 				yield* TestClock.adjust("5 seconds");
 				expect(yield* Fiber.join(silent)).toBeUndefined();
@@ -77,28 +88,7 @@ describe("server service", () => {
 				yield* service.forgetCompatibility;
 				yield* service.compatibility(origin);
 				expect(checks).toBe(3);
-			}).pipe(
-				Effect.provide(
-					ServerService.layer.pipe(
-						Layer.provide(
-							Layer.mergeAll(
-								Layer.succeed(ClientRelease, "11.4.0"),
-								makeClientStorage(),
-								makePublicApi({
-									getServerCompatibility: () =>
-										Effect.suspend(() => {
-											checks += 1;
-											return checks === 1
-												? Effect.never
-												: Effect.succeed({ version: "11.4.0", minimumClientVersion: "11.0.0-0" });
-										}),
-								}),
-							),
-						),
-					),
-				),
-			);
-		},
+			}).pipe(Effect.scoped),
 		testTimeout,
 	);
 });
