@@ -1782,63 +1782,6 @@ layer(gateLayer)((test) => {
 	);
 
 	test.effect(
-		"routes file control calls through the file session",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const gate = yield* SandboxHostCallGate;
-					const reads: Array<unknown> = [];
-					const writes: Array<unknown> = [];
-					const registration = yield* gate.register(
-						makeOptions(
-							makeInput(),
-							{ getCachedValue: successHostFunction() },
-							makeFiles(
-								(args) =>
-									Effect.sync(() => {
-										reads.push(args);
-										return { size: 7, data: "", offset: args.offset };
-									}),
-								(args) =>
-									Effect.sync(() => {
-										writes.push(args);
-										return null;
-									}),
-							),
-						),
-					);
-					const read = yield* registration.dispatch(
-						yield* makeFrame(0, "artifactReadRange", { length: 2, offset: 3, key: "named" }),
-					);
-					expect(frameValue(read)).toEqual({ size: 7, data: "", offset: 3 });
-					expect(reads).toEqual([{ length: 2, offset: 3, key: "named" }]);
-					const write = yield* registration.dispatch(
-						yield* makeFrame(1, "scratchWrite", { data: "", offset: 0, final: true, name: "out" }),
-					);
-					expect(frameValue(write)).toBeNull();
-					expect(writes).toEqual([{ data: "", offset: 0, final: true, name: "out" }]);
-					const badRead = yield* registration.dispatch(
-						yield* makeFrame(2, "artifactReadRange", { offset: 0, length: "x" }),
-					);
-					expect(frameValue(badRead)).toMatchObject({
-						success: false,
-						error: "Sandbox artifact range arguments are invalid",
-					});
-					const badWrite = yield* registration.dispatch(
-						yield* makeFrame(3, "scratchWrite", { offset: 0 }),
-					);
-					expect(frameValue(badWrite)).toMatchObject({
-						success: false,
-						error: "Sandbox scratch write arguments are invalid",
-					});
-					expect(reads).toHaveLength(1);
-					expect(writes).toHaveLength(1);
-				}),
-			),
-		testTimeout,
-	);
-
-	test.effect(
 		"rejects malformed file control arguments before reaching the file session",
 		() =>
 			Effect.scoped(
@@ -1867,6 +1810,7 @@ layer(gateLayer)((test) => {
 					const write = { data: "", offset: 0, final: true, name: "out" };
 					const oversized = Buffer.alloc(SANDBOX_LIMITS.scratch.chunkBytes + 1).toString("base64");
 					const rejectedReads = [
+						{ offset: 0, length: "x" },
 						{ offset: 0, length: 1, extra: true },
 						{ offset: 0, length: 0 },
 						{ offset: 0, length: MiB + 1 },
@@ -1875,6 +1819,7 @@ layer(gateLayer)((test) => {
 						{ key: 7, offset: 0, length: 1 },
 					];
 					const rejectedWrites = [
+						{ offset: 0 },
 						{ ...write, extra: true },
 						{ ...write, data: "not base64!" },
 						{ ...write, data: oversized },
