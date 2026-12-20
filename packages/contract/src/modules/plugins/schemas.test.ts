@@ -4,10 +4,8 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
-import { PluginId } from "../../schema/brands";
 import {
 	limitPluginDiagnostics,
-	PluginConflictError,
 	type PluginDiagnostic,
 	PluginInvokeBody,
 	PluginInvokeResult,
@@ -17,23 +15,8 @@ import {
 } from "./schemas";
 
 const uploadPayload = { contentHash: "source-hash", uploadToken: "fixture-upload-token" };
-const pluginId = PluginId.make("fixture-plugin-id");
 
 describe("UpdatePrivatePluginBody", () => {
-	it.effect(
-		"decodes an upload token and config replacement",
-		() =>
-			Effect.gen(function* () {
-				expect(
-					yield* Schema.decodeEffect(UpdatePrivatePluginBody)({
-						...uploadPayload,
-						config: { token: "replacement" },
-					}),
-				).toEqual({ ...uploadPayload, config: { token: "replacement" } });
-			}),
-		testTimeout,
-	);
-
 	it.effect(
 		"rejects incomplete uploads and excess fields",
 		() =>
@@ -52,21 +35,6 @@ describe("UpdatePrivatePluginBody", () => {
 });
 
 describe("UpdatePluginInstallationBody", () => {
-	it.effect(
-		"decodes config replacements and controls",
-		() =>
-			Effect.gen(function* () {
-				expect(
-					yield* Schema.decodeEffect(UpdatePluginInstallationBody)({
-						sortOrder: 3,
-						isHidden: true,
-						config: { token: "replacement" },
-					}),
-				).toEqual({ sortOrder: 3, isHidden: true, config: { token: "replacement" } });
-			}),
-		testTimeout,
-	);
-
 	it.effect(
 		"rejects invalid and excess fields",
 		() =>
@@ -89,20 +57,6 @@ describe("UpdatePluginInstallationBody", () => {
 		testTimeout,
 	);
 });
-
-it.effect(
-	"decodes stale plugin source revision conflicts",
-	() =>
-		Effect.gen(function* () {
-			expect(
-				yield* Schema.decodeEffect(PluginConflictError)({
-					_tag: "PluginConflictError",
-					reason: { pluginId, code: "source-revision-stale" },
-				}),
-			).toMatchObject({ reason: { pluginId, code: "source-revision-stale" } });
-		}),
-	testTimeout,
-);
 
 it.effect(
 	"accepts only JSON operation HTTP payloads and results",

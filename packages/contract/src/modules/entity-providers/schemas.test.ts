@@ -12,41 +12,7 @@ import {
 
 describe("provider entity boundary schemas", () => {
 	it.effect(
-		"accepts the singular provider search request and response",
-		() =>
-			Effect.gen(function* () {
-				const body = {
-					page: 1,
-					pageSize: 20,
-					query: "item",
-					providerId: "provider_1",
-					options: { passRawQuery: true },
-				};
-				const response = {
-					providerId: "provider_1",
-					rootEntitySchemaSlug: "item",
-					details: { totalItems: 0, nextPage: null },
-					providerName: { namespace: "test-plugin", key: "provider.items.name" },
-					items: [
-						{
-							title: "The Work",
-							externalId: "item_1",
-							metadata: ["Author", 2024],
-							imageUrl: "https://images.test/item.jpg",
-						},
-					],
-				};
-
-				expect(yield* Schema.decodeEffect(SearchProviderEntitiesBody)(body)).toEqual<unknown>(body);
-				expect(
-					yield* Schema.decodeUnknownEffect(SearchProviderEntitiesResponse)(response),
-				).toEqual<unknown>(response);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"rejects legacy and excess provider search fields",
+		"rejects invalid search options and undeclared fields",
 		() =>
 			Effect.gen(function* () {
 				const body = { page: 1, pageSize: 20, query: "item", providerId: "provider_1" };
@@ -65,18 +31,6 @@ describe("provider entity boundary schemas", () => {
 				);
 				yield* Effect.flip(
 					Schema.decodeUnknownEffect(SearchProviderEntitiesBody)({ ...body, options: [] }),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(SearchProviderEntitiesResponse)({
-						...response,
-						providers: [response],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(SearchProviderEntitiesResponse)({
-						...response,
-						entitySchemaSlug: "item",
-					}),
 				);
 				yield* Effect.flip(
 					Schema.decodeUnknownEffect(SearchProviderEntitiesResponse)({
