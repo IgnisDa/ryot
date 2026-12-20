@@ -13,6 +13,7 @@ const propertyNames = Schema.Array(Schema.NonEmptyString).check(
 
 export const PluginEventGroup = strictStruct({
 	immutableProperties: propertyNames,
+	positionProperty: Schema.optional(Schema.NonEmptyString),
 	keyProperties: propertyNames.check(Schema.isMinLength(1)),
 	dependents: Schema.NonEmptyArray(
 		strictStruct({
@@ -67,6 +68,12 @@ export const pluginEventGroupIssue = (
 			if (scalarKind(anchor.propertiesSchema.fields[key]) === undefined) {
 				return `Event group ${anchor.slug} key ${key} must be a declared scalar property`;
 			}
+		}
+		if (
+			group.positionProperty !== undefined &&
+			scalarKind(anchor.propertiesSchema.fields[group.positionProperty]) === undefined
+		) {
+			return `Event group ${anchor.slug} position ${group.positionProperty} must be a declared scalar property`;
 		}
 		for (const key of group.immutableProperties) {
 			const property = anchor.propertiesSchema.fields[key];

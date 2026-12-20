@@ -359,25 +359,33 @@ export class EventGroupConstraints extends Context.Service<EventGroupConstraints
 						or (${alias}.session_entity_id is null and ${alias}.entity_id in (${valuesSql(captured.entityIds)})))
 					and exists (select 1 from entity e where e.id = ${alias}.entity_id and e.entity_schema_slug = ${declaration.entitySchemaSlug})`;
 					const group = declaration.eventGroup;
+					const anchorScope = sql`${inScope(sql`a`)} and a.event_schema_slug = ${declaration.eventSchemaSlug}`;
+					const position = group.positionProperty;
+					const required =
+						position === undefined ? group.keyProperties : [...group.keyProperties, position];
 					yield* invalid(
 						sql`
-					select 1 from event a where ${inScope(sql`a`)} and a.event_schema_slug = ${declaration.eventSchemaSlug}
-					and (a.session_entity_id is null or not (${presentScalars(sql`a.properties`, group.keyProperties)}))
+					select 1 from event a where ${anchorScope}
+					and (a.session_entity_id is null or not (${presentScalars(sql`a.properties`, required)}))
 				`,
-						"an anchor requires a session and present scalar keys",
+						"an anchor requires a session and present scalar keys and positions",
 					);
-					yield* invalid(
-						sql`
-					select 1 from event a where ${inScope(sql`a`)} and a.event_schema_slug = ${declaration.eventSchemaSlug}
-					group by a.user_id, a.event_schema_plugin_id, a.session_entity_id,
-						${sql.join(
-							group.keyProperties.map((key) => sql`(a.properties -> ${key})`),
-							sql`, `,
-						)}
-					having count(*) > 1
-				`,
-						"an anchor key must be unique within its session",
-					);
+					for (const keys of position === undefined
+						? [group.keyProperties]
+						: [group.keyProperties, [position]]) {
+						yield* invalid(
+							sql`
+						select 1 from event a where ${anchorScope}
+						group by a.user_id, a.event_schema_plugin_id, a.session_entity_id,
+							${sql.join(
+								keys.map((key) => sql`(a.properties -> ${key})`),
+								sql`, `,
+							)}
+						having count(*) > 1
+					`,
+							"an anchor key and any declared position must be unique within its session",
+						);
+					}
 					const oldAnchors = captured.before.filter(
 						(row) =>
 							row.eventSchemaPluginId === declaration.pluginId &&
