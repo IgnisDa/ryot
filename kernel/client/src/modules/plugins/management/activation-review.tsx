@@ -20,16 +20,15 @@ const keyed = (row: ActivationReviewRow, source: unknown) => ({
 	key: JSON.stringify(source),
 });
 
-/** Registers a review's candidate and active-revision catalogs for its text. */
 export function ReviewI18n(props: {
 	readonly children: ReactNode;
-	readonly review: Pick<PluginActivationReview, "catalogs" | "baseCatalogs">;
+	readonly review: Pick<PluginActivationReview, "catalogs">;
 }) {
 	const { locale, registry } = useI18nSnapshot();
-	const { catalogs, baseCatalogs } = props.review;
+	const { catalogs } = props.review;
 	const reviewRegistry = useMemo(
-		() => registerReviewCatalogs(registry, { catalogs, baseCatalogs }),
-		[baseCatalogs, catalogs, registry],
+		() => registerReviewCatalogs(registry, { catalogs }),
+		[catalogs, registry],
 	);
 	return (
 		<I18nProvider locale={locale} registry={reviewRegistry}>
@@ -68,8 +67,7 @@ export function ReviewedPlugin(props: {
 }
 
 /**
- * Lists what activating a revision lets it do and the stored data it changes, naming referenced
- * plugins from `installations`, below how many parts of a draft build its agent didn't try. A review
+ * Lists the authority a revision adds and the untried parts of a draft build. A review
  * with an active version updates that revision. An `inset` review sits inside a card, so its rows
  * are divided rather than grouped in a box of their own.
  */
@@ -92,7 +90,7 @@ export function ActivationReview(props: {
 			)?.name,
 	});
 
-	const { impact, changes, untried } = props.review;
+	const { changes, untried } = props.review;
 	const isUpdate = props.review.activeVersion !== undefined;
 	return (
 		<div className="flex flex-col gap-4">
@@ -101,14 +99,7 @@ export function ActivationReview(props: {
 					{t(kernelMessage("plugin-review.untried", { count: untried }))}
 				</p>
 			)}
-			{impact.length === 0 ? null : (
-				<ReviewSection
-					inset={props.inset}
-					title={t(kernelMessage("plugin-review.impact"))}
-					rows={impact.map((entry) => keyed(rows.impact(entry), entry))}
-				/>
-			)}
-			{isUpdate && changes.length === 0 && impact.length === 0 ? (
+			{isUpdate && changes.length === 0 ? (
 				<p className="text-body text-text-muted">{t(kernelMessage("plugin-review.empty"))}</p>
 			) : null}
 			{changes.length === 0 ? null : (

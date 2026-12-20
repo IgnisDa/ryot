@@ -17,9 +17,6 @@ const wrapper = testI18nWrapper([testCatalog("private-owner", { "plugin.name": "
 
 const review = (overrides: Partial<PluginActivationReview>): PluginActivationReview => ({
 	...pendingActivation().review,
-	baseCatalogs: {
-		en: testCatalog("unused", { "type.cask": "Cask", "field.proof": "Proof" }).catalog,
-	},
 	catalogs: {
 		en: testCatalog("unused", {
 			"type.bottle": "Bottle",
@@ -51,67 +48,10 @@ const renderReview = (props: {
 const section = (name: string) =>
 	within(screen.getByRole("heading", { name }).parentElement ?? document.body);
 
-it("names removed types and fields from the active revision and the rest from the candidate", () => {
-	renderReview({
-		isUpdate: true,
-		review: review({
-			changes: [],
-			impact: [
-				{ count: 3, type: "entity", kind: "type-removed", name: { key: "type.cask" } },
-				{ count: 1, type: "event", kind: "type-removed", name: { key: "type.cask" } },
-				{
-					count: 2,
-					type: "entity",
-					kind: "property-removed",
-					name: { key: "type.bottle" },
-					property: { key: "field.proof" },
-				},
-				{
-					count: 5,
-					type: "event",
-					kind: "values-removed",
-					name: { key: "type.tasting" },
-					property: { key: "field.region" },
-				},
-				{
-					count: 1,
-					type: "entity",
-					kind: "default-backfilled",
-					name: { key: "type.bottle" },
-					property: { key: "field.region" },
-				},
-				{ count: 4, kind: "settings-dropped" },
-				{ count: 6, name: { key: "type.cask" }, kind: "linked-events-removed" },
-				{ count: 1, kind: "links-removed", name: { key: "type.cask" } },
-				{ count: 2, name: { key: "type.cask" }, kind: "collection-memberships-removed" },
-				{ count: 7, kind: "references-cleared", name: { key: "type.cask" } },
-			],
-		}),
-	});
-	const impact = section("Changes to your data");
-	expect(impact.getAllByText("Cask")).toHaveLength(6);
-	expect(impact.getByText("Deletes 3 items")).toBeTruthy();
-	expect(impact.getByText("Deletes 1 event")).toBeTruthy();
-	expect(impact.getByText("Proof (Bottle)")).toBeTruthy();
-	expect(impact.getByText("Clears it from 2 items")).toBeTruthy();
-	expect(impact.getByText("Region (Tasting)")).toBeTruthy();
-	expect(impact.getByText("Clears values that no longer fit from 5 events")).toBeTruthy();
-	expect(impact.getByText("Region (Bottle)")).toBeTruthy();
-	expect(impact.getByText("Fills in the default for 1 item")).toBeTruthy();
-	expect(impact.getByText("Resets 4 choices that no longer apply")).toBeTruthy();
-	expect(impact.getByText("Deletes 6 events linked to them")).toBeTruthy();
-	expect(impact.getByText("Deletes 1 link to other items")).toBeTruthy();
-	expect(impact.getByText("Removes 2 entries from your collections")).toBeTruthy();
-	expect(impact.getByText("Clears references to them from 7 events")).toBeTruthy();
-	expect(screen.queryByText("Nothing here needs your approval.")).toBeNull();
-	expect(screen.queryByRole("heading", { name: "What's new in this version" })).toBeNull();
-});
-
 it("describes each new kind of access by what it lets the plugin do, without its slugs", () => {
 	const view = renderReview({
 		isUpdate: false,
 		review: review({
-			impact: [],
 			changes: [
 				{ kind: "site", origin: "https://*.cdn.example.com" },
 				{ kind: "site", origin: "https://*" },
@@ -206,13 +146,13 @@ it("describes each new kind of access by what it lets the plugin do, without its
 });
 
 it("says when nothing in an update needs approval", () => {
-	renderReview({ isUpdate: true, review: review({ impact: [], changes: [] }) });
+	renderReview({ isUpdate: true, review: review({ changes: [] }) });
 	expect(screen.getByText("Nothing here needs your approval.")).toBeTruthy();
 	expect(screen.queryByRole("list")).toBeNull();
 });
 
 it("shows nothing for a first install that needs no approval", () => {
-	const view = renderReview({ isUpdate: false, review: review({ impact: [], changes: [] }) });
+	const view = renderReview({ isUpdate: false, review: review({ changes: [] }) });
 	expect(view.container.textContent).toBe("");
 });
 
@@ -221,13 +161,12 @@ it("counts the parts of a draft build its agent didn't try, only when there are 
 		isUpdate: false,
 		review: review({
 			untried: 2,
-			impact: [],
 			changes: [{ auth: "user", reason: "added", kind: "operation", title: "Log tasting" }],
 		}),
 	});
 	expect(
 		screen.getByText("2 new or changed actions and data reads weren't tried first"),
 	).toBeTruthy();
-	renderReview({ isUpdate: false, review: review({ impact: [], changes: [] }) });
+	renderReview({ isUpdate: false, review: review({ changes: [] }) });
 	expect(screen.getAllByText(/weren't tried first/)).toHaveLength(1);
 });

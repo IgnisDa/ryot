@@ -43,8 +43,6 @@ export const pendingActivation = (
 	createdAt: "2026-12-01T00:00:00.000Z",
 	pluginId: PluginId.make("private-owner"),
 	review: {
-		impact: [],
-		baseCatalogs: {},
 		activeVersion: "1.0.0",
 		changes: [{ kind: "site", origin: "https://api.example.com" }],
 		catalogs: {

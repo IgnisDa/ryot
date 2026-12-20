@@ -143,10 +143,8 @@ const dependencies = Layer.effectContext(
 						Effect.as({
 							configSchema: { fields: {}, unknownKeys: "strict" as const },
 							review: {
-								impact: [],
 								changes: [],
 								catalogs: {},
-								baseCatalogs: {},
 								metadata: {
 									icon: installation.icon,
 									name: { key: "plugin.name" },
@@ -439,10 +437,7 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 				const installation = managedInstallation();
 				const service = yield* PluginManagementService;
 				const config = { region: "eu" };
-				const approved = {
-					impact: [],
-					changes: [{ kind: "site" as const, origin: "https://example.test" }],
-				};
+				const approved = { changes: [{ kind: "site" as const, origin: "https://example.test" }] };
 				yield* service.execute(scope, {
 					config,
 					approved,

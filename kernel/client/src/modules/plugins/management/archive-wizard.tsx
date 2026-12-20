@@ -31,10 +31,7 @@ import { TechnicalDetails } from "#/modules/ui/technical-details";
 import { WizardShell } from "#/modules/ui/wizard/wizard-shell";
 import { wizardStepLabel } from "#/modules/ui/wizard/wizard-state";
 
-const approval = ({ review }: PluginInspection) => ({
-	impact: review.impact,
-	changes: review.changes,
-});
+const approval = ({ review }: PluginInspection) => ({ changes: review.changes });
 
 const STEPS = ["choose", "review", "configure"] as const;
 

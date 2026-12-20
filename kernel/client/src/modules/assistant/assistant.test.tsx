@@ -241,8 +241,6 @@ const activate: AssistantToolCall = {
 	arguments: { draftRevision: 3, pluginId: "whiskey" },
 	review: {
 		activeVersion: "1.0.0",
-		baseCatalogs: { en: testCatalog("unused", { "type.cask": "Cask" }).catalog },
-		impact: [{ count: 3, type: "entity", kind: "type-removed", name: { key: "type.cask" } }],
 		catalogs: {
 			en: testCatalog("unused", {
 				"plugin.name": "Whiskey Shelf",
@@ -331,8 +329,6 @@ it.live(
 				expect(within(card).getByText("Updates from v1.0.0 to v1.1.0")).toBeDefined();
 				const section = (name: string) =>
 					within(within(card).getByRole("heading", { name }).parentElement ?? card);
-				expect(section("Changes to your data").getByText("Cask")).toBeDefined();
-				expect(section("Changes to your data").getByText("Deletes 3 items")).toBeDefined();
 				const changes = section("What's new in this version");
 				for (const text of [
 					"api.example.com",

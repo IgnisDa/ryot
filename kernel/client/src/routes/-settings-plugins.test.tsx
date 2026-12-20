@@ -68,8 +68,6 @@ const inspection: PluginInspection = {
 		},
 	},
 	review: {
-		impact: [],
-		baseCatalogs: {},
 		catalogs: {
 			en: testCatalog("unused", {
 				"plugin.region": "Region",
@@ -267,7 +265,7 @@ it.live(
 					install: {
 						uploadToken: "upload_1",
 						config: { region: "eu" },
-						approved: { impact: [], changes: inspection.review.changes },
+						approved: { changes: inspection.review.changes },
 					},
 				},
 			]);
@@ -312,7 +310,7 @@ it.live(
 				screen.findByText("Plugin installed. It finishes setting up in the background."),
 			);
 			expect(installs).toEqual([
-				{ config: {}, uploadToken: "upload_1", approved: { impact: [], changes: [] } },
+				{ config: {}, uploadToken: "upload_1", approved: { changes: [] } },
 			]);
 		}),
 	testTimeout,
@@ -406,21 +404,9 @@ it.live(
 			);
 			expect(calls).toEqual([
 				{ inspect: { uploadToken: "upload_1" } },
-				{
-					install: {
-						config: {},
-						uploadToken: "upload_1",
-						approved: { impact: [], changes: reviews[0] },
-					},
-				},
+				{ install: { config: {}, uploadToken: "upload_1", approved: { changes: reviews[0] } } },
 				{ inspect: { uploadToken: "upload_2" } },
-				{
-					install: {
-						config: {},
-						uploadToken: "upload_2",
-						approved: { impact: [], changes: reviews[1] },
-					},
-				},
+				{ install: { config: {}, uploadToken: "upload_2", approved: { changes: reviews[1] } } },
 			]);
 		}),
 	testTimeout,
@@ -491,14 +477,7 @@ it.live(
 									reviewRevision: 3,
 									review: {
 										...pendingActivation().review,
-										impact: [
-											{
-												count: 4,
-												type: "entity",
-												kind: "type-removed",
-												name: { key: "plugin.name" },
-											},
-										],
+										changes: [{ kind: "site", origin: "https://feeds.example.com" }],
 									},
 								}),
 							];
@@ -521,7 +500,7 @@ it.live(
 			expect(section.getByText("api.example.com")).toBeTruthy();
 			fireEvent.click(section.getByRole("button", { name: "Approve Whiskey Shelf" }));
 
-			yield* Effect.promise(() => section.findByText("Deletes 4 items"));
+			yield* Effect.promise(() => section.findByText("feeds.example.com"));
 			expect(
 				screen.getByText("The changes you reviewed are out of date. Review them again."),
 			).toBeTruthy();
