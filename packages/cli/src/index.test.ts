@@ -899,6 +899,40 @@ export default ${helper}({
 	);
 
 	test.effect(
+		"rejects duplicate installed packages only when selected by the manifest",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				yield* declareDependency(plugin, "test/other", { installed: true });
+				yield* fs.writeFileString(
+					path.join(plugin, "package.json"),
+					`{ "type": "module", "dependencies": { "${dependencyName}": "*", "first": "*", "second": "*" } }`,
+				);
+				const modules = path.join(plugin, "node_modules");
+				for (const name of ["first", "second"]) {
+					const dir = path.join(modules, name);
+					yield* fs.copy(path.join(modules, dependencyName), dir);
+					yield* fs.writeFileString(
+						path.join(dir, "shared", "identity.ts"),
+						'export const dependencyPackageId = "test/duplicate";',
+					);
+				}
+				expect((yield* run(plugin, ["plugin", "build"])).exitCode).toBe(0);
+				const manifest = path.join(plugin, "manifest", "plugin.ts");
+				yield* fs.writeFileString(
+					manifest,
+					(yield* fs.readFileString(manifest)).replace("test/other", "test/duplicate"),
+				);
+				const result = yield* run(plugin, ["plugin", "build"]);
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout + result.stderr).toContain("both declare 'test/duplicate'");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"validates declared queries against dependency definitions",
 		() =>
 			Effect.gen(function* () {

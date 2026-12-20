@@ -110,7 +110,7 @@ export const makeDependencyResolver = () => {
 		const { dependencies, devDependencies, peerDependencies } = yield* readPackageJson(directory);
 		const candidates = new Map<
 			PluginPackageId,
-			{ readonly name: string; readonly snapshot: Candidate }
+			BuildError | { readonly name: string; readonly snapshot: Candidate }
 		>();
 		const unloadable: string[] = [];
 		for (const name of Object.keys({ ...peerDependencies, ...devDependencies, ...dependencies })) {
@@ -129,12 +129,19 @@ export const makeDependencyResolver = () => {
 			}
 			const snapshot = result.success;
 			const prior = candidates.get(snapshot.packageId);
-			if (prior !== undefined && prior.snapshot.directory !== snapshot.directory) {
-				return yield* new BuildError({
-					message: `Installed packages ${prior.name} and ${name} both declare '${snapshot.packageId}'`,
-				});
+			if (prior === undefined) {
+				candidates.set(snapshot.packageId, { name, snapshot });
+			} else if (
+				!(prior instanceof BuildError) &&
+				prior.snapshot.directory !== snapshot.directory
+			) {
+				candidates.set(
+					snapshot.packageId,
+					new BuildError({
+						message: `Installed packages ${prior.name} and ${name} both declare '${snapshot.packageId}'`,
+					}),
+				);
 			}
-			candidates.set(snapshot.packageId, { name, snapshot });
 		}
 		return { candidates, unloadable };
 	});
@@ -152,6 +159,9 @@ export const makeDependencyResolver = () => {
 			return yield* new BuildError({
 				message: `Dependency ${reference.scope} package '${reference.packageId}' is not an installed plugin package${unloadable.length === 0 ? "" : `; unable to load ${unloadable.join(", ")}`}`,
 			});
+		}
+		if (candidate instanceof BuildError) {
+			return yield* candidate;
 		}
 		const { name, snapshot } = candidate;
 		const key = pluginPackageKey(reference);
