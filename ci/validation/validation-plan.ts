@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { command, output, required } from "../github/actions";
 
 const imagePaths =
-	/^(Dockerfile|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json)$|^(patches|infrastructure\/images|\.github\/actions)\/|^ci\/(validation|github)\/|^\.github\/workflows\/(main|pr-ci|validate|image-validation|operational|image-candidate)\.yml$/;
+	/^(Dockerfile|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json)$|^(patches|infrastructure\/images|\.github\/actions)\/|^ci\/((validation|github)\/|benchmarks\/image)|^\.github\/workflows\/(main|pr-ci|validate|image-validation|operational|image-candidate)\.yml$/;
 const sharedCheckPaths =
 	/^(bunfig\.toml|tsconfig[^/]*\.json|turbo\.json|tooling\/lint\/ryot-plugin\.ts|tooling\/workspace\/(check|run)\.ts)$/;
 const kubernetesPaths = /^infrastructure\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/;

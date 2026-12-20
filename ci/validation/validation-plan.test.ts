@@ -62,6 +62,7 @@ test("a pull request limited to the docs builds only the docs", () => {
 
 for (const path of [
 	"Dockerfile",
+	"ci/benchmarks/image.sh",
 	".github/actions/ci-image/action.yml",
 	".github/workflows/operational.yml",
 ]) {

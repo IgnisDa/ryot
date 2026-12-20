@@ -11,6 +11,7 @@
 	],
 	"entry": [
 		"apps/website/server.ts",
+		"ci/benchmarks/image-load.ts",
 		"tooling/release/prepare.ts",
 		"packages/plugin-backend-sdk/tests/*-types.ts",
 		"plugins/*/backend/**/*.sandbox.ts",

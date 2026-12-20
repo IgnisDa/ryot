@@ -49,7 +49,7 @@ the application. The image runs `dist/main.aot` and retains Bun to launch JavaSc
 
 Before upload, each runner loads the exported OCI archive. It mounts the compiler smoke program
 read-only, checks the workers and linter without network access and runs the sandbox checks.
-`bash infrastructure/images/smoke-server.sh ryot-image` starts the default command with disposable PostgreSQL
+`bash ci/benchmarks/image.sh ryot-image` starts the default command with disposable PostgreSQL
 and waits for a healthy response from `/api/system/health` over loopback. The workflow uploads
 `server-debug-<sha>-<arch>` separately for 30 days. For a `compiled.js:line:column` stack frame,
 use the matching `main.aot.map` with Node's `module.SourceMap.findEntry(line - 1, column - 1)`.

@@ -58,7 +58,9 @@ jobs:
             --mount "type=bind,source=$PWD/apps/server/build/verification,target=/verification,readonly" \
             ryot-image bun --aot-program-file /verification/smoke-compiler-workers.aot
           docker run --rm --network none ryot-image bun run dist/prepare-sandbox-runtime.js
-          bash infrastructure/images/smoke-server.sh ryot-image
+          bash ci/benchmarks/image-size.sh "$IMAGE" > "$RUNNER_TEMP/size-${{ matrix.arch }}.json"
+          jq -r '.[0] | "Image size in bytes | compressed \(.compressedBytes) | unpacked \(.unpackedBytes)"' "$RUNNER_TEMP/size-${{ matrix.arch }}.json" >> "$GITHUB_STEP_SUMMARY"
+          bash ci/benchmarks/image.sh ryot-image
       - name: Upload server source maps
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
