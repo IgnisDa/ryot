@@ -102,7 +102,13 @@ it("requests exact catalog resolution while preserving custom fallback data and 
 	});
 	expect(item.events[0]).toMatchObject({
 		eventSchemaSlug: "workout-exercise",
-		properties: { targets: [], equipment: [], exerciseOrder: 0, exerciseKind: "reps_and_weight" },
+		properties: {
+			targets: [],
+			equipment: [],
+			occurrenceKey: 0,
+			exerciseOrder: 0,
+			exerciseKind: "reps_and_weight",
+		},
 	});
 	expect(item.events[1]).toMatchObject({
 		entityAlias: "exercise-0",
@@ -196,26 +202,26 @@ it("keeps repeated exercise positions distinct and omits anchors for empty posit
 			sessionEntityAlias: "workout",
 			eventSchemaSlug: "workout-exercise",
 			operationId: '["workout",7,"occurrence",0]',
-			properties: { exerciseOrder: 0, exerciseKind: "reps_and_weight" },
+			properties: { occurrenceKey: 0, exerciseKind: "reps_and_weight" },
 		},
 		{
 			entityAlias: "exercise-0",
 			sessionEntityAlias: "workout",
 			eventSchemaSlug: "workout-set",
-			properties: { reps: 5, setOrder: 0, exerciseOrder: 0, exerciseKind: "reps_and_weight" },
+			properties: { reps: 5, setOrder: 0, occurrenceKey: 0, exerciseKind: "reps_and_weight" },
 		},
 		{
 			entityAlias: "exercise-2",
 			sessionEntityAlias: "workout",
 			eventSchemaSlug: "workout-exercise",
 			operationId: '["workout",7,"occurrence",2]',
-			properties: { exerciseOrder: 2, exerciseKind: "reps_and_weight" },
+			properties: { occurrenceKey: 2, exerciseKind: "reps_and_weight" },
 		},
 		{
 			entityAlias: "exercise-2",
 			sessionEntityAlias: "workout",
 			eventSchemaSlug: "workout-set",
-			properties: { reps: 3, setOrder: 0, exerciseOrder: 2, exerciseKind: "reps_and_weight" },
+			properties: { reps: 3, setOrder: 0, occurrenceKey: 2, exerciseKind: "reps_and_weight" },
 		},
 	]);
 });
@@ -262,11 +268,11 @@ it("keeps workout operations distinct across batches and retains exercise and se
 		sourceLabel: "Source row 151",
 		sourceIdentifier: "source-workout-50",
 		events: [
-			{ properties: { exerciseOrder: 0 }, eventSchemaSlug: "workout-exercise" },
-			{ properties: { reps: 5, setOrder: 0, weight: 100, exerciseOrder: 0 } },
-			{ properties: { reps: 3, setOrder: 1, weight: 110, exerciseOrder: 0 } },
-			{ properties: { exerciseOrder: 1 }, eventSchemaSlug: "workout-exercise" },
-			{ properties: { setOrder: 0, distance: 5000, duration: 1200, exerciseOrder: 1 } },
+			{ properties: { occurrenceKey: 0 }, eventSchemaSlug: "workout-exercise" },
+			{ properties: { reps: 5, setOrder: 0, weight: 100, occurrenceKey: 0 } },
+			{ properties: { reps: 3, setOrder: 1, weight: 110, occurrenceKey: 0 } },
+			{ properties: { occurrenceKey: 1 }, eventSchemaSlug: "workout-exercise" },
+			{ properties: { setOrder: 0, distance: 5000, duration: 1200, occurrenceKey: 1 } },
 		],
 	});
 	expect(

@@ -7,6 +7,7 @@ import { exerciseTargetRoleSchema } from "./taxonomy";
 
 export const WorkoutExercisePropertiesSchema = Schema.Struct({
 	exerciseOrder: NonNegativeInt,
+	occurrenceKey: NonNegativeInt,
 	exerciseKind: exerciseKindSchema,
 	equipment: Schema.Array(EntityId),
 	targets: Schema.Array(

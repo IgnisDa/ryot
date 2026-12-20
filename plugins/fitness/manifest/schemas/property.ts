@@ -16,6 +16,7 @@ import {
 	type WorkoutSetField,
 	workoutSetLots,
 } from "../../shared/workout-set";
+import { workoutOccurrenceKeyField } from "./workout-taxonomy";
 
 const workoutSupersetItemProperties: Readonly<
 	Record<string, AppPropertyDefinition<AuthoredSchemaText>>
@@ -84,6 +85,7 @@ export const exercisePropertiesSchema: AuthoredPropertySchema = {
 };
 
 const workoutSetFields: Record<WorkoutSetField, AppPropertyDefinition<AuthoredSchemaText>> = {
+	occurrenceKey: workoutOccurrenceKeyField,
 	note: {
 		type: "string",
 		label: catalogMessage("property.note"),
@@ -116,12 +118,6 @@ const workoutSetFields: Record<WorkoutSetField, AppPropertyDefinition<AuthoredSc
 		validation: { minimum: 0 },
 		label: catalogMessage("property.reps"),
 		description: "Nonnegative whole number of repetitions performed in this set",
-	},
-	exerciseOrder: {
-		type: "integer",
-		validation: { minimum: 0 },
-		label: catalogMessage("property.exercise-order"),
-		description: "Zero-based position of this exercise within the workout",
 	},
 	restTime: {
 		type: "integer",

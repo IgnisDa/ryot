@@ -223,11 +223,11 @@ describe("adaptHevyRows", () => {
 			setOrder: 0,
 			duration: 60,
 			setLot: "normal",
-			exerciseOrder: 0,
+			occurrenceKey: 0,
 			exerciseKind: "reps",
 		});
 
-		expect(properties).toMatchObject({ reps: 5, setOrder: 0, exerciseOrder: 0 });
+		expect(properties).toMatchObject({ reps: 5, setOrder: 0, occurrenceKey: 0 });
 		for (const omitted of ["weight", "duration", "distance", "volume", "pace", "oneRm"]) {
 			expect(properties).not.toHaveProperty(omitted);
 		}

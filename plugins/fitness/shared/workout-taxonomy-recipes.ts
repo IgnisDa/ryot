@@ -10,6 +10,7 @@ import {
 	entitySchemaPredicate,
 	eq,
 	inArray,
+	join,
 	jsonArrayExists,
 	jsonArrayFirst,
 	jsonElement,
@@ -70,9 +71,19 @@ export const occurrenceSets = (set: Table, occurrence: Table) =>
 		eq(column(set, "eventSchemaSlug"), literal("workout-set")),
 		eq(column(set, "entityId"), column(occurrence, "entityId")),
 		eq(column(set, "sessionEntityId"), column(occurrence, "sessionEntityId")),
-		eq(propertyNumber(set, "exerciseOrder"), propertyNumber(occurrence, "exerciseOrder")),
+		eq(propertyNumber(set, "occurrenceKey"), propertyNumber(occurrence, "occurrenceKey")),
 		eq(propertyText(set, "exerciseKind"), propertyText(occurrence, "exerciseKind")),
 	);
+export const workoutSetOccurrenceJoin = (set: Table, occurrence: Table) =>
+	join(
+		"inner",
+		occurrence,
+		and(
+			eq(column(occurrence, "eventSchemaSlug"), literal("workout-exercise")),
+			occurrenceSets(set, occurrence),
+		),
+	);
+
 export const workoutOccurrencesRecipe = (input: {
 	readonly reference: PluginIdentityReference;
 }) => {

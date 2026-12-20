@@ -32,7 +32,7 @@ export type WorkoutSetAssetLocator = typeof WorkoutSetAssetLocatorSchema.Type;
 
 type WorkoutSetPropertiesInput = typeof WorkoutSetMeasurementsSchema.Type & {
 	readonly setOrder: number;
-	readonly exerciseOrder: number;
+	readonly occurrenceKey: number;
 	readonly setLot: WorkoutSetLot;
 	readonly rpe?: number | undefined;
 	readonly note?: string | undefined;
@@ -47,7 +47,7 @@ export const workoutSetEditableFields = [
 	"distance",
 	"duration",
 	"exerciseKind",
-	"exerciseOrder",
+	"occurrenceKey",
 	"note",
 	"reps",
 	"restTime",
@@ -76,7 +76,7 @@ export const buildWorkoutSetEventProperties = (input: WorkoutSetPropertiesInput)
 	setLot: input.setLot,
 	setOrder: input.setOrder,
 	exerciseKind: input.exerciseKind,
-	exerciseOrder: input.exerciseOrder,
+	occurrenceKey: input.occurrenceKey,
 	...(input.note === undefined ? {} : { note: input.note }),
 	...(input.confirmedAt === undefined ? {} : { confirmedAt: input.confirmedAt }),
 	...(input.restTime === undefined ? {} : { restTime: input.restTime }),

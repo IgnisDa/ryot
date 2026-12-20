@@ -90,6 +90,7 @@ export const toWorkoutWriteItem = (workout: WorkoutImportItem): GenericImportWri
 								exerciseOrder,
 								equipment: [],
 								exerciseKind: exercise.kind,
+								occurrenceKey: exerciseOrder,
 							},
 						},
 					]),
@@ -100,18 +101,18 @@ export const toWorkoutWriteItem = (workout: WorkoutImportItem): GenericImportWri
 				occurredAt: set.confirmedAt ?? workout.startedAt,
 				outcome: { unit: "sets", recordKind: "workout-sets" },
 				operationId: operationId("set", exerciseOrder, setOrder),
-				properties: buildWorkoutSetEventProperties({
-					...set,
-					setOrder,
-					exerciseOrder,
-					setLot: set.setLot,
-					exerciseKind: exercise.kind,
-				}),
 				attribution: {
 					sourceLabel: workout.sourceLabel,
 					sourceIdentifier: workout.sourceIdentifier,
 					recordId: workoutRecordId(workout.itemIndex),
 				},
+				properties: buildWorkoutSetEventProperties({
+					...set,
+					setOrder,
+					setLot: set.setLot,
+					exerciseKind: exercise.kind,
+					occurrenceKey: exerciseOrder,
+				}),
 			})),
 		]),
 	};

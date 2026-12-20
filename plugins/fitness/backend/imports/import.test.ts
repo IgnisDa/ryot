@@ -594,17 +594,17 @@ it.each(["hevy", "strong_app"])(
 						{
 							entityAlias: "exercise-0",
 							operationId: '["workout",1,"set",0,0]',
-							properties: { weight: 90, setOrder: 0, exerciseOrder: 0, note: "First set" },
+							properties: { weight: 90, setOrder: 0, occurrenceKey: 0, note: "First set" },
 						},
 						{
 							entityAlias: "exercise-0",
 							operationId: '["workout",1,"set",0,1]',
-							properties: { setOrder: 1, weight: 100, exerciseOrder: 0, note: "Last set" },
+							properties: { setOrder: 1, weight: 100, occurrenceKey: 0, note: "Last set" },
 						},
 						{
 							entityAlias: "exercise-1",
 							operationId: '["workout",1,"set",1,0]',
-							properties: { reps: 10, setOrder: 0, exerciseOrder: 1 },
+							properties: { reps: 10, setOrder: 0, occurrenceKey: 1 },
 						},
 					]);
 					expect(result.chunks.flatMap(({ failures }) => failures)).toMatchObject([

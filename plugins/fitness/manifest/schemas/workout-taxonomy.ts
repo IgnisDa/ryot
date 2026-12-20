@@ -14,9 +14,17 @@ const reference: AppPropertyDefinition<AuthoredSchemaText> = {
 	reference: { required: true, kind: "entity-id" },
 };
 
+export const workoutOccurrenceKeyField: AppPropertyDefinition<AuthoredSchemaText> = {
+	type: "integer",
+	label: catalogMessage("property.item"),
+	validation: { minimum: 0, required: true },
+	description: "Stable exercise occurrence key within a workout",
+};
+
 export const workoutExercisePropertiesSchema: AuthoredPropertySchema = {
 	unknownKeys: "strict",
 	fields: {
+		occurrenceKey: workoutOccurrenceKeyField,
 		exerciseOrder: {
 			type: "integer",
 			validation: { minimum: 0, required: true },

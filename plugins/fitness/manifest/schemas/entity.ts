@@ -53,10 +53,11 @@ export const fitnessEntitySchemas = [
 				propertiesSchema: workoutExercisePropertiesSchema,
 				name: catalogMessage("event-schema.exercise.workout-exercise.name"),
 				eventGroup: {
-					keyProperties: ["exerciseOrder"],
-					immutableProperties: ["exerciseKind", "targets", "equipment"],
+					keyProperties: ["occurrenceKey"],
+					positionProperty: "exerciseOrder",
+					immutableProperties: ["occurrenceKey", "exerciseKind", "targets", "equipment"],
 					dependents: [
-						{ eventSchemaSlug: "workout-set", matchProperties: ["exerciseOrder", "exerciseKind"] },
+						{ eventSchemaSlug: "workout-set", matchProperties: ["occurrenceKey", "exerciseKind"] },
 					],
 				},
 			},
