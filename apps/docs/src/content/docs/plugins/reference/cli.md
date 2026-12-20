@@ -34,8 +34,9 @@ A build stops at the first failing step and leaves any existing archive untouche
 1. **Messages.** Runs the [`ryot plugin messages`](#ryot-plugin-messages) step.
 2. **Backend.** Compiles every `backend/**/*.sandbox.ts` entry, with the `shared/` sources it reaches,
    and derives the manifest's `scripts` section from the compiled entries.
-3. **Manifest.** Loads the authored manifest and validates it against the strict authored schema,
-   which rejects any entry the build derives. Then derives its operations, providers, hooks,
+3. **Manifest.** Compiles `manifest/plugin.ts` with its shared imports. Runs the compiled manifest
+   and script modules locally in Bun and validates their declarations. The manifest schema rejects
+   entries the build derives. The script declarations supply operations, providers, hooks,
    workflows, import sources, integration providers and folds from the script definitions (see
    [Script discovery](/plugins/reference/package-layout#script-discovery)).
 4. **Manifest text.** Requires every manifest display text, including property schema labels, hints
@@ -84,10 +85,10 @@ target. It does not install dependencies or select revisions.
 - Each dependency resolves to an installed npm dependency of the importing package (from its
   `dependencies`, `devDependencies` or `peerDependencies`, found in `node_modules`) whose
   `manifest/plugin.ts` is a plugin manifest with the matching package ID.
-- Client imports type-check against the `client/` and `shared/` sources of that installed package,
-  and must name one of its declared client exports.
-- Dependencies of dependencies are resolved the same way, from each dependency's own package, to
-  validate definitions.
+- The CLI checks the dependency's package ID in its compiled manifest. Its declarations and client
+  export types come from the same source snapshot.
+- Dependencies of dependencies are resolved from each dependency's own package. The build fails
+  if a scoped package resolves to different installed copies within the dependency closure.
 - The CLI never downloads a dependency. The build fails when a declared dependency is not installed,
   so a private plugin you depend on must be installed in `node_modules` for `ryot plugin build` and
   `ryot plugin push --check`. A plain `ryot plugin push` compiles nothing locally: your server builds

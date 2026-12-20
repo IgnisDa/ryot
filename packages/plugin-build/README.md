@@ -17,11 +17,13 @@ same manifest, scripts and catalogs wherever it builds.
    module, and adds the `en-XA` pseudo-locale.
 3. **Backend.** The `PluginBackendCompiler` port compiles `backend/` and `shared/` into the
    manifest's `scripts` and their compiled modules, and `manifest/` and `shared/` into the compiled
-   manifest module with its runtime imports, which a sandboxed declarer runs.
-4. **Declaration.** The `PluginDeclarer` port runs `manifest/plugin.ts` and each script entry, and
-   returns what `declarationFragment` from `@ryot-io/plugin-backend-sdk/declaration` makes of its
-   default export: plain JSON. The fragments together may hold at most the archive's manifest
-   budget (`PLUGIN_ARCHIVE_LIMITS.maxManifestBytes`), checked as each arrives. `assembleDeclaredManifest` (`src/declarations.ts`) decodes the strict
+   manifest module with its runtime imports.
+4. **Declaration.** `declareCompiledPlugin` (`src/compiled-declarations.ts`) passes the compiled
+   manifest module and the first compiled module for each script entry to the `PluginDeclarer`
+   port. The port runs the module and returns the JSON from `declarationFragment` in
+   `@ryot-io/plugin-backend-sdk/declaration`. The fragments share the archive manifest's size budget
+   (`PLUGIN_ARCHIVE_LIMITS.maxManifestBytes`), checked as each arrives.
+   `assembleDeclaredManifest` (`src/declarations.ts`) decodes the strict
    authored manifest, rejecting entries the build derives and more than
    `PLUGIN_DEPENDENCY_LIMITS.count` dependencies, and derives operations (with their JSON
    Schema documents), `script` queries named by their slug, providers, hooks, workflows, import
@@ -32,20 +34,15 @@ same manifest, scripts and catalogs wherever it builds.
    `invalid-query-result`.
 5. **Checks.** Manifest display text must name English keys with exactly the declared arguments,
    and client export entries must live under `client/entries/`.
-6. **Client.** When the manifest declares `client`, the `PluginDependencySources` port resolves
-   each dependency package its `dependencies` name, once per package and in declaration order, to
-   its client exports and source tree. The build compiles each package's English catalog from its
-   `shared/messages/` and stages the package with the client compiler's `stageDependencySources`
-   (`src/client/dependency-staging.ts`), counting the bytes it stages: its
-   non-test `client/` and `shared/` TypeScript sources and the message builder generated from that
-   catalog. Every alias of a package that is unavailable, whose catalog is invalid or that stages
-   more than `PLUGIN_DEPENDENCY_LIMITS.sourceBytes` gets a `validate`-phase
-   `dependency-unavailable`, `dependency-catalog-invalid` or `dependency-too-large` diagnostic.
-   Resolution stops with `dependency-too-large` at the package that takes the total past
-   `PLUGIN_DEPENDENCY_LIMITS.totalSourceBytes`, before the port loads another. The
-   `PluginClientCompiler` port then compiles `client/` and `shared/` into the client artifact, with
-   each alias's sources, exports and catalog as `dependencySources`, so dependency imports
-   type-check against the dependency's source.
+6. **Client.** For a plugin that declares `client`, the build resolves each dependency package
+   once in declaration order. It prepares the package's non-test `client/` and `shared/` TypeScript
+   sources and generates its message builder from its English catalog. The compiler receives
+   these text files and export entries once per scoped package in `dependencySources`, plus
+   the alias map in `pluginDependencies`. It validates package keys, paths and byte limits
+   before using the sources for type checking. The linter uses the same prepared text and aliases.
+   Each alias of an unavailable dependency or one with invalid messages, invalid UTF-8 or more than
+   `PLUGIN_DEPENDENCY_LIMITS.sourceBytes` bytes gets a `validate` diagnostic. Resolution stops at the
+   package that takes the total past `PLUGIN_DEPENDENCY_LIMITS.totalSourceBytes`.
 7. **Lint.** `lintPluginSources` (`src/lint.ts`) checks the `.ts` and `.tsx` sources in
    `backend/`, `client/`, `manifest/` and `shared/`. It first rejects comments that suppress a check
    (`eslint-disable`, `oxlint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`). It tests every line of every
@@ -65,9 +62,10 @@ dependencies stays with the caller, which knows where they come from: the CLI re
 ## Ports and diagnostics
 
 `src/ports.ts` declares the Effect services the caller provides. The CLI provides in-process
-compilers, a declarer that imports authored modules with Bun, and dependency sources from the
-installed packages in `node_modules`; the server provides supervised compiler workers, a sandboxed
-declarer, and dependency sources from the active plugins the build's owner can depend on. Both
+compilers and evaluates the emitted modules with Bun, linking their runtime imports against the
+installed CLI. It uses a single source snapshot for each dependency it resolves from `node_modules`.
+The server provides supervised compiler workers, a sandboxed declarer, and dependency sources
+from the active plugins the build's owner can depend on. Both
 provide `bunPluginSourceLinter()` from `src/lint.ts` as the `PluginSourceLinter`. Its Layer runs
 at most `PLUGIN_LINT_LIMITS.concurrency` (2) lints at a time. Each stages the sources in a scoped
 temporary directory with the message builder, the client compiler's TypeScript options

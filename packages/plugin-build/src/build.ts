@@ -7,8 +7,6 @@ import { manifestTextIssues } from "@ryot-io/contract/modules/plugins/manifest-t
 import { duplicateStoredScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginDiagnostic } from "@ryot-io/contract/modules/plugins/schemas";
-import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
-import { PLUGIN_ARCHIVE_LIMITS } from "@ryot-io/plugin-archive";
 import {
 	isPluginManifestSource,
 	PLUGIN_SOURCE_MANIFEST_ENTRY,
@@ -16,52 +14,20 @@ import {
 	pluginSourceTreeIssues,
 } from "@ryot-io/plugin-archive/source";
 import { clientDeclarationHash, isPluginSourceFile } from "@ryot-io/plugin-client-contract";
-import { jsonByteLength } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect, Result, Schema } from "effect";
 
 import { compilePluginCatalogs, sourceCatalog, sourceTexts } from "./catalogs";
-import { isStagedDependencySource, stageDependencySources } from "./client/dependency-staging";
-import { assembleDeclaredManifest } from "./declarations";
+import {
+	dependencySourceKey,
+	dependencySourceLayout,
+	stageDependencySource,
+} from "./client/dependency-staging";
+import type { PreparedDependencySource } from "./client/input";
+import { declareCompiledPlugin } from "./compiled-declarations";
 import { buildError, catalogPluginDiagnostic, pluginBuildFailure } from "./diagnostics";
 import { LINTED_SOURCE_ROOTS, lintPluginSources } from "./lint";
-import {
-	type PluginBackendCompilation,
-	PluginBackendCompiler,
-	PluginClientCompiler,
-	PluginDeclarer,
-	type PluginDependencySource,
-	PluginDependencySources,
-	type PluginLintInput,
-} from "./ports";
-
-// Declarations assemble the manifest, so together they get the archived manifest's budget.
-const DECLARED_BYTES_LIMIT = PLUGIN_ARCHIVE_LIMITS.maxManifestBytes;
-
-/** Declares `manifest/plugin.ts` and each script entry in turn, within the declared bytes limit. */
-const declarePackage = Effect.fnUntraced(function* (backend: PluginBackendCompilation) {
-	const declarer = yield* PluginDeclarer;
-	let declaredBytes = 0;
-	const declare = Effect.fnUntraced(function* (entry: string) {
-		const fragment = yield* declarer.declare(entry, backend);
-		declaredBytes += jsonByteLength(fragment) ?? Number.POSITIVE_INFINITY;
-		if (declaredBytes > DECLARED_BYTES_LIMIT) {
-			return yield* pluginBuildFailure([
-				buildError(
-					"declare",
-					"declarations-bytes-exceeded",
-					`Declarations exceed ${DECLARED_BYTES_LIMIT} UTF-8 bytes in total`,
-					entry,
-				),
-			]);
-		}
-		return { entry, fragment };
-	});
-	return {
-		manifest: yield* declare(PLUGIN_SOURCE_MANIFEST_ENTRY),
-		scripts: yield* Effect.forEach(backend.scripts, ({ entry }) => declare(entry)),
-	};
-});
+import { PluginBackendCompiler, PluginClientCompiler, PluginDependencySources } from "./ports";
 
 const compilerSources = (tree: PluginSourceTree, roots: ReadonlyArray<string>) =>
 	Object.keys(tree)
@@ -71,6 +37,14 @@ const compilerSources = (tree: PluginSourceTree, roots: ReadonlyArray<string>) =
 				roots.some((root) => path.startsWith(root)),
 		)
 		.sort(compareCodeUnits);
+
+export const pluginBackendSourceTexts = Effect.fnUntraced(function* (tree: PluginSourceTree) {
+	const files = yield* sourceTexts(
+		tree,
+		compilerSources(tree, ["backend/", "manifest/", "shared/"]),
+	);
+	return Object.fromEntries(files.map(({ path, content }) => [path, content]));
+});
 
 const sourceFiles = (tree: PluginSourceTree, roots: ReadonlyArray<string>) =>
 	Object.fromEntries(
@@ -82,22 +56,10 @@ const sourceFiles = (tree: PluginSourceTree, roots: ReadonlyArray<string>) =>
 
 const TYPESCRIPT_SOURCE = /\.tsx?$/;
 
-const dependencyKey = ({ scope, packageId }: PluginPackageReference) => `${scope}:${packageId}`;
-
-type StagedDependency = PluginDependencySource & { readonly catalog: CompiledCatalog };
-
-/**
- * Resolves each dependency package once, in declaration order, and stages it as the client compiler
- * does, for every alias that names it. A package's staged bytes count toward the per-dependency and
- * total limits, and resolution stops at the package that exceeds the total. Each alias of a package
- * that is unavailable, has an invalid catalog or exceeds its own limit gets a `validate`-phase
- * diagnostic. Returns the client compiler's dependency sources and the staged files and alias paths.
- */
 const resolveDependencySources = Effect.fnUntraced(function* (
 	dependencies: NonNullable<AuthoredPluginManifest["dependencies"]>,
 ) {
 	const { resolve } = yield* PluginDependencySources;
-	let staged: PluginLintInput["dependencies"] = { files: {}, paths: {} };
 	let totalBytes = 0;
 	const resolvePackage = Effect.fnUntraced(function* (reference: PluginPackageReference) {
 		const source = yield* resolve(reference);
@@ -107,7 +69,10 @@ const resolveDependencySources = Effect.fnUntraced(function* (
 				problem: "is not an active plugin available to this build",
 			};
 		}
-		const catalog = yield* Effect.result(sourceCatalog(source.files));
+		const catalog =
+			source.catalog === undefined
+				? yield* Effect.result(sourceCatalog(source.files))
+				: Result.succeed(source.catalog);
 		const invalidCatalog = {
 			code: "dependency-catalog-invalid",
 			problem: "has an invalid message catalog",
@@ -115,31 +80,16 @@ const resolveDependencySources = Effect.fnUntraced(function* (
 		if (Result.isFailure(catalog)) {
 			return invalidCatalog;
 		}
-		const dependency: StagedDependency = {
-			catalog: catalog.success,
-			files: Object.fromEntries(
-				Object.entries(source.files).filter(([path]) => isStagedDependencySource(path)),
-			),
-			exports: Object.fromEntries(
-				Object.entries(source.exports).map(([name, { kind, entry }]) => [name, { kind, entry }]),
-			),
-		};
-		const stagedPackage = stageDependencySources(
-			Object.fromEntries(
-				Object.entries(dependencies).flatMap(([alias, candidate]) =>
-					dependencyKey(candidate) === dependencyKey(reference)
-						? [[alias, { ...dependency, reference }]]
-						: [],
-				),
-			),
-		);
-		if (Result.isFailure(stagedPackage)) {
-			return invalidCatalog;
+		const staged = stageDependencySource(source, catalog.success);
+		if (Result.isFailure(staged)) {
+			return staged.failure === "catalog"
+				? invalidCatalog
+				: {
+						code: "dependency-source-invalid",
+						problem: "has TypeScript sources that are not valid UTF-8",
+					};
 		}
-		const bytes = Object.values(stagedPackage.success.bytes).reduce(
-			(total, packageBytes) => total + packageBytes,
-			0,
-		);
+		const { bytes, prepared } = staged.success;
 		if (bytes > PLUGIN_DEPENDENCY_LIMITS.sourceBytes) {
 			return {
 				code: "dependency-too-large",
@@ -156,17 +106,13 @@ const resolveDependencySources = Effect.fnUntraced(function* (
 				),
 			]);
 		}
-		staged = {
-			files: { ...staged.files, ...stagedPackage.success.files },
-			paths: { ...staged.paths, ...stagedPackage.success.paths },
-		};
-		return dependency;
+		return prepared;
 	});
 	const packages = new Map<string, Effect.Success<ReturnType<typeof resolvePackage>>>();
 	const problems: PluginDiagnostic[] = [];
-	const sources: Record<string, StagedDependency> = {};
+	const sources: Record<string, PreparedDependencySource> = {};
 	for (const [alias, reference] of Object.entries(dependencies)) {
-		const key = dependencyKey(reference);
+		const key = dependencySourceKey(reference);
 		const resolved = packages.get(key) ?? (yield* resolvePackage(reference));
 		packages.set(key, resolved);
 		if ("problem" in resolved) {
@@ -178,16 +124,16 @@ const resolveDependencySources = Effect.fnUntraced(function* (
 				),
 			);
 		} else {
-			sources[alias] = resolved;
+			sources[key] = resolved;
 		}
 	}
 	if (problems.length > 0) {
 		return yield* pluginBuildFailure(problems);
 	}
-	return { staged, sources };
+	return sources;
 });
 
-const validateSourceTree = (tree: PluginSourceTree) => {
+export const validatePluginSourceTree = (tree: PluginSourceTree) => {
 	const issues = pluginSourceTreeIssues(tree).map(({ code, path, message }) =>
 		buildError("source", code, message, path),
 	);
@@ -199,33 +145,22 @@ const validateSourceTree = (tree: PluginSourceTree) => {
 	return issues.length > 0 ? Effect.fail(pluginBuildFailure(issues)) : Effect.void;
 };
 
-/**
- * Builds a plugin from its source tree: compiles its catalogs, backend and client, declares the
- * manifest from `manifest/plugin.ts` and the script definitions, lints the sources, and runs the
- * checks that need the whole build. The manifest records `ryotRelease`. Failures carry bounded
- * diagnostics; `warnings` are the diagnostics of a successful build.
- */
-export const buildPluginSource = Effect.fn("buildPluginSource")(function* (input: {
-	readonly ryotRelease: string;
-	readonly tree: PluginSourceTree;
-}) {
-	const { tree } = input;
-	yield* validateSourceTree(tree);
-	const messages = yield* compilePluginCatalogs(tree);
-	const backendFiles = yield* sourceTexts(
-		tree,
-		compilerSources(tree, ["backend/", "manifest/", "shared/"]),
-	);
+export const preparePluginSource = Effect.fn("preparePluginSource")(function* (
+	tree: PluginSourceTree,
+) {
+	yield* validatePluginSourceTree(tree);
+	return { tree, messages: yield* compilePluginCatalogs(tree) };
+});
+
+export const buildPreparedPluginSource = Effect.fn("buildPreparedPluginSource")(function* (
+	{ tree, messages }: Effect.Success<ReturnType<typeof preparePluginSource>>,
+	ryotRelease: string,
+) {
 	const backend = yield* (yield* PluginBackendCompiler).compile({
 		catalog: messages.source,
-		files: Object.fromEntries(backendFiles.map(({ path, content }) => [path, content])),
+		files: yield* pluginBackendSourceTexts(tree),
 	});
-	const fragments = yield* declarePackage(backend);
-	const declared = yield* assembleDeclaredManifest(
-		fragments.manifest,
-		fragments.scripts,
-		backend.scripts,
-	);
+	const declared = yield* declareCompiledPlugin(backend);
 	const { scripts } = backend;
 	const textIssues = manifestTextIssues({ ...declared, scripts }, messages.source)
 		.map(catalogPluginDiagnostic)
@@ -249,7 +184,7 @@ export const buildPluginSource = Effect.fn("buildPluginSource")(function* (input
 	const dependencies = declared.dependencies ?? {};
 	const resolvedDependencies =
 		declared.client === undefined || Object.keys(dependencies).length === 0
-			? { sources: {}, staged: { files: {}, paths: {} } }
+			? {}
 			: yield* resolveDependencySources(dependencies);
 	const compiledClient =
 		declared.client === undefined
@@ -258,7 +193,7 @@ export const buildPluginSource = Effect.fn("buildPluginSource")(function* (input
 					catalog: messages.source,
 					pluginDependencies: dependencies,
 					packageId: declared.metadata.packageId,
-					dependencySources: resolvedDependencies.sources,
+					dependencySources: resolvedDependencies,
 					files: sourceFiles(tree, ["client/", "shared/"]),
 					clientDeclarationHash: clientDeclarationHash(declared.client),
 					publicExports: Object.fromEntries(
@@ -270,7 +205,7 @@ export const buildPluginSource = Effect.fn("buildPluginSource")(function* (input
 				});
 	yield* lintPluginSources({
 		messagesModule: messages.module,
-		dependencies: resolvedDependencies.staged,
+		dependencies: dependencySourceLayout(dependencies, resolvedDependencies),
 		sources: yield* sourceTexts(
 			tree,
 			compilerSources(tree, LINTED_SOURCE_ROOTS).filter((path) => TYPESCRIPT_SOURCE.test(path)),
@@ -279,7 +214,7 @@ export const buildPluginSource = Effect.fn("buildPluginSource")(function* (input
 	const manifest = yield* Schema.decodeEffect(PluginManifest)({
 		...declared,
 		scripts,
-		ryotRelease: input.ryotRelease,
+		ryotRelease,
 	}).pipe(
 		Effect.mapError((error) =>
 			pluginBuildFailure([
@@ -300,4 +235,14 @@ export const buildPluginSource = Effect.fn("buildPluginSource")(function* (input
 		warnings: messages.warnings,
 		compiledScripts: backend.compiledScripts,
 	};
+});
+
+export const buildPluginSource = Effect.fn("buildPluginSource")(function* (input: {
+	readonly ryotRelease: string;
+	readonly tree: PluginSourceTree;
+}) {
+	return yield* buildPreparedPluginSource(
+		yield* preparePluginSource(input.tree),
+		input.ryotRelease,
+	);
 });

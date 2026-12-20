@@ -191,6 +191,11 @@ export const compilePluginManifestScripts = Effect.fn("compilePluginManifestScri
 	});
 });
 
+const regionFiles = (files: SandboxTypeScriptSources["files"], roots: ReadonlyArray<string>) =>
+	Object.fromEntries(
+		Object.entries(files).filter(([path]) => roots.some((root) => path.startsWith(root))),
+	);
+
 /**
  * Compiles `manifest/plugin.ts` into one sandbox module, under the `manifest/` import policy. The
  * module is not a definition, so it has no definition shape or execution metadata.
@@ -201,7 +206,7 @@ export const compilePluginManifestModule = Effect.fn("compilePluginManifestModul
 	workspaceOptions?: CompilerWorkspaceOptions,
 ) {
 	const { sources, dependencies } = yield* prepareSandboxPackageSources(
-		{ files, entry: PLUGIN_SOURCE_MANIFEST_ENTRY },
+		{ entry: PLUGIN_SOURCE_MANIFEST_ENTRY, files: regionFiles(files, ["manifest/", "shared/"]) },
 		[PLUGIN_SOURCE_MANIFEST_ENTRY],
 		catalog,
 	);
@@ -251,16 +256,27 @@ export const compilePluginManifestModule = Effect.fn("compilePluginManifestModul
 	} satisfies CompiledPluginManifestModule;
 });
 
-const regionFiles = (files: SandboxTypeScriptSources["files"], roots: ReadonlyArray<string>) =>
-	Object.fromEntries(
-		Object.entries(files).filter(([path]) => roots.some((root) => path.startsWith(root))),
-	);
-
 /** Each compile of a package job stages its own workspace beneath the job's. */
 const regionWorkspace = (options: undefined | CompilerWorkspaceOptions, region: string) =>
 	options?.jobId === undefined || options.parentPath === undefined
 		? options
 		: { jobId: region, parentPath: posixPath.join(options.parentPath, options.jobId) };
+
+export const compilePluginScripts = Effect.fn("compilePluginScripts")(function* (
+	files: SandboxTypeScriptSources["files"],
+	catalog: CompiledCatalog,
+	workspaceOptions?: CompilerWorkspaceOptions,
+) {
+	const derived = yield* derivePluginSandboxScripts(
+		regionFiles(files, ["backend/", "shared/"]),
+		catalog,
+		workspaceOptions,
+	);
+	return {
+		scripts: derived.map(({ script }) => script),
+		compiledScripts: compiledPluginModules(derived),
+	};
+});
 
 /**
  * Compiles a plugin package: its scripts from `backend/` and `shared/`, and its manifest module from
@@ -271,19 +287,15 @@ export const compilePluginPackage = Effect.fn("compilePluginPackage")(function* 
 	catalog: CompiledCatalog,
 	workspaceOptions?: CompilerWorkspaceOptions,
 ) {
-	const derived = yield* derivePluginSandboxScripts(
-		regionFiles(files, ["backend/", "shared/"]),
+	const scripts = yield* compilePluginScripts(
+		files,
 		catalog,
 		regionWorkspace(workspaceOptions, "scripts"),
 	);
 	const manifestModule = yield* compilePluginManifestModule(
-		regionFiles(files, ["manifest/", "shared/"]),
+		files,
 		catalog,
 		regionWorkspace(workspaceOptions, "manifest"),
 	);
-	return {
-		manifestModule,
-		scripts: derived.map(({ script }) => script),
-		compiledScripts: compiledPluginModules(derived),
-	} satisfies CompiledPluginPackage;
+	return { manifestModule, ...scripts } satisfies CompiledPluginPackage;
 });

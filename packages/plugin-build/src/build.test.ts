@@ -9,11 +9,13 @@ import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { PLUGIN_ARCHIVE_LIMITS } from "@ryot-io/plugin-archive";
 import { declarationFragment } from "@ryot-io/plugin-backend-sdk/declaration";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { CATALOG_MESSAGES_MODULE } from "@ryot-io/plugin-kit/messages-module";
 import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { buildPluginSource } from "./build";
+import { encodeClientCompilerWorkerRequest } from "./client/protocol";
 import { PluginBuildFailure } from "./diagnostics";
 import { bunPluginSourceLinter, PLUGIN_LINT_LIMITS } from "./lint";
 import {
@@ -320,81 +322,51 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 		}),
 	);
 
-	it.effect("compiles the client against each dependency's sources, exports and catalog", () =>
+	it.effect("sends each package's prepared sources once for every alias", () =>
 		Effect.gen(function* () {
 			const requested: Array<unknown> = [];
-			const compiled: Array<unknown> = [];
-			yield* buildPluginSource({ tree: tree({}), ryotRelease: "11.0.0" }).pipe(
-				Effect.provide(
-					ports(extensionManifest, [], {
-						compile: (input) =>
-							Effect.sync(() => {
-								compiled.push(input.dependencySources);
-								return compiledClient;
-							}),
-						resolve: (reference) =>
-							Effect.sync(() => {
-								requested.push(reference);
-								return reference.packageId === "ryot/media"
-									? dependencySource(mediaCatalog)
-									: trackerSource;
-							}),
-					}),
-				),
-			);
-			expect(requested).toEqual(Object.values(extensionManifest.dependencies));
-			expect(compiled).toEqual([
-				{
-					tracker: {
-						files: {},
-						exports: {},
-						catalog: { "plugin.name": [{ type: 0, value: "Tracker" }] },
-					},
-					media: {
-						catalog: { "card.title": [{ type: 0, value: "Card" }] },
-						files: { "client/entries/card.tsx": encoder.encode(cardSource) },
-						exports: { card: { kind: "component", entry: "client/entries/card.tsx" } },
-					},
-				},
-			]);
-		}),
-	);
-
-	it.effect("resolves each package once for every alias that names it", () =>
-		Effect.gen(function* () {
-			const requested: Array<unknown> = [];
-			const compiled: Array<unknown> = [];
 			const media = { scope: "system", packageId: "ryot/media" } as const;
-			const dependencies = Object.fromEntries(
+			const aliases = Object.fromEntries(
 				Array.from({ length: PLUGIN_DEPENDENCY_LIMITS.count - 1 }, (_, index) => [
 					`media-${index}`,
 					media,
 				]),
 			);
+			const declaredDependencies = { ...aliases, tracker: trackerReference };
 			yield* buildPluginSource({ tree: tree({}), ryotRelease: "11.0.0" }).pipe(
 				Effect.provide(
-					ports(
-						{ ...extensionManifest, dependencies: { ...dependencies, tracker: trackerReference } },
-						[],
-						{
-							compile: (input) =>
-								Effect.sync(() => {
-									compiled.push(Object.keys(input.dependencySources));
-									return compiledClient;
-								}),
-							resolve: (reference) =>
-								Effect.sync(() => {
-									requested.push(reference);
-									return reference.packageId === media.packageId
-										? dependencySource(mediaCatalog)
-										: trackerSource;
-								}),
-						},
-					),
+					ports({ ...extensionManifest, dependencies: declaredDependencies }, [], {
+						resolve: (reference) =>
+							Effect.sync(() => {
+								requested.push(reference);
+								return reference.packageId === media.packageId
+									? dependencySource(mediaCatalog)
+									: trackerSource;
+							}),
+						compile: (input) =>
+							Effect.gen(function* () {
+								const { dependencySources, pluginDependencies } = input;
+								expect(Object.keys(dependencySources ?? {})).toEqual([
+									"system/ryot/media",
+									"user/alice/tracker",
+								]);
+								const stagedMedia = dependencySources?.["system/ryot/media"];
+								expect(stagedMedia?.files[CATALOG_MESSAGES_MODULE]).toContain("card.title");
+								expect(stagedMedia?.files["client/entries/card.tsx"]).toBe(cardSource);
+								expect(stagedMedia?.exports).toEqual({ card: "client/entries/card.tsx" });
+								expect(pluginDependencies).toEqual<unknown>(declaredDependencies);
+								const request = yield* encodeClientCompilerWorkerRequest({
+									workspaceJobId: "test",
+									workspaceParentPath: "/test",
+									input: { ...input, kind: "plugin" },
+								}).pipe(Effect.orDie);
+								expect(request.match(/client\/entries\/card\.tsx/g)).toHaveLength(2);
+								return compiledClient;
+							}),
+					}),
 				),
 			);
 			expect(requested).toEqual([media, trackerReference]);
-			expect(compiled).toEqual([[...Object.keys(dependencies), "tracker"]]);
 		}),
 	);
 
@@ -497,24 +469,6 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 				"alice/library-2",
 				"alice/library-3",
 			]);
-		}),
-	);
-
-	it.effect("resolves no dependencies for a client without any", () =>
-		Effect.gen(function* () {
-			const compiled: Array<unknown> = [];
-			yield* buildPluginSource({ tree: tree({}), ryotRelease: "11.0.0" }).pipe(
-				Effect.provide(
-					ports({ ...extensionManifest, dependencies: {} }, [], {
-						compile: (input) =>
-							Effect.sync(() => {
-								compiled.push(input.dependencySources);
-								return compiledClient;
-							}),
-					}),
-				),
-			);
-			expect(compiled).toEqual([{}]);
 		}),
 	);
 
