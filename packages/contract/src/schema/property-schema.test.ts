@@ -92,10 +92,10 @@ describe("PropertySchema presentation metadata", () => {
 				Schema.decodeEffect(PropertySchema)({
 					fields: {
 						value: {
-							position: Number.POSITIVE_INFINITY,
 							type: "string",
 							label: "Value",
 							description: "Value",
+							position: Number.POSITIVE_INFINITY,
 						},
 					},
 				}),

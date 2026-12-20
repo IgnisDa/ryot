@@ -1286,14 +1286,12 @@ describe("definePlugin", () => {
 	it.effect(
 		"rejects an unknown script kind",
 		() =>
-			Effect.gen(function* () {
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						scripts: [{ ...manifest.scripts[0], kind: "legacy" }],
-					}),
-				);
-			}),
+			Effect.flip(
+				Schema.decodeUnknownEffect(PluginManifest)({
+					...manifest,
+					scripts: [{ ...manifest.scripts[0], kind: "legacy" }],
+				}),
+			),
 		testTimeout,
 	);
 

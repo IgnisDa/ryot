@@ -347,7 +347,7 @@ describe("RyotQLDocument", () => {
 	);
 
 	it.effect(
-		"rejects malformed JSON paths, cast targets, and nested unknown keys",
+		"rejects malformed JSON paths, cast targets, nested unknown keys, and non-JSON literals",
 		() =>
 			Effect.gen(function* () {
 				const expression = { type: "column", field: "properties", tableAlias: "entity" };
@@ -367,27 +367,11 @@ describe("RyotQLDocument", () => {
 						makeDocument({ type: "cast", unsafe: true, target: "json", expr: expression }),
 					),
 				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(RyotQLDocument)(
-						makeDocument({ type: "literal", value: Number.POSITIVE_INFINITY }),
-					),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(RyotQLDocument)(makeDocument({ value: 1n, type: "literal" })),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"uses the strict JSON-value contract for literals",
-		() =>
-			Effect.gen(function* () {
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(RyotQLDocument)(
-						makeDocument({ type: "literal", value: Array(1) }),
-					),
-				);
+				for (const value of [Number.POSITIVE_INFINITY, 1n, Array(1)]) {
+					yield* Effect.flip(
+						Schema.decodeUnknownEffect(RyotQLDocument)(makeDocument({ value, type: "literal" })),
+					);
+				}
 			}),
 		testTimeout,
 	);
