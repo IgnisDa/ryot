@@ -12,7 +12,7 @@ RYOT_BUILD_TARGET="$(bun -e 'console.log(process.platform, process.arch, Bun.rev
 ```
 
 `build/production/` becomes the image's `dist/` directory. It contains the runtime-free AOT server,
-JavaScript workers and sandbox checks. `build/verification/` holds the AOT compiler smoke program
+JavaScript workers and sandbox checks. Image staging moves the two compiler entry points to the compiler layer. `build/verification/` holds the AOT compiler smoke program
 and `build/debug/` holds external source maps. Production and workspace builds can coexist.
 
 `assemble.ts` copies the archives of the package IDs listed in `shipped-plugins.json` (resolved by `shipped-plugins.ts`), requires each to carry its prebuilt cache, verifies their client artifact

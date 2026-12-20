@@ -46,8 +46,8 @@ const build = Effect.gen(function* () {
 			external: ["@ryot-io/plugin-build/client/worker", "@ryot-io/plugin-build/backend/worker"],
 			entrypoints: [
 				...(production ? [] : [main, smoke]),
-				`${serverRoot}/tooling/plugin-client-compiler-worker.ts`,
-				`${serverRoot}/tooling/plugin-backend-compiler-worker.ts`,
+				Bun.fileURLToPath(import.meta.resolve("@ryot-io/compiler/client")),
+				Bun.fileURLToPath(import.meta.resolve("@ryot-io/compiler/backend")),
 				Bun.resolveSync(
 					"@ryot-io/kernel-backend/modules/plugins/packages/plugin-validation-worker",
 					serverRoot,

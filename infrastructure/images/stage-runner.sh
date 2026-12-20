@@ -18,15 +18,4 @@ cp -R apps/server/build/production "$stage/home/dist"
 cp -R apps/server/plugins "$stage/home/plugins"
 cp apps/server/release-notes.json "$stage/home/release-notes.json"
 
-compilers="$stage/compilers"
-bun turbo prune @ryot-io/plugin-build --docker --out-dir "$compilers"
-(
-	cd "$compilers/json"
-	bun install --linker hoisted --filter @ryot-io/plugin-build --production --frozen-lockfile
-)
-find "$compilers/json/node_modules" -type f -name '*.map' -delete
-mv "$compilers/json/node_modules" "$stage/node_modules"
-mv "$compilers/full/packages" "$stage/home/packages"
-cp -R packages/kernel-messages/dist "$stage/home/packages/kernel-messages/dist"
-cp -R packages/brand/dist "$stage/home/packages/brand/dist"
-rm -rf "$compilers"
+bash apps/compiler/stage.sh "$stage"

@@ -2,7 +2,7 @@ import { ClientRuntimeArtifact, PluginClientArtifact } from "@ryot-io/plugin-cli
 import { Effect, Match, Path, Schema } from "effect";
 
 import { sanitizeEnvironment } from "../vite/environment";
-import { compilerResolutionRoot } from "../worker/paths";
+import { compilerResolutionRoot, packagedWorkerDirectory } from "../worker/paths";
 import {
 	type CompilerJobFailure,
 	CompilerWorkerUnavailable,
@@ -73,10 +73,11 @@ export const makeClientCompilerSupervisor = Effect.fnUntraced(function* (
 		recycleMemoryBytes: CLIENT_PLUGIN_COMPILER_LIMITS.recycleMemoryBytes,
 		goMemoryLimitBytes: CLIENT_PLUGIN_COMPILER_LIMITS.goMemoryLimitBytes,
 		memoryPollIntervalMs: CLIENT_PLUGIN_COMPILER_LIMITS.memoryPollIntervalMs,
-		// Workspaces stay beneath the compiler package so package resolution finds its dependencies.
-		workspaceDirectory: path.dirname(
-			Bun.resolveSync("@ryot-io/plugin-build/plugin-lint.toml", compilerResolutionRoot),
-		),
+		workspaceDirectory: packagedWorkerDirectory
+			? path.join(compilerResolutionRoot, "work")
+			: path.dirname(
+					Bun.resolveSync("@ryot-io/plugin-build/plugin-lint.toml", compilerResolutionRoot),
+				),
 		...(options.verifyEnvironment === undefined
 			? {}
 			: { verifyEnvironment: options.verifyEnvironment }),

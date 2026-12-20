@@ -45,6 +45,15 @@
         "wxt": "0.21.5",
       },
     },
+    "apps/compiler": {
+      "name": "@ryot-io/compiler",
+      "dependencies": {
+        "@ryot-io/plugin-build": "workspace:*",
+      },
+      "devDependencies": {
+        "bun-types": "catalog:",
+      },
+    },
     "apps/docs": {
       "name": "@ryot-io/docs",
       "devDependencies": {
@@ -98,6 +107,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@ryot-io/compiler": "workspace:*",
         "@ryot-io/development": "workspace:*",
         "@ryot-io/kernel-renderers": "workspace:*",
         "@ryot-io/plugin-archive": "workspace:*",
@@ -1774,6 +1784,8 @@
     "@ryot-io/ci": ["@ryot-io/ci@workspace:ci"],
 
     "@ryot-io/cli": ["@ryot-io/cli@workspace:packages/cli"],
+
+    "@ryot-io/compiler": ["@ryot-io/compiler@workspace:apps/compiler"],
 
     "@ryot-io/config": ["@ryot-io/config@workspace:packages/config"],
 

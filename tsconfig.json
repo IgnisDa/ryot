@@ -3,6 +3,7 @@
 	"extends": "./tsconfig.options.json",
 	"references": [
 		{ "path": "e2e" },
+		{ "path": "apps/compiler" },
 		{ "path": "apps/docs" },
 		{ "path": "apps/server" },
 		{ "path": "apps/website" },

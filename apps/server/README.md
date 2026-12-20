@@ -4,7 +4,10 @@ The server composes kernel features and shipped plugin artifacts. Shipped system
 from their archives' prebuilt caches, so boot compiles nothing; private plugins and agent
 scripts compile on demand through their feature-owned compiler services and the sandbox.
 
-The production build emits client and backend compiler worker entry points beside the server bundle.
+The production build embeds the validated shipped archive index in the AOT server. Build the
+server and assemble plugins from the same workspace artifacts. The archive format is unchanged.
+
+The compiler workspace supplies the client and backend worker entry points.
 Only the worker implementations stay external, so each process loads a single copy of Effect and the
 shared protocol schemas. `@ryot-io/plugin-build` remains a runtime dependency, supplying the worker
 implementations and SDK resolution. Workers type-check SDK sources from the image's production
