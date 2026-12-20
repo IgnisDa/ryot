@@ -13,7 +13,13 @@ import definition from "./workout-exercise-policy.sandbox";
 const { manifest } = definition;
 
 const now = "2026-10-01T10:00:00.000Z";
-const properties = { targets: [], equipment: [], exerciseOrder: 0, exerciseKind: "reps" };
+const properties = {
+	targets: [],
+	equipment: [],
+	occurrenceKey: 0,
+	exerciseOrder: 0,
+	exerciseKind: "reps",
+};
 const input = (
 	operation: "create" | "update",
 	changes: Record<string, unknown> = {},
