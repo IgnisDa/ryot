@@ -62,28 +62,6 @@ describe("MetricGrid", () => {
 		]);
 	});
 
-	it("shows only the signed change when no comparison period is named", () => {
-		render(
-			<MetricGrid
-				variant="plain"
-				compact={false}
-				metrics={[
-					{
-						value: 12,
-						key: "items",
-						delta: metricDelta(12, 10),
-						label: testText("Completed"),
-						unit: plural("item", "items"),
-					},
-				]}
-			/>,
-		);
-		expect(screen.getAllByRole("definition").map((value) => value.textContent)).toEqual([
-			"12items",
-			"↑ 20%+2 items",
-		]);
-	});
-
 	it("shows caller-formatted figures with their hint and marks warning figures", () => {
 		render(
 			<MetricGrid

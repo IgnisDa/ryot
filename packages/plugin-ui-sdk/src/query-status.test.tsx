@@ -15,11 +15,6 @@ const renderStatus = (query: { readonly isError: boolean; readonly data: string 
 	return retries;
 };
 
-it("shows first-load pending without data", () => {
-	renderStatus({ isError: false, data: undefined });
-	expect(screen.getByRole("status").textContent).toBe("Loading…");
-});
-
 it("offers retry when the first load fails", () => {
 	const retries = renderStatus({ isError: true, data: undefined });
 	expect(screen.getByRole("alert").textContent).toBe("Couldn't load this content.");

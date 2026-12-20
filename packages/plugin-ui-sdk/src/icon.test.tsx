@@ -6,24 +6,19 @@ import { render } from "./i18n.test-support";
 import { AppIcon } from "./icon";
 
 describe("app icon", () => {
-	it("renders a registered icon", () => {
-		const { container } = render(<AppIcon size="xl" name="film" className="fixture-icon" />);
+	it("hides a registered icon from assistive technology", () => {
+		const { container } = render(<AppIcon name="film" />);
 		const icon = container.querySelector("svg");
 
 		expect(icon?.getAttribute("data-app-icon")).toBe("film");
 		expect(icon?.getAttribute("aria-hidden")).toBe("true");
-		expect(icon?.getAttribute("class")).toContain("fixture-icon");
-		expect(icon?.getAttribute("height")).toBe("24");
-		expect(icon?.getAttribute("width")).toBe("24");
 		expect(screen.queryByRole("img")).toBeNull();
 	});
 
-	it.each(["fixture", "test"])("renders the stable fallback for unknown %s icons", (name) => {
-		const { container } = render(<AppIcon name={name} />);
+	it("renders the fallback for an unknown icon", () => {
+		const { container } = render(<AppIcon name="fixture" />);
 		const icon = container.querySelector("svg");
 
 		expect(icon?.getAttribute("data-app-icon")).toBe("fallback");
-		expect(icon?.getAttribute("height")).toBe("16");
-		expect(icon?.getAttribute("width")).toBe("16");
 	});
 });

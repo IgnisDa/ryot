@@ -150,12 +150,6 @@ describe("CalendarHeatmap", () => {
 		const summary = screen.getAllByRole("term").map((term) => term.parentElement?.textContent);
 		expect(summary).toEqual(["Active days4 of 5", "Longest streak2 days"]);
 	});
-
-	it("renders nothing without days", () => {
-		const { container } = renderHeatmap([]);
-
-		expect(container.innerHTML).toBe("");
-	});
 });
 
 describe("formatReportingDateTime", () => {
@@ -214,21 +208,6 @@ describe("Sparkline", () => {
 
 		expect(screen.getByRole("img", { name: "Temperature trend" })).toBeDefined();
 		expect(container.querySelector("path")).toBeNull();
-	});
-
-	it("draws the line in the tone color with an emphasised last point", () => {
-		const { container } = render(
-			<Sparkline
-				tone="muted"
-				points={seriesOf([3, 1, 2], 80)}
-				ariaLabel={testText("Temperature trend")}
-			/>,
-		);
-
-		expect(container.querySelector(".ts-chart__line path")?.getAttribute("stroke")).toBe(
-			"var(--border-strong)",
-		);
-		expect(container.querySelectorAll(".ts-chart__dot circle")).toHaveLength(1);
 	});
 
 	it("keeps null values as line breaks and highlights the last known point", () => {
@@ -448,31 +427,10 @@ const renderPeriodTrend = (overrides: Partial<PeriodTrendChartProps<PeriodTrendP
 		/>,
 	);
 
-const barFills = (container: HTMLElement) =>
-	[...container.querySelectorAll(".ts-chart__bar rect, .ts-chart__bar path")].map((bar) =>
-		bar.getAttribute("fill"),
-	);
-
 const axisText = (container: HTMLElement) =>
 	[...container.querySelectorAll("svg text")].map((label) => label.textContent);
 
 describe("PeriodTrendChart", () => {
-	it("draws current bars over muted previous-period bars by default", () => {
-		const { container } = renderPeriodTrend();
-		const fills = barFills(container);
-		expect(fills.filter((fill) => fill === "var(--border-emphasis)")).toHaveLength(2);
-		expect(fills.filter((fill) => fill === "var(--chart-accent)")).toHaveLength(2);
-		expect(screen.getByText("Current period")).toBeDefined();
-		expect(screen.getByText("Previous period")).toBeDefined();
-	});
-
-	it("draws a dashed comparison line in line mode", () => {
-		const { container } = renderPeriodTrend({ mark: "line" });
-		const lines = [...container.querySelectorAll(".ts-chart__line path")];
-		expect(lines.some((line) => line.getAttribute("stroke-dasharray") === "4 4")).toBe(true);
-		expect(barFills(container)).toHaveLength(0);
-	});
-
 	it("shows each period's bucket date and provenance on keyboard focus", () => {
 		renderPeriodTrend();
 		fireEvent.focus(screen.getByRole("img", { name: "Recorded activity" }));

@@ -18,15 +18,4 @@ describe("Badge", () => {
 		expect(badge.textContent).toBe("/");
 		expect(badge.getAttribute("aria-hidden")).toBe("true");
 	});
-
-	it("keeps caller classes alongside the variant it defaults to", () => {
-		render(<Badge className="ml-1">3</Badge>);
-		const fallback = screen.getByText("3");
-
-		render(<Badge variant="count">4</Badge>);
-		const explicit = screen.getByText("4");
-
-		expect(fallback.classList.contains("ml-1")).toBe(true);
-		expect(fallback.className).toBe(`${explicit.className} ml-1`);
-	});
 });

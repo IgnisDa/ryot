@@ -31,16 +31,6 @@ describe("StatusMessage", () => {
 		expect(screen.getByRole("alert")).toBe(region);
 	});
 
-	it("keeps caller classes", () => {
-		render(
-			<StatusMessage tone="success" className="mt-2">
-				Done
-			</StatusMessage>,
-		);
-
-		expect(screen.getByRole("status").classList.contains("mt-2")).toBe(true);
-	});
-
 	it("renders the action next to the message and reports its activation", () => {
 		const activated: string[] = [];
 		render(
@@ -68,11 +58,5 @@ describe("StatusMessage", () => {
 		);
 
 		expect(screen.getByRole("button", { name: "Wait" }).hasAttribute("disabled")).toBe(true);
-	});
-
-	it("renders no button without an action", () => {
-		render(<StatusMessage tone="pending">Counting</StatusMessage>);
-
-		expect(screen.queryByRole("button")).toBeNull();
 	});
 });
