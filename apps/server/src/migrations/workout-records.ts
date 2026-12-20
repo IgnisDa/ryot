@@ -25,8 +25,8 @@ const WorkoutRecordRowSchema = Schema.Struct({
 	confirmedAt: Schema.NullOr(Schema.String),
 	setOrderKey: Schema.NullOr(Schema.Finite),
 	workoutUserId: Schema.NullOr(Schema.String),
+	occurrenceKey: Schema.NullOr(Schema.Finite),
 	sessionEntityId: Schema.NullOr(Schema.String),
-	exerciseOrderKey: Schema.NullOr(Schema.Finite),
 	workoutStartedAtKey: Schema.NullOr(Schema.String),
 	properties: Schema.Record(Schema.String, Schema.Unknown),
 });
@@ -70,7 +70,7 @@ SELECT
 		ELSE false
 	END AS "outsideSession",
 	w."properties" ->> 'startedAt' AS "workoutStartedAtKey",
-	NULLIF(ev."properties" ->> 'exerciseOrder', '')::int AS "exerciseOrderKey",
+	NULLIF(ev."properties" ->> 'occurrenceKey', '')::int AS "occurrenceKey",
 	NULLIF(ev."properties" ->> 'setOrder', '')::int AS "setOrderKey",
 	ev."properties" AS "properties"
 FROM "event" ev
@@ -231,7 +231,7 @@ export const migrateWorkoutRecords = Effect.fn("migrateWorkoutRecords")(function
 			}
 
 			if (row.outsideSession) {
-				const exerciseOrder = row.exerciseOrderKey?.toString() ?? null;
+				const exerciseOrder = row.occurrenceKey?.toString() ?? null;
 				const setOrder = row.setOrderKey?.toString() ?? null;
 				completionWarnings.push({
 					key: `${row.sessionEntityId}:${exerciseOrder}:${setOrder}`,

@@ -483,7 +483,7 @@ BEGIN
 			jsonb_strip_nulls(jsonb_build_object(
 				'setLot',             s.value ->> 'lot',
 				'setOrder',           (s.ordinality - 1)::int,
-				'exerciseOrder',      (ex.ordinality - 1)::int,
+				'occurrenceKey',      (ex.ordinality - 1)::int,
 				'rpe',                s.value -> 'rpe',
 				'note',               NULLIF(s.value ->> 'note', ''),
 				'restTime',           s.value -> 'rest_time',

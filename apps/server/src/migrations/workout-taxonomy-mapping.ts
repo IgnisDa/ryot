@@ -134,7 +134,7 @@ BEGIN
 		${quoteSqlString(input.occurrenceEventSchema.slug)},
 		${quoteNullableSqlString(input.occurrenceEventSchema.pluginId)},
 		jsonb_build_object(
-			'exerciseOrder', exercise_order, 'exerciseKind', exercise_kind,
+			'exerciseOrder', exercise_order, 'occurrenceKey', exercise_order, 'exerciseKind', exercise_kind,
 			'targets', targets, 'equipment', equipment
 		), start_time, start_time
 	FROM _legacy_workout_occurrences;
@@ -144,7 +144,7 @@ BEGIN
 		countVariable: "invalid_rows",
 		sampleVariable: "invalid_sample",
 		message:
-			"workout exercises -> taxonomy events: % source set(s) do not join their recorded exercise occurrence by plugin, owner, workout, exercise, order, and kind: %. The phase has been rolled back. Keep the dump and report this migration defect; no live taxonomy fallback is safe.",
+			"workout exercises -> taxonomy events: % source set(s) do not join their recorded exercise occurrence by plugin, owner, workout, exercise, occurrence key, and kind: %. The phase has been rolled back. Keep the dump and report this migration defect; no live taxonomy fallback is safe.",
 		source: `SELECT source.workout_id || ':' || source.exercise_order::text || ':' || (sets.ordinality - 1)::text AS label
 			FROM _legacy_workout_occurrences source
 			CROSS JOIN LATERAL jsonb_array_elements(source.source_sets) WITH ORDINALITY sets(value, ordinality)
@@ -154,7 +154,7 @@ BEGIN
 				OR event.session_entity_id IS DISTINCT FROM source.workout_id
 				OR event.event_schema_slug IS DISTINCT FROM ${quoteSqlString(input.setEventSchema.slug)}
 				OR event.event_schema_plugin_id IS DISTINCT FROM ${quoteNullableSqlString(input.setEventSchema.pluginId)}
-				OR event.properties -> 'exerciseOrder' IS DISTINCT FROM to_jsonb(source.exercise_order)
+				OR event.properties -> 'occurrenceKey' IS DISTINCT FROM to_jsonb(source.exercise_order)
 				OR event.properties ->> 'exerciseKind' IS DISTINCT FROM source.exercise_kind`,
 	})}
 
