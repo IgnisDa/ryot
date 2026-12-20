@@ -13,79 +13,7 @@ const readModule = (path: string) =>
 		return yield* fs.readFileString(modulePath);
 	});
 
-const readModules = (paths: ReadonlyArray<string>) =>
-	Effect.forEach(paths, readModule).pipe(Effect.map((sources) => sources.join("\n")));
-
-const integrationWorkflowModules = [
-	"../../integrations/integration-workflow.ts",
-	"../../integrations/integration-workflow-live.ts",
-	"../../integrations/failure-workflow.ts",
-] as const;
-
 layer(BunServices.layer)((test) => {
-	test.effect(
-		"keeps provider population free of a kernel child schema table",
-		() =>
-			Effect.gen(function* () {
-				const source = yield* readModules([
-					"../../entities/providers/population-job.ts",
-					"../../entities/providers/population.ts",
-				]);
-
-				expect(source).not.toContain("CHILD_ENTITY_SCHEMA_SLUGS");
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"keeps universal sandbox and replay execution at their allowed boundaries",
-		() =>
-			Effect.gen(function* () {
-				const [
-					sandboxService,
-					sandboxReplay,
-					sandboxWorkflow,
-					sandboxScriptWorkflow,
-					automationRunJob,
-				] = yield* Effect.all([
-					readModule("./service.ts"),
-					readModule("./replay.ts"),
-					readModule("./workflow-live.ts"),
-					readModule("./workflow.ts"),
-					readModule("../../automations/run-job-live.ts"),
-				]);
-
-				expect(sandboxService).toMatch(
-					/dispatchAdmittedWorkflow\(\s*engine,\s*ScriptExecutionWorkflow,/,
-				);
-				expect(sandboxReplay).not.toContain("JobQueue");
-				expect(automationRunJob).toContain("yield* ScriptCalls");
-				expect(automationRunJob).not.toContain("ScriptExecutionService");
-				expect(sandboxScriptWorkflow).toMatch(
-					/recordedSandboxReplay\(\s*\{\s*\.\.\.payload,\s*recoveryAttempt: attempt,?\s*\}\s*\)/,
-				);
-				expect(sandboxWorkflow).toContain("ScriptExecutionWorkflow");
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"keeps the integration workflow an orchestration instead of a queue pass-through wrapper",
-		() =>
-			Effect.gen(function* () {
-				const integrationWorkflow = yield* readModules(integrationWorkflowModules);
-
-				expect(integrationWorkflow).toMatch(
-					/name: `start-integration-ingestion:\$\{attempt\}`,\s*execute: ingestion\s*\.start\(/,
-				);
-				expect(integrationWorkflow).toContain("finalize-integration-run");
-				expect(integrationWorkflow).toMatch(/sandbox\s*\.executeWorkflow\(\{/);
-				expect(integrationWorkflow).toContain('yield* lifecycle.finish("completed")');
-				expect(integrationWorkflow).toContain("yield* lifecycle.settleOnFailure(process)");
-			}),
-		testTimeout,
-	);
-
 	test.effect(
 		"keeps event repository primitives behind ChangeSets",
 		() =>

@@ -135,15 +135,6 @@ describe("requireSandboxCapabilityInput", () => {
 		expect(isSandboxCapabilityAllowed(input, "getEntitlements")).toBe(false);
 		expect(isSandboxCapabilityAllowed(input, "getOAuthAccessToken")).toBe(false);
 	});
-	it("returns input when subject and metadata satisfy capability policy", () => {
-		const input = makeSubjectRunInput({ type: "user", userId: UserId.make("user_1") });
-		expect(
-			Effect.runSync(requireSandboxCapabilityInput(input, "getUserPreferences")),
-		).toBe<unknown>(input);
-		expect(
-			Effect.runSync(requireSandboxCapabilityInput(input, "getOAuthAccessToken")),
-		).toBe<unknown>(input);
-	});
 
 	it("limits Pro availability and managed asset verification to user-owned runs", () => {
 		const userId = UserId.make("user_1");

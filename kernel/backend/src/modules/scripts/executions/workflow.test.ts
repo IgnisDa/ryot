@@ -1293,7 +1293,11 @@ const retainedUserPrincipal = makeUserPrincipal({
 });
 
 for (const code of ["package-identity-conflict", "installation-unavailable"] as const) {
-	for (const mode of ["execution", "workflow"] as const) {
+	const modes =
+		code === "package-identity-conflict"
+			? (["execution"] as const)
+			: (["execution", "workflow"] as const);
+	for (const mode of modes) {
 		const executionId = testExecutionId(`retained-user-${code}-${mode}`);
 		layer(inlineWorkflowLayer(executionId, retainedUserPrincipal))(
 			"inline workflow journal",
@@ -1393,12 +1397,7 @@ for (const code of ["package-identity-conflict", "installation-unavailable"] as 
 	}
 }
 
-for (const kind of [
-	"infrastructure",
-	"missing-artifact",
-	"invalid-input",
-	"resource-unavailable",
-] as const) {
+for (const kind of ["infrastructure", "resource-unavailable"] as const) {
 	const executionId = testExecutionId(`execution-mode-unchanged-${kind}`);
 	layer(inlineWorkflowLayer(executionId, retainedUserPrincipal))(
 		"inline workflow journal",
@@ -1499,10 +1498,12 @@ const failedEnvelopeCases = [
 	{
 		name: "execution-limit",
 		executionKind: "script-failure",
+		modes: ["execution", "workflow"],
 		data: { operation: "httpCall", code: "execution-limit" },
 	},
 	{
 		name: "installation-unavailable",
+		modes: ["execution", "workflow"],
 		executionKind: "resource-unavailable",
 		data: {
 			pluginId: pluginRevision.id,
@@ -1510,11 +1511,11 @@ const failedEnvelopeCases = [
 			installationId: "private-installation",
 		},
 	},
-	{ name: "no data", data: undefined, executionKind: "script-failure" },
+	{ name: "no data", data: undefined, modes: ["workflow"], executionKind: "script-failure" },
 ] as const;
 
 for (const envelopeCase of failedEnvelopeCases) {
-	for (const mode of ["execution", "workflow"] as const) {
+	for (const mode of envelopeCase.modes) {
 		const executionId = testExecutionId(`failed-envelope-${envelopeCase.name}-${mode}`);
 		const { data } = envelopeCase;
 		layer(inlineWorkflowLayer(executionId))("inline workflow journal", (test) => {

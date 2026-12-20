@@ -1262,47 +1262,6 @@ describe("catalog reads across revision boundaries", () => {
 			testTimeout,
 		);
 	});
-
-	layer(revisionDatabaseLayer)((test) => {
-		test.effect(
-			"stops resolving a provider the new active revision no longer declares",
-			() =>
-				Effect.gen(function* () {
-					const runtime = yield* PluginRuntimeResolver;
-					const original = revisionPackage("fixture", "v1");
-					const installed = yield* installRevisionPackage(original);
-					const provider = yield* runtime.findSchemaProviderByReference({
-						slug: "fixture-provider",
-						owner: definitionOwner(installed.pluginId),
-					});
-					assert(provider);
-
-					const upgraded = revisionPackage(
-						"fixture",
-						"v2",
-						"fixture-entity",
-						original.manifest.metadata.packageId,
-					);
-					yield* installRevisionPackage({
-						...upgraded,
-						scripts: upgraded.scripts.filter(({ metadata }) => metadata.kind !== "provider"),
-						manifest: {
-							...upgraded.manifest,
-							providers: [],
-							scripts: upgraded.manifest.scripts.filter(({ kind }) => kind !== "provider"),
-						},
-					});
-					expect(
-						yield* runtime.findSchemaProviderByReference({
-							slug: "fixture-provider",
-							owner: definitionOwner(installed.pluginId),
-						}),
-					).toBeNull();
-					expect(yield* runtime.findActiveProviderById(provider.provider.id)).toBeNull();
-				}),
-			testTimeout,
-		);
-	});
 });
 
 describe("provider eligibility", () => {
@@ -1371,7 +1330,7 @@ describe("provider eligibility", () => {
 			() =>
 				Effect.gen(function* () {
 					const original = revisionPackage("fixture", "v1");
-					const { providerId } = yield* installProvider(original);
+					const { pluginId, providerId } = yield* installProvider(original);
 					const upgraded = revisionPackage(
 						"fixture",
 						"v2",
@@ -1387,6 +1346,13 @@ describe("provider eligibility", () => {
 							scripts: upgraded.manifest.scripts.filter(({ kind }) => kind !== "provider"),
 						},
 					});
+					const runtime = yield* PluginRuntimeResolver;
+					expect(
+						yield* runtime.findSchemaProviderByReference({
+							slug: "fixture-provider",
+							owner: definitionOwner(pluginId),
+						}),
+					).toBeNull();
 					expect(yield* eligibility(providerId)).toEqual({
 						listed: false,
 						active: false,
@@ -1631,28 +1597,6 @@ describe("normalized provider definitions", () => {
 						{ options_schema: null, operation: "recipient:private-provider:details" },
 						{ options_schema: { fields: {} }, operation: "recipient:private-provider:search" },
 					]);
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(revisionDatabaseLayer)((test) => {
-		test.effect(
-			"shows a private plugin's provider and operations only to its owner",
-			() =>
-				Effect.gen(function* () {
-					const { privatePlugin } = yield* seedProviders;
-					const { providers, operations } = yield* providerViews();
-					const usersOf = (
-						rows: ReadonlyArray<{ readonly user_id: string; readonly plugin_id: string }>,
-					) =>
-						rows
-							.filter(({ plugin_id }) => plugin_id === privatePlugin.pluginId)
-							.map(({ user_id }) => user_id);
-					expect(usersOf(providers)).toEqual([other]);
-					expect(usersOf(operations)).toEqual([other, other]);
-					expect(providers.filter(({ user_id }) => user_id === owner).length).toBe(2);
-					expect(operations.filter(({ user_id }) => user_id === owner).length).toBe(6);
 				}),
 			testTimeout,
 		);

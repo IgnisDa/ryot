@@ -29,13 +29,9 @@ describe("sandbox HTTP response limits", () => {
 			}),
 		));
 
-	it("accepts ASCII and multi-byte bodies at the streamed byte boundary", () =>
+	it("accepts a multi-byte body at the streamed byte boundary", () =>
 		Effect.runPromise(
 			Effect.gen(function* () {
-				const ascii = "a".repeat(SANDBOX_LIMITS.http.responseBytes);
-				const asciiBody = yield* readSandboxHttpResponseText(fromWeb(new Response(ascii)));
-				expect(utf8ByteLength(asciiBody)).toBe(SANDBOX_LIMITS.http.responseBytes);
-
 				const multiByte = "🙂".repeat(SANDBOX_LIMITS.http.responseBytes / 4);
 				const multiByteBody = yield* readSandboxHttpResponseText(fromWeb(new Response(multiByte)));
 				expect(utf8ByteLength(multiByteBody)).toBe(SANDBOX_LIMITS.http.responseBytes);

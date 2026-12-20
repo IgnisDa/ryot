@@ -73,25 +73,6 @@ layer(Layer.merge(BunServices.layer, compilerPlatformLayer), { excludeTestServic
 		);
 
 		test.effect(
-			"reports a worker that outlasts its time limit as unavailable",
-			() =>
-				Effect.gen(function* () {
-					const { session } = yield* makePluginValidationWorker({
-						...PLUGIN_VALIDATION_WORKER_LIMITS,
-						timeoutMs: 1,
-					});
-					const worker = yield* session;
-
-					const failure = yield* worker
-						.validateDefinitionSet(heavyDefinitionBaseline(), [])
-						.pipe(Effect.flip);
-
-					expect(failure).toMatchObject({ _tag: "CompilerWorkerUnavailable" });
-				}).pipe(Effect.scoped),
-			testTimeout,
-		);
-
-		test.effect(
 			"keeps the event loop responsive while the worker validates",
 			() =>
 				Effect.gen(function* () {

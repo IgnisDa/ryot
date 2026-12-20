@@ -93,7 +93,7 @@ describe("runtime sandbox host functions", () => {
 					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
 					const revision = pluginInput.principal.pluginRevision;
 					assert(revision);
-					yield* host.setCachedValue(pluginInput, "value", "original", 60);
+					yield* host.setCachedValue(pluginInput, " value ", "original", 60);
 					expect(yield* host.claimPersistentValue(pluginInput, "value", "persistent", 60)).toEqual({
 						claimed: true,
 					});
@@ -192,19 +192,6 @@ describe("runtime sandbox host functions", () => {
 						value: true,
 						claimed: false,
 					});
-				}),
-			testTimeout,
-		);
-	});
-	layer(runtimeHostLayer)((test) => {
-		test.effect(
-			"round-trips run-scoped cache values",
-			() =>
-				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
-
-					yield* host.setCachedValue(input, " answer ", { value: 42 }, 60);
-					expect(yield* host.getCachedValue(input, "answer")).toEqual({ value: 42 });
 				}),
 			testTimeout,
 		);

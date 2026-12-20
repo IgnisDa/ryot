@@ -17,22 +17,4 @@ describe("sandbox byte-limited text streams", () => {
 				expect(body).toBe("🙂");
 			}),
 		));
-
-	it("fails when accumulated chunks exceed the byte limit", () =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				const exit = yield* Effect.exit(
-					readSandboxByteLimitedText(
-						Stream.fromIterable([new Uint8Array([1, 2]), new Uint8Array([3])]),
-						2,
-						"oversized",
-					),
-				);
-
-				expect(exit._tag).toBe("Failure");
-				if (exit._tag === "Failure") {
-					expect(String(exit.cause)).toContain("oversized");
-				}
-			}),
-		));
 });

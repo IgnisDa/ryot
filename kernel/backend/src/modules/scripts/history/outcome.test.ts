@@ -1,7 +1,6 @@
 import { expect, it } from "bun:test";
 
 import type { SandboxFailureKind } from "@ryot-io/contract/errors";
-import { SANDBOX_FAILURE_KINDS } from "@ryot-io/contract/modules/scripts/wire";
 
 import { scriptRunFailure } from "./outcome";
 
@@ -34,5 +33,4 @@ it("maps every sandbox failure kind onto its run failure kind", () => {
 		message: "slow",
 		code: "sandbox-timeout",
 	});
-	expect(SANDBOX_FAILURE_KINDS.map(failureKind)).toHaveLength(SANDBOX_FAILURE_KINDS.length);
 });

@@ -90,6 +90,10 @@ layer(Layer.merge(BunServices.layer, compilerPlatformLayer))((test) => {
 					yield* writeArchive(root, "zeta", "beta");
 					yield* writeArchive(root, "omega", "alpha");
 					yield* writeArchive(root, "alpha", "beta");
+					const fs = yield* FileSystem.FileSystem;
+					yield* fs.writeFileString(`${root}/loose.zip`, "ignored");
+					yield* fs.makeDirectory(`${root}/beta/directory.zip`);
+					yield* fs.writeFileString(`${root}/beta/notes.txt`, "ignored");
 					const sources = yield* discoverSystemPlugins(root);
 
 					expect(sources.map(({ manifest }) => manifest.metadata.packageId)).toEqual<unknown>([
@@ -137,23 +141,6 @@ layer(Layer.merge(BunServices.layer, compilerPlatformLayer))((test) => {
 							issues: [stringContaining("Duplicate bundled package identity")],
 						}),
 					);
-				}),
-			),
-		testTimeout,
-	);
-
-	test.effect(
-		"ignores non-archive entries",
-		() =>
-			withRoot((root) =>
-				Effect.gen(function* () {
-					const fs = yield* FileSystem.FileSystem;
-					yield* fs.writeFileString(`${root}/notes.txt`, "ignored");
-					yield* fs.writeFileString(`${root}/loose.zip`, "ignored");
-					yield* fs.makeDirectory(`${root}/test/directory.zip`, { recursive: true });
-					yield* fs.writeFileString(`${root}/test/notes.txt`, "ignored");
-
-					expect(yield* discoverSystemPlugins(root)).toEqual([]);
 				}),
 			),
 		testTimeout,

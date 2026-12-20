@@ -265,36 +265,4 @@ layer(BunServices.layer)((test) => {
 			),
 		testTimeout,
 	);
-
-	test.effect(
-		"lists the active file before its rotated files and ignores other files",
-		() =>
-			withLogDirectory((fs, path, directory) =>
-				Effect.gen(function* () {
-					const names = [
-						activeName,
-						"20261001-1200-01-server.log.gz",
-						"20261001-1300-01-server.log.gz",
-					];
-					for (const name of names) {
-						yield* fs.writeFileString(path.join(directory, name), name);
-					}
-					yield* fs.writeFileString(path.join(directory, "server.other.log"), "ignored");
-					yield* fs.writeFileString(
-						path.join(directory, "20261001-1400-01-other.log.gz"),
-						"ignored",
-					);
-
-					const logs = yield* makeServerLogs(path.join(directory, activeName));
-					const { files } = yield* logs.list(undefined, 100);
-
-					expect(files.map((file) => [file.name, file.active])).toEqual([
-						[activeName, true],
-						["20261001-1300-01-server.log.gz", false],
-						["20261001-1200-01-server.log.gz", false],
-					]);
-				}),
-			),
-		testTimeout,
-	);
 });

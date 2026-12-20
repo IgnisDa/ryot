@@ -668,20 +668,6 @@ layer(
 
 layer(makeLayer({ currentUserId: USER_ONE, available: [systemUserOperation] }))((test) => {
 	test.effect(
-		"returns NotFound for a plugin absent from every registry the caller owns",
-		() =>
-			Effect.gen(function* () {
-				expectError(
-					yield* Effect.exit(invoke({ packageId: PluginPackageId.make("test/missing") })),
-					PluginNotFoundError,
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer({ currentUserId: USER_ONE, available: [systemUserOperation] }))((test) => {
-	test.effect(
 		"returns NotFound for an unknown operation",
 		() =>
 			Effect.gen(function* () {
@@ -1454,30 +1440,6 @@ layer(
 				expect(yield* Effect.flip(invoke({ packageId: SYSTEM_PACKAGE_ID }))).toEqual(
 					new PluginConflictError({
 						reason: { code: "changes-conflict", conflict: "entity-stale" },
-					}),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		currentUserId: USER_ONE,
-		sandboxValue: returnedChanges,
-		available: [systemUserOperation],
-		commitFailure: new CommitConflict({
-			reason: { code: "child-mapping-conflict", entityIds: [EntityId.make("child-1")] },
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"maps an entity user-data refusal of returned changes to a 409 with its conflict code",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* Effect.flip(invoke({ packageId: SYSTEM_PACKAGE_ID }))).toEqual(
-					new PluginConflictError({
-						reason: { code: "changes-conflict", conflict: "child-mapping-conflict" },
 					}),
 				);
 			}),

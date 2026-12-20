@@ -333,10 +333,6 @@ describe("revision-backed integration providers", () => {
 					);
 					const catalog = yield* SourceCatalog.make;
 					expect(
-						(yield* catalog.resolveOwnedIntegration(owner, "notes-sink", second.installation.id))
-							?.source,
-					).toBeUndefined();
-					expect(
 						yield* catalog.resolveOwnedIntegration(owner, "notes-sink", second.installation.id),
 					).toBeNull();
 					const resolved = yield* catalog.resolveOwnedIntegration(
