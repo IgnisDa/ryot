@@ -22,11 +22,8 @@ import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useStat
 
 import { arrangementQuery } from "#/modules/applications/service";
 import { assistantAttentionEntries, useAssistantActivity } from "#/modules/assistant/activity";
-import {
-	AssistantPanel,
-	AssistantPanelContext,
-	useAssistantPanel,
-} from "#/modules/assistant/panel";
+import { AssistantPanel, useAssistantPanel } from "#/modules/assistant/panel";
+import { AssistantPanelContext } from "#/modules/assistant/panel-context";
 import { useAuthenticatedSession } from "#/modules/auth/session-boundary";
 import { BackgroundSubmissionTrayView } from "#/modules/background-submissions/tray";
 import { CommandCenter } from "#/modules/command-center/command-center";

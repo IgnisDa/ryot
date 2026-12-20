@@ -7,15 +7,13 @@ same build in Capacitor WebViews.
 
 The kernel owns authentication, server selection, the single global URL and history, artifact grants,
 bridge dispatch, and all native and platform authority. Plugins own domain UI and behavior.
-Routes publish plugin routes, entity pages, saved views, and plugin overviews to the shell-owned client
-page document host. Compatible prepared pages share a compiled React DOM artifact in a sandboxed,
-opaque-origin iframe.
-Plugin and entity pages share `modules/pages/documents/page.tsx` for host entity-picker and collection
-screens. Saved views retain their URL-owned provider-add screen.
+The shell selects a client page document from the committed route's loader data. Compatible pages
+share a compiled React DOM artifact in a sandboxed, opaque-origin iframe. Shared host screens live
+in the shell. Opening provider search from a saved view also opens the view's URL-owned add screen.
 
 `modules/plugins` owns installation management and the executable catalog. The catalog joins the
 [client catalog](../backend/src/modules/plugins/README.md#client-catalog) rows with each revision's
-client data, which `PluginCatalogService` fetches once per server, plugin, and content hash, sharing
+client data, which `PluginCatalogService` fetches once per login, plugin, and content hash, sharing
 in-flight fetches, and keeps for the session; the response is immutable for the client's build, so
 reloads reuse the browser or WebView HTTP cache. A plugin whose client data fails to load lists
 without entity routes, presentations, or assistant starters until the next catalog load. Mutations
@@ -25,7 +23,7 @@ refetches only when its version differs from the loaded catalog's. Each refetch 
 invalidation revision that ingestion consumers and page freshness checks follow.
 
 `modules/pages` owns how a prepared page executes: `preparation` resolves targets and freshness,
-`documents` owns the published document and its `srcdoc`, `runtime` holds the document host that
+`documents` selects route data and constructs `srcdoc`, `runtime` holds the document host that
 retains composition runtimes and the iframe host that runs one frame, and `bridge` owns the port
 session and its capability producers.
 
@@ -130,17 +128,18 @@ opens the system share sheet on native clients and copies to the clipboard on th
 `useShareAction` binds it to the UI SDK `CopyField`; token-scoped Instance Admin screens, which run
 outside the Ryot provider, build it with `shareActionWith` and their route runtime.
 
-`EntityWatchService` opens no event stream when a client is constructed. The authenticated layout owns
-the active server/user session and releases it on logout, scope change, or unmount. Plugin documents
-have one subscription outside the request table, released by the common iframe finish path. See the
-[entity interest protocol](src/modules/entity-watches/README.md).
+Authenticated loaders and the shell share a login-scoped SDK runtime. Preloading can construct the
+client, and mounting the authenticated layout starts its entity watch and derived-data subscription.
+Token refresh preserves the login. Replacement closes the SDK runtime and its subscriptions and
+unmounts the shell's retained frames. Authenticated requests bound to a login reject credentials
+from a newer login. Plugin documents have one subscription outside the request table, released by
+the common iframe finish path. See the [entity interest protocol](src/modules/entity-watches/README.md).
 
 ## Background Submissions
 
 `modules/background-submissions` owns shell-run plugin writes. `BackgroundSubmissionService.open`
-creates the authenticated layout's tray for one server/user scope; the layout disposes it on unmount,
-and the tray empties itself, interrupting in-flight attempts, whenever the server's login handle is
-cleared or replaced, including a same-user login. Inputs and labels live only in memory. A label is
+creates the tray for the active login. Disposing that login empties the tray and interrupts in-flight
+attempts, including when the same user signs in again. Inputs and labels live only in memory. A label is
 a local message from the plugin's catalog; the tray stamps it with the target plugin's namespace
 and keeps it, and the plugin's catalog name, as messages rendered at display time. The
 server-side outcome of an interrupted attempt stands, but the tray does not claim it.
@@ -253,12 +252,12 @@ configuration field is missing, `provider-error` says the provider could not com
 only real transport failures show the connection message.
 
 Saved-view renderers own their title and icon inside the iframe. Entity-browser layout selection is
-stored locally, with explicit URL state taking precedence. Plugin routes host the entity picker
-screen (`modules/provider-add`); plugin, entity, and saved-view documents host the collection editor,
-add-to-collection, and bulk collection-member screens, collection review management
-(`modules/collections`), and reminder management (`modules/reminders`).
-The bridge allows one pending host screen per frame across types, and the document is inert while any
-screen is open.
+stored locally, with explicit URL state taking precedence. The shell handles entity picking,
+collection editing and membership, collection reviews, reminders, reporting, and sharing for
+plugin, entity, and saved-view documents. The bridge validates each tagged request and its variant's
+result. It allows one pending screen per frame. The initiating frame becomes inert while its screen
+is open, and departing the document cancels the request. Saved-view provider search follows its
+own history entry until that entry closes.
 The collection membership screen stays open after adds, detail edits, and removals, returning to its
 searchable collection list. Closing it reports the last membership change, or cancellation if none
 was made. Collection-specific requests open that membership first; Back returns to the list.

@@ -23,10 +23,5 @@ export const Route = createFileRoute("/_authenticated/p/$publisher/$name/$")({
 });
 
 function PluginSplat() {
-	return (
-		<PluginRoutePage
-			preparation={Route.useLoaderData()}
-			packageId={pluginPackageIdFromSegments(Route.useParams())}
-		/>
-	);
+	return <PluginRoutePage preparation={Route.useLoaderData()} />;
 }

@@ -5,7 +5,7 @@ import { OverlayBackProvider } from "@ryot-io/plugin-ui-sdk";
 import { createRootRouteWithContext, Outlet, redirect } from "@tanstack/react-router";
 import { Effect } from "effect";
 
-import type { KernelRyotClientStore } from "#/api/ryot-client";
+import type { clientLoginFor } from "#/api/login";
 import { useRemoteDeletionCleanup } from "#/modules/auth/remote-deletion";
 import { DeviceLifecycle } from "#/modules/device/lifecycle";
 import { KernelI18nProvider } from "#/modules/i18n/provider";
@@ -25,8 +25,8 @@ export type RouterContext = {
 	readonly theme: ThemeStore;
 	readonly runtime: ClientRuntime;
 	readonly hostedOAuthQuery: () => string;
-	readonly ryotClients: KernelRyotClientStore;
 	readonly backInterceptors: BackInterceptors;
+	readonly getLogin: ReturnType<typeof clientLoginFor>;
 };
 
 export const Route = createRootRouteWithContext<RouterContext>()({

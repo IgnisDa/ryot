@@ -1,15 +1,10 @@
-import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { EmptyState } from "@ryot-io/plugin-ui-sdk";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { ClientPage } from "#/modules/pages/documents/page";
-import { useClearClientPageDocument } from "#/modules/pages/documents/state";
 import { ClientPageNotice } from "#/modules/pages/notice";
 import type { ClientPagePreparation } from "#/modules/pages/preparation/prepare";
-import { effectiveCatalogPlugin } from "#/modules/plugins/catalog/location";
-import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { AppScreen } from "#/modules/shell/app-screen";
 
 export const Route = createFileRoute("/_authenticated/p/$publisher/$name")({
@@ -20,34 +15,14 @@ export const Route = createFileRoute("/_authenticated/p/$publisher/$name")({
 	),
 });
 
-export function PluginRoutePage({
-	packageId,
-	preparation,
-}: {
-	readonly packageId: PluginPackageId;
-	readonly preparation: ClientPagePreparation;
-}) {
-	const t = useT();
-	const { catalog } = usePluginCatalog();
-	if (preparation.kind === "unavailable") {
-		return <ClientPageNotice title={kernelMessage("client.route.plugin.page-not-found")} />;
-	}
-	const installation = effectiveCatalogPlugin(catalog, packageId);
-	return (
-		<ClientPage
-			prepared={preparation.prepared}
-			title={
-				installation === undefined
-					? t(kernelMessage("client.route.plugin.fallback-title"))
-					: t(installation.name)
-			}
-		/>
+export function PluginRoutePage({ preparation }: { readonly preparation: ClientPagePreparation }) {
+	return preparation.kind === "ready" ? null : (
+		<ClientPageNotice title={kernelMessage("client.route.plugin.page-not-found")} />
 	);
 }
 
 function PluginNotFound() {
 	const t = useT();
-	useClearClientPageDocument();
 	return (
 		<AppScreen title={t(kernelMessage("client.route.plugin.not-found"))}>
 			<EmptyState description={t(kernelMessage("client.route.page-not-found.detail"))} />

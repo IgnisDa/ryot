@@ -223,7 +223,9 @@ describe("authenticated route gate", () => {
 				yield* Effect.promise(() => view.router.invalidate());
 				expect(view.interestEvents).toEqual(["acquire"]);
 				view.unmount();
-				expect(view.interestEvents).toEqual(["acquire", "release"]);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(view.interestEvents).toEqual(["acquire", "release"])),
+				);
 			}),
 		testTimeout,
 	);

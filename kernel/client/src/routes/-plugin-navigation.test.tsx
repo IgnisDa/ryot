@@ -1829,6 +1829,50 @@ describe("client page routes", () => {
 	);
 
 	it.live(
+		"keeps the committed frame during a slow route load and restores it after a failed route",
+		() =>
+			Effect.gen(function* () {
+				const loading = yield* Deferred.make<void>();
+				const preparation = yield* Deferred.make<PreparedClientPage, AuthenticatedApiError>();
+				const view = mount({
+					pendingMs: 0,
+					entry: "/p/test/plugin-1",
+					prepare: (_scope, { payload: { target } }) => {
+						if (target.kind !== "plugin-route") {
+							return Effect.die("not used");
+						}
+						return target.path === "/slow"
+							? Deferred.succeed(loading, undefined).pipe(
+									Effect.andThen(Deferred.await(preparation)),
+								)
+							: Effect.succeed(preparedFor(target));
+					},
+				});
+				const frame = yield* Effect.promise(() => screen.findByTitle("Fixture plugin"));
+				yield* Effect.forkChild(
+					Effect.promise(() => view.router.navigate({ href: "/p/test/plugin-1/slow" })),
+					{ startImmediately: true },
+				);
+				yield* Deferred.await(loading);
+				expect(frame.closest("main")).toBe(screen.getByRole("main"));
+				expect(view.getDocumentLoads()).toBe(1);
+
+				yield* Deferred.fail(preparation, new AuthenticatedApiError({ cause: "unavailable" }));
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "Page unavailable" }));
+				expect(frame.isConnected).toBe(true);
+				expect(frame.closest("main")).not.toBe(screen.getByRole("main"));
+
+				view.router.history.back();
+				yield* Effect.promise(() =>
+					waitFor(() => expect(frame.closest("main")).toBe(screen.getByRole("main"))),
+				);
+				expect(view.getDocumentLoads()).toBe(1);
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"keeps a retained composition's document when settings change",
 		() =>
 			Effect.gen(function* () {

@@ -24,10 +24,5 @@ export const Route = createFileRoute("/_authenticated/p/$publisher/$name/")({
 });
 
 function PluginIndex() {
-	return (
-		<PluginRoutePage
-			preparation={Route.useLoaderData()}
-			packageId={pluginPackageIdFromSegments(Route.useParams())}
-		/>
-	);
+	return <PluginRoutePage preparation={Route.useLoaderData()} />;
 }

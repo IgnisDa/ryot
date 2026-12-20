@@ -4,17 +4,18 @@ import {
 	type RouterHistory,
 } from "@tanstack/react-router";
 
-import { createKernelRyotClientStore } from "#/api/ryot-client";
+import { clientLoginFor } from "#/api/login";
 import { mainViewRouterOptions } from "#/modules/navigation/main-view";
 import type { RouterContext } from "#/routes/__root";
 import { routeTree } from "#/routeTree.gen";
 
-type RouterApplicationContext = Omit<RouterContext, "ryotClients" | "hostedOAuthQuery">;
+type RouterApplicationContext = Omit<RouterContext, "getLogin" | "hostedOAuthQuery">;
 
 export function getRouter(
 	context: RouterApplicationContext,
 	history: RouterHistory = createBrowserHistory(),
 ) {
+	const reload: { current?: () => void } = {};
 	const router = createTanStackRouter({
 		history,
 		routeTree,
@@ -25,10 +26,11 @@ export function getRouter(
 			...context,
 			// Parsed router locations reserialize search parameters; OAuth signatures require the raw query.
 			hostedOAuthQuery: () => history.location.search.slice(1),
-			ryotClients: createKernelRyotClientStore(context.runtime, context.theme),
+			getLogin: clientLoginFor(context.runtime, context.theme, () => reload.current?.()),
 		},
 	});
 
+	reload.current = () => void router.invalidate();
 	return router;
 }
 
