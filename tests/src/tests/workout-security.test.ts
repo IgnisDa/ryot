@@ -8,6 +8,10 @@ import {
 	type UserWorkoutInput,
 } from "@ryot/generated/graphql/backend/graphql";
 import {
+	orderedExerciseIds,
+	overlapWorkoutSaves,
+} from "src/setup/security-database";
+import {
 	getGraphqlClient,
 	getUserWorkoutsList,
 	registerTestUser,
@@ -18,6 +22,7 @@ describe("Workout creation and edits", () => {
 	const url = process.env.API_BASE_URL as string;
 	const client = getGraphqlClient(url);
 	const headers = (key: string) => ({ Authorization: `Bearer ${key}` });
+	let ownerId: string;
 	let ownerKey: string;
 	let otherKey: string;
 	let thirdId: string;
@@ -25,7 +30,7 @@ describe("Workout creation and edits", () => {
 	let exerciseId: string;
 
 	beforeAll(async () => {
-		[ownerKey] = await registerTestUser(url);
+		[ownerKey, ownerId] = await registerTestUser(url);
 		[otherKey] = await registerTestUser(url);
 		const { userExercisesList } = await client.request(
 			UserExercisesListDocument,
@@ -34,7 +39,7 @@ describe("Workout creation and edits", () => {
 		);
 		const ids = userExercisesList.response.items;
 		expect(ids.length).toBeGreaterThanOrEqual(3);
-		[exerciseId, secondId, thirdId] = ids;
+		[exerciseId, secondId, thirdId] = orderedExerciseIds(ids.slice(0, 3));
 	});
 
 	const exercise = (exerciseId: string) => ({
@@ -137,14 +142,18 @@ describe("Workout creation and edits", () => {
 	it("preserves exercise order and history when concurrent saves use opposite orders", async () => {
 		const reverse = [thirdId, secondId];
 		const forward = [secondId, thirdId, secondId];
-		const savePair = () =>
-			Promise.all([
-				saveWorkout(ownerKey, "Forward", { exercises: forward.map(exercise) }),
-				saveWorkout(ownerKey, "Reverse", { exercises: reverse.map(exercise) }),
-			]);
-
-		const initial = await savePair();
-		const existing = await savePair();
+		const saveForward = () =>
+			saveWorkout(ownerKey, "Forward", { exercises: forward.map(exercise) });
+		const saveReverse = () =>
+			saveWorkout(ownerKey, "Reverse", { exercises: reverse.map(exercise) });
+		const initial = await Promise.all([saveForward(), saveReverse()]);
+		const [reverseId, forwardId] = await overlapWorkoutSaves(
+			ownerId,
+			thirdId,
+			saveReverse,
+			saveForward,
+			secondId,
+		);
 		const third = await getExerciseDetails(ownerKey, thirdId);
 		const second = await getExerciseDetails(ownerKey, secondId);
 		expect(second.history).toHaveLength(6);
@@ -159,9 +168,9 @@ describe("Workout creation and edits", () => {
 				);
 			}
 		};
-		for (const [forwardId, reverseId] of [initial, existing]) {
-			await checkOrder(forwardId, forward);
-			await checkOrder(reverseId, reverse);
-		}
+		await checkOrder(initial[0], forward);
+		await checkOrder(initial[1], reverse);
+		await checkOrder(forwardId, forward);
+		await checkOrder(reverseId, reverse);
 	});
 });

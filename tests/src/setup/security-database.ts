@@ -1,29 +1,33 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { createInterface } from "node:readline";
+import { vi } from "vitest";
 
 const sqlString = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
-function runTestDatabaseSql(sql: string, extraArgs: string[] = []) {
+function psqlArgs() {
 	const containerId = process.env.TEST_DATABASE_CONTAINER_ID;
 	if (!containerId) {
 		throw new Error("TEST_DATABASE_CONTAINER_ID is not set");
 	}
+	return [
+		containerId,
+		"psql",
+		"-X",
+		"-U",
+		"test-user",
+		"-d",
+		"test-db",
+		"-v",
+		"ON_ERROR_STOP=1",
+	];
+}
+
+function runTestDatabaseSql(sql: string, extraArgs: string[] = []) {
 	return execFileSync(
 		"docker",
-		[
-			"exec",
-			containerId,
-			"psql",
-			"-U",
-			"test-user",
-			"-d",
-			"test-db",
-			"-v",
-			"ON_ERROR_STOP=1",
-			...extraArgs,
-			"-c",
-			sql,
-		],
+		["exec", ...psqlArgs(), ...extraArgs, "-c", sql],
 		{ encoding: "utf8" },
 	);
 }
@@ -74,4 +78,71 @@ export function createTestAccessLink(userId: string, isAccountDefault = false) {
 		`INSERT INTO access_link (id, user_id, name, is_account_default, is_mutation_allowed) VALUES (${sqlString(id)}, ${sqlString(userId)}, 'Security regression access link', ${isAccountDefault}, true)`,
 	);
 	return id;
+}
+
+export function orderedExerciseIds(ids: string[]) {
+	return queryTestDatabaseJson<string[]>(
+		`SELECT json_agg(id ORDER BY id) FROM exercise WHERE id IN (${ids.map(sqlString).join(",")})`,
+	);
+}
+
+function waitForBlockedSession(blocker: number) {
+	return vi.waitFor(
+		() => {
+			const pid = queryTestDatabaseJson<number | null>(
+				`SELECT coalesce(min(pid)::text, 'null') FROM pg_stat_activity WHERE ${blocker} = ANY(pg_blocking_pids(pid))`,
+			);
+			if (!pid)
+				throw new Error(`No save blocked by PostgreSQL session ${blocker}`);
+			return pid;
+		},
+		{ timeout: 5000 },
+	);
+}
+
+export async function overlapWorkoutSaves(
+	userId: string,
+	lockedExercise: string,
+	first: () => Promise<string>,
+	second: () => Promise<string>,
+	earlierExercise?: string,
+) {
+	const filter = (id: string) =>
+		`user_id = ${sqlString(userId)} AND exercise_id = ${sqlString(id)}`;
+	const saves: Promise<string>[] = [];
+	const session = spawn("docker", ["exec", "-i", ...psqlArgs(), "-qAt"]);
+	const closed = once(session, "close");
+	const lines = createInterface({ input: session.stdout });
+	try {
+		session.stdin.write(`BEGIN;
+			SET LOCAL idle_in_transaction_session_timeout = '20s';
+			SELECT coalesce((SELECT pg_backend_pid() FROM user_to_entity WHERE ${filter(lockedExercise)} FOR UPDATE), 0);\n`);
+		const { value } = await lines[Symbol.asyncIterator]().next();
+		let blocker = Number(value);
+		if (!blocker) throw new Error("Could not lock exercise association");
+		for (const start of [first, second]) {
+			const save = start();
+			saves.push(save);
+			blocker = await Promise.race([
+				waitForBlockedSession(blocker),
+				save.then(() => {
+					throw new Error("Workout save finished before the lock was released");
+				}),
+			]);
+			if (start === first && earlierExercise) {
+				const unlocked = queryTestDatabaseJson<boolean>(
+					`SELECT to_json(EXISTS (SELECT 1 FROM user_to_entity WHERE ${filter(earlierExercise)} FOR UPDATE SKIP LOCKED))`,
+				);
+				if (unlocked)
+					throw new Error(
+						"The first save did not lock the earlier exercise first",
+					);
+			}
+		}
+	} finally {
+		session.stdin.end("ROLLBACK;\n");
+		await closed;
+		await Promise.allSettled(saves);
+	}
+	return Promise.all(saves);
 }
