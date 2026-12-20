@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use common_utils::ryot_log;
 use database_models::{
     prelude::{Exercise, UserToEntity, Workout},
@@ -41,14 +41,13 @@ pub async fn create_or_update_user_workout(
     ss: &Arc<SupportingService>,
 ) -> Result<String> {
     let end_time = input.end_time;
-    let mut duration: i32 = match input.duration {
-        Some(d) => d.try_into().unwrap(),
-        None => end_time
+    let duration_seconds = input.duration.unwrap_or_else(|| {
+        end_time
             .signed_duration_since(input.start_time)
             .num_seconds()
-            .try_into()
-            .unwrap(),
-    };
+    });
+    let mut duration =
+        i32::try_from(duration_seconds).context("Workout duration is out of range")?;
     let mut input = input;
     let (new_workout_id, to_update_workout) = match &input.update_workout_id {
         Some(id) => {
