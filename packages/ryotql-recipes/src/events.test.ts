@@ -139,7 +139,9 @@ describe("event recipes", () => {
 				{ type: "and", predicates: [] },
 			],
 		});
-		expect(Result.getOrThrow(recipe.decode(rowsResponse("events", [event], pageInfo)))).toEqual<unknown>({
+		expect(
+			Result.getOrThrow(recipe.decode(rowsResponse("events", [event], pageInfo))),
+		).toEqual<unknown>({
 			pageInfo,
 			items: [
 				{

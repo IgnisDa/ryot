@@ -80,11 +80,10 @@ describe("isLoopbackOrigin", () => {
 		expect(isLoopbackOrigin(origin)).toBe(true);
 	});
 
-	test.each([
-		"http://192.168.1.50:8000",
-		"http://notlocalhost",
-		"https://app.ryot.io",
-	])("treats %s as routable", (origin) => {
-		expect(isLoopbackOrigin(origin)).toBe(false);
-	});
+	test.each(["http://192.168.1.50:8000", "http://notlocalhost", "https://app.ryot.io"])(
+		"treats %s as routable",
+		(origin) => {
+			expect(isLoopbackOrigin(origin)).toBe(false);
+		},
+	);
 });

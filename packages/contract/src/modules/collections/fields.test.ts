@@ -80,6 +80,16 @@ describe("collection field model", () => {
 		);
 	});
 
+	it("accepts any number of fields", () => {
+		const fields = Array.from({ length: 200 }, (_, index) => ({
+			required: false,
+			key: `field-${index}`,
+			type: "text" as const,
+			label: `Field ${index}`,
+		}));
+		expect(decodeCollectionFields(fields)).toEqual(Result.succeed(fields));
+	});
+
 	it("accepts values outside a text field's suggestions", () => {
 		const [note] = everyFieldType;
 		const tags = everyFieldType.at(-1);
