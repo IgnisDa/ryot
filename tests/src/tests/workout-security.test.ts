@@ -67,6 +67,15 @@ describe("Workout creation and edits", () => {
 		return userWorkoutDetails.response.details;
 	};
 
+	const getExerciseDetails = async (key: string) => {
+		const { userExerciseDetails } = await client.request(
+			UserExerciseDetailsDocument,
+			{ exerciseId },
+			headers(key),
+		);
+		return userExerciseDetails;
+	};
+
 	it("rejects another user's edit and leaves the original workout with its owner", async () => {
 		const id = await saveWorkout(ownerKey, "Original");
 
@@ -75,13 +84,7 @@ describe("Workout creation and edits", () => {
 		).rejects.toThrow("Workout does not exist for user");
 		expect(await getOwnerWorkout(id)).toMatchObject({ id, name: "Original" });
 		expect(await getUserWorkoutsList(url, otherKey)).toHaveLength(0);
-
-		const { userExerciseDetails } = await client.request(
-			UserExerciseDetailsDocument,
-			{ exerciseId },
-			headers(otherKey),
-		);
-		expect(userExerciseDetails.history ?? []).toHaveLength(0);
+		expect((await getExerciseDetails(otherKey)).history ?? []).toHaveLength(0);
 	});
 
 	it("returns the same error for a missing workout", async () => {
@@ -98,6 +101,21 @@ describe("Workout creation and edits", () => {
 		await expect(saveWorkout(ownerKey, "Invalid", overrides)).rejects.toThrow(
 			"Workout duration is out of range",
 		);
+	});
+
+	it("rolls back the workout and exercise history when the replacement insert fails", async () => {
+		const id = await saveWorkout(ownerKey, "Original");
+		const before = await getExerciseDetails(ownerKey);
+
+		await expect(
+			saveWorkout(ownerKey, "Replacement", {
+				updateWorkoutId: id,
+				templateId: "missing-template",
+			}),
+		).rejects.toThrow("template_to_workout_foreign_key");
+
+		expect(await getOwnerWorkout(id)).toMatchObject({ id, name: "Original" });
+		expect(await getExerciseDetails(ownerKey)).toEqual(before);
 	});
 
 	it("lets the owner edit a workout under the same ID", async () => {

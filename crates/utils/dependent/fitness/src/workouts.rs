@@ -25,13 +25,13 @@ use itertools::Itertools;
 use nanoid::nanoid;
 use sea_orm::{
     ActiveModelTrait, ActiveValue, ColumnTrait, EntityTrait, IntoActiveModel, ModelTrait,
-    QueryFilter,
+    QueryFilter, QuerySelect, TransactionTrait,
 };
 use supporting_service::SupportingService;
 
 use crate::{
     calculate_one_rm, calculate_pace, calculate_volume, clean_values, get_best_set_index,
-    get_focused_workout_summary, get_index_of_highest_pb, get_personal_best,
+    get_focused_workout_summary_with_exercises, get_index_of_highest_pb, get_personal_best,
 };
 
 /// Create a workout in the database and also update user and exercise associations.
@@ -49,11 +49,13 @@ pub async fn create_or_update_user_workout(
     let mut duration =
         i32::try_from(duration_seconds).context("Workout duration is out of range")?;
     let mut input = input;
+    let txn = ss.db.begin().await?;
     let (new_workout_id, to_update_workout) = match &input.update_workout_id {
         Some(id) => {
             let Some(model) = Workout::find_by_id(id)
                 .filter(workout::Column::UserId.eq(user_id))
-                .one(&ss.db)
+                .lock_exclusive()
+                .one(&txn)
                 .await?
             else {
                 bail!("Workout does not exist for user");
@@ -71,6 +73,7 @@ pub async fn create_or_update_user_workout(
     };
     ryot_log!(debug, "Creating workout with id = {}", new_workout_id);
     let mut exercises = vec![];
+    let mut db_exercises = vec![];
     let mut workout_totals = vec![];
     if input.exercises.is_empty() {
         bail!("This workout has no associated exercises");
@@ -88,7 +91,7 @@ pub async fn create_or_update_user_workout(
             bail!("This exercise has no associated sets");
         }
         let Some(db_ex) = Exercise::find_by_id(ex.exercise_id.clone())
-            .one(&ss.db)
+            .one(&txn)
             .await?
         else {
             ryot_log!(debug, "Exercise with id = {} not found", ex.exercise_id);
@@ -99,10 +102,9 @@ pub async fn create_or_update_user_workout(
         let association = UserToEntity::find()
             .filter(user_to_entity::Column::UserId.eq(user_id))
             .filter(user_to_entity::Column::ExerciseId.eq(ex.exercise_id.clone()))
-            .one(&ss.db)
-            .await
-            .ok()
-            .flatten();
+            .lock_exclusive()
+            .one(&txn)
+            .await?;
         let history_item = UserToExerciseHistoryExtraInformation {
             idx: exercise_idx,
             workout_end_on: end_time,
@@ -123,7 +125,7 @@ pub async fn create_or_update_user_workout(
                     )),
                     ..Default::default()
                 };
-                user_to_ex.insert(&ss.db).await?
+                user_to_ex.insert(&txn).await?
             }
         };
         let last_updated_on = asc.last_updated_on;
@@ -135,7 +137,7 @@ pub async fn create_or_update_user_workout(
         to_update.exercise_extra_information = ActiveValue::Set(Some(extra_info));
         to_update.last_updated_on =
             ActiveValue::Set(first_set_confirmed_at.unwrap_or(last_updated_on));
-        let association = to_update.update(&ss.db).await?;
+        let association = to_update.update(&txn).await?;
         totals.rest_time = ex
             .sets
             .iter()
@@ -192,10 +194,7 @@ pub async fn create_or_update_user_workout(
                 .and_then(|record| record.sets.first());
             let set = sets.get_mut(set_idx).unwrap();
             if let Some(r) = possible_record {
-                if let Some(workout) = Workout::find_by_id(r.workout_id.clone())
-                    .one(&ss.db)
-                    .await?
-                {
+                if let Some(workout) = Workout::find_by_id(r.workout_id.clone()).one(&txn).await? {
                     let workout_set = workout
                         .information
                         .exercises
@@ -256,13 +255,13 @@ pub async fn create_or_update_user_workout(
         association_extra_information.personal_bests = personal_bests;
         association.exercise_extra_information =
             ActiveValue::Set(Some(association_extra_information));
-        association.update(&ss.db).await?;
+        association.update(&txn).await?;
         exercises.push((
             best_set,
             db_ex.lot,
             ProcessedExercise {
                 sets,
-                id: db_ex.id,
+                id: db_ex.id.clone(),
                 lot: db_ex.lot,
                 total: Some(totals),
                 notes: ex.notes.clone(),
@@ -270,6 +269,7 @@ pub async fn create_or_update_user_workout(
                 unit_system: ex.unit_system,
             },
         ));
+        db_exercises.push(db_ex);
     }
     input.supersets.retain(|s| {
         s.exercises.len() > 1
@@ -283,7 +283,7 @@ pub async fn create_or_update_user_workout(
         .into_iter()
         .map(|(_, _, ex)| ex)
         .collect_vec();
-    let focused = get_focused_workout_summary(&processed_exercises, ss).await?;
+    let focused = get_focused_workout_summary_with_exercises(&processed_exercises, &db_exercises)?;
     let model = workout::Model {
         end_time,
         duration,
@@ -321,9 +321,10 @@ pub async fn create_or_update_user_workout(
         insert.end_time = ActiveValue::Set(old_workout.end_time);
         insert.start_time = ActiveValue::Set(old_workout.start_time);
         insert.repeated_from = ActiveValue::Set(old_workout.repeated_from.clone());
-        old_workout.delete(&ss.db).await?;
+        old_workout.delete(&txn).await?;
     }
-    let data = insert.insert(&ss.db).await?;
+    let data = insert.insert(&txn).await?;
+    txn.commit().await?;
     match to_update_workout {
         Some(_) => schedule_user_for_workout_revision(user_id, ss).await?,
         None => {
