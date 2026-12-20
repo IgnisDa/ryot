@@ -3,7 +3,7 @@ import type { RyotQLDocument as ExecutableDocument } from "@ryot-io/contract/mod
 
 export const historyRow = (
 	document: Pick<RyotQLDocument | ExecutableDocument, "queries">,
-	category: number,
+	kind: "media" | "collection",
 	row: Readonly<Record<string, unknown>>,
 ) => {
 	const query = document.queries["history"];
@@ -14,9 +14,7 @@ export const historyRow = (
 		...Object.fromEntries(
 			query.output.fields.flatMap((field) => ("key" in field ? [[field.key, null]] : [])),
 		),
-		category: String(category),
-		...Object.fromEntries(
-			Object.entries(row).map(([key, value]) => [`category${category}_${key}`, value]),
-		),
+		kind,
+		...row,
 	};
 };
