@@ -104,8 +104,8 @@ still removes their local pending completion.
 React query/mutation definitions return Effects that Atom runs directly;
 `mutateEffect` composes mutations as Effects.
 
-`operations.invoke` encodes `input` through the required `inputSchema` and decodes the operation's
-`output`; an input that does not encode fails with `invalid-input`. It resolves the output.
+`operations.invoke({ contract, input })` encodes the input and decodes the output with the
+shared operation contract. If encoding fails, the call returns `invalid-input`.
 `operations.invokeCommitted` resolves `{ output, committed }`, where `committed` is the kernel's
 `CommittedChanges` (exported from the package root) for the changes the
 operation returned: the root `entityId` when one was written and each written event's `eventId` by
@@ -370,7 +370,7 @@ retained submission can be abandoned remain caller-owned.
 ## Background Submissions
 
 `useBackgroundSubmission(definition, { createId })` hands a write to the kernel shell. A definition
-from `createRyotBackgroundSubmission` names the operation `slug`, `packageId`, and `inputSchema`, a
+from `createRyotBackgroundSubmission` takes the shared operation `contract`, a
 `label(input)` for the shell's activity tray (a `LocalMessage` from the plugin's catalog, which
 the shell stamps with the plugin's namespace and renders), and `input(submission)`, which builds the operation
 input from the frozen `RyotSubmission` snapshot. `submit(input, { onAccepted, onRejected })` freezes
@@ -451,11 +451,9 @@ fields with `client.pluginIdentity(...)` owners.
 
 ## Sections
 
-A section is a module a plugin contributes to a kernel page through a slot: `analyticsSections` with
-`analytics-section` exports for Analytics, and `homeSections` with `home-section` exports for Home.
-Registration keys are stable slugs local to that plugin; display names and icons do not identify an
-owner. Each registration names an export of the slot's kind from the same client declaration. A
-composition carries the sections of one slot, under that slot, and `useAnalyticsSections()` and
+A section is a module a plugin contributes to a kernel page. A plugin declares placements in
+`sections` on its `analytics-section` or `home-section` export. Placement keys are stable slugs local
+to that plugin. A composition carries the sections of one slot, and `useAnalyticsSections()` and
 `useHomeSections()` read them. Both render through one boundary that owns module, stylesheet, and
 render failures, with Retry for load and render failures and page reload for unavailable
 dependencies; the compiler rejects section exports that require other host props. Sections reach
@@ -474,14 +472,14 @@ depend on filling the viewport.
 ### Analytics sections
 
 ```ts
-analyticsSections: {
-	activity: { name: "Activity", icon: "chart-column", sortOrder: 0, exportName: "analytics" },
-},
 exports: {
 	analytics: {
 		kind: "analytics-section",
-		entry: "client/analytics.tsx",
+		entry: "client/entries/analytics.tsx",
 		automaticEntityPresentations: false,
+		sections: {
+			activity: { name: catalogMessage("section.activity"), icon: "chart-column", sortOrder: 0 },
+		},
 	},
 },
 ```

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
@@ -33,13 +34,6 @@ afterEach(() => {
 });
 
 const logReading = createRyotBackgroundSubmission({
-	slug: "log-entry",
-	packageId: PluginPackageId.make("test/fixture"),
-	inputSchema: Schema.Struct({
-		at: Schema.String,
-		key: Schema.String,
-		values: Schema.Array(Schema.Finite),
-	}),
 	input: ({ input, submittedAt, submissionId }) => ({
 		at: submittedAt,
 		key: submissionId,
@@ -49,10 +43,20 @@ const logReading = createRyotBackgroundSubmission({
 		key: "entry.logged",
 		params: { count: input.values.length },
 	}),
+	contract: defineOperationContract({
+		output: Schema.Null,
+		operationSlug: "log-entry",
+		packageId: PluginPackageId.make("test/fixture"),
+		input: Schema.Struct({
+			at: Schema.String,
+			key: Schema.String,
+			values: Schema.Array(Schema.Finite),
+		}),
+	}),
 });
 
 type Hook = ReturnType<
-	typeof useBackgroundSubmission<{ readonly values: number[] }, typeof logReading.inputSchema>
+	typeof useBackgroundSubmission<{ readonly values: number[] }, typeof logReading.contract.input>
 >;
 
 const mount = (background: ReturnType<typeof createTestBackgroundSubmissions>) => {

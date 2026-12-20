@@ -1,7 +1,8 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { PluginId } from "@ryot-io/contract/schema/brands";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, getByRole, waitFor } from "@testing-library/dom";
@@ -716,10 +717,12 @@ describe("Effect-native React definitions", () => {
 				yield* Effect.promise(() => clock.advance(0));
 				yield* clock.client.operations.invoke({
 					input: {},
-					slug: "save",
-					output: Schema.String,
-					packageId: "test/fixture",
-					inputSchema: Schema.Struct({}),
+					contract: defineOperationContract({
+						operationSlug: "save",
+						output: Schema.String,
+						input: Schema.Struct({}),
+						packageId: PluginPackageId.make("test/fixture"),
+					}),
 				});
 				expect(calls).toBe(2);
 				yield* Effect.promise(() => waitFor(() => expect(container.textContent).toBe("2")));
@@ -745,17 +748,21 @@ describe("Effect-native React definitions", () => {
 					Effect.gen(function* () {
 						const first = yield* client.operations.invoke({
 							input,
-							slug: "first",
-							output: Schema.String,
-							packageId: "test/fixture",
-							inputSchema: Schema.String,
+							contract: defineOperationContract({
+								input: Schema.String,
+								output: Schema.String,
+								operationSlug: "first",
+								packageId: PluginPackageId.make("test/fixture"),
+							}),
 						});
 						const second = yield* client.operations.invoke({
 							input: first,
-							slug: "second",
-							output: Schema.String,
-							packageId: "test/fixture",
-							inputSchema: Schema.String,
+							contract: defineOperationContract({
+								input: Schema.String,
+								output: Schema.String,
+								operationSlug: "second",
+								packageId: PluginPackageId.make("test/fixture"),
+							}),
 						});
 						return second;
 					}),

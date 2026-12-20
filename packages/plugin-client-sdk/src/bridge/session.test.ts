@@ -13,6 +13,7 @@ import {
 	PluginBridgeCaptureResult,
 	type PluginBridgeInit,
 } from "@ryot-io/plugin-client-contract";
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
 import { CanvasImageError } from "@ryot-io/plugin-ui-sdk/canvas";
 import { assert } from "@ryot-io/testing/assert";
 import { objectContaining } from "@ryot-io/testing/matchers";
@@ -973,10 +974,12 @@ describe("plugin Effect request engine", () => {
 				const operation = yield* Effect.forkChild(
 					runtime.client.operations.invoke({
 						input: {},
-						slug: "greet",
-						output: Schema.String,
-						packageId: "test/fixture",
-						inputSchema: Schema.Struct({}),
+						contract: defineOperationContract({
+							output: Schema.String,
+							operationSlug: "greet",
+							input: Schema.Struct({}),
+							packageId: PluginPackageId.make("test/fixture"),
+						}),
 					}),
 					{ startImmediately: true },
 				);
@@ -1365,10 +1368,12 @@ describe("plugin Effect request engine", () => {
 					Effect.result(
 						runtime.client.operations.invoke({
 							input: null,
-							slug: "greet",
-							output: Schema.String,
-							inputSchema: Schema.Null,
-							packageId: "test/fixture",
+							contract: defineOperationContract({
+								input: Schema.Null,
+								output: Schema.String,
+								operationSlug: "greet",
+								packageId: PluginPackageId.make("test/fixture"),
+							}),
 						}),
 					),
 					{ startImmediately: true },
@@ -1427,10 +1432,12 @@ describe("plugin Effect request engine", () => {
 					Effect.result(
 						runtime.client.operations.invoke({
 							input: null,
-							slug: "greet",
-							output: Schema.String,
-							inputSchema: Schema.Null,
-							packageId: "test/fixture",
+							contract: defineOperationContract({
+								input: Schema.Null,
+								output: Schema.String,
+								operationSlug: "greet",
+								packageId: PluginPackageId.make("test/fixture"),
+							}),
 						}),
 					),
 					{ startImmediately: true },
@@ -1458,10 +1465,12 @@ describe("plugin Effect request engine", () => {
 					Effect.result(
 						runtime.client.operations.invoke({
 							input: null,
-							slug: "greet",
-							output: Schema.String,
-							inputSchema: Schema.Null,
-							packageId: "test/fixture",
+							contract: defineOperationContract({
+								input: Schema.Null,
+								output: Schema.String,
+								operationSlug: "greet",
+								packageId: PluginPackageId.make("test/fixture"),
+							}),
 						}),
 					),
 					{ startImmediately: true },
@@ -1493,10 +1502,12 @@ describe("plugin Effect request engine", () => {
 				const pending = yield* Effect.forkChild(
 					runtime.client.operations.invokeCommitted({
 						input: null,
-						slug: "greet",
-						output: Schema.String,
-						inputSchema: Schema.Null,
-						packageId: "test/fixture",
+						contract: defineOperationContract({
+							input: Schema.Null,
+							output: Schema.String,
+							operationSlug: "greet",
+							packageId: PluginPackageId.make("test/fixture"),
+						}),
 					}),
 					{ startImmediately: true },
 				);
@@ -1522,10 +1533,12 @@ describe("plugin Effect request engine", () => {
 					Effect.result(
 						runtime.client.operations.invoke({
 							input: null,
-							slug: "greet",
-							output: Schema.String,
-							inputSchema: Schema.Null,
-							packageId: "test/fixture",
+							contract: defineOperationContract({
+								input: Schema.Null,
+								output: Schema.String,
+								operationSlug: "greet",
+								packageId: PluginPackageId.make("test/fixture"),
+							}),
 						}),
 					),
 					{ startImmediately: true },
@@ -1558,11 +1571,13 @@ describe("plugin Effect request engine", () => {
 				const operation = yield* Effect.forkChild(
 					runtime.client.operations.invoke({
 						input: {},
-						slug: "greet",
-						output: Schema.String,
-						packageId: "test/fixture",
 						idempotencyKey: "submission-1",
-						inputSchema: Schema.Struct({}),
+						contract: defineOperationContract({
+							output: Schema.String,
+							operationSlug: "greet",
+							input: Schema.Struct({}),
+							packageId: PluginPackageId.make("test/fixture"),
+						}),
 					}),
 					{ startImmediately: true },
 				);
@@ -1685,12 +1700,15 @@ describe("plugin Effect request engine", () => {
 						Effect.result(
 							runtime.client.operations.submitBackground({
 								label,
-								slug: "log",
 								idempotencyKey,
 								input: { n: 1 },
-								packageId: "test/fixture",
 								submittedAt: "2026-10-25T08:00:00.000Z",
-								inputSchema: Schema.Struct({ n: Schema.Finite }),
+								contract: defineOperationContract({
+									output: Schema.Null,
+									operationSlug: "log",
+									input: Schema.Struct({ n: Schema.Finite }),
+									packageId: PluginPackageId.make("test/fixture"),
+								}),
 							}),
 						),
 						{ startImmediately: true },

@@ -1,6 +1,6 @@
-import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { LocalMessage } from "@ryot-io/i18n/message";
 import type { BackgroundSubmissionOutcome } from "@ryot-io/plugin-client-contract";
+import type { OperationContract } from "@ryot-io/plugin-kit/operations";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import * as Effect from "effect/Effect";
 import type * as Schema from "effect/Schema";
@@ -25,11 +25,9 @@ export type RyotBackgroundSubmission<
 	Input,
 	OperationInput extends Schema.Codec<unknown, unknown>,
 > = {
-	readonly slug: string;
-	readonly packageId: PluginPackageId;
-	readonly inputSchema: OperationInput;
 	readonly label: (input: Input) => LocalMessage;
 	readonly input: (submission: RyotSubmission<Input>) => OperationInput["Type"];
+	readonly contract: OperationContract<OperationInput, Schema.Codec<unknown, unknown>>;
 };
 
 export const createRyotBackgroundSubmission = <
@@ -134,9 +132,7 @@ export const useBackgroundSubmission = <
 		schedule.run(
 			client.operations
 				.submitBackground({
-					slug: definition.slug,
-					packageId: definition.packageId,
-					inputSchema: definition.inputSchema,
+					contract: definition.contract,
 					input: definition.input(submission),
 					submittedAt: submission.submittedAt,
 					idempotencyKey: submission.submissionId,

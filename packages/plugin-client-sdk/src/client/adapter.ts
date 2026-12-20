@@ -32,6 +32,7 @@ import type {
 	ReportEntityRequest,
 	ShareRequest,
 } from "@ryot-io/plugin-client-contract";
+import type { OperationContract } from "@ryot-io/plugin-kit/operations";
 import type { Effect, Schema } from "effect";
 
 import type { RyotClientError } from "./errors";
@@ -82,19 +83,20 @@ export type BackgroundOperationAdapterRequest = Omit<
 	"operationSlug"
 > & { readonly slug: BackgroundOperationRequest["operationSlug"] };
 export type BackgroundOperationInvocation<Input extends Schema.Codec<unknown, unknown>> = Omit<
-	BackgroundOperationAdapterRequest,
-	"input"
-> & { readonly inputSchema: Input; readonly input: Input["Type"] };
+	BackgroundOperationRequest,
+	"input" | "packageId" | "operationSlug"
+> & {
+	readonly input: NoInfer<Input["Type"]>;
+	readonly contract: OperationContract<Input, Schema.Codec<unknown, unknown>>;
+};
 
 export type OperationInvocation<
 	Input extends Schema.Codec<unknown, unknown>,
 	Output extends Schema.Codec<unknown, unknown>,
-> = Omit<OperationRequest, "input" | "operationSlug"> & {
-	readonly slug: string;
-	readonly output: Output;
-	readonly inputSchema: Input;
-	readonly input: Input["Type"];
+> = Omit<OperationRequest, "input" | "packageId" | "operationSlug"> & {
 	readonly refreshOnSuccess?: boolean;
+	readonly input: NoInfer<Input["Type"]>;
+	readonly contract: OperationContract<Input, Output>;
 };
 
 export type RyotClientAdapter = {

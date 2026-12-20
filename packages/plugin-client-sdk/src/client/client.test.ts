@@ -2,6 +2,7 @@ import { describe, expect } from "bun:test";
 
 import { stampRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
 import {
 	column,
 	defineQueryContract,
@@ -171,10 +172,12 @@ describe("Effect-native client capabilities", () => {
 				});
 				const request = {
 					input: null,
-					slug: "context",
-					output: Schema.String,
-					inputSchema: Schema.Null,
-					packageId: PluginPackageId.make("ryot/other"),
+					contract: defineOperationContract({
+						input: Schema.Null,
+						output: Schema.String,
+						operationSlug: "context",
+						packageId: PluginPackageId.make("ryot/other"),
+					}),
 				};
 				yield* client.operations.invoke({ ...request, refreshOnSuccess: false });
 				expect(refreshes).toBe(0);
@@ -468,11 +471,13 @@ describe("Effect-native client capabilities", () => {
 				expect(
 					yield* Effect.flip(
 						client.operations.invoke({
-							output,
-							slug: "greet",
 							input: Number.NaN,
-							packageId: "test/fixture",
-							inputSchema: Schema.Finite,
+							contract: defineOperationContract({
+								output: output,
+								input: Schema.Finite,
+								operationSlug: "greet",
+								packageId: PluginPackageId.make("test/fixture"),
+							}),
 						}),
 					),
 				).toMatchObject({ reason: "invalid-input" });
@@ -480,11 +485,13 @@ describe("Effect-native client capabilities", () => {
 				expect(
 					yield* Effect.flip(
 						client.operations.invoke({
-							output,
 							input: {},
-							slug: "greet",
-							packageId: "test/fixture",
-							inputSchema: Schema.Struct({}),
+							contract: defineOperationContract({
+								output: output,
+								operationSlug: "greet",
+								input: Schema.Struct({}),
+								packageId: PluginPackageId.make("test/fixture"),
+							}),
 						}),
 					),
 				).toMatchObject({ reason: "malformed-result" });
@@ -519,20 +526,24 @@ describe("Effect-native client capabilities", () => {
 				expect(
 					yield* client.operations.invoke({
 						input: {},
-						slug: "save",
-						output: Schema.String,
-						packageId: "test/fixture",
-						inputSchema: Schema.Struct({}),
+						contract: defineOperationContract({
+							operationSlug: "save",
+							output: Schema.String,
+							input: Schema.Struct({}),
+							packageId: PluginPackageId.make("test/fixture"),
+						}),
 					}),
 				).toBe("saved");
 				expect(
 					yield* Effect.flip(
 						client.operations.invoke({
 							input: {},
-							slug: "save",
-							output: Schema.Finite,
-							packageId: "test/fixture",
-							inputSchema: Schema.Struct({}),
+							contract: defineOperationContract({
+								operationSlug: "save",
+								output: Schema.Finite,
+								input: Schema.Struct({}),
+								packageId: PluginPackageId.make("test/fixture"),
+							}),
 						}),
 					),
 				).toMatchObject({ reason: "malformed-result" });

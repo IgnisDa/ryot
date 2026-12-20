@@ -517,7 +517,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		RyotClientError
 	> =>
 		Effect.gen(function* () {
-			const input = yield* Schema.encodeUnknownEffect(Schema.toCodecJson(request.inputSchema))(
+			const input = yield* Schema.encodeUnknownEffect(Schema.toCodecJson(request.contract.input))(
 				request.input,
 			).pipe(Effect.mapError(() => new RyotClientError({ reason: "invalid-input" })));
 			const invoke = adapter.invokeOperation;
@@ -527,8 +527,8 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 			const result = yield* adapterEffect(() =>
 				invoke({
 					input,
-					slug: request.slug,
-					packageId: request.packageId,
+					slug: request.contract.operationSlug,
+					packageId: request.contract.packageId,
 					...(request.idempotencyKey === undefined
 						? {}
 						: { idempotencyKey: request.idempotencyKey }),
@@ -536,7 +536,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 				}),
 			);
 			const { value, committed } = yield* decodeCapability(OperationAdapterResult, result);
-			const output = yield* decodeCapability(request.output, value);
+			const output = yield* decodeCapability(request.contract.output, value);
 			if (request.refreshOnSuccess !== false) {
 				yield* mutationCompleted.refresh;
 			}
@@ -829,16 +829,18 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 				request: BackgroundOperationInvocation<Input>,
 			): Effect.Effect<string, RyotClientError> =>
 				Effect.gen(function* () {
-					const input = yield* Schema.encodeUnknownEffect(Schema.toCodecJson(request.inputSchema))(
-						request.input,
-					).pipe(Effect.mapError(() => new RyotClientError({ reason: "invalid-input" })));
+					const input = yield* Schema.encodeUnknownEffect(
+						Schema.toCodecJson(request.contract.input),
+					)(request.input).pipe(
+						Effect.mapError(() => new RyotClientError({ reason: "invalid-input" })),
+					);
 					const decoded = Schema.decodeResult(PluginBackgroundOperationRequest)({
 						input,
 						label: request.label,
-						operationSlug: request.slug,
-						packageId: request.packageId,
 						submittedAt: request.submittedAt,
+						packageId: request.contract.packageId,
 						idempotencyKey: request.idempotencyKey,
+						operationSlug: request.contract.operationSlug,
 					});
 					if (Result.isFailure(decoded)) {
 						return yield* new RyotClientError({ reason: "invalid-input" });

@@ -12,6 +12,7 @@ import {
 	type PluginLogicalLocation,
 	type PluginRouteLocation,
 } from "@ryot-io/plugin-client-contract";
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
 import { Modal } from "@ryot-io/plugin-ui-sdk";
 import { assert } from "@ryot-io/testing/assert";
 import { objectContaining } from "@ryot-io/testing/matchers";
@@ -101,10 +102,12 @@ const Home = () => {
 			Effect.andThen(
 				ryot.operations.invoke({
 					input: {},
-					slug: "greet",
-					output: Schema.String,
-					packageId: "test/fixture",
-					inputSchema: Schema.Struct({}),
+					contract: defineOperationContract({
+						output: Schema.String,
+						operationSlug: "greet",
+						input: Schema.Struct({}),
+						packageId: PluginPackageId.make("test/fixture"),
+					}),
 				}),
 				(output) => Effect.sync(() => setResult(output)),
 			),
