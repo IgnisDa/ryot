@@ -32,12 +32,19 @@ import { fixturePluginSource, loadPluginSource, withCatalogs } from "../source.t
 import { fixturePackageRoot } from "../test-support";
 import { PluginIngestionRetirement } from "./ingestion-retirement";
 import { PluginIngestionService } from "./ingestion-service";
-import { toPluginScriptDescriptor } from "./pipeline";
 import { PluginRepository } from "./repository";
 import { PluginRevisionActivation } from "./revision-activation";
 import { SystemPlugins } from "./system";
 import type { NormalizedPlugin, StoredPlugin } from "./types";
 import { PluginValidationWorker } from "./validation-worker";
+
+const toPluginScriptDescriptor = ({
+	slug,
+	name,
+	entry,
+	metadata,
+	contentHash,
+}: NormalizedPlugin["scripts"][number]) => ({ slug, name, entry, metadata, contentHash });
 
 const failureOf = (exit: Exit.Exit<unknown, unknown>) => {
 	assert(Exit.isFailure(exit));

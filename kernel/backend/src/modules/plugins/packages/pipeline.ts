@@ -44,7 +44,6 @@ import type {
 	BuiltPluginPackage,
 	NormalizedPlugin,
 	NormalizedPluginScript,
-	PluginScriptDescriptor,
 	PluginSource,
 } from "./types";
 import {
@@ -59,16 +58,6 @@ import {
 const digest = sha256Hex;
 
 const approvedRuntimeImports = new Set<string>(SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS);
-
-export const toPluginScriptDescriptor = (
-	script: NormalizedPluginScript,
-): PluginScriptDescriptor => ({
-	slug: script.slug,
-	name: script.name,
-	entry: script.entry,
-	metadata: script.metadata,
-	contentHash: script.contentHash,
-});
 
 /**
  * Package identity covers the source tree and the manifest as it was recorded, before the upgrade
