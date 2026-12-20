@@ -1679,15 +1679,9 @@ layer(testLayer)((test) => {
 						Effect.orDie,
 					),
 				);
-				const attempt = runFoldJob(pluginId, [first], FoldJob.maxAttempts).pipe(
-					Effect.catch((error) =>
-						error instanceof DbError ? Effect.fail(error) : Effect.die(error),
-					),
-				);
-				assertExitFails(
-					yield* Effect.exit(attempt),
-					new DbError({ message: "Fold returned invalid event properties" }),
-				);
+				const failure = yield* Effect.flip(runFoldJob(pluginId, [first], FoldJob.maxAttempts));
+				assert(failure instanceof DbError);
+				expect(failure.message).toBe("Fold returned invalid event properties");
 				expect(yield* subjectState(first)).toEqual([{ replay: false, status: "pending" }]);
 				expect(yield* claimOrder).toContainEqual({ key, priority: 1 });
 				yield* runFoldJob(pluginId, [first]);
