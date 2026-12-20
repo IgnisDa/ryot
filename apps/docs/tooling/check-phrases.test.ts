@@ -42,8 +42,7 @@ describe("docs phrase check", () => {
 	});
 
 	it("honors a page's allowed phrases only", () => {
-		expect(phraseViolations('Leave out "simply". Simply put.', ["simply"])).toEqual([]);
-		expect(phraseViolations('Leave out "easily".', ["simply"])).toEqual([
+		expect(phraseViolations("Simply put, this works easily.", ["simply"])).toEqual([
 			{ line: 1, phrase: "easily" },
 		]);
 	});

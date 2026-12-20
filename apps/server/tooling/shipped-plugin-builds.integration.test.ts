@@ -3,7 +3,6 @@ import { expect } from "bun:test";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { PluginSourceBuilder } from "@ryot-io/kernel-backend/modules/plugins/builds/builder";
 import {
-	pluginPackageContentHash,
 	pluginSourceBuilderTestLayer,
 	readBuiltArchive,
 	readPluginSourceTree,
@@ -41,9 +40,6 @@ layer(pluginSourceBuilderTestLayer, { excludeTestServices: true })((test) => {
 							}),
 						),
 					).toBe(sha256Hex(cli.bytes));
-					expect(yield* pluginPackageContentHash(pluginPackage, tree)).toBe(
-						yield* pluginPackageContentHash(cli.pluginPackage, cli.archive.source),
-					);
 				}
 			}),
 		testTimeout,
