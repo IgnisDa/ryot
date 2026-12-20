@@ -432,7 +432,8 @@ export class Folds extends Context.Service<Folds>()(
 			/**
 			 * Builds the runs of one fold's pending subjects from their stored state, without locks: a
 			 * stored change keeps its image before, its image after is the event now while it still
-			 * belongs to the subject, and a change whose two images are equal drops out of the list.
+			 * belongs to the subject. Replay a creation followed by deletion because the fold may have
+			 * written the event and still need to record its removal.
 			 */
 			const prepare = Effect.fnUntraced(function* (
 				userId: UserId,
@@ -514,7 +515,15 @@ export class Folds extends Context.Service<Folds>()(
 						const list = changes.flatMap(({ after, before }) =>
 							jsonValueEquals(before, after) ? [] : [{ after, before }],
 						);
-						if (!own.replay && absorbed.length === 0 && list.length <= FOLD_LIMITS.inputChanges) {
+						const createdThenDeleted = changes.some(
+							({ after, before }) => before === null && after === null,
+						);
+						if (
+							!own.replay &&
+							!createdThenDeleted &&
+							absorbed.length === 0 &&
+							list.length <= FOLD_LIMITS.inputChanges
+						) {
 							const incremental = { ...replay, changes: list };
 							const cost = costOf(incremental);
 							if (cost !== null) {

@@ -55,6 +55,8 @@ it.live("restores a deleted automatic completion as deleted and keeps a remainin
 		const completion = yield* waitForEventWithSchema(source.client, deleted.id, "complete");
 		yield* source.client.call((c) => c.events.delete({ params: { eventId: completion.id } }));
 		yield* waitForEventProjections(source.client);
+		const sourceEvents = yield* listEventsForEntity(source.client, deleted.id, undefined, 100);
+		expect(sourceEvents.some(({ eventSchemaSlug }) => eventSchemaSlug === "complete")).toBe(false);
 		const { bytes } = yield* exportAndDownloadBackup(source.client);
 		yield* deleteUserAndWait(source.userId);
 		assertCompleted((yield* restoreBackup(target.client, bytes)).run, "Media fold value restore");

@@ -1340,7 +1340,7 @@ layer(testLayer)((test) => {
 		"keeps evidence of a calculated event deletion until replay records the correction",
 		() =>
 			Effect.gen(function* () {
-				const { first, installed } = yield* setup();
+				const { first, recorded, installed } = yield* setup();
 				const { pluginId } = installed;
 				const backup = yield* BackupExportRepository.make;
 				const unsettled = backup.hasUnsettledCalculatedEvents(userId);
@@ -1362,6 +1362,7 @@ layer(testLayer)((test) => {
 				yield* write((transaction) => changeValue(transaction, pluginId, replacement.id, null));
 				expect(yield* unsettled).toBe(true);
 				yield* runFoldJob(pluginId, [first]);
+				expect(recorded.at(-1)?.changes).toBeNull();
 				expect(yield* unsettled).toBe(false);
 			}),
 		testTimeout,

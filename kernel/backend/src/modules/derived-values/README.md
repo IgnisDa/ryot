@@ -88,8 +88,9 @@ pending. Every fold runs on the background lane.
 
 A fold job:
 
-1. Reads its pending subjects' rows, absorbed values and stored changes without locks. A change whose
-   images are equal drops out. A subject replays when its row has `replay` set, it holds absorbed
+1. Reads its pending subjects' rows, absorbed values and stored changes without locks. Equal event images
+   drop out. If both images are absent, the subject replays so the fold can record the deletion of
+   an event it created. A subject also replays when its row has `replay` set, it holds absorbed
    values, or its change list exceeds 500 events or the input bound.
 2. Runs the script with no transaction open.
 3. In a short transaction, locks the subjects' entity rows (as every event write does first) and
