@@ -23,13 +23,20 @@ const tmdbNames: Readonly<Record<string, string>> = {
 	Greek: "el",
 	Khmer: "km",
 	Oriya: "or",
+	Sotho: "st",
 	Nepali: "ne",
+	Gaelic: "gd",
 	Punjabi: "pa",
 	Swahili: "sw",
 	Mandarin: "zh",
+	Moldavian: "ro",
+	Sinhalese: "si",
 	Cantonese: "yue",
+	Letzeburgesch: "lb",
 	"No Language": "zxx",
 	"Dutch; Flemish": "nl",
+	"Catalan; Valencian": "ca",
+	"Haitian; Haitian Creole": "ht",
 };
 
 const migrate = Effect.fn("migrateOriginalLanguages")(function* (

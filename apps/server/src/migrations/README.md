@@ -19,9 +19,9 @@ User-authored data migrates fully. Provider data migrates only when user data re
 New entities use the schema's `content_generation = 1` default. Canonical name or property changes during conflict updates, description normalization, and asset rewriting advance that generation only when the stored content changes; ownership and success-timestamp changes alone do not. `populated_at` records successful base details, not full related completion. All migrated `related_populated_at`, `related_population_generation`, and `related_population_started_at` values remain unset: V1 inventories and credits do not prove that every V2 related page and sweep finished or identify an active V2 sweep. Existing relationships remain available while a lazy full ensure reconstructs missing related data. No enrichment requests or failure history are synthesized; `entity_enrichment_request` stays empty. V1 translations remain omitted, including cached overlays, because they have no matching source content generation or declared per-schema selected-property provenance. Runtime translations must record the entity's current `source_content_generation`.
 
 Original-language conversion joins retained metadata IDs only, restricted to TMDB/TVDB movies and
-shows with nonblank V1 values. It writes canonical ISO codes, including known provider labels for
-Cantonese, Oriya (Odia, `or`), Dutch; Flemish (`nl`), and No Language. Unknown or ambiguous names leave the language unset
-and are reported as `original-language-unmapped`. This known source value can be retained on a
+shows with nonblank V1 values. It writes canonical ISO codes, including TMDB labels that are not ISO
+names, such as Cantonese, Oriya (Odia, `or`), Moldavian (`ro`) and No Language. Unknown or ambiguous
+names leave the language unset and are reported as `original-language-unmapped`. This known source value can be retained on a
 skeleton without marking its other details populated. The value update, generation advance,
 warning, and completion report commit atomically; a completed phase preserves subsequent edits.
 Historical timestamps remain unchanged.
