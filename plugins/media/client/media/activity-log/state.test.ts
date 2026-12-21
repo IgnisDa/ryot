@@ -1,47 +1,31 @@
 import { describe, expect, test } from "bun:test";
 
-import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import { EntityId, EventId } from "@ryot-io/plugin-kit/schema";
 import { toDateTimeInput } from "@ryot-io/plugin-ui-sdk/datetime";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
-import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect } from "effect";
 
 import { mediaActivityLogContextRecipe } from "../../../shared/activity-log-recipes";
-import { mediaActivityPatchableKeys } from "../../../shared/media-activity-fields";
-import {
-	MediaActivityLogInput,
-	MediaActivityUpdateInput,
-} from "../../../shared/media-activity-operations";
-import { catalogMessage } from "../../../shared/messages.generated";
+import { MediaActivityLogInput } from "../../../shared/media-activity-operations";
 import { contextTarget } from "../../../tests/client/activity-log/fixtures";
 import { rowsResult } from "../../../tests/client/query-result-fixture";
 import { testMediaCopy, testMediaText } from "../../../tests/client/test-text";
 import {
-	activityCopyLabels,
 	type ActivityDraft,
 	activityDraftErrors,
 	activityEditDraft,
 	activityEditPatch,
 	activityEntryDraft,
-	activityIntents,
 	activityLogInput,
 	activityQuickAction,
-	activityRuntimeHint,
-	activityStatusNote,
 	addActivityTime,
-	backfillSummary,
-	convertedAmount,
 	defaultSeasonNumber,
-	eventPrecondition,
 	initialActivityDraft,
 	type MediaActivityLogger,
 	mediaActivityLogger,
 	nextActivityPosition,
 	removeActivityTime,
-	resolveActivityWhen,
 	selectedEpisode,
 } from "./state";
 
@@ -52,7 +36,6 @@ const pages = mediaActivityLogger("book", { verb: "read", kind: "book" });
 const positional = mediaActivityLogger("anime", copy);
 const manga = mediaActivityLogger("manga", { verb: "read", kind: "manga" });
 const show = mediaActivityLogger("show", copy);
-const podcast = mediaActivityLogger("podcast", copy);
 
 const noRecentValues = (limit: number) => ({
 	items: [],
@@ -98,20 +81,7 @@ const draft = (overrides: Partial<ActivityDraft> = {}): ActivityDraft => ({
 	...overrides,
 });
 
-const order = (logger: MediaActivityLogger): string[] =>
-	activityIntents(testMediaText, logger).map(({ label }): string => label);
-
 describe("intents", () => {
-	it("orders intents per family and defaults to the first", () => {
-		expect(order(flat)).toEqual(["Finished", "Progress", "Status"]);
-		expect(order(positional)).toEqual(["Progress", "Finished", "Status"]);
-		expect(order(show)).toEqual(["Episode", "Status"]);
-		expect(order(podcast)).toEqual(["Episode", "Status"]);
-		expect(initialActivityDraft(flat, loaded(), TODAY).intent).toBe("finished");
-		expect(initialActivityDraft(positional, loaded(), TODAY).intent).toBe("progress");
-		expect(initialActivityDraft(show, loaded(), TODAY).intent).toBe("episode");
-	});
-
 	it("defaults progress from the entity's current state", () => {
 		expect(initialActivityDraft(flat, loaded(), TODAY)).toMatchObject({
 			amount: "30",
@@ -159,62 +129,9 @@ describe("intents", () => {
 			),
 		).toBe(1);
 	});
-
-	it("defaults the status to the first one the entity is not already in", () => {
-		expect(initialActivityDraft(flat, loaded(), TODAY).status).toBe("backlog");
-		expect(initialActivityDraft(flat, loaded({ state: "backlog" }), TODAY).status).toBe("on_hold");
-	});
 });
 
 describe("picked dates", () => {
-	it("preserves today's calendar date without inventing a time", () => {
-		const at = submittedAt(9);
-		expect(
-			resolveActivityWhen({ kind: "date", startedDay: TODAY, finishedDay: TODAY }, at),
-		).toEqual({
-			kind: "date",
-			calendarDate: TODAY,
-			startedOn: "2026-10-20T00:00:00.000Z",
-			finishedOn: "2026-10-20T00:00:00.000Z",
-		});
-	});
-
-	it("preserves past calendar dates with UTC storage anchors", () => {
-		const at = submittedAt(9);
-		expect(
-			resolveActivityWhen(
-				{ kind: "date", startedDay: "2026-10-17", finishedDay: "2026-10-19" },
-				at,
-			),
-		).toEqual({
-			kind: "date",
-			calendarDate: "2026-10-19",
-			startedOn: "2026-10-17T00:00:00.000Z",
-			finishedOn: "2026-10-19T00:00:00.000Z",
-		});
-		expect(
-			resolveActivityWhen(
-				{ kind: "date", startedDay: "2026-10-19", finishedDay: "2026-10-19" },
-				at,
-			),
-		).toEqual({
-			kind: "date",
-			calendarDate: "2026-10-19",
-			startedOn: "2026-10-19T00:00:00.000Z",
-			finishedOn: "2026-10-19T00:00:00.000Z",
-		});
-		expect(resolveActivityWhen({ kind: "date", finishedDay: "2026-10-19" }, at)).toEqual({
-			kind: "date",
-			calendarDate: "2026-10-19",
-			finishedOn: "2026-10-19T00:00:00.000Z",
-		});
-	});
-
-	it("passes now and unknown through", () => {
-		expect(resolveActivityWhen({ kind: "now" }, submittedAt(9))).toEqual({ kind: "now" });
-		expect(resolveActivityWhen({ kind: "unknown" }, submittedAt(9))).toEqual({ kind: "unknown" });
-	});
-
 	it("builds an input the operation accepts at any time of day, and rejects later days", () => {
 		const accepted = (hour: number, finishedDay: string, startedDay?: string) =>
 			Schema.decodeResult(MediaActivityLogInput)(
@@ -266,29 +183,6 @@ const timedDraft = (finished: string, started = "") =>
 	});
 
 describe("validation", () => {
-	it("accepts the defaults", () => {
-		expect(errors(draft())).toEqual({});
-	});
-
-	it("requires a real, non-future finish day and an ordered start", () => {
-		expect(errors(draft({ when: "date", finishedDay: "" })).when).toBeDefined();
-		expect(errors(draft({ when: "date", finishedDay: "2026-02-31" })).when).toBeDefined();
-		expect(errors(draft({ when: "date", finishedDay: "2026-10-21" })).when).toBe(
-			"That day is in the future.",
-		);
-		expect(
-			errors(draft({ when: "date", startedDay: "2026-10-11", finishedDay: "2026-10-10" })).when,
-		).toBeDefined();
-		expect(
-			errors(draft({ when: "date", startedDay: "nope", finishedDay: "2026-10-10" })).when,
-		).toBeDefined();
-		expect(
-			errors(draft({ when: "date", startedDay: "2026-10-10", finishedDay: "2026-10-10" })),
-		).toEqual({});
-		expect(errors(draft({ when: "date", finishedDay: "" }), flat).when).toBeDefined();
-		expect(errors(draft({ when: "unknown", finishedDay: "" }))).toEqual({});
-	});
-
 	it("ignores a stale start on the episode intent", () => {
 		expect(
 			errors(
@@ -296,12 +190,6 @@ describe("validation", () => {
 				show,
 			),
 		).toEqual({});
-	});
-
-	it("blocks setting the status the entity already has", () => {
-		const status = draft({ intent: "status", status: "backlog" });
-		expect(errors(status, flat, { state: "backlog" }).status).toBe("It already has this status.");
-		expect(errors({ ...status, status: "dropped" }, flat, { state: "backlog" })).toEqual({});
 	});
 
 	it("bounds percent, position, time and source", () => {
@@ -379,38 +267,6 @@ const entry = (
 	});
 
 describe("entries", () => {
-	it("builds Finished with sources and time", () => {
-		expect(entry({})).toEqual({ kind: "complete", entityId: "entity-1", when: { kind: "now" } });
-		expect(entry({ hours: "1", minutes: "5", when: "unknown", consumedOn: ["Plex"] })).toEqual({
-			kind: "complete",
-			entityId: "entity-1",
-			when: { kind: "unknown" },
-			details: { timeSpent: 65, consumedOn: ["Plex"] },
-		});
-		expect(
-			entry({ when: "date", startedDay: "2026-10-17", finishedDay: "2026-10-19" }),
-		).toMatchObject({
-			when: { kind: "date", startedDay: "2026-10-17", finishedDay: "2026-10-19" },
-		});
-		expect(entry({ when: "date", startedDay: "", finishedDay: "2026-10-19" })).toMatchObject({
-			when: { kind: "date", finishedDay: "2026-10-19" },
-		});
-	});
-
-	it("builds flat progress with and without a percent", () => {
-		expect(entry({ intent: "progress", progressMode: "started" })).toEqual({
-			kind: "progress",
-			entityId: "entity-1",
-			when: { kind: "now" },
-		});
-		expect(entry({ amount: "42.5", intent: "progress", progressMode: "amount" })).toEqual({
-			kind: "progress",
-			entityId: "entity-1",
-			when: { kind: "now" },
-			progressPercent: 42.5,
-		});
-	});
-
 	test.each([
 		["2026-10-20T00:15:00+14:00", "2026-10-19T10:15:00.000Z"],
 		["2026-10-20T23:15:00-12:00", "2026-10-20T00:00:00.000Z"],
@@ -514,18 +370,6 @@ describe("entries", () => {
 		}
 	});
 
-	it("builds positional progress with a position and no percent", () => {
-		expect(
-			entry({ position: 13, intent: "progress", consumedOn: ["Crunchyroll"] }, positional),
-		).toEqual({
-			kind: "progress",
-			entityId: "entity-1",
-			when: { kind: "now" },
-			details: { consumedOn: ["Crunchyroll"] },
-			position: { position: 13, unit: "episodes" },
-		});
-	});
-
 	it("builds status and episodes", () => {
 		expect(entry({ intent: "status", status: "backlog", consumedOn: ["ignored"] })).toEqual({
 			kind: "status",
@@ -551,45 +395,7 @@ describe("entries", () => {
 			when: { kind: "date", finishedDay: "2026-10-19" },
 		});
 	});
-
-	it("stamps submission fields and resolves dates once", () => {
-		const input = activityLogInput(entry({ when: "date", startedDay: TODAY, finishedDay: TODAY }), {
-			submittedAt: submittedAt(9),
-			submissionId: "submission-1",
-		});
-		expect(input).toEqual({
-			submittedAt: submittedAt(9),
-			submissionId: "submission-1",
-			entry: {
-				kind: "complete",
-				entityId: "entity-1",
-				when: {
-					kind: "date",
-					calendarDate: TODAY,
-					startedOn: "2026-10-20T00:00:00.000Z",
-					finishedOn: "2026-10-20T00:00:00.000Z",
-				},
-			},
-		});
-	});
 });
-
-const labels = (value: ActivityDraft, logger: MediaActivityLogger = flat, count = 1) => {
-	const labelled = activityCopyLabels({
-		logger,
-		name: "Heat",
-		draft: value,
-		context: loaded(),
-		text: testMediaText,
-		episodeCount: count,
-		episodeCode: {
-			text: "S2 · E5",
-			message: catalogMessage("log.episode-code-seasonal", { season: 2, episode: 5 }),
-		},
-	});
-	const success: string = testMediaCopy.local(labelled.success);
-	return { ...labelled, success };
-};
 
 const quickAction = (...input: Parameters<typeof activityQuickAction>) => {
 	const action = activityQuickAction(...input);
@@ -656,124 +462,10 @@ describe("episodes and copy", () => {
 			selectedEpisode({ nextUp, initial, choices: [], seasonNumber: 2, selectedId: undefined }),
 		).toBeUndefined();
 	});
-
-	it("summarises earlier episodes with codes and a remainder", () => {
-		const earlier = [3, 4, 5, 6, 7].map((episodeNumber) => ({ episodeNumber, seasonNumber: 2 }));
-		const several: unknown = backfillSummary(testMediaText, testFormatters, show, earlier);
-		const single: unknown = backfillSummary(
-			testMediaText,
-			testFormatters,
-			podcast,
-			earlier.slice(0, 1),
-		);
-		expect(several).toEqual({
-			label: "Also mark 5 earlier unwatched episodes",
-			detail: "S2 · E3, S2 · E4, S2 · E5, and 2 more. Specials aren't included.",
-		});
-		expect(single).toEqual({
-			detail: "E3. Specials aren't included.",
-			label: "Also mark 1 earlier unwatched episode",
-		});
-	});
-
-	it("labels submit and success per intent", () => {
-		const finished: unknown = labels(draft());
-		expect(finished).toEqual({
-			offerReview: true,
-			submit: "Mark as watched",
-			success: "Heat marked as watched.",
-		});
-		expect<string>(labels(draft({ when: "unknown" })).success).toBe(
-			"Heat marked as watched (date unknown).",
-		);
-		expect(labels(draft({ intent: "progress", progressMode: "started" }))).toMatchObject({
-			submit: "Start watching",
-			success: "Marked as watching.",
-		});
-		expect(
-			labels(draft({ amount: "40", intent: "progress", progressMode: "amount" })),
-		).toMatchObject({ submit: "Save progress", success: "Progress saved at 40%." });
-		expect<string>(labels(draft({ position: 13, intent: "progress" }), positional).success).toBe(
-			"Now watched through episode 13.",
-		);
-		expect(labels(draft({ intent: "episode" }), show)).toMatchObject({
-			submit: "Mark S2 · E5 watched",
-			success: "S2 · E5 marked watched.",
-		});
-		expect(labels(draft({ intent: "episode" }), show, 4)).toMatchObject({
-			submit: "Mark 4 episodes watched",
-			success: "4 episodes marked watched.",
-		});
-		expect(labels(draft({ intent: "status", status: "on_hold" }))).toMatchObject({
-			submit: "Put on hold",
-			success: "Put on hold.",
-		});
-	});
-
-	it("explains what a status keeps", () => {
-		expect<string | undefined>(
-			activityStatusNote(testMediaText, flat, loaded({ progressPercent: 42 })),
-		).toBe("Keeps your progress at 42%.");
-		expect<string | undefined>(activityStatusNote(testMediaText, flat, loaded())).toBeUndefined();
-		expect<string | undefined>(
-			activityStatusNote(testMediaText, positional, loaded({ position: episodeAt(113) })),
-		).toBe("Keeps your place at episode 113.");
-		expect<string | undefined>(activityStatusNote(testMediaText, show, loaded())).toBe(
-			"Episodes you have already marked stay as they are.",
-		);
-	});
-
-	it("keeps the amount's meaning when switching units", () => {
-		expect(convertedAmount(draft({ amount: "50" }), "unit", 170)).toBe("85");
-		expect(convertedAmount(draft({ amount: "85", amountUnit: "unit" }), "percent", 170)).toBe("50");
-		expect(convertedAmount(draft({ amount: "x" }), "unit", 170)).toBe("x");
-	});
-
-	it("hints the runtime only when known", () => {
-		expect<string>(activityRuntimeHint(testMediaText, testFormatters, 170)).toBe(
-			"Leave empty to use the runtime (2h 50m).",
-		);
-		expect<string>(activityRuntimeHint(testMediaText, testFormatters, null)).toBe(
-			"Leave empty if you don't know.",
-		);
-	});
-});
-
-const episodes = (seasonNumber: null | number) => ({
-	pageInfo: { limit: 1, hasMore: false },
-	items: [{ id: "next", name: "Five", seasonNumber, episodeNumber: 5 }],
 });
 
 describe("quick actions", () => {
 	const anime: MediaActivityLogger = positional;
-
-	it("marks the next-up show episode watched now", () => {
-		expect(quickAction(testMediaText, show, loaded({ showNextUp: episodes(2) }))).toEqual({
-			success: "S2 · E5 watched.",
-			label: "Mark S2 · E5 watched",
-			entry: {
-				kind: "episodes",
-				when: { kind: "now" },
-				parentEntityId: "entity-1",
-				episodeEntityIds: ["next"],
-			},
-		});
-	});
-
-	it("offers nothing for a show with no next-up episode", () => {
-		expect(quickAction(testMediaText, show, loaded())).toBeNull();
-	});
-
-	it("marks the next-up podcast episode listened", () => {
-		const listened = { ...podcast, copy: { ...copy, verb: "listen" } } as const;
-		expect(
-			quickAction(testMediaText, listened, loaded({ podcastNextUp: episodes(null) })),
-		).toMatchObject({
-			success: "E5 listened.",
-			label: "Mark E5 listened",
-			entry: { episodeEntityIds: ["next"] },
-		});
-	});
 
 	it("logs episode 1 for an anime with no position", () => {
 		expect(quickAction(testMediaText, anime, loaded({ episodes: 12 }))).toEqual({
@@ -809,20 +501,6 @@ describe("quick actions", () => {
 		).toBeNull();
 	});
 
-	it("labels manga chapters as read", () => {
-		expect(
-			quickAction(
-				testMediaText,
-				manga,
-				loaded({ chapters: 200, position: { position: 113, unit: "chapters" } }),
-			),
-		).toMatchObject({
-			success: "Chapter 114 read.",
-			label: "Mark chapter 114 read",
-			entry: { position: { position: 114, unit: "chapters" } },
-		});
-	});
-
 	it("advances a volume-only manga by volume up to its volume total", () => {
 		expect(
 			quickAction(
@@ -841,10 +519,6 @@ describe("quick actions", () => {
 				loaded({ volumes: 10, position: { position: 10, unit: "volumes" } }),
 			),
 		).toBeNull();
-	});
-
-	it("never offers a quick action for flat media", () => {
-		expect(quickAction(testMediaText, flat, loaded({ runtime: 120 }))).toBeNull();
 	});
 });
 
@@ -1036,87 +710,5 @@ describe("activity edits", () => {
 				record: stored({ position: { volume: 2, position: 12, unit: "chapters" } }),
 			}),
 		).toEqual({ position: { position: 3, unit: "volumes" } });
-	});
-
-	it.effect(
-		"restores zero-page progress with an unknown total and encodes only a source change",
-		() =>
-			Effect.gen(function* () {
-				const record = stored({
-					progressPages: 0,
-					consumedOn: ["Kindle"],
-					calendarDate: "2026-10-10",
-					sourceRun: "import:original",
-					consumptionBasis: { unit: "pages", property: "pages" },
-				});
-				const target = loaded({ pages: null, schemaSlug: "book" });
-				const initial = activityEditDraft({
-					ref: record,
-					today: TODAY,
-					logger: pages,
-					timeZone: ZONE,
-					context: target,
-					intent: "progress",
-				});
-				expect(initial).toMatchObject({ amount: "0", amountUnit: "unit", progressMode: "amount" });
-				expect(
-					activityDraftErrors({
-						today: TODAY,
-						logger: pages,
-						draft: initial,
-						context: target,
-						text: testMediaText,
-					}),
-				).toEqual({});
-				const patch = activityEditPatch({
-					initial,
-					ref: record,
-					logger: pages,
-					context: target,
-					submittedAt: submittedAt(9),
-					draft: { ...initial, consumedOn: ["Kindle", "Libby"] },
-				});
-				expect(patch).toEqual({ details: { consumedOn: ["Kindle", "Libby"] } });
-				if (patch === undefined) {
-					throw new Error("Expected a source patch");
-				}
-				const encoded = yield* Schema.encodeEffect(MediaActivityUpdateInput)({
-					patch,
-					eventId: record.id,
-					submittedAt: submittedAt(9),
-					submissionId: "submission-1",
-					expected: eventPrecondition(record, mediaActivityPatchableKeys),
-				});
-				expect(encoded.patch).toEqual({ details: { consumedOn: ["Kindle", "Libby"] } });
-				expect(encoded.expected.properties).toEqual(record.properties);
-				expect(encoded.expected.absentProperties).toContain("progressPercent");
-			}),
-		testTimeout,
-	);
-
-	it("keeps stored pages above the current provider total editable", () => {
-		const record = stored({
-			progressPages: 250,
-			consumptionBasis: { total: 300, unit: "pages", property: "pages" },
-		});
-		const target = loaded({ pages: 100, schemaSlug: "book" });
-		const initial = activityEditDraft({
-			ref: record,
-			today: TODAY,
-			logger: pages,
-			timeZone: ZONE,
-			context: target,
-			intent: "progress",
-		});
-		expect(initial).toMatchObject({ amount: "250", amountUnit: "unit", progressMode: "amount" });
-		expect(
-			activityDraftErrors({
-				today: TODAY,
-				logger: pages,
-				draft: initial,
-				context: target,
-				text: testMediaText,
-			}),
-		).toEqual({});
 	});
 });

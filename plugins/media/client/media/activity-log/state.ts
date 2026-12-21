@@ -514,10 +514,7 @@ export const activityEntryDraft = (input: {
 	return { ...details, entityId, kind: "complete", when: whenDraft(draft) };
 };
 
-export const resolveActivityWhen = (
-	when: ActivityWhenDraft,
-	submittedAt: string,
-): MediaActivityWhen => {
+const resolveActivityWhen = (when: ActivityWhenDraft, submittedAt: string): MediaActivityWhen => {
 	if (when.kind === "instant") {
 		const finishedOn = Math.min(Date.parse(when.finishedOn), Date.parse(submittedAt));
 		const startedOn =

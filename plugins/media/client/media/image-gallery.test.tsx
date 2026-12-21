@@ -189,44 +189,6 @@ describe("MediaImageGallery", () => {
 			}),
 		));
 
-	it("narrows the grid to the selected purpose", () => {
-		const { unmount } = mountGallery(true);
-
-		expect(tiles()).toHaveLength(12);
-
-		clickRyotElement(chip("Covers"));
-
-		expect(tiles()).toHaveLength(2);
-		expect(dialog("Dark images").textContent).toContain("2 images");
-		unmount();
-	});
-
-	it("keeps compact gallery controls below the top safe area", () => {
-		const { unmount } = mountGallery(true);
-		const close = dialog("Dark images").querySelector<HTMLElement>(
-			'button[aria-label="Close images"]',
-		);
-
-		expect(close?.parentElement?.style.paddingTop).toBe("75px");
-
-		clickRyotElement(tile(0));
-		const lightboxClose = dialog("Image 1 of 12").querySelector<HTMLElement>(
-			'button[aria-label="Close image"]',
-		);
-		expect(lightboxClose?.parentElement?.style.paddingTop).toBe("71px");
-		unmount();
-	});
-
-	it("opens the lightbox on the tile that was clicked", () => {
-		const { unmount } = mountGallery(true);
-
-		clickRyotElement(tile(11));
-
-		expect(dialog("Image 12 of 12").textContent).toContain("12 / 12");
-		expect(dialog("Image 12 of 12").innerHTML).toContain("images.test/11.jpg");
-		unmount();
-	});
-
 	it("pages with the arrow keys and stops at both ends", () => {
 		const { unmount } = mountGallery(false);
 

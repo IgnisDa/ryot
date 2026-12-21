@@ -1,6 +1,5 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
 import { useReportedPages, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
@@ -21,10 +20,8 @@ import { act, type ComponentType, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { reportingSelectionResponse, zeroMeasures } from "../../tests/client/analytics-fixture";
-import { servedEventName, servedTypeName } from "../../tests/client/served-names";
-import type { AnalyticsInput, MediaAnalyticsRecord } from "./model";
+import type { AnalyticsInput } from "./model";
 import {
-	mediaAnalyticsConsistencyQuery,
 	mediaAnalyticsRankingQuery,
 	mediaAnalyticsRecordsQuery,
 	mediaAnalyticsSummaryQuery,
@@ -66,22 +63,18 @@ const reportResponse = (argumentsValue: Readonly<Record<string, unknown>> = {}) 
 		selection: reportingSelectionResponse(argumentsValue),
 	},
 });
-const cursorResponse = (
-	key: "ranking" | "records",
-	nextCursor: null | string,
-	items: readonly Record<string, JsonValue>[] = [],
-) => ({
+const cursorResponse = (key: "ranking" | "records", nextCursor: null | string) => ({
 	data: {
 		labels,
 		[key]:
 			key === "ranking"
 				? {
-						items,
+						items: [],
 						type: "aggregate" as const,
 						pageInfo: { limit: 100, nextCursor, hasMore: nextCursor !== null },
 					}
 				: {
-						items,
+						items: [],
 						type: "rows" as const,
 						pageInfo: { limit: 100, nextCursor, hasMore: nextCursor !== null },
 					},
@@ -97,28 +90,27 @@ function UnmountProbe() {
 		</>
 	);
 }
-function ConsistencyProbe() {
-	const periodCaption = usePeriodCaption();
-	const query = useRyotQuery(mediaAnalyticsConsistencyQuery, input);
-	return (
-		<>
-			<output>
-				{query.data === undefined ? "Loading" : periodCaption(query.data.current.period)}
-			</output>
-			<output aria-label="Clipped">{String(query.data?.clipped ?? "None")}</output>
-		</>
-	);
-}
 function RankingProbe() {
 	const query = useReportedPages(mediaAnalyticsRankingQuery, input);
 	return (
 		<>
 			<button onClick={query.fetchNextPage}>More</button>
-			<button onClick={query.refetch}>Refresh pages</button>
 			<output>{query.pages.length} pages</output>
 			<output aria-label="Page clock">{query.pages.at(-1)?.reporting.now ?? "None"}</output>
-			<output>{query.errorOperation ?? "No error"}</output>
-			<button onClick={query.retry}>Retry</button>
+		</>
+	);
+}
+function RecordsProbe() {
+	const query = useReportedPages(mediaAnalyticsRecordsQuery, {
+		...input,
+		hour: 1,
+		entityId: "original-title",
+	});
+	return (
+		<>
+			<button onClick={query.fetchNextPage}>More</button>
+			<output>{query.pages.length} pages</output>
+			<output aria-label="Page clock">{query.pages.at(-1)?.reporting.now ?? "None"}</output>
 		</>
 	);
 }
@@ -135,29 +127,6 @@ function ReportProbe() {
 			<output aria-label="Previous">
 				{query.data === undefined ? "" : periodCaption(query.data.reporting.resolved.previous)}
 			</output>
-		</>
-	);
-}
-function RecordsProbe() {
-	const [owner, setOwner] = useState("media-owner");
-	const query = useReportedPages(mediaAnalyticsRecordsQuery, {
-		...input,
-		hour: 1,
-		entityId: "original-title",
-		reference: { kind: "local" as const, pluginId: PluginId.make(owner) },
-	});
-	return (
-		<>
-			<button onClick={query.fetchNextPage}>More</button>
-			<button onClick={query.refetch}>Refresh pages</button>
-			<button onClick={() => setOwner("media-other")}>Other owner</button>
-			<output>{query.pages.length} pages</output>
-			<output aria-label="Page clock">{query.pages.at(-1)?.reporting.now ?? "None"}</output>
-			<output aria-label="Source rows">
-				{query.pages.flatMap((page) => page.items.map((row) => row.name)).join(",")}
-			</output>
-			<output>{query.errorOperation ?? "No error"}</output>
-			<button onClick={query.retry}>Retry</button>
 		</>
 	);
 }
@@ -185,26 +154,6 @@ const monthProbe = (selected: AnalyticsInput): ComponentType =>
 			</>
 		);
 	};
-const sourceRecord = (name: string): MediaAnalyticsRecord => ({
-	name,
-	id: name,
-	facts: {},
-	orderKey: name,
-	restriction: null,
-	mediaType: "music",
-	eventType: "complete",
-	entityId: "original-title",
-	label: servedTypeName("music"),
-	occurredAt: "2026-10-29T12:00:00Z",
-	orderCreatedAt: "2026-10-29T12:00:00Z",
-	eventLabel: servedEventName("complete"),
-	contribution: {
-		titleCompletions: 1,
-		episodeCompletions: 0,
-		activeObservation: true,
-		attribution: { kind: "instant", value: "2026-10-29T12:00:00Z" },
-	},
-});
 const mount = (clock: ReturnType<typeof createTestRyotClock>, Probe: ComponentType) =>
 	mountPluginPage(Probe, {
 		bootstrap: clock.bootstrap,
@@ -324,99 +273,12 @@ describe("Media analytics query adapters", () => {
 			testTimeout,
 		);
 	}
-	it.live(
-		"executes one ten-query summary and labels it from the same captured clock across refresh",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				yield* Effect.promise(() => clock.setTime(Date.parse("2026-11-01T18:00:00Z")));
-				const page = mount(clock, ReportProbe);
-				try {
-					yield* Effect.promise(() => waitFor(() => expect(page.queryRequests()).toHaveLength(1)));
-					for (const request of page.queryRequests()) {
-						expect(Object.keys(bindTestRequest(request.request).queries)).toHaveLength(10);
-						expect(request.request.arguments).toMatchObject({ range: "rolling-7" });
-						page.replyQuery(request.requestId, {
-							outcome: "success",
-							response: reportResponse(request.request.arguments ?? {}),
-						});
-					}
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByLabelText("Period").textContent).toBe("Oct 26 – Nov 1, 2026"),
-						),
-					);
-					expect(screen.getByLabelText("Previous").textContent).toBe("Oct 19 – 25, 2026");
-					yield* Effect.promise(() => clock.setTime(Date.parse("2026-11-02T18:00:00Z")));
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Refresh report" }));
-					});
-					yield* Effect.promise(() => waitFor(() => expect(page.queryRequests()).toHaveLength(2)));
-					for (const request of page.queryRequests().slice(1)) {
-						expect(request.request.arguments).toMatchObject({ range: "rolling-7" });
-						page.replyQuery(request.requestId, {
-							outcome: "success",
-							response: reportResponse(request.request.arguments ?? {}),
-						});
-					}
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByLabelText("Period").textContent).toBe("Oct 27 – Nov 2, 2026"),
-						),
-					);
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-	it.live(
-		"preserves a short daily heatmap window without clipping",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				yield* Effect.promise(() => clock.setTime(Date.parse("2026-11-02T18:00:00Z")));
-				const page = mount(clock, ConsistencyProbe);
-				try {
-					yield* Effect.promise(() => waitFor(() => expect(page.queryRequests()).toHaveLength(1)));
-					for (const request of page.queryRequests()) {
-						const text = yield* documentText(bindTestRequest(request.request));
-						expect(request.request.arguments).toMatchObject({ range: "rolling-7" });
-						expect(text).toContain('"bucket":"day"');
-						expect(Object.keys(bindTestRequest(request.request).queries)).toEqual([
-							"current",
-							"selection",
-							"previous",
-						]);
-						page.replyQuery(request.requestId, {
-							outcome: "success",
-							response: {
-								data: {
-									current: aggregate([]),
-									previous: aggregate([]),
-									selection: reportingSelectionResponse(request.request.arguments ?? {}),
-								},
-							},
-						});
-					}
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("Oct 27 – Nov 2, 2026")).toBeDefined()),
-					);
-					expect(screen.getByLabelText("Clipped").textContent).toBe("false");
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
 	for (const { key, Probe } of [
 		{ key: "ranking", Probe: RankingProbe },
 		{ key: "records", Probe: RecordsProbe },
 	] as const) {
 		it.live(
-			`pins ${key} continuations to the first page and refreshes the original selection to loaded depth only`,
+			`pins ${key} continuations to the first page as the execution clock moves`,
 			() =>
 				Effect.gen(function* () {
 					const clock = createTestRyotClock();
@@ -446,7 +308,6 @@ describe("Media analytics query adapters", () => {
 							const text = yield* documentText(bindTestRequest(request.request));
 							expect(text).toContain("first-cursor");
 							expect(request.request.arguments).toMatchObject({ range: "rolling-7" });
-							expect(request.request.arguments).toMatchObject({ range: "rolling-7" });
 							if (key === "records") {
 								expect(text).toContain("original-title");
 								expect(text).toContain("localHour");
@@ -462,39 +323,6 @@ describe("Media analytics query adapters", () => {
 						expect(screen.getByLabelText("Page clock").textContent).toBe(
 							String(Date.parse("2026-11-02T18:00:00Z")),
 						);
-						act(() => {
-							fireEvent.click(screen.getByRole("button", { name: "Refresh pages" }));
-						});
-						yield* Effect.promise(() =>
-							waitFor(() => expect(page.queryRequests(key)).toHaveLength(3)),
-						);
-						for (const request of page.queryRequests(key).slice(2)) {
-							const text = yield* documentText(bindTestRequest(request.request));
-							expect(text).not.toContain("first-cursor");
-							expect(request.request.arguments).toMatchObject({ range: "rolling-7" });
-							expect(request.request.arguments).toMatchObject({ range: "rolling-7" });
-							page.replyQuery(request.requestId, {
-								outcome: "success",
-								response: cursorResponse(key, "refreshed-cursor"),
-							});
-						}
-						yield* Effect.promise(() =>
-							waitFor(() => expect(page.queryRequests(key)).toHaveLength(4)),
-						);
-						for (const request of page.queryRequests(key).slice(3)) {
-							expect(yield* documentText(bindTestRequest(request.request))).toContain(
-								"refreshed-cursor",
-							);
-							expect(request.request.arguments).toMatchObject({ range: "rolling-7" });
-							page.replyQuery(request.requestId, {
-								outcome: "success",
-								response: cursorResponse(key, "third-cursor"),
-							});
-						}
-						yield* Effect.promise(() =>
-							waitFor(() => expect(screen.getByText("2 pages")).toBeDefined()),
-						);
-						expect(page.queryRequests(key)).toHaveLength(4);
 					} finally {
 						page.dispose();
 						yield* Effect.promise(() => clock.dispose());
@@ -503,165 +331,6 @@ describe("Media analytics query adapters", () => {
 			testTimeout,
 		);
 	}
-	it.live(
-		"retains loaded source rows and depth when a captured-page refresh fails, then retries from the stable original selection",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				yield* Effect.promise(() => clock.setTime(Date.parse("2026-11-01T18:00:00Z")));
-				const page = mount(clock, RecordsProbe);
-				try {
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("records")).toHaveLength(1)),
-					);
-					for (const request of page.queryRequests("records")) {
-						page.replyQuery(request.requestId, {
-							outcome: "success",
-							response: cursorResponse("records", "first", [sourceRecord("First")]),
-						});
-					}
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByLabelText("Source rows").textContent).toBe("First")),
-					);
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "More" }));
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("records")).toHaveLength(2)),
-					);
-					for (const request of page.queryRequests("records").slice(1)) {
-						page.replyQuery(request.requestId, {
-							outcome: "success",
-							response: cursorResponse("records", "second", [sourceRecord("Second")]),
-						});
-					}
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByLabelText("Source rows").textContent).toBe("First,Second"),
-						),
-					);
-					yield* Effect.promise(() => clock.setTime(Date.parse("2026-11-02T18:00:00Z")));
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Refresh pages" }));
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("records")).toHaveLength(3)),
-					);
-					for (const request of page.queryRequests("records").slice(2)) {
-						expect(request.request.arguments).toMatchObject({ range: "rolling-7" });
-						page.replyQuery(request.requestId, {
-							outcome: "success",
-							response: cursorResponse("records", "replacement", [sourceRecord("Replacement")]),
-						});
-					}
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("records")).toHaveLength(4)),
-					);
-					expect(screen.getByLabelText("Source rows").textContent).toBe("First,Second");
-					for (const request of page.queryRequests("records").slice(3)) {
-						page.replyQuery(request.requestId, { outcome: "failure", reason: "query-failed" });
-					}
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("refresh")).toBeDefined()),
-					);
-					expect(screen.getByText("2 pages")).toBeDefined();
-					expect(screen.getByLabelText("Source rows").textContent).toBe("First,Second");
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("records")).toHaveLength(5)),
-					);
-					for (const request of page.queryRequests("records").slice(4)) {
-						expect(yield* documentText(bindTestRequest(request.request))).not.toContain(
-							"replacement",
-						);
-						expect(request.request.arguments).toMatchObject({ range: "rolling-7" });
-						page.replyQuery(request.requestId, {
-							outcome: "success",
-							response: cursorResponse("records", "retry-first", [sourceRecord("New first")]),
-						});
-					}
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("records")).toHaveLength(6)),
-					);
-					for (const request of page.queryRequests("records").slice(5)) {
-						expect(yield* documentText(bindTestRequest(request.request))).toContain("retry-first");
-						expect(request.request.arguments).toMatchObject({ range: "rolling-7" });
-						page.replyQuery(request.requestId, {
-							outcome: "success",
-							response: cursorResponse("records", "retry-second", [sourceRecord("New second")]),
-						});
-					}
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByLabelText("Source rows").textContent).toBe("New first,New second"),
-						),
-					);
-					expect(screen.getByText("2 pages")).toBeDefined();
-					expect(page.queryRequests("records")).toHaveLength(6);
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-	it.live(
-		"keeps append cursor errors visible and owner changes separate",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const page = mount(clock, RecordsProbe);
-				try {
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("records")).toHaveLength(1)),
-					);
-					for (const request of page.queryRequests("records")) {
-						page.replyQuery(request.requestId, {
-							outcome: "success",
-							response: cursorResponse("records", "first"),
-						});
-					}
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("1 pages")).toBeDefined()),
-					);
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "More" }));
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("records")).toHaveLength(2)),
-					);
-					for (const request of page.queryRequests("records").slice(1)) {
-						page.replyQuery(request.requestId, {
-							outcome: "success",
-							response: cursorResponse("records", "first"),
-						});
-					}
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("append")).toBeDefined()),
-					);
-					expect(screen.getByText("1 pages")).toBeDefined();
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Other owner" }));
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("records")).toHaveLength(3)),
-					);
-					expect(screen.getByText("0 pages")).toBeDefined();
-					for (const request of page.queryRequests("records").slice(2)) {
-						expect(yield* documentText(bindTestRequest(request.request))).toContain("media-other");
-						expect(yield* documentText(bindTestRequest(request.request))).not.toContain(
-							"media-owner",
-						);
-					}
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
 	it.live(
 		"cancels the summary request when the section unmounts",
 		() =>

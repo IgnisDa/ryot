@@ -142,7 +142,7 @@ export const mediaReleaseLabel = (media: {
 	readonly publishYear: null | number;
 }) => (media.publishYear === null ? (media.publishDate ?? undefined) : String(media.publishYear));
 
-export const mediaRatingLabel = (
+const mediaRatingLabel = (
 	formatters: Formatters,
 	media: { readonly providerRating: null | number },
 ) =>
@@ -150,7 +150,7 @@ export const mediaRatingLabel = (
 		? undefined
 		: formatters.number({ maximumFractionDigits: 2 }).format(media.providerRating);
 
-export const mediaRatingFact = (
+const mediaRatingFact = (
 	{ text, display, formatters }: MediaCopy,
 	media: { readonly providerRating: null | number; readonly providerName: null | DisplayText },
 ): undefined | MediaSummaryFact => {

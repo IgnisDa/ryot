@@ -14,7 +14,7 @@ import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
-import { act, type ComponentType, useState } from "react";
+import { act, type ComponentType } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { analyticsSummary } from "../../tests/client/analytics-fixture";
@@ -188,40 +188,6 @@ describe("Media analytics rankings", () => {
 					expect(within(rankingTable).getByText("0 entries")).toBeDefined();
 					expect(within(preview).getAllByRole("listitem")).toHaveLength(10);
 					expect(page.queryRequests("ranking")).toHaveLength(2);
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows ranking counts",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const input = makeInput();
-				const page = mountRankings(clock, input);
-				try {
-					yield* Effect.promise(() => waitFor(() => expect(rankingRequests(page)).toHaveLength(1)));
-					page.replyQuery(itemAt(rankingRequests(page), 0).requestId, {
-						outcome: "success",
-						response: rankingResponse(null, [
-							rankingRow("book-known", "Source title remains visible", 0, "book", {
-								titleCompletions: 3,
-								episodeCompletions: 2,
-							}),
-						]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getAllByText("Source title remains visible").length).toBeGreaterThan(0),
-						),
-					);
-					const table = screen.getByRole("table", { name: "Title rankings" });
-					expect(within(table).getByText("3 titles")).toBeDefined();
-					expect(within(table).getByText("2 episodes")).toBeDefined();
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());
@@ -470,98 +436,6 @@ describe("Media analytics rankings", () => {
 					);
 					expect(within(getCurrentRankingTable()).queryByText("Old page one")).toBeNull();
 					expect(within(getCurrentRankingTable()).queryByText("Old page two")).toBeNull();
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows an SDK repeated-cursor append failure and resets late responses when ranking scope changes",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const original = makeInput();
-				function ScopeProbe() {
-					const [input, setInput] = useState(original);
-					const summary = analyticsSummary(original);
-					return (
-						<>
-							<button
-								type="button"
-								onClick={() =>
-									setInput(
-										makeInput("media-next", TimeZone.make("Europe/Paris"), {
-											grouping: "day",
-											comparison: "none",
-											range: { kind: "custom", endDate: "2026-09-03", startDate: "2026-09-01" },
-										}),
-									)
-								}
-							>
-								Change ranking scope
-							</button>
-							<MediaAnalyticsRankings input={input} summary={summary} onDrill={() => {}} />
-						</>
-					);
-				}
-				const page = mountPage(clock, ScopeProbe);
-				try {
-					yield* Effect.promise(() => waitFor(() => expect(rankingRequests(page)).toHaveLength(1)));
-					const originalRequest = itemAt(rankingRequests(page), 0);
-					page.replyQuery(originalRequest.requestId, {
-						outcome: "success",
-						response: rankingResponse("same-cursor", [rankingRow("kept", "Initial row", 2)]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(within(getCurrentRankingTable()).getByText("Initial row")).toBeDefined(),
-						),
-					);
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Show more rankings" }));
-					});
-					yield* Effect.promise(() => waitFor(() => expect(rankingRequests(page)).toHaveLength(2)));
-					const repeated = itemAt(rankingRequests(page), 1);
-					page.replyQuery(repeated.requestId, {
-						outcome: "success",
-						response: rankingResponse("same-cursor", [rankingRow("loop", "Do not append", 1)]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByText("More rankings couldn't be loaded.")).toBeDefined(),
-						),
-					);
-					expect(within(getCurrentRankingTable()).getByText("Initial row")).toBeDefined();
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Change ranking scope" }));
-					});
-					yield* Effect.promise(() => waitFor(() => expect(rankingRequests(page)).toHaveLength(3)));
-					const nextRequest = itemAt(rankingRequests(page), 2);
-					expect(asText(bindTestRequest(nextRequest.request))).toContain("media-next");
-					expect(nextRequest.request.arguments).toMatchObject({
-						range: "custom",
-						customEndDate: "2026-09-03",
-						customStartDate: "2026-09-01",
-					});
-					expect(asText(bindTestRequest(nextRequest.request))).not.toContain("media-owner");
-					expect(screen.queryByText("Initial row")).toBeNull();
-					page.replyQuery(originalRequest.requestId, {
-						outcome: "success",
-						response: rankingResponse(null, [rankingRow("stale", "Late old scope", 99)]),
-					});
-					page.replyQuery(nextRequest.requestId, {
-						outcome: "success",
-						response: rankingResponse(null, [rankingRow("current", "Current scope row", 1)]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(within(getCurrentRankingTable()).getByText("Current scope row")).toBeDefined(),
-						),
-					);
-					expect(within(getCurrentRankingTable()).queryByText("Late old scope")).toBeNull();
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());

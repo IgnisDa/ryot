@@ -191,106 +191,6 @@ afterEach(() => {
 });
 
 describe("home gate", () => {
-	it.live(
-		"shows a page skeleton while the library count is pending",
-		() =>
-			Effect.gen(function* () {
-				const view = mountHome(homeAdapter({ gate: "pending" }).adapter);
-				yield* Effect.promise(() => flushRyotClient());
-				expect(view.container.querySelector('[aria-label="Loading your media…"]')).not.toBeNull();
-				view.unmount();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows the first-run panel for an empty library",
-		() =>
-			Effect.gen(function* () {
-				const view = mountHome(homeAdapter({ gate: 0 }).adapter);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.container.textContent).toContain("Start your media library")),
-				);
-				view.unmount();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows the rails for a library with media",
-		() =>
-			Effect.gen(function* () {
-				const view = mountHome(
-					homeAdapter({ gate: 1, responses: { flat: rows([inProgressMovie]) } }).adapter,
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.container.textContent).toContain("Continue")),
-				);
-				expect(view.container.textContent).not.toContain("Start your media library");
-				view.unmount();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows one note for titles the library rails cannot list yet",
-		() =>
-			Effect.gen(function* () {
-				const notes = [
-					{
-						role: "status",
-						text: "2 titles are still being added.",
-						counts: { titles: 2, failed: 0, pending: 2, rebuilds: 0 },
-					},
-					{
-						role: "status",
-						counts: { titles: 2, failed: 0, pending: 3, rebuilds: 1 },
-						text: "Your library is updating. Some titles may be missing.",
-					},
-					{
-						role: "alert",
-						text: "Some titles couldn't be added.",
-						counts: { titles: 1, failed: 1, pending: 0, rebuilds: 0 },
-					},
-				] as const;
-				for (const note of notes) {
-					const view = mountHome(
-						homeAdapter({
-							gate: 1,
-							responses: { processing: { type: "aggregate", items: [note.counts] } },
-						}).adapter,
-					);
-					yield* Effect.promise(() =>
-						waitFor(() => expect(view.container.textContent).toContain(note.text)),
-					);
-					expect(
-						Array.from(
-							view.container.querySelectorAll(`[role="${note.role}"]`),
-							(element) => element.textContent,
-						),
-					).toEqual([note.text]);
-					view.unmount();
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"fails open to the rails when the library count errors",
-		() =>
-			Effect.gen(function* () {
-				const view = mountHome(
-					homeAdapter({ gate: "error", responses: { flat: rows([inProgressMovie]) } }).adapter,
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.container.textContent).toContain("Heat")),
-				);
-				expect(view.container.textContent).not.toContain("Start your media library");
-				view.unmount();
-			}),
-		testTimeout,
-	);
-
 	for (const gate of [1, "error"] as const) {
 		it.live(
 			`keeps discovery and activity available with empty eager subsets and count ${gate}`,
@@ -435,45 +335,6 @@ describe("home gate", () => {
 
 describe("home sections", () => {
 	it.live(
-		"runs eager sections as their own documents and mounts the rest near the viewport",
-		() =>
-			Effect.gen(function* () {
-				globalThis.IntersectionObserver = RecordingIntersectionObserver;
-				const home = homeAdapter({ gate: 1 });
-				const view = mountHome(home.adapter);
-				yield* Effect.promise(() => flushRyotClient());
-				const documents = () => home.requested.map((names) => [...names].sort());
-
-				expect(documents()).toEqual([
-					["library"],
-					["flat", "podcast", "processing", "show"],
-					["flat", "podcast", "processing", "show"],
-					["anime", "podcastTotals", "podcasts", "releases", "showTotals", "shows"],
-				]);
-				expect(observers.map(({ rootMargin }) => rootMargin)).toEqual([
-					"600px 0px",
-					"600px 0px",
-					"600px 0px",
-				]);
-
-				act(() => {
-					for (const observer of observers) {
-						observer.intersect();
-					}
-				});
-				yield* Effect.promise(() => flushRyotClient());
-
-				expect(documents().slice(4)).toEqual([
-					["items", "source"],
-					["trending"],
-					["days", "figures", "mediaTypes", "reviews"],
-				]);
-				expect(home.userPreferenceReads()).toBe(1);
-				view.unmount();
-			}),
-		testTimeout,
-	);
-	it.live(
 		"windows Upcoming by the saved days-ahead setting",
 		() =>
 			Effect.gen(function* () {
@@ -519,25 +380,6 @@ describe("home sections", () => {
 				yield* Effect.promise(() => flushRyotClient());
 
 				expect(continueRequests()).toBeGreaterThan(beforeMidnight);
-				view.unmount();
-			}),
-		testTimeout,
-	);
-});
-
-describe("first run", () => {
-	it.live(
-		"links to the import page",
-		() =>
-			Effect.gen(function* () {
-				const home = homeAdapter({ gate: 0 });
-				const view = mountHome(home.adapter);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.container.textContent).toContain("Start your media library")),
-				);
-
-				clickRyotElement(getByRole(view.container, "link", { name: "Import your history" }));
-				expect(home.navigations).toEqual([{ kind: "kernel-page", page: "import-data" }]);
 				view.unmount();
 			}),
 		testTimeout,

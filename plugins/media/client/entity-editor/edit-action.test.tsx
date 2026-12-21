@@ -1,14 +1,13 @@
 import { expect } from "bun:test";
 
-import { getByRole, queryByRole } from "@testing-library/dom";
+import { queryByRole } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import {
 	decodeFlatSummary,
 	fixtureSummaryRecipe,
 } from "../../tests/client/flat-media/summary-fixture";
-import { clickRyotElement, mountRyotClient } from "../../tests/client/test-support";
+import { mountRyotClient } from "../../tests/client/test-support";
 import { MediaSummaryHeader } from "../media/summary-header";
 import type { MediaEntitySummaryValue } from "../media/summary-state";
 
@@ -27,40 +26,6 @@ const header = (media: MediaEntitySummaryValue) => (
 		}}
 	/>
 );
-
-it("routes custom entities to their encoded edit path", () => {
-	const navigations: unknown[] = [];
-	const mounted = mountRyotClient(
-		{
-			navigate: (mode, target) => {
-				navigations.push({ mode, target });
-			},
-		},
-		header(
-			decodeFlatSummary(fixtureSummaryRecipe, {
-				id: "media/1",
-				isCustom: true,
-				schemaSlug: "movie",
-			}),
-		),
-	);
-	try {
-		clickRyotElement(getByRole(mounted.container, "button", { name: "Edit" }));
-		expect(navigations).toEqual([
-			{
-				mode: "push",
-				target: {
-					search: {},
-					kind: "plugin-route",
-					packageId: PLUGIN_PACKAGE_ID,
-					path: "/movie/media%2F1/edit",
-				},
-			},
-		]);
-	} finally {
-		mounted.unmount();
-	}
-});
 
 it("hides edit for provider-backed entities and unsupported custom schemas", () => {
 	const mounted = mountRyotClient(

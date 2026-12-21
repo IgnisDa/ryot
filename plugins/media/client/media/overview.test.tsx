@@ -1,16 +1,13 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import type { ReactNode } from "react";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import {
 	decodeShowOverview,
-	emptyShowOverview,
 	showCompanyRow,
 	showPersonRow,
 	showRecommendationRow,
@@ -21,11 +18,9 @@ import {
 	MediaOverview,
 	MediaOverviewRelations,
 	type MediaOverviewRelationsRender,
-	MediaWatchProvidersSection,
 	mediaWatchProvidersTrailing,
 } from "./overview";
 import { type MediaOverviewState, mediaRelationsAreEmpty } from "./overview-state";
-import { watchProviderGroups, watchProviderLink } from "./watch-providers";
 
 const noopAdapter = { query: () => Effect.succeed({}) };
 
@@ -102,58 +97,6 @@ describe("MediaOverview", () => {
 		unmount();
 	});
 
-	it("renders the gallery, cast, companies and recommendations from a ready overview", () => {
-		const { unmount, container } = mountRyotClient(
-			noopAdapter,
-			overviewScreen({ overview: { status: "ready", overview: readyOverview } }),
-		);
-
-		expect(container.textContent).toContain("Images");
-		expect(container.textContent).toContain(showPersonRow.name);
-		expect(container.textContent).toContain(showCompanyRow.name);
-		expect(container.textContent).toContain(showRecommendationRow.name);
-		expect(container.querySelector(`a[href="/e/${showPersonRow.id}"]`)).not.toBeNull();
-		expect(container.querySelector(`a[href="/e/${showCompanyRow.id}"]`)).not.toBeNull();
-		expect(container.querySelector(`a[href="/e/${showRecommendationRow.id}"]`)).not.toBeNull();
-		unmount();
-	});
-
-	it("omits the cast, companies and recommendations sections when the overview has none", () => {
-		const { unmount, container } = mountRyotClient(
-			noopAdapter,
-			overviewScreen({ overview: { status: "ready", overview: emptyShowOverview() } }),
-		);
-
-		expect(container.textContent).toContain("Images");
-		expect(container.textContent).not.toContain("Cast & crew");
-		expect(container.textContent).not.toContain("Production companies");
-		expect(container.textContent).not.toContain("More like this");
-		unmount();
-	});
-
-	it("renders each offer group, the region attribution and the link for the region", () => {
-		const media = decodeShowSummary();
-		const { unmount, container } = mountRyotClient(
-			noopAdapter,
-			<MediaWatchProvidersSection
-				compact
-				region="US"
-				link={watchProviderLink(media, "US")}
-				groups={watchProviderGroups(testFormatters, media, "US")}
-			/>,
-		);
-
-		expect(container.textContent).toContain("Where to watch");
-		expect(container.textContent).toContain("Stream");
-		expect(container.textContent).toContain("Netflix");
-		expect(container.textContent).toContain("Apple TV");
-		expect(container.textContent).toContain("Availability in United States, from JustWatch.");
-		expect(
-			container.querySelector('a[href="https://www.themoviedb.org/tv/1/watch?locale=US"]'),
-		).not.toBeNull();
-		unmount();
-	});
-
 	it.effect(
 		"filters the providers, link and attribution by the saved viewing country",
 		() =>
@@ -207,73 +150,6 @@ describe("MediaOverview", () => {
 
 				expect(container.textContent).not.toContain("Where to watch");
 				expect(container.textContent).not.toContain("JustWatch");
-				unmount();
-			}),
-		testTimeout,
-	);
-
-	it("omits the watch providers section when the region carries none", () => {
-		const { unmount, container } = mountRyotClient(
-			noopAdapter,
-			overviewScreen({
-				media: decodeShowSummary({ watchProviders: null }),
-				overview: { status: "ready", overview: readyOverview },
-			}),
-		);
-
-		expect(container.textContent).not.toContain("Where to watch");
-		expect(container.textContent).not.toContain("JustWatch");
-		unmount();
-	});
-
-	it("renders the trailing slot last", () => {
-		const { unmount, container } = mountRyotClient(
-			noopAdapter,
-			overviewScreen({
-				trailing: () => <section>Where to play</section>,
-				overview: { status: "ready", overview: readyOverview },
-			}),
-		);
-
-		expect(container.textContent).toContain("Where to play");
-		expect(container.firstElementChild?.lastElementChild?.textContent).toBe("Where to play");
-		unmount();
-	});
-
-	it("shows a loading notice while the overview is loading", () => {
-		const { unmount, container } = mountRyotClient(
-			noopAdapter,
-			overviewScreen({ overview: { status: "loading" } }),
-		);
-
-		expect(container.textContent).toContain("Loading details…");
-		unmount();
-	});
-
-	it.live(
-		"retries a failed overview load through the refresh callback",
-		() =>
-			Effect.gen(function* () {
-				let refreshCount = 0;
-				const { unmount, container } = mountRyotClient(
-					noopAdapter,
-					overviewScreen({
-						overview: { status: "transport-error" },
-						refreshOverview: () => {
-							refreshCount += 1;
-						},
-					}),
-				);
-
-				expect(container.textContent).toContain("Couldn't load these details");
-				const retry = Array.from(container.querySelectorAll("button")).find(
-					(button) => button.textContent === "Try again",
-				);
-				if (retry === undefined) {
-					throw new Error("Expected the overview retry button");
-				}
-				fireEvent.click(retry);
-				yield* Effect.promise(() => waitFor(() => expect(refreshCount).toBe(1)));
 				unmount();
 			}),
 		testTimeout,

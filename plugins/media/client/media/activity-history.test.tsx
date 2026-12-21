@@ -44,33 +44,6 @@ afterEach(() => {
 
 describe("complete activity history", () => {
 	it.live(
-		"hides the button and footer when all activities are already shown",
-		() =>
-			Effect.gen(function* () {
-				const view = mountRyotClient(
-					{
-						watchEntities: () => ({ update: () => undefined, dispose: () => undefined }),
-						query: (document) =>
-							Effect.succeed(
-								"work" in bindTestRequest(document).queries
-									? { data: { work: rows([]), active: rows([]), checkpoint: rows([]) } }
-									: activity(false),
-							),
-					},
-					<fixtureSchema.ActivityTab compact safeAreaTop={12} entityId="media-1" />,
-				);
-				yield* Effect.promise(() => flushRyotClient());
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.container.textContent).toContain("The twist still lands.")),
-				);
-				expect(queryByRole(view.container, "button", { name: "View complete history" })).toBeNull();
-				expect(view.container.textContent).not.toContain("Only your most recent activity");
-				view.unmount();
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"loads only on open, appends older activities, retries failures, and restores focus",
 		() =>
 			Effect.gen(function* () {

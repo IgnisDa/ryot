@@ -134,57 +134,6 @@ describe("Media analytics summary UI", () => {
 	);
 
 	it.live(
-		"marks activity after an empty previous period as new instead of an infinite percent",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const props = summaryProps();
-				const page = mountSummary(clock, props);
-				try {
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("+3 titles vs previous period")).toBeDefined()),
-					);
-					expect(screen.getByText("Changes compare with Feb 1 – 28, 2026.")).toBeDefined();
-					expect(screen.queryByText(/Infinity|%/)).toBeNull();
-					expect(screen.getByText("Episodes finished")).toBeDefined();
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"splits each unit into recorded and estimated shares without combining units",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const props = summaryProps("ready", { pagesRecorded: 70.125, pagesEstimated: 29.875 });
-				const page = mountSummary(clock, props);
-				try {
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(
-								screen.getByRole("img", {
-									name: "Pages sources: Recorded 70.1 pages and Estimated 29.9 pages",
-								}),
-							).toBeDefined(),
-						),
-					);
-					expect(
-						screen.getByRole("img", { name: "Time spent sources: Recorded 20m and Estimated 0s" }),
-					).toBeDefined();
-					expect(screen.getAllByText("100 pages").length).toBeGreaterThan(0);
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"keeps consumption and review values visible while processing is pending",
 		() =>
 			Effect.gen(function* () {

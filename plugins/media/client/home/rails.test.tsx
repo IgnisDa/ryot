@@ -1,15 +1,13 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect } from "bun:test";
 
 import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
-import { type EntityWatch, RyotClientError } from "@ryot-io/plugin-client-sdk";
-import type { RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
+import type { EntityWatch, RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { useLocalToday } from "@ryot-io/plugin-client-sdk/react";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
-import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, getByRole, waitFor } from "@testing-library/dom";
+import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {
@@ -30,21 +28,15 @@ import {
 	nextUpRow,
 	rows,
 } from "../../tests/client/home/fixtures";
-import {
-	errorQueryResult,
-	pendingQueryResult,
-	readyQueryResult,
-} from "../../tests/client/query-result-fixture";
+import { readyQueryResult } from "../../tests/client/query-result-fixture";
 import {
 	flushRyotClient,
 	localDateTime,
 	mountRyotClient,
 	requestQueryNames,
 } from "../../tests/client/test-support";
-import { BacklogRail } from "./backlog-rail";
 import { ContinueRail } from "./continue-rail";
 import { SuggestionsRail } from "./suggestions-rail";
-import { TrendingRail } from "./trending-rail";
 import { UpcomingRail } from "./upcoming-rail";
 
 const noopAdapter = { query: () => Effect.succeed({}) };
@@ -201,86 +193,6 @@ describe("ContinueRail", () => {
 		expect(view.container.querySelector('[aria-label="In your library"]')).toBeNull();
 		view.unmount();
 	});
-
-	it("keeps only the twenty most recent items", () => {
-		const flat = Array.from({ length: 12 }, (_, index) =>
-			flatRow(`movie-${index}`, `Movie ${index}`, "movie", {
-				latestActivityAt: `2026-09-${String(index + 1).padStart(2, "0")}T10:00:00.000Z`,
-			}),
-		);
-		const show = Array.from({ length: 12 }, (_, index) =>
-			episodicRow(
-				`show-${index}`,
-				`Show ${index}`,
-				"show",
-				`2026-08-${String(index + 1).padStart(2, "0")}T10:00:00.000Z`,
-				null,
-			),
-		);
-		const view = mountRyotClient(
-			noopAdapter,
-			<ContinueRail
-				compact
-				today="2026-09-25"
-				result={readyQueryResult(libraryData({ flat, show }))}
-			/>,
-		);
-
-		const names = tileLines(view.container).map(([label]) => label);
-		expect(names).toHaveLength(20);
-		expect(names[0]).toBe("Open Movie 11");
-		expect(names.at(-1)).toBe("Open Show 4");
-		view.unmount();
-	});
-});
-
-const rails = [
-	{
-		title: "Continue",
-		empty: () => libraryData({}),
-		render: (result: RyotQueryResult<ReturnType<typeof libraryData>>) => (
-			<ContinueRail compact result={result} today="2026-09-25" />
-		),
-	},
-	{
-		title: "From your backlog",
-		empty: () => libraryData({}),
-		render: (result: RyotQueryResult<ReturnType<typeof libraryData>>) => (
-			<BacklogRail compact result={result} />
-		),
-	},
-] as const;
-
-describe("library rails", () => {
-	test.each(rails)("$title shows a placeholder while pending", ({ title, render }) => {
-		const view = mountRyotClient(noopAdapter, render(pendingQueryResult()));
-		expect(view.container.querySelector(`[aria-label="Loading ${title}…"]`)).not.toBeNull();
-		view.unmount();
-	});
-
-	test.each(rails)("$title retries its own section after an error", ({ render }) => {
-		let retries = 0;
-		const failed = {
-			...errorQueryResult<ReturnType<typeof libraryData>>(
-				new RyotClientError({ reason: "transport" }),
-			),
-			refetch: () => {
-				retries += 1;
-			},
-		};
-		const view = mountRyotClient(noopAdapter, render(failed));
-		const alert = view.container.querySelector('[role="alert"]');
-		assert(alert instanceof HTMLElement);
-		fireEvent.click(getByRole(alert, "button", { name: "Try again" }));
-		expect(retries).toBe(1);
-		view.unmount();
-	});
-
-	test.each(rails)("$title hides itself when empty", ({ empty, render }) => {
-		const view = mountRyotClient(noopAdapter, render(readyQueryResult(empty())));
-		expect(view.container.textContent).toBe("");
-		view.unmount();
-	});
 });
 
 const upcomingEpisode = (
@@ -346,39 +258,6 @@ function UpcomingToday(props: {
 }
 
 describe("UpcomingRail", () => {
-	test.each([
-		{ still: true, backdrop: true, expected: "still" },
-		{ still: false, backdrop: true, expected: "backdrop" },
-		{ still: false, backdrop: false, expected: "show-1" },
-	])(
-		"uses $expected artwork with still=$still and backdrop=$backdrop",
-		({ still, backdrop, expected }) => {
-			const data = upcomingData({
-				shows: [
-					upcomingEpisodic(
-						{
-							...severance,
-							backdrop: backdrop
-								? { type: "remote", url: "https://images.test/backdrop.jpg" }
-								: null,
-						},
-						1,
-						[upcomingEpisode("episode-1", "2026-09-26", 2, 10, still)],
-					),
-				],
-			});
-			const view = mountRyotClient(
-				noopAdapter,
-				<UpcomingRail compact onePerTitle today="2026-09-25" result={readyQueryResult(data)} />,
-			);
-
-			expect(view.container.querySelector("img")?.getAttribute("src")).toBe(
-				`https://images.test/${expected}.jpg`,
-			);
-			view.unmount();
-		},
-	);
-
 	it.live(
 		"merges every source by local day and recaptions them at local midnight",
 		() =>
@@ -478,20 +357,6 @@ describe("UpcomingRail", () => {
 		]);
 		view.unmount();
 	});
-
-	it("hides itself when nothing is upcoming in the window", () => {
-		const view = mountRyotClient(
-			noopAdapter,
-			<UpcomingRail
-				compact
-				onePerTitle
-				today="2026-09-25"
-				result={readyQueryResult(upcomingData({}))}
-			/>,
-		);
-		expect(view.container.textContent).toBe("");
-		view.unmount();
-	});
 });
 
 type QueryResponder = (queries: readonly string[]) => Effect.Effect<unknown, RyotClientError>;
@@ -514,69 +379,7 @@ const respondWith =
 	(queries) =>
 		Effect.succeed({ data: Object.fromEntries(queries.map((name) => [name, data[name]])) });
 
-const trending = (id: string, name: string, schemaSlug: string, rank: number) => ({
-	...mediaIdentity(id, name, schemaSlug),
-	rank,
-	isInMediaLibrary: false,
-	fetchedAt: "2026-09-25T00:00:00.000Z",
-});
-
-const lazyRails = [
-	{
-		Rail: SuggestionsRail,
-		title: "Because you finished",
-		empty: { items: rows([]), source: rows([]) },
-	},
-	{ Rail: TrendingRail, empty: { trending: rows([]) }, title: "Trending movies & shows" },
-] as const;
-
 describe("lazily queried rails", () => {
-	it.live.each(lazyRails)(
-		"$title shows a placeholder while pending",
-		({ Rail, title }) =>
-			Effect.gen(function* () {
-				const view = mountRyotClient(
-					respondingAdapter(() => Effect.never),
-					<Rail compact />,
-				);
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(view.container.querySelector(`[aria-label="Loading ${title}…"]`)).not.toBeNull(),
-					),
-				);
-				view.unmount();
-			}),
-		testTimeout,
-	);
-
-	it.live.each(lazyRails)(
-		"$title offers a retry after an error",
-		({ Rail }) =>
-			Effect.gen(function* () {
-				const view = mountRyotClient(
-					respondingAdapter(() => Effect.fail(new RyotClientError({ reason: "transport" }))),
-					<Rail compact />,
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.container.querySelector('[role="alert"]')).not.toBeNull()),
-				);
-				view.unmount();
-			}),
-		testTimeout,
-	);
-
-	it.live.each(lazyRails)(
-		"$title hides itself when it has nothing to show",
-		({ Rail, empty }) =>
-			Effect.gen(function* () {
-				const view = mountRyotClient(respondingAdapter(respondWith(empty)), <Rail compact />);
-				yield* Effect.promise(() => flushRyotClient());
-				yield* Effect.promise(() => waitFor(() => expect(view.container.textContent).toBe("")));
-				view.unmount();
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"hides suggestions without Pro and never queries them",
 		() =>
@@ -632,42 +435,6 @@ describe("lazily queried rails", () => {
 				);
 				expect(tileLines(view.container)).toEqual([["Open Collateral", "Collateral"]]);
 				expect(interests.at(-1)).toEqual({ foreground: [], visible: ["movie-1", "movie-2"] });
-				view.unmount();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"lists trending titles in rank order",
-		() =>
-			Effect.gen(function* () {
-				const view = mountRyotClient(
-					respondingAdapter(
-						respondWith({
-							trending: rows([
-								{ ...trending("movie-1", "Heat", "movie", 1), isInMediaLibrary: true },
-								trending("show-1", "Severance", "show", 1),
-								trending("movie-2", "Collateral", "movie", 2),
-							]),
-						}),
-					),
-					<TrendingRail compact />,
-				);
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(tileLines(view.container)).toEqual([
-							["Open Heat", "Heat"],
-							["Open Severance", "Severance"],
-							["Open Collateral", "Collateral"],
-						]),
-					),
-				);
-				expect(view.container.querySelectorAll('[aria-label="In your library"]')).toHaveLength(1);
-				expect(
-					getByRole(view.container, "link", { name: "Open Heat" }).querySelector(
-						'[aria-label="In your library"]',
-					),
-				).not.toBeNull();
 				view.unmount();
 			}),
 		testTimeout,

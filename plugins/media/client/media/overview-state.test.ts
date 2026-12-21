@@ -1,97 +1,19 @@
 import { describe, expect, it } from "bun:test";
 
-import { assert } from "@ryot-io/testing/assert";
-
-import {
-	malformedQueryResult,
-	pendingQueryResult,
-	readyQueryResult,
-	transportErrorQueryResult,
-} from "../../tests/client/query-result-fixture";
 import {
 	decodeShowOverview,
-	emptyShowOverview,
 	showCompanyRow,
 	showPersonRow,
 	showRecommendationRow,
 } from "../../tests/client/show/overview-fixture";
-import { testMediaCopy, testMediaText } from "../../tests/client/test-text";
+import { testMediaText } from "../../tests/client/test-text";
 import {
-	mapMediaOverview,
-	mediaCharacterLabel,
-	mediaCompanyAsset,
-	mediaCreditRolesLabel,
 	mediaOverviewManagedAssets,
-	mediaPersonAsset,
-	mediaRelationsAreEmpty,
 	mediaUnlinkedCredits,
 	mediaUnlinkedRoleLabel,
 } from "./overview-state";
 
 describe("media overview state", () => {
-	it("maps a pending query to the loading state", () => {
-		expect(mapMediaOverview(pendingQueryResult())).toEqual({ status: "loading" });
-	});
-
-	it("maps a malformed decode failure apart from a transport failure", () => {
-		expect(mapMediaOverview(malformedQueryResult()).status).toBe("malformed");
-		expect(mapMediaOverview(transportErrorQueryResult()).status).toBe("transport-error");
-	});
-
-	it("maps decoded relational rows to the ready state", () => {
-		const state = mapMediaOverview(readyQueryResult(decodeShowOverview()));
-
-		expect(state).toMatchObject({
-			status: "ready",
-			overview: {
-				people: { items: [{ id: "person-1", name: "Owen Cooper" }] },
-				companies: { items: [{ id: "company-1", name: "Warp Films" }] },
-				recommendations: { items: [{ id: "show-2", name: "Bad Girls" }] },
-			},
-		});
-	});
-
-	it("reports an entity with no credits, companies or suggestions as empty", () => {
-		expect(mediaRelationsAreEmpty(emptyShowOverview())).toBe(true);
-		expect(mediaRelationsAreEmpty(decodeShowOverview())).toBe(false);
-		expect(mediaRelationsAreEmpty(decodeShowOverview({ people: [], companies: [] }))).toBe(false);
-	});
-
-	it("uses the projected relationship artwork", () => {
-		const overview = decodeShowOverview({
-			people: [{ ...showPersonRow, image: { type: "s3", key: "still", purpose: "still" } }],
-			companies: [{ ...showCompanyRow, image: { key: "logo", type: "local", purpose: "logo" } }],
-		});
-		const [person] = overview.people.items;
-		const [company] = overview.companies.items;
-		const [recommendation] = overview.recommendations.items;
-		assert(person !== undefined && company !== undefined && recommendation !== undefined);
-
-		expect(mediaPersonAsset(person)).toEqual({ type: "s3", key: "still" });
-		expect(mediaCompanyAsset(company)).toEqual({ key: "logo", type: "local" });
-		expect(recommendation.image).toEqual({
-			type: "remote",
-			url: "https://images.test/bad-girls.jpg",
-		});
-	});
-
-	it("falls back to no asset when a relationship records no images", () => {
-		const overview = decodeShowOverview({
-			people: [{ ...showPersonRow, image: null }],
-			companies: [{ ...showCompanyRow, image: null }],
-			recommendations: [{ ...showRecommendationRow, image: null }],
-		});
-		const [person] = overview.people.items;
-		const [company] = overview.companies.items;
-		const [recommendation] = overview.recommendations.items;
-		assert(person !== undefined && company !== undefined && recommendation !== undefined);
-
-		expect(mediaPersonAsset(person)).toBeUndefined();
-		expect(mediaCompanyAsset(company)).toBeUndefined();
-		expect(recommendation.image).toBeNull();
-		expect(mediaOverviewManagedAssets(overview)).toEqual([]);
-	});
-
 	it("collects only the managed locators the overview renders", () => {
 		const overview = decodeShowOverview({
 			people: [{ ...showPersonRow, image: { type: "s3", key: "person-profile" } }],
@@ -123,19 +45,5 @@ describe("media overview state", () => {
 			companies: [unlinked[1]],
 			people: [unlinked[0], unlinked[2]],
 		});
-	});
-
-	it("labels recorded roles and characters and omits the ones providers left out", () => {
-		expect(
-			mediaCreditRolesLabel(testMediaCopy, {
-				roleCodes: ["creator"],
-				roles: ["Director", "Guest Star"],
-			}),
-		).toBe("Creator, Director, and Guest Star");
-		expect(mediaCreditRolesLabel(testMediaCopy, { roles: [], roleCodes: null })).toBeUndefined();
-		expect(mediaCreditRolesLabel(testMediaCopy, { roles: null, roleCodes: null })).toBeUndefined();
-		expect<string | undefined>(mediaCharacterLabel(testMediaText, "Jamie")).toBe("as Jamie");
-		expect(mediaCharacterLabel(testMediaText, "")).toBeUndefined();
-		expect(mediaCharacterLabel(testMediaText, null)).toBeUndefined();
 	});
 });

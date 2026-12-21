@@ -74,58 +74,6 @@ export type MediaOverviewRelationsRender<Overview> = (input: {
 type MediaOverviewSubject = Parameters<typeof mediaGalleryPreview>[0] &
 	Pick<MediaSummaryFields, "id" | "name" | "imageCount" | "relatedPopulationStatus">;
 
-export function MediaWatchProvidersSection(props: {
-	readonly region: string;
-	readonly compact: boolean;
-	readonly link: string | undefined;
-	readonly groups: readonly WatchProviderGroup[];
-}) {
-	const formatters = useFormatters();
-	const text = useMediaMessages();
-	if (props.groups.length === 0) {
-		return null;
-	}
-	return (
-		<MediaOverviewSection
-			title={text("overview.where-to-watch")}
-			action={
-				props.link === undefined ? null : (
-					<MediaExternalLink href={props.link} label={text("overview.view-all-options")} />
-				)
-			}
-		>
-			<div className="flex flex-col gap-5">
-				{props.groups.map((group) => (
-					<div key={group.offer} className="flex flex-col gap-2.5">
-						<p className="font-medium text-label text-text-muted">
-							{text("watch.offer", { offer: group.offer })}
-						</p>
-						<Shelf compact={props.compact} label={text("watch.offer", { offer: group.offer })}>
-							{group.providers.map((provider) => (
-								<div
-									key={provider.name}
-									className={clsx("flex flex-col gap-2", props.compact ? "w-20" : "w-24")}
-								>
-									<AssetArtWell
-										state="ready"
-										monogram={provider.name}
-										className="aspect-square w-full"
-										asset={watchProviderAsset(provider)}
-									/>
-									<p className="line-clamp-2 text-center text-label text-text">{provider.name}</p>
-								</div>
-							))}
-						</Shelf>
-					</div>
-				))}
-				<p className="text-micro text-text-muted">
-					{text("overview.availability", { region: regionLabel(formatters, props.region) })}
-				</p>
-			</div>
-		</MediaOverviewSection>
-	);
-}
-
 function MediaRegionWatchProvidersSection(props: {
 	readonly compact: boolean;
 	readonly media: MediaWatchProviders;
@@ -195,6 +143,58 @@ function MediaImageGallerySection(props: {
 					/>
 				)}
 			</ManagedAssetProvider>
+		</MediaOverviewSection>
+	);
+}
+
+function MediaWatchProvidersSection(props: {
+	readonly region: string;
+	readonly compact: boolean;
+	readonly link: string | undefined;
+	readonly groups: readonly WatchProviderGroup[];
+}) {
+	const formatters = useFormatters();
+	const text = useMediaMessages();
+	if (props.groups.length === 0) {
+		return null;
+	}
+	return (
+		<MediaOverviewSection
+			title={text("overview.where-to-watch")}
+			action={
+				props.link === undefined ? null : (
+					<MediaExternalLink href={props.link} label={text("overview.view-all-options")} />
+				)
+			}
+		>
+			<div className="flex flex-col gap-5">
+				{props.groups.map((group) => (
+					<div key={group.offer} className="flex flex-col gap-2.5">
+						<p className="font-medium text-label text-text-muted">
+							{text("watch.offer", { offer: group.offer })}
+						</p>
+						<Shelf compact={props.compact} label={text("watch.offer", { offer: group.offer })}>
+							{group.providers.map((provider) => (
+								<div
+									key={provider.name}
+									className={clsx("flex flex-col gap-2", props.compact ? "w-20" : "w-24")}
+								>
+									<AssetArtWell
+										state="ready"
+										monogram={provider.name}
+										className="aspect-square w-full"
+										asset={watchProviderAsset(provider)}
+									/>
+									<p className="line-clamp-2 text-center text-label text-text">{provider.name}</p>
+								</div>
+							))}
+						</Shelf>
+					</div>
+				))}
+				<p className="text-micro text-text-muted">
+					{text("overview.availability", { region: regionLabel(formatters, props.region) })}
+				</p>
+			</div>
 		</MediaOverviewSection>
 	);
 }

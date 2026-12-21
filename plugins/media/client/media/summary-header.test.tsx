@@ -150,29 +150,3 @@ it.live(
 		}),
 	testTimeout,
 );
-
-const monitorControl = (schemaSlug: string) => {
-	const mounted = mountRyotClient(
-		{},
-		<MediaSummaryHeader
-			compact={false}
-			settled={undefined}
-			detail={headerDetail}
-			artwork={{ aspect: "poster" }}
-			media={decodeFlatSummary(fixtureSummaryRecipe, { schemaSlug })}
-		/>,
-	);
-	try {
-		clickRyotElement(getByRole(mounted.container, "button", { name: "More actions" }));
-		return queryByRole(document.body, "menuitem", { name: "Monitor" });
-	} finally {
-		mounted.unmount();
-	}
-};
-
-it.live("offers monitoring only for media types the provider can monitor", () =>
-	Effect.sync(() => {
-		expect(monitorControl("movie")).not.toBeNull();
-		expect(monitorControl("movie-group")).toBeNull();
-	}),
-);

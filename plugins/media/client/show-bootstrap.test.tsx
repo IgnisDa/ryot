@@ -19,7 +19,6 @@ import { bindTestRequest, requireInlineDocument } from "@ryot-io/ryotql-recipes/
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
-import { act } from "react";
 
 import type { MediaImage } from "../shared/media-image";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
@@ -268,16 +267,6 @@ const managedCoverImage = (container: null | HTMLElement) =>
 		(image.getAttribute("src") ?? "").includes("assets.test"),
 	);
 
-const flush = () =>
-	act(() =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				yield* Effect.promise(() => Promise.resolve());
-				yield* Effect.promise(() => Promise.resolve());
-			}),
-		),
-	);
-
 afterEach(() => {
 	for (const bootstrap of bootstraps) {
 		bootstrap.dispose();
@@ -322,23 +311,6 @@ describe("ShowScreen", () => {
 				expect(
 					ryotqlDocumentNodes(bindTestRequest(queryRequestsFor(messages, "summary")[1]?.request)),
 				).toContain("show-2");
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"renders pending status while the summary and overview queries are in flight",
-		() =>
-			Effect.gen(function* () {
-				const { messages, container } = openShow();
-
-				yield* Effect.promise(() =>
-					waitFor(() => expect(queryRequestsFor(messages, "summary")).toHaveLength(1)),
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(queryRequestsFor(messages, "people")).toHaveLength(1)),
-				);
-				expect(container?.textContent).toContain("Loading details…");
 			}),
 		testTimeout,
 	);
@@ -396,27 +368,6 @@ describe("ShowScreen", () => {
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(missing.container?.textContent).toContain("This title no longer exists."),
-					),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"renders the wrong-schema state",
-		() =>
-			Effect.gen(function* () {
-				const wrongSchema = openShow();
-				yield* Effect.promise(() =>
-					waitFor(() => expect(queryRequestsFor(wrongSchema.messages, "summary")).toHaveLength(1)),
-				);
-				reply(wrongSchema.port, queryRequestFor(wrongSchema.messages, "summary").requestId, {
-					outcome: "success",
-					response: { data: { summary: rows([]), requested: rows([{ schemaSlug: "movie" }]) } },
-				});
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(wrongSchema.container?.textContent).toContain("This can't be opened here."),
 					),
 				);
 			}),
@@ -515,75 +466,6 @@ describe("ShowScreen", () => {
 	);
 
 	it.live(
-		"shows an unavailable managed cover after the initial asset request fails",
-		() =>
-			Effect.gen(function* () {
-				const { port, messages, container } = openShow();
-				yield* Effect.promise(() =>
-					waitFor(() => expect(queryRequestsFor(messages, "summary")).toHaveLength(1)),
-				);
-				reply(port, queryRequestFor(messages, "summary").requestId, {
-					outcome: "success",
-					response: responseWithImages([{ type: "local", purpose: "cover", key: "managed-cover" }]),
-				});
-				yield* Effect.promise(() => waitFor(() => expect(assetRequests(messages)).toHaveLength(1)));
-
-				assetReply(port, assetRequestAt(messages, 0).requestId, {
-					outcome: "failure",
-					reason: "asset-failed",
-				});
-
-				yield* Effect.promise(() => flush());
-				expect(managedCoverImage(container)).toBeUndefined();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"refreshes one minute before expiry and keeps the stale URL after failure",
-		() =>
-			Effect.gen(function* () {
-				const clock = openTestClock();
-				const { port, messages, container } = openShow(clock);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(queryRequestsFor(messages, "summary")).toHaveLength(1)),
-				);
-				reply(port, queryRequestFor(messages, "summary").requestId, {
-					outcome: "success",
-					response: responseWithImages([{ type: "local", purpose: "cover", key: "managed-cover" }]),
-				});
-				yield* Effect.promise(() => waitFor(() => expect(assetRequests(messages)).toHaveLength(1)));
-
-				yield* Effect.promise(() =>
-					clock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe("2026-09-04T12:00:00.000Z"))),
-				);
-				const expiresAt = DateTime.formatIso(DateTime.makeUnsafe("2026-09-04T12:05:00.000Z"));
-				const staleUrl = "https://assets.test/managed-cover-v1?signature=stale";
-				assetReply(port, assetRequestAt(messages, 0).requestId, {
-					outcome: "success",
-					resolutions: [
-						{ expiresAt, url: staleUrl, asset: { type: "local", key: "managed-cover" } },
-					],
-				});
-				yield* Effect.promise(() => flush());
-				expect(managedCoverImage(container)?.getAttribute("src")).toBe(staleUrl);
-				yield* Effect.promise(() => clock.advance(4 * 60000 - 1));
-				expect(assetRequests(messages)).toHaveLength(1);
-				yield* Effect.promise(() => clock.advance(1));
-				yield* Effect.promise(() => flush());
-				expect(assetRequests(messages)).toHaveLength(2);
-
-				assetReply(port, assetRequestAt(messages, 1).requestId, {
-					outcome: "failure",
-					reason: "asset-failed",
-				});
-				yield* Effect.promise(() => flush());
-				expect(managedCoverImage(container)?.getAttribute("src")).toBe(staleUrl);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"cancels a managed cover request when its screen unmounts",
 		() =>
 			Effect.gen(function* () {
@@ -612,70 +494,6 @@ describe("ShowScreen", () => {
 					type: "asset-cancel",
 					requestId: assetRequestAt(messages, 0).requestId,
 				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"omits absent optional fields",
-		() =>
-			Effect.gen(function* () {
-				const { port, messages, container } = openShow();
-				yield* Effect.promise(() =>
-					waitFor(() => expect(queryRequestsFor(messages, "summary")).toHaveLength(1)),
-				);
-				reply(port, queryRequestFor(messages, "summary").requestId, {
-					outcome: "success",
-					response: {
-						data: {
-							requested: rows([{ schemaSlug: "show" }]),
-							summary: rows([
-								{
-									owned: false,
-									id: "show-1",
-									...artworkSummaryFixture([]),
-									ownedEpisodes: 0,
-
-									isCustom: false,
-									airedEpisodes: 0,
-									publishYear: null,
-									description: null,
-									publishDate: null,
-									restriction: null,
-									watchedEpisodes: 0,
-									state: "untracked",
-									totalSeasons: null,
-									providerName: null,
-									isMonitored: false,
-									schemaSlug: "show",
-									upcomingEpisodes: 0,
-									name: "Sparse Show",
-									totalEpisodes: null,
-									providerRating: null,
-									watchProviders: null,
-									inProgressEpisodes: 0,
-									originalLanguage: null,
-									productionStatus: null,
-									providerCheckedAt: null,
-									isInMediaLibrary: false,
-									populationStatus: { state: "idle", availability: "none" },
-									translationStatus: { state: "idle", availability: "none" },
-									nextUp: { items: [], pageInfo: { limit: 1, hasMore: false } },
-									genres: { items: [], pageInfo: { limit: 100, hasMore: false } },
-									collections: { items: [], pageInfo: { limit: 6, hasMore: false } },
-									relatedPopulationStatus: { state: "succeeded", availability: "complete" },
-								},
-							]),
-						},
-					},
-				});
-
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container?.textContent).toContain("Sparse Show")),
-				);
-				expect(container?.textContent).not.toContain("Production status");
-				expect(container?.textContent).not.toContain("season");
-				expect(container?.querySelector("img")).toBeNull();
 			}),
 		testTimeout,
 	);

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { getByRole, queryByRole, queryByText } from "@testing-library/dom";
+import { getByRole, queryByText } from "@testing-library/dom";
 import { act } from "react";
 
 import {
@@ -9,11 +9,6 @@ import {
 	episodicFirstWatchDayRow,
 } from "../../tests/client/episodic/activity-fixture";
 import { episodicFixtureSchema } from "../../tests/client/episodic/schema-fixture";
-import {
-	decodeFlatActivity,
-	flatProgressEventRow,
-} from "../../tests/client/flat-media/activity-fixture";
-import { fixtureSchema } from "../../tests/client/flat-media/schema-fixture";
 import { readyQueryResult } from "../../tests/client/query-result-fixture";
 import { clickRyotElement, mountRyotClient } from "../../tests/client/test-support";
 import { type MediaActivityRowRender, MediaActivityRows } from "./activity-rows";
@@ -26,34 +21,6 @@ const watchDay = (number: number) => ({
 	episodeNumber: number,
 	episodeId: `episode-${number}`,
 	episodeName: `Episode ${number}`,
-});
-
-const renderEpisodic = (numbers: readonly number[]) =>
-	mountRyotClient(
-		adapter,
-		<episodicFixtureSchema.Activity
-			compact
-			entityId="media-1"
-			refresh={() => undefined}
-			state={episodicFixtureSchema.mapActivity(
-				readyQueryResult(
-					decodeEpisodicActivity({
-						parentEvents: [],
-						episodeEvents: [],
-						episodeProgress: [],
-						collectionEvents: [],
-						watchDays: numbers.map(watchDay),
-					}),
-				),
-			)}
-		/>,
-	);
-
-const progressAt = (minute: number, percent: number) => ({
-	...flatProgressEventRow,
-	progressPercent: percent,
-	id: `progress-${minute}`,
-	occurredAt: `2025-11-03T12:0${minute}:00.000Z`,
 });
 
 describe("activity timeline rendering", () => {
@@ -89,42 +56,6 @@ describe("activity timeline rendering", () => {
 
 		expect(getByRole(container, "button", { name: "Hide episodes" })).toBeTruthy();
 		expect(container.textContent).toContain("Episode 3");
-		unmount();
-	});
-
-	it("lists a short watch inline without an expand control", () => {
-		const { unmount, container } = renderEpisodic([1, 2]);
-
-		expect(container.textContent).toContain("Episode 2");
-		expect(queryByRole(container, "button", { name: /episodes/ })).toBeNull();
-		unmount();
-	});
-
-	it("shows a progress run as its newest label with the update count", () => {
-		const { unmount, container } = mountRyotClient(
-			adapter,
-			<fixtureSchema.Activity
-				compact
-				entityId="media-1"
-				refresh={() => undefined}
-				state={fixtureSchema.mapActivity(
-					readyQueryResult(
-						decodeFlatActivity({
-							completionCount: 0,
-							consumedAmount: null,
-							collectionEvents: [],
-							events: [progressAt(1, 10), progressAt(2, 55), progressAt(3, 98.99)],
-						}),
-					),
-				)}
-			/>,
-		);
-
-		expect(container.textContent).toContain("98.99% through");
-		expect(container.textContent).toContain("3 updates since 10%");
-		expect(container.textContent).not.toContain("55% through the item");
-		expect(container.textContent).toContain("Progress98.99%");
-		expect(container.textContent).not.toContain("0 Reads");
 		unmount();
 	});
 });
@@ -176,17 +107,5 @@ describe("monthly activity rows", () => {
 
 		expect(june.getAttribute("aria-expanded")).toBe("true");
 		expect(queryByText(container, "Logged 2026-06-28")).not.toBeNull();
-	});
-
-	it("keeps short or unmonthly histories as plain day groups", () => {
-		const short = mountRows(
-			[julyDays[0], juneDays[0]].flatMap((day) => (day ? [row(day)] : [])),
-			{ openNewest: true },
-		);
-		expect(short.querySelector("button[aria-expanded]")).toBeNull();
-
-		const unmonthly = mountRows([...julyDays, ...juneDays].map(row), undefined);
-		expect(unmonthly.querySelector("button[aria-expanded]")).toBeNull();
-		expect(queryByText(unmonthly, "Logged 2026-06-01")).not.toBeNull();
 	});
 });

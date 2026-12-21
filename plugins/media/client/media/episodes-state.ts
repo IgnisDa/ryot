@@ -41,7 +41,7 @@ export const mediaEpisodeStateLabel = (
 
 export const mediaEpisodeSynopsis = (episode: MediaEpisode) => optionalText(episode.description);
 
-export const mediaEpisodeAirDateLabel = (
+const mediaEpisodeAirDateLabel = (
 	formatters: Formatters,
 	episode: MediaEpisode,
 	timeZone: TimeZone,
@@ -51,7 +51,7 @@ export const mediaEpisodeAirDateLabel = (
 		episode.airingAt ? localDateOf(episode.airingAt, timeZone) : episode.publishDate,
 	);
 
-export const mediaEpisodeRuntimeLabel = (text: MediaText, episode: MediaEpisode) =>
+const mediaEpisodeRuntimeLabel = (text: MediaText, episode: MediaEpisode) =>
 	episode.runtime === null ? undefined : text("episode.runtime", { minutes: episode.runtime });
 
 export const mediaEpisodeMetadataParts = (

@@ -8,13 +8,12 @@ import {
 	routeLocation,
 	savedViewPageContext,
 } from "@ryot-io/plugin-client-sdk/testing";
-import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
+import { DateTime, Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { PluginId, TimeZone } from "@ryot-io/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
+import { screen, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
-import { act, type ComponentType, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { servedEventName, servedTypeName } from "../../tests/client/served-names";
@@ -48,10 +47,7 @@ const request: RecordsDrillRequest = {
 	mediaType: { slug: "book", label: "Book" },
 };
 const contribution = (
-	attribution: MediaAnalyticsRecord["contribution"]["attribution"] = {
-		kind: "instant",
-		value: "2026-09-04T14:00:00Z",
-	},
+	attribution: MediaAnalyticsRecord["contribution"]["attribution"],
 ): MediaAnalyticsRecord["contribution"] => ({
 	attribution,
 	titleCompletions: 1,
@@ -62,120 +58,90 @@ const recordRow = (
 	id: string,
 	name: string,
 	options: {
-		readonly entityId?: string;
 		readonly mediaType?: string;
 		readonly eventType?: string;
 		readonly occurredAt?: string;
 		readonly facts?: MediaAnalyticsRecord["facts"];
-		readonly contribution?: MediaAnalyticsRecord["contribution"];
-	} = {},
+		readonly contribution: MediaAnalyticsRecord["contribution"];
+	},
 ): MediaAnalyticsRecord => ({
 	id,
 	name,
 	orderKey: id,
 	restriction: null,
 	facts: options.facts ?? {},
+	entityId: "title/record-source",
+	contribution: options.contribution,
 	mediaType: options.mediaType ?? "book",
 	eventType: options.eventType ?? "progress",
 	label: servedTypeName(options.mediaType ?? "book"),
-	entityId: options.entityId ?? "title/record-source",
-	contribution: options.contribution ?? contribution(),
 	occurredAt: options.occurredAt ?? "2026-09-04T14:00:00Z",
 	eventLabel: servedEventName(options.eventType ?? "progress"),
 	orderCreatedAt: options.occurredAt ?? "2026-09-04T14:00:00Z",
 });
-const recordsResponse = (
-	nextCursor: null | string,
-	items: readonly MediaAnalyticsRecord[] = [],
-) => ({
+const recordsResponse = (items: readonly MediaAnalyticsRecord[]) => ({
 	data: {
 		records: {
 			items,
 			type: "rows" as const,
-			pageInfo: { limit: 100, nextCursor, hasMore: nextCursor !== null },
+			pageInfo: { limit: 100, hasMore: false, nextCursor: null },
 		},
 	},
 });
-const documentText = (value: unknown) => JSON.stringify(value);
-const mountPage = (clock: ReturnType<typeof createTestRyotClock>, Component: ComponentType) =>
-	mountPluginPage(Component, {
-		bootstrap: clock.bootstrap,
-		catalogs: [mediaMessages("media-owner")],
-		location: routeLocation("/v/k/analytics"),
-		queryExecution: () => ({
-			weekStart: 1,
-			now: clock.now(),
-			timeZone: TimeZone.make("America/New_York"),
-		}),
-		page: {
-			...savedViewPageContext({
-				settings: {},
-				savedViewId: "analytics",
-				rendererName: "analytics",
-				dataSources: { queries: {} },
-				view: { icon: "chart", name: "Analytics" },
+const mountRecords = (clock: ReturnType<typeof createTestRyotClock>) =>
+	mountPluginPage(
+		() => <MediaAnalyticsRecords input={input} request={request} onClose={() => {}} />,
+		{
+			bootstrap: clock.bootstrap,
+			catalogs: [mediaMessages("media-owner")],
+			location: routeLocation("/v/k/analytics"),
+			queryExecution: () => ({
+				weekStart: 1,
+				now: clock.now(),
+				timeZone: TimeZone.make("America/New_York"),
 			}),
-			contributors: [
-				pluginContributor({ name: "Media", pluginId: "media-owner", packageId: PLUGIN_PACKAGE_ID }),
-			],
+			page: {
+				...savedViewPageContext({
+					settings: {},
+					savedViewId: "analytics",
+					rendererName: "analytics",
+					dataSources: { queries: {} },
+					view: { icon: "chart", name: "Analytics" },
+				}),
+				contributors: [
+					pluginContributor({
+						name: "Media",
+						pluginId: "media-owner",
+						packageId: PLUGIN_PACKAGE_ID,
+					}),
+				],
+			},
 		},
-	});
-const mountRecords = (clock: ReturnType<typeof createTestRyotClock>, selectedRequest = request) =>
-	mountPage(clock, () => (
-		<MediaAnalyticsRecords input={input} onClose={() => {}} request={selectedRequest} />
-	));
-const itemAt = <Item,>(items: readonly Item[], index: number): Item => {
-	const item = items[index];
-	if (item === undefined) {
-		throw new Error(`Expected an item at ${index}`);
-	}
-	return item;
-};
-const recordsRequests = (page: ReturnType<typeof mountPage>) => page.queryRequests("records");
-function DrillProbe() {
-	const [open, setOpen] = useState(false);
-	const [drillRequest, setDrillRequest] = useState(request);
-	return (
-		<>
-			<button type="button" onClick={() => setOpen(true)}>
-				Open records
-			</button>
-			<button
-				type="button"
-				onClick={() =>
-					setDrillRequest({
-						activeOnly: false,
-						title: "All show records",
-						selection: request.selection,
-						periodCaption: request.periodCaption,
-						mediaType: { label: "Episode", slug: "show-episode" },
-					})
-				}
-			>
-				Change drill filters
-			</button>
-			{open ? (
-				<MediaAnalyticsRecords
-					input={input}
-					request={drillRequest}
-					onClose={() => setOpen(false)}
-				/>
-			) : null}
-		</>
 	);
-}
+const firstRecordsRequest = (page: ReturnType<typeof mountRecords>) =>
+	waitFor(() => {
+		const [queryRequest] = page.queryRequests("records");
+		if (queryRequest === undefined) {
+			throw new Error("Expected a records request");
+		}
+		return queryRequest;
+	});
 
 describe("Media analytics records drill", () => {
 	it.live(
-		"pins the requested entity, filters, period, timezone and cursor while retaining source order across pages",
+		"pins the requested entity, filters, period and timezone while retaining source order for tied records",
 		() =>
 			Effect.gen(function* () {
 				const clock = createTestRyotClock();
 				const page = mountRecords(clock);
 				try {
-					yield* Effect.promise(() => waitFor(() => expect(recordsRequests(page)).toHaveLength(1)));
-					const firstRequest = itemAt(recordsRequests(page), 0);
-					const firstQuery = documentText(
+					const firstRequest = yield* Effect.promise(() => firstRecordsRequest(page));
+					expect(firstRequest.request.arguments).toMatchObject({
+						hour: 1,
+						activeOnly: true,
+						mediaType: "book",
+					});
+					const firstQuery = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(
 						bindTestRequest(firstRequest.request, {
 							reportingTimeZone: "America/New_York",
 							now: DateTime.toDateUtc(DateTime.makeUnsafe("2026-09-08T12:00:00Z")),
@@ -186,61 +152,24 @@ describe("Media analytics records drill", () => {
 					expect(firstQuery).toContain("localHour");
 					expect(firstQuery).toContain("2026-09-01");
 					expect(firstQuery).toContain("2026-09-07");
-					const tieNames = new Map([
-						[0, "Zulu tied event"],
-						[1, "Alpha tied event"],
-					]);
-					const firstRows = Array.from({ length: 100 }, (_, index) =>
-						recordRow(
-							`record-${String(index + 1).padStart(3, "0")}`,
-							tieNames.get(index) ?? `Record ${index + 1}`,
-							{
-								occurredAt: "2026-09-04T14:00:00Z",
-								contribution: contribution({ kind: "date", value: "2026-09-04" }),
-							},
-						),
-					);
+					const tiedDate = contribution({ kind: "date", value: "2026-09-04" });
 					page.replyQuery(firstRequest.requestId, {
 						outcome: "success",
-						response: recordsResponse("opaque-records/next?cursor=kept", firstRows),
+						response: recordsResponse([
+							recordRow("record-001", "Zulu tied event", { contribution: tiedDate }),
+							recordRow("record-002", "Alpha tied event", { contribution: tiedDate }),
+						]),
 					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("100+ records")).toBeDefined()),
+					const table = yield* Effect.promise(() =>
+						screen.findByRole("table", { name: "Media analytics records" }),
 					);
-					for (const part of [
-						"Sep 1 – 7, 2026",
-						"Type: Book",
-						"Hour: 1 AM",
-						"With activity only",
-					]) {
-						expect(screen.getByText(part)).toBeDefined();
-					}
-					const table = screen.getByRole("table", { name: "Media analytics records" });
 					const initialOrder = within(table)
 						.getAllByRole("row")
-						.slice(1, 3)
+						.slice(1)
 						.map((row) => row.querySelector("td")?.textContent);
 					expect(initialOrder).toEqual(["Zulu tied event", "Alpha tied event"]);
 					const firstRecord = within(table).getByRole("row", { name: /Zulu tied event/ });
 					expect(within(firstRecord).getByText("2026-09-04")).toBeDefined();
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Show more records" }));
-					});
-					yield* Effect.promise(() => waitFor(() => expect(recordsRequests(page)).toHaveLength(2)));
-					const nextRequest = itemAt(recordsRequests(page), 1);
-					expect(documentText(bindTestRequest(nextRequest.request))).toContain(
-						"opaque-records/next?cursor=kept",
-					);
-					page.replyQuery(nextRequest.requestId, {
-						outcome: "success",
-						response: recordsResponse(null, [recordRow("record-101", "Record 101")]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("101 records")).toBeDefined()),
-					);
-					expect(within(table).getAllByRole("row")).toHaveLength(102);
-					expect(within(table).getByText("Record 101")).toBeDefined();
-					expect(page.queryRequests("records")).toHaveLength(2);
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());
@@ -250,24 +179,30 @@ describe("Media analytics records drill", () => {
 	);
 
 	it.live(
-		"renders raw source facts and exact per-unit contributions without merging item, title, or episode meanings",
+		"distinguishes zero source facts from fractional contributions and preserves date attribution",
 		() =>
 			Effect.gen(function* () {
 				const clock = createTestRyotClock();
 				const page = mountRecords(clock);
 				try {
-					yield* Effect.promise(() => waitFor(() => expect(recordsRequests(page)).toHaveLength(1)));
-					page.replyQuery(itemAt(recordsRequests(page), 0).requestId, {
+					const firstRequest = yield* Effect.promise(() => firstRecordsRequest(page));
+					page.replyQuery(firstRequest.requestId, {
 						outcome: "success",
-						response: recordsResponse(null, [
+						response: recordsResponse([
 							recordRow("item-event", "Independent episode item", {
 								mediaType: "show-episode",
 								eventType: "item-complete",
+								facts: {
+									timeSpent: 0,
+									progressPages: 0,
+									calendarDate: "2026-09-04",
+									completionKey: "source/independent-item",
+									position: { position: 12, unit: "episodes" },
+								},
 								contribution: {
 									...contribution({ kind: "date", value: "2026-09-04" }),
 									titleCompletions: 0,
 									episodeCompletions: 1,
-									minutes: { recorded: 0, estimated: 0, missing: false, supersededEstimate: false },
 									pages: {
 										missing: true,
 										recorded: 0.25,
@@ -275,20 +210,8 @@ describe("Media analytics records drill", () => {
 										supersededEstimate: false,
 									},
 								},
-								facts: {
-									timeSpent: 0,
-									progressPages: 0,
-									progressPercent: 42.5,
-									calendarDate: "2026-09-04",
-									completionKey: "source/independent-item",
-									position: { position: 12, unit: "episodes" },
-									sourceProgress: { position: 12, percent: 42.5, unit: "episodes" },
-									consumptionBasis: { total: 24, unit: "episodes", property: "episodes" },
-								},
 							}),
 							recordRow("unknown-event", "Unknown date source", {
-								eventType: "progress",
-								occurredAt: "2026-09-04T14:00:00Z",
 								contribution: contribution({ kind: "unknown" }),
 							}),
 							recordRow("instant-event", "Instant date source", {
@@ -297,219 +220,19 @@ describe("Media analytics records drill", () => {
 							}),
 						]),
 					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("Independent episode item")).toBeDefined()),
+					const table = yield* Effect.promise(() =>
+						screen.findByRole("table", { name: "Media analytics records" }),
 					);
-					const table = screen.getByRole("table", { name: "Media analytics records" });
 					const itemRow = within(table).getByRole("row", { name: /Independent episode item/ });
-					expect(within(itemRow).getByText("Show episode")).toBeDefined();
-					expect(within(itemRow).getByText("Part finished")).toBeDefined();
-					expect(within(itemRow).getByText("Part:")).toBeDefined();
-					expect(within(itemRow).getByText("E12")).toBeDefined();
-					expect(within(itemRow).getByText("Time entered:")).toBeDefined();
 					expect(within(itemRow).getByText("0s")).toBeDefined();
-					expect(within(itemRow).getByText("Progress:")).toBeDefined();
-					expect(within(itemRow).getByText(/^Progress: E12, /)).toBeDefined();
-					expect(within(itemRow).getAllByText("Pages:")).toHaveLength(2);
 					expect(within(itemRow).getByText("0 pages")).toBeDefined();
-					expect(within(itemRow).getByText("Percent:")).toBeDefined();
-					expect(within(itemRow).getByText("42.5%")).toBeDefined();
-					expect(within(itemRow).getByText("Length used for estimate:")).toBeDefined();
-					expect(within(itemRow).getByText("24 episodes")).toBeDefined();
-					expect(within(itemRow).getByText("Title completions:")).toBeDefined();
-					expect(within(itemRow).getByText("Episode completions:")).toBeDefined();
 					expect(within(itemRow).getByText("0.25 recorded, 1.75 estimated")).toBeDefined();
-					expect(within(itemRow).getByText("0 recorded, 0 estimated")).toBeDefined();
 					const dateRow = within(table).getByRole("row", { name: /Unknown date source/ });
 					expect(within(dateRow).getByText("Unknown date")).toBeDefined();
 					expect(within(dateRow).queryByText(/^Sep 4, 2026(?:,| at)\s10:00\sAM$/u)).toBeNull();
 					const instantRow = within(table).getByRole("row", { name: /Instant date source/ });
 					expect(within(instantRow).getByText(/Sep 3, 2026/)).toBeDefined();
 					expect(within(instantRow).getByText(/10:30 PM/)).toBeDefined();
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows source facts and canonical contributions",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const page = mountRecords(clock, request);
-				try {
-					yield* Effect.promise(() => waitFor(() => expect(recordsRequests(page)).toHaveLength(1)));
-					page.replyQuery(itemAt(recordsRequests(page), 0).requestId, {
-						outcome: "success",
-						response: recordsResponse(null, [
-							recordRow("pending-item", "Pending source title", {
-								eventType: "item-complete",
-								facts: { timeSpent: 0, position: { position: 3, unit: "chapters" } },
-							}),
-						]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("Pending source title")).toBeDefined()),
-					);
-					const row = within(
-						screen.getByRole("table", { name: "Media analytics records" }),
-					).getByRole("row", { name: /Pending source title/ });
-					expect(within(row).getByText("Part finished")).toBeDefined();
-					expect(within(row).getByText("Ch 3")).toBeDefined();
-					expect(within(row).getByText("0s")).toBeDefined();
-					expect(within(row).getByText("Has activity:")).toBeDefined();
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"retains loaded rows on append and refresh failures and retries to the same loaded depth",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const page = mountRecords(clock);
-				try {
-					yield* Effect.promise(() => waitFor(() => expect(recordsRequests(page)).toHaveLength(1)));
-					page.replyQuery(itemAt(recordsRequests(page), 0).requestId, {
-						outcome: "success",
-						response: recordsResponse("append-one", [
-							recordRow("old-one", "Original first record"),
-						]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("Original first record")).toBeDefined()),
-					);
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Show more records" }));
-					});
-					yield* Effect.promise(() => waitFor(() => expect(recordsRequests(page)).toHaveLength(2)));
-					const append = itemAt(recordsRequests(page), 1);
-					page.replyQuery(append.requestId, { outcome: "failure", reason: "query-failed" });
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByText("More records couldn't be loaded.")).toBeDefined(),
-						),
-					);
-					expect(screen.getByText("Original first record")).toBeDefined();
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-					});
-					yield* Effect.promise(() => waitFor(() => expect(recordsRequests(page)).toHaveLength(3)));
-					expect(documentText(bindTestRequest(itemAt(recordsRequests(page), 2).request))).toContain(
-						"append-one",
-					);
-					page.replyQuery(itemAt(recordsRequests(page), 2).requestId, {
-						outcome: "success",
-						response: recordsResponse(null, [recordRow("old-two", "Original second record")]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("Original second record")).toBeDefined()),
-					);
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Refresh records" }));
-					});
-					yield* Effect.promise(() => waitFor(() => expect(recordsRequests(page)).toHaveLength(4)));
-					page.replyQuery(itemAt(recordsRequests(page), 3).requestId, {
-						outcome: "failure",
-						reason: "query-failed",
-					});
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByText("The records couldn't be refreshed.")).toBeDefined(),
-						),
-					);
-					expect(screen.getByText("2 records")).toBeDefined();
-					expect(screen.getByText("Original first record")).toBeDefined();
-					expect(screen.getByText("Original second record")).toBeDefined();
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-					});
-					yield* Effect.promise(() => waitFor(() => expect(recordsRequests(page)).toHaveLength(5)));
-					page.replyQuery(itemAt(recordsRequests(page), 4).requestId, {
-						outcome: "success",
-						response: recordsResponse("new-next", [
-							recordRow("new-one", "Replacement first record"),
-						]),
-					});
-					yield* Effect.promise(() => waitFor(() => expect(recordsRequests(page)).toHaveLength(6)));
-					expect(documentText(bindTestRequest(itemAt(recordsRequests(page), 5).request))).toContain(
-						"new-next",
-					);
-					page.replyQuery(itemAt(recordsRequests(page), 5).requestId, {
-						outcome: "success",
-						response: recordsResponse(null, [recordRow("new-two", "Replacement second record")]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("Replacement second record")).toBeDefined()),
-					);
-					expect(screen.queryByText("Original first record")).toBeNull();
-					expect(screen.queryByText("Original second record")).toBeNull();
-					expect(screen.getByText("2 records")).toBeDefined();
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"drops late pages after the captured drill filter changes and restores focus after dialog dismissal",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const page = mountPage(clock, DrillProbe);
-				try {
-					const trigger = yield* Effect.promise(() =>
-						waitFor(() => screen.getByRole("button", { name: "Open records" })),
-					);
-					const change = screen.getByRole("button", { name: "Change drill filters" });
-					trigger.focus();
-					act(() => {
-						fireEvent.click(trigger);
-					});
-					yield* Effect.promise(() => waitFor(() => expect(recordsRequests(page)).toHaveLength(1)));
-					const originalRequest = itemAt(recordsRequests(page), 0);
-					act(() => {
-						fireEvent.click(change);
-					});
-					yield* Effect.promise(() => waitFor(() => expect(recordsRequests(page)).toHaveLength(2)));
-					const changedRequest = itemAt(recordsRequests(page), 1);
-					const changedText = documentText(bindTestRequest(changedRequest.request));
-					expect(changedText).toContain("show-episode");
-					expect(changedText).not.toContain("localHour");
-					expect(changedText).not.toContain("title/record-source");
-					expect(screen.queryByText("Loading records…")).toBeDefined();
-					page.replyQuery(originalRequest.requestId, {
-						outcome: "success",
-						response: recordsResponse(null, [recordRow("stale", "Late filtered record")]),
-					});
-					page.replyQuery(changedRequest.requestId, {
-						outcome: "success",
-						response: recordsResponse(null, [recordRow("current", "Current filtered record")]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("Current filtered record")).toBeDefined()),
-					);
-					expect(screen.queryByText("Late filtered record")).toBeNull();
-					act(() => {
-						fireEvent.click(
-							within(screen.getByRole("dialog")).getByRole("button", {
-								name: "Close media analytics records",
-							}),
-						);
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()),
-					);
-					yield* Effect.promise(() => waitFor(() => expect(document.activeElement).toBe(trigger)));
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());

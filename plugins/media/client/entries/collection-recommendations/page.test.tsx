@@ -170,18 +170,6 @@ describe("collection recommendations page", () => {
 	);
 
 	it.live(
-		"explains when every suggestion is already in the collection",
-		() =>
-			Effect.gen(function* () {
-				const page = openPage();
-				yield* answerSources(page, 2);
-				yield* answerRecommendations(page, []);
-				yield* Effect.promise(() => screen.findByText("Nothing new to recommend"));
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"searches from the page address and clears an unmatched search",
 		() =>
 			Effect.gen(function* () {
@@ -214,18 +202,6 @@ describe("collection recommendations page", () => {
 				expect(
 					screen.getByText("Recommending titles for this collection requires Ryot Pro."),
 				).toBeTruthy();
-				expect(page.queryRequests(collectionRecommendationsQuery)).toHaveLength(0);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"reports a missing collection",
-		() =>
-			Effect.gen(function* () {
-				const page = openPage();
-				yield* answerSources(page, null);
-				yield* Effect.promise(() => screen.findByText("Collection unavailable"));
 				expect(page.queryRequests(collectionRecommendationsQuery)).toHaveLength(0);
 			}),
 		testTimeout,

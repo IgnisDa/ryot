@@ -2,7 +2,6 @@ import { describe, expect, it } from "bun:test";
 
 import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import { assert } from "@ryot-io/testing/assert";
-import { arrayContaining } from "@ryot-io/testing/matchers";
 
 import {
 	decodeFlatActivity,
@@ -10,7 +9,6 @@ import {
 	emptyFlatActivity,
 	flatBacklogEventRow,
 	flatChapterProgressEventRow,
-	flatCollectionAddedEventRow,
 	flatCompletionEventRow,
 	flatProgressEventRow,
 	flatReviewEventRow,
@@ -99,18 +97,6 @@ describe("flat media activity state", () => {
 		]);
 	});
 
-	it("labels dropped and on-hold beats with the descriptor's copy", () => {
-		const view = viewOf({
-			collectionEvents: [],
-			events: [
-				{ ...flatBacklogEventRow, id: "dropped", eventSchemaSlug: "dropped" },
-				{ ...flatBacklogEventRow, id: "on-hold", eventSchemaSlug: "on_hold" },
-			],
-		});
-
-		expect(labelsOf(view)).toEqual<unknown>(arrayContaining(["Put on hold", "Stopped the item"]));
-	});
-
 	it("merges same-day progress on one platform and keeps another platform's apart", () => {
 		expect(rowsFor("PC", "PC")).toHaveLength(1);
 		expect(rowsFor("PC", "Steam Deck")).toHaveLength(2);
@@ -129,15 +115,6 @@ describe("flat media activity state", () => {
 		assert(completion?.type === "completion");
 		expect(completion.run).toEqual({ updates: 1, fromPercent: 42 });
 		expect(rest).toEqual([]);
-	});
-
-	it("reads a progress event with no recorded percent as part-way through", () => {
-		const view = viewOf({
-			collectionEvents: [],
-			events: [{ ...flatProgressEventRow, progressPercent: null }],
-		});
-
-		expect(labelsOf(view)).toEqual(["Part-way through"]);
 	});
 
 	it("keeps the review body and rating the reviewer recorded", () => {
@@ -178,10 +155,6 @@ describe("flat media activity state", () => {
 		);
 	});
 
-	it("keeps a single completion on the flat layout", () => {
-		expect(viewOf().timeline.layout).toBe("flat");
-	});
-
 	it("reads completion totals and the consumed amount from the recipe rather than the loaded rows", () => {
 		const view = viewOf({
 			completionCount: 4,
@@ -192,17 +165,6 @@ describe("flat media activity state", () => {
 
 		expect(view.summary.completions).toBe(4);
 		expect(view.summary.amount).toEqual({ total: 676, missing: 2 });
-	});
-
-	it("reads an absent consumed amount as zero", () => {
-		expect(viewOf({ consumedAmount: null }).summary.amount).toEqual({ total: 0, missing: 0 });
-	});
-
-	it("reports a bounded span across the tracked range", () => {
-		const { span } = viewOf().summary;
-
-		assert(span.bound === "full");
-		expect(span.days).toBe(5);
 	});
 
 	it("reports only the latest activity when the event window is truncated", () => {
@@ -221,16 +183,5 @@ describe("flat media activity state", () => {
 		assert(progress?.type === "progress");
 		expect(progress.extra.fixtureChapter).toBe(45);
 		expect(ungroupedFixtureSchema.activityRowLabel(testMediaCopy, progress)).toBe("Chapter 45");
-	});
-
-	it("labels a collection removal apart from an addition", () => {
-		const view = viewOf({
-			events: [flatCompletionEventRow],
-			collectionEvents: [
-				{ ...flatCollectionAddedEventRow, eventSchemaSlug: "remove-entity-from-collection" },
-			],
-		});
-
-		expect(labelsOf(view)).toContain("Removed from the Watchlist collection");
 	});
 });

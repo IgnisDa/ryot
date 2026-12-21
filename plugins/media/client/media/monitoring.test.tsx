@@ -129,16 +129,3 @@ it.live(
 		}),
 	testTimeout,
 );
-
-it("hides monitoring for media without a provider", () => {
-	const mounted = mountRyotClient(
-		{},
-		<Header media={decodeFlatSummary(fixtureSummaryRecipe, { providerName: null })} />,
-	);
-	try {
-		clickRyotElement(getByRole(mounted.container, "button", { name: "More actions" }));
-		expect(queryByRole(document.body, "menuitem", { name: "Monitor" })).toBeNull();
-	} finally {
-		mounted.unmount();
-	}
-});

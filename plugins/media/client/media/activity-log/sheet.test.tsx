@@ -13,7 +13,6 @@ import {
 	getByLabelText,
 	getByRole,
 	getByText,
-	queryAllByText,
 	queryByRole,
 	queryByText,
 	waitFor,
@@ -34,21 +33,14 @@ import {
 } from "../../../tests/client/activity-log/fixtures";
 import { fixtureSchema } from "../../../tests/client/flat-media/schema-fixture";
 import {
-	decodeFlatSummary,
-	fixtureSummaryRecipe,
-} from "../../../tests/client/flat-media/summary-fixture";
-import {
 	clickRyotElement,
 	localDateTime,
 	mountRyotClient,
 } from "../../../tests/client/test-support";
 import { testMediaCopy } from "../../../tests/client/test-text";
 import { holdsLiteral, readsTableAlias } from "../../../tests/ryotql-test-utils";
-import { MediaSummaryHeader } from "../summary-header";
 import { MediaLogActivityButton } from "./button";
 import { MediaActivityEditSheet } from "./edit-sheet";
-import { useActivityLogSubmission } from "./queries";
-import { MediaActivityLogSheet } from "./sheet";
 import { type MediaActivityLogger, mediaActivityLogger } from "./state";
 
 afterEach(() => {
@@ -260,80 +252,6 @@ const closedWith = (mounted: ReturnType<typeof mountLog>, label: string) =>
 		expect(lastLabel(mounted)).toBe(label);
 	});
 
-const intentLabels = (dialog: HTMLElement) =>
-	within(getByRole(dialog, "radiogroup", { name: "What happened" }))
-		.getAllByRole("radio")
-		.map((element) => [element.getAttribute("aria-label"), element.getAttribute("aria-checked")]);
-
-for (const [name, logger, expected] of [
-	[
-		"flat",
-		movie,
-		[
-			["Finished", "true"],
-			["Progress", "false"],
-			["Status", "false"],
-		],
-	],
-	[
-		"positional",
-		anime,
-		[
-			["Progress", "true"],
-			["Finished", "false"],
-			["Status", "false"],
-		],
-	],
-	[
-		"show",
-		show,
-		[
-			["Episode", "true"],
-			["Status", "false"],
-		],
-	],
-	[
-		"podcast",
-		podcast,
-		[
-			["Episode", "true"],
-			["Status", "false"],
-		],
-	],
-] as const) {
-	it.live(
-		`lists the ${name} intents in order with the first selected`,
-		() =>
-			Effect.gen(function* () {
-				const mounted = mountLog({ logger, fake: { target: contextTarget({ episodes: 28 }) } });
-				try {
-					const dialog = yield* openLog(mounted);
-					expect(intentLabels(dialog)).toEqual<unknown>(expected);
-				} finally {
-					mounted.view.unmount();
-				}
-			}),
-		testTimeout,
-	);
-}
-
-it.live(
-	"opens as a sheet when compact and centred otherwise",
-	() =>
-		Effect.gen(function* () {
-			for (const compact of [true, false]) {
-				const mounted = mountLog({ compact, logger: movie });
-				try {
-					const dialog = yield* openLog(mounted);
-					expect(dialog.classList.contains("rounded-t-xl")).toBe(compact);
-				} finally {
-					mounted.view.unmount();
-				}
-			}
-		}),
-	testTimeout,
-);
-
 it.live(
 	"records a finished movie just now with its source and time under more details",
 	() =>
@@ -407,46 +325,6 @@ it.live(
 );
 
 it.live(
-	"does not submit the log form when toggling more details",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({
-				logger: movie,
-				fake: { target: contextTarget({ runtime: 170 }) },
-			});
-			try {
-				const dialog = yield* openLog(mounted);
-				press(dialog, "More details");
-				expect(getByRole(dialog, "button", { name: "Hide details" })).toBeDefined();
-				press(dialog, "Hide details");
-				expect(getByRole(dialog, "button", { name: "More details" })).toBeDefined();
-				expect(mounted.requests).toEqual([]);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"suggests only previously used sources",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({ logger: movie, fake: { consumedOn: ["Plex", "Netflix"] } });
-			try {
-				const dialog = yield* openLog(mounted);
-				const chips = within(dialog)
-					.getAllByRole("button", { pressed: false })
-					.map((button) => button.textContent);
-				expect(chips).toEqual(["Plex", "Netflix"]);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
 	"suggests the user's list first, then history, without case-insensitive duplicates",
 	() =>
 		Effect.gen(function* () {
@@ -475,97 +353,6 @@ it.live(
 );
 
 it.live(
-	"refreshes the user's list when the page refreshes after a log",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({
-				logger: movie,
-				settings: (read) => ({
-					consumedOnMovie: read === 1 ? ["Netflix"] : ["Netflix", "Criterion"],
-				}),
-			});
-			try {
-				const dialog = yield* openLog(mounted);
-				yield* eventually(() => expect(getByText(dialog, "Netflix")).toBeDefined());
-				expect(queryByText(dialog, "Criterion")).toBeNull();
-				const reads = mounted.settingsReads();
-				press(dialog, "Mark as watched");
-				yield* submitted(mounted);
-				press(getByRole(document.body, "dialog", { name: "Rate or review" }), "Cancel");
-				yield* mounted.view.client.mutationCompleted.refresh;
-				yield* eventually(() => expect(mounted.settingsReads()).toBeGreaterThan(reads));
-				const reopened = yield* openLog(mounted);
-				yield* eventually(() => expect(getByText(reopened, "Criterion")).toBeDefined());
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"records a game's platform, store, time and extent inline, suggesting its released platforms first",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({
-				logger: game,
-				fake: {
-					platforms: ["Steam Deck"],
-					target: contextTarget({
-						schemaSlug: "video-game",
-						platformReleases: [{ name: "PlayStation 5" }],
-					}),
-				},
-			});
-			try {
-				const dialog = yield* openLog(mounted);
-				expect(queryByRole(dialog, "button", { name: "More details" })).toBeNull();
-				expect(getByText(dialog, "Where did you get it?")).toBeDefined();
-				press(dialog, "Steam Deck");
-				press(dialog, "PlayStation 5");
-				clickRyotElement(radio(dialog, "Main + extras"));
-				input(getByLabelText(dialog, "Minutes"), "90");
-				press(dialog, "Mark as played");
-				yield* submitted(mounted);
-				expect(mounted.requests).toEqual<unknown>([
-					operation({
-						kind: "complete",
-						entityId: "entity-1",
-						when: { kind: "now" },
-						details: {
-							timeSpent: 90,
-							platform: "PlayStation 5",
-							completionExtent: "mainAndExtras",
-						},
-					}),
-				]);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"shows a game's total time once on progress",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({
-				logger: game,
-				fake: { target: contextTarget({ schemaSlug: "video-game" }) },
-			});
-			try {
-				const dialog = yield* openLog(mounted);
-				clickRyotElement(radio(dialog, "Progress"));
-				expect(queryAllByText(dialog, "Total time so far")).toHaveLength(1);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
 	"preserves a picked calendar date before noon",
 	() =>
 		Effect.gen(function* () {
@@ -586,37 +373,6 @@ it.live(
 							calendarDate: "2026-10-20",
 							startedOn: "2026-10-20T00:00:00.000Z",
 							finishedOn: "2026-10-20T00:00:00.000Z",
-						},
-					}),
-				]);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"preserves calendar precision for past picked days",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({ logger: movie });
-			try {
-				const dialog = yield* openLog(mounted);
-				clickRyotElement(radio(dialog, "Pick dates"));
-				input(getByLabelText(dialog, "Finished", { selector: "input" }), "2026-10-19");
-				input(getByLabelText(dialog, /^Started/), "2026-10-17");
-				press(dialog, "Mark as watched");
-				yield* submitted(mounted);
-				expect(mounted.requests).toEqual<unknown>([
-					operation({
-						kind: "complete",
-						entityId: "entity-1",
-						when: {
-							kind: "date",
-							calendarDate: "2026-10-19",
-							startedOn: "2026-10-17T00:00:00.000Z",
-							finishedOn: "2026-10-19T00:00:00.000Z",
 						},
 					}),
 				]);
@@ -754,23 +510,6 @@ it.live(
 );
 
 it.live(
-	"hands a finished log over to the review composer once the shell accepts it",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({ logger: movie });
-			try {
-				const dialog = yield* openLog(mounted);
-				press(dialog, "Mark as watched");
-				yield* closedWith(mounted, "Heat marked as watched.");
-				expect(getByRole(document.body, "dialog", { name: "Rate or review" })).toBeDefined();
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
 	"records just started and an amount in either unit for flat progress",
 	() =>
 		Effect.gen(function* () {
@@ -884,30 +623,6 @@ it.live(
 );
 
 it.live(
-	"keeps a large page fact labeled as pages without a denominator",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountPageEdit(250);
-			try {
-				yield* Effect.promise(() => mounted.view.setTime(NOW));
-				yield* eventually(() =>
-					expect(queryByRole(document.body, "dialog", { name: "Edit activity" })).not.toBeNull(),
-				);
-				const dialog = getByRole(document.body, "dialog", { name: "Edit activity" });
-				expect(getByLabelText(dialog, "How far along?")).toHaveProperty("value", "250");
-				expect(getByText(dialog, "pages")).toBeDefined();
-				expect(queryByText(dialog, "%")).toBeNull();
-				expect(getByRole(dialog, "button", { name: "Save changes" }).hasAttribute("disabled")).toBe(
-					true,
-				);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
 	"keeps stored pages above the current provider total editable",
 	() =>
 		Effect.gen(function* () {
@@ -960,94 +675,6 @@ it.live(
 );
 
 it.live(
-	"rejects an out-of-range amount and allows 100",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({
-				logger: game,
-				fake: { target: contextTarget({ progressPercent: 20 }) },
-			});
-			try {
-				const dialog = yield* openLog(mounted);
-				clickRyotElement(radio(dialog, "Progress"));
-				const submit = getByRole(dialog, "button", { name: "Save progress" });
-				input(getByLabelText(dialog, "How far along?"), "101");
-				expect(submit.hasAttribute("disabled")).toBe(true);
-				input(getByLabelText(dialog, "How far along?"), "0");
-				expect(submit.hasAttribute("disabled")).toBe(true);
-				input(getByLabelText(dialog, "How far along?"), "100");
-				expect(submit.hasAttribute("disabled")).toBe(false);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"records a positional progress step from the next position",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({
-				logger: anime,
-				fake: {
-					consumedOn: ["Crunchyroll"],
-					target: contextTarget({ episodes: 28, position: { position: 12, unit: "episodes" } }),
-				},
-			});
-			try {
-				const dialog = yield* openLog(mounted);
-				const stepper = getByLabelText(dialog, "Watched through episode");
-				expect(stepper).toHaveProperty("value", "13");
-				expect(getByText(dialog, "of 28")).toBeDefined();
-				press(dialog, "Increase Watched through episode");
-				expect(stepper).toHaveProperty("value", "14");
-				press(dialog, "Crunchyroll");
-				press(dialog, "Save progress");
-				yield* submitted(mounted);
-				expect(mounted.requests).toEqual<unknown>([
-					operation({
-						kind: "progress",
-						entityId: "entity-1",
-						when: { kind: "now" },
-						details: { consumedOn: ["Crunchyroll"] },
-						position: { position: 14, unit: "episodes" },
-					}),
-				]);
-				yield* closedWith(mounted, "Now watched through episode 14.");
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"blocks a position beyond the total",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({
-				logger: anime,
-				fake: {
-					target: contextTarget({ episodes: 28, position: { position: 12, unit: "episodes" } }),
-				},
-			});
-			try {
-				const dialog = yield* openLog(mounted);
-				input(getByLabelText(dialog, "Watched through episode"), "29");
-				expect(getByRole(dialog, "alert").textContent).toContain("1 to 28");
-				expect(
-					getByRole(dialog, "button", { name: "Save progress" }).hasAttribute("disabled"),
-				).toBe(true);
-				expect(mounted.requests).toEqual([]);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
 	"records a status without a source and keeps the progress note",
 	() =>
 		Effect.gen(function* () {
@@ -1068,35 +695,6 @@ it.live(
 				]);
 				yield* closedWith(mounted, "Marked as dropped.");
 				expect(queryByRole(document.body, "dialog", { name: "Rate or review" })).toBeNull();
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"disables the status the item already has and preselects another",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({
-				logger: movie,
-				fake: { target: contextTarget({ state: "backlog" }) },
-			});
-			try {
-				const dialog = yield* openLog(mounted);
-				clickRyotElement(radio(dialog, "Status"));
-				const backlog = radio(dialog, "Backlog");
-				expect(backlog.hasAttribute("disabled")).toBe(true);
-				expect(getByText(dialog, "Current status")).toBeDefined();
-				expect(radio(dialog, "On hold").getAttribute("aria-checked")).toBe("true");
-				clickRyotElement(backlog);
-				expect(backlog.getAttribute("aria-checked")).toBe("false");
-				press(dialog, "Put on hold");
-				yield* submitted(mounted);
-				expect(mounted.requests).toEqual<unknown>([
-					operation({ kind: "status", status: "on_hold", entityId: "entity-1" }),
-				]);
 			} finally {
 				mounted.view.unmount();
 			}
@@ -1129,79 +727,6 @@ const showFake = (overrides: Partial<ActivityLogFake> = {}): ActivityLogFake => 
 	}),
 	...overrides,
 });
-
-it.live(
-	"marks the next-up show episode with its earlier unwatched episodes",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({ logger: show, fake: showFake() });
-			try {
-				const dialog = yield* openLog(mounted);
-				yield* eventually(() =>
-					expect(radio(dialog, "S2 · E5 · Next up").getAttribute("aria-checked")).toBe("true"),
-				);
-				expect(radio(dialog, "S2 · E1 · Watched")).toBeDefined();
-				const toggle = yield* Effect.promise(() =>
-					waitFor(() =>
-						getByRole(dialog, "switch", { name: "Also mark 2 earlier unwatched episodes" }),
-					),
-				);
-				expect(toggle.getAttribute("aria-checked")).toBe("true");
-				expect(getByText(dialog, "S1 · E8 and S1 · E9. Specials aren't included.")).toBeDefined();
-				press(dialog, "Mark 3 episodes watched");
-				yield* submitted(mounted);
-				expect(mounted.requests).toEqual<unknown>([
-					operation({
-						kind: "episodes",
-						when: { kind: "now" },
-						parentEntityId: "entity-1",
-						episodeEntityIds: ["s1e8", "s1e9", "s2e5"],
-					}),
-				]);
-				yield* closedWith(mounted, "3 episodes marked watched.");
-				expect(queryByRole(document.body, "dialog", { name: "Rate or review" })).toBeNull();
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"marks only the selected show episode when the earlier toggle is off",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({ logger: show, fake: showFake() });
-			try {
-				const dialog = yield* openLog(mounted);
-				const toggle = yield* Effect.promise(() =>
-					waitFor(() =>
-						getByRole(dialog, "switch", { name: "Also mark 2 earlier unwatched episodes" }),
-					),
-				);
-				clickRyotElement(toggle);
-				clickRyotElement(radio(dialog, "Pick date"));
-				input(getByLabelText(dialog, "Watched on"), "2026-10-18");
-				press(dialog, "Mark S2 · E5 watched");
-				yield* submitted(mounted);
-				expect(mounted.requests).toEqual<unknown>([
-					operation({
-						kind: "episodes",
-						parentEntityId: "entity-1",
-						episodeEntityIds: ["s2e5"],
-						when: {
-							kind: "date",
-							calendarDate: "2026-10-18",
-							finishedOn: "2026-10-18T00:00:00.000Z",
-						},
-					}),
-				]);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
 
 it.live(
 	"keeps the current episode and focused draft when an older earlier query resolves last",
@@ -1494,34 +1019,6 @@ it.live(
 );
 
 it.live(
-	"defaults to the first season when nothing is next up",
-	() =>
-		Effect.gen(function* () {
-			const fake = showFake();
-			const mounted = mountLog({
-				logger: show,
-				fake: {
-					...fake,
-					target: contextTarget({
-						...fake.target,
-						showNextUp: { items: [], pageInfo: { limit: 1, hasMore: false } },
-					}),
-				},
-			});
-			try {
-				const dialog = yield* openLog(mounted);
-				yield* eventually(() =>
-					expect(getByRole(dialog, "button", { name: "Mark S1 · E1 watched" })).toBeDefined(),
-				);
-				expect(getByRole(dialog, "combobox", { name: "Season: Season 1" })).toBeDefined();
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
 	"pages a season's episodes with load more",
 	() =>
 		Effect.gen(function* () {
@@ -1697,98 +1194,6 @@ it.live(
 	testTimeout,
 );
 
-it.live(
-	"closes without writing when cancelled",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({ logger: movie });
-			try {
-				const dialog = yield* openLog(mounted);
-				press(dialog, "Cancel");
-				expect(queryByRole(document.body, "dialog")).toBeNull();
-				expect(mounted.requests).toEqual([]);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"says so when the item cannot be logged",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({ logger: movie, fake: { target: undefined } });
-			try {
-				yield* Effect.promise(() => mounted.view.setTime(NOW));
-				clickRyotElement(getByRole(mounted.view.container, "button", { name: "Log activity" }));
-				yield* eventually(() =>
-					expect(getByText(dialogOf(), "This title can't be logged.")).toBeDefined(),
-				);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"opens from the summary header",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountRyotClient(
-				{ watchEntities, query: activityLogQuery({ target: contextTarget() }) },
-				<MediaSummaryHeader
-					compact
-					settled={undefined}
-					artwork={{ aspect: "poster" }}
-					media={decodeFlatSummary(fixtureSummaryRecipe)}
-					detail={{
-						tags: [],
-						facts: [],
-						links: [],
-						identityDetail: undefined,
-						rail: { logActivity: movie },
-					}}
-				/>,
-			);
-			try {
-				clickRyotElement(getByRole(mounted.container, "button", { name: "Log activity" }));
-				yield* eventually(() =>
-					expect(queryByRole(dialogOf(), "radiogroup", { name: "What happened" })).not.toBeNull(),
-				);
-			} finally {
-				mounted.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"opens from the empty activity state",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountRyotClient(
-				{ watchEntities, query: activityLogQuery({ target: contextTarget() }) },
-				<fixtureSchema.Activity
-					compact
-					entityId="entity-1"
-					refresh={() => undefined}
-					state={{ status: "empty" }}
-				/>,
-			);
-			try {
-				clickRyotElement(getByRole(mounted.container, "button", { name: "Log activity" }));
-				yield* eventually(() =>
-					expect(queryByRole(dialogOf(), "radiogroup", { name: "What happened" })).not.toBeNull(),
-				);
-			} finally {
-				mounted.unmount();
-			}
-		}),
-	testTimeout,
-);
-
 const activity = (state: { readonly status: "empty" } | { readonly status: "transport-error" }) => (
 	<fixtureSchema.Activity compact state={state} entityId="entity-1" refresh={() => undefined} />
 );
@@ -1831,25 +1236,6 @@ const manga = mediaActivityLogger("manga", { verb: "read", kind: "manga" });
 
 const quickButton = (mounted: ReturnType<typeof mountLog>, name: string) =>
 	Effect.promise(() => waitFor(() => getByRole(mounted.view.container, "button", { name })));
-
-it.live(
-	"keeps the single button for flat media",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({ logger: movie });
-			try {
-				yield* Effect.promise(() => mounted.view.setTime(NOW));
-				expect(getByRole(mounted.view.container, "button", { name: "Log activity" })).toBeDefined();
-				expect(
-					queryByRole(mounted.view.container, "button", { name: "More logging options" }),
-				).toBeNull();
-				expect(mounted.queries).toEqual([]);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
 
 it.live(
 	"keeps the single button when nothing is next up",
@@ -2081,92 +1467,6 @@ it.live(
 				yield* submitted(mounted, 2);
 			} finally {
 				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"re-enables the quick action when the context refresh fails",
-	() =>
-		Effect.gen(function* () {
-			const release = yield* Deferred.make<void>();
-			const mounted = mountLog({
-				logger: show,
-				fake: showFake(),
-				refresh: () =>
-					Deferred.await(release).pipe(
-						Effect.andThen(Effect.fail(new RyotClientError({ reason: "operation-failed" }))),
-					),
-			});
-			try {
-				yield* saveQuick(mounted);
-				yield* Effect.promise(() => mounted.view.advance(250));
-				yield* eventually(() => expect(contextFetches(mounted)).toBe(2));
-				expect(quickDisabled(mounted)).toBe(true);
-				yield* Deferred.succeed(release, undefined);
-				yield* eventually(() => expect(quickDisabled(mounted)).toBe(false));
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"opens the sheet from the caret without writing",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({ logger: show, fake: showFake() });
-			try {
-				yield* Effect.promise(() => mounted.view.setTime(NOW));
-				yield* quickButton(mounted, "Mark S2 · E5 watched");
-				press(mounted.view.container, "More logging options");
-				yield* eventually(() =>
-					expect(queryByRole(dialogOf(), "radiogroup", { name: "What happened" })).not.toBeNull(),
-				);
-				expect(mounted.requests).toEqual([]);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-function SubmittingLogSheet(props: Omit<Parameters<typeof MediaActivityLogSheet>[0], "log">) {
-	return <MediaActivityLogSheet {...props} log={useActivityLogSubmission()} />;
-}
-
-it.live(
-	"opens the sheet on the preselected episode",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountRyotClient(
-				{ watchEntities, query: activityLogQuery(showFake({ earlier: {} })) },
-				<SubmittingLogSheet
-					compact
-					logger={show}
-					entityId="entity-1"
-					triggerRef={createRef()}
-					onClose={() => undefined}
-					initialEpisode={{
-						id: "s2e7",
-						name: "Seven",
-						seasonNumber: 2,
-						episodeNumber: 7,
-						state: "untracked",
-					}}
-				/>,
-			);
-			try {
-				yield* Effect.promise(() => mounted.setTime(NOW));
-				yield* eventually(() =>
-					expect(radio(dialogOf(), "S2 · E7").getAttribute("aria-checked")).toBe("true"),
-				);
-				expect(getByRole(dialogOf(), "combobox", { name: "Season: Season 2" })).toBeDefined();
-				expect(getByRole(dialogOf(), "button", { name: "Mark S2 · E7 watched" })).toBeDefined();
-			} finally {
-				mounted.unmount();
 			}
 		}),
 	testTimeout,

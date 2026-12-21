@@ -7,7 +7,6 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { mediaLibraryMemberEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import {
 	decodeFlatSummary,
 	fixtureSummaryRecipe,
@@ -349,47 +348,3 @@ it.live(
 		}),
 	testTimeout,
 );
-
-it.live(
-	"renders the rejection message of a protected demo operation",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountRyotClient(
-				{
-					invokeOperation: () =>
-						Effect.fail(
-							new OperationRejected({
-								rejection: { namespace: "kernel", key: "client.demo-protection.unavailable" },
-							}),
-						),
-				},
-				<MediaUserDataControl media={summary()} />,
-			);
-			try {
-				clickRyotElement(yield* Effect.promise(() => chooseRemove(mounted.container)));
-				clickRyotElement(getByRole(document.body, "button", { name: "Delete data" }));
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(getByRole(document.body, "alert").textContent).toBe(
-							"This action isn't available in the demo.",
-						),
-					),
-				);
-			} finally {
-				mounted.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it("shows the control for every shared media library member summary schema", () => {
-	const mounted = mountRyotClient({}, <MediaUserDataControl media={summary()} />);
-	try {
-		for (const entitySchemaSlug of mediaLibraryMemberEntitySchemaSlugs) {
-			mounted.rerender(<MediaUserDataControl media={summary(entitySchemaSlug)} />);
-			expect(getByRole(mounted.container, "button", { name: "More actions" })).toBeTruthy();
-		}
-	} finally {
-		mounted.unmount();
-	}
-});

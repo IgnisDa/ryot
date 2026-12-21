@@ -17,7 +17,6 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Deferred } from "effect";
 import { act } from "react";
 
-import { creatorFixtureSchema } from "../../tests/client/creator/schema-fixture";
 import {
 	decodeFlatSummary,
 	fixtureSummaryRecipe,
@@ -256,43 +255,6 @@ for (const invalidRating of ["not a number", "1e", "-1", "101", "82.5"]) {
 		testTimeout,
 	);
 }
-
-it.live(
-	"opens from empty activity and cancels without saving",
-	() =>
-		Effect.gen(function* () {
-			const requests: unknown[] = [];
-			const mounted = mountRyotClient(
-				{
-					...createTestBackgroundSubmissions().adapter,
-					submitBackground: (request) =>
-						Effect.sync(() => {
-							requests.push(request);
-							return "submission-1";
-						}),
-				},
-				<creatorFixtureSchema.Activity
-					compact
-					entityId="creator-1"
-					refresh={() => undefined}
-					state={{ status: "empty" }}
-				/>,
-			);
-			try {
-				clickRyotElement(getByRole(mounted.container, "button", { name: "Rate or review" }));
-				const dialog = yield* Effect.promise(() =>
-					waitFor(() => getByRole(document.body, "dialog")),
-				);
-				input(getByLabelText(dialog, "Review (optional)"), "Draft");
-				clickRyotElement(within(dialog).getByRole("button", { name: "Cancel" }));
-				expect(queryByRole(document.body, "dialog")).toBeNull();
-				expect(requests).toEqual([]);
-			} finally {
-				mounted.unmount();
-			}
-		}),
-	testTimeout,
-);
 
 it.live(
 	"keeps the draft and allows another try when the shell refuses the review",

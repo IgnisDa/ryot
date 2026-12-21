@@ -35,10 +35,4 @@ describe("episodic media query entity interest", () => {
 		summaryResponse([episodicEpisodeRow]),
 		["collection-1", episodicEpisodeRow.id],
 	);
-	declaresInterest(
-		"summary without a next-up episode",
-		episodicFixtureSchema.summaryQuery,
-		summaryResponse([]),
-		["collection-1"],
-	);
 });

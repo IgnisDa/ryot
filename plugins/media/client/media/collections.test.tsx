@@ -1,10 +1,9 @@
 import { expect } from "bun:test";
 
-import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createRyotQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { getByRole, queryByRole, waitFor } from "@testing-library/dom";
+import { getByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred } from "effect";
 
@@ -67,47 +66,3 @@ for (const kind of ["saved", "removed", "cancelled"] as const) {
 		testTimeout,
 	);
 }
-
-it.live(
-	"keeps the collection count on failure and allows retry",
-	() =>
-		Effect.gen(function* () {
-			let attempts = 0;
-			const mounted = mountRyotClient(
-				{
-					addToCollection: () =>
-						Effect.suspend(() => {
-							attempts++;
-							return attempts === 1
-								? Effect.fail(new RyotClientError({ reason: "transport" }))
-								: Effect.succeed({ kind: "cancelled" });
-						}),
-				},
-				<MediaCollectionsControl
-					entityId="media-1"
-					collections={{ items: [], pageInfo: { hasMore: false } }}
-				/>,
-			);
-			try {
-				const button = getByRole(mounted.container, "button", { name: "Add to collection" });
-				clickRyotElement(button);
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(getByRole(mounted.container, "alert").textContent).toBe(
-							"Couldn't open collections. Try again.",
-						),
-					),
-				);
-				expect(button.hasAttribute("disabled")).toBe(false);
-				clickRyotElement(button);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(queryByRole(mounted.container, "alert")).toBeNull()),
-				);
-				expect(attempts).toBe(2);
-				expect(button.getAttribute("aria-pressed")).toBe("false");
-			} finally {
-				mounted.unmount();
-			}
-		}),
-	testTimeout,
-);

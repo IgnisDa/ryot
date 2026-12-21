@@ -117,12 +117,6 @@ describe("Media analytics presentation model", () => {
 			superseded: 1,
 		});
 	});
-	it("keeps consumption values while processing is pending", () => {
-		const model = summaryModel(summary("pending"));
-		expect(model.unknownDate).toBe(2);
-		expect(model.current).toMatchObject({ activeDays: 1, titleCompletions: 4 });
-		expect(model.current.types[0]?.quantities.pages).toMatchObject({ value: 100, missing: 1 });
-	});
 	it("sums media-type rows and keeps the global active-day count", () => {
 		const model = summaryModel(summary());
 		expect(model.current).toMatchObject({

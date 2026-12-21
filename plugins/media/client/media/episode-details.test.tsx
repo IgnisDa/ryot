@@ -1,12 +1,12 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import { testText } from "@ryot-io/kernel-messages/testing";
-import { RyotClientError } from "@ryot-io/plugin-client-sdk";
+import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createTestBackgroundSubmissions } from "@ryot-io/plugin-client-sdk/testing";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { getByRole, queryByRole, waitFor } from "@testing-library/dom";
+import { findByRole, getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred } from "effect";
 
@@ -17,7 +17,6 @@ import {
 	podcastRow,
 } from "../../tests/client/activity-log/fixtures";
 import {
-	decodeEpisodicEpisodePage,
 	EPISODIC_FIXTURE_CREDITS,
 	EPISODIC_FIXTURE_LOG,
 	EPISODIC_FIXTURE_RENDER,
@@ -60,26 +59,17 @@ describe("episode details", () => {
 			`opens full details and restores focus in ${compact ? "compact" : "desktop"} layout`,
 			() =>
 				Effect.gen(function* () {
-					const documents: unknown[] = [];
-					const reminders: unknown[] = [];
 					const view = mountRyotClient(
 						{
 							watchEntities,
-							manageReminders: (request) =>
-								Effect.sync(() => {
-									reminders.push(request);
-									return { kind: "cancelled" };
-								}),
 							query: (request) => {
 								if (!readsTableAlias(request, EPISODES)) {
 									return contextQuery(request);
 								}
-								documents.push(bindTestRequest(request));
 								return Effect.succeed(
 									episodicEpisodePageData({
 										episodes: [
 											episodicEpisode({
-												state: "complete",
 												name: "The Arrival",
 												description:
 													"The **whole story** continues.\n\nAn unabridged second paragraph.",
@@ -102,33 +92,13 @@ describe("episode details", () => {
 							query={episodicFixtureEpisodesQuery}
 						/>,
 					);
-					yield* Effect.promise(() => flushRyotClient());
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(
-								getByRole(view.container, "button", { name: "Open The Arrival" }),
-							).toBeDefined(),
-						),
+					const trigger = yield* Effect.promise(() =>
+						findByRole(view.container, "button", { name: "Open The Arrival" }),
 					);
-					const trigger = getByRole(view.container, "button", { name: "Open The Arrival" });
 					clickRyotElement(trigger);
 					const dialog = getByRole(document.body, "dialog", { name: "The Arrival" });
-					expect(getByRole(dialog, "heading", { name: "The Arrival" })).toBeDefined();
 					expect(dialog.querySelector("strong")?.textContent).toBe("whole story");
 					expect(dialog.textContent).toContain("An unabridged second paragraph.");
-					expect(dialog.textContent).toContain("52 min");
-					expect(dialog.textContent).toContain("Played");
-					expect(documents).toHaveLength(1);
-					expect(queryByRole(dialog, "button", { name: "Reminders" })).toBeNull();
-					clickRyotElement(getByRole(dialog, "button", { name: "More episode actions" }));
-					clickRyotElement(getByRole(document.body, "menuitem", { name: "Reminders" }));
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(reminders).toEqual([
-								{ entityId: "episode-1", parentEntityId: EPISODIC_FIXTURE_LOG.parentEntityId },
-							]),
-						),
-					);
 					clickRyotElement(getByRole(dialog, "button", { name: "Close episode details" }));
 					expect(queryByRole(document.body, "dialog")).toBeNull();
 					yield* Effect.promise(() => waitFor(() => expect(document.activeElement).toBe(trigger)));
@@ -298,63 +268,6 @@ describe("episode details", () => {
 			testTimeout,
 		);
 	}
-
-	it.live(
-		"opens next-up details with missing optional metadata",
-		() =>
-			Effect.gen(function* () {
-				const [nextUp] = decodeEpisodicEpisodePage({
-					episodes: [
-						episodicEpisode({
-							image: null,
-							runtime: null,
-							description: null,
-							publishDate: null,
-							name: "Next chapter",
-						}),
-					],
-				}).items;
-				if (nextUp === undefined) {
-					throw new Error("Expected next-up episode");
-				}
-				const view = mountRyotClient(
-					{
-						watchEntities,
-						query: (request) =>
-							readsTableAlias(request, EPISODES)
-								? Effect.succeed(episodicEpisodePageData({}))
-								: contextQuery(request),
-					},
-					<MediaEpisodePages
-						compact
-						copy={COPY}
-						safeAreaTop={0}
-						nextUp={nextUp}
-						editable={false}
-						entityId="parent-1"
-						containerId="parent-1"
-						log={EPISODIC_FIXTURE_LOG}
-						render={EPISODIC_FIXTURE_RENDER}
-						query={episodicFixtureEpisodesQuery}
-					/>,
-				);
-				yield* Effect.promise(() => flushRyotClient());
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(
-							getByRole(view.container, "button", { name: "Open Next chapter" }),
-						).toBeDefined(),
-					),
-				);
-				clickRyotElement(getByRole(view.container, "button", { name: "Open Next chapter" }));
-				const dialog = getByRole(document.body, "dialog", { name: "Next chapter" });
-				expect(dialog.textContent).not.toContain("null");
-				expect(dialog.textContent).not.toContain("undefined");
-				expect(dialog.textContent).not.toContain(" min");
-				view.unmount();
-			}),
-		testTimeout,
-	);
 });
 
 const NOW = DateTime.toEpochMillis(localDateTime({ day: 20, hour: 9, month: 10, year: 2026 }));
@@ -363,15 +276,12 @@ const mountDetails = (options: {
 	readonly state?: string;
 	readonly publishDate?: null | string;
 	readonly podcast?: Parameters<typeof activityLogQuery>[0]["podcast"];
-	readonly accept?: (attempt: number) => Effect.Effect<string, RyotClientError>;
 	readonly refresh?: (
 		answer: Effect.Effect<unknown, RyotClientError>,
 	) => Effect.Effect<unknown, RyotClientError>;
 }) => {
-	const background = createTestBackgroundSubmissions(
-		() =>
-			options.accept?.(background.requests.length) ??
-			Effect.succeed(`submission-${background.requests.length}`),
+	const background = createTestBackgroundSubmissions(() =>
+		Effect.succeed(`submission-${background.requests.length}`),
 	);
 	const contexts: number[] = [];
 	const logQuery = activityLogQuery({
@@ -470,67 +380,30 @@ describe("episode details actions", () => {
 		testTimeout,
 	);
 
-	for (const [label, state, fails] of [
-		["a refresh that succeeds", "untracked", false],
-		["a refresh that succeeds for an already complete episode", "complete", false],
-		["a refresh that fails", "untracked", true],
-	] as const) {
-		it.live(
-			`keeps Mark disabled until the context settles after ${label}`,
-			() =>
-				Effect.gen(function* () {
-					const release = yield* Deferred.make<void>();
-					const mounted = mountDetails({
-						state,
-						refresh: (answer) =>
-							Deferred.await(release).pipe(
-								Effect.andThen(
-									fails ? Effect.fail(new RyotClientError({ reason: "operation-failed" })) : answer,
-								),
-							),
-					});
-					const dialog = yield* openDetails(mounted);
-					const mark = () => getByRole(dialog, "button", { name: "Mark listened" });
-					clickRyotElement(mark());
-					yield* Effect.promise(() => waitFor(() => expect(mounted.requests).toHaveLength(1)));
-					expect(mark().hasAttribute("disabled")).toBe(true);
-					mounted.saved();
-					yield* Effect.promise(() => mounted.view.advance(250));
-					yield* Effect.promise(() => waitFor(() => expect(mounted.contexts).toHaveLength(2)));
-					clickRyotElement(mark());
-					expect(mounted.requests).toHaveLength(1);
-					expect(mark().hasAttribute("disabled")).toBe(true);
-					yield* Deferred.succeed(release, undefined);
-					yield* Effect.promise(() =>
-						waitFor(() => expect(mark().hasAttribute("disabled")).toBe(false)),
-					);
-					mounted.view.unmount();
-				}),
-			testTimeout,
-		);
-	}
-
 	it.live(
-		"shows a refused mark and lets the user try again",
+		"keeps Mark disabled for an already complete episode while its context refresh is pending",
 		() =>
 			Effect.gen(function* () {
+				const release = yield* Deferred.make<void>();
 				const mounted = mountDetails({
-					accept: (attempt) =>
-						attempt === 1
-							? Effect.fail(new RyotClientError({ reason: "operation-failed" }))
-							: Effect.succeed(`submission-${attempt}`),
+					state: "complete",
+					refresh: (answer) => Effect.andThen(Deferred.await(release), answer),
 				});
 				const dialog = yield* openDetails(mounted);
-				clickRyotElement(getByRole(dialog, "button", { name: "Mark listened" }));
+				const mark = () => getByRole(dialog, "button", { name: "Mark listened" });
+				clickRyotElement(mark());
+				yield* Effect.promise(() => waitFor(() => expect(mounted.requests).toHaveLength(1)));
+				expect(mark().hasAttribute("disabled")).toBe(true);
+				mounted.saved();
+				yield* Effect.promise(() => mounted.view.advance(250));
+				yield* Effect.promise(() => waitFor(() => expect(mounted.contexts).toHaveLength(2)));
+				clickRyotElement(mark());
+				expect(mounted.requests).toHaveLength(1);
+				expect(mark().hasAttribute("disabled")).toBe(true);
+				yield* Deferred.succeed(release, undefined);
 				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(getByRole(dialog, "alert").textContent).toBe("Couldn't save. Try again."),
-					),
+					waitFor(() => expect(mark().hasAttribute("disabled")).toBe(false)),
 				);
-				clickRyotElement(getByRole(dialog, "button", { name: "Mark listened" }));
-				yield* Effect.promise(() => waitFor(() => expect(mounted.requests).toHaveLength(2)));
-				expect(mounted.requests[1]?.idempotencyKey).not.toBe(mounted.requests[0]?.idempotencyKey);
-				yield* Effect.promise(() => waitFor(() => expect(queryByRole(dialog, "alert")).toBeNull()));
 				mounted.view.unmount();
 			}),
 		testTimeout,

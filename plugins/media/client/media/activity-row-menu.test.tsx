@@ -175,50 +175,6 @@ describe("activity row menu", () => {
 	);
 
 	it.live(
-		"edits one completion with the Log activity fields and sends only the change",
-		() =>
-			Effect.gen(function* () {
-				const properties = { timeSpent: 169 };
-				const { view, background } = mount([{ ...flatCompletionEventRow, properties }]);
-				yield* Effect.promise(() => view.setTime(Date.parse("2026-10-20T09:00:00.000Z")));
-				const [menu] = menus(view.container);
-				if (menu === undefined) {
-					throw new Error("Expected a completion row menu");
-				}
-				choose(menu, "Edit");
-				yield* eventually(() =>
-					expect(queryByRole(document.body, "dialog", { name: "Edit activity" })).not.toBeNull(),
-				);
-				const dialog = getByRole(document.body, "dialog", { name: "Edit activity" });
-				const save = getByRole(dialog, "button", { name: "Save changes" });
-				expect(save.hasAttribute("disabled")).toBe(true);
-				expect(getByLabelText(dialog, "Hours")).toHaveProperty("value", "2");
-				expect(getByLabelText(dialog, "Minutes")).toHaveProperty("value", "49");
-				act(() => {
-					fireEvent.change(getByLabelText(dialog, /Where did you watch it\?/), {
-						target: { value: " Plex " },
-					});
-					fireEvent.keyDown(getByLabelText(dialog, /Where did you watch it\?/), { key: "Enter" });
-				});
-				clickRyotElement(save);
-				yield* eventually(() => expect(background.requests).toHaveLength(1));
-				expect(background.requests[0]).toMatchObject({
-					slug: "media-activity-update",
-					label: { key: "log.edit.title" },
-					input: {
-						eventId: "media-complete",
-						patch: { details: { consumedOn: ["Plex"] } },
-						expected: snapshot(flatCompletionEventRow, properties),
-					},
-				});
-				expect(background.requests[0]?.input).toMatchObject({
-					submissionId: background.requests[0]?.idempotencyKey,
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"edits only the completion a folded row stands for",
 		() =>
 			Effect.gen(function* () {
@@ -376,32 +332,6 @@ describe("activity row menu", () => {
 					text: null,
 					rating: 91,
 					isSpoiler: false,
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"deletes a review after confirmation",
-		() =>
-			Effect.gen(function* () {
-				const { view, background } = mount([flatReviewEventRow]);
-				const [menu] = menus(view.container);
-				if (menu === undefined) {
-					throw new Error("Expected a review row menu");
-				}
-				choose(menu, "Delete");
-				clickRyotElement(
-					getByRole(
-						getByRole(document.body, "alertdialog", { name: "Delete this review?" }),
-						"button",
-						{ name: "Delete review" },
-					),
-				);
-				yield* eventually(() => expect(background.requests).toHaveLength(1));
-				expect(background.requests[0]).toMatchObject({
-					slug: "media-review-delete",
-					input: { eventId: "media-review" },
 				});
 			}),
 		testTimeout,

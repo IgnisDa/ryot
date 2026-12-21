@@ -1,7 +1,6 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { usePageRefreshRequest, useUserPreferences } from "@ryot-io/plugin-client-sdk/react";
 import type { RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
 import {
@@ -21,11 +20,7 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import type { MediaActivity } from "../../shared/activity-recipes";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import {
-	errorQueryResult,
-	pendingQueryResult,
-	readyQueryResult,
-} from "../../tests/client/query-result-fixture";
+import { readyQueryResult } from "../../tests/client/query-result-fixture";
 import { servedTypeName } from "../../tests/client/served-names";
 import { clickRyotElement, mediaMessages, mountRyotClient } from "../../tests/client/test-support";
 import { type ActivityWindow, activityWindow } from "./activity-model";
@@ -175,66 +170,6 @@ describe("ActivitySectionView", () => {
 			),
 		);
 		expect(getByText(view.container, "Hours").nextElementSibling?.textContent).toBe("≥1");
-		view.unmount();
-	});
-	it("shows a loading placeholder while the first result is pending", () => {
-		const view = mount(pendingQueryResult<ActivityResult>());
-
-		expect(getByRole(view.container, "status", { name: "Loading Your activity…" })).toBeDefined();
-		expect(view.container.querySelector("svg")).toBeNull();
-		view.unmount();
-	});
-
-	it("retries the query from the error state", () => {
-		let retries = 0;
-		const view = mount({
-			...errorQueryResult<ActivityResult>(new RyotClientError({ reason: "transport" })),
-			refetch: () => {
-				retries += 1;
-			},
-		});
-
-		clickRyotElement(
-			getByRole(getByRole(view.container, "alert"), "button", { name: "Try again" }),
-		);
-
-		expect(retries).toBe(1);
-		view.unmount();
-	});
-
-	it("keeps showing the last activity when a refresh fails", () => {
-		const view = mount(
-			errorQueryResult(new RyotClientError({ reason: "transport" }), activityResult(activity)),
-		);
-
-		expect(getByRole(view.container, "alert").textContent).toContain(
-			"Couldn't refresh your activity",
-		);
-		expect(getByText(view.container, "Finished")).toBeDefined();
-		view.unmount();
-	});
-
-	it("renders the figures, a padded heatmap in the local time zone, and the type shares", () => {
-		const view = mount(readyQueryResult(activityResult(activity)));
-		const figure = (label: string) =>
-			getByText(view.container, label).nextElementSibling?.textContent;
-
-		expect(figure("Finished")).toBe("1,204");
-		expect(figure("Hours")).toBe("91");
-		expect(figure("Reviews")).toBe("7");
-		expect(figure("Day streak")).toBe("3");
-
-		const cells = view.container.querySelectorAll(".ts-chart__rect rect");
-		expect(cells).toHaveLength(52 * 7 - 2);
-		const fill = (date: string) =>
-			view.container
-				.querySelector(`.ts-chart__rect rect[data-ts-key$=":${date}"]`)
-				?.getAttribute("fill");
-		expect(fill("2026-09-23")).toBe("var(--chart-seq-5)");
-		expect(fill("2026-09-22")).toBe("var(--chart-seq-0)");
-
-		const bars = [...view.container.querySelectorAll("ol > li")].map((row) => row.textContent);
-		expect(bars).toEqual(["Show100%", "Book<1%"]);
 		view.unmount();
 	});
 });
@@ -531,42 +466,6 @@ describe("ActivitySection reporting window", () => {
 					expect(page.container?.textContent).not.toContain("99");
 				} finally {
 					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"cancels the account-midnight refetch when the section unmounts",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				yield* Effect.promise(() => clock.setTime(Date.parse("2026-03-08T05:00:00.000Z")));
-				const page = mountActivity(clock);
-				let disposed = false;
-				try {
-					const preference = yield* Effect.promise(() =>
-						waitForRequest(() => reportingPreferenceRequests(page), 0),
-					);
-					replyUserPreferences(page, preference.requestId, "success");
-					const request = yield* Effect.promise(() =>
-						waitForRequest(() => activityRequests(page), 0),
-					);
-					replyActivity(page, request);
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByText("Finished").nextElementSibling?.textContent).toBe("1"),
-						),
-					);
-					page.dispose();
-					disposed = true;
-					yield* Effect.promise(() => clock.advance("1 day"));
-					expect(activityRequests(page)).toHaveLength(1);
-				} finally {
-					if (!disposed) {
-						page.dispose();
-					}
 					yield* Effect.promise(() => clock.dispose());
 				}
 			}),

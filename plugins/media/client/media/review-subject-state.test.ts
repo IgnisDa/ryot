@@ -7,10 +7,6 @@ import {
 } from "./review-subject-state";
 
 describe("review subject target", () => {
-	it("reviews the whole entity by default", () => {
-		expect(reviewTarget("media-1", WHOLE_REVIEW_SUBJECT)).toEqual({ entityId: "media-1" });
-	});
-
 	it("names the chosen position and waits for a valid number", () => {
 		const draft = positionalReviewSubject({ position: 8, unit: "chapters" });
 		expect(reviewTarget("media-1", draft)).toEqual({

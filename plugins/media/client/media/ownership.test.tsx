@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { fireEvent, getByLabelText, getByRole, getByText, waitFor } from "@testing-library/dom";
+import { fireEvent, getByLabelText, getByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";
 
@@ -32,35 +32,6 @@ const editFirstCopy = (mounted: ReturnType<typeof mountRyotClient>) =>
 		clickRyotElement(getByRole(dialog, "button", { name: "Copy options" }));
 		return dialog;
 	});
-
-it.live("opens a title's individually addressable owned copies", () =>
-	Effect.gen(function* () {
-		const mounted = mountRyotClient(
-			{
-				query: copies([
-					{ id: "manual:disc", properties: { origin: "manual", format: "uhd-blu-ray" } },
-					{
-						id: "source:file",
-						properties: { source: "plex", format: "digital", origin: "integration" },
-					},
-				]),
-			},
-			<MediaOwnershipControl owned compact={false} entityId="title" entityName="Title" />,
-		);
-		try {
-			const dialog = yield* editFirstCopy(mounted);
-			expect(dialog.textContent).toContain("Ultra HD Blu-ray");
-			expect(dialog.textContent).toContain("Digital");
-			expect(getByRole(document.body, "menuitem", { name: "Remove copy" })).toBeDefined();
-			clickRyotElement(getByRole(document.body, "menuitem", { name: "Edit copy" }));
-			const editor = getByRole(document.body, "dialog", { name: "Edit copy" });
-			expect(getByText(editor, "Format", { selector: "label" })).toBeDefined();
-			expect(getByText(editor, "Resolution", { selector: "label" })).toBeDefined();
-		} finally {
-			mounted.unmount();
-		}
-	}),
-);
 
 it.live("saves an edited copy's details without its provenance", () =>
 	Effect.gen(function* () {

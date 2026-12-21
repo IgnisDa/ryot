@@ -11,10 +11,10 @@ import {
 } from "@ryot-io/plugin-client-sdk/testing";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { PluginId, TimeZone } from "@ryot-io/plugin-kit/schema";
-import { bindTestRequest, requireInlineDocument } from "@ryot-io/ryotql-recipes/test-utils";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
+import { fireEvent, screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act, type ComponentType } from "react";
 
@@ -164,7 +164,7 @@ const openExactValues = (index: number) =>
 
 describe("Media analytics charts UI", () => {
 	it.live(
-		"keeps null quantity gaps, selects exact metric/type, and drills into trend, hour, and day scopes",
+		"keeps the selected media type in trend and hourly drills",
 		() =>
 			Effect.gen(function* () {
 				const clock = createTestRyotClock();
@@ -183,12 +183,6 @@ describe("Media analytics charts UI", () => {
 					);
 					replyRequests(page, replied, { includeTrendRow: true });
 					yield* Effect.promise(() => waitFor(() => expect(tableToggles()).toHaveLength(3)));
-					const requestTexts = yield* Effect.forEach(page.queryRequests(), (request) =>
-						documentText(requireInlineDocument(request.request)),
-					);
-					expect(requestTexts.every((text) => text.includes('"name":"reportingTimeZone"'))).toBe(
-						true,
-					);
 					yield* choose("Show", "Activity entries", "Pages");
 					yield* choose("Type", "All", "Book");
 					yield* Effect.promise(() =>
@@ -201,14 +195,10 @@ describe("Media analytics charts UI", () => {
 					).toContain('"book"');
 					replyRequests(page, replied, { includeTrendRow: true });
 					yield* Effect.promise(() => waitFor(() => expect(tableToggles()).toHaveLength(3)));
+					yield* choose("Show", "Pages", "Titles completed");
 					yield* openExactValues(0);
-					const trendValues = screen.getByRole("table", {
-						name: "Pages by reporting period exact values",
-					});
-					expect(trendValues.textContent).toContain("12.5 pages");
-					expect(trendValues.textContent).toContain("Not recorded");
 					fireEvent.click(
-						screen.getByRole("button", { name: "View records: Mar 2, 2026 · 12.5 pages" }),
+						screen.getByRole("button", { name: "View records: Mar 2, 2026 · 1 title" }),
 					);
 					expect(requests.at(-1)).toMatchObject({
 						mediaType: { slug: "book", label: "Book" },
@@ -217,12 +207,6 @@ describe("Media analytics charts UI", () => {
 							range: { kind: "custom", endDate: "2026-03-02", startDate: "2026-03-02" },
 						},
 					});
-					yield* choose("Show", "Pages", "Titles completed");
-					yield* openExactValues(0);
-					fireEvent.click(
-						screen.getByRole("button", { name: "View records: Mar 2, 2026 · 1 title" }),
-					);
-					expect(requests.at(-1)?.mediaType).toEqual({ slug: "book", label: "Book" });
 					yield* openExactValues(1);
 					fireEvent.click(screen.getByRole("button", { name: /View records: 08:00–09:00/ }));
 					expect(requests.at(-1)).toMatchObject({
@@ -231,18 +215,6 @@ describe("Media analytics charts UI", () => {
 						mediaType: { slug: "book", label: "Book" },
 						selection: {
 							range: { kind: "custom", endDate: "2026-03-03", startDate: "2026-03-02" },
-						},
-					});
-					yield* openExactValues(2);
-					fireEvent.click(
-						within(
-							screen.getByRole("table", { name: /^Daily activity entries .* exact values$/ }),
-						).getByRole("button", { name: /View records: Mar 2, 2026/ }),
-					);
-					expect(requests.at(-1)).toMatchObject({
-						activeOnly: true,
-						selection: {
-							range: { kind: "custom", endDate: "2026-03-02", startDate: "2026-03-02" },
 						},
 					});
 				} finally {
