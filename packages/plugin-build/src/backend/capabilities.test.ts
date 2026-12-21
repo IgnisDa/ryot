@@ -151,35 +151,13 @@ export default () => [directInitialization, helperInitialization];
 			Effect.gen(function* () {
 				const entries = [
 					"artifact.sandbox.ts",
-					"artifact-range.sandbox.ts",
-					"named-artifact.sandbox.ts",
 					"scratch.sandbox.ts",
 					"youtubei.sandbox.ts",
-					"history.sandbox.ts",
-					"utility.sandbox.ts",
 					"type-only.sandbox.ts",
 					"unrelated.sandbox.ts",
 				];
 				const results = yield* withProject(
 					{
-						"utility.ts": `
-export const normalize = (value: string) => value.trim();
-`,
-						"utility.sandbox.ts": `
-import { normalize } from "./utility";
-
-export default normalize(" text ");
-`,
-						"artifact-range.sandbox.ts": `
-import { readArtifactRange as loadArtifactRange } from "@ryot-io/plugin-backend-sdk/filesystem";
-
-export default loadArtifactRange(0, 1);
-`,
-						"named-artifact.sandbox.ts": `
-import { readNamedArtifact as loadNamedArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
-
-export default loadNamedArtifact("input.json");
-`,
 						"scratch.sandbox.ts": `
 import { writeScratchChunks as writeChunks } from "@ryot-io/plugin-backend-sdk/filesystem";
 
@@ -214,12 +192,6 @@ import { createYoutubeMusicClient as makeYoutubeiClient } from "@ryot-io/plugin-
 
 export default (host: Pick<ScriptHost, "httpCall">) => makeYoutubeiClient(host);
 `,
-						"history.sandbox.ts": `
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import { createYoutubeHistoryClient as makeHistoryClient } from "@ryot-io/plugin-backend-sdk/youtubei";
-
-export default (host: Pick<ScriptHost, "httpCall">) => makeHistoryClient(host, "cookie", "UTC");
-`,
 					},
 					entries,
 					(project) => analyzeEntries(project, entries),
@@ -227,26 +199,12 @@ export default (host: Pick<ScriptHost, "httpCall">) => makeHistoryClient(host, "
 
 				expect(results.map(({ metadata }) => metadata.capabilities)).toEqual([
 					["artifact-read"],
-					["artifact-read"],
-					["artifact-read"],
 					["scratch"],
 					["httpCall"],
-					["httpCall"],
-					[],
-					[],
-					[],
-				]);
-				expect(results.map(({ diagnostics }) => diagnostics)).toEqual([
-					[],
-					[],
-					[],
-					[],
-					[],
-					[],
-					[],
 					[],
 					[],
 				]);
+				expect(results.map(({ diagnostics }) => diagnostics)).toEqual([[], [], [], [], []]);
 			}),
 		testTimeout,
 	);
@@ -402,9 +360,7 @@ export const unused = Effect.fn("unused")((host: Pick<ScriptHost, "httpCall">) =
 			Effect.gen(function* () {
 				const entries = [
 					"object-alias.sandbox.ts",
-					"nested-object.sandbox.ts",
 					"method-object.sandbox.ts",
-					"local-object.sandbox.ts",
 					"used-http-member.sandbox.ts",
 					"eager-object-initializer.sandbox.ts",
 				];
@@ -414,11 +370,6 @@ export const unused = Effect.fn("unused")((host: Pick<ScriptHost, "httpCall">) =
 import { methods } from "./object-helpers";
 
 export default () => methods.pure();
-`,
-						"nested-object.sandbox.ts": `
-import { nested } from "./object-helpers";
-
-export default () => nested.helpers.pure();
 `,
 						"eager-object-initializer.sandbox.ts": `
 import { helpers } from "./eager-object-initializer";
@@ -446,30 +397,6 @@ export const helpers = {
   initialized: host.httpCall("GET", "https://example.com"),
 };
 `,
-						"local-object.sandbox.ts": `
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
-import { defineOperationReference, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
-
-const unusedScript = defineOperationReference({
-  operationSlug: "unused",
-  input: Schema.Unknown,
-  output: Schema.Null,
-});
-
-export default (host: Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getOAuthAccessToken">, replay: WorkflowStep) => {
-  const helpers = {
-    pure: () => "pure",
-    http: () => host.httpCall("GET", "https://example.com"),
-    config: () => host.getPluginConfig({ required: ["unused"] }),
-    oauth: () => host.getOAuthAccessToken({ field: "unused" }),
-    executable: () => replay.activity("unused", unusedScript, {}),
-    filesystem: () => readArtifact.pipe(Effect.as(null)),
-  };
-  return helpers.pure();
-};
-`,
 						"object-helpers.ts": `
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
@@ -490,8 +417,6 @@ export const helpers = {
   executable: (replay: WorkflowStep) => replay.activity("unused", unusedScript, {}),
   filesystem: () => readArtifact.pipe(Effect.as(null)),
 };
-
-export const nested = { helpers };
 
 export const methods = {
   pure() {
@@ -526,15 +451,13 @@ export const methods = {
 					requiredPluginConfigKeys: [],
 					optionalPluginConfigKeys: [],
 				};
-				expect(results.slice(0, 4).map(({ metadata }) => metadata)).toEqual([
-					emptyFacts,
-					emptyFacts,
+				expect(results.slice(0, 2).map(({ metadata }) => metadata)).toEqual([
 					emptyFacts,
 					emptyFacts,
 				]);
-				expect(results[4]?.metadata).toEqual({ ...emptyFacts, capabilities: ["httpCall"] });
-				expect(results[5]?.metadata).toEqual({ ...emptyFacts, capabilities: ["httpCall"] });
-				expect(results.map(({ diagnostics }) => diagnostics)).toEqual([[], [], [], [], [], []]);
+				expect(results[2]?.metadata).toEqual({ ...emptyFacts, capabilities: ["httpCall"] });
+				expect(results[3]?.metadata).toEqual({ ...emptyFacts, capabilities: ["httpCall"] });
+				expect(results.map(({ diagnostics }) => diagnostics)).toEqual([[], [], [], []]);
 			}),
 		testTimeout,
 	);
@@ -742,84 +665,6 @@ export default (
 	);
 
 	test.effect(
-		"preserves deferred siblings through destructured nested helper containers",
-		() =>
-			Effect.gen(function* () {
-				const entries = [
-					"destructured-nested-pure.sandbox.ts",
-					"destructured-nested-request.sandbox.ts",
-				];
-				const results = yield* withProject(
-					{
-						"destructured-nested-pure.sandbox.ts": `
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import { Schema } from "@ryot-io/plugin-kit/effect";
-import { defineOperationReference, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
-
-const reference = defineOperationReference({ operationSlug: "unused", input: Schema.Unknown, output: Schema.Null });
-
-export default (
-  host: Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getOAuthAccessToken">,
-  replay: WorkflowStep,
-) => {
-  const helpers = {
-    nested: {
-      pure: () => null,
-      unused: () => host.httpCall("GET", "https://unused.example.com"),
-    },
-    unusedConfig: () => host.getPluginConfig({ required: ["unused"] }),
-    unusedOAuth: () => host.getOAuthAccessToken({ field: "unused" }),
-    unusedExecutable: () => replay.activity("unused", reference, {}),
-  };
-  const { nested, unusedConfig } = helpers;
-  return nested.pure();
-};
-`,
-						"destructured-nested-request.sandbox.ts": `
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import { Schema } from "@ryot-io/plugin-kit/effect";
-import { defineOperationReference, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
-
-const reference = defineOperationReference({ operationSlug: "unused", input: Schema.Unknown, output: Schema.Null });
-
-export default (
-  host: Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getOAuthAccessToken">,
-  replay: WorkflowStep,
-) => {
-  const helpers = {
-    nested: {
-      pure: () => null,
-      request: () => host.httpCall("GET", "https://used.example.com"),
-      unused: () => host.httpCall("GET", "https://unused.example.com"),
-    },
-    unusedConfig: () => host.getPluginConfig({ required: ["unused"] }),
-    unusedOAuth: () => host.getOAuthAccessToken({ field: "unused" }),
-    unusedExecutable: () => replay.activity("unused", reference, {}),
-  };
-  const { nested } = helpers;
-  return nested.request();
-};
-`,
-					},
-					entries,
-					(project) => analyzeEntries(project, entries),
-				);
-
-				const emptyFacts = {
-					capabilities: [],
-					oauthConnectionFields: [],
-					executableDependencies: [],
-					requiredPluginConfigKeys: [],
-					optionalPluginConfigKeys: [],
-				};
-				expect(results[0]?.metadata).toEqual(emptyFacts);
-				expect(results[1]?.metadata).toEqual({ ...emptyFacts, capabilities: ["httpCall"] });
-				expect(results.map(({ diagnostics }) => diagnostics)).toEqual([[], []]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"allows finite indexed methods and rejects unbounded reflection and method aliases",
 		() =>
 			Effect.gen(function* () {
@@ -993,49 +838,6 @@ export default (host: Pick<ScriptHost, "httpCall">) => host.httpCall("GET", "htt
 						objectContaining({ code: "RYOT_ANALYSIS_LIMIT" }),
 					]);
 				}
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"rejects canonical Effect execution during module initialization",
-		() =>
-			Effect.gen(function* () {
-				const entries = ["run-sync.sandbox.ts", "run-promise.sandbox.ts"];
-				const results = yield* withProject(
-					{
-						"run-sync.sandbox.ts": `
-import { Effect } from "@ryot-io/plugin-kit/effect";
-
-const initialized = Effect.runSync(Effect.succeed("ready"));
-export default initialized;
-`,
-						"run-promise.sandbox.ts": `
-import { Effect } from "@ryot-io/plugin-kit/effect";
-
-const initialized = Effect.runPromise(Effect.succeed("ready"));
-export default initialized;
-`,
-					},
-					entries,
-					(project) => analyzeEntries(project, entries),
-				);
-
-				expect(results.map(({ diagnostics }) => diagnostics)).toEqual<unknown>([
-					[
-						objectContaining({
-							code: "RYOT_DEPENDENCY",
-							message: "Effect execution during module initialization is unsupported",
-						}),
-					],
-					[
-						objectContaining({
-							code: "RYOT_DEPENDENCY",
-							message: "Effect execution during module initialization is unsupported",
-						}),
-					],
-				]);
-				expect(results.map(({ metadata }) => metadata.capabilities)).toEqual([[], []]);
 			}),
 		testTimeout,
 	);

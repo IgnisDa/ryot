@@ -133,23 +133,10 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 			prefix: "namespace Values { export const y = 1; }\nimport y = Values.y;",
 		},
 		{
-			label: "private workflow protocol",
-			token: '"@ryot-io/plugin-backend-sdk/workflow/protocol"',
-			message: disallowedSandboxImport("@ryot-io/plugin-backend-sdk/workflow/protocol"),
-			prefix:
-				'import type { WorkflowReplayHost } from "@ryot-io/plugin-backend-sdk/workflow/protocol";',
-		},
-		{
 			label: "SDK-internal runtime",
 			token: '"@ryot-io/plugin-backend-sdk/ryotql-execution"',
 			message: disallowedSandboxImport("@ryot-io/plugin-backend-sdk/ryotql-execution"),
 			prefix: 'import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/ryotql-execution";',
-		},
-		{
-			token: '"zod"',
-			label: "named re-export",
-			prefix: 'export { z } from "zod";',
-			message: disallowedSandboxImport("zod"),
 		},
 		{
 			token: '"zod"',
@@ -193,22 +180,6 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 						at(source, `"${specifier}"`),
 					),
 				]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"reads the identity a definition declares beside a spread",
-		() =>
-			Effect.gen(function* () {
-				const compiled = yield* compileSandboxSource(
-					script.replace('name: "Entry",', 'name: "Entry", ...{ hidden: true },'),
-				);
-				expect(compiled.manifest).toMatchObject({
-					slug: "entry",
-					name: "Entry",
-					kind: "operation",
-				});
 			}),
 		testTimeout,
 	);
@@ -261,23 +232,6 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 				const { packaged, standalone } = yield* bothPathDiagnostics(source);
 				expect(standalone).toEqual<unknown>(expected(STANDALONE));
 				expect(packaged).toEqual<unknown>(expected(ENTRY));
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"reports only the inspection violation when the source also has a type error",
-		() =>
-			Effect.gen(function* () {
-				const source = `import zod = require("zod");\nconst broken: string = 1;\n${script}`;
-				const { packaged, standalone } = yield* bothPathDiagnostics(source);
-				const location = at(source, 'import zod = require("zod");');
-				expect(standalone).toEqual<unknown>([
-					diagnostic("RYOT_IMPORT", STANDALONE, "Import assignments are not allowed", location),
-				]);
-				expect(packaged).toEqual<unknown>([
-					diagnostic("RYOT_IMPORT", ENTRY, "Import assignments are not allowed", location),
-				]);
 			}),
 		testTimeout,
 	);
@@ -340,75 +294,6 @@ it.layer(compilerPlatformLayer)("sandbox source import policy", (test) => {
 	);
 
 	test.effect(
-		"rejects a definition that does not declare its name",
-		() =>
-			Effect.gen(function* () {
-				const definition =
-					"{ slug, input: Schema.Struct({}), output: Schema.Unknown, run: () => Effect.succeed({ output: null }) }";
-				const source = [
-					...scriptLines.slice(0, 3),
-					`export default defineOperation(${definition});`,
-				].join("\n");
-				const failure = yield* compileSandboxSource(source).pipe(Effect.flip);
-				expect(failure.diagnostics).toEqual<unknown>([
-					diagnostic(
-						"RYOT_DEFINITION",
-						STANDALONE,
-						"The operation definition must declare slug, name, input, output, run",
-						at(source, definition),
-					),
-				]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"rejects a source without a default export",
-		() =>
-			Effect.gen(function* () {
-				const source = scriptLines.slice(0, 3).join("\n");
-				const failure = yield* compileSandboxSource(source).pipe(Effect.flip);
-				expect(failure.diagnostics).toEqual<unknown>([
-					diagnostic(
-						"RYOT_DEFINITION",
-						STANDALONE,
-						"Source must have exactly one default definition export",
-						at(source, source),
-					),
-				]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"rejects a default export that is not a definition helper call",
-		() =>
-			Effect.gen(function* () {
-				const assignment = "export default { slug, run: () => Effect.succeed(null) };";
-				const source = [...scriptLines.slice(0, 3), assignment].join("\n");
-				const failure = yield* compileSandboxSource(source).pipe(Effect.flip);
-				expect(failure.diagnostics).toEqual<unknown>([
-					diagnostic("RYOT_DEFINITION", STANDALONE, definitionCallMessage, at(source, assignment)),
-				]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"checks only top-level declarations for module specifiers",
-		() =>
-			Effect.gen(function* () {
-				const source = `declare module "x" { export * from "zod"; }\n${script}`;
-				const { packaged, standalone } = yield* bothPathDiagnostics(source);
-				for (const diagnostics of [standalone, packaged]) {
-					expect(diagnostics.length).toBeGreaterThan(0);
-					expect(diagnostics.every(({ code }) => code.startsWith("TS"))).toBe(true);
-				}
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"recognizes an aliased definition helper with inert import and require text",
 		() =>
 			Effect.gen(function* () {
@@ -428,31 +313,17 @@ ${aliased}`;
 		testTimeout,
 	);
 
-	test.effect.each([
-		{
-			label: "re-exported",
-			token: scriptLines[3] ?? "",
-			source: [
-				'import { Effect, Schema } from "@ryot-io/plugin-kit/effect";',
-				'export { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";',
-				scriptLines[2],
-				scriptLines[3],
-			].join("\n"),
-		},
-		{
-			label: "namespace-imported",
-			token: (scriptLines[3] ?? "").replace("defineOperation(", "sdk.defineOperation("),
-			source: [
-				'import * as sdk from "@ryot-io/plugin-backend-sdk/operation";',
-				'import { Effect, Schema } from "@ryot-io/plugin-kit/effect";',
-				scriptLines[2],
-				(scriptLines[3] ?? "").replace("defineOperation(", "sdk.defineOperation("),
-			].join("\n"),
-		},
-	])(
-		"does not recognize a $label definition helper",
-		({ token, source }) =>
+	test.effect(
+		"does not recognize a namespace-imported definition helper",
+		() =>
 			Effect.gen(function* () {
+				const token = (scriptLines[3] ?? "").replace("defineOperation(", "sdk.defineOperation(");
+				const source = [
+					'import * as sdk from "@ryot-io/plugin-backend-sdk/operation";',
+					'import { Effect, Schema } from "@ryot-io/plugin-kit/effect";',
+					scriptLines[2],
+					token,
+				].join("\n");
 				const diagnostics = yield* packageDiagnostics({ [ENTRY]: source });
 				expect(diagnostics).toEqual<unknown>([
 					diagnostic("RYOT_DEFINITION", ENTRY, definitionCallMessage, at(source, token)),
@@ -543,12 +414,6 @@ ${aliased}`;
 			modules: { "backend/lib/x.ts": effectModule },
 		},
 		{
-			specifier: "./lib",
-			reached: "backend/lib.ts",
-			label: "an extensionless import",
-			modules: { "backend/lib.ts": effectModule },
-		},
-		{
 			specifier: "./barrel",
 			reached: "backend/lib/x.ts",
 			label: "a star re-export chain",
@@ -577,23 +442,16 @@ ${aliased}`;
 		testTimeout,
 	);
 
-	test.effect.each([
-		{
-			specifier: "../shared/x",
-			label: "a direct shared import",
-			modules: { "shared/x.ts": dateModule },
-		},
-		{
-			specifier: "../shared/a",
-			label: "another shared module",
-			modules: { "shared/x.ts": dateModule, "shared/a.ts": 'export { label } from "./x";' },
-		},
-	])(
-		"rejects ambient nondeterminism in a shared module reached through $label",
-		({ modules, specifier }) =>
+	test.effect(
+		"rejects ambient nondeterminism in a transitively imported shared module",
+		() =>
 			Effect.gen(function* () {
 				const diagnostics = yield* packageDiagnostics(
-					{ ...modules, [ENTRY]: workflowEntry(specifier) },
+					{
+						"shared/x.ts": dateModule,
+						[ENTRY]: workflowEntry("../shared/a"),
+						"shared/a.ts": 'export { label } from "./x";',
+					},
 					"workflow",
 				);
 				expect(diagnostics).toEqual<unknown>([

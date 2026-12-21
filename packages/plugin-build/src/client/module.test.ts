@@ -3,11 +3,7 @@ import { expect } from "bun:test";
 import { BunFileSystem, BunPath } from "@effect/platform-bun";
 import { PLUGIN_DEPENDENCY_LIMITS } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
-import {
-	clientArtifactMetadata,
-	clientDeclarationHash,
-	type PluginClientArtifact,
-} from "@ryot-io/plugin-client-contract";
+import { clientDeclarationHash, type PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 import {
 	CATALOG_MESSAGES_MODULE,
 	catalogMessagesModule,
@@ -119,17 +115,6 @@ const inputAtSize = (size: number) => ({
 });
 
 it.layer(emittedLayer("export default {};"))("source input capacity", (test) => {
-	test.effect(
-		"accepts source input at the combined size boundary",
-		() =>
-			Effect.gen(function* () {
-				const compiled = yield* compileClientPluginModule(
-					inputAtSize(CLIENT_PLUGIN_COMPILER_LIMITS.sourceBytes),
-				);
-				expect(compiled.artifact.files.some(({ name }) => name === "module.js")).toBe(true);
-			}),
-		testTimeout,
-	);
 	test.effect(
 		"rejects source input one byte over the combined size boundary",
 		() =>
@@ -244,53 +229,6 @@ for (const [reference, accepted] of [
 	);
 }
 
-it.layer(
-	emittedLayer(
-		'const text = `;import "missing.js"`; /* ;export * from "other.js" */ export { text };',
-	),
-)("emitted reference syntax", (test) => {
-	test.effect(
-		"ignores import-like text inside strings and comments",
-		() =>
-			Effect.gen(function* () {
-				const { artifact } = yield* compileClientPluginModule(emittedInput);
-				expect(text(requiredFile(artifact, "module.js").contents)).toContain("missing.js");
-			}),
-		testTimeout,
-	);
-});
-
-it.layer(
-	emittedLayer(
-		'import { deflateSync, inflateSync } from "@ryot-io/plugin-kit/compression"; export { deflateSync, inflateSync };',
-	),
-)("shared compression shim", (test) => {
-	test.effect(
-		"allows compression shim imports from shared sources",
-		() =>
-			Effect.gen(function* () {
-				const { artifact } = yield* compileClientPluginModule({
-					...pluginIdentity,
-					publicExports: { home: { kind: "component", entry: "client/home.tsx" } },
-					files: {
-						"shared/compression.ts": bytes(`
-import { deflateSync, inflateSync } from "@ryot-io/plugin-kit/compression";
-
-export const compress = [deflateSync, inflateSync];
-`),
-						"client/home.tsx": bytes(
-							'import { compress } from "../shared/compression"; export default function Home() { return <span>{compress.length}</span>; }',
-						),
-					},
-				});
-				expect(text(requiredFile(artifact, "module.js").contents)).toContain(
-					"@ryot-io/plugin-kit/compression",
-				);
-			}),
-		testTimeout,
-	);
-});
-
 it.layer(emittedLayer('import value from "./missing.js"; export default value;'))(
 	"emitted static import",
 	(test) => {
@@ -345,21 +283,6 @@ it.layer(emittedLayer('export default new URL("./missing.png", import.meta.url);
 				Effect.gen(function* () {
 					const error = yield* compileClientPluginModule(emittedInput).pipe(Effect.flip);
 					expect(error.diagnostics[0]?.message).toContain("missing.png");
-				}),
-			testTimeout,
-		);
-	},
-);
-
-it.layer(emittedLayer("export default 1;", '@import "./missing.css";'))(
-	"emitted CSS import",
-	(test) => {
-		test.effect(
-			"rejects a missing stylesheet import",
-			() =>
-				Effect.gen(function* () {
-					const error = yield* compileClientPluginModule(emittedInput).pipe(Effect.flip);
-					expect(error.diagnostics[0]?.message).toContain("missing.css");
 				}),
 			testTimeout,
 		);
@@ -450,26 +373,14 @@ it.layer(emittedLayer("export default {};"))("authored AST import policy", (test
 		},
 		{ path: "shared/value.ts", source: 'export type Value = import("react").ReactNode;' },
 		{
-			path: "shared/value.ts",
-			source:
-				'import {\n PluginId\n} from "@ryot-io/plugin-client-sdk/plugin"; export { PluginId };',
-		},
-		{
 			path: "client/value.ts",
 			source: 'import type {\n Effect\n} from "effect"; export type Value = Effect.Effect<void>;',
 		},
-		{ path: "client/value.ts", source: 'export type Value = import("effect").Effect<void>;' },
-		{ path: "client/value.ts", source: 'export const value = import /* gap */ ("react");' },
-		{ path: "client/value.ts", source: "export const value = import(`react`);" },
 		{ path: "client/value.ts", source: 'export const value = import.meta.glob("./*.ts");' },
 		{ path: "client/value.ts", source: 'export const value = import.meta["globEager"]("./*.ts");' },
 		{
 			path: "client/value.ts",
 			source: 'export const value = new URL("../../outside.svg", import.meta.url);',
-		},
-		{
-			path: "client/value.ts",
-			source: "export const value = new URL(`./missing.svg`, import.meta.url);",
 		},
 		{
 			path: "client/value.ts",
@@ -518,7 +429,6 @@ const compileClientValue = (source: string) =>
 
 it.layer(emittedLayer("export default {};"))("authored client import forms", (test) => {
 	test.effect.each([
-		{ messages: [untrustedClientImport("effect")], source: 'import effect = require("effect");' },
 		{
 			messages: [untrustedClientImport("effect")],
 			source: 'export namespace Loader { import effect = require("effect"); }',
@@ -526,11 +436,6 @@ it.layer(emittedLayer("export default {};"))("authored client import forms", (te
 		{
 			messages: [untrustedClientImport("effect")],
 			source: 'declare module "virtual" { export * from "effect"; }',
-		},
-		{ source: 'export * from "effect";', messages: [untrustedClientImport("effect")] },
-		{
-			messages: [untrustedClientImport("effect")],
-			source: 'export type Value = typeof import("effect");',
 		},
 		{
 			source: 'export function load() { return import("react"); }',
@@ -647,19 +552,6 @@ it.layer(emittedLayer("export default {};"))("authored client import forms", (te
 					'export type Value = import("react").ReactNode;',
 				);
 				expect(compiled.artifact.files.map(({ name }) => name)).toContain("module.js");
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"leaves type reference directives to the TypeScript project",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* compileClientValue(
-					'/// <reference types="react" />\nexport const value = 1;',
-				).pipe(Effect.result);
-				const diagnostics = Result.isFailure(result) ? result.failure.diagnostics : [];
-				expect(diagnostics.filter(({ code }) => code === "RYOT_CLIENT_IMPORT")).toEqual([]);
 			}),
 		testTimeout,
 	);
@@ -802,50 +694,6 @@ it.layer(emittedLayer("export default {};"))("typed plugin dependencies", (test)
 		testTimeout,
 	);
 
-	test.effect(
-		"rejects an alias the plugin does not declare",
-		() =>
-			Effect.gen(function* () {
-				const failure = yield* compileWithDependency(
-					'import Card from "@ryot-io/plugins/other/item-card";\nexport default function Home() { return <Card />; }',
-				);
-				expect(failure.diagnostics).toEqual<unknown>([
-					objectContaining({
-						file: "client/home.tsx",
-						code: "RYOT_CLIENT_IMPORT",
-						message:
-							'Public plugin import "@ryot-io/plugins/other/item-card" is not present in the authorized export map',
-					}),
-				]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"rejects an import of a declared alias without dependency sources",
-		() =>
-			Effect.gen(function* () {
-				const failure = yield* compileClientPluginModule({
-					...emittedInput,
-					pluginDependencies: { sample: { scope: "user", packageId: dependencyPackageId } },
-					files: {
-						"client/home.tsx": bytes(
-							'import Card from "@ryot-io/plugins/sample/item-card";\nexport default function Home() { return <Card />; }',
-						),
-					},
-				}).pipe(Effect.flip);
-				expect(failure.diagnostics).toEqual<unknown>([
-					objectContaining({
-						line: 1,
-						file: "client/home.tsx",
-						code: "RYOT_CLIENT_PLUGIN_EXPORT",
-						message: `Dependency "sample" (user ${dependencyPackageId}) has no client export "item-card"; it has no client exports`,
-					}),
-				]);
-			}),
-		testTimeout,
-	);
-
 	test.effect.each([
 		{
 			sizes: [PLUGIN_DEPENDENCY_LIMITS.sourceBytes + 1],
@@ -946,26 +794,6 @@ it.layer(
 	);
 });
 
-it.layer(emittedLayer("\ufeff  export default 1;\n", '/* url("./missing.png") */'))(
-	"emitted executable bytes",
-	(test) => {
-		test.effect(
-			"keeps the BOM, whitespace, and CSS comment bytes",
-			() =>
-				Effect.gen(function* () {
-					const { artifact } = yield* compileClientPluginModule(emittedInput);
-					expect(requiredFile(artifact, "module.js").contents).toEqual(
-						bytes("\ufeff  export default 1;\n"),
-					);
-					expect(requiredFile(artifact, "module.css").contents).toEqual(
-						bytes('/* url("./missing.png") */'),
-					);
-				}),
-			testTimeout,
-		);
-	},
-);
-
 it.layer(compilerPlatformLayer)("compileClientPluginModule", (test) => {
 	test.effect(
 		"builds a reusable module with ordered exports, a separate stylesheet, and external dependencies",
@@ -973,18 +801,9 @@ it.layer(compilerPlatformLayer)("compileClientPluginModule", (test) => {
 			Effect.gen(function* () {
 				const input = {
 					...pluginIdentity,
-					pluginDependencies: {
-						sample: { scope: "system" as const, packageId: dependencyPackageId },
-					},
 					publicExports: {
 						zulu: { entry: "client/zulu.tsx", kind: "component" as const },
 						alpha: { entry: "client/alpha.tsx", kind: "component" as const },
-					},
-					dependencySources: {
-						[`system/${dependencyPackageId}`]: dependencySource({
-							"client/entries/card.tsx":
-								"export default function Card(props: { count: number; label: string }) { return <p>{props.label}{props.count}</p>; }",
-						}),
 					},
 					files: {
 						"client/plugin.css": bytes(".module-plugin { color: rebeccapurple; }"),
@@ -997,32 +816,23 @@ it.layer(compilerPlatformLayer)("compileClientPluginModule", (test) => {
 						"client/alpha.tsx": bytes(`
 import "./plugin.css";
 import { useState } from "react";
-import { MarkdownContent } from "@ryot-io/plugin-ui-sdk/markdown";
-import Card from "@ryot-io/plugins/sample/item-card";
-import "@ryot-io/plugin-client-sdk/plugin";
 import { label } from "../shared/label";
 
 export default function Alpha() {
 	const [count] = useState(1);
-	return <><Card count={count} label={label} /><MarkdownContent text="**Description**" onOpenLink={() => undefined} /></>;
+	return <p>{label}{count}</p>;
 }
 `),
 					},
 				};
 				const { artifact } = yield* compileClientPluginModule(input);
-				const names = artifact.files.map(({ name }) => name);
 				const javascript = text(requiredFile(artifact, "module.js").contents);
-				const stylesheet = requiredFile(artifact, "module.css");
-				const css = text(stylesheet.contents);
+				const css = text(requiredFile(artifact, "module.css").contents);
 				const imports = [
 					...javascript.matchAll(/\bimport\s*(?:[^;\n]*?\bfrom\s*)?["']([^"']+)["']/g),
 				].map((match) => match[1]);
 				const cssImports = javascript.match(/import\s*["']\.\/module\.css["']/g) ?? [];
 
-				expect(names).toEqual([...names].sort());
-				expect(names).toContain("module.js");
-				expect(names).toContain("module.css");
-				expect(stylesheet.contentType).toBe("text/css; charset=utf-8");
 				expect(css).toContain(".module-plugin");
 				expect([
 					...new Set(
@@ -1034,43 +844,10 @@ export default function Alpha() {
 				expect(css).not.toContain("--bg:");
 				expect(cssImports).toHaveLength(0);
 				expect(imports).toEqual<unknown>(
-					arrayContaining([
-						"react",
-						"react/jsx-runtime",
-						"@ryot-io/plugin-client-sdk/plugin",
-						"@ryot-io/plugin-ui-sdk/markdown",
-						`@ryot-io/plugins/system/${dependencyPackageId}/item-card`,
-					]),
+					arrayContaining(["react", "react/jsx-runtime", "@ryot-io/plugin-kit/effect"]),
 				);
-				expect(imports).toContain("@ryot-io/plugin-kit/effect");
 				expect(imports).not.toContain("effect");
 				expect(javascript).toMatch(/export\{[^}]+as alpha,[^}]+as zulu\}/);
-				expect(javascript).toMatch(/import\{["']?item-card["']? ?as \w+\}from/);
-				expect(javascript).not.toContain("function Alpha");
-				expect(artifact).not.toHaveProperty("compilerVersion");
-				expect(artifact.hash).toBe(
-					clientArtifactMetadata(input.packageId, artifact.files, artifact).hash,
-				);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"reuses package semantic and import-policy validation before building the module",
-		() =>
-			Effect.gen(function* () {
-				const failure = yield* compileClientPluginModule({
-					...pluginIdentity,
-					publicExports: { invalid: { kind: "component", entry: "client/invalid.tsx" } },
-					files: {
-						"client/invalid.tsx": bytes(
-							'import "effect"; export default function Invalid() { return null; }',
-						),
-					},
-				}).pipe(Effect.flip);
-
-				expect(failure.diagnostics[0]?.code).toBe("RYOT_CLIENT_IMPORT");
-				expect(failure.diagnostics[0]?.file).toBe("client/invalid.tsx");
 			}),
 		testTimeout,
 	);

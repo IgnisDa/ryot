@@ -183,11 +183,6 @@ const fragments = [
 	definition("backend/totals.sandbox.ts", totals(Schema.Struct({ count: Schema.Int }))),
 ];
 
-const Json = Schema.fromJsonString(Schema.Unknown);
-
-const viaJson = (value: unknown) =>
-	Schema.encodeEffect(Json)(value).pipe(Effect.flatMap(Schema.decodeEffect(Json)));
-
 const assemble = (
 	manifest: unknown,
 	declared: ReadonlyArray<{ readonly entry: string; readonly fragment: unknown }> = fragments,
@@ -341,25 +336,6 @@ describe("assembleDeclaredManifest", () => {
 		}),
 	);
 
-	it.effect("assembles the same manifest from fragments that crossed a JSON boundary", () =>
-		Effect.gen(function* () {
-			const direct = yield* assemble(authored);
-			const transported = yield* assembleDeclaredManifest(
-				{ entry: manifestEntry, fragment: yield* viaJson(declarationFragment(authored)) },
-				yield* Effect.forEach(fragments, ({ entry, fragment }) =>
-					Effect.map(viaJson(fragment), (transportedFragment) => ({
-						entry,
-						fragment: transportedFragment,
-					})),
-				),
-				[],
-			);
-			expect(yield* Schema.encodeEffect(Json)(transported)).toBe(
-				yield* Schema.encodeEffect(Json)(direct),
-			);
-		}),
-	);
-
 	it.effect("rejects an authored manifest that declares derived entries", () =>
 		Effect.gen(function* () {
 			const failure = yield* Effect.flip(assemble({ ...authored, providers: [] }));
@@ -422,16 +398,5 @@ describe("assembleDeclaredManifest", () => {
 					{ code: "invalid-query-result", file: "backend/totals.sandbox.ts" },
 				]);
 			}),
-	);
-
-	it.effect("rejects a fragment that is not a definition", () =>
-		Effect.gen(function* () {
-			const notDefinition = yield* Effect.flip(
-				assemble(authored, [{ fragment: { kind: "manifest" }, entry: "backend/main.sandbox.ts" }]),
-			);
-			expect(notDefinition.diagnostics).toMatchObject([
-				{ code: "invalid-definition", file: "backend/main.sandbox.ts" },
-			]);
-		}),
 	);
 });

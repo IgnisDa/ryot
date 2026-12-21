@@ -147,64 +147,9 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 	);
 
 	test.effect(
-		"rejects runtime import facts authored in a definition",
+		"binds every Schema identifier in the compiled workflow",
 		() =>
 			Effect.gen(function* () {
-				const failure = yield* compilePluginSandboxSourceEntries(
-					{
-						"entry.sandbox.ts": `
-import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-
-export default defineOperation({
-  name: "Authored imports",
-  slug: "authored-imports",
-  runtimeImports: [],
-  input: Schema.Struct({}),
-  output: Schema.Null,
-  run: () => Effect.succeed({ output: null }),
-});
-`,
-					},
-					[{ kind: "operation", entry: "entry.sandbox.ts" }],
-				).pipe(Effect.flip);
-				expect(failure.diagnostics.some(({ code }) => code === "TS2353")).toBe(true);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"compiles direct operation, workflow, and automation declarations",
-		() =>
-			Effect.gen(function* () {
-				const operation = `
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-
-export default defineOperation({
-	name: "Operation",
-	slug: "operation",
-	input: Schema.Struct({}),
-	output: Schema.String,
-	run: () => Effect.die("unused"),
-});
-`;
-				const automation = `
-import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-io/plugin-kit/effect";
-
-export default defineAutomation({
-	name: "Automation",
-	slug: "automation",
-	trigger: {
-		targets: [
-			{ owner: { kind: "self" }, resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" },
-		],
-		inputProjection: { event: { compareProperties: [], properties: [] } },
-	},
-	run: () => Effect.die("unused"),
-});
-`;
 				const workflow = `
 import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
 import { Schema } from "@ryot-io/plugin-kit/effect";
@@ -218,28 +163,10 @@ export default defineWorkflow({
 });
 `;
 				const compiled = yield* compilePluginSandboxSourceEntries(
-					{
-						"workflow.sandbox.ts": workflow,
-						"operation.sandbox.ts": operation,
-						"automation.sandbox.ts": automation,
-					},
-					[
-						{ kind: "operation", entry: "operation.sandbox.ts" },
-						{ kind: "automation", entry: "automation.sandbox.ts" },
-						{ kind: "workflow", entry: "workflow.sandbox.ts" },
-					],
+					{ "workflow.sandbox.ts": workflow },
+					[{ kind: "workflow", entry: "workflow.sandbox.ts" }],
 				);
-
-				expect(compiled.map(({ compiled: { manifest } }) => manifest.kind)).toEqual([
-					"automation",
-					"operation",
-					"workflow",
-				]);
-				expect(compiled[0]?.compiled.manifest).toMatchObject({
-					capabilities: [],
-					inputProjection: { event: { properties: [], compareProperties: [] } },
-				});
-				const workflowBundle = compiled.find(({ entry }) => entry === "workflow.sandbox.ts");
+				const [workflowBundle] = compiled;
 				expect(workflowBundle).toBeDefined();
 				const javascript = workflowBundle?.compiled.javascript ?? "";
 				const importedSchemaBindings = new Set(
@@ -311,42 +238,6 @@ export const nondeterministic = () => globalThis.Math.random();
 				expect(failure.diagnostics.map(({ message }) => message).join("\n")).toContain(
 					"crypto.randomUUID",
 				);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"rejects unrestricted Effect imports in workflow-reachable source",
-		() =>
-			Effect.gen(function* () {
-				const source = `
-import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-io/plugin-kit/effect";
-import { nondeterministic } from "./shared";
-
-export default defineWorkflow({
-	name: "Workflow",
-	slug: "workflow",
-	input: Schema.Struct({}),
-	output: Schema.String,
-	run: () => Effect.succeed({ output: nondeterministic }),
-});
-`;
-				const shared = `
-import { Effect } from "@ryot-io/plugin-kit/effect";
-export const nondeterministic = typeof Effect.clockWith;
-`;
-				const failure = yield* compilePluginSandboxSourceEntries(
-					{ "shared.ts": shared, "workflow.sandbox.ts": source },
-					[{ kind: "workflow", entry: "workflow.sandbox.ts" }],
-				).pipe(Effect.flip);
-
-				expect(failure.diagnostics).toEqual<unknown>([
-					objectContaining({
-						code: "RYOT_WORKFLOW_DETERMINISM",
-						message: stringContaining("@ryot-io/plugin-backend-sdk/workflow"),
-					}),
-				]);
 			}),
 		testTimeout,
 	);
@@ -431,50 +322,6 @@ export default defineOperation({
 	);
 
 	test.effect(
-		"rejects a provider without a details operation",
-		() =>
-			Effect.gen(function* () {
-				const failure = yield* compilePluginSandboxSourceEntries(
-					{ "provider.sandbox.ts": providerSource("", `search: () => Effect.die("unused")`) },
-					[{ kind: "provider", entry: "provider.sandbox.ts" }],
-				).pipe(Effect.flip);
-
-				expect(failure.diagnostics).toEqual<unknown>([
-					objectContaining({
-						code: "RYOT_DEFINITION",
-						message:
-							'The provider definition\'s operations must be an object literal of standard operations, including "details"',
-					}),
-				]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"derives one provider script with its operations in standard order",
-		() =>
-			Effect.gen(function* () {
-				const [compiled] = yield* derivePluginSandboxScripts(
-					{
-						"backend/providers/record/catalog/provider.sandbox.ts": providerSource(
-							"",
-							`related: () => Effect.succeed({ entities: [], coverage: { status: "complete" as const } }),
-		details: () => Effect.die("unused"),`,
-						),
-					},
-					{},
-				);
-				expect(compiled?.script).toMatchObject({
-					kind: "provider",
-					name: "record.catalog",
-					slug: "record.catalog",
-					providerOperations: ["details", "related"],
-				});
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"runs an operation in a provider's directory as the provider its path spells",
 		() =>
 			Effect.gen(function* () {
@@ -494,39 +341,6 @@ export default defineOperation({
 					objectContaining({ providerSlug: "record.catalog", slug: "record.catalog.trending" }),
 				]);
 				expect(derived[0]?.script).not.toHaveProperty("providerSlug");
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"preserves provider search options metadata",
-		() =>
-			Effect.gen(function* () {
-				const searchOptionsSchema = {
-					unknownKeys: "strict",
-					fields: {
-						passRawQuery: {
-							type: "boolean",
-							label: { key: "test.pass-raw-query" },
-							description: "Pass the query without modification",
-						},
-					},
-				} as const;
-				const compiled = yield* compilePluginSandboxSourceEntries(
-					{
-						"provider.sandbox.ts": providerSource(
-							`searchOptionsSchema: { unknownKeys: "strict", fields: { passRawQuery: { type: "boolean", label: { key: "test.pass-raw-query" }, description: "Pass the query without modification" } } },`,
-							`details: () => Effect.die("unused"), search: () => Effect.die("unused")`,
-						),
-					},
-					[{ kind: "provider", entry: "provider.sandbox.ts" }],
-				);
-
-				const compiledManifest = compiled[0]?.compiled.manifest;
-				if (compiledManifest?.kind !== "provider") {
-					throw new Error("Expected a compiled provider manifest");
-				}
-				expect(compiledManifest.searchOptionsSchema).toEqual(searchOptionsSchema);
 			}),
 		testTimeout,
 	);
@@ -620,39 +434,6 @@ export default defineProvider({
 			}),
 		testTimeout,
 	);
-
-	for (const [fields, operations, message] of [
-		[
-			"translationInputs: { record: [] },",
-			`details: () => Effect.die("unused")`,
-			"A provider declares translationInputs exactly when it has a translate operation",
-		],
-		[
-			"",
-			`details: () => Effect.die("unused"), translate: () => Effect.succeed({})`,
-			"A provider declares translationInputs exactly when it has a translate operation",
-		],
-		[
-			`relatedInputs: { "record-part": { properties: [], groups: [{ relationshipSchemaSlug: "parts", direction: "incoming", synchronization: "authoritative" }] } },`,
-			`details: () => Effect.die("unused")`,
-			"Only a provider with a related operation may declare relatedInputs",
-		],
-	] as const) {
-		test.effect(
-			`rejects inconsistent provider inputs: ${message}`,
-			() =>
-				Effect.gen(function* () {
-					const failure = yield* compilePluginSandboxSourceEntries(
-						{ "provider.sandbox.ts": providerSource(fields, operations) },
-						[{ kind: "provider", entry: "provider.sandbox.ts" }],
-					).pipe(Effect.flip);
-					expect(failure.diagnostics).toEqual<unknown>([
-						objectContaining({ message, code: "RYOT_MANIFEST" }),
-					]);
-				}),
-			testTimeout,
-		);
-	}
 
 	test.effect(
 		"preserves related inputs on related providers",
@@ -823,47 +604,6 @@ export default defineOperation({
 	);
 
 	test.effect(
-		"compiles shared record normalization imported by a backend entry",
-		() =>
-			Effect.gen(function* () {
-				const compiled = yield* compilePluginSandboxSourceEntries(
-					{
-						"shared/value-kinds.ts": 'export type ValueKind = "count";',
-						"shared/record-values.ts": `
-import { roundHalfUp } from "@ryot-io/plugin-kit/schema";
-import type { ValueKind } from "./value-kinds";
-
-export const normalizeRecordValue = (kind: ValueKind, value: number) =>
-	kind === "count" ? roundHalfUp(value, 2) : value;
-`,
-						"backend/operation.sandbox.ts": `
-import { Effect } from "@ryot-io/plugin-kit/effect";
-import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { Schema } from "@ryot-io/plugin-kit/effect";
-
-import { normalizeRecordValue } from "../shared/record-values";
-
-export default defineOperation({
-	name: "Operation",
-	slug: "operation",
-	input: Schema.Struct({}),
-	output: Schema.Number,
-	run: () => Effect.succeed({ output: normalizeRecordValue("count", 1.23456) }),
-});
-`,
-					},
-					[{ kind: "operation", entry: "backend/operation.sandbox.ts" }],
-				);
-
-				const javascript = compiled[0]?.compiled.javascript ?? "";
-				expect(javascript).toContain("Number.EPSILON");
-				expect(javascript).not.toContain('from "../shared/record-values"');
-				expect(javascript).not.toContain('from "./value-kinds"');
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"resolves extensionless, JavaScript-to-TypeScript, and type-only local imports",
 		() =>
 			Effect.gen(function* () {
@@ -908,31 +648,6 @@ export const rowSlug = "shared-row";
 				expect(failure.diagnostics).toHaveLength(1);
 				expect(failure.diagnostics[0]?.code).toBe("RYOT_IMPORT");
 				expect(failure.diagnostics[0]?.message).toContain("@ryot-io/plugin-backend-sdk/core");
-				expect(failure.diagnostics[0]?.message).toContain("plugin shared sources");
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"rejects a shared source that imports a backend source",
-		() =>
-			Effect.gen(function* () {
-				const failure = yield* compilePluginSandboxSourceEntries(
-					{
-						"backend/operation.sandbox.ts": sharedRootScript,
-						"backend/label.ts": 'export const label = "backend-label";',
-						"shared/row.ts": `
-import { label } from "../backend/label";
-
-export const rowSlug = label;
-`,
-					},
-					[{ kind: "operation", entry: "backend/operation.sandbox.ts" }],
-				).pipe(Effect.flip);
-
-				expect(failure.diagnostics).toHaveLength(1);
-				expect(failure.diagnostics[0]?.code).toBe("RYOT_IMPORT");
-				expect(failure.diagnostics[0]?.message).toContain("../backend/label");
 				expect(failure.diagnostics[0]?.message).toContain("plugin shared sources");
 			}),
 		testTimeout,

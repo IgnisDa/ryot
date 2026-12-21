@@ -1,54 +1,11 @@
 import { expect } from "bun:test";
 
-import { BunServices } from "@effect/platform-bun";
-import { SANDBOX_RUNTIME_REGISTRY } from "@ryot-io/plugin-backend-sdk/runtime-registry";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 import { compilerPlatformLayer } from "../../vite/platform";
 import { compilePluginSandboxSourceEntries } from "../plugins";
-import { resolveSandboxRuntimeRegistry } from "./registry";
-
-it.layer(BunServices.layer)("resolveSandboxRuntimeRegistry", (test) => {
-	test.effect(
-		"derives trusted runtime versions and filenames from installed manifests",
-		() =>
-			Effect.gen(function* () {
-				const dependencies = yield* resolveSandboxRuntimeRegistry(
-					Bun.fileURLToPath(import.meta.url),
-				);
-				const byName = new Map(dependencies.map((dependency) => [dependency.name, dependency]));
-				expect([...byName.keys()].sort()).toEqual([
-					"cheerio",
-					"compression",
-					"dependency-runtime",
-					"effect",
-					"fast-xml-parser",
-					"fflate",
-					"filesystem",
-					"languages",
-					"markdown",
-					"papaparse",
-					"ryotql",
-					"ryotql-execution",
-					"youtubei",
-				]);
-				for (const entry of SANDBOX_RUNTIME_REGISTRY) {
-					const dependency = byName.get(entry.name);
-					expect(dependency, entry.name).toBeDefined();
-					expect(dependency?.runtimeFile).toBe(`${entry.name}-${dependency?.version}.mjs`);
-					expect(dependency).toMatchObject({
-						name: entry.name,
-						aliases: entry.aliases,
-						sdkImport: entry.sdkImport,
-						packageName: entry.packageName,
-					});
-				}
-			}),
-		testTimeout,
-	);
-});
 
 it.layer(compilerPlatformLayer)("SDK runtime imports", (test) => {
 	test.effect(

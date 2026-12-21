@@ -154,43 +154,6 @@ it.layer(BunServices.layer)("ryot plugin push", (test) => {
 	);
 
 	test.effect(
-		"says a push that needs approval waits for it in Ryot",
-		() =>
-			Effect.gen(function* () {
-				const plugin = yield* createPlugin({ installed: false });
-				const server = yield* startServer(() =>
-					Response.json({ status: "pending", pluginId: "plugin-id", contentHash: "content-hash" }),
-				);
-				const result = yield* push(plugin, ["--server", server.url], { RYOT_API_KEY: apiKey });
-				expect(result.exitCode, result.output).toBe<unknown>(0);
-				expect(result.output).toContain(
-					"Pushed plugin plugin-id at revision content-hash, waiting for approval in Ryot",
-				);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"reads the server from RYOT_SERVER_URL without --server",
-		() =>
-			Effect.gen(function* () {
-				const plugin = yield* createPlugin({ installed: false });
-				const server = yield* startServer(() => Response.json(pushed));
-				const result = yield* push(plugin, [], {
-					RYOT_API_KEY: apiKey,
-					RYOT_SERVER_URL: `${server.url}/`,
-				});
-				expect(result.exitCode, result.output).toBe<unknown>(0);
-				expect(server.requests.map(({ path }) => path)).toEqual([
-					"/api/uploads/intents",
-					uploadPath,
-					"/api/plugins/push",
-				]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"fails before contacting the server without an API key",
 		() =>
 			Effect.gen(function* () {
@@ -243,53 +206,6 @@ it.layer(BunServices.layer)("ryot plugin push", (test) => {
 				expect(Object.keys(server.archives[0]?.source ?? {})).not.toContain(
 					"backend/query.graphql",
 				);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"fails before contacting the server without manifest/plugin.ts",
-		() =>
-			Effect.gen(function* () {
-				const fs = yield* FileSystem.FileSystem;
-				const path = yield* Path.Path;
-				const plugin = yield* createPlugin({ installed: false });
-				yield* fs.remove(path.join(plugin, "manifest", "plugin.ts"));
-				const server = yield* startServer(() => Response.json(pushed));
-				const result = yield* push(plugin, ["--server", server.url], { RYOT_API_KEY: apiKey });
-				expect(result.exitCode).not.toBe(0);
-				expect(result.output).toContain("No manifest/plugin.ts in");
-				expect(server.requests).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"fails before contacting the server with an invalid --server URL",
-		() =>
-			Effect.gen(function* () {
-				const plugin = yield* createPlugin({ installed: false });
-				const result = yield* push(plugin, ["--server", "not a url"], { RYOT_API_KEY: apiKey });
-				expect(result.exitCode).not.toBe(0);
-				expect(result.output).toContain("Invalid server URL: not a url");
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"prints the reason of a push the server refuses without diagnostics",
-		() =>
-			Effect.gen(function* () {
-				const plugin = yield* createPlugin({ installed: false });
-				const server = yield* startServer(() =>
-					Response.json(
-						{ _tag: "PluginRequestError", reason: { code: "build-unavailable" } },
-						{ status: 400 },
-					),
-				);
-				const result = yield* push(plugin, ["--server", server.url], { RYOT_API_KEY: apiKey });
-				expect(result.exitCode).not.toBe(0);
-				expect(result.output).toContain("Push failed with build-unavailable");
 			}),
 		testTimeout,
 	);

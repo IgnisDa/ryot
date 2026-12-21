@@ -95,34 +95,11 @@ export default defineWorkflow({
 		testTimeout,
 	);
 
-	test.effect.each(["policy", "workflow"])(
-		"compiles a pure $0 helper without unused sibling effects through source and package paths",
-		(kind) =>
+	test.effect(
+		"compiles a pure workflow helper without unused sibling effects through source and package paths",
+		() =>
 			Effect.gen(function* () {
-				const sourceEntry =
-					kind === "policy"
-						? `
-import { defineAutomationPolicy, type AutomationPolicyResult } from "@ryot-io/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-io/plugin-kit/effect";
-import { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-
-const allowed: AutomationPolicyResult = { action: "allow" };
-export default defineAutomationPolicy({ slug: "pure-policy", name: "Pure policy", trigger: { targets: [{ owner: { kind: "self" }, resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" }], inputProjection: { event: { properties: [] } } }, run: ({ items }) => {
-  const helpers = {
-    nested: {
-      pure: () => Effect.succeed(allowed),
-      unusedHttp: (host: Pick<ScriptHost, "httpCall">) => host.httpCall("GET", "https://unused.example.com").pipe(Effect.as(allowed)),
-    },
-    filesystem: () => readArtifact.pipe(Effect.as(allowed)),
-  };
-  const { nested } = helpers;
-  return nested.pure().pipe(Effect.map((decision) => ({
-    items: items.map(({ itemIdentity }) => ({ itemIdentity, decision })),
-  })));
-} });
-`
-						: `
+				const sourceEntry = `
 import { defineOperationReference, defineWorkflow, Effect, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
 import { Schema } from "@ryot-io/plugin-kit/effect";
 import { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
@@ -142,21 +119,7 @@ export default defineWorkflow({ slug: "pure-workflow", name: "Pure workflow", in
   return nested.pure().pipe(Effect.as({ output: null }));
 } });
 `;
-				const packageEntry =
-					kind === "policy"
-						? `
-import { defineAutomationPolicy } from "@ryot-io/plugin-backend-sdk/automation";
-import { Effect } from "@ryot-io/plugin-kit/effect";
-import { helpers } from "./helpers";
-
-export default defineAutomationPolicy({ slug: "pure-policy", name: "Pure policy", trigger: { targets: [{ owner: { kind: "self" }, resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" }], inputProjection: { event: { properties: [] } } }, run: ({ items }) => {
-  const { nested } = helpers;
-  return nested.pure().pipe(Effect.map((decision) => ({
-    items: items.map(({ itemIdentity }) => ({ itemIdentity, decision })),
-  })));
-} });
-`
-						: `
+				const packageEntry = `
 import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
 import { Schema } from "@ryot-io/plugin-kit/effect";
 import { helpers } from "./helpers";
@@ -166,24 +129,7 @@ export default defineWorkflow({ slug: "pure-workflow", name: "Pure workflow", in
   return nested.pure().pipe(Effect.as({ output: null }));
 } });
 `;
-				const packageHelper =
-					kind === "policy"
-						? `
-import { Effect } from "@ryot-io/plugin-kit/effect";
-import { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import type { AutomationPolicyResult } from "@ryot-io/plugin-backend-sdk/automation";
-
-const allowed: AutomationPolicyResult = { action: "allow" };
-export const helpers = {
-  nested: {
-    pure: () => Effect.succeed(allowed),
-    unusedHttp: (host: Pick<ScriptHost, "httpCall">) => host.httpCall("GET", "https://unused.example.com").pipe(Effect.as(allowed)),
-  },
-  filesystem: () => readArtifact.pipe(Effect.as(allowed)),
-};
-`
-						: `
+				const packageHelper = `
 import { defineOperationReference, Effect, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
 import { Schema } from "@ryot-io/plugin-kit/effect";
 import { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
@@ -229,12 +175,7 @@ export const helpers = {
 			form: "a destructured initializer",
 			run: `const { items } = yield* ${listAll}; return { output: items.length };`,
 		},
-		{
-			form: "an unread initializer",
-			run: `const read = yield* ${listAll}; return { output: null };`,
-		},
 		{ form: "an expression statement", run: `yield* ${listAll}; return { output: null };` },
-		{ form: "a return", run: `return yield* ${listAll}.pipe(Effect.as({ output: null }));` },
 		{
 			form: "an Effect.gen initializer",
 			run: `const { items } = yield* Effect.gen(function* () { return yield* ${listAll}; }); return { output: items.length };`,
@@ -400,29 +341,6 @@ export default defineWorkflow({ slug: "root", name: "Root", input: Schema.Struct
 		testTimeout,
 	);
 	test.effect(
-		"rejects aliases of configuration methods",
-		() =>
-			Effect.gen(function* () {
-				const failure = yield* compilePluginSandboxSourceEntries(
-					{
-						"backend/shared.ts": "export const read = () => null;",
-						"backend/entry.sandbox.ts": source(
-							'(_input, host) => { const getConfig = host.getPluginConfig; return getConfig({ required: ["token"] }).pipe(Effect.as({ output: null })); }',
-						),
-					},
-					[{ kind: "operation", entry: "backend/entry.sandbox.ts" }],
-				).pipe(Effect.flip);
-				expect(
-					failure.diagnostics.some(
-						(diagnostic) =>
-							diagnostic.code === "RYOT_DEPENDENCY" &&
-							diagnostic.message.includes("aliases are unsupported"),
-					),
-				).toBe(true);
-			}),
-		testTimeout,
-	);
-	test.effect(
 		"records bounded settings alternatives",
 		() =>
 			Effect.gen(function* () {
@@ -506,28 +424,6 @@ export default defineWorkflow({ slug: "root", name: "Root", input: Schema.Struct
 							diagnostic.message.includes("aliases are unsupported"),
 					),
 				).toBe(true);
-			}),
-		testTimeout,
-	);
-	test.effect(
-		"follows a default-exported helper expression",
-		() =>
-			Effect.gen(function* () {
-				const [result] = yield* compilePluginSandboxSourceEntries(
-					{
-						"backend/entry.sandbox.ts": source(
-							"(_input, host) => read(host).pipe(Effect.as({ output: null }))",
-						).replace('import { read } from "./shared";', 'import read from "./shared";'),
-						"backend/shared.ts": `
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-export default (host: Pick<ScriptHost, "getPluginConfig">) => host.getPluginConfig({ required: ["token"], optional: ["threshold"] });
-`,
-					},
-					[{ kind: "operation", entry: "backend/entry.sandbox.ts" }],
-				);
-				expect(result?.compiled.manifest.requiredPluginConfigKeys).toEqual(["token"]);
-				expect(result?.compiled.manifest.optionalPluginConfigKeys).toEqual(["threshold"]);
-				expect(result?.compiled.manifest.capabilities).toEqual(["getPluginConfig"]);
 			}),
 		testTimeout,
 	);

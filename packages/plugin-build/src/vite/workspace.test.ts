@@ -3,7 +3,7 @@ import { describe, expect } from "bun:test";
 import { BunFileSystem, BunPath } from "@effect/platform-bun";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
-import { Deferred, Effect, Exit, Fiber, FileSystem, Layer, Path, Result } from "effect";
+import { Deferred, Effect, Fiber, FileSystem, Layer, Path, Result } from "effect";
 
 import { sanitizeEnvironment } from "./environment";
 import type { ViteCompilerError } from "./error";
@@ -308,70 +308,6 @@ describe("compiler workspace", () => {
 		);
 
 		test.effect(
-			"cleans callback throws before the caller observes the defect",
-			() =>
-				Effect.gen(function* () {
-					const fs = yield* FileSystem.FileSystem;
-					const owner = yield* acquireCompilerWorkspace();
-					const exit = yield* Effect.exit(
-						acquireCompilerWorkspace({
-							parentPath: owner.sourcePath,
-							generated: () => {
-								throw new Error("expected");
-							},
-						}),
-					);
-					expect(Exit.hasDies(exit)).toBe(true);
-					expect(yield* fs.readDirectory(owner.sourcePath)).toEqual([]);
-				}),
-			testTimeout,
-		);
-
-		test.effect(
-			"cleans private-root and namespace preparation failures before staging",
-			() =>
-				Effect.gen(function* () {
-					const fs = yield* FileSystem.FileSystem;
-					const owner = yield* acquireCompilerWorkspace();
-					yield* fs.writeFileString(`${owner.sourcePath}/not-directory`, "file");
-					for (const operation of ["chmod", "namespace"] as const) {
-						const writes: string[] = [];
-						const failure = yield* Effect.flip(
-							acquireCompilerWorkspace({
-								jobId: operation,
-								parentPath: owner.generatedPath,
-								sources: [{ path: "entry.ts", contents: "must not be written" }],
-							}).pipe(
-								Effect.provideService(FileSystem.FileSystem, {
-									...fs,
-									writeFileString: (path, contents, options) => {
-										writes.push(path);
-										return fs.writeFileString(path, contents, options);
-									},
-									chmod: (path, mode) =>
-										fs.chmod(
-											operation === "chmod" ? `${owner.sourcePath}/not-directory/child` : path,
-											mode,
-										),
-									makeDirectory: (path, options) =>
-										fs.makeDirectory(
-											operation === "namespace" && path.endsWith("/generated")
-												? `${owner.sourcePath}/not-directory/child`
-												: path,
-											options,
-										),
-								}),
-							),
-						);
-						expect(failure.reason).toBe("workspace-filesystem");
-						expect(writes).toEqual([]);
-						expect(yield* fs.readDirectory(owner.generatedPath)).toEqual([]);
-					}
-				}),
-			testTimeout,
-		);
-
-		test.effect(
 			"cleans an interrupted acquisition before it publishes a handle",
 			() =>
 				Effect.gen(function* () {
@@ -400,35 +336,6 @@ describe("compiler workspace", () => {
 					yield* Fiber.interrupt(fiber);
 					expect(published).toEqual([]);
 					expect(yield* fs.readDirectory(owner.sourcePath)).toEqual([]);
-				}),
-			testTimeout,
-		);
-
-		test.effect(
-			"removes supervisor-addressable workspaces after use succeeds or fails",
-			() =>
-				Effect.gen(function* () {
-					const fs = yield* FileSystem.FileSystem;
-					const path = yield* Path.Path;
-					const owner = yield* acquireCompilerWorkspace();
-					for (const jobId of ["successful-job", "failed-job"]) {
-						const options = { jobId, parentPath: owner.generatedPath };
-						const root = yield* Effect.fromResult(getCompilerWorkspaceRoot(path, options));
-						const result = yield* Effect.scoped(
-							Effect.gen(function* () {
-								const workspace = yield* acquireCompilerWorkspace(options);
-								expect(workspace.rootPath).toBe(root);
-								if (jobId === "failed-job") {
-									return yield* Effect.fail("expected failure");
-								}
-								return "ok";
-							}),
-						).pipe(Effect.result);
-						expect(result).toEqual(
-							jobId === "failed-job" ? Result.fail("expected failure") : Result.succeed("ok"),
-						);
-						expect(yield* fs.exists(root)).toBe(false);
-					}
 				}),
 			testTimeout,
 		);

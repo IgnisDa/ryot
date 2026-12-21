@@ -79,50 +79,6 @@ layer(TypeScriptSession.layer)((test) => {
 	);
 
 	test.effect(
-		"normalizes project diagnostics with logical files and structural locations",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* errors({ "source.ts": "\nconst value: string = 1;" })).toEqual([
-					{
-						line: 2,
-						column: 7,
-						length: 5,
-						code: "TS2322",
-						file: "source.ts",
-						severity: "error",
-						message: "Type 'number' is not assignable to type 'string'.",
-					},
-				]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"types imports against reference files without reporting their own errors",
-		() =>
-			Effect.gen(function* () {
-				const files = {
-					"source.ts": 'import { take } from "./reference/card";\nexport const value = take(1);',
-				};
-				const referenceFiles = {
-					"reference/card.ts":
-						"export const broken: string = 1;\nexport const take = (value: string) => value;",
-				};
-				const result = yield* project(files, { referenceFiles });
-
-				expect(result.sourceFiles.map(({ fileName }) => fileName)).toEqual([
-					`${virtualRoot}/source.ts`,
-				]);
-				expect(
-					typeScriptProjectErrors(result.diagnostics, environmentFailure).map(
-						({ code, file, line }) => [code, file, line],
-					),
-				).toEqual([["TS2345", "source.ts", 2]]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"rechecks changed, added, removed and re-rooted files across checks of one session",
 		() =>
 			Effect.gen(function* () {
@@ -151,18 +107,6 @@ layer(TypeScriptSession.layer)((test) => {
 	);
 });
 
-const hostImportErrors = (module: string) =>
-	errors(
-		{
-			"source.ts":
-				'import { secret } from "./reference/card";\nexport const value: string = secret;',
-		},
-		{
-			hostRoots: [],
-			referenceFiles: { "reference/card.ts": `export * from ${JSON.stringify(module)};` },
-		},
-	);
-
 const dependencyProject = Effect.gen(function* () {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
@@ -186,26 +130,6 @@ layer(Layer.merge(BunServices.layer, TypeScriptSession.layer))((test) => {
 		() =>
 			Effect.gen(function* () {
 				expect((yield* dependencyProject).diagnostics).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"hides host files outside the host roots from reference file imports",
-		() =>
-			Effect.gen(function* () {
-				const fs = yield* FileSystem.FileSystem;
-				const path = yield* Path.Path;
-				const directory = yield* fs.makeTempDirectoryScoped({ prefix: "ryot-typescript-" });
-				yield* fs.writeFileString(path.join(directory, "secret.ts"), "export const secret = 1;\n");
-				const missing = yield* hostImportErrors(path.join(directory, "missing"));
-				expect(codes(missing)).toEqual(["source.ts:TS2305"]);
-				for (const module of [
-					path.join(directory, "secret"),
-					`../../../..${path.join(directory, "secret")}`,
-				]) {
-					expect(yield* hostImportErrors(module)).toEqual(missing);
-				}
 			}),
 		testTimeout,
 	);

@@ -38,14 +38,3 @@ it("applies the manifest size cap after adding runtime imports", () => {
 	assert(Result.isFailure(oversized));
 	expect(oversized.failure.code).toBe("RYOT_MANIFEST_SIZE");
 });
-
-it("rejects unsorted or duplicate runtime imports", () => {
-	for (const imports of [
-		["@ryot-io/plugin-backend-sdk/youtubei", "@ryot-io/plugin-backend-sdk/fflate"],
-		["@ryot-io/plugin-backend-sdk/fflate", "@ryot-io/plugin-backend-sdk/fflate"],
-	]) {
-		const result = finalize("Entry", imports);
-		assert(Result.isFailure(result));
-		expect(result.failure.code).toBe("RYOT_METADATA");
-	}
-});

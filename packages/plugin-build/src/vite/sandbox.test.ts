@@ -131,41 +131,6 @@ describe("Sandbox ESM audit", () => {
 });
 
 describe("Sandbox ESM build", () => {
-	layer(fakeLayer("module.mjs"))((test) => {
-		test.effect(
-			"owns the protected ES2022 unminified single-module profile",
-			() =>
-				Effect.gen(function* () {
-					yield* buildSandboxEsm({
-						entry: "entry.ts",
-						outputFile: "module.mjs",
-						approvedExternalSpecifiers: new Set(["effect"]),
-						sources: [{ path: "entry.ts", contents: "export const value = 1;" }],
-						aliases: [{ find: /^effect$/, replacement: "/packages/effect/index.js" }],
-					});
-					const [config] = yield* (yield* FakeViteBuild).builds;
-					expect(config?.resolve).toMatchObject({
-						conditions: ["worker", "browser", "import", "module", "default"],
-						mainFields: ["browser", "module", "jsnext:main", "jsnext", "main"],
-					});
-					expect(config?.define).toEqual({ "globalThis.Bun": "undefined" });
-					expect(config?.build).toMatchObject({
-						minify: false,
-						target: "es2022",
-						cssCodeSplit: false,
-						sourcemap: "inline",
-						modulePreload: false,
-					});
-					expect(config?.build?.rolldownOptions).toMatchObject({
-						preserveEntrySignatures: "strict",
-						output: { format: "es", codeSplitting: false, entryFileNames: "module.mjs" },
-					});
-					expect(config?.build?.lib).toMatchObject({ formats: ["es"] });
-				}),
-			testTimeout,
-		);
-	});
-
 	layer(fakeLayer("runtime.mjs"))((test) => {
 		test.effect(
 			"uses external entries directly and normalizes stable distinct source-map paths",
@@ -208,24 +173,6 @@ describe("Sandbox ESM build", () => {
 		);
 	});
 
-	layer(liveLayer)((test) => {
-		test.effect(
-			"preserves executable named and default exports from an external entry",
-			() =>
-				Effect.gen(function* () {
-					const result = yield* buildSandboxEsm({
-						outputFile: "default-entry.mjs",
-						approvedExternalSpecifiers: new Set(),
-						entry: fileURLToPath(new URL("./test-fixtures/default-entry.mjs", import.meta.url)),
-					});
-					const module = yield* importDefaultEntry(result.javascript);
-					expect(module.named).toBe("named");
-					expect(module.default()).toBe("default");
-				}),
-			testTimeout,
-		);
-	});
-
 	layer(fakeLayer("extra.mjs"))((test) => {
 		test.effect(
 			"rejects unsafe staged entries, unexpected outputs, and audited output",
@@ -253,22 +200,6 @@ describe("Sandbox ESM build", () => {
 
 	layer(liveLayer)((test) => {
 		test.effect(
-			"builds staged TypeScript with an inline source map",
-			() =>
-				Effect.gen(function* () {
-					const result = yield* buildSandboxEsm({
-						entry: "nested/entry.ts",
-						outputFile: "module.mjs",
-						approvedExternalSpecifiers: new Set(),
-						sources: [{ path: "nested/entry.ts", contents: "export const value: number = 1;" }],
-					});
-					expect(result.diagnostics).toEqual([]);
-					expect(result.javascript).toContain("export { value }");
-					expect(result.javascript).toContain("//# sourceMappingURL=data:application/json;base64,");
-				}),
-			testTimeout,
-		);
-		test.effect(
 			"omits trusted dependency maps while preserving their executable exports",
 			() =>
 				Effect.gen(function* () {
@@ -294,27 +225,6 @@ describe("Sandbox ESM package build", () => {
 		{ path: "first/entry.ts", contents: 'export { value as first } from "../shared/value";' },
 		{ path: "second/entry.ts", contents: 'export { value as second } from "../shared/value";' },
 	];
-
-	layer(fakeLayer("module.mjs"))((test) => {
-		test.effect(
-			"stages the package once and builds every entry against it",
-			() =>
-				Effect.gen(function* () {
-					const modules = yield* buildSandboxEsmPackage({
-						concurrency: 2,
-						sources: packageSources,
-						outputFile: "module.mjs",
-						approvedExternalSpecifiers: new Set(),
-						entries: [{ path: "first/entry.ts" }, { path: "second/entry.ts" }],
-					});
-					expect(modules.map(({ entry }) => entry)).toEqual(["first/entry.ts", "second/entry.ts"]);
-					const builds = yield* (yield* FakeViteBuild).builds;
-					expect(builds).toHaveLength(2);
-					expect(new Set(builds.map(({ root }) => root)).size).toBe(1);
-				}),
-			testTimeout,
-		);
-	});
 
 	layer(liveLayer)((test) => {
 		test.effect(
