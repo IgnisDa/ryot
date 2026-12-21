@@ -103,9 +103,12 @@ interaction rules live in
 
 ## Application Services
 
-`AuthenticatedApi` and `AdminApi` are the only services that run contract programs, and `ClientLive`
-does not export them. Other modules depend on narrow group ports such as `RyotQLApi` or
-`ApplicationsApi`; adding an endpoint widens its owning port rather than exposing the full client.
+`AuthenticatedApi` runs authenticated contract programs, and `AdminApi` runs contract programs
+with an administration token. Feature services can bind a generated HTTP group with
+`bindAuthenticatedGroup` and pass the generated endpoint request at the call site. Kernel queries
+and mutations use `runHostGroup` to select an endpoint with the active login scope. Operations that
+manage additional authority or transport, such as uploads and backups, retain their dedicated
+services. Visitor requests resolve the browser origin and use the unauthenticated public client.
 
 Authenticated kernel settings and account screens load and change data through the same shared query
 and mutation layer as client pages. Route loaders retain access decisions, redirects, and not-found

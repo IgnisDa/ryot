@@ -2,7 +2,7 @@
 
 - Read `README.md` before changing page hosting, bridge lifecycle, navigation, or native integration.
 - Keep routes as React adapters using shared Ryot queries/mutations. Loaders handle access, redirects, and not-found checks; pre-auth and token-scoped admin routes remain direct-service exceptions.
-- Keep generated contract clients in `#/api`; only `AuthenticatedApi` and `AdminApi` execute contract programs. Live client Layers must construct synchronously.
+- Keep generated contract clients in `#/api`. Use group-scoped calls for forwarding endpoints through `AuthenticatedApi` and keep token-scoped administration in `AdminApi`. Live client Layers must construct synchronously.
 - The kernel owns authentication, server selection, history, artifacts, bridge dispatch, and native authority. Expose only semantic, environment-neutral plugin capabilities.
 - Load authenticated frame documents once into `srcdoc` with exactly `sandbox="allow-scripts"`. Never assign iframe `src`, change a live frame's `srcdoc`, or expose bearer credentials/upload URLs to plugins.
 - Preserve opaque-origin isolation and embedded artifact identity checks. Suppress interrupted or stale bridge replies; classify expected failures at capability producers.

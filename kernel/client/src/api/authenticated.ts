@@ -1,5 +1,9 @@
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
-import { type ContractProgram, makeContractClient } from "@ryot-io/contract/client";
+import {
+	type ContractClient,
+	type ContractProgram,
+	makeContractClient,
+} from "@ryot-io/contract/client";
 import {
 	READ_ONLY_FRAME_HEADER,
 	ReadOnlyFrame,
@@ -140,3 +144,8 @@ export class AuthenticatedApi extends Context.Service<AuthenticatedApi, Authenti
 ) {
 	static readonly layer = Layer.effect(this, this.make);
 }
+
+export const bindAuthenticatedGroup =
+	<Group extends keyof ContractClient>(api: AuthenticatedApi["Service"], group: Group) =>
+	<A, E>(scope: ApiScope, select: (endpoints: ContractClient[Group]) => Effect.Effect<A, E>) =>
+		api.run(scope, (client) => select(client[group]));

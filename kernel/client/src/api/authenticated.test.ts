@@ -2,7 +2,6 @@ import { describe, expect } from "bun:test";
 
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import { READ_ONLY_FRAME_HEADER } from "@ryot-io/contract/modules/pages/read-only-frame";
-import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
@@ -10,6 +9,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 
 import {
 	AuthenticatedApiError,
+	bindAuthenticatedGroup,
 	isDemoOperationProtectedError,
 	makeAuthenticatedApi,
 } from "#/api/authenticated";
@@ -56,29 +56,46 @@ describe("authenticated API", () => {
 	);
 
 	it.live(
-		"retries one authentication failure after forcing a refresh",
+		"retries a group request with the refreshed token after an unauthorized response",
 		() =>
 			Effect.gen(function* () {
 				const forceRefresh: boolean[] = [];
-				let attempts = 0;
+				const requests: { readonly url: string; readonly authorization?: string }[] = [];
+				const original = bearerToken("user-1");
+				const rotated = original.replace(/\.signature$/, ".rotated");
 				const api = makeAuthenticatedApi(
 					tokens((_origin, force = false) => {
 						forceRefresh.push(force);
-						return Effect.succeed(bearerToken("user-1"));
+						return Effect.succeed(force ? rotated : original);
 					}),
-					unusedHttp,
+					HttpClient.make((request) => {
+						requests.push({ url: request.url, authorization: request.headers.authorization });
+						const response =
+							requests.length === 1
+								? Response.json(
+										{ _tag: "AuthUnauthorized", reason: { code: "authentication-required" } },
+										{ status: 401 },
+									)
+								: Response.json({ releases: [] });
+						return Effect.succeed(HttpClientResponse.fromWeb(request, response));
+					}),
 				);
 
-				expect(
-					yield* api.run(scope, () => {
-						attempts += 1;
-						return attempts === 1
-							? Effect.fail(new AuthUnauthorized({ reason: { code: "authentication-required" } }))
-							: Effect.succeed("completed");
-					}),
-				).toBe("completed");
+				const result = yield* bindAuthenticatedGroup(api, "releaseNotes")(scope, (group) =>
+					group.unseen(),
+				);
+				expect(result).toEqual({ releases: [] });
 				expect(forceRefresh).toEqual([false, true]);
-				expect(attempts).toBe(2);
+				expect(requests).toEqual([
+					{
+						authorization: `Bearer ${original}`,
+						url: "https://ryot.example/api/release-notes/unseen",
+					},
+					{
+						authorization: `Bearer ${rotated}`,
+						url: "https://ryot.example/api/release-notes/unseen",
+					},
+				]);
 			}),
 		testTimeout,
 	);

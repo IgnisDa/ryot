@@ -1,3 +1,4 @@
+import type { ContractClient } from "@ryot-io/contract/client";
 import {
 	createRyotHostMutation,
 	createRyotHostQuery,
@@ -6,6 +7,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Context, type Effect } from "effect";
 
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 import type { ClientRuntime } from "#/runtime";
 
@@ -30,3 +32,9 @@ export const defineKernelMutation = <Input = void, Data = unknown, Failure exten
 	run: (context: KernelOperationContext<Input>) => Effect.Effect<Data, Failure>,
 ): RyotMutation<Input, Data, Failure> =>
 	createRyotHostMutation(run, { hostServices: KernelHostServices });
+
+export const runHostGroup = <Group extends keyof ContractClient, A, E>(
+	{ scope, runtime }: KernelHostServices,
+	group: Group,
+	select: (endpoints: ContractClient[Group]) => Effect.Effect<A, E>,
+) => bindAuthenticatedGroup(runtime.runSync(AuthenticatedApi), group)(scope, select);
