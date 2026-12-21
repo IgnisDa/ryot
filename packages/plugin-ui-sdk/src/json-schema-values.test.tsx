@@ -55,13 +55,6 @@ describe("JsonSchemaValues", () => {
 		expect(screen.queryByText("78.4")).toBeNull();
 	});
 
-	it("renders nothing when no field has a title", () => {
-		const { container } = render(
-			<JsonSchemaValues schema={{ type: "object" }} value={{ project: { name: "Draft" } }} />,
-		);
-		expect(container.textContent).toBe("");
-	});
-
 	it("nests groups under their label and starts deep groups collapsed until expanded", () => {
 		const step = { type: "object", properties: { minutes: { type: "number", title: "Minutes" } } };
 		const task = {

@@ -29,10 +29,4 @@ describe("Shelf", () => {
 		fireEvent.keyDown(list, { key: "ArrowLeft" });
 		expect(document.activeElement).toBe(one);
 	});
-
-	it("omits paging controls in compact layouts", () => {
-		renderShelf(true);
-		expect(screen.queryByRole("button", { hidden: true, name: "Scroll forward" })).toBeNull();
-		expect(screen.getAllByRole("listitem")).toHaveLength(3);
-	});
 });

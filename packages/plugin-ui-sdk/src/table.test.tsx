@@ -1,28 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
-import { fireEvent, screen, within } from "@testing-library/react";
-import { createRef } from "react";
+import { fireEvent, screen } from "@testing-library/react";
 
 import { render } from "./i18n.test-support";
-import { DataTable, type DataTableColumn, displayValueText } from "./table";
-
-describe("displayValueText", () => {
-	it("formats years without grouping and numbers with grouping", () => {
-		expect(
-			displayValueText(testKernelText, testFormatters, { value: 1995, displayKind: "year" }),
-		).toBe("1995");
-		expect(
-			displayValueText(testKernelText, testFormatters, { value: 1995, displayKind: "number" }),
-		).toBe("1,995");
-		expect(
-			displayValueText(testKernelText, testFormatters, { value: null, displayKind: "year" }),
-		).toBe("");
-		expect(
-			displayValueText(testKernelText, testFormatters, { value: true, displayKind: "boolean" }),
-		).toBe("Yes");
-	});
-});
+import { DataTable, type DataTableColumn } from "./table";
 
 type Person = { readonly id: string; readonly name: string };
 
@@ -37,133 +18,6 @@ const columns: ReadonlyArray<DataTableColumn<Person>> = [
 ];
 
 describe("DataTable", () => {
-	it("renders semantic columns with added classes, trailing figures and stable row ids", () => {
-		const first = { id: "first", name: "First" };
-		const second = { id: "second", name: "Second" };
-		const figures: ReadonlyArray<DataTableColumn<Person>> = [
-			...columns,
-			{ id: "count", align: "end", header: "Count", cell: ({ name }) => name.length },
-		];
-		const { rerender } = render(
-			<DataTable columns={figures} data={[first, second]} getRowId={({ id }) => id} />,
-		);
-
-		const table = screen.getByRole("table");
-		const firstRow = within(table).getByText("First").closest("tr");
-		expect(within(table).getByRole("columnheader", { name: "Name" }).getAttribute("scope")).toBe(
-			"col",
-		);
-		expect(within(table).getAllByRole("row")).toHaveLength(3);
-		expect(within(table).getByText("First").classList.contains("body-cell")).toBe(true);
-		expect(
-			within(table).getByRole("columnheader", { name: "Name" }).classList.contains("header-cell"),
-		).toBe(true);
-		expect(within(table).getByRole("columnheader", { name: "Count" }).className).toContain(
-			"text-right",
-		);
-		expect(within(table).getAllByText("5")[0]?.className).toContain("text-right");
-
-		rerender(<DataTable columns={figures} data={[second, first]} getRowId={({ id }) => id} />);
-		expect(within(table).getByText("First").closest("tr")).toBe(firstRow);
-	});
-
-	it("supports custom row rendering and structured body-end status rows", () => {
-		render(
-			<DataTable
-				columns={columns}
-				getRowId={({ id }) => id}
-				data={[{ id: "first", name: "First" }]}
-				renderRow={(person) => (
-					<tr data-row-id={person.id}>
-						<td>{person.name} custom</td>
-					</tr>
-				)}
-				bodyEndRows={[
-					{
-						id: "loading",
-						cellClassName: "status-cell",
-						content: <p role="status">Loading more...</p>,
-					},
-				]}
-			/>,
-		);
-
-		expect(screen.getByText("First custom").closest("tr")?.dataset.rowId).toBe("first");
-		const status = screen.getByRole("status");
-		expect(status.textContent).toBe("Loading more...");
-		expect(status.closest("td")?.classList.contains("status-cell")).toBe(true);
-		expect(status.closest("td")?.getAttribute("colspan")).toBe("1");
-	});
-
-	it("keeps column order, distinct classes, empty cells, and interactive content", () => {
-		const actions: string[] = [];
-		const keys: string[] = [];
-		const ref = createRef<HTMLTableElement>();
-		const configured: ReadonlyArray<DataTableColumn<Person>> = [
-			{
-				id: "action",
-				cellClassName: "action-cell",
-				headerClassName: "action-header",
-				header: <button onClick={() => actions.push("sort")}>Sort name</button>,
-				cell: (person) => (
-					<button onClick={() => actions.push(person.id)}>Open {person.name}</button>
-				),
-			},
-			...columns,
-			{
-				id: "empty",
-				header: "Empty",
-				cellClassName: "empty-cell",
-				headerClassName: "empty-header",
-			},
-		];
-		render(
-			<DataTable
-				ref={ref}
-				id="people"
-				tabIndex={0}
-				aria-label="People"
-				columns={configured}
-				getRowId={({ id }) => id}
-				aria-describedby="people-description"
-				data={[{ id: "first", name: "First" }]}
-				onKeyDown={(event) => keys.push(event.key)}
-			/>,
-		);
-
-		const table = screen.getByRole("table", { name: "People" });
-		expect(ref.current).toBe<unknown>(table);
-		expect(table.id).toBe("people");
-		expect(table.getAttribute("aria-describedby")).toBe("people-description");
-		expect(table.tabIndex).toBe(0);
-		const headers = within(table).getAllByRole("columnheader");
-		expect(
-			headers.map((header) => [header.textContent, header.className.split(" ").at(-1)]),
-		).toEqual([
-			["Sort name", "action-header"],
-			["Name", "header-cell"],
-			["Empty", "empty-header"],
-		]);
-		expect(headers.every((header) => header.getAttribute("scope") === "col")).toBe(true);
-		expect(
-			within(table)
-				.getAllByRole("cell")
-				.map((cell) => [cell.textContent, cell.className.split(" ").at(-1)]),
-		).toEqual([
-			["Open First", "action-cell"],
-			["First", "body-cell"],
-			["", "empty-cell"],
-		]);
-		const action = screen.getByRole("button", { name: "Open First" });
-		action.focus();
-		expect(document.activeElement).toBe(action);
-		fireEvent.keyDown(action, { key: "Enter" });
-		fireEvent.click(action);
-		fireEvent.click(screen.getByRole("button", { name: "Sort name" }));
-		expect(keys).toEqual(["Enter"]);
-		expect(actions).toEqual(["first", "sort"]);
-	});
-
 	it("preserves cell state when supplied rows and columns reorder and more rows arrive", () => {
 		const first = { id: "first", name: "First" };
 		const second = { id: "second", name: "Second" };

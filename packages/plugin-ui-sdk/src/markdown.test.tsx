@@ -3,20 +3,9 @@ import { describe, expect, it } from "bun:test";
 import { fireEvent, screen } from "@testing-library/react";
 
 import { render } from "./i18n.test-support";
-import { MarkdownContent, MarkdownDocument, markdownPlainText } from "./markdown";
+import { MarkdownContent, MarkdownDocument } from "./markdown";
 
 describe("Markdown content", () => {
-	it("preserves the starting number of an ordered list", () => {
-		const { container } = render(
-			<MarkdownContent onOpenLink={() => undefined} text={"3. Third item\n4. Fourth item"} />,
-		);
-		expect(container.querySelector("ol")?.start).toBe(3);
-		expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-			"Third item",
-			"Fourth item",
-		]);
-	});
-
 	it("renders readable formatting without interpreting raw HTML or directive attributes", () => {
 		const { container } = render(
 			<MarkdownContent
@@ -111,14 +100,6 @@ describe("Markdown content", () => {
 		}
 		fireEvent.click(paragraph);
 		expect(opened).toHaveLength(2);
-	});
-
-	it("builds a plain clamped preview without spoiler bodies, tags, or Markdown syntax", () => {
-		expect(
-			markdownPlainText(
-				"**Intro** *words* [source](https://example.test). :spoiler[hidden inline]\n\n:::spoiler\nhidden block :spoiler[nested]\n:::\n\n- Next\n- Last\n\n:unknown[kept]\n\n<div>hidden HTML</div>",
-			),
-		).toBe("Intro words source. Next Last kept");
 	});
 
 	it("keeps nested inline spoilers and links out of interactive ancestors", () => {

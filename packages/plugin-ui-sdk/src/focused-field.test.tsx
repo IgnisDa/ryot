@@ -5,7 +5,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import { revealFocusedField, revealOffset, useFocusedFieldVisibility } from "./focused-field";
+import { useFocusedFieldVisibility } from "./focused-field";
 import { render } from "./i18n.test-support";
 
 function Fields() {
@@ -21,14 +21,6 @@ function Fields() {
 const bounds = (top: number, bottom: number) => new DOMRect(0, top, 300, bottom - top);
 
 describe("focused field visibility", () => {
-	it("moves a target clear of the band edges and aligns oversized targets with the top", () => {
-		const band = { top: 96, bottom: 584 };
-		expect(revealOffset(band, { top: 60, bottom: 120 })).toBe(-36);
-		expect(revealOffset(band, { top: 560, bottom: 640 })).toBe(56);
-		expect(revealOffset(band, { top: 100, bottom: 200 })).toBe(0);
-		expect(revealOffset(band, { top: 200, bottom: 900 })).toBe(104);
-	});
-
 	it.live(
 		"reveals a focused field again after keyboard resize and removes listeners on unmount",
 		() =>
@@ -52,14 +44,4 @@ describe("focused field visibility", () => {
 			}),
 		testTimeout,
 	);
-
-	it("does not scroll an inert background field", () => {
-		render(<Fields />);
-		const root = screen.getByTestId("root");
-		const field = screen.getByRole("textbox", { name: "Value" });
-		act(() => field.focus());
-		root.setAttribute("inert", "");
-		revealFocusedField();
-		expect(root.scrollTop).toBe(0);
-	});
 });

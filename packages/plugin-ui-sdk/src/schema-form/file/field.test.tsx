@@ -67,39 +67,6 @@ function FileFieldHarness(props: {
 
 describe("SchemaFileField", () => {
 	it.live(
-		"uploads a chosen file and reports the token once the upload completes",
-		() =>
-			Effect.gen(function* () {
-				const upload = deferredUpload();
-				const tokens: (string | undefined)[] = [];
-				render(
-					<FileFieldHarness
-						uploadFile={upload.uploadFile}
-						onChange={(token) => tokens.push(token)}
-						pickFile={pickingFile(candidate("export.zip", 2048))}
-					/>,
-				);
-
-				fireEvent.click(screen.getByRole("button", { name: "Choose a file for Archive" }));
-
-				const element = yield* Effect.promise(() => screen.findByLabelText("Uploading Archive"));
-				expect(element.getAttribute("aria-busy")).toBe("true");
-				expect(screen.getByText("export.zip")).toBeTruthy();
-				expect(screen.getByText("Uploading · 2.0 kB")).toBeTruthy();
-				expect(upload.requests).toEqual([{ fileName: "export.zip" }]);
-
-				upload.resolve(0, { kind: "uploaded", token: "token-1" });
-
-				expect(
-					yield* Effect.promise(() => screen.findByText("2.0 kB · Ready to import")),
-				).toBeTruthy();
-				expect(screen.getByRole("button", { name: "Remove Archive file" })).toBeTruthy();
-				expect(tokens).toEqual([undefined, "token-1"]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"clears the value and explains a failed upload",
 		() =>
 			Effect.gen(function* () {

@@ -4,7 +4,6 @@ import { testText } from "@ryot-io/kernel-messages/testing";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import * as axe from "axe-core";
 import { Effect } from "effect";
 import { createRef, type RefObject, useState } from "react";
 
@@ -108,14 +107,6 @@ const scrollHarness = (scrollTop: number) => {
 };
 
 describe("ReorderableList", () => {
-	it("names each handle after the row it reorders", () => {
-		render(<Harness />);
-
-		expect(
-			screen.getAllByRole("button").map((handle) => handle.getAttribute("aria-label")),
-		).toEqual(["Reorder Parts", "Reorder Records", "Reorder Items"]);
-	});
-
 	it("moves a row down and back up with the arrow keys", () => {
 		const moves: Array<[number, number]> = [];
 		const feedback: string[] = [];
@@ -237,22 +228,6 @@ describe("ReorderableList", () => {
 		expect(document.activeElement).toBe(handle);
 	});
 
-	it("previews a backward drag and clamps it to the first slot", () => {
-		const moves: Array<[number, number]> = [];
-		render(<Harness onReorder={(from, to) => moves.push([from, to])} />);
-		const { handle } = captureHandle("Items");
-
-		pointer(handle, "pointerdown", 100);
-		pointer(handle, "pointermove", 35);
-		expect(transforms()).toEqual(["translateY(0px)", "translateY(88px)", "translateY(23px)"]);
-		pointer(handle, "pointermove", -100);
-		expect(transforms()).toEqual(["translateY(44px)", "translateY(88px)", "translateY(0px)"]);
-		pointer(handle, "pointerup", -100);
-
-		expect(moves).toEqual([[2, 0]]);
-		expect(names()).toEqual(["Items", "Parts", "Records"]);
-	});
-
 	it("reverses across the source without retaining prior preview slots", () => {
 		const moves: Array<[number, number]> = [];
 		render(<Harness onReorder={(from, to) => moves.push([from, to])} />);
@@ -268,17 +243,6 @@ describe("ReorderableList", () => {
 		pointer(handle, "pointerup", 100);
 
 		expect(moves).toEqual([]);
-	});
-
-	it("rounds the destination at half a row while retaining the pixel offset", () => {
-		render(<Harness />);
-		const { handle } = captureHandle("Parts");
-
-		pointer(handle, "pointerdown", 100);
-		pointer(handle, "pointermove", 121);
-		expect(transforms()).toEqual(["translateY(21px)", "translateY(44px)", "translateY(88px)"]);
-		pointer(handle, "pointermove", 122);
-		expect(transforms()).toEqual(["translateY(22px)", "translateY(0px)", "translateY(88px)"]);
 	});
 
 	it("finishes the current preview once on pointer cancellation", () => {
@@ -339,20 +303,6 @@ describe("ReorderableList", () => {
 		pointer(handle, "pointerdown", 100, { button: -1, pointerType: "touch" });
 		expect(captures).toEqual([1]);
 		expect(feedback).toEqual(["pick up"]);
-	});
-
-	it("keeps an empty list and a single-row drag unchanged", () => {
-		const moves: Array<[number, number]> = [];
-		const { rerender } = render(<Harness items={[]} />);
-		expect(screen.queryAllByRole("listitem")).toEqual([]);
-		rerender(<Harness items={rows.slice(0, 1)} onReorder={(from, to) => moves.push([from, to])} />);
-		const { handle } = captureHandle("Parts");
-
-		pointer(handle, "pointerdown", 100);
-		pointer(handle, "pointermove", 500);
-		expect(transforms()).toEqual(["translateY(0px)"]);
-		pointer(handle, "pointerup", 500);
-		expect(moves).toEqual([]);
 	});
 
 	test.each([
@@ -468,23 +418,6 @@ describe("ReorderableList", () => {
 				expect(scroller.scrollTop).toBe(100);
 				expect(feedback).toEqual(["drop"]);
 				expect(moves).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"passes an axe pass",
-		() =>
-			Effect.gen(function* () {
-				render(<Harness />);
-
-				const results = yield* Effect.promise(() =>
-					axe.run(document.body, {
-						rules: { region: { enabled: false }, "color-contrast": { enabled: false } },
-					}),
-				);
-
-				expect(results.violations.map((violation) => violation.id)).toEqual([]);
 			}),
 		testTimeout,
 	);

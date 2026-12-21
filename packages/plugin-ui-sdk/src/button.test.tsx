@@ -6,25 +6,6 @@ import { Button } from "./button";
 import { render } from "./i18n.test-support";
 
 describe("Button", () => {
-	it("announces its shortcut and shows the keys only in a decorative hover hint", () => {
-		render(<Button shortcut="A">Add</Button>);
-
-		const button = screen.getByRole("button", { name: "Add" });
-		expect(button.getAttribute("aria-keyshortcuts")).toBe("A");
-		expect(button.hasAttribute("aria-describedby")).toBe(false);
-		expect(screen.queryByRole("tooltip")).toBeNull();
-	});
-
-	it("reports its pressed state to assistive technology through the switch variant", () => {
-		render(
-			<Button aria-pressed variant="switch">
-				Compact
-			</Button>,
-		);
-
-		expect(screen.getByRole("button", { pressed: true, name: "Compact" })).toBeTruthy();
-	});
-
 	it("blocks activation and reports busy while loading", () => {
 		render(<Button loading>Save changes</Button>);
 

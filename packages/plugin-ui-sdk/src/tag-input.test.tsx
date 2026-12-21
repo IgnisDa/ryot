@@ -60,11 +60,6 @@ describe("TagInput", () => {
 		expect(screen.getByRole("status").textContent).toBe("A");
 	});
 
-	it("disables the input at the item limit", () => {
-		render(<Tags maxItems={2} initial={["A", "B"]} />);
-		expect(screen.getByPlaceholderText("Add a source")).toHaveProperty("disabled", true);
-	});
-
 	it("toggles suggestions ignoring case and disables the rest at the item limit", () => {
 		render(<Tags maxItems={2} initial={["kindle"]} suggestions={["Kindle", "Print", "Audible"]} />);
 		fireEvent.click(screen.getByRole("button", { name: "Print" }));

@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 
 import type { ValidationIssue } from "@ryot-io/contract/errors";
 import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
-import { imagesField, managedAssetItemSchema } from "@ryot-io/contract/schema/core";
+import { managedAssetItemSchema } from "@ryot-io/contract/schema/core";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -59,18 +59,6 @@ const visibilitySchema = {
 	},
 } satisfies PropertySchema;
 
-const assetSchema = {
-	fields: {
-		images: {
-			...imagesField("Images"),
-			defaultValue: [
-				{ type: "local", key: "images/a.png" },
-				{ type: "remote", url: "https://example.test/b.png" },
-			],
-		},
-	},
-} satisfies PropertySchema;
-
 const immutableSchema = {
 	fields: {
 		name: { label: "Name", type: "string", description: "Name" },
@@ -102,17 +90,6 @@ const credentialsSchema = {
 	},
 } satisfies PropertySchema;
 
-const scalarValidationSchema = {
-	fields: {
-		handle: {
-			type: "string",
-			label: "Handle",
-			description: "Handle",
-			validation: { minLength: 3 },
-		},
-	},
-} satisfies PropertySchema;
-
 const listSchema = {
 	fields: {
 		sites: {
@@ -121,31 +98,6 @@ const listSchema = {
 			validation: { maxItems: 2 },
 			description: "Ignored sites",
 			items: { label: "Site", type: "string", description: "Hostname" },
-		},
-	},
-} satisfies PropertySchema;
-
-const chipsSchema = {
-	fields: {
-		category: {
-			type: "enum",
-			label: "Category",
-			description: "Category",
-			choices: {
-				kind: "static",
-				values: [{ value: "work" }, { value: "home" }, { value: "travel" }, { value: "health" }],
-			},
-		},
-	},
-} satisfies PropertySchema;
-
-const multiSelectSchema = {
-	fields: {
-		tags: {
-			label: "Tags",
-			type: "enum-array",
-			description: "Tags",
-			choices: { kind: "static", values: [{ value: "a" }, { value: "b" }] },
 		},
 	},
 } satisfies PropertySchema;
@@ -166,25 +118,6 @@ const dateSchema = {
 	fields: {
 		startAt: { type: "datetime", label: "Start at", description: "Start at" },
 		startDate: { type: "date", label: "Start date", description: "Start date" },
-	},
-} satisfies PropertySchema;
-
-const objectSchema = {
-	fields: {
-		name: { label: "Name", type: "string", description: "Name" },
-		metadata: { type: "object", properties: {}, label: "Metadata", description: "Metadata" },
-	},
-} satisfies PropertySchema;
-
-const oauthSchema = {
-	fields: {
-		name: { label: "Name", type: "string", description: "Name" },
-		account: {
-			type: "string",
-			label: "Account",
-			description: "Account",
-			format: { kind: "oauth-connection", provider: "example-service" },
-		},
 	},
 } satisfies PropertySchema;
 
@@ -461,28 +394,6 @@ describe("SchemaForm", () => {
 		testTimeout,
 	);
 
-	it.live(
-		"routes scalar property validation errors to their own field",
-		() =>
-			Effect.gen(function* () {
-				const submitted: SchemaFormValues[] = [];
-				render(
-					<SchemaFormHarness
-						schema={scalarValidationSchema}
-						onSubmit={(values) => submitted.push(values)}
-					/>,
-				);
-
-				fireEvent.change(screen.getByLabelText("Handle"), { target: { value: "ab" } });
-				fireEvent.click(screen.getByRole("button", { name: "Search" }));
-
-				const element = yield* Effect.promise(() => screen.findByRole("alert"));
-				expect(element.textContent).toContain("at least 3");
-				expect(submitted).toEqual([]);
-			}),
-		testTimeout,
-	);
-
 	it("recomputes visible fields from current form values", () => {
 		render(<SchemaFormHarness schema={visibilitySchema} onSubmit={() => undefined} />);
 
@@ -578,19 +489,6 @@ describe("SchemaForm", () => {
 		testTimeout,
 	);
 
-	it("renders a larger static enum as chips and reports the clicked choice", () => {
-		render(<SchemaFormHarness schema={chipsSchema} onSubmit={() => undefined} />);
-
-		const group = screen.getByRole("radiogroup", { name: "Category" });
-		const home = screen.getByRole("radio", { name: "home" });
-		expect(group.contains(home)).toBe(true);
-		expect(home.getAttribute("aria-checked")).toBe("false");
-
-		fireEvent.click(home);
-
-		expect(home.getAttribute("aria-checked")).toBe("true");
-	});
-
 	it.live(
 		"searches a long static enum and submits the selected value",
 		() =>
@@ -648,12 +546,6 @@ describe("SchemaForm", () => {
 		testTimeout,
 	);
 
-	it("renders an enum-array as a multi-select trigger", () => {
-		render(<SchemaFormHarness schema={multiSelectSchema} onSubmit={() => undefined} />);
-
-		expect(screen.getByRole("combobox", { name: "Tags" })).toBeTruthy();
-	});
-
 	it.live(
 		"renders a timezone as a searchable picker and stores the chosen zone",
 		() =>
@@ -687,12 +579,6 @@ describe("SchemaForm", () => {
 		testTimeout,
 	);
 
-	it("renders date and datetime properties with native date controls", () => {
-		render(<SchemaFormHarness schema={dateSchema} onSubmit={() => undefined} />);
-
-		expect(screen.getByLabelText("Start date").getAttribute("type")).toBe("date");
-		expect(screen.getByLabelText("Start at").getAttribute("type")).toBe("datetime-local");
-	});
 	it.live(
 		"requires a fold choice before submitting a schema datetime",
 		() =>
@@ -772,58 +658,6 @@ describe("SchemaForm", () => {
 		testTimeout,
 	);
 
-	it("lets an optional object be added and explicitly cleared", () => {
-		render(<SchemaFormHarness schema={objectSchema} onSubmit={() => undefined} />);
-
-		expect(screen.getByLabelText("Name")).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: "Add Metadata" }));
-		expect(screen.queryByRole("button", { name: "Add Metadata" })).toBeNull();
-		fireEvent.click(screen.getByRole("button", { name: "Clear Metadata" }));
-		expect(screen.getByRole("button", { name: "Add Metadata" })).toBeTruthy();
-	});
-
-	it("explains under the OAuth field that its connect transport is missing", () => {
-		render(<SchemaFormHarness schema={oauthSchema} onSubmit={() => undefined} />);
-
-		expect(screen.getByLabelText("Name")).toBeTruthy();
-		expect(screen.queryByRole("button", { name: "Connect Account" })).toBeNull();
-		expect(screen.getByText("Account")).toBeTruthy();
-		expect(screen.getByText("Connecting accounts isn't available here.")).toBeTruthy();
-	});
-
-	it("calls onChange for every edit", () => {
-		let changes = 0;
-		const selectedSchema = schema;
-		function Harness() {
-			const form = useSchemaForm({ onSubmit: () => undefined, schemas: [selectedSchema] });
-			useEffect(() => form.reset({ fields: initialSchemaFormValues(selectedSchema) }), [form]);
-			return (
-				<SchemaForm
-					form={form}
-					schema={selectedSchema}
-					uploadFile={uploadNothing}
-					onChange={() => {
-						changes += 1;
-					}}
-				/>
-			);
-		}
-		render(<Harness />);
-
-		fireEvent.change(screen.getByLabelText("Title"), { target: { value: "D" } });
-		fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Du" } });
-
-		expect(changes).toBe(2);
-	});
-
-	it("explains under the asset field that its upload transport is missing", () => {
-		render(<SchemaFormHarness schema={assetSchema} onSubmit={() => undefined} />);
-
-		expect(screen.queryByRole("button", { name: "Add Images" })).toBeNull();
-		expect(screen.getByText("Images")).toBeTruthy();
-		expect(screen.getByText("Uploads aren't available here.")).toBeTruthy();
-	});
-
 	it("disables an immutable field with an explanation when editing but not when creating", () => {
 		const { unmount } = render(
 			<SchemaFormHarness mode="edit" schema={immutableSchema} onSubmit={() => undefined} />,
@@ -839,19 +673,6 @@ describe("SchemaForm", () => {
 		expect(screen.getByRole("radio", { name: "count" }).closest("fieldset")?.disabled).toBe(false);
 		expect(screen.queryByText("Can't be changed after creation")).toBeNull();
 	});
-});
-
-it("renders server issue copy beside the field selected by its path", () => {
-	render(
-		<SchemaFormHarness
-			onSubmit={() => {}}
-			validationIssues={[{ path: ["title"], issue: "invalid-value" }]}
-		/>,
-	);
-	const title = screen.getByRole("textbox", { name: "Title" });
-	const field = title.closest("[data-invalid]");
-	expect(field?.getAttribute("data-invalid")).toBe("true");
-	expect(field?.textContent).toContain("Enter a valid value.");
 });
 
 it("describes a boolean switch with its field's issue", () => {

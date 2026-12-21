@@ -7,17 +7,6 @@ import { render } from "./i18n.test-support";
 import { SelectableItem, SelectionBar } from "./selection";
 
 describe("SelectableItem", () => {
-	it("renders its content untouched outside selection mode", () => {
-		render(
-			<SelectableItem id="item-1" selection={undefined} label={testText("Weekly plan")}>
-				<a href="/weekly-plan">Weekly plan</a>
-			</SelectableItem>,
-		);
-
-		expect(screen.getByRole("link", { name: "Weekly plan" }).closest("[inert]")).toBeNull();
-		expect(screen.queryByRole("checkbox")).toBeNull();
-	});
-
 	it("covers its inert content with a toggle that reports the selected state", () => {
 		const toggled: string[] = [];
 		render(

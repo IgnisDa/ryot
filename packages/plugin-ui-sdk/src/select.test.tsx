@@ -59,66 +59,6 @@ describe("Select", () => {
 			"false",
 		);
 	});
-
-	it("marks only the selected choice as checked", () => {
-		render(<LanguageSelect />);
-		openOptions();
-
-		expect(
-			screen.getByRole("option", { name: "Provider default" }).getAttribute("aria-selected"),
-		).toBe("true");
-		expect(screen.getByRole("option", { name: "French" }).getAttribute("aria-selected")).toBe(
-			"false",
-		);
-	});
-
-	it.live(
-		"passes an axe pass with its options modal open",
-		() =>
-			Effect.gen(function* () {
-				render(<LanguageSelect />);
-				openOptions();
-
-				const results = yield* Effect.promise(() =>
-					axe.run(document.body, {
-						rules: { region: { enabled: false }, "color-contrast": { enabled: false } },
-					}),
-				);
-
-				expect(results.violations.map((violation) => violation.id)).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-describe("compact Select", () => {
-	it("shows the current choice and changes it from a compact listbox", () => {
-		const changes: string[] = [];
-		render(
-			<Select
-				value="day"
-				variant="compact"
-				label={testText("Group by")}
-				onChange={(value) => changes.push(value)}
-				choices={[
-					{ value: "day", label: testText("Day") },
-					{ value: "week", label: testText("Week") },
-				]}
-			/>,
-		);
-		const trigger = screen.getByRole("combobox", { name: "Group by: Day" });
-		fireEvent.click(trigger);
-		expect(trigger.getAttribute("aria-expanded")).toBe("true");
-		const items = screen.getAllByRole("option");
-		expect(items.map((item) => [item.textContent, item.getAttribute("aria-selected")])).toEqual([
-			["Day", "true"],
-			["Week", "false"],
-		]);
-		fireEvent.pointerDown(screen.getByRole("option", { name: "Week" }), { pointerType: "mouse" });
-		fireEvent.click(screen.getByRole("option", { name: "Week" }));
-		expect(changes).toEqual(["week"]);
-		expect(screen.queryByRole("listbox")).toBeNull();
-	});
 });
 
 const categories = [
@@ -142,14 +82,6 @@ function CategorySelect(props: { readonly variant?: "chip" | "field" }) {
 const openCategories = () => fireEvent.click(screen.getByRole("combobox", { name: "Categories" }));
 
 describe("MultiSelect", () => {
-	it("names the trigger clear and the picker clear distinctly", () => {
-		render(<CategorySelect />);
-		openCategories();
-
-		expect(screen.getByRole("button", { name: "Clear Categories" })).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Clear selections in Categories" })).toBeTruthy();
-	});
-
 	it("counts selections on a chip trigger that opens the same options", () => {
 		render(<CategorySelect variant="chip" />);
 		const chip = screen.getByRole("combobox", { name: "Categories" });

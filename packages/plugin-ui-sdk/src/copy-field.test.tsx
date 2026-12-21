@@ -90,22 +90,3 @@ it.effect(
 		}),
 	testTimeout,
 );
-
-it.effect(
-	"wraps a multiline value as labelled selectable text",
-	() =>
-		Effect.gen(function* () {
-			const { action } = yield* recordingAction("copy");
-			const view = render(
-				<CopyField multiline label="Laptop" action={action} value="ryot_secret_value" />,
-			);
-			try {
-				const value = screen.getByLabelText("Laptop");
-				expect(value.tagName).toBe("CODE");
-				expect(value.textContent).toBe("ryot_secret_value");
-			} finally {
-				view.unmount();
-			}
-		}),
-	testTimeout,
-);

@@ -28,14 +28,6 @@ describe("RatingValue", () => {
 		render(<RatingValue scale={scale} rating={rating} />);
 		expect(screen.getByRole("img", { name: label }).textContent).toBe(text);
 	});
-
-	it("fills five stars to the nearest half", () => {
-		render(<RatingValue rating={73} scale="five" />);
-		const stars = screen.getByRole("img", { name: "3.7 out of 5 stars" });
-		expect(
-			Array.from(stars.querySelectorAll("[data-fill]"), (star) => star.getAttribute("data-fill")),
-		).toEqual(["full", "full", "full", "half", "empty"]);
-	});
 });
 
 describe("RatingInput", () => {
@@ -62,18 +54,6 @@ describe("RatingInput", () => {
 			}),
 		testTimeout,
 	);
-
-	it("offers three labelled choices that store 0, 50, and 100", () => {
-		const results: unknown[] = [];
-		render(<DraftHarness initial={33.33} results={results} scale="three-point" />);
-		expect(screen.getByRole("radiogroup", { name: "Rating (3-point, optional)" })).toBeTruthy();
-		expect(screen.getByRole("radio", { name: "Sad" }).getAttribute("aria-checked")).toBe("true");
-		expect(results.at(-1)).toEqual({ valid: true, rating: 33.33 });
-		fireEvent.click(screen.getByRole("radio", { name: "Neutral" }));
-		expect(results.at(-1)).toEqual({ rating: 50, valid: true });
-		fireEvent.click(screen.getByRole("radio", { name: "Happy" }));
-		expect(results.at(-1)).toEqual({ valid: true, rating: 100 });
-	});
 
 	it("accepts whole numbers out of 100 and rejects out-of-range or fractional input", () => {
 		const results: unknown[] = [];

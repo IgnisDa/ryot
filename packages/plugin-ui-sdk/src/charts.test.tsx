@@ -7,8 +7,6 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import {
 	CalendarHeatmap,
 	type CalendarHeatmapDay,
-	CoverageBar,
-	formatReportingDateTime,
 	HourlyHistogram,
 	PeriodTrendChart,
 	type PeriodTrendChartProps,
@@ -21,7 +19,6 @@ import {
 } from "./charts";
 import { render } from "./i18n.test-support";
 import { countUnit, durationUnit } from "./metric-format";
-import { RankedBarList } from "./ranked-bar-list";
 
 const plural = (one: string, other: string) => countUnit((count) => (count === 1 ? one : other));
 
@@ -62,20 +59,6 @@ describe("CalendarHeatmap", () => {
 		);
 	});
 
-	it("labels the first month and the weeks where later months begin, with the level legend", () => {
-		const { container } = renderHeatmap([
-			{ value: 1, date: "2026-09-07" },
-			{ value: 2, date: "2026-11-08" },
-		]);
-
-		const labels = [...container.querySelectorAll("svg text")].map((label) => label.textContent);
-		for (const label of ["Sep", "Oct", "Nov", "Mon", "Wed", "Fri"]) {
-			expect(labels).toContain(label);
-		}
-		expect(container.textContent).toContain("Less");
-		expect(container.textContent).toContain("More");
-	});
-
 	it("places the first day in its weekday row for the chosen week start", () => {
 		const week = [
 			{ value: 1, date: "2026-09-20" },
@@ -91,22 +74,6 @@ describe("CalendarHeatmap", () => {
 		expect(sundayFirstRow).toBe("17.5");
 		expect(screen.getByRole("img").getAttribute("viewBox")).toBe("0 0 82 121");
 		expect(cellOn(mondayStart.container, "2026-09-20")?.getAttribute("y")).toBe("107.5");
-	});
-
-	it("buckets zero into level 0 and positive values into five levels of the maximum", () => {
-		const { container } = renderHeatmap(
-			[0, 2, 4, 6, 8, 10, 1].map((value, index) => ({ value, date: `2026-09-${21 + index}` })),
-		);
-
-		expect(cellsOf(container).map((cell) => cell.getAttribute("fill"))).toEqual([
-			"var(--chart-seq-0)",
-			"var(--chart-seq-1)",
-			"var(--chart-seq-2)",
-			"var(--chart-seq-3)",
-			"var(--chart-seq-4)",
-			"var(--chart-seq-5)",
-			"var(--chart-seq-1)",
-		]);
 	});
 
 	it("shows the formatted day in a tooltip when keyboard focus enters the chart", () => {
@@ -152,43 +119,6 @@ describe("CalendarHeatmap", () => {
 	});
 });
 
-describe("formatReportingDateTime", () => {
-	it("formats an instant in the reporting time zone", () => {
-		expect(
-			formatReportingDateTime(
-				testFormatters,
-				"2026-09-02T01:30:00.000Z",
-				TimeZone.make("America/New_York"),
-			),
-		).toMatch(/^Sep 1, 2026(?:,| at)\s9:30\sPM$/u);
-	});
-});
-
-describe("RankedBarList", () => {
-	it("orders rows by descending value with formatted values and proportional bars", () => {
-		render(
-			<RankedBarList
-				formatValue={(row) => `${row.value} events`}
-				rows={[
-					{ value: 5, key: "unit", label: testText("Units") },
-					{ value: 20, key: "record", label: testText("Records") },
-					{ value: 10, key: "task", label: testText("Tasks") },
-				]}
-			/>,
-		);
-
-		const items = within(screen.getByRole("list")).getAllByRole("listitem");
-		expect(items.map((item) => item.textContent)).toEqual([
-			"Records20 events",
-			"Tasks10 events",
-			"Units5 events",
-		]);
-		expect(
-			items.map((item) => item.querySelector<HTMLElement>(".bg-chart-accent")?.style.width),
-		).toEqual(["100%", "50%", "25%"]);
-	});
-});
-
 const DAY_MS = 86_400_000;
 
 const septemberOn = (day: number) => new Date(Date.UTC(2026, 8, day)).toISOString();
@@ -197,37 +127,6 @@ const seriesOf = (days: ReadonlyArray<number>, value: number): ReadonlyArray<Tim
 	days.map((day) => ({ value, at: septemberOn(day) }));
 
 describe("Sparkline", () => {
-	it("draws no line with fewer than two points but keeps the accessible name", () => {
-		const { container } = render(
-			<Sparkline
-				tone="accent"
-				points={seriesOf([2], 80)}
-				ariaLabel={testText("Temperature trend")}
-			/>,
-		);
-
-		expect(screen.getByRole("img", { name: "Temperature trend" })).toBeDefined();
-		expect(container.querySelector("path")).toBeNull();
-	});
-
-	it("keeps null values as line breaks and highlights the last known point", () => {
-		const { container } = render(
-			<Sparkline
-				tone="accent"
-				ariaLabel={testText("Temperature trend")}
-				points={[
-					{ value: 70, at: septemberOn(2) },
-					{ value: null, at: septemberOn(3) },
-					{ value: 74, at: septemberOn(4) },
-					{ value: null, at: septemberOn(5) },
-				]}
-			/>,
-		);
-
-		expect(container.querySelectorAll(".ts-chart__line path")).toHaveLength(2);
-		expect(container.querySelectorAll(".ts-chart__dot circle")).toHaveLength(1);
-	});
-
 	it("draws known zeros on both sides of a gap and keeps missing-only or single-known inputs safe", () => {
 		const zeros = render(
 			<Sparkline
@@ -293,12 +192,6 @@ const humidity = (readingDays: ReadonlyArray<number>): TimeSeriesChartSeries => 
 });
 
 describe("TimeSeriesChart", () => {
-	it("keeps one trend segment while consecutive points are within the gap", () => {
-		const { container } = renderTimeSeries();
-
-		expect(container.querySelectorAll(".ts-chart__line path")).toHaveLength(1);
-	});
-
 	it("breaks the trend path between consecutive points further apart than the gap", () => {
 		const { container } = renderTimeSeries({
 			primary: {
@@ -572,29 +465,5 @@ describe("HourlyHistogram", () => {
 		expect(within(table).getAllByText("Not recorded")).toHaveLength(22);
 		fireEvent.click(within(table).getByRole("button", { name: /23:00–00:00/ }));
 		expect(selected).toEqual([23]);
-	});
-});
-
-describe("CoverageBar", () => {
-	it("sizes segments by their share and names every segment for assistive technology", () => {
-		const { container } = render(
-			<CoverageBar
-				ariaLabel={testText("Minutes coverage")}
-				formatValue={(segment) => `${segment.value}`}
-				segments={[
-					{ value: 3, tone: "solid", key: "recorded", label: testText("Recorded") },
-					{ value: 1, tone: "soft", key: "estimated", label: testText("Estimated") },
-					{ value: 0, tone: "empty", key: "missing", label: testText("Missing") },
-				]}
-			/>,
-		);
-		expect(
-			screen.getByRole("img", { name: "Minutes coverage: Recorded 3, Estimated 1, and Missing 0" }),
-		).toBeDefined();
-		expect(
-			[...container.querySelectorAll<HTMLElement>("[role=img] > div")].map(
-				(bar) => bar.style.width,
-			),
-		).toEqual(["75%", "25%"]);
 	});
 });

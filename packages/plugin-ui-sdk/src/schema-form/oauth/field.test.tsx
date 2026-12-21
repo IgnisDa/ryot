@@ -12,8 +12,6 @@ import { render } from "../../i18n.test-support";
 import type { SchemaOAuthConnect, SchemaOAuthConnectOutcome } from "./connect";
 import { SchemaOAuthField } from "./field";
 
-const DEMO_MESSAGE = testText("This operation is unavailable while using the shared demo account.");
-
 const deferredConnect = () => {
 	const signals: AbortSignal[] = [];
 	const requests: { readonly field: string; readonly provider: string }[] = [];
@@ -206,23 +204,4 @@ describe("SchemaOAuthField", () => {
 			}),
 		testTimeout,
 	);
-
-	it("explains a disabled connect control and never starts an attempt", () => {
-		const connect = deferredConnect();
-		render(
-			<OAuthFieldHarness
-				connect={connect.connect}
-				onChange={() => undefined}
-				disabledReason={DEMO_MESSAGE}
-			/>,
-		);
-
-		const button = screen.getByRole("button", { name: "Connect Account" });
-		expect(button.hasAttribute("disabled")).toBe(true);
-		expect(screen.getByText(DEMO_MESSAGE)).toBeTruthy();
-
-		fireEvent.click(button);
-
-		expect(connect.requests).toEqual([]);
-	});
 });

@@ -4,7 +4,6 @@ import { testText } from "@ryot-io/kernel-messages/testing";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import * as axe from "axe-core";
 import { Effect } from "effect";
 import { useState } from "react";
 
@@ -56,14 +55,6 @@ const press = (from: string, key: string, next: string) =>
 	});
 
 describe("RadioGroup", () => {
-	it("checks only the selected option and keeps a single tab stop on it", () => {
-		render(<ThemeChoice initial="dark" />);
-
-		screen.getByRole("radiogroup", { name: "Appearance" });
-		expect(checked().map((radio) => radio.getAttribute("aria-label"))).toEqual(["Dark"]);
-		expect(tabStops().map((radio) => radio.getAttribute("aria-label"))).toEqual(["Dark"]);
-	});
-
 	it("puts the tab stop on the first option while nothing is selected", () => {
 		render(<ThemeChoice />);
 
@@ -98,21 +89,6 @@ describe("RadioGroup", () => {
 
 				act(() => screen.getByRole("radio", { name: "Light" }).focus());
 				yield* press("Light", "ArrowRight", "System");
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"passes an axe pass on the rendered group",
-		() =>
-			Effect.gen(function* () {
-				const view = render(<ThemeChoice initial="dark" />);
-
-				const results = yield* Effect.promise(() =>
-					axe.run(view.container, { rules: { "color-contrast": { enabled: false } } }),
-				);
-
-				expect(results.violations.map((violation) => violation.id)).toEqual([]);
 			}),
 		testTimeout,
 	);

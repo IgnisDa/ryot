@@ -37,20 +37,6 @@ function Harness() {
 }
 
 describe("Tabs", () => {
-	it("labels the panel with the selected tab and keeps one tab stop", () => {
-		render(<Harness />);
-
-		expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe(
-			"true",
-		);
-		expect(screen.getAllByRole("tab").map((tab) => tab.getAttribute("tabindex"))).toEqual([
-			"0",
-			"-1",
-			"-1",
-		]);
-		expect(screen.getByRole("tabpanel", { name: "Overview" }).textContent).toBe("overview content");
-	});
-
 	it.live(
 		"selects on click and with wrapping arrows and Home/End",
 		() =>

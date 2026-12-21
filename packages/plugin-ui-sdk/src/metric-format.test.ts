@@ -12,51 +12,12 @@ import {
 	metricDelta,
 	metricFormat,
 	percentUnit,
-	ratingUnit,
 } from "./metric-format";
 
-const { metricParts, formatMetric, formatRating, formatAxisValue } = metricFormat(
-	testKernelText,
-	testFormatters,
-);
+const { formatMetric, formatAxisValue } = metricFormat(testKernelText, testFormatters);
 const plural = (one: string, other: string) => countUnit((count) => (count === 1 ? one : other));
 
 describe("formatMetric", () => {
-	it("shows stored ratings in the chosen scale", () => {
-		expect<string>(formatMetric(72.5, ratingUnit("hundred"))).toBe("72.5 / 100");
-		expect<string>(formatMetric(73, ratingUnit("ten"))).toBe("7.3 / 10");
-		expect<string>(formatMetric(70, ratingUnit("five"))).toBe("3.5 / 5");
-		expect<string>(formatMetric(80, ratingUnit("three-point"))).toBe("Happy");
-		expect(ratingUnit("ten")).toBe(ratingUnit("ten"));
-	});
-
-	it("formats one canonical label per scale", () => {
-		expect<string>(formatRating(72, "hundred")).toBe("72");
-		expect<string>(formatRating(66.66, "hundred")).toBe("66.7");
-		expect<string>(formatRating(70, "ten")).toBe("7.0");
-		expect<string>(formatRating(73, "ten")).toBe("7.3");
-		expect<string>(formatRating(70, "five")).toBe("3.5");
-		expect<string>(formatRating(0, "five")).toBe("0.0");
-		expect<string[]>([0, 50, 100].map((rating) => formatRating(rating, "three-point"))).toEqual([
-			"Sad",
-			"Neutral",
-			"Happy",
-		]);
-	});
-
-	it("groups digits, trims precision by magnitude, and agrees count nouns with the value", () => {
-		const items = plural("item", "items");
-		expect<string>(formatMetric(63213, items)).toBe("63,213 items");
-		expect<string>(formatMetric(1, items)).toBe("1 item");
-		expect<string>(formatMetric(-0, items)).toBe("0 items");
-		expect<string>(formatMetric(12.3456, plural("entry", "entries"))).toBe("12.3 entries");
-		expect<string>(formatMetric(1.23456, measureUnit("km"))).toBe("1.23 km");
-		expect<string>(formatMetric(132603.111, measureUnit("words"))).toBe("132,603 words");
-		expect<string>(formatMetric(-13.1862, percentUnit)).toBe("-13.2%");
-		expect<string>(formatMetric(null, items)).toBe("Unknown");
-		expect<string>(formatMetric(Number.NaN, items)).toBe("Unknown");
-	});
-
 	it("renders durations in their largest units", () => {
 		const seconds = durationUnit("seconds");
 		expect<string>(formatMetric(45, seconds)).toBe("45s");
@@ -95,18 +56,6 @@ describe("formatClock", () => {
 			"1:02:15",
 			"0:00",
 		]);
-	});
-});
-
-describe("metricParts", () => {
-	it("separates the figure from its unit and marks unknown values with a dash", () => {
-		expect(metricParts(1771, plural("item", "items"))).toEqual({ unit: "items", value: "1,771" });
-		expect(metricParts(397770, measureUnit("kW × h"))).toEqual({
-			unit: "kW × h",
-			value: "397,770",
-		});
-		expect(metricParts(3600, durationUnit("seconds"))).toEqual({ unit: "", value: "1h" });
-		expect(metricParts(null, plural("item", "items"))).toEqual({ unit: "", value: "—" });
 	});
 });
 

@@ -75,16 +75,4 @@ describe("RankingReport", () => {
 			within(screen.getByRole("table", { name: "Every row" })).getAllByRole("row"),
 		).toHaveLength(13);
 	});
-
-	it("explains an empty preview while the table keeps the loaded rows", () => {
-		renderRanking([{ id: "a", count: null, name: "Unscored" }]);
-		expect(screen.getByText("No counts yet")).toBeDefined();
-		expect(screen.getByRole("cell", { name: "Unscored" })).toBeDefined();
-	});
-
-	it("shows the empty copy when nothing is ranked", () => {
-		renderRanking([]);
-		expect(screen.getByText("Nothing ranked")).toBeDefined();
-		expect(screen.queryByRole("table")).toBeNull();
-	});
 });

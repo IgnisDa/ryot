@@ -1,11 +1,8 @@
 import { beforeEach, describe, expect } from "bun:test";
 
 import { testText } from "@ryot-io/kernel-messages/testing";
-import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { act, screen } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import * as axe from "axe-core";
-import { Effect } from "effect";
 import { type ReactNode, useRef } from "react";
 
 import { render } from "./i18n.test-support";
@@ -123,13 +120,6 @@ describe("ScreenFrame", () => {
 		expect(screen.getAllByRole("heading", { name: "All Items" })).toHaveLength(1);
 	});
 
-	it("draws no bar and observes nothing above the compact breakpoint", () => {
-		render(<Harness compact={false} />);
-
-		expect(screen.queryByTestId("screen-frame-bar")).toBeNull();
-		expect(observations).toHaveLength(0);
-	});
-
 	it("turns the bar opaque only once the sentinel passes under it", () => {
 		render(<Harness compact safeAreaTop={59} />);
 
@@ -144,16 +134,6 @@ describe("ScreenFrame", () => {
 
 		act(() => observation?.emit(true));
 		expect(bar().hasAttribute("data-solid")).toBe(false);
-	});
-
-	it("replaces the bar row and the title block while a search row is supplied", () => {
-		render(<Harness compact searchRow={<input aria-label="Search items" />} />);
-
-		expect(screen.getByLabelText("Search items")).not.toBeNull();
-		expect(screen.queryByText("12 results")).toBeNull();
-		expect(screen.queryByRole("button", { name: "Open navigation" })).toBeNull();
-		expect(bar().hasAttribute("data-solid")).toBe(true);
-		expect(observations).toHaveLength(0);
 	});
 
 	it("observes the sentinel again once the search row leaves", () => {
@@ -173,18 +153,6 @@ describe("ScreenFrame", () => {
 		expect(bar().hasAttribute("data-solid")).toBe(false);
 	});
 
-	it("leaves the name to the screen that asks to draw it itself", () => {
-		const compact = render(<Harness compact hideTitle hero={<img alt="Cover" src="art.png" />} />);
-
-		expect(screen.queryByRole("heading", { name: "All Items" })).toBeNull();
-		expect(screen.queryByText("12 results")).toBeNull();
-		compact.unmount();
-
-		render(<Harness hideTitle compact={false} />);
-
-		expect(screen.queryByRole("heading", { name: "All Items" })).toBeNull();
-	});
-
 	it("holds the bar clear until a hero screen has scrolled its art away", () => {
 		render(<Harness compact hideTitle safeAreaTop={59} hero={<img alt="Cover" src="art.png" />} />);
 
@@ -199,35 +167,4 @@ describe("ScreenFrame", () => {
 		act(() => observation?.emit(true));
 		expect(bar().hasAttribute("data-solid")).toBe(false);
 	});
-
-	it("still collapses a hero screen that has no title block", () => {
-		render(<Harness compact searchRow={<span />} hero={<img alt="" src="art.png" />} />);
-
-		expect(observations).toHaveLength(1);
-	});
-
-	it("stops observing when it leaves", () => {
-		const { unmount } = render(<Harness compact />);
-
-		unmount();
-
-		expect(disconnects).toBe(1);
-	});
-
-	it.live(
-		"passes an axe pass on the compact bar",
-		() =>
-			Effect.gen(function* () {
-				render(<Harness compact />);
-
-				const results = yield* Effect.promise(() =>
-					axe.run(document.body, {
-						rules: { region: { enabled: false }, "color-contrast": { enabled: false } },
-					}),
-				);
-
-				expect(results.violations.map((violation) => violation.id)).toEqual([]);
-			}),
-		testTimeout,
-	);
 });

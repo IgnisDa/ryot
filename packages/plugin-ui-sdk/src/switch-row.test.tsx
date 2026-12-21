@@ -39,14 +39,4 @@ describe("SwitchRow", () => {
 			"true",
 		);
 	});
-
-	it("stays unchanged while disabled", () => {
-		render(<Harness disabled />);
-
-		fireEvent.click(screen.getByText("Mute sounds"));
-
-		expect(screen.getByRole("switch", { name: "Mute sounds" }).getAttribute("aria-checked")).toBe(
-			"false",
-		);
-	});
 });

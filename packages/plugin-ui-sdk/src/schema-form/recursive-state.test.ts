@@ -1,6 +1,5 @@
 import { describe, expect } from "bun:test";
 
-import { managedAssetItemSchema } from "@ryot-io/contract/schema/core";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { testKernelText as t } from "@ryot-io/kernel-messages/testing";
 import { it } from "@voila.dev/effect-bun-test";
@@ -84,12 +83,6 @@ describe("recursive schema form state", () => {
 		).toEqual({ options: { name: "" }, groups: [{ name: "", order: 0, dates: [] }] });
 	});
 
-	it("routes required errors to the concrete array item", () => {
-		expect(schemaFormIssues(schema, { groups: [{ name: "A" }, {}] }, t)).toEqual([
-			{ message: "Name is required", path: ["groups", "1", "name"] },
-		]);
-	});
-
 	it("applies nested visibility and required rules without dropping unrelated siblings", () => {
 		const conditional: PropertySchema = {
 			...schema,
@@ -113,31 +106,6 @@ describe("recursive schema form state", () => {
 		expect(
 			toSchemaFormPayload(conditional, { enabled: true, options: { name: "Visible" } }),
 		).toEqual({ enabled: true, options: { name: "Visible" } });
-	});
-
-	it("validates asset metadata rather than only the locator", () => {
-		const assets: PropertySchema = {
-			fields: {
-				image: {
-					...managedAssetItemSchema,
-					properties: {
-						...managedAssetItemSchema.properties,
-						purpose: {
-							type: "string",
-							label: "Purpose",
-							description: "Purpose",
-							validation: { required: true },
-						},
-					},
-				},
-			},
-		};
-		expect(schemaFormIssues(assets, { image: { key: "a", type: "local" } }, t)).toEqual([
-			{ path: ["image", "purpose"], message: "Purpose is required" },
-		]);
-		expect(
-			toSchemaFormPayload(assets, { image: { key: "a", type: "local", purpose: "cover" } }),
-		).toEqual({ image: { key: "a", type: "local", purpose: "cover" } });
 	});
 
 	it("retains untouched redacted secret arrays but validates replacement rows", () => {

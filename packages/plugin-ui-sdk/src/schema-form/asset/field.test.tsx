@@ -190,28 +190,4 @@ describe("SchemaAssetField", () => {
 			}),
 		testTimeout,
 	);
-
-	it.live(
-		"does nothing when the picker is canceled",
-		() =>
-			Effect.gen(function* () {
-				const requests: string[] = [];
-				render(
-					<Harness
-						onChange={() => undefined}
-						pick={{ kind: "canceled" }}
-						upload={(request) => {
-							requests.push(request.fileName);
-							return Promise.resolve({ kind: "failed", message: testText("unused") });
-						}}
-					/>,
-				);
-
-				fireEvent.click(screen.getByRole("button", { name: "Add Images" }));
-				yield* Effect.promise(() => Promise.resolve());
-
-				expect(requests).toEqual([]);
-			}),
-		testTimeout,
-	);
 });

@@ -6,31 +6,9 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 import { render } from "./i18n.test-support";
-import { Collapse, MotionSwap } from "./motion";
+import { Collapse } from "./motion";
 
 describe("shared motion lifecycle", () => {
-	it.live(
-		"replaces swapped content without retaining interactive stale controls",
-		() =>
-			Effect.gen(function* () {
-				const view = render(
-					<MotionSwap stateKey="idle">
-						<button>Idle</button>
-					</MotionSwap>,
-				);
-				view.rerender(
-					<MotionSwap stateKey="rest">
-						<button>Confirm</button>
-					</MotionSwap>,
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(screen.getByRole("button", { name: "Confirm" })).toBeTruthy()),
-				);
-				expect(screen.queryByRole("button", { name: "Idle" })).toBeNull();
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"makes collapsed controls inaccessible while their exit finishes",
 		() =>

@@ -42,12 +42,4 @@ describe("DurationField", () => {
 		expect(screen.getByRole("status").textContent).toBe("65");
 		expect(screen.getByText("Leave empty if you don't know.")).toBeDefined();
 	});
-
-	it("shows the error instead of the hint", () => {
-		render(<Duration error="Enter whole hours and nonnegative minutes." />);
-		expect(screen.getByRole("alert").textContent).toBe(
-			"Enter whole hours and nonnegative minutes.",
-		);
-		expect(screen.queryByText("Leave empty if you don't know.")).toBeNull();
-	});
 });

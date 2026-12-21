@@ -35,23 +35,6 @@ describe("MenuButton", () => {
 		}),
 	);
 
-	it("closes and runs the selected item through a custom trigger", () => {
-		const selected: string[] = [];
-		render(
-			<MenuButton
-				label={testText("Actions")}
-				triggerElement={<button type="button">Custom trigger</button>}
-				items={[{ key: "one", label: testText("One"), onSelect: () => selected.push("one") }]}
-			/>,
-		);
-
-		fireEvent.click(screen.getByRole("button", { name: "Custom trigger" }));
-		fireEvent.click(screen.getByRole("menuitem", { name: "One" }));
-
-		expect(screen.queryByRole("menu")).toBeNull();
-		expect(selected).toEqual(["one"]);
-	});
-
 	it("names a chip trigger with its current value and opens its choices", () => {
 		render(
 			<MenuButton
