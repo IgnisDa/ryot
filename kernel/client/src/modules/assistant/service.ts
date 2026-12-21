@@ -1,4 +1,4 @@
-import type { ContractPayload } from "@ryot-io/contract/client";
+import type { ContractClient, ContractPayload } from "@ryot-io/contract/client";
 import { AssistantError } from "@ryot-io/contract/modules/assistant/schemas";
 import type { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -11,18 +11,19 @@ import {
 	assistantConversationsRecipe,
 } from "@ryot-io/ryotql-recipes/assistant";
 import { Effect, Schema } from "effect";
+import { HttpClient } from "effect/http";
 
-import { AssistantApi } from "#/api/assistant";
+import { reportAssistantReply } from "#/api/assistant";
 import {
 	AuthenticatedApiError,
 	isDemoOperationProtectedError,
 	isEntitlementRequiredError,
 } from "#/api/authenticated";
-import type { ApiScope } from "#/api/scope";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 
 import { ASSISTANT_NAME } from "./presentation";
@@ -50,60 +51,58 @@ export const transcriptQuery = createRyotQuery<
 );
 export const providerQuery = defineKernelQuery(
 	({ hostServices }: KernelOperationContext<Record<string, never>>) =>
-		hostServices.runtime.runSync(AssistantApi).providerMetadata(hostServices.scope, {}),
+		runHostGroup(hostServices, "assistant", (api) => api.providerMetadata({})),
 );
 
-const assistantMutation = <Payload, Success>(
-	run: (
-		api: AssistantApi["Service"],
-		scope: ApiScope,
-		payload: Payload,
-	) => Effect.Effect<Success, AuthenticatedApiError>,
+const assistantMutation = <Payload, Success, Failure>(
+	run: (api: ContractClient["assistant"], payload: Payload) => Effect.Effect<Success, Failure>,
 ) =>
 	defineKernelMutation(({ input, client, hostServices }: KernelOperationContext<Payload>) =>
-		run(hostServices.runtime.runSync(AssistantApi), hostServices.scope, input).pipe(
+		runHostGroup(hostServices, "assistant", (api) => run(api, input)).pipe(
 			Effect.tap(() => client.mutationCompleted.refresh),
 		),
 	);
+
 export const reportMutation = defineKernelMutation(
-	({
-		input,
-		hostServices,
-	}: KernelOperationContext<Parameters<AssistantApi["Service"]["report"]>[0]>) =>
-		hostServices.runtime.runSync(AssistantApi).report(input),
+	({ input, hostServices }: KernelOperationContext<Parameters<typeof reportAssistantReply>[0]>) =>
+		reportAssistantReply(input).pipe(
+			Effect.provideService(
+				HttpClient.HttpClient,
+				hostServices.runtime.runSync(HttpClient.HttpClient),
+			),
+		),
 );
-type AssistantPayload<Name extends Exclude<keyof AssistantApi["Service"], "report">> =
-	ContractPayload<"assistant", Name>;
+type AssistantPayload<Name extends keyof ContractClient["assistant"]> = ContractPayload<
+	"assistant",
+	Name
+>;
 
 export const revokeConsentMutation = assistantMutation(
-	(api, scope, payload: AssistantPayload<"revokeConsent">) => api.revokeConsent(scope, { payload }),
+	(api, payload: AssistantPayload<"revokeConsent">) => api.revokeConsent({ payload }),
 );
-export const submitMutation = assistantMutation((api, scope, payload: AssistantPayload<"submit">) =>
-	api.submit(scope, { payload }),
+export const submitMutation = assistantMutation((api, payload: AssistantPayload<"submit">) =>
+	api.submit({ payload }),
 );
-export const decideMutation = assistantMutation((api, scope, payload: AssistantPayload<"decide">) =>
-	api.decide(scope, { payload }),
+export const decideMutation = assistantMutation((api, payload: AssistantPayload<"decide">) =>
+	api.decide({ payload }),
 );
-export const answerMutation = assistantMutation((api, scope, payload: AssistantPayload<"answer">) =>
-	api.answer(scope, { payload }),
+export const answerMutation = assistantMutation((api, payload: AssistantPayload<"answer">) =>
+	api.answer({ payload }),
 );
-export const interruptMutation = assistantMutation(
-	(api, scope, payload: AssistantPayload<"interrupt">) => api.interrupt(scope, { payload }),
+export const interruptMutation = assistantMutation((api, payload: AssistantPayload<"interrupt">) =>
+	api.interrupt({ payload }),
 );
 export const configureProviderMutation = assistantMutation(
-	(api, scope, payload: AssistantPayload<"configureProvider">) =>
-		api.configureProvider(scope, { payload }),
+	(api, payload: AssistantPayload<"configureProvider">) => api.configureProvider({ payload }),
 );
 export const renameConversationMutation = assistantMutation(
-	(api, scope, payload: AssistantPayload<"renameConversation">) =>
-		api.renameConversation(scope, { payload }),
+	(api, payload: AssistantPayload<"renameConversation">) => api.renameConversation({ payload }),
 );
 export const deleteConversationMutation = assistantMutation(
-	(api, scope, payload: AssistantPayload<"deleteConversation">) =>
-		api.deleteConversation(scope, { payload }),
+	(api, payload: AssistantPayload<"deleteConversation">) => api.deleteConversation({ payload }),
 );
-export const deleteProviderMutation = assistantMutation((api, scope, _payload: undefined) =>
-	api.deleteProvider(scope, {}),
+export const deleteProviderMutation = assistantMutation((api, _payload: undefined) =>
+	api.deleteProvider({}),
 );
 export const assistantFailureMessage = (error: unknown): Message => {
 	if (isDemoOperationProtectedError(error)) {

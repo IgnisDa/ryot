@@ -17,7 +17,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import { makeAssistantApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 
 import { AssistantApproval } from "./approval";
@@ -77,12 +77,14 @@ const mountApproval = (args: JsonValue) => {
 				queries.push(request);
 				return Effect.succeed({ data: {} });
 			},
-			layer: makeAssistantApi({
-				decide: (_scope, request) =>
-					Effect.sync(() => {
-						decisions.push(request.payload);
-						return { turnId, conversationId };
-					}),
+			layer: makeAuthenticatedApiStub({
+				assistant: {
+					decide: (_scope, request) =>
+						Effect.sync(() => {
+							decisions.push(request.payload);
+							return { turnId, conversationId };
+						}),
+				},
 			}),
 		},
 	);

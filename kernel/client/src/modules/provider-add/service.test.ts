@@ -22,9 +22,8 @@ import { Context, Effect, Layer, Ref } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { EntitiesApi } from "#/api/entities";
-import type { EntityProvidersApi } from "#/api/entity-providers";
 import { ServerOrigin } from "#/api/origin";
-import { makeEntityProvidersApi } from "#/api/ports.test-layer";
+import { type AuthenticatedApiOverrides, makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import type { ApiScope } from "#/api/scope";
 import { demoProtectionMessage } from "#/modules/demo-protection";
 import { ProviderAddService } from "#/modules/provider-add/service";
@@ -36,8 +35,8 @@ const relationshipSlug = "in-fixture-library";
 const librarySchemaSlug = "fixture-library";
 const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
 
-type EntityProvidersMethod = keyof EntityProvidersApi["Service"];
 type ContractCall = { readonly request: unknown; readonly method: EntityProvidersMethod };
+type EntityProvidersMethod = keyof NonNullable<AuthenticatedApiOverrides["entityProviders"]>;
 
 class FakeEntityProvidersApi extends Context.Service<
 	FakeEntityProvidersApi,
@@ -92,16 +91,18 @@ const providerAddLayer = (offline = false) =>
 				ProviderAddService.layer.pipe(
 					Layer.provide(entitiesApi),
 					Layer.provide(
-						makeEntityProvidersApi({
-							import: record("import", { jobId: "job-1" }),
-							searchOptions: record("searchOptions", { schema: null }),
-							getImportResult: record("getImportResult", { status: "running" }),
-							search: record("search", {
-								items: [],
-								providerId,
-								rootEntitySchemaSlug: entitySchemaSlug,
-								providerName: { key: "provider.name", namespace: "plugin-1" },
-							}),
+						makeAuthenticatedApiStub({
+							entityProviders: {
+								import: record("import", { jobId: "job-1" }),
+								searchOptions: record("searchOptions", { schema: null }),
+								getImportResult: record("getImportResult", { status: "running" }),
+								search: record("search", {
+									items: [],
+									providerId,
+									rootEntitySchemaSlug: entitySchemaSlug,
+									providerName: { key: "provider.name", namespace: "plugin-1" },
+								}),
+							},
 						}),
 					),
 				),

@@ -34,9 +34,13 @@ import {
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { AuthenticatedApiError, isEntitlementRequiredError } from "#/api/authenticated";
+import {
+	AuthenticatedApi,
+	AuthenticatedApiError,
+	bindAuthenticatedGroup,
+	isEntitlementRequiredError,
+} from "#/api/authenticated";
 import { resolveApiUrl } from "#/api/origin";
-import { PluginInstallationsApi } from "#/api/plugin-installations";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
 import {
@@ -232,7 +236,7 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 	"@ryot-io/kernel-client/modules/plugins/management/service/PluginManagementService",
 	{
 		make: Effect.gen(function* () {
-			const api = yield* PluginInstallationsApi;
+			const runPlugins = bindAuthenticatedGroup(yield* AuthenticatedApi, "plugins");
 			const downloads = yield* FileDownloads;
 			const load = Effect.fn("PluginManagement.load")(
 				function* (client: Pick<KernelRyotClient, "data">) {
@@ -278,90 +282,106 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 			);
 			const inspect = Effect.fn("PluginManagement.inspect")(
 				(scope: ApiScope, request: PluginArchiveInspectionRequest) =>
-					api
-						.inspect(scope, {
+					runPlugins(scope, (group) =>
+						group.inspect({
 							payload: {
 								uploadToken: request.uploadToken,
 								...(request.installation === undefined
 									? {}
 									: { installationId: request.installation.installationId }),
 							},
-						})
-						.pipe(Effect.mapError(commandFailure)),
+						}),
+					).pipe(Effect.mapError(commandFailure)),
 			);
 			const run = (scope: ApiScope, action: PluginManagementAction) => {
 				if (action.kind === "approve") {
-					return api.approveActivation(scope, {
-						params: { pendingActivationId: action.activation.id },
-						payload: { reviewRevision: action.activation.reviewRevision },
-					});
+					return runPlugins(scope, (group) =>
+						group.approveActivation({
+							params: { pendingActivationId: action.activation.id },
+							payload: { reviewRevision: action.activation.reviewRevision },
+						}),
+					);
 				}
 				if (action.kind === "decline") {
-					return api.declineActivation(scope, {
-						params: {
-							pendingActivationId: action.activation.id,
-							reviewRevision: action.activation.reviewRevision,
-						},
-					});
+					return runPlugins(scope, (group) =>
+						group.declineActivation({
+							params: {
+								pendingActivationId: action.activation.id,
+								reviewRevision: action.activation.reviewRevision,
+							},
+						}),
+					);
 				}
 				if (action.kind === "discard") {
-					return api.discardWorkspace(scope, {
-						headers: {},
-						params: {
-							pluginId: action.workspace.pluginId,
-							draftRevision: action.workspace.draftRevision,
-						},
-					});
+					return runPlugins(scope, (group) =>
+						group.discardWorkspace({
+							headers: {},
+							params: {
+								pluginId: action.workspace.pluginId,
+								draftRevision: action.workspace.draftRevision,
+							},
+						}),
+					);
 				}
 				if (action.kind === "export") {
 					const { revision } = action;
-					return api
-						.createExportTicket(scope, {
+					return runPlugins(scope, (group) =>
+						group.createExportTicket({
 							params: { pluginId: revision.pluginId, contentHash: revision.contentHash },
-						})
-						.pipe(
-							Effect.flatMap((ticket) =>
-								downloads.download({
-									url: resolveApiUrl(scope.serverUrl, ticket.url),
-									fileName: pluginExportFileName(revision.packageId),
-								}),
-							),
-						);
+						}),
+					).pipe(
+						Effect.flatMap((ticket) =>
+							downloads.download({
+								url: resolveApiUrl(scope.serverUrl, ticket.url),
+								fileName: pluginExportFileName(revision.packageId),
+							}),
+						),
+					);
 				}
 				if (action.kind === "publisher") {
-					return api.setPublisher(scope, { payload: { publisher: action.publisher } });
+					return runPlugins(scope, (group) =>
+						group.setPublisher({ payload: { publisher: action.publisher } }),
+					);
 				}
 				if (action.kind === "install") {
-					return api.install(scope, {
-						payload: {
-							config: action.config,
-							approved: action.approved,
-							uploadToken: action.uploadToken,
-						},
-					});
+					return runPlugins(scope, (group) =>
+						group.install({
+							payload: {
+								config: action.config,
+								approved: action.approved,
+								uploadToken: action.uploadToken,
+							},
+						}),
+					);
 				}
 				const installation = action.installation;
 				const params = { installationId: installation.installationId };
 				if (action.kind === "state") {
-					return api.update(scope, { params, payload: { isHidden: action.isHidden } });
+					return runPlugins(scope, (group) =>
+						group.updatePluginState({ params, payload: { isHidden: action.isHidden } }),
+					);
 				}
 				if (action.kind === "configure") {
-					return api.update(scope, { params, payload: { config: action.config } });
+					return runPlugins(scope, (group) =>
+						group.updatePluginState({ params, payload: { config: action.config } }),
+					);
 				}
 				if (action.kind === "package") {
-					return api.updatePackage(scope, {
-						params,
-						payload: {
-							config: action.config,
-							approved: action.approved,
-							uploadToken: action.uploadToken,
-							contentHash: installation.contentHash,
-						},
-					});
+					return runPlugins(scope, (group) =>
+						group.update({
+							params,
+							payload: {
+								config: action.config,
+								approved: action.approved,
+								uploadToken: action.uploadToken,
+								contentHash: installation.contentHash,
+							},
+						}),
+					);
 				}
-				return api.uninstall(scope, {
-					params: { ...params, activationId: installation.activationId },
-				});
+				return runPlugins(scope, (group) =>
+					group.uninstall({ params: { ...params, activationId: installation.activationId } }),
+				);
 			};
 			const execute = Effect.fn("PluginManagement.execute")(function* (
 				scope: ApiScope,
@@ -377,7 +397,7 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 }
 
 export const PluginManagementLive = PluginManagementService.layer.pipe(
-	Layer.provide(Layer.merge(PluginInstallationsApi.layer, DownloadsLive)),
+	Layer.provide(DownloadsLive),
 );
 
 export const pluginManagementQuery = defineKernelQuery(({ client, hostServices }) =>

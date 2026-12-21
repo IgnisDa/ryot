@@ -3,7 +3,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect, Schema } from "effect";
 
-import { PagesApi } from "#/api/pages";
+import { runHostGroup } from "#/host-services";
 import { ClientPagePending } from "#/modules/pages/loading";
 import { ClientPageNotice } from "#/modules/pages/notice";
 
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/plugin-preview/$pluginId")
 				pluginId: params.pluginId,
 			}).pipe(
 				Effect.flatMap((target) =>
-					context.runtime.runSync(PagesApi).prepare(context.scope, { payload: { target } }),
+					runHostGroup(context, "pages", (group) => group.prepare({ payload: { target } })),
 				),
 				Effect.map((prepared) => ({ clientPage: { prepared, savedView: null } })),
 			),

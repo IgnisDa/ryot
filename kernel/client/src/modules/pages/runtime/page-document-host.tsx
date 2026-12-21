@@ -18,8 +18,8 @@ import {
 	useState,
 } from "react";
 
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import { classifyCollectionFailure, CollectionsApi, mutateCollection } from "#/api/collections";
-import { PagesApi } from "#/api/pages";
 import { PublicApi } from "#/api/public";
 import { RyotQLApi } from "#/api/ryotql";
 import type { ApiScope } from "#/api/scope";
@@ -285,9 +285,6 @@ export function PageDocumentHost(props: {
 						router.history.back();
 					}
 				}}
-				onLoadDocument={() =>
-					props.runtime.runSync(PagesApi).document(scope, { payload: { identity } })
-				}
 				onAssets={(request) =>
 					props.runtime.runSync(ManagedAssetsService).outcome(scope, request.assets)
 				}
@@ -305,6 +302,11 @@ export function PageDocumentHost(props: {
 				}
 				onEntitySave={(request) =>
 					props.runtime.runSync(PluginEntitySaves).outcome(scope, identity.contributors, request)
+				}
+				onLoadDocument={() =>
+					bindAuthenticatedGroup(props.runtime.runSync(AuthenticatedApi), "pages")(scope, (group) =>
+						group.document({ payload: { identity } }),
+					)
 				}
 				onUserSettings={(request) =>
 					pluginUserSettingsOutcome({

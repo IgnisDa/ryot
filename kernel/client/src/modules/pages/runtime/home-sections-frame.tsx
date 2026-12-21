@@ -6,8 +6,7 @@ import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { useRouteContext, useRouterState } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 
-import { PagesApi } from "#/api/pages";
-import { defineKernelQuery } from "#/host-services";
+import { defineKernelQuery, runHostGroup } from "#/host-services";
 import { historyEntry } from "#/modules/navigation/history-entry";
 import { PageDocumentHost } from "#/modules/pages/runtime/page-document-host";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
@@ -18,9 +17,9 @@ import {
 
 const homeSectionsQuery = defineKernelQuery(
 	({ hostServices }) =>
-		hostServices.runtime
-			.runSync(PagesApi)
-			.prepare(hostServices.scope, { payload: { target: { kind: "home" } } }),
+		runHostGroup(hostServices, "pages", (group) =>
+			group.prepare({ payload: { target: { kind: "home" } } }),
+		),
 	{ cancelOnUnmount: true },
 );
 

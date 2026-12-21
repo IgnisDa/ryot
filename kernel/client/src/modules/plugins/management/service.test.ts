@@ -16,7 +16,7 @@ import { Context, Effect, Layer, Ref } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
-import { PluginInstallationsApi } from "#/api/plugin-installations";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { FileDownloads } from "#/modules/downloads/file";
 import { PluginManagementService } from "#/modules/plugins/management/service";
 import {
@@ -53,7 +53,7 @@ const inspectionFailures = {
 	},
 } as const;
 
-const dependencies = Layer.effectContext(
+const dependencies = Layer.unwrap(
 	Effect.gen(function* () {
 		const calls = yield* Ref.make<readonly unknown[]>([]);
 		const installation = managedInstallation();
@@ -61,100 +61,103 @@ const dependencies = Layer.effectContext(
 			Ref.update(calls, (all) => [...all, { method, request }]).pipe(
 				Effect.as({ id: installation.installationId, pluginId: installation.pluginId }),
 			);
-		return Context.make(Commands, { calls: Ref.get(calls) }).pipe(
-			Context.add(FileDownloads, {
+		return Layer.mergeAll(
+			Layer.succeed(Commands, { calls: Ref.get(calls) }),
+			Layer.succeed(FileDownloads, {
 				download: (request) =>
 					Ref.update(calls, (all) => [...all, { request, method: "download" }]),
 			}),
-			Context.add(PluginInstallationsApi, {
-				update: (_scope, request) => record("state", request),
-				discardWorkspace: (_scope, request) => record("discard", request).pipe(Effect.asVoid),
-				declineActivation: (_scope, request) => record("decline", request).pipe(Effect.asVoid),
-				updatePackage: (_scope, request) =>
-					record("package", request).pipe(
-						Effect.map((result) => ({ ...result, status: "active" as const })),
-					),
-				install: (_scope, request) =>
-					record("install", request).pipe(
-						Effect.map((result) => ({ ...result, activationId: "a", status: "active" as const })),
-					),
-				setPublisher: () =>
-					Effect.fail(
-						new AuthenticatedApiError({
-							cause: new PluginFirstPartyAppRequired({
-								reason: { code: "first-party-app-required" },
-							}),
-						}),
-					),
-				uninstall: () =>
-					Effect.fail(
-						new AuthenticatedApiError({
-							cause: new PluginConflictError({
-								reason: { code: "entity-referenced", pluginId: installation.pluginId },
-							}),
-						}),
-					),
-				createExportTicket: (_scope, request) => {
-					const { pluginId, contentHash } = request.params;
-					return contentHash === "collected"
-						? Effect.fail(
-								new AuthenticatedApiError({
-									cause: new PluginNotFoundError({
-										reason: { pluginId, code: "plugin-not-found" },
-									}),
+			makeAuthenticatedApiStub({
+				plugins: {
+					updatePluginState: (_scope, request) => record("state", request),
+					discardWorkspace: (_scope, request) => record("discard", request).pipe(Effect.asVoid),
+					declineActivation: (_scope, request) => record("decline", request).pipe(Effect.asVoid),
+					update: (_scope, request) =>
+						record("package", request).pipe(
+							Effect.map((result) => ({ ...result, status: "active" as const })),
+						),
+					install: (_scope, request) =>
+						record("install", request).pipe(
+							Effect.map((result) => ({ ...result, activationId: "a", status: "active" as const })),
+						),
+					setPublisher: () =>
+						Effect.fail(
+							new AuthenticatedApiError({
+								cause: new PluginFirstPartyAppRequired({
+									reason: { code: "first-party-app-required" },
 								}),
-							)
-						: record("export", request).pipe(
-								Effect.as({
-									url: `/plugins/revisions/${pluginId}/${contentHash}/export?ticket=short-lived`,
+							}),
+						),
+					uninstall: () =>
+						Effect.fail(
+							new AuthenticatedApiError({
+								cause: new PluginConflictError({
+									reason: { code: "entity-referenced", pluginId: installation.pluginId },
+								}),
+							}),
+						),
+					createExportTicket: (_scope, request) => {
+						const { pluginId, contentHash } = request.params;
+						return contentHash === "collected"
+							? Effect.fail(
+									new AuthenticatedApiError({
+										cause: new PluginNotFoundError({
+											reason: { pluginId, code: "plugin-not-found" },
+										}),
+									}),
+								)
+							: record("export", request).pipe(
+									Effect.as({
+										url: `/plugins/revisions/${pluginId}/${contentHash}/export?ticket=short-lived`,
+									}),
+								);
+					},
+					approveActivation: (_scope, request) => {
+						const { pendingActivationId } = request.params;
+						if (pendingActivationId === "replaced") {
+							return Effect.fail(
+								new AuthenticatedApiError({
+									cause: new PluginConflictError({ reason: { code: "activation-review-stale" } }),
 								}),
 							);
-				},
-				approveActivation: (_scope, request) => {
-					const { pendingActivationId } = request.params;
-					if (pendingActivationId === "replaced") {
-						return Effect.fail(
-							new AuthenticatedApiError({
-								cause: new PluginConflictError({ reason: { code: "activation-review-stale" } }),
-							}),
-						);
-					}
-					if (pendingActivationId === "withdrawn") {
-						return Effect.fail(
-							new AuthenticatedApiError({
-								cause: new PluginNotFoundError({
-									reason: { code: "pending-activation-not-found" },
+						}
+						if (pendingActivationId === "withdrawn") {
+							return Effect.fail(
+								new AuthenticatedApiError({
+									cause: new PluginNotFoundError({
+										reason: { code: "pending-activation-not-found" },
+									}),
 								}),
+							);
+						}
+						return record("approve", request);
+					},
+					inspect: (_scope, request) => {
+						const reason = Object.entries(inspectionFailures).find(
+							([uploadToken]) => uploadToken === request.payload.uploadToken,
+						)?.[1];
+						if (reason !== undefined) {
+							return Effect.fail(
+								new AuthenticatedApiError({ cause: new PluginRequestError({ reason }) }),
+							);
+						}
+						return Ref.update(calls, (all) => [...all, { request, method: "inspect" }]).pipe(
+							Effect.as({
+								configSchema: { fields: {}, unknownKeys: "strict" as const },
+								review: {
+									changes: [],
+									catalogs: {},
+									metadata: {
+										icon: installation.icon,
+										name: { key: "plugin.name" },
+										version: installation.version,
+										packageId: installation.packageId,
+										description: { key: "plugin.description" },
+									},
+								},
 							}),
 						);
-					}
-					return record("approve", request);
-				},
-				inspect: (_scope, request) => {
-					const reason = Object.entries(inspectionFailures).find(
-						([uploadToken]) => uploadToken === request.payload.uploadToken,
-					)?.[1];
-					if (reason !== undefined) {
-						return Effect.fail(
-							new AuthenticatedApiError({ cause: new PluginRequestError({ reason }) }),
-						);
-					}
-					return Ref.update(calls, (all) => [...all, { request, method: "inspect" }]).pipe(
-						Effect.as({
-							configSchema: { fields: {}, unknownKeys: "strict" as const },
-							review: {
-								changes: [],
-								catalogs: {},
-								metadata: {
-									icon: installation.icon,
-									name: { key: "plugin.name" },
-									version: installation.version,
-									packageId: installation.packageId,
-									description: { key: "plugin.description" },
-								},
-							},
-						}),
-					);
+					},
 				},
 			}),
 		);

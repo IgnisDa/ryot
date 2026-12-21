@@ -14,10 +14,9 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Layer, ManagedRuntime } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import type { PluginInstallationsApi } from "#/api/plugin-installations";
 import {
+	type AuthenticatedApiOverrides,
 	KernelApiTestLayer,
-	makePluginInstallationsApi,
 	makeRyotQLApi,
 	makeUploadsApi,
 	unused,
@@ -34,7 +33,6 @@ import {
 import { pendingActivation } from "#/modules/plugins/management/service.test-fixtures";
 import { getRouter } from "#/router";
 import {
-	ApplicationRouteStubs,
 	catalog,
 	ClientPageSessionsRouteStubs,
 	DeviceRouteStubs,
@@ -44,11 +42,11 @@ import {
 	IntegrationRouteStubs,
 	makeAuthStub,
 	makePublicApiStub,
+	makeRouteApiStubs,
 	makeUserSettingsStub,
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
-	PagesApiRouteStubs,
 	ProviderAddRouteStubs,
 	ServerStub,
 	StorageStubLayer,
@@ -143,9 +141,10 @@ const managedPlugins = (pendingActivations: () => readonly PendingPluginActivati
 	});
 
 const mountView = (
-	api: Partial<PluginInstallationsApi["Service"]>,
+	api: Partial<NonNullable<AuthenticatedApiOverrides["plugins"]>>,
 	pendingActivations: () => readonly PendingPluginActivation[] = () => [],
 ) => {
+	const routeApi = makeRouteApiStubs({ plugins: api });
 	const runtime = ManagedRuntime.make(
 		Layer.mergeAll(
 			ProviderAddRouteStubs,
@@ -159,22 +158,16 @@ const mountView = (
 			makePublicApiStub(["pro"]),
 			KernelApiTestLayer,
 			managedPlugins(pendingActivations),
-			PagesApiRouteStubs,
 			ClientPageSessionsRouteStubs,
 			makeUserSettingsStub(),
 			makePluginCatalogEventsTestLayer().layer,
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
-			ApplicationRouteStubs,
+			routeApi,
 			pluginBridgeServicesTestLayer,
 			makeUploads(),
 			PluginManagementService.layer.pipe(
-				Layer.provide(
-					Layer.merge(
-						makePluginInstallationsApi(api),
-						Layer.succeed(FileDownloads, { download: unused }),
-					),
-				),
+				Layer.provide(Layer.merge(routeApi, Layer.succeed(FileDownloads, { download: unused }))),
 			),
 		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
 	);

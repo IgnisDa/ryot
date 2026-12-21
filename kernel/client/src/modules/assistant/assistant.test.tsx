@@ -32,7 +32,7 @@ import { Effect, Layer, ManagedRuntime } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
-import { makeAssistantApi, makePluginsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub, makePluginsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { PluginCatalogProvider } from "#/modules/plugins/catalog/provider";
@@ -149,12 +149,14 @@ for (const decision of ["approve", "decline"] as const) {
 					{
 						catalogs,
 						query: empty,
-						layer: makeAssistantApi({
-							decide: (_scope, request) =>
-								Effect.sync(() => {
-									decisions.push(request.payload);
-									return { turnId, conversationId };
-								}),
+						layer: makeAuthenticatedApiStub({
+							assistant: {
+								decide: (_scope, request) =>
+									Effect.sync(() => {
+										decisions.push(request.payload);
+										return { turnId, conversationId };
+									}),
+							},
 						}),
 					},
 				);
@@ -210,7 +212,7 @@ it.live(
 						call={{ ...record, decision: "decline" }}
 					/>
 				</>,
-				{ query: empty, layer: makeAssistantApi() },
+				{ query: empty, layer: makeAuthenticatedApiStub() },
 			);
 			try {
 				const approve = yield* Effect.promise(() =>
@@ -280,7 +282,7 @@ it.live(
 					conversationId={conversationId}
 				/>,
 				{
-					layer: makeAssistantApi(),
+					layer: makeAuthenticatedApiStub(),
 					catalogs: [...catalogs, testCatalog("ledger", { "plugin.name": "Ledger" })],
 					query: (request) =>
 						Effect.succeed(
@@ -379,7 +381,7 @@ it.live(
 				{
 					query: empty,
 					layer: Layer.mergeAll(
-						makeAssistantApi(),
+						makeAuthenticatedApiStub(),
 						makePluginsApi({
 							capture: (_scope, request) =>
 								request.params.captureId === "current"
@@ -427,7 +429,7 @@ it.live(
 			const view = mountHostedTestScreen(<NewChatComposer onSubmitted={() => undefined} />, {
 				query: empty,
 				entitlements: [],
-				layer: makeAssistantApi(),
+				layer: makeAuthenticatedApiStub(),
 			});
 			try {
 				yield* Effect.promise(() => screen.findByText("Chatting with Ryo requires Ryot Pro."));
@@ -449,29 +451,31 @@ it.live(
 				<NewChatComposer onSubmitted={(id) => created.push(id)} />,
 				{
 					query: empty,
-					layer: makeAssistantApi({
-						submit: (_scope, request) =>
-							Effect.gen(function* () {
-								submissions.push(request.payload);
-								if (submissions.length === 1) {
-									return yield* new AuthenticatedApiError({ cause: "connection lost" });
-								}
-								return { turnId, conversationId };
-							}),
-						providerMetadata: () =>
-							Effect.succeed({
-								model: "local",
-								api: "anthropic",
-								hasApiKey: false,
-								imageInput: false,
-								binding: "service",
-								source: "instance",
-								contextWindow: 10000,
-								consentId: "approved",
-								maxOutputTokens: 1000,
-								screenshotConversations: [],
-								baseUrl: "https://service.test",
-							}),
+					layer: makeAuthenticatedApiStub({
+						assistant: {
+							submit: (_scope, request) =>
+								Effect.gen(function* () {
+									submissions.push(request.payload);
+									if (submissions.length === 1) {
+										return yield* new AuthenticatedApiError({ cause: "connection lost" });
+									}
+									return { turnId, conversationId };
+								}),
+							providerMetadata: () =>
+								Effect.succeed({
+									model: "local",
+									api: "anthropic",
+									hasApiKey: false,
+									imageInput: false,
+									binding: "service",
+									source: "instance",
+									contextWindow: 10000,
+									consentId: "approved",
+									maxOutputTokens: 1000,
+									screenshotConversations: [],
+									baseUrl: "https://service.test",
+								}),
+						},
 					}),
 				},
 			);
@@ -514,7 +518,10 @@ it.live(
 					/>
 				);
 			}
-			const view = mountHostedTestScreen(<Working />, { query: empty, layer: makeAssistantApi() });
+			const view = mountHostedTestScreen(<Working />, {
+				query: empty,
+				layer: makeAuthenticatedApiStub(),
+			});
 			try {
 				fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Stop" })));
 				expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
@@ -533,12 +540,14 @@ it.live(
 			const saved: unknown[] = [];
 			const view = mountHostedTestScreen(<AssistantProviderForm disabled={false} />, {
 				query: empty,
-				layer: makeAssistantApi({
-					providerMetadata: () => Effect.succeed(null),
-					configureProvider: (_scope, request) =>
-						Effect.sync(() => {
-							saved.push(request.payload);
-						}),
+				layer: makeAuthenticatedApiStub({
+					assistant: {
+						providerMetadata: () => Effect.succeed(null),
+						configureProvider: (_scope, request) =>
+							Effect.sync(() => {
+								saved.push(request.payload);
+							}),
+					},
 				}),
 			});
 			try {
@@ -603,12 +612,14 @@ it.live(
 				/>,
 				{
 					query: empty,
-					layer: makeAssistantApi({
-						answer: (_scope, request) =>
-							Effect.sync(() => {
-								answers.push(request.payload);
-								return { turnId, conversationId };
-							}),
+					layer: makeAuthenticatedApiStub({
+						assistant: {
+							answer: (_scope, request) =>
+								Effect.sync(() => {
+									answers.push(request.payload);
+									return { turnId, conversationId };
+								}),
+						},
 					}),
 				},
 			);
@@ -697,7 +708,9 @@ it.live(
 				{
 					layer: Layer.mergeAll(
 						makePluginCatalog([]),
-						makeAssistantApi({ providerMetadata: () => Effect.succeed(null) }),
+						makeAuthenticatedApiStub({
+							assistant: { providerMetadata: () => Effect.succeed(null) },
+						}),
 					),
 					query: (request) => {
 						const after = request.pages?.["messages"]?.after;

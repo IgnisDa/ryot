@@ -13,7 +13,7 @@ import {
 import { Effect } from "effect";
 import { useEffect, useEffectEvent, useRef } from "react";
 
-import { ApplicationsApi } from "#/api/applications";
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import { pagePreferenceChange, preferredPageSearch } from "#/modules/applications/page-preference";
 import { historyEntry } from "#/modules/navigation/history-entry";
 import {
@@ -77,8 +77,10 @@ export function useSavedViewPicker(
 			return;
 		}
 		runtime.runFork(
-			Effect.flatMap(ApplicationsApi, (api) =>
-				api.updatePagePreference(scope, { payload: { key: preference.key, ...change } }),
+			Effect.flatMap(AuthenticatedApi, (api) =>
+				bindAuthenticatedGroup(api, "applications")(scope, (group) =>
+					group.updatePagePreference({ payload: { key: preference.key, ...change } }),
+				),
 			).pipe(Effect.ignore),
 		);
 	};

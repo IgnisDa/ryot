@@ -21,9 +21,12 @@ import type { ProviderSearchResult } from "@ryot-io/ryotql-recipes/provider-sear
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { isDemoOperationProtectedError } from "#/api/authenticated";
+import {
+	AuthenticatedApi,
+	bindAuthenticatedGroup,
+	isDemoOperationProtectedError,
+} from "#/api/authenticated";
 import { EntitiesApi, isDeclaredEntitySaveFailure } from "#/api/entities";
-import { EntityProvidersApi } from "#/api/entity-providers";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
 import { demoProtectionMessage } from "#/modules/demo-protection";
@@ -56,7 +59,7 @@ export class ProviderAddService extends Context.Service<ProviderAddService>()(
 	"@ryot-io/kernel-client/modules/provider-add/service/ProviderAddService",
 	{
 		make: Effect.gen(function* () {
-			const api = yield* EntityProvidersApi;
+			const runEntityProviders = bindAuthenticatedGroup(yield* AuthenticatedApi, "entityProviders");
 			const entities = yield* EntitiesApi;
 			const loadSchema = Effect.fn("ProviderAddService.loadSchema")(function* (
 				client: ProviderAddClient,
@@ -153,49 +156,45 @@ export class ProviderAddService extends Context.Service<ProviderAddService>()(
 				scope: ApiScope,
 				providerId: SandboxProviderId,
 			) {
-				return yield* api
-					.searchOptions(scope, { payload: { providerId } })
-					.pipe(
-						Effect.mapError(
-							(error) => new ProviderAddLoadError({ stage: "options", cause: error.cause }),
-						),
-					);
+				return yield* runEntityProviders(scope, (group) =>
+					group.searchOptions({ payload: { providerId } }),
+				).pipe(
+					Effect.mapError(
+						(error) => new ProviderAddLoadError({ stage: "options", cause: error.cause }),
+					),
+				);
 			});
 			const search = Effect.fn("ProviderAddService.search")(function* (
 				scope: ApiScope,
 				payload: SearchProviderEntitiesBody,
 			) {
-				return yield* api
-					.search(scope, { payload })
-					.pipe(
-						Effect.mapError(
-							(error) => new ProviderAddLoadError({ stage: "search", cause: error.cause }),
-						),
-					);
+				return yield* runEntityProviders(scope, (group) => group.search({ payload })).pipe(
+					Effect.mapError(
+						(error) => new ProviderAddLoadError({ stage: "search", cause: error.cause }),
+					),
+				);
 			});
 			const startImport = Effect.fn("ProviderAddService.startImport")(function* (
 				scope: ApiScope,
 				payload: ImportEntityBody,
 			) {
-				return yield* api
-					.import(scope, { payload })
-					.pipe(
-						Effect.mapError(
-							(error) => new ProviderAddLoadError({ stage: "import", cause: error.cause }),
-						),
-					);
+				return yield* runEntityProviders(scope, (group) => group.import({ payload })).pipe(
+					Effect.mapError(
+						(error) => new ProviderAddLoadError({ stage: "import", cause: error.cause }),
+					),
+				);
 			});
 			const pollImport = Effect.fn("ProviderAddService.pollImport")(function* (
 				scope: ApiScope,
 				jobId: string,
 			) {
-				return yield* api
-					.getImportResult(scope, { params: { jobId } })
-					.pipe(
-						Effect.mapError(
-							(error) => new ProviderAddLoadError({ stage: "import", cause: error.cause }),
-						),
-					);
+				return yield* runEntityProviders(scope, (group) =>
+					group.getImportResult({ params: { jobId } }),
+				).pipe(
+					Effect.mapError(
+						(error) => new ProviderAddLoadError({ stage: "import", cause: error.cause }),
+					),
+				);
 			});
 
 			return {

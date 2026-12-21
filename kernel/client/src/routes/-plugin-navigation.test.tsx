@@ -38,11 +38,14 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber, Layer, ManagedRuntime, Schema } from "effect";
 
-import type { ApplicationsApi } from "#/api/applications";
 import { AuthenticatedApiError } from "#/api/authenticated";
 import type { CollectionsApi } from "#/api/collections";
-import { PagesApi } from "#/api/pages";
-import { KernelApiTestLayer, makeCollectionsApi, makeRyotQLApi } from "#/api/ports.test-layer";
+import {
+	type AuthenticatedApiOverrides,
+	KernelApiTestLayer,
+	makeCollectionsApi,
+	makeRyotQLApi,
+} from "#/api/ports.test-layer";
 import type { RyotQLApi } from "#/api/ryotql";
 import { BackgroundSubmissionService } from "#/modules/background-submissions/service";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
@@ -72,11 +75,11 @@ import {
 	i18n,
 	InstanceAdminRouteStubs,
 	IntegrationRouteStubs,
-	makeApplicationRouteStubs,
 	makeAuthStub,
 	makeImportsStub,
 	makeProviderAddStub,
 	makePublicApiStub,
+	makeRouteApiStubs,
 	makeStorageStub,
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
@@ -235,7 +238,9 @@ const preparedEntityBrowser = (
 	};
 };
 
-const prepareEntityBrowser: PagesApi["Service"]["prepare"] = (_scope, { payload: { target } }) =>
+const prepareEntityBrowser: NonNullable<
+	NonNullable<AuthenticatedApiOverrides["pages"]>["prepare"]
+> = (_scope, { payload: { target } }) =>
 	target.kind === "saved-view"
 		? Effect.succeed(preparedEntityBrowser(target))
 		: Effect.die("not used");
@@ -245,20 +250,23 @@ function mount(options: {
 	readonly pendingMs?: number;
 	readonly entries?: PluginClientCatalog;
 	readonly auth?: ReturnType<typeof makeAuthStub>;
-	readonly prepare?: PagesApi["Service"]["prepare"];
 	readonly ryotql?: RyotQLApi["Service"]["execute"];
 	readonly catalogs?: readonly PluginBridgeCatalog[];
 	readonly imports?: Parameters<typeof makeImportsStub>[0];
 	readonly collections?: Partial<CollectionsApi["Service"]>;
-	readonly applications?: Partial<ApplicationsApi["Service"]>;
 	readonly providerAdd?: Partial<ProviderAddService["Service"]>;
 	readonly invoke?: PluginOperationsService["Service"]["invoke"];
 	readonly loadProviders?: ProviderAddService["Service"]["loadProviders"];
+	readonly applications?: Partial<NonNullable<AuthenticatedApiOverrides["applications"]>>;
+	readonly prepare?: NonNullable<NonNullable<AuthenticatedApiOverrides["pages"]>["prepare"]>;
 }) {
 	const targets: ClientPageTarget[] = [];
 	let navigationLoads = 0;
 	let documentLoads = 0;
-	const loadDocument: PagesApi["Service"]["document"] = (_scope, request) => {
+	const loadDocument: NonNullable<NonNullable<AuthenticatedApiOverrides["pages"]>["document"]> = (
+		_scope,
+		request,
+	) => {
 		documentLoads += 1;
 		return Effect.succeed(
 			clientCompositionDocument(
@@ -270,7 +278,7 @@ function mount(options: {
 	const operations: Parameters<PluginOperationsService["Service"]["invoke"]>[0][] = [];
 	let catalogLoads = 0;
 	const entries = options.entries ?? catalog;
-	const prepare: PagesApi["Service"]["prepare"] =
+	const prepare: NonNullable<NonNullable<AuthenticatedApiOverrides["pages"]>["prepare"]> =
 		options.prepare ??
 		((_scope, request) => {
 			targets.push(request.payload.target);
@@ -330,18 +338,16 @@ function mount(options: {
 					}),
 			}),
 			DeviceRouteStubs,
-			makeApplicationRouteStubs({
-				arrangement: () =>
-					Effect.sync(() => {
-						navigationLoads += 1;
-						return { ...arrangement };
-					}),
-				...options.applications,
-			}),
-			Layer.succeed(PagesApi, {
-				prepare,
-				document: loadDocument,
-				checkFreshness: () => Effect.succeed({ current: true }),
+			makeRouteApiStubs({
+				pages: { prepare, document: loadDocument },
+				applications: {
+					arrangement: () =>
+						Effect.sync(() => {
+							navigationLoads += 1;
+							return { ...arrangement };
+						}),
+					...options.applications,
+				},
 			}),
 			Layer.succeed(ClientPageFreshness, { check: () => Effect.succeed(true) }),
 			operationsLayer,

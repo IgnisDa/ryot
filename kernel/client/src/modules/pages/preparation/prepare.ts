@@ -5,7 +5,7 @@ import {
 } from "@ryot-io/contract/modules/pages/schemas";
 import { Effect, Schema } from "effect";
 
-import { PagesApi } from "#/api/pages";
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 
 export type ClientPagePreparation =
@@ -18,7 +18,9 @@ export type ClientPagePreparation =
 const isPreparationError = Schema.is(ClientPagePreparationError);
 
 export const prepareClientPage = (scope: ApiScope, target: ClientPageTarget) =>
-	Effect.flatMap(PagesApi, (api) => api.prepare(scope, { payload: { target } })).pipe(
+	Effect.flatMap(AuthenticatedApi, (api) =>
+		bindAuthenticatedGroup(api, "pages")(scope, (group) => group.prepare({ payload: { target } })),
+	).pipe(
 		Effect.map((prepared): ClientPagePreparation => ({
 			kind: "ready",
 			clientPage: { prepared, savedView: null },

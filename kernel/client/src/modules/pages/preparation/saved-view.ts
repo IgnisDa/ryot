@@ -3,8 +3,7 @@ import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/refer
 import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
 import { Effect, Schema } from "effect";
 
-import { ApplicationsApi } from "#/api/applications";
-import { PagesApi } from "#/api/pages";
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 
 const entityBrowserRendererNames = new Set(["Entity browser", "Collection browser"]);
@@ -36,11 +35,15 @@ export const loadSavedView = Effect.fn("loadSavedView")(function* (
 ) {
 	const [prepared, preference] = yield* Effect.all(
 		[
-			Effect.flatMap(PagesApi, (api) =>
-				api.prepare(scope, { payload: { target: { reference, kind: "saved-view" } } }),
+			Effect.flatMap(AuthenticatedApi, (api) =>
+				bindAuthenticatedGroup(api, "pages")(scope, (group) =>
+					group.prepare({ payload: { target: { reference, kind: "saved-view" } } }),
+				),
 			),
-			Effect.flatMap(ApplicationsApi, (api) =>
-				api.pagePreference(scope, { query: { href: viewPath } }),
+			Effect.flatMap(AuthenticatedApi, (api) =>
+				bindAuthenticatedGroup(api, "applications")(scope, (group) =>
+					group.pagePreference({ query: { href: viewPath } }),
+				),
 			),
 		],
 		{ concurrency: "unbounded" },

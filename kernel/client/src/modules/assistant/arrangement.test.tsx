@@ -19,7 +19,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeAssistantApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 
 import { AssistantApproval } from "./approval";
@@ -63,12 +63,14 @@ const mountApproval = (
 		/>,
 		{
 			query: empty,
-			layer: makeAssistantApi({
-				decide: (_scope, request) =>
-					Effect.sync(() => {
-						decisions.push(request.payload);
-						return { turnId, conversationId };
-					}),
+			layer: makeAuthenticatedApiStub({
+				assistant: {
+					decide: (_scope, request) =>
+						Effect.sync(() => {
+							decisions.push(request.payload);
+							return { turnId, conversationId };
+						}),
+				},
 			}),
 		},
 	);
@@ -178,16 +180,18 @@ it.live(
 				/>,
 				{
 					query: empty,
-					layer: makeAssistantApi({
-						decide: (_scope, request) =>
-							Effect.suspend(() => {
-								decisions.push(request.payload);
-								return Effect.fail(
-									new AuthenticatedApiError({
-										cause: new AssistantError({ reason: { code: "decision-conflict" } }),
-									}),
-								);
-							}),
+					layer: makeAuthenticatedApiStub({
+						assistant: {
+							decide: (_scope, request) =>
+								Effect.suspend(() => {
+									decisions.push(request.payload);
+									return Effect.fail(
+										new AuthenticatedApiError({
+											cause: new AssistantError({ reason: { code: "decision-conflict" } }),
+										}),
+									);
+								}),
+						},
 					}),
 				},
 			);

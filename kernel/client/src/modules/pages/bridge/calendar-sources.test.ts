@@ -16,7 +16,7 @@ import { Effect, Layer } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
-import { makeCalendarSourcesApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import type { ApiScope } from "#/api/scope";
 import { PluginCalendarSources } from "#/modules/pages/bridge/calendar-sources";
 
@@ -76,10 +76,12 @@ const recordingLayer = (
 ) =>
 	PluginCalendarSources.layer.pipe(
 		Layer.provide(
-			makeCalendarSourcesApi({
-				setVisibility: (_scope, input) => {
-					calls.push(input);
-					return result;
+			makeAuthenticatedApiStub({
+				calendarSources: {
+					setVisibility: (_scope, input) => {
+						calls.push(input);
+						return result;
+					},
 				},
 			}),
 		),

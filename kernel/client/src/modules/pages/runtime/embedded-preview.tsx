@@ -13,8 +13,7 @@ import { useRouteContext, useRouterState } from "@tanstack/react-router";
 import clsx from "clsx";
 import { useMemo, useRef, useState } from "react";
 
-import { PagesApi } from "#/api/pages";
-import { defineKernelQuery, type KernelOperationContext } from "#/host-services";
+import { defineKernelQuery, type KernelOperationContext, runHostGroup } from "#/host-services";
 import { useEntitlement } from "#/modules/entitlements/context";
 import { historyEntry } from "#/modules/navigation/history-entry";
 import type { PreviewCapture } from "#/modules/pages/capture/service";
@@ -30,9 +29,7 @@ type PreviewTarget = typeof PluginDraftClientPageTarget.Type;
 
 const previewQuery = defineKernelQuery(
 	({ input, hostServices }: KernelOperationContext<PreviewTarget>) =>
-		hostServices.runtime
-			.runSync(PagesApi)
-			.prepare(hostServices.scope, { payload: { target: input } }),
+		runHostGroup(hostServices, "pages", (group) => group.prepare({ payload: { target: input } })),
 	{ cancelOnUnmount: true },
 );
 

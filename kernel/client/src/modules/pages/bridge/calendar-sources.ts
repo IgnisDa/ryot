@@ -7,8 +7,11 @@ import type {
 } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer } from "effect";
 
-import { AuthenticatedApiError } from "#/api/authenticated";
-import { CalendarSourcesApi } from "#/api/calendar-sources";
+import {
+	AuthenticatedApi,
+	AuthenticatedApiError,
+	bindAuthenticatedGroup,
+} from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 
 const invalidRequest = { outcome: "failure", reason: "invalid-request" } as const;
@@ -22,25 +25,23 @@ export class PluginCalendarSources extends Context.Service<PluginCalendarSources
 	"@ryot-io/kernel-client/modules/pages/bridge/calendar-sources/PluginCalendarSources",
 	{
 		make: Effect.gen(function* () {
-			const api = yield* CalendarSourcesApi;
+			const runCalendarSources = bindAuthenticatedGroup(yield* AuthenticatedApi, "calendarSources");
 			const outcome = (
 				scope: ApiScope,
 				identity: PreparedClientPage["identity"],
 				request: PluginCalendarSourceVisibilityRequest,
 			): Effect.Effect<PluginCalendarSourceVisibilityOutcome> =>
 				isCalendarPage(identity)
-					? api
-							.setVisibility(scope, { payload: request })
-							.pipe(
-								Effect.match({
-									onSuccess: () => ({ outcome: "success" }) as const,
-									onFailure: (error) =>
-										error instanceof AuthenticatedApiError &&
-										error.cause instanceof CalendarSourceNotFound
-											? invalidRequest
-											: ({ outcome: "failure", reason: "transport" } as const),
-								}),
-							)
+					? runCalendarSources(scope, (group) => group.setVisibility({ payload: request })).pipe(
+							Effect.match({
+								onSuccess: () => ({ outcome: "success" }) as const,
+								onFailure: (error) =>
+									error instanceof AuthenticatedApiError &&
+									error.cause instanceof CalendarSourceNotFound
+										? invalidRequest
+										: ({ outcome: "failure", reason: "transport" } as const),
+							}),
+						)
 					: Effect.succeed(invalidRequest);
 			return { outcome };
 		}),
