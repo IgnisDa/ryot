@@ -43,7 +43,7 @@ import { Context, DateTime, Effect, Layer, Schema, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { managedAssetLocatorKey } from "#lib/domain/managed-asset-locators";
-import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
+import { makeManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { validPhoto } from "#modules/applications/journal-photos";
 import { ApplicationsRepository } from "#modules/applications/repository";
@@ -67,7 +67,7 @@ import {
 	type InsertEntityInput,
 	type PortableEntityRecord,
 } from "#modules/entities/repository";
-import { EventGroupConstraints } from "#modules/events/event-group-constraints";
+import { makeEventGroupConstraints } from "#modules/events/event-group-constraints";
 import {
 	type EventPropertyReference,
 	eventPropertyReferences,
@@ -78,7 +78,7 @@ import {
 	isIntegrationSettingsTooLarge,
 	resolveIntegrationSettingsSchema,
 } from "#modules/integrations/settings-schema";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { validateRestoredProperties } from "#modules/plugins/configuration/revisions";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginRepository } from "#modules/plugins/packages/repository";
@@ -90,7 +90,7 @@ import {
 } from "#modules/plugins/preferences/user-settings-size";
 import { reservedPluginPublisherSet } from "#modules/plugins/publishers/service";
 import { draftReferences, remapDraft } from "#modules/publishing/references";
-import { PublishingRepository } from "#modules/publishing/repository";
+import { makePublishingRepository } from "#modules/publishing/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
 import { ServerRelease } from "#platform/build-info";
@@ -1020,10 +1020,10 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;
 			const newUuid = (yield* SecureRandom.SecureRandom).uuidV4();
-			const assetReferences = yield* ManagedAssetReferenceLocker.make;
+			const assetReferences = yield* makeManagedAssetReferenceLocker;
 			const auth = yield* AuthRepository;
 			const applications = yield* ApplicationsRepository;
-			const publishing = yield* PublishingRepository.make;
+			const publishing = yield* makePublishingRepository;
 			const folds = yield* FoldMarks;
 			const eventRepository = yield* EventsRepository;
 			const reminders = yield* RemindersRepository;
@@ -1036,8 +1036,8 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 			const staging = yield* BackupStaging;
 			const plugins = yield* PluginRepository;
 			const entities = yield* EntitiesRepository;
-			const groups = yield* EventGroupConstraints.make;
-			const admission = yield* AccountAdmission.make;
+			const groups = yield* makeEventGroupConstraints;
+			const admission = yield* makeAccountAdmission;
 
 			const assertRequiredPlugins = Effect.fn("BackupRestoreWriter.assertRequiredPlugins")(
 				function* (required: ReadonlyArray<ArchiveRequiredPlugin>) {

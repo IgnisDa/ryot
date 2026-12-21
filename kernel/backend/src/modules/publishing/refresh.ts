@@ -1,14 +1,14 @@
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer, Metric, Schema } from "effect";
 
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
 
-import { PageEditions, publishedRows } from "./edition";
-import { PublishingRepository } from "./repository";
+import { makePageEditions, publishedRows } from "./edition";
+import { makePublishingRepository } from "./repository";
 import { PageResolver, type ResolvedSection } from "./resolve";
 
 const failedRefreshes = Metric.counter("ryot.publishing.refresh_failures", { incremental: true });
@@ -43,10 +43,10 @@ export class PageRefresh extends Context.Service<PageRefresh>()(
 			const config = yield* AppConfig;
 			const db = yield* DatabaseSession;
 			const resolver = yield* PageResolver;
-			const editions = yield* PageEditions;
-			const repo = yield* PublishingRepository;
+			const repo = yield* makePublishingRepository;
+			const editions = yield* makePageEditions(repo);
 			const entitlements = yield* EntitlementService;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 
 			const paused = Effect.map(
 				entitlements.has("pro"),

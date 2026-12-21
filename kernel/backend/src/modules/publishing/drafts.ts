@@ -6,7 +6,7 @@ import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect } from "effect";
 
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
@@ -14,15 +14,15 @@ import { generateOpaqueTicket } from "#platform/http/opaque-tickets";
 import { MessageRegistry } from "#platform/messages";
 
 import { sharingError, unavailable } from "./errors";
-import { PublishingRepository } from "./repository";
+import { makePublishingRepository } from "./repository";
 import { PageResolver } from "./resolve";
-import { PageSources } from "./sources";
+import { makePageSources } from "./sources";
 
 /** Saves a page without changing what visitors see. */
 export const makeDraftWriter = Effect.gen(function* () {
 	const db = yield* DatabaseSession;
-	const repo = yield* PublishingRepository.make;
-	const admission = yield* AccountAdmission.make;
+	const repo = yield* makePublishingRepository;
+	const admission = yield* makeAccountAdmission;
 	return Effect.fn("PublishingDrafts.save")(function* (
 		owner: UserId,
 		{ page, draft }: typeof SavePage.Type,
@@ -58,7 +58,7 @@ export const makeAgentDrafts = Effect.gen(function* () {
 	const messages = yield* MessageRegistry;
 	const resolver = yield* PageResolver.make;
 	const entitlements = yield* EntitlementService;
-	const catalog = yield* PageSources.make.pipe(Effect.provideService(PageResolver, resolver));
+	const catalog = makePageSources(resolver, messages);
 
 	const failure = (error: unknown) =>
 		Effect.flatMap(messages.errorForModel(error), (message) => Effect.fail({ message }));

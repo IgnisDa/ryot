@@ -5,7 +5,7 @@ import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
-import { DateTime, Effect, Layer } from "effect";
+import { DateTime, Effect } from "effect";
 
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { DatabaseSession } from "#platform/db/session";
@@ -17,7 +17,7 @@ import {
 	sharedSection,
 } from "#schema/tables/combined";
 
-import { PublishingRepository } from "./repository";
+import { makePublishingRepository } from "./repository";
 
 const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
@@ -64,7 +64,7 @@ const publish = Effect.fnUntraced(function* (
 	user: UserId = owner,
 ) {
 	const db = yield* DatabaseSession;
-	const repo = yield* PublishingRepository;
+	const repo = yield* makePublishingRepository;
 	yield* repo.create(user, id, draftOf(id));
 	yield* repo.replaceEdition(id, `${id}-edition`, {
 		coverId: null,
@@ -108,12 +108,12 @@ const publish = Effect.fnUntraced(function* (
 });
 
 const namesOn = Effect.fnUntraced(function* (id: string) {
-	const repo = yield* PublishingRepository;
+	const repo = yield* makePublishingRepository;
 	const rows = yield* repo.readRows(id, `${id}-link`, `${id}-section`, {});
 	return rows.map(({ key }) => key);
 });
 
-layer(PublishingRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)))((test) => {
+layer(revisionDatabaseLayer)((test) => {
 	test.effect(
 		"stops showing items that were hidden or taken out of their collection",
 		() =>
@@ -157,7 +157,7 @@ layer(PublishingRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer))
 		() =>
 			Effect.gen(function* () {
 				const db = yield* DatabaseSession;
-				const repo = yield* PublishingRepository;
+				const repo = yield* makePublishingRepository;
 				yield* publish("revoked", [{ subject: "a" }]);
 				expect(yield* repo.exchange("revoked", "revoked-link")).toBe(true);
 				expect(yield* repo.exchange("revoked", "guess")).toBe(false);
@@ -187,7 +187,7 @@ layer(PublishingRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer))
 		"keeps the newer draft, and a page away from other accounts",
 		() =>
 			Effect.gen(function* () {
-				const repo = yield* PublishingRepository;
+				const repo = yield* makePublishingRepository;
 				yield* repo.create(owner, "draft", draftOf("First"));
 				expect(yield* repo.save(owner, "draft", 0, draftOf("Second"))).toBe(1);
 				expect(yield* repo.save(owner, "draft", 0, draftOf("Older"))).toBeNull();
@@ -203,7 +203,7 @@ layer(PublishingRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer))
 		() =>
 			Effect.gen(function* () {
 				const db = yield* DatabaseSession;
-				const repo = yield* PublishingRepository;
+				const repo = yield* makePublishingRepository;
 				yield* publish("mine", [{ subject: "a" }]);
 				yield* publish("second", [{ subject: "a" }]);
 				yield* publish("theirs", [{ subject: "a" }], recipient);
@@ -225,7 +225,7 @@ layer(PublishingRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer))
 		() =>
 			Effect.gen(function* () {
 				const db = yield* DatabaseSession;
-				const repo = yield* PublishingRepository;
+				const repo = yield* makePublishingRepository;
 				const due = Effect.map(repo.due, (found) =>
 					found.map(({ id }) => id).filter((id) => id.startsWith("due")),
 				);
@@ -270,7 +270,7 @@ layer(PublishingRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer))
 		"keeps images the page still shows and drops the rest",
 		() =>
 			Effect.gen(function* () {
-				const repo = yield* PublishingRepository;
+				const repo = yield* makePublishingRepository;
 				yield* repo.create(owner, "images", draftOf("images"));
 				yield* repo.addImages(
 					["shown", "unused", "unreadable"].map((id) => ({

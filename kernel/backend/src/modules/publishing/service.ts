@@ -24,21 +24,22 @@ import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Clock, Context, DateTime, Duration, Effect, Layer, Predicate, Schema } from "effect";
 
 import { ApplicationsService } from "#modules/applications/service";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { generateOpaqueTicket, makeOpaqueTickets } from "#platform/http/opaque-tickets";
+import { MessageRegistry } from "#platform/messages";
 import { TransientValues } from "#platform/transient-values";
 
 import { makeDraftWriter } from "./drafts";
-import { entryOf, PageEditions, publishedRows } from "./edition";
+import { entryOf, makePageEditions, publishedRows } from "./edition";
 import { sharingError, unavailable } from "./errors";
 import { imageSource } from "./images";
-import { PublishingRepository } from "./repository";
+import { makePublishingRepository } from "./repository";
 import { pageDigest, PageResolver, type ResolvedSection, type Viewer } from "./resolve";
-import { PageSources } from "./sources";
+import { makePageSources } from "./sources";
 
 const LINK_PURPOSE = "ryot/shared-page/link";
 /** A class or an office can open a page at once from one address. */
@@ -52,7 +53,9 @@ const VISITOR_ROWS = 24;
 const VISITOR_ROWS_LONG_PAGE = 12;
 const LONG_PAGE_SECTIONS = 4;
 
-type StoredPage = NonNullable<Effect.Success<ReturnType<PublishingRepository["Service"]["find"]>>>;
+type StoredPage = NonNullable<
+	Effect.Success<ReturnType<Effect.Success<typeof makePublishingRepository>["find"]>>
+>;
 
 const text = (key: "body" | "heading" | "introduction", value: string | undefined) =>
 	value ? { [key]: value } : {};
@@ -122,14 +125,14 @@ export class PublishingService extends Context.Service<PublishingService>()(
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;
 			const db = yield* DatabaseSession;
-			const sources = yield* PageSources;
 			const values = yield* TransientValues;
 			const resolver = yield* PageResolver;
-			const editions = yield* PageEditions;
-			const repo = yield* PublishingRepository;
+			const repo = yield* makePublishingRepository;
+			const editions = yield* makePageEditions(repo);
+			const sources = makePageSources(resolver, yield* MessageRegistry);
 			const keys = yield* PluginConfigEncryptionKey;
 			const entitlements = yield* EntitlementService;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const saveDraft = yield* makeDraftWriter;
 			const applications = yield* ApplicationsService;
 

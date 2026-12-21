@@ -28,14 +28,14 @@ import {
 	publishableViewsRecipe,
 } from "@ryot-io/ryotql-recipes/publishing";
 import { readAllPages } from "@ryot-io/ryotql/paging";
-import { Context, Effect, Layer } from "effect";
+import { Effect } from "effect";
 
 import { generateOpaqueTicket } from "#platform/http/opaque-tickets";
-import { MessageRegistry } from "#platform/messages";
+import type { MessageRegistry } from "#platform/messages";
 
 import { asSharingError, sharingError } from "./errors";
 import { schemaKey } from "./fields";
-import { PageResolver, type ResolvedSection, type Viewer } from "./resolve";
+import type { PageResolver, ResolvedSection, Viewer } from "./resolve";
 
 /** How many measured items, such as body measurements, are offered as numbers. */
 const MAX_MEASURED_ITEMS = 24;
@@ -182,246 +182,233 @@ const declaredPoints = ({ plugins }: Library) =>
 		}),
 	);
 
-export class PageSources extends Context.Service<PageSources>()(
-	"@ryot-io/kernel-backend/modules/publishing/sources/PageSources",
-	{
-		make: Effect.gen(function* () {
-			const resolver = yield* PageResolver;
-			const messages = yield* MessageRegistry;
+export const makePageSources = (
+	resolver: PageResolver["Service"],
+	messages: MessageRegistry["Service"],
+) => {
+	const lists = Effect.fnUntraced(function* (viewer: Viewer) {
+		const { items: collections } = yield* readAllPages((after) =>
+			resolver.run(viewer, allCollectionsRecipe, {
+				pages: { collections: after === undefined ? {} : { after } },
+			}),
+		);
+		const { items: views } = yield* readAllPages((after) =>
+			resolver.run(viewer, publishableViewsRecipe, {
+				pages: { views: after === undefined ? {} : { after } },
+			}),
+		);
+		return [
+			...collections.map(({ id, name }): ListOption => ({
+				name,
+				icon: null,
+				source: { id, kind: "collection" },
+			})),
+			...views.map(({ name, icon, reference }): ListOption => ({
+				name,
+				icon,
+				source: { reference, kind: "view" },
+			})),
+		];
+	});
 
-			const lists = Effect.fnUntraced(function* (viewer: Viewer) {
-				const { items: collections } = yield* readAllPages((after) =>
-					resolver.run(viewer, allCollectionsRecipe, {
-						pages: { collections: after === undefined ? {} : { after } },
-					}),
-				);
-				const { items: views } = yield* readAllPages((after) =>
-					resolver.run(viewer, publishableViewsRecipe, {
-						pages: { views: after === undefined ? {} : { after } },
-					}),
-				);
-				return [
-					...collections.map(({ id, name }): ListOption => ({
-						name,
-						icon: null,
-						source: { id, kind: "collection" },
-					})),
-					...views.map(({ name, icon, reference }): ListOption => ({
-						name,
-						icon,
-						source: { reference, kind: "view" },
-					})),
-				];
-			});
-
-			/** Every declared number with the choices it starts from, including those without data. */
-			const numbers = Effect.fnUntraced(function* (viewer: Viewer, { plugins }: Library) {
-				const options: Array<{ readonly source: Numbers; readonly label: DisplayText }> = [];
-				for (const { plugin, sections } of plugins.values()) {
-					for (const [query, definition] of Object.entries(sections.queries ?? {})) {
-						const publishing = definition.kind === "document" ? definition.publishing : undefined;
-						if (!plugin.isExecutable || !publishing || publishing.kind === "part") {
-							continue;
-						}
-						const starts = Object.fromEntries(
-							Object.entries(publishing.offered ?? {}).map(([key, { choices }]) => [
-								key,
-								choices[0].value,
-							]),
-						);
-						const { item } = publishing;
-						const picked =
-							item === undefined
-								? [{}]
-								: (yield* resolver.run(
-										viewer,
-										publishableItemsRecipe(
-											{ slug: item.entitySchemaSlug, pluginId: PluginId.make(plugin.pluginId) },
-											MAX_MEASURED_ITEMS,
-										),
-									)).map(({ id }) => ({ [item.parameter]: id }));
-						for (const choice of picked) {
-							options.push({
-								label: stampNamespace(plugin.pluginId, publishing.label),
-								source: {
-									kind: "numbers",
-									id: sectionId(),
-									keepUpdated: false,
-									arguments: { ...starts, ...choice },
-									query: { query, scope: plugin.scope, packageId: plugin.packageId },
-								},
-							});
-						}
-					}
+	/** Every declared number with the choices it starts from, including those without data. */
+	const numbers = Effect.fnUntraced(function* (viewer: Viewer, { plugins }: Library) {
+		const options: Array<{ readonly source: Numbers; readonly label: DisplayText }> = [];
+		for (const { plugin, sections } of plugins.values()) {
+			for (const [query, definition] of Object.entries(sections.queries ?? {})) {
+				const publishing = definition.kind === "document" ? definition.publishing : undefined;
+				if (!plugin.isExecutable || !publishing || publishing.kind === "part") {
+					continue;
 				}
-				return options;
-			});
-
-			const sources = Effect.fn("PageSources.sources")(function* (viewer: Viewer) {
-				const library = yield* resolver.library(viewer);
-				const options = yield* lists(viewer);
-				const owned = new Set((yield* resolver.run(viewer, publishableTypesRecipe)).map(schemaKey));
-				const offered = yield* numbers(viewer, library);
-				const points = [...declaredPoints(library), profile(viewer, options)];
-				const listed = options.map((option) => ({
-					option,
-					source: listSection(option.source, { limit: 1 }),
-				}));
-				const wanted = [
-					...listed.map(({ source }) => source),
-					...offered.map(({ source }) => source),
-					...points.flatMap(({ sections }) =>
-						sections.map(({ source }) =>
-							source.kind === "list" ? { ...source, limit: 1 } : source,
-						),
-					),
-				];
-				const filled = new Map(
-					(yield* resolver.resolve(viewer, wanted, { describe: false })).flatMap((section) =>
-						hasItems(section) ? [[section.source.id, section] as const] : [],
-					),
+				const starts = Object.fromEntries(
+					Object.entries(publishing.offered ?? {}).map(([key, { choices }]) => [
+						key,
+						choices[0].value,
+					]),
 				);
-				const available = [];
-				for (const { choose, sections, ...point } of points) {
-					const [item] = choose
-						? yield* resolver.run(
+				const { item } = publishing;
+				const picked =
+					item === undefined
+						? [{}]
+						: (yield* resolver.run(
 								viewer,
 								publishableItemsRecipe(
-									{ pluginId: choose.pluginId, slug: choose.entitySchemaSlug },
-									1,
+									{ slug: item.entitySchemaSlug, pluginId: PluginId.make(plugin.pluginId) },
+									MAX_MEASURED_ITEMS,
 								),
-							)
-						: [];
-					if (choose ? item : sections.some(({ source }) => filled.has(source.id))) {
-						available.push({
-							choose,
-							icon: point.icon,
-							reference: point.reference,
-							description: point.description,
-							title:
-								point.reference.kind === "profile"
-									? kernelMessage("publishing.profile.title")
-									: point.title,
-						});
-					}
-				}
-				return {
-					startingPoints: available,
-					lists: listed.flatMap(({ option, source }) => (filled.has(source.id) ? [option] : [])),
-					items: library.definitions.entitySchemas.flatMap((schema) =>
-						schema.isEffective &&
-						schema.pluginId !== null &&
-						owned.has(schemaKey(schema)) &&
-						library.plugins.get(schema.pluginId)?.sections.client?.entities?.[schema.slug]
-							? [
-									{
-										label: schema.name,
-										entitySchemaSlug: schema.slug,
-										pluginId: PluginId.make(schema.pluginId),
-									},
-								]
-							: [],
-					),
-					numbers: offered.flatMap(({ label, source }) => {
-						const section = filled.get(source.id);
-						const name = section?.preview.name;
-						return section
-							? [
-									{
-										label,
-										query: source.query,
-										arguments: source.arguments,
-										name: typeof name === "string" ? name : null,
-										presentation:
-											section.kind === "series" ? ("series" as const) : ("totals" as const),
-									},
-								]
-							: [];
-					}),
-				} satisfies ShareSources;
-			}, Effect.mapError(asSharingError));
-
-			const renderer = Effect.fnUntraced(function* (
-				{ user }: Viewer,
-				texts: readonly (null | undefined | DisplayText)[],
-			) {
-				const { render } = yield* messages.renderer(
-					resolveInterfaceLocale(user.preferences),
-					new Set(texts.flatMap((text) => (isMessage(text) ? [...messageNamespaces(text)] : []))),
-				);
-				return (text: DisplayText): string => (isMessage(text) ? render(text) : text);
-			});
-
-			/** A page ready to share: the facts its items have, and nothing about the owner. */
-			const start = Effect.fn("PageSources.start")(function* (
-				viewer: Viewer,
-				request: typeof StartPage.Type,
-			) {
-				const base = { byline: true, accent: "default" } as const;
-				if (request.kind === "target") {
-					const { target } = request;
-					const [resolved] = yield* resolver.resolve(viewer, [targetSection(target)], {
-						describe: true,
+							)).map(({ id }) => ({ [item.parameter]: id }));
+				for (const choice of picked) {
+					options.push({
+						label: stampNamespace(plugin.pluginId, publishing.label),
+						source: {
+							kind: "numbers",
+							id: sectionId(),
+							keepUpdated: false,
+							arguments: { ...starts, ...choice },
+							query: { query, scope: plugin.scope, packageId: plugin.packageId },
+						},
 					});
-					if (!resolved || resolved.preview.state === "missing" || !resolved.preview.name) {
-						return yield* sharingError("unavailable");
-					}
-					const { name } = resolved.preview;
-					const render = yield* renderer(viewer, [name]);
-					return {
-						...base,
-						title: pageTitle(render(name)),
-						sections: [withDefaults(resolved)],
-					} satisfies PageDraft;
 				}
-				const { reference } = request;
-				const library = yield* resolver.library(viewer);
-				const point =
-					reference.kind === "profile"
-						? profile(viewer, yield* lists(viewer))
-						: declaredPoints(library).find((candidate) =>
-								isDeepStrictEqual(candidate.reference, reference),
-							);
-				if (!point || (point.choose && !request.entityId)) {
-					return yield* sharingError("unavailable");
-				}
-				const wanted = [
-					...(request.entityId === undefined
-						? []
-						: [{ heading: undefined, source: itemSection(request.entityId) }]),
-					...point.sections,
-				];
-				const headings = new Map(wanted.map(({ source, heading }) => [source.id, heading]));
-				const resolved = yield* resolver.resolve(
-					viewer,
-					wanted.map(({ source }) => source),
-					{ describe: true },
-				);
-				const sections = resolved
-					.filter(hasItems)
-					.map((section) => ({
-						section,
-						heading: headings.get(section.source.id) ?? numbersName(section),
-					}));
-				const item = request.entityId === undefined ? undefined : resolved[0]?.preview.name;
-				const title = item ?? point.title;
-				const render = yield* renderer(viewer, [title, ...sections.map(({ heading }) => heading)]);
-				const drafted = ({ section, heading }: (typeof sections)[number]) => ({
-					...withDefaults(section),
-					...(heading ? { heading: pageTitle(render(heading)) } : {}),
-				});
-				return {
-					...base,
-					title: pageTitle(render(title)),
-					sections: sections
-						.slice(0, reference.kind === "profile" ? PROFILE_LISTS : MAX_PAGE_SECTIONS)
-						.map(drafted),
-				} satisfies PageDraft;
-			}, Effect.mapError(asSharingError));
+			}
+		}
+		return options;
+	});
 
-			return { start, sources };
-		}),
-	},
-) {
-	static readonly layer = Layer.effect(this, this.make);
-}
+	const sources = Effect.fn("PageSources.sources")(function* (viewer: Viewer) {
+		const library = yield* resolver.library(viewer);
+		const options = yield* lists(viewer);
+		const owned = new Set((yield* resolver.run(viewer, publishableTypesRecipe)).map(schemaKey));
+		const offered = yield* numbers(viewer, library);
+		const points = [...declaredPoints(library), profile(viewer, options)];
+		const listed = options.map((option) => ({
+			option,
+			source: listSection(option.source, { limit: 1 }),
+		}));
+		const wanted = [
+			...listed.map(({ source }) => source),
+			...offered.map(({ source }) => source),
+			...points.flatMap(({ sections }) =>
+				sections.map(({ source }) => (source.kind === "list" ? { ...source, limit: 1 } : source)),
+			),
+		];
+		const filled = new Map(
+			(yield* resolver.resolve(viewer, wanted, { describe: false })).flatMap((section) =>
+				hasItems(section) ? [[section.source.id, section] as const] : [],
+			),
+		);
+		const available = [];
+		for (const { choose, sections, ...point } of points) {
+			const [item] = choose
+				? yield* resolver.run(
+						viewer,
+						publishableItemsRecipe({ pluginId: choose.pluginId, slug: choose.entitySchemaSlug }, 1),
+					)
+				: [];
+			if (choose ? item : sections.some(({ source }) => filled.has(source.id))) {
+				available.push({
+					choose,
+					icon: point.icon,
+					reference: point.reference,
+					description: point.description,
+					title:
+						point.reference.kind === "profile"
+							? kernelMessage("publishing.profile.title")
+							: point.title,
+				});
+			}
+		}
+		return {
+			startingPoints: available,
+			lists: listed.flatMap(({ option, source }) => (filled.has(source.id) ? [option] : [])),
+			items: library.definitions.entitySchemas.flatMap((schema) =>
+				schema.isEffective &&
+				schema.pluginId !== null &&
+				owned.has(schemaKey(schema)) &&
+				library.plugins.get(schema.pluginId)?.sections.client?.entities?.[schema.slug]
+					? [
+							{
+								label: schema.name,
+								entitySchemaSlug: schema.slug,
+								pluginId: PluginId.make(schema.pluginId),
+							},
+						]
+					: [],
+			),
+			numbers: offered.flatMap(({ label, source }) => {
+				const section = filled.get(source.id);
+				const name = section?.preview.name;
+				return section
+					? [
+							{
+								label,
+								query: source.query,
+								arguments: source.arguments,
+								name: typeof name === "string" ? name : null,
+								presentation: section.kind === "series" ? ("series" as const) : ("totals" as const),
+							},
+						]
+					: [];
+			}),
+		} satisfies ShareSources;
+	}, Effect.mapError(asSharingError));
+
+	const renderer = Effect.fnUntraced(function* (
+		{ user }: Viewer,
+		texts: readonly (null | undefined | DisplayText)[],
+	) {
+		const { render } = yield* messages.renderer(
+			resolveInterfaceLocale(user.preferences),
+			new Set(texts.flatMap((text) => (isMessage(text) ? [...messageNamespaces(text)] : []))),
+		);
+		return (text: DisplayText): string => (isMessage(text) ? render(text) : text);
+	});
+
+	/** A page ready to share: the facts its items have, and nothing about the owner. */
+	const start = Effect.fn("PageSources.start")(function* (
+		viewer: Viewer,
+		request: typeof StartPage.Type,
+	) {
+		const base = { byline: true, accent: "default" } as const;
+		if (request.kind === "target") {
+			const { target } = request;
+			const [resolved] = yield* resolver.resolve(viewer, [targetSection(target)], {
+				describe: true,
+			});
+			if (!resolved || resolved.preview.state === "missing" || !resolved.preview.name) {
+				return yield* sharingError("unavailable");
+			}
+			const { name } = resolved.preview;
+			const render = yield* renderer(viewer, [name]);
+			return {
+				...base,
+				title: pageTitle(render(name)),
+				sections: [withDefaults(resolved)],
+			} satisfies PageDraft;
+		}
+		const { reference } = request;
+		const library = yield* resolver.library(viewer);
+		const point =
+			reference.kind === "profile"
+				? profile(viewer, yield* lists(viewer))
+				: declaredPoints(library).find((candidate) =>
+						isDeepStrictEqual(candidate.reference, reference),
+					);
+		if (!point || (point.choose && !request.entityId)) {
+			return yield* sharingError("unavailable");
+		}
+		const wanted = [
+			...(request.entityId === undefined
+				? []
+				: [{ heading: undefined, source: itemSection(request.entityId) }]),
+			...point.sections,
+		];
+		const headings = new Map(wanted.map(({ source, heading }) => [source.id, heading]));
+		const resolved = yield* resolver.resolve(
+			viewer,
+			wanted.map(({ source }) => source),
+			{ describe: true },
+		);
+		const sections = resolved
+			.filter(hasItems)
+			.map((section) => ({
+				section,
+				heading: headings.get(section.source.id) ?? numbersName(section),
+			}));
+		const item = request.entityId === undefined ? undefined : resolved[0]?.preview.name;
+		const title = item ?? point.title;
+		const render = yield* renderer(viewer, [title, ...sections.map(({ heading }) => heading)]);
+		const drafted = ({ section, heading }: (typeof sections)[number]) => ({
+			...withDefaults(section),
+			...(heading ? { heading: pageTitle(render(heading)) } : {}),
+		});
+		return {
+			...base,
+			title: pageTitle(render(title)),
+			sections: sections
+				.slice(0, reference.kind === "profile" ? PROFILE_LISTS : MAX_PAGE_SECTIONS)
+				.map(drafted),
+		} satisfies PageDraft;
+	}, Effect.mapError(asSharingError));
+
+	return { start, sources };
+};
