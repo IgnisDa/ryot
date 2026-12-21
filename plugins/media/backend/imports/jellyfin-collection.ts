@@ -2,7 +2,7 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { loadMediaApiState, type MediaApiTask, writeMediaApiState } from "./api-collection";
-import { normalizeMediaRecords } from "./collection";
+import { normalizeMediaFailure, normalizeMediaRecords } from "./collection";
 import type { MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
 import { consumptionDatePrecision, parseDateInput } from "./dates";
 import { createCompleteEvent } from "./helpers";
@@ -85,21 +85,12 @@ export const collectJellyfin = Effect.fn(function* (input: MediaSourceInput, hos
 						});
 			if (!ref) {
 				records.push(
-					...normalizeMediaRecords(
-						{
-							entityGroups: [],
-							failures: [
-								{
-									itemIndex: 0,
-									sourceLabel: item.Name,
-									sourceIdentifier: item.Id,
-									detail: catalogMessage("import-failure.no-identifier"),
-								},
-							],
-						},
-						index,
-						"jellyfin",
-					),
+					normalizeMediaFailure({
+						itemIndex: index,
+						sourceLabel: item.Name,
+						sourceIdentifier: item.Id,
+						detail: catalogMessage("import-failure.no-identifier"),
+					}),
 				);
 				continue;
 			}
@@ -117,23 +108,12 @@ export const collectJellyfin = Effect.fn(function* (input: MediaSourceInput, hos
 			const completedOn = parseDateInput(playedDate);
 			if (playedDate && !completedOn) {
 				records.push(
-					...normalizeMediaRecords(
-						{
-							entityGroups: [],
-							failures: [
-								{
-									itemIndex: 0,
-									sourceLabel: item.Name,
-									sourceIdentifier: item.Id,
-									detail: catalogMessage("import-failure.invalid-value", {
-										field: "LastPlayedDate",
-									}),
-								},
-							],
-						},
-						index,
-						"jellyfin",
-					),
+					normalizeMediaFailure({
+						itemIndex: index,
+						sourceLabel: item.Name,
+						sourceIdentifier: item.Id,
+						detail: catalogMessage("import-failure.invalid-value", { field: "LastPlayedDate" }),
+					}),
 				);
 				continue;
 			}
@@ -142,21 +122,12 @@ export const collectJellyfin = Effect.fn(function* (input: MediaSourceInput, hos
 				(item.IndexNumber === undefined || item.ParentIndexNumber === undefined)
 			) {
 				records.push(
-					...normalizeMediaRecords(
-						{
-							entityGroups: [],
-							failures: [
-								{
-									itemIndex: 0,
-									sourceLabel: item.Name,
-									sourceIdentifier: item.Id,
-									detail: catalogMessage("import-failure.no-episode"),
-								},
-							],
-						},
-						index,
-						"jellyfin",
-					),
+					normalizeMediaFailure({
+						itemIndex: index,
+						sourceLabel: item.Name,
+						sourceIdentifier: item.Id,
+						detail: catalogMessage("import-failure.no-episode"),
+					}),
 				);
 				continue;
 			}

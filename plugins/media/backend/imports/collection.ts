@@ -34,7 +34,7 @@ import {
 	mediaSourceFailureOperationId,
 	mediaSourceRecordId,
 } from "./identity";
-import type { MediaIntegrationAdapterResult } from "./schemas";
+import type { MediaImportAdapterFailure, MediaIntegrationAdapterResult } from "./schemas";
 
 export const WINDOW_BYTES = 256 * 1024;
 const encoder = new TextEncoder();
@@ -112,6 +112,22 @@ export const readRecordWindow = Effect.fnUntraced(function* <Type, Encoded, Fail
 	}
 	return { done, offset, records, itemIndex };
 });
+
+export const normalizeMediaFailure = (
+	failure: MediaImportAdapterFailure,
+	eventIndexBase = 0,
+	ordinal = 0,
+): MediaSourceRecord => {
+	const { itemIndex } = failure;
+	const operationId = mediaSourceFailureOperationId(itemIndex, eventIndexBase, ordinal);
+	return {
+		itemIndex,
+		operationId,
+		eventIndex: 0,
+		failure: { ...failure, operationId },
+		key: `~failure:${String(itemIndex).padStart(16, "0")}`,
+	};
+};
 
 export const normalizeMediaRecords = (
 	result: MediaIntegrationAdapterResult,
@@ -221,14 +237,9 @@ export const normalizeMediaRecords = (
 		const originalIndex = itemIndex + failure.itemIndex;
 		const ordinal = failureOrdinals.get(originalIndex) ?? 0;
 		failureOrdinals.set(originalIndex, ordinal + 1);
-		const operationId = mediaSourceFailureOperationId(originalIndex, eventIndexBase, ordinal);
-		records.push({
-			operationId,
-			eventIndex: 0,
-			itemIndex: originalIndex,
-			key: `~failure:${String(originalIndex).padStart(16, "0")}`,
-			failure: { ...failure, operationId, itemIndex: originalIndex },
-		});
+		records.push(
+			normalizeMediaFailure({ ...failure, itemIndex: originalIndex }, eventIndexBase, ordinal),
+		);
 	}
 	return records.sort(compareMediaRecords);
 };

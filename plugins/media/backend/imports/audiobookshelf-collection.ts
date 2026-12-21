@@ -3,7 +3,7 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { catalogMessage } from "../../shared/messages.generated";
 import { loadMediaApiState, type MediaApiTask, writeMediaApiState } from "./api-collection";
 import { episodeNumber, Item, itemRef, Libraries, Listing } from "./audiobookshelf";
-import { normalizeMediaRecords } from "./collection";
+import { normalizeMediaFailure, normalizeMediaRecords } from "./collection";
 import type { MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
 import { createCompleteEvent } from "./helpers";
 import { ImportEntityRef } from "./schemas";
@@ -67,22 +67,13 @@ export const collectAudiobookshelf = Effect.fn(function* (input: MediaSourceInpu
 			const ref = itemRef(item);
 			if (!ref) {
 				records.push(
-					...normalizeMediaRecords(
-						{
-							entityGroups: [],
-							failures: [
-								{
-									itemIndex: 0,
-									sourceIdentifier: item.id,
-									stage: "input_transformation",
-									sourceLabel: item.media?.metadata.title ?? item.name,
-									detail: catalogMessage("import-failure.no-identifier"),
-								},
-							],
-						},
-						index,
-						"audiobookshelf",
-					),
+					normalizeMediaFailure({
+						itemIndex: index,
+						sourceIdentifier: item.id,
+						stage: "input_transformation",
+						sourceLabel: item.media?.metadata.title ?? item.name,
+						detail: catalogMessage("import-failure.no-identifier"),
+					}),
 				);
 				continue;
 			}
@@ -140,21 +131,12 @@ export const collectAudiobookshelf = Effect.fn(function* (input: MediaSourceInpu
 		const key = `finished-${taskItemIndex}`;
 		if (credentials[key] === "0") {
 			records.push(
-				...normalizeMediaRecords(
-					{
-						entityGroups: [],
-						failures: [
-							{
-								itemIndex: 0,
-								sourceLabel: ref.sourceLabel,
-								sourceIdentifier: task.path.slice("items/".length),
-								detail: catalogMessage("import-failure.no-episode"),
-							},
-						],
-					},
-					Number(task.context["itemIndex"]),
-					"audiobookshelf",
-				),
+				normalizeMediaFailure({
+					itemIndex: taskItemIndex,
+					sourceLabel: ref.sourceLabel,
+					sourceIdentifier: task.path.slice("items/".length),
+					detail: catalogMessage("import-failure.no-episode"),
+				}),
 			);
 		}
 		delete credentials[key];

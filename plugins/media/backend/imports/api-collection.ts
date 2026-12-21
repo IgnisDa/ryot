@@ -6,6 +6,7 @@ import { catalogMessage } from "../../shared/messages.generated";
 import { toMediaSandboxError } from "../lib/failures";
 import {
 	compareMediaRecords,
+	normalizeMediaFailure,
 	normalizeMediaRecords,
 	serializeMediaRecords,
 	sourceOutput,
@@ -72,23 +73,14 @@ export const recoverMediaApiTask = Effect.fn(function* (
 	if (!task) {
 		return yield* toMediaSandboxError(error);
 	}
-	const records = normalizeMediaRecords(
-		{
-			entityGroups: [],
-			failures: [
-				{
-					itemIndex: 0,
-					stage: "source_fetch",
-					sourceIdentifier: task.path,
-					sourceLabel: task.name || source,
-					detail: catalogMessage("import-failure.fetch-failed"),
-				},
-			],
-		},
-		input.itemIndex,
-		source,
-	);
-	return yield* writeMediaApiState({ ...state, tasks }, records, input.itemIndex + 1);
+	const failure = normalizeMediaFailure({
+		stage: "source_fetch",
+		itemIndex: input.itemIndex,
+		sourceIdentifier: task.path,
+		sourceLabel: task.name || source,
+		detail: catalogMessage("import-failure.fetch-failed"),
+	});
+	return yield* writeMediaApiState({ ...state, tasks }, [failure], input.itemIndex + 1);
 });
 
 export const collectTraktApi = Effect.fn(function* (

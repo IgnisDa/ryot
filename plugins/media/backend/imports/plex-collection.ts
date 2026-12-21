@@ -2,7 +2,7 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { loadMediaApiState, type MediaApiTask, writeMediaApiState } from "./api-collection";
-import { normalizeMediaRecords } from "./collection";
+import { normalizeMediaFailure, normalizeMediaRecords } from "./collection";
 import type { MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
 import { parseDateInput } from "./dates";
 import { createCompleteEvent } from "./helpers";
@@ -79,21 +79,12 @@ export const collectPlex = Effect.fn(function* (input: MediaSourceInput, host: H
 						});
 			if (!ref) {
 				records.push(
-					...normalizeMediaRecords(
-						{
-							entityGroups: [],
-							failures: [
-								{
-									itemIndex: 0,
-									sourceLabel: item.title,
-									sourceIdentifier: item.key,
-									detail: catalogMessage("import-failure.no-identifier"),
-								},
-							],
-						},
-						index,
-						"plex",
-					),
+					normalizeMediaFailure({
+						itemIndex: index,
+						sourceLabel: item.title,
+						sourceIdentifier: item.key,
+						detail: catalogMessage("import-failure.no-identifier"),
+					}),
 				);
 				continue;
 			}
@@ -108,21 +99,12 @@ export const collectPlex = Effect.fn(function* (input: MediaSourceInput, host: H
 					});
 				} else {
 					records.push(
-						...normalizeMediaRecords(
-							{
-								entityGroups: [],
-								failures: [
-									{
-										itemIndex: 0,
-										sourceLabel: item.title,
-										sourceIdentifier: item.key,
-										detail: catalogMessage("import-failure.malformed-item"),
-									},
-								],
-							},
-							index,
-							"plex",
-						),
+						normalizeMediaFailure({
+							itemIndex: index,
+							sourceLabel: item.title,
+							sourceIdentifier: item.key,
+							detail: catalogMessage("import-failure.malformed-item"),
+						}),
 					);
 				}
 				continue;
