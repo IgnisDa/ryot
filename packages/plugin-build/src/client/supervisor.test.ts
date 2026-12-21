@@ -21,10 +21,7 @@ layer(BunServices.layer, { excludeTestServices: true })((test) => {
 		"compiles kernel modules and reports author type errors from one warm worker",
 		() =>
 			Effect.gen(function* () {
-				const compiler = yield* makeClientCompilerSupervisor({
-					workerPath,
-					verifyEnvironment: true,
-				});
+				const compiler = yield* makeClientCompilerSupervisor({ workerPath });
 				const valid = kernel(
 					'export default function Page() { return <p className="bg-accent">Page</p>; }',
 				);
@@ -43,6 +40,21 @@ layer(BunServices.layer, { excludeTestServices: true })((test) => {
 					diagnostics: [objectContaining({ line: 1, code: "TS2322", file: "client/index.tsx" })],
 				});
 				expect((yield* compiler.compileKernel(valid)).hash).toBe(artifact.hash);
+			}).pipe(Effect.scoped),
+		testTimeout,
+	);
+
+	test.effect(
+		"verifies the compiler's SDK and dependency types",
+		() =>
+			Effect.gen(function* () {
+				const compiler = yield* makeClientCompilerSupervisor({
+					workerPath,
+					verifyEnvironment: true,
+				});
+
+				const artifact = yield* compiler.compileKernel(CLIENT_COMPILER_WARM_UP_INPUT);
+				expect(artifact.files.map(({ name }) => name)).toContain("module.js");
 			}).pipe(Effect.scoped),
 		testTimeout,
 	);
