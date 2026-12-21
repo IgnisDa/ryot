@@ -1,28 +1,23 @@
+import {
+	type ContractClient,
+	type ContractRequest,
+	type ContractSuccess,
+	makeContractClient,
+} from "@ryot-io/contract/client";
 import { Effect, Layer, Stream } from "effect";
+import { HttpClient } from "effect/http";
 
 import { AccountApi } from "#/api/account";
-import { ApplicationsApi } from "#/api/applications";
-import { AssistantApi } from "#/api/assistant";
+import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
 import { BackupsApi } from "#/api/backups";
-import { CalendarSourcesApi } from "#/api/calendar-sources";
 import { CollectionsApi } from "#/api/collections";
-import { ContentReportsApi } from "#/api/content-reports";
-import { EntityProvidersApi } from "#/api/entity-providers";
-import { EventsApi } from "#/api/events";
 import { ImportsApi } from "#/api/imports";
 import { InstanceAdminApi } from "#/api/instance-admin";
-import { IntegrationsApi } from "#/api/integrations";
 import { LiveUpdatesApi } from "#/api/live-updates";
-import { NotificationsApi } from "#/api/notifications";
-import { OAuthConnectionsApi } from "#/api/oauth-connections";
-import { PluginInstallationsApi } from "#/api/plugin-installations";
 import { PluginsApi } from "#/api/plugins";
 import { PublicApi } from "#/api/public";
-import { PublishingApi } from "#/api/publishing";
-import { ReleaseNotesApi } from "#/api/release-notes";
-import { RemindersApi } from "#/api/reminders";
 import { RyotQLApi } from "#/api/ryotql";
-import { UpgradeReportApi } from "#/api/upgrade-report";
+import type { ApiScope } from "#/api/scope";
 import { UploadsApi } from "#/api/uploads";
 import { Uploads } from "#/modules/assets/uploads";
 import { FileDownloads } from "#/modules/downloads/file";
@@ -32,6 +27,89 @@ import { PluginManagementService } from "#/modules/plugins/management/service";
 
 // @effect-diagnostics-next-line lazyEffect:off -- Fills service method slots of any arity
 export const unused = () => Effect.die("not used");
+
+export type AuthenticatedApiOverrides = {
+	[Group in keyof ContractClient]?: {
+		[Endpoint in keyof ContractClient[Group]]?: (
+			scope: ApiScope,
+			request: ContractRequest<Group, Endpoint>,
+		) => Effect.Effect<ContractSuccess<Group, Endpoint>, AuthenticatedApiError>;
+	};
+};
+
+const defaultEndpoints = {
+	assistant: { providerMetadata: () => Effect.succeed(null) },
+	releaseNotes: { unseen: () => Effect.succeed({ releases: [] }) },
+	applications: {
+		pagePreference: () => Effect.succeed(null),
+		journal: () => Effect.succeed({ recent: [] }),
+		appDirectory: () =>
+			Effect.succeed({
+				apps: [
+					{
+						revision: 0,
+						start: "home",
+						id: "personal",
+						isDefault: true,
+						readOnly: false,
+						name: "Personal",
+						theme: "inherit",
+					},
+				],
+			}),
+	},
+} satisfies AuthenticatedApiOverrides;
+
+const readProperty = (target: unknown, key: PropertyKey): unknown =>
+	typeof target === "object" && target !== null
+		? Object.getOwnPropertyDescriptor(target, key)?.value
+		: undefined;
+
+const bindTestEndpoints = (
+	client: ContractClient,
+	scope: ApiScope,
+	overrides: AuthenticatedApiOverrides,
+): ContractClient =>
+	new Proxy(client, {
+		get: (target, group) => {
+			const endpoints = readProperty(target, group);
+			if (typeof endpoints !== "object" || endpoints === null) {
+				return endpoints;
+			}
+			const groupOverrides = readProperty(overrides, group);
+			const groupDefaults = readProperty(defaultEndpoints, group);
+			return new Proxy(endpoints, {
+				get: (_endpoints, endpoint) => {
+					const handler =
+						readProperty(groupOverrides, endpoint) ?? readProperty(groupDefaults, endpoint);
+					if (typeof handler === "function") {
+						return (request: unknown): unknown =>
+							Reflect.apply(handler, undefined, [scope, request]);
+					}
+					return () => Effect.die(`Unexpected test endpoint ${String(group)}.${String(endpoint)}`);
+				},
+			});
+		},
+	});
+
+const stubHttp = Layer.succeed(
+	HttpClient.HttpClient,
+	HttpClient.make((request) => Effect.die(`Unexpected test HTTP request ${request.url}`)),
+);
+
+export const makeAuthenticatedApiStub = (overrides: AuthenticatedApiOverrides = {}) =>
+	Layer.effect(
+		AuthenticatedApi,
+		Effect.map(makeContractClient("https://unused.example"), (client) => ({
+			authorization: unused,
+			run: (scope, program) =>
+				Effect.suspend(() => program(bindTestEndpoints(client, scope, overrides))).pipe(
+					Effect.mapError((cause) =>
+						cause instanceof AuthenticatedApiError ? cause : new AuthenticatedApiError({ cause }),
+					),
+				),
+		})),
+	).pipe(Layer.provide(stubHttp));
 
 export const makeLiveUpdatesApi = (overrides: Partial<LiveUpdatesApi["Service"]> = {}) =>
 	Layer.succeed(LiveUpdatesApi, { events: unused, populate: unused, ...overrides });
@@ -63,9 +141,6 @@ export const makeRyotQLApi = (overrides: Partial<RyotQLApi["Service"]> = {}) =>
 		...overrides,
 	});
 
-export const makeEventsApi = (overrides: Partial<EventsApi["Service"]> = {}) =>
-	Layer.succeed(EventsApi, { create: unused, update: unused, delete: unused, ...overrides });
-
 export const makeCollectionsApi = (overrides: Partial<CollectionsApi["Service"]> = {}) =>
 	Layer.succeed(CollectionsApi, {
 		create: unused,
@@ -74,26 +149,6 @@ export const makeCollectionsApi = (overrides: Partial<CollectionsApi["Service"]>
 		createMembership: unused,
 		deleteMembership: unused,
 		reorderMembership: unused,
-		...overrides,
-	});
-
-export const makeCalendarSourcesApi = (overrides: Partial<CalendarSourcesApi["Service"]> = {}) =>
-	Layer.succeed(CalendarSourcesApi, { setVisibility: unused, ...overrides });
-
-export const makePluginInstallationsApi = (
-	overrides: Partial<PluginInstallationsApi["Service"]> = {},
-) =>
-	Layer.succeed(PluginInstallationsApi, {
-		update: unused,
-		inspect: unused,
-		install: unused,
-		uninstall: unused,
-		setPublisher: unused,
-		updatePackage: unused,
-		discardWorkspace: unused,
-		approveActivation: unused,
-		declineActivation: unused,
-		createExportTicket: unused,
 		...overrides,
 	});
 
@@ -121,15 +176,6 @@ export const makePluginsApi = (overrides: Partial<PluginsApi["Service"]> = {}) =
 		...overrides,
 	});
 
-export const makeEntityProvidersApi = (overrides: Partial<EntityProvidersApi["Service"]> = {}) =>
-	Layer.succeed(EntityProvidersApi, {
-		search: unused,
-		import: unused,
-		searchOptions: unused,
-		getImportResult: unused,
-		...overrides,
-	});
-
 export const makeImportsApi = (overrides: Partial<ImportsApi["Service"]> = {}) =>
 	Layer.succeed(ImportsApi, {
 		createRun: unused,
@@ -145,142 +191,6 @@ export const makeBackupsApi = (overrides: Partial<BackupsApi["Service"]> = {}) =
 		createExport: unused,
 		createRestore: unused,
 		downloadArchive: unused,
-		...overrides,
-	});
-
-export const makeIntegrationsApi = (overrides: Partial<IntegrationsApi["Service"]> = {}) =>
-	Layer.succeed(IntegrationsApi, {
-		sync: unused,
-		create: unused,
-		delete: unused,
-		update: unused,
-		...overrides,
-	});
-
-const makeNotificationsApi = (overrides: Partial<NotificationsApi["Service"]> = {}) =>
-	Layer.succeed(NotificationsApi, {
-		testChannels: unused,
-		createChannel: unused,
-		updateChannel: unused,
-		deleteChannel: unused,
-		...overrides,
-	});
-
-export const makeOAuthConnectionsApi = (overrides: Partial<OAuthConnectionsApi["Service"]> = {}) =>
-	Layer.succeed(OAuthConnectionsApi, { create: unused, complete: unused, ...overrides });
-
-export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"]> = {}) =>
-	Layer.succeed(ApplicationsApi, {
-		get: unused,
-		photo: unused,
-		history: unused,
-		trackers: unused,
-		editForms: unused,
-		pinAction: unused,
-		changeApp: unused,
-		uploadPhoto: unused,
-		trackerPage: unused,
-		arrangement: unused,
-		replaceHome: unused,
-		revertChange: unused,
-		writeTracker: unused,
-		applyTracker: unused,
-		invokeAction: unused,
-		designAccess: unused,
-		applyTemplate: unused,
-		trackerAccess: unused,
-		actionOptions: unused,
-		addJournalNote: unused,
-		exportTemplate: unused,
-		searchTrackers: unused,
-		previewTracker: unused,
-		previewTemplate: unused,
-		setDesignAccess: unused,
-		setTrackerAccess: unused,
-		replaceSelection: unused,
-		updatePagePreference: unused,
-		pagePreference: () => Effect.succeed(null),
-		journal: () => Effect.succeed({ recent: [] }),
-		appDirectory: () =>
-			Effect.succeed({
-				apps: [
-					{
-						revision: 0,
-						start: "home",
-						id: "personal",
-						isDefault: true,
-						readOnly: false,
-						name: "Personal",
-						theme: "inherit",
-					},
-				],
-			}),
-		...overrides,
-	});
-
-export const makePublishingApi = (overrides: Partial<PublishingApi["Service"]> = {}) =>
-	Layer.succeed(PublishingApi, {
-		page: unused,
-		save: unused,
-		link: unused,
-		rows: unused,
-		pages: unused,
-		start: unused,
-		visit: unused,
-		remove: unused,
-		addLink: unused,
-		preview: unused,
-		publish: unused,
-		sources: unused,
-		audience: unused,
-		duplicate: unused,
-		resetLink: unused,
-		removeLink: unused,
-		...overrides,
-	});
-
-export const makeUpgradeReportApi = (overrides: Partial<UpgradeReportApi["Service"]> = {}) =>
-	Layer.succeed(UpgradeReportApi, { list: unused, ...overrides });
-
-const makeContentReportsApi = (overrides: Partial<ContentReportsApi["Service"]> = {}) =>
-	Layer.succeed(ContentReportsApi, {
-		flagEntity: unused,
-		showEntity: unused,
-		reportPlugin: unused,
-		...overrides,
-	});
-
-export const makeRemindersApi = (overrides: Partial<RemindersApi["Service"]> = {}) =>
-	Layer.succeed(RemindersApi, {
-		edit: unused,
-		create: unused,
-		cancel: unused,
-		remove: unused,
-		deliveryConfiguration: unused,
-		...overrides,
-	});
-
-export const makeAssistantApi = (overrides: Partial<AssistantApi["Service"]> = {}) =>
-	Layer.succeed(AssistantApi, {
-		report: unused,
-		submit: unused,
-		decide: unused,
-		answer: unused,
-		interrupt: unused,
-		revokeConsent: unused,
-		deleteProvider: unused,
-		configureProvider: unused,
-		renameConversation: unused,
-		deleteConversation: unused,
-		providerMetadata: () => Effect.succeed(null),
-		...overrides,
-	});
-
-export const makeReleaseNotesApi = (overrides: Partial<ReleaseNotesApi["Service"]> = {}) =>
-	Layer.succeed(ReleaseNotesApi, {
-		list: unused,
-		markSeen: unused,
-		unseen: () => Effect.succeed({ releases: [] }),
 		...overrides,
 	});
 
@@ -315,11 +225,9 @@ export const makeInstanceAdminApi = (overrides: Partial<InstanceAdminApi["Servic
 	});
 
 export const KernelApiTestLayer = Layer.mergeAll(
+	stubHttp,
+	makeAuthenticatedApiStub(),
 	Layer.succeed(FileDownloads, { download: unused }),
-	makeRemindersApi(),
-	makeContentReportsApi(),
-	makeApplicationsApi(),
-	makeUpgradeReportApi(),
 	Layer.succeed(PluginManagementService, { load: unused, inspect: unused, execute: unused }),
 	Layer.succeed(ExternalLinks, {
 		open: () => Effect.die("Unused external link"),
@@ -327,21 +235,11 @@ export const KernelApiTestLayer = Layer.mergeAll(
 	}),
 	makeRyotQLApi(),
 	makeCollectionsApi(),
-	makePublishingApi(),
-	makeEventsApi(),
-	makeCalendarSourcesApi(),
 	makeImportsApi(),
 	makeBackupsApi(),
 	makeUploadsApi(),
 	makePluginsApi(),
 	makeAccountApi(),
-	makeAssistantApi(),
-	makeIntegrationsApi(),
-	makeNotificationsApi(),
-	makeOAuthConnectionsApi(),
 	makeLiveUpdatesApi(),
-	makeEntityProvidersApi(),
 	makeEntityWatchService(),
-	makePluginInstallationsApi(),
-	makeReleaseNotesApi(),
 );

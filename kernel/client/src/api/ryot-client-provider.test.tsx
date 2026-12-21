@@ -18,7 +18,6 @@ import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.t
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import {
-	ApplicationRouteStubs,
 	catalog,
 	ClientPageSessionsRouteStubs,
 	DeviceRouteStubs,
@@ -31,8 +30,8 @@ import {
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
-	PagesApiRouteStubs,
 	ProviderAddRouteStubs,
+	RouteApiStubs,
 	server,
 	ServerStub,
 	StorageStubLayer,
@@ -46,7 +45,7 @@ const makeRuntime = () =>
 		Layer.mergeAll(
 			KernelApiTestLayer,
 			ClientPageSessionsRouteStubs,
-			ApplicationRouteStubs,
+			RouteApiStubs,
 			DeviceRouteStubs,
 			ImportsRouteStubs,
 			InstanceAdminRouteStubs,
@@ -55,7 +54,6 @@ const makeRuntime = () =>
 			makePublicApiStub(),
 			makeUserSettingsStub(),
 			NotificationChannelRouteStubs,
-			PagesApiRouteStubs,
 			ProviderAddRouteStubs,
 			ManagedAssetRouteStubs,
 			ServerStub,

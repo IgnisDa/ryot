@@ -26,10 +26,10 @@ import { Effect, Layer } from "effect";
 
 import type { AccountApi } from "#/api/account";
 import { ServerOrigin } from "#/api/origin";
-import { PagesApi } from "#/api/pages";
 import {
+	type AuthenticatedApiOverrides,
 	makeAccountApi,
-	makeApplicationsApi,
+	makeAuthenticatedApiStub,
 	makeInstanceAdminApi,
 	makePluginsApi,
 } from "#/api/ports.test-layer";
@@ -176,16 +176,6 @@ export const arrangement: typeof ApplicationArrangement.Type = {
 		},
 	],
 };
-
-export const makeApplicationRouteStubs = (
-	overrides: Parameters<typeof makeApplicationsApi>[0] = {},
-) =>
-	Layer.merge(
-		makeApplicationsApi({ arrangement: () => Effect.succeed(arrangement), ...overrides }),
-		SetupChanges.layer,
-	);
-
-export const ApplicationRouteStubs = makeApplicationRouteStubs();
 
 export const authenticated = {
 	status: "authenticated",
@@ -519,7 +509,7 @@ export const clientCompositionDocument = (
 	},
 });
 
-export const PagesApiRouteStubs = Layer.succeed(PagesApi, {
+const pageEndpoints = {
 	checkFreshness: () => Effect.succeed({ current: true }),
 	document: (_scope, request) =>
 		Effect.succeed(clientCompositionDocument(request.payload.identity.compositionHash)),
@@ -531,7 +521,19 @@ export const PagesApiRouteStubs = Layer.succeed(PagesApi, {
 			? Effect.die("not used")
 			: Effect.succeed(preparePluginPage(target));
 	},
-});
+} satisfies AuthenticatedApiOverrides["pages"];
+
+export const makeRouteApiStubs = (overrides: AuthenticatedApiOverrides = {}) =>
+	Layer.merge(
+		makeAuthenticatedApiStub({
+			...overrides,
+			pages: { ...pageEndpoints, ...overrides.pages },
+			applications: { arrangement: () => Effect.succeed(arrangement), ...overrides.applications },
+		}),
+		SetupChanges.layer,
+	);
+
+export const RouteApiStubs = makeRouteApiStubs();
 
 export const ClientPageSessionsRouteStubs = Layer.succeed(ClientPageFreshness, {
 	check: () => Effect.succeed(true),
