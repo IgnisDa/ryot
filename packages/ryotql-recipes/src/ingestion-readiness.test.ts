@@ -25,76 +25,88 @@ const script = (slug: string, keys: ReadonlyArray<string> = []) => ({
 });
 
 it("uses the same catalog snapshot for unconditional and settings-selected import readiness", () => {
-	const data = {
-		sources: rowsResult(
-			[
-				{
-					packageId,
-					id: "source",
-					slug: "source",
-					exportHelp: null,
-					isStartable: true,
-					pluginScope: "user",
-					workflowSlug: "import",
-					pluginId: owner.pluginId,
-					missingPluginConfigKeys: [],
-					requiredPluginConfigKeys: [],
-					installationId: "installation",
-					name: { key: "test.source", namespace: "plugin-1" },
-					description: { key: "test.source", namespace: "plugin-1" },
-					plan: {
-						selections: { collector: { field: "mode", cases: { api: "api", export: "export" } } },
-					},
-					inputSchema: {
-						unknownKeys: "strict",
-						fields: {
-							mode: {
-								type: "enum",
-								label: "Mode",
-								description: "Mode",
-								defaultValue: "export",
-								choices: { kind: "static", values: [{ value: "api" }, { value: "export" }] },
-							},
-						},
-					},
-					readinessMetadata: {
-						oauthProviders: [],
-						availableConfigKeys: [],
-						workflows: [{ slug: "import", scriptSlug: "root" }],
-						scripts: [
-							{
-								...script("root"),
-								executableDependencies: [
-									{
-										slug: "api",
-										kind: "operation",
-										selection: { key: "api", id: "collector", stage: "settings" },
-									},
-									{
-										slug: "export",
-										kind: "operation",
-										selection: { key: "export", id: "collector", stage: "settings" },
-									},
-								],
-							},
-							script("api", ["token"]),
-							script("export"),
-						],
-					},
+	const sourceRow = {
+		packageId,
+		id: "source",
+		slug: "source",
+		exportHelp: null,
+		isStartable: true,
+		pluginScope: "user",
+		workflowSlug: "import",
+		pluginId: owner.pluginId,
+		missingPluginConfigKeys: [],
+		requiredPluginConfigKeys: [],
+		installationId: "installation",
+		name: { key: "test.source", namespace: "plugin-1" },
+		description: { key: "test.source", namespace: "plugin-1" },
+		plan: { selections: { collector: { field: "mode", cases: { api: "api", export: "export" } } } },
+		inputSchema: {
+			unknownKeys: "strict",
+			fields: {
+				mode: {
+					type: "enum",
+					label: "Mode",
+					description: "Mode",
+					defaultValue: "export",
+					choices: { kind: "static", values: [{ value: "api" }, { value: "export" }] },
 				},
+			},
+		},
+		readinessMetadata: {
+			oauthProviders: [],
+			availableConfigKeys: [],
+			workflows: [{ slug: "import", scriptSlug: "root" }],
+			scripts: [
+				{
+					...script("root"),
+					executableDependencies: [
+						{
+							slug: "api",
+							kind: "operation",
+							selection: { key: "api", id: "collector", stage: "settings" },
+						},
+						{
+							slug: "export",
+							kind: "operation",
+							selection: { key: "export", id: "collector", stage: "settings" },
+						},
+					],
+				},
+				script("api", ["token"]),
+				script("export"),
 			],
-			{ limit: 1, hasMore: false, nextCursor: null },
-		),
+		},
 	};
-	expect(
-		Result.getOrThrow(bindRecipe(importSourcesRecipe, { limit: 1 }).decode({ data })).items[0]
-			?.readiness,
-	).toEqual({ plan: null, ready: true, blockReasons: [] });
+	const foreignPluginId = PluginId.make("foreign-owner");
 	const snapshot = Result.getOrThrow(
-		bindRecipe(importSourcesRecipe, { limit: 1 }).decode({ data }),
+		bindRecipe(importSourcesRecipe, { limit: 2 }).decode({
+			data: {
+				sources: rowsResult(
+					[
+						sourceRow,
+						{
+							...sourceRow,
+							id: "foreign-source",
+							packageId: "test/other",
+							pluginId: foreignPluginId,
+						},
+					],
+					{ limit: 2, hasMore: false, nextCursor: null },
+				),
+			},
+		}),
 	);
-	const source = snapshot.items[0];
+	const [source, foreignSource] = snapshot.items;
 	assert(source);
+	expect(source.id).toBe("source");
+	expect(source.readiness).toEqual({ plan: null, ready: true, blockReasons: [] });
+	assert(foreignSource);
+	expect(foreignSource.id).toBe("foreign-source");
+	expect(foreignSource.readiness).toEqual({ plan: null, ready: true, blockReasons: [] });
+	expect(foreignSource.reference).toEqual({
+		slug: "source",
+		owner: { kind: "plugin", pluginId: foreignPluginId },
+	});
 	expect(evaluateImportSourceReadiness(source, { mode: undefined })).toEqual({
 		ready: true,
 		blockReasons: [],
@@ -106,36 +118,6 @@ it("uses the same catalog snapshot for unconditional and settings-selected impor
 	expect(
 		evaluateImportSourceReadiness({ ...source, isStartable: false }, { mode: "export" }).ready,
 	).toBe(false);
-	const first = data.sources.items[0];
-	assert(first);
-	const foreignPluginId = PluginId.make("foreign-owner");
-	const decoded = Result.getOrThrow(
-		bindRecipe(importSourcesRecipe, { limit: 2 }).decode({
-			data: {
-				sources: rowsResult(
-					[
-						first,
-						{ ...first, id: "foreign-source", packageId: "test/other", pluginId: foreignPluginId },
-					],
-					{ limit: 2, hasMore: false, nextCursor: null },
-				),
-			},
-		}),
-	);
-	expect(
-		decoded.items.map(({ id, readiness }) => ({
-			id,
-			ready: readiness.ready,
-			blockReasons: readiness.blockReasons,
-		})),
-	).toEqual([
-		{ ready: true, id: "source", blockReasons: [] },
-		{ ready: true, blockReasons: [], id: "foreign-source" },
-	]);
-	expect(decoded.items[1]?.reference).toEqual({
-		slug: "source",
-		owner: { kind: "plugin", pluginId: foreignPluginId },
-	});
 });
 
 it("matches selected OAuth connections to their settings field, provider and integration binding", () => {

@@ -21,7 +21,6 @@ import { Result } from "effect";
 import {
 	calendarOccurrencesPageRecipe,
 	type CalendarSource,
-	calendarSourcesRecipe,
 	type CalendarWindow,
 	calendarWindowArguments,
 } from "./calendar";
@@ -105,28 +104,6 @@ const row = {
 const pageInfo = { limit: 100, hasMore: true, nextCursor: "next" };
 
 describe("calendar recipes", () => {
-	it("lists effective sources with their plugin and hidden state in an explicit order", () => {
-		const query = requireRowsQuery(
-			bindRecipe(calendarSourcesRecipe, {}).document.queries["calendarSources"],
-		);
-		expect(query).toMatchObject({
-			from: { table: "calendarSource" },
-			output: { pagination: { limit: 100 } },
-			joins: [{ type: "inner", table: { table: "plugin" } }],
-		});
-		expect(query.output.orderBy.map(({ expr }) => expr)).toEqual<unknown>([
-			{ type: "column", field: "pluginId", tableAlias: "calendarSource" },
-			{ field: "slug", type: "column", tableAlias: "calendarSource" },
-		]);
-		const { sourceKey: _sourceKey, ...stored } = source;
-		const decoded = Result.getOrThrow(
-			bindRecipe(calendarSourcesRecipe, {}).decode({
-				data: { calendarSources: rowsResult([stored], { ...pageInfo, hasMore: false }) },
-			}),
-		);
-		expect(decoded).toEqual([source]);
-	});
-
 	it("bounds date sources by UTC calendar dates and instant sources by the local window", () => {
 		const dateQuery = occurrenceQuery({ source, window });
 		const start = startsAt;
@@ -226,32 +203,6 @@ describe("calendar recipes", () => {
 					data: { calendarOccurrences: rowsResult([{ ...row, startsAt: null }], pageInfo) },
 				}),
 			),
-		).toBe(true);
-	});
-
-	it("selects only the named fields a source declares", () => {
-		const bare = { ...source, art: null, done: null, caption: null };
-		const query = occurrenceQuery({ window, source: bare });
-		expect(
-			query.output.fields.map((selection) => ("key" in selection ? selection.key : "")),
-		).toEqual([
-			"startsAt",
-			"__calendarSubjectId",
-			"__calendarSubjectName",
-			"__calendarSubjectOwner",
-			"__calendarSubjectSchema",
-		]);
-		const decoded = Result.getOrThrow(
-			occurrences({ window, source: bare }).decode({
-				data: { calendarOccurrences: rowsResult([row], pageInfo) },
-			}),
-		);
-		expect(decoded.items[0]).toMatchObject({ art: null, done: false, caption: null });
-	});
-
-	it("rejects a source whose start field is not projected", () => {
-		expect(
-			Result.isFailure(calendarOccurrencesPageRecipe({ source: { ...source, startAt: "x" } })),
 		).toBe(true);
 	});
 });

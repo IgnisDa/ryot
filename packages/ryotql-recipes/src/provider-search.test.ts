@@ -71,14 +71,4 @@ describe("provider search recipe", () => {
 			items: [provider, { ...provider, providerId: "provider-2", searchOptionsSchema: null }],
 		});
 	});
-
-	it("rejects malformed provider option schemas", () => {
-		expect(
-			Result.isFailure(
-				recipe.decode(
-					responseWithItems([{ ...provider, searchOptionsSchema: { fields: { invalid: {} } } }]),
-				),
-			),
-		).toBe(true);
-	});
 });

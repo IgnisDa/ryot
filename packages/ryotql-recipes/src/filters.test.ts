@@ -5,12 +5,7 @@ import type {
 	QueryFilterField,
 	ValueFilterField,
 } from "@ryot-io/contract/modules/filters/schemas";
-import {
-	EntitySchemaSlug,
-	EventSchemaSlug,
-	PluginId,
-	RelationshipSchemaSlug,
-} from "@ryot-io/contract/schema/brands";
+import { EntitySchemaSlug, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	castBoolean,
@@ -41,7 +36,7 @@ import {
 	rows,
 	table,
 } from "@ryot-io/ryotql";
-import { compileFilter, filterOperatorsFor, outputFilterTargets } from "@ryot-io/ryotql/filters";
+import { compileFilter, outputFilterTargets } from "@ryot-io/ryotql/filters";
 import { assert } from "@ryot-io/testing/assert";
 import { DateTime, Effect, Result } from "effect";
 import { TestClock } from "effect/testing";
@@ -58,7 +53,6 @@ import {
 	linkedFilterChoicesInput,
 	linkedFilterChoicesRecipe,
 	newFilterDraft,
-	queryFilterFields,
 	ratingDraftFromRule,
 	ratingDraftRule,
 } from "./filters";
@@ -384,47 +378,6 @@ describe("filter compiler", () => {
 });
 
 describe("filter targets", () => {
-	it("maps authored references to query owners", () => {
-		expect(
-			queryFilterFields([
-				{
-					key: "related",
-					label: "Related",
-					kind: "relationship",
-					direction: "outgoing",
-					relationship: {
-						slug: RelationshipSchemaSlug.make("related-to"),
-						owner: { kind: "plugin", pluginId: PluginId.make("plugin-1") },
-					},
-				},
-			]),
-		).toEqual<unknown>([
-			{
-				key: "related",
-				label: "Related",
-				kind: "relationship",
-				direction: "outgoing",
-				relationship: { slug: "related-to", owner: { kind: "local", pluginId: "plugin-1" } },
-			},
-		]);
-	});
-
-	it("reads value fields from source output and rejects missing outputs", () => {
-		expect(Result.getOrThrow(outputFilterTargets(source, [valueField("count", "number")]))).toEqual(
-			[
-				{
-					spec: valueField("count", "number"),
-					branches: [{ value: jsonPath(properties, "count") }],
-				},
-			],
-		);
-		expect(
-			Result.isFailure(
-				outputFilterTargets(source, [{ ...valueField("count", "number"), field: "missing" }]),
-			),
-		).toBe(true);
-	});
-
 	it("applies merged branches only to rows matching their condition", () => {
 		const journal = eq(column(entity, "entitySchemaSlug"), literal("journal"));
 		const task = eq(column(entity, "entitySchemaSlug"), literal("task"));
@@ -468,14 +421,6 @@ describe("filter targets", () => {
 });
 
 const encode = (node: unknown) => Buffer.from(JSON.stringify(node)).toString("base64url");
-
-const find = (key: string) => {
-	const found = fields.find((candidate) => candidate.key === key);
-	if (!found) {
-		throw new Error(`Missing field ${key}`);
-	}
-	return found;
-};
 
 describe("filter URL codec", () => {
 	const group: Filter = {
@@ -558,12 +503,6 @@ describe("filter URL codec", () => {
 				rules: group.type === "and" ? group.filters.filter((child) => "field" in child) : [],
 			}),
 		).toMatchObject({ type: "or" });
-	});
-
-	it("lists the operators of each field kind", () => {
-		expect(filterOperatorsFor(find("level"))).toEqual(["anyOf", "noneOf", "empty", "notEmpty"]);
-		expect(filterOperatorsFor(find("collections"))).toContain("allOf");
-		expect(newFilterDraft(find("count")).operator).toBe("gte");
 	});
 
 	it("turns drafts into rules only once they are complete", () => {

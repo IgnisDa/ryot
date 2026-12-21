@@ -43,23 +43,6 @@ const sorted = (expression: ScalarExpression): { readonly browse: EntitySchemaBr
 
 const issue = (...fields: readonly BrowseField[]) => browseIssue({ fields });
 
-it("accepts read-only expressions whose kind matches the declared type", () => {
-	expect(issue(rating)).toBeUndefined();
-	expect(
-		issue({
-			kind: "sort",
-			key: "named",
-			expression: column(subject, "name"),
-			sort: {
-				label: text("name"),
-				ascending: text("a-z"),
-				descending: text("z-a"),
-				defaultDirection: "asc",
-			},
-		}),
-	).toBeUndefined();
-});
-
 it("rejects malformed, reserved and duplicate keys", () => {
 	expect(issue({ ...rating, key: "user-rating" })).toBe(
 		"browse field key 'user-rating' must be camelCase letters and digits",

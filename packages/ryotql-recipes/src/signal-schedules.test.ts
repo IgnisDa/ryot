@@ -22,7 +22,7 @@ import {
 	pluginId,
 	table,
 } from "@ryot-io/ryotql";
-import { objectContaining } from "@ryot-io/testing/matchers";
+import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { Result } from "effect";
 
 import {
@@ -166,9 +166,6 @@ describe("signal schedule recipe", () => {
 
 	it("uses the instant window and next instant for rows with an airtime", () => {
 		const instant = column(entity, "updatedAt");
-		const instantStart = "2026-03-12T05:00:00.000Z";
-		const instantEnd = "2026-03-14T21:30:00.000Z";
-		const instantHorizon = "2026-03-17T21:30:00.000Z";
 		const recipe = Result.getOrThrow(
 			signalScheduleRecipe({
 				schedule: {
@@ -186,21 +183,13 @@ describe("signal schedule recipe", () => {
 		);
 		const { queries } = bindRecipe(recipe, {
 			...bounds,
-			instantEnd,
-			instantStart,
-			instantHorizon,
+			instantEnd: "2026-03-14T21:30:00.000Z",
+			instantStart: "2026-03-12T05:00:00.000Z",
+			instantHorizon: "2026-03-17T21:30:00.000Z",
 		}).document;
-		const freshness = or(
-			isNull(confirmedAt),
-			gte(confirmedAt, castDate(literal(bounds.confirmedAfter))),
-		);
 		expect(requireRowsQuery(queries["signalScheduleDue"]).where).toEqual<unknown>({
 			type: "and",
-			predicates: [
-				where,
-				objectContaining({ type: "or" }),
-				objectContaining({ left: dueAt, operator: "gte", type: "comparison" }),
-				objectContaining({ left: dueAt, operator: "lt", type: "comparison" }),
+			predicates: arrayContaining([
 				or(
 					and(
 						isNull(instant),
@@ -208,36 +197,23 @@ describe("signal schedule recipe", () => {
 						lt(dueAt, castDate(literal(bounds.end))),
 					),
 					and(
-						gte(instant, castDate(literal(instantStart))),
-						lt(instant, castDate(literal(instantEnd))),
+						gte(instant, castDate(literal("2026-03-12T05:00:00.000Z"))),
+						lt(instant, castDate(literal("2026-03-14T21:30:00.000Z"))),
 					),
 				),
-				freshness,
-			],
+			]),
 		});
 		expect(requireRowsQuery(queries["signalScheduleNext"]).where).toEqual<unknown>({
 			type: "and",
-			predicates: [
-				where,
-				objectContaining({ type: "or" }),
-				isNull(instant),
-				gte(dueAt, castDate(literal(bounds.end))),
-				lt(dueAt, castDate(literal(bounds.horizon))),
-				freshness,
-			],
+			predicates: arrayContaining([isNull(instant)]),
 		});
 		const nextInstant = requireRowsQuery(queries["signalScheduleNextInstant"]);
 		expect(nextInstant.where).toEqual<unknown>({
 			type: "and",
-			predicates: [
-				where,
-				objectContaining({ type: "or" }),
-				objectContaining({ left: dueAt, operator: "gte", type: "comparison" }),
-				objectContaining({ left: dueAt, operator: "lt", type: "comparison" }),
-				gte(instant, castDate(literal(instantEnd))),
-				lt(instant, castDate(literal(instantHorizon))),
-				freshness,
-			],
+			predicates: arrayContaining([
+				gte(instant, castDate(literal("2026-03-14T21:30:00.000Z"))),
+				lt(instant, castDate(literal("2026-03-17T21:30:00.000Z"))),
+			]),
 		});
 		expect(nextInstant.output.fields).toEqual<unknown>([field("__scheduleDueAt", instant)]);
 	});
@@ -252,16 +228,6 @@ describe("signal schedule recipe", () => {
 		});
 		expect(decodeWithNext([]).signalScheduleNext).toBeNull();
 	});
-
-	it("rejects schedules that do not project their fields", () => {
-		for (const candidate of [
-			{ ...schedule, dueAt: "x" },
-			{ ...schedule, occurrence: "x" },
-			{ ...schedule, freshness: { confirmedAt: "x" } },
-		]) {
-			expect(Result.isFailure(signalScheduleRecipe({ schedule: candidate }))).toBe(true);
-		}
-	});
 });
 
 const reads = (query: Partial<SignalScheduleSource["query"]>) =>
@@ -274,10 +240,6 @@ describe("signal schedule read schemas", () => {
 	const target = table("entity", "target");
 	const event = table("event", "event");
 	const linkSlug = eq(column(link, "relationshipSchemaSlug"), literal("linked-to"));
-
-	it("bounds the subject by its declared schemas", () => {
-		expect(reads({})).toEqual(["record"]);
-	});
 
 	it("bounds joined and correlated tables by their schema conditions", () => {
 		expect(

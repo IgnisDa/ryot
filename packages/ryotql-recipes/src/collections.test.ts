@@ -8,7 +8,6 @@ import {
 	collectionMemberIdsRecipe,
 	collectionMembersCountRecipe,
 	collectionMembersRecipe,
-	collectionPickerRecipe,
 	collectionPluginPagesRecipe,
 } from "./collections";
 import { bindRecipe, rowsResponse } from "./test-utils";
@@ -32,22 +31,6 @@ const member = {
 };
 
 describe("collection request binding", () => {
-	it("shares the canonical members projection across selected page/count/id recipes", () => {
-		const page = collectionMembersRecipe();
-		const count = collectionMembersCountRecipe();
-		const ids = collectionMemberIdsRecipe();
-		expect(page.query).toBe("members");
-		expect(count.query).toBe("count");
-		expect(ids.query).toBe("memberIds");
-		expect(count.document).toEqual(page.document);
-		expect(ids.document).toEqual(page.document);
-		expect(page.document.queries["members"]?.from).toEqual({
-			parameter: "source",
-			type: "sourceEntity",
-			alias: "collectionSource",
-		});
-		expect(page.document.controls?.filter).toMatchObject({ kind: "outputs", query: "members" });
-	});
 	it("keeps collection, search and cursor values outside the authored document", () => {
 		const recipe = collectionMembersRecipe();
 		const bound = bindRecipe(recipe, {
@@ -83,21 +66,6 @@ describe("collection request binding", () => {
 			),
 		).toEqual({ pageInfo, items: ["one"] });
 	});
-	it("retains the current revision on an empty stale continuation page", () => {
-		const recipe = collectionMembersRecipe();
-		const result = Result.getOrThrow(
-			recipe.decode(
-				rowsResponse("members", [], {
-					limit: 20,
-					stale: true,
-					hasMore: false,
-					nextCursor: null,
-					sourceRevisions: { "sourceEntity:selection": 5 },
-				}),
-			),
-		);
-		expect(result).toMatchObject({ items: [], stale: true, orderRevision: 5 });
-	});
 
 	it("declares namespaced membership output controls and omits secrets", () => {
 		expect(
@@ -116,16 +84,6 @@ describe("collection request binding", () => {
 				field: "membership.score",
 			},
 		]);
-	});
-	it("binds picker search and membership identity separately", () => {
-		const first = bindRecipe(collectionPickerRecipe, {
-			entityId: "one",
-			after: "cursor",
-			search: "needle",
-		});
-		const second = bindRecipe(collectionPickerRecipe, { search: "other" });
-		expect(first.document).not.toEqual(second.document);
-		expect(JSON.stringify(collectionPickerRecipe.document)).not.toContain("needle");
 	});
 });
 

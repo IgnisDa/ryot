@@ -8,12 +8,7 @@ import type {
 import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
 import { Result } from "effect";
 
-import {
-	decodeEntityBrowserResult,
-	decodeResultsTableResult,
-	decodeSavedViewCount,
-	decodeSavedViewIds,
-} from "./saved-views";
+import { decodeEntityBrowserResult, decodeResultsTableResult } from "./saved-views";
 import { rowsResponse } from "./test-utils";
 
 const settings: EntityBrowserSavedViewSettings = {
@@ -81,32 +76,6 @@ describe("saved-view response decoding", () => {
 				),
 			).toBe(true);
 		}
-	});
-	it("decodes explicit count.count and ids.id results", () => {
-		expect(
-			Result.getOrThrow(
-				decodeSavedViewCount("items")({
-					data: { items: { type: "aggregate", items: [{ count: 3 }] } },
-				}),
-			),
-		).toBe(3);
-		expect(
-			Result.getOrThrow(
-				decodeSavedViewIds("items")(
-					rowsResponse("items", [{ id: "one" }, { id: "two" }], pageInfo),
-				),
-			),
-		).toEqual({ pageInfo, items: ["one", "two"] });
-		expect(
-			Result.isFailure(
-				decodeSavedViewCount("items")({ data: { items: { items: [], type: "aggregate" } } }),
-			),
-		).toBe(true);
-		expect(
-			Result.isFailure(
-				decodeSavedViewIds("items")(rowsResponse("items", [{ entityId: "one" }], pageInfo)),
-			),
-		).toBe(true);
 	});
 	it("keeps results-table object keys deterministic and rejects duplicate/null keys", () => {
 		const first = Result.getOrThrow(

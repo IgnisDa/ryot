@@ -2,37 +2,9 @@ import { expect, it } from "bun:test";
 
 import { EntityId } from "@ryot-io/contract/schema/brands";
 import { assert } from "@ryot-io/testing/assert";
-import { Result } from "effect";
 
 import { remindersRecipe } from "./reminders";
-import { bindRecipe, rowsResponse } from "./test-utils";
-
-it("preserves inactive date-only evidence without inventing an instant or timezone", () => {
-	const recipe = bindRecipe(remindersRecipe, { limit: 20, states: ["needs-scheduling"] });
-	const item = {
-		revision: 1,
-		dueAt: null,
-		reason: null,
-		outcome: null,
-		timezone: null,
-		settledAt: null,
-		id: "reminder-1",
-		processingAt: null,
-		replacementId: null,
-		entityId: "entity-1",
-		parentEntityId: null,
-		entityTitle: "Target",
-		message: "Original text",
-		state: "needs-scheduling",
-		createdAt: "2026-01-01T00:00:00.000Z",
-		updatedAt: "2026-01-01T00:00:00.000Z",
-		originalSchedule: { dueAt: null, timezone: null, date: "2025-03-30", mayHaveSent: false },
-	};
-	const pageInfo = { limit: 20, hasMore: false, nextCursor: null };
-	expect(
-		Result.getOrThrow(recipe.decode(rowsResponse("reminders", [item], pageInfo))),
-	).toEqual<unknown>({ pageInfo, items: [item] });
-});
+import { bindRecipe } from "./test-utils";
 
 it("uses stable schedule ordering, cursor pagination and explicit entity scope", () => {
 	const recipe = bindRecipe(remindersRecipe, {

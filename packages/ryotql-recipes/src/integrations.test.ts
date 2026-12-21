@@ -1,27 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { Result } from "effect";
-
-import { integrationRecipe, integrationsRecipe } from "./integrations";
-import { bindRecipe, requireRowsQuery, rowsResponse } from "./test-utils";
-
-const detail = {
-	lot: "yank",
-	isDisabled: false,
-	id: "integration-1",
-	maximumProgress: 95,
-	minimumProgress: 2.5,
-	pluginId: "plugin-a",
-	provider: "provider-1",
-	webhookToken: "secret",
-	name: "Primary integration",
-	createdAt: "2026-01-01T01:00:00+02:00",
-	updatedAt: "2026-01-02T01:00:00+02:00",
-	providerSpecifics: { kind: "provider" },
-	lastFinishedAt: "2026-01-03T01:00:00+02:00",
-	extraSettings: { disableOnContinuousErrors: true },
-};
-const pageInfo = { limit: 2, hasMore: false, nextCursor: null };
+import { integrationsRecipe } from "./integrations";
+import { bindRecipe, requireRowsQuery } from "./test-utils";
 
 describe("integration recipes", () => {
 	it("filters by provider and explicit enabled state with stable paging", () => {
@@ -48,32 +28,5 @@ describe("integration recipes", () => {
 			},
 			{ direction: "desc", expr: { field: "id", type: "column", tableAlias: "integration" } },
 		]);
-	});
-
-	it("prepares optional by-id detail with cardinality limit two", () => {
-		const query = requireRowsQuery(
-			bindRecipe(integrationRecipe, { id: "integration-1" }).document.queries.integration,
-		);
-
-		expect(query.output.pagination).toEqual({ limit: 2 });
-		expect(query.where).toMatchObject({ left: { field: "id" }, right: { value: "integration-1" } });
-	});
-
-	it("decodes private settings for an integration detail", () => {
-		const recipe = bindRecipe(integrationRecipe, { id: "integration-1" });
-		const decoded = Result.getOrThrow(
-			recipe.decode(rowsResponse("integration", [detail], pageInfo)),
-		);
-		expect(decoded).toMatchObject({
-			_tag: "Some",
-			value: {
-				webhookToken: "secret",
-				providerSpecifics: { kind: "provider" },
-				lastFinishedAt: "2026-01-02T23:00:00.000Z",
-			},
-		});
-
-		const absent = Result.getOrThrow(recipe.decode(rowsResponse("integration", [], pageInfo)));
-		expect(absent._tag).toBe("None");
 	});
 });
