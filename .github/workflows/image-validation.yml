@@ -40,7 +40,9 @@ jobs:
         if: matrix.shard == 1 && contains(format(' {0} ', inputs.integration-filters), ' --filter=@ryot-io/sandbox ')
         env:
           RYOT_VERSION: ${{ inputs.build-version }}
-        run: bash infrastructure/images/run.sh bun run --cwd kernel/sandbox test:native
+        run: >-
+          bash infrastructure/images/run.sh
+          bun turbo run test:native --filter=@ryot-io/sandbox
       - name: Test the Bun sandbox integration shard
         if: contains(format(' {0} ', inputs.integration-filters), ' --filter=@ryot-io/sandbox ')
         env:
