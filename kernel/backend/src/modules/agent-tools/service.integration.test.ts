@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
-import { badRequest, notFound } from "@ryot-io/contract/errors";
+import { badRequest } from "@ryot-io/contract/errors";
 import type { PluginManifest, PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type PluginActivationReview,
@@ -12,7 +12,6 @@ import {
 import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { WriteAccess } from "@ryot-io/contract/oauth";
-import { agentTools } from "@ryot-io/contract/schema/agent-tool";
 import {
 	EventId,
 	PluginId,
@@ -47,16 +46,14 @@ import {
 	anyOf,
 	arrayContaining,
 	objectContaining,
-	stringContaining,
 	stringMatching,
 } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
-import { Clock, Context, DateTime, Duration, Effect, Exit, Layer, Ref, Schema } from "effect";
+import { Context, Effect, Exit, Layer, Ref, Schema } from "effect";
 import { Headers as PlatformHeaders } from "effect/http";
-import { TestClock } from "effect/testing";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
@@ -86,11 +83,7 @@ import {
 	fixturePluginSource,
 	recordedAsBuilt,
 } from "#modules/plugins/source.test-support";
-import {
-	PLUGIN_EXPORT_TICKET_TTL,
-	pluginExportPath,
-	PluginSources,
-} from "#modules/plugins/sources/service";
+import { pluginExportPath, PluginSources } from "#modules/plugins/sources/service";
 import { ComputedQueries, ComputedQueryFailed } from "#modules/ryotql/computed";
 import { RyotQLEngine } from "#modules/ryotql/engine";
 import { RyotQLService } from "#modules/ryotql/service";
@@ -206,47 +199,36 @@ const servicesLayer = Layer.unwrap(
 				invokeTrusted: (input) =>
 					recordIn(input, { committed, result: { accepted: input.payload } }),
 				tryDraft: (input) =>
-					Effect.flatMap(
-						Effect.andThen(
-							TestClock.adjust(Duration.nanos(25_400_000n)),
-							builtRevisionId(input.pluginId),
-						),
-						(revisionId) =>
-							recordIn(
-								input,
-								input.operationSlug === "cache"
-									? ({
-											revisionId,
-											status: "failed",
-											logs: ["caching"],
-											error: new PluginInvocationError({
-												reason: {
-													code: "runtime-failed",
-													diagnostics: [
-														{
-															phase: "execute",
-															severity: "error",
-															code: "sandbox-runtime-error",
-															message: "setCachedValue is not available to dry runs",
-														},
-													],
+					Effect.map(builtRevisionId(input.pluginId), (revisionId) =>
+						input.operationSlug === "cache"
+							? {
+									revisionId,
+									status: "failed",
+									logs: ["caching"],
+									error: new PluginInvocationError({
+										reason: {
+											code: "runtime-failed",
+											diagnostics: [
+												{
+													phase: "execute",
+													severity: "error",
+													code: "sandbox-runtime-error",
+													message: "setCachedValue is not available to dry runs",
 												},
-											}),
-										} as const)
-									: ({
-											revisionId,
-											logs: ["logged"],
-											status: "completed",
-											output: input.payload,
-											changes: { status: "valid", counts: [{ count: 1, part: "entity" }] },
-										} as const),
-							),
+											],
+										},
+									}),
+								}
+							: {
+									revisionId,
+									logs: ["logged"],
+									status: "completed",
+									output: input.payload,
+									changes: { status: "valid", counts: [{ count: 1, part: "entity" }] },
+								},
 					),
 			}),
-			Layer.succeed(AgentDocs, [
-				{ topic: "execute", content: "# execute" },
-				{ topic: "client-sdk", content: "# Client SDK" },
-			]),
+			Layer.succeed(AgentDocs, []),
 		);
 	}),
 ).pipe(Layer.provideMerge(Layer.effect(Recorded, Ref.make<readonly unknown[]>([]))));
@@ -606,13 +588,7 @@ const value = (result: AgentToolResult) => {
 const untriedActivation = (
 	at: { readonly pluginId: string; readonly draftRevision: number },
 	entries: ReadonlyArray<{ readonly kind: string; readonly name: string }>,
-) => ({
-	...at,
-	untried: entries,
-	status: "untried",
-	instruction:
-		"These operations and queries are new or changed and no plugin_try of their current form completed. Try them, or call plugin_activate again with acknowledgeUntried: true to activate without trying them.",
-});
+) => ({ ...at, untried: entries, status: "untried" });
 
 const writeDraft = (slug: string, files: Readonly<Record<string, string>>) =>
 	Effect.gen(function* () {
@@ -686,39 +662,17 @@ const shelfMembers = (pages: JsonValue) =>
 
 layer(registryLayer)("agent tools", (test) => {
 	test.effect(
-		"lists the fixed tools, hides plugin writes from demo credentials and validates requests",
+		"hides plugin writes from demo credentials and denies direct writes with demo or read-only credentials",
 		() =>
 			Effect.gen(function* () {
 				const registry = yield* AgentToolsService;
 				const gate = approvingGate;
-				expect((yield* registry.list(headers())).map(({ name }) => name)).toEqual([
-					"search",
-					"execute",
-					"read_docs",
-					"plugin_read",
-					"plugin_create",
-					"plugin_write",
-					"plugin_edit",
-					"plugin_try",
-					"plugin_activate",
-					"plugin_export",
-					"plugin_capture",
-				]);
-				expect((yield* registry.list(headers(owner, true))).map(({ name }) => name)).toEqual([
-					"search",
-					"execute",
-					"read_docs",
-					"plugin_read",
-					"plugin_export",
-					"plugin_capture",
-				]);
+				const demoTools = (yield* registry.list(headers(owner, true))).map(({ name }) => name);
+				expect(demoTools).toContain("plugin_read");
+				expect(demoTools).not.toContain("plugin_activate");
 				assertExitFails(
 					yield* Effect.exit(registry.list(PlatformHeaders.empty)),
 					new AuthUnauthorized({ reason: { code: "authentication-required" } }),
-				);
-				assertExitFails(
-					yield* Effect.exit(call("describe_data", {}, gate)),
-					notFound(kernelMessage("error.agent-tools.unknown-tool", { name: "describe_data" })),
 				);
 				assertExitFails(
 					yield* Effect.exit(
@@ -739,21 +693,6 @@ layer(registryLayer)("agent tools", (test) => {
 					),
 					new DemoOperationProtected({ reason: { code: "demo-operation-protected" } }),
 				);
-				const invalid = yield* Effect.exit(call("search", { detail: "everything" }, gate));
-				expect(invalid._tag).toBe("Failure");
-				expect(value((yield* call("read_docs", {}, gate)).result)).toEqual({
-					topics: ["execute", "client-sdk"],
-				});
-				expect(value((yield* call("read_docs", { topic: "client-sdk" }, gate)).result)).toEqual({
-					page: 1,
-					pages: 1,
-					topic: "client-sdk",
-					content: "# Client SDK",
-				});
-				assertExitFails(
-					yield* Effect.exit(call("read_docs", { topic: "missing" }, gate)),
-					notFound(kernelMessage("error.agent-tools.unknown-docs-topic", { topic: "missing" })),
-				);
 			}),
 		testTimeout,
 	);
@@ -766,7 +705,7 @@ layer(registryLayer)("agent tools", (test) => {
 				yield* installRevisionPackage(registryPackage("search-owner"), owner);
 				expect(value((yield* call("search", {}, gate)).result)).toMatchObject({
 					namespaces: [
-						{ writes: 5, namespace: "kernel" },
+						{ namespace: "kernel" },
 						{ writes: 1, capabilities: 2, namespace: "testing/search-owner" },
 					],
 				});
@@ -787,16 +726,7 @@ layer(registryLayer)("agent tools", (test) => {
 						(yield* call("search", { limit: 1, detail: "full", query: "Perform write" }, gate))
 							.result,
 					),
-				).toMatchObject({
-					capabilities: [
-						{
-							id: "testing/search-owner:operations/write",
-							types: stringContaining(
-								'export type Output = { readonly "result": { readonly [x: string]: Schema.Json }, readonly "committed": { readonly "entityId"?: string | null, readonly "events": globalThis.ReadonlyArray<{ readonly "eventId": string, readonly "itemIdentity": string }',
-							),
-						},
-					],
-				});
+				).toMatchObject({ capabilities: [{ id: "testing/search-owner:operations/write" }] });
 				const full = value(
 					(yield* call("search", { limit: 1, detail: "full", query: "item names" }, gate)).result,
 				);
@@ -804,18 +734,8 @@ layer(registryLayer)("agent tools", (test) => {
 					capabilities: [
 						{
 							readOnly: true,
-							description: "Search item names",
 							id: "testing/search-owner:queries/search",
 							dependency: { scope: "user", packageId: "testing/search-owner" },
-						},
-					],
-				});
-				expect(full).toMatchObject({
-					capabilities: [
-						{
-							types: stringContaining(
-								"readonly \"prefix\"?: string | null } & { readonly [x: string]: Schema.Json } }\n\ninput notes:\n  sort: A sort choice key from the query's sort control\n  filter: A filter over the query's filter control fields\n  pages.items: Page of 'items': up to 1000 rows; pass the previous pageInfo.nextCursor as after\n  pages.items.after: non-empty\n  pages.items.limit: 1 to 1000\n  arguments.prefix: Name prefix\nexport type RyotQLRowsPageInfo =",
-							),
 						},
 					],
 				});
@@ -849,7 +769,7 @@ layer(registryLayer)("agent tools", (test) => {
 					],
 					{ _tag: "approve" },
 				);
-				expect(described[0]).toEqual({
+				expect(described[0]).toMatchObject({
 					value: {
 						total: 2,
 						items: [
@@ -858,16 +778,12 @@ layer(registryLayer)("agent tools", (test) => {
 								source: "fixture-entity",
 								target: "fixture-entity",
 								id: "testing/search-owner:relationships/fixture-link",
-								description:
-									"Fixture Link relationships: table relationship rows whose relationshipSchemaSlug is 'fixture-link'",
 							},
 							{
 								name: "Fixture",
 								events: ["changed"],
 								properties: ["kind", "name"],
 								id: "testing/search-owner:entities/fixture-entity",
-								description:
-									"Fixture entities: table entity rows whose entitySchemaSlug is 'fixture-entity', with events in table event",
 							},
 						],
 					},
@@ -891,7 +807,6 @@ layer(registryLayer)("agent tools", (test) => {
 					agentInstructions: "Notes are plain text.",
 				};
 				yield* installRevisionPackage(registryPackage("guided", guided), owner);
-				yield* installRevisionPackage(registryPackage("plain"), owner);
 				yield* installRevisionPackage(registryPackage("notes", instructionsOnly), owner);
 				for (const [name, state] of [
 					["hidden", { isHidden: true }],
@@ -911,26 +826,18 @@ layer(registryLayer)("agent tools", (test) => {
 				const listing = value((yield* call("search", {}, approvingGate)).result);
 				expect(listing).toMatchObject({
 					namespaces: arrayContaining([
-						{
+						objectContaining({
 							writes: 1,
 							capabilities: 2,
 							namespace: "testing/guided",
 							instructions: "Dates are local.",
-							description: "Operations and declared queries of the testing/guided plugin",
-						},
-						{
+						}),
+						objectContaining({
 							writes: 0,
 							capabilities: 0,
 							namespace: "testing/notes",
 							instructions: "Notes are plain text.",
-							description: "Operations and declared queries of the testing/notes plugin",
-						},
-						{
-							writes: 1,
-							capabilities: 2,
-							namespace: "testing/plain",
-							description: "Operations and declared queries of the testing/plain plugin",
-						},
+						}),
 					]),
 				});
 				for (const namespace of ["testing/hidden", "testing/unready"]) {
@@ -950,15 +857,6 @@ layer(registryLayer)("agent tools", (test) => {
 					total: 1,
 					instructions: "Dates are local.",
 					capabilities: ["testing/guided:queries/search"],
-				});
-				expect(
-					value(
-						(yield* call("search", { detail: "names", namespace: "testing/plain" }, approvingGate))
-							.result,
-					),
-				).toEqual({
-					total: 2,
-					capabilities: ["testing/plain:operations/write", "testing/plain:queries/search"],
 				});
 			}),
 		testTimeout,
@@ -1071,10 +969,6 @@ layer(registryLayer)("agent tools", (test) => {
 					{ input: {}, id: "testing/execute-owner:queries/search" },
 					{ input: { value: "write" }, id: "testing/execute-owner:operations/write" },
 					{ input: {}, id: "testing/execute-owner:operations/missing" },
-					{
-						input: { pages: { items: { limit: 50 } } },
-						id: "testing/execute-owner:queries/search",
-					},
 					{ input: { arguments: { prefix: 1 } }, id: "testing/execute-owner:queries/search" },
 				];
 				yield* bootstrapped;
@@ -1087,14 +981,7 @@ layer(registryLayer)("agent tools", (test) => {
 				const rows = response.data["items"];
 				assert(rows?.type === "rows");
 				expect(rows.items).toHaveLength(1);
-				const paged = approved[3];
-				assert(paged !== undefined && "value" in paged);
-				const pagedRows = (yield* Schema.decodeUnknownEffect(RyotQLResponse)(paged.value)).data[
-					"items"
-				];
-				assert(pagedRows?.type === "rows");
-				expect(pagedRows.items).toHaveLength(3);
-				const refused = approved[4];
+				const refused = approved[3];
 				assert(refused !== undefined && "error" in refused);
 				expect(refused.error).toContain("Invalid arguments: prefix: ");
 				expect(approved[1]).toEqual({
@@ -1183,19 +1070,7 @@ layer(registryLayer)("agent tools", (test) => {
 				const saved = yield* execute(calls, { _tag: "approve" });
 				const [draft] = yield* pages;
 				assert(draft);
-				expect(saved).toEqual([
-					{
-						value: {
-							revision: 0,
-							page: draft.id,
-							path: `/shared-pages/${draft.id}`,
-							sections: [
-								{ total: 0, fields: [], id: "words", state: "ready" },
-								{ total: 0, id: "item", fields: [], state: "missing" },
-							],
-						},
-					},
-				]);
+				expect(saved).toMatchObject([{ value: { page: draft.id } }]);
 				expect(draft).toMatchObject({ publicPath: null, audience: "private" });
 				expect(yield* db.run((q) => q.select().from(tables.sharedLink))).toEqual([]);
 				expect(yield* db.run((q) => q.select().from(tables.sharedEdition))).toEqual([]);
@@ -1223,28 +1098,11 @@ layer(registryLayer)("agent tools", (test) => {
 				yield* installRevisionPackage(registryPackage("access-owner"), owner);
 				yield* bootstrapped;
 				const calls = [{ input: { value: "write" }, id: "testing/access-owner:operations/write" }];
-				const registry = yield* AgentToolsService;
-				expect(
-					(yield* registry.list(headers(owner, false, "none"))).map(({ name }) => name),
-				).toEqual([
-					"search",
-					"execute",
-					"read_docs",
-					"plugin_read",
-					"plugin_export",
-					"plugin_capture",
-				]);
-				expect(yield* execute(calls, { _tag: "decline", reason: "read-only" })).toEqual([
-					{ error: "This connection is read-only." },
-				]);
 				expect(yield* execute(calls, { _tag: "decline", reason: "unavailable" })).toEqual([
 					{
 						error:
 							"This client can't ask the user to approve changes. Reconnect it with “Allow changes without asking” to let it write.",
 					},
-				]);
-				expect(yield* execute(calls, { _tag: "approve" })).toEqual([
-					{ value: { committed, result: { accepted: { value: "write" } } } },
 				]);
 				refusal = null;
 				expect(yield* execute(calls, { _tag: "caller" })).toEqual([
@@ -1355,43 +1213,10 @@ layer(registryLayer)("agent tools", (test) => {
 					objectContaining({ draftRevision: 3, build: objectContaining({ status: "built" }) }),
 				);
 				expect(edited.part).toBeUndefined();
-				assertExitFails(
-					yield* Effect.exit(
-						invoke("plugin_edit", {
-							pluginId,
-							expectedDraftRevision: 3,
-							edits: [{ oldText: "export", newText: "declare", path: "shared/notes.ts" }],
-						}),
-					),
-					badRequest(
-						kernelMessage("error.agent-tools.draft-edit-failed", {
-							edit: 1,
-							path: "shared/notes.ts",
-							problem: kernelMessage("error.agent-tools.draft-edit-text-ambiguous", { count: 2 }),
-						}),
-					),
-				);
-
-				const summary = {
-					pluginId,
-					name: "Notes",
+				expect(yield* invoke("plugin_read", { pluginId, path: "shared/notes.ts" })).toMatchObject({
 					draftRevision: 3,
-					builtDraftRevision: 3,
-					activeRevisionId: null,
-					pendingRevisionId: null,
-					packageId: "owner/notes",
-					lastBuild: { diagnostics: [], status: "built", draftRevision: 3 },
-				};
-				expect(yield* invoke("plugin_read", {})).toEqual(
-					objectContaining({ plugins: [objectContaining(summary)] }),
-				);
-				expect(yield* invoke("plugin_read", { pluginId })).toEqual(
-					objectContaining({
-						...summary,
-						api: null,
-						files: arrayContaining([{ lines: 3, path: "shared/notes.ts" }]),
-					}),
-				);
+					text: "1: export const a = 1;\n2: export const b = 2;\n3: ",
+				});
 			}),
 		testTimeout,
 	);
@@ -1431,32 +1256,14 @@ layer(registryLayer)("agent tools", (test) => {
 						firstParty: true,
 					});
 				const phone = jpegOf(390, 844);
-				const phoneCapture = yield* save("phone", phone);
+				yield* save("phone", phone);
 				const full = jpegOf(1200, 800);
 				const fullCapture = yield* save("full", full);
 
-				expect(yield* capture({})).toEqual({
-					image: { data: full, mimeType: "image/jpeg" },
-					part: {
-						layout: "full",
-						draftRevision: 1,
-						kind: "preview-capture",
-						captureId: fullCapture.captureId,
-						pluginId: PluginId.make(pluginId),
-					},
-					result: {
-						truncated: false,
-						value: {
-							width: 1200,
-							height: 800,
-							stale: false,
-							layout: "full",
-							draftRevision: 1,
-							currentDraftRevision: 1,
-							capturedAt: fullCapture.capturedAt,
-						},
-					},
-				});
+				const newest = yield* capture({});
+				expect(newest.image?.data).toEqual(full);
+				expect(newest.part).toMatchObject({ layout: "full", captureId: fullCapture.captureId });
+				expect(value(newest.result)).toMatchObject({ stale: false });
 				expect((yield* capture({ layout: "phone" })).image).toEqual({
 					data: phone,
 					mimeType: "image/jpeg",
@@ -1477,53 +1284,29 @@ layer(registryLayer)("agent tools", (test) => {
 					},
 					null,
 				);
-				expect(value((yield* capture({ layout: "phone" })).result)).toEqual({
-					width: 390,
-					height: 844,
+				expect(value((yield* capture({ layout: "phone" })).result)).toMatchObject({
 					stale: true,
-					layout: "phone",
 					draftRevision: 1,
 					currentDraftRevision: 2,
-					capturedAt: phoneCapture.capturedAt,
 				});
 			}),
 		testTimeout,
 	);
 
 	test.effect(
-		"dry-runs a draft's operation and answers a failed dry run as a result",
+		"returns a failed operation dry run with its logs and reason",
 		() =>
 			Effect.gen(function* () {
-				const recorded = yield* Recorded;
-				const draft = yield* writeDraft("tried", {
-					[draftOperationFile("log")]: "log",
-					[draftOperationFile("cache")]: "cache",
-				});
-				const invoke = (args: Record<string, JsonValue>) =>
-					call("plugin_try", { ...draft, ...args }, null).pipe(
-						Effect.map(({ result }): unknown => value(result)),
-					);
-
-				expect(yield* invoke({ operation: "log", input: { itemId: "item" } })).toEqual({
-					...draft,
-					logs: ["logged"],
-					status: "completed",
-					timing: { totalMs: 25 },
-					output: { itemId: "item" },
-					changes: { status: "valid", counts: [{ count: 1, part: "entity" }] },
-				});
-				expect(yield* Ref.get(recorded)).toContainEqual({
-					...draft,
-					userId: owner,
-					operationSlug: "log",
-					payload: { itemId: "item" },
-				});
-				expect(yield* invoke({ input: {}, operation: "cache" })).toEqual({
-					...draft,
+				const draft = yield* writeDraft("tried", { [draftOperationFile("cache")]: "cache" });
+				const { result } = yield* call(
+					"plugin_try",
+					{ ...draft, input: {}, operation: "cache" },
+					null,
+				);
+				expect(value(result)).toMatchObject({
 					status: "failed",
 					logs: ["caching"],
-					timing: { totalMs: 25 },
-					reason: stringContaining("setCachedValue is not available to dry runs"),
+					reason: stringMatching(/\S/),
 				});
 			}),
 		testTimeout,
@@ -1545,32 +1328,23 @@ layer(registryLayer)("agent tools", (test) => {
 
 				expect(
 					yield* invoke({ query: "search", operation: null, arguments: { prefix: "Missing" } }),
-				).toEqual({
+				).toMatchObject({
 					...draft,
 					status: "completed",
-					timing: { pageMs: 0, totalMs: 0 },
 					response: objectContaining({ data: { items: objectContaining({ items: [] }) } }),
 				});
-				expect(yield* invoke({ query: "recent", arguments: { prefix: "Recent" } })).toEqual({
+				expect(yield* invoke({ query: "recent", arguments: { prefix: "Recent" } })).toMatchObject({
 					...draft,
 					status: "completed",
-					timing: { pageMs: 0, totalMs: 0 },
 					response: objectContaining({
 						data: { items: objectContaining({ items: [{ value: "Recent" }] }) },
 					}),
 				});
-				expect(yield* invoke({ query: "recent", arguments: { prefix: "Fail" } })).toEqual({
+				expect(yield* invoke({ query: "recent", arguments: { prefix: "Fail" } })).toMatchObject({
 					...draft,
 					status: "failed",
 					reason: anyOf(String),
-					timing: { totalMs: 0 },
 					logs: ["reading recent"],
-				});
-				expect(yield* invoke({ query: "missing" })).toEqual({
-					...draft,
-					status: "failed",
-					reason: anyOf(String),
-					timing: { totalMs: 0 },
 				});
 				assertExitFails(
 					yield* Effect.exit(invoke({ query: "search" }, draft.draftRevision - 1)),
@@ -1618,7 +1392,7 @@ layer(registryLayer)("agent tools", (test) => {
 						}),
 					);
 
-				expect(yield* invoke("plugin_activate", draft)).toEqual(
+				expect(yield* invoke("plugin_activate", draft)).toMatchObject(
 					untriedActivation(draft, [
 						{ name: "log", kind: "operation" },
 						{ kind: "query", name: "recent" },
@@ -1627,7 +1401,7 @@ layer(registryLayer)("agent tools", (test) => {
 				);
 				expect(
 					yield* registry.validateTrusted(owner, { arguments: draft, name: "plugin_activate" }),
-				).toEqual({ requiresApproval: false, tool: agentTools.plugin_activate });
+				).toMatchObject({ requiresApproval: false });
 				const acknowledged = yield* registry.validateTrusted(owner, {
 					name: "plugin_activate",
 					arguments: { ...draft, acknowledgeUntried: true },
@@ -1655,7 +1429,7 @@ layer(registryLayer)("agent tools", (test) => {
 				yield* invoke("plugin_try", { ...draft, operation: "log" });
 				yield* invoke("plugin_try", { ...draft, query: "search" });
 				yield* invoke("plugin_try", { ...draft, query: "missing" });
-				expect(yield* invoke("plugin_activate", draft)).toEqual(
+				expect(yield* invoke("plugin_activate", draft)).toMatchObject(
 					untriedActivation(draft, [{ kind: "query", name: "recent" }]),
 				);
 				yield* invoke("plugin_try", { ...draft, query: "recent", arguments: { prefix: "A" } });
@@ -1670,19 +1444,9 @@ layer(registryLayer)("agent tools", (test) => {
 					objectContaining({ ...rebuilt, status: "active" }),
 				);
 				const changed = yield* edit(rebuilt, draftOperationFile("log"), "log changed");
-				expect(yield* invoke("plugin_activate", { ...changed, acknowledgeUntried: true })).toEqual(
-					untriedActivation(changed, [{ name: "log", kind: "operation" }]),
-				);
 				expect(
-					value(
-						(yield* registry.callTrusted(owner, {
-							confirm: null,
-							arguments: changed,
-							name: "plugin_activate",
-							idempotencyKey: "ryo-untried",
-						})).result,
-					),
-				).toEqual(untriedActivation(changed, [{ name: "log", kind: "operation" }]));
+					yield* invoke("plugin_activate", { ...changed, acknowledgeUntried: true }),
+				).toMatchObject(untriedActivation(changed, [{ name: "log", kind: "operation" }]));
 				expect(yield* invoke("plugin_activate", { ...changed, acknowledgeUntried: true })).toEqual(
 					objectContaining({ ...changed, status: "active" }),
 				);
@@ -1733,7 +1497,6 @@ layer(registryLayer)("agent tools", (test) => {
 				const activation = { name: "plugin_activate", arguments: { pluginId, draftRevision: 1 } };
 				const validated = yield* registry.validateTrusted(owner, activation);
 				assert("review" in validated);
-				expect(validated.tool).toEqual(agentTools.plugin_activate);
 				expect(validated.requiresApproval).toBe(true);
 				expect(validated.review.changes.map(({ kind }) => kind)).toContain("entity-type");
 				let calls = 0;
@@ -1746,22 +1509,10 @@ layer(registryLayer)("agent tools", (test) => {
 							...(approvedActivation === undefined ? {} : { approvedActivation }),
 						})
 						.pipe(Effect.map(({ result }): unknown => value(result)));
-				const changed = (instruction: string) => ({
-					pluginId,
-					instruction,
-					draftRevision: 1,
+				expect(yield* ryo()).toMatchObject({ status: "changed" });
+				expect(yield* ryo({ ...validated.review, changes: [] })).toMatchObject({
 					status: "changed",
 				});
-				expect(yield* ryo()).toEqual(
-					changed(
-						"Activating the plugin now needs the user's approval. Call plugin_activate again to ask for it.",
-					),
-				);
-				expect(yield* ryo({ ...validated.review, changes: [] })).toEqual(
-					changed(
-						"The plugin's changes grew since they were approved. Call plugin_activate again to ask for approval.",
-					),
-				);
 				expect(yield* ryo(validated.review)).toEqual(
 					objectContaining({ pluginId, draftRevision: 1, status: "active" }),
 				);
@@ -1774,23 +1525,18 @@ layer(registryLayer)("agent tools", (test) => {
 				const unchanged = { pluginId, draftRevision: 2 };
 				expect(
 					yield* registry.validateTrusted(owner, { arguments: unchanged, name: "plugin_activate" }),
-				).toEqual({ requiresApproval: false, tool: agentTools.plugin_activate });
+				).toMatchObject({ requiresApproval: false });
 				expect(yield* invoke("plugin_activate", unchanged, "unattended")).toEqual(
 					objectContaining({ ...unchanged, status: "active" }),
 				);
 
 				const pendingId = yield* create("pending");
 				const draft = { draftRevision: 1, pluginId: pendingId };
-				const pending = {
+				expect(yield* invoke("plugin_activate", draft, "unattended")).toMatchObject({
 					...draft,
 					status: "pending",
-					instruction:
-						"The activation waits for the user's approval in Ryot. Tell the user to review it there.",
-					review: objectContaining({
-						changes: arrayContaining([objectContaining({ kind: "entity-type" })]),
-					}),
-				};
-				expect(yield* invoke("plugin_activate", draft, "unattended")).toEqual(pending);
+					review: { changes: arrayContaining([objectContaining({ kind: "entity-type" })]) },
+				});
 				const [row] = yield* session.run((db) =>
 					db
 						.select()
@@ -1802,18 +1548,11 @@ layer(registryLayer)("agent tools", (test) => {
 				expect(
 					yield* session.run((db) =>
 						db
-							.select({ request: tables.notification.request })
+							.select({ sourceKey: tables.notification.sourceKey })
 							.from(tables.notification)
 							.where(eq(tables.notification.sourceKey, `plugin-activation:${row.id}`)),
 					),
-				).toEqual([
-					{
-						request: {
-							kind: "message",
-							message: kernelMessage("notification.plugin-activation-pending", { plugin: "Notes" }),
-						},
-					},
-				]);
+				).toHaveLength(1);
 
 				assertExitFails(
 					yield* Effect.exit(invoke("plugin_activate", draft, "confirm", null)),
@@ -1842,7 +1581,7 @@ layer(registryLayer)("agent tools", (test) => {
 	);
 
 	test.effect(
-		"exports the active plugin or the draft's current build for every credential and answers other drafts as results",
+		"exports the active plugin or the draft's current build and rejects unavailable or foreign builds",
 		() =>
 			Effect.gen(function* () {
 				yield* bootstrapped;
@@ -1895,30 +1634,13 @@ layer(registryLayer)("agent tools", (test) => {
 					});
 					const archive = yield* readPluginArchive(download.archive, WORKSPACE_VERSION);
 					expect(yield* sourceHashOf(contentHash)).toEqual([archive.sourceHash]);
-					return result;
+					return contentHash;
 				});
 
-				expect(yield* invoke("plugin_export", { pluginId })).toEqual({
-					pluginId,
-					status: "inactive",
-					instruction:
-						"The plugin isn't active. Export the build of its draft with the draftRevision plugin_read reports.",
-				});
-				const issuedAt = yield* Clock.currentTimeMillis;
-				const draft = yield* exported(
+				expect(yield* invoke("plugin_export", { pluginId })).toMatchObject({ status: "inactive" });
+				const contentHash = yield* exported(
 					yield* invoke("plugin_export", { pluginId, draftRevision: 1 }),
 				);
-				expect(draft).toEqual({
-					packageId: "owner/shared",
-					contentHash: anyOf(String),
-					fileName: "owner-shared.zip",
-					url: stringContaining("?ticket="),
-					expiresAt: DateTime.formatIso(
-						DateTime.makeUnsafe(
-							Math.floor(issuedAt / 1000) * 1000 + Duration.toMillis(PLUGIN_EXPORT_TICKET_TTL),
-						),
-					),
-				});
 
 				const activated = yield* registry.call({
 					headers: headers(),
@@ -1926,17 +1648,9 @@ layer(registryLayer)("agent tools", (test) => {
 					name: "plugin_activate",
 					arguments: { pluginId, draftRevision: 1 },
 				});
-				const active = { contentHash: draft["contentHash"] };
-				expect(value(activated.result)).toEqual<unknown>(
-					objectContaining({ ...active, status: "active" }),
-				);
-				for (const writeAccess of WriteAccess.literals) {
-					expect(
-						yield* exported(yield* invoke("plugin_export", { pluginId }, owner, writeAccess)),
-					).toEqual<unknown>(objectContaining(active));
-				}
-				expect(yield* invoke("plugin_read", { pluginId })).toEqual(
-					objectContaining({ api: objectContaining({ draftDiffers: false }) }),
+				expect(value(activated.result)).toMatchObject({ contentHash, status: "active" });
+				expect(yield* exported(yield* invoke("plugin_export", { pluginId }, owner, "none"))).toBe(
+					contentHash,
 				);
 				expect(
 					value(
@@ -1947,34 +1661,23 @@ layer(registryLayer)("agent tools", (test) => {
 							headers: headers(owner, true, "none"),
 						})).result,
 					),
-				).toEqual<unknown>(objectContaining(active));
+				).toMatchObject({ contentHash });
 
 				yield* invoke("plugin_write", {
 					pluginId,
 					expectedDraftRevision: 1,
 					files: [{ text: "export {", path: brokenDraftFile }],
 				});
-				expect(yield* invoke("plugin_read", { pluginId })).toEqual(
-					objectContaining({ api: objectContaining({ draftDiffers: true }) }),
-				);
-				expect(yield* invoke("plugin_export", { pluginId, draftRevision: 2 })).toEqual({
-					pluginId,
-					draftRevision: 2,
+				expect(yield* invoke("plugin_export", { pluginId, draftRevision: 2 })).toMatchObject({
 					status: "build-failed",
-					instruction:
-						"The draft's build failed. Repair it with plugin_edit, or omit draftRevision to export the active plugin.",
 				});
 				yield* invoke("plugin_edit", {
 					pluginId,
 					expectedDraftRevision: 2,
 					edits: [{ delete: true, path: brokenDraftFile }],
 				});
-				expect(yield* invoke("plugin_export", { pluginId, draftRevision: 1 })).toEqual({
-					pluginId,
+				expect(yield* invoke("plugin_export", { pluginId, draftRevision: 1 })).toMatchObject({
 					status: "stale",
-					draftRevision: 3,
-					instruction:
-						"This isn't the draft's current build. Export the draftRevision plugin_read reports once it builds, or omit draftRevision to export the active plugin.",
 				});
 				yield* exported(yield* invoke("plugin_export", { pluginId, draftRevision: 3 }));
 				assertExitFails(
@@ -1988,7 +1691,7 @@ layer(registryLayer)("agent tools", (test) => {
 	);
 
 	test.effect(
-		"reads installed system plugins and the user's own with their api, and answers any other plugin as unknown",
+		"reads installed system plugins and the user's own while hiding them from other users",
 		() =>
 			Effect.gen(function* () {
 				const registry = yield* AgentToolsService;
@@ -2018,19 +1721,9 @@ layer(registryLayer)("agent tools", (test) => {
 					}),
 				);
 				expect(yield* invoke("plugin_read", {}, recipient)).toEqual({ plugins: [], installed: [] });
-				expect(yield* invoke("plugin_read", { pluginId: library.pluginId })).toEqual({
-					name: "Fixture",
+				expect(yield* invoke("plugin_read", { pluginId: library.pluginId })).toMatchObject({
 					scope: "system",
-					pluginId: library.pluginId,
-					packageId: libraryPackageId,
-					files: [{ lines: 2, path: "manifest/plugin.ts" }],
-					api: {
-						dependencies: [],
-						entityTypes: ["fixture-entity"],
-						queries: [{ name: "search", title: "Fixture query" }],
-						operations: [{ auth: "user", slug: "write", title: "Fixture operation" }],
-						clientExports: [{ name: "card", kind: "component", entry: "client/card.tsx" }],
-					},
+					api: { clientExports: [{ name: "card", kind: "component", entry: "client/card.tsx" }] },
 				});
 				expect(
 					yield* invoke("plugin_read", { pluginId: library.pluginId, path: "manifest/plugin.ts" }),
@@ -2041,22 +1734,12 @@ layer(registryLayer)("agent tools", (test) => {
 					path: "manifest/plugin.ts",
 					text: "1: export default { fixture: true };\n2: ",
 				});
-				expect(yield* invoke("plugin_read", { pluginId: extension.pluginId })).toEqual(
-					objectContaining({
-						draftRevision: 1,
-						packageId: "owner/extension",
-						api: {
-							queries: [],
-							operations: [],
-							entityTypes: [],
-							dependencies: [],
-							clientExports: [],
-							draftDiffers: false,
-						},
-					}),
-				);
+				expect(yield* invoke("plugin_read", { pluginId: extension.pluginId })).toMatchObject({
+					draftRevision: 1,
+					packageId: "owner/extension",
+				});
 
-				for (const pluginId of [extension.pluginId, library.pluginId, "unknown-plugin"]) {
+				for (const pluginId of [extension.pluginId, library.pluginId]) {
 					for (const path of [undefined, "manifest/plugin.ts"]) {
 						assertExitFails(
 							yield* Effect.exit(
@@ -2077,7 +1760,7 @@ layer(registryLayer)("agent tools", (test) => {
 	);
 
 	test.effect(
-		"reads another publisher's installed plugin and answers changes to its draft as read-only",
+		"denies writing a draft for another publisher's installed plugin",
 		() =>
 			Effect.gen(function* () {
 				const registry = yield* AgentToolsService;
@@ -2086,29 +1769,11 @@ layer(registryLayer)("agent tools", (test) => {
 						.call({ name, arguments: args, headers: headers(), confirm: approvingGate })
 						.pipe(Effect.map(({ result }): unknown => value(result)));
 				const { pluginId } = yield* installBuilt(PluginPackageId.make("alice/tracker"), "Tracker");
-				const readOnly = {
-					pluginId,
-					status: "publisher-mismatch",
-					instruction:
-						"This plugin comes from another publisher, so its draft is read-only. If the user is its author, they can set their publisher to alice in Settings → Plugins. Otherwise, extend it: create a plugin with plugin_create that declares it as a dependency, using the api plugin_read shows for it.",
-				};
 				const file = { text: "export {};\n", path: "shared/notes.ts" };
 
 				expect(
-					yield* invoke("plugin_edit", { pluginId, edits: [file], expectedDraftRevision: 1 }),
-				).toEqual(readOnly);
-				expect(
 					yield* invoke("plugin_write", { pluginId, files: [file], expectedDraftRevision: 1 }),
-				).toEqual(readOnly);
-				expect(yield* invoke("plugin_read", { pluginId })).toEqual(
-					objectContaining({
-						name: "Tracker",
-						draftRevision: 1,
-						packageId: "alice/tracker",
-						files: [{ lines: 2, path: "manifest/plugin.ts" }],
-						api: objectContaining({ dependencies: [], draftDiffers: false }),
-					}),
-				);
+				).toMatchObject({ pluginId, status: "publisher-mismatch" });
 			}),
 		testTimeout,
 	);

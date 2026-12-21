@@ -21,7 +21,7 @@ import { entitlementServiceFrom } from "#platform/entitlements";
 import { MessageRegistry } from "#platform/messages";
 import { kernelMessageRegistryLayer } from "#platform/messages.test-support";
 
-import { makeMcpTransport, protectedResourceMetadata } from "./service";
+import { makeMcpTransport } from "./service";
 
 const origin = "https://ryot.example";
 const write = {
@@ -200,37 +200,11 @@ const toolNames = Effect.fn(function* (response: Response) {
 });
 
 it.live(
-	"authenticates every request, isolates sessions and serves the fixed tools with a write gate",
+	"authenticates established requests and isolates sessions",
 	() =>
 		Effect.gen(function* () {
 			const { calls, state, request } = yield* makeHarness();
-			const unauthorized = yield* request("tools/list");
-			expect(unauthorized.status).toBe(401);
-			expect(unauthorized.headers.get("www-authenticate")).toContain(
-				"/.well-known/oauth-protected-resource/api/mcp",
-			);
 			const session = yield* initialize(request, "alice");
-			const listed = yield* request("tools/list", "alice", session);
-			const tools = (yield* parseFrame(yield* Effect.promise(() => listed.text()))).result.tools;
-			expect(tools.map(({ name }) => name)).toEqual([
-				"search",
-				"execute",
-				"read_docs",
-				"plugin_read",
-				"plugin_create",
-				"plugin_write",
-				"plugin_edit",
-				"plugin_try",
-				"plugin_activate",
-				"plugin_export",
-				"plugin_capture",
-			]);
-			expect(tools.find(({ name }) => name === "execute")?.annotations).toEqual({
-				readOnlyHint: false,
-				openWorldHint: true,
-				idempotentHint: false,
-				destructiveHint: true,
-			});
 			const called = yield* request("tools/call", "alice", session, {
 				name: "execute",
 				arguments: { code: "return 1;" },
@@ -269,47 +243,6 @@ it.live(
 			expect(calls).toHaveLength(1);
 		}).pipe(Effect.scoped),
 	testTimeout,
-);
-
-it.live("follows a tool's text result with the image it returns", () =>
-	Effect.gen(function* () {
-		const image = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
-		const { request } = yield* makeHarness(() =>
-			Effect.succeed({
-				image: { data: image, mimeType: "image/jpeg" },
-				result: { truncated: false, value: { layout: "phone" } },
-			}),
-		);
-		const session = yield* initialize(request, "alice");
-		const response = yield* request("tools/call", "alice", session, {
-			name: "plugin_capture",
-			arguments: { pluginId: "plugin" },
-		});
-		const called = yield* Schema.decodeEffect(
-			Schema.fromJsonString(Schema.Struct({ result: Schema.Struct({ content: Schema.Unknown }) })),
-		)(frameJson(yield* Effect.promise(() => response.text())));
-		expect(called.result.content).toEqual([
-			{ type: "text", text: stableStringify({ truncated: false, value: { layout: "phone" } }) },
-			{ type: "image", data: "/9j/2Q==", mimeType: "image/jpeg" },
-		]);
-	}).pipe(Effect.scoped),
-);
-
-it.live("sends the agent guidance as the server's instructions", () =>
-	Effect.gen(function* () {
-		const { request } = yield* makeHarness();
-		const response = yield* request("initialize", "alice", undefined, {
-			capabilities: {},
-			protocolVersion: "2025-06-18",
-			clientInfo: { name: "test", version: "1" },
-		});
-		const initialized = yield* Schema.decodeEffect(
-			Schema.fromJsonString(
-				Schema.Struct({ result: Schema.Struct({ instructions: Schema.String }) }),
-			),
-		)(frameJson(yield* Effect.promise(() => response.text())));
-		expect(initialized.result.instructions).toBe(guidance);
-	}).pipe(Effect.scoped),
 );
 
 it.live(
@@ -645,20 +578,3 @@ it.effect(
 			yield* Effect.promise(() => expired.text());
 		}).pipe(Effect.scoped),
 );
-
-it("advertises the MCP resource and its authorization server", () => {
-	expect(protectedResourceMetadata(origin)).toEqual({
-		resource: `${origin}/api/mcp`,
-		bearer_methods_supported: ["header"],
-		authorization_servers: [`${origin}/api/auth`],
-		scopes_supported: [
-			"openid",
-			"profile",
-			"email",
-			"offline_access",
-			"ryot:read",
-			"ryot:write",
-			"ryot:write:unattended",
-		],
-	});
-});

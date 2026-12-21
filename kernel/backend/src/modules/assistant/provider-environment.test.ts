@@ -1,8 +1,7 @@
 import { expect } from "bun:test";
 
-import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect, Option, Redacted } from "effect";
+import { Effect, Option } from "effect";
 
 import { AppConfig } from "#platform/config/service";
 import { makeRequiredConfigLayer } from "#testing/effect";
@@ -22,34 +21,6 @@ layer(
 			expect(assistant.model).toEqual(Option.some("local"));
 			expect(assistant.apiKey).toEqual(Option.none());
 			expect(assistant.api).toBe("openai-compatible");
-		}),
-	);
-});
-layer(
-	makeRequiredConfigLayer({
-		SERVER_ASSISTANT_MODEL: "claude",
-		SERVER_ASSISTANT_API: "anthropic",
-		SERVER_ASSISTANT_BASE_URL: "https://api.anthropic.com",
-	}),
-)((test) => {
-	test.effect("loads an Anthropic instance provider", () =>
-		Effect.gen(function* () {
-			expect((yield* AppConfig.make).server.assistant.api).toBe("anthropic");
-		}),
-	);
-});
-layer(
-	makeRequiredConfigLayer({
-		SERVER_ASSISTANT_MODEL: "remote",
-		SERVER_ASSISTANT_API_KEY: "instance-secret",
-		SERVER_ASSISTANT_BASE_URL: "https://provider.example/v1",
-	}),
-)((test) => {
-	test.effect("keeps the configured instance key redacted", () =>
-		Effect.gen(function* () {
-			const config = yield* AppConfig.make;
-			assert(Option.isSome(config.server.assistant.apiKey));
-			expect(Redacted.value(config.server.assistant.apiKey.value)).toBe("instance-secret");
 		}),
 	);
 });

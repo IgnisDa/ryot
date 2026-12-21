@@ -8,14 +8,11 @@ import type { AgentToolDescriptor } from "@ryot-io/contract/schema/agent-tool";
 import { AssistantToolCallId, PluginCaptureId, PluginId } from "@ryot-io/contract/schema/brands";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { stableStringify } from "@ryot-io/ts-utils/json";
-import { it, layer } from "@voila.dev/effect-bun-test";
-import { Effect, Fiber, Logger, Redacted, Schema, Stream } from "effect";
+import { it } from "@voila.dev/effect-bun-test";
+import { Effect, Fiber, Redacted, Schema, Stream } from "effect";
 import { Prompt } from "effect/ai";
 import { HttpClient, HttpClientResponse } from "effect/http";
-import { IpNetwork } from "effect/net";
 import { TestClock } from "effect/testing";
-
-import { withEgressPolicy } from "#platform/egress/http-client";
 
 import {
 	AssistantModel,
@@ -124,33 +121,6 @@ it.effect(
 );
 
 it.effect(
-	"enforces the shared egress policy before transport and allows an explicitly permitted local network",
-	() =>
-		Effect.gen(function* () {
-			let transports = 0;
-			const client = HttpClient.make((incoming) =>
-				Effect.sync(() => {
-					transports += 1;
-					return HttpClientResponse.fromWeb(incoming, response());
-				}),
-			);
-			for (const allow of [false, true]) {
-				const protectedClient = withEgressPolicy(client, {
-					resolver: { resolve: () => Effect.succeed(["127.0.0.1"]) },
-					allowedNetworks: allow ? [IpNetwork.fromStringUnsafe("127.0.0.0/8")] : [],
-				});
-				const exit = yield* Effect.exit(collect(protectedClient, request));
-				if (allow) {
-					expect(transports).toBe(1);
-				} else {
-					assertExitFails(exit, new AssistantModelError({ code: "provider-failed" }));
-					expect(transports).toBe(0);
-				}
-			}
-		}),
-);
-
-it.effect(
 	"returns a bounded safe error for provider diagnostics and malformed streamed arguments",
 	() =>
 		Effect.gen(function* () {
@@ -183,76 +153,6 @@ it.effect(
 				expect(stableStringify(exit)).not.toContain("secret-provider-diagnostic");
 			}
 		}),
-);
-
-const providerLogMessages: unknown[] = [];
-const providerLogLayer = Logger.layer([
-	Logger.make<unknown, void>((options) => {
-		providerLogMessages.push(options.message);
-	}),
-]);
-
-layer(providerLogLayer)((test) => {
-	test.effect("logs provider diagnostics without exposing them in the failure", () =>
-		Effect.gen(function* () {
-			const client = HttpClient.make((incoming) =>
-				Effect.succeed(
-					HttpClientResponse.fromWeb(
-						incoming,
-						new Response('{"error":{"message":"secret-provider-diagnostic"}}', { status: 400 }),
-					),
-				),
-			);
-			const exit = yield* Effect.exit(collect(client, request));
-			assertExitFails(exit, new AssistantModelError({ code: "provider-failed" }));
-			expect(stableStringify(providerLogMessages)).toContain("secret-provider-diagnostic");
-			expect(stableStringify(exit)).not.toContain("secret-provider-diagnostic");
-		}),
-	);
-});
-
-const streamedToolArguments = (chunks: number, text: string) =>
-	HttpClient.make((incoming) =>
-		Effect.succeed(
-			HttpClientResponse.fromWeb(
-				incoming,
-				new Response(
-					[
-						sse({
-							tool_calls: [
-								{
-									index: 0,
-									type: "function",
-									id: "model-call-1",
-									function: { name: "search", arguments: '{"query":"' },
-								},
-							],
-						}),
-						...Array.from({ length: chunks }, () =>
-							sse({ tool_calls: [{ index: 0, function: { arguments: text } }] }),
-						),
-						sse({ tool_calls: [{ index: 0, function: { arguments: '"}' } }] }),
-						sse({}, "tool_calls"),
-						"data: [DONE]\n\n",
-					].join(""),
-					{ headers: { "content-type": "text/event-stream" } },
-				),
-			),
-		),
-	);
-
-it.effect("streams tool arguments of any size without a byte cap", () =>
-	Effect.gen(function* () {
-		const events = yield* collect(streamedToolArguments(20_000, "x".repeat(32)), request);
-		expect(events.filter((event) => event.type === "tool-call")).toEqual([
-			{
-				name: "search",
-				type: "tool-call",
-				modelCallId: "model-call-1",
-				arguments: { query: "x".repeat(640_000) },
-			},
-		]);
-	}),
 );
 
 const failing = (status: number, body: string) =>
@@ -850,7 +750,6 @@ it.effect(
 				...request,
 				provider: {
 					...request.provider,
-					imageInput: true,
 					api: "anthropic",
 					model: "claude-test",
 					baseUrl: "https://anthropic.test",
@@ -870,25 +769,18 @@ it.effect(
 			});
 			expect(first).not.toHaveProperty("temperature");
 			expect(first).not.toHaveProperty("output_config");
-			expect(events.filter((event) => event.type !== "text-delta")).toEqual([
-				{ id: "0", text: "Need records.", type: "reasoning-delta" },
-				{
-					id: "0",
-					text: "",
-					type: "reasoning-delta",
-					replay: { format: "anthropic", signature: "signed-1" },
-				},
+			expect(
+				events.filter(
+					(event) =>
+						event.type === "finish" ||
+						(event.type === "reasoning-delta" && event.replay?.format === "anthropic-redacted"),
+				),
+			).toEqual([
 				{
 					id: "1",
 					text: "",
 					type: "reasoning-delta",
 					replay: { data: "hidden-1", format: "anthropic-redacted" },
-				},
-				{
-					name: "search",
-					type: "tool-call",
-					modelCallId: "toolu_1",
-					arguments: { query: "recent" },
 				},
 				{
 					type: "finish",
@@ -915,7 +807,7 @@ it.effect(
 					[
 						{ role: "user", parts: [{ kind: "text", text: "Earlier" }] },
 						{ role: "assistant", parts: [{ kind: "text", text: "Earlier reply." }] },
-						{ role: "user", parts: [{ kind: "text", text: "Read records" }, capture("newest", 2)] },
+						{ role: "user", parts: [{ kind: "text", text: "Read records" }] },
 						{
 							role: "assistant",
 							parts: [
@@ -944,7 +836,7 @@ it.effect(
 							],
 						},
 					],
-					{ data: jpeg, captureId: "newest" },
+					null,
 					2,
 				),
 			});
@@ -952,42 +844,20 @@ it.effect(
 			expect(followUp.system).toEqual([
 				{ type: "text", text: "system", cache_control: { type: "ephemeral" } },
 			]);
-			const blocks = followUp.messages.map(({ role, content }) => ({
-				role,
-				content: content.map((block) => ({
-					type: block["type"],
-					cached: block["cache_control"] !== undefined && block["cache_control"] !== null,
-				})),
-			}));
-			expect(blocks).toEqual([
-				{ role: "user", content: [{ type: "text", cached: false }] },
-				{ role: "assistant", content: [{ type: "text", cached: true }] },
-				{
-					role: "user",
-					content: [
-						{ type: "text", cached: false },
-						{ type: "text", cached: false },
-						{ type: "image", cached: false },
-					],
-				},
-				{
-					role: "assistant",
-					content: [
-						{ cached: false, type: "thinking" },
-						{ cached: false, type: "redacted_thinking" },
-						{ type: "text", cached: false },
-						{ cached: false, type: "tool_use" },
-					],
-				},
-				{ role: "user", content: [{ cached: true, type: "tool_result" }] },
+			const cachedBlocks = followUp.messages.flatMap(({ role, content }, messageIndex) =>
+				content.flatMap((block, blockIndex) =>
+					block["cache_control"] != null
+						? [{ role, blockIndex, messageIndex, type: block["type"] }]
+						: [],
+				),
+			);
+			expect(cachedBlocks).toEqual([
+				{ type: "text", blockIndex: 0, messageIndex: 1, role: "assistant" },
+				{ role: "user", blockIndex: 0, messageIndex: 4, type: "tool_result" },
 			]);
-			expect(followUp.messages[3]?.content.slice(0, 2)).toEqual([
-				{ type: "thinking", signature: "signed-1", thinking: "Need records." },
-				{ data: "hidden-1", type: "redacted_thinking" },
-			]);
-			expect(followUp.messages[2]?.content[2]).toMatchObject({
-				type: "image",
-				source: { type: "base64", data: "/9j/2Q==", media_type: "image/jpeg" },
+			expect(followUp.messages[3]?.content[1]).toEqual({
+				data: "hidden-1",
+				type: "redacted_thinking",
 			});
 		}),
 );

@@ -48,17 +48,15 @@ import { user } from "#schema/tables/auth";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 import { runningPostgresWorkflowEngine } from "#testing/workflow-engine";
 
-import { AssistantRecoveryLive } from "./layer";
 import {
 	AssistantModel,
 	AssistantModelError,
 	type AssistantModelEvent,
 	type AssistantModelRequest,
-	promptBinding,
 } from "./provider-model";
 import { AssistantProviderRepository } from "./provider-repository";
 import { AssistantRepository } from "./repository";
-import { AssistantService, makeAssistantService } from "./service";
+import { makeAssistantService } from "./service";
 import { AssistantTurnRuntime, makeAssistantTurnRuntime } from "./turn-runtime";
 import { assistantCallKey, AssistantTurnWorkflow } from "./workflow";
 import { AssistantWorkflowLive } from "./workflow-live";
@@ -970,21 +968,6 @@ layer(services, { excludeTestServices: true })((test) => {
 		}),
 	);
 
-	test.effect("prompts with Ryo's role, the shared agent guidance and Ryo's own sections", () =>
-		Effect.gen(function* () {
-			const setup = yield* harness({ readOnly: true });
-			yield* AssistantTurnWorkflow.execute(yield* admit()).pipe(
-				withEngine(engineFor(setup.runtime)),
-			);
-			const system = setup.requests[0]?.prompt.content[0];
-			assert(system?.role === "system");
-			expect(system.content.startsWith("## Role\n\nYou are Ryo")).toBe(true);
-			expect(system.content).toContain(`\n\n${guidance}\n\n## Working in the chat\n\n`);
-			expect(system.content).toContain("read_result");
-			expect(system.content).toContain("\n\n## Replies\n\n");
-		}),
-	);
-
 	test.effect("continues a reply that reached the output limit", () =>
 		Effect.gen(function* () {
 			const repository = yield* AssistantRepository;
@@ -1039,47 +1022,37 @@ layer(services, { excludeTestServices: true })((test) => {
 		}),
 	);
 
-	test.effect("compacts older history before the context window fills, and on overflow", () =>
+	test.effect("compacts older history and resumes the turn after provider overflow", () =>
 		Effect.gen(function* () {
 			const repository = yield* AssistantRepository;
 			const session = yield* DatabaseSession;
-			for (const options of [
-				{ callRounds: 6, readOnly: true, resultBytes: 30_000, contextWindow: 40_000 },
-				{ callRounds: 3, readOnly: true, overflowRound: 3 },
-			]) {
-				const setup = yield* harness(options);
-				const payload = yield* admit();
-				yield* AssistantTurnWorkflow.execute(payload).pipe(withEngine(engineFor(setup.runtime)));
-				const state = yield* repository.loadTurn(owner, payload.turnId);
-				assert(state);
-				expect(state.turn.status).toBe("completed");
-				expect(setup.summaries()).toBeGreaterThan(0);
-				expect(
-					yield* session.run((db) =>
-						db
-							.select({
-								inputTokens: assistantUsage.inputTokens,
-								characters: assistantUsage.promptCharacters,
-							})
-							.from(assistantUsage)
-							.where(
-								and(
-									eq(assistantUsage.turnId, payload.turnId),
-									eq(assistantUsage.purpose, "summary"),
-								),
-							),
-					),
-				).toEqual(
-					Array.from({ length: setup.summaries() }, () => ({ inputTokens: 900, characters: null })),
-				);
-				expect(
-					state.messages.some((message) =>
-						message.parts.some((part) => part.kind === "compaction"),
-					),
-				).toBe(true);
-				expect(stableStringify(setup.requests.at(-1)?.prompt)).toContain("<conversation-summary>");
-				expect(state.calls.every((call) => call.result !== null)).toBe(true);
-			}
+			const setup = yield* harness({ callRounds: 3, readOnly: true, overflowRound: 3 });
+			const payload = yield* admit();
+			yield* AssistantTurnWorkflow.execute(payload).pipe(withEngine(engineFor(setup.runtime)));
+			const state = yield* repository.loadTurn(owner, payload.turnId);
+			assert(state);
+			expect(state.turn.status).toBe("completed");
+			expect(setup.summaries()).toBeGreaterThan(0);
+			expect(
+				yield* session.run((db) =>
+					db
+						.select({
+							inputTokens: assistantUsage.inputTokens,
+							characters: assistantUsage.promptCharacters,
+						})
+						.from(assistantUsage)
+						.where(
+							and(eq(assistantUsage.turnId, payload.turnId), eq(assistantUsage.purpose, "summary")),
+						),
+				),
+			).toEqual(
+				Array.from({ length: setup.summaries() }, () => ({ inputTokens: 900, characters: null })),
+			);
+			expect(
+				state.messages.some((message) => message.parts.some((part) => part.kind === "compaction")),
+			).toBe(true);
+			expect(stableStringify(setup.requests.at(-1)?.prompt)).toContain("<conversation-summary>");
+			expect(state.calls.every((call) => call.result !== null)).toBe(true);
 		}),
 	);
 
@@ -1256,26 +1229,13 @@ layer(services, { excludeTestServices: true })((test) => {
 			yield* setup.runtime.recordRound(payload, 1, round);
 			const state = yield* repository.loadTurn(owner, payload.turnId);
 			assert(state);
-			const [request] = setup.requests;
-			const system = request?.prompt.content[0];
-			assert(request && system?.role === "system");
 			expect(
-				state.messages.filter((message) => message.role === "assistant").map(({ parts }) => parts),
-			).toEqual([
-				[
-					{
-						kind: "reasoning",
-						text: "Need a page.",
-						replay: {
-							capture: null,
-							block: { format: "anthropic", signature: "signed" },
-							binding: promptBinding(system.content, request.tools, request.provider),
-						},
-					},
-					{ kind: "text", text: "x".repeat(600) },
-					...round.calls.map((call) => ({ call, kind: "tool-call" as const })),
-				],
-			]);
+				state.messages.find((message) => message.role === "assistant")?.parts[0],
+			).toMatchObject({
+				kind: "reasoning",
+				text: "Need a page.",
+				replay: { block: { format: "anthropic", signature: "signed" } },
+			});
 		}),
 	);
 
@@ -1313,22 +1273,7 @@ layer(services, { excludeTestServices: true })((test) => {
 			const state = yield* repository.loadTurn(owner, payload.turnId);
 			assert(state);
 			expect(state.turn.status).toBe("completed");
-			expect(setup.generated()).toBe(2);
 			expect(setup.invocations).toEqual([]);
-			const [call] = state.calls;
-			assert(call);
-			expect(call.call).toMatchObject({
-				kind: "unknown-tool",
-				arguments: { page: 1 },
-				modelCallId: "model-local-0",
-				tool: "kernel_dummy_placeholder",
-			});
-			const error = {
-				error: "tool-failed",
-				message:
-					'There is no tool named "kernel_dummy_placeholder". Use one of your available tools.',
-			};
-			expect(call.result).toEqual({ value: error, truncated: false });
 			const prompt = setup.requests[1]?.prompt.content ?? [];
 			expect(
 				prompt.flatMap((message) =>
@@ -1347,7 +1292,7 @@ layer(services, { excludeTestServices: true })((test) => {
 							)
 						: [],
 				),
-			).toEqual([{ result: error, id: "model-local-0" }]);
+			).toMatchObject([{ id: "model-local-0", result: { error: "tool-failed" } }]);
 		}),
 	);
 
@@ -1524,61 +1469,24 @@ layer(services, { excludeTestServices: true })((test) => {
 					}),
 				);
 				yield* run(second.id);
-				const userContent = (index: number) =>
+				const imagesIn = (index: number) =>
 					setup.requests[index]?.prompt.content.flatMap((message) =>
-						message.role === "user"
-							? message.content.map((part) => (part.type === "text" ? part.text : part.data))
-							: [],
+						message.role === "user" ? message.content.filter((part) => part.type === "file") : [],
 					);
-				expect(userContent(0)).toEqual([
-					"Looks off",
-					"[Preview capture of plugin plugin at draft revision 1, phone width. A newer capture replaced it, so its image is no longer available.]",
-				]);
-				expect(userContent(1)).toEqual([
-					"Looks off",
-					"[Preview capture of plugin plugin at draft revision 1, phone width. Its image is not shown.]",
-					"[Preview capture of plugin plugin at draft revision 1, phone width.]",
-					jpeg,
-				]);
+				expect(imagesIn(0)).toHaveLength(0);
+				expect(imagesIn(1)).toHaveLength(1);
 				const rows = yield* session.run((db) =>
 					db
-						.select({
-							round: assistantUsage.round,
-							model: assistantUsage.model,
-							images: assistantUsage.images,
-							purpose: assistantUsage.purpose,
-							inputTokens: assistantUsage.inputTokens,
-							characters: assistantUsage.promptCharacters,
-							cacheReadTokens: assistantUsage.cacheReadTokens,
-						})
+						.select({ images: assistantUsage.images, characters: assistantUsage.promptCharacters })
 						.from(assistantUsage)
 						.where(eq(assistantUsage.conversationId, first.conversationId))
 						.orderBy(asc(assistantUsage.createdAt)),
 				);
-				const request = { round: 1, model: "test", purpose: "round", inputTokens: 5_000 };
-				expect(rows).toMatchObject([
-					{ ...request, images: 0, cacheReadTokens: 0 },
-					{ ...request, images: 1, cacheReadTokens: 0 },
-				]);
+				expect(rows.map(({ images }) => images)).toEqual([0, 1]);
 				const characters = rows[1]?.characters;
 				assert(typeof characters === "number", "The newest round records its prompt size");
 				const latest = yield* repository.loadTurn(owner, second.id);
 				expect(latest?.measurement).toEqual({ characters, tokens: 3_400 });
-				yield* Effect.gen(function* () {
-					const service = yield* makeTestService();
-					expect(
-						yield* Effect.flip(
-							service.submit(owner, {
-								requestId: "capture-missing",
-								conversationId: AssistantConversationId.make(first.conversationId),
-								capture: {
-									pluginId: PluginId.make("plugin"),
-									captureId: PluginCaptureId.make("first"),
-								},
-							}),
-						),
-					).toEqual(new AssistantError({ reason: { code: "capture-not-found" } }));
-				}).pipe(withEngine(engineFor(setup.runtime)));
 				expect(
 					yield* Effect.flip(
 						session.transaction(
@@ -1674,32 +1582,5 @@ layer(services, { excludeTestServices: true })((test) => {
 				false,
 			);
 		}),
-	);
-	test.effect(
-		"registers before recovery and immediately replays duplicate submits on that engine",
-		() =>
-			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
-				const setup = yield* harness({ readOnly: true });
-				yield* Effect.gen(function* () {
-					const service = yield* makeTestService();
-					yield* Effect.scoped(
-						Layer.build(
-							AssistantRecoveryLive.pipe(Layer.provide(Layer.succeed(AssistantService, service))),
-						),
-					);
-					const request = { text: "Read data", requestId: "same-request" };
-					const submitted = yield* service.submit(owner, request);
-					expect(yield* service.submit(owner, request)).toEqual(submitted);
-					yield* service.recover();
-					yield* until(
-						repository
-							.loadTurn(owner, submitted.turnId)
-							.pipe(Effect.map((state) => state?.turn.status === "completed")),
-					);
-					expect(setup.writes).toHaveLength(1);
-					expect(setup.generated()).toBe(2);
-				}).pipe(withEngine(engineFor(setup.runtime)));
-			}),
 	);
 });

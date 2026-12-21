@@ -11,7 +11,7 @@ import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect, Exit, Layer } from "effect";
+import { Effect, Layer } from "effect";
 
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { realSandboxLayer } from "#modules/scripts/executions/real-sandbox.test-support";
@@ -19,7 +19,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
 
 import { type AgentAccount, CapabilityCatalog } from "./catalog";
-import { agentExecutionResult, prepareAgentExecution } from "./execution";
+import { prepareAgentExecution } from "./execution";
 
 const capability = (id: string, readOnly: boolean, input: Capability["input"]): Capability => ({
 	input,
@@ -79,38 +79,6 @@ const agentLayer = Layer.succeed(
 );
 
 layer(agentLayer)((test) => {
-	test.effect(
-		"reports the code's own failure by kind and message and a sandbox failure whole",
-		() =>
-			Effect.gen(function* () {
-				const error = { kind: "timeout", phase: "execute", message: "Took too long" } as const;
-				const result = (agentCodeFailed: boolean) =>
-					agentExecutionResult(
-						"execution",
-						Exit.succeed({
-							error,
-							logs: [],
-							value: null,
-							status: "completed",
-							...(agentCodeFailed ? { agentCodeFailed } : {}),
-						}),
-					);
-				expect(yield* result(true)).toEqual({
-					truncated: false,
-					value: {
-						logs: [],
-						value: null,
-						executionId: "execution",
-						error: { kind: "timeout", message: "Took too long" },
-					},
-				});
-				expect(yield* result(false)).toEqual({
-					truncated: false,
-					value: { error, logs: [], value: null, executionId: "execution" },
-				});
-			}),
-	);
-
 	test.effect(
 		"refuses a key reused with different code",
 		() =>

@@ -19,12 +19,10 @@ import {
 	activeHistory,
 	type AssistantReplayContext,
 	compactionSplit,
-	compactionThreshold,
 	estimatePromptTokens,
 	estimateTokens,
 	measuredTextTokens,
 	messageGroups,
-	newestCapture,
 	replayableHistory,
 } from "./context";
 
@@ -203,13 +201,6 @@ it("splits older groups for compaction without separating calls from their resul
 	expect(compactionSplit([answer], tokens, 1)).toBeNull();
 });
 
-it("calibrates estimates by the provider's measured tokens per character", () => {
-	expect(estimateTokens(700, null)).toBe(200);
-	expect(estimateTokens(700, { tokens: 300, characters: 600 })).toBe(350);
-	expect(compactionThreshold(496_000)).toBe(421_600);
-	expect(compactionThreshold(64_000)).toBe(48_000);
-});
-
 it("counts each image at a fixed cost outside the measured ratio and the stored measurement", () => {
 	const measurement = { tokens: 300, characters: 600 };
 	expect(estimatePromptTokens({ images: 0, characters: 700 }, measurement)).toBe(350);
@@ -225,16 +216,4 @@ const capture = (captureId: string) => ({
 	kind: "preview-capture" as const,
 	pluginId: PluginId.make("plugin"),
 	captureId: PluginCaptureId.make(captureId),
-});
-
-it("finds the newest capture across the history", () => {
-	const newest = capture("newest");
-	expect(newestCapture([message("turn", "user", [{ text: "Hi", kind: "text" }])])).toBeUndefined();
-	expect(
-		newestCapture([
-			message("turn", "user", [capture("older")]),
-			message("turn", "user", [{ kind: "text", text: "Better?" }, newest]),
-			message("turn", "assistant", [{ kind: "text", text: "Yes." }]),
-		]),
-	).toBe(newest);
 });

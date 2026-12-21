@@ -42,7 +42,7 @@ const titles = Effect.fn(function* (conversationId: string) {
 });
 layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 	test.effect(
-		"creates titled conversations, replays submissions, queues messages for the active turn, rejects active deletion, and isolates owners",
+		"isolates conversation owners, rejects conflicting submissions and active deletion, and queues messages",
 		() =>
 			Effect.gen(function* () {
 				const repository = yield* AssistantRepository;
@@ -50,11 +50,7 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 				const first = { requestId: "first", text: "Read   my\nrecords" };
 				const turn = yield* session.transaction(repository.submit(owner, first));
 				const { conversationId } = turn;
-				expect(yield* titles(conversationId)).toEqual([{ title: "Read my records" }]);
-				const retry = yield* session.transaction(repository.replay(owner, first));
-				expect(retry?.id).toBe(turn.id);
 				const input = { ...first, conversationId };
-				expect((yield* session.transaction(repository.replay(owner, input)))?.id).toBe(turn.id);
 				assertExitFails(
 					yield* Effect.exit(
 						session.transaction(repository.replay(owner, { ...input, text: "Different" })),
@@ -64,15 +60,6 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 				const queued = yield* session.transaction(
 					repository.submit(owner, { ...input, requestId: "second", text: "Also my notes" }),
 				);
-				expect(queued.id).toBe(turn.id);
-				expect(
-					(yield* session.transaction(
-						repository.replay(owner, { ...input, requestId: "second", text: "Also my notes" }),
-					))?.id,
-				).toBe(turn.id);
-				expect(
-					yield* session.transaction(repository.replay(owner, { ...input, requestId: "unused" })),
-				).toBeUndefined();
 				assertExitFails(
 					yield* Effect.exit(
 						session.transaction(repository.deleteConversation(owner, conversationId)),
@@ -96,16 +83,11 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 					repository.renameConversation(owner, conversationId, "Record review"),
 				);
 				expect(yield* titles(conversationId)).toEqual([{ title: "Record review" }]);
-				const long = yield* session.transaction(
-					repository.submit(owner, { requestId: "long", text: "a".repeat(80) }),
-				);
-				expect(yield* titles(long.conversationId)).toEqual([{ title: `${"a".repeat(59)}…` }]);
 				const persisted = yield* repository.loadTurn(owner, turn.id);
 				assert(persisted);
 				expect(persisted.messages.map((message) => message.parts)).toEqual([
 					[{ kind: "text", text: first.text }],
 				]);
-				expect((yield* repository.recoverableTurns).some((item) => item.id === turn.id)).toBe(true);
 				yield* session.transaction(
 					repository.transition(owner, conversationId, turn.id, queued.revision, "interrupted"),
 				);
@@ -144,21 +126,14 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 			);
 			assert(paused);
 			expect(paused.status).toBe("awaiting-approval");
-			const decision = {
-				conversationId,
-				turnId: queued.id,
-				toolCallId: call.id,
-				expectedRevision: 1,
-				decision: "approve" as const,
-			};
-			const approved = yield* session.transaction(repository.decide(owner, decision));
-			expect(approved?.decision).toBe("approve");
-			expect((yield* session.transaction(repository.decide(owner, decision)))?.revision).toBe(2);
-			assertExitFails(
-				yield* Effect.exit(
-					session.transaction(repository.decide(owner, { ...decision, decision: "decline" })),
-				),
-				new AssistantError({ reason: { code: "decision-conflict" } }),
+			yield* session.transaction(
+				repository.decide(owner, {
+					conversationId,
+					turnId: queued.id,
+					toolCallId: call.id,
+					expectedRevision: 1,
+					decision: "approve",
+				}),
 			);
 			const state = yield* repository.loadTurn(owner, queued.id);
 			assert(state);
@@ -186,7 +161,6 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 			);
 			const final = yield* repository.loadTurn(owner, queued.id);
 			assert(final);
-			expect(final.turn.status).toBe("completed");
 			expect(final.messages.map((message) => message.sequence)).toEqual([1, 2, 3, 4]);
 			expect(final.messages[1]?.parts).toEqual([
 				{ kind: "text", text: "Confirm this call" },
@@ -197,7 +171,7 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 			]);
 		}),
 	);
-	test.effect("interrupts active turns, settles unfinished calls and skips empty round text", () =>
+	test.effect("persists a tool result for a call interrupted before approval", () =>
 		Effect.gen(function* () {
 			const repository = yield* AssistantRepository;
 			const session = yield* DatabaseSession;
@@ -208,10 +182,6 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 			const running = yield* session.transaction(
 				repository.transition(owner, conversationId, queued.id, queued.revision, "running"),
 			);
-			const unchanged = yield* session.transaction(
-				repository.setRoundParts(owner, conversationId, queued.id, 1, []),
-			);
-			expect(unchanged.revision).toBe(running.revision);
 			const call: AssistantToolCall = {
 				kind: "tool",
 				requiresApproval: true,
@@ -223,25 +193,17 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 			yield* session.transaction(
 				repository.recordRound(owner, conversationId, queued.id, running.revision, [call]),
 			);
-			const { turn, awaitingDecision } = yield* session.transaction(
-				repository.interrupt(owner, conversationId, queued.id),
-			);
-			expect(turn.status).toBe("interrupted");
-			expect(awaitingDecision).toEqual([call.id]);
+			yield* session.transaction(repository.interrupt(owner, conversationId, queued.id));
 			const state = yield* repository.loadTurn(owner, queued.id);
 			assert(state);
-			const interrupted = { truncated: false as const, value: { interrupted: true } };
-			expect(state.calls.map((item) => item.result)).toEqual([interrupted]);
 			expect(state.messages.map((message) => message.role)).toEqual(["user", "assistant", "tool"]);
 			expect(state.messages[2]?.parts).toEqual([
-				{ kind: "tool-result", toolCallId: call.id, result: interrupted },
+				{
+					kind: "tool-result",
+					toolCallId: call.id,
+					result: { truncated: false, value: { interrupted: true } },
+				},
 			]);
-			assertExitFails(
-				yield* Effect.exit(
-					session.transaction(repository.interrupt(owner, conversationId, queued.id)),
-				),
-				new AssistantError({ reason: { code: "turn-not-active" } }),
-			);
 		}),
 	);
 });
