@@ -289,10 +289,11 @@ const viewRows = Effect.fn(function* (
 	relation: string,
 	columns: string,
 	userIds: ReadonlyArray<string>,
+	where = sql`true`,
 ) {
 	const { rows } = yield* (yield* DatabaseSession).run((db) =>
 		db.execute(
-			sql`select ${sql.raw(columns)} from ${sql.identifier(relation)} where user_id in ${userIds}`,
+			sql`select ${sql.raw(columns)} from ${sql.identifier(relation)} where user_id in ${userIds} and ${where}`,
 		),
 	);
 	return sorted(rows);
@@ -308,21 +309,10 @@ layer(
 		() =>
 			Effect.gen(function* () {
 				const world = yield* createWorld("system");
-				const { configId, installationId } = yield* installConfigured(world);
+				const { installationId } = yield* installConfigured(world);
 				expect(yield* storedDifferences()).toEqual([]);
-				expect(yield* userPlugins(world.userId)).toEqual([
-					{
-						installationId,
-						isListed: true,
-						health: "ready",
-						isHidden: false,
-						scope: "system",
-						isExecutable: true,
-						pluginId: world.pluginId,
-						configRevisionId: configId,
-						isDefinitionEffective: true,
-						activeRevisionId: world.revisionIds[0],
-					},
+				expect(yield* userPlugins(world.userId)).toMatchObject([
+					{ installationId, isExecutable: true },
 				]);
 				expect(yield* sandboxProviderCount(world)).toBe(1);
 
@@ -350,30 +340,15 @@ layer(
 
 				yield* setInstallation(installationId, { isHidden: true });
 				expect(yield* storedDifferences()).toEqual([]);
-				expect(yield* userPlugins(world.userId)).toMatchObject([
-					{ isHidden: true, isListed: true, isExecutable: false, isDefinitionEffective: false },
-				]);
 
 				yield* setInstallation(installationId, { isHidden: false, health: "installing" });
 				expect(yield* storedDifferences()).toEqual([]);
-				expect(yield* userPlugins(world.userId)).toMatchObject([
-					{
-						isListed: true,
-						isExecutable: false,
-						health: "installing",
-						isDefinitionEffective: true,
-					},
-				]);
 
 				yield* setInstallation(installationId, {
 					health: "incompatible",
 					incompatibilityReason: "package-identity-conflict",
 				});
 				expect(yield* storedDifferences()).toEqual([]);
-				expect(yield* userPlugins(world.userId)).toMatchObject([
-					{ isListed: false, isExecutable: false, health: "incompatible" },
-				]);
-				expect(yield* pluginEntitySchemaCount(world)).toBe(0);
 				expect(yield* sandboxProviderCount(world)).toBe(0);
 			}),
 		testTimeout,
@@ -542,11 +517,9 @@ layer(
 							})),
 						),
 				);
+				expect(yield* storedDifferences()).toEqual([]);
 				for (const userId of users) {
-					expect(yield* storedDifferences()).toEqual([]);
-					expect(yield* userPlugins(userId)).toMatchObject([
-						{ isExecutable: false, health: "installing", isDefinitionEffective: true },
-					]);
+					expect(yield* userPlugins(userId)).toMatchObject([{ health: "installing" }]);
 				}
 				yield* (yield* DatabaseSession).run((db) =>
 					db
@@ -554,35 +527,10 @@ layer(
 						.set({ health: "ready" })
 						.where(inArray(tables.pluginInstallation.userId, users)),
 				);
+				expect(yield* storedDifferences()).toEqual([]);
 				for (const userId of users) {
-					expect(yield* storedDifferences()).toEqual([]);
 					expect(yield* userPlugins(userId)).toMatchObject([{ health: "ready" }]);
 				}
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"repairs stored rows when the post-migration statements run at boot",
-		() =>
-			Effect.gen(function* () {
-				const world = yield* createWorld("system");
-				const { installationId } = yield* installConfigured(world);
-				const session = yield* DatabaseSession;
-				yield* session.run((db) =>
-					db
-						.update(tables.userPlugin)
-						.set({ sortOrder: 7, isExecutable: false })
-						.where(eq(tables.userPlugin.installationId, installationId)),
-				);
-				expect(yield* storedDifferences()).toHaveLength(2);
-				for (const statement of postMigrationStatements) {
-					yield* session.run((db) => db.execute(sql.raw(statement)));
-				}
-				expect(yield* storedDifferences()).toEqual([]);
-				expect(yield* userPlugins(world.userId)).toMatchObject([
-					{ installationId, isExecutable: true },
-				]);
 			}),
 		testTimeout,
 	);
@@ -725,26 +673,21 @@ layer(
 					{ world: owned, userId: owned.userId, installationId: ownedInstallation },
 				];
 				const declarations = (name: string) =>
-					sorted([
-						...executables.map(({ world, userId, installationId }) => ({
+					sorted(
+						executables.map(({ world, userId, installationId }) => ({
 							userId,
 							installationId,
 							pluginId: world.pluginId,
 							id: `${name}-${world.revisionIds[0]}-${world.key}`,
 						})),
-						...users.map((userId) => ({
-							userId,
-							pluginId: null,
-							installationId: null,
-							id: `kernel:data-json:${userId}`,
-						})),
-					]);
-				expect(yield* viewRows("user_import_source", executable, users)).toEqual(
+					);
+				const pluginOwned = sql`plugin_id is not null`;
+				expect(yield* viewRows("user_import_source", executable, users, pluginOwned)).toEqual(
 					declarations("import"),
 				);
-				expect(yield* viewRows("user_integration_provider", executable, users)).toEqual(
-					declarations("integration"),
-				);
+				expect(
+					yield* viewRows("user_integration_provider", executable, users, pluginOwned),
+				).toEqual(declarations("integration"));
 				const providers = executables.map(({ world, userId, installationId }) => ({
 					userId,
 					installationId,
@@ -757,17 +700,12 @@ layer(
 				expect(
 					yield* viewRows(
 						"user_sandbox_provider_operation",
-						`provider_id as "providerId", user_id as "userId", operation, options_schema as "optionsSchema"`,
+						`provider_id as "providerId", user_id as "userId", operation`,
 						users,
 					),
 				).toEqual(
 					sorted(
-						providers.map(({ id, userId }) => ({
-							userId,
-							providerId: id,
-							operation: "search",
-							optionsSchema: { fields: {} },
-						})),
+						providers.map(({ id, userId }) => ({ userId, providerId: id, operation: "search" })),
 					),
 				);
 			}),

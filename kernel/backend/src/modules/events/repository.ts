@@ -61,7 +61,7 @@ type EventRow = { readonly eventSchemaName: Message } & Pick<
 	| "eventSchemaPluginId"
 >;
 
-export const BACKUP_EVENT_PAGE_SIZE = 500;
+const BACKUP_EVENT_PAGE_SIZE = 500;
 
 export type BackupExcludedEventSchema = {
 	readonly slug: string;

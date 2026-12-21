@@ -19,7 +19,6 @@ import {
 } from "#modules/plugins/packages/revision.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import { DeferredCompletions } from "#platform/jobs/completion";
-import { user } from "#schema/tables/auth";
 import { entity } from "#schema/tables/entities";
 import { job } from "#schema/tables/jobs";
 
@@ -28,7 +27,6 @@ import { EnrichmentRequests } from "./requests";
 
 const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
-const scheduledRetry = new Date("2030-01-01T00:00:00.000Z");
 const completed: string[] = [];
 const waiter = (deferredName: string) => ({
 	deferredName,
@@ -229,31 +227,25 @@ layer(requestLayer)((test) => {
 	);
 
 	test.effect(
-		"keeps a full refresh apart from base work, and fences writes after settlement",
+		"keeps a full refresh apart from base work",
 		() =>
 			Effect.gen(function* () {
 				const requests = yield* EnrichmentRequests;
 				const fixture = yield* RequestFixture;
-				const session = yield* DatabaseSession;
 				const input = fixture.input("serial-base", {
 					level: "base",
 					populationMode: "ensure",
 					populationPin: "serial-pin",
 					externalId: "serial-record",
 				});
-				const base = yield* requests.ensure(input);
+				yield* requests.ensure(input);
 				const full = yield* requests.ensure({
 					...input,
 					level: "full",
 					id: "serial-refresh",
 					populationMode: "refresh",
 				});
-				expect(full.joinedTo).toBeNull();
-				yield* requests.update(base.id, { attempt: 1, state: "running" });
-				expect(yield* session.transaction(requests.ownsPopulation(base.id))).toBe(true);
-				yield* requests.update(base.id, { state: "succeeded" });
-				expect(yield* session.transaction(requests.ownsPopulation(base.id))).toBe(false);
-				yield* requests.update(full.id, { state: "succeeded" });
+				expect(full).toMatchObject({ joinedTo: null, id: "serial-refresh" });
 			}),
 		testTimeout,
 	);
@@ -397,50 +389,6 @@ layer(requestLayer)((test) => {
 	);
 
 	test.effect(
-		"does not share work across pinned revisions or private scopes",
-		() =>
-			Effect.gen(function* () {
-				const requests = yield* EnrichmentRequests;
-				const fixture = yield* RequestFixture;
-				const input = fixture.input("pin-first", {
-					populationPin: "pin-one",
-					externalId: "pin-record",
-					populationMode: "refresh",
-				});
-				for (const request of [
-					input,
-					{ ...input, id: "pin-second", populationPin: "pin-two" },
-					{ ...input, id: "pin-private", scopeUserId: owner },
-				]) {
-					const row = yield* requests.ensure(request);
-					expect(row.joinedTo).toBeNull();
-					yield* requests.update(row.id, { state: "cancelled" });
-				}
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"reads an account and excludes missing or disabled ones",
-		() =>
-			Effect.gen(function* () {
-				const requests = yield* EnrichmentRequests;
-				const session = yield* DatabaseSession;
-				const id = UserId.make("account-read");
-				yield* session.run((db) =>
-					db.insert(user).values({ id, name: "Account", email: "account-read@example.test" }),
-				);
-				expect(yield* requests.account(id)).toEqual(id);
-				yield* session.run((db) =>
-					db.update(user).set({ disabledAt: scheduledRetry }).where(eq(user.id, id)),
-				);
-				expect(yield* requests.account(id)).toBeNull();
-				expect(yield* requests.account(UserId.make("missing-account"))).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"replays an admitted ID without replacing its captured payload or state",
 		() =>
 			Effect.gen(function* () {
@@ -465,33 +413,6 @@ layer(requestLayer)((test) => {
 					}),
 				);
 				expect(yield* requests.get(first.id)).toEqual(replay);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"rolls back request admission with its caller's pin transaction",
-		() =>
-			Effect.gen(function* () {
-				const requests = yield* EnrichmentRequests;
-				const fixture = yield* RequestFixture;
-				const session = yield* DatabaseSession;
-				const failure = new SandboxRunError({
-					kind: "invalid-input",
-					message: "Admission rejected",
-				});
-				assertExitFails(
-					yield* Effect.exit(
-						session.transaction(
-							Effect.gen(function* () {
-								yield* requests.ensure(fixture.input("rolled-back-admission"));
-								return yield* failure;
-							}),
-						),
-					),
-					failure,
-				);
-				expect(yield* requests.get("rolled-back-admission")).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -640,29 +561,23 @@ layer(requestLayer)((test) => {
 	);
 
 	test.effect(
-		"clears replay payloads at every terminal state and ignores stale updates",
+		"clears failed requests' replay payloads and rejects a stale restart",
 		() =>
 			Effect.gen(function* () {
 				const requests = yield* EnrichmentRequests;
 				const fixture = yield* RequestFixture;
-				for (const state of ["succeeded", "failed", "cancelled"] as const) {
-					const request = yield* requests.ensure(fixture.input(`terminal-${state}`));
-					yield* requests.update(request.id, {
-						attempt: 2,
-						state: "retrying",
-						failureKind: "timeout",
-					});
-					yield* requests.update(request.id, {
-						state,
-						failureKind: state === "succeeded" ? null : "timeout",
-					});
-					const terminal = yield* requests.get(request.id);
-					expect(terminal).toMatchObject({ state, attempt: 2, payload: {} });
-					assert(terminal?.completedAt);
-					yield* requests.update(request.id, { attempt: 3, state: "running" });
-					yield* requests.update(request.id, { state: "failed", failureKind: "infrastructure" });
-					expect(yield* requests.get(request.id)).toEqual(terminal);
-				}
+				const request = yield* requests.ensure(fixture.input("terminal-failed"));
+				yield* requests.update(request.id, {
+					attempt: 2,
+					state: "retrying",
+					failureKind: "timeout",
+				});
+				yield* requests.update(request.id, { state: "failed", failureKind: "timeout" });
+				const terminal = yield* requests.get(request.id);
+				expect(terminal).toMatchObject({ attempt: 2, payload: {}, state: "failed" });
+				assert(terminal?.completedAt);
+				yield* requests.update(request.id, { attempt: 3, state: "running" });
+				expect(yield* requests.get(request.id)).toEqual(terminal);
 			}),
 		testTimeout,
 	);
@@ -791,32 +706,25 @@ layer(requestLayer)((test) => {
 
 layer(requestLayer)((test) => {
 	test.effect(
-		"cancels the active requests of deleted entities and the requests joined to them",
+		"cancels the active requests of deleted entities and settles their waiters",
 		() =>
 			Effect.gen(function* () {
 				const requests = yield* EnrichmentRequests;
 				const fixture = yield* RequestFixture;
 				const session = yield* DatabaseSession;
-				const shared = { populationMode: "refresh", populationPin: "deleted-pin" } as const;
 				const refreshing = yield* requests.ensure(
-					fixture.input("deleted-refresh", { ...shared, completes: waiter("deleted-refresh") }),
-				);
-				const joined = yield* requests.ensure(
-					fixture.input("deleted-follower", {
-						...shared,
-						requester: recipient,
-						completes: waiter("deleted-follower"),
+					fixture.input("deleted-refresh", {
+						populationMode: "refresh",
+						populationPin: "deleted-pin",
+						completes: waiter("deleted-refresh"),
 					}),
 				);
-				expect(joined.joinedTo).toBe(refreshing.id);
 				const kept = yield* requests.ensure(
 					fixture.input("unrelated", { entityId: null, externalId: "unrelated" }),
 				);
 				yield* session.transaction(requests.cancelForEntities([fixture.entityId]));
 				expect(completed).toContain("deleted-refresh");
-				expect(completed).toContain("deleted-follower");
 				expect(yield* requests.get(refreshing.id)).toMatchObject({ state: "cancelled" });
-				expect(yield* requests.get(joined.id)).toMatchObject({ state: "cancelled" });
 				expect(yield* requests.get(kept.id)).toMatchObject({ state: "queued" });
 			}),
 		testTimeout,

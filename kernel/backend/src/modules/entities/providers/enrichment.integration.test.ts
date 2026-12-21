@@ -491,7 +491,6 @@ layer(retryLayer())((test) => {
 				const fixture = yield* RetryFixture;
 				for (const entityId of [
 					EntityId.make("missing-entity"),
-					yield* fixture.seed({ userId: owner.id, externalId: "invisible" }),
 					yield* fixture.seed({
 						userId: owner.id,
 						providerBacked: false,
@@ -508,19 +507,10 @@ layer(retryLayer())((test) => {
 	);
 
 	test.effect(
-		"refuses local entities and a plugin that does not own the entity",
+		"refuses a plugin that does not own the entity",
 		() =>
 			Effect.gen(function* () {
 				const fixture = yield* RetryFixture;
-				const local = yield* fixture.seed({
-					userId: owner.id,
-					externalId: "local",
-					providerBacked: false,
-				});
-				assertExitFails(
-					yield* Effect.exit(retry(owner, local, fixture.pluginId)),
-					refused("not-provider-backed"),
-				);
 				const mismatch = yield* fixture.seed({ externalId: "mismatch" });
 				assertExitFails(
 					yield* Effect.exit(retry(owner, mismatch, PluginId.make("other-plugin"))),

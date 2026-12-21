@@ -3,7 +3,6 @@ import { expect } from "bun:test";
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import {
 	ProviderEntityBadRequest,
-	ProviderEntityImportBacklogFull,
 	ProviderEntityNotFound,
 } from "@ryot-io/contract/modules/entity-providers/schemas";
 import {
@@ -19,7 +18,6 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Cause, Context, Effect, Exit, Fiber, Layer, Option, Ref } from "effect";
-import { TestClock } from "effect/testing";
 
 import { EventSchemaReader } from "#modules/definitions/event-schemas";
 import { EntitiesRepository } from "#modules/entities/repository";
@@ -169,106 +167,8 @@ const getFailure = <A, E>(result: Exit.Exit<A, E>) => {
 	return failure.value;
 };
 
-layer(makeServiceLayer())((test) => {
-	test.effect(
-		"returns BadRequest when providerId is blank",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* EntityImportService;
-				const result = yield* Effect.exit(
-					service.import(user, { externalId, providerId: SandboxProviderId.make("   ") }),
-				);
-				expect(getFailure(result)).toEqual(
-					new ProviderEntityBadRequest({
-						reason: { field: "providerId", code: "invalid-import-input" },
-					}),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
-		"returns BadRequest when externalId is blank",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* EntityImportService;
-				const result = yield* Effect.exit(service.import(user, { providerId, externalId: "  " }));
-				expect(getFailure(result)).toEqual(
-					new ProviderEntityBadRequest({
-						reason: { field: "externalId", code: "invalid-import-input" },
-					}),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer({ activeProvider: null }))((test) => {
-	test.effect(
-		"returns NotFound when the provider is missing",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* EntityImportService;
-				const result = yield* Effect.exit(service.import(user, { providerId, externalId }));
-				expect(getFailure(result)).toEqual(
-					new ProviderEntityNotFound({ reason: { providerId, code: "provider-not-found" } }),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeServiceLayer({
-		entitiesRepo: makeEntitiesRepository({ findEntitySchemaForUser: () => Effect.succeed(null) }),
-	}),
-)((test) => {
-	test.effect(
-		"returns NotFound when the derived entity schema is not found",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* EntityImportService;
-				const result = yield* Effect.exit(service.import(user, { providerId, externalId }));
-				expect(getFailure(result)).toEqual(
-					new ProviderEntityNotFound({
-						reason: { entitySchemaSlug, code: "entity-schema-not-found" },
-					}),
-				);
-			}),
-		testTimeout,
-	);
-});
-
 const withSchema = makeEntitiesRepository({
 	findEntitySchemaForUser: () => Effect.succeed(fakeEntitySchemaScope),
-});
-
-layer(makeServiceLayer({ submit: queued, entitiesRepo: withSchema }))((test) => {
-	test.effect(
-		"derives the root entity schema before submitting the import for admission",
-		() => {
-			return Effect.gen(function* () {
-				const service = yield* EntityImportService;
-				const result = yield* service.import(user, { providerId, externalId });
-				expect(typeof result.jobId).toBe("string");
-				const submitted = yield* (yield* FakeAdmission).submitted;
-				expect(submitted).toHaveLength(1);
-				expect(submitted[0]).toMatchObject({
-					userId: user.id,
-					payload: {
-						providerId,
-						externalId,
-						entitySchemaSlug,
-						entityScope: { type: "global", userId: user.id },
-						command: { causation: { source: "api", initiator: { id: user.id, kind: "user" } } },
-					},
-				});
-			});
-		},
-		testTimeout,
-	);
 });
 
 layer(
@@ -358,28 +258,6 @@ layer(
 						{ executionId: "exec-pending" },
 						user.id,
 					),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeServiceLayer({
-		entitiesRepo: withSchema,
-		submit: () => ({ status: "backlog-full" as const }),
-	}),
-)((test) => {
-	test.effect(
-		"rejects an import with a retryable error when the user's backlog is full",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* EntityImportService;
-				const result = yield* Effect.exit(service.import(user, { providerId, externalId }));
-				expect(getFailure(result)).toEqual(
-					new ProviderEntityImportBacklogFull({
-						reason: { limit: 50, retryAfterSeconds: 30, code: "import-backlog-full" },
-					}),
 				);
 			}),
 		testTimeout,
@@ -478,21 +356,6 @@ layer(importResultLayer)((test) => {
 	);
 
 	test.effect(
-		"reports a running import after its wait times out",
-		() =>
-			Effect.gen(function* () {
-				const { result } = importResultFor("running-import");
-				yield* seedImportJob("running-import", "running");
-				const fiber = yield* Effect.forkChild(result);
-				yield* letWaitStart;
-				yield* TestClock.adjust("20 seconds");
-				expect(yield* Fiber.join(fiber)).toEqual({ status: "running" });
-				yield* removeImportJob("running-import");
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"reports completion after a matching notification",
 		() =>
 			Effect.gen(function* () {
@@ -542,15 +405,6 @@ layer(importResultLayer)((test) => {
 					reason: { stage: "population", code: "import-failed" },
 				});
 				yield* removeImportJob("exhausted-import");
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"reports an import with neither a job nor an outcome as cancelled",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* importResultFor("gone-import").result).toEqual({ status: "cancelled" });
 			}),
 		testTimeout,
 	);

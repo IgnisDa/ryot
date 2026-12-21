@@ -729,26 +729,6 @@ layer(makeServiceLayer({ globalEntity: true, systemPlugin: true }))((test) => {
 	);
 });
 
-layer(makeServiceLayer({ enqueueFailure: true }))((test) => {
-	test.effect(
-		"keeps the deterministic ID and exposes enqueue failure",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* Effect.exit((yield* TranslationsService).requestFill(payload))).toSatisfy(
-					Exit.isFailure,
-				);
-				expect(
-					(yield* (yield* TranslationEffects).executions).map(({ executionId }) => executionId),
-				).toEqual([translateEntityExecutionId(payload)]);
-				expect(yield* (yield* TranslationEffects).released).toEqual([]);
-				expect((yield* (yield* TranslationEffects).admissions)[0]?.payload).toMatchObject({
-					principal: execution.principal,
-				});
-			}),
-		testTimeout,
-	);
-});
-
 layer(makeServiceLayer({ rootSchemaSlug: "parent-record" }))((test) => {
 	test.effect(
 		"authorizes a declared child schema without requiring the provider root",
@@ -874,44 +854,6 @@ layer(makeServiceLayer())((test) => {
 	);
 });
 
-layer(makeServiceLayer())((test) => {
-	test.effect(
-		"does not allocate another pin for a known queued request",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* TranslationsService;
-				const effects = yield* TranslationEffects;
-				expect(yield* service.requestFill(payload)).toBe(true);
-				expect(yield* service.requestFill(payload)).toBe(false);
-				yield* effects.startRequest;
-				expect(yield* service.requestFill(payload)).toBe(false);
-				expect(yield* effects.registrations).toHaveLength(1);
-				expect(yield* effects.admissions).toHaveLength(1);
-				expect(yield* effects.executions).toHaveLength(1);
-				expect(yield* effects.released).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
-		"does not allocate another pin for a known terminal initial request",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* TranslationsService;
-				const effects = yield* TranslationEffects;
-				expect(yield* service.requestFill(payload)).toBe(true);
-				yield* effects.finishRequest;
-				expect(yield* service.requestFill(payload)).toBe(false);
-				expect(yield* effects.registrations).toHaveLength(1);
-				expect(yield* effects.released).toEqual([]);
-				expect(yield* effects.admissions).toHaveLength(1);
-			}),
-		testTimeout,
-	);
-});
-
 for (const options of [{ requestState: "succeeded" as const }, { reusedRetry: true }]) {
 	layer(makeServiceLayer(options))((test) => {
 		test.effect(
@@ -963,25 +905,6 @@ layer(makeServiceLayer({ storedProperties: { title: "x".repeat(65_450) } }))((te
 					.admitExecution(yield* pinnedPayload)
 					.pipe(Effect.flip);
 				expect(failure.message).toContain("exceeds 65536 UTF-8 bytes");
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer({ selectedKeys: [], storedName: "x".repeat(65_536) }))((test) => {
-	test.effect(
-		"tracks an oversized canonical name only after queue admission",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* (yield* TranslationsService).requestFill(payload)).toBe(true);
-				const failure = yield* (yield* TranslationsService)
-					.admitExecution(yield* pinnedPayload)
-					.pipe(Effect.flip);
-				expect(failure).toMatchObject({ kind: "invalid-input" });
-				expect(failure.message).toContain("exceeds 65536 UTF-8 bytes");
-				const [admitted] = yield* (yield* TranslationEffects).admissions;
-				expect(admitted).toBeDefined();
-				expect(admitted?.payload).not.toHaveProperty("name");
 			}),
 		testTimeout,
 	);

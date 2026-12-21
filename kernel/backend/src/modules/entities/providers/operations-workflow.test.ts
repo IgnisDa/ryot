@@ -1,12 +1,10 @@
 import { expect } from "bun:test";
 
-import type { LifecycleCommand } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	AutomationExecutionId,
 	EntityId,
 	EntitySchemaSlug,
 	ImportRunId,
-	IntegrationId,
 	PluginId,
 	SandboxProviderId,
 	UserId,
@@ -18,9 +16,12 @@ import { Effect, Layer } from "effect";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { recordingChangeSets } from "#modules/changes/change-sets.test-support";
-import { type Changes, kernelWriter } from "#modules/changes/changes";
-import { type DomainLifecycleCommand, DomainWriteChecks } from "#modules/entities/write-context";
+import {
+	type RecordedCommit,
+	recordingChangeSets,
+} from "#modules/changes/change-sets.test-support";
+import { kernelWriter } from "#modules/changes/changes";
+import { DomainWriteChecks } from "#modules/entities/write-context";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
@@ -50,7 +51,7 @@ const entity = {
 	entitySchemaPluginId: PluginId.make("plugin-1"),
 };
 
-const commits: Array<{ readonly changes: Changes; readonly command: DomainLifecycleCommand }> = [];
+const commits: RecordedCommit[] = [];
 const operationsLayer = EntityImportWorkflowOperationsLive.pipe(
 	Layer.provide(
 		Layer.mergeAll(
@@ -66,20 +67,10 @@ const operationsLayer = EntityImportWorkflowOperationsLive.pipe(
 
 layer(operationsLayer)((test) => {
 	test.effect(
-		"commits the provider completion as a kernel trigger under each import command",
+		"commits the provider completion as an owner-scoped kernel trigger",
 		() => {
-			const commands: LifecycleCommand[] = [
-				rootLifecycleCommand({
-					occurredAt: now,
-					lane: "background",
-					accountUserId: userId,
-					source: "provider-refresh",
-					itemIdentity: "provider-refresh-item",
-					initiator: { id: userId, kind: "user" },
-					executionId: AutomationExecutionId.make("provider-refresh-command"),
-					providerExecutionId: AutomationExecutionId.make("provider-refresh-execution"),
-				}),
-				rootLifecycleCommand({
+			const command = {
+				...rootLifecycleCommand({
 					occurredAt: now,
 					source: "import",
 					lane: "background",
@@ -89,18 +80,8 @@ layer(operationsLayer)((test) => {
 					importRunId: ImportRunId.make("import-1"),
 					executionId: AutomationExecutionId.make("import-command"),
 				}),
-				rootLifecycleCommand({
-					occurredAt: now,
-					lane: "background",
-					source: "integration",
-					accountUserId: userId,
-					itemIdentity: "integration-item",
-					importRunId: ImportRunId.make("import-2"),
-					integrationId: IntegrationId.make("integration-1"),
-					executionId: AutomationExecutionId.make("integration-command"),
-					initiator: { kind: "integration", id: IntegrationId.make("integration-1") },
-				}),
-			];
+				writeContext: null,
+			};
 			const instance = WorkflowInstance.initial(
 				ScriptExecutionWorkflow,
 				"provider-completion-test",
@@ -108,24 +89,22 @@ layer(operationsLayer)((test) => {
 
 			return Effect.gen(function* () {
 				const operations = yield* EntityImportWorkflowOperations;
-				for (const [index, command] of commands.entries()) {
-					yield* operations.completeProviderEntityImport(
-						{
-							providerId,
-							entitySchemaSlug,
-							externalId: entity.externalId,
-							pluginId: PluginId.make("plugin-1"),
-							entityScope: { userId, type: "global" },
-							command: { ...command, writeContext: null },
-							executionId: `provider-completion-${index}`,
-						},
-						entity,
-					);
-				}
+				yield* operations.completeProviderEntityImport(
+					{
+						command,
+						providerId,
+						entitySchemaSlug,
+						externalId: entity.externalId,
+						executionId: "provider-completion",
+						pluginId: entity.entitySchemaPluginId,
+						entityScope: { userId, type: "global" },
+					},
+					entity,
+				);
 
-				expect(commits).toEqual(
-					commands.map((command) => ({
-						command: { ...command, writeContext: null },
+				expect(commits).toEqual([
+					{
+						command,
 						options: {
 							writer: kernelWriter(null, { kind: "plugin", pluginId: entity.entitySchemaPluginId }),
 						},
@@ -146,8 +125,8 @@ layer(operationsLayer)((test) => {
 								},
 							],
 						},
-					})),
-				);
+					},
+				]);
 			}).pipe(
 				Effect.provideService(WorkflowInstance, instance),
 				Effect.provideService(WorkflowEngine, makeWorkflowActivityEngine(instance)),

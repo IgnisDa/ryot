@@ -120,7 +120,7 @@ export const entityPolicyItems = (token: PolicyItems) => token[policyItems];
 export type EntityPolicyAcceptance = (
 	mutation: PreparedMutation,
 ) => Effect.Effect<PreparedMutation, DbError | EntityNotFound | PolicyRejected | EntityBadRequest>;
-export const acceptPrepared: EntityPolicyAcceptance = Effect.succeed;
+const acceptPrepared: EntityPolicyAcceptance = Effect.succeed;
 
 /**
  * An existing entity of the user's scope: by ID, which must exist under the expected schema, or by

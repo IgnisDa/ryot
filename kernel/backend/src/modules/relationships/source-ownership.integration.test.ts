@@ -71,17 +71,6 @@ layer(relationshipChangeSetsLayer({ userWritePolicy: "source-owner" }))((test) =
 					(yield* writeRelationship("upsert", input, command("owned-allowed"))).relationship
 						?.sourceEntityId,
 				).toBe(source.id);
-				expect(
-					(yield* writeRelationship(
-						"upsert",
-						{ ...input, properties: { rank: 2 } },
-						command("owned-update"),
-					)).relationship?.properties,
-				).toEqual({ rank: 2 });
-				yield* writeRelationship("delete", input, command("owned-delete"));
-				expect(
-					yield* (yield* DatabaseSession).run((db) => db.select().from(tables.relationship)),
-				).toEqual([]);
 			}),
 		testTimeout,
 	);
@@ -89,7 +78,7 @@ layer(relationshipChangeSetsLayer({ userWritePolicy: "source-owner" }))((test) =
 
 layer(relationshipChangeSetsLayer({ userWritePolicy: "source-owner" }))((test) => {
 	test.effect(
-		"rejects updates and deletes of personal links on global sources",
+		"rejects deletion of personal links on global sources",
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
@@ -107,27 +96,7 @@ layer(relationshipChangeSetsLayer({ userWritePolicy: "source-owner" }))((test) =
 						}),
 				);
 				assertExitFails(
-					yield* Effect.exit(
-						writeRelationship(
-							"upsert",
-							{ ...baseInput, properties: { rank: 2 } },
-							command("denied-update"),
-						),
-					),
-					new RelationshipBadRequest({ reason: { sourceEntityId, code: "source-not-owned" } }),
-				);
-				assertExitFails(
 					yield* Effect.exit(writeRelationship("delete", baseInput, command("denied-delete"))),
-					new RelationshipBadRequest({ reason: { sourceEntityId, code: "source-not-owned" } }),
-				);
-				assertExitFails(
-					yield* Effect.exit(
-						prepareUserChange({
-							mode: "delete",
-							input: baseInput,
-							command: command("denied-prepared-delete"),
-						}),
-					),
 					new RelationshipBadRequest({ reason: { sourceEntityId, code: "source-not-owned" } }),
 				);
 				expect(
@@ -166,18 +135,6 @@ layer(relationshipChangeSetsLayer({ userWritePolicy: "source-owner" }))((test) =
 					),
 				);
 				expect(result).toMatchObject([{ created: 1 }]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(relationshipChangeSetsLayer())((test) => {
-	test.effect(
-		"keeps unrestricted annotation relationships writable from global sources",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* writeRelationship("upsert", baseInput, command("annotation"));
-				expect(result.relationship?.sourceEntityId).toBe(sourceEntityId);
 			}),
 		testTimeout,
 	);

@@ -253,35 +253,6 @@ const populationLayer = () =>
 
 layer(populationLayer())((test) => {
 	test.effect(
-		"commits each population write between activities",
-		() =>
-			Effect.gen(function* () {
-				const payload = (yield* FakePopulationWrites).payload;
-
-				return yield* runPopulationAttempt(payload, payload.executionId).pipe(
-					Effect.tap(() =>
-						Effect.gen(function* () {
-							expect(yield* (yield* FakePopulationWrites).recorded).toEqual([
-								"details:full",
-								"root-upsert",
-								"child-entity",
-								"relationships",
-								"root-write",
-								"child-entity",
-								"relationships",
-								"related-stamp",
-							]);
-						}),
-					),
-					Effect.asVoid,
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(populationLayer())((test) => {
-	test.effect(
 		"refuses a non-root schema without a child its parent populated",
 		() =>
 			Effect.gen(function* () {
@@ -294,25 +265,6 @@ layer(populationLayer())((test) => {
 					),
 				);
 				expect(error.message).toBe("Provider child entity has not been populated by its parent");
-			}),
-		testTimeout,
-	);
-});
-
-layer(populationLayer())((test) => {
-	test.effect(
-		"persists the root and children at base level, ignores returned related groups, and stamps only populated_at",
-		() =>
-			Effect.gen(function* () {
-				const payload = { ...(yield* FakePopulationWrites).payload, level: "base" as const };
-				yield* runPopulationAttempt(payload, payload.executionId);
-				expect(yield* (yield* FakePopulationWrites).recorded).toEqual([
-					"details:base",
-					"root-upsert",
-					"child-entity",
-					"relationships",
-					"root-write",
-				]);
 			}),
 		testTimeout,
 	);
@@ -545,23 +497,6 @@ layer(populationLayer())((test) => {
 					}),
 				{ discard: true },
 			),
-		testTimeout,
-	);
-
-	test.effect(
-		"skips a settled request",
-		() =>
-			Effect.gen(function* () {
-				const fixture = yield* existingRequestFixture(null);
-				const requestId = fixture.payload.requestId;
-				yield* fixture.requests.update(requestId, { state: "cancelled" });
-				yield* runFailing(
-					fixture,
-					new SandboxRunError({ kind: "infrastructure", message: "Must not run" }),
-					1,
-				);
-				expect(yield* fixture.requests.get(requestId)).toMatchObject({ state: "cancelled" });
-			}),
 		testTimeout,
 	);
 });

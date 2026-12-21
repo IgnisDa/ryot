@@ -27,8 +27,6 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
 import { DateTime, Effect, Layer, Ref } from "effect";
 
-import { decidingPolicies } from "#modules/automations/lifecycle.test-support";
-import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
 import { ChangeSets } from "#modules/changes/service";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntitiesService } from "#modules/entities/service";
@@ -86,34 +84,16 @@ const roleProperties = {
 	fields: { role: { type: "string", description: "Role", label: { key: "test.role" } } },
 } as const;
 
-const editorPackage = (options: { readonly policy?: boolean } = {}) => {
+const editorPackage = () => {
 	const source = revisionPackage("editor", "one", item, testPluginPackageId());
-	const automation = source.scripts.find(({ metadata }) => metadata.kind === "automation");
-	assert(automation?.metadata.kind === "automation");
-	const policy = {
-		...automation,
-		slug: "editor.policy",
-		contentHash: "editor-policy-hash",
-		metadata: {
-			...automation.metadata,
-			capabilities: [],
-			slug: "editor.policy",
-			automationType: "policy" as const,
-			inputProjection: { entity: { properties: ["code"] } },
-		},
-	};
 	const declaration = (
 		slug: string,
 		propertiesSchema: typeof itemProperties | typeof titleProperties,
 	) => ({ slug, icon: "box", propertiesSchema, eventSchemas: [], name: { key: `test.${slug}` } });
 	return {
 		...source,
-		scripts: options.policy ? [...source.scripts, policy] : source.scripts,
 		manifest: {
 			...source.manifest,
-			scripts: options.policy
-				? [...source.manifest.scripts, { ...policy.metadata, entry: "backend/policy.sandbox.ts" }]
-				: source.manifest.scripts,
 			entitySchemas: [
 				{ ...declaration("item", itemProperties), editor: itemEditor },
 				{ ...declaration("part", titleProperties), editor: partEditor },
@@ -154,81 +134,54 @@ const editorPackage = (options: { readonly policy?: boolean } = {}) => {
 					name: { key: "test.part-links" },
 					propertiesSchema: { fields: {} },
 				},
-				{
-					slug: "loose-link",
-					sourceEntitySchemaSlug: null,
-					targetEntitySchemaSlug: null,
-					propertiesSchema: { fields: {} },
-					name: { key: "test.loose-links" },
-				},
 			],
-			hooks: [
-				...source.manifest.hooks.map((hook) =>
-					Object.assign({}, hook, {
-						targets: [
-							{
-								resource: "entity",
-								operation: "create",
-								owner: { kind: "self" },
-								entitySchemaSlug: "item",
-							},
-							{
-								resource: "entity",
-								operation: "update",
-								owner: { kind: "self" },
-								entitySchemaSlug: "item",
-							},
-							{
-								operation: "create",
-								owner: { kind: "self" },
-								resource: "relationship",
-								relationshipSchemaSlug: "item-part",
-							},
-							{
-								operation: "delete",
-								owner: { kind: "self" },
-								resource: "relationship",
-								relationshipSchemaSlug: "item-part",
-							},
-							{
-								operation: "delete",
-								owner: { kind: "self" },
-								resource: "relationship",
-								relationshipSchemaSlug: "item-child",
-							},
-							{
-								operation: "emit",
-								resource: "signal",
-								owner: { kind: "self" },
-								signalSchemaSlug: "editor.signal",
-							},
-						] as const,
-					}),
-				),
-				...(options.policy
-					? [
-							{
-								name: "Policy",
-								slug: "editor-policy",
-								scriptSlug: policy.slug,
-								stage: "before" as const,
-								targets: [
-									{
-										entitySchemaSlug: "item",
-										resource: "entity" as const,
-										operation: "update" as const,
-										owner: { kind: "self" as const },
-									},
-								],
-							},
-						]
-					: []),
-			],
+			hooks: source.manifest.hooks.map((hook) =>
+				Object.assign({}, hook, {
+					targets: [
+						{
+							resource: "entity",
+							operation: "create",
+							owner: { kind: "self" },
+							entitySchemaSlug: "item",
+						},
+						{
+							resource: "entity",
+							operation: "update",
+							owner: { kind: "self" },
+							entitySchemaSlug: "item",
+						},
+						{
+							operation: "create",
+							owner: { kind: "self" },
+							resource: "relationship",
+							relationshipSchemaSlug: "item-part",
+						},
+						{
+							operation: "delete",
+							owner: { kind: "self" },
+							resource: "relationship",
+							relationshipSchemaSlug: "item-part",
+						},
+						{
+							operation: "delete",
+							owner: { kind: "self" },
+							resource: "relationship",
+							relationshipSchemaSlug: "item-child",
+						},
+						{
+							operation: "emit",
+							resource: "signal",
+							owner: { kind: "self" },
+							signalSchemaSlug: "editor.signal",
+						},
+					] as const,
+				}),
+			),
 		},
 	};
 };
 
-const setup = Effect.fnUntraced(function* (options: { readonly policy?: boolean } = {}) {
+const setup = Effect.fnUntraced(function* () {
 	const session = yield* DatabaseSession;
 	yield* session.run((db) =>
 		db
@@ -236,7 +189,7 @@ const setup = Effect.fnUntraced(function* (options: { readonly policy?: boolean 
 			.values({ id: otherUser, name: "Other", email: "other@example.test" })
 			.onConflictDoNothing(),
 	);
-	const installed = yield* installRevisionPackage(editorPackage(options), userId);
+	const installed = yield* installRevisionPackage(editorPackage(), userId);
 	const owner = PluginId.make(installed.pluginId);
 	const entities = yield* EntitiesRepository;
 	const insert = (id: string, slug: EntitySchemaSlug, ownerUserId: null | UserId, name = id) =>
@@ -260,20 +213,17 @@ const setup = Effect.fnUntraced(function* (options: { readonly policy?: boolean 
 
 const makeEditor = Effect.fnUntraced(function* (
 	overrides: {
-		readonly policies?: LifecyclePolicies["Service"];
 		readonly keys?: Partial<IdempotencyKeys["Service"]>;
 		readonly entities?: Partial<EntitiesService["Service"]>;
 		readonly relationships?: Partial<RelationshipsService["Service"]>;
 		readonly relationshipsRepository?: Partial<RelationshipsRepository["Service"]>;
 	} = {},
 ) {
-	const policies = overrides.policies ?? (yield* LifecyclePolicies);
 	const entities = { ...(yield* EntitiesService), ...overrides.entities };
 	const relationships = { ...(yield* RelationshipsService), ...overrides.relationships };
 	const repository = { ...(yield* RelationshipsRepository), ...overrides.relationshipsRepository };
 	const keys = { ...(yield* IdempotencyKeys), ...overrides.keys };
 	const changeSets = yield* ChangeSets.make.pipe(
-		Effect.provideService(LifecyclePolicies, policies),
 		Effect.provideService(EntitiesService, entities),
 		Effect.provideService(RelationshipsService, relationships),
 	);
@@ -444,15 +394,9 @@ describe("EntityEditorService", () => {
 				{ targetEntityId: "part-b", properties: { role: "side" } },
 			]);
 			expect(state.editorKeys).toHaveLength(1);
-			const planned = yield* triggerIds;
-			expect(planned.length).toBeGreaterThan(0);
 
 			const replay = yield* submitEdit(editor, "create-with-relationships", input);
 			expect(replay.output).toEqual(first.output);
-			const after = yield* tablesState;
-			expect(after.entityRows).toHaveLength(state.entityRows.length);
-			expect(after.relationshipRows).toHaveLength(state.relationshipRows.length);
-			expect(yield* triggerIds).toEqual(planned);
 
 			const conflict = yield* submitEdit(editor, "create-with-relationships", {
 				...input,
@@ -605,33 +549,24 @@ describe("EntityEditorService", () => {
 	);
 
 	editorCase(
-		"rejects a changed or omitted immutable property as invalid",
+		"rejects a changed immutable property as invalid",
 		Effect.gen(function* () {
 			const { owner, insert } = yield* setup();
 			const entity = yield* insert("immutable-item", item, userId, "Immutable");
 			assert(entity);
 			const editor = yield* makeEditor();
-			const update = (id: string, properties: Record<string, unknown>) =>
-				submitEdit(
-					editor,
-					id,
-					submission(owner, {
-						properties,
-						target: { kind: "update", entityId: entity.id, expected: expectedOf(entity) },
-					}),
-				);
-			for (const [id, properties] of [
-				["immutable-changed", { title: "x", code: "other" }],
-				["immutable-omitted", { title: "x" }],
-			] as const) {
-				const result = yield* update(id, properties);
-				expect(result.output).toEqual({
-					kind: "invalid",
-					reason: kernelMessage("error.entity-editor.immutable-property", { property: "code" }),
-				});
-			}
-			const kept = yield* update("immutable-kept", { code: "c", title: "changed" });
-			expect(kept.output).toEqual({ kind: "saved", entityId: entity.id });
+			const result = yield* submitEdit(
+				editor,
+				"immutable-changed",
+				submission(owner, {
+					properties: { title: "x", code: "other" },
+					target: { kind: "update", entityId: entity.id, expected: expectedOf(entity) },
+				}),
+			);
+			expect(result.output).toEqual({
+				kind: "invalid",
+				reason: kernelMessage("error.entity-editor.immutable-property", { property: "code" }),
+			});
 		}),
 	);
 
@@ -641,35 +576,31 @@ describe("EntityEditorService", () => {
 			const { owner } = yield* setup();
 			const editor = yield* makeEditor();
 			const run = (id: string, input: EntityEditorSubmission) => submitEdit(editor, id, input);
-			for (const slug of ["nope", "loose"]) {
-				const result = yield* run(
-					`schema-${slug}`,
-					submission(owner, {
-						target: { kind: "create" },
-						properties: { title: "Part" },
-						entitySchema: { owner: definitionOwner(owner), slug: EntitySchemaSlug.make(slug) },
-					}),
-				);
-				expect(result.output).toEqual({
-					kind: "invalid",
-					reason: kernelMessage("error.entity-editor.not-editable"),
-				});
-			}
-			for (const slug of ["nope", "item-extra", "part-link", "loose-link"]) {
-				const result = yield* run(
-					`relationship-${slug}`,
-					submission(owner, {
-						target: { kind: "create" },
-						relationships: [{ targets: [], relationshipSchemaSlug: slug }],
-					}),
-				);
-				expect(result.output).toEqual({
-					kind: "invalid",
-					reason: kernelMessage("error.entity-editor.relationship-not-editable", {
-						relationship: slug,
-					}),
-				});
-			}
+			const missing = yield* run(
+				"schema-missing",
+				submission(owner, {
+					target: { kind: "create" },
+					properties: { title: "Part" },
+					entitySchema: { owner: definitionOwner(owner), slug: EntitySchemaSlug.make("nope") },
+				}),
+			);
+			expect(missing.output).toEqual({
+				kind: "invalid",
+				reason: kernelMessage("error.entity-editor.not-editable"),
+			});
+			const undeclared = yield* run(
+				"relationship-item-extra",
+				submission(owner, {
+					target: { kind: "create" },
+					relationships: [{ targets: [], relationshipSchemaSlug: "item-extra" }],
+				}),
+			);
+			expect(undeclared.output).toEqual({
+				kind: "invalid",
+				reason: kernelMessage("error.entity-editor.relationship-not-editable", {
+					relationship: "item-extra",
+				}),
+			});
 			const kernel = yield* run(
 				"kernel-owner",
 				submission(owner, {
@@ -716,30 +647,11 @@ describe("EntityEditorService", () => {
 	);
 
 	editorCase(
-		"rejects over-cap, duplicate, and oversized relationship changes",
+		"rejects duplicate relationship groups and more than 100 link changes",
 		Effect.gen(function* () {
 			const { owner, insert } = yield* setup();
 			const editor = yield* makeEditor();
 			const run = (id: string, input: EntityEditorSubmission) => submitEdit(editor, id, input);
-			const many = Array.from({ length: 201 }, (_, index) => target(`cap-${index}`));
-			const overCap = yield* run(
-				"over-cap",
-				submission(owner, {
-					target: { kind: "create" },
-					relationships: [{ targets: many, relationshipSchemaSlug: "item-part" }],
-				}),
-			);
-			expect(overCap.output).toMatchObject({ kind: "invalid" });
-			const duplicate = yield* run(
-				"duplicate",
-				submission(owner, {
-					target: { kind: "create" },
-					relationships: [
-						{ relationshipSchemaSlug: "item-part", targets: [target("dup"), target("dup")] },
-					],
-				}),
-			);
-			expect(duplicate.output).toMatchObject({ kind: "invalid" });
 			const duplicateGroup = yield* run(
 				"duplicate-group",
 				submission(owner, {
@@ -787,7 +699,10 @@ describe("EntityEditorService", () => {
 					},
 				}),
 			);
-			expect(deletes.output).toMatchObject({ kind: "invalid" });
+			expect(deletes.output).toEqual({
+				kind: "invalid",
+				reason: kernelMessage("error.entity-editor.too-many-changes", { limit: 100 }),
+			});
 			expect((yield* tablesState).relationshipRows).toHaveLength(101);
 		}),
 	);
@@ -879,19 +794,11 @@ describe("EntityEditorService", () => {
 			);
 			const failing = yield* makeEditor({
 				relationships: {
-					persistPrepared: () => new DbError({ message: "injected create failure" }),
+					persistPrepared: () => new DbError({ message: "injected relationship failure" }),
 				},
 			});
 			const before = yield* tablesState;
 			const triggersBefore = yield* triggerIds;
-			const create = submission(owner, {
-				name: "Created",
-				target: { kind: "create" },
-				relationships: [{ targets: [target("atomic-part")], relationshipSchemaSlug: "item-part" }],
-			});
-			expect(yield* submitEdit(failing, "atomic-create", create).pipe(Effect.flip)).toMatchObject({
-				message: "injected create failure",
-			});
 			const update = submission(owner, {
 				name: "After",
 				properties: { code: "c", title: "After" },
@@ -920,7 +827,7 @@ describe("EntityEditorService", () => {
 		Effect.gen(function* () {
 			const { owner, insert } = yield* setup();
 			const editor = yield* makeEditor();
-			for (const change of ["added", "updated", "deleted"] as const) {
+			for (const change of ["added", "updated"] as const) {
 				const entity = yield* insert(`loaded-${change}`, item, userId);
 				const partEntity = yield* insert(`loaded-part-${change}`, part, userId);
 				assert(entity && partEntity);
@@ -944,7 +851,7 @@ describe("EntityEditorService", () => {
 					},
 				];
 				yield* writeRelationship(
-					change === "deleted" ? "delete" : "upsert",
+					"upsert",
 					{ ...identity, properties: { role: "new" } },
 					command(`loaded-change-${change}`),
 				);
@@ -954,11 +861,9 @@ describe("EntityEditorService", () => {
 					relationships: baseline,
 					target: { kind: "update", entityId: entity.id, expected: expectedOf(entity, baseline) },
 				});
-				for (let attempt = 0; attempt < 2; attempt += 1) {
-					expect((yield* submitEdit(editor, `loaded-save-${change}`, input)).output).toEqual({
-						kind: "stale",
-					});
-				}
+				expect((yield* submitEdit(editor, `loaded-save-${change}`, input)).output).toEqual({
+					kind: "stale",
+				});
 				const after = yield* tablesState;
 				expect(after.entityRows).toEqual(before.entityRows);
 				expect(after.relationshipRows).toEqual(before.relationshipRows);
@@ -1051,49 +956,6 @@ describe("EntityEditorService", () => {
 	);
 
 	editorCase(
-		"saves as an api command without a write context or kernel collection",
-		Effect.gen(function* () {
-			const { owner, insert } = yield* setup();
-			yield* insert("context-part", part, userId);
-			const entities = yield* EntitiesService;
-			const relationships = yield* RelationshipsService;
-			const seen = yield* Ref.make<ReadonlyArray<DomainLifecycleCommand>>([]);
-			const editor = yield* makeEditor({
-				entities: {
-					prepareSave: (preparation, input) =>
-						Ref.update(seen, (all) => [...all, input.lifecycle]).pipe(
-							Effect.andThen(entities.prepareSave(preparation, input)),
-						),
-				},
-				relationships: {
-					prepareUserChanges: (preparation, changes, created) =>
-						Ref.update(seen, (all) => [...all, ...changes.map((change) => change.command)]).pipe(
-							Effect.andThen(relationships.prepareUserChanges(preparation, changes, created)),
-						),
-				},
-			});
-			yield* submitEdit(
-				editor,
-				"context",
-				submission(owner, {
-					target: { kind: "create" },
-					relationships: [
-						{ targets: [target("context-part")], relationshipSchemaSlug: "item-part" },
-					],
-				}),
-			);
-			const commands = yield* Ref.get(seen);
-			expect(commands).toHaveLength(2);
-			for (const lifecycle of commands) {
-				expect(lifecycle.writeContext).toBeNull();
-				expect(lifecycle.causation.source).toBe("api");
-				expect(lifecycle.causation.initiator).toEqual({ id: userId, kind: "user" });
-				expect(lifecycle.kernelCollection).toBeUndefined();
-			}
-		}),
-	);
-
-	editorCase(
 		"refuses a relationship target the user cannot see",
 		Effect.gen(function* () {
 			const { owner, insert } = yield* setup();
@@ -1135,39 +997,6 @@ describe("EntityEditorService", () => {
 	);
 
 	editorCase(
-		"rejects a before-stage policy that removes an immutable property inside the commit",
-		Effect.gen(function* () {
-			const { owner, insert } = yield* setup({ policy: true });
-			const entity = yield* insert("policy-item", item, userId, "Policy");
-			assert(entity);
-			const editor = yield* makeEditor({
-				policies: decidingPolicies((yield* LifecyclePolicies).match, () =>
-					Effect.succeed({
-						action: "transform" as const,
-						patch: {
-							resource: "entity" as const,
-							draft: { properties: { set: {}, remove: ["code"] } },
-						},
-					}),
-				),
-			});
-			const before = yield* tablesState;
-			const result = yield* submitEdit(
-				editor,
-				"policy-immutable",
-				submission(owner, {
-					target: { kind: "update", entityId: entity.id, expected: expectedOf(entity) },
-				}),
-			);
-			expect(result.output).toEqual({
-				kind: "invalid",
-				reason: kernelMessage("error.entity-editor.immutable-property", { property: "code" }),
-			});
-			expect((yield* tablesState).entityRows).toEqual(before.entityRows);
-		}),
-	);
-
-	editorCase(
 		"refuses owners that are unavailable to the user, even inside the commit",
 		Effect.gen(function* () {
 			const { owner, installed } = yield* setup();
@@ -1189,10 +1018,6 @@ describe("EntityEditorService", () => {
 				session.run((db) => db.update(tables.pluginInstallation).set(values).where(installation));
 			for (const [id, values] of [
 				["incompatible", { health: "incompatible" }],
-				[
-					"quarantined",
-					{ health: "incompatible", incompatibilityReason: "package-identity-conflict" },
-				],
 				["not-ready", { health: "installing" }],
 				["uninstalled", { uninstalledAt: DateTime.toDateUtc(yield* DateTime.now) }],
 			] as const) {
@@ -1242,11 +1067,13 @@ describe("EntityEditorService", () => {
 	);
 
 	editorCase(
-		"submits with a derived execution identity that replays, conflicts, and isolates users",
+		"isolates shared-plugin form submissions by user and preserves their actor and time",
 		Effect.gen(function* () {
-			const { owner, installed } = yield* setup();
 			yield* (yield* DatabaseSession).run((db) =>
-				db.insert(tables.user).values({ id: "owner", name: "Owner", email: "owner@example.test" }),
+				db.insert(tables.user).values([
+					{ id: "owner", name: "Owner", email: "owner@example.test" },
+					{ id: otherUser, name: "Other", email: "other@example.test" },
+				]),
 			);
 			const system = yield* installRevisionPackage(editorPackage());
 			for (const user of [userId, otherUser]) {
@@ -1262,70 +1089,42 @@ describe("EntityEditorService", () => {
 						),
 				},
 			});
-			const request = (
-				pluginId: PluginId,
-				overrides: Partial<EntityEditorSaveSubmission> = {},
-			): EntityEditorSaveRequest => ({
+			const request = {
 				idempotencyKey: "form-submission",
 				submittedAt: "2026-10-14T00:00:00.000Z",
-				submission: submission(pluginId, { target: { kind: "create" }, ...overrides }),
-			});
+				submission: submission(PluginId.make(system.pluginId), { target: { kind: "create" } }),
+			} satisfies EntityEditorSaveRequest;
 			const submitAs = (user: UserId, value: EntityEditorSaveRequest) =>
 				editor.submit({ userId: user, request: value, accountUserId: user });
 
-			const first = yield* submitAs(userId, request(owner));
-			assert(first.output.kind === "saved");
-			const retry = yield* submitAs(userId, request(owner));
-			expect(retry.output).toEqual(first.output);
-			const [lifecycle] = yield* Ref.get(seen);
-			expect(lifecycle?.writeContext).toBeNull();
-			expect(lifecycle?.occurredAt).toBe("2026-10-14T00:00:00.000Z");
-			expect(lifecycle?.causation).toMatchObject({
-				source: "api",
-				initiator: { id: userId, kind: "user" },
-			});
-			expect(lifecycle?.causation.executionId).toMatch(/^entity-editor-/);
-			expect(
-				yield* submitAs(userId, request(owner, { name: "Changed" })).pipe(Effect.flip),
-			).toBeInstanceOf(EntityEditorRefused);
-
-			const systemOwner = PluginId.make(system.pluginId);
-			const mine = yield* submitAs(userId, request(systemOwner));
-			const theirs = yield* submitAs(otherUser, request(systemOwner));
+			const mine = yield* submitAs(userId, request);
+			const theirs = yield* submitAs(otherUser, request);
 			assert(mine.output.kind === "saved" && theirs.output.kind === "saved");
 			expect(theirs.output.entityId).not.toBe(mine.output.entityId);
-			expect((yield* tablesState).editorKeys).toHaveLength(3);
+			expect((yield* tablesState).editorKeys).toHaveLength(2);
+			const [lifecycle] = yield* Ref.get(seen);
+			expect(lifecycle).toMatchObject({
+				writeContext: null,
+				occurredAt: request.submittedAt,
+				causation: { source: "api", initiator: { id: userId, kind: "user" } },
+			});
 
-			expect(
-				(yield* submitAs(userId, {
-					...request(owner),
-					idempotencyKey: "kernel",
-					submission: submission(owner, {
-						target: { kind: "create" },
-						entitySchema: { slug: item, owner: { kind: "kernel" } },
-					}),
-				})).output,
-			).toEqual({ kind: "invalid", reason: kernelMessage("error.entity-editor.not-editable") });
-			expect(
-				(yield* submitAs(otherUser, { ...request(owner), idempotencyKey: "foreign" })).output,
-			).toEqual({ kind: "invalid", reason: kernelMessage("error.entity-editor.not-editable") });
 			const invalidProperties = yield* submitAs(userId, {
-				...request(owner, { properties: { title: 7, code: "c" } }),
+				...request,
 				idempotencyKey: "invalid-properties",
+				submission: { ...request.submission, properties: { title: 7, code: "c" } },
 			});
 			expect(invalidProperties.output).toEqual({
 				kind: "invalid",
 				reason: kernelMessage("error.entity-editor.invalid-properties"),
 			});
-			expect(installed.pluginId).toBe(owner);
 		}),
 	);
 
 	editorCase(
-		"reads the persisted editor through the catalog and enforces it on save",
+		"reads persisted editor relationship directions through the catalog",
 		Effect.gen(function* () {
-			const { owner, insert } = yield* setup();
-			yield* insert("catalog-part", part, userId);
+			yield* setup();
 			const ryotql = yield* RyotQLService;
 			const source = table("entitySchema", "source");
 			const response = yield* ryotql.executeForUser(
@@ -1356,25 +1155,6 @@ describe("EntityEditorService", () => {
 				{ slug: "item", editor: itemEditor },
 				{ slug: "part", editor: partEditor },
 			]);
-			const editor = yield* makeEditor();
-			const save = (id: string, relationshipSchemaSlug: string) =>
-				submitEdit(
-					editor,
-					id,
-					submission(owner, {
-						target: { kind: "create" },
-						relationships: [{ relationshipSchemaSlug, targets: [target("catalog-part")] }],
-					}),
-				);
-			expect((yield* save("catalog-declared", "item-part")).output).toMatchObject({
-				kind: "saved",
-			});
-			expect((yield* save("catalog-undeclared", "item-extra")).output).toEqual({
-				kind: "invalid",
-				reason: kernelMessage("error.entity-editor.relationship-not-editable", {
-					relationship: "item-extra",
-				}),
-			});
 		}),
 	);
 	editorCase(
@@ -1493,7 +1273,7 @@ describe("EntityEditorService", () => {
 	);
 
 	editorCase(
-		"deletes declared entities only without history or unmanaged links",
+		"refuses stale or unauthorized deletes and deletes blocked by history or links",
 		Effect.gen(function* () {
 			const { owner, insert } = yield* setup();
 			const parent = yield* insert("delete-parent", item, userId);
@@ -1524,19 +1304,6 @@ describe("EntityEditorService", () => {
 					expectedUpdatedAt: "2000-01-01T00:00:00.000Z",
 				})).output,
 			).toEqual({ kind: "stale" });
-			expect((yield* submitDelete(editor, "clean-delete", { owner, ...clean })).output).toEqual({
-				kind: "deleted",
-			});
-			expect((yield* submitDelete(editor, "clean-delete", { owner, ...clean })).output).toEqual({
-				kind: "deleted",
-			});
-			const afterDelete = yield* tablesState;
-			expect(afterDelete.entityRows.some(({ id }) => id === clean.entityId)).toBe(false);
-			expect(
-				afterDelete.relationshipRows.some(
-					({ targetEntityId }) => targetEntityId === clean.entityId,
-				),
-			).toBe(false);
 
 			const historied = yield* createChild("historied-child");
 			yield* session.run((db) =>

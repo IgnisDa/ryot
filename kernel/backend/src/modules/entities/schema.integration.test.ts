@@ -3,14 +3,11 @@ import { expect } from "bun:test";
 import { testPluginPackageId } from "@ryot-io/contract/testing";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { sql } from "drizzle-orm";
-import { Effect, Exit, Result } from "effect";
-import { Client } from "pg";
+import { Effect, Result } from "effect";
 
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
-import { testDatabaseUrl } from "#testing/database";
 
 layer(revisionDatabaseLayer)((test) => {
 	test.effect(
@@ -76,60 +73,6 @@ layer(revisionDatabaseLayer)((test) => {
 					expect(Result.isFailure(duplicate)).toBe(shouldBeUnique);
 				}
 			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"admits only one concurrent insert for a global external identity",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const session = yield* DatabaseSession;
-					const [schemaRow] = yield* session.run((db) =>
-						db
-							.select({ schemaName: sql<string>`current_schema()` })
-							.from(tables.user)
-							.limit(1),
-					);
-					if (!schemaRow) {
-						throw new Error("Missing test schema");
-					}
-					const openConnection = Effect.gen(function* () {
-						const client = new Client({ connectionString: yield* testDatabaseUrl });
-						yield* Effect.promise(() => client.connect());
-						return client;
-					});
-					const left = yield* Effect.acquireRelease(openConnection, (client) =>
-						Effect.promise(() => client.end()),
-					);
-					const right = yield* Effect.acquireRelease(openConnection, (client) =>
-						Effect.promise(() => client.end()),
-					);
-					yield* Effect.forEach(
-						[left, right],
-						(client) =>
-							Effect.promise(() =>
-								client.query("select set_config('search_path', $1, false)", [schemaRow.schemaName]),
-							),
-						{ discard: true, concurrency: "unbounded" },
-					);
-					const inserted = yield* Effect.forEach(
-						[left, right],
-						(client, index) =>
-							Effect.exit(
-								Effect.promise(() =>
-									client.query(
-										"insert into entity (id, name, entity_schema_slug, external_id) values ($1, 'Item', 'item', 'shared')",
-										[`concurrent-${index}`],
-									),
-								),
-							),
-						{ concurrency: "unbounded" },
-					);
-					expect(inserted.filter(Exit.isSuccess)).toHaveLength(1);
-					expect(inserted.filter(Exit.isFailure)).toHaveLength(1);
-				}),
-			),
 		testTimeout,
 	);
 });

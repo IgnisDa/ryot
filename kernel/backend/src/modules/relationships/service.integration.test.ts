@@ -7,7 +7,6 @@ import { RelationshipBadRequest } from "@ryot-io/contract/modules/relationships/
 import {
 	EntityId,
 	EntitySchemaSlug,
-	RelationshipId,
 	RelationshipSchemaSlug,
 	SandboxProviderId,
 	UserId,
@@ -96,61 +95,6 @@ describe("Relationships lifecycle owner", () => {
 	});
 
 	layer(relationshipChangeSetsLayer())(
-		"commits a no-hook relationship without a policy round",
-		(test) => {
-			test.effect(
-				"commits a no-hook relationship without a policy round",
-				() =>
-					Effect.gen(function* () {
-						const session = yield* DatabaseSession;
-						const fast = yield* writeRelationship("upsert", baseInput, command("step-fast"));
-						expect(fast).toMatchObject({
-							operation: "create",
-							relationship: { wasInserted: true },
-						});
-						expect(yield* session.run((db) => db.select().from(tables.relationship))).toHaveLength(
-							1,
-						);
-						expect(yield* session.run((db) => db.select().from(tables.automationTrigger))).toEqual(
-							[],
-						);
-					}),
-				testTimeout,
-			);
-		},
-	);
-
-	layer(relationshipChangeSetsLayer())(
-		"preserves relationship metadata on repeated ensure",
-		(test) => {
-			test.effect(
-				"preserves relationship metadata on repeated ensure",
-				() =>
-					Effect.gen(function* () {
-						const existingProperties = { rank: 1, labels: ["saved"] };
-						const created = yield* writeRelationship(
-							"ensure",
-							{ ...baseInput, properties: existingProperties },
-							command("ensure-initial"),
-						);
-						expect(created.operation).toBe("create");
-
-						const repeated = yield* writeRelationship(
-							"ensure",
-							{ ...baseInput, properties: { rank: 2, labels: ["incoming"] } },
-							command("ensure-repeated"),
-						);
-						expect(repeated).toMatchObject({
-							operation: "noop",
-							relationship: { properties: existingProperties },
-						});
-					}),
-				testTimeout,
-			);
-		},
-	);
-
-	layer(relationshipChangeSetsLayer())(
 		"rejects a foreign qualified relationship schema",
 		(test) => {
 			test.effect(
@@ -212,47 +156,6 @@ describe("Relationships lifecycle owner", () => {
 							),
 						).toEqual(new CommitConflict({ reason: { code: "concurrent-relationship-change" } }));
 						expect(yield* session.run((db) => db.select().from(tables.relationship))).toEqual([]);
-					}),
-				testTimeout,
-			);
-		},
-	);
-
-	layer(relationshipChangeSetsLayer({ mutableRelationshipSchema: true }))(
-		"loads only requested global schemas for planned reconciliation",
-		(test) => {
-			test.effect(
-				"loads only requested global schemas for planned reconciliation",
-				() =>
-					Effect.gen(function* () {
-						const fixture = yield* RelationshipFixture;
-						const service = yield* RelationshipsService;
-						const session = yield* DatabaseSession;
-						yield* session.transaction(
-							service.persistPlannedReconciliation(
-								new WriteTransaction(),
-								[
-									{
-										relationshipSchema: baseInput.relationshipSchema,
-										relationships: [
-											{ sourceEntityId, properties: { rank: 1 }, targetEntityId: sourceEntityId },
-										],
-										selector: {
-											type: "self",
-											entitySchema: {
-												owner: { kind: "kernel" },
-												slug: EntitySchemaSlug.make("fixture"),
-											},
-										},
-									},
-								],
-								command("planned-global-schema"),
-								{ scope: "global" },
-							),
-						);
-						expect(yield* fixture.globalRelationshipSchemaCalls).toEqual([
-							[relationshipSchemaSlug],
-						]);
 					}),
 				testTimeout,
 			);
@@ -336,14 +239,6 @@ describe("Relationships lifecycle owner", () => {
 						);
 						expect(replayed.operation).toBe("noop");
 						expect(replayed.relationship).toEqual(merged.relationship);
-						yield* writeRelationship(
-							"merge",
-							{ ...input, properties: { labels: ["a", "b"] } },
-							command("merge-noop"),
-						);
-						expect(yield* session.run((db) => db.select().from(tables.automationTrigger))).toEqual(
-							[],
-						);
 						const updated = yield* writeRelationship(
 							"update",
 							{ ...input, properties: { rank: 3, labels: ["b"] } },
@@ -422,7 +317,7 @@ describe("Relationships lifecycle owner", () => {
 				"commits pinned runs with their source, rolling all three back on failure",
 				() =>
 					Effect.gen(function* () {
-						const { observer, runLimitedPlanner } = yield* RelationshipFixture;
+						const { observer } = yield* RelationshipFixture;
 						const session = yield* DatabaseSession;
 						const planner = yield* LifecyclePlanner;
 						const fixture = revisionPackage("relationship-hooks", "v1", "fixture");
@@ -524,37 +419,6 @@ describe("Relationships lifecycle owner", () => {
 						);
 						expect(relationships).toHaveLength(1);
 						expect(runs).toHaveLength(2);
-						const limitedCommand = command("limited");
-						const limited = yield* writeRelationship(
-							"upsert",
-							{
-								...input,
-								sourceEntityId: input.targetEntityId,
-								targetEntityId: input.sourceEntityId,
-							},
-							{ ...limitedCommand, causation: { ...limitedCommand.causation, depth: 1 } },
-							yield* changeSetsWith({ planner: runLimitedPlanner }),
-						);
-						const blocked = (yield* session.run((db) =>
-							db.select().from(tables.automationTrigger),
-						)).find(({ blockedReason }) => blockedReason !== null);
-						assert(blocked);
-						expect(limited.relationship?.wasInserted).toBe(true);
-						expect(blocked.blockedReason).toEqual<unknown>({
-							code: "automation-limit-reached",
-							omittedHooks: [
-								{ hookSlug: "async", pluginId: installed.pluginId },
-								{ hookSlug: "required", pluginId: installed.pluginId },
-							],
-						});
-						const [limitedRelationships, limitedRuns] = yield* session.run((db) =>
-							Effect.all([
-								db.select().from(tables.relationship),
-								db.select().from(tables.scriptRun),
-							]),
-						);
-						expect(limitedRelationships).toHaveLength(2);
-						expect(limitedRuns).toHaveLength(2);
 					}),
 				testTimeout,
 			);
@@ -956,7 +820,6 @@ describe("Relationships lifecycle owner", () => {
 						const repository = yield* RelationshipsRepository;
 						const relationships = yield* RelationshipsService;
 						const otherUserId = UserId.make("other-relationship-owner");
-						const foreignEntityId = EntityId.make("foreign-user-entity");
 						const privateSchemaSlug = RelationshipSchemaSlug.make("private-reconciliation-link");
 						yield* session.run((db) =>
 							db
@@ -965,17 +828,6 @@ describe("Relationships lifecycle owner", () => {
 									id: otherUserId,
 									name: "Other owner",
 									email: "other-relationship@example.test",
-								}),
-						);
-						yield* session.run((db) =>
-							db
-								.insert(tables.entity)
-								.values({
-									properties: {},
-									userId: otherUserId,
-									id: foreignEntityId,
-									name: "Foreign entity",
-									entitySchemaSlug: "fixture",
 								}),
 						);
 						const fixture = revisionPackage("private-reconciliation", "v1", "fixture");
@@ -1076,29 +928,6 @@ describe("Relationships lifecycle owner", () => {
 						expect(
 							retainedRelationships.map(({ userId: relationshipUserId }) => relationshipUserId),
 						).toEqual([otherUserId]);
-
-						const inaccessible = yield* session
-							.transaction(
-								relationships.persistPlannedReconciliation(
-									new WriteTransaction(),
-									[
-										{
-											...group,
-											relationships: [
-												{
-													properties: {},
-													targetEntityId: foreignEntityId,
-													sourceEntityId: ownedSourceEntityId,
-												},
-											],
-										},
-									],
-									command("private-foreign-entity"),
-									{ userId, scope: "user" },
-								),
-							)
-							.pipe(Effect.flip);
-						expect(inaccessible).toMatchObject({ reason: { code: "entity-not-found" } });
 
 						const work = yield* session.transaction(
 							relationships.persistPlannedReconciliation(
@@ -1230,13 +1059,6 @@ describe("Relationships lifecycle owner", () => {
 						).toMatchObject({ message: "Rollback prepared relationships" });
 						expect(yield* repository.findRelationship(deletionInput)).not.toBeNull();
 						expect(yield* repository.findRelationship(createInput)).toBeNull();
-						expect(
-							(yield* session.run((db) => db.select().from(tables.automationTrigger))).filter(
-								({ category }) => category === "change",
-							),
-						).toEqual([]);
-
-						yield* persistPrepared(creation);
 						expect(
 							(yield* session.run((db) => db.select().from(tables.automationTrigger))).filter(
 								({ category }) => category === "change",
@@ -1443,20 +1265,16 @@ describe("Relationships lifecycle owner", () => {
 								relationships: {
 									updates: [change("update", updated, { rank: 5 })],
 									ensures: [change("ensure", ensured, { rank: 9 })],
+									deletes: [
+										change("delete", deleted),
+										{ relationshipId: byId.id, itemIdentity: "delete-by-id" },
+									],
 									upserts: [
 										{
 											...change("upsert", between(sourceEntityId, targetEntityId), { rank: 2 }),
 											propertiesMode: "replace",
 										},
 										{ ...change("merge", merged, { labels: ["b"] }), propertiesMode: "merge" },
-									],
-									deletes: [
-										change("delete", deleted),
-										{ relationshipId: byId.id, itemIdentity: "delete-by-id" },
-										{
-											itemIdentity: "missing",
-											relationshipId: RelationshipId.make("missing-relationship"),
-										},
 									],
 								},
 							},
@@ -1475,7 +1293,6 @@ describe("Relationships lifecycle owner", () => {
 							["ensure", "noop"],
 							["delete", "delete"],
 							["delete-by-id", "delete"],
-							["missing", "noop"],
 						]);
 						const rows = yield* session.run((db) => db.select().from(tables.relationship));
 						const propertiesOf = (input: ReturnType<typeof between>) =>

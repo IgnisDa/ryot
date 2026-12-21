@@ -221,7 +221,7 @@ const findPopulationTargetWithSession = (
 			: null;
 	});
 
-export const provenanceScopeKey = (input: GlobalEntityProvenanceScopeInput) =>
+const provenanceScopeKey = (input: GlobalEntityProvenanceScopeInput) =>
 	stableStringify([
 		"global-entities",
 		input.entitySchemaPluginId,

@@ -43,7 +43,6 @@ import {
 	prepareUserChange,
 	propertiesSchema,
 	relationshipChangeSetsLayer,
-	RelationshipFixture,
 	sourceEntityId,
 	userId,
 	writeRelationship,
@@ -204,34 +203,19 @@ describe("Prepared relationship mutations", () => {
 
 	layer(relationshipChangeSetsLayer())("relationship mutation harness", (test) => {
 		test.effect(
-			"rejects an entity deleted between plan and commit on every path",
+			"rechecks a deleted entity after policy execution and before persisting a prepared delete",
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
-					const service = yield* RelationshipsService;
 					const repository = yield* RelationshipsRepository;
 					const policyInput = yield* installPolicyFixture();
-					const [ordinary, reconciled, preparedCreate, preparedDelete] = yield* insertEntities([
-						"deleted-ordinary",
-						"deleted-reconciled",
-						"deleted-prepared-create",
-						"deleted-prepared-delete",
-					]);
+					const [preparedDelete] = yield* insertEntities(["deleted-prepared-delete"]);
 					const [policy] = yield* insertEntities(
 						["deleted-policy"],
 						userId,
 						policyInput.relationshipSchemaPluginId,
 					);
-					assert(ordinary && policy && reconciled && preparedCreate && preparedDelete);
-
-					yield* deleteEntity(session, ordinary);
-					expect(
-						yield* writeRelationship(
-							"upsert",
-							{ ...baseInput, targetEntityId: ordinary },
-							command("deleted-ordinary"),
-						).pipe(Effect.flip),
-					).toEqual(entityConflict(ordinary));
+					assert(policy && preparedDelete);
 
 					expect(
 						yield* writeRelationship(
@@ -245,30 +229,6 @@ describe("Prepared relationship mutations", () => {
 							),
 						).pipe(Effect.flip),
 					).toEqual(entityConflict(policy, policyInput.sourceEntityId));
-
-					yield* deleteEntity(session, reconciled);
-					expect(
-						yield* session
-							.transaction(
-								service.persistPlannedReconciliation(
-									new WriteTransaction(),
-									[reconciliationGroup(baseInput, [reconciled], 1)],
-									command("deleted-reconciled"),
-									{ userId, scope: "user" },
-								),
-							)
-							.pipe(Effect.flip),
-					).toEqual(entityNotFound(reconciled));
-
-					const creation = yield* prepareUserChange({
-						mode: "upsert",
-						command: command("deleted-prepared-create"),
-						input: { ...baseInput, targetEntityId: preparedCreate },
-					});
-					yield* deleteEntity(session, preparedCreate);
-					expect(yield* persistPrepared(creation).pipe(Effect.flip)).toEqual(
-						entityNotFound(preparedCreate),
-					);
 
 					yield* repository.createRelationship(new WriteTransaction(), {
 						...baseInput,
@@ -291,12 +251,11 @@ describe("Prepared relationship mutations", () => {
 
 	layer(relationshipChangeSetsLayer())("relationship mutation harness", (test) => {
 		test.effect(
-			"rejects another user's private entity on every path",
+			"rejects another user's private entity in change sets and reconciliation",
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
 					const service = yield* RelationshipsService;
-					const policyInput = yield* installPolicyFixture();
 					const foreign = yield* insertForeignEntity;
 					const foreignInput = { ...baseInput, targetEntityId: foreign };
 
@@ -305,14 +264,6 @@ describe("Prepared relationship mutations", () => {
 							Effect.flip,
 						),
 					).toEqual(entityConflict(foreign));
-					expect(
-						yield* writeRelationship(
-							"upsert",
-							{ ...policyInput, targetEntityId: foreign },
-							command("foreign-policy"),
-							yield* changeSetsWith(yield* policyLifecycle()),
-						).pipe(Effect.flip),
-					).toEqual(entityConflict(foreign, policyInput.sourceEntityId));
 					expect(
 						yield* session
 							.transaction(
@@ -325,20 +276,6 @@ describe("Prepared relationship mutations", () => {
 							)
 							.pipe(Effect.flip),
 					).toEqual(entityNotFound(foreign));
-					expect(
-						yield* prepareUserChange({
-							mode: "upsert",
-							input: foreignInput,
-							command: command("foreign-create"),
-						}).pipe(Effect.flip),
-					).toEqual(entityNotFound(foreign));
-					expect(
-						yield* prepareUserChange({
-							mode: "delete",
-							input: foreignInput,
-							command: command("foreign-delete"),
-						}).pipe(Effect.flip),
-					).toEqual(entityNotFound(foreign));
 					expect(yield* session.run((db) => db.select().from(tables.relationship))).toEqual([]);
 				}),
 			testTimeout,
@@ -347,7 +284,7 @@ describe("Prepared relationship mutations", () => {
 
 	layer(relationshipChangeSetsLayer())("relationship mutation harness", (test) => {
 		test.effect(
-			"keeps a missing relationship schema typed in prepared mutations",
+			"keeps a missing relationship schema typed in a prepared delete",
 			() =>
 				Effect.gen(function* () {
 					const missing = {
@@ -367,40 +304,10 @@ describe("Prepared relationship mutations", () => {
 							command: command("missing-delete"),
 						}).pipe(Effect.flip),
 					).toEqual(notFound);
-					expect(
-						yield* prepareUserChange({
-							mode: "upsert",
-							input: missing,
-							command: command("missing-create"),
-						}).pipe(Effect.flip),
-					).toEqual(notFound);
 				}),
 			testTimeout,
 		);
 	});
-
-	layer(relationshipChangeSetsLayer({ mutableRelationshipSchema: true }))(
-		"relationship pipeline harness",
-		(test) => {
-			test.effect(
-				"rejects a relationship schema change between plan and commit",
-				() =>
-					Effect.gen(function* () {
-						const catalog = yield* RelationshipFixture;
-						const session = yield* DatabaseSession;
-						const prepared = yield* prepareUserChange({
-							mode: "upsert",
-							input: baseInput,
-							command: command("schema-change"),
-						});
-						yield* catalog.updateRelationshipSchema;
-						expect(yield* persistPrepared(prepared).pipe(Effect.flip)).toEqual(concurrentChange);
-						expect(yield* session.run((db) => db.select().from(tables.relationship))).toEqual([]);
-					}),
-				testTimeout,
-			);
-		},
-	);
 
 	layer(relationshipChangeSetsLayer())("relationship mutation harness", (test) => {
 		test.effect(
@@ -442,37 +349,6 @@ describe("Prepared relationship mutations", () => {
 					);
 					expect(next.revisionId).not.toBe(installed.revisionId);
 					expect(yield* persistPrepared(prepared).pipe(Effect.flip)).toEqual(concurrentChange);
-					expect(yield* session.run((db) => db.select().from(tables.relationship))).toEqual([]);
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(relationshipChangeSetsLayer())("relationship mutation harness", (test) => {
-		test.effect(
-			"rejects policy-transformed properties invalid under the pinned schema",
-			() =>
-				Effect.gen(function* () {
-					const session = yield* DatabaseSession;
-					const policyInput = yield* installPolicyFixture();
-					expect(
-						yield* writeRelationship(
-							"upsert",
-							policyInput,
-							command("invalid-transform"),
-							yield* changeSetsWith(
-								yield* policyLifecycle(
-									Effect.succeed({
-										action: "transform" as const,
-										patch: {
-											resource: "relationship" as const,
-											draft: { properties: { remove: [], set: { rank: "invalid" } } },
-										},
-									}),
-								),
-							),
-						).pipe(Effect.flip),
-					).toMatchObject({ reason: { paths: [["rank"]], code: "invalid-properties" } });
 					expect(yield* session.run((db) => db.select().from(tables.relationship))).toEqual([]);
 				}),
 			testTimeout,

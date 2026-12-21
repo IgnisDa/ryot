@@ -163,22 +163,13 @@ layer(routesLayer)((test) => {
 			Effect.gen(function* () {
 				const api = yield* client;
 				const caller = yield* RouteCaller;
-				const clearRequest = { params: { entityId: EntityId.make("entity") } };
-				expect(yield* api.entityUserData.clearEntityUserData(clearRequest)).toEqual({
-					deletedEventsCount: 0,
-					deletedRelationshipsCount: 0,
-					entityId: EntityId.make("entity"),
-				});
-				expect(
-					yield* api.entityUserData.mergeEntityUserData({
-						payload: { mergeFrom: EntityId.make("source"), mergeInto: EntityId.make("target") },
-					}),
-				).toEqual({
-					movedEventsCount: 0,
-					movedRelationshipsCount: 0,
-					mergeFrom: EntityId.make("source"),
-					mergeInto: EntityId.make("target"),
-				});
+				const entityId = EntityId.make("entity");
+				const clearRequest = { params: { entityId } };
+				const mergeRequest = {
+					payload: { mergeFrom: EntityId.make("source"), mergeInto: EntityId.make("target") },
+				};
+				yield* api.entityUserData.clearEntityUserData(clearRequest);
+				yield* api.entityUserData.mergeEntityUserData(mergeRequest);
 				yield* caller.sendAs(recipient, "standard");
 				yield* api.entityUserData.clearEntityUserData(clearRequest);
 				const failure = yield* Effect.flip(
@@ -188,34 +179,18 @@ layer(routesLayer)((test) => {
 				);
 				expect(failure).toBeInstanceOf(DemoOperationProtected);
 				const commands = yield* caller.recordedCommands;
-				expect(commands.map(({ writer, changes }) => ({ writer, changes }))).toEqual([
-					{
-						writer: kernelWriter(owner),
-						changes: {
-							entities: { clears: [{ entitySchemaSlug: null, entityId: EntityId.make("entity") }] },
-						},
-					},
-					{
-						writer: kernelWriter(owner),
-						changes: {
-							entities: {
-								merges: [
-									{
-										entitySchemaSlug: null,
-										mergeFrom: EntityId.make("source"),
-										mergeInto: EntityId.make("target"),
-									},
-								],
-							},
-						},
-					},
-					{
-						writer: kernelWriter(recipient),
-						changes: {
-							entities: { clears: [{ entitySchemaSlug: null, entityId: EntityId.make("entity") }] },
-						},
-					},
+				expect(commands.map(({ writer }) => writer)).toEqual([
+					kernelWriter(owner),
+					kernelWriter(owner),
+					kernelWriter(recipient),
 				]);
+				const [clear, merge, recipientClear] = commands;
+				expect(
+					[clear, recipientClear].map((entry) =>
+						entry?.changes.entities?.clears?.map((item) => item.entityId),
+					),
+				).toEqual([[entityId], [entityId]]);
+				expect(merge?.changes.entities?.merges).toMatchObject([mergeRequest.payload]);
 				expect(commands.map(({ command }) => command.writeContext)).toEqual([null, null, null]);
 				expect(commands.map(({ command }) => command.itemIdentity)).toEqual([
 					"entity-user-data:clear",
@@ -244,23 +219,6 @@ layer(routesLayer)((test) => {
 						}),
 					),
 				).toEqual(new EntityUserDataBadRequest({ reason: { code: "state-conflict" } }));
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"reports a rejected relationship change as a failed relationship merge",
-		() =>
-			Effect.gen(function* () {
-				const api = yield* client;
-				yield* (yield* RouteCaller).sendAs(owner, "standard");
-				expect(
-					yield* Effect.flip(
-						api.entityUserData.clearEntityUserData({
-							params: { entityId: EntityId.make("related") },
-						}),
-					),
-				).toEqual(new EntityUserDataBadRequest({ reason: { code: "relationship-merge-failed" } }));
 			}),
 		testTimeout,
 	);

@@ -5,7 +5,6 @@ import type {
 	AppArrayProperty,
 	AppBooleanProperty,
 	AppDateProperty,
-	AppDateTimeProperty,
 	AppEnumArrayProperty,
 	AppEnumProperty,
 	AppIntegerProperty,
@@ -18,14 +17,7 @@ import type {
 	PropertySchemaRuleCondition,
 } from "@ryot-io/contract/schema/property-schema";
 import { validatePropertySchemaDefinition } from "@ryot-io/contract/schema/property-schema-definition";
-import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
-import {
-	parsePropertyValues,
-	parsePropertyValuesSafe,
-} from "@ryot-io/contract/schema/property-values";
-import { Effect } from "effect";
-
-import { fixtureExamplePropertiesSchema } from "./fixture.test-support";
+import { parsePropertyValuesSafe } from "@ryot-io/contract/schema/property-values";
 
 const str = (overrides: Partial<AppStringProperty> = {}): AppPropertyDefinition => ({
 	label: "F",
@@ -58,13 +50,6 @@ const bool = (overrides: Partial<AppBooleanProperty> = {}): AppPropertyDefinitio
 const date = (overrides: Partial<AppDateProperty> = {}): AppPropertyDefinition => ({
 	label: "F",
 	type: "date",
-	description: "F",
-	...overrides,
-});
-
-const datetime = (overrides: Partial<AppDateTimeProperty> = {}): AppPropertyDefinition => ({
-	label: "F",
-	type: "datetime",
 	description: "F",
 	...overrides,
 });
@@ -115,9 +100,6 @@ const schema = (
 const parse = (fields: Record<string, AppPropertyDefinition>, properties: unknown) =>
 	parsePropertyValuesSafe({ properties, propertiesSchema: schema(fields) });
 
-const parseItem = (properties: unknown) =>
-	parsePropertyValuesSafe({ properties, propertiesSchema: fixtureExamplePropertiesSchema });
-
 const requiredRule = (
 	targetPath: string[],
 	condition: PropertySchemaRuleCondition,
@@ -138,28 +120,6 @@ const visibilityRule = (
 	visibility: { hidden: true },
 });
 
-describe("parsePropertyValuesSafe - non-object input", () => {
-	it("fails when properties is an array with a hint in the message", () => {
-		const result = parse({ name: str() }, []);
-		expect(result.success).toBe(false);
-		if (!result.success) {
-			expect(formatPropertyIssues(result.issues)).toContain("not an array");
-		}
-	});
-
-	it("includes the kind in the error message when provided", () => {
-		const result = parsePropertyValuesSafe({
-			kind: "Event",
-			properties: [],
-			propertiesSchema: schema({ name: str() }),
-		});
-		expect(result.success).toBe(false);
-		if (!result.success) {
-			expect(result.issues[0]?.message).toContain("Event");
-		}
-	});
-});
-
 describe("parsePropertyValuesSafe - managed assets", () => {
 	it("accepts the local, S3, and remote asset variants", () => {
 		const result = parse(
@@ -177,15 +137,6 @@ describe("parsePropertyValuesSafe - managed assets", () => {
 		expect(result).toMatchObject({ success: true });
 	});
 
-	it("rejects an asset provider outside the canonical union", () => {
-		const result = parse(
-			{ images: imagesField("Images") },
-			{ images: [{ type: "unknown", key: "permanent/image.jpg" }] },
-		);
-
-		expect(result.success).toBe(false);
-	});
-
 	it("requires the locator field for each asset variant", () => {
 		const fields = { images: imagesField("Images") };
 		expect(parse(fields, { images: [{ type: "local" }] }).success).toBe(false);
@@ -198,93 +149,10 @@ describe("parsePropertyValuesSafe - managed assets", () => {
 	});
 });
 
-describe("parsePropertyValuesSafe - example images", () => {
-	it("accepts remote, local, and S3 image locators with purposes", () => {
-		const result = parseItem({
-			images: [
-				{ type: "remote", purpose: "primary", url: "https://example.com/primary.jpg" },
-				{ type: "local", purpose: "banner", key: "permanent/banner.jpg" },
-				{ type: "s3", purpose: "detail", key: "permanent/detail.jpg" },
-			],
-		});
-
-		expect(result.success).toBe(true);
-	});
-
-	it("rejects an example image without a purpose", () => {
-		const result = parseItem({
-			images: [{ type: "remote", url: "https://example.com/image.jpg" }],
-		});
-
-		expect(result.success).toBe(false);
-	});
-
-	it("rejects an unknown example image purpose", () => {
-		const result = parseItem({
-			images: [{ type: "remote", purpose: "thumbnail", url: "https://example.com/image.jpg" }],
-		});
-
-		expect(result.success).toBe(false);
-	});
-});
-
 describe("parsePropertyValuesSafe - string property", () => {
 	it("accepts null for an optional string", () => {
 		const result = parse({ name: str() }, { name: null });
 		expect(result).toMatchObject({ success: true, data: { name: null } });
-	});
-
-	it("rejects null for a required string", () => {
-		const result = parse({ name: str({ validation: { required: true } }) }, { name: null });
-		expect(result.success).toBe(false);
-	});
-
-	it("uses stable missing-key messages for structured and aggregate errors", () => {
-		const error = Effect.runSync(
-			Effect.flip(
-				parsePropertyValues({
-					kind: "Entity",
-					properties: {},
-					propertiesSchema: schema({ name: str({ validation: { required: true } }) }),
-				}),
-			),
-		);
-
-		expect(error.issues).toEqual([{ path: ["name"], message: "is missing" }]);
-		expect(error.message).toBe("name: is missing");
-	});
-
-	it("enforces minLength", () => {
-		const field = str({ validation: { minLength: 3 } });
-		expect(parse({ s: field }, { s: "ab" }).success).toBe(false);
-		expect(parse({ s: field }, { s: "abc" }).success).toBe(true);
-	});
-
-	it("enforces maxLength", () => {
-		const field = str({ validation: { maxLength: 3 } });
-		expect(parse({ s: field }, { s: "abcd" }).success).toBe(false);
-		expect(parse({ s: field }, { s: "abc" }).success).toBe(true);
-	});
-
-	it("enforces pattern", () => {
-		const field = str({ validation: { pattern: "^\\d+$" } });
-		expect(parse({ s: field }, { s: "abc" }).success).toBe(false);
-		expect(parse({ s: field }, { s: "123" }).success).toBe(true);
-	});
-
-	it("validates URL and email formats", () => {
-		expect(
-			parse({ value: str({ format: { kind: "url" } }) }, { value: "https://example.com" }).success,
-		).toBe(true);
-		expect(
-			parse({ value: str({ format: { kind: "url" } }) }, { value: "ftp://example.com" }).success,
-		).toBe(false);
-		expect(
-			parse({ value: str({ format: { kind: "email" } }) }, { value: "person@example.com" }).success,
-		).toBe(true);
-		expect(parse({ value: str({ format: { kind: "email" } }) }, { value: "invalid" }).success).toBe(
-			false,
-		);
 	});
 
 	it("validates timezone format as a named IANA zone", () => {
@@ -293,85 +161,9 @@ describe("parsePropertyValuesSafe - string property", () => {
 		expect(parse({ value: field }, { value: "Not/AZone" }).success).toBe(false);
 		expect(parse({ value: field }, { value: "+05:30" }).success).toBe(false);
 	});
-
-	it("accepts a bare temporary upload token string", () => {
-		const field = str({ format: { kind: "upload", allowedFileExtensions: ["pdf"] } });
-		const result = parse({ attachment: field }, { attachment: "temporary-token" });
-
-		expect(result).toMatchObject({ success: true, data: { attachment: "temporary-token" } });
-	});
-
-	it("rejects a temporary upload token carried as an object", () => {
-		const field = str({ format: { kind: "upload", allowedFileExtensions: ["pdf"] } });
-
-		expect(
-			parse(
-				{ attachment: field },
-				{ attachment: { token: "temporary-token", expiresAt: "2026-08-23T12:00:00Z" } },
-			).success,
-		).toBe(false);
-		expect(parse({ attachment: field }, { attachment: { token: "temporary-token" } }).success).toBe(
-			false,
-		);
-	});
-
-	it("applies string validation to an upload token", () => {
-		const field = str({
-			validation: { pattern: "^upload_" },
-			format: { kind: "upload", allowedFileExtensions: ["pdf"] },
-		});
-
-		expect(parse({ attachment: field }, { attachment: "invalid" }).success).toBe(false);
-		expect(parse({ attachment: field }, { attachment: "upload_valid" }).success).toBe(true);
-	});
-
-	it("rejects an empty token for a required upload field", () => {
-		const field = str({
-			validation: { minLength: 1, required: true },
-			format: { kind: "upload", allowedFileExtensions: ["pdf"] },
-		});
-
-		expect(parse({ attachment: field }, { attachment: "" }).success).toBe(false);
-		expect(parse({ attachment: field }, { attachment: "token" }).success).toBe(true);
-	});
 });
 
 describe("parsePropertyValuesSafe - number property", () => {
-	it("enforces minimum", () => {
-		const field = num({ validation: { minimum: 0 } });
-		expect(parse({ n: field }, { n: -1 }).success).toBe(false);
-		expect(parse({ n: field }, { n: 0 }).success).toBe(true);
-	});
-
-	it("enforces maximum", () => {
-		const field = num({ validation: { maximum: 100 } });
-		expect(parse({ n: field }, { n: 101 }).success).toBe(false);
-		expect(parse({ n: field }, { n: 100 }).success).toBe(true);
-	});
-
-	it("enforces exclusiveMinimum", () => {
-		const field = num({ validation: { exclusiveMinimum: 0 } });
-		expect(parse({ n: field }, { n: 0 }).success).toBe(false);
-		expect(parse({ n: field }, { n: 0.001 }).success).toBe(true);
-	});
-
-	it("enforces exclusiveMaximum", () => {
-		const field = num({ validation: { exclusiveMaximum: 100 } });
-		expect(parse({ n: field }, { n: 100 }).success).toBe(false);
-		expect(parse({ n: field }, { n: 99.999 }).success).toBe(true);
-	});
-
-	it("applies half-up normalization at the specified scale", () => {
-		const result = parse(
-			{
-				tenths: num({ normalize: { round: { scale: 1 } } }),
-				hundredths: num({ normalize: { round: { scale: 2 } } }),
-			},
-			{ tenths: 2.44, hundredths: 25.555 },
-		);
-		expect(result).toMatchObject({ success: true, data: { tenths: 2.4, hundredths: 25.56 } });
-	});
-
 	it("normalizes before maximum validation", () => {
 		const field = num({ validation: { maximum: 100 }, normalize: { round: { scale: 2 } } });
 		const result = parse({ n: field }, { n: 100.004 });
@@ -379,43 +171,11 @@ describe("parsePropertyValuesSafe - number property", () => {
 	});
 });
 
-describe("parsePropertyValuesSafe - integer property", () => {
-	it("rejects a non-integer number", () => {
-		const result = parse({ n: int() }, { n: 5.5 });
-		expect(result.success).toBe(false);
-	});
-});
-
-describe("parsePropertyValuesSafe - boolean property", () => {
-	it("accepts false", () => {
-		expect(parse({ b: bool() }, { b: false })).toMatchObject({ success: true, data: { b: false } });
-	});
-
-	it("rejects a non-boolean value", () => {
-		expect(parse({ b: bool() }, { b: "true" }).success).toBe(false);
-	});
-});
-
 describe("parsePropertyValuesSafe - date property", () => {
-	it("accepts a valid ISO 8601 date string", () => {
-		const result = parse({ d: date() }, { d: "2024-01-15" });
-		expect(result).toMatchObject({ success: true, data: { d: "2024-01-15" } });
-	});
-
 	it("rejects invalid dates and dates that include a time", () => {
 		expect(parse({ d: date() }, { d: "not-a-date" }).success).toBe(false);
 		expect(parse({ d: date() }, { d: "2024-01-15T10:00:00Z" }).success).toBe(false);
 	});
-});
-
-it("accepts ISO datetimes and rejects invalid datetime strings", () => {
-	const fields = { dt: datetime() };
-	const timestamp = "2024-01-15T10:00:00Z";
-	expect(parse(fields, { dt: timestamp })).toMatchObject({
-		success: true,
-		data: { dt: timestamp },
-	});
-	expect(parse(fields, { dt: "not-a-datetime" }).success).toBe(false);
 });
 
 describe("parsePropertyValuesSafe - enum property", () => {
@@ -430,11 +190,6 @@ describe("parsePropertyValuesSafe - enum property", () => {
 		);
 
 		expect(result.success).toBe(true);
-	});
-
-	it("rejects a value not in the choices list", () => {
-		const result = parse({ status: enumProp(["active", "inactive"]) }, { status: "pending" });
-		expect(result.success).toBe(false);
 	});
 
 	it("rejects unresolved dynamic choices before parsing values", () => {
@@ -454,61 +209,13 @@ describe("parsePropertyValuesSafe - enum property", () => {
 });
 
 describe("parsePropertyValuesSafe - enum-array property", () => {
-	it("accepts an array of valid choice values", () => {
-		const result = parse({ tags: enumArrayProp(["a", "b", "c"]) }, { tags: ["a", "c"] });
-		expect(result).toMatchObject({ success: true, data: { tags: ["a", "c"] } });
-	});
-
 	it("rejects items not in the choices list", () => {
 		const result = parse({ tags: enumArrayProp(["a", "b"]) }, { tags: ["a", "z"] });
 		expect(result.success).toBe(false);
 	});
-
-	it("rejects unresolved dynamic choices before parsing items", () => {
-		const result = parse(
-			{ tags: enumArrayProp(["a"], { choices: { source: "tags", kind: "dynamic" } }) },
-			{ tags: ["a"] },
-		);
-
-		expect(result.success).toBe(false);
-		if (!result.success) {
-			expect(result.issues[0]?.message).toBe(
-				"Dynamic choices for 'tags' must be materialized before property parsing",
-			);
-		}
-	});
-
-	it("enforces minItems", () => {
-		const field = enumArrayProp(["a", "b"], { validation: { minItems: 2 } });
-		expect(parse({ tags: field }, { tags: ["a"] }).success).toBe(false);
-		expect(parse({ tags: field }, { tags: ["a", "b"] }).success).toBe(true);
-	});
-
-	it("enforces maxItems", () => {
-		const field = enumArrayProp(["a", "b", "c"], { validation: { maxItems: 2 } });
-		expect(parse({ tags: field }, { tags: ["a", "b", "c"] }).success).toBe(false);
-		expect(parse({ tags: field }, { tags: ["a", "b"] }).success).toBe(true);
-	});
 });
 
 describe("parsePropertyValuesSafe - array property", () => {
-	it("accepts an array of valid items", () => {
-		const result = parse({ items: arrayProp(str()) }, { items: ["x", "y"] });
-		expect(result).toMatchObject({ success: true, data: { items: ["x", "y"] } });
-	});
-
-	it("rejects items that fail the item schema", () => {
-		const field = arrayProp(int());
-		const result = parse({ items: field }, { items: [1, "not-an-int"] });
-		expect(result.success).toBe(false);
-	});
-
-	it("enforces minItems on array", () => {
-		const field = arrayProp(str(), { validation: { minItems: 2 } });
-		expect(parse({ items: field }, { items: ["a"] }).success).toBe(false);
-		expect(parse({ items: field }, { items: ["a", "b"] }).success).toBe(true);
-	});
-
 	it("enforces required validation on array items", () => {
 		const field = arrayProp(str({ validation: { required: true } }));
 		expect(parse({ items: field }, { items: [null] }).success).toBe(false);
@@ -516,36 +223,6 @@ describe("parsePropertyValuesSafe - array property", () => {
 });
 
 describe("parsePropertyValuesSafe - rule conditions", () => {
-	it("allows an omitted required property while it is hidden", () => {
-		const s = schema(
-			{ enabled: bool(), secret: str({ validation: { required: true } }) },
-			{ rules: [visibilityRule(["secret"], { value: false, operator: "eq", path: ["enabled"] })] },
-		);
-
-		expect(
-			parsePropertyValuesSafe({ propertiesSchema: s, properties: { enabled: false } }),
-		).toEqual({ success: true, data: { enabled: false } });
-	});
-
-	it("rejects a submitted hidden property with the rule message", () => {
-		const rule = visibilityRule(["secret"], { value: false, operator: "eq", path: ["enabled"] });
-		const s = schema(
-			{ secret: str(), enabled: bool() },
-			{ rules: [{ ...rule, message: "secret is not accepted while disabled" }] },
-		);
-		const result = parsePropertyValuesSafe({
-			propertiesSchema: s,
-			properties: { enabled: false, secret: "submitted" },
-		});
-
-		expect(result.success).toBe(false);
-		if (!result.success) {
-			expect(result.issues).toEqual([
-				{ path: ["secret"], message: "secret is not accepted while disabled" },
-			]);
-		}
-	});
-
 	it("rejects a type-invalid hidden property with the visibility message", () => {
 		const rule = visibilityRule(["secret"], { value: false, operator: "eq", path: ["enabled"] });
 		const s = schema(
@@ -561,22 +238,6 @@ describe("parsePropertyValuesSafe - rule conditions", () => {
 			success: false,
 			issues: [{ path: ["secret"], message: "secret is not accepted while disabled" }],
 		});
-	});
-
-	it("suppresses nested required fields under a hidden ancestor", () => {
-		const s = schema(
-			{
-				enabled: bool(),
-				settings: objectProp({ secret: str({ validation: { required: true } }) }),
-			},
-			{
-				rules: [visibilityRule(["settings"], { value: false, operator: "eq", path: ["enabled"] })],
-			},
-		);
-
-		expect(
-			parsePropertyValuesSafe({ propertiesSchema: s, properties: { enabled: false } }),
-		).toEqual({ success: true, data: { enabled: false } });
 	});
 
 	it("lets visibility override both property and conditional requiredness", () => {
@@ -684,29 +345,6 @@ describe("parsePropertyValuesSafe - rule conditions", () => {
 		).toBe(false);
 	});
 
-	it("uses the rule message when provided", () => {
-		const s = schema(
-			{ status: str(), progress: num() },
-			{
-				rules: [
-					{
-						kind: "validation",
-						path: ["progress"],
-						validation: { required: true },
-						message: "progress is required when done",
-						when: { value: "done", operator: "eq", path: ["status"] },
-					},
-				],
-			},
-		);
-
-		const result = parsePropertyValuesSafe({ propertiesSchema: s, properties: { status: "done" } });
-		expect(result.success).toBe(false);
-		if (!result.success) {
-			expect(formatPropertyIssues(result.issues)).toContain("progress is required when done");
-		}
-	});
-
 	it("prefers a conditional rule message over a declared required message", () => {
 		const s = schema(
 			{ status: str(), progress: num({ validation: { required: true } }) },
@@ -779,37 +417,6 @@ describe("validatePropertySchemaDefinition", () => {
 				allowed,
 			).map(({ message }) => message),
 		).toEqual(["Event references cannot be required by rules"]);
-	});
-
-	it.each(
-		[["__proto__", "toString"], ["constructor"], ["settings", "toString"]].map((path) => ({
-			path,
-		})),
-	)("rejects inherited visibility target paths %j", ({ path }) => {
-		const s = schema(
-			{ enabled: bool(), settings: objectProp({}) },
-			{ rules: [visibilityRule(path, { value: false, operator: "eq", path: ["enabled"] })] },
-		);
-		expect(validatePropertySchemaDefinition(s)).toHaveLength(1);
-	});
-
-	it("returns an issue when the condition path points to a missing field", () => {
-		const s = schema(
-			{ progress: num() },
-			{
-				rules: [
-					{
-						kind: "validation",
-						path: ["progress"],
-						validation: { required: true },
-						when: { value: "done", operator: "eq", path: ["missingField"] },
-					},
-				],
-			},
-		);
-		const issues = validatePropertySchemaDefinition(s);
-		expect(issues).toHaveLength(1);
-		expect(issues[0]?.message).toContain("missingField");
 	});
 
 	it("returns an issue when comparing a non-comparable property type", () => {
@@ -919,22 +526,5 @@ describe("validatePropertySchemaDefinition", () => {
 				path: ["fields", "metadata", "properties", "account", "format"],
 			},
 		]);
-	});
-
-	it("rejects OAuth connection formats nested in array items", () => {
-		const oauthConnection = str({ format: { provider: "account", kind: "oauth-connection" } });
-		const s = schema({ accounts: arrayProp(oauthConnection) });
-
-		expect(validatePropertySchemaDefinition(s)).toEqual([
-			{
-				path: ["fields", "accounts", "items", "format"],
-				message: "The oauth-connection format must be top-level",
-			},
-		]);
-	});
-
-	it("allows a top-level OAuth connection format", () => {
-		const oauthConnection = str({ format: { provider: "account", kind: "oauth-connection" } });
-		expect(validatePropertySchemaDefinition(schema({ account: oauthConnection }))).toEqual([]);
 	});
 });

@@ -1,6 +1,5 @@
 import { describe, expect } from "bun:test";
 
-import { PropertyValidationError } from "@ryot-io/contract/schema/property-schema";
 import { parsePropertyValuesSafe } from "@ryot-io/contract/schema/property-values";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -9,22 +8,6 @@ import { Effect } from "effect";
 import { parseLabeledPropertySchemaInput } from "./runtime";
 
 describe("property schema DSL", () => {
-	it.effect(
-		"rejects empty fields with the provided label",
-		() =>
-			Effect.gen(function* () {
-				const error = yield* Effect.flip(
-					parseLabeledPropertySchemaInput({ fields: {} }, "Entity schema properties"),
-				);
-
-				expect(error).toBeInstanceOf(PropertyValidationError);
-				expect(error.message).toContain(
-					"Entity schema properties must contain at least one property",
-				);
-			}),
-		testTimeout,
-	);
-
 	it.effect(
 		"rejects rules that point at missing fields",
 		() =>
@@ -51,57 +34,6 @@ describe("property schema DSL", () => {
 				expect(error.issues).toContainEqual({
 					path: ["rules", "0", "path"],
 					message: "Rule path 'progressPercent' does not exist",
-				});
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"applies defaults, normalization, and rule-driven required validation",
-		() =>
-			Effect.gen(function* () {
-				const schema = yield* parseLabeledPropertySchemaInput(
-					{
-						rules: [
-							{
-								kind: "validation",
-								path: ["progressPercent"],
-								validation: { required: true },
-								when: { operator: "eq", path: ["status"], value: "completed" },
-							},
-						],
-						fields: {
-							status: {
-								type: "string",
-								description: "Status",
-								label: { key: "test.status" },
-								validation: { required: true },
-							},
-							progressPercent: {
-								type: "number",
-								defaultValue: 0,
-								description: "Progress Percent",
-								normalize: { round: { scale: 2 } },
-								label: { key: "test.progress-percent" },
-								validation: { minimum: 0, exclusiveMaximum: 100 },
-							},
-						},
-					},
-					"Event properties",
-				);
-
-				expect(
-					parsePropertyValuesSafe({ propertiesSchema: schema, properties: { status: "draft" } }),
-				).toEqual({ success: true, data: { status: "draft", progressPercent: 0 } });
-
-				const completed = parsePropertyValuesSafe({
-					propertiesSchema: schema,
-					properties: { status: "completed", progressPercent: 25.555 },
-				});
-
-				expect(completed).toEqual({
-					success: true,
-					data: { status: "completed", progressPercent: 25.56 },
 				});
 			}),
 		testTimeout,

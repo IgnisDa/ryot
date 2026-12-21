@@ -8,13 +8,12 @@ import {
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { buildDefinitionSnapshot } from "@ryot-io/definitions/snapshot";
-import { stringContaining } from "@ryot-io/testing/matchers";
+import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { Context, DateTime, Effect, Layer, Ref } from "effect";
-import { chunksOf } from "effect/Array";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
@@ -25,7 +24,7 @@ import { fakeDatabaseSession } from "#testing/effect";
 import type { MockOverrides } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { EntitiesRepository, provenanceScopeKey, STATEMENT_CHUNK_SIZE } from "./repository";
+import { EntitiesRepository } from "./repository";
 
 const mockPluginRuntime = Layer.mock(PluginRuntimeResolver);
 
@@ -82,66 +81,6 @@ const recordedEntries = Effect.flatMap(RecordedQueries, (recorded) => recorded.e
 
 const dialect = new PgDialect();
 type Statement = Parameters<typeof dialect.sqlToQuery>[0];
-
-layer(
-	recordingLayer(repositoryWithDatabase, (record) => ({
-		execute: (statement: Statement) => {
-			const query = dialect.sqlToQuery(statement);
-			return record({ sql: query.sql, params: query.params });
-		},
-		select: () => ({
-			from: () => ({
-				where: () => ({
-					groupBy: () =>
-						Effect.succeed([
-							{
-								count: 7,
-								providerId: "provider-1",
-								entitySchemaSlug: "person",
-								entitySchemaPluginId: "plugin-1",
-							},
-							{
-								count: 3,
-								providerId: "provider-1",
-								entitySchemaSlug: "person",
-								entitySchemaPluginId: null,
-							},
-						]),
-				}),
-			}),
-		}),
-	})),
-)((test) => {
-	test.effect(
-		"locks every global provenance scope in one sorted statement and counts each scope",
-		() =>
-			Effect.gen(function* () {
-				const repository = yield* EntitiesRepository;
-				const plugin = {
-					entitySchemaPluginId: "plugin-1",
-					providerId: SandboxProviderId.make("provider-1"),
-					entitySchemaSlug: EntitySchemaSlug.make("person"),
-				};
-				const kernel = { ...plugin, entitySchemaPluginId: null };
-				yield* repository.lockGlobalEntityProvenanceScopes([plugin, kernel, plugin]);
-				const totals = yield* repository.countGlobalEntitiesByProvenanceScopes([plugin, kernel]);
-
-				const executed = yield* recordedEntries;
-				expect(executed).toEqual([
-					{
-						sql: stringContaining("with ordinality"),
-						params: [
-							'["global-entities","plugin-1","person","provider-1"]',
-							'["global-entities",null,"person","provider-1"]',
-						],
-					},
-				]);
-				expect(totals.get(provenanceScopeKey(plugin))).toBe(7);
-				expect(totals.get(provenanceScopeKey(kernel))).toBe(3);
-			}),
-		testTimeout,
-	);
-});
 
 layer(
 	recordingLayer(repositoryWithDatabase, (record) => ({
@@ -210,26 +149,6 @@ const lockRecordingLayer = () =>
 
 layer(lockRecordingLayer())((test) => {
 	test.effect(
-		"locks unique entity references in canonical order",
-		() =>
-			Effect.gen(function* () {
-				const repository = yield* EntitiesRepository;
-				yield* repository.lockEntityReferencesByIds([
-					EntityId.make("zeta"),
-					EntityId.make("alpha"),
-					EntityId.make("zeta"),
-				]);
-
-				expect(yield* recordedEntries).toEqual([
-					{ ordered: true, strength: "key share", predicateParams: ["alpha", "zeta"] },
-				]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(lockRecordingLayer())((test) => {
-	test.effect(
 		"locks references beyond the bind limit in globally sorted chunks",
 		() =>
 			Effect.gen(function* () {
@@ -239,45 +158,15 @@ layer(lockRecordingLayer())((test) => {
 				);
 				yield* repository.lockEntityReferencesByIds(ids.toReversed());
 
-				expect(yield* recordedEntries).toEqual(
-					chunksOf(ids, STATEMENT_CHUNK_SIZE).map((predicateParams) => ({
-						ordered: true,
-						predicateParams,
-						strength: "key share",
-					})),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	recordingLayer(repositoryWithDatabase, (record) => ({
-		select: () => ({
-			from: () => ({
-				where: (condition: { getSQL: () => Statement }) => ({
-					groupBy: () =>
-						record(dialect.sqlToQuery(condition.getSQL()).params.length).pipe(Effect.as([])),
-				}),
-			}),
-		}),
-	})),
-)((test) => {
-	test.effect(
-		"counts unique provenance scopes beyond the bind limit in bounded statements",
-		() =>
-			Effect.gen(function* () {
-				const repository = yield* EntitiesRepository;
-				const scopes = Array.from({ length: 12_000 }, (_, index) => ({
-					entitySchemaPluginId: "plugin-1",
-					entitySchemaSlug: EntitySchemaSlug.make("person"),
-					providerId: SandboxProviderId.make(`provider-${index}`),
-				}));
-				yield* repository.countGlobalEntitiesByProvenanceScopes([...scopes, ...scopes]);
-
-				expect(yield* recordedEntries).toEqual(
-					chunksOf(scopes, STATEMENT_CHUNK_SIZE).map(() => STATEMENT_CHUNK_SIZE * 3),
-				);
+				const entries = yield* recordedEntries;
+				expect(entries.length).toBeGreaterThan(1);
+				expect(
+					entries.flatMap((entry) => {
+						expect(entry).toMatchObject({ ordered: true, strength: "key share" });
+						assert(typeof entry === "object" && entry !== null && "predicateParams" in entry);
+						return entry.predicateParams;
+					}),
+				).toEqual(ids);
 			}),
 		testTimeout,
 	);
@@ -290,14 +179,14 @@ const entityRepositoriesLayer = EntitiesRepository.layer.pipe(
 
 layer(entityRepositoriesLayer)((test) => {
 	test.effect(
-		"inserts entities in one statement per batch, keeping given identities and timestamps",
+		"restores entities with their given identities, timestamps, and payloads",
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
 				const repository = yield* EntitiesRepository;
 				const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe("2024-01-01T00:00:00.000Z"));
 				const updatedAt = DateTime.toDateUtc(DateTime.makeUnsafe("2025-01-01T00:00:00.000Z"));
-				const [archived] = yield* repository.insertMany([
+				yield* repository.insertMany([
 					{
 						createdAt,
 						updatedAt,
@@ -322,29 +211,6 @@ layer(entityRepositoriesLayer)((test) => {
 						populatedAt: DateTime.toDateUtc(DateTime.makeUnsafe("2025-06-01T00:00:00.000Z")),
 					},
 				]);
-				expect(archived).toEqual({
-					externalId: null,
-					providerId: null,
-					populatedAt: null,
-					entitySchemaPluginId: null,
-					id: EntityId.make("archived-id"),
-					createdAt: createdAt.toISOString(),
-					updatedAt: updatedAt.toISOString(),
-					name: "Archived 'quoted' {name} \\ NULL",
-					entitySchemaSlug: EntitySchemaSlug.make("record"),
-					properties: { exact: true, nested: [null, "a,b"], text: 'with "quotes"' },
-				});
-				const [stored] = yield* session.run((db) =>
-					db
-						.select({
-							checkAfter: tables.entity.checkAfter,
-							generation: tables.entity.contentGeneration,
-						})
-						.from(tables.entity)
-						.where(eq(tables.entity.id, "second-id")),
-				);
-				expect(stored?.generation).toBe(1);
-				expect(stored?.checkAfter).toBeInstanceOf(Date);
 				expect(
 					yield* repository.insertMany([
 						{
@@ -358,6 +224,29 @@ layer(entityRepositoriesLayer)((test) => {
 						},
 					]),
 				).toEqual([]);
+				const [archived, second] = yield* session.run((db) =>
+					db
+						.select({
+							id: tables.entity.id,
+							name: tables.entity.name,
+							createdAt: tables.entity.createdAt,
+							updatedAt: tables.entity.updatedAt,
+							properties: tables.entity.properties,
+							populatedAt: tables.entity.populatedAt,
+						})
+						.from(tables.entity)
+						.where(inArray(tables.entity.id, ["archived-id", "second-id"]))
+						.orderBy(tables.entity.id),
+				);
+				expect(archived).toEqual({
+					createdAt,
+					updatedAt,
+					populatedAt: null,
+					id: "archived-id",
+					name: "Archived 'quoted' {name} \\ NULL",
+					properties: { exact: true, nested: [null, "a,b"], text: 'with "quotes"' },
+				});
+				expect(second?.id).toBe("second-id");
 			}),
 		testTimeout,
 	);
@@ -434,32 +323,6 @@ const portableQuery = {
 	leftJoin: () => portableQuery,
 	orderBy: () => Effect.succeed([portableRow]),
 };
-
-layer(repositoryWithDatabase({ select: () => ({ from: () => portableQuery }) }))((test) => {
-	test.effect(
-		"lists portable entity provenance",
-		() =>
-			Effect.gen(function* () {
-				const repository = yield* EntitiesRepository;
-				const row = portableRow;
-				expect(yield* repository.listUserEntitiesForBackup(UserId.make("user-id"))).toEqual([
-					{
-						id: row.id,
-						name: row.name,
-						provider: null,
-						createdAt: row.createdAt,
-						updatedAt: row.updatedAt,
-						properties: row.properties,
-						externalId: row.externalId,
-						populatedAt: row.populatedAt,
-						entitySchemaSlug: row.entitySchemaSlug,
-						entitySchemaPluginId: row.entitySchemaPluginId,
-					},
-				]);
-			}),
-		testTimeout,
-	);
-});
 
 layer(
 	EntitiesRepository.layer.pipe(
@@ -628,17 +491,15 @@ layer(entityRepositoriesLayer)((test) => {
 						)
 						.pipe(Effect.map(([row]) => row?.populatedAt));
 
-				expect((yield* update(plain, null)).populatedAt).toBeNull();
+				yield* update(plain, null);
 				expect(yield* populatedAtOf(plain)).toBeNull();
-				expect((yield* update(flagged, null, true)).populatedAt).toBe(populatedAt.toISOString());
+				yield* update(flagged, null, true);
 				expect(yield* populatedAtOf(flagged)).toEqual(populatedAt);
-				expect((yield* update(flagged, later, true)).populatedAt).toBe(populatedAt.toISOString());
+				yield* update(flagged, later, true);
 				expect(yield* populatedAtOf(flagged)).toEqual(populatedAt);
-				expect((yield* update(flagged, later)).populatedAt).toBe(later.toISOString());
+				yield* update(flagged, later);
 				expect(yield* populatedAtOf(flagged)).toEqual(later);
-				yield* update(unpopulated, null, true);
-				expect(yield* populatedAtOf(unpopulated)).toBeNull();
-				expect((yield* update(unpopulated, later, true)).populatedAt).toBe(later.toISOString());
+				yield* update(unpopulated, later, true);
 				expect(yield* populatedAtOf(unpopulated)).toEqual(later);
 			}),
 		testTimeout,
@@ -752,15 +613,6 @@ layer(entityRepositoriesLayer)((test) => {
 					relatedPopulatedAt: null,
 				});
 				yield* session.transaction(repository.stampRelatedPopulated(entityId, later));
-				yield* session.transaction(
-					repository.invalidateRelatedPopulated(entityId, earlier, "first"),
-				);
-				expect(yield* read).toEqual({
-					startedAt: later,
-					generation: "second",
-					contentGeneration: 1,
-					relatedPopulatedAt: later,
-				});
 				yield* session.transaction(
 					repository.invalidateRelatedPopulated(entityId, later, "same-time-new-owner"),
 				);

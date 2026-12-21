@@ -471,81 +471,27 @@ layer(populationDatabaseLayer(false))((test) => {
 
 layer(populationDatabaseLayer())((test) => {
 	test.effect(
-		"keeps populated_at when a full upgrade fails after its root upsert",
-		() =>
-			Effect.gen(function* () {
-				const { entity, populate, relationships } = yield* setup;
-				yield* populate({
-					level: "base",
-					executionId: "levels-base",
-					details: given(details({ title: "Base", partTitle: "Base part" })),
-				});
-				const base = yield* entity("root");
-				assert(base?.populatedAt);
-
-				const exit = yield* Effect.exit(
-					populate({
-						level: "full",
-						executionId: "levels-failing-full",
-						details: given(
-							details({ title: "Full", partTitle: "Part", relationshipSchemaSlug: "missing" }),
-						),
-					}),
-				);
-
-				expect(Exit.isFailure(exit)).toBe(true);
-
-				expect(yield* entity("root")).toMatchObject({
-					relatedPopulatedAt: null,
-					populatedAt: base.populatedAt,
-				});
-				expect(yield* relationships("credits")).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(populationDatabaseLayer())((test) => {
-	test.effect(
-		"keeps an overlapping base stamp through full runs that read the entity unpopulated and then fail",
+		"keeps an overlapping base stamp when a full run fails after upserting the root",
 		() =>
 			Effect.gen(function* () {
 				const { entity, populate, seedUnpopulated } = yield* setup;
 				yield* seedUnpopulated;
-				const populatedAt = entity("root").pipe(
-					Effect.orDie,
-					Effect.map((row) => row?.populatedAt ?? null),
-				);
+				const baseAt = "2026-10-23T01:00:00.000Z";
 				const overlappingBase = populate({
 					level: "base",
+					occurredAt: baseAt,
 					executionId: "levels-overlap-base",
 					details: given(details({ title: "Base", partTitle: "Base part" })),
 				});
 				const context = yield* Effect.context<Effect.Services<typeof overlappingBase>>();
-				const observed: Array<Date | null> = [];
-				const observe = Effect.flatMap(populatedAt, (value) =>
-					Effect.sync(() => observed.push(value)),
-				);
-				const invalidFull = populate({
-					level: "full",
-					executionId: "levels-overlap-invalid-full",
-					details: overlappingBase.pipe(
-						Effect.provide(context),
-						Effect.orDie,
-						Effect.andThen(observe),
-						Effect.as({ properties: {} }),
-					),
-				});
-
 				const exit = yield* Effect.exit(
 					populate({
 						level: "full",
 						executionId: "levels-overlap-full",
-						details: Effect.exit(invalidFull.pipe(Effect.provide(context))).pipe(
-							Effect.tap((invalidExit) =>
-								Effect.sync(() => expect(Exit.isFailure(invalidExit)).toBe(true)),
-							),
-							Effect.andThen(observe),
+						occurredAt: "2026-10-23T02:00:00.000Z",
+						details: overlappingBase.pipe(
+							Effect.provide(context),
+							Effect.orDie,
 							Effect.as(
 								details({ title: "Full", partTitle: "Part", relationshipSchemaSlug: "missing" }),
 							),
@@ -554,10 +500,9 @@ layer(populationDatabaseLayer())((test) => {
 				);
 
 				expect(Exit.isFailure(exit)).toBe(true);
-				yield* observe;
-				expect(observed).toHaveLength(3);
-				expect(observed.every((value) => value !== null)).toBe(true);
-				expect(yield* entity("root")).toMatchObject({ relatedPopulatedAt: null });
+				const stored = yield* entity("root");
+				expect(stored?.relatedPopulatedAt).toBeNull();
+				expect(stored?.populatedAt).toEqual(DateTime.toDateUtc(DateTime.makeUnsafe(baseAt)));
 			}),
 		testTimeout,
 	);

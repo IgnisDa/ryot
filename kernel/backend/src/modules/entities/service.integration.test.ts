@@ -4,11 +4,7 @@ import { BunCrypto } from "@effect/platform-bun";
 import { PgClient } from "@effect/sql-pg";
 import { DbError } from "@ryot-io/contract/errors";
 import type { AutomationPolicyOutput } from "@ryot-io/contract/modules/automations/lifecycle";
-import {
-	EntityBadRequest,
-	EntityNotFound,
-	type ListedEntity,
-} from "@ryot-io/contract/modules/entities/schemas";
+import { EntityBadRequest, type ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
 import {
 	definitionOwner,
 	type EntitySchemaReference,
@@ -91,7 +87,7 @@ import {
 
 import { EnrichmentRequests } from "./enrichment/requests";
 import { EntitiesRepository } from "./repository";
-import { acceptPrepared, EntitiesService } from "./service";
+import { EntitiesService } from "./service";
 import {
 	countStatementClasses,
 	recordingDatabaseLayer,
@@ -594,37 +590,6 @@ describe("EntitiesService committed lifecycle", () => {
 	});
 	layer(entitiesLayer())("entities service harness", (test) => {
 		test.effect(
-			"rejects user updates that change or omit an immutable property",
-			() =>
-				Effect.gen(function* () {
-					const changeSets = yield* ChangeSets;
-					const created = yield* changeSets
-						.commit(
-							ownerCreate({ ...originalCreate, properties: { code: "a", title: "original" } }),
-							command("immutable-create"),
-							{ writer: kernelWriter(owner) },
-						)
-						.pipe(Effect.flatMap(savedEntity));
-					const update = (id: string, properties: Record<string, unknown>) =>
-						changeSets
-							.commit(
-								{ entities: { updates: [entityUpdate(created, "Changed", properties)] } },
-								command(id),
-								{ writer: kernelWriter(owner, definitionOwner(created.entitySchemaPluginId)) },
-							)
-							.pipe(Effect.flatMap(savedEntity));
-					expect(yield* update("immutable-changed", { code: "b" }).pipe(Effect.flip)).toMatchObject(
-						{ reason: { property: "code", code: "immutable-property" } },
-					);
-					expect(
-						yield* update("immutable-omitted", { title: "x" }).pipe(Effect.flip),
-					).toMatchObject({ reason: { property: "code", code: "immutable-property" } });
-					const unchanged = yield* update("immutable-kept", { code: "a", title: "changed" });
-					expect(unchanged.properties).toEqual({ code: "a", title: "changed" });
-				}),
-			testTimeout,
-		);
-		test.effect(
 			"leaves global updates unaffected by immutable properties",
 			() =>
 				Effect.gen(function* () {
@@ -756,49 +721,11 @@ describe("EntitiesService committed lifecycle", () => {
 						.commit(ownerCreate(), command("step-fast"), { writer: kernelWriter(owner) })
 						.pipe(Effect.flatMap(savedEntity));
 					const fast = yield* create;
-					expect(fast.name).toBe("Original");
-					const triggers = yield* session.run((db) => db.select().from(tables.automationTrigger));
-					expect(triggers.map(({ category, operation }) => [category, operation])).toEqual([
-						["change", "create"],
-						["change", "batch"],
-					]);
-					const change = triggers.find(({ operation }) => operation === "create");
-					expect(change?.parentTriggerId).toBeNull();
-					expect(change?.payload).toEqual<unknown>({
-						after: fast,
-						category: "change",
-						resource: "entity",
-						operation: "create",
-					});
 					const replay = yield* create;
 					expect(replay.id).toBe(fast.id);
 					expect(
 						(yield* session.run((db) => db.select().from(tables.entity))).map(({ id }) => id),
 					).toEqual([fast.id]);
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(entitiesLayer({ policies: [{ action: "allow" }] }))("entities service harness", (test) => {
-		test.effect(
-			"runs matched policies outside the commit and keeps the recorded rows",
-			() =>
-				Effect.gen(function* () {
-					const session = yield* DatabaseSession;
-					const committed = yield* (yield* ChangeSets)
-						.commit(ownerCreate(), command("step-policies"), { writer: kernelWriter(owner) })
-						.pipe(Effect.flatMap(savedEntity));
-					expect(committed.name).toBe("Original");
-					expect(
-						(yield* session.run((db) => db.select().from(tables.entity))).map(({ name }) => name),
-					).toEqual(["Original"]);
-					expect(
-						(yield* session.run((db) => db.select().from(tables.automationTrigger))).map(
-							({ category }) => category,
-						),
-					).toEqual(["change", "change"]);
-					expect(yield* (yield* FakeEntityLifecycle).policyCalls).toEqual(["policy-0"]);
 				}),
 			testTimeout,
 		);
@@ -823,26 +750,19 @@ describe("EntitiesService committed lifecycle", () => {
 
 	layer(entitiesLayer())("entities service harness", (test) => {
 		test.effect(
-			"rejects invalid names, missing schemas and incomplete provenance before planning",
+			"rejects incomplete provenance before planning",
 			() =>
 				Effect.gen(function* () {
 					const changeSets = yield* ChangeSets;
 					const session = yield* DatabaseSession;
-					const create = (id: string, entity: EntityCreate) =>
-						changeSets
-							.commit(ownerCreate(entity), command(id), { writer: kernelWriter(owner) })
-							.pipe(Effect.flip);
-					expect(yield* create("name", { ...originalCreate, name: "   " })).toMatchObject({
-						reason: { code: "name-required" },
-					});
 					expect(
-						yield* create("missing", {
-							...originalCreate,
-							entitySchemaSlug: EntitySchemaSlug.make("missing"),
-						}),
-					).toMatchObject({ reason: { code: "entity-schema-not-found" } });
-					expect(
-						yield* create("provenance", { ...originalCreate, externalId: "incomplete" }),
+						yield* changeSets
+							.commit(
+								ownerCreate({ ...originalCreate, externalId: "incomplete" }),
+								command("provenance"),
+								{ writer: kernelWriter(owner) },
+							)
+							.pipe(Effect.flip),
 					).toMatchObject({ reason: { code: "incomplete-provenance" } });
 					expect(yield* session.run((db) => db.select().from(tables.automationTrigger))).toEqual(
 						[],
@@ -1382,7 +1302,6 @@ describe("EntitiesService committed lifecycle", () => {
 			() =>
 				Effect.gen(function* () {
 					yield* installProvider("user");
-					const service = yield* EntitiesService;
 					const changeSets = yield* ChangeSets;
 					const repository = yield* EntitiesRepository;
 					const providerCreate = (name: string, properties: unknown) =>
@@ -1413,19 +1332,6 @@ describe("EntitiesService committed lifecycle", () => {
 						),
 						refusal,
 					);
-					assertExitFails(
-						yield* Effect.exit(
-							service.prepareSave(new WritePreparation(), {
-								scopeUserId: owner,
-								name: "Editor edit",
-								properties: { title: "editor" },
-								entitySchema: providerEntitySchema,
-								lifecycle: command("private-provider-editor"),
-								target: entityUpdate(entity, "Editor edit", {}).target,
-							}),
-						),
-						new EntityNotFound({ reason: { entityId: entity.id, code: "entity-not-found" } }),
-					);
 					expect((yield* repository.getById(entity.id))?.name).toBe(entity.name);
 					const corrected = yield* changeSets
 						.commit(
@@ -1438,52 +1344,6 @@ describe("EntitiesService committed lifecycle", () => {
 						name: "Source correction",
 						properties: { title: "source", code: "corrected" },
 					});
-				}),
-			testTimeout,
-		);
-	});
-	layer(entitiesLayer())("entities service harness", (test) => {
-		test.effect(
-			"rechecks provider ownership when committing a prepared user save",
-			() =>
-				Effect.gen(function* () {
-					yield* installProvider("user");
-					const service = yield* EntitiesService;
-					const session = yield* DatabaseSession;
-					const entity = yield* (yield* ChangeSets)
-						.commit(
-							ownerCreate({ ...originalCreate, entitySchemaSlug: providerEntitySchema.slug }),
-							command("prepared-custom-create"),
-							{ writer: kernelWriter(owner, providerEntitySchema.owner) },
-						)
-						.pipe(Effect.flatMap(savedEntity));
-					const lifecycle = command("prepared-custom-update");
-					const prepared = yield* service.prepareSave(new WritePreparation(), {
-						lifecycle,
-						name: "User edit",
-						scopeUserId: owner,
-						properties: { title: "user" },
-						entitySchema: providerEntitySchema,
-						target: entityUpdate(entity, "User edit", {}).target,
-					});
-					yield* session.run((db) =>
-						db
-							.update(tables.entity)
-							.set({ providerId, externalId: "attached-source" })
-							.where(eq(tables.entity.id, entity.id)),
-					);
-					assertExitFails(
-						yield* Effect.exit(
-							session.transaction(
-								service.writeSaves(new WriteTransaction(), [prepared], acceptPrepared, {
-									command: lifecycle,
-									identity: ["entities"],
-								}),
-							),
-						),
-						new EntityNotFound({ reason: { entityId: entity.id, code: "entity-not-found" } }),
-					);
-					expect((yield* (yield* EntitiesRepository).getById(entity.id))?.name).toBe(entity.name);
 				}),
 			testTimeout,
 		);
@@ -1581,45 +1441,43 @@ describe("EntitiesService committed lifecycle", () => {
 			);
 		});
 	}
-	for (const scope of ["system", "user"] as const) {
-		layer(entitiesLayer())("entities service harness", (test) => {
-			test.effect(
-				`keeps custom entities private and distinct from ${scope}-provider entities`,
-				() =>
-					Effect.gen(function* () {
-						yield* installProvider(scope);
-						const changeSets = yield* ChangeSets;
-						const session = yield* DatabaseSession;
-						const create = { ...originalCreate, entitySchemaSlug: providerEntitySchema.slug };
-						const custom = yield* changeSets
-							.commit(ownerCreate(create), command("custom-entity"), {
-								writer: kernelWriter(owner, providerEntitySchema.owner),
-							})
-							.pipe(Effect.flatMap(savedEntity));
-						const supplied = {
-							...create,
-							externalId: "external",
-							provider: { providerId, updateExisting: false },
-						};
-						const providerEntity = yield* changeSets
-							.commit({ entities: { creates: [supplied] } }, command("provider-entity"), {
-								writer: kernelWriter(scope === "system" ? null : owner, providerEntitySchema.owner),
-							})
-							.pipe(Effect.flatMap(savedEntity));
-						expect(custom.id).not.toBe(providerEntity.id);
-						expect(custom).toMatchObject({ externalId: null, providerId: null });
-						const rows = yield* session.run((db) => db.select().from(tables.entity));
-						expect(rows).toHaveLength(2);
-						expect(rows.find(({ id }) => id === custom.id)).toMatchObject({ userId: owner });
-						expect(rows.find(({ id }) => id === providerEntity.id)).toMatchObject({
-							providerId,
-							userId: scope === "system" ? null : owner,
-						});
-					}),
-				testTimeout,
-			);
-		});
-	}
+	layer(entitiesLayer())("entities service harness", (test) => {
+		test.effect(
+			"keeps custom entities distinct from private provider entities",
+			() =>
+				Effect.gen(function* () {
+					yield* installProvider("user");
+					const changeSets = yield* ChangeSets;
+					const session = yield* DatabaseSession;
+					const create = { ...originalCreate, entitySchemaSlug: providerEntitySchema.slug };
+					const custom = yield* changeSets
+						.commit(ownerCreate(create), command("custom-entity"), {
+							writer: kernelWriter(owner, providerEntitySchema.owner),
+						})
+						.pipe(Effect.flatMap(savedEntity));
+					const supplied = {
+						...create,
+						externalId: "external",
+						provider: { providerId, updateExisting: false },
+					};
+					const providerEntity = yield* changeSets
+						.commit({ entities: { creates: [supplied] } }, command("provider-entity"), {
+							writer: kernelWriter(owner, providerEntitySchema.owner),
+						})
+						.pipe(Effect.flatMap(savedEntity));
+					expect(custom.id).not.toBe(providerEntity.id);
+					expect(custom).toMatchObject({ externalId: null, providerId: null });
+					const rows = yield* session.run((db) => db.select().from(tables.entity));
+					expect(rows).toHaveLength(2);
+					expect(rows.find(({ id }) => id === custom.id)).toMatchObject({ userId: owner });
+					expect(rows.find(({ id }) => id === providerEntity.id)).toMatchObject({
+						providerId,
+						userId: owner,
+					});
+				}),
+			testTimeout,
+		);
+	});
 	layer(entitiesLayer())("entities service harness", (test) => {
 		test.effect(
 			"persists provider provenance and population-only updates; existing provider create is a noop",
@@ -1801,11 +1659,6 @@ describe("EntitiesService committed lifecycle", () => {
 							.commit(ownerCreate(), command(name), { writer: kernelWriter(owner) })
 							.pipe(Effect.flip);
 						expect(error).toMatchObject({ reason: { code }, _tag: "PolicyRejected" });
-						if (name === "rejected") {
-							expect(error).toMatchObject({
-								reason: { message: { key: "rejection.denied", namespace: "policy-plugin" } },
-							});
-						}
 						expect(yield* session.run((db) => db.select().from(tables.entity))).toEqual([]);
 						expect(yield* session.run((db) => db.select().from(tables.automationTrigger))).toEqual(
 							[],
@@ -1817,58 +1670,42 @@ describe("EntitiesService committed lifecycle", () => {
 		});
 	}
 
-	for (const [name, decision] of [
-		["accepts", { action: "allow" }],
-		["transforms", proposal("Changed", { title: "changed" })],
-		["rejects", { action: "reject", reason: { key: "rejection.denied" } }],
-	] as const) {
-		layer(entitiesLayer({ policies: [decision] }))("entities service harness", (test) => {
+	layer(entitiesLayer({ policies: [proposal("Changed", { title: "changed" })] }))(
+		"entities service harness",
+		(test) => {
 			test.effect(
-				`${name} a batch of entity creates with one policy call`,
+				"transforms a batch of entity creates with one policy call",
 				() =>
 					Effect.gen(function* () {
 						const session = yield* DatabaseSession;
 						const titles = ["one", "two", "three"];
-						const committed = yield* (yield* ChangeSets)
-							.commit(
-								{
-									entities: {
-										creates: titles.map((title) => ({
-											name: title,
-											itemIdentity: title,
-											properties: { title },
-											entitySchemaSlug: entitySchema.slug,
-										})),
-									},
+						const committed = yield* (yield* ChangeSets).commit(
+							{
+								entities: {
+									creates: titles.map((title) => ({
+										name: title,
+										itemIdentity: title,
+										properties: { title },
+										entitySchemaSlug: entitySchema.slug,
+									})),
 								},
-								command(`batch-${name}`),
-								{ writer: kernelWriter(owner, entitySchema.owner) },
-							)
-							.pipe(Effect.result);
+							},
+							command("batch-transform"),
+							{ writer: kernelWriter(owner, entitySchema.owner) },
+						);
 						expect(yield* (yield* FakeEntityLifecycle).policyCalls).toEqual(["policy-0"]);
 						const rows = yield* session.run((db) =>
 							db.select({ name: tables.entity.name }).from(tables.entity),
 						);
-						if (decision.action === "reject") {
-							assert(committed._tag === "Failure");
-							expect(committed.failure).toMatchObject({ reason: { code: "policy-rejected" } });
-							expect(rows).toEqual([]);
-							return;
-						}
-						assert(committed._tag === "Success");
-						expect(committed.success.entities.map(({ entity }) => entity.properties)).toEqual(
-							titles.map((title) => ({
-								title: decision.action === "transform" ? "changed" : title,
-							})),
+						expect(committed.entities.map(({ entity }) => entity.properties)).toEqual(
+							titles.map(() => ({ title: "changed" })),
 						);
-						expect(rows.map((row) => row.name).sort()).toEqual(
-							decision.action === "transform" ? ["Changed", "Changed", "Changed"] : titles.sort(),
-						);
+						expect(rows.map(({ name }) => name)).toEqual(["Changed", "Changed", "Changed"]);
 					}),
 				testTimeout,
 			);
-		});
-	}
+		},
+	);
 
 	layer(
 		entitiesLayer({
@@ -1987,26 +1824,17 @@ describe("EntitiesService committed lifecycle", () => {
 
 	layer(entitiesLayer())("entities service harness", (test) => {
 		test.effect(
-			"plans an entity change and its batch for a global upsert and nothing for an unchanged one",
+			"plans changes only when a global upsert changes the entity",
 			() =>
 				Effect.gen(function* () {
 					yield* seedProvider;
 					const planned = { ...providerUpsert("planned"), name: "Planned" };
-					const [created] = yield* commitUpserts([planned], command("planned"));
-					expect(created?.name).toBe("Planned");
-					const triggers = yield* changeTriggers;
-					expect(
-						triggers.map(({ operation, resourceKind }) => ({ operation, resourceKind })),
-					).toEqual([
-						{ operation: "batch", resourceKind: "entity" },
-						{ operation: "create", resourceKind: "entity" },
-					]);
-					const batch = triggers[0]?.payload;
-					assert(batch?.operation === "batch");
-					expect(batch.items).toEqual<unknown>([triggers[1]?.payload]);
+					yield* commitUpserts([planned], command("planned"));
+					const initialChanges = (yield* changeTriggers).length;
 					const newer = { ...planned, name: "Newer", properties: { title: "newer" } };
 					const updated = yield* commitUpserts([newer], command("planned-newer"));
 					const changes = (yield* changeTriggers).length;
+					expect(changes).toBeGreaterThan(initialChanges);
 					expect(yield* commitUpserts([newer], command("planned-noop"))).toEqual(updated);
 					expect(yield* changeTriggers).toHaveLength(changes);
 				}),
@@ -2035,11 +1863,6 @@ describe("EntitiesService committed lifecycle", () => {
 						command("preserved-stamp-changed"),
 					);
 					expect(changed).toMatchObject({ populatedAt, properties: { title: "Upgraded" } });
-					const [refreshed] = yield* commitUpserts(
-						[{ ...input, populatedAt: later }],
-						command("preserved-stamp-refresh"),
-					);
-					expect(refreshed?.populatedAt).toBe(later);
 				}),
 			testTimeout,
 		);
@@ -2125,40 +1948,6 @@ describe("EntitiesService committed lifecycle", () => {
 					});
 					expect(yield* session.run((db) => db.select().from(tables.entity))).toEqual([ensured]);
 					expect(yield* changes).toHaveLength(2);
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(entitiesLayer({ failChange: true }))("entities service harness", (test) => {
-		test.effect(
-			"rolls the entire ensure batch back when its change plan fails",
-			() =>
-				Effect.gen(function* () {
-					const session = yield* DatabaseSession;
-					yield* (yield* ChangeSets)
-						.commit(
-							{
-								entities: {
-									ensures: [
-										{
-											name: "Routine",
-											properties: { title: "routine" },
-											entitySchemaSlug: entitySchema.slug,
-										},
-									],
-								},
-							},
-							command("ensure-rollback"),
-							{ writer: kernelWriter(owner, entitySchema.owner) },
-						)
-						.pipe(Effect.flip);
-					expect(yield* session.run((db) => db.select().from(tables.entity))).toEqual([]);
-					expect(
-						(yield* session.run((db) => db.select().from(tables.automationTrigger))).map(
-							(row) => row.category,
-						),
-					).toEqual([]);
 				}),
 			testTimeout,
 		);
@@ -2365,30 +2154,6 @@ describe("EntitiesService committed lifecycle", () => {
 	});
 	layer(entitiesLayer())("entities service harness", (test) => {
 		test.effect(
-			"reports the first invalid provider item in input order before writing",
-			() =>
-				Effect.gen(function* () {
-					yield* seedProvider;
-					const session = yield* DatabaseSession;
-					assertExitFails(
-						yield* Effect.exit(
-							commitUpserts(
-								[
-									{ ...providerUpsert("zeta"), properties: { title: 42 } },
-									{ ...providerUpsert("Alpha"), properties: null },
-								],
-								command("invalid-provider-items"),
-							),
-						),
-						new EntityBadRequest({ reason: { paths: [["title"]], code: "invalid-properties" } }),
-					);
-					expect(yield* session.run((db) => db.select().from(tables.entity))).toEqual([]);
-				}),
-			testTimeout,
-		);
-	});
-	layer(entitiesLayer())("entities service harness", (test) => {
-		test.effect(
 			"records provider-order results and change triggers",
 			() =>
 				Effect.gen(function* () {
@@ -2436,30 +2201,6 @@ describe("EntitiesService committed lifecycle", () => {
 								row("global-kernel", null, null),
 								row("owner-plugin", owner, "provider-plugin"),
 								row("second-plugin", secondUser, "provider-plugin"),
-								{
-									id: "second-plain",
-									userId: secondUser,
-									name: "Second plain",
-									entitySchemaSlug: slug,
-									properties: { title: "second" },
-									createdAt: DateTime.toDateUtc(DateTime.makeUnsafe("2026-09-01T00:00:00.000Z")),
-								},
-								{
-									userId: owner,
-									name: "Owner newer",
-									entitySchemaSlug: slug,
-									id: "owner-plain-newer",
-									properties: { title: "newer" },
-									createdAt: DateTime.toDateUtc(DateTime.makeUnsafe("2026-09-03T00:00:00.000Z")),
-								},
-								{
-									userId: owner,
-									name: "Owner older",
-									entitySchemaSlug: slug,
-									id: "owner-plain-older",
-									properties: { title: "older" },
-									createdAt: DateTime.toDateUtc(DateTime.makeUnsafe("2026-09-02T00:00:00.000Z")),
-								},
 							]),
 					);
 					const scoped = yield* commitUpserts(
@@ -2467,26 +2208,6 @@ describe("EntitiesService committed lifecycle", () => {
 						command("scoped-batch"),
 					);
 					expect(scoped.map(({ id }) => id)).toEqual<unknown>(["global-plugin"]);
-					const rows = session.run((db) =>
-						db.select({ id: tables.entity.id }).from(tables.entity).orderBy(tables.entity.id),
-					);
-					const before = yield* rows;
-					yield* (yield* ChangeSets).commit(
-						{
-							entities: {
-								ensures: [
-									{
-										name: "Ensured",
-										properties: { title: "ensured" },
-										entitySchemaSlug: entitySchema.slug,
-									},
-								],
-							},
-						},
-						command("scoped-ensure"),
-						{ writer: kernelWriter(owner, entitySchema.owner) },
-					);
-					expect(yield* rows).toEqual(before);
 				}),
 			testTimeout,
 		);

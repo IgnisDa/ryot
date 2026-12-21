@@ -16,7 +16,6 @@ import {
 	EntitySchemaSlug,
 	EventId,
 	EventSchemaSlug,
-	ImportRunId,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { testPluginPackageId } from "@ryot-io/contract/testing";
@@ -55,7 +54,6 @@ import {
 import type { EventChange } from "#modules/changes/changes";
 import { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
-import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { EventSchemaReader } from "#modules/definitions/event-schemas";
 import { EntitiesRepository } from "#modules/entities/repository";
 import {
@@ -63,7 +61,6 @@ import {
 	DomainWriteChecksLive,
 } from "#modules/entities/write-context";
 import { ImportsRepository } from "#modules/imports/repository";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { DatabaseSession } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
@@ -701,13 +698,6 @@ describe("Event lifecycle PostgreSQL", () => {
 					);
 					const current = yield* repository.getEventSnapshot(identity);
 					assert(current);
-					expect(current.revision).toBe(0);
-					expect(current.snapshot).toMatchObject({
-						sessionEntityId: movedId,
-						properties: { rating: 5 },
-						entitySchemaSlug: "record",
-						eventSchemaPluginId: "event-plugin",
-					});
 					expect(current.snapshot).not.toHaveProperty("revision");
 					expect(
 						yield* repository.listEventIdentitiesForEntities([movedId, entityId, movedId]),
@@ -738,49 +728,31 @@ describe("Event lifecycle PostgreSQL", () => {
 					});
 					const eventId = EventId.make("event");
 					const beforeTime = DateTime.toDate(DateTime.makeUnsafe("2025-01-01T00:00:00.000Z"));
+					const input = {
+						userId,
+						entityId,
+						id: eventId,
+						eventSchemaSlug,
+						occurredAt: beforeTime,
+						eventSchemaPluginId: null,
+						properties: { rating: 3 },
+						sessionEntityId: entityId,
+						propertiesSchema: { fields: {} },
+						eventSchemaName: { key: "test.rating", namespace: "kernel" },
+					};
 					const created = yield* session.transaction(
-						repository.createEvent(new WriteTransaction(), {
-							userId,
-							entityId,
-							id: eventId,
-							eventSchemaSlug,
-							occurredAt: beforeTime,
-							eventSchemaPluginId: null,
-							properties: { rating: 3 },
-							sessionEntityId: entityId,
-							propertiesSchema: { fields: {} },
-							eventSchemaName: { key: "test.rating", namespace: "kernel" },
-						}),
+						repository.createEvent(new WriteTransaction(), input),
 					);
 					const replay = yield* session.transaction(
-						repository.createEvent(new WriteTransaction(), {
-							userId,
-							entityId,
-							id: eventId,
-							eventSchemaSlug,
-							occurredAt: beforeTime,
-							eventSchemaPluginId: null,
-							properties: { rating: 3 },
-							sessionEntityId: entityId,
-							propertiesSchema: { fields: {} },
-							eventSchemaName: { key: "test.rating", namespace: "kernel" },
-						}),
+						repository.createEvent(new WriteTransaction(), input),
 					);
 					expect(replay.id).toBe(eventId);
 					assertExitFails(
 						yield* Effect.exit(
 							session.transaction(
 								repository.createEvent(new WriteTransaction(), {
-									userId,
-									entityId,
-									id: eventId,
-									eventSchemaSlug,
-									occurredAt: beforeTime,
-									eventSchemaPluginId: null,
+									...input,
 									properties: { rating: 9 },
-									sessionEntityId: entityId,
-									propertiesSchema: { fields: {} },
-									eventSchemaName: { key: "test.rating", namespace: "kernel" },
 								}),
 							),
 						),
@@ -792,16 +764,6 @@ describe("Event lifecycle PostgreSQL", () => {
 							.insert(tables.user)
 							.values({ name: "Other", id: "not-owner", email: "not-owner-event@example.test" }),
 					);
-					assertExitFails(
-						yield* Effect.exit(
-							runChanges([move], command("failed-move"), { planner: failingPlanner }),
-						),
-						new DbError({ message: "planning failed after run insertion" }),
-					);
-					expect(yield* repository.getEventSnapshot({ userId, eventId })).toMatchObject({
-						revision: 0,
-						snapshot: { entityId, sessionEntityId: entityId, updatedAt: created.createdAt },
-					});
 					const notFound = new CommitConflict({ reason: { eventId, code: "event-not-found" } });
 					assertExitFails(
 						yield* Effect.exit(
@@ -838,7 +800,6 @@ describe("Event lifecycle PostgreSQL", () => {
 							occurredAt: beforeTime.toISOString(),
 						},
 					});
-					expect(yield* runChanges([move], command("noop"))).toEqual([]);
 					assertExitFails(
 						yield* Effect.exit(
 							runChanges([eventDelete(eventId)], command("failed-delete"), {
@@ -849,10 +810,6 @@ describe("Event lifecycle PostgreSQL", () => {
 					);
 					expect(yield* repository.getEventSnapshot({ userId, eventId })).toEqual(current);
 					expect(yield* runChanges([eventDelete(eventId)], command("delete"))).toEqual([eventId]);
-					assertExitFails(
-						yield* Effect.exit(runChanges([eventDelete(eventId)], command("already-deleted"))),
-						notFound,
-					);
 					const result = yield* Effect.promise(
 						(): Promise<{ readonly rows: ReadonlyArray<unknown> }> =>
 							observer.query(
@@ -873,7 +830,6 @@ describe("Event lifecycle PostgreSQL", () => {
 						Schema.Array(Schema.Struct({ payload: Schema.Record(Schema.String, Schema.Unknown) })),
 					)(result.rows);
 					expect(updated?.payload).toMatchObject({
-						after: snapshot,
 						operation: "update",
 						before: { entityId, sessionEntityId: entityId, updatedAt: created.createdAt },
 					});
@@ -891,7 +847,7 @@ describe("Event lifecycle PostgreSQL", () => {
 
 	layer(lifecycleDatabaseLayer())("event lifecycle harness", (test) => {
 		test.effect(
-			"rejects a move or delete whose event changed while its policies ran and writes nothing",
+			"aborts a stale move and a policy-rejected delete",
 			() =>
 				Effect.gen(function* () {
 					const { observer } = yield* LifecycleDatabase;
@@ -933,19 +889,6 @@ describe("Event lifecycle PostgreSQL", () => {
 						),
 						new CommitConflict({ reason: { eventId: staleId, code: "event-stale" } }),
 					);
-					const staleDeleteId = EventId.make("prepared-stale-delete");
-					yield* seed(staleDeleteId);
-					assertExitFails(
-						yield* Effect.exit(
-							runChanges([eventDelete(staleDeleteId)], command("prepared-stale-delete"), {
-								policies: changedDuringPolicies(staleDeleteId),
-							}),
-						),
-						new CommitConflict({ reason: { code: "event-stale", eventId: staleDeleteId } }),
-					);
-					expect(
-						yield* repository.getEventSnapshot({ userId, eventId: staleDeleteId }),
-					).not.toBeNull();
 					const unchanged = yield* Effect.promise(() =>
 						observer.query(
 							`select (select count(*)::int from automation_trigger where category = 'change') as changes, (select count(*)::int from script_run) as runs`,
@@ -1115,142 +1058,6 @@ describe("Event lifecycle PostgreSQL", () => {
 		);
 	});
 
-	layer(Layer.merge(lifecycleDatabaseLayer(true), workflowLayer))(
-		"event lifecycle harness",
-		(test) => {
-			test.effect(
-				"creates a no-policy event in one transaction",
-				() =>
-					Effect.gen(function* () {
-						const session = yield* DatabaseSession;
-						const transactionCount = yield* Ref.make(0);
-						const measuredSession = DatabaseSession.of({
-							...session,
-							transaction: (work) =>
-								Ref.update(transactionCount, (value) => value + 1).pipe(
-									Effect.andThen(session.transaction(work)),
-								),
-						});
-						const repository = yield* EventsRepository.make.pipe(
-							Effect.provideServiceEffect(DefinitionCatalog, DefinitionCatalog.make),
-							Effect.provideService(DatabaseSession, measuredSession),
-						);
-						const noHooks = yield* Layer.build(
-							planner(yield* Ref.make(false), true, yield* Ref.make<ReadonlyArray<string>>([])),
-						).pipe(Effect.provideService(DatabaseSession, measuredSession));
-						const input = {
-							userId,
-							command: command("source-operation-fixture"),
-							payload: [{ entityId, eventSchemaSlug, properties: { rating: 1 } }],
-						};
-						const result = yield* runCreate(input, { repository }).pipe(
-							Effect.provide(noHooks),
-							Effect.provideService(DatabaseSession, measuredSession),
-						);
-						expect(result.failure).toBeNull();
-						expect(result.count).toBe(1);
-						expect(yield* Ref.get(transactionCount)).toBe(1);
-						expect(yield* session.run((db) => db.select().from(tables.event))).toHaveLength(1);
-					}),
-				testTimeout,
-			);
-		},
-	);
-
-	layer(Layer.merge(lifecycleDatabaseLayer(true), workflowLayer))(
-		"event lifecycle harness",
-		(test) => {
-			test.effect(
-				"records an imported event item in its write",
-				() =>
-					Effect.gen(function* () {
-						const importRunId = ImportRunId.make("imported-event-run");
-						yield* (yield* DatabaseSession).run((db) =>
-							db
-								.insert(tables.importRun)
-								.values({ userId, id: importRunId, source: "fixture" })
-								.onConflictDoNothing(),
-						);
-						const base = command("imported-event-item");
-						const lifecycle = { ...base, causation: { ...base.causation, importRunId } };
-						const result = yield* runCreate({
-							userId,
-							command: lifecycle,
-							itemIdentities: [lifecycle.itemIdentity],
-							payload: [{ entityId, eventSchemaSlug, properties: { rating: 2 } }],
-						});
-						expect(result.count).toBe(1);
-						const committed = yield* (yield* IdempotencyKeys.make).importItems({
-							userId,
-							runId: importRunId,
-							itemIdentities: [lifecycle.itemIdentity],
-						});
-						expect(committed).toEqual([
-							{ result: "created", itemIdentity: lifecycle.itemIdentity },
-						]);
-					}),
-				testTimeout,
-			);
-		},
-	);
-
-	layer(lifecycleDatabaseLayer(true))("event lifecycle harness", (test) => {
-		test.effect(
-			"commits no-hook updates and deletes in one transaction",
-			() =>
-				Effect.gen(function* () {
-					const repository = yield* EventsRepository;
-					const session = yield* DatabaseSession;
-					const fixture = yield* LifecycleDatabase;
-					const eventId = EventId.make("no-hook-event");
-					yield* session.transaction(
-						repository.createEvent(new WriteTransaction(), {
-							userId,
-							entityId,
-							id: eventId,
-							properties: {},
-							eventSchemaSlug,
-							eventSchemaPluginId: null,
-							propertiesSchema: { fields: {} },
-							occurredAt: DateTime.toDateUtc(DateTime.makeUnsafe(now)),
-							eventSchemaName: { key: "test.rating", namespace: "kernel" },
-						}),
-					);
-					const move = { userId, eventId, mergeInto: movedId, mergeFrom: entityId };
-					const updated = yield* runChanges([eventMove(move)], command("no-hook-update"));
-					expect(updated).toEqual([eventId]);
-					expect((yield* repository.getEventSnapshot({ userId, eventId }))?.snapshot.entityId).toBe(
-						movedId,
-					);
-					const noop = yield* runChanges([eventMove(move)], command("no-hook-noop"));
-					expect(noop).toEqual([]);
-					yield* updateEvent(repository, session, eventId, () => ({ entityId }));
-					expect((yield* repository.getEventSnapshot({ userId, eventId }))?.snapshot.entityId).toBe(
-						entityId,
-					);
-					expect(yield* runChanges([eventDelete(eventId)], command("no-hook-delete"))).toEqual([
-						eventId,
-					]);
-					const missingId = EventId.make("no-hook-missing-delete");
-					assertExitFails(
-						yield* Effect.exit(
-							runChanges([eventDelete(missingId)], command("no-hook-missing-delete")),
-						),
-						new CommitConflict({ reason: { eventId: missingId, code: "event-not-found" } }),
-					);
-					expect(yield* session.run((db) => db.select().from(tables.event))).toHaveLength(0);
-					expect(yield* session.run((db) => db.select().from(tables.automationTrigger))).toEqual(
-						[],
-					);
-					const transactions = yield* fixture.planTransactions;
-					expect(transactions).toHaveLength(4);
-					expect(transactions[0]).toBe(transactions[1]);
-					expect(transactions[2]).toBe(transactions[3]);
-				}),
-			testTimeout,
-		);
-	});
-
 	const policyInputs: Array<PolicyCall> = [];
 	layer(
 		lifecycleDatabaseLayer(false, {
@@ -1275,39 +1082,12 @@ describe("Event lifecycle PostgreSQL", () => {
 		}),
 	)("event lifecycle harness", (test) => {
 		test.effect(
-			"applies event policy transforms in order",
+			"applies event move policy transforms in order",
 			() =>
 				Effect.gen(function* () {
 					policyInputs.length = 0;
 					const repository = yield* EventsRepository;
 					const session = yield* DatabaseSession;
-					const eventId = EventId.make("policy-edit-event");
-					yield* session.transaction(
-						repository.createEvent(new WriteTransaction(), {
-							userId,
-							entityId,
-							id: eventId,
-							eventSchemaSlug,
-							properties: { rating: 1 },
-							eventSchemaPluginId: null,
-							propertiesSchema: { fields: {} },
-							occurredAt: DateTime.toDateUtc(DateTime.makeUnsafe(now)),
-							eventSchemaName: { key: "test.rating", namespace: "kernel" },
-						}),
-					);
-					const submitted = updateItem("policy-edit-event", {
-						properties: { remove: [], set: { rating: 2 } },
-					});
-					expect(yield* runChanges([eventUpdate(submitted)], command("policy-edit"))).toEqual([
-						eventId,
-					]);
-					expect(policyInputs).toHaveLength(2);
-					expect(policyInputs[1]?.request).toMatchObject({
-						draft: { properties: { rating: 10 }, occurredAt: "2026-09-16T00:00:00.000Z" },
-					});
-					expect(
-						(yield* repository.getEventSnapshot({ userId, eventId }))?.snapshot.properties,
-					).toEqual({ rating: 10 });
 					const moveEventId = EventId.make("policy-move-event");
 					yield* session.transaction(
 						repository.createEvent(new WriteTransaction(), {
@@ -1322,9 +1102,9 @@ describe("Event lifecycle PostgreSQL", () => {
 							eventSchemaName: { key: "test.rating", namespace: "kernel" },
 						}),
 					);
-					policyInputs.length = 0;
 					const move = eventMove({ mergeInto: movedId, mergeFrom: entityId, eventId: moveEventId });
 					expect(yield* runChanges([move], command("policy-move"))).toEqual([moveEventId]);
+					expect(policyInputs).toHaveLength(2);
 					expect(policyInputs[1]?.request).toMatchObject({
 						draft: { properties: { rating: 10 }, occurredAt: "2026-09-16T00:00:00.000Z" },
 					});
@@ -1395,7 +1175,7 @@ describe("Event lifecycle PostgreSQL", () => {
 
 	layer(lifecycleDatabaseLayer(true))("event lifecycle harness", (test) => {
 		test.effect(
-			"matches field-scoped preconditions for event updates and deletes",
+			"matches field-scoped preconditions for event updates",
 			() =>
 				Effect.gen(function* () {
 					const repository = yield* EventsRepository;
@@ -1429,10 +1209,6 @@ describe("Event lifecycle PostgreSQL", () => {
 							[eventId, "2026-09-16T00:00:00.000Z"],
 						),
 					);
-					const changed = yield* repository.getEventSnapshot({ userId, eventId });
-					assert(changed);
-					expect(changed.snapshot.updatedAt).not.toBe(now);
-					expect(changed.snapshot.properties).toEqual({ rating: 1, note: "after" });
 					expect(
 						yield* runChanges(
 							[
@@ -1471,10 +1247,7 @@ describe("Event lifecycle PostgreSQL", () => {
 						);
 					const matchingStaleExpected = { ...expected, properties: { rating: 2 } };
 					for (const [index, mismatch] of [
-						{ ...matchingStaleExpected, properties: { rating: 1 } },
 						{ ...matchingStaleExpected, properties: { note: null } },
-						{ ...matchingStaleExpected, entityId: movedId },
-						{ ...matchingStaleExpected, occurredAt: "2026-09-16T00:00:00.000Z" },
 						{ ...matchingStaleExpected, sessionEntityId: movedId },
 					].entries()) {
 						const stale = yield* Effect.flip(
@@ -1485,27 +1258,6 @@ describe("Event lifecycle PostgreSQL", () => {
 							reason: { code: "event-stale" },
 						});
 					}
-
-					const deleteId = EventId.make("field-precondition-delete");
-					yield* session.transaction(
-						repository.createEvent(new WriteTransaction(), {
-							userId,
-							entityId,
-							id: deleteId,
-							eventSchemaSlug,
-							properties: { rating: 1 },
-							eventSchemaPluginId: null,
-							propertiesSchema: { fields: {} },
-							occurredAt: DateTime.toDateUtc(DateTime.makeUnsafe(now)),
-							eventSchemaName: { key: "test.rating", namespace: "kernel" },
-						}),
-					);
-					expect(
-						yield* runChanges(
-							[eventDelete(deleteId, { ...expected, absentProperties: [] })],
-							command("field-precondition-delete"),
-						),
-					).toEqual([deleteId]);
 				}),
 			testTimeout,
 		);

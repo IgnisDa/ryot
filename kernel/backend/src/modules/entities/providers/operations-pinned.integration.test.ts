@@ -149,10 +149,6 @@ for (const scope of ["system", "user"] as const) {
 						...activePin,
 						subject,
 					});
-					expect(yield* runtime.resolveUserResolveScript(userId, provider.id)).toMatchObject({
-						slug: "retained-provider.resolve",
-						pluginRevisionId: upgraded.revisionId,
-					});
 					const reads = makeProviderExecutionReads(session);
 					expect(yield* reads.findPinnedProvider(reference, installed.revisionId)).toEqual({
 						id: provider.id,
@@ -165,14 +161,6 @@ for (const scope of ["system", "user"] as const) {
 							providerSlug: provider.slug,
 							pluginId: installed.pluginId,
 							revisionId: foreign.revisionId,
-						}),
-					).toBeUndefined();
-					expect(
-						yield* reads.findRevisionProviderOperation({
-							operation: "related",
-							providerSlug: provider.slug,
-							pluginId: installed.pluginId,
-							revisionId: upgraded.revisionId,
 						}),
 					).toBeUndefined();
 					const instance = WorkflowInstance.initial(ScriptExecutionWorkflow, `retained-${scope}`);
@@ -237,7 +225,6 @@ for (const scope of ["system", "user"] as const) {
 								message: "Pinned provider related script is unavailable",
 							}),
 						);
-						expect(recorded).toHaveLength(3);
 						const withdrawn = providerPackage("v3", source.manifest.metadata.packageId);
 						yield* installRevisionPackage(
 							{

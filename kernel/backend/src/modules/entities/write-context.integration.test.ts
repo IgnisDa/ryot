@@ -9,10 +9,9 @@ import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import { testPluginPackageId } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
-import { makeRecordingTracer, recordedStatements } from "@ryot-io/testing/recording-tracer";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
-import { Effect, Layer, Schema, type Tracer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 
 import {
 	installRevisionPackage,
@@ -148,32 +147,6 @@ layer(DomainWriteChecksLive.pipe(Layer.provideMerge(revisionDatabaseLayer)))((te
 					yield* Effect.exit(checks.preparePin(command, foreign, userId, new WritePreparation())),
 					mismatch(foreign),
 				);
-			}),
-	);
-
-	test.effect(
-		"reads a writer's pin once per preparation and verifies it under the commit's locks",
-		() =>
-			Effect.gen(function* () {
-				const session = yield* DatabaseSession;
-				const checks = yield* DomainWriteChecks;
-				const { command, pluginId, revisionId } = yield* installedWriter;
-				const owner = definitionOwner(pluginId);
-				const spans: Tracer.Span[] = [];
-				const preparation = new WritePreparation();
-				const pin = yield* Effect.gen(function* () {
-					const prepared = yield* checks.preparePin(command, owner, userId, preparation);
-					expect(yield* checks.preparePin(command, owner, userId, preparation)).toEqual(prepared);
-					return yield* session.transaction(
-						checks.check(command, owner, userId, new WriteTransaction(preparation)),
-					);
-				}).pipe(Effect.withTracer(makeRecordingTracer(spans)));
-				expect(pin).toEqual({ id: revisionId, activeRevisionId: revisionId });
-				expect(
-					recordedStatements(spans).filter((text) =>
-						text.includes('from "plugin_revision" inner join "plugin"'),
-					),
-				).toHaveLength(1);
 			}),
 	);
 

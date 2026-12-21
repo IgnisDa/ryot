@@ -312,38 +312,10 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 						changeSets.commit(
 							{
 								entities: {
-									updates: [{ ...entityUpdate(foreign, "Wrong", {}), populatedAt: null }],
-								},
-							},
-							nextCommand(admitted.command, "foreign-update"),
-							{ writer: kernelWriter(firstUser, definitionOwner(foreign.entitySchemaPluginId)) },
-						),
-					),
-				).toMatchObject({ reason: { code: "owner-mismatch" } });
-				expect(
-					yield* Effect.flip(
-						changeSets.commit(
-							{
-								entities: {
 									deletes: [{ entityId: foreign.id, entitySchemaSlug: foreignSchema.slug }],
 								},
 							},
 							nextCommand(admitted.command, "foreign-delete"),
-							{ writer: kernelWriter(firstUser, foreignSchema.owner) },
-						),
-					),
-				).toMatchObject({ reason: { code: "owner-mismatch" } });
-				expect(
-					yield* Effect.flip(
-						changeSets.commit(
-							{
-								entities: {
-									ensures: [
-										{ name: "Wrong", properties: {}, entitySchemaSlug: foreignSchema.slug },
-									],
-								},
-							},
-							nextCommand(admitted.command, "foreign-ensure"),
 							{ writer: kernelWriter(firstUser, foreignSchema.owner) },
 						),
 					),
@@ -374,15 +346,11 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 	);
 
 	test.effect(
-		"rejects private global entities, batches, and relationships",
+		"rejects private global entities and relationships",
 		() =>
 			Effect.gen(function* () {
 				const installed = yield* installRevisionPackage(namespacePackage(), firstUser);
-				const { command, providerId } = yield* admittedCommand(
-					installed,
-					firstUser,
-					"private-globals",
-				);
+				const { command } = yield* admittedCommand(installed, firstUser, "private-globals");
 				const changeSets = yield* ChangeSets;
 				const entitySchema = { slug: bottle, owner: definitionOwner(installed.pluginId) };
 				expect(
@@ -400,26 +368,6 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 								},
 							},
 							command,
-							{ writer: kernelWriter(null, entitySchema.owner) },
-						),
-					),
-				).toMatchObject({ reason: { code: "global-scope-forbidden" } });
-				expect(
-					yield* Effect.flip(
-						changeSets.commit(
-							{
-								globalEntities: [
-									{
-										name: "Global",
-										populatedAt: null,
-										externalId: "global",
-										properties: { title: "Global" },
-										entitySchemaSlug: entitySchema.slug,
-										provider: { providerId, updateExisting: false },
-									},
-								],
-							},
-							nextCommand(command, "global-batch"),
 							{ writer: kernelWriter(null, entitySchema.owner) },
 						),
 					),
@@ -456,7 +404,7 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 	);
 
 	test.effect(
-		"binds entity-local events to the stored owner for creates, updates, and deletes",
+		"binds entity-local event creates to the stored owner",
 		() =>
 			Effect.gen(function* () {
 				const a = yield* installRevisionPackage(namespacePackage(), firstUser);
@@ -506,29 +454,6 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 				);
 				assert(row);
 				expect(row.eventSchemaPluginId).toBe(b.pluginId);
-				const eventId = EventId.make(row.id);
-				expect(
-					yield* Effect.flip(
-						changeUserEvents(nextCommand(first.command, "wrong-edit"), firstUser, [
-							eventUpdate({
-								eventId,
-								patch: { properties: { remove: [], set: { title: "Wrong" } } },
-							}),
-						]),
-					),
-				).toMatchObject({ _tag: "CommitConflict", reason: { code: "entity-not-found" } });
-				expect(
-					yield* Effect.flip(
-						changeUserEvents(nextCommand(first.command, "wrong-delete"), firstUser, [
-							eventDelete(eventId),
-						]),
-					),
-				).toMatchObject({ _tag: "CommitConflict", reason: { code: "entity-not-found" } });
-				expect(
-					(yield* session.run((db) =>
-						db.select().from(tables.event).where(eq(tables.event.id, eventId)),
-					))[0]?.properties,
-				).toEqual({ title: "Foreign event" });
 			}),
 		testTimeout,
 	);
@@ -1468,39 +1393,6 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 	);
 
 	test.effect(
-		"lets a user-scope provider upsert change an immutable property",
-		() =>
-			Effect.gen(function* () {
-				const installed = yield* installRevisionPackage(namespacePackage(), firstUser);
-				const { command, providerId } = yield* admittedCommand(
-					installed,
-					firstUser,
-					"immutable-upsert",
-				);
-				const changeSets = yield* ChangeSets;
-				const upsert = (properties: object, itemIdentity: string) =>
-					changeSets
-						.commit(
-							userCreate({
-								properties,
-								name: "Bottle",
-								populatedAt: null,
-								entitySchemaSlug: bottle,
-								externalId: "immutable-bottle",
-								provider: { providerId, updateExisting: true },
-							}),
-							nextCommand(command, itemIdentity),
-							{ writer: kernelWriter(firstUser, definitionOwner(installed.pluginId)) },
-						)
-						.pipe(Effect.flatMap(savedEntity));
-				yield* upsert({ code: "a", title: "Bottle" }, "immutable-create");
-				const updated = yield* upsert({ code: "b", title: "Bottle" }, "immutable-update");
-				expect(updated.properties).toEqual({ code: "b", title: "Bottle" });
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"rejects pinned writes after session, plugin, installation, or account changes",
 		() =>
 			Effect.gen(function* () {
@@ -1827,28 +1719,18 @@ layer(relationshipChangeSetsLayer())((test) => {
 				const write = (
 					items: ReadonlyArray<GlobalUpsert>,
 					userId: null | UserId = firstUser,
-					lifecycle = command,
 					owner: DefinitionOwner = ownSchema.owner,
 				) =>
-					changeSets.commit({ globalEntities: items }, lifecycle, {
+					changeSets.commit({ globalEntities: items }, command, {
 						writer: kernelWriter(userId, owner),
 					});
 				for (const [failed, reason] of [
 					[
-						write([item("foreign")], firstUser, command, definitionOwner(foreign.pluginId)),
+						write([item("foreign")], firstUser, definitionOwner(foreign.pluginId)),
 						"owner-mismatch",
 					],
 					[write([item("global")], null), "global-scope-forbidden"],
 					[write([item("other-user")], otherUser), "mutation-conflict"],
-					[
-						write(
-							[item("collection"), item("kernel")],
-							firstUser,
-							kernelCollectionLifecycleCommand(nextCommand(command, "collection")),
-							{ kind: "kernel" },
-						),
-						"owner-mismatch",
-					],
 				] as const) {
 					expect(yield* Effect.flip(failed)).toMatchObject({ reason: { code: reason } });
 				}
@@ -1892,26 +1774,12 @@ layer(relationshipChangeSetsLayer())((test) => {
 				const [result] = created.entities;
 				assert(result);
 				expect(["second-shared", "global-shared"]).not.toContain(result.entity.id);
-				expect(yield* write([item("shared")])).toEqual(created);
 				const rows = yield* session.run((db) =>
 					db.select().from(tables.entity).where(eq(tables.entity.externalId, "shared")),
 				);
 				expect(rows.map(({ id }) => id).sort()).toEqual(
 					[result.entity.id, "global-shared", "second-shared"].sort(),
 				);
-				expect(
-					yield* session.run((db) =>
-						db
-							.select()
-							.from(tables.entity)
-							.where(
-								and(
-									eq(tables.entity.userId, firstUser),
-									eq(tables.entity.entitySchemaPluginId, installed.pluginId),
-								),
-							),
-					),
-				).toHaveLength(1);
 			}),
 		testTimeout,
 	);

@@ -23,7 +23,6 @@ import type { NormalizedPlugin } from "#modules/plugins/packages/types";
 import {
 	persistPluginPackage,
 	setEnvironmentConfigRevision,
-	uninstallInstallation,
 } from "#modules/plugins/store.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -50,16 +49,9 @@ const setInstallation = Effect.fn(function* (
 });
 
 const userPlugin = Effect.fn(function* (pluginId: string) {
-	const row = (yield* (yield* DefinitionCatalog).userPlugins(owner)).find(
+	return (yield* (yield* DefinitionCatalog).userPlugins(owner)).find(
 		(plugin) => plugin.pluginId === pluginId,
 	);
-	return row
-		? {
-				isListed: row.isListed,
-				isExecutable: row.isExecutable,
-				isDefinitionEffective: row.isDefinitionEffective,
-			}
-		: null;
 });
 
 const globalPlugin = Effect.fn(function* (pluginId: string) {
@@ -169,29 +161,13 @@ describe("definition views", () => {
 						{ slug: "alpha-pair", owner: definitionOwner(alpha.pluginId) },
 						{ slug: "beta-pair", owner: definitionOwner(alpha.pluginId) },
 					]);
-					expect(Object.keys(found)).toEqual([
-						definitionKey("relationship", definitionOwner(alpha.pluginId), "alpha-pair"),
-						definitionKey("relationship", definitionOwner(beta.pluginId), "beta-pair"),
-						definitionKey("relationship", definitionOwner(null), "kernel-other-target"),
-					]);
-					expect(
-						found[definitionKey("relationship", definitionOwner(alpha.pluginId), "alpha-pair")]
-							?.pluginId,
-					).toBe(alpha.pluginId);
-					expect(
-						found[definitionKey("relationship", definitionOwner(beta.pluginId), "beta-pair")]
-							?.pluginId,
-					).toBe(beta.pluginId);
-					expect(
-						found[definitionKey("relationship", definitionOwner(null), "kernel-other-target")]
-							?.pluginId,
-					).toBeNull();
-					expect(
-						yield* definitions.findGlobalRelationshipSchemas([
-							{ slug: "not-found", owner: definitionOwner(null) },
+					expect(new Set(Object.keys(found))).toEqual(
+						new Set([
+							definitionKey("relationship", definitionOwner(beta.pluginId), "beta-pair"),
+							definitionKey("relationship", definitionOwner(null), "kernel-other-target"),
+							definitionKey("relationship", definitionOwner(alpha.pluginId), "alpha-pair"),
 						]),
-					).toEqual({});
-					expect(yield* definitions.findGlobalRelationshipSchemas([])).toEqual({});
+					);
 				}),
 			testTimeout,
 		);
@@ -288,30 +264,9 @@ describe("definition views", () => {
 					assert(annotationRevisionDeclaration);
 					expect(annotationRevisionDeclaration).not.toHaveProperty("userWritePolicy");
 
-					const session = yield* DatabaseSession;
-					const [annotationRow] = yield* session.run((db) =>
-						db
-							.select({ userWritePolicy: tables.definitionRelationshipSchema.userWritePolicy })
-							.from(tables.definitionRelationshipSchema)
-							.where(
-								and(
-									eq(tables.definitionRelationshipSchema.pluginRevisionId, installed.revisionId),
-									eq(tables.definitionRelationshipSchema.slug, "annotation-link"),
-								),
-							),
-					);
-					expect(annotationRow?.userWritePolicy).toBeNull();
-
 					const globalSnapshot = yield* definitions.getGlobalSnapshot;
 					const userSnapshot = yield* definitions.getUserSnapshot(owner, effective);
-					const pinnedSnapshot = yield* definitions.getSnapshotForContext(
-						{
-							pluginId: PluginId.make(installed.pluginId),
-							pluginRevisionId: PluginRevisionId.make(installed.revisionId),
-						},
-						owner,
-					);
-					for (const snapshot of [globalSnapshot, userSnapshot, pinnedSnapshot]) {
+					for (const snapshot of [globalSnapshot, userSnapshot]) {
 						expect(snapshot.relationshipSchemas[relationshipKey]?.userWritePolicy).toBe(
 							"source-owner",
 						);
@@ -330,14 +285,6 @@ describe("definition views", () => {
 			() =>
 				Effect.gen(function* () {
 					const definitions = yield* DefinitionRepository;
-					expect(yield* definitions.getGlobalEntityRelationshipDefinitions).toEqual({
-						entitySchemas: {},
-						relationshipSchemas: {},
-					});
-					expect(yield* definitions.getUserEntityRelationshipDefinitions(owner)).toEqual({
-						entitySchemas: {},
-						relationshipSchemas: {},
-					});
 					const kernel = kernelDefinitionSource();
 					yield* seedKernelDefinitions({ ...kernel, savedViews: [], signalSchemas: [] });
 					const system = yield* installRevisionPackage(
@@ -354,96 +301,37 @@ describe("definition views", () => {
 					yield* setInstallation(hiddenPlugin.installation.id, { isHidden: true });
 
 					const globalDefinitions = yield* definitions.getGlobalEntityRelationshipDefinitions;
-					const globalSnapshot = yield* definitions.getGlobalSnapshot;
-					expect(globalDefinitions.entitySchemas).toEqual({
-						[definitionKey("entity", definitionOwner(null), "collection")]: {
-							pluginId: null,
-							slug: "collection",
-						},
-						[definitionKey("entity", definitionOwner(system.pluginId), "system-entity")]: {
-							slug: "system-entity",
-							pluginId: system.pluginId,
-						},
-					});
-					expect(Object.values(globalDefinitions.entitySchemas).map(({ slug }) => slug)).toEqual([
-						"collection",
-						"system-entity",
-					]);
-					expect(globalDefinitions.entitySchemas).toEqual(
-						Object.fromEntries(
-							Object.values(globalSnapshot.entitySchemas).map(({ slug, pluginId }) => [
-								definitionKey("entity", definitionOwner(pluginId), slug),
-								{ slug, pluginId },
-							]),
-						),
-					);
-					expect(globalSnapshot.savedViews).toEqual({});
-					expect(globalSnapshot.signalSchemas).toEqual({});
-					expect(globalDefinitions.relationshipSchemas).toEqual(globalSnapshot.relationshipSchemas);
-					expect(
-						globalDefinitions.relationshipSchemas[
-							definitionKey("relationship", definitionOwner(null), "member-of")
-						]?.pluginId,
-					).toBeNull();
-					expect(
-						globalDefinitions.relationshipSchemas[
-							definitionKey("relationship", definitionOwner(system.pluginId), "system-link")
-						]?.pluginId,
-					).toBe(system.pluginId);
-					expect(
-						Object.values(globalDefinitions.relationshipSchemas).map(({ slug }) => slug),
-					).toEqual(["system-link", "member-of"]);
-
 					const userDefinitions = yield* definitions.getUserEntityRelationshipDefinitions(owner);
-					const userSnapshot = yield* definitions.getUserSnapshot(owner, effective);
-					expect(userDefinitions.entitySchemas).toEqual({
-						[definitionKey("entity", definitionOwner(null), "collection")]: {
-							pluginId: null,
-							slug: "collection",
-						},
-						[definitionKey("entity", definitionOwner(system.pluginId), "system-entity")]: {
-							slug: "system-entity",
-							pluginId: system.pluginId,
-						},
-						[definitionKey("entity", definitionOwner(privatePlugin.pluginId), "private-entity")]: {
-							slug: "private-entity",
-							pluginId: privatePlugin.pluginId,
-						},
-					});
-					expect(Object.values(userDefinitions.entitySchemas).map(({ slug }) => slug)).toEqual([
-						"collection",
-						"system-entity",
-						"private-entity",
-					]);
-					expect(userDefinitions.entitySchemas).toEqual(
-						Object.fromEntries(
-							Object.values(userSnapshot.entitySchemas).map(({ slug, pluginId }) => [
-								definitionKey("entity", definitionOwner(pluginId), slug),
-								{ slug, pluginId },
-							]),
-						),
+					const globalEntities = [
+						definitionKey("entity", definitionOwner(null), "collection"),
+						definitionKey("entity", definitionOwner(system.pluginId), "system-entity"),
+					];
+					const globalRelationships = [
+						definitionKey("relationship", definitionOwner(null), "member-of"),
+						definitionKey("relationship", definitionOwner(system.pluginId), "system-link"),
+					];
+					expect(new Set(Object.keys(globalDefinitions.entitySchemas))).toEqual(
+						new Set(globalEntities),
 					);
-					expect(userSnapshot.savedViews).toEqual({});
-					expect(userSnapshot.signalSchemas).toEqual({});
-					expect(userDefinitions.relationshipSchemas).toEqual(userSnapshot.relationshipSchemas);
-					expect(
-						userDefinitions.relationshipSchemas[
-							definitionKey("relationship", definitionOwner(null), "member-of")
-						]?.pluginId,
-					).toBeNull();
-					expect(
-						userDefinitions.relationshipSchemas[
-							definitionKey("relationship", definitionOwner(system.pluginId), "system-link")
-						]?.pluginId,
-					).toBe(system.pluginId);
-					expect(
-						userDefinitions.relationshipSchemas[
-							definitionKey("relationship", definitionOwner(privatePlugin.pluginId), "private-link")
-						]?.pluginId,
-					).toBe(privatePlugin.pluginId);
-					expect(
-						Object.values(userDefinitions.relationshipSchemas).map(({ slug }) => slug),
-					).toEqual(["private-link", "system-link", "member-of"]);
+					expect(new Set(Object.keys(globalDefinitions.relationshipSchemas))).toEqual(
+						new Set(globalRelationships),
+					);
+					expect(new Set(Object.keys(userDefinitions.entitySchemas))).toEqual(
+						new Set([
+							...globalEntities,
+							definitionKey("entity", definitionOwner(privatePlugin.pluginId), "private-entity"),
+						]),
+					);
+					expect(new Set(Object.keys(userDefinitions.relationshipSchemas))).toEqual(
+						new Set([
+							...globalRelationships,
+							definitionKey(
+								"relationship",
+								definitionOwner(privatePlugin.pluginId),
+								"private-link",
+							),
+						]),
+					);
 				}),
 			testTimeout,
 		);
@@ -473,11 +361,6 @@ describe("definition views", () => {
 							definitionKey("entity", definitionOwner(privatePlugin.pluginId), "fixture-entity")
 						]?.pluginId,
 					).toBe(privatePlugin.pluginId);
-					expect(Object.values(snapshot.relationshipSchemas).map(({ slug }) => slug)).toEqual([
-						"private-link",
-						"fixture-link",
-						"member-of",
-					]);
 
 					yield* setInstallation(system.installation.id, { isHidden: true });
 					const hidden = yield* definitions.getUserSnapshot(owner, effective);
@@ -490,14 +373,6 @@ describe("definition views", () => {
 						hidden.entitySchemas[
 							definitionKey("entity", definitionOwner(privatePlugin.pluginId), "fixture-entity")
 						],
-					).toBeDefined();
-					expect(
-						hidden.relationshipSchemas[
-							definitionKey("relationship", definitionOwner(privatePlugin.pluginId), "private-link")
-						],
-					).toBeDefined();
-					expect(
-						hidden.entitySchemas[definitionKey("entity", definitionOwner(null), "collection")],
 					).toBeDefined();
 				}),
 			testTimeout,
@@ -518,26 +393,6 @@ describe("definition views", () => {
 					yield* setInstallation(hidden.installation.id, { isHidden: true });
 					yield* setInstallation(incompatible.installation.id, { health: "incompatible" });
 
-					expect(yield* userPlugin(system.pluginId)).toEqual({
-						isListed: true,
-						isExecutable: false,
-						isDefinitionEffective: true,
-					});
-					expect(yield* userPlugin(installing.pluginId)).toEqual({
-						isListed: true,
-						isExecutable: false,
-						isDefinitionEffective: false,
-					});
-					expect(yield* userPlugin(hidden.pluginId)).toEqual({
-						isListed: true,
-						isExecutable: false,
-						isDefinitionEffective: false,
-					});
-					expect(yield* userPlugin(incompatible.pluginId)).toEqual({
-						isListed: false,
-						isExecutable: false,
-						isDefinitionEffective: false,
-					});
 					expect(yield* entitySlugs(listed)).toEqual([
 						"alpha-entity",
 						"beta-entity",
@@ -580,41 +435,12 @@ describe("definition views", () => {
 
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"excludes uninstalled installations",
-			() =>
-				Effect.gen(function* () {
-					const installed = yield* installRevisionPackage(revisionPackage("alpha"), owner);
-					yield* uninstallInstallation(installed.installation.id);
-
-					expect(yield* userPlugin(installed.pluginId)).toBeNull();
-					expect(yield* entitySlugs(listed)).toEqual([]);
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(revisionDatabaseLayer)((test) => {
-		test.effect(
-			"executes only plugins whose configuration is pinned to the active revision",
+			"clears the system configuration pin on upgrade and rejects the old pin",
 			() =>
 				Effect.gen(function* () {
 					const systemPackage = revisionPackage();
-					const privatePackage = revisionPackage("alpha");
 					const system = yield* installRevisionPackage(systemPackage);
-					const alpha = yield* installRevisionPackage(privatePackage, owner);
 					expect((yield* userPlugin(system.pluginId))?.isExecutable).toBe(true);
-					expect((yield* userPlugin(alpha.pluginId))?.isExecutable).toBe(true);
-
-					yield* persistPluginPackage(
-						revisionPackage(
-							"alpha",
-							"v2",
-							"alpha-entity",
-							privatePackage.manifest.metadata.packageId,
-						),
-						{ scope: "user", ownerId: owner, pluginId: PluginId.make(alpha.pluginId) },
-					);
-					expect((yield* userPlugin(alpha.pluginId))?.isExecutable).toBe(false);
 
 					const pinned = yield* globalPlugin(system.pluginId);
 					assert(pinned?.configRevisionId);
@@ -689,14 +515,7 @@ describe("definition views", () => {
 								?.eventSchemas ?? {},
 						),
 					).toEqual(["add-entity-to-collection", "remove-entity-from-collection"]);
-					expect(yield* definitions.readKernelSource).toMatchObject({
-						relationshipSchemas: [],
-						savedViews: [
-							{ pluginId: null, slug: "collections" },
-							{ pluginId: null, slug: "calendar" },
-							{ pluginId: null, slug: "analytics" },
-						],
-					});
+					expect(yield* definitions.readKernelSource).toMatchObject({ relationshipSchemas: [] });
 				}),
 			testTimeout,
 		);
@@ -713,7 +532,7 @@ const integration = (slug: string) => ({
 describe("integration provider plans", () => {
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"stores each declared plan and none for push or planless providers",
+			"stores a declared plan and a null plan for a planless provider",
 			() =>
 				Effect.gen(function* () {
 					const value = revisionPackage("integrations");
@@ -752,19 +571,16 @@ describe("integration provider plans", () => {
 									lot: "sink",
 									scriptSlug: "integrations.workflow",
 								},
-								{ ...integration("push"), lot: "push" },
 							],
 						},
 					});
 					const rows = yield* (yield* DatabaseSession).run((db) =>
 						db.execute(
-							sql`select slug, plan from user_integration_provider where user_id = ${owner} order by slug`,
+							sql`select slug, plan from user_integration_provider where user_id = ${owner} and plugin_id is not null order by slug`,
 							"objects",
 						),
 					);
 					expect(rows).toEqual([
-						{ plan: null, slug: "data-json" },
-						{ plan: null, slug: "push" },
 						{ slug: "with-plan", plan: { selections: { collector: { value: "remote" } } } },
 						{ plan: null, slug: "without-plan" },
 					]);

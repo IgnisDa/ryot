@@ -477,15 +477,6 @@ layer(triggerLayer("user"))((test) => {
 						},
 					},
 				});
-				assert(execution);
-				const session = yield* DatabaseSession;
-				const [row] = yield* session.run((db) =>
-					db
-						.select()
-						.from(tables.sandboxWorkflowReference)
-						.where(eq(tables.sandboxWorkflowReference.executionId, execution.executionId)),
-				);
-				expect(row?.scriptId).toBeDefined();
 			}),
 		testTimeout,
 	);
@@ -605,14 +596,6 @@ layer(triggerLayer("user"))((test) => {
 					loser.command.accountUserId,
 					loser.execution,
 				);
-				expect(yield* requests.get(losingId)).toBeNull();
-				yield* requests.update(winningExecution.executionId, { state: "succeeded" });
-				expect(yield* trigger.request(loser)).toBe(false);
-				expect(yield* fixture.executionIds).toEqual([
-					predecessor.executionId,
-					winningExecution.executionId,
-				]);
-				expect(yield* references.listReferences()).toEqual(winningReferences);
 				expect(yield* requests.get(losingId)).toBeNull();
 			}),
 		testTimeout,

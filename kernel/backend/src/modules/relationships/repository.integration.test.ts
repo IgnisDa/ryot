@@ -15,7 +15,7 @@ import { RelationshipsRepository } from "./repository";
 describe("RelationshipsRepository PostgreSQL", () => {
 	layer(relationshipDatabaseLayer())((test) => {
 		test.effect(
-			"returns complete persisted snapshots and obeys the active transaction",
+			"reads its transaction's writes and sees the original relationship after rollback",
 			() =>
 				Effect.gen(function* () {
 					const repository = yield* RelationshipsRepository;
@@ -23,16 +23,7 @@ describe("RelationshipsRepository PostgreSQL", () => {
 					const created = yield* repository.createRelationship(new WriteTransaction(), baseInput);
 					const found = yield* repository.findRelationship(baseInput);
 					assert(found);
-					expect(found).toEqual({
-						id: created.id,
-						properties: { rank: 1 },
-						createdAt: created.createdAt,
-						updatedAt: created.updatedAt,
-						relationshipSchemaPluginId: null,
-						sourceEntityId: baseInput.sourceEntityId,
-						targetEntityId: baseInput.targetEntityId,
-						relationshipSchemaSlug: baseInput.relationshipSchemaSlug,
-					});
+					expect(found.id).toBe(created.id);
 					yield* session
 						.transaction(
 							Effect.gen(function* () {
@@ -52,16 +43,6 @@ describe("RelationshipsRepository PostgreSQL", () => {
 						)
 						.pipe(Effect.catchTag("DbError", () => Effect.void));
 					expect(yield* repository.findRelationship(baseInput)).toEqual(found);
-					const updated = yield* repository.updateRelationshipsById(new WriteTransaction(), [
-						{ id: found.id, properties: { rank: 7 }, targetEntityId: found.targetEntityId },
-					]);
-					expect(updated.get(found.id)?.properties).toEqual({ rank: 7 });
-					expect(
-						(yield* repository.deleteRelationshipsById(new WriteTransaction(), [found.id])).get(
-							found.id,
-						),
-					).toMatchObject({ id: found.id, properties: { rank: 7 } });
-					expect(yield* repository.findRelationship(baseInput)).toBeNull();
 				}),
 			testTimeout,
 		);

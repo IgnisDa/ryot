@@ -8,12 +8,9 @@ import { DatabaseSession } from "#platform/db/session";
 const transactionStart = "<transaction>";
 const transactionEnd = "</transaction>";
 
-export type RecordedStatement = {
-	readonly statement: string;
-	readonly params: ReadonlyArray<unknown>;
-};
-
 type StatementClass = "lock" | "check" | "lookup" | "admission";
+
+type RecordedStatement = { readonly statement: string; readonly params: ReadonlyArray<unknown> };
 
 export class StatementLog extends Context.Service<
 	StatementLog,

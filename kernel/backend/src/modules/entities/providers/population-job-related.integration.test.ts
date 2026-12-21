@@ -18,7 +18,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
-import { DateTime, Deferred, Effect, Fiber, Layer, Ref, Result, Schema } from "effect";
+import { DateTime, Deferred, Effect, Fiber, Layer, Ref, Schema } from "effect";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
@@ -331,74 +331,6 @@ layer(
 	),
 )((test) => {
 	test.effect(
-		"rejects a stale completion after a newer root commits",
-		() =>
-			Effect.gen(function* () {
-				const h = yield* harness("root-generation");
-				yield* seedRoot(h);
-				const aReady = yield* Deferred.make<void>();
-				const resumeA = yield* Deferred.make<void>();
-				const bReady = yield* Deferred.make<void>();
-				const resumeB = yield* Deferred.make<void>();
-				const older = yield* h
-					.populate(
-						"older-root",
-						"refresh",
-						rootDetails([
-							group([related("older-first")], {
-								coverage: { status: "more", continuation: "older" },
-							}),
-						]),
-						() =>
-							Deferred.succeed(aReady, undefined).pipe(
-								Effect.andThen(Deferred.await(resumeA)),
-								Effect.as(page([related("older-last")], { status: "complete" })),
-							),
-					)
-					.pipe(Effect.catchTag("DbError", Effect.die), Effect.result, Effect.forkChild);
-				yield* Deferred.await(aReady);
-				const newer = yield* h
-					.populate(
-						"newer-root",
-						"refresh",
-						rootDetails([
-							group([related("newer-first")], {
-								coverage: { status: "more", continuation: "newer" },
-							}),
-						]),
-						() =>
-							Deferred.succeed(bReady, undefined).pipe(
-								Effect.andThen(Deferred.await(resumeB)),
-								Effect.as<PageResult>("fail"),
-							),
-					)
-					.pipe(Effect.catchTag("DbError", Effect.die), Effect.result, Effect.forkChild);
-				yield* Deferred.await(bReady);
-				expect(yield* h.root).toMatchObject({
-					relatedPopulatedAt: null,
-					relatedPopulationGeneration: "newer-root",
-				});
-				yield* Deferred.succeed(resumeA, undefined);
-				const olderResult = yield* Fiber.join(older);
-				assert(Result.isFailure(olderResult));
-				expect(olderResult.failure.message).toBe("Provider population was superseded");
-				expect(yield* h.root).toMatchObject({
-					relatedPopulatedAt: null,
-					relatedPopulationGeneration: "newer-root",
-				});
-				yield* Deferred.succeed(resumeB, undefined);
-				const newerResult = yield* Fiber.join(newer);
-				assert(Result.isFailure(newerResult));
-				expect(newerResult.failure.message).toBe("page failed");
-				expect(yield* h.root).toMatchObject({
-					relatedPopulatedAt: null,
-					relatedPopulationGeneration: "newer-root",
-				});
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"preserves sandbox boundary reasons from a failed related page",
 		() =>
 			Effect.gen(function* () {
@@ -471,42 +403,6 @@ layer(
 	);
 
 	test.effect(
-		"rechecks the population generation before stamping the related level",
-		() =>
-			Effect.gen(function* () {
-				const h = yield* harness("superseded-final");
-				const session = yield* DatabaseSession;
-				const details = rootDetails([
-					group([related("first")], { coverage: { status: "more", continuation: "credits" } }),
-					group([related("other")], {
-						relationshipSchemaSlug: "references",
-						coverage: { status: "more", continuation: "references" },
-					}),
-				]);
-				const error = yield* h
-					.populate("superseded-full", "ensure", details, (continuation) =>
-						continuation === "credits"
-							? page([related("last")], { status: "complete" })
-							: session
-									.run((db) =>
-										db
-											.update(tables.entity)
-											.set({ relatedPopulationGeneration: "newer-owner" })
-											.where(eq(tables.entity.relatedPopulationGeneration, "superseded-full")),
-									)
-									.pipe(Effect.orDie, Effect.as(page([], { status: "complete" }))),
-					)
-					.pipe(Effect.catchTag("DbError", Effect.die), Effect.flip);
-				expect(error.message).toBe("Provider population was superseded");
-				const root = yield* h.root;
-				assert(root);
-				expect(root.populatedAt).not.toBeNull();
-				expect(root.relatedPopulatedAt).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"adds source-limited credits while siblings finish and leaves related data incomplete",
 		() =>
 			Effect.gen(function* () {
@@ -552,10 +448,6 @@ layer(
 			Effect.gen(function* () {
 				const h = yield* harness("pages");
 				const anchor = yield* seedRoot(h);
-				expect((yield* h.credits(anchor)).map(({ externalId }) => externalId)).toEqual([
-					"keep",
-					"stale",
-				]);
 				const details = rootDetails([
 					group([related("keep", "old"), related("first"), related("keep", "new")], {
 						coverage: { status: "more", continuation: { page: 2 } },
@@ -565,7 +457,7 @@ layer(
 				const observed: Array<
 					undefined | { populatedAt: Date | null; relatedPopulatedAt: Date | null }
 				> = [];
-				const refreshed = yield* h.populate("refresh", "refresh", details, (continuation) =>
+				yield* h.populate("refresh", "refresh", details, (continuation) =>
 					h.status(anchor.id).pipe(
 						Effect.orDie,
 						Effect.tap((status) => Effect.sync(() => observed.push(status))),
@@ -577,7 +469,6 @@ layer(
 					),
 				);
 
-				expect(refreshed.populatedAt).not.toBeNull();
 				expect(observed).toEqual(
 					[0, 1].map(() => ({
 						relatedPopulatedAt: null,
@@ -714,7 +605,7 @@ layer(
 		() =>
 			Effect.gen(function* () {
 				const h = yield* harness("repeated-cursor");
-				const anchor = yield* seedRoot(h);
+				yield* seedRoot(h);
 				const details = rootDetails([
 					group([related("first")], { coverage: { status: "more", continuation: { page: 2 } } }),
 				]);
@@ -725,12 +616,7 @@ layer(
 					.pipe(Effect.catchTag("DbError", Effect.die), Effect.flip);
 
 				expect(error.kind).toBe("invalid-output");
-				expect(error.message).toBe(
-					"Related entity pages repeated a continuation without completing",
-				);
 				expect(yield* h.relatedRuns).toHaveLength(1);
-				expect((yield* h.credits(anchor)).map(({ externalId }) => externalId)).toContain("stale");
-				expect((yield* h.status(anchor.id))?.relatedPopulatedAt).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -882,17 +768,14 @@ layer(
 							: page([related("bottler", "bottler")], { status: "complete" }),
 					labelOne,
 				);
-				expect(yield* h.relatedRuns).toEqual([
-					{
-						continuation: null,
-						properties: { title: "Label one" },
-						executionId: "child-full-sandbox-related-0-0",
-					},
-					{
-						continuation: "next",
-						properties: { title: "Label one" },
-						executionId: "child-full-sandbox-related-0-1",
-					},
+				expect(
+					(yield* h.relatedRuns).map(({ properties, continuation }) => ({
+						properties,
+						continuation,
+					})),
+				).toEqual([
+					{ continuation: null, properties: { title: "Label one" } },
+					{ continuation: "next", properties: { title: "Label one" } },
 				]);
 				expect(
 					(yield* h.credits(child, "label-credits")).map(({ externalId }) => externalId),

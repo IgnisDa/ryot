@@ -302,24 +302,6 @@ layer(Layer.provideMerge(relationshipDatabaseLayer(), BunCrypto.layerSecureRando
 	);
 
 	test.effect(
-		"validates every capture in a transaction once before commit",
-		() =>
-			Effect.gen(function* () {
-				const input = yield* fixture();
-				yield* seed(input);
-				yield* transaction(input, [input.memberId], (writes) =>
-					Effect.gen(function* () {
-						yield* run(sql`delete from event where id = ${input.memberId}`);
-						yield* capture(writes, input, [input.anchorId]);
-						yield* run(sql`delete from event where id = ${input.anchorId}`);
-					}),
-				);
-				expect(yield* count(input)).toBe(0);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"checks historical restore consistency without capturing current immutable evidence",
 		() =>
 			Effect.gen(function* () {

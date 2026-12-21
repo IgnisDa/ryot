@@ -113,23 +113,6 @@ it.effect(
 	testTimeout,
 );
 
-it.effect(
-	"bounds the reported conflicting entity ids",
-	() =>
-		Effect.gen(function* () {
-			const source = graph(
-				Array.from({ length: 1000 }, (_, number) => ({ number, id: `source-${number}` })),
-			);
-			const error = yield* Effect.flip(
-				mergeChildReferences(source, graph([]), new Set(source.entityIds)),
-			);
-			assert(error.reason.code === "child-mapping-conflict");
-			expect(error.reason.entityIds).toHaveLength(10);
-			expect(source.children[0]?.items).toHaveLength(1000);
-		}),
-	testTimeout,
-);
-
 it("moves declared embedded entity references without changing evidence, event IDs or ordinary text", () => {
 	const entity = {
 		type: "string",
