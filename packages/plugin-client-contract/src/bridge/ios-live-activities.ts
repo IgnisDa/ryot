@@ -54,16 +54,17 @@ const variants = [
 		content: IosLiveActivityContent,
 		action: Schema.Literal("update"),
 	}),
-	strictStruct({
-		...owner,
-		key,
-		action: Schema.Literal("end"),
-		content: Schema.optional(IosLiveActivityContent),
-		dismissalSeconds: Schema.optional(seconds.check(Schema.isLessThanOrEqualTo(30))),
-	}),
 ] as const;
 
-export const PluginIosLiveActivityRequest = Schema.Union(variants);
+const end = strictStruct({
+	...owner,
+	key,
+	action: Schema.Literal("end"),
+	content: Schema.optional(IosLiveActivityContent),
+	dismissalSeconds: Schema.optional(seconds.check(Schema.isLessThanOrEqualTo(30))),
+});
+
+export const PluginIosLiveActivityRequest = Schema.Union([...variants, end]);
 export type PluginIosLiveActivityRequest = typeof PluginIosLiveActivityRequest.Type;
 
 const inventoryResult = strictStruct({
@@ -104,15 +105,14 @@ export const PluginIosLiveActivityOutcome = Schema.Union([
 ]);
 export type PluginIosLiveActivityOutcome = typeof PluginIosLiveActivityOutcome.Type;
 
-export const PluginBridgeIosLiveActivityRequest = Schema.Union(
-	variants.map((variant) =>
-		strictStruct({
-			...variant.fields,
-			requestId: Schema.String,
-			type: Schema.Literal("ios-live-activity-request"),
-		}),
-	),
-);
+const requestEnvelope = {
+	requestId: Schema.String,
+	type: Schema.Literal("ios-live-activity-request"),
+};
+export const PluginBridgeIosLiveActivityRequest = Schema.Union([
+	...variants.map((variant) => strictStruct({ ...variant.fields, ...requestEnvelope })),
+	strictStruct({ ...end.fields, ...requestEnvelope }),
+]);
 export const PluginBridgeIosLiveActivityResult = Schema.Union([
 	strictStruct({
 		...success,

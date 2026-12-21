@@ -173,26 +173,29 @@ function deferred<T>(): PromiseWithResolvers<T> {
 
 const invalidDeviceRequest = { outcome: "failure", reason: "invalid-request" } as const;
 
+type BridgeCallbacks = Parameters<typeof openPluginBridge>[0]["handlers"]["current"];
+
 const connect = Effect.fnUntraced(function* (
 	options: {
 		readonly timeoutMs?: number;
 		readonly page?: ClientPageContext;
+		readonly onRyotQL?: BridgeCallbacks["onQuery"];
+		readonly onAssets?: BridgeCallbacks["onAssets"];
+		readonly onUpload?: BridgeCallbacks["onUpload"];
+		readonly onAccount?: BridgeCallbacks["onAccount"];
+		readonly onCollection?: BridgeCallbacks["onCollection"];
+		readonly onEntitySave?: BridgeCallbacks["onEntitySave"];
+		readonly onEnrichment?: BridgeCallbacks["onEnrichment"];
+		readonly watchEntities?: BridgeCallbacks["watchEntities"];
+		readonly onExternalLink?: BridgeCallbacks["onExternalLink"];
+		readonly onUserSettings?: BridgeCallbacks["onUserSettings"];
+		readonly onDeviceStorage?: BridgeCallbacks["onDeviceStorage"];
 		readonly onDevice?: Parameters<typeof openPluginBridge>[0]["onDevice"];
-		readonly onAssets?: Parameters<typeof openPluginBridge>[0]["onAssets"];
-		readonly onUpload?: Parameters<typeof openPluginBridge>[0]["onUpload"];
-		readonly onRyotQL?: Parameters<typeof openPluginBridge>[0]["onRyotQL"];
-		readonly onAccount?: Parameters<typeof openPluginBridge>[0]["onAccount"];
 		readonly onShare?: (request: ShareRequest) => Effect.Effect<ShareOutcome>;
 		readonly onOperation?: Parameters<typeof openPluginBridge>[0]["onOperation"];
 		readonly scheduleOverlayDismissTimeout?: (onTimeout: () => void) => () => void;
-		readonly onCollection?: Parameters<typeof openPluginBridge>[0]["onCollection"];
-		readonly onEntitySave?: Parameters<typeof openPluginBridge>[0]["onEntitySave"];
-		readonly onEnrichment?: Parameters<typeof openPluginBridge>[0]["onEnrichment"];
 		readonly onDiagnostic?: Parameters<typeof openPluginBridge>[0]["onDiagnostic"];
-		readonly watchEntities?: Parameters<typeof openPluginBridge>[0]["watchEntities"];
-		readonly onExternalLink?: Parameters<typeof openPluginBridge>[0]["onExternalLink"];
-		readonly onUserSettings?: Parameters<typeof openPluginBridge>[0]["onUserSettings"];
-		readonly onDeviceStorage?: Parameters<typeof openPluginBridge>[0]["onDeviceStorage"];
+		readonly onCalendarSourceVisibility?: BridgeCallbacks["onCalendarSourceVisibility"];
 		readonly onIosLiveActivity?: Parameters<typeof openPluginBridge>[0]["onIosLiveActivity"];
 		readonly onReportEntity?: (request: ReportEntityRequest) => Effect.Effect<ReportEntityOutcome>;
 		readonly onBackgroundOperation?: Parameters<
@@ -210,9 +213,6 @@ const connect = Effect.fnUntraced(function* (
 		readonly onManageReminders?: (
 			request: ManageRemindersRequest,
 		) => Effect.Effect<ManageRemindersOutcome>;
-		readonly onCalendarSourceVisibility?: Parameters<
-			typeof openPluginBridge
-		>[0]["onCalendarSourceVisibility"];
 	} = {},
 ) {
 	const backs: null[] = [];
@@ -245,34 +245,18 @@ const connect = Effect.fnUntraced(function* (
 		onHeader: () => {},
 		locale: englishLocale,
 		documentKey: "page-1",
-		onOpenDrawer: () => {},
-		onPageSearch: () => {},
 		timeoutMs: options.timeoutMs,
 		onReady: () => readies.push(null),
 		onFailure: () => failures.push(null),
 		onNavigateBack: () => backs.push(null),
 		viewport: { safeAreaTop: 0, safeAreaBottom: 0 },
 		onDiagnostic: options.onDiagnostic ?? (() => {}),
-		onNavigate: (request) => navigations.push(request),
 		onScreenState: (state) => screenStates.push(state),
-		onAssets: options.onAssets ?? (() => Effect.never),
-		onRyotQL: options.onRyotQL ?? (() => Effect.never),
-		onUpload: options.onUpload ?? (() => Effect.never),
 		onOverlayState: (count) => overlayStates.push(count),
-		onAccount: options.onAccount ?? (() => Effect.never),
-		onKernelShortcut: (shortcut) => shortcuts.push(shortcut),
-		onCollection: options.onCollection ?? (() => Effect.never),
-		onEntitySave: options.onEntitySave ?? (() => Effect.never),
-		onEnrichment: options.onEnrichment ?? (() => Effect.never),
-		onUserSettings: options.onUserSettings ?? (() => Effect.never),
-		onExternalLink: options.onExternalLink ?? (() => Effect.never),
 		onPageShortcuts: (registered) => pageShortcuts.push(registered),
-		onDeviceStorage: options.onDeviceStorage ?? (() => Effect.never),
 		scheduleOverlayDismissTimeout: options.scheduleOverlayDismissTimeout,
 		onDevice: options.onDevice ?? (() => Effect.succeed(invalidDeviceRequest)),
 		onBackgroundOperation: options.onBackgroundOperation ?? (() => Effect.never),
-		onCalendarSourceVisibility: options.onCalendarSourceVisibility ?? (() => Effect.never),
-		watchEntities: options.watchEntities ?? (() => ({ update: () => {}, dispose: () => {} })),
 		onIosLiveActivity:
 			options.onIosLiveActivity ??
 			(() =>
@@ -290,6 +274,26 @@ const connect = Effect.fnUntraced(function* (
 				});
 				return Effect.never;
 			}),
+		handlers: {
+			current: {
+				onOpenDrawer: () => {},
+				onPageSearch: () => {},
+				onQuery: options.onRyotQL ?? (() => Effect.never),
+				onNavigate: (request) => navigations.push(request),
+				onAssets: options.onAssets ?? (() => Effect.never),
+				onUpload: options.onUpload ?? (() => Effect.never),
+				onAccount: options.onAccount ?? (() => Effect.never),
+				onKernelShortcut: (shortcut) => shortcuts.push(shortcut),
+				onCollection: options.onCollection ?? (() => Effect.never),
+				onEntitySave: options.onEntitySave ?? (() => Effect.never),
+				onEnrichment: options.onEnrichment ?? (() => Effect.never),
+				onExternalLink: options.onExternalLink ?? (() => Effect.never),
+				onUserSettings: options.onUserSettings ?? (() => Effect.never),
+				onDeviceStorage: options.onDeviceStorage ?? (() => Effect.never),
+				onCalendarSourceVisibility: options.onCalendarSourceVisibility ?? (() => Effect.never),
+				watchEntities: options.watchEntities ?? (() => ({ update: () => {}, dispose: () => {} })),
+			},
+		},
 		onHostScreen: (message) => {
 			const cancelled = Effect.succeed({ kind: "cancelled" as const });
 			switch (message.type) {
@@ -893,8 +897,7 @@ describe("bridge entity interest", () => {
 			Effect.gen(function* () {
 				const declarations: unknown[] = [];
 				let disposed = 0;
-				let notify:
-					undefined | Parameters<Parameters<typeof openPluginBridge>[0]["watchEntities"]>[1];
+				let notify: undefined | Parameters<BridgeCallbacks["watchEntities"]>[1];
 				const client = createRyotClient(
 					createTestRyotAdapter({
 						query: () => Effect.succeed({}),

@@ -8,6 +8,10 @@ import { textDirection } from "@ryot-io/i18n/locale";
 import { type DisplayText, KERNEL_NAMESPACE, messageNamespaces } from "@ryot-io/i18n/message";
 import {
 	type BackgroundSubmissionOutcome,
+	type BridgeCancel,
+	bridgeCapability,
+	bridgeRequests,
+	type BridgeResult,
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
 	CLIENT_BRIDGE_MAX_PENDING_REQUESTS,
@@ -28,21 +32,14 @@ import {
 	type PluginAssetRequest,
 	type PluginBackgroundOperationAcceptance,
 	type PluginBackgroundOperationRequest,
-	type PluginBridgeAssetCancel,
-	type PluginBridgeAssetRequest,
 	type PluginBridgeBackgroundOperationRequest,
 	type PluginBridgeBackgroundOperationSettled,
-	type PluginBridgeCalendarSourceVisibilityRequest,
 	type PluginBridgeCapture,
 	type PluginBridgeCaptureResult,
 	PluginBridgeClientMessage,
-	type PluginBridgeCollectionRequest,
-	type PluginBridgeDeviceStorageRequest,
 	type PluginBridgeDismissOverlay,
 	type PluginBridgeDismissOverlayResult,
 	type PluginBridgeDocument,
-	type PluginBridgeEnrichmentRequest,
-	type PluginBridgeEntitySaveRequest,
 	type PluginBridgeHeader,
 	PluginBridgeHostMessage,
 	type PluginBridgeInit,
@@ -50,17 +47,13 @@ import {
 	type PluginBridgeLocale,
 	type PluginBridgeLocation,
 	type PluginBridgeNavigate,
-	type PluginBridgeOperationRequest,
 	type PluginBridgeOverlayState,
 	type PluginBridgePageRefresh,
 	type PluginBridgePageSearch,
 	type PluginBridgePageShortcutPress,
 	PluginBridgeReady,
-	type PluginBridgeRyotQLCancel,
 	type PluginBridgeRyotQLRequest,
 	type PluginBridgeTheme,
-	type PluginBridgeUploadRequest,
-	type PluginBridgeUserSettingsRequest,
 	type PluginBridgeViewport,
 	type PluginCalendarSourceVisibilityOutcome,
 	type PluginCalendarSourceVisibilityRequest,
@@ -198,62 +191,75 @@ export type PluginBridgeSession = {
 	) => void;
 };
 
+type RequestType = keyof typeof bridgeRequests;
+
 type HostScreenType = HostScreenRequest["type"];
 
 type PluginBridgeState = "ready" | "active" | "failed" | "closing" | "disposed";
+type PendingRequest = { readonly type: RequestType; readonly fiber: Fiber.Fiber<unknown, unknown> };
+type WireOutcome<Result> = Result extends BridgeResult ? Omit<Result, "type" | "requestId"> : never;
+type RequestOutcome<Type extends RequestType> = Type extends HostScreenType
+	? { readonly outcome: "success"; readonly value: HostScreenOutcome }
+	: WireOutcome<BridgeResult<Type>>;
 
-type PendingRequest = {
-	readonly fiber: Fiber.Fiber<unknown, unknown>;
-	readonly type:
-		| "asset"
-		| "device"
-		| "ryotql"
-		| "upload"
-		| "account"
-		| "operation"
-		| "collection"
-		| "enrichment"
-		| HostScreenType
-		| "external-link"
-		| "user-settings"
-		| "device-storage"
-		| "ios-live-activity"
-		| "entity-editor-save"
-		| "background-operation"
-		| "calendar-source-visibility";
-};
+const isHostScreen = (type: string): type is HostScreenType => type.endsWith("-screen");
+const hostScreenTypes = Object.keys(bridgeRequests).filter(isHostScreen);
+const cancelTypes = Object.values(bridgeRequests).flatMap(([, cancel]) => (cancel ? [cancel] : []));
 
-const hostScreenTypes = [
-	"share-screen",
-	"pick-entity-screen",
-	"report-entity-screen",
-	"edit-collection-screen",
-	"manage-reminders-screen",
-	"add-to-collection-screen",
-	"manage-collection-reviews-screen",
-	"change-collection-members-screen",
-] as const satisfies readonly HostScreenType[];
-
-const isHostScreen = (type: PendingRequest["type"]): type is HostScreenType =>
-	hostScreenTypes.some((candidate) => candidate === type);
-
-export type PluginBridgeHostHandlers = {
+export type PluginBridgeHostHandlers = PluginBridgeCallbacks & {
 	readonly documentKey: string;
 	readonly compositionHash: string;
 	readonly page?: ClientPageContext;
-	readonly onOpenDrawer: () => void;
 	readonly onNavigateBack: () => void;
-	readonly watchEntities: WatchEntities;
 	readonly viewport: PluginBridgeViewportInsets;
 	readonly navigation: PluginBridgeNavigationState;
 	readonly onOverlayState: (count: number) => void;
+	readonly onHostScreen: (request: HostScreenRequest) => Effect.Effect<HostScreenOutcome>;
+	readonly onDevice: (request: PluginDeviceRequest) => Effect.Effect<PluginDeviceOutcome>;
+	readonly onIosLiveActivity: (
+		request: PluginIosLiveActivityRequest,
+	) => Effect.Effect<PluginIosLiveActivityOutcome>;
+	readonly onBackgroundOperation: (
+		request: PluginBackgroundOperationRequest,
+		binding: BackgroundSubmissionBinding,
+	) => Effect.Effect<BackgroundOperationAcceptance>;
+};
+
+type BackgroundOperationAcceptance =
+	| Extract<PluginBackgroundOperationAcceptance, { readonly outcome: "failure" }>
+	| { readonly outcome: "success"; readonly reservation: BackgroundSubmissionReservation };
+
+type PluginBridgeOptions = Omit<PluginBridgeHostHandlers, keyof PluginBridgeCallbacks> & {
+	readonly inline: boolean;
+	readonly port: MessagePort;
+	readonly timeoutMs?: number;
+	readonly onReady: () => void;
+	readonly onFailure: () => void;
+	readonly theme: PluginThemeSnapshot;
+	readonly locale: PluginBridgeLocaleState;
+	readonly onContentHeight?: (height: number) => void;
+	readonly onHeader: (request: PluginBridgeHeader) => void;
+	readonly onScreenState: (state: PageScreenReadiness) => void;
+	readonly handlers: { readonly current: PluginBridgeCallbacks };
+	readonly onPageShortcuts: (shortcuts: readonly PageShortcutKey[]) => void;
+	readonly scheduleOverlayDismissTimeout?: (onTimeout: () => void) => () => void;
+	readonly onOperation: (request: PluginOperationRequest) => Effect.Effect<PluginOperationOutcome>;
+	readonly onDiagnostic: (diagnostic: {
+		readonly type: string;
+		readonly cause: unknown;
+		readonly requestId: string;
+	}) => void;
+};
+
+type PluginBridgeCallbacks = {
+	readonly onOpenDrawer: () => void;
+	readonly watchEntities: WatchEntities;
 	readonly onNavigate: (request: PluginBridgeNavigate) => void;
 	readonly onKernelShortcut: (shortcut: KernelShortcut) => void;
 	readonly onAccount: () => Effect.Effect<PluginAccountOutcome>;
 	readonly onPageSearch: (request: PluginBridgePageSearch) => void;
 	readonly onAssets: (request: PluginAssetRequest) => Effect.Effect<PluginAssetOutcome>;
-	readonly onHostScreen: (request: HostScreenRequest) => Effect.Effect<HostScreenOutcome>;
-	readonly onDevice: (request: PluginDeviceRequest) => Effect.Effect<PluginDeviceOutcome>;
+	readonly onQuery: (request: PluginRyotQLRequest) => Effect.Effect<PluginRyotQLOutcome>;
 	readonly onUpload: (request: PluginUploadRequest) => Effect.Effect<PluginUploadOutcome>;
 	readonly onExternalLink: (request: ExternalLinkRequest) => Effect.Effect<ExternalLinkOutcome>;
 	readonly onDeviceStorage: (request: DeviceStorageRequest) => Effect.Effect<DeviceStorageOutcome>;
@@ -269,42 +275,9 @@ export type PluginBridgeHostHandlers = {
 	readonly onUserSettings: (
 		request: PluginUserSettingsRequest,
 	) => Effect.Effect<PluginUserSettingsOutcome>;
-	readonly onIosLiveActivity: (
-		request: PluginIosLiveActivityRequest,
-	) => Effect.Effect<PluginIosLiveActivityOutcome>;
 	readonly onCalendarSourceVisibility: (
 		request: PluginCalendarSourceVisibilityRequest,
 	) => Effect.Effect<PluginCalendarSourceVisibilityOutcome>;
-	readonly onBackgroundOperation: (
-		request: PluginBackgroundOperationRequest,
-		binding: BackgroundSubmissionBinding,
-	) => Effect.Effect<BackgroundOperationAcceptance>;
-};
-
-type BackgroundOperationAcceptance =
-	| Extract<PluginBackgroundOperationAcceptance, { readonly outcome: "failure" }>
-	| { readonly outcome: "success"; readonly reservation: BackgroundSubmissionReservation };
-
-type PluginBridgeOptions = PluginBridgeHostHandlers & {
-	readonly inline: boolean;
-	readonly port: MessagePort;
-	readonly timeoutMs?: number;
-	readonly onReady: () => void;
-	readonly onFailure: () => void;
-	readonly theme: PluginThemeSnapshot;
-	readonly locale: PluginBridgeLocaleState;
-	readonly onContentHeight?: (height: number) => void;
-	readonly onHeader: (request: PluginBridgeHeader) => void;
-	readonly onScreenState: (state: PageScreenReadiness) => void;
-	readonly onPageShortcuts: (shortcuts: readonly PageShortcutKey[]) => void;
-	readonly scheduleOverlayDismissTimeout?: (onTimeout: () => void) => () => void;
-	readonly onRyotQL: (request: PluginRyotQLRequest) => Effect.Effect<PluginRyotQLOutcome>;
-	readonly onOperation: (request: PluginOperationRequest) => Effect.Effect<PluginOperationOutcome>;
-	readonly onDiagnostic: (diagnostic: {
-		readonly cause: unknown;
-		readonly requestId: string;
-		readonly type: PendingRequest["type"];
-	}) => void;
 };
 
 const decodeReady = Schema.decodeUnknownResult(PluginBridgeReady);
@@ -324,6 +297,7 @@ const isExpectedReady = (ready: PluginBridgeReady, init: PluginBridgeInit) =>
 	ready.sessionId === init.sessionId && ready.compositionHash === init.compositionHash;
 
 export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSession {
+	const { handlers } = options;
 	const { port } = options;
 	const init: PluginBridgeInit = {
 		sessionId: createUuid(),
@@ -617,27 +591,26 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		}
 	}
 
-	function reportDiagnostic(type: PendingRequest["type"], requestId: string, cause: unknown) {
-		options.onDiagnostic({ type, cause, requestId });
+	function reportDiagnostic(type: RequestType, requestId: string, cause: unknown) {
+		options.onDiagnostic({ cause, requestId, type: bridgeCapability(type) });
 	}
 
-	function outgoingResult(type: PendingRequest["type"], requestId: string, outcome: object) {
+	function outgoingResult(type: RequestType, requestId: string, outcome: object) {
 		const failure = "outcome" in outcome && outcome.outcome === "failure";
-		const resultType =
-			type === "background-operation" ? "background-operation-accepted" : `${type}-result`;
+		const [resultType] = bridgeRequests[type];
 		let decoded = decodeHostMessage({ ...outcome, requestId, type: resultType });
 		if (Result.isFailure(decoded)) {
 			reportDiagnostic(type, requestId, decoded.failure);
 			let reason: string;
-			if (type === "external-link") {
+			if (type === "external-link-request") {
 				reason = "link-open-failed";
 			} else if (
 				failure ||
-				type === "device-storage" ||
-				type === "ryotql" ||
-				type === "user-settings" ||
-				type === "account" ||
-				type === "enrichment"
+				type === "device-storage-request" ||
+				type === "ryotql-request" ||
+				type === "user-settings-request" ||
+				type === "account-request" ||
+				type === "enrichment-request"
 			) {
 				reason = "transport";
 			} else {
@@ -655,15 +628,15 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		return encoded.success;
 	}
 
-	function runRequest<Outcome extends object>(
+	function runRequest<Type extends RequestType>(
 		requestId: string,
-		type: PendingRequest["type"],
-		operation: () => Effect.Effect<Outcome>,
+		type: Type,
+		operation: () => Effect.Effect<RequestOutcome<NoInfer<Type>>>,
 		delivered?: (posted: boolean) => void,
 	) {
 		const failure = {
 			outcome: "failure",
-			reason: type === "external-link" ? "link-open-failed" : "transport",
+			reason: type === "external-link-request" ? "link-open-failed" : "transport",
 		};
 		if (pending.has(requestId)) {
 			return;
@@ -673,7 +646,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 			return;
 		}
 		const fiber = Effect.runFork(
-			(type === "external-link" ? Effect.void : Effect.yieldNow).pipe(
+			(type === "external-link-request" ? Effect.void : Effect.yieldNow).pipe(
 				Effect.flatMap(operation),
 				Effect.catchCause((cause) =>
 					Cause.hasInterrupts(cause)
@@ -683,7 +656,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 								return failure;
 							}),
 				),
-				Effect.tap(() => (type === "external-link" ? Effect.yieldNow : Effect.void)),
+				Effect.tap(() => (type === "external-link-request" ? Effect.yieldNow : Effect.void)),
 				Effect.tap((outcome) =>
 					Effect.sync(() => {
 						if (state !== "active" || pending.get(requestId)?.fiber !== fiber) {
@@ -714,18 +687,6 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		pending.set(requestId, { type, fiber });
 	}
 
-	function handleOperation(request: PluginBridgeOperationRequest) {
-		runRequest(request.requestId, "operation", () =>
-			options.onOperation({
-				input: request.input,
-				packageId: request.packageId,
-				operationSlug: request.operationSlug,
-				...(request.idempotencyKey === undefined ? {} : { idempotencyKey: request.idempotencyKey }),
-				...(request.submittedAt === undefined ? {} : { submittedAt: request.submittedAt }),
-			}),
-		);
-	}
-
 	function sendBackgroundSettled(
 		acceptedGeneration: number,
 		submissionId: string,
@@ -740,7 +701,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 			type: "background-operation-settled",
 		} satisfies PluginBridgeBackgroundOperationSettled);
 		if (Result.isFailure(decoded)) {
-			reportDiagnostic("background-operation", submissionId, decoded.failure);
+			reportDiagnostic("background-operation-request", submissionId, decoded.failure);
 			return;
 		}
 		const encoded = encodeHostMessage(decoded.success);
@@ -750,12 +711,12 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 	}
 
 	function handleBackgroundOperation(request: PluginBridgeBackgroundOperationRequest) {
-		const { requestId, type: _type, ...capabilityRequest } = request;
+		const { type, requestId, ...capabilityRequest } = request;
 		const acceptedGeneration = documentGeneration;
 		let reservation: undefined | BackgroundSubmissionReservation;
 		runRequest(
 			requestId,
-			"background-operation",
+			type,
 			() =>
 				options
 					.onBackgroundOperation(capabilityRequest, {
@@ -787,91 +748,18 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		);
 	}
 
-	function handleDeviceStorage(request: PluginBridgeDeviceStorageRequest) {
-		const capabilityRequest: DeviceStorageRequest =
-			request.action === "set"
-				? {
-						key: request.key,
-						value: request.value,
-						action: request.action,
-						pluginId: request.pluginId,
-					}
-				: { key: request.key, action: request.action, pluginId: request.pluginId };
-		runRequest(request.requestId, "device-storage", () =>
-			options.onDeviceStorage(capabilityRequest),
-		);
-	}
-
-	function handleUserSettings(request: PluginBridgeUserSettingsRequest) {
-		runRequest(request.requestId, "user-settings", () =>
-			options.onUserSettings({ pluginId: request.pluginId }),
-		);
-	}
-
-	function handleEnrichment(request: PluginBridgeEnrichmentRequest) {
-		runRequest(request.requestId, "enrichment", () =>
-			options.onEnrichment({
-				action: request.action,
-				pluginId: request.pluginId,
-				entityId: request.entityId,
-				operation: request.operation,
-			}),
-		);
-	}
-
-	function handleCollection(request: PluginBridgeCollectionRequest) {
-		const { requestId, type: _type, ...capabilityRequest } = request;
-		runRequest(requestId, "collection", () => options.onCollection(capabilityRequest));
-	}
-
-	function handleCalendarSourceVisibility(request: PluginBridgeCalendarSourceVisibilityRequest) {
-		const { requestId, type: _type, ...capabilityRequest } = request;
-		runRequest(requestId, "calendar-source-visibility", () =>
-			options.onCalendarSourceVisibility(capabilityRequest),
-		);
-	}
-
-	function handleEntitySave(request: PluginBridgeEntitySaveRequest) {
-		const { requestId, type: _type, ...capabilityRequest }: PluginBridgeEntitySaveRequest = request;
-		runRequest(requestId, "entity-editor-save", () => options.onEntitySave(capabilityRequest));
-	}
-
-	function handleUpload(request: PluginBridgeUploadRequest) {
-		const { requestId, type: _type, ...capabilityRequest }: PluginBridgeUploadRequest = request;
-		runRequest(requestId, "upload", () => options.onUpload(capabilityRequest));
-	}
-
-	function handleAssets(request: PluginBridgeAssetRequest) {
-		runRequest(request.requestId, "asset", () => options.onAssets({ assets: request.assets }));
-	}
-
-	function handleRyotQL(message: PluginBridgeRyotQLRequest) {
-		runRequest(message.requestId, "ryotql", (): Effect.Effect<PluginRyotQLOutcome> => {
-			const { source } = message.request;
-			const target = currentPage?.target;
-			if (target?.kind === "plugin-draft" && source.kind !== "inline" && source.kind !== "plugin") {
-				return Effect.succeed({ outcome: "failure", reason: "query-failed" } as const);
+	function handleRyotQL({ type, requestId, ...request }: PluginBridgeRyotQLRequest) {
+		runRequest(requestId, type, () => {
+			const { source } = request.request;
+			if (
+				currentPage?.target.kind === "plugin-draft" &&
+				source.kind !== "inline" &&
+				source.kind !== "plugin"
+			) {
+				return Effect.succeed<PluginRyotQLOutcome>({ outcome: "failure", reason: "query-failed" });
 			}
-			return message.action === "describe"
-				? options.onRyotQL({ action: "describe", request: { ...message.request, source } })
-				: options.onRyotQL({ action: "execute", request: { ...message.request, source } });
+			return handlers.current.onQuery(request);
 		});
-	}
-
-	function handleRyotQLCancel(request: PluginBridgeRyotQLCancel) {
-		const current = pending.get(request.requestId);
-		if (current?.type !== "ryotql" || !pending.delete(request.requestId)) {
-			return;
-		}
-		Effect.runFork(Fiber.interrupt(current.fiber));
-	}
-
-	function handleAssetCancel(request: PluginBridgeAssetCancel) {
-		const current = pending.get(request.requestId);
-		if (current?.type !== "asset" || !pending.delete(request.requestId)) {
-			return;
-		}
-		Effect.runFork(Fiber.interrupt(current.fiber));
 	}
 
 	function openHostScreen(request: HostScreenRequest) {
@@ -891,18 +779,17 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		);
 	}
 
-	function handleHostScreenCancel(type: HostScreenType, requestId: string) {
+	function cancelRequest({ type, requestId }: BridgeCancel) {
 		const current = pending.get(requestId);
-		if (current?.type !== type || !pending.delete(requestId)) {
-			return;
+		if (current && bridgeRequests[current.type][1] === type && pending.delete(requestId)) {
+			Effect.runFork(Fiber.interrupt(current.fiber));
 		}
-		Effect.runFork(Fiber.interrupt(current.fiber));
 	}
 
 	function cancelHostScreens(preservePicker: boolean) {
 		for (const [requestId, { type }] of pending) {
 			if (isHostScreen(type) && !(preservePicker && type === "pick-entity-screen")) {
-				handleHostScreenCancel(type, requestId);
+				cancelRequest({ requestId, type: bridgeRequests[type][1] });
 				post(outgoingResult(type, requestId, { outcome: "success", value: { kind: "cancelled" } }));
 			}
 		}
@@ -916,7 +803,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 				if (Result.isFailure(decoded)) {
 					const externalLink = decodeExternalLinkEnvelope(event.data);
 					if (Result.isSuccess(externalLink)) {
-						runRequest(externalLink.success.requestId, "external-link", () =>
+						runRequest(externalLink.success.requestId, "external-link-request", () =>
 							Effect.succeed({ outcome: "failure", reason: "invalid-request" }),
 						);
 						return;
@@ -934,19 +821,6 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 							flushes.delete(requestId);
 							complete?.(flushed);
 						}),
-						Match.when({ type: "device-request" }, ({ requestId, type: _type, ...request }) =>
-							runRequest(requestId, "device", () => options.onDevice(request)),
-						),
-						Match.when(
-							{ type: "ios-live-activity-request" },
-							({ requestId, type: _type, ...request }) =>
-								runRequest(
-									requestId,
-									"ios-live-activity",
-									(): Effect.Effect<PluginIosLiveActivityOutcome> =>
-										options.onIosLiveActivity(request),
-								),
-						),
 						Match.when({ type: "entity-watches" }, ({ visible, foreground }) => {
 							const declaration = { visible, foreground };
 							interestIds = new Set([...declaration.foreground, ...declaration.visible]);
@@ -954,7 +828,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 								if (interest) {
 									interest.update(declaration);
 								} else {
-									interest = options.watchEntities(declaration, (update) => {
+									interest = handlers.current.watchEntities(declaration, (update) => {
 										if (state === "active" && interestIds.has(update.entityId)) {
 											post({ ...update, type: "entity-updated" });
 										}
@@ -964,23 +838,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 								/* Interest transport must not fail the document. */
 							}
 						}),
-						Match.when({ type: "asset-cancel" }, (request) => handleAssetCancel(request)),
-						Match.when({ type: "pick-entity-screen-cancel" }, ({ requestId }) =>
-							handleHostScreenCancel("pick-entity-screen", requestId),
-						),
-						Match.when({ type: "edit-collection-screen-cancel" }, ({ requestId }) =>
-							handleHostScreenCancel("edit-collection-screen", requestId),
-						),
-						Match.when({ type: "add-to-collection-screen-cancel" }, ({ requestId }) =>
-							handleHostScreenCancel("add-to-collection-screen", requestId),
-						),
-						Match.when({ type: "manage-reminders-screen-cancel" }, ({ requestId }) =>
-							handleHostScreenCancel("manage-reminders-screen", requestId),
-						),
-						Match.when({ type: "manage-collection-reviews-screen-cancel" }, ({ requestId }) =>
-							handleHostScreenCancel("manage-collection-reviews-screen", requestId),
-						),
-						Match.when({ type: "asset-request" }, (request) => handleAssets(request)),
+						Match.when({ type: Match.is(...cancelTypes) }, cancelRequest),
 						Match.when({ type: "navigate-back" }, () => {
 							if (!requestOverlayDismiss()) {
 								options.onNavigateBack();
@@ -993,9 +851,9 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 						Match.when({ type: "dismiss-overlay-result" }, (result) =>
 							handleOverlayDismissResult(result),
 						),
-						Match.when({ type: "open-drawer" }, () => options.onOpenDrawer()),
+						Match.when({ type: "open-drawer" }, () => handlers.current.onOpenDrawer()),
 						Match.when({ type: "kernel-shortcut" }, ({ shortcut }) =>
-							options.onKernelShortcut(shortcut),
+							handlers.current.onKernelShortcut(shortcut),
 						),
 						Match.when({ type: "page-shortcuts" }, ({ shortcuts }) =>
 							options.onPageShortcuts([...new Set(shortcuts.filter(isPageShortcut))].sort()),
@@ -1005,51 +863,60 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 								options.onScreenState({ key, index, hasPreviousScreen });
 							}
 						}),
-					)
-					.pipe(
 						Match.when({ type: "header" }, (request) => options.onHeader(request)),
-						Match.when({ type: "navigate" }, (request) => options.onNavigate(request)),
-						Match.when({ type: "page-search" }, (request) => options.onPageSearch(request)),
+						Match.when({ type: "navigate" }, (request) => handlers.current.onNavigate(request)),
+						Match.when({ type: "page-search" }, (request) =>
+							handlers.current.onPageSearch(request),
+						),
 						Match.when({ type: Match.is(...hostScreenTypes) }, openHostScreen),
 						Match.when({ type: "lifecycle-close" }, ({ reason }) => handleLifecycleClose(reason)),
-						Match.when({ type: "ryotql-cancel" }, (request) => handleRyotQLCancel(request)),
-						Match.when({ type: "ryotql-request" }, (request) => handleRyotQL(request)),
-						Match.when({ type: "operation-request" }, (request) => handleOperation(request)),
-						Match.when({ type: "background-operation-request" }, (request) =>
-							handleBackgroundOperation(request),
-						),
-						Match.when({ type: "collection-request" }, (request) => handleCollection(request)),
-						Match.when({ type: "calendar-source-visibility-request" }, (request) =>
-							handleCalendarSourceVisibility(request),
-						),
-						Match.when({ type: "entity-editor-save-request" }, (request) =>
-							handleEntitySave(request),
-						),
-						Match.when({ type: "upload-request" }, (request) => handleUpload(request)),
+						Match.when({ type: "ryotql-request" }, handleRyotQL),
+						Match.when({ type: "background-operation-request" }, handleBackgroundOperation),
+						Match.when({ type: "capture-result" }, handleCaptureResult),
 					)
 					.pipe(
-						Match.when({ type: "external-link-request" }, (request) =>
-							runRequest(request.requestId, "external-link", () =>
-								options.onExternalLink({ url: request.url }),
-							),
+						Match.when({ type: "account-request" }, ({ type, requestId }) =>
+							runRequest(requestId, type, () => handlers.current.onAccount()),
 						),
-						Match.when({ type: "device-storage-request" }, (request) =>
-							handleDeviceStorage(request),
+						Match.when({ type: "asset-request" }, ({ type, requestId, ...request }) =>
+							runRequest(requestId, type, () => handlers.current.onAssets(request)),
 						),
-						Match.when({ type: "user-settings-request" }, (request) => handleUserSettings(request)),
-						Match.when({ type: "account-request" }, (request) =>
-							runRequest(request.requestId, "account", () => options.onAccount()),
+						Match.when(
+							{ type: "calendar-source-visibility-request" },
+							({ type, requestId, ...request }) =>
+								runRequest(requestId, type, () =>
+									handlers.current.onCalendarSourceVisibility(request),
+								),
 						),
-						Match.when({ type: "enrichment-request" }, (request) => handleEnrichment(request)),
-						Match.when({ type: "capture-result" }, (result) => handleCaptureResult(result)),
-						Match.when({ type: "report-entity-screen-cancel" }, ({ requestId }) =>
-							handleHostScreenCancel("report-entity-screen", requestId),
+						Match.when({ type: "collection-request" }, ({ type, requestId, ...request }) =>
+							runRequest(requestId, type, () => handlers.current.onCollection(request)),
 						),
-						Match.when({ type: "share-screen-cancel" }, ({ requestId }) =>
-							handleHostScreenCancel("share-screen", requestId),
+						Match.when({ type: "device-request" }, ({ type, requestId, ...request }) =>
+							runRequest(requestId, type, () => options.onDevice(request)),
 						),
-						Match.when({ type: "change-collection-members-screen-cancel" }, ({ requestId }) =>
-							handleHostScreenCancel("change-collection-members-screen", requestId),
+						Match.when({ type: "device-storage-request" }, ({ type, requestId, ...request }) =>
+							runRequest(requestId, type, () => handlers.current.onDeviceStorage(request)),
+						),
+						Match.when({ type: "enrichment-request" }, ({ type, requestId, ...request }) =>
+							runRequest(requestId, type, () => handlers.current.onEnrichment(request)),
+						),
+						Match.when({ type: "entity-editor-save-request" }, ({ type, requestId, ...request }) =>
+							runRequest(requestId, type, () => handlers.current.onEntitySave(request)),
+						),
+						Match.when({ type: "external-link-request" }, ({ type, requestId, ...request }) =>
+							runRequest(requestId, type, () => handlers.current.onExternalLink(request)),
+						),
+						Match.when({ type: "ios-live-activity-request" }, ({ type, requestId, ...request }) =>
+							runRequest(requestId, type, () => options.onIosLiveActivity(request)),
+						),
+						Match.when({ type: "operation-request" }, ({ type, requestId, ...request }) =>
+							runRequest(requestId, type, () => options.onOperation(request)),
+						),
+						Match.when({ type: "upload-request" }, ({ type, requestId, ...request }) =>
+							runRequest(requestId, type, () => handlers.current.onUpload(request)),
+						),
+						Match.when({ type: "user-settings-request" }, ({ type, requestId, ...request }) =>
+							runRequest(requestId, type, () => handlers.current.onUserSettings(request)),
 						),
 						Match.exhaustive,
 					);

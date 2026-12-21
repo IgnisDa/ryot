@@ -1,5 +1,4 @@
 import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
-import type { CommitConflictCode } from "@ryot-io/contract/modules/changes/change-set";
 import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
 import { MAX_INTEREST_ENTITY_IDS } from "@ryot-io/contract/modules/live-updates/messages";
 import {
@@ -11,32 +10,27 @@ import type {
 	PluginExecutionRequest,
 } from "@ryot-io/contract/modules/ryotql/request";
 import { EntityId, type PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
-import type { DisplayText, Message } from "@ryot-io/i18n/message";
+import type { DisplayText } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	type AddToCollectionRequest,
+	type BridgeCancel,
+	bridgeCapability,
+	type BridgeRequestInput,
+	bridgeRequests,
+	type BridgeResult,
 	type ChangeCollectionMembersRequest,
 	CLIENT_BRIDGE_MAX_PENDING_REQUESTS,
 	type ClientCompositionMetadata,
 	type ClientPageContext,
 	type EditCollectionRequest,
 	type EntityWatch,
-	type HostScreenRequest,
 	type KernelShortcut,
 	PLUGIN_HEADER_TITLE_MAX,
-	type PluginBridgeAccountRequest,
-	type PluginBridgeAssetCancel,
-	type PluginBridgeAssetRequest,
-	type PluginBridgeBackgroundOperationRequest,
 	type PluginBridgeBackgroundOperationSettled,
-	type PluginBridgeCalendarSourceVisibilityRequest,
 	type PluginBridgeCaptureResult,
-	type PluginBridgeCollectionRequest,
 	type PluginBridgeContentHeight,
-	type PluginBridgeDeviceStorageRequest,
 	type PluginBridgeDismissOverlayResult,
-	type PluginBridgeEnrichmentRequest,
-	type PluginBridgeEntitySaveRequest,
 	type PluginBridgeHeader,
 	PluginBridgeHostMessage,
 	type PluginBridgeInit,
@@ -45,16 +39,11 @@ import {
 	type PluginBridgeNavigate,
 	type PluginBridgeNavigateBack,
 	type PluginBridgeOpenDrawer,
-	type PluginBridgeOperationRequest,
 	type PluginBridgeOverlayState,
 	type PluginBridgePageSearch,
 	type PluginBridgePageShortcuts,
 	type PluginBridgeReady,
-	type PluginBridgeRyotQLCancel,
-	type PluginBridgeRyotQLRequest,
 	type PluginBridgeScreenState,
-	type PluginBridgeUploadRequest,
-	type PluginBridgeUserSettingsRequest,
 	type PluginCalendarSourceVisibilityRequest,
 	type PluginDeviceRequest,
 	type PluginEnrichmentRequest,
@@ -62,7 +51,6 @@ import {
 	type PluginThemeSnapshot,
 	type PluginUploadRequest,
 	type RyotClientErrorReason,
-	type RyotClientPlainErrorReason,
 	type ShareRequest,
 } from "@ryot-io/plugin-client-contract";
 import { createListeners } from "@ryot-io/ts-utils/listeners";
@@ -88,37 +76,48 @@ import type { PluginNavigationController, PluginNavigationSnapshot } from "../na
 import { type RenderCapture, renderVisibleViewport } from "./capture";
 import { decodeFromHost, isUnknownHostMessage } from "./receive";
 
-type HostScreenType = HostScreenRequest["type"];
-
 type PluginRuntimeState = "ready" | "active" | "failed" | "closing" | "disposed";
 
 type PluginDocumentRoot = { readonly setAttribute: (name: string, value: string) => void };
 
 type PendingCall = {
-	readonly type: RequestType;
+	readonly type: BridgeResult["type"];
 	readonly complete: (result: Effect.Effect<unknown, RyotClientError>) => void;
 };
 
-type HostScreenInput<Request extends HostScreenRequest = HostScreenRequest> =
-	Request extends HostScreenRequest ? Omit<Request, "requestId"> : never;
-
-type RequestType =
-	| "asset"
-	| "device"
-	| "ryotql"
-	| "upload"
-	| "account"
-	| "operation"
-	| "collection"
-	| "enrichment"
-	| HostScreenType
-	| "external-link"
-	| "user-settings"
-	| "device-storage"
-	| "ios-live-activity"
-	| "entity-editor-save"
-	| "background-operation"
-	| "calendar-source-visibility";
+const resultValue = (result: Extract<BridgeResult, { readonly outcome: "success" }>) => {
+	if ("value" in result && result.type !== "operation-result") {
+		return result.value;
+	}
+	switch (result.type) {
+		case "asset-result":
+			return result.resolutions;
+		case "ryotql-result":
+		case "collection-result":
+			return result.response;
+		case "upload-result": {
+			const { type: _type, requestId: _id, outcome: _outcome, ...value } = result;
+			return value;
+		}
+		case "account-result":
+			return result.account;
+		case "operation-result":
+			return { value: result.value, committed: result.committed };
+		case "enrichment-result":
+			return { enrichmentRequestId: result.enrichmentRequestId };
+		case "external-link-result":
+			return { outcome: result.outcome };
+		case "user-settings-result":
+			return result.settings;
+		case "entity-editor-save-result":
+			return result.output;
+		case "background-operation-accepted":
+			return result.submissionId;
+		case "calendar-source-visibility-result":
+			return null;
+	}
+	throw new Error("Unhandled bridge result", { cause: result satisfies never });
+};
 
 const decodeHostMessage = decodeFromHost(PluginBridgeHostMessage);
 const noOverlayToDismiss = () => false;
@@ -335,120 +334,56 @@ export const createPluginRuntime = (
 		return true;
 	};
 
-	const sendRequest = (
-		type: RequestType,
-		message: (requestId: string) => unknown,
-		cancel?: (requestId: string) => unknown,
-	): Effect.Effect<unknown, RyotClientError> =>
+	const sendRequest = (message: BridgeRequestInput): Effect.Effect<unknown, RyotClientError> =>
 		Effect.callback<unknown, RyotClientError>((complete) => {
 			if (state !== "active") {
 				complete(Effect.fail(new RyotClientError({ reason: terminalReason ?? "transport" })));
 				return Effect.void;
 			}
-			const requestId = `${type}-${++nextRequestId}`;
+			const [type, cancel] = bridgeRequests[message.type];
+			const requestId = `${bridgeCapability(message.type)}-${++nextRequestId}`;
 			if (!admit(requestId, { type, complete })) {
 				return Effect.void;
 			}
-			post(message(requestId));
+			post({ ...message, requestId });
 			return Effect.sync(() => {
 				if (pending.delete(requestId) && cancel && state === "active") {
-					post(cancel(requestId));
+					post({ requestId, type: cancel } satisfies BridgeCancel);
 				}
 			});
 		});
 
 	const query = (request: PluginExecutionRequest) =>
-		sendRequest(
-			"ryotql",
-			(requestId) =>
-				({
-					request,
-					requestId,
-					action: "execute",
-					type: "ryotql-request",
-				}) satisfies PluginBridgeRyotQLRequest,
-			(requestId) => ({ requestId, type: "ryotql-cancel" }) satisfies PluginBridgeRyotQLCancel,
-		);
-
+		sendRequest({ request, action: "execute", type: "ryotql-request" });
 	const describe = (request: PluginDescribeRequest) =>
-		sendRequest(
-			"ryotql",
-			(requestId) =>
-				({
-					request,
-					requestId,
-					action: "describe",
-					type: "ryotql-request",
-				}) satisfies PluginBridgeRyotQLRequest,
-			(requestId) => ({ requestId, type: "ryotql-cancel" }) satisfies PluginBridgeRyotQLCancel,
-		);
-
-	const resolveAssets = (requested: readonly ManagedAssetLocator[]) =>
-		sendRequest(
-			"asset",
-			(requestId) =>
-				({
-					requestId,
-					type: "asset-request",
-					assets: [...requested],
-				}) satisfies PluginBridgeAssetRequest,
-			(requestId) => ({ requestId, type: "asset-cancel" }) satisfies PluginBridgeAssetCancel,
-		);
-
+		sendRequest({ request, action: "describe", type: "ryotql-request" });
+	const resolveAssets = (assets: readonly ManagedAssetLocator[]) =>
+		sendRequest({ assets: [...assets], type: "asset-request" });
 	const invokeOperation = (operation: OperationAdapterRequest) =>
-		sendRequest(
-			"operation",
-			(requestId) =>
-				({
-					requestId,
-					input: operation.input,
-					type: "operation-request",
-					operationSlug: operation.slug,
-					packageId: PluginPackageId.make(operation.packageId),
-					...(operation.idempotencyKey === undefined
-						? {}
-						: { idempotencyKey: operation.idempotencyKey }),
-					...(operation.submittedAt === undefined ? {} : { submittedAt: operation.submittedAt }),
-				}) satisfies PluginBridgeOperationRequest,
-		);
-
+		sendRequest({
+			input: operation.input,
+			type: "operation-request",
+			operationSlug: operation.slug,
+			packageId: PluginPackageId.make(operation.packageId),
+			...(operation.idempotencyKey === undefined
+				? {}
+				: { idempotencyKey: operation.idempotencyKey }),
+			...(operation.submittedAt === undefined ? {} : { submittedAt: operation.submittedAt }),
+		});
 	const submitBackground = (submission: BackgroundOperationAdapterRequest) =>
-		sendRequest(
-			"background-operation",
-			(requestId) =>
-				({
-					requestId,
-					input: submission.input,
-					label: submission.label,
-					operationSlug: submission.slug,
-					submittedAt: submission.submittedAt,
-					type: "background-operation-request",
-					idempotencyKey: submission.idempotencyKey,
-					packageId: PluginPackageId.make(submission.packageId),
-				}) satisfies PluginBridgeBackgroundOperationRequest,
-		);
-
+		sendRequest({
+			input: submission.input,
+			label: submission.label,
+			operationSlug: submission.slug,
+			submittedAt: submission.submittedAt,
+			type: "background-operation-request",
+			idempotencyKey: submission.idempotencyKey,
+			packageId: PluginPackageId.make(submission.packageId),
+		});
 	const mutateCollection = (collection: CollectionAdapterRequest) =>
-		sendRequest(
-			"collection",
-			(requestId) =>
-				({
-					...collection,
-					requestId,
-					type: "collection-request",
-				}) satisfies PluginBridgeCollectionRequest,
-		);
-
+		sendRequest({ ...collection, type: "collection-request" });
 	const setCalendarSourceVisibility = (request: PluginCalendarSourceVisibilityRequest) =>
-		sendRequest(
-			"calendar-source-visibility",
-			(requestId) =>
-				({
-					...request,
-					requestId,
-					type: "calendar-source-visibility-request",
-				}) satisfies PluginBridgeCalendarSourceVisibilityRequest,
-		);
+		sendRequest({ ...request, type: "calendar-source-visibility-request" });
 
 	const whenPluginContributor = <A, E, R>(
 		pluginId: PluginId,
@@ -463,97 +398,33 @@ export const createPluginRuntime = (
 		return owner.kind !== "plugin"
 			? Effect.fail(new RyotClientError({ reason: "invalid-request" }))
 			: whenPluginContributor(owner.pluginId, () =>
-					sendRequest(
-						"entity-editor-save",
-						(requestId) =>
-							({
-								...request,
-								requestId,
-								type: "entity-editor-save-request",
-							}) satisfies PluginBridgeEntitySaveRequest,
-					),
+					sendRequest({ ...request, type: "entity-editor-save-request" }),
 				);
 	};
-
 	const accessDeviceStorage = (entry: DeviceStorageAdapterRequest) =>
 		whenPluginContributor(entry.pluginId, () =>
-			sendRequest(
-				"device-storage",
-				(requestId) =>
-					({
-						...entry,
-						requestId,
-						type: "device-storage-request",
-					}) satisfies PluginBridgeDeviceStorageRequest,
-			),
+			sendRequest({ ...entry, type: "device-storage-request" }),
 		);
-
 	const readUserSettings = (pluginId: PluginId) =>
-		whenPluginContributor(pluginId, () =>
-			sendRequest(
-				"user-settings",
-				(requestId) =>
-					({
-						pluginId,
-						requestId,
-						type: "user-settings-request",
-					}) satisfies PluginBridgeUserSettingsRequest,
-			),
-		);
-	const readAccount = () =>
-		sendRequest(
-			"account",
-			(requestId) => ({ requestId, type: "account-request" }) satisfies PluginBridgeAccountRequest,
-		);
-
+		whenPluginContributor(pluginId, () => sendRequest({ pluginId, type: "user-settings-request" }));
 	const requestEnrichment = (request: PluginEnrichmentRequest) =>
 		whenPluginContributor(request.pluginId, () =>
-			sendRequest(
-				"enrichment",
-				(requestId) =>
-					({
-						...request,
-						requestId,
-						type: "enrichment-request",
-					}) satisfies PluginBridgeEnrichmentRequest,
-			),
+			sendRequest({ ...request, type: "enrichment-request" }),
 		);
 
-	const upload = (request: PluginUploadRequest) =>
-		sendRequest(
-			"upload",
-			(requestId) =>
-				({ ...request, requestId, type: "upload-request" }) satisfies PluginBridgeUploadRequest,
-		);
-	const settle = (
-		type: RequestType,
-		requestId: string,
-		outcome:
-			| { readonly value: unknown; readonly outcome: "success" }
-			| { readonly outcome: "failure"; readonly reason: RyotClientPlainErrorReason }
-			| {
-					readonly message: Message;
-					readonly outcome: "failure";
-					readonly reason: "operation-rejected";
-			  }
-			| {
-					readonly outcome: "failure";
-					readonly reason: "changes-conflict";
-					readonly conflict: CommitConflictCode;
-			  },
-	) => {
-		const call = pending.get(requestId);
-		if (call?.type !== type || !pending.delete(requestId)) {
+	const settle = (result: BridgeResult) => {
+		const call = pending.get(result.requestId);
+		if (call?.type !== result.type || !pending.delete(result.requestId)) {
 			return;
 		}
-		if (outcome.outcome === "success") {
-			call.complete(Effect.succeed(outcome.value));
-		} else if (outcome.reason === "operation-rejected") {
-			call.complete(Effect.fail(new OperationRejected({ rejection: outcome.message })));
-		} else if (outcome.reason === "changes-conflict") {
-			call.complete(Effect.fail(new ChangesConflict({ conflict: outcome.conflict })));
+		if (result.outcome === "success") {
+			call.complete(Effect.succeed(resultValue(result)));
+		} else if (result.reason === "operation-rejected") {
+			call.complete(Effect.fail(new OperationRejected({ rejection: result.message })));
+		} else if (result.reason === "changes-conflict") {
+			call.complete(Effect.fail(new ChangesConflict({ conflict: result.conflict })));
 		} else {
-			call.complete(Effect.fail(new RyotClientError({ reason: outcome.reason })));
+			call.complete(Effect.fail(new RyotClientError({ reason: result.reason })));
 		}
 	};
 
@@ -598,23 +469,17 @@ export const createPluginRuntime = (
 			throw new RyotClientError({ reason: terminalReason ?? "transport" });
 		}
 	};
-	const hostScreen = (request: HostScreenInput) =>
-		sendRequest(
-			request.type,
-			(requestId) => Object.assign({}, request, { requestId }) satisfies HostScreenRequest,
-			(requestId) => ({ requestId, type: `${request.type}-cancel` }),
-		);
 	const pickEntity = (request: RyotPickEntityRequest) =>
 		Schema.decodeEffect(EntitySchemaReference)(request.schema).pipe(
 			Effect.mapError(() => new RyotClientError({ reason: "invalid-request" })),
-			Effect.flatMap((schema) => hostScreen({ ...request, schema, type: "pick-entity-screen" })),
+			Effect.flatMap((schema) => sendRequest({ ...request, schema, type: "pick-entity-screen" })),
 		);
 	const editCollection = (request: EditCollectionRequest) =>
-		hostScreen({ ...request, type: "edit-collection-screen" });
+		sendRequest({ ...request, type: "edit-collection-screen" });
 	const addToCollection = (request: AddToCollectionRequest) =>
-		hostScreen({ ...request, type: "add-to-collection-screen" });
+		sendRequest({ ...request, type: "add-to-collection-screen" });
 	const manageReminders = (request: RyotManageRemindersRequest) =>
-		hostScreen({
+		sendRequest({
 			type: "manage-reminders-screen",
 			entityId: EntityId.make(request.entityId),
 			...(request.parentEntityId === undefined
@@ -622,25 +487,23 @@ export const createPluginRuntime = (
 				: { parentEntityId: EntityId.make(request.parentEntityId) }),
 		});
 	const reportEntity = (request: RyotReportEntityRequest) =>
-		hostScreen({ type: "report-entity-screen", entityId: EntityId.make(request.entityId) });
-	const share = (request: ShareRequest) => hostScreen({ ...request, type: "share-screen" });
+		sendRequest({ type: "report-entity-screen", entityId: EntityId.make(request.entityId) });
+	const share = (request: ShareRequest) => sendRequest({ ...request, type: "share-screen" });
 	const manageCollectionReviews = (request: RyotManageCollectionReviewsRequest) =>
-		hostScreen({
+		sendRequest({
 			type: "manage-collection-reviews-screen",
 			collectionId: EntityId.make(request.collectionId),
 		});
 	const changeCollectionMembers = (request: ChangeCollectionMembersRequest) =>
-		hostScreen({ ...request, type: "change-collection-members-screen" });
+		sendRequest({ ...request, type: "change-collection-members-screen" });
 
 	const client = createRyotClient({
 		share,
 		query,
-		upload,
 		describe,
 		navigate,
 		saveEntity,
 		pickEntity,
-		readAccount,
 		reportEntity,
 		resolveAssets,
 		editCollection,
@@ -656,20 +519,12 @@ export const createPluginRuntime = (
 		manageCollectionReviews,
 		changeCollectionMembers,
 		setCalendarSourceVisibility,
-		device: (request: PluginDeviceRequest) =>
-			sendRequest("device", (requestId) => ({ ...request, requestId, type: "device-request" })),
-		openExternalLink: (request) =>
-			sendRequest("external-link", (requestId) => ({
-				...request,
-				requestId,
-				type: "external-link-request",
-			})),
+		readAccount: () => sendRequest({ type: "account-request" }),
+		openExternalLink: (request) => sendRequest({ ...request, type: "external-link-request" }),
+		upload: (request: PluginUploadRequest) => sendRequest({ ...request, type: "upload-request" }),
+		device: (request: PluginDeviceRequest) => sendRequest({ ...request, type: "device-request" }),
 		iosLiveActivity: (request: PluginIosLiveActivityRequest) =>
-			sendRequest("ios-live-activity", (requestId) => ({
-				...request,
-				requestId,
-				type: "ios-live-activity-request",
-			})),
+			sendRequest({ ...request, type: "ios-live-activity-request" }),
 		subscribeBackgroundSettled: (listener) => {
 			if (state === "closing" || state === "failed" || state === "disposed") {
 				throw new RyotClientError({ reason: terminalReason ?? "transport" });
@@ -818,6 +673,10 @@ export const createPluginRuntime = (
 				return;
 			}
 			const message = decoded.success;
+			if ("requestId" in message && "outcome" in message) {
+				settle(message);
+				return;
+			}
 			switch (message.type) {
 				case "theme":
 					applyThemeMode(message.mode);
@@ -874,15 +733,6 @@ export const createPluginRuntime = (
 				case "page-refresh":
 					client.mutationCompleted.hint();
 					return;
-				case "asset-result":
-					settle(
-						"asset",
-						message.requestId,
-						message.outcome === "failure"
-							? message
-							: { outcome: "success", value: message.resolutions },
-					);
-					return;
 				case "flush-request":
 					Effect.runFork(
 						Effect.forEach([...flushHandlers], (flush) => flush(), { discard: true }).pipe(
@@ -897,27 +747,6 @@ export const createPluginRuntime = (
 						),
 					);
 					return;
-				case "device-result":
-					settle("device", message.requestId, message);
-					return;
-				case "upload-result": {
-					if (message.outcome === "failure") {
-						settle("upload", message.requestId, message);
-						return;
-					}
-					const { type: _type, outcome: _outcome, requestId: _requestId, ...value } = message;
-					settle("upload", message.requestId, { value, outcome: "success" });
-					return;
-				}
-				case "ryotql-result":
-					settle(
-						"ryotql",
-						message.requestId,
-						message.outcome === "failure"
-							? message
-							: { outcome: "success", value: message.response },
-					);
-					return;
 				case "entity-updated":
 					for (const owner of Array.from(interestOwners)) {
 						if (
@@ -928,15 +757,6 @@ export const createPluginRuntime = (
 							owner.onUpdate({ reason: message.reason, entityId: message.entityId });
 						}
 					}
-					return;
-				case "account-result":
-					settle(
-						"account",
-						message.requestId,
-						message.outcome === "failure"
-							? message
-							: { outcome: "success", value: message.account },
-					);
 					return;
 				case "dismiss-overlay": {
 					try {
@@ -953,118 +773,14 @@ export const createPluginRuntime = (
 				case "lifecycle-close":
 					finish(message.reason, message.reason === "disposed" ? "disposed" : "protocol", false);
 					return;
-				case "operation-result":
-					settle(
-						"operation",
-						message.requestId,
-						message.outcome === "failure"
-							? message
-							: {
-									outcome: "success",
-									value: { value: message.value, committed: message.committed },
-								},
-					);
-					return;
-				case "enrichment-result":
-					settle(
-						"enrichment",
-						message.requestId,
-						message.outcome === "failure"
-							? message
-							: { outcome: "success", value: { enrichmentRequestId: message.enrichmentRequestId } },
-					);
-					return;
-				case "collection-result":
-					settle(
-						"collection",
-						message.requestId,
-						message.outcome === "failure"
-							? message
-							: { outcome: "success", value: message.response },
-					);
-					return;
 				case "page-shortcut-press":
 					for (const press of pageShortcuts.get(message.shortcut) ?? []) {
 						press();
 					}
 					return;
-				case "share-screen-result":
-					settle("share-screen", message.requestId, message);
-					return;
-				case "external-link-result":
-					settle(
-						"external-link",
-						message.requestId,
-						message.outcome === "failure"
-							? message
-							: { outcome: "success", value: { outcome: "success" } },
-					);
-					return;
-				case "user-settings-result":
-					settle(
-						"user-settings",
-						message.requestId,
-						message.outcome === "failure"
-							? message
-							: { outcome: "success", value: message.settings },
-					);
-					return;
-				case "device-storage-result":
-					settle("device-storage", message.requestId, message);
-					return;
-				case "ios-live-activity-result":
-					settle("ios-live-activity", message.requestId, message);
-					return;
-				case "pick-entity-screen-result":
-					settle("pick-entity-screen", message.requestId, message);
-					return;
-				case "entity-editor-save-result":
-					settle(
-						"entity-editor-save",
-						message.requestId,
-						message.outcome === "failure" ? message : { outcome: "success", value: message.output },
-					);
-					return;
-				case "report-entity-screen-result":
-					settle("report-entity-screen", message.requestId, message);
-					return;
 				case "background-operation-settled":
 					backgroundListeners.notify(message);
 					return;
-				case "background-operation-accepted":
-					settle(
-						"background-operation",
-						message.requestId,
-						message.outcome === "failure"
-							? message
-							: { outcome: "success", value: message.submissionId },
-					);
-					return;
-				case "edit-collection-screen-result":
-					settle("edit-collection-screen", message.requestId, message);
-					return;
-				case "manage-reminders-screen-result":
-					settle("manage-reminders-screen", message.requestId, message);
-					return;
-				case "add-to-collection-screen-result":
-					settle("add-to-collection-screen", message.requestId, message);
-					return;
-				case "calendar-source-visibility-result":
-					settle(
-						"calendar-source-visibility",
-						message.requestId,
-						message.outcome === "failure" ? message : { value: null, outcome: "success" },
-					);
-					return;
-				case "manage-collection-reviews-screen-result":
-					settle("manage-collection-reviews-screen", message.requestId, message);
-					return;
-				case "change-collection-members-screen-result":
-					settle("change-collection-members-screen", message.requestId, message);
-					return;
-				default: {
-					throw new Error("Unhandled plugin host message", { cause: message satisfies never });
-				}
 			}
 		},
 		{ signal: listeners.signal },

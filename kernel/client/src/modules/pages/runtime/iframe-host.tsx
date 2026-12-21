@@ -11,8 +11,6 @@ import type {
 	PageShortcutKey,
 	PluginOperationOutcome,
 	PluginOperationRequest,
-	PluginRyotQLOutcome,
-	PluginRyotQLRequest,
 } from "@ryot-io/plugin-client-contract";
 import type { RyotClient } from "@ryot-io/plugin-client-sdk";
 import {
@@ -124,7 +122,6 @@ export function PageIframeHost(
 		readonly onLoadDocument: () => Effect.Effect<ClientCompositionDocument, Error>;
 		readonly onFlushReady: (flush: undefined | (() => Effect.Effect<boolean>)) => void;
 		readonly onCaptureReady?: undefined | ((capture: undefined | PreviewCapture) => void);
-		readonly onQuery: (request: PluginRyotQLRequest) => Effect.Effect<PluginRyotQLOutcome>;
 		readonly onInvokeOperation: (
 			request: PluginOperationRequest,
 		) => Effect.Effect<PluginOperationDispatchOutcome>;
@@ -414,8 +411,10 @@ export function PageIframeHost(
 
 	const connect = useEffectEvent((port: MessagePort) => {
 		const connection: { failed: boolean; session?: PluginBridgeSession } = { failed: false };
+		const canAct = () => latest.current.active && !latest.current.inert && !updatePending.current;
 		const nextBridge = openPluginBridge({
 			port,
+			handlers: latest,
 			page: latest.current.page,
 			locale: latestLocale.current,
 			viewport: latest.current.viewport,
@@ -425,22 +424,6 @@ export function PageIframeHost(
 			onReady: () => setFrameStatus("ready"),
 			documentKey: latest.current.documentKey,
 			theme: latest.current.theme.getSnapshot(),
-			onAccount: () => latest.current.onAccount(),
-			onOpenDrawer: () => latest.current.onOpenDrawer(),
-			onRyotQL: (request) => latest.current.onQuery(request),
-			onAssets: (request) => latest.current.onAssets(request),
-			onUpload: (request) => latest.current.onUpload(request),
-			onNavigate: (request) => latest.current.onNavigate(request),
-			onPageSearch: (request) => latest.current.onPageSearch(request),
-			onCollection: (request) => latest.current.onCollection(request),
-			onEntitySave: (request) => latest.current.onEntitySave(request),
-			onEnrichment: (request) => latest.current.onEnrichment(request),
-			onUserSettings: (request) => latest.current.onUserSettings(request),
-			onExternalLink: (request) => latest.current.onExternalLink(request),
-			onDeviceStorage: (request) => latest.current.onDeviceStorage(request),
-			onKernelShortcut: (shortcut) => latest.current.onKernelShortcut(shortcut),
-			watchEntities: (interest, onUpdate) => latest.current.watchEntities(interest, onUpdate),
-			onCalendarSourceVisibility: (request) => latest.current.onCalendarSourceVisibility(request),
 			onFailure: () => {
 				connection.failed = true;
 				closeBridge();
@@ -470,13 +453,17 @@ export function PageIframeHost(
 				}
 			},
 			onDevice: (request) =>
-				updatePending.current || latest.current.inert || !latest.current.active
+				!canAct()
 					? Effect.succeed({ outcome: "success" as const, value: { status: "denied" as const } })
 					: latest.current.onDevice(request),
 			onIosLiveActivity: (request) =>
-				updatePending.current || latest.current.inert || !latest.current.active
+				!canAct()
 					? Effect.succeed({ outcome: "success" as const, value: { status: "denied" as const } })
 					: latest.current.onIosLiveActivity(request),
+			onBackgroundOperation: (request, binding) =>
+				!canAct()
+					? Effect.succeed({ outcome: "failure", reason: "operation-failed" })
+					: latest.current.onBackgroundOperation(request, binding),
 			onNavigateBack: () => {
 				latest.current.onNavigateBack();
 				window.clearTimeout(backSettle.current);
@@ -485,10 +472,6 @@ export function PageIframeHost(
 					PLUGIN_BACK_SETTLE_MS,
 				);
 			},
-			onBackgroundOperation: (request, binding) =>
-				!latest.current.active || latest.current.inert === true || updatePending.current
-					? Effect.succeed({ outcome: "failure", reason: "operation-failed" })
-					: latest.current.onBackgroundOperation(request, binding),
 			onOperation: (request) =>
 				latest.current.onInvokeOperation(request).pipe(
 					Effect.map((outcome): PluginOperationOutcome => {
@@ -518,12 +501,7 @@ export function PageIframeHost(
 			},
 			onHostScreen: (request) => {
 				const accepted = latest.current;
-				if (
-					!accepted.active ||
-					accepted.inert ||
-					updatePending.current ||
-					documentKey.current !== accepted.documentKey
-				) {
+				if (!canAct() || documentKey.current !== accepted.documentKey) {
 					return Effect.succeed({ kind: "cancelled" });
 				}
 				return Effect.suspend(() => {
