@@ -206,9 +206,10 @@ export const migrateIntegrationProgressCache = (input: {
 
 const unmappedProviderDetail = (
 	row: LegacyProgressCacheRow,
-	legacyProvider: null | string,
 	providersConsumedOn: ReadonlyArray<string>,
+	sentence: string,
 ): MigrationReportDetail => ({
+	sentence,
 	key: row.cacheId,
 	label: `Progress marker ${row.cacheId}`,
 	provenance: [
@@ -216,10 +217,6 @@ const unmappedProviderDetail = (
 		{ key: "User", value: row.userId },
 		{ key: "Services", value: providersConsumedOn.join(", ") },
 	],
-	sentence:
-		providersConsumedOn.length === 1
-			? `The service "${legacyProvider}" that produced this marker has no equivalent in V2, so its claim could not be recreated.`
-			: `This marker names ${providersConsumedOn.length} services, and a V2 claim needs exactly one.`,
 });
 
 const resolveIntegrationProgressClaims = (input: {
@@ -258,24 +255,43 @@ const resolveIntegrationProgressClaims = (input: {
 			});
 			continue;
 		}
-		const [legacyProvider] = row.providersConsumedOn ?? [];
-		if (row.providersConsumedOn?.length !== 1 || legacyProvider === undefined) {
+		const providersConsumedOn = row.providersConsumedOn ?? [];
+		const [legacyProvider] = providersConsumedOn;
+		if (providersConsumedOn.length !== 1 || legacyProvider === undefined) {
 			unsupportedProviderDetails.push(
-				unmappedProviderDetail(row, legacyProvider ?? null, row.providersConsumedOn ?? []),
+				unmappedProviderDetail(
+					row,
+					providersConsumedOn,
+					`This marker names ${providersConsumedOn.length} services, and a V2 claim needs exactly one.`,
+				),
 			);
 			continue;
 		}
 		const target = targetByLegacyProvider.get(legacyProvider);
-		const integrations = target
-			? input.integrations.filter(
-					(integration) =>
-						integration.userId === row.userId && integration.provider === target.provider,
-				)
-			: [];
-		const integration = integrations[0];
-		if (!target || integrations.length !== 1 || !integration) {
+		if (!target) {
 			unsupportedProviderDetails.push(
-				unmappedProviderDetail(row, legacyProvider, row.providersConsumedOn),
+				unmappedProviderDetail(
+					row,
+					providersConsumedOn,
+					`The service "${legacyProvider}" that produced this marker has no equivalent in V2, so its claim could not be recreated.`,
+				),
+			);
+			continue;
+		}
+		const integrations = input.integrations.filter(
+			(integration) =>
+				integration.userId === row.userId && integration.provider === target.provider,
+		);
+		const [integration] = integrations;
+		if (integrations.length !== 1 || !integration) {
+			unsupportedProviderDetails.push(
+				unmappedProviderDetail(
+					row,
+					providersConsumedOn,
+					integrations.length === 0
+						? `This user has no migrated ${legacyProvider} integration, so the claim has no integration to belong to.`
+						: `This user has ${integrations.length} ${legacyProvider} integrations, and the marker does not say which one produced it.`,
+				),
 			);
 			continue;
 		}
