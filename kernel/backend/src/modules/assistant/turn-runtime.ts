@@ -23,7 +23,7 @@ import { agentToolOutput, type AgentWrite } from "#modules/agent-tools/execution
 import { AgentGuidance } from "#modules/agent-tools/guidance";
 import { AgentToolsService } from "#modules/agent-tools/service";
 import { publishAssistantUpdated } from "#modules/live-updates/publish";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { PluginDraftService } from "#modules/plugins/drafts/service";
 import { DatabaseSession } from "#platform/db/session";
 import { MessageRegistry } from "#platform/messages";
@@ -156,7 +156,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 	const repository = yield* makeAssistantRepository;
 	const session = yield* DatabaseSession;
 	const messageRegistry = yield* MessageRegistry;
-	const admission = yield* AccountAdmission.make;
+	const admission = yield* makeAccountAdmission;
 	const transact = <A, E, R>(userId: UserId, effect: Effect.Effect<A, E, R>) =>
 		session.transaction(
 			Effect.gen(function* () {

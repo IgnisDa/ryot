@@ -27,7 +27,7 @@ import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { SourceCatalog, type UploadSource } from "#modules/plugins/catalog/sources";
@@ -92,7 +92,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 			const dataAdmission = yield* DataImportAdmission;
 			const sourceStates = yield* ImportSourceStateStore;
 			const workflowPinning = yield* ImportWorkflowPinning;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const readiness = yield* IngestionReadinessService;
 			const pluginSettings = yield* PluginUserSettingsReader;
 			const execution = yield* IngestionExecution;

@@ -20,7 +20,7 @@ import { Effect, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
-import type { AccountAdmission } from "#modules/mutations/account-admission";
+import type { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { DatabaseSession } from "#platform/db/session";
 
 import { setupChange, type SetupChangeRecord } from "./changes";
@@ -168,7 +168,7 @@ export const mergeTemplate = (
 export const templateCommands = (
 	database: DatabaseSession["Service"],
 	repository: ApplicationsRepository["Service"],
-	admission: AccountAdmission["Service"],
+	admission: Effect.Success<typeof makeAccountAdmission>,
 ) => {
 	const exportTemplate = Effect.fnUntraced(function* (user: CurrentUserValue, id: string) {
 		const row = (yield* repository.designAccess(user.id, id))?.definition;

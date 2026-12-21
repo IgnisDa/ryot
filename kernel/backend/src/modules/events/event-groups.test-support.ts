@@ -18,7 +18,7 @@ import {
 } from "#modules/changes/change-sets.test-support";
 import { EventSchemaReader } from "#modules/definitions/event-schemas";
 import { EntitiesRepository } from "#modules/entities/repository";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import {
@@ -148,7 +148,7 @@ export const eventGroupFixture = Effect.fnUntraced(function* (
 	});
 	assert(provider);
 	const script = yield* runtime.resolveUserDetailsScript(userId, provider.id);
-	const accountUserId = yield* (yield* AccountAdmission.make).currentAccount(userId);
+	const accountUserId = yield* (yield* makeAccountAdmission).currentAccount(userId);
 	const pin = yield* (yield* SandboxRepository.make).getScriptPin(script.id, undefined, {
 		userId,
 		type: "user",

@@ -27,18 +27,18 @@ export const makeUsageRepository = Effect.gen(function* () {
 					.set({ counts: {} })
 					.where(and(lte(usageDay.day, day), sql`${usageDay.counts} <> '{}'::jsonb`)),
 			),
+		reset: (destination: string | undefined) =>
+			session.run((db) =>
+				db
+					.delete(usageConsent)
+					.where(destination === undefined ? undefined : ne(usageConsent.destination, destination)),
+			),
 		choose: (choice: typeof usageConsent.$inferInsert) =>
 			session.run((db) =>
 				db
 					.insert(usageConsent)
 					.values(choice)
 					.onConflictDoUpdate({ set: choice, target: usageConsent.userId }),
-			),
-		reset: (destination: string | undefined) =>
-			session.run((db) =>
-				db
-					.delete(usageConsent)
-					.where(destination === undefined ? undefined : ne(usageConsent.destination, destination)),
 			),
 		counts: (id: string, day: number) =>
 			session

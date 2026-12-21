@@ -8,8 +8,8 @@ import { retainPropertySecrets } from "@ryot-io/contract/schema/property-secrets
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 
@@ -45,8 +45,8 @@ export class PluginUserSettingsWriter extends Context.Service<PluginUserSettings
 			const fence = yield* PluginIngestionFence;
 			const installations = yield* PluginInstallationRepository;
 			const invalidator = yield* PluginCatalogInvalidator;
-			const admission = yield* AccountAdmission.make;
-			const assetReferences = yield* ManagedAssetReferenceLocker.make;
+			const admission = yield* makeAccountAdmission;
+			const assetReferences = yield* makeManagedAssetReferenceLocker;
 			const transaction = userCatalogTransaction(database, invalidator);
 			const persist = Effect.fn("PluginUserSettingsWriter.persist")(function* (input: {
 				readonly userId: UserId;

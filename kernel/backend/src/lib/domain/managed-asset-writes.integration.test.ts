@@ -8,7 +8,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Exit } from "effect";
 
 import {
-	ManagedAssetReferenceLocker,
+	makeManagedAssetReferenceLocker,
 	ManagedAssetReferenceRejected,
 	type OwnedManagedAssetPropertyRecord,
 } from "#lib/domain/managed-asset-writes";
@@ -35,7 +35,7 @@ const record = (
 const lock = (records: ReadonlyArray<OwnedManagedAssetPropertyRecord>) =>
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
-		const assetReferences = yield* ManagedAssetReferenceLocker.make;
+		const assetReferences = yield* makeManagedAssetReferenceLocker;
 		return yield* session.transaction(assetReferences.lock(records)).pipe(Effect.exit);
 	});
 

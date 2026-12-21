@@ -23,7 +23,7 @@ import { collectExpiredWorkflows } from "#modules/garbage-collection/workflows";
 import { ingestionFrequentTask } from "#modules/imports/frequent-task";
 import type { ImportsService } from "#modules/imports/service";
 import { integrationsFrequentTask } from "#modules/integrations/frequent-task";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
+import { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { NotificationAdmissions } from "#modules/notifications/admission";
 import { oauthConnectionsFrequentTask } from "#modules/oauth-connections/frequent-task";
 import type { OAuthConnectionsService } from "#modules/oauth-connections/service";
@@ -165,7 +165,7 @@ const frequentCronTasks: ReadonlyArray<
 	{
 		name: "idempotency-key-retention",
 		run: () =>
-			Effect.flatMap(IdempotencyKeys.make, (keys) => keys.pruneExpired(500)).pipe(
+			Effect.flatMap(makeIdempotencyKeys, (keys) => keys.pruneExpired(500)).pipe(
 				Effect.catchCause((cause) => Effect.logWarning("idempotency key retention failed", cause)),
 			),
 	},

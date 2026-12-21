@@ -10,7 +10,7 @@ import {
 	ingestionPayloadDigest,
 	IngestionPayloads,
 } from "#modules/assets/storage/ingestion-payloads";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 
@@ -34,7 +34,7 @@ export class IngestionCaptures extends Context.Service<IngestionCaptures>()(
 			const database = yield* DatabaseSession;
 			const payloads = yield* IngestionPayloads;
 			const repository = yield* ImportsRepository;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			/**
 			 * Publishes a reserved payload. A retirement stops the publication; if it has already released the reservation
 			 * then nothing else will remove the bytes this write just stored.

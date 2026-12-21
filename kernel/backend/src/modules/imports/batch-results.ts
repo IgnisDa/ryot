@@ -16,7 +16,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/imports";
 import { Effect, Schema } from "effect";
 
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
+import { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { DatabaseSession } from "#platform/db/session";
 
 import { IngestionCaptures } from "./capture-service";
@@ -53,7 +53,7 @@ const reconcileIngestionBatch = Effect.fn("imports.reconcileIngestionBatch")(fun
 	batch: IngestionBatch,
 	operations: ReadonlyArray<IngestionOperation>,
 ) {
-	const keys = yield* IdempotencyKeys.make;
+	const keys = yield* makeIdempotencyKeys;
 	const repository = yield* ImportsRepository;
 	const database = yield* DatabaseSession;
 	const committed = yield* keys.importItems({
@@ -152,7 +152,7 @@ export const genericIngestionBatchResult = Effect.fn("imports.genericIngestionBa
 		confirms: boolean,
 	) {
 		const repository = yield* ImportsRepository;
-		const keys = yield* IdempotencyKeys.make;
+		const keys = yield* makeIdempotencyKeys;
 		const operations = genericIngestionOperations(chunk, scope.runId).filter(
 			(operation) =>
 				confirms &&

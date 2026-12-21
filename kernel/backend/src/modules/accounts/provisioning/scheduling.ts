@@ -2,7 +2,7 @@ import { UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
 import { unexpected } from "#lib/domain/logged-rejection";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { JobQueue } from "#platform/jobs/queue";
 
 import { UserBootstrap } from "./bootstrap";
@@ -14,7 +14,7 @@ export class UserBootstrapScheduling extends Context.Service<UserBootstrapSchedu
 		make: Effect.gen(function* () {
 			const bootstrap = yield* UserBootstrap;
 			const jobs = yield* JobQueue;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const schedule = Effect.fn("UserBootstrapScheduling.schedule")(function* (userId: UserId) {
 				const accountUserId = yield* admission.currentAccount(userId);
 				yield* jobs.enqueue(UserBootstrapJob, { userId, accountUserId }, { userId, key: userId });

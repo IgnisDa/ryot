@@ -13,7 +13,7 @@ import { stableStringify } from "@ryot-io/ts-utils/json";
 import { DateTime, Effect, Layer, Schema } from "effect";
 import { DurableClock } from "effect/workflow";
 
-import { KernelSignals } from "#modules/automations/kernel-signals";
+import { makeKernelSignals } from "#modules/automations/kernel-signals";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { makeIngestionLifecycle } from "#modules/imports/ingestion-lifecycle";
 import { IntegrationIngestion } from "#modules/imports/integration-ingestion";
@@ -249,7 +249,7 @@ export const runIntegrationRunWorkflow = Effect.fn("ProcessIntegrationRunWorkflo
 				success: Schema.Void,
 				error: IntegrationRunError,
 				name: "integration-disabled-signal",
-				execute: Effect.flatMap(KernelSignals.make, (kernelSignals) =>
+				execute: Effect.flatMap(makeKernelSignals, (kernelSignals) =>
 					kernelSignals.commit({
 						command,
 						userId: payload.userId,

@@ -23,7 +23,7 @@ import { generateId } from "better-auth";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
-import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
+import { makeManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/core";
 
@@ -332,7 +332,7 @@ export class PluginConfigRevisions extends Context.Service<PluginConfigRevisions
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;
-			const assetReferences = yield* ManagedAssetReferenceLocker.make;
+			const assetReferences = yield* makeManagedAssetReferenceLocker;
 			const encryptionKey = yield* PluginConfigEncryptionKey;
 			const lock = Effect.fn("PluginConfigRevisions.lock")(function* (pluginId: string) {
 				yield* database.run((db) =>

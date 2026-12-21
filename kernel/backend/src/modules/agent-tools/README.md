@@ -91,7 +91,7 @@ diagnostics pass through as JSON.
 with its diagnostics, and an unavailable compiler fails the call without starting anything, so the
 same request runs once it recovers. The execution ID hashes the user and the caller's idempotency key,
 so a retried call finds its execution and its writes keep their idempotency keys. The key is
-recorded in `IdempotencyKeys` with the source and access class, and reusing it with either changed
+recorded by the idempotency helper with the source and access class, and reusing it with either changed
 fails with `error.scripts.execution-key-reused`. MCP starts the workflow and waits for it; an
 assistant turn runs it as a child. Its result is `{ logs, error, executionId, value }`, bounded like
 every tool result. A sandbox failure is the whole stamped execution error; a failure the code threw

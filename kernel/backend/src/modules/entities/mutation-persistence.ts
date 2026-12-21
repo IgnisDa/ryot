@@ -16,14 +16,14 @@ import { DateTime, Effect, Schema } from "effect";
 
 import { rejectWithLoggedCause } from "#lib/domain/logged-rejection";
 import type {
-	ManagedAssetReferenceLocker,
+	makeManagedAssetReferenceLocker,
 	OwnedManagedAssetPropertyRecord,
 } from "#lib/domain/managed-asset-writes";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
 import type { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import type { EnrichmentRequests } from "#modules/entities/enrichment/requests";
-import { type AccountAdmission, mutationUserIds } from "#modules/mutations/account-admission";
-import type { IdempotencyKeys } from "#modules/mutations/idempotency";
+import { type makeAccountAdmission, mutationUserIds } from "#modules/mutations/account-admission";
+import type { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import type { CatalogDefinitionFingerprint } from "#modules/plugins/catalog/runtime-resolver";
 import { isUniqueConstraintError } from "#platform/db/errors";
 import type { WriteScope, WriteTransaction } from "#platform/db/write-transaction";
@@ -103,13 +103,13 @@ export const makePersistMutation = <E, R, Result>({
 	validateDraft,
 	assetReferences,
 }: {
-	keys: IdempotencyKeys["Service"];
 	planner: LifecyclePlanner["Service"];
-	admission: AccountAdmission["Service"];
 	repository: EntitiesRepository["Service"];
-	assetReferences: ManagedAssetReferenceLocker["Service"];
+	keys: Effect.Success<typeof makeIdempotencyKeys>;
+	admission: Effect.Success<typeof makeAccountAdmission>;
 	resultOf: (entity: ListedEntity, wasInserted: boolean) => Result;
 	requests: Pick<EnrichmentRequests["Service"], "cancelForEntities">;
+	assetReferences: Effect.Success<typeof makeManagedAssetReferenceLocker>;
 	validateDraft: (
 		draft: AutomationEntityDraft,
 		scopeUserId: null | UserId,

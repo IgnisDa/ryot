@@ -64,7 +64,6 @@ const config = makeAppConfigLayer({
 const dependencies = Layer.mergeAll(database, config);
 const services = Layer.mergeAll(
 	AssistantProviderConfiguration.layer,
-
 	PluginConfigEncryptionKey.layer,
 ).pipe(Layer.provideMerge(dependencies));
 

@@ -1,7 +1,7 @@
 import { DbError } from "@ryot-io/contract/errors";
 import { Context, DateTime, Effect, Layer } from "effect";
 
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 import { JobQueue } from "#platform/jobs/queue";
@@ -16,7 +16,7 @@ export class NotificationAdmissions extends Context.Service<NotificationAdmissio
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const repository = yield* NotificationDeliveryRepository;
 			const channels = yield* NotificationsRepository;
 			const jobs = yield* JobQueue;

@@ -11,7 +11,7 @@ import { and, eq } from "drizzle-orm";
 import { Deferred, Effect, Fiber, Layer } from "effect";
 
 import {
-	ManagedAssetReferenceLocker,
+	makeManagedAssetReferenceLocker,
 	ManagedAssetReferenceRejected,
 } from "#lib/domain/managed-asset-writes";
 import { DatabaseSession } from "#platform/db/session";
@@ -78,7 +78,7 @@ layer(testLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const assetReferences = yield* ManagedAssetReferenceLocker.make;
+				const assetReferences = yield* makeManagedAssetReferenceLocker;
 				const repository = yield* ManagedAssetsRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				const locator: ManagedAssetLocator = { type: "s3", key: `permanent/${ownerUserId}.png` };
@@ -154,7 +154,7 @@ layer(referenceTestLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const assetReferences = yield* ManagedAssetReferenceLocker.make;
+				const assetReferences = yield* makeManagedAssetReferenceLocker;
 				const repository = yield* ManagedAssetsRepository;
 				const references = yield* makeManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);

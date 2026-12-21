@@ -32,9 +32,9 @@ import {
 	Schema,
 } from "effect";
 
-import { KernelSignals } from "#modules/automations/kernel-signals";
+import { makeKernelSignals } from "#modules/automations/kernel-signals";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { RyotQLService } from "#modules/ryotql/service";
 import { AppConfig } from "#platform/config/service";
 import { EntitlementService } from "#platform/entitlements";
@@ -131,8 +131,8 @@ export class SignalScheduleWorker extends Context.Service<SignalScheduleWorker>(
 			const config = yield* AppConfig;
 			const entitlements = yield* EntitlementService;
 			const ryotql = yield* RyotQLService;
-			const admission = yield* AccountAdmission.make;
-			const kernelSignals = yield* KernelSignals.make;
+			const admission = yield* makeAccountAdmission;
+			const kernelSignals = yield* makeKernelSignals;
 			const repository = yield* makeSignalScheduleRepository;
 			const resumeAfter = yield* Ref.make<null | SignalScheduleCursor>(null);
 

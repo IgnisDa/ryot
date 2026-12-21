@@ -96,8 +96,8 @@ import { EventsRepository } from "#modules/events/repository";
 import {
 	type CommitReceipt,
 	idempotencyIdentity,
-	IdempotencyKeys,
 	keyedReceipt,
+	makeIdempotencyKeys,
 	unrecorded,
 } from "#modules/mutations/idempotency";
 import { NotificationsService } from "#modules/notifications/service";
@@ -703,7 +703,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 			const jobs = yield* JobQueue;
 			const scripts = yield* SandboxRepository;
 			const catalog = yield* DefinitionCatalog;
-			const keys = yield* IdempotencyKeys.make;
+			const keys = yield* makeIdempotencyKeys;
 			const policyContext = yield* Effect.context<
 				DatabaseSession | LifecyclePolicies | EntitiesRepository
 			>();

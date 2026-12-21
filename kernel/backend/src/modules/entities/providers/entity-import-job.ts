@@ -7,7 +7,7 @@ import { Cause, Clock, Duration, Effect, type Exit, Option, Schema } from "effec
 import { childLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { eventCreateChanges, kernelWriter } from "#modules/changes/changes";
 import { ChangeSets } from "#modules/changes/service";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { registerSandboxJobHandler } from "#modules/scripts/executions/calls";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -256,7 +256,7 @@ export const awaitEntityImport = Effect.fn("awaitEntityImport")(function* (
 ) {
 	const failure = (error: { readonly message: string }) =>
 		new EntityImportError({ stage: "population", message: error.message });
-	const admission = yield* AccountAdmission.make;
+	const admission = yield* makeAccountAdmission;
 	const executionId = payload.executionId;
 	yield* awaitJob(EntityImportJob, payload, {
 		id: executionId,

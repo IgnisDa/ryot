@@ -49,7 +49,6 @@ const populateLayer = Layer.unwrap(
 			Layer.provide(
 				Layer.mergeAll(
 					RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
-
 					Layer.mock(TranslationsService)({}),
 					Layer.succeed(EntityPopulationTrigger, {
 						request: (input) =>

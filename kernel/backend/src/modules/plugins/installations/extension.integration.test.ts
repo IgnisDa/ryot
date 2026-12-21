@@ -26,7 +26,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 
 import { commitScriptChanges } from "#modules/changes/change-sets.test-support";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { command, userId as owner } from "#modules/relationships/lifecycle.test-support";
 import { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
@@ -257,7 +257,7 @@ const writeAs = (pluginId: string, scriptSlug: string, entitySchemaSlug: string,
 		return yield* commitScriptChanges(changes, {
 			...command(yield* randomUuid),
 			writeContext: principal,
-			accountUserId: yield* (yield* AccountAdmission.make).currentAccount(owner),
+			accountUserId: yield* (yield* makeAccountAdmission).currentAccount(owner),
 		});
 	});
 

@@ -8,7 +8,7 @@ import type { PluginId } from "@ryot-io/contract/schema/brands";
 import { Cause, Clock, Context, Cron, Duration, Effect, Layer, Result } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
@@ -48,7 +48,7 @@ export class PluginCronService extends Context.Service<PluginCronService>()(
 			const config = yield* AppConfig;
 			const engine = yield* WorkflowEngine;
 			const runtime = yield* PluginRuntimeResolver;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 
 			const resolveTarget = Effect.fn("PluginCronService.resolveTarget")(function* (
 				entry: PluginCronTarget,

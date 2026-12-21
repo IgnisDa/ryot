@@ -6,7 +6,7 @@ import {
 	userPopulationRequest,
 } from "#modules/entities/population-trigger";
 import { EntitiesRepository } from "#modules/entities/repository";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { makeJobKind } from "#platform/jobs/queue";
 import { registerJobHandler } from "#platform/jobs/worker";
 
@@ -24,7 +24,7 @@ const runPopulationRequestJob = Effect.fn("PopulationRequestJob")(function* (
 	payload: typeof PopulationRequestJob.payload.Type,
 ) {
 	const trigger = yield* EntityPopulationTrigger;
-	const accountUserId = yield* (yield* AccountAdmission.make).currentAccount(payload.userId);
+	const accountUserId = yield* (yield* makeAccountAdmission).currentAccount(payload.userId);
 	const entities = yield* (yield* EntitiesRepository).findRelatedUnpopulatedForUser({
 		userId: payload.userId,
 		entityIds: payload.entityIds,

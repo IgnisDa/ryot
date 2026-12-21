@@ -50,13 +50,7 @@ const objectStorageLayer = Layer.unwrap(
 );
 
 const testLayer = ManagedAssetCollector.layer.pipe(
-	Layer.provideMerge(
-		Layer.mergeAll(
-			ManagedAssetsRepository.layer,
-
-			objectStorageLayer,
-		),
-	),
+	Layer.provideMerge(Layer.mergeAll(ManagedAssetsRepository.layer, objectStorageLayer)),
 	Layer.provideMerge(isolatedDatabaseLayer("managed_asset_collector")),
 );
 

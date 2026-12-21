@@ -38,7 +38,7 @@ import {
 	userLifecycleLayer,
 } from "#modules/accounts/lifecycle/lifecycle.test-support";
 import type { AgentToolOutcome } from "#modules/agent-tools/service";
-import { idempotencyIdentity, IdempotencyKeys } from "#modules/mutations/idempotency";
+import { idempotencyIdentity, makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer, provideEntitlements } from "#platform/entitlements.test-support";
 import { kernelMessageRegistryLayer } from "#platform/messages.test-support";
@@ -116,8 +116,6 @@ const database = Layer.effectDiscard(
 	}),
 ).pipe(Layer.provideMerge(isolatedDatabaseLayer("assistant_loop")));
 const services = Layer.mergeAll(
-	IdempotencyKeys.layer,
-
 	userLifecycleLayer,
 	entitlementsLayer(["pro"]),
 	kernelMessageRegistryLayer,
@@ -216,7 +214,7 @@ const harness = Effect.fn(function* (
 	} = {},
 ) {
 	const session = yield* DatabaseSession;
-	const keys = yield* IdempotencyKeys;
+	const keys = yield* makeIdempotencyKeys;
 	const writes: string[] = [];
 	const invocations: string[] = [];
 	const approvedActivations: unknown[] = [];

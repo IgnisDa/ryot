@@ -3,7 +3,7 @@ import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { Cause, Context, Effect, Layer } from "effect";
 
 import { publishEntityUpdated } from "#modules/live-updates/publish";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { DatabaseSession } from "#platform/db/session";
 import { DeferredCompletions } from "#platform/jobs/completion";
 import { settledNotificationStatement } from "#platform/workflow/execution-notifications";
@@ -29,7 +29,7 @@ export class EnrichmentRequests extends Context.Service<EnrichmentRequests>()(
 		make: Effect.gen(function* () {
 			const repository = yield* makeEnrichmentRequestsRepository;
 			const session = yield* DatabaseSession;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const completions = yield* DeferredCompletions;
 			// Waiters hear of a settlement in the transaction that records it: a waiting workflow's
 			// deferred completes, and other waiters are notified when it commits.
@@ -172,5 +172,5 @@ export class EnrichmentRequests extends Context.Service<EnrichmentRequests>()(
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe();
+	static readonly layer = Layer.effect(this, this.make);
 }

@@ -15,7 +15,7 @@ import { bootstrapUser } from "#modules/accounts/provisioning/job";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { IngestionExecution } from "#modules/imports/execution-service";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { DatabaseSession } from "#platform/db/session";
 import { type JobContext, registerJobHandler } from "#platform/jobs/worker";
 import { WorkflowAccounts } from "#platform/workflow/account";
@@ -57,7 +57,7 @@ export const UserLifecycleJobOperationsLive = Layer.effect(
 		const objectStorage = yield* ObjectStorageService;
 		const engine = yield* WorkflowEngine;
 		const notifications = yield* WorkflowExecutionNotifications;
-		const admission = yield* AccountAdmission.make;
+		const admission = yield* makeAccountAdmission;
 		const bootstrap = yield* UserBootstrap;
 		const accounts = yield* WorkflowAccounts;
 		const ingestion = yield* IngestionExecution;

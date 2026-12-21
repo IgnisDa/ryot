@@ -35,7 +35,7 @@ import { DurableClock, DurableDeferred, Workflow } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import type { DurableSchema } from "#boot/workflow-engine";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { admitWorkflow, dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { isDeclaredExecutableCall } from "#modules/scripts/authorization/executable-dependencies";
 import { samePluginPin, ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
@@ -229,7 +229,7 @@ export class SandboxWorkflowPinning extends Context.Service<SandboxWorkflowPinni
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const repository = yield* SandboxRepository;
 			const references = yield* SandboxWorkflowReferenceRepository;
 			const pluginScriptResolver = yield* SandboxPluginScriptResolver;

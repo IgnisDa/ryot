@@ -28,7 +28,7 @@ import { EntitiesRepository } from "#modules/entities/repository";
 import { type DomainLifecycleCommand, DomainWriteConflict } from "#modules/entities/write-context";
 import type { EventMutation } from "#modules/events/mutations";
 import { EventsRepository } from "#modules/events/repository";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import type {
 	acceptRelationshipPolicies,
 	PreparedUserRelationship,
@@ -161,7 +161,7 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 	"@ryot-io/kernel-backend/modules/entities/user-data/service/EntityUserDataService",
 	{
 		make: Effect.gen(function* () {
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const planner = yield* LifecyclePlanner;
 			const eventsRepository = yield* EventsRepository;
 			const relationships = yield* RelationshipsService;

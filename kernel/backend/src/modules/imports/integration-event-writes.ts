@@ -10,8 +10,8 @@ import { eventCreateChanges, kernelWriter } from "#modules/changes/changes";
 import { toCreateEventsResponse } from "#modules/changes/outcomes";
 import { ChangeSets } from "#modules/changes/service";
 import { DomainLifecycleCommand } from "#modules/entities/write-context";
-import { AccountAdmission } from "#modules/mutations/account-admission";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
+import { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
@@ -58,8 +58,8 @@ export class IntegrationEventWrites extends Context.Service<IntegrationEventWrit
 			const database = yield* DatabaseSession;
 			const queue = yield* JobQueue;
 			const changeSets = yield* ChangeSets;
-			const keys = yield* IdempotencyKeys.make;
-			const accounts = yield* AccountAdmission.make;
+			const keys = yield* makeIdempotencyKeys;
+			const accounts = yield* makeAccountAdmission;
 
 			const apply = Effect.fn("IntegrationEventWrites.apply")(function* (input: {
 				identity: string;
@@ -233,7 +233,7 @@ export class IntegrationEventWrites extends Context.Service<IntegrationEventWrit
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe();
+	static readonly layer = Layer.effect(this, this.make);
 }
 
 export const IntegrationEventFlushJobLive = registerJobHandler(FlushJob, (key) =>

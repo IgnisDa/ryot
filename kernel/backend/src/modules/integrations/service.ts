@@ -34,14 +34,14 @@ import { Context, Effect, Layer, Result } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import {
-	ManagedAssetReferenceLocker,
+	makeManagedAssetReferenceLocker,
 	type OwnedManagedAssetPropertyRecord,
 } from "#lib/domain/managed-asset-writes";
 import { DataImportAdmission } from "#modules/imports/data-admission";
 import { IntegrationIngestion } from "#modules/imports/integration-ingestion";
 import { IngestionRetirement } from "#modules/imports/retirement-service";
 import { ImportsService } from "#modules/imports/service";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { OAuthConnectionsService } from "#modules/oauth-connections/service";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
@@ -139,7 +139,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;
-			const assetReferences = yield* ManagedAssetReferenceLocker.make;
+			const assetReferences = yield* makeManagedAssetReferenceLocker;
 			const lockSettingsAssetReferences = (record: OwnedManagedAssetPropertyRecord) =>
 				assetReferences
 					.lock([record])
@@ -152,7 +152,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 			const entitlements = yield* EntitlementService;
 			const jobs = yield* JobQueue;
 			const engine = yield* WorkflowEngine;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const importsService = yield* ImportsService;
 			const repository = yield* IntegrationsRepository;
 			const sources = yield* SourceCatalog;

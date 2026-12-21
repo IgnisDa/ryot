@@ -5,7 +5,7 @@ import {
 } from "@ryot-io/contract/modules/automations/lifecycle";
 import type { SignalSchemaReference } from "@ryot-io/contract/modules/plugins/references";
 import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
-import { Context, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { kernelWriter } from "#modules/changes/changes";
 import { ChangeSets } from "#modules/changes/service";
@@ -28,62 +28,57 @@ class KernelSignalBlocked extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("KernelSignalBlocked", { reason: AutomationBlockedReason }) {}
 
-export class KernelSignals extends Context.Service<KernelSignals>()(
-	"@ryot-io/kernel-backend/modules/automations/kernel-signals/KernelSignals",
-	{
-		make: Effect.gen(function* () {
-			const changeSets = yield* ChangeSets;
-			/**
-			 * Commits one signal the kernel emits under `userId`'s principal. A ledger records it only when
-			 * its trigger is not blocked; a blocked one fails the commit with `KernelSignalBlocked`.
-			 */
-			const commit = Effect.fn("KernelSignals.commit")(function* (input: {
-				readonly userId: UserId;
-				readonly properties: unknown;
-				readonly command: LifecycleCommand;
-				readonly subjectEntityId?: EntityId;
-				readonly ledger?: KernelSignalLedger;
-				readonly reference: SignalSchemaReference;
-			}) {
-				const { ledger, userId } = input;
-				yield* changeSets.commit(
+export const makeKernelSignals = Effect.gen(function* () {
+	const changeSets = yield* ChangeSets;
+	/**
+	 * Commits one signal the kernel emits under `userId`'s principal. A ledger records it only when
+	 * its trigger is not blocked; a blocked one fails the commit with `KernelSignalBlocked`.
+	 */
+	const commit = Effect.fn("KernelSignals.commit")(function* (input: {
+		readonly userId: UserId;
+		readonly properties: unknown;
+		readonly command: LifecycleCommand;
+		readonly subjectEntityId?: EntityId;
+		readonly ledger?: KernelSignalLedger;
+		readonly reference: SignalSchemaReference;
+	}) {
+		const { ledger, userId } = input;
+		yield* changeSets.commit(
+			{
+				signals: [
 					{
-						signals: [
-							{
-								discriminator: "kernel",
-								properties: input.properties,
-								schemaSlug: input.reference.slug,
-								...(input.subjectEntityId === undefined
-									? {}
-									: { subjectEntityId: input.subjectEntityId }),
-							},
-						],
-					},
-					{ ...input.command, writeContext: null },
-					{
-						writer: kernelWriter(userId, input.reference.owner),
-						...(ledger === undefined
+						discriminator: "kernel",
+						properties: input.properties,
+						schemaSlug: input.reference.slug,
+						...(input.subjectEntityId === undefined
 							? {}
-							: {
-									precondition: {
-										check: ledger.check,
-										written: Effect.fnUntraced(function* (result) {
-											const [signal] = result.signals;
-											if (signal === undefined) {
-												return yield* Effect.die("A kernel signal committed without its plan");
-											}
-											const { blockedReason } = signal.plan.trigger;
-											if (blockedReason !== null) {
-												return yield* new KernelSignalBlocked({ reason: blockedReason });
-											}
-											return yield* ledger.record(signal.plan);
-										}),
-									},
-								}),
+							: { subjectEntityId: input.subjectEntityId }),
 					},
-				);
-			});
-			return { commit };
-		}),
-	},
-) {}
+				],
+			},
+			{ ...input.command, writeContext: null },
+			{
+				writer: kernelWriter(userId, input.reference.owner),
+				...(ledger === undefined
+					? {}
+					: {
+							precondition: {
+								check: ledger.check,
+								written: Effect.fnUntraced(function* (result) {
+									const [signal] = result.signals;
+									if (signal === undefined) {
+										return yield* Effect.die("A kernel signal committed without its plan");
+									}
+									const { blockedReason } = signal.plan.trigger;
+									if (blockedReason !== null) {
+										return yield* new KernelSignalBlocked({ reason: blockedReason });
+									}
+									return yield* ledger.record(signal.plan);
+								}),
+							},
+						}),
+			},
+		);
+	});
+	return { commit };
+});

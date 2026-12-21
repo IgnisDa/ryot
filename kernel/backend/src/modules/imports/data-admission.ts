@@ -24,7 +24,7 @@ import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { decodeDataJsonDocument, maximumDocumentBytes } from "#modules/data-records/decoder";
 import { dataRecordEntries, encodeDataRecordEntries } from "#modules/data-records/entries";
 import { DefinitionRepository } from "#modules/definitions/repository";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { DatabaseSession } from "#platform/db/session";
@@ -49,7 +49,7 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 			const fs = yield* FileSystem.FileSystem;
 			const engine = yield* WorkflowEngine;
 			const database = yield* DatabaseSession;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const payloads = yield* IngestionPayloads;
 			const captures = yield* IngestionCaptures;
 			const execution = yield* IngestionExecution;

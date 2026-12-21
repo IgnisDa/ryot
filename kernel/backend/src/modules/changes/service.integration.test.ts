@@ -59,7 +59,7 @@ import { EntitiesRepository } from "#modules/entities/repository";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { EventMutations } from "#modules/events/mutations";
 import { EventsRepository } from "#modules/events/repository";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { unrecorded } from "#modules/mutations/idempotency";
 import { PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
@@ -198,7 +198,7 @@ const fixture = Effect.fn("AtomicCommandTest.fixture")(function* (
 	});
 	assert(provider);
 	const script = yield* runtime.resolveUserDetailsScript(userId, provider.id);
-	const accountUserId = yield* (yield* AccountAdmission.make).currentAccount(userId);
+	const accountUserId = yield* (yield* makeAccountAdmission).currentAccount(userId);
 	const subject = { userId, type: "user" as const };
 	const pin = yield* (yield* SandboxRepository.make).getScriptPin(script.id, undefined, subject);
 	assert(pin?.pluginRevision);

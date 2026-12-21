@@ -36,12 +36,12 @@ import { Context, Effect, Layer, Option, Result, Schema } from "effect";
 import type { Headers as PlatformHeaders } from "effect/http";
 
 import { AuthService } from "#modules/accounts/auth/service";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import {
 	type IdempotencyIdentity,
 	idempotencyIdentity,
-	IdempotencyKeys,
 	keyedReceipt,
+	makeIdempotencyKeys,
 	unrecorded,
 } from "#modules/mutations/idempotency";
 import { requireOpenSubmission } from "#modules/mutations/submission-window";
@@ -157,8 +157,8 @@ export class OperationsService extends Context.Service<OperationsService>()(
 			const repository = yield* PluginRepository;
 			const runtime = yield* PluginRuntimeResolver;
 			const integrationScopeResolver = yield* IntegrationOperationScopeResolver;
-			const keys = yield* IdempotencyKeys.make;
-			const admission = yield* AccountAdmission.make;
+			const keys = yield* makeIdempotencyKeys;
+			const admission = yield* makeAccountAdmission;
 			const scripts = yield* SandboxRepository;
 			const entitlements = yield* EntitlementService;
 			const calls = yield* ScriptCalls;

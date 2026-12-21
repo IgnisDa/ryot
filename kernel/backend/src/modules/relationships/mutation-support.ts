@@ -24,7 +24,7 @@ import { stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Effect, Schema } from "effect";
 
-import type { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
+import type { makeManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import {
 	LifecyclePersistenceError,
 	type LifecyclePlanner,
@@ -37,8 +37,8 @@ import {
 	DomainWriteConflict,
 	writerPropertiesSchema,
 } from "#modules/entities/write-context";
-import type { AccountAdmission } from "#modules/mutations/account-admission";
-import type { IdempotencyKeys, ImportItemResult } from "#modules/mutations/idempotency";
+import type { makeAccountAdmission } from "#modules/mutations/account-admission";
+import type { ImportItemResult, makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import type {
 	CatalogDefinitionFingerprint,
 	PluginRuntimeResolver,
@@ -103,7 +103,7 @@ export type ReconcileGlobalRelationshipGroup = {
 type UserRelationshipIdentity = Omit<CreateRelationshipBody, "properties">;
 
 export const recordRelationshipImportItem = (
-	keys: IdempotencyKeys["Service"],
+	keys: Effect.Success<typeof makeIdempotencyKeys>,
 	mutation: Pick<Mutation, "input" | "command">,
 	operation: "noop" | "create" | "update" | "delete",
 ) => {
@@ -344,16 +344,16 @@ export const relationshipIdentity = (
 });
 
 export type RelationshipMutationDependencies = {
-	readonly keys: IdempotencyKeys["Service"];
 	readonly session: DatabaseSession["Service"];
 	readonly writes: DomainWriteChecks["Service"];
 	readonly planner: LifecyclePlanner["Service"];
-	readonly admission: AccountAdmission["Service"];
 	readonly entities: EntitiesRepository["Service"];
 	readonly runtime: PluginRuntimeResolver["Service"];
 	readonly definitions: DefinitionRepository["Service"];
 	readonly repository: RelationshipsRepository["Service"];
-	readonly assetReferences: ManagedAssetReferenceLocker["Service"];
+	readonly keys: Effect.Success<typeof makeIdempotencyKeys>;
+	readonly admission: Effect.Success<typeof makeAccountAdmission>;
+	readonly assetReferences: Effect.Success<typeof makeManagedAssetReferenceLocker>;
 };
 
 /** Persistence phases run inside the caller's transaction rather than opening their own. */

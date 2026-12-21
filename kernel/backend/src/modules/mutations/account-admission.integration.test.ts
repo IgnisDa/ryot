@@ -10,7 +10,7 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { AccountAdmission } from "./account-admission";
+import { makeAccountAdmission } from "./account-admission";
 
 layer(isolatedDatabaseLayer("account_admission_test"))((test) => {
 	test.effect(
@@ -18,7 +18,7 @@ layer(isolatedDatabaseLayer("account_admission_test"))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const admission = yield* AccountAdmission.make;
+				const admission = yield* makeAccountAdmission;
 				const account = UserId.make("admitted-account");
 				yield* session.run((db) =>
 					db

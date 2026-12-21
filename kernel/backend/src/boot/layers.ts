@@ -97,8 +97,6 @@ import {
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { LiveUpdates } from "#modules/live-updates/hub";
 import { McpServiceLive } from "#modules/mcp/layer";
-import { AccountAdmission } from "#modules/mutations/account-admission";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import {
 	NotificationAdmissionsLive,
 	NotificationDeliveryJobProvidedLive,
@@ -341,9 +339,7 @@ const ServicesLive = Layer.mergeAll(
 
 const ServicesWithTestSupportLive = Layer.merge(PublishingLive, UpgradeReportService.layer).pipe(
 	Layer.provideMerge(ApplicationsService.layer),
-	Layer.provide(
-		Layer.mergeAll(ApplicationsRepository.layer, AccountAdmission.layer, IdempotencyKeys.layer),
-	),
+	Layer.provide(ApplicationsRepository.layer),
 	Layer.provideMerge(
 		Layer.merge(
 			ServicesLive,

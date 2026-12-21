@@ -1,12 +1,12 @@
 import { Context, Effect, Layer } from "effect";
 
-import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
+import { makeManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { DomainWriteChecks } from "#modules/entities/write-context";
-import { AccountAdmission } from "#modules/mutations/account-admission";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
+import { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { DatabaseSession } from "#platform/db/session";
 
@@ -22,13 +22,13 @@ export class RelationshipsService extends Context.Service<RelationshipsService>(
 				session: yield* DatabaseSession,
 				writes: yield* DomainWriteChecks,
 				planner: yield* LifecyclePlanner,
-				keys: yield* IdempotencyKeys.make,
+				keys: yield* makeIdempotencyKeys,
 				entities: yield* EntitiesRepository,
 				runtime: yield* PluginRuntimeResolver,
-				admission: yield* AccountAdmission.make,
+				admission: yield* makeAccountAdmission,
 				definitions: yield* DefinitionRepository,
 				repository: yield* RelationshipsRepository,
-				assetReferences: yield* ManagedAssetReferenceLocker.make,
+				assetReferences: yield* makeManagedAssetReferenceLocker,
 			};
 			return {
 				...makePreparedRelationshipMutations(dependencies),

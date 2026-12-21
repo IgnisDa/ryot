@@ -29,7 +29,7 @@ import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { slugify } from "@ryot-io/ts-utils/slug";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
-import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
+import { makeManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import {
 	type LifecycleBatchInput,
 	LifecyclePersistenceError,
@@ -44,8 +44,8 @@ import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { EntityUserDataAttachments } from "#modules/entities/user-data/attachments";
 import type { EventMutation } from "#modules/events/mutations";
 import { EventsRepository } from "#modules/events/repository";
-import { AccountAdmission, mutationUserIds } from "#modules/mutations/account-admission";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
+import { makeAccountAdmission, mutationUserIds } from "#modules/mutations/account-admission";
+import { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { catalogDefinitionFingerprint } from "#modules/plugins/catalog/runtime-resolver";
 import { principalOwner } from "#modules/scripts/authorization/principal";
 import { DatabaseSession } from "#platform/db/session";
@@ -370,12 +370,12 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 			const planner = yield* LifecyclePlanner;
 			const repository = yield* EntitiesRepository;
 			const writeChecks = yield* DomainWriteChecks;
-			const admission = yield* AccountAdmission.make;
-			const keys = yield* IdempotencyKeys.make;
+			const admission = yield* makeAccountAdmission;
+			const keys = yield* makeIdempotencyKeys;
 			const requests = yield* EnrichmentRequests;
 			const eventsRepository = yield* EventsRepository;
 			const attachments = yield* EntityUserDataAttachments;
-			const assetReferences = yield* ManagedAssetReferenceLocker.make;
+			const assetReferences = yield* makeManagedAssetReferenceLocker;
 			const assertOwner = session.requireRoot.pipe(Effect.mapError(enclosingTransaction));
 			const assertActiveTransaction = session.requireTransaction.pipe(
 				Effect.mapError(

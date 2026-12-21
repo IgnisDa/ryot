@@ -39,14 +39,14 @@ import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import {
-	ManagedAssetReferenceLocker,
+	makeManagedAssetReferenceLocker,
 	type OwnedManagedAssetPropertyRecord,
 } from "#lib/domain/managed-asset-writes";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { NotificationAdmissions } from "#modules/notifications/admission";
 import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
@@ -284,7 +284,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;
-			const assetReferences = yield* ManagedAssetReferenceLocker.make;
+			const assetReferences = yield* makeManagedAssetReferenceLocker;
 			const lockSettingsAssetReferences = (record: OwnedManagedAssetPropertyRecord) =>
 				assetReferences
 					.lock([record])
@@ -294,7 +294,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 							() => new PluginRequestError({ reason: { code: "asset-forbidden" } }),
 						),
 					);
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const repository = yield* PluginRepository;
 			const definitions = yield* DefinitionRepository;
 			const ingestionLock = yield* PluginIngestionLock;

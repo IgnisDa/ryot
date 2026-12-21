@@ -13,7 +13,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Context, Effect, Layer, Option, Redacted, Result, Schema } from "effect";
 
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { parseHttpBaseUrl } from "#platform/config/http-base-url";
 import { AppConfig } from "#platform/config/service";
@@ -50,7 +50,7 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 			const turns = yield* makeAssistantRepository;
 			const repository = yield* makeAssistantProviderRepository;
 			const session = yield* DatabaseSession;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const keys = yield* PluginConfigEncryptionKey;
 			const config = (yield* AppConfig).server.assistant;
 			const instance: null | AssistantProvider =

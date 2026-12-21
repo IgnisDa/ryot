@@ -28,7 +28,7 @@ import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { automationRunSubject } from "#modules/automations/lifecycle/command";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import {
 	registerSandboxJobHandler,
@@ -230,7 +230,7 @@ export const AutomationRunOperationsLive = Layer.effect(
 		const scripts = yield* SandboxRepository;
 		const calls = yield* ScriptCalls;
 		const session = yield* DatabaseSession;
-		const admission = yield* AccountAdmission.make;
+		const admission = yield* makeAccountAdmission;
 		const changes = yield* ScriptChanges;
 		const catalogs = yield* DefinitionCatalog;
 		const settle = Effect.fnUntraced(function* (settlement: AutomationRunSettlement) {

@@ -5,8 +5,6 @@ import { ApplicationsRepository } from "#modules/applications/repository";
 import { ApplicationsService } from "#modules/applications/service";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
-import { AccountAdmission } from "#modules/mutations/account-admission";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginDraftServiceLive, PluginSourcesLive } from "#modules/plugins/layer";
 import { OperationsServiceLive } from "#modules/plugins/operations/layer";
@@ -29,8 +27,6 @@ const CapabilityCatalogLive = CapabilityCatalog.layer.pipe(
 							Layer.provide(
 								Layer.mergeAll(
 									ApplicationsRepository.layer,
-									AccountAdmission.layer,
-									IdempotencyKeys.layer,
 									PluginRuntimeResolverLive,
 									OperationsServiceLive,
 									RyotQLService.layer,
@@ -63,7 +59,6 @@ export const AgentToolsServiceLive = AgentToolsService.layer.pipe(
 			CapabilityCatalogLive,
 			RyotQLService.layer,
 			SandboxCompiler.layer,
-			IdempotencyKeys.layer,
 		),
 	),
 );

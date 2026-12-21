@@ -32,11 +32,5 @@ export const UploadServicesLive = Layer.merge(
 );
 
 export const ManagedAssetCollectorLive = ManagedAssetCollector.layer.pipe(
-	Layer.provide(
-		Layer.mergeAll(
-			ManagedAssetsRepository.layer,
-
-			ObjectStorageServiceLive,
-		),
-	),
+	Layer.provide(Layer.mergeAll(ManagedAssetsRepository.layer, ObjectStorageServiceLive)),
 );

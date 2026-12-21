@@ -13,7 +13,6 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { realSandboxLayer } from "#modules/scripts/executions/real-sandbox.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
@@ -72,11 +71,7 @@ const agentLayer = Layer.succeed(
 		namespaces: () => Effect.die("unused"),
 		list: () => Effect.succeed(capabilities),
 	}),
-).pipe(
-	Layer.provideMerge(IdempotencyKeys.layer),
-	Layer.provideMerge(realSandboxLayer()),
-	Layer.provide(BunCrypto.layerSecureRandom),
-);
+).pipe(Layer.provideMerge(realSandboxLayer()), Layer.provide(BunCrypto.layerSecureRandom));
 
 layer(agentLayer)((test) => {
 	test.effect(

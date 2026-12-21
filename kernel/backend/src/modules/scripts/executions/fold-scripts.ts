@@ -2,7 +2,7 @@ import type { DbError } from "@ryot-io/contract/errors";
 import { PluginId, type UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
 
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import {
 	findRevisionScriptForSession,
 	PluginRuntimeResolver,
@@ -37,7 +37,7 @@ export const FoldScriptsLive = Layer.effect(
 		const runtime = yield* PluginRuntimeResolver;
 		const scripts = yield* SandboxRepository;
 		const session = yield* DatabaseSession;
-		const admission = yield* AccountAdmission.make;
+		const admission = yield* makeAccountAdmission;
 		const findScript = findRevisionScriptForSession(session);
 		return FoldScripts.of({
 			resolve: Effect.fn("FoldScripts.resolve")(function* (input) {

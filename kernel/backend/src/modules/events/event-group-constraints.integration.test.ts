@@ -25,7 +25,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { runRootTransaction } from "#platform/db/transaction";
 import { WriteTransaction } from "#platform/db/write-transaction";
 
-import { EventGroupConstraints } from "./event-group-constraints";
+import { makeEventGroupConstraints } from "./event-group-constraints";
 
 const declaration: PluginEventGroup = {
 	keyProperties: ["position"],
@@ -94,7 +94,7 @@ const seed = Effect.fnUntraced(function* (input: Fixture) {
 	yield* insert(input, input.memberId, "member");
 });
 const capture = (writes: WriteTransaction, input: Fixture, ids: ReadonlyArray<EventId>) =>
-	Effect.flatMap(EventGroupConstraints.make, (groups) =>
+	Effect.flatMap(makeEventGroupConstraints, (groups) =>
 		groups.capture(writes, {
 			userId,
 			eventIds: ids,
@@ -115,7 +115,7 @@ const transaction = <A, E, R>(
 	work: (writes: WriteTransaction) => Effect.Effect<A, E, R>,
 ) =>
 	Effect.gen(function* () {
-		const groups = yield* EventGroupConstraints.make;
+		const groups = yield* makeEventGroupConstraints;
 		return yield* runRootTransaction(
 			yield* DatabaseSession,
 			Effect.gen(function* () {
@@ -311,7 +311,7 @@ layer(Layer.provideMerge(relationshipDatabaseLayer(), BunCrypto.layerSecureRando
 					sql`update event set properties = jsonb_set(properties, '{evidence}', '"historical"') where id = ${input.anchorId}`,
 				);
 				const database = yield* DatabaseSession;
-				const groups = yield* EventGroupConstraints.make;
+				const groups = yield* makeEventGroupConstraints;
 				const definitions = [
 					{
 						pluginId: null,

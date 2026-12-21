@@ -63,7 +63,7 @@ import {
 	DomainWriteConflict,
 } from "#modules/entities/write-context";
 import { EventsRepository } from "#modules/events/repository";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
+import { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
@@ -1402,7 +1402,7 @@ layer(harnessLayer({ noHooks: true }))("independent event identities", (test) =>
 					payload: ratedItems([1, 2]),
 					command: { ...command, causation: { ...command.causation, importRunId } },
 				});
-				const items = yield* (yield* IdempotencyKeys.make).importItems({
+				const items = yield* (yield* makeIdempotencyKeys).importItems({
 					userId,
 					runId: importRunId,
 					itemIdentities: identities,

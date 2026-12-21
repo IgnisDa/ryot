@@ -17,7 +17,7 @@ import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 import { AuthService } from "#modules/accounts/auth/service";
 import { agentExecutionId, agentWriteDecision } from "#modules/agent-tools/execution";
 import { publishAssistantUpdated } from "#modules/live-updates/publish";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { PluginDraftService } from "#modules/plugins/drafts/service";
 import { CurrentApplication } from "#platform/application";
@@ -44,7 +44,7 @@ export const makeAssistantService = Effect.fn(function* (
 ) {
 	const repository = yield* makeAssistantRepository;
 	const session = yield* DatabaseSession;
-	const admission = yield* AccountAdmission.make;
+	const admission = yield* makeAccountAdmission;
 	const engine = yield* WorkflowEngine;
 	const completions = yield* DeferredCompletions;
 	const entitlements = yield* EntitlementService;

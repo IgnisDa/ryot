@@ -8,7 +8,7 @@ import {
 import { Context, Effect, Layer } from "effect";
 
 import { EntitiesRepository } from "#modules/entities/repository";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
@@ -20,7 +20,7 @@ export class CollectionOrderingService extends Context.Service<CollectionOrderin
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const collections = yield* CollectionsRepository;
 			const entities = yield* EntitiesRepository;
 			const relationships = yield* RelationshipsRepository;

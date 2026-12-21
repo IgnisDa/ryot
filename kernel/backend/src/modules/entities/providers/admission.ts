@@ -6,7 +6,7 @@ import { and, count, eq, inArray } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
 import { DomainWriteChecks } from "#modules/entities/write-context";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -38,7 +38,7 @@ export class ProviderImportAdmission extends Context.Service<ProviderImportAdmis
 			const sandbox = yield* ScriptExecutionService;
 			const runtime = yield* PluginRuntimeResolver;
 			const checks = yield* DomainWriteChecks;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const transient = yield* TransientValues;
 
 			const submit = Effect.fn("ProviderImportAdmission.submit")(function* (input: {

@@ -1,6 +1,6 @@
 # Mutation admission and workflow ownership
 
-`AccountAdmission` owns account admission and `IdempotencyKeys` owns request keys. Neither
+`makeAccountAdmission` owns account admission and `makeIdempotencyKeys` owns request keys. Neither
 imports concrete workflows or the workflow engine.
 
 Account admission is one `for share` read of the user row, done once per `WriteTransaction` its

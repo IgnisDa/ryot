@@ -60,7 +60,7 @@ import { awaitEntityImport } from "#modules/entities/providers/entity-import-job
 import { EntityImportWorkflowOperations } from "#modules/entities/providers/operations-workflow";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { DomainLifecycleCommand } from "#modules/entities/write-context";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
+import { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import {
 	samePluginPin,
@@ -1134,7 +1134,7 @@ const resolveGenericImportDefinitions = (userId: UserId, revision: null | Script
 
 export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 	function* (payload: typeof GenericImportChunkPayload.Type) {
-		const keys = yield* IdempotencyKeys.make;
+		const keys = yield* makeIdempotencyKeys;
 		if (!payload.command.accountUserId) {
 			return yield* new ImportRunError({ message: "Ingestion account is missing" });
 		}

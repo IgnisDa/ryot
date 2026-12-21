@@ -5,7 +5,7 @@ import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { UserBootstrap } from "@ryot-io/kernel-backend/modules/accounts/provisioning/bootstrap";
 import { FoldMarks } from "@ryot-io/kernel-backend/modules/derived-values/marks";
 import { IntegrationsRepository } from "@ryot-io/kernel-backend/modules/integrations/repository";
-import { AccountAdmission } from "@ryot-io/kernel-backend/modules/mutations/account-admission";
+import { makeAccountAdmission } from "@ryot-io/kernel-backend/modules/mutations/account-admission";
 import { AppConfig } from "@ryot-io/kernel-backend/platform/config/service";
 import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
 import { Clock, Effect, Schema } from "effect";
@@ -482,7 +482,7 @@ export const migrateLegacyTables = Effect.gen(function* () {
 		);
 
 		const userBootstrap = yield* UserBootstrap;
-		const admission = yield* AccountAdmission.make;
+		const admission = yield* makeAccountAdmission;
 		for (const user of migratedUserRows) {
 			const accountUserId = yield* admission.currentAccount(UserId.make(user.id));
 			yield* userBootstrap.perform(user.id, accountUserId).pipe(

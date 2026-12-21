@@ -41,7 +41,7 @@ import {
 	eventGroupFixture,
 	eventGroupWorkflowLayer,
 } from "#modules/events/event-groups.test-support";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
+import { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
@@ -232,7 +232,7 @@ const chunkFixture = Effect.fnUntraced(function* (
 			yield* Layer.build(IntegrationEventWrites.layer.pipe(Layer.provideMerge(importLayer))),
 		),
 	);
-	const committed = Effect.flatMap(IdempotencyKeys.make, (keys) =>
+	const committed = Effect.flatMap(makeIdempotencyKeys, (keys) =>
 		keys.importItems({
 			runId,
 			userId: fixture.userId,

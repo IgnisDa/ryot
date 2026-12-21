@@ -24,7 +24,7 @@ import {
 	lifecycleRunId,
 	LifecycleWork,
 } from "#modules/automations/lifecycle/planning";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -88,7 +88,7 @@ export const LifecyclePlannerLive = Layer.effect(
 		const triggers = yield* AutomationTriggerRepository;
 		const scriptRuns = yield* ScriptRunRepository;
 		const jobs = yield* JobQueue;
-		const admission = yield* AccountAdmission.make;
+		const admission = yield* makeAccountAdmission;
 		const work = yield* LifecycleWork;
 		const { automations: limits } = yield* AppConfig;
 		const replayExisting = Effect.fn("LifecyclePlanner.replayExisting")(function* (

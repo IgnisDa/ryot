@@ -47,8 +47,8 @@ import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
-import { AccountAdmission } from "#modules/mutations/account-admission";
-import { idempotencyIdentity, IdempotencyKeys } from "#modules/mutations/idempotency";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
+import { idempotencyIdentity, makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { requireOpenSubmission } from "#modules/mutations/submission-window";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { OperationsService } from "#modules/plugins/operations/service";
@@ -89,8 +89,8 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 			const repository = yield* ApplicationsRepository;
 			const messages = yield* MessageRegistry;
 			const database = yield* DatabaseSession;
-			const keys = yield* IdempotencyKeys;
-			const admission = yield* AccountAdmission;
+			const keys = yield* makeIdempotencyKeys;
+			const admission = yield* makeAccountAdmission;
 			const plugins = yield* PluginRuntimeResolver;
 			const queries = yield* RyotQLService;
 			const operations = yield* OperationsService;

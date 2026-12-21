@@ -19,7 +19,7 @@ import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
+import { makeManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -46,7 +46,7 @@ export class SignalEmissionService extends Context.Service<SignalEmissionService
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const assetReferences = yield* ManagedAssetReferenceLocker.make;
+			const assetReferences = yield* makeManagedAssetReferenceLocker;
 			const planner = yield* LifecyclePlanner;
 			const triggers = yield* AutomationTriggerRepository;
 			const fence = yield* PluginIngestionFence;

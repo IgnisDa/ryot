@@ -11,8 +11,8 @@ import { Effect, Function, Layer, Schema } from "effect";
 import {
 	type CommitReceipt,
 	idempotencyIdentity,
-	IdempotencyKeys,
 	keyedReceipt,
+	makeIdempotencyKeys,
 	unrecorded,
 } from "#modules/mutations/idempotency";
 import { PluginUserSettingsPatchError } from "#modules/plugins/preferences/user-settings-writer";
@@ -79,7 +79,7 @@ export const ScriptChangesLayer = Layer.effect(
 	ScriptChanges,
 	Effect.gen(function* () {
 		const changeSets = yield* ChangeSets;
-		const keys = yield* IdempotencyKeys.make;
+		const keys = yield* makeIdempotencyKeys;
 		const commit = Effect.fnUntraced(function* <A>(
 			input: ScriptChangesInput & { readonly receipt: CommitReceipt<CommittedChanges, A> },
 		) {

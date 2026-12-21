@@ -26,7 +26,7 @@ import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Array as Arr, Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { rejectWithLoggedCause } from "#lib/domain/logged-rejection";
-import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
+import { makeManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
 import {
 	type LifecycleBatchInput,
@@ -55,8 +55,8 @@ import {
 	type DomainWriteConflict,
 	kernelCollectionLifecycleCommand,
 } from "#modules/entities/write-context";
-import { AccountAdmission } from "#modules/mutations/account-admission";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
+import { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import {
 	type CatalogDefinitionFingerprint,
 	catalogDefinitionFingerprint,
@@ -66,7 +66,7 @@ import { runRootTransaction } from "#platform/db/transaction";
 import { type WritePreparation, WriteTransaction } from "#platform/db/write-transaction";
 
 import { readEventCreateChunkScopes } from "./event-creation";
-import { EventGroupConstraints } from "./event-group-constraints";
+import { makeEventGroupConstraints } from "./event-group-constraints";
 import { eventReferenceBadRequest, pendingReferenceClears } from "./event-references";
 import { EventsRepository } from "./repository";
 
@@ -304,10 +304,10 @@ export class EventMutations extends Context.Service<EventMutations>()(
 			const schemas = yield* EventSchemaReader;
 			const writes = yield* DomainWriteChecks;
 			const planner = yield* LifecyclePlanner;
-			const keys = yield* IdempotencyKeys.make;
-			const admission = yield* AccountAdmission.make;
-			const assets = yield* ManagedAssetReferenceLocker.make;
-			const groups = yield* EventGroupConstraints.make;
+			const keys = yield* makeIdempotencyKeys;
+			const admission = yield* makeAccountAdmission;
+			const assets = yield* makeManagedAssetReferenceLocker;
+			const groups = yield* makeEventGroupConstraints;
 			const folds = yield* Folds;
 			const captureGroups = Effect.fn("EventMutations.captureGroups")(function* (
 				transaction: WriteTransaction,

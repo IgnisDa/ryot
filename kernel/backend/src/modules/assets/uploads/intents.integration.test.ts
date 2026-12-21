@@ -144,7 +144,6 @@ const makeUploadIntentsLayer = (
 		Layer.provideMerge(
 			Layer.mergeAll(
 				TransientValues.layer,
-
 				ManagedAssetsRepository.layer,
 				SignedTickets.layer.pipe(Layer.provide(HmacSigner.layer)),
 			),

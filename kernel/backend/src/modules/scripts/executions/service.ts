@@ -15,7 +15,7 @@ import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { Workflow } from "effect/workflow";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import type {
 	ScriptExecutionPrincipal,
@@ -124,7 +124,7 @@ export class ScriptExecutionService extends Context.Service<ScriptExecutionServi
 			const jobIdSecret = deriveJobIdSecret(Redacted.value(config.server.adminAccessToken));
 			const workflowReferences = yield* SandboxWorkflowReferenceRepository;
 			const pinning = yield* SandboxWorkflowPinning;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const database = yield* DatabaseSession;
 			const currentAccount = (userId: UserId) =>
 				admission

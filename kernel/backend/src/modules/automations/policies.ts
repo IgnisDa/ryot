@@ -29,7 +29,7 @@ import {
 } from "#modules/automations/lifecycle/policies";
 import { automationEntityDrafts } from "#modules/entities/automation-drafts";
 import type { EntitiesRepository } from "#modules/entities/repository";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { ScriptCalls } from "#modules/scripts/executions/calls";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
@@ -54,7 +54,7 @@ export const LifecyclePoliciesLive = Layer.effect(
 		const session = yield* DatabaseSession;
 		const resolver = yield* AutomationPlannerResolver;
 		const scripts = yield* SandboxRepository;
-		const admission = yield* AccountAdmission.make;
+		const admission = yield* makeAccountAdmission;
 		const calls = yield* ScriptCalls;
 		const random = yield* SecureRandom.SecureRandom;
 		const services = yield* Effect.context<EntitiesRepository>();

@@ -64,8 +64,6 @@ import { ApplicationsService } from "#modules/applications/service";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
-import { AccountAdmission } from "#modules/mutations/account-admission";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { pluginSourceBuilderLayer } from "#modules/plugins/builds/builder.test-support";
 import { PluginMessageRegistryLive } from "#modules/plugins/catalog/messages";
 import { jpegOf } from "#modules/plugins/drafts/jpeg.test-support";
@@ -377,7 +375,7 @@ const registryLayer = AgentToolsService.layer.pipe(
 	Layer.provideMerge(CapabilityCatalog.layer),
 	Layer.provideMerge(KernelCapabilities.layer),
 	Layer.provideMerge(ApplicationsService.layer),
-	Layer.provideMerge(Layer.merge(ApplicationsRepository.layer, AccountAdmission.layer)),
+	Layer.provideMerge(ApplicationsRepository.layer),
 	Layer.provideMerge(
 		Layer.effect(RyotQLService, RyotQLService.make).pipe(
 			Layer.provide(
@@ -399,13 +397,7 @@ const registryLayer = AgentToolsService.layer.pipe(
 		),
 	),
 	Layer.provideMerge(
-		Layer.mergeAll(
-			authLayer,
-			servicesLayer,
-			entitlementsLayer(["pro"]),
-			PluginMessageRegistryLive,
-			IdempotencyKeys.layer,
-		),
+		Layer.mergeAll(authLayer, servicesLayer, entitlementsLayer(["pro"]), PluginMessageRegistryLive),
 	),
 	Layer.provideMerge(PluginDraftService.layer),
 	Layer.provideMerge(

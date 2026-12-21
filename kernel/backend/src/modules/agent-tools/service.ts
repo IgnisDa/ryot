@@ -45,7 +45,6 @@ import type { Headers as PlatformHeaders } from "effect/http";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { AuthService } from "#modules/accounts/auth/service";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { rootRouteResolves } from "#modules/pages/preparation/prepare";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
@@ -266,7 +265,6 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 			const transient = yield* TransientValues;
 			const completions = yield* DeferredCompletions;
 			const messages = yield* MessageRegistry;
-			const keys = yield* IdempotencyKeys;
 			const notifications = yield* WorkflowExecutionNotifications;
 			const validateForAccount = Effect.fn("AgentToolsService.validate")(function* (
 				account: AgentAccount,
@@ -304,7 +302,6 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 				prepareAgentExecution(account, { key, code, writes }).pipe(
 					Effect.provideService(CapabilityCatalog, catalog),
 					Effect.provideService(SandboxCompiler, compiler),
-					Effect.provideService(IdempotencyKeys, keys),
 					Effect.provideService(DatabaseSession, session),
 				);
 			// Runs the code's workflow and waits for its result, confirming each write it waits on with the gate.

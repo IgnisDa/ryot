@@ -5,7 +5,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, DateTime, Effect, Layer } from "effect";
 
 import { EntitiesRepository } from "#modules/entities/repository";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { NotificationAdmissions } from "#modules/notifications/admission";
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
@@ -25,7 +25,7 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
 			const repository = yield* RemindersRepository;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const entities = yield* EntitiesRepository;
 			const fence = yield* PluginIngestionFence;
 			const admissions = yield* NotificationAdmissions;

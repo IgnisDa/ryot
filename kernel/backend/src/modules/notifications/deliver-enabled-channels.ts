@@ -14,7 +14,7 @@ import { DateTime, Effect, Schedule } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { resolveEntityMessage } from "#modules/entities/localization/message";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { MessageRegistry } from "#platform/messages";
@@ -28,7 +28,7 @@ export const deliverEnabledChannels = Effect.fn("deliverEnabledChannels")(functi
 	payload: NotificationDeliveryPayload,
 ) {
 	const session = yield* DatabaseSession;
-	const admission = yield* AccountAdmission.make;
+	const admission = yield* makeAccountAdmission;
 	const repository = yield* NotificationDeliveryRepository;
 	const delivery = yield* NotificationDeliveryService;
 	const channels = yield* NotificationsRepository;

@@ -21,7 +21,7 @@ import { Cause, Context, Effect, Exit, Layer, Option, Schema } from "effect";
 import { Workflow } from "effect/workflow";
 
 import { AuthService } from "#modules/accounts/auth/service";
-import { idempotencyIdentity, IdempotencyKeys } from "#modules/mutations/idempotency";
+import { idempotencyIdentity, makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { isSandboxCapabilityAllowed } from "#modules/scripts/authorization/capabilities";
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { SandboxExecutionResult } from "#modules/scripts/executions/result";
@@ -386,7 +386,7 @@ export const prepareAgentExecution = Effect.fn("prepareAgentExecution")(function
 			}),
 		);
 	}
-	const keys = yield* IdempotencyKeys;
+	const keys = yield* makeIdempotencyKeys;
 	const identity = idempotencyIdentity({
 		userId,
 		key: input.key,

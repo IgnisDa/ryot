@@ -31,7 +31,7 @@ import { ChangeSets } from "#modules/changes/service";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntitiesService } from "#modules/entities/service";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
-import { IdempotencyKeys } from "#modules/mutations/idempotency";
+import { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import {
 	installRevisionPackage,
 	revisionPackage,
@@ -51,7 +51,8 @@ import { DatabaseSession } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
 import * as tables from "#schema/tables/combined";
 
-import { EntityEditorService } from "./service";
+import type { EntityEditorService } from "./service";
+import { makeEntityEditor } from "./service";
 
 const item = EntitySchemaSlug.make("item");
 const part = EntitySchemaSlug.make("part");
@@ -213,23 +214,21 @@ const setup = Effect.fnUntraced(function* () {
 
 const makeEditor = Effect.fnUntraced(function* (
 	overrides: {
-		readonly keys?: Partial<IdempotencyKeys["Service"]>;
 		readonly entities?: Partial<EntitiesService["Service"]>;
 		readonly relationships?: Partial<RelationshipsService["Service"]>;
+		readonly keys?: Partial<Effect.Success<typeof makeIdempotencyKeys>>;
 		readonly relationshipsRepository?: Partial<RelationshipsRepository["Service"]>;
 	} = {},
 ) {
 	const entities = { ...(yield* EntitiesService), ...overrides.entities };
 	const relationships = { ...(yield* RelationshipsService), ...overrides.relationships };
 	const repository = { ...(yield* RelationshipsRepository), ...overrides.relationshipsRepository };
-	const keys = { ...(yield* IdempotencyKeys), ...overrides.keys };
 	const changeSets = yield* ChangeSets.make.pipe(
 		Effect.provideService(EntitiesService, entities),
 		Effect.provideService(RelationshipsService, relationships),
 	);
-	return yield* EntityEditorService.make.pipe(
+	return yield* makeEntityEditor(overrides.keys).pipe(
 		Effect.provideService(ChangeSets, changeSets),
-		Effect.provideService(IdempotencyKeys, keys),
 		Effect.provideService(RelationshipsRepository, repository),
 	);
 });
@@ -355,10 +354,10 @@ const editorCase = (
 ) => layer(freshLayer())(name, (test) => test.effect(name, () => body, testTimeout));
 
 const freshLayer = () =>
-	Layer.merge(
-		IdempotencyKeys.layer,
-		RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
-	).pipe(Layer.provideMerge(relationshipChangeSetsLayer()));
+	RyotQLService.layer.pipe(
+		Layer.provide(unavailableComputedQueriesLayer),
+		Layer.provideMerge(relationshipChangeSetsLayer()),
+	);
 
 describe("EntityEditorService", () => {
 	editorCase(
@@ -1030,7 +1029,7 @@ describe("EntityEditorService", () => {
 				});
 			}
 
-			const keys = yield* IdempotencyKeys;
+			const keys = yield* makeIdempotencyKeys;
 			const uninstalling = yield* makeEditor({
 				keys: {
 					lockedRead: (identity, result) =>

@@ -23,7 +23,7 @@ import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, DateTime, Effect, Exit, Layer, Schema } from "effect";
 
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { samePluginPin } from "#modules/scripts/authorization/principal";
@@ -66,7 +66,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 		make: Effect.gen(function* () {
 			const repository = yield* ImportsRepository;
 			const database = yield* DatabaseSession;
-			const admission = yield* AccountAdmission.make;
+			const admission = yield* makeAccountAdmission;
 			const readiness = yield* IngestionReadinessService;
 			const pluginSettings = yield* PluginUserSettingsReader;
 			const scripts = yield* SandboxPluginScriptResolver;

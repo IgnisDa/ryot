@@ -5,7 +5,7 @@ import { IsoUtcString } from "@ryot-io/contract/schema/utils";
 import { sandboxContextError } from "@ryot-io/sandbox/protocol/limits";
 import { Context, DateTime, Effect, Layer } from "effect";
 
-import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
+import { makeManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import type { EnrichmentRequestInput } from "#modules/entities/enrichment/repository";
@@ -59,7 +59,7 @@ export class TranslationsService extends Context.Service<TranslationsService>()(
 			const jobs = yield* JobQueue;
 			const repository = yield* TranslationsRepository;
 			const session = yield* DatabaseSession;
-			const assetReferences = yield* ManagedAssetReferenceLocker.make;
+			const assetReferences = yield* makeManagedAssetReferenceLocker;
 			const runtime = yield* PluginRuntimeResolver;
 			const definitions = yield* DefinitionRepository;
 			const sandbox = yield* ScriptExecutionService;

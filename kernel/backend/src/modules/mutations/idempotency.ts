@@ -6,7 +6,7 @@ import { JsonValue } from "@ryot-io/contract/schema/json";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { Context, Duration, Effect, Layer, Schema } from "effect";
+import { Duration, Effect, Schema } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
 import { importItem, importRun } from "#schema/tables/imports";
@@ -68,151 +68,144 @@ export const unrecorded = <Result, A>(
 const ImportItemResult = Schema.Literals(["created", "updated", "unchanged"]);
 export type ImportItemResult = typeof ImportItemResult.Type;
 
-export class IdempotencyKeys extends Context.Service<IdempotencyKeys>()(
-	"@ryot-io/kernel-backend/modules/mutations/idempotency/IdempotencyKeys",
-	{
-		make: Effect.gen(function* () {
-			const session = yield* DatabaseSession;
-			const read = Effect.fnUntraced(function* <Response>(
-				identity: IdempotencyIdentity,
-				response: Schema.Codec<Response, unknown>,
-			) {
-				const [row] = yield* session.run((db) =>
-					db
-						.select()
-						.from(idempotencyKey)
-						.where(
-							and(eq(idempotencyKey.userId, identity.userId), eq(idempotencyKey.key, identity.key)),
-						),
-				);
-				if (!row) {
-					return null;
-				}
-				if (row.fingerprint !== identity.fingerprint) {
-					return yield* new IdempotencyConflict({ key: identity.key });
-				}
-				return {
-					response: yield* decodeStoredSchema(
-						row.response,
-						response,
-						`Invalid stored response for ${identity.key}`,
+export const makeIdempotencyKeys = Effect.gen(function* () {
+	const session = yield* DatabaseSession;
+	const read = Effect.fnUntraced(function* <Response>(
+		identity: IdempotencyIdentity,
+		response: Schema.Codec<Response, unknown>,
+	) {
+		const [row] = yield* session.run((db) =>
+			db
+				.select()
+				.from(idempotencyKey)
+				.where(
+					and(eq(idempotencyKey.userId, identity.userId), eq(idempotencyKey.key, identity.key)),
+				),
+		);
+		if (!row) {
+			return null;
+		}
+		if (row.fingerprint !== identity.fingerprint) {
+			return yield* new IdempotencyConflict({ key: identity.key });
+		}
+		return {
+			response: yield* decodeStoredSchema(
+				row.response,
+				response,
+				`Invalid stored response for ${identity.key}`,
+			),
+		};
+	});
+	/** Reads a key on the caller's transaction, which a concurrent retry of the same key then waits on. */
+	const lockedRead = Effect.fnUntraced(function* <Response>(
+		identity: IdempotencyIdentity,
+		response: Schema.Codec<Response, unknown>,
+	) {
+		yield* session.requireTransaction.pipe(
+			Effect.mapError(() => new DbError({ message: "Idempotency key requires a transaction" })),
+		);
+		yield* session.run((db) =>
+			db.execute(
+				sql`select pg_advisory_xact_lock(hashtext(${`idempotency-key:${identity.userId}:${identity.key}`}))`,
+			),
+		);
+		return yield* read(identity, response);
+	});
+	const record = Effect.fnUntraced(function* <Response>(
+		identity: IdempotencyIdentity,
+		response: Schema.Codec<Response, unknown>,
+		value: Response,
+	) {
+		const encoded = yield* encode(value, response, identity);
+		yield* session.run((db) =>
+			db
+				.insert(idempotencyKey)
+				.values({ ...identity, response: encoded })
+				.onConflictDoNothing(),
+		);
+	});
+	/** Runs `write` once per key on the caller's transaction, so the write and its key commit together. */
+	const once = Effect.fnUntraced(function* <Response, E, R>(
+		identity: IdempotencyIdentity,
+		response: Schema.Codec<Response, unknown>,
+		write: Effect.Effect<Response, E, R>,
+	) {
+		const stored = yield* lockedRead(identity, response);
+		if (stored) {
+			return stored.response;
+		}
+		const value = yield* write;
+		yield* record(identity, response, value);
+		return value;
+	});
+	const pruneExpired = Effect.fn("IdempotencyKeys.pruneExpired")(function* (limit: number) {
+		const rows = yield* session.run((db) =>
+			db.execute<{ key: string }>(
+				sql`delete from ${idempotencyKey} where (user_id, key) in (
+					select user_id, key from ${idempotencyKey}
+					where created_at < now() - make_interval(secs => ${Duration.toSeconds(IDEMPOTENCY_KEY_RETENTION)})
+					order by created_at
+					limit ${limit}
+					for update skip locked
+				) returning key`,
+				"objects",
+			),
+		);
+		return rows.length;
+	});
+	const recordImportItem = Effect.fn("IdempotencyKeys.recordImportItem")(function* (
+		command: LifecycleCommand,
+		userId: null | UserId,
+		result: ImportItemResult,
+	) {
+		const runId = command.causation.importRunId;
+		if (runId === undefined || userId === null) {
+			return yield* Effect.void;
+		}
+		yield* session.run((db) =>
+			db
+				.insert(importItem)
+				.values({ runId, data: result, kind: "result", id: command.itemIdentity })
+				.onConflictDoNothing(),
+		);
+		return yield* Effect.void;
+	});
+	const importItems = Effect.fn("IdempotencyKeys.importItems")(function* (input: {
+		runId: string;
+		userId: UserId;
+		itemIdentities: ReadonlyArray<string>;
+	}) {
+		if (input.itemIdentities.length === 0) {
+			return [];
+		}
+		const rows = yield* session.run((db) =>
+			db
+				.select({ id: importItem.id, data: importItem.data })
+				.from(importItem)
+				.where(
+					and(
+						eq(importItem.kind, "result"),
+						eq(importItem.runId, input.runId),
+						inArray(importItem.id, [...input.itemIdentities]),
+						sql`exists (select 1 from ${importRun} where ${importRun.id} = ${input.runId} and ${importRun.userId} = ${input.userId})`,
 					),
-				};
-			});
-			/** Reads a key on the caller's transaction, which a concurrent retry of the same key then waits on. */
-			const lockedRead = Effect.fnUntraced(function* <Response>(
-				identity: IdempotencyIdentity,
-				response: Schema.Codec<Response, unknown>,
-			) {
-				yield* session.requireTransaction.pipe(
-					Effect.mapError(() => new DbError({ message: "Idempotency key requires a transaction" })),
-				);
-				yield* session.run((db) =>
-					db.execute(
-						sql`select pg_advisory_xact_lock(hashtext(${`idempotency-key:${identity.userId}:${identity.key}`}))`,
-					),
-				);
-				return yield* read(identity, response);
-			});
-			const record = Effect.fnUntraced(function* <Response>(
-				identity: IdempotencyIdentity,
-				response: Schema.Codec<Response, unknown>,
-				value: Response,
-			) {
-				const encoded = yield* encode(value, response, identity);
-				yield* session.run((db) =>
-					db
-						.insert(idempotencyKey)
-						.values({ ...identity, response: encoded })
-						.onConflictDoNothing(),
-				);
-			});
-			/** Runs `write` once per key on the caller's transaction, so the write and its key commit together. */
-			const once = Effect.fnUntraced(function* <Response, E, R>(
-				identity: IdempotencyIdentity,
-				response: Schema.Codec<Response, unknown>,
-				write: Effect.Effect<Response, E, R>,
-			) {
-				const stored = yield* lockedRead(identity, response);
-				if (stored) {
-					return stored.response;
-				}
-				const value = yield* write;
-				yield* record(identity, response, value);
-				return value;
-			});
-			const pruneExpired = Effect.fn("IdempotencyKeys.pruneExpired")(function* (limit: number) {
-				const rows = yield* session.run((db) =>
-					db.execute<{ key: string }>(
-						sql`delete from ${idempotencyKey} where (user_id, key) in (
-							select user_id, key from ${idempotencyKey}
-							where created_at < now() - make_interval(secs => ${Duration.toSeconds(IDEMPOTENCY_KEY_RETENTION)})
-							order by created_at
-							limit ${limit}
-							for update skip locked
-						) returning key`,
-						"objects",
-					),
-				);
-				return rows.length;
-			});
-			const recordImportItem = Effect.fn("IdempotencyKeys.recordImportItem")(function* (
-				command: LifecycleCommand,
-				userId: null | UserId,
-				result: ImportItemResult,
-			) {
-				const runId = command.causation.importRunId;
-				if (runId === undefined || userId === null) {
-					return yield* Effect.void;
-				}
-				yield* session.run((db) =>
-					db
-						.insert(importItem)
-						.values({ runId, data: result, kind: "result", id: command.itemIdentity })
-						.onConflictDoNothing(),
-				);
-				return yield* Effect.void;
-			});
-			const importItems = Effect.fn("IdempotencyKeys.importItems")(function* (input: {
-				runId: string;
-				userId: UserId;
-				itemIdentities: ReadonlyArray<string>;
-			}) {
-				if (input.itemIdentities.length === 0) {
-					return [];
-				}
-				const rows = yield* session.run((db) =>
-					db
-						.select({ id: importItem.id, data: importItem.data })
-						.from(importItem)
-						.where(
-							and(
-								eq(importItem.kind, "result"),
-								eq(importItem.runId, input.runId),
-								inArray(importItem.id, [...input.itemIdentities]),
-								sql`exists (select 1 from ${importRun} where ${importRun.id} = ${input.runId} and ${importRun.userId} = ${input.userId})`,
-							),
-						),
-				);
-				return yield* Effect.forEach(rows, (row) =>
-					Schema.decodeUnknownEffect(ImportItemResult)(row.data).pipe(
-						Effect.mapBoth({
-							onSuccess: (result) => ({ result, itemIdentity: row.id }),
-							onFailure: () => new DbError({ message: `Invalid import item ${row.id}` }),
-						}),
-					),
-				);
-			});
-			return { once, read, record, lockedRead, importItems, pruneExpired, recordImportItem };
-		}),
-	},
-) {
-	static readonly layer = Layer.effect(this, this.make);
-}
+				),
+		);
+		return yield* Effect.forEach(rows, (row) =>
+			Schema.decodeUnknownEffect(ImportItemResult)(row.data).pipe(
+				Effect.mapBoth({
+					onSuccess: (result) => ({ result, itemIdentity: row.id }),
+					onFailure: () => new DbError({ message: `Invalid import item ${row.id}` }),
+				}),
+			),
+		);
+	});
+	return { once, read, record, lockedRead, importItems, pruneExpired, recordImportItem };
+});
 
 /** A receipt held by the account's idempotency key; a replay with a different request is a defect. */
 export const keyedReceipt = <Result, A>(
-	keys: IdempotencyKeys["Service"],
+	keys: Effect.Success<typeof makeIdempotencyKeys>,
 	identity: IdempotencyIdentity,
 	response: Schema.Codec<A, unknown>,
 	toResponse: (result: Result) => A,

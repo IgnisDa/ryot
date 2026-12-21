@@ -5,7 +5,7 @@ import { Context, Effect, Layer, Result, Schedule, Schema } from "effect";
 
 import { asUnexpected, unexpected } from "#lib/domain/logged-rejection";
 import { FoldMarks } from "#modules/derived-values/marks";
-import { AccountAdmission } from "#modules/mutations/account-admission";
+import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import type { ScriptPluginRevision } from "#modules/scripts/authorization/principal";
 import { runUserBootstrapScript } from "#modules/scripts/executions/bootstrap";
 import { registerSandboxJobHandler } from "#modules/scripts/executions/calls";
@@ -114,7 +114,7 @@ export const PluginInstallationJobOperationsLive = Layer.effect(
 		const database = yield* DatabaseSession;
 		const installations = yield* PluginInstallationRepository;
 		const bootstrapEntities = yield* PluginBootstrapEntities;
-		const admission = yield* AccountAdmission.make;
+		const admission = yield* makeAccountAdmission;
 		const bootstrapContext =
 			yield* Effect.context<Effect.Services<ReturnType<typeof runUserBootstrapScript>>>();
 		const folds = yield* FoldMarks;
