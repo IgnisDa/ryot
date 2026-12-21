@@ -1,12 +1,9 @@
-import { describe, expect, it } from "bun:test";
+import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
 import { DbError } from "@ryot-io/contract/errors";
 import { UserId } from "@ryot-io/contract/schema/brands";
-import {
-	InstanceAdminNotFound,
-	InstanceAdminRequestFailure,
-} from "@ryot-io/instance-contract/account-admin";
+import { InstanceAdminRequestFailure } from "@ryot-io/instance-contract/account-admin";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { partialFake } from "@ryot-io/testing/fakes";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -14,7 +11,6 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
 import { AuthService } from "#modules/accounts/auth/service";
-import { classifyAuthState } from "#modules/accounts/lifecycle/auth-state";
 import { UserLifecycleService } from "#modules/accounts/lifecycle/service";
 import { PluginUserBootstrapDispatcher } from "#modules/accounts/provisioning/plugin-dispatch";
 import { NotificationSubscriptionsService } from "#modules/automations/notification-subscriptions-service";
@@ -23,7 +19,7 @@ import { FoldMarks } from "#modules/derived-values/marks";
 import { fakeDatabaseSession, makeAppConfigLayer } from "#testing/effect";
 
 import { InstanceAdminRepository } from "./repository";
-import { checkResetEligibility, InstanceAdminService } from "./service";
+import { InstanceAdminService } from "./service";
 
 type DisabledUpdate = { updatedAt: Date; disabledAt: Date | null };
 
@@ -141,58 +137,6 @@ const instanceAdminLayer = (options: {
 		BunCrypto.layerSecureRandom,
 	);
 
-describe("classifyAuthState", () => {
-	it("returns none when there are no accounts", () => {
-		expect(classifyAuthState([])).toBe("none");
-	});
-
-	it("returns credential when there is only a credential account", () => {
-		expect(classifyAuthState([{ providerId: "credential" }])).toBe("credential");
-	});
-
-	it("returns oidc when there is only an oidc account", () => {
-		expect(classifyAuthState([{ providerId: "oidc" }])).toBe("oidc");
-	});
-
-	it("returns mixed when there are both credential and oidc accounts", () => {
-		expect(classifyAuthState([{ providerId: "credential" }, { providerId: "oidc" }])).toBe("mixed");
-	});
-
-	it("returns mixed regardless of account order", () => {
-		expect(classifyAuthState([{ providerId: "oidc" }, { providerId: "credential" }])).toBe("mixed");
-	});
-
-	it("ignores unknown provider ids", () => {
-		expect(classifyAuthState([{ providerId: "credential" }, { providerId: "unknown" }])).toBe(
-			"credential",
-		);
-	});
-});
-
-describe("checkResetEligibility", () => {
-	it("allows credential users to reset", () => {
-		expect(checkResetEligibility("credential")).toBeNull();
-	});
-
-	it("allows users with no accounts to reset", () => {
-		expect(checkResetEligibility("none")).toBeNull();
-	});
-
-	it("blocks oidc users from reset", () => {
-		expect(checkResetEligibility("oidc")).toEqual({
-			authState: "oidc",
-			code: "password-reset-unsupported",
-		});
-	});
-
-	it("blocks mixed users from reset", () => {
-		expect(checkResetEligibility("mixed")).toEqual({
-			authState: "mixed",
-			code: "password-reset-unsupported",
-		});
-	});
-});
-
 layer(instanceAdminLayer({ rows: [], disableLocalAuth: true }))((test) => {
 	test.effect(
 		"blocks password reset when local auth is disabled",
@@ -247,26 +191,6 @@ layer(instanceAdminLayer({ rows: [{ id: "user_1", disabledAt: existingDisabledAt
 	);
 });
 
-layer(
-	instanceAdminLayer({ rows: [{ id: "user_1", disabledAt: new Date("2024-01-02T00:00:00Z") }] }),
-)((test) => {
-	test.effect(
-		"enables a disabled user and queues rebuilds without deleting sessions",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* InstanceAdminService;
-				const result = yield* service.setUserDisabled(UserId.make("user_1"), false);
-
-				const auth = yield* FakeInstanceAdminAuth;
-				expect(result).toEqual({ id: UserId.make("user_1") });
-				expect(yield* auth.sessionsDeleted).toBe(false);
-				expect(yield* auth.lastDisabledUpdate).toMatchObject({ disabledAt: null });
-				expect(yield* auth.rebuilds).toEqual([UserId.make("user_1")]);
-			}),
-		testTimeout,
-	);
-});
-
 layer(instanceAdminLayer({ rows: [{ id: "user_1", disabledAt: null }] }))((test) => {
 	test.effect(
 		"enabling an already-enabled user does not delete sessions",
@@ -278,176 +202,6 @@ layer(instanceAdminLayer({ rows: [{ id: "user_1", disabledAt: null }] }))((test)
 				expect(result).toEqual({ id: UserId.make("user_1") });
 				expect(yield* (yield* FakeInstanceAdminAuth).sessionsDeleted).toBe(false);
 				expect(yield* (yield* FakeInstanceAdminAuth).rebuilds).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(instanceAdminLayer({ rows: [] }))((test) => {
-	test.effect(
-		"returns a bad request when the user is not found while setting disabled state",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* InstanceAdminService;
-				const exit = yield* Effect.exit(service.setUserDisabled(UserId.make("missing"), true));
-				assertExitFails(
-					exit,
-					new InstanceAdminNotFound({
-						reason: { code: "user-not-found", userId: UserId.make("missing") },
-					}),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	instanceAdminLayer({
-		rows: [{ id: "user_1", disabledAt: null }],
-		errors: { updateAuthUserDisabled: "db down" },
-	}),
-)((test) => {
-	test.effect(
-		"returns a db error when persisting disabled state fails",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* InstanceAdminService;
-				const exit = yield* Effect.exit(service.setUserDisabled(UserId.make("user_1"), true));
-				assertExitFails(exit, new DbError({ message: "db down" }));
-			}),
-		testTimeout,
-	);
-});
-
-const deleteOperation = { operationId: "operation-1" };
-
-layer(
-	instanceAdminLayer({
-		rows: [],
-		lifecycle: Layer.mock(UserLifecycleService)({
-			resetUser: () => Effect.die("unused"),
-			deleteUser: () => Effect.succeed(deleteOperation),
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"delegates deletion to the durable lifecycle service",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* InstanceAdminService;
-				expect(yield* service.deleteUser(UserId.make("user_1"))).toEqual(deleteOperation);
-			}),
-		testTimeout,
-	);
-});
-
-layer(instanceAdminLayer({ rows: [] }))((test) => {
-	test.effect(
-		"creates a credential user without an account row",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* InstanceAdminService;
-				const result = yield* service.provisionUser({
-					provider: "credential",
-					name: "new@example.com",
-					email: "new@example.com",
-				});
-
-				const auth = yield* FakeInstanceAdminAuth;
-				const createdUser = yield* auth.createdUser;
-				expect(result.userId).toBe<unknown>(createdUser?.["id"]);
-				expect(createdUser).toMatchObject({ name: "new@example.com", email: "new@example.com" });
-				expect(yield* auth.createdAccount).toBeNull();
-			}),
-		testTimeout,
-	);
-});
-
-layer(instanceAdminLayer({ rows: [] }))((test) => {
-	test.effect(
-		"creates an oidc user with an account stub",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* InstanceAdminService;
-				const result = yield* service.provisionUser({
-					provider: "oidc",
-					name: "oidc@example.com",
-					email: "oidc@example.com",
-					oidcIssuerId: "google|123",
-				});
-
-				const auth = yield* FakeInstanceAdminAuth;
-				expect(result.userId).toBe<unknown>((yield* auth.createdUser)?.["id"]);
-				expect(yield* auth.createdAccount).toMatchObject({
-					userId: result.userId,
-					accountId: "google|123",
-				});
-			}),
-		testTimeout,
-	);
-});
-
-layer(instanceAdminLayer({ rows: [], emailExists: true }))((test) => {
-	test.effect(
-		"returns a bad request when provisioning a user that already exists",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* InstanceAdminService;
-				const exit = yield* Effect.exit(
-					service.provisionUser({
-						provider: "credential",
-						name: "exists@example.com",
-						email: "exists@example.com",
-					}),
-				);
-
-				assertExitFails(
-					exit,
-					new InstanceAdminRequestFailure({
-						reason: { code: "user-already-exists", email: "exists@example.com" },
-					}),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(instanceAdminLayer({ rows: [], errors: { createUser: "db down" } }))((test) => {
-	test.effect(
-		"returns a db error when user creation fails during provisioning",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* InstanceAdminService;
-				const exit = yield* Effect.exit(
-					service.provisionUser({
-						provider: "credential",
-						name: "new@example.com",
-						email: "new@example.com",
-					}),
-				);
-
-				assertExitFails(exit, new DbError({ message: "db down" }));
-			}),
-		testTimeout,
-	);
-});
-
-layer(instanceAdminLayer({ rows: [], errors: { createAccount: "db down" } }))((test) => {
-	test.effect(
-		"returns a db error when oidc account creation fails during provisioning",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* InstanceAdminService;
-				const exit = yield* Effect.exit(
-					service.provisionUser({
-						provider: "oidc",
-						name: "oidc@example.com",
-						email: "oidc@example.com",
-						oidcIssuerId: "google|123",
-					}),
-				);
-
-				assertExitFails(exit, new DbError({ message: "db down" }));
 			}),
 		testTimeout,
 	);

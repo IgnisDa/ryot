@@ -21,7 +21,7 @@ import { DatabaseSession } from "#platform/db/session";
 
 import { InstanceAdminRepository } from "./repository";
 
-export const checkResetEligibility = (authState: ReturnType<typeof classifyAuthState>) => {
+const checkResetEligibility = (authState: ReturnType<typeof classifyAuthState>) => {
 	if (authState !== "credential" && authState !== "none") {
 		return { authState, code: "password-reset-unsupported" } as const;
 	}

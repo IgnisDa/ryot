@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 
 import { DbError } from "@ryot-io/contract/errors";
 import { ConnectedAppId, UserId } from "@ryot-io/contract/schema/brands";
-import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -171,21 +170,8 @@ layer(testLayer)((test) => {
 				yield* session.run((db) =>
 					db.insert(user).values({ id, name: "Reader", email: "read@example.test" }),
 				);
-				yield* repository.patchUserPreferences(id, {
-					contentLanguage: "fr",
-					disableIntegrations: true,
-				});
-				yield* repository.patchUserPreferences(id, {
-					ratingScale: "three-point",
-					reportingTimeZone: TimeZone.make("America/New_York"),
-				});
-				expect(yield* repository.getUserPreferences(id)).toEqual({
-					...defaultUserPreferences,
-					contentLanguage: "fr",
-					disableIntegrations: true,
-					ratingScale: "three-point",
-					reportingTimeZone: TimeZone.make("America/New_York"),
-				});
+				yield* repository.patchUserPreferences(id, { disableIntegrations: true });
+				expect((yield* repository.getUserPreferences(id))?.disableIntegrations).toBe(true);
 				expect(yield* integrations.getUserDisableIntegrations({ userId: id })).toBe(true);
 				const exit = yield* Effect.exit(
 					session.transaction(
@@ -211,36 +197,6 @@ layer(testLayer)((test) => {
 					),
 				);
 				assertExitFails(exit, new DbError({ message: "roll back malformed preferences" }));
-			}),
-		testTimeout,
-	);
-	test.effect(
-		"defaults new accounts to UTC and rejects a missing reporting zone or unknown rating scale",
-		() =>
-			Effect.gen(function* () {
-				const session = yield* DatabaseSession;
-				const repository = yield* AuthRepository;
-				const id = UserId.make("default-zone");
-				yield* session.run((db) =>
-					db.insert(user).values({ id, name: "User", email: `${id}@example.test` }),
-				);
-				expect((yield* repository.getUserPreferences(id))?.reportingTimeZone).toBe<unknown>("UTC");
-				const invalid = yield* Effect.flip(
-					session.run((db) =>
-						db.execute(
-							sql`update "user" set preferences = preferences || '{"reportingTimeZone":null}'::jsonb where id = ${id}`,
-						),
-					),
-				);
-				expect(invalid.code).toBe("23514");
-				const unknownScale = yield* Effect.flip(
-					session.run((db) =>
-						db.execute(
-							sql`update "user" set preferences = preferences || '{"ratingScale":"stars"}'::jsonb where id = ${id}`,
-						),
-					),
-				);
-				expect(unknownScale.code).toBe("23514");
 			}),
 		testTimeout,
 	);

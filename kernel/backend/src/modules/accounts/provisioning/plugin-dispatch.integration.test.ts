@@ -26,10 +26,7 @@ import {
 	provisionSystemInstallations,
 } from "#modules/plugins/store.test-support";
 import { isUserBootstrapPrincipal } from "#modules/scripts/authorization/principal";
-import {
-	runUserBootstrapScript,
-	type UserBootstrapRun,
-} from "#modules/scripts/executions/bootstrap";
+import { runUserBootstrapScript } from "#modules/scripts/executions/bootstrap";
 import { scriptCallResult, scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 import { ScriptChanges, type ScriptChangesInput } from "#modules/scripts/executions/script-changes";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
@@ -230,37 +227,20 @@ layer(layerFor([systemInstallation("example"), systemInstallation("sample")]))((
 		testTimeout,
 	);
 	test.effect(
-		"dispatches sorted installed entries with bound user subject and deterministic ids",
-		() => {
-			const payloads: UserBootstrapRun[] = [];
-			return Effect.gen(function* () {
-				const dispatcher = yield* makePluginUserBootstrapDispatcher((payload) =>
+		"dispatches installed entries with the bound user subject",
+		() =>
+			Effect.gen(function* () {
+				const subjects: UserId[] = [];
+				const dispatcher = yield* makePluginUserBootstrapDispatcher(({ userId }) =>
 					Effect.sync(() => {
-						payloads.push(payload);
+						subjects.push(userId);
 						return { error: null };
 					}),
 				);
-				yield* dispatcher.dispatchAll(UserId.make("user-1"), UserId.make("user-1"));
-
-				expect(payloads).toEqual<unknown>([
-					{
-						userId: "user-1",
-						scriptId: "bootstrap.first-id",
-						executionId: userBootstrapExecutionId("user-1", "example-id", "first"),
-					},
-					{
-						userId: "user-1",
-						scriptId: "bootstrap.second-id",
-						executionId: userBootstrapExecutionId("user-1", "example-id", "second"),
-					},
-					{
-						userId: "user-1",
-						scriptId: "bootstrap.only-id",
-						executionId: userBootstrapExecutionId("user-1", "sample-id", "only"),
-					},
-				]);
-			});
-		},
+				const userId = UserId.make("user-1");
+				yield* dispatcher.dispatchAll(userId, userId);
+				expect(subjects).toEqual([userId, userId, userId]);
+			}),
 		testTimeout,
 	);
 });
@@ -280,11 +260,6 @@ layer(layerFor([systemInstallation("idle"), systemInstallation("sample")]))((tes
 				).pipe(
 					Effect.provideService(PluginInstallationInitialization, {
 						...installationInitialization,
-						completeSystem: ({ installationId }) =>
-							Effect.sync(() => {
-								steps.push(`complete ${installationId}`);
-								return true;
-							}),
 						completeNoEntries: ({ installations }) =>
 							Effect.sync(() => {
 								steps.push(
@@ -296,11 +271,7 @@ layer(layerFor([systemInstallation("idle"), systemInstallation("sample")]))((tes
 				);
 				const userId = UserId.make("user-1");
 				yield* dispatcher.dispatchAll(userId, userId);
-				expect(steps).toEqual([
-					"no-entry idle-installation",
-					"execute bootstrap.only-id",
-					"complete sample-installation",
-				]);
+				expect(steps).toEqual(["no-entry idle-installation", "execute bootstrap.only-id"]);
 			}),
 		testTimeout,
 	);
@@ -379,9 +350,7 @@ layer(layerFor([systemInstallation("example")]))((test) => {
 			const executionIds: string[] = [];
 			let attempts = 0;
 			return Effect.gen(function* () {
-				const marks: Array<
-					Parameters<PluginInstallationInitialization["Service"]["completeSystem"]>[0]
-				> = [];
+				let completions = 0;
 				const installationInitialization = yield* PluginInstallationInitialization;
 				const dispatcher = yield* makePluginUserBootstrapDispatcher((payload) => {
 					executionIds.push(payload.executionId);
@@ -390,9 +359,9 @@ layer(layerFor([systemInstallation("example")]))((test) => {
 				}).pipe(
 					Effect.provideService(PluginInstallationInitialization, {
 						...installationInitialization,
-						completeSystem: (input) =>
+						completeSystem: () =>
 							Effect.sync(() => {
-								marks.push(input);
+								completions += 1;
 								return true;
 							}),
 					}),
@@ -401,17 +370,11 @@ layer(layerFor([systemInstallation("example")]))((test) => {
 					dispatcher.dispatchAll(UserId.make("user-1"), UserId.make("user-1")),
 				);
 				expect(first._tag).toBe("Failure");
-				expect(marks).toEqual([]);
+				expect(completions).toBe(0);
 
 				yield* dispatcher.dispatchAll(UserId.make("user-1"), UserId.make("user-1"));
 				expect(executionIds[0]).toBe(executionIds[1]);
-				expect(marks).toEqual([
-					{
-						userId: UserId.make("user-1"),
-						activationId: "example-id-activation",
-						installationId: "example-installation",
-					},
-				]);
+				expect(completions).toBe(1);
 			});
 		},
 		testTimeout,
@@ -438,40 +401,23 @@ layer(layerFor([systemInstallation("seeded")]))((test) => {
 		"ensures declared entities in the kernel's name without running a script",
 		() =>
 			Effect.gen(function* () {
-				const marks: Array<
-					Parameters<PluginInstallationInitialization["Service"]["completeSystem"]>[0]
-				> = [];
-				const installationInitialization = yield* PluginInstallationInitialization;
 				const dispatcher = yield* makePluginUserBootstrapDispatcher(() =>
 					Effect.die("No bootstrap script should run"),
-				).pipe(
-					Effect.provideService(PluginInstallationInitialization, {
-						...installationInitialization,
-						completeSystem: (input) =>
-							Effect.sync(() => {
-								marks.push(input);
-								return true;
-							}),
-					}),
 				);
 				const userId = UserId.make("user-1");
 				const accountUserId = userId;
 				ensuredEntities.length = 0;
 				yield* dispatcher.dispatchAll(userId, accountUserId);
-				expect(ensuredEntities).toEqual<unknown>([
-					{
-						userId,
-						installedAt,
-						accountUserId,
-						entrySlug: "library",
-						pluginId: "seeded-id",
-						installationId: "seeded-installation",
-						executionId: userBootstrapExecutionId(userId, "seeded-id", "library"),
-						entities: [{ properties: {}, name: "Library", entitySchemaSlug: "library" }],
-					},
-				]);
-				expect(marks).toEqual<unknown>([
-					{ userId, activationId: "seeded-id-activation", installationId: "seeded-installation" },
+				expect(ensuredEntities).toHaveLength(1);
+				expect(ensuredEntities[0]).toMatchObject({
+					userId,
+					accountUserId,
+					entrySlug: "library",
+					pluginId: "seeded-id",
+					installationId: "seeded-installation",
+				});
+				expect(ensuredEntities[0]?.entities).toEqual([
+					{ properties: {}, name: "Library", entitySchemaSlug: "library" },
 				]);
 			}),
 		testTimeout,

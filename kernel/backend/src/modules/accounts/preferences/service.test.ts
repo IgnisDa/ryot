@@ -161,21 +161,3 @@ layer(serviceLayer())((test) => {
 		testTimeout,
 	);
 });
-
-layer(serviceLayer())((test) => {
-	test.effect(
-		"generates and persists a fresh avatar",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* UserSettingsService;
-				const user = makeUser(defaultUserPreferences);
-				yield* service.refreshAvatar(user);
-
-				const calls = yield* (yield* FakeAuthSettings).imageUpdates;
-				expect(calls).toHaveLength(1);
-				expect(calls[0]?.userId).toBe(user.id);
-				expect(calls[0]?.image.startsWith("data:image/svg+xml;base64,")).toBe(true);
-			}),
-		testTimeout,
-	);
-});

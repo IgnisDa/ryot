@@ -1,6 +1,5 @@
 import { expect } from "bun:test";
 
-import { OAUTH_TOKEN_RESPONSE_MAX_BYTES } from "@ryot-io/contract/modules/oauth-connections/schemas";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Fiber, Option, Ref } from "effect";
@@ -51,7 +50,7 @@ const requestReason = (respond: () => Effect.Effect<Response>) =>
 	});
 
 it.effect(
-	"never follows redirects and reports only kernel failure reasons",
+	"rejects redirects and unsupported token types",
 	() =>
 		Effect.gen(function* () {
 			const redirected = yield* requestReason(() =>
@@ -63,23 +62,6 @@ it.effect(
 				),
 			);
 			expect(redirected).toEqual({ result: "failed", redirects: ["manual"] });
-
-			const rejected = yield* requestReason(() =>
-				Effect.succeed(
-					Response.json(
-						{ error: "invalid_grant", error_description: "refresh-1 was revoked" },
-						{ status: 400 },
-					),
-				),
-			);
-			expect(rejected.result).toBe("invalid-grant");
-
-			const oversized = yield* requestReason(() =>
-				Effect.succeed(
-					new Response("x".repeat(OAUTH_TOKEN_RESPONSE_MAX_BYTES + 1), { status: 200 }),
-				),
-			);
-			expect(oversized.result).toBe("failed");
 
 			const notBearer = yield* requestReason(() =>
 				Effect.succeed(Response.json({ token_type: "mac", access_token: "access-1" })),

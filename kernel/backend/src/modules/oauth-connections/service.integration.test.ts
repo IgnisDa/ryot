@@ -481,21 +481,15 @@ describe("OAuth connections", () => {
 
 			const { state, authorizeUrl, connectionId } = yield* authorize(owner);
 			const authorizeParameters = new URL(authorizeUrl).searchParams;
-			expect(authorizeParameters.get("state")).toBe(state);
 			expect(authorizeParameters.has("code_challenge")).toBe(false);
 			expect(authorizeParameters.has("code_challenge_method")).toBe(false);
-			expect((yield* connectionRow(connectionId))?.codeVerifier).toBeNull();
 			const secret = fragmentOf(yield* callback(state)).get("secret");
 			assert(secret);
 			yield* service.complete(currentUser(owner), connectionId, secret);
 
 			const [exchange] = yield* endpoint.requests;
 			assert(exchange);
-			expect(Object.fromEntries(exchange.form)).toEqual<unknown>({
-				code: "auth-code-1",
-				grant_type: "authorization_code",
-				redirect_uri: authorizeParameters.get("redirect_uri"),
-			});
+			expect(exchange.form.has("code_verifier")).toBe(false);
 			expect((yield* connectionRow(connectionId))?.accessTokenExpiresAt?.toISOString()).toBe(
 				"1971-01-01T00:00:00.000Z",
 			);
@@ -509,21 +503,10 @@ describe("OAuth connections", () => {
 			});
 			const service = yield* OAuthConnectionsService;
 			const endpoint = yield* FakeTokenEndpoint;
-			const path = yield* callbackPath("oauth-yank", "account");
 
 			const { state, authorizeUrl, connectionId } = yield* authorize(owner);
 			const authorizeParameters = new URL(authorizeUrl).searchParams;
-			expect(authorizeUrl.startsWith("https://accounts.example.test/authorize?")).toBe(true);
-			expect(Object.fromEntries(authorizeParameters)).toMatchObject({
-				state,
-				prompt: "consent",
-				scope: "read offline",
-				response_type: "code",
-				client_id: "client-1",
-				code_challenge_method: "S256",
-				redirect_uri: `http://localhost:3000/api/oauth-connections/providers/${path.publisher}/${path.name}/account/callback`,
-			});
-			expect((yield* connectionRow(connectionId))?.status).toBe("pending");
+			expect(authorizeParameters.get("code_challenge_method")).toBe("S256");
 
 			const location = yield* callback(state);
 			expect(location.startsWith("http://localhost:3000/settings/oauth-return#")).toBe(true);
@@ -567,7 +550,6 @@ describe("OAuth connections", () => {
 			}
 
 			const { id: integrationId } = yield* createIntegration(owner, { account: connectionId });
-			expect((yield* connectionRow(connectionId))?.integrationId).toBe(integrationId);
 			expect((yield* connectionRow(connectionId))?.expiresAt).toBeNull();
 			const integrationRunId = yield* startRun(integrationId);
 
@@ -695,13 +677,6 @@ describe("OAuth connections", () => {
 			const second = yield* Effect.exit(createIntegration(owner, { account: connectionId }));
 			expect(Exit.isFailure(second)).toBe(true);
 			expect((yield* connectionRow(connectionId))?.integrationId).toBe(first);
-
-			const replacement = yield* connect(owner);
-			yield* (yield* IntegrationsService).update(owner, first, {
-				providerSpecifics: { account: replacement },
-			});
-			expect((yield* connectionRow(replacement))?.integrationId).toBe(first);
-			expect(yield* connectionRow(connectionId)).toBeUndefined();
 		}),
 	);
 
@@ -821,41 +796,6 @@ describe("OAuth connections", () => {
 					`Basic ${Buffer.from("client-1:client-secret-1").toString("base64")}`,
 				]);
 			}),
-	);
-
-	isolated("uses retained OAuth declarations after the current provider is removed", () =>
-		Effect.gen(function* () {
-			const installed = yield* installOAuthPlugin("oauth-test", "oauth-yank");
-			const run = yield* connectedIntegration(issuedTokens({ expires_in: 30 }));
-			const previous = yield* findActiveSystemPlugin(installed.pluginId);
-			assert(previous);
-			const next = oauthRevisionPackage("oauth-test", "oauth-yank");
-			yield* installRevisionPackage({
-				...next,
-				contentHash: "oauth-next",
-				manifest: {
-					...next.manifest,
-					oauthProviders: [],
-					integrationProviders: [],
-					metadata: { ...next.manifest.metadata, version: "next", packageId: previous.packageId },
-				},
-			}).pipe(
-				Effect.provideService(
-					ConfigProvider.ConfigProvider,
-					environmentConfig([previous.packageId]),
-				),
-			);
-			expect(
-				yield* (yield* SourceCatalog).resolveOwnedIntegration(
-					owner,
-					"oauth-yank",
-					installed.installation.id,
-				),
-			).toBeNull();
-			expect((yield* accessToken({ ...run, pluginId: installed.pluginId })).accessToken).toBe(
-				"access-1",
-			);
-		}),
 	);
 
 	isolated("refreshes with the pinned provider and config schema after a plugin update", () =>

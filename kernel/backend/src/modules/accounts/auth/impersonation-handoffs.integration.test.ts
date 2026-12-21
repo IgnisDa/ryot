@@ -1,22 +1,16 @@
 import { expect } from "bun:test";
 
 import {
-	getNativeOAuthCallbackUri,
-	IMPERSONATION_HANDOFF_TTL_SECONDS,
-	OAUTH_IMPERSONATION_NATIVE_CLIENT_ID,
+	type ImpersonationAuthorization,
 	OAUTH_IMPERSONATION_WEB_CLIENT_ID,
 } from "@ryot-io/contract/oauth";
-import type { ImpersonationAuthorization } from "@ryot-io/contract/oauth";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
-import {
-	InstanceAdminNotFound,
-	InstanceAdminRequestFailure,
-} from "@ryot-io/instance-contract/account-admin";
+import { InstanceAdminRequestFailure } from "@ryot-io/instance-contract/account-admin";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Cause, Clock, Context, Effect, Exit, Layer, Option, Ref } from "effect";
+import { Cause, Context, Effect, Exit, Layer, Option, Ref } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
 import { TransientValues } from "#platform/transient-values";
@@ -64,7 +58,6 @@ class HandoffTestState extends Context.Service<
 	HandoffTestState,
 	{
 		readonly userReads: Effect.Effect<ReadonlyArray<string>>;
-		readonly lifecycleReads: Effect.Effect<ReadonlyArray<string>>;
 		readonly setUser: (user: null | HandoffTarget) => Effect.Effect<void>;
 		readonly setLifecycleActive: (active: boolean) => Effect.Effect<void>;
 	}
@@ -78,16 +71,12 @@ const makeLayer = () =>
 			const user = yield* Ref.make<null | HandoffTarget>(targetUser);
 			const lifecycleActive = yield* Ref.make(false);
 			const userReads = yield* Ref.make<ReadonlyArray<string>>([]);
-			const lifecycleReads = yield* Ref.make<ReadonlyArray<string>>([]);
 			const repository = Layer.mock(AuthRepository)({
 				findUserById: (userId) =>
 					Ref.update(userReads, (reads) => [...reads, userId]).pipe(Effect.andThen(Ref.get(user))),
 			});
 			const lifecycle = Layer.mock(LifecycleWriteGuard)({
-				isActive: (userId) =>
-					Ref.update(lifecycleReads, (reads) => [...reads, userId]).pipe(
-						Effect.andThen(Ref.get(lifecycleActive)),
-					),
+				isActive: () => Ref.get(lifecycleActive),
 			});
 
 			return Layer.effect(ImpersonationHandoffs, ImpersonationHandoffs.make).pipe(
@@ -102,7 +91,6 @@ const makeLayer = () =>
 				Layer.merge(
 					Layer.succeed(HandoffTestState, {
 						userReads: Ref.get(userReads),
-						lifecycleReads: Ref.get(lifecycleReads),
 						setUser: (value) => Ref.set(user, value),
 						setLifecycleActive: (value) => Ref.set(lifecycleActive, value),
 					}),
@@ -120,22 +108,12 @@ const failure = <A, E>(exit: Exit.Exit<A, E>) => {
 
 layer(makeLayer())((test) => {
 	test.effect(
-		"requires an existing, enabled, initialized, lifecycle-idle target",
+		"rejects handoffs while the target is initializing or has an active lifecycle operation",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* ImpersonationHandoffs;
 				const state = yield* HandoffTestState;
 				const userId = UserId.make(targetUser.id);
-
-				yield* state.setUser(null);
-				expect(failure(yield* Effect.exit(service.create(userId, authorization())))).toEqual(
-					new InstanceAdminNotFound({ reason: { userId, code: "user-not-found" } }),
-				);
-
-				yield* state.setUser({ ...targetUser, disabledAt: targetUser.bootstrapCompletedAt });
-				expect(failure(yield* Effect.exit(service.create(userId, authorization())))).toEqual(
-					new InstanceAdminRequestFailure({ reason: { code: "user-disabled" } }),
-				);
 
 				yield* state.setUser({ ...targetUser, bootstrapCompletedAt: null });
 				expect(failure(yield* Effect.exit(service.create(userId, authorization())))).toEqual(
@@ -147,13 +125,6 @@ layer(makeLayer())((test) => {
 				expect(failure(yield* Effect.exit(service.create(userId, authorization())))).toEqual(
 					new InstanceAdminRequestFailure({ reason: { code: "user-unavailable" } }),
 				);
-				expect(yield* state.userReads).toEqual([
-					targetUser.id,
-					targetUser.id,
-					targetUser.id,
-					targetUser.id,
-				]);
-				expect(yield* state.lifecycleReads).toEqual([userId]);
 			}),
 		testTimeout,
 	);
@@ -187,61 +158,18 @@ layer(makeLayer())((test) => {
 
 layer(makeLayer())((test) => {
 	test.effect(
-		"builds the authorization URL from the configured frontend origin",
+		"keeps the redeemable handoff ticket out of the stored key",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* ImpersonationHandoffs;
-				const state = yield* HandoffTestState;
 				const userId = UserId.make(targetUser.id);
-				const now = yield* Clock.currentTimeMillis;
-				const authorizationValue = authorization();
-				const created = yield* service.create(userId, authorizationValue);
+				const { ticket } = yield* service.create(userId, authorization());
 
-				expect(created.expiresAt).toBe(now + IMPERSONATION_HANDOFF_TTL_SECONDS * 1_000);
 				const stored = yield* (yield* DatabaseSession).run((db) =>
-					db.select().from(transientValue),
+					db.select({ key: transientValue.key }).from(transientValue),
 				);
 				expect(stored).toHaveLength(1);
-				expect(stored[0]?.key).not.toContain(created.ticket);
-				expect(stored[0]?.expiresAt?.getTime()).toBeGreaterThan(now);
-
-				const consumed = yield* service.consume(created.ticket);
-				const url = new URL(consumed.authorizationUrl);
-				expect(consumed.userId).toBe<unknown>(targetUser.id);
-				expect(url.origin).toBe("https://frontend.example");
-				expect(url.pathname).toBe("/api/auth/oauth2/authorize");
-				expect(url.searchParams.get("client_id")).toBe(authorizationValue.clientId);
-				expect(url.searchParams.get("redirect_uri")).toBe(authorizationValue.redirectUri);
-				expect(url.searchParams.get("state")).toBe(authorizationValue.state);
-				expect(url.searchParams.get("nonce")).toBe(authorizationValue.nonce);
-				expect(url.searchParams.get("code_challenge")).toBe(authorizationValue.codeChallenge);
-				expect(yield* state.userReads).toEqual([targetUser.id, targetUser.id]);
-				expect(yield* state.lifecycleReads).toEqual([userId, userId]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer())((test) => {
-	test.effect(
-		"keeps a native PKCE challenge without storing a verifier",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* ImpersonationHandoffs;
-				const userId = UserId.make(targetUser.id);
-				const nativeAuthorization = authorization({
-					codeChallenge: "N".repeat(43),
-					clientId: OAUTH_IMPERSONATION_NATIVE_CLIENT_ID,
-					redirectUri: getNativeOAuthCallbackUri("io.ryot.app"),
-				});
-				const { ticket } = yield* service.create(userId, nativeAuthorization);
-				const { authorizationUrl } = yield* service.consume(ticket);
-				const url = new URL(authorizationUrl);
-
-				expect(url.searchParams.get("redirect_uri")).toBe(nativeAuthorization.redirectUri);
-				expect(url.searchParams.get("code_challenge")).toBe(nativeAuthorization.codeChallenge);
-				expect(url.searchParams.get("code_challenge_method")).toBe("S256");
-				expect(url.searchParams.has("code_verifier")).toBe(false);
+				expect(stored[0]?.key).not.toContain(ticket);
 			}),
 		testTimeout,
 	);

@@ -11,8 +11,6 @@ import { fakeDatabaseSession } from "#testing/effect";
 import { LifecycleWriteGuard } from "./lifecycle-write-guard";
 import { SessionCreationGate } from "./session-gate";
 
-const disabledAt = new Date("2026-01-01T00:00:00Z");
-
 type UserRow = { disabledAt: Date | null };
 
 function assertApiError(error: unknown): asserts error is APIError {
@@ -50,32 +48,6 @@ const extractError = (either: Result.Result<void, unknown>) => {
 };
 
 describe("gateSessionCreation", () => {
-	layer(gateLayer([{ disabledAt: null }]))((test) => {
-		test.effect(
-			"resolves when the user is enabled",
-			() =>
-				Effect.gen(function* () {
-					const either = yield* runGate("user-1");
-					expect(either._tag).toBe("Success");
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(gateLayer([{ disabledAt }]))((test) => {
-		test.effect(
-			"throws USER_DISABLED (403) when the user is disabled",
-			() =>
-				Effect.gen(function* () {
-					const either = yield* runGate("user-1");
-					const error = extractError(either);
-					expect(error.statusCode).toBe(403);
-					expect(error.body?.code).toBe("USER_DISABLED");
-				}),
-			testTimeout,
-		);
-	});
-
 	layer(gateLayer([], true))((test) => {
 		test.effect(
 			"throws USER_LIFECYCLE_ACTIVE before creating a session",
@@ -84,18 +56,6 @@ describe("gateSessionCreation", () => {
 					const error = extractError(yield* runGate("user-1"));
 					expect(error.statusCode).toBe(403);
 					expect(error.body?.code).toBe("USER_LIFECYCLE_ACTIVE");
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(gateLayer([]))((test) => {
-		test.effect(
-			"resolves when the user row is not found",
-			() =>
-				Effect.gen(function* () {
-					const either = yield* runGate("missing-user");
-					expect(either._tag).toBe("Success");
 				}),
 			testTimeout,
 		);

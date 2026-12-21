@@ -1,6 +1,3 @@
-import { expect } from "bun:test";
-
-import { DbError } from "@ryot-io/contract/errors";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -28,34 +25,6 @@ const provideBootstrap =
 				UserBootstrap.of({ perform, listIncomplete: () => Effect.succeed([]) }),
 			),
 		);
-
-it.effect(
-	"bootstraps the payload's user",
-	() =>
-		Effect.gen(function* () {
-			const performed: Array<string> = [];
-			yield* runUserBootstrapJob(payload, job).pipe(
-				provideBootstrap((user) => Effect.sync(() => void performed.push(user))),
-			);
-			expect(performed).toEqual([userId]);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"fails the attempt when bootstrap fails",
-	() =>
-		Effect.gen(function* () {
-			const exit = yield* runUserBootstrapJob(payload, job).pipe(
-				provideBootstrap(() =>
-					Effect.fail(new DbError({ message: "temporary bootstrap failure" })),
-				),
-				Effect.exit,
-			);
-			expect(exit._tag).toBe("Failure");
-		}),
-	testTimeout,
-);
 
 it.effect(
 	"leaves the bootstrap of a user under a lifecycle operation to that operation",

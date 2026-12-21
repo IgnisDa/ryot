@@ -1200,7 +1200,7 @@ export const AuthMiddlewareLive = Layer.effect(
 	}),
 );
 
-export const makeAdminMiddleware = (adminAccessToken: Redacted.Redacted) => {
+const makeAdminMiddleware = (adminAccessToken: Redacted.Redacted) => {
 	const adminTokenDigest = createSha256Hasher().update(Redacted.value(adminAccessToken)).digest();
 	return {
 		adminToken: (httpEffect, { credential }: { readonly credential: Redacted.Redacted }) => {

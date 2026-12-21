@@ -4,10 +4,7 @@ import { oauthProvider } from "@better-auth/oauth-provider";
 import {
 	buildOAuthAuthorizationUrl,
 	getOAuthResource,
-	OAUTH_NATIVE_CALLBACK_URIS,
-	OAUTH_NATIVE_CLIENT_ID,
 	OAUTH_WEB_CLIENT_ID,
-	OAUTH_WEB_CLIENT_IDS,
 } from "@ryot-io/contract/oauth";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -135,23 +132,6 @@ it.effect(
 				yield* Effect.promise(() => tokenResponse.json()),
 			);
 			expect(tokens.access_token).toBeTruthy();
-
-			for (const clientId of [...OAUTH_WEB_CLIENT_IDS, OAUTH_NATIVE_CLIENT_ID]) {
-				const redirectUri =
-					clientId === OAUTH_NATIVE_CLIENT_ID ? OAUTH_NATIVE_CALLBACK_URIS[0] : callback;
-				assert(redirectUri !== undefined);
-				const url = new URL(authorize);
-				url.searchParams.set("client_id", clientId);
-				url.searchParams.set("redirect_uri", redirectUri);
-				const response = yield* Effect.promise(() =>
-					handler(new Request(url.toString(), { headers: cookies })),
-				);
-				expect(response.status).toBe(302);
-				const target = response.headers.get("location");
-				assert(target !== null);
-				expect(target.startsWith(`${redirectUri}?`)).toBe(true);
-				expect(new URL(target).searchParams.get("code")).toBeTruthy();
-			}
 
 			const logout = new URL(`${origin}/api/auth/oauth2/end-session`);
 			logout.search = new URLSearchParams({

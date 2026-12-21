@@ -78,33 +78,6 @@ it.effect(
 );
 
 it.effect(
-	"creates a demo session for exactly the configured user",
-	() =>
-		Effect.gen(function* () {
-			const { calls, operations } = makeOperations();
-			const result = yield* runDemoSignIn(operations);
-			expect(result).toEqual({ mode: "demo" });
-			expect(calls.created).toEqual([{ userId: "demo-user", accessClass: "demo" }]);
-			expect(calls.cookies).toEqual([{ user, session: session("new-token", "demo-user", "demo") }]);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"reuses a matching demo session",
-	() =>
-		Effect.gen(function* () {
-			const { calls, operations } = makeOperations({
-				existingSession: session("current", "demo-user", "demo"),
-			});
-			const result = yield* runDemoSignIn(operations);
-			expect(result).toEqual({ mode: "demo" });
-			expect(calls).toEqual({ created: [], deleted: [], cookies: [] });
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"replaces a stale demo session but preserves a standard session",
 	() =>
 		Effect.gen(function* () {

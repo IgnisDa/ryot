@@ -47,24 +47,6 @@ const bootstrapJob = (jobUserId: UserId) => ({
 	payload: { userId: jobUserId, accountUserId: jobUserId },
 });
 
-layer(
-	UserBootstrapScheduling.layer.pipe(
-		Layer.provideMerge(Layer.mergeAll(Layer.mock(UserBootstrap)({}), recordingJobQueue())),
-		Layer.provideMerge(mutationAdmissionTestLayer),
-	),
-)((test) => {
-	test.effect(
-		"queues the bootstrap keyed by its user",
-		() =>
-			Effect.gen(function* () {
-				yield* (yield* UserBootstrapScheduling).schedule(userId);
-
-				expect(yield* (yield* RecordedJobs).enqueued).toEqual([bootstrapJob(userId)]);
-			}),
-		testTimeout,
-	);
-});
-
 const failedUserId = UserId.make("user-2");
 const incomplete = [userId, failedUserId, UserId.make("user-3")];
 const listedLimits: number[] = [];

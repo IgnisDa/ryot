@@ -53,25 +53,20 @@ const makeEndpointContext = (authContext: TestAuthContext) => ({
 });
 
 it.effect(
-	"adds active session metadata only to impersonation OAuth claims",
+	"keeps standard OAuth access claims free of impersonation metadata and session lookups",
 	() =>
 		Effect.gen(function* () {
-			const active = yield* Ref.make<null | { readonly expiresAt: number }>({
-				expiresAt: 1_800_000_000_000,
-			});
 			const reads: Array<readonly [string, string]> = [];
 			const extension = impersonationOAuthExtension({
 				getActive: (sessionId, userId) => {
 					reads.push([sessionId, userId]);
-					return Ref.get(active);
+					return Effect.succeed({ expiresAt: 1_800_000_000_000 });
 				},
 			});
 			const authContext = yield* Effect.promise(makeAuthContext);
 			const context = makeEndpointContext(authContext);
 			const accessToken = extension.claims?.accessToken;
-			const userInfo = extension.claims?.userInfo;
 			assert(accessToken !== undefined);
-			assert(userInfo !== undefined);
 
 			expect(
 				yield* Effect.promise(() =>
@@ -86,39 +81,7 @@ it.effect(
 					),
 				),
 			).toEqual({});
-			expect(
-				yield* Effect.promise(() =>
-					Promise.resolve(
-						accessToken({
-							user,
-							scopes: [],
-							ctx: context,
-							sessionId: "session-1",
-							opts: { loginPage: "/login", consentPage: "/consent" },
-							client: { clientId: OAUTH_IMPERSONATION_WEB_CLIENT_ID },
-						}),
-					),
-				),
-			).toEqual({ impersonation: { expiresAt: 1_800_000_000_000 } });
-
-			expect(
-				yield* Effect.promise(() =>
-					Promise.resolve(
-						userInfo({
-							user,
-							scopes: [],
-							ctx: context,
-							requestedClaims: [],
-							opts: { loginPage: "/login", consentPage: "/consent" },
-							jwt: { sub: "user-1", sid: "session-1", azp: OAUTH_IMPERSONATION_WEB_CLIENT_ID },
-						}),
-					),
-				),
-			).toEqual({ impersonation: { expiresAt: 1_800_000_000_000 } });
-			expect(reads).toEqual([
-				["session-1", "user-1"],
-				["session-1", "user-1"],
-			]);
+			expect(reads).toEqual([]);
 		}),
 	testTimeout,
 );

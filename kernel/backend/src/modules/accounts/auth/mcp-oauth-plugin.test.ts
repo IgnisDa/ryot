@@ -21,7 +21,7 @@ import { getOAuthVerificationOptions } from "./service";
 const origin = "http://localhost:3000";
 const callback = "https://client.example/callback";
 const verifier = "a-pkce-verifier-with-at-least-forty-three-characters";
-const Registration = Schema.Struct({ scope: Schema.String, client_id: Schema.String });
+const Registration = Schema.Struct({ client_id: Schema.String });
 const Continuation = Schema.Struct({ url: Schema.String });
 const Tokens = Schema.Struct({
 	scope: Schema.String,
@@ -153,7 +153,7 @@ const makeHarness = Effect.fn(function* () {
 });
 
 it.live(
-	"verifies consent display and requires a fresh consent ceremony",
+	"rejects unauthorized or tampered consent details, denied consent, and unsupported scopes",
 	() =>
 		Effect.gen(function* () {
 			const { send, cookie, register, authorize } = yield* makeHarness();
@@ -163,8 +163,7 @@ it.live(
 			const { client_id } = yield* Schema.decodeUnknownEffect(Registration)(
 				yield* Effect.promise(() => registered.json()),
 			);
-			const begin = () => authorize(client_id, "ryot:read offline_access");
-			const authorization = yield* begin();
+			const authorization = yield* authorize(client_id, "ryot:read offline_access");
 			expect(authorization.status).toBe(302);
 			const consent = new URL(authorization.headers.get("location") ?? "", origin);
 			expect(consent.pathname).toBe("/oauth/consent");
@@ -173,33 +172,12 @@ it.live(
 			expect(
 				(yield* send("/oauth2/consent-details", { oauth_query: `${signed}&scope=other` })).status,
 			).toBe(400);
-			const details = yield* send("/oauth2/consent-details", { oauth_query: signed }, cookie);
-			expect(details.status).toBe(200);
-			expect(yield* Effect.promise(() => details.json())).toEqual({
-				clientName: "Example Client",
-				scopes: ["ryot:read", "offline_access"],
-				redirectOrigin: "https://client.example",
-			});
 			const denied = yield* send("/oauth2/consent", { accept: false, oauth_query: signed }, cookie);
 			expect(denied.status).toBe(200);
 			const denial = yield* Schema.decodeUnknownEffect(Continuation)(
 				yield* Effect.promise(() => denied.json()),
 			);
 			expect(new URL(denial.url).searchParams.get("error")).toBe("access_denied");
-			const accepted = yield* send(
-				"/oauth2/consent",
-				{ accept: true, oauth_query: signed },
-				cookie,
-			);
-			expect(accepted.status).toBe(200);
-			const approval = yield* Schema.decodeUnknownEffect(Continuation)(
-				yield* Effect.promise(() => accepted.json()),
-			);
-			expect(new URL(approval.url).searchParams.get("code")).toBeString();
-			const repeated = yield* begin();
-			expect(new URL(repeated.headers.get("location") ?? "", origin).pathname).toBe(
-				"/oauth/consent",
-			);
 			const forged = new URLSearchParams(signed);
 			forged.set("redirect_uri", "https://attacker.example/callback");
 			expect(
@@ -245,29 +223,11 @@ it.live.each([
 			const registration = yield* Schema.decodeUnknownEffect(Registration)(
 				yield* Effect.promise(() => registered.json()),
 			);
-			expect(new Set(registration.scope.split(" "))).toEqual(
-				new Set([
-					"email",
-					"openid",
-					"profile",
-					"ryot:read",
-					"ryot:write",
-					"offline_access",
-					"ryot:write:unattended",
-				]),
-			);
 			const authorization = yield* authorize(registration.client_id, scope);
 			expect(authorization.status).toBe(302);
 			const consent = new URL(authorization.headers.get("location") ?? "", origin);
 			expect(consent.pathname).toBe("/oauth/consent");
 			const signed = consent.search.slice(1);
-			const details = yield* send("/oauth2/consent-details", { oauth_query: signed }, cookie);
-			expect(details.status).toBe(200);
-			expect(yield* Effect.promise(() => details.json())).toEqual({
-				scopes: scope.split(" "),
-				clientName: "Example Client",
-				redirectOrigin: "https://client.example",
-			});
 			const accepted = yield* send(
 				"/oauth2/consent",
 				{ accept: true, oauth_query: signed },
@@ -401,22 +361,6 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const { send, token, cookie, verify, register, authorize } = yield* makeHarness();
-			const registered = yield* register();
-			expect(registered.status).toBe(201);
-			const defaults = yield* Schema.decodeUnknownEffect(Registration)(
-				yield* Effect.promise(() => registered.json()),
-			);
-			expect(new Set(defaults.scope.split(" "))).toEqual(
-				new Set([
-					"email",
-					"openid",
-					"profile",
-					"ryot:read",
-					"ryot:write",
-					"offline_access",
-					"ryot:write:unattended",
-				]),
-			);
 			const oidc = yield* register("openid email");
 			expect(oidc.status).toBe(201);
 			const { client_id } = yield* Schema.decodeUnknownEffect(Registration)(

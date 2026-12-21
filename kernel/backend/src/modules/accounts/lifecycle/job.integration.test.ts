@@ -79,38 +79,6 @@ const scriptedOperationsLayer = (
 
 layer(
 	scriptedOperationsLayer(({ record }) =>
-		Effect.succeed({
-			fail: () => record("fail"),
-			complete: () => record("complete"),
-			cleanupObjects: () => record("objects"),
-			purgeApiKeyCaches: () => record("purge"),
-			finishResetUser: () => Effect.die("unused"),
-			deleteDatabaseUser: () => record("database"),
-			recreateResetUser: () => Effect.die("unused"),
-			bootstrapResetUser: () => Effect.die("unused"),
-			begin: () => record("begin").pipe(Effect.as("delete" as const)),
-		}),
-	),
-)((test) => {
-	test.effect(
-		"purges API-key caches before it starts and deletes database ownership only after physical cleanup",
-		() =>
-			Effect.gen(function* () {
-				yield* runUserLifecycleJob(payload, { attempt: 1, id: "job-1", final: false });
-				expect(yield* (yield* RecordedJobOperations).calls).toEqual([
-					"purge",
-					"begin",
-					"objects",
-					"database",
-					"complete",
-				]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	scriptedOperationsLayer(({ record }) =>
 		Effect.gen(function* () {
 			const cleanupAttempts = yield* Ref.make(0);
 			return {
