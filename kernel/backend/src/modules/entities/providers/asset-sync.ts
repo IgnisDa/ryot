@@ -13,17 +13,20 @@ import { EntitiesRepository } from "#modules/entities/repository";
 import { publishEntityUpdated } from "#modules/live-updates/publish";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import type { CronTask } from "#modules/scheduler/types";
+import { registerSandboxJobHandler } from "#modules/scripts/executions/calls";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
+import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
-import { registerJobHandler } from "#platform/jobs/worker";
 
 import { ProviderAssetRepository } from "./asset-repository";
 import { consumeProviderInventory } from "./inventory";
 
+// Each frequent tick tops the queue up to enough syncs to keep every sandbox slot busy until the next tick.
+const backfillDepthPerSlot = 500;
+
 const ProviderAssetJob = makeJobKind("provider-asset-sync", {
-	concurrency: 2,
 	maxAttempts: 3,
 	payload: Schema.Struct({
 		entityId: EntityId,
@@ -43,6 +46,7 @@ export class ProviderAssetAdmission extends Context.Service<ProviderAssetAdmissi
 			const repository = yield* ProviderAssetRepository;
 			const queue = yield* JobQueue;
 			const session = yield* DatabaseSession;
+			const config = yield* AppConfig;
 
 			const request = Effect.fnUntraced(function* (
 				target: Omit<typeof ProviderAssetJob.payload.Type, "requestId">,
@@ -104,7 +108,12 @@ export class ProviderAssetAdmission extends Context.Service<ProviderAssetAdmissi
 			const backfill = (cause: string) =>
 				session.transaction(
 					Effect.gen(function* () {
-						const entries = yield* repository.backfillTargets(100);
+						const pending = yield* repository.pendingJobs(ProviderAssetJob.name);
+						const limit = config.sandbox.plan.slots * backfillDepthPerSlot - pending;
+						if (limit <= 0) {
+							return;
+						}
+						const entries = yield* repository.backfillTargets(limit);
 						for (const { id, userId } of entries) {
 							const ownerId = userId === null ? null : UserId.make(userId);
 							yield* request(
@@ -243,7 +252,7 @@ const synchronizeAssets = Effect.fnUntraced(function* (
 	return yield* Effect.void;
 });
 
-export const ProviderAssetJobLive = registerJobHandler(ProviderAssetJob, (payload, job) =>
+export const ProviderAssetJobLive = registerSandboxJobHandler(ProviderAssetJob, (payload, job) =>
 	synchronizeAssets(payload, job.attempt),
 ).pipe(Layer.provide(ProviderAssetRepository.layer));
 

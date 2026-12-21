@@ -26,6 +26,7 @@ import { JobHandlers } from "#platform/jobs/worker";
 import { entity } from "#schema/tables/entities";
 import { job } from "#schema/tables/jobs";
 import { entityProviderAsset, entityProviderAssetSync } from "#schema/tables/provider-assets";
+import { makeAppConfigLayer } from "#testing/effect";
 
 import { ProviderAssetAdmission, ProviderAssetJobLive } from "./asset-sync";
 
@@ -93,7 +94,11 @@ const sandbox = Layer.unwrap(
 const services = Layer.mergeAll(
 	ProviderAssetAdmission.layer.pipe(Layer.provide(JobQueue.layer)),
 	ProviderAssetJobLive.pipe(Layer.provide(Layer.mergeAll(EntitiesRepositoryLive, sandbox))),
-).pipe(Layer.provideMerge(JobHandlers.layer), Layer.provideMerge(revisionDatabaseLayer));
+).pipe(
+	Layer.provide(makeAppConfigLayer()),
+	Layer.provideMerge(JobHandlers.layer),
+	Layer.provideMerge(revisionDatabaseLayer),
+);
 
 layer(services)((test) => {
 	test.effect(

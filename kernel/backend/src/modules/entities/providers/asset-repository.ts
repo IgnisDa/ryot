@@ -1,9 +1,10 @@
 import type { ProviderAsset } from "@ryot-io/contract/modules/assets/schemas";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
 import { entity } from "#schema/tables/entities";
+import { job } from "#schema/tables/jobs";
 import {
 	entityProviderAsset as assets,
 	entityProviderAssetSync as sync,
@@ -55,6 +56,16 @@ export class ProviderAssetRepository extends Context.Service<ProviderAssetReposi
 						)
 						.pipe(Effect.asVoid),
 				);
+
+			const pendingJobs = (kind: string) =>
+				session
+					.run((db) =>
+						db
+							.select({ total: count() })
+							.from(job)
+							.where(and(eq(job.kind, kind), inArray(job.status, ["queued", "running"]))),
+					)
+					.pipe(Effect.map(([row]) => row?.total ?? 0));
 
 			const backfillTargets = (limit: number) =>
 				session.run((db) =>
@@ -195,6 +206,7 @@ export class ProviderAssetRepository extends Context.Service<ProviderAssetReposi
 				publish,
 				request,
 				writePage,
+				pendingJobs,
 				declaredIds,
 				ownsRequest,
 				hasPublished,
