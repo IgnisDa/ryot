@@ -396,24 +396,32 @@ const makeTokenService = (
 		});
 	});
 
+	const logoutWeb = (origin: ServerOrigin, clearAuthorization: boolean) => {
+		const record = authorization.forServer(origin);
+		return record.mutex.withPermit(
+			Effect.gen(function* () {
+				const session = record.current.browser;
+				const url =
+					session === null
+						? null
+						: yield* browser.logout(origin, session.session).pipe(Effect.mapError(requestFailed));
+				yield* storage.clearPending(origin);
+				// Keep the current login mounted until AuthService navigates to the end-session URL,
+				// otherwise router invalidation redirects the active tab to /auth before logout completes.
+				if (clearAuthorization || url === null) {
+					record.replace(null);
+				}
+				return url;
+			}),
+		);
+	};
+
 	const logout = Effect.fn("OAuthTokenService.logout")(function* (
 		origin: ServerOrigin,
 		postLogoutRedirectUri: string,
 	) {
 		if (web) {
-			const record = authorization.forServer(origin);
-			return yield* record.mutex.withPermit(
-				Effect.gen(function* () {
-					const session = record.current.browser;
-					const url =
-						session === null
-							? null
-							: yield* browser.logout(origin, session.session).pipe(Effect.mapError(requestFailed));
-					record.replace(null);
-					yield* storage.clearPending(origin);
-					return url;
-				}),
-			);
+			return yield* logoutWeb(origin, false);
 		}
 		const originating = yield* load(origin);
 		const clearLocal = Effect.gen(function* () {
@@ -475,7 +483,7 @@ const makeTokenService = (
 		completeAuthorization,
 		clear: (origin) =>
 			web
-				? logout(origin, "").pipe(Effect.ignore)
+				? logoutWeb(origin, true).pipe(Effect.ignore)
 				: Effect.all([clearTokens(origin).pipe(Effect.ignore), storage.clearPending(origin)], {
 						discard: true,
 					}),
