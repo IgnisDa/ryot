@@ -44,7 +44,7 @@ import { Clock, DateTime, Duration, Effect, Result, Schema } from "effect";
 import type { HttpClient } from "effect/http";
 
 import type { Client } from "~/fixtures/kernel/auth";
-import { listEventsForEntity, waitForEventProjections } from "~/fixtures/kernel/events";
+import { listEventsForEntity } from "~/fixtures/kernel/events";
 import { executeRyotQL, executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
 import { fitnessRecipes, workoutReference } from "~/fixtures/plugins/fitness";
 import {
@@ -595,13 +595,13 @@ describe("library check", () => {
 					const timed = <A, E, R>(label: string, action: Effect.Effect<A, E, R>) =>
 						Effect.gen(function* () {
 							const startedAt = yield* Clock.currentTimeMillis;
-							yield* action;
+							const result = yield* action;
 							yield* appendReport(OUT, {
 								round,
 								write: label,
 								ms: (yield* Clock.currentTimeMillis) - startedAt,
 							});
-							yield* waitForEventProjections(client);
+							return result;
 						});
 					yield* timed(
 						"progress-complete",

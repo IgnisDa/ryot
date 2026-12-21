@@ -676,8 +676,8 @@ record the sheet also shows the episode picker, prefilled with the current episo
 daily watches in an episodic summary carry no record IDs and are edited from complete history.
 Collection, library, and synced list-state rows have no menu.
 
-The history fold reconciles automatic completions in a background job after creation, edits and
-deletions. Full-progress corrections can create, move or remove their derived completion,
+History creation, edits and deletions reconcile automatic completions through the fold, which runs
+right after the write. Full-progress corrections can create, move or remove their derived completion,
 and episode corrections reconcile the affected parent and later cycles. Explicit completions are never
 removed by inference; editing an automatic completion makes it explicit, and deleting one suppresses
 its occurrence without deleting the supporting history, though a later independent repeat completes
@@ -887,11 +887,12 @@ unless the title completes anew, and is `waiting` while its closing source is in
 
 **Progress completions.** The value keeps a progress occurrence only while a writer has deleted
 (`suppressed`) or edited (`overridden`) its completion. Each progress event's consumption projection
-records the title and the completion the fold last wrote from it. The fold commits that record with
-the completion and reads it on subsequent runs. A deleted completion stays suppressed and an edited
-completion becomes explicit even when the progress changes before the same fold run. An untouched
-completion follows changes to its progress. A record for another title counts only when that title's
-value was merged into this one. Restore rebuilds projections from the restored history.
+records, as `completion`, the completion the fold last wrote from it (the title, the progress revision
+and whether it is silent); the fold returns that record with the completion, so both commit together,
+and every history read returns it. While the source still reaches its total, a recorded completion that
+is gone stays suppressed, and one edited while its source is unchanged becomes explicit; a changed
+source writes it again. A record for another title counts only when that title's value was merged or
+restored into this one. Projections are not backed up, so a restore compares completions afresh.
 
 **Replays and refreshes.** A change to a declared title property replays the title for every user, and
 one to an episode replays the titles of the users with events on it; other content changes fold nothing.
@@ -917,8 +918,9 @@ reads the whole history; `backend/fold/incremental.ts` handles a change list wit
 
 Review, list-state and other non-consumption changes need no history work; links refresh on every run.
 Completion time follows the closing coverage event, and consumption sources are the deduplicated union
-of the sources of the episodes its cycle completed. While the fold job runs, the previous values
-stay visible with a pending status. The page refreshes when processing finishes.
+of the sources of the episodes its cycle completed. A fold runs right after the write that caused it;
+if it cannot finish, the write stands, a `fold` job takes over, and the previous values stay visible
+as pending until it succeeds.
 
 100% progress completes other flat media. Anime/Manga complete when a progress event's
 position reaches the total of its basis, in the same unit (episodes, chapters or volumes), or its

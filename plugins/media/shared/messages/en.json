@@ -1874,6 +1874,7 @@
 	"property.source-link": "Source link",
 	"property.source-percent": "Source percent",
 	"property.source-position": "Source position",
+	"property.source-revision": "Import version",
 	"property.source-run": "Import",
 	"property.source-unit": "Source unit",
 	"property.source-updated-at": "Source updated at",

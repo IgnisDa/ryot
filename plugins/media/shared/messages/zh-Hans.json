@@ -968,6 +968,7 @@
 	"property.source-link": "来源链接",
 	"property.source-percent": "来源百分比",
 	"property.source-position": "来源位置",
+	"property.source-revision": "导入版本",
 	"property.source-run": "导入",
 	"property.source-unit": "来源单位",
 	"property.source-updated-at": "来源更新时间",

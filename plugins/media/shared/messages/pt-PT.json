@@ -968,6 +968,7 @@
 	"property.source-link": "Link de origem",
 	"property.source-percent": "Percentagem de origem",
 	"property.source-position": "Posição de origem",
+	"property.source-revision": "Versão importada",
 	"property.source-run": "Importação",
 	"property.source-unit": "Unidade de origem",
 	"property.source-updated-at": "Origem atualizada em",

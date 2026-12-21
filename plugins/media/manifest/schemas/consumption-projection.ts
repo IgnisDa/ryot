@@ -40,20 +40,21 @@ const propertiesSchema: AuthoredPropertySchema = {
 			label: catalogMessage("property.automatic-completion"),
 			description: "The automatic completion the fold last wrote from this progress",
 			properties: {
+				silent: boolean(
+					catalogMessage("property.silent-history-correction"),
+					"Silent history correction",
+				),
 				subject: {
 					type: "string",
 					validation: { required: true },
 					label: catalogMessage("property.folded-title"),
 					description: "Title whose history the completion was written for",
 				},
-				written: {
-					type: "object",
-					properties: {},
-					unknownKeys: "passthrough",
-					validation: { required: true },
-					label: catalogMessage("property.automatic-completion"),
-					description:
-						"Event snapshot used to distinguish a manual correction from a progress change",
+				revision: {
+					type: "integer",
+					validation: { minimum: 0, required: true },
+					label: catalogMessage("property.source-revision"),
+					description: "Progress revision the completion was written from",
 				},
 			},
 		},

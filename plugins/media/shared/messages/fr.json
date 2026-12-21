@@ -923,6 +923,7 @@
 	"property.source-link": "Lien source",
 	"property.source-percent": "Pourcentage source",
 	"property.source-position": "Position source",
+	"property.source-revision": "Version importée",
 	"property.source-run": "Import",
 	"property.source-unit": "Unité source",
 	"property.source-updated-at": "Date de mise à jour de la source",

@@ -19,8 +19,17 @@ import {
 	isExplicitCompletion,
 	type ProgressCompletion,
 	sourceRunOf,
-	WrittenOutput,
 } from "./events";
+
+const WrittenOutput = Schema.Struct({
+	entityId: Schema.String,
+	orderKey: Schema.String,
+	occurredAt: Schema.String,
+	orderCreatedAt: Schema.String,
+	sessionEntityId: Schema.NullOr(Schema.String),
+	properties: Schema.Record(Schema.String, Schema.Json),
+});
+type WrittenOutput = typeof WrittenOutput.Type;
 
 /**
  * A coverage occurrence keeps what it last wrote, so a replay tells a writer's edit or deletion of its
@@ -236,12 +245,14 @@ const silentOf = (completion: undefined | FoldEvent) => {
 /**
  * Derives a subject's automatic completions from its history and its previous fold value. Progress
  * that reaches its total completes its item; complete coverage of an episodic subject's required
- * episodes completes the subject. The previous output lets edits become explicit and deletions stay
- * suppressed even if the progress source changed in the same replay. A stored coverage completion
- * is restored at the first episode completion of a cycle that holds its closing source and has
- * completed as many episodes as it required, so a replay of the fold's own output changes nothing.
- * A new one needs a closing completion later than every one the previous fold counted, or a subject
- * that just became terminal: an inventory change alone completes nothing.
+ * episodes completes the subject. The completion a progress source's projection records tells what
+ * became of the one the fold wrote from it: a deleted completion stays suppressed, one edited while
+ * its source is unchanged becomes explicit, keeping its order, and a changed source writes its
+ * completion again. A stored coverage completion is restored at the first episode completion of a
+ * cycle that holds its closing source and has completed as many episodes as it required, so a replay
+ * of the fold's own output changes nothing. A new one needs a closing completion later than every
+ * one the previous fold counted, or a subject that just became terminal: an inventory change alone
+ * completes nothing.
  */
 export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: {
 	readonly subject: HistorySubject;
@@ -277,23 +288,11 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 	const changes: Array<EventChange> = [];
 	const sorted = [...input.events].sort(compareHistory);
 	const previous = new Map(input.previous.occurrences.map((value) => [value.key, value]));
-	const progress = sorted.filter(({ eventSchemaSlug }) => eventSchemaSlug === "progress");
-	const progressIds = new Set(progress.map(({ id }) => id));
-	const progressSourcesByOrder = new Map(
-		progress.map((event) => [`${time(event.orderCreatedAt)}:${event.orderKey}~complete`, event.id]),
-	);
 	const outputs = new Map<string, FoldEvent>();
 	for (const event of sorted) {
 		const key = completionKeyOf(event);
 		if (key !== undefined) {
-			const renamed = renamedKey(key, renameId);
-			const sourceId = progressSourceOf(renamed);
-			// A restored active progress completion can still name its archived source ID.
-			const restored =
-				sourceId !== undefined && !progressIds.has(sourceId)
-					? progressSourcesByOrder.get(`${time(event.orderCreatedAt)}:${event.orderKey}`)
-					: undefined;
-			outputs.set(restored === undefined ? renamed : `${progressKeyPrefix}${restored}`, event);
+			outputs.set(renamedKey(key, renameId), event);
 		}
 	}
 	const overridden = new Set<string>();
@@ -318,32 +317,29 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 			override(value, actual);
 		}
 	}
-	for (const source of progress) {
+	// A progress completion that differs from what its unchanged source writes was edited by a writer.
+	for (const source of sorted) {
 		const key = `${progressKeyPrefix}${source.id}`;
 		const record = recordOf(source);
-		if (record === undefined || previous.has(key)) {
-			continue;
-		}
-		const output = record.written;
 		const actual = outputs.get(key);
-		const occurrence = {
-			key,
-			written: null,
-			rule: "progress",
-			status: "suppressed",
-			sourceEventId: source.id,
-			silent: output.properties["completionSilent"] === true,
-		} satisfies Occurrence;
-		if (actual === undefined) {
-			previous.set(key, occurrence);
-		} else if (
-			!jsonValueEquals(written(actual), {
-				...output,
-				entityId: renameId(output.entityId),
-				sessionEntityId: output.sessionEntityId === null ? null : renameId(output.sessionEntityId),
-			})
+		if (
+			source.eventSchemaSlug === "progress" &&
+			record?.revision === source.revision &&
+			actual !== undefined &&
+			!previous.has(key) &&
+			!jsonValueEquals(written(actual), progressCompletion(source, key, record.silent))
 		) {
-			override(occurrence, actual);
+			override(
+				{
+					key,
+					written: null,
+					rule: "progress",
+					status: "overridden",
+					silent: record.silent,
+					sourceEventId: source.id,
+				},
+				actual,
+			);
 		}
 	}
 	const history = sorted.map((event) => {
@@ -361,7 +357,10 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 	const progressOccurrences: Array<Occurrence> = [];
 	const progressFull: Array<FoldEvent> = [];
 	const progressSources = new Map<string, FoldEvent>();
-	for (const source of progress) {
+	for (const source of history) {
+		if (source.eventSchemaSlug !== "progress") {
+			continue;
+		}
 		const key = `${progressKeyPrefix}${source.id}`;
 		const prior = previous.get(key);
 		const actual = outputs.get(key);
@@ -401,13 +400,16 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 		}
 		progressFull.push(source);
 		progressSources.set(key, source);
+		const status = statusOf(prior);
+		const record = recordOf(source);
 		const occurrence: Occurrence = {
 			key,
 			written: null,
 			rule: "progress",
-			status: statusOf(prior),
 			sourceEventId: source.id,
-			silent: prior?.silent ?? silentOf(actual) ?? source.revision !== 0,
+			silent: prior?.silent ?? record?.silent ?? silentOf(actual) ?? source.revision !== 0,
+			status:
+				status === "active" && actual === undefined && record !== undefined ? "suppressed" : status,
 		};
 		progressOccurrences.push(occurrence);
 		if (occurrence.status === "active") {
@@ -623,18 +625,6 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 				value.status === "active" || value.status === "suppressed" ? [value.sourceEventId] : [],
 			),
 		),
-		records: new Map(
-			desired.flatMap(({ anchor, output, occurrence }) =>
-				occurrence.rule === "progress"
-					? [
-							[
-								anchor.id,
-								{ written: output, subject: input.subject.id } satisfies ProgressCompletion,
-							] as const,
-						]
-					: [],
-			),
-		),
 		value: {
 			occurrences: sortedOccurrences([...occurrences, ...exceptions, ...kept]),
 			...(input.subject.episodic
@@ -645,6 +635,22 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 					}
 				: {}),
 		} satisfies MediaFoldValue,
+		records: new Map(
+			desired.flatMap(({ anchor, occurrence }) =>
+				occurrence.rule === "progress"
+					? [
+							[
+								anchor.id,
+								{
+									revision: anchor.revision,
+									silent: occurrence.silent,
+									subject: input.subject.id,
+								} satisfies ProgressCompletion,
+							] as const,
+						]
+					: [],
+			),
+		),
 		automatic: new Map(
 			desired.flatMap((value) => {
 				const actual = outputs.get(value.occurrence.key);

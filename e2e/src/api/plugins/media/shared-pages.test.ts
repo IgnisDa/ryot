@@ -10,7 +10,6 @@ import {
 	getApiClient,
 	uploadPermanentAsset,
 } from "~/fixtures/kernel";
-import { waitForEventProjections } from "~/fixtures/kernel/events";
 import { invokeOperation } from "~/fixtures/kernel/operations";
 import {
 	asText,
@@ -297,7 +296,6 @@ it.live("starts a page only from what the library holds, and copies it without i
 				],
 			}),
 		);
-		yield* waitForEventProjections(client);
 		const reference = requirePresent(
 			(yield* suggested).find(({ kind }) => kind === "plugin"),
 			"Missing starting point",
