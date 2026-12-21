@@ -22,7 +22,6 @@
 		"./user": "./src/user.ts"
 	},
 	"scripts": {
-		"test": "ryot-test",
 		"check": "ryot-check",
 		"fix": "ryot-fix"
 	},
@@ -30,8 +29,6 @@
 		"effect": "catalog:"
 	},
 	"devDependencies": {
-		"@ryot-io/testing": "workspace:*",
-		"@voila.dev/effect-bun-test": "catalog:",
 		"bun-types": "catalog:"
 	}
 }

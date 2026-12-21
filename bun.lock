@@ -501,8 +501,6 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@ryot-io/testing": "workspace:*",
-        "@voila.dev/effect-bun-test": "catalog:",
         "bun-types": "catalog:",
       },
     },

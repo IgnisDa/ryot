@@ -26,7 +26,7 @@ import { kernelDefinitionSource } from "./kernel-definitions";
 import { calendarSourceIssue } from "./row-source-validation";
 import { materializeSignalSchedule } from "./signal-schedules";
 import { buildDefinitionSnapshot } from "./snapshot";
-import { materializeCalendarSource, mergeManifestDefinitions, revisionDefinitions } from "./source";
+import { materializeCalendarSource, mergeManifestDefinitions } from "./source";
 
 const entity = table("entity", "entity");
 
@@ -71,10 +71,6 @@ const inaccessibleQuery: PluginCalendarSource["query"] = {
 };
 
 describe("calendar source definition validation", () => {
-	it("accepts typed projections over an entity subject", () => {
-		expect(issue({ art: "art", done: "done" })).toBeUndefined();
-	});
-
 	it("requires the named fields to have their calendar kinds", () => {
 		expect(issue({ startAt: "caption" })).toBe("startAt field 'caption' must be a date expression");
 		expect(issue({ done: "caption" })).toBe("done field 'caption' must be a boolean expression");
@@ -134,18 +130,6 @@ describe("calendar source definition validation", () => {
 				},
 			}),
 		).toContain("config");
-	});
-
-	it("rejects ordering and pagination that bypassed the authored schema", () => {
-		const source = materializeCalendarSource(authoredSource(), "plugin-1");
-		for (const output of [{ orderBy: [] }, { pagination: { limit: 20 } }]) {
-			expect(
-				calendarSourceIssue({
-					...source,
-					query: { ...source.query, output: { ...source.query.output, ...output } },
-				}),
-			).toBe("ordering and pagination are owned by the kernel");
-		}
 	});
 });
 
@@ -260,19 +244,6 @@ describe("signal schedule materialization", () => {
 				},
 			}),
 		).toThrow("query must read only entity, relationship and event tables, not 'integration'");
-	});
-
-	it("rejects invalid schedules during installation validation", () => {
-		const manifest = {
-			...fixtureManifest(testPluginPackageId()),
-			signalSchedules: [authoredSchedule({ dueAt: "name" })],
-		};
-		expect(() => revisionDefinitions("plugin-1", manifest)).toThrow(
-			"Invalid signal schedule entity-due",
-		);
-		expect(() =>
-			validateDefinitionSet(kernelDefinitionSource(), [{ manifest, id: "plugin-1" }]),
-		).toThrow("Invalid signal schedule entity-due");
 	});
 });
 

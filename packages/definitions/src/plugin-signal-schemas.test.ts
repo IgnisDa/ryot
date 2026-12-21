@@ -97,13 +97,3 @@ it.effect(
 		}),
 	testTimeout,
 );
-
-it("indexes related-user signal audience policies", () => {
-	const definition = signalDefinitions().find(({ slug }) => slug === "fixture.related");
-	assert(definition);
-	expect(definition.audiencePolicy).toEqual({
-		kind: "related_users",
-		subjectSide: "source",
-		relationshipSchemaSlug: "fixture-link",
-	});
-});

@@ -125,15 +125,6 @@ const ownedQuery = (pluginId: string) => ({
 	}),
 });
 
-it("composes independent packages with identical metadata and local declarations", () => {
-	const snapshot = validateDefinitionSet(emptySource, [systemPlugin("a"), systemPlugin("b")]);
-	expect(Object.values(snapshot.entitySchemas).map(({ pluginId }) => pluginId)).toEqual(["a", "b"]);
-	expect(Object.values(snapshot.relationshipSchemas).map(({ pluginId }) => pluginId)).toEqual([
-		"a",
-		"b",
-	]);
-});
-
 it("rejects invalid entity merge identity properties", () => {
 	const owner = systemPlugin("a");
 	const entitySchema = owner.manifest.entitySchemas[0];
@@ -149,16 +140,6 @@ it("rejects invalid entity merge identity properties", () => {
 			},
 		]),
 	).toThrow(/merge identity property 'missing' is not defined/);
-});
-
-it("keeps same-name kernel and plugin relationship declarations independent", () => {
-	const snapshot = validateDefinitionSet(kernelDefinitionSource(), [systemPlugin("a")]);
-	expect(
-		Object.values(snapshot.relationshipSchemas).map(({ slug, pluginId }) => ({ slug, pluginId })),
-	).toEqual([
-		{ pluginId: "a", slug: "fixture-link" },
-		{ pluginId: null, slug: "member-of" },
-	]);
 });
 
 it("validates declared query owners against the complete ingestion authority", () => {

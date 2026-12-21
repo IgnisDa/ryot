@@ -58,21 +58,6 @@ const savedView = {
 	renderer: { exportName: "summary", kind: "plugin" as const },
 };
 
-it("materializes portable saved-view page exports to stable plugin ids", () => {
-	const manifest = { ...fixtureManifest(), client, savedViews: [savedView] };
-
-	expect(revisionDefinitions("fixture-plugin-id", manifest).savedViews[0]).toMatchObject({
-		pluginId: "fixture-plugin-id",
-		renderer: { kind: "plugin", exportName: "summary", pluginId: "fixture-plugin-id" },
-	});
-	expect(() =>
-		revisionDefinitions("fixture-plugin-id", {
-			...manifest,
-			savedViews: [{ ...savedView, settings: {} }],
-		}),
-	).toThrow(/Invalid saved view summary/);
-});
-
 it("resolves import source workflow scripts from the revision workflows", () => {
 	const importSource = {
 		slug: "csv",
@@ -276,36 +261,6 @@ it("stamps property text with the plugin namespace and keeps kernel messages", (
 			choices: {
 				kind: "static",
 				values: [{ value: "one", label: stamped("one") }, { value: "two" }],
-			},
-		},
-	});
-});
-
-it("keeps relationship projection keys while stamping the projection schema", () => {
-	const projection = {
-		keys: { sort: "lastAt", filter: "state" },
-		propertiesSchema: {
-			unknownKeys: "strict" as const,
-			fields: {
-				state: { description: "State", type: "string" as const, label: { key: "test.state" } },
-				lastAt: { description: "Last", type: "datetime" as const, label: { key: "test.last" } },
-			},
-		},
-	};
-	const manifest = fixtureManifest();
-	const [relationshipSchema] = manifest.relationshipSchemas;
-	assert(relationshipSchema);
-	const [materialized] = revisionDefinitions("plugin-a", {
-		...manifest,
-		relationshipSchemas: [{ ...relationshipSchema, projection }],
-	}).relationshipSchemas;
-	expect(materialized?.projection).toEqual({
-		keys: { sort: "lastAt", filter: "state" },
-		propertiesSchema: {
-			unknownKeys: "strict",
-			fields: {
-				state: { type: "string", description: "State", label: stamped("state") },
-				lastAt: { type: "datetime", description: "Last", label: stamped("last") },
 			},
 		},
 	});

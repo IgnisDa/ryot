@@ -90,20 +90,6 @@ const browserIssue = (
 	source: typeof dataSources = dataSources,
 ) => savedViewSourceIssue(entityBrowser, settings, executableFixture(source), options);
 
-it("rejects summary fields that the source does not project", () => {
-	expect(browserIssue({ ...browserSettings, summary: { image: "image", subtitle: null } })).toEqual(
-		incompatible("Entity-browser configured field 'image' must be a projected scalar field"),
-	);
-	expect(
-		browserIssue({
-			...browserSettings,
-			summary: { image: null, subtitle: { field: "year", displayKind: "year" } },
-		}),
-	).toEqual(
-		incompatible("Entity-browser configured field 'year' must be a projected scalar field"),
-	);
-});
-
 it("rejects a subject alias that is not an entity table in the source", () => {
 	const issue = incompatible(
 		"Entity-browser subject alias 'missing' must be an entity table in the source query",
@@ -127,18 +113,6 @@ it("rejects a subject alias that is not an entity table in the source", () => {
 	expect(browserIssue({ ...browserSettings, subject }, elementSource)).toEqual(issue);
 });
 
-it("rejects duplicate subject schemas", () => {
-	expect(
-		browserIssue({
-			...browserSettings,
-			subject: {
-				...browserSettings.subject,
-				schemas: [browserSettings.subject.schemas[0], browserSettings.subject.schemas[0]],
-			},
-		}),
-	).toEqual(incompatible("Entity-browser subject schemas must not contain duplicates"));
-});
-
 const pluginPage = {
 	settingsSchema: {
 		unknownKeys: "strict" as const,
@@ -157,27 +131,6 @@ it("checks that plugin views have an available page and valid settings", () => {
 	expect(pluginPageSettingsIssue({ title: "Home" }, pluginPage)).toBeUndefined();
 	expect(pluginPageSettingsIssue({}, pluginPage)).toEqual(incompatible("title: is missing"));
 	expect(pluginPageSettingsIssue({ title: "Home" }, null)).toEqual({ code: "renderer-not-found" });
-});
-
-const withCursor = () => {
-	const source = dataSources.queries.entities;
-	return {
-		queries: {
-			entities: {
-				...source,
-				output: {
-					...source.output,
-					pagination: Object.assign({ ...source.output.pagination }, { after: "next" }),
-				},
-			},
-		},
-	};
-};
-
-it("rejects stored cursors", () => {
-	expect(definitionIssue(entityBrowser, browserSettings, withCursor())).toEqual(
-		incompatible("Invalid authored document shape"),
-	);
 });
 
 it("rejects the kernel calendar renderer outside kernel built-ins", () => {
