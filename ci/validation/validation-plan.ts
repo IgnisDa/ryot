@@ -5,7 +5,7 @@ import { command, output, required } from "../github/actions";
 const imagePaths =
 	/^(Dockerfile|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json)$|^(apps\/compiler|patches|infrastructure\/images|\.github\/actions)\/|^ci\/((validation|github)\/|benchmarks\/image)|^\.github\/workflows\/(main|pr-ci|validate|image-validation|operational|image-candidate)\.yml$/;
 const sharedCheckPaths =
-	/^(bunfig\.toml|tsconfig[^/]*\.json|turbo\.json|tooling\/lint\/ryot-plugin\.ts|tooling\/workspace\/(check|run)\.ts)$/;
+	/^(bunfig\.toml|tsconfig[^/]*\.json|turbo\.json|tooling\/workspace\/(check|run|ryot-plugin)\.ts)$/;
 const kubernetesPaths = /^infrastructure\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/;
 const previewPaths = /^\.github\/workflows\/preview\.yml$/;
 const packagePaths =

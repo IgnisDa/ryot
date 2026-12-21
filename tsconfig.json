@@ -12,7 +12,6 @@
 		{ "path": "tooling/publishing" },
 		{ "path": "tooling/repository" },
 		{ "path": "tooling/development" },
-		{ "path": "tooling/lint" },
 		{ "path": "tooling/workspace" },
 		{ "path": "packages/cli" },
 		{ "path": "plugins/media" },

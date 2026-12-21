@@ -77,7 +77,11 @@ for (const path of [
 	});
 }
 
-for (const path of ["tooling/lint/ryot-plugin.ts", "tooling/workspace/check.ts", "bunfig.toml"]) {
+for (const path of [
+	"tooling/workspace/ryot-plugin.ts",
+	"tooling/workspace/check.ts",
+	"bunfig.toml",
+]) {
 	test(`changes to ${path} select every workspace`, () => {
 		const { outputs } = plan({ paths: [path] });
 		assert.equal(outputs["affected-filters"], "--filter=*");

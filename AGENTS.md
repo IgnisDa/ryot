@@ -21,10 +21,9 @@
 | `apps/kodi`                                                                           | Kodi add-on that scrobbles playback to an instance.                                                                                                                                                                                 |
 | `e2e`                                                                                 | API and browser integration tests. See its [README](e2e/README.md).                                                                                                                                                                 |
 | `tooling/development` | Local environment setup and build version resolution. |
-| `tooling/workspace` | Shared workspace check and fix commands. |
+| `tooling/workspace` | Shared workspace check and fix commands and custom Bun lint rules. |
 | `ci` | CI validation, benchmarks, and GitHub Actions. |
 | `tooling/repository` | Workspace discovery and repository-wide checks. |
-| `tooling/lint` | Custom Bun lint rules and fixtures. |
 | `tooling/release` | Release preparation, notes and validation. |
 | `tooling/publishing` | npm package validation, staging and publishing. |
 | `infrastructure` | Deployment manifests, container images, and local development services. |

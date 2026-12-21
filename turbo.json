@@ -25,8 +25,7 @@
 			"dependsOn": ["^check", "^build", "generate"],
 			"inputs": [
 				"$TURBO_DEFAULT$",
-				"$TURBO_ROOT$/tooling/lint/ryot-plugin.ts",
-				"$TURBO_ROOT$/tooling/workspace/{check,run}.ts"
+				"$TURBO_ROOT$/tooling/workspace/{check,run,ryot-plugin}.ts"
 			]
 		},
 		"fix": { "cache": false, "outputLogs": "errors-only", "dependsOn": ["^build", "generate"] },

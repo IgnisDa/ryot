@@ -5,7 +5,7 @@
 		{
 			"name": "bun-lint",
 			"detection": { "type": "fileExists", "pattern": "bunfig.toml" },
-			"configPatterns": ["tooling/lint/ryot-plugin.ts"],
+			"configPatterns": ["tooling/workspace/ryot-plugin.ts"],
 			"toolingDependencies": ["eslint-plugin-perfectionist"]
 		}
 	],

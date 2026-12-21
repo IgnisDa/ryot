@@ -8,9 +8,13 @@
 	},
 	"scripts": {
 		"check": "ryot-check",
-		"fix": "ryot-fix"
+		"fix": "ryot-fix",
+		"test": "ryot-test"
 	},
 	"devDependencies": {
-		"bun-types": "catalog:"
+		"@ryot-io/testing": "workspace:*",
+		"@typescript-eslint/utils": "8.75.0",
+		"bun-types": "catalog:",
+		"effect": "catalog:"
 	}
 }

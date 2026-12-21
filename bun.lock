@@ -930,15 +930,6 @@
         "effect": "catalog:",
       },
     },
-    "tooling/lint": {
-      "name": "@ryot-io/lint",
-      "devDependencies": {
-        "@ryot-io/testing": "workspace:*",
-        "@typescript-eslint/utils": "8.75.0",
-        "bun-types": "catalog:",
-        "effect": "catalog:",
-      },
-    },
     "tooling/publishing": {
       "name": "@ryot-io/publishing",
       "devDependencies": {
@@ -1005,7 +996,10 @@
         "ryot-fix": "./fix.ts",
       },
       "devDependencies": {
+        "@ryot-io/testing": "workspace:*",
+        "@typescript-eslint/utils": "8.75.0",
         "bun-types": "catalog:",
+        "effect": "catalog:",
       },
     },
   },
@@ -1817,8 +1811,6 @@
     "@ryot-io/kernel-renderers": ["@ryot-io/kernel-renderers@workspace:packages/kernel-renderers"],
 
     "@ryot-io/languages": ["@ryot-io/languages@workspace:packages/languages"],
-
-    "@ryot-io/lint": ["@ryot-io/lint@workspace:tooling/lint"],
 
     "@ryot-io/media-plugin": ["@ryot-io/media-plugin@workspace:plugins/media"],
 
