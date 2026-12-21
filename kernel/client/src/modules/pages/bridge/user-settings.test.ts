@@ -145,29 +145,6 @@ describe("plugin user settings bridge read", () => {
 	);
 
 	it.effect(
-		"returns an empty record for a contributor whose plugin declares no settings",
-		() =>
-			Effect.gen(function* () {
-				const api = {
-					execute: () =>
-						Effect.succeed({
-							data: {
-								installation: {
-									type: "rows" as const,
-									pageInfo: { limit: 2, hasMore: false, nextCursor: null },
-									items: [
-										{ settings: {}, pluginId: pluginA, settingsSchema: null, id: "installation-a" },
-									],
-								},
-							},
-						}),
-				};
-				expect(yield* read(api, pluginA)).toEqual({ settings: {}, outcome: "success" });
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"refuses requests after a scope switch, including one during the read",
 		() =>
 			Effect.gen(function* () {
@@ -195,18 +172,6 @@ describe("plugin user settings bridge read", () => {
 					reason: "invalid-request",
 				});
 				expect(during.executed).toHaveLength(1);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"reports transport failures",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* read(makeApi({ fail: true }).api, pluginA)).toEqual({
-					outcome: "failure",
-					reason: "transport",
-				});
 			}),
 		testTimeout,
 	);

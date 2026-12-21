@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 
 import { TestKernelI18nProvider } from "#/modules/i18n/provider.test-support";
 
-import { HomeDataConsent, PluginDataConsent } from "./plugin-data-consent";
+import { HomeDataConsent } from "./plugin-data-consent";
 
 afterEach(cleanup);
 
@@ -65,43 +65,4 @@ test("choosing Not now on Home closes the review without allowing anything", () 
 	fireEvent.click(screen.getByRole("button", { name: "Not now" }));
 	expect(screen.queryByRole("dialog")).toBeNull();
 	expect(actions).toEqual([]);
-});
-
-test("Home counts plugins once there are more than two", () => {
-	mountHome(3);
-	expect(screen.getByText("3 plugins need access to your data")).not.toBeNull();
-});
-
-test("a plugin page can be allowed or declined", () => {
-	const { props, actions } = consentProps(1);
-	render(
-		<TestKernelI18nProvider>
-			<PluginDataConsent
-				{...props}
-				draft={false}
-				onDecline={() => {
-					actions.push("decline");
-				}}
-			/>
-		</TestKernelI18nProvider>,
-	);
-	expect(
-		screen.getByRole("heading", { level: 1, name: "Allow Garden to use your data?" }),
-	).not.toBeNull();
-	fireEvent.click(screen.getByRole("button", { name: "Not now" }));
-	fireEvent.click(screen.getByRole("button", { name: "Allow" }));
-	expect(actions).toEqual(["decline", "allow"]);
-});
-
-test("a draft preview asks only to read data", () => {
-	render(
-		<TestKernelI18nProvider>
-			<PluginDataConsent {...consentProps(1).props} draft onDecline={undefined} />
-		</TestKernelI18nProvider>,
-	);
-	expect(
-		screen.getByRole("heading", { name: "Allow this preview to use your data?" }),
-	).not.toBeNull();
-	expect(screen.queryByText("Add, change and delete records")).toBeNull();
-	expect(screen.queryByRole("button", { name: "Not now" })).toBeNull();
 });

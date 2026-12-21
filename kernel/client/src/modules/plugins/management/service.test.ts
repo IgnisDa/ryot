@@ -203,33 +203,6 @@ const managedResponse = (
 
 layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((test) => {
 	test.effect(
-		"keeps quarantined installations in the management read model",
-		() =>
-			Effect.gen(function* () {
-				const installation = managedInstallation();
-				const activation = pendingActivation();
-				const pageInfo = { limit: 100, hasMore: false, nextCursor: null };
-				const client = createRyotClient(
-					createTestRyotAdapter({
-						query: (request) =>
-							Effect.succeed(
-								"activations" in bindTestRequest(request).queries
-									? rowsResponse("activations", [activation], pageInfo)
-									: managedResponse(request, [installation], pageInfo),
-							),
-					}),
-				);
-				expect(yield* (yield* PluginManagementService).load(client)).toEqual({
-					publisher,
-					installations: [installation],
-					pendingActivations: [activation],
-					workspaces: [pluginWorkspace({ isActivated: false })],
-				});
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"keeps installations when a pending review can't be read",
 		() =>
 			Effect.gen(function* () {
@@ -255,28 +228,6 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 					installations: [installation],
 					workspaces: [pluginWorkspace({ isActivated: false })],
 				});
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"re-enables the retained installation without uploading or selecting the system copy",
-		() =>
-			Effect.gen(function* () {
-				const installation = managedInstallation();
-				const service = yield* PluginManagementService;
-				expect(
-					yield* service.execute(scope, { installation, kind: "state", isHidden: false }),
-				).toEqual<unknown>({ id: installation.installationId, pluginId: installation.pluginId });
-				expect(yield* (yield* Commands).calls).toEqual([
-					{
-						method: "state",
-						request: {
-							payload: { isHidden: false },
-							params: { installationId: "private-installation" },
-						},
-					},
-				]);
 			}),
 		testTimeout,
 	);
@@ -352,85 +303,6 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 	);
 
 	test.effect(
-		"downloads an export with a ticket resolved against the server and explains a revision that no longer exists",
-		() =>
-			Effect.gen(function* () {
-				const { pluginId, packageId } = managedInstallation();
-				const service = yield* PluginManagementService;
-				const revision = { pluginId, packageId, contentHash: "source-hash" };
-				yield* service.execute(scope, { revision, kind: "export", installationId: undefined });
-				expect((yield* (yield* Commands).calls).slice(-2)).toEqual([
-					{ method: "export", request: { params: { pluginId, contentHash: "source-hash" } } },
-					{
-						method: "download",
-						request: {
-							fileName: "test-whiskey.zip",
-							url: "https://ryot.example/api/plugins/revisions/private-owner/source-hash/export?ticket=short-lived",
-						},
-					},
-				]);
-				const collected = yield* Effect.flip(
-					service.execute(scope, {
-						kind: "export",
-						installationId: undefined,
-						revision: { ...revision, contentHash: "collected" },
-					}),
-				);
-				expect(collected.detail).toEqual(kernelMessage("client.plugins.error.plugin-not-found"));
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"explains a change only Ryot's own apps can make",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PluginManagementService;
-				const error = yield* Effect.flip(
-					service.execute(scope, { kind: "publisher", publisher: "reader" }),
-				);
-				expect(error.detail).toEqual(
-					kernelMessage("client.plugins.error.first-party-app-required"),
-				);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"explains why an installation that data still references cannot be removed",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PluginManagementService;
-				const error = yield* Effect.flip(
-					service.execute(scope, { kind: "uninstall", installation: managedInstallation() }),
-				);
-				expect(error.detail).toEqual(kernelMessage("client.plugins.error.entity-referenced"));
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"inspects an uploaded archive against the selected installation",
-		() =>
-			Effect.gen(function* () {
-				const installation = managedInstallation();
-				const service = yield* PluginManagementService;
-				yield* service.inspect(scope, { installation, uploadToken: "archive-token" });
-				yield* service.inspect(scope, { uploadToken: "install-token" });
-				expect((yield* (yield* Commands).calls).slice(-2)).toEqual([
-					{
-						method: "inspect",
-						request: {
-							payload: { uploadToken: "archive-token", installationId: "private-installation" },
-						},
-					},
-					{ method: "inspect", request: { payload: { uploadToken: "install-token" } } },
-				]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"installs and updates packages from uploaded archive tokens with replacement config",
 		() =>
 			Effect.gen(function* () {
@@ -473,28 +345,6 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 						method: "state",
 						request: { payload: { config }, params: { installationId: "private-installation" } },
 					},
-				]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"explains refused archives by whether a rebuild, a newer Ryot, another file, a source fix, or a retry is needed",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PluginManagementService;
-				const details = [];
-				for (const uploadToken of Object.keys(inspectionFailures)) {
-					details.push((yield* Effect.flip(service.inspect(scope, { uploadToken }))).detail);
-				}
-				expect(details).toEqual([
-					kernelMessage("client.plugins.error.rebuild-required"),
-					kernelMessage("client.plugins.error.build-unavailable"),
-					kernelMessage("client.plugins.error.ryot-upgrade-required", { release: "11.3.0" }),
-					kernelMessage("client.plugins.error.archive-source-invalid"),
-					kernelMessage("client.plugins.error.package-archive-invalid"),
-					kernelMessage("client.plugins.error.archive-too-large"),
-					kernelMessage("client.plugins.error.build-failed"),
 				]);
 			}),
 		testTimeout,

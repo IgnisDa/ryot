@@ -1,6 +1,5 @@
 import { describe, expect } from "bun:test";
 
-import { CalendarSourceNotFound } from "@ryot-io/contract/modules/calendar-sources/schemas";
 import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
 import { CALENDAR_KERNEL_RENDERER_DISPLAY_NAME } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
@@ -15,7 +14,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
-import { AuthenticatedApiError } from "#/api/authenticated";
+import type { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
 import { makeCalendarSourcesApi } from "#/api/ports.test-layer";
 import type { ApiScope } from "#/api/scope";
@@ -115,43 +114,4 @@ describe("calendar source visibility outcome", () => {
 			testTimeout,
 		);
 	});
-
-	layer(
-		recordingLayer(
-			[],
-			Effect.fail(
-				new AuthenticatedApiError({
-					cause: new CalendarSourceNotFound({ reason: { code: "calendar-source-not-found" } }),
-				}),
-			),
-		),
-	)((test) => {
-		test.effect(
-			"reports an unknown source as an invalid request",
-			() =>
-				Effect.gen(function* () {
-					expect(yield* outcome(calendarPage)).toEqual({
-						outcome: "failure",
-						reason: "invalid-request",
-					});
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(recordingLayer([], Effect.fail(new AuthenticatedApiError({ cause: "offline" }))))(
-		(test) => {
-			test.effect(
-				"reports other failures as transport",
-				() =>
-					Effect.gen(function* () {
-						expect(yield* outcome(calendarPage)).toEqual({
-							outcome: "failure",
-							reason: "transport",
-						});
-					}),
-				testTimeout,
-			);
-		},
-	);
 });

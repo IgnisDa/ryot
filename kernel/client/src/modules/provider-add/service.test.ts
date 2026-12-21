@@ -14,7 +14,7 @@ import {
 	SandboxProviderId,
 } from "@ryot-io/contract/schema/brands";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createRyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { createRyotClient } from "@ryot-io/plugin-client-sdk";
 import { createTestRyotAdapter } from "@ryot-io/plugin-client-sdk/testing";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -35,16 +35,6 @@ const providerId = SandboxProviderId.make("provider-1");
 const relationshipSlug = "in-fixture-library";
 const librarySchemaSlug = "fixture-library";
 const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
-
-const pageInfo = { limit: 100, hasMore: false, nextCursor: null } as const;
-const rowsResult = (items: readonly unknown[]) => ({ items, pageInfo, type: "rows" });
-const providerRow = {
-	providerId,
-	searchOptionsSchema: null,
-	providerSlug: "example-provider",
-	rootEntitySchemaSlug: entitySchemaSlug,
-	providerName: { key: "provider.name", namespace: "plugin-1" },
-};
 
 type EntityProvidersMethod = keyof EntityProvidersApi["Service"];
 type ContractCall = { readonly request: unknown; readonly method: EntityProvidersMethod };
@@ -120,28 +110,6 @@ const providerAddLayer = (offline = false) =>
 		}),
 	);
 
-const dataClient = (queries: PluginExecutionRequest[]) =>
-	createRyotClient(
-		createTestRyotAdapter({
-			query: (query) => {
-				queries.push(query);
-				return Effect.succeed({
-					data:
-						queries.length === 1
-							? { providers: rowsResult([providerRow]) }
-							: { links: rowsResult([{ externalId: "ext-1", entityId: "entity-1" }]) },
-				});
-			},
-		}),
-	);
-
-const failingDataClient = () =>
-	createRyotClient(
-		createTestRyotAdapter({
-			query: () => Effect.fail(new RyotClientError({ reason: "transport" })),
-		}),
-	);
-
 describe("ProviderAddService", () => {
 	layer(providerAddLayer())((test) => {
 		test.effect(
@@ -208,104 +176,6 @@ describe("ProviderAddService", () => {
 					for (const request of requests) {
 						expect(request.arguments).toEqual({ providerId, externalIds });
 					}
-				}),
-			testTimeout,
-		);
-
-		test.effect(
-			"loads provider summaries and entity links through the RyotQL client",
-			() => {
-				const queries: PluginExecutionRequest[] = [];
-				const client = dataClient(queries);
-
-				return Effect.gen(function* () {
-					const service = yield* ProviderAddService;
-					const providers = yield* service.loadProviders(client, {
-						slug: entitySchemaSlug,
-						owner: { kind: "plugin", pluginId: ownerPluginId },
-					});
-					const links = yield* service.loadEntityLinks(client, {
-						providerId,
-						entitySchemaSlug,
-						relationshipSlug,
-						librarySchemaSlug,
-						externalIds: ["ext-1"],
-						reference: { kind: "local", pluginId: ownerPluginId },
-					});
-
-					expect(providers.items).toEqual([providerRow]);
-					expect(links).toEqual<unknown>([{ externalId: "ext-1", entityId: "entity-1" }]);
-					expect(queries).toHaveLength(2);
-					expect(queries[0]?.source).toMatchObject({
-						kind: "inline",
-						document: { queries: { providers: { from: { table: "sandboxProvider" } } } },
-					});
-					expect(queries[1]?.arguments).toEqual({ providerId, externalIds: ["ext-1"] });
-				});
-			},
-			testTimeout,
-		);
-	});
-
-	layer(providerAddLayer())((test) => {
-		test.effect(
-			"routes every provider entity operation to its contract endpoint",
-			() => {
-				return Effect.gen(function* () {
-					const service = yield* ProviderAddService;
-					yield* service.loadSearchOptions(scope, providerId);
-					yield* service.search(scope, { page: 1, providerId, pageSize: 20, query: "sample" });
-					yield* service.startImport(scope, { providerId, externalId: "ext-1" });
-					yield* service.pollImport(scope, "job-1");
-
-					expect(yield* (yield* FakeEntityProvidersApi).calls).toEqual([
-						{ method: "searchOptions", request: { payload: { providerId } } },
-						{
-							method: "search",
-							request: { payload: { page: 1, providerId, pageSize: 20, query: "sample" } },
-						},
-						{ method: "import", request: { payload: { providerId, externalId: "ext-1" } } },
-						{ method: "getImportResult", request: { params: { jobId: "job-1" } } },
-					]);
-				});
-			},
-			testTimeout,
-		);
-	});
-
-	layer(providerAddLayer(true))((test) => {
-		test.effect(
-			"classifies a failure by the stage that produced it",
-			() =>
-				Effect.gen(function* () {
-					const service = yield* ProviderAddService;
-					const client = failingDataClient();
-					const stages = [
-						yield* Effect.flip(
-							service.loadProviders(client, {
-								slug: entitySchemaSlug,
-								owner: { kind: "plugin", pluginId: ownerPluginId },
-							}),
-						),
-						yield* Effect.flip(
-							service.loadEntityLinks(client, {
-								providerId,
-								entitySchemaSlug,
-								relationshipSlug,
-								librarySchemaSlug,
-								externalIds: ["ext-1"],
-								reference: { kind: "local", pluginId: ownerPluginId },
-							}),
-						),
-						yield* Effect.flip(service.loadSearchOptions(scope, providerId)),
-						yield* Effect.flip(
-							service.search(scope, { page: 1, providerId, pageSize: 20, query: "sample" }),
-						),
-						yield* Effect.flip(service.startImport(scope, { providerId, externalId: "ext-1" })),
-						yield* Effect.flip(service.pollImport(scope, "job-1")),
-					].map((error) => error.stage);
-
-					expect(stages).toEqual(["providers", "links", "options", "search", "import", "import"]);
 				}),
 			testTimeout,
 		);

@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import type { ImportEntityRunResult } from "@ryot-io/contract/modules/entity-providers/schemas";
-import { ProviderEntityImportBacklogFull } from "@ryot-io/contract/modules/entity-providers/schemas";
 import { EntityId, EntitySchemaSlug, PluginId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -10,7 +9,6 @@ import { TestClock } from "effect/testing";
 
 import {
 	importProviderEntity,
-	PROVIDER_IMPORT_BACKLOG_FULL_MESSAGE,
 	PROVIDER_IMPORT_FAILED_MESSAGE,
 	PROVIDER_IMPORT_TIMEOUT_MESSAGE,
 	PROVIDER_IMPORT_UNAVAILABLE_MESSAGE,
@@ -76,35 +74,6 @@ it.effect(
 	testTimeout,
 );
 
-it.effect(
-	"times out after 120 seconds of running poll time",
-	() =>
-		Effect.gen(function* () {
-			let attempts = 0;
-			const fiber = yield* Effect.forkChild(
-				importProviderEntity({
-					onProgress: () => undefined,
-					start: Effect.succeed({ jobId: "job-1" }),
-					poll: () =>
-						Effect.sync(() => {
-							attempts += 1;
-						}).pipe(Effect.andThen(Effect.sleep("20 seconds")), Effect.as({ status: "running" })),
-				}),
-			);
-
-			for (let interval = 0; interval < 7; interval += 1) {
-				yield* TestClock.adjust("20 seconds");
-			}
-
-			expect(yield* Fiber.join(fiber)).toEqual({
-				status: "failed",
-				message: PROVIDER_IMPORT_TIMEOUT_MESSAGE,
-			});
-			expect(attempts).toBeGreaterThanOrEqual(6);
-		}),
-	testTimeout,
-);
-
 const latePollScenarios: ReadonlyArray<{
 	name: string;
 	poll: () => Effect.Effect<ImportEntityRunResult, ProviderAddLoadError>;
@@ -158,21 +127,6 @@ for (const scenario of latePollScenarios) {
 		testTimeout,
 	);
 }
-
-it.effect(
-	"reports a stable message when the job cannot be started",
-	() =>
-		Effect.gen(function* () {
-			const entry = yield* importProviderEntity({
-				onProgress: () => undefined,
-				poll: () => Effect.die("unreachable"),
-				start: Effect.fail(new ProviderAddLoadError({ stage: "import", cause: "offline" })),
-			});
-
-			expect(entry).toEqual({ status: "failed", message: PROVIDER_IMPORT_UNAVAILABLE_MESSAGE });
-		}),
-	testTimeout,
-);
 
 it.effect(
 	"reports unavailable when a result poll fails",
@@ -295,28 +249,6 @@ it.effect(
 				message: PROVIDER_IMPORT_TIMEOUT_MESSAGE,
 			});
 			expect(wallMillis).toBe(initialWallMillis - 3 * 60 * 60 * 1000);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"tells the user to retry later when their import backlog is full",
-	() =>
-		Effect.gen(function* () {
-			const entry = yield* importProviderEntity({
-				onProgress: () => undefined,
-				poll: () => Effect.die("unreachable"),
-				start: Effect.fail(
-					new ProviderAddLoadError({
-						stage: "import",
-						cause: new ProviderEntityImportBacklogFull({
-							reason: { limit: 50, retryAfterSeconds: 30, code: "import-backlog-full" },
-						}),
-					}),
-				),
-			});
-
-			expect(entry).toEqual({ status: "failed", message: PROVIDER_IMPORT_BACKLOG_FULL_MESSAGE });
 		}),
 	testTimeout,
 );

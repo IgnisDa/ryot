@@ -103,7 +103,20 @@ export function PluginSourceFiles(props: {
 	);
 }
 
-export function PluginSourceFile(props: {
+function SourceStatus(props: { readonly failed: boolean }) {
+	const t = useT();
+	return (
+		<StatusMessage className="text-body" tone={props.failed ? "error" : "pending"}>
+			{t(
+				props.failed
+					? kernelMessage("client.plugins.source.load-failed")
+					: kernelMessage("client.plugins.source.loading"),
+			)}
+		</StatusMessage>
+	);
+}
+
+function PluginSourceFile(props: {
 	readonly path: string;
 	readonly pluginId: string;
 	readonly onBack: () => void;
@@ -151,18 +164,5 @@ export function PluginSourceFile(props: {
 			</div>
 			{content}
 		</div>
-	);
-}
-
-function SourceStatus(props: { readonly failed: boolean }) {
-	const t = useT();
-	return (
-		<StatusMessage className="text-body" tone={props.failed ? "error" : "pending"}>
-			{t(
-				props.failed
-					? kernelMessage("client.plugins.source.load-failed")
-					: kernelMessage("client.plugins.source.loading"),
-			)}
-		</StatusMessage>
 	);
 }

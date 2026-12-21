@@ -20,7 +20,7 @@ export type LoadedPluginCatalog = {
 	readonly entries: PluginClientCatalog;
 };
 
-export class PluginCatalogError extends Schema.TaggedError<
+class PluginCatalogError extends Schema.TaggedError<
 	PluginCatalogError,
 	{ readonly brand: unique symbol }
 >()("PluginCatalogError", { cause: Schema.Unknown }) {}

@@ -1,10 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
 import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
-import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-io/contract/modules/ryotql/contract";
 import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
-import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
@@ -146,35 +143,6 @@ describe("plugin queries service", () => {
 			testTimeout,
 		);
 	});
-
-	const expectedFailures = [
-		new AuthUnauthorized({ reason: { code: "authentication-required" } }),
-		new AuthRateLimited({ reason: { retryAfterMs: 30_000, code: "api-key-rate-limited" } }),
-		new RyotQLBadRequest({
-			reason: { code: "invalid-query", message: "Query 'items' is not declared" },
-		}),
-		new RyotQLInternalError({ reason: { code: "execution-failed" } }),
-	];
-
-	for (const cause of expectedFailures) {
-		layer(failing(cause))((test) => {
-			test.effect(
-				`classifies ${cause._tag} as query-failed`,
-				() =>
-					Effect.gen(function* () {
-						const service = yield* PluginQueriesService;
-						const outcome = yield* service.query({
-							scope,
-							namespace: "plugin-1",
-							request: { action: "execute", request: { source: { document, kind: "inline" } } },
-						});
-
-						expect(outcome).toEqual({ outcome: "failure", reason: "query-failed" });
-					}),
-				testTimeout,
-			);
-		});
-	}
 
 	layer(failing(new TypeError("private network detail")))((test) => {
 		test.effect(

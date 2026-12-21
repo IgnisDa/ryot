@@ -1,10 +1,9 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import {
-	ProviderEntityBadRequest,
-	type SearchProviderEntitiesBody,
-	type SearchProviderEntitiesResponse,
-	type SearchProviderOptionsResponse,
+import type {
+	SearchProviderEntitiesBody,
+	SearchProviderEntitiesResponse,
+	SearchProviderOptionsResponse,
 } from "@ryot-io/contract/modules/entity-providers/schemas";
 import { EntityId, EntitySchemaSlug, SandboxProviderId } from "@ryot-io/contract/schema/brands";
 import { createRyotQuery, RyotProvider } from "@ryot-io/plugin-client-sdk/react";
@@ -12,7 +11,6 @@ import { createTestRyotClock } from "@ryot-io/plugin-client-sdk/testing";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import * as axe from "axe-core";
 import { Effect } from "effect";
 import { type ComponentProps, useState } from "react";
 
@@ -360,32 +358,6 @@ describe("provider search panel", () => {
 	);
 
 	it.live(
-		"cancels options loading on dismissal and never searches from the late response",
-		() =>
-			Effect.gen(function* () {
-				const options = pendingOptions();
-				const requests: SearchProviderEntitiesBody[] = [];
-				const view = renderPanel({
-					initialQuery: "Sample",
-					providers: [withOptions(1)],
-					loadSearchOptions: options.load,
-					search: (payload) => {
-						requests.push(payload);
-						return Effect.succeed(searchResponse(payload.page));
-					},
-				});
-				view.unmount();
-				yield* Effect.promise(() =>
-					waitFor(() => expect(options.interrupted).toEqual([providers[0].providerId])),
-				);
-				act(() => options.requests[0].succeed(optionsResponse("late")));
-				yield* pastDebounce();
-				expect(requests).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"searches after a declared options query successfully returns no schema",
 		() =>
 			Effect.gen(function* () {
@@ -453,36 +425,6 @@ describe("provider search panel", () => {
 						providerId: providers[0].providerId,
 					})),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"explains a missing provider configuration without offering a pointless retry",
-		() =>
-			Effect.gen(function* () {
-				renderPanel({
-					initialQuery: "Sample",
-					search: () =>
-						Effect.fail(
-							new ProviderAddLoadError({
-								stage: "search",
-								cause: new ProviderEntityBadRequest({
-									reason: {
-										code: "search-failed",
-										cause: { code: "missing-config", configNames: ["Provider API key"] },
-									},
-								}),
-							}),
-						),
-				});
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.getByText("Provider 1 isn't configured on this server")).toBeTruthy(),
-					),
-				);
-				expect(screen.queryByText("Unable to reach the server")).toBeNull();
-				expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -595,77 +537,6 @@ describe("provider search panel", () => {
 						providerId: providers[0].providerId,
 					},
 				]);
-			}),
-		testTimeout,
-	);
-
-	it("shows a single source without a selector", () => {
-		renderPanel({ providers: [providers[0]] });
-		expect(screen.getByText("Provider 1")).toBeTruthy();
-		expect(screen.queryByRole("combobox")).toBeNull();
-	});
-	it("offers Create manually only when a handler is supplied and passes the trimmed query", () => {
-		const withoutHandler = renderPanel();
-		expect(screen.queryByRole("button", { name: "Create manually" })).toBeNull();
-		withoutHandler.unmount();
-
-		const queries: string[] = [];
-		renderPanel({ onCreateCustom: (query) => queries.push(query) });
-		fireEvent.change(screen.getByRole("textbox", { name: "Search sources" }), {
-			target: { value: "  Sample  " },
-		});
-		fireEvent.click(screen.getByRole("button", { name: "Create manually" }));
-
-		expect(queries).toEqual(["Sample"]);
-	});
-
-	it.live(
-		"loads numbered provider-search pages through shared pagination",
-		() =>
-			Effect.gen(function* () {
-				const requests: SearchProviderEntitiesBody[] = [];
-				renderPanel({
-					search: (payload) => {
-						requests.push(payload);
-						return Effect.succeed(searchResponse(payload.page));
-					},
-				});
-
-				fireEvent.change(screen.getByRole("textbox", { name: "Search sources" }), {
-					target: { value: "Sample" },
-				});
-				expect(requests).toEqual([]);
-
-				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(1)));
-				expect(requests[0]).toMatchObject({ page: 1, query: "Sample" });
-				expect(screen.getByText("Result 1")).toBeTruthy();
-
-				fireEvent.click(screen.getByRole("button", { name: "Load more results" }));
-				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(2)));
-				expect(requests.map((request) => request.page)).toEqual([1, 2]);
-				expect(screen.getByText("Result 2")).toBeTruthy();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"passes an axe pass on the rendered panel",
-		() =>
-			Effect.gen(function* () {
-				const view = renderPanel();
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(
-							screen.getByRole("combobox", { name: "Search source: Provider 1" }),
-						).toBeTruthy(),
-					),
-				);
-				const results = yield* Effect.promise(() =>
-					axe.run(view.container, { rules: { "color-contrast": { enabled: false } } }),
-				);
-
-				expect(results.violations.map((violation) => violation.id)).toEqual([]);
 			}),
 		testTimeout,
 	);

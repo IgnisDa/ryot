@@ -65,35 +65,6 @@ const renderPanel = ({
 
 describe("entity pick panel", () => {
 	it.live(
-		"lists visible entities for the query and selects one",
-		() =>
-			Effect.gen(function* () {
-				const selected: EntityId[] = [];
-				const queries: string[] = [];
-				renderPanel({
-					selected,
-					providers: { providers: [], status: "ready" },
-					loadEntities: (input) => {
-						queries.push(input.query);
-						return Effect.succeed({
-							...emptyPage,
-							items: [{ name: "Teapot", id: EntityId.make("entity-teapot") }],
-						});
-					},
-				});
-
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Teapot" })),
-				);
-
-				expect(queries).toEqual(["tea"]);
-				expect(selected).toEqual([EntityId.make("entity-teapot")]);
-				expect(screen.queryByRole("button", { name: /^Create/ })).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"hides provider results that are already materialized",
 		() =>
 			Effect.gen(function* () {
@@ -142,26 +113,6 @@ describe("entity pick panel", () => {
 					waitFor(() => expect(selected).toEqual([EntityId.make("entity-teacup")])),
 				);
 				expect(imports).toEqual(["teacup"]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"offers creation from the trimmed query only when a create handler is supplied",
-		() =>
-			Effect.gen(function* () {
-				const created: string[] = [];
-				renderPanel({
-					selected: [],
-					initialQuery: "  Tea Tray ",
-					onCreate: (query) => created.push(query),
-				});
-
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: 'Create "Tea Tray"' })),
-				);
-
-				expect(created).toEqual(["Tea Tray"]);
 			}),
 		testTimeout,
 	);

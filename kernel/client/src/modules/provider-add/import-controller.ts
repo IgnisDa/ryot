@@ -19,7 +19,7 @@ export const PROVIDER_IMPORT_UNAVAILABLE_MESSAGE = kernelMessage(
 	"client.provider-add.import.unavailable",
 );
 
-export const PROVIDER_IMPORT_BACKLOG_FULL_MESSAGE = kernelMessage(
+const PROVIDER_IMPORT_BACKLOG_FULL_MESSAGE = kernelMessage(
 	"client.provider-add.import.backlog-full",
 );
 

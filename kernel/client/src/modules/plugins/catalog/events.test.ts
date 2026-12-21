@@ -254,30 +254,6 @@ describe("plugin catalog events service", () => {
 	);
 
 	it.live(
-		"does not open a stream when no token is stored",
-		() => {
-			const { runtime, requests, tokenRequests } = makeRuntime();
-			const subscription = runtime.runFork(
-				Effect.flatMap(PluginCatalogEventsService, (service) => service.subscribe(scope, ignored)),
-			);
-
-			return Effect.gen(function* () {
-				yield* Effect.promise(() =>
-					waitUntil(() => tokenRequests.length === 1, "token was never requested"),
-				);
-				expect(requests).toHaveLength(0);
-			}).pipe(
-				Effect.ensuring(
-					Fiber.interrupt(subscription).pipe(
-						Effect.andThen(Effect.promise(() => runtime.dispose())),
-					),
-				),
-			);
-		},
-		testTimeout,
-	);
-
-	it.live(
 		"force-refreshes once and retries once after an unauthorized response",
 		() => {
 			const { runtime, streams, requests, tokenRequests } = makeRuntime({

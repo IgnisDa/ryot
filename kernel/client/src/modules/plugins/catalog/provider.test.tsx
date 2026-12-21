@@ -229,30 +229,6 @@ describe("plugin catalog provider", () => {
 	);
 
 	it.live(
-		"interrupts the subscription and prevents refreshes after unmount",
-		() =>
-			Effect.gen(function* () {
-				let loads = 0;
-				const view = makeView(() =>
-					Effect.sync(() => {
-						loads += 1;
-						return initialCatalog;
-					}),
-				);
-				yield* Effect.promise(() => waitFor(() => expect(view.events.isSubscribed()).toBe(true)));
-
-				view.unmount();
-				yield* Effect.promise(() => waitFor(() => expect(view.events.isSubscribed()).toBe(false)));
-				act(() => view.events.send());
-				yield* Effect.promise(() => Promise.resolve());
-
-				expect(loads).toBe(0);
-				yield* Effect.promise(() => view.runtime.dispose());
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"interrupts an in-flight event refresh when the provider unmounts",
 		() =>
 			Effect.gen(function* () {

@@ -6,7 +6,7 @@ type ListenNativeResume = (
 	notify: () => void,
 ) => Effect.Effect<undefined | PluginListenerHandle, NativeResumeListenerError>;
 
-export class NativeResumeListenerError extends Schema.TaggedError<
+class NativeResumeListenerError extends Schema.TaggedError<
 	NativeResumeListenerError,
 	{ readonly brand: unique symbol }
 >()("NativeResumeListenerError", { cause: Schema.Unknown }) {}

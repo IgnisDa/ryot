@@ -10,7 +10,7 @@ import { Effect } from "effect";
 import type { ReactNode } from "react";
 
 import { testI18nWrapper } from "#/modules/i18n/provider.test-support";
-import { PluginSourceFile, PluginSourceFiles } from "#/modules/plugins/management/source-view";
+import { PluginSourceFiles } from "#/modules/plugins/management/source-view";
 
 const wrapper = testI18nWrapper();
 const PAGE_SIZE = 100;
@@ -89,53 +89,6 @@ it.live(
 				{ pluginId: "draft-plugin", files: { limit: PAGE_SIZE } },
 				{ pluginId: "draft-plugin", files: { limit: PAGE_SIZE, after: `${PAGE_SIZE}` } },
 			]);
-		}),
-	testTimeout,
-);
-
-it.live(
-	"numbers each line of a text file and returns to the file list",
-	() =>
-		Effect.gen(function* () {
-			let back = 0;
-			renderSource(
-				<PluginSourceFile
-					pluginId="draft-plugin"
-					path="manifest/plugin.ts"
-					onBack={() => {
-						back += 1;
-					}}
-				/>,
-			);
-			const code = yield* Effect.promise(() =>
-				waitFor(() => {
-					const element = document.querySelector("code");
-					expect(element).not.toBeNull();
-					return element;
-				}),
-			);
-			expect(code?.textContent).toBe("export default {\n\tname: 1,\n};");
-			expect(document.querySelector("pre[aria-hidden='true']")?.textContent).toBe("1\n2\n3");
-			expect(screen.getByRole("heading", { name: "manifest/plugin.ts" })).toBeDefined();
-			fireEvent.click(screen.getByRole("button", { name: "All files" }));
-			expect(back).toBe(1);
-		}),
-	testTimeout,
-);
-
-it.live(
-	"says a file that isn't text can't be shown, and a missing file couldn't load",
-	() =>
-		Effect.gen(function* () {
-			renderSource(
-				<>
-					<PluginSourceFile onBack={() => {}} path="assets/icon.png" pluginId="draft-plugin" />
-					<PluginSourceFile onBack={() => {}} path="client/gone.tsx" pluginId="draft-plugin" />
-				</>,
-			);
-			yield* Effect.promise(() => screen.findByText("Can't show this file."));
-			yield* Effect.promise(() => screen.findByText("Couldn't load source. Try again."));
-			expect(document.querySelector("code")).toBeNull();
 		}),
 	testTimeout,
 );

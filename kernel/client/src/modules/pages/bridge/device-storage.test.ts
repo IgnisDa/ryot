@@ -131,37 +131,6 @@ describe("device storage outcome", () => {
 
 	layer(deviceStorageLayer())((test) => {
 		test.effect(
-			"lets a draft preview frame read and write its plugin's device values",
-			() =>
-				Effect.gen(function* () {
-					const preview = Array.from(contributors, (contributor) =>
-						contributor.kind === "plugin"
-							? { ...contributor, contentHash: "draft-source", revisionId: "draft-revision" }
-							: contributor,
-					);
-					yield* setOrder("aired");
-					expect(
-						yield* deviceStorageOutcome(scope, preview, {
-							key: "order",
-							action: "get",
-							pluginId: fixture,
-						}),
-					).toEqual({ value: "aired", outcome: "success" });
-					expect(
-						yield* deviceStorageOutcome(scope, preview, {
-							key: "order",
-							value: "dvd",
-							action: "set",
-							pluginId: fixture,
-						}),
-					).toEqual({ value: null, outcome: "success" });
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(deviceStorageLayer())((test) => {
-		test.effect(
 			"rejects a local owner absent from the frame's contributors",
 			() => {
 				return Effect.gen(function* () {

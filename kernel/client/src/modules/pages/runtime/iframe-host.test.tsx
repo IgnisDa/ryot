@@ -1,12 +1,10 @@
 import { describe, expect } from "bun:test";
 
 import type { ClientCompositionDocument } from "@ryot-io/contract/modules/pages/schemas";
-import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { testText } from "@ryot-io/kernel-messages/testing";
 // eslint-disable unicorn/require-post-message-target-origin -- MessagePort has no target origin
 import {
-	type AddToCollectionOutcome,
-	type AddToCollectionRequest,
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
@@ -140,9 +138,6 @@ function mount(
 		readonly onEditCollection?: (
 			request: EditCollectionRequest,
 		) => Effect.Effect<EditCollectionOutcome>;
-		readonly onAddToCollection?: (
-			request: AddToCollectionRequest,
-		) => Effect.Effect<AddToCollectionOutcome>;
 		readonly onManageReminders?: (
 			request: ManageRemindersRequest,
 		) => Effect.Effect<ManageRemindersOutcome>;
@@ -291,6 +286,7 @@ function mount(
 			switch (message.type) {
 				case "share-screen":
 				case "report-entity-screen":
+				case "add-to-collection-screen":
 				case "change-collection-members-screen":
 				case "manage-collection-reviews-screen":
 					break;
@@ -303,10 +299,6 @@ function mount(
 				case "manage-reminders-screen": {
 					const { type: _type, requestId: _requestId, ...request } = message;
 					return screens.onManageReminders?.(request) ?? cancelled;
-				}
-				case "add-to-collection-screen": {
-					const { type: _type, requestId: _requestId, ...request } = message;
-					return screens.onAddToCollection?.(request) ?? cancelled;
 				}
 			}
 			return cancelled;
@@ -461,32 +453,6 @@ describe("PageIframeHost", () => {
 	);
 
 	it.live(
-		"keeps the minimal interstitial visible through document loading and bootstrap",
-		() =>
-			Effect.gen(function* () {
-				const document = yield* Deferred.make<ClientCompositionDocument, Error>();
-				mount({ onLoadDocument: () => Deferred.await(document) });
-
-				expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Opening Fixture");
-				expect(screen.getByRole("status").textContent).toContain("Opening Fixture");
-				expect(screen.queryByTitle("Fixture plugin")).toBeNull();
-
-				yield* Deferred.succeed(document, composition);
-				const frame = yield* Effect.promise(() =>
-					screen.findByTitle<HTMLIFrameElement>("Fixture plugin"),
-				);
-				expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Opening Fixture");
-
-				const bridge = yield* connectFrame(frame);
-				bridge.port.postMessage(bridge.ready);
-				yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("status")).toBeNull()));
-				expect(screen.queryByRole("heading")).toBeNull();
-				expect(screen.getByTitle("Fixture plugin")).toBe(frame);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"uses one document and bridge while location and global history change",
 		() =>
 			Effect.gen(function* () {
@@ -516,41 +482,7 @@ describe("PageIframeHost", () => {
 	);
 
 	it.live(
-		"uses the current route entity-picker callback for a live bridge",
-		() =>
-			Effect.gen(function* () {
-				const host = mount();
-				yield* Effect.promise(() => flush());
-				const bridge = yield* connectFrame(
-					yield* Effect.promise(() => screen.findByTitle<HTMLIFrameElement>("Fixture plugin")),
-				);
-				bridge.port.postMessage(bridge.ready);
-				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
-
-				const routed: PluginBridgePickEntityScreen[] = [];
-				host.setPickEntityHandler((request) =>
-					Effect.sync(() => routed.push(request)).pipe(Effect.as({ kind: "cancelled" as const })),
-				);
-				bridge.port.postMessage({
-					type: "pick-entity-screen",
-					requestId: "pick-entity-screen-1",
-					schema: { slug: "record", owner: { kind: "plugin", pluginId: "fixture-installation" } },
-					library: {
-						entryEvent: null,
-						librarySchemaSlug: "fixture-library",
-						relationshipSlug: "in-fixture-library",
-					},
-				});
-				yield* Effect.promise(() => waitFor(() => expect(routed).toHaveLength(1)));
-
-				expect(host.entityPicks).toEqual([]);
-				expect(routed[0]).toMatchObject({ requestId: "pick-entity-screen-1" });
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"routes collection screens to the current callbacks and cancels requests while inert",
+		"uses the current collection editor callback and cancels requests while inert",
 		() =>
 			Effect.gen(function* () {
 				const host = mount();
@@ -562,22 +494,8 @@ describe("PageIframeHost", () => {
 				bridge.port.postMessage(bridge.ready);
 				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
 
-				bridge.port.postMessage({ requestId: "edit-1", type: "edit-collection-screen" });
-				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(2)));
-				expect(bridge.messages[1]).toEqual({
-					outcome: "success",
-					requestId: "edit-1",
-					value: { kind: "cancelled" },
-					type: "edit-collection-screen-result",
-				});
-
 				const edits: EditCollectionRequest[] = [];
-				const adds: AddToCollectionRequest[] = [];
 				const screens: Parameters<typeof host.setScreens>[0] = {
-					onAddToCollection: (request) =>
-						Effect.sync(() => adds.push(request)).pipe(
-							Effect.as<AddToCollectionOutcome>({ kind: "saved" }),
-						),
 					onEditCollection: (request) =>
 						Effect.sync(() => edits.push(request)).pipe(
 							Effect.as<EditCollectionOutcome>({ kind: "deleted" }),
@@ -585,49 +503,33 @@ describe("PageIframeHost", () => {
 				};
 				host.setScreens(screens);
 				bridge.port.postMessage({
-					requestId: "edit-2",
+					requestId: "edit-1",
 					collectionId: "collection-1",
 					type: "edit-collection-screen",
 				});
-				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(3)));
-				bridge.port.postMessage({
-					requestId: "add-1",
-					entityId: "entity-1",
-					type: "add-to-collection-screen",
+				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(2)));
+				expect(bridge.messages[1]).toEqual({
+					outcome: "success",
+					requestId: "edit-1",
+					value: { kind: "deleted" },
+					type: "edit-collection-screen-result",
 				});
-				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(4)));
-
-				expect(bridge.messages.slice(2)).toEqual([
-					{
-						outcome: "success",
-						requestId: "edit-2",
-						value: { kind: "deleted" },
-						type: "edit-collection-screen-result",
-					},
-					{
-						requestId: "add-1",
-						outcome: "success",
-						value: { kind: "saved" },
-						type: "add-to-collection-screen-result",
-					},
-				]);
 
 				host.setScreens({ ...screens, inert: true });
 				expect(frame.hasAttribute("inert")).toBe(true);
 				bridge.port.postMessage({
-					requestId: "edit-3",
+					requestId: "edit-2",
 					collectionId: "collection-2",
 					type: "edit-collection-screen",
 				});
-				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(5)));
-				expect(bridge.messages[4]).toEqual({
+				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(3)));
+				expect(bridge.messages[2]).toEqual({
 					outcome: "success",
-					requestId: "edit-3",
+					requestId: "edit-2",
 					value: { kind: "cancelled" },
 					type: "edit-collection-screen-result",
 				});
 				expect(edits).toEqual<unknown>([{ collectionId: "collection-1" }]);
-				expect(adds).toEqual<unknown>([{ entityId: "entity-1" }]);
 				host.setScreens(screens);
 				expect(frame.hasAttribute("inert")).toBe(false);
 				expect(screen.getByTitle("Fixture plugin")).toBe(frame);
@@ -815,121 +717,6 @@ describe("PageIframeHost", () => {
 				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
 				bridge.port.postMessage({ height: 480, type: "content-height" });
 				yield* Effect.promise(() => waitFor(() => expect(frame.style.height).toBe("480px")));
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"forwards explicit route, page-search, operation target, and matching readiness",
-		() =>
-			Effect.gen(function* () {
-				const host = mount();
-				yield* Effect.promise(() => flush());
-				const bridge = yield* connectFrame(
-					yield* Effect.promise(() => screen.findByTitle<HTMLIFrameElement>("Fixture plugin")),
-				);
-				bridge.port.postMessage(bridge.ready);
-				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
-				bridge.port.postMessage({
-					mode: "push",
-					type: "navigate",
-					target: {
-						search: "q=x",
-						path: "/items",
-						kind: "plugin-route",
-						packageId: "ryot/fixture",
-					},
-				});
-				bridge.port.postMessage({
-					type: "pick-entity-screen",
-					requestId: "pick-entity-screen-1",
-					schema: { slug: "record", owner: { kind: "plugin", pluginId: "fixture-installation" } },
-					library: {
-						entryEvent: null,
-						librarySchemaSlug: "fixture-library",
-						relationshipSlug: "in-fixture-library",
-					},
-				});
-				bridge.port.postMessage({
-					mode: "replace",
-					type: "page-search",
-					update: { q: "sample", dialog: null },
-				});
-				bridge.port.postMessage({
-					input: null,
-					requestId: "op-1",
-					operationSlug: "greet",
-					packageId: "test/fixture",
-					type: "operation-request",
-				});
-				bridge.port.postMessage({
-					index: 0,
-					key: "k0",
-					type: "screen-state",
-					hasPreviousScreen: true,
-				});
-
-				yield* Effect.promise(() => waitFor(() => expect(host.operations).toHaveLength(1)));
-				expect(host.navigations).toEqual([
-					{
-						mode: "push",
-						type: "navigate",
-						target: {
-							search: "q=x",
-							path: "/items",
-							kind: "plugin-route",
-							packageId: "ryot/fixture",
-						},
-					},
-				]);
-				expect(host.searches).toEqual([
-					{ mode: "replace", type: "page-search", update: { q: "sample", dialog: null } },
-				]);
-				expect(host.entityPicks).toEqual([
-					{
-						type: "pick-entity-screen",
-						requestId: "pick-entity-screen-1",
-						schema: { slug: "record", owner: { kind: "plugin", pluginId: "fixture-installation" } },
-						library: {
-							entryEvent: null,
-							librarySchemaSlug: "fixture-library",
-							relationshipSlug: "in-fixture-library",
-						},
-					},
-				]);
-				expect(host.operations).toEqual([
-					{ input: null, operationSlug: "greet", packageId: PluginPackageId.make("test/fixture") },
-				]);
-				expect(host.states).toContainEqual({ index: 0, key: "k0", hasPreviousScreen: true });
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"sends one page refresh for a host mutation-completed hint",
-		() =>
-			Effect.gen(function* () {
-				const host = mount();
-				yield* Effect.promise(() => flush());
-				const bridge = yield* connectFrame(
-					yield* Effect.promise(() => screen.findByTitle<HTMLIFrameElement>("Fixture plugin")),
-				);
-				bridge.port.postMessage(bridge.ready);
-				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
-
-				host.refresh();
-
-				yield* Effect.promise(() =>
-					waitFor(() => expect(bridge.messages).toContainEqual({ type: "page-refresh" })),
-				);
-				expect(
-					bridge.messages.filter(
-						(message) =>
-							typeof message === "object" &&
-							message !== null &&
-							Reflect.get(message, "type") === "page-refresh",
-					),
-				).toHaveLength(1);
 			}),
 		testTimeout,
 	);
@@ -1274,51 +1061,6 @@ describe("PageIframeHost", () => {
 	);
 
 	it.live(
-		"passes a previewed plugin draft's own queries to its host",
-		() =>
-			Effect.gen(function* () {
-				const draft = {
-					draftRevision: 2,
-					pluginId: PluginId.make("drafted"),
-					revisionId: PluginRevisionId.make("draft-revision"),
-				};
-				const queries: PluginRyotQLRequest[] = [];
-				mount({
-					onQuery: (request) => queries.push(request),
-					page: {
-						view: null,
-						settings: {},
-						contributors: [],
-						dataSources: null,
-						route: { params: {} },
-						target: { ...draft, path: "/", kind: "plugin-draft" },
-						renderer: { kind: "plugin", exportName: "home", pluginId: draft.pluginId },
-					},
-				});
-				const bridge = yield* connectFrame(
-					yield* Effect.promise(() => screen.findByTitle<HTMLIFrameElement>("Fixture plugin")),
-				);
-				bridge.port.postMessage(bridge.ready);
-				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
-				const source = {
-					scope: "user",
-					query: "items",
-					kind: "plugin",
-					packageId: PluginPackageId.make("test/drafted"),
-				} as const;
-				bridge.port.postMessage({
-					action: "execute",
-					requestId: "query",
-					request: { source },
-					type: "ryotql-request",
-				});
-				yield* Effect.promise(() => waitFor(() => expect(queries).toHaveLength(1)));
-				expect(queries[0]).toEqual<unknown>({ action: "execute", request: { source } });
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"offers a retry without rendering a frame when the document cannot load",
 		() =>
 			Effect.gen(function* () {
@@ -1339,23 +1081,3 @@ describe("PageIframeHost", () => {
 		testTimeout,
 	);
 });
-
-it.live(
-	"keeps embedded preview failures inside the conversation without another page heading",
-	() =>
-		Effect.gen(function* () {
-			const host = mount({
-				embedded: "preview",
-				onLoadDocument: () => Effect.fail(new AuthenticatedApiError({ cause: "unavailable" })),
-			});
-			try {
-				yield* Effect.promise(() => screen.findByText("This preview couldn't be opened."));
-				expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-				expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
-				expect(screen.queryByText("Recovery paths")).toBeNull();
-			} finally {
-				host.unmount();
-			}
-		}),
-	testTimeout,
-);

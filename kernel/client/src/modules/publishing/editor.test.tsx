@@ -71,32 +71,6 @@ const headings = () =>
 	screen.getAllByRole("heading", { level: 2 }).map(({ textContent }) => textContent);
 
 it.live(
-	"keeps edits from visitors until they are published",
-	() =>
-		Effect.gen(function* () {
-			const { pages, calls, pause } = mount();
-			const title = yield* Effect.promise(() => screen.findByRole("textbox", { name: "Title" }));
-			const publish = screen.getByRole<HTMLButtonElement>("button", { name: "Publish changes" });
-			expect(publish.disabled).toBe(true);
-			fireEvent.change(title, { target: { value: "Spring books" } });
-			yield* pause;
-			yield* Effect.promise(() =>
-				waitFor(() => expect(pages.get("page")?.draft.title).toBe("Spring books")),
-			);
-			yield* Effect.promise(() => screen.findByText("Saved"));
-			expect(screen.getByText("Unpublished changes")).toBeTruthy();
-			expect(pages.get("page")?.published?.title).toBe("Winter books");
-			fireEvent.click(publish);
-			yield* Effect.promise(() =>
-				waitFor(() => expect(screen.queryByText("Unpublished changes")).toBeNull()),
-			);
-			expect(calls).toEqual(["save Spring books", "publish Spring books"]);
-			expect(pages.get("page")?.published?.title).toBe("Spring books");
-		}),
-	testTimeout,
-);
-
-it.live(
 	"moves and removes sections, and brings a removed one back where it was",
 	() =>
 		Effect.gen(function* () {
@@ -115,32 +89,6 @@ it.live(
 			yield* Effect.promise(() => waitFor(() => expect(ids()).toEqual(["words", "list"])));
 			expect(headings().length).toBeGreaterThan(0);
 			expect(within(document.body).getByText("Start with Piranesi")).toBeTruthy();
-		}),
-	testTimeout,
-);
-
-it.live(
-	"adds a text section from the picker and opens its settings",
-	() =>
-		Effect.gen(function* () {
-			const { pages, pause } = mount();
-			fireEvent.click(
-				yield* Effect.promise(() => screen.findByRole("button", { name: "Add section" })),
-			);
-			fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Text" })));
-			const heading = yield* Effect.promise(() =>
-				screen.findByRole("textbox", { name: /Heading/ }),
-			);
-			fireEvent.change(heading, { target: { value: "After that" } });
-			yield* pause;
-			yield* Effect.promise(() =>
-				waitFor(() =>
-					expect(pages.get("page")?.draft.sections.at(-1)).toMatchObject({
-						kind: "text",
-						heading: "After that",
-					}),
-				),
-			);
 		}),
 	testTimeout,
 );

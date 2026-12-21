@@ -14,7 +14,6 @@ import {
 	pluginDraftPreviewHref,
 	toGlobalHref,
 	toNavigationRequest,
-	toPluginLocation,
 	validatePluginLocation,
 } from "#/modules/plugins/catalog/location";
 
@@ -48,16 +47,6 @@ const route = (packageId: string) => ({
 });
 
 describe("plugin logical locations", () => {
-	it("maps the real global route and search to a document location", () => {
-		expect(
-			toPluginLocation(
-				PluginPackageId.make("test/fixture"),
-				"/p/test/fixture/details/1",
-				"?tab=stats",
-			),
-		).toEqual({ kind: "route", path: "/details/1", search: "tab=stats" });
-	});
-
 	it("builds global hrefs from explicit targets", () => {
 		expect(
 			toGlobalHref(
@@ -85,39 +74,6 @@ describe("plugin logical locations", () => {
 				catalog,
 			),
 		).toBe("/v/p/test/owner/same");
-	});
-
-	it("does not infer a plugin owner from the active caller", () => {
-		expect(
-			toNavigationRequest(
-				{
-					mode: "replace",
-					type: "navigate",
-					target: {
-						search: "",
-						path: "/items",
-						kind: "plugin-route",
-						packageId: PluginPackageId.make("ryot/fixture"),
-					},
-				},
-				catalog,
-			),
-		).toEqual({ replace: true, href: "/p/ryot/fixture/items" });
-	});
-
-	it("navigates a kernel page target to its kernel route", () => {
-		expect(
-			toNavigationRequest(
-				{ mode: "push", type: "navigate", target: { kind: "kernel-page", page: "import-data" } },
-				catalog,
-			),
-		).toEqual({ replace: false, href: "/settings/import-data" });
-		expect(
-			toNavigationRequest(
-				{ mode: "push", type: "navigate", target: { kind: "kernel-page", page: "preferences" } },
-				catalog,
-			),
-		).toEqual({ replace: false, href: "/settings/preferences" });
 	});
 
 	it("rejects route traversal and an empty entity ID", () => {

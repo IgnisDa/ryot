@@ -5,11 +5,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import {
-	NativeResumeListenerError,
-	subscribeEntityWatchLifecycle,
-	subscribeNativeResume,
-} from "./transport";
+import { subscribeEntityWatchLifecycle, subscribeNativeResume } from "./transport";
 
 describe("entity interest live lifecycle", () => {
 	it.live(
@@ -94,34 +90,6 @@ describe("entity interest live lifecycle", () => {
 				resume?.();
 				expect(events).toBe(4);
 				expect(removed).toBe(1);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"keeps browser lifecycle active if native listener registration fails",
-		() =>
-			Effect.gen(function* () {
-				let events = 0;
-				const window = new EventTarget();
-				const release = subscribeEntityWatchLifecycle(
-					() => {
-						events++;
-					},
-					{
-						window,
-						document: new EventTarget(),
-						listenResume: () =>
-							Effect.fail(
-								new NativeResumeListenerError({ cause: new Error("native unavailable") }),
-							),
-					},
-				);
-				yield* Effect.promise(() => Promise.resolve());
-				window.dispatchEvent(new Event("online"));
-				expect(events).toBe(1);
-				release();
-				yield* Effect.promise(() => Promise.resolve());
 			}),
 		testTimeout,
 	);

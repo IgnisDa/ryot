@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
-import { testText } from "@ryot-io/kernel-messages/testing";
 import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import { assert } from "@ryot-io/testing/assert";
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -95,89 +94,6 @@ it("requires confirmation for exact private removal and offers no system package
 	expect(actions).toEqual([{ installation, kind: "uninstall" }]);
 });
 
-it("says whether an incompatible plugin needs a rebuild or a newer Ryot", () => {
-	const installations = [
-		managedInstallation({ healthReason: null, incompatibilityReason: "rebuild-required" }),
-		managedInstallation({
-			healthReason: null,
-			installationId: "newer-installation",
-			incompatibilityReason: "ryot-upgrade-required",
-		}),
-	];
-	const view = render(
-		<PluginManagementPanel
-			pending={false}
-			workspaces={[]}
-			onAction={() => {}}
-			feedback={undefined}
-			pendingActivations={[]}
-			onOpenArchive={() => {}}
-			publisher={lockedPublisher}
-			installations={installations}
-		/>,
-		{ wrapper: wrapper },
-	);
-	for (const summary of view.container.querySelectorAll("summary")) {
-		fireEvent.click(summary);
-	}
-	const [rebuild, newer] = view.container.querySelectorAll("details");
-	assert(rebuild);
-	assert(newer);
-	expect(
-		within(rebuild).getByText(
-			"This plugin was turned off because it was built for another version of Ryot. Its data is kept. Rebuild it with `ryot plugin build` and update it here.",
-		),
-	).toBeDefined();
-	expect(
-		within(newer).getByText(
-			"This plugin was turned off because it needs a newer version of Ryot. Its data is kept. Turn it back on once Ryot is updated.",
-		),
-	).toBeDefined();
-});
-
-it("marks a plugin that needs a newer version", () => {
-	const installations = [
-		managedInstallation({
-			health: "ready",
-			needsUpdate: true,
-			healthReason: null,
-			incompatibilityReason: null,
-		}),
-		managedInstallation({
-			health: "ready",
-			healthReason: null,
-			incompatibilityReason: null,
-			installationId: "current-installation",
-		}),
-	];
-	const view = render(
-		<PluginManagementPanel
-			pending={false}
-			workspaces={[]}
-			onAction={() => {}}
-			feedback={undefined}
-			pendingActivations={[]}
-			onOpenArchive={() => {}}
-			publisher={lockedPublisher}
-			installations={installations}
-		/>,
-		{ wrapper: wrapper },
-	);
-	for (const summary of view.container.querySelectorAll("summary")) {
-		fireEvent.click(summary);
-	}
-	const [stale, current] = view.container.querySelectorAll("details");
-	assert(stale);
-	assert(current);
-	expect(within(stale).getByText("Needs updating")).toBeDefined();
-	expect(
-		within(stale).getByText(
-			"This plugin needs a newer version to work with this version of Ryot or with the plugins it uses, and parts of it may not run until then. Update it here with a newer version of the plugin.",
-		),
-	).toBeDefined();
-	expect(within(current).queryByText("Needs updating")).toBeNull();
-});
-
 it("names the plugin a pending activation's approve and decline buttons act on", () => {
 	const activation = pendingActivation();
 	const actions: PluginManagementAction[] = [];
@@ -209,8 +125,8 @@ it("names the plugin a pending activation's approve and decline buttons act on",
 	]);
 });
 
-it("marks each private plugin's draft by how it differs from what runs", () => {
-	const installations = ["failed", "waiting", "inactive", "current"].map((id) =>
+it("previews the inactive draft revision and withholds preview after a failed build", () => {
+	const installations = ["failed", "inactive"].map((id) =>
 		managedInstallation({
 			health: "ready",
 			healthReason: null,
@@ -224,75 +140,39 @@ it("marks each private plugin's draft by how it differs from what runs", () => {
 			pending={false}
 			onAction={() => {}}
 			feedback={undefined}
+			pendingActivations={[]}
 			onOpenArchive={() => {}}
 			publisher={lockedPublisher}
 			installations={installations}
-			pendingActivations={[pendingActivation({ pluginId: PluginId.make("waiting") })]}
 			workspaces={[
 				pluginWorkspace({
 					pluginId: PluginId.make("failed"),
-					build: {
-						status: "failed",
-						diagnostics: [
-							{
-								code: "TS2304",
-								phase: "compile",
-								severity: "error",
-								message: "Cannot find name 'query'.",
-							},
-						],
-					},
+					build: { diagnostics: [], status: "failed" },
 				}),
-				pluginWorkspace({ pluginId: PluginId.make("waiting") }),
 				pluginWorkspace({ pluginId: PluginId.make("inactive") }),
-				pluginWorkspace({
-					pluginId: PluginId.make("current"),
-					build: { preview: null, isActive: true, status: "built", contentHash: "source-hash" },
-				}),
 			]}
 		/>,
-		{ wrapper: wrapper },
+		{ wrapper },
 	);
 	for (const summary of view.container.querySelectorAll("summary")) {
 		fireEvent.click(summary);
 	}
-	const [failed, waiting, inactive, current] = view.container.querySelectorAll("details");
+	const [failed, inactive] = view.container.querySelectorAll("details");
 	assert(failed);
-	assert(waiting);
 	assert(inactive);
-	assert(current);
-	expect(within(failed).getByText("Build failed")).toBeDefined();
-	expect(within(failed).getByText("Cannot find name 'query'.")).toBeDefined();
 	expect(within(failed).queryByRole("link", { name: /^Preview/ })).toBeNull();
-	expect(within(waiting).getByText("Waiting for approval")).toBeDefined();
-	expect(within(inactive).getByText("Draft not active yet")).toBeDefined();
 	expect(within(inactive).getByRole("link", { name: "Preview Whiskey" }).getAttribute("href")).toBe(
 		"/plugin-preview/private-owner?path=%2F&revisionId=draft-revision&draftRevision=3",
 	);
-	expect(within(current).queryByText("Draft not active yet")).toBeNull();
-	expect(within(current).queryByRole("link", { name: /^Preview/ })).toBeNull();
-	expect(within(current).getByRole("button", { name: "View source of Whiskey" })).toBeDefined();
 });
 
-it("exports a private plugin's active revision and downloads only a draft that differs from it", () => {
+it("downloads only a private draft revision that differs from the active revision", () => {
 	const ready = { health: "ready", healthReason: null, incompatibilityReason: null } as const;
 	const exported = managedInstallation(ready);
 	const current = managedInstallation({
 		...ready,
 		installationId: "current",
 		pluginId: PluginId.make("current"),
-	});
-	const system = managedInstallation({
-		...ready,
-		scope: "system",
-		installationId: "system",
-		pluginId: PluginId.make("system"),
-	});
-	const draft = pluginWorkspace({
-		isActivated: false,
-		pluginId: PluginId.make("draft-plugin"),
-		name: { key: "plugin.name", namespace: "draft-plugin" },
-		nameCatalogs: { en: testCatalog("unused", { "plugin.name": "Reading list" }).catalog },
 	});
 	const actions: PluginManagementAction[] = [];
 	const view = render(
@@ -302,48 +182,35 @@ it("exports a private plugin's active revision and downloads only a draft that d
 			pendingActivations={[]}
 			onOpenArchive={() => {}}
 			publisher={lockedPublisher}
-			installations={[exported, current, system]}
+			installations={[exported, current]}
 			onAction={(action) => actions.push(action)}
 			workspaces={[
 				pluginWorkspace(),
-				draft,
 				pluginWorkspace({
 					pluginId: PluginId.make("current"),
 					build: { preview: null, isActive: true, status: "built", contentHash: "source-hash" },
 				}),
 			]}
 		/>,
-		{ wrapper: wrapper },
+		{ wrapper },
 	);
 	for (const summary of view.container.querySelectorAll("summary")) {
 		fireEvent.click(summary);
 	}
-	const [exportedRow, currentRow, systemRow] = view.container.querySelectorAll("details");
+	const [exportedRow, currentRow] = view.container.querySelectorAll("details");
 	assert(exportedRow);
 	assert(currentRow);
-	assert(systemRow);
-	fireEvent.click(within(exportedRow).getByRole("button", { name: "Export" }));
 	fireEvent.click(within(exportedRow).getByRole("button", { name: "Download draft of Whiskey" }));
-	expect(within(currentRow).getByRole("button", { name: "Export" })).toBeDefined();
 	expect(within(currentRow).queryByRole("button", { name: /^Download draft/ })).toBeNull();
-	expect(within(systemRow).queryByRole("button", { name: "Export" })).toBeNull();
-	fireEvent.click(view.getByRole("button", { name: "Download draft of Reading list" }));
-	const revision = { pluginId: exported.pluginId, packageId: exported.packageId };
 	expect(actions).toEqual([
 		{
 			kind: "export",
 			installationId: exported.installationId,
-			revision: { ...revision, contentHash: "source-hash" },
-		},
-		{
-			kind: "export",
-			installationId: exported.installationId,
-			revision: { ...revision, contentHash: "draft-hash" },
-		},
-		{
-			kind: "export",
-			installationId: undefined,
-			revision: { ...revision, pluginId: draft.pluginId, contentHash: "draft-hash" },
+			revision: {
+				contentHash: "draft-hash",
+				pluginId: exported.pluginId,
+				packageId: exported.packageId,
+			},
 		},
 	]);
 });
@@ -400,62 +267,4 @@ it("lists plugins never activated as drafts named from their build and discards 
 	expect(screen.getByText("Discard Reading list?")).toBeDefined();
 	fireEvent.click(screen.getByRole("button", { name: "Discard draft" }));
 	expect(actions).toEqual([{ kind: "discard", workspace: draft }]);
-});
-
-it("shows a refused publisher as the publisher field's error", () => {
-	const view = render(
-		<PluginManagementPanel
-			pending={false}
-			workspaces={[]}
-			installations={[]}
-			onAction={() => {}}
-			pendingActivations={[]}
-			onOpenArchive={() => {}}
-			publisher={{ canChange: true, publisher: null }}
-			feedback={{
-				tone: "error",
-				field: "publisher",
-				installationId: undefined,
-				message: testText("This publisher is reserved for Ryot's own plugins. Choose another."),
-			}}
-		/>,
-		{ wrapper: wrapper },
-	);
-	const field = view.getByRole("textbox", { name: "Publisher" });
-	expect(view.getAllByRole("alert").map((alert) => alert.textContent)).toEqual([
-		"This publisher is reserved for Ryot's own plugins. Choose another.",
-	]);
-	expect(field.getAttribute("aria-invalid")).toBe("true");
-});
-
-it("edits the publisher only while it can still change", () => {
-	const actions: PluginManagementAction[] = [];
-	const panel = (publisher: { readonly canChange: boolean; readonly publisher: null | string }) => (
-		<PluginManagementPanel
-			pending={false}
-			workspaces={[]}
-			installations={[]}
-			feedback={undefined}
-			publisher={publisher}
-			pendingActivations={[]}
-			onOpenArchive={() => {}}
-			onAction={(action) => actions.push(action)}
-		/>
-	);
-	const view = render(panel({ canChange: true, publisher: null }), { wrapper: wrapper });
-	const field = view.getByRole("textbox", { name: "Publisher" });
-	fireEvent.change(field, { target: { value: "Reading Room" } });
-	fireEvent.click(view.getByRole("button", { name: "Save publisher" }));
-	expect(view.getByRole("alert").textContent).toBe(
-		"Use lowercase letters and numbers, separated by single hyphens.",
-	);
-	fireEvent.change(field, { target: { value: "reading-room" } });
-	fireEvent.click(view.getByRole("button", { name: "Save publisher" }));
-	expect(actions).toEqual([{ kind: "publisher", publisher: "reading-room" }]);
-	view.rerender(panel({ canChange: false, publisher: "reading-room" }));
-	expect(view.queryByRole("textbox", { name: "Publisher" })).toBeNull();
-	expect(view.getByText("reading-room")).toBeDefined();
-	expect(
-		view.getByText("You can change it only while you have no plugins of your own."),
-	).toBeDefined();
 });

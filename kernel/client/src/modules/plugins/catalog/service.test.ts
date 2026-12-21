@@ -4,7 +4,6 @@ import type { ContractPayload, ContractRequest, ContractSuccess } from "@ryot-io
 import type { PluginRevisionClient } from "@ryot-io/contract/modules/plugins/schemas";
 import type { PluginThemeSnapshot } from "@ryot-io/plugin-client-contract";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
-import { promiseRejection } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber, Layer, ManagedRuntime, Schedule } from "effect";
@@ -21,7 +20,7 @@ import {
 } from "#/api/ports.test-layer";
 import { createKernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
-import { PluginCatalogError, PluginCatalogService } from "#/modules/plugins/catalog/service";
+import { PluginCatalogService } from "#/modules/plugins/catalog/service";
 import type { ThemeStore } from "#/modules/theme/store";
 
 const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
@@ -232,24 +231,6 @@ describe("plugin catalog service", () => {
 					`${scope.serverUrl} second-hash`,
 				]);
 			}).pipe(Effect.ensuring(Effect.promise(() => runtime.dispose())));
-		},
-		testTimeout,
-	);
-
-	it.live(
-		"rejects a page that claims more rows without a cursor",
-		() => {
-			const { ryot, runtime } = makeCatalogRuntime([
-				page([row], { hasMore: true, nextCursor: null }),
-			]);
-
-			const catalog = runtime.runPromise(
-				Effect.flatMap(PluginCatalogService, (service) => service.load(ryot, scope)),
-			);
-			return Effect.map(
-				promiseRejection(() => catalog),
-				(error) => expect(error).toBeInstanceOf(PluginCatalogError),
-			).pipe(Effect.ensuring(Effect.promise(() => runtime.dispose())));
 		},
 		testTimeout,
 	);

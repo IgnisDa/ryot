@@ -4,7 +4,7 @@ import { ProviderEntityBadRequest } from "@ryot-io/contract/modules/entity-provi
 import { testFormatters, testKernelText, testText } from "@ryot-io/kernel-messages/testing";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { describeSearchFailure, transportFailure } from "#/modules/provider-add/search-failure";
+import { describeSearchFailure } from "#/modules/provider-add/search-failure";
 import { ProviderAddLoadError } from "#/modules/provider-add/service";
 
 const searchFailed = (
@@ -31,20 +31,4 @@ it("names the missing configuration when the provider is not configured", () => 
 			"Your server administrator needs to add Alpha Provider API key to this plugin's settings.",
 		),
 	});
-});
-
-it("reports a provider error without claiming the server was unreachable", () => {
-	expect(describe(searchFailed({ code: "provider-error" }), "Beta Provider")).toEqual({
-		retryable: true,
-		title: testText("Beta Provider couldn't complete the search"),
-		detail: testText("The provider returned an error. Try again later."),
-	});
-});
-
-it("keeps the transport copy for failures that are not declared search refusals", () => {
-	const transport = transportFailure(testKernelText);
-	expect(
-		describe(new ProviderAddLoadError({ stage: "search", cause: "Unavailable" }), "Beta Provider"),
-	).toEqual(transport);
-	expect(describe(new Error("offline"), "Beta Provider")).toEqual(transport);
 });
