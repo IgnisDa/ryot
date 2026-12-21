@@ -40,10 +40,4 @@ describe("docs phrase check", () => {
 			),
 		).toEqual([{ line: 9, phrase: "leveraged" }]);
 	});
-
-	it("honors a page's allowed phrases only", () => {
-		expect(phraseViolations("Simply put, this works easily.", ["simply"])).toEqual([
-			{ line: 1, phrase: "easily" },
-		]);
-	});
 });

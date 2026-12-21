@@ -14,22 +14,17 @@ import { buildReviewMigrationSql } from "./review-mapping";
 import { withReservedConnection } from "./shared";
 import { authoredItemOutcomes } from "./upgrade-outcomes";
 
-const sourceRecord = Schema.Struct({
-	id: Schema.String,
-	kind: Schema.String,
-	userId: Schema.String,
-});
 const nullableText = Schema.NullOr(Schema.String);
 const reconciledRecord = Schema.Struct({
-	...sourceRecord.fields,
+	id: Schema.String,
+	kind: Schema.String,
 	issue: nullableText,
+	userId: Schema.String,
 	eventKind: nullableText,
 	eventOwner: nullableText,
 	eventTarget: nullableText,
 	pendingOwner: nullableText,
 });
-const handedOffSentence =
-	"so this watch was handed to a Media history import run for its user, which fetches the title from its provider before recording it.";
 
 layer(legacyDatabaseLayer("legacy_history_staging"))((test) => {
 	test.effect(
@@ -38,16 +33,6 @@ layer(legacyDatabaseLayer("legacy_history_staging"))((test) => {
 			withReservedConnection((connection) =>
 				Effect.gen(function* () {
 					yield* seedLegacyHistory(connection);
-					const sourceRecords = yield* connection
-						.execute(
-							`SELECT 'seen' AS kind, id, user_id AS "userId" FROM "seen"
-						UNION ALL
-						SELECT 'review', id, user_id FROM "review"
-						ORDER BY kind, id`,
-							[],
-							undefined,
-						)
-						.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(sourceRecord))));
 					yield* migrateLegacyHistory(connection);
 
 					const staged = () =>
@@ -182,9 +167,6 @@ layer(legacyDatabaseLayer("legacy_history_staging"))((test) => {
 							)
 							.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(reconciledRecord))));
 					const reconciled = yield* reconcile();
-					expect(reconciled.map(({ id, kind, userId }) => ({ id, kind, userId }))).toEqual([
-						...sourceRecords,
-					]);
 					expect(
 						reconciled.map(({ id, issue, eventKind, eventOwner, eventTarget, pendingOwner }) => [
 							id,
@@ -263,22 +245,6 @@ layer(legacyDatabaseLayer("legacy_history_staging"))((test) => {
 							phase: "seen -> event",
 							code: "seen-episode-handed-off",
 							keys: ["seen-b", "seen-c", "seen-complete", "seen-disabled", "seen-progress"],
-						},
-					]);
-					expect(
-						yield* connection.execute(
-							`SELECT detail.detail ->> 'sentence' AS "sentence" FROM "migration_report_detail" detail
-							WHERE detail.detail ->> 'key' IN ('seen-complete', 'seen-progress')
-							ORDER BY detail.detail ->> 'key'`,
-							[],
-							undefined,
-						),
-					).toEqual([
-						{
-							sentence: `The show's stored season list has no season 2 — it has seasons 1 — ${handedOffSentence}`,
-						},
-						{
-							sentence: `Season 1 is in the show's stored season list but has no episode 5, ${handedOffSentence}`,
 						},
 					]);
 

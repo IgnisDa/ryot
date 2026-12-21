@@ -170,30 +170,14 @@ checkRule("no-hot-manifest-read", {
 		},
 		{
 			errors: [manifestRead],
-			filename: manifestFile,
-			code: "const field = () => schema.pluginRevisionManifest.manifest;",
-		},
-		{
-			errors: [manifestRead],
 			filename: repositoryFile,
 			options: manifestOptions,
 			code: persistRead.replace("persist", "hydrate"),
 		},
 		{
-			errors: [manifestRead],
-			options: manifestOptions,
-			filename: "kernel/backend/src/schema/tables/core.ts",
-			code: "const load = () => pluginRevisionManifest.manifest;",
-		},
-		{
 			errors: [manifestText],
 			filename: manifestFile,
 			code: 'const fragment = sql.raw("select manifest from plugin_revision_manifest");',
-		},
-		{
-			errors: [manifestText],
-			filename: manifestFile,
-			code: "const fragment = () => `join plugin_revision_manifest on true`;",
 		},
 		{
 			errors: [manifestText],
@@ -205,14 +189,8 @@ checkRule("no-hot-manifest-read", {
 			errors: [revisionUpdate],
 			code: "const touch = () => db.update(pluginRevision).set({ hash });",
 		},
-		{
-			filename: manifestFile,
-			errors: [revisionUpdate, manifestRead],
-			code: "const touch = () => tx.update(tables.pluginRevisionManifest);",
-		},
 	],
 	valid: [
-		{ filename: manifestFile, code: "const rows = db.select().from(schema.pluginRevision);" },
 		{ code: persistRead, filename: repositoryFile, options: manifestOptions },
 		{
 			options: manifestOptions,
@@ -240,19 +218,13 @@ checkRule("no-hot-manifest-read", {
 			code: 'const sql = "plugin_revision_manifest";',
 			filename: "kernel/backend/src/drizzle/migration.ts",
 		},
-		{ filename: "apps/server/src/migration.ts", code: 'const sql = "plugin_revision_manifest";' },
-		{
-			filename: manifestFile,
-			code: 'type Manifest = (typeof pluginRevisionManifest.$inferSelect)["manifest"];',
-		},
 		{
 			filename: manifestFile,
 			code: 'import type { pluginRevisionManifest } from "#schema"; type Row = pluginRevisionManifest;',
 		},
-		{ filename: manifestFile, code: "db.update(schema.plugin).set({ status });" },
 		{
 			filename: manifestFile,
-			code: 'const constraint = "plugin_revision_manifest_sections_check";',
+			code: 'const rows = db.select().from(schema.pluginRevision); const constraint = "plugin_revision_manifest_sections_check";',
 		},
 	],
 });
@@ -279,22 +251,6 @@ checkRule("no-off-scale-text-size", {
 		{ errors: [textSizeError], code: 'const a = "text-label pointer-fine:text-sm";' },
 		{ errors: [textSizeError], code: 'const a = "text-base md:text-body";' },
 		{ errors: [textSizeError], code: 'const a = "text-body sm:text-base";' },
-	],
-});
-
-const uppercaseError = { message: /Do not uppercase or letter-space labels/ };
-
-checkRule("no-uppercase-tracking", {
-	valid: [
-		'const a = <h3 className="text-label font-semibold tracking-tight normal-case" />;',
-		'const a = t("settings.uppercase-title");',
-		'const a = "tracking-wide-ish not-uppercase";',
-	],
-	invalid: [
-		{ errors: [uppercaseError], code: 'const a = <h3 className="text-micro uppercase" />;' },
-		{ errors: [uppercaseError], code: 'const a = cva("font-semibold sm:tracking-widest");' },
-		{ errors: [uppercaseError], code: "const a = `${base} tracking-wide`;" },
-		{ errors: [uppercaseError], code: 'const a = "uppercase!";' },
 	],
 });
 

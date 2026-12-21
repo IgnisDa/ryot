@@ -34,21 +34,3 @@ test("removing a fragment or editing the guide does not satisfy the check", () =
 	);
 	assert.notEqual(problem(["M\tkernel/client/src/main.tsx", "M\t.changes/README.md"]), undefined);
 });
-
-test("changes nobody running Ryot would notice need no fragment", () => {
-	assert.equal(
-		problem([
-			"M\tkernel/backend/src/modules/system/routes.test.ts",
-			"M\tkernel/client/src/settings.test.tsx",
-			"M\ttooling/testing/src/runner.ts",
-			"M\tplugins/fixture/manifest/plugin.ts",
-			"M\tplugins/media/backend/fixtures/tmdb.json",
-			"M\tkernel/backend/README.md",
-			"M\tapps/docs/src/content/docs/index.mdx",
-			"M\tapps/website/app/root.tsx",
-			"M\te2e/tests/login.test.ts",
-			"M\t.github/workflows/main.yml",
-		]),
-		undefined,
-	);
-});

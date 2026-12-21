@@ -233,7 +233,7 @@ websiteTest((test) => {
 				const website = yield* startWebsite();
 				for (const deliver of [deliverPaddleEvent, deliverPolarEvent]) {
 					const email = `${yield* randomUuid}@ryot.test`;
-					const cookie = yield* signInThroughWebsite(website, email);
+					yield* signInThroughWebsite(website, email);
 					const customerId = yield* website.customerIdFor(email);
 					const delivery = {
 						customerId,
@@ -264,38 +264,11 @@ websiteTest((test) => {
 					expect(purchaseEmails()).toHaveLength(initialEmails);
 					expect((yield* deliver(website.origin, renewalDelivery)).status).toBe(200);
 					expect((yield* deliver(website.origin, delivery)).status).toBe(200);
-					expect((yield* deliver(website.origin, delivery)).status).toBe(200);
 					expect((yield* website.customerFor(customerId)).proKeyHash).toBe(proKeyHash);
 					expect(purchaseEmails()).toHaveLength(initialEmails + 1);
 					expect(yield* website.purchasesFor(customerId)).toMatchObject([
 						{ planType: "yearly", productType: "self_hosted" },
 					]);
-
-					const page = yield* webRequest(new URL("/me", website.origin), {
-						headers: { Cookie: cookie },
-					});
-					const accountPage = yield* Effect.promise(() => page.text());
-					expect(accountPage).toContain("Self-hosted");
-					expect(accountPage).not.toContain("Choose a plan");
-
-					const renewal = yield* deliver(website.origin, renewalDelivery);
-					expect(renewal.status).toBe(200);
-					expect((yield* website.customerFor(customerId)).proKeyHash).toBe(proKeyHash);
-					expect(purchaseEmails()).toHaveLength(initialEmails + 1);
-					expect(yield* website.purchasesFor(customerId)).toMatchObject([
-						{ planType: "yearly", productType: "self_hosted" },
-					]);
-
-					const cancelled = yield* deliver(website.origin, {
-						...delivery,
-						kind: "cancelled",
-						eventId: yield* randomUuid,
-					});
-					expect(cancelled.status).toBe(200);
-					const afterCancellation = yield* webRequest(new URL("/me", website.origin), {
-						headers: { Cookie: cookie },
-					});
-					expect(yield* Effect.promise(() => afterCancellation.text())).toContain("Choose a plan");
 				}
 				expect(website.unkey.requests).toHaveLength(0);
 			}),

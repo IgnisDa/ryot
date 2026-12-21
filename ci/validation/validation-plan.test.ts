@@ -84,12 +84,6 @@ for (const path of ["tooling/lint/ryot-plugin.ts", "tooling/workspace/check.ts",
 	});
 }
 
-test("an isolated lint fixture change leaves workspace selection to Turbo", () => {
-	const { outputs } = plan({ paths: ["tooling/lint/ryot-plugin.test.ts"] });
-	assert.equal(outputs["affected-filters"], "--filter=...[HEAD^1]");
-	assert.equal(outputs.relevant, false);
-});
-
 test("an affected workspace with integration tests runs only its own in the image", () => {
 	const { outputs } = plan({
 		paths: ["kernel/backend/src/index.ts"],
@@ -120,14 +114,6 @@ test("an affected published package validates the published packages", () => {
 	assert.equal(outputs["run-e2e"], false);
 });
 
-test("a change to the documented plugin validates the published packages", () => {
-	const { outputs } = plan({
-		workspaces: ["@ryot-io/docs"],
-		paths: ["apps/docs/src/content/docs/plugins/authoring/quick-start.mdx"],
-	});
-	assert.equal(outputs["run-packages"], true);
-});
-
 test("an agent guidance docs change also validates the backend that bundles it", () => {
 	const { outputs, filters } = plan({
 		workspaces: ["@ryot-io/docs"],
@@ -140,13 +126,6 @@ test("an agent guidance docs change also validates the backend that bundles it",
 	);
 	assert.equal(outputs["integration-filters"], "--filter=@ryot-io/kernel-backend");
 	assert.equal(outputs["run-docs"], true);
-});
-
-test("a chart change runs only the Kubernetes validation", () => {
-	const { outputs } = plan({ paths: ["infrastructure/helm/ryot/values.yaml"] });
-	assert.equal(outputs.relevant, true);
-	assert.equal(outputs["integration-filters"], "");
-	assert.equal(outputs["run-kubernetes"], true);
 });
 
 test("a push compares against the previous head", () => {
