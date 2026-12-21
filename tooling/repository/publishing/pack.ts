@@ -1,9 +1,9 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { publishedWorkspaces, root, type Workspace } from "@ryot-io/repository/workspaces";
 import { encodeUnknownJson } from "@ryot-io/ts-utils/json";
 import { Effect, FileSystem, Path } from "effect";
 
-import rootPackage from "../../package.json" with { type: "json" };
+import rootPackage from "../../../package.json" with { type: "json" };
+import { publishedWorkspaces, root, type Workspace } from "../workspaces";
 
 const run = (command: Array<string>, cwd = root) => {
 	const result = Bun.spawnSync(command, { cwd, stdout: "inherit", stderr: "inherit" });
@@ -36,7 +36,7 @@ const missingEntries = (workspace: Workspace, entries: ReadonlySet<string>) =>
 
 const [version, output] = Bun.argv.slice(2);
 if (version === undefined || output === undefined) {
-	throw new Error("Usage: bun tooling/publishing/pack.ts <version> <destination>");
+	throw new Error("Usage: bun tooling/repository/publishing/pack.ts <version> <destination>");
 }
 
 const filters = (selected: ReadonlyArray<Workspace>) =>

@@ -8,7 +8,7 @@ import { readTexts, sourceFiles, sourcePaths } from "./repository.js";
 const [tag = ""] = Bun.argv.slice(2);
 const version = parseVersion(tag);
 if (!tag.startsWith("v") || version === undefined || version.prerelease !== undefined) {
-	throw new Error("Usage: bun tooling/release/advisories.ts v<major>.<minor>.<patch>");
+	throw new Error("Usage: bun tooling/repository/release/advisories.ts v<major>.<minor>.<patch>");
 }
 const released = formatVersion(version);
 const paths = sourcePaths(`releases/${released}/*`);

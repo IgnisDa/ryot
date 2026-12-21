@@ -92,7 +92,7 @@ Main Publication takes protected main pushes, protected release tags on main or 
 maintenance branch, and manual runs on protected main. It promotes both architectures from the
 current run. Release builds and publishers run with Actions caches disabled. The release tag run also
 publishes the release notes, the chart, bundled extensions, and, for the newest release, the
-documentation; see [releasing](../../tooling/release/README.md).
+documentation; see [releasing](../../tooling/repository/release/README.md).
 
 Publish PR Preview runs on the protected default branch and accepts a PR number. It finds a
 successful PR Validation run for the current same-repository PR and downloads both OCI archives

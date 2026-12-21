@@ -1,6 +1,6 @@
 import type { SourceFile } from "@ryot-io/release-notes/release";
 
-export const root = new URL("../..", import.meta.url).pathname;
+export const root = new URL("../../..", import.meta.url).pathname;
 
 export const git = (...args: Array<string>) => {
 	const result = Bun.spawnSync(["git", ...args], { cwd: root, stderr: "inherit" });

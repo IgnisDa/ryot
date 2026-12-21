@@ -3,6 +3,7 @@
 	"compilerOptions": {
 		"types": ["bun-types"],
 		"noUncheckedIndexedAccess": true,
-		"resolveJsonModule": true
+		"resolveJsonModule": true,
+		"moduleDetection": "force"
 	}
 }

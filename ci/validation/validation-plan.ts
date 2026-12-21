@@ -9,7 +9,7 @@ const sharedCheckPaths =
 const kubernetesPaths = /^infrastructure\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/;
 const previewPaths = /^\.github\/workflows\/preview\.yml$/;
 const packagePaths =
-	/^tooling\/(publishing|repository|release)\/|^apps\/docs\/src\/content\/docs\/plugins\/authoring\/(quick-start\.mdx|backend\.mdx|screens\.md|testing\.md)$/;
+	/^tooling\/repository\/|^apps\/docs\/src\/content\/docs\/plugins\/authoring\/(quick-start\.mdx|backend\.mdx|screens\.md|testing\.md)$/;
 const agentDocsPaths = /^apps\/docs\/src\/content\/docs\/(agents|plugins\/(authoring|reference))\//;
 
 type Workspace = { name: string; published: boolean; integration: boolean };
@@ -159,7 +159,7 @@ if (import.meta.main) {
 		const version = ref.startsWith("refs/tags/")
 			? command("git", "describe", "--tags", "--exact-match", "--match", "v[0-9]*").trim()
 			: /^version=(.+)$/m.exec(
-					command(process.execPath, "tooling/publishing/version.ts", "develop"),
+					command(process.execPath, "tooling/repository/publishing/version.ts", "develop"),
 				)?.[1];
 		if (!version) {
 			throw new Error("Missing build version");

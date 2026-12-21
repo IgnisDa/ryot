@@ -930,34 +930,17 @@
         "effect": "catalog:",
       },
     },
-    "tooling/publishing": {
-      "name": "@ryot-io/publishing",
-      "devDependencies": {
-        "@effect/platform-bun": "catalog:",
-        "@ryot-io/contract": "workspace:*",
-        "@ryot-io/release": "workspace:*",
-        "@ryot-io/release-notes": "workspace:*",
-        "@ryot-io/repository": "workspace:*",
-        "@ryot-io/ts-utils": "workspace:*",
-        "bun-types": "catalog:",
-        "effect": "catalog:",
-      },
-    },
-    "tooling/release": {
-      "name": "@ryot-io/release",
-      "devDependencies": {
-        "@ryot-io/contract": "workspace:*",
-        "@ryot-io/release-notes": "workspace:*",
-        "@ryot-io/testing": "workspace:*",
-        "bun-types": "catalog:",
-        "effect": "catalog:",
-      },
-    },
     "tooling/repository": {
       "name": "@ryot-io/repository",
       "devDependencies": {
+        "@effect/platform-bun": "catalog:",
+        "@ryot-io/contract": "workspace:*",
         "@ryot-io/development": "workspace:*",
+        "@ryot-io/release-notes": "workspace:*",
+        "@ryot-io/testing": "workspace:*",
+        "@ryot-io/ts-utils": "workspace:*",
         "bun-types": "catalog:",
+        "effect": "catalog:",
         "oxc-parser": "0.162.0",
       },
     },
@@ -1831,10 +1814,6 @@
     "@ryot-io/plugin-ui-sdk": ["@ryot-io/plugin-ui-sdk@workspace:packages/plugin-ui-sdk"],
 
     "@ryot-io/product-facts": ["@ryot-io/product-facts@workspace:packages/product-facts"],
-
-    "@ryot-io/publishing": ["@ryot-io/publishing@workspace:tooling/publishing"],
-
-    "@ryot-io/release": ["@ryot-io/release@workspace:tooling/release"],
 
     "@ryot-io/release-notes": ["@ryot-io/release-notes@workspace:packages/release-notes"],
 

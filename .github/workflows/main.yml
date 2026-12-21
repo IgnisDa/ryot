@@ -139,10 +139,10 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
       - name: Render the release notes
-        run: bun tooling/release/notes.ts "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
+        run: bun tooling/repository/release/notes.ts "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
       - name: Choose which release pointers move
         id: channel
-        run: bun tooling/release/channel.ts "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+        run: bun tooling/repository/release/channel.ts "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
       - name: Build documentation and browser extensions
         run: bun run turbo build --filter=@ryot-io/docs --filter=@ryot-io/browser-extension
         env:
@@ -194,14 +194,14 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           if [[ "$REF_TYPE" == tag ]]; then
-            bun tooling/publishing/version.ts release "$REF_NAME" >> "$GITHUB_OUTPUT"
+            bun tooling/repository/publishing/version.ts release "$REF_NAME" >> "$GITHUB_OUTPUT"
           else
-            bun tooling/publishing/version.ts develop >> "$GITHUB_OUTPUT"
+            bun tooling/repository/publishing/version.ts develop >> "$GITHUB_OUTPUT"
           fi
       - name: Pack the published packages
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: bun tooling/publishing/pack.ts "$VERSION" "$RUNNER_TEMP/packages"
+        run: bun tooling/repository/publishing/pack.ts "$VERSION" "$RUNNER_TEMP/packages"
       - name: Upload the packed packages
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -247,7 +247,7 @@ jobs:
             printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$RUNNER_TEMP/npmrc"
             export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/npmrc"
           fi
-          bun tooling/publishing/publish.ts "$RUNNER_TEMP/packages" "$TAG"
+          bun tooling/repository/publishing/publish.ts "$RUNNER_TEMP/packages" "$TAG"
 
   create-release:
     needs:
@@ -294,7 +294,7 @@ jobs:
       - name: Publish the security advisories this release fixes
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-        run: bun tooling/release/advisories.ts "$GITHUB_REF_NAME"
+        run: bun tooling/repository/release/advisories.ts "$GITHUB_REF_NAME"
 
   deploy-docs:
     needs:

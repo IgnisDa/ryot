@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
 
-import {
-	publishedWorkspaces,
-	root,
-	workspaceDependencies,
-	workspaces,
-} from "@ryot-io/repository/workspaces";
+import { publishedWorkspaces, root, workspaceDependencies, workspaces } from "../workspaces";
 
 const authorPackages = [
 	"@ryot-io/cli",
@@ -93,5 +88,5 @@ expect(
 assert.deepEqual(
 	problems,
 	[],
-	"Published packages are misconfigured; see tooling/publishing/README.md.",
+	"Published packages are misconfigured; see tooling/repository/publishing/README.md.",
 );

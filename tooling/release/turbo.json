@@ -1,9 +1,0 @@
-{
-	"extends": ["//"],
-	"tasks": {
-		"check:repo": {
-			"dependsOn": ["^transit"],
-			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.changes/**", "$TURBO_ROOT$/releases/**"]
-		}
-	}
-}

@@ -13,7 +13,9 @@ import { previousTag, readTexts, sourceFiles, sourcePaths, tagExists } from "./r
 const [tag = ""] = Bun.argv.slice(2);
 const version = parseVersion(tag);
 if (!tag.startsWith("v") || version === undefined) {
-	throw new Error("Usage: bun tooling/release/notes.ts v<major>.<minor>.<patch>[-<prerelease>]");
+	throw new Error(
+		"Usage: bun tooling/repository/release/notes.ts v<major>.<minor>.<patch>[-<prerelease>]",
+	);
 }
 
 const base = tagExists(tag) ? `${tag}^` : "HEAD";
@@ -32,12 +34,12 @@ const notes = () => {
 	}
 	if (pending.success.length > 0) {
 		throw new Error(
-			`.changes has unreleased fragments; run bun tooling/release/prepare.ts ${formatVersion(version)} first.`,
+			`.changes has unreleased fragments; run bun tooling/repository/release/prepare.ts ${formatVersion(version)} first.`,
 		);
 	}
 	if (releaseFiles.length === 0) {
 		throw new Error(
-			`releases/${formatVersion(version)} does not exist; run bun tooling/release/prepare.ts ${formatVersion(version)} first.`,
+			`releases/${formatVersion(version)} does not exist; run bun tooling/repository/release/prepare.ts ${formatVersion(version)} first.`,
 		);
 	}
 	const release = parseRelease(releaseFiles);

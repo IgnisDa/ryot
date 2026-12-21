@@ -27,7 +27,7 @@ const required = requiredBump(fragments.success);
 const next = requested === undefined ? bumpVersion(previous, required) : parseVersion(requested);
 if (next === undefined || next.prerelease !== undefined) {
 	throw new Error(
-		"Usage: bun tooling/release/prepare.ts [<major>.<minor>.<patch>]. Pre-releases take their notes from .changes, so tag them directly.",
+		"Usage: bun tooling/repository/release/prepare.ts [<major>.<minor>.<patch>]. Pre-releases take their notes from .changes, so tag them directly.",
 	);
 }
 const problem = releaseBumpProblem(previous, next, required);
@@ -57,7 +57,7 @@ git("add", "--", directory);
 
 console.log(
 	[
-		`Prepared ${directory}. Write an introduction in ${releaseIntroName} if the release needs one, preview the notes with \`bun tooling/release/notes.ts v${version}\`, then commit and open a pull request; merging it tags v${version} and starts the release.`,
+		`Prepared ${directory}. Write an introduction in ${releaseIntroName} if the release needs one, preview the notes with \`bun tooling/repository/release/notes.ts v${version}\`, then commit and open a pull request; merging it tags v${version} and starts the release.`,
 		...fragments.success.flatMap(({ advisory }) =>
 			advisory === undefined ? [] : [`The release publishes ${advisory} as fixed in ${version}.`],
 		),

@@ -8,8 +8,6 @@
 		{ "path": "apps/server" },
 		{ "path": "apps/website" },
 		{ "path": "ci" },
-		{ "path": "tooling/release" },
-		{ "path": "tooling/publishing" },
 		{ "path": "tooling/repository" },
 		{ "path": "tooling/development" },
 		{ "path": "tooling/workspace" },

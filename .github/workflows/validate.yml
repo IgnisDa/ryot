@@ -125,24 +125,24 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
       - name: Start a throwaway npm registry
-        run: bash tooling/publishing/registry.sh "$RUNNER_TEMP/npmrc"
+        run: bash tooling/repository/publishing/registry.sh "$RUNNER_TEMP/npmrc"
       - name: Choose the develop version for this commit
         id: version
-        run: bun tooling/publishing/version.ts develop >> "$GITHUB_OUTPUT"
+        run: bun tooling/repository/publishing/version.ts develop >> "$GITHUB_OUTPUT"
       - name: Pack the published packages
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: bun tooling/publishing/pack.ts "$VERSION" "$RUNNER_TEMP/packages"
+        run: bun tooling/repository/publishing/pack.ts "$VERSION" "$RUNNER_TEMP/packages"
       - name: Publish them to the throwaway registry
         env:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           NPM_CONFIG_REGISTRY=http://localhost:4873/ NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/npmrc" \
-            bun tooling/publishing/publish.ts "$RUNNER_TEMP/packages" "$TAG"
+            bun tooling/repository/publishing/publish.ts "$RUNNER_TEMP/packages" "$TAG"
       - name: Build the documented plugin from the published packages
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: bun tooling/publishing/smoke.ts http://localhost:4873/ "$VERSION"
+        run: bun tooling/repository/publishing/smoke.ts http://localhost:4873/ "$VERSION"
 
   toolchain:
     needs: plan

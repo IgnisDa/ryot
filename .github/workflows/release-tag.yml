@@ -25,12 +25,12 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - name: Find the release waiting for its tag
         id: release
-        run: bun tooling/release/untagged.ts >> "$GITHUB_OUTPUT"
+        run: bun tooling/repository/release/untagged.ts >> "$GITHUB_OUTPUT"
       - name: Check the release notes
         if: steps.release.outputs.tag != ''
         env:
           TAG: ${{ steps.release.outputs.tag }}
-        run: bun tooling/release/notes.ts "$TAG"
+        run: bun tooling/repository/release/notes.ts "$TAG"
       - name: Tag the release commit
         if: steps.release.outputs.tag != '' && github.event_name == 'push' && github.ref_protected
         env:
