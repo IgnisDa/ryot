@@ -9,8 +9,8 @@ import {
 } from "@ryot-io/ryotql-recipes/content-reports";
 import { Effect } from "effect";
 
-import { ContentReportsApi } from "#/api/content-reports";
-import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
+import { defineKernelMutation, type KernelOperationContext, runHostGroup } from "#/host-services";
 
 export type ContentReportSubmission =
 	| {
@@ -25,19 +25,25 @@ export type ContentReportSubmission =
 /** No refresh: a hidden title would re-resolve the page and unmount the open report dialog. */
 export const submitContentReportMutation = defineKernelMutation(
 	({ input, hostServices }: KernelOperationContext<ContentReportSubmission>) => {
-		const api = hostServices.runtime.runSync(ContentReportsApi);
+		const runContentReports = bindAuthenticatedGroup(
+			hostServices.runtime.runSync(AuthenticatedApi),
+			"contentReports",
+		);
 		return input.kind === "entity"
-			? api.flagEntity(hostServices.scope, { payload: input.payload })
-			: api.reportPlugin(hostServices.scope, { payload: input.payload });
+			? runContentReports(hostServices.scope, (group) =>
+					group.flagEntity({ payload: input.payload }),
+				)
+			: runContentReports(hostServices.scope, (group) =>
+					group.reportPlugin({ payload: input.payload }),
+				);
 	},
 );
 
 export const showEntityMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<EntityId>) =>
-		hostServices.runtime
-			.runSync(ContentReportsApi)
-			.showEntity(hostServices.scope, { params: { entityId: input } })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "contentReports", (group) =>
+			group.showEntity({ params: { entityId: input } }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
 export const reportTargetQuery = createRyotQuery<{ readonly entityId: EntityId }, ReportTarget>(

@@ -13,12 +13,13 @@ import {
 } from "@ryot-io/ryotql-recipes/reminders";
 import { Effect, Schema } from "effect";
 
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import type { AuthenticatedApiError } from "#/api/authenticated";
-import { RemindersApi } from "#/api/reminders";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 
 class RemindersLoadError extends Schema.TaggedError<
@@ -47,9 +48,9 @@ export const reminderReadinessQuery = defineKernelQuery(
 		Effect.all(
 			{
 				channels: client.data.query(reminderReadinessRecipe, {}),
-				configuration: hostServices.runtime
-					.runSync(RemindersApi)
-					.deliveryConfiguration(hostServices.scope),
+				configuration: runHostGroup(hostServices, "reminders", (group) =>
+					group.deliveryConfiguration(),
+				),
 			},
 			{ concurrency: 2 },
 		).pipe(Effect.mapError((cause) => new RemindersLoadError({ cause }))),
@@ -81,20 +82,23 @@ export type ReminderCommand = {
 
 export const reminderCommandMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<ReminderCommand>) => {
-		const api = hostServices.runtime.runSync(RemindersApi);
+		const runReminders = bindAuthenticatedGroup(
+			hostServices.runtime.runSync(AuthenticatedApi),
+			"reminders",
+		);
 		let command: Effect.Effect<ReminderCommandResult, AuthenticatedApiError>;
 		switch (input.action) {
 			case "edit":
-				command = api.edit(hostServices.scope, input.request);
+				command = runReminders(hostServices.scope, (group) => group.edit(input.request));
 				break;
 			case "create":
-				command = api.create(hostServices.scope, input.request);
+				command = runReminders(hostServices.scope, (group) => group.create(input.request));
 				break;
 			case "cancel":
-				command = api.cancel(hostServices.scope, input.request);
+				command = runReminders(hostServices.scope, (group) => group.cancel(input.request));
 				break;
 			case "remove":
-				command = api.remove(hostServices.scope, input.request);
+				command = runReminders(hostServices.scope, (group) => group.remove(input.request));
 				break;
 		}
 		return command.pipe(Effect.tap(() => client.mutationCompleted.refresh));

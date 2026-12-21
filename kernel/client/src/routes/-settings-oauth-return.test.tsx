@@ -7,7 +7,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
 
-import { KernelApiTestLayer, makeOAuthConnectionsApi } from "#/api/ports.test-layer";
+import { KernelApiTestLayer } from "#/api/ports.test-layer";
 import type { AuthService } from "#/modules/auth/service";
 import {
 	captureOAuthReturnFragment,
@@ -20,7 +20,6 @@ import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/even
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import { getRouter } from "#/router";
 import {
-	ApplicationRouteStubs,
 	catalog,
 	ClientPageSessionsRouteStubs,
 	DeviceRouteStubs,
@@ -31,10 +30,10 @@ import {
 	makeAuthStub,
 	makeOAuthRouteStubs,
 	makePublicApiStub,
+	makeRouteApiStubs,
 	makeUserSettingsStub,
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
-	PagesApiRouteStubs,
 	ProviderAddRouteStubs,
 	ServerStub,
 	StorageStubLayer,
@@ -74,23 +73,23 @@ const mountReturn = (
 			ManagedAssetRouteStubs,
 			makePublicApiStub(),
 			KernelApiTestLayer,
-			PagesApiRouteStubs,
 			ClientPageSessionsRouteStubs,
 			makeUserSettingsStub(),
 			events.layer,
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
-			ApplicationRouteStubs,
 			pluginBridgeServicesTestLayer,
-			makeOAuthConnectionsApi({
-				complete: (_scope, request) =>
-					Effect.sync(() => {
-						completes.push({
-							secret: request.payload.secret,
-							connectionId: request.params.connectionId,
-						});
-						return { id: request.params.connectionId };
-					}),
+			makeRouteApiStubs({
+				oauthConnections: {
+					complete: (_scope, request) =>
+						Effect.sync(() => {
+							completes.push({
+								secret: request.payload.secret,
+								connectionId: request.params.connectionId,
+							});
+							return { id: request.params.connectionId };
+						}),
+				},
 			}),
 		).pipe(
 			Layer.provideMerge(Layer.succeed(OAuthReturnCapture, capture)),

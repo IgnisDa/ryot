@@ -25,7 +25,6 @@ import { createPluginPermissions, devicePermissionKey } from "#/persistence/plug
 import { ClientStorage } from "#/persistence/storage";
 import { getRouter } from "#/router";
 import {
-	ApplicationRouteStubs,
 	authenticated,
 	catalog,
 	ClientPageSessionsRouteStubs,
@@ -42,9 +41,9 @@ import {
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
-	PagesApiRouteStubs,
 	pluginMessages,
 	ProviderAddRouteStubs,
+	RouteApiStubs,
 	server,
 	ServerStub,
 	theme,
@@ -127,7 +126,6 @@ const mountView = (
 			publicLayer,
 			KernelApiTestLayer,
 			pluginMessages(testMessageCatalog("Journal")),
-			PagesApiRouteStubs,
 			ClientPageSessionsRouteStubs,
 			makeEntityWatchService({
 				reconnect: () => {
@@ -145,7 +143,7 @@ const mountView = (
 			events.layer,
 			makePluginCatalog(entries),
 			DeviceRouteStubs,
-			ApplicationRouteStubs,
+			RouteApiStubs,
 			pluginBridgeServicesTestLayer,
 		).pipe(
 			Layer.provideMerge(oauthLayer),

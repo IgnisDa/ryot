@@ -5,7 +5,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import { makeReleaseNotesApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 
 import { WhatsNew } from "./whats-new";
@@ -17,28 +17,31 @@ it.live(
 			const seen: string[] = [];
 			const view = mountHostedTestScreen(<WhatsNew />, {
 				query: () => Effect.die("unused"),
-				layer: makeReleaseNotesApi({
-					markSeen: (_scope, request) => Effect.sync(() => void seen.push(request.payload.version)),
-					unseen: () =>
-						Effect.succeed({
-							releases: [
-								{
-									intro: "",
-									version: "11.1.0",
-									date: "2027-01-10",
-									sections: [
-										{ section: "feature", entries: ["You can now share collections."] },
-										{ section: "fix", entries: ["Imports finish on slow servers."] },
-									],
-								},
-								{
-									sections: [],
-									version: "11.0.0",
-									date: "2026-12-20",
-									intro: "Ryot v11 is a rewrite.",
-								},
-							],
-						}),
+				layer: makeAuthenticatedApiStub({
+					releaseNotes: {
+						markSeen: (_scope, request) =>
+							Effect.sync(() => void seen.push(request.payload.version)),
+						unseen: () =>
+							Effect.succeed({
+								releases: [
+									{
+										intro: "",
+										version: "11.1.0",
+										date: "2027-01-10",
+										sections: [
+											{ section: "feature", entries: ["You can now share collections."] },
+											{ section: "fix", entries: ["Imports finish on slow servers."] },
+										],
+									},
+									{
+										sections: [],
+										version: "11.0.0",
+										date: "2026-12-20",
+										intro: "Ryot v11 is a rewrite.",
+									},
+								],
+							}),
+					},
 				}),
 			});
 			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));

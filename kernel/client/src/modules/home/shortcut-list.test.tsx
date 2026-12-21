@@ -14,7 +14,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { fakeClientStorageLayer } from "#/persistence/storage.test-layer";
@@ -69,30 +69,34 @@ const mountHome = (
 						stored.set(key, value);
 					},
 				}),
-				makeApplicationsApi({
-					actionOptions: () =>
-						(options_.lookup ?? Effect.void).pipe(Effect.as({ options, pin: options_.pin ?? pin })),
-					get: () =>
-						Effect.succeed({
-							...snapshot(),
-							actions: [{ action, title: testMessage("Record a reading") }],
-						}),
-					invokeAction: (_scope, request) => {
-						invoked.push(request);
-						return (options_.invoke?.(invoked.length) ?? Effect.void).pipe(
-							Effect.as({ result: null, committed: { events: [] } }),
-						);
+				makeAuthenticatedApiStub({
+					applications: {
+						actionOptions: () =>
+							(options_.lookup ?? Effect.void).pipe(
+								Effect.as({ options, pin: options_.pin ?? pin }),
+							),
+						get: () =>
+							Effect.succeed({
+								...snapshot(),
+								actions: [{ action, title: testMessage("Record a reading") }],
+							}),
+						invokeAction: (_scope, request) => {
+							invoked.push(request);
+							return (options_.invoke?.(invoked.length) ?? Effect.void).pipe(
+								Effect.as({ result: null, committed: { events: [] } }),
+							);
+						},
+						replaceHome: (_scope, request) =>
+							Effect.suspend(() => {
+								replaced.push(request);
+								const failure = options_.replace?.(replaced.length);
+								if (failure !== undefined) {
+									return Effect.fail(failure);
+								}
+								Object.assign(state, { home: request.payload.home, revision: state.revision + 1 });
+								return Effect.succeed(snapshot());
+							}),
 					},
-					replaceHome: (_scope, request) =>
-						Effect.suspend(() => {
-							replaced.push(request);
-							const failure = options_.replace?.(replaced.length);
-							if (failure !== undefined) {
-								return Effect.fail(failure);
-							}
-							Object.assign(state, { home: request.payload.home, revision: state.revision + 1 });
-							return Effect.succeed(snapshot());
-						}),
 				}),
 			),
 		},

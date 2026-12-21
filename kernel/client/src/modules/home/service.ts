@@ -12,12 +12,12 @@ import { PluginOperationRejected } from "@ryot-io/contract/modules/plugins/schem
 import type { Message } from "@ryot-io/i18n/message";
 import { Cause, Effect, Exit, Schema } from "effect";
 
-import { ApplicationsApi } from "#/api/applications";
 import { AuthenticatedApiError, isDemoOperationProtectedError } from "#/api/authenticated";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 import { demoProtectionMessage } from "#/modules/demo-protection";
 import { offerSetupChange } from "#/modules/setup-changes/service";
@@ -40,22 +40,20 @@ export const sameAction = (left: ApplicationActionReference, right: ApplicationA
 
 export const homeQuery = defineKernelQuery(
 	({ hostServices }) =>
-		hostServices.runtime
-			.runSync(ApplicationsApi)
-			.get(hostServices.scope)
-			.pipe(Effect.mapError((cause) => new HomeLoadError({ cause }))),
+		runHostGroup(hostServices, "applications", (group) => group.get()).pipe(
+			Effect.mapError((cause) => new HomeLoadError({ cause })),
+		),
 	{ cancelOnUnmount: true },
 );
 
 export const actionOptionsQuery = defineKernelQuery(
 	({ input, hostServices }: KernelOperationContext<ApplicationActionReference>) =>
-		hostServices.runtime
-			.runSync(ApplicationsApi)
-			.actionOptions(hostServices.scope, { query: input })
-			.pipe(
-				Effect.catchIf(isUnavailable, () => Effect.succeed(null)),
-				Effect.mapError((cause) => new HomeLoadError({ cause })),
-			),
+		runHostGroup(hostServices, "applications", (group) =>
+			group.actionOptions({ query: input }),
+		).pipe(
+			Effect.catchIf(isUnavailable, () => Effect.succeed(null)),
+			Effect.mapError((cause) => new HomeLoadError({ cause })),
+		),
 	{ cancelOnUnmount: true },
 );
 
@@ -75,9 +73,9 @@ export const photoJournalQuery = defineKernelQuery(
 		Effect.forEach(
 			input,
 			(trackerId) =>
-				hostServices.runtime
-					.runSync(ApplicationsApi)
-					.trackerPage(hostServices.scope, { query: { trackerId } }),
+				runHostGroup(hostServices, "applications", (group) =>
+					group.trackerPage({ query: { trackerId } }),
+				),
 			{ concurrency: 4 },
 		).pipe(
 			Effect.mapBoth({
@@ -112,13 +110,12 @@ export const photoJournalQuery = defineKernelQuery(
 
 export const editHomeMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<typeof ReplaceApplicationHome.Type>) =>
-		hostServices.runtime
-			.runSync(ApplicationsApi)
-			.replaceHome(hostServices.scope, { payload: input })
-			.pipe(
-				Effect.tap(() => client.mutationCompleted.refresh),
-				Effect.tap(({ latestChange }) => offerSetupChange(hostServices, latestChange)),
-			),
+		runHostGroup(hostServices, "applications", (group) =>
+			group.replaceHome({ payload: input }),
+		).pipe(
+			Effect.tap(() => client.mutationCompleted.refresh),
+			Effect.tap(({ latestChange }) => offerSetupChange(hostServices, latestChange)),
+		),
 );
 
 type Entry = typeof InvokeApplicationAction.Type;
@@ -139,10 +136,9 @@ export const logEntryMutation = defineKernelMutation(
 		Effect.gen(function* () {
 			const storage = hostServices.runtime.runSync(ClientStorage);
 			const kept = yield* storage.retainPendingAction(hostServices.scope, input);
-			const exit = yield* hostServices.runtime
-				.runSync(ApplicationsApi)
-				.invokeAction(hostServices.scope, { payload: input })
-				.pipe(Effect.exit);
+			const exit = yield* runHostGroup(hostServices, "applications", (group) =>
+				group.invokeAction({ payload: input }),
+			).pipe(Effect.exit);
 			if (Exit.isFailure(exit)) {
 				const cause = Cause.squash(exit.cause);
 				if (logFailure(cause).kind !== "unknown") {

@@ -18,7 +18,6 @@ import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/even
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import { getRouter } from "#/router";
 import {
-	ApplicationRouteStubs,
 	authenticated,
 	catalog,
 	ClientPageSessionsRouteStubs,
@@ -32,8 +31,8 @@ import {
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
-	PagesApiRouteStubs,
 	ProviderAddRouteStubs,
+	RouteApiStubs,
 	ServerStub,
 	StorageStubLayer,
 	theme,
@@ -121,13 +120,12 @@ const mountView = (options: {
 			makePublicApiStub(),
 			KernelApiTestLayer,
 			ryotql,
-			PagesApiRouteStubs,
 			ClientPageSessionsRouteStubs,
 			account,
 			makePluginCatalogEventsTestLayer().layer,
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
-			ApplicationRouteStubs,
+			RouteApiStubs,
 			pluginBridgeServicesTestLayer,
 		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
 	);

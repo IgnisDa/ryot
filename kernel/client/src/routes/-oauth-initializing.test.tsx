@@ -15,7 +15,6 @@ import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/even
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import { getRouter } from "#/router";
 import {
-	ApplicationRouteStubs,
 	catalog,
 	ClientPageSessionsRouteStubs,
 	DeviceRouteStubs,
@@ -28,8 +27,8 @@ import {
 	makePublicApiStub,
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
-	PagesApiRouteStubs,
 	ProviderAddRouteStubs,
+	RouteApiStubs,
 	ServerStub,
 	signedOAuthQuery,
 	StorageStubLayer,
@@ -57,8 +56,7 @@ const mountInitializing = (
 			pluginBridgeServicesTestLayer,
 			makePluginCatalogEventsTestLayer().layer,
 			KernelApiTestLayer,
-			ApplicationRouteStubs,
-			PagesApiRouteStubs,
+			RouteApiStubs,
 			ClientPageSessionsRouteStubs,
 		).pipe(Layer.provideMerge(oauth), Layer.provideMerge(StorageStubLayer)),
 	);

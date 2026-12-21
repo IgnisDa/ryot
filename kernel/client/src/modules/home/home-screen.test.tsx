@@ -13,7 +13,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeApplicationsApi, makeUpgradeReportApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
@@ -104,49 +104,52 @@ const mountHome = (
 			routes: { "/trackers/movies/new": <p>New movie entry</p> },
 			layer: Layer.mergeAll(
 				fakeClientStorageLayer(),
-				makeUpgradeReportApi({
-					list: () =>
-						Effect.succeed({
-							rows: [],
-							nextOffset: null,
-							totals: { omitted: 0, pending: 0, attention: 0, transferred: 0 },
-						}),
-				}),
-				makeApplicationsApi({
-					...(options.personal === true
-						? {}
-						: { appDirectory: () => Effect.succeed({ apps: [garden] }) }),
-					get: () => Effect.sync(() => application),
-					journal: () => Effect.suspend(() => options.journal?.() ?? Effect.succeed(emptyJournal)),
-					arrangement: () =>
-						Effect.suspend(() => options.arrangement?.() ?? Effect.succeed(arranged)),
-					actionOptions: () =>
-						Effect.succeed({
-							pin: { configRevisionId: null, revisionId: "revision-1" },
-							options: [{ unit: "°C", id: "temperature", name: "Room temperature" }],
-						}),
-					replaceHome: (_scope, request) =>
-						Effect.sync(() => {
-							application = {
-								...application,
-								latestChange: null,
-								home: request.payload.home,
-								revision: application.revision + 1,
-							};
-							return application;
-						}),
-					pinAction: (_scope, request) =>
-						Effect.suspend(() => {
-							pins.push(request);
-							return options.unpinned?.(pins.length) ?? Effect.void;
-						}).pipe(
-							Effect.as({
-								home: [],
-								revision: 8,
-								latestChange: null,
-								applicationId: "application-1",
+				makeAuthenticatedApiStub({
+					upgradeReport: {
+						list: () =>
+							Effect.succeed({
+								rows: [],
+								nextOffset: null,
+								totals: { omitted: 0, pending: 0, attention: 0, transferred: 0 },
 							}),
-						),
+					},
+					applications: {
+						...(options.personal === true
+							? {}
+							: { appDirectory: () => Effect.succeed({ apps: [garden] }) }),
+						get: () => Effect.sync(() => application),
+						journal: () =>
+							Effect.suspend(() => options.journal?.() ?? Effect.succeed(emptyJournal)),
+						arrangement: () =>
+							Effect.suspend(() => options.arrangement?.() ?? Effect.succeed(arranged)),
+						actionOptions: () =>
+							Effect.succeed({
+								pin: { configRevisionId: null, revisionId: "revision-1" },
+								options: [{ unit: "°C", id: "temperature", name: "Room temperature" }],
+							}),
+						replaceHome: (_scope, request) =>
+							Effect.sync(() => {
+								application = {
+									...application,
+									latestChange: null,
+									home: request.payload.home,
+									revision: application.revision + 1,
+								};
+								return application;
+							}),
+						pinAction: (_scope, request) =>
+							Effect.suspend(() => {
+								pins.push(request);
+								return options.unpinned?.(pins.length) ?? Effect.void;
+							}).pipe(
+								Effect.as({
+									home: [],
+									revision: 8,
+									latestChange: null,
+									applicationId: "application-1",
+								}),
+							),
+					},
 				}),
 			),
 		},

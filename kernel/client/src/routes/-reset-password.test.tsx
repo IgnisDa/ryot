@@ -18,7 +18,6 @@ import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer"
 import { ServerService } from "#/modules/server/service";
 import { getRouter } from "#/router";
 import {
-	ApplicationRouteStubs,
 	catalog,
 	ClientPageSessionsRouteStubs,
 	DeviceRouteStubs,
@@ -31,8 +30,8 @@ import {
 	makePublicApiStub,
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
-	PagesApiRouteStubs,
 	ProviderAddRouteStubs,
+	RouteApiStubs,
 	server,
 	StorageStubLayer,
 	theme,
@@ -71,7 +70,6 @@ const makeView = (
 			ManagedAssetRouteStubs,
 			makePublicApiStub(),
 			KernelApiTestLayer,
-			PagesApiRouteStubs,
 			ClientPageSessionsRouteStubs,
 			makePluginCatalogEventsTestLayer().layer,
 			Layer.succeed(ServerService, {
@@ -82,7 +80,7 @@ const makeView = (
 			}),
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
-			ApplicationRouteStubs,
+			RouteApiStubs,
 			pluginBridgeServicesTestLayer,
 		).pipe(Layer.provideMerge(oauth), Layer.provideMerge(StorageStubLayer)),
 	);

@@ -32,14 +32,13 @@ import {
 	ImportsRouteStubs,
 	InstanceAdminRouteStubs,
 	IntegrationRouteStubs,
-	makeApplicationRouteStubs,
 	makeAuthStub,
 	makePublicApiStub,
+	makeRouteApiStubs,
 	makeStorageStub,
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
-	PagesApiRouteStubs,
 	pluginMessages,
 	ProviderAddRouteStubs,
 	ServerStub,
@@ -87,25 +86,27 @@ const makeApplication = (initial: Arrangement, options: { readonly staleOnce?: b
 		change: (next: Partial<Arrangement>) => {
 			current = { ...current, ...next };
 		},
-		layer: makeApplicationRouteStubs({
-			arrangement: () => Effect.sync(() => current),
-			revertChange: (_scope, request) =>
-				Effect.sync(() => {
-					edits.push({ kind: "revert", ...request.payload });
-					return accept(initial.selection, false);
-				}),
-			replaceSelection: (_scope, request) =>
-				Effect.suspend(() => {
-					edits.push({ kind: "select", ...request.payload });
-					if (staleOnce) {
-						staleOnce = false;
-						return Effect.fail(stale);
-					}
-					if (request.payload.expectedRevision !== current.revision) {
-						return Effect.fail(stale);
-					}
-					return Effect.succeed(accept(request.payload.selection, true));
-				}),
+		layer: makeRouteApiStubs({
+			applications: {
+				arrangement: () => Effect.sync(() => current),
+				revertChange: (_scope, request) =>
+					Effect.sync(() => {
+						edits.push({ kind: "revert", ...request.payload });
+						return accept(initial.selection, false);
+					}),
+				replaceSelection: (_scope, request) =>
+					Effect.suspend(() => {
+						edits.push({ kind: "select", ...request.payload });
+						if (staleOnce) {
+							staleOnce = false;
+							return Effect.fail(stale);
+						}
+						if (request.payload.expectedRevision !== current.revision) {
+							return Effect.fail(stale);
+						}
+						return Effect.succeed(accept(request.payload.selection, true));
+					}),
+			},
 		}),
 	};
 };
@@ -130,7 +131,6 @@ const mountView = (
 			KernelApiTestLayer,
 			application.layer,
 			pluginMessages(),
-			PagesApiRouteStubs,
 			ClientPageSessionsRouteStubs,
 			events.layer,
 			makePluginCatalog(catalog),
@@ -255,21 +255,23 @@ describe("application navigation", () => {
 					const application = makeApplication(arrangement);
 					const view = mountView(["/home", "/navigation"], {
 						...application,
-						layer: makeApplicationRouteStubs({
-							arrangement: () => Effect.succeed(arrangement),
-							replaceSelection: (_scope, request) =>
-								Effect.suspend(() => {
-									edits.push(request.payload);
-									const failure = failures.shift();
-									return failure === undefined
-										? Effect.succeed({
-												home: [],
-												revision: 4,
-												latestChange: null,
-												applicationId: "application-1",
-											})
-										: Effect.fail(failure);
-								}),
+						layer: makeRouteApiStubs({
+							applications: {
+								arrangement: () => Effect.succeed(arrangement),
+								replaceSelection: (_scope, request) =>
+									Effect.suspend(() => {
+										edits.push(request.payload);
+										const failure = failures.shift();
+										return failure === undefined
+											? Effect.succeed({
+													home: [],
+													revision: 4,
+													latestChange: null,
+													applicationId: "application-1",
+												})
+											: Effect.fail(failure);
+									}),
+							},
 						}),
 					});
 					const panel = yield* sidebar();

@@ -5,8 +5,7 @@ import {
 import type { OAuthConnectionId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
-import { OAuthConnectionsApi } from "#/api/oauth-connections";
-import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext, runHostGroup } from "#/host-services";
 
 type ReturnHistory = Pick<History, "state" | "replaceState">;
 
@@ -57,10 +56,10 @@ export const completeOAuthConnectionMutation = defineKernelMutation(
 		readonly secret: string;
 		readonly connectionId: OAuthConnectionId;
 	}>) =>
-		hostServices.runtime
-			.runSync(OAuthConnectionsApi)
-			.complete(hostServices.scope, {
+		runHostGroup(hostServices, "oauthConnections", (group) =>
+			group.complete({
 				payload: { secret: input.secret },
 				params: { connectionId: input.connectionId },
 			}),
+		),
 );

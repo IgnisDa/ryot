@@ -8,13 +8,13 @@ import {
 } from "@ryot-io/ryotql-recipes/notification-delivery";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { NotificationsApi } from "#/api/notifications";
 import { PublicApi } from "#/api/public";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 
 const NOTIFICATION_CHANNELS_PAGE_SIZE = 20;
@@ -88,18 +88,16 @@ export const notificationSmtpEnabledQuery = defineKernelQuery(
 );
 
 export const testNotificationChannelsMutation = defineKernelMutation(({ client, hostServices }) =>
-	hostServices.runtime
-		.runSync(NotificationsApi)
-		.testChannels(hostServices.scope)
-		.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+	runHostGroup(hostServices, "notifications", (group) => group.testChannels()).pipe(
+		Effect.tap(() => client.mutationCompleted.refresh),
+	),
 );
 
 export const createNotificationChannelMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<CreateNotificationChannelBody>) =>
-		hostServices.runtime
-			.runSync(NotificationsApi)
-			.createChannel(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "notifications", (group) =>
+			group.createChannel({ payload: input }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
 export const updateNotificationChannelMutation = defineKernelMutation(
@@ -108,21 +106,17 @@ export const updateNotificationChannelMutation = defineKernelMutation(
 		client,
 		hostServices,
 	}: KernelOperationContext<{ readonly id: string; readonly isDisabled: boolean }>) =>
-		hostServices.runtime
-			.runSync(NotificationsApi)
-			.updateChannel(hostServices.scope, {
+		runHostGroup(hostServices, "notifications", (group) =>
+			group.updateChannel({
 				payload: { isDisabled: input.isDisabled },
 				params: { channelId: NotificationChannelId.make(input.id) },
-			})
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+			}),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
 export const deleteNotificationChannelMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<string>) =>
-		hostServices.runtime
-			.runSync(NotificationsApi)
-			.deleteChannel(hostServices.scope, {
-				params: { channelId: NotificationChannelId.make(input) },
-			})
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "notifications", (group) =>
+			group.deleteChannel({ params: { channelId: NotificationChannelId.make(input) } }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );

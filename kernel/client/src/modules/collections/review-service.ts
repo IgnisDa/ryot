@@ -15,7 +15,7 @@ import {
 } from "@ryot-io/ryotql-recipes/collection-reviews";
 import { Effect, Schema } from "effect";
 
-import { EventsApi } from "#/api/events";
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
 
 export type CollectionReview = CollectionReviewsResult["items"][number];
@@ -65,33 +65,42 @@ export const collectionReviewMutation = defineKernelMutation(
 		hostServices,
 	}: KernelOperationContext<{ readonly onSaved: () => void; readonly command: ReviewCommand }>) =>
 		Effect.gen(function* () {
-			const api = hostServices.runtime.runSync(EventsApi);
+			const runEvents = bindAuthenticatedGroup(
+				hostServices.runtime.runSync(AuthenticatedApi),
+				"events",
+			);
 			const command = input.command;
 			if (command.action === "delete") {
-				yield* api.delete(hostServices.scope, { params: { eventId: command.eventId } });
+				yield* runEvents(hostServices.scope, (group) =>
+					group.delete({ params: { eventId: command.eventId } }),
+				);
 			} else {
 				const { draft, initial } = command;
 				if (initial === null) {
-					const result = yield* api.create(hostServices.scope, {
-						payload: [
-							{
-								entityId: command.collectionId,
-								properties: reviewProperties(draft),
-								eventSchemaSlug: EventSchemaSlug.make("review"),
-							},
-						],
-					});
+					const result = yield* runEvents(hostServices.scope, (group) =>
+						group.create({
+							payload: [
+								{
+									entityId: command.collectionId,
+									properties: reviewProperties(draft),
+									eventSchemaSlug: EventSchemaSlug.make("review"),
+								},
+							],
+						}),
+					);
 					if (result.outcomes[0]?.status !== "written") {
 						return yield* new ReviewNotSaved();
 					}
 				} else {
-					yield* api.update(hostServices.scope, {
-						params: { eventId: initial.id },
-						payload: {
-							expected: reviewPrecondition(initial),
-							properties: reviewPropertiesPatch(draft),
-						},
-					});
+					yield* runEvents(hostServices.scope, (group) =>
+						group.update({
+							params: { eventId: initial.id },
+							payload: {
+								expected: reviewPrecondition(initial),
+								properties: reviewPropertiesPatch(draft),
+							},
+						}),
+					);
 				}
 			}
 			return input.onSaved();

@@ -6,12 +6,12 @@ import {
 } from "@ryot-io/contract/modules/applications/schemas";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { ApplicationsApi } from "#/api/applications";
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import {
 	defineKernelMutation,
 	type KernelHostServices,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 
 export type SetupChangeStatus = "failed" | "undone" | "offered" | "undoing" | "superseded";
@@ -81,9 +81,8 @@ export const revertChangeMutation = defineKernelMutation(
 		const { change, submittedAt, idempotencyKey } = input;
 		return Effect.sync(() => changes.track(change, "undoing")).pipe(
 			Effect.andThen(
-				hostServices.runtime
-					.runSync(ApplicationsApi)
-					.revertChange(hostServices.scope, {
+				runHostGroup(hostServices, "applications", (group) =>
+					group.revertChange({
 						payload: {
 							submittedAt,
 							idempotencyKey,
@@ -91,6 +90,7 @@ export const revertChangeMutation = defineKernelMutation(
 							applicationId: change.applicationId,
 						},
 					}),
+				),
 			),
 			Effect.tap(() => client.mutationCompleted.refresh),
 			Effect.tap(() => Effect.sync(() => changes.track(change, "undone"))),

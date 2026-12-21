@@ -23,8 +23,11 @@ import { Effect, Layer, ManagedRuntime, type Option } from "effect";
 
 import type { AccountApi } from "#/api/account";
 import { AuthenticatedApiError } from "#/api/authenticated";
-import type { IntegrationsApi } from "#/api/integrations";
-import { KernelApiTestLayer, makeIntegrationsApi, makeRyotQLApi } from "#/api/ports.test-layer";
+import {
+	type AuthenticatedApiOverrides,
+	KernelApiTestLayer,
+	makeRyotQLApi,
+} from "#/api/ports.test-layer";
 import type { RyotQLApi } from "#/api/ryotql";
 import type { AuthService } from "#/modules/auth/service";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
@@ -37,7 +40,6 @@ import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/even
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import { getRouter } from "#/router";
 import {
-	ApplicationRouteStubs,
 	authenticated,
 	catalog,
 	ClientPageSessionsRouteStubs,
@@ -47,11 +49,11 @@ import {
 	InstanceAdminRouteStubs,
 	makeAuthStub,
 	makePublicApiStub,
+	makeRouteApiStubs,
 	makeUserSettingsStub,
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
-	PagesApiRouteStubs,
 	pluginMessages,
 	ProviderAddRouteStubs,
 	ServerStub,
@@ -339,7 +341,7 @@ const completedRun = {
 
 const mountView = (
 	initialEntry: string,
-	integrationsApi: Layer.Layer<IntegrationsApi> = makeIntegrationsApi(),
+	integrations: AuthenticatedApiOverrides["integrations"] = {},
 	queries: Layer.Layer<RyotQLApi> = makeIntegrationQueries(),
 	auth: Layer.Layer<AuthService> = AuthStub,
 	userSettingsApi: Layer.Layer<AccountApi> = makeUserSettingsStub(),
@@ -367,17 +369,15 @@ const mountView = (
 					...Array.from({ length: 100 }, (_, index) => `A ${index}`),
 				),
 			),
-			PagesApiRouteStubs,
 			ClientPageSessionsRouteStubs,
 			userSettingsApi,
 			events.layer,
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
-			ApplicationRouteStubs,
+			makeRouteApiStubs({ integrations }),
 			pluginBridgeServicesTestLayer,
 			IntegrationsService.layer.pipe(Layer.provide(publicApi)),
 			queries,
-			integrationsApi,
 			NotificationChannelRouteStubs,
 		).pipe(
 			Layer.provideMerge(
@@ -456,7 +456,7 @@ describe("integrations list", () => {
 				}));
 				mountView(
 					"/settings/integrations?create=true",
-					makeIntegrationsApi(),
+					undefined,
 					makeIntegrationQueries({
 						providerRequests: requests,
 						providers: () => Effect.succeed([...otherProviders, current]),
@@ -535,7 +535,7 @@ describe("integrations list", () => {
 			Effect.gen(function* () {
 				mountView(
 					"/settings/integrations",
-					makeIntegrationsApi(),
+					undefined,
 					makeIntegrationQueries({ providers: () => Effect.succeed([blockedProvider]) }),
 				);
 				fireEvent.click(
@@ -560,7 +560,7 @@ describe("integrations list", () => {
 			Effect.gen(function* () {
 				mountView(
 					"/settings/integrations",
-					makeIntegrationsApi(),
+					undefined,
 					makeIntegrationQueries({ list: () => listResponse([makeSummary()]) }),
 					makeAuthStub({}, { ...authenticated, accessClass: "demo" }),
 				);
@@ -590,7 +590,7 @@ describe("integrations list", () => {
 				let current = userSettings;
 				mountView(
 					"/settings/integrations",
-					makeIntegrationsApi(),
+					undefined,
 					makeIntegrationQueries({ settings: () => current }),
 					AuthStub,
 					makeUserSettingsStub({
@@ -642,7 +642,7 @@ describe("integrations list", () => {
 				let reads = 0;
 				mountView(
 					"/settings/integrations",
-					makeIntegrationsApi({ sync: () => Effect.succeed({ executionId: "exec_1" }) }),
+					{ sync: () => Effect.succeed({ executionId: "exec_1" }) },
 					makeIntegrationQueries({
 						listEffect: (after) => {
 							afters.push(after);
@@ -699,12 +699,12 @@ describe("integrations list", () => {
 				const afters: (string | undefined)[] = [];
 				const view = mountView(
 					"/settings/integrations",
-					makeIntegrationsApi({
+					{
 						create: (_scope, request) => {
 							created.push(request.payload);
 							return Effect.succeed({ id: IntegrationId.make("int_2") });
 						},
-					}),
+					},
 					makeIntegrationQueries({
 						list: (after) => {
 							afters.push(after);
@@ -772,7 +772,7 @@ describe("integration detail", () => {
 				const requests: (string | undefined)[] = [];
 				mountView(
 					"/settings/integrations/int_1",
-					makeIntegrationsApi(),
+					undefined,
 					makeIntegrationQueries({
 						providerRequests: requests,
 						providers: () =>
@@ -816,7 +816,7 @@ describe("integration detail", () => {
 				let gets = 0;
 				mountView(
 					"/settings/integrations/int_1",
-					makeIntegrationsApi(),
+					undefined,
 					makeIntegrationQueries({
 						detail: () => {
 							gets++;
@@ -844,7 +844,7 @@ describe("integration detail", () => {
 			Effect.gen(function* () {
 				mountView(
 					"/settings/integrations/int_1",
-					makeIntegrationsApi(),
+					undefined,
 					makeIntegrationQueries({
 						runs: () => runsResponse([completedRun]),
 						providers: () => Effect.succeed([sinkProvider]),
@@ -883,13 +883,13 @@ describe("integration detail", () => {
 				let stored = makeDetail();
 				mountView(
 					"/settings/integrations/int_1",
-					makeIntegrationsApi({
+					{
 						update: (_scope, request) => {
 							saved.push(request.payload);
 							stored = makeDetail({ name: "Renamed" });
 							return Effect.succeed({ id: stored.id });
 						},
-					}),
+					},
 					makeIntegrationQueries({
 						detail: () => Effect.succeed(stored),
 						providers: () => Effect.succeed([blockedProvider]),
@@ -915,9 +915,7 @@ describe("integration detail", () => {
 				let gets = 0;
 				mountView(
 					"/settings/integrations/int_1",
-					makeIntegrationsApi({
-						update: () => Effect.succeed({ id: IntegrationId.make("int_1") }),
-					}),
+					{ update: () => Effect.succeed({ id: IntegrationId.make("int_1") }) },
 					makeIntegrationQueries({
 						detail: () => {
 							gets += 1;
@@ -951,12 +949,12 @@ describe("integration detail", () => {
 				const deleted: string[] = [];
 				const view = mountView(
 					"/settings/integrations/int_1",
-					makeIntegrationsApi({
+					{
 						delete: (_scope, request) => {
 							deleted.push(request.params.integrationId);
 							return Effect.succeed({ id: request.params.integrationId });
 						},
-					}),
+					},
 					makeIntegrationQueries(),
 				);
 

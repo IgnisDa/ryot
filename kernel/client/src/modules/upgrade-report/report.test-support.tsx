@@ -7,7 +7,7 @@ import type {
 import { Effect, Layer } from "effect";
 import type { ReactNode } from "react";
 
-import { makeUpgradeReportApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { clientStorageLayer } from "#/persistence/storage";
@@ -50,12 +50,14 @@ export const mountUpgradeScreen = (
 			),
 		],
 		layer: Layer.merge(
-			makeUpgradeReportApi({
-				list: (_scope, request) =>
-					Effect.sync(() => {
-						requests.push(request);
-						return pages(request);
-					}),
+			makeAuthenticatedApiStub({
+				upgradeReport: {
+					list: (_scope, request) =>
+						Effect.sync(() => {
+							requests.push(request);
+							return pages(request);
+						}),
+				},
 			}),
 			clientStorageLayer({
 				getItem: (key) => storage.get(key) ?? null,

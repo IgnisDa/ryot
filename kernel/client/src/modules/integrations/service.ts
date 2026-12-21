@@ -18,7 +18,6 @@ import {
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
-import { IntegrationsApi } from "#/api/integrations";
 import { PublicApi } from "#/api/public";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
@@ -26,6 +25,7 @@ import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 import { loadEntitlements } from "#/modules/entitlements/service";
 
@@ -179,18 +179,16 @@ export const integrationDetailQuery = defineKernelQuery(
 );
 
 export const syncIntegrationsMutation = defineKernelMutation(({ client, hostServices }) =>
-	hostServices.runtime
-		.runSync(IntegrationsApi)
-		.sync(hostServices.scope)
-		.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+	runHostGroup(hostServices, "integrations", (group) => group.sync()).pipe(
+		Effect.tap(() => client.mutationCompleted.refresh),
+	),
 );
 
 export const createIntegrationMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<CreateIntegrationBody>) =>
-		hostServices.runtime
-			.runSync(IntegrationsApi)
-			.create(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "integrations", (group) => group.create({ payload: input })).pipe(
+			Effect.tap(() => client.mutationCompleted.refresh),
+		),
 );
 
 export const updateIntegrationMutation = defineKernelMutation(
@@ -199,19 +197,17 @@ export const updateIntegrationMutation = defineKernelMutation(
 		client,
 		hostServices,
 	}: KernelOperationContext<{ readonly id: string; readonly payload: UpdateIntegrationBody }>) =>
-		hostServices.runtime
-			.runSync(IntegrationsApi)
-			.update(hostServices.scope, {
+		runHostGroup(hostServices, "integrations", (group) =>
+			group.update({
 				payload: input.payload,
 				params: { integrationId: IntegrationId.make(input.id) },
-			})
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+			}),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
 export const deleteIntegrationMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<string>) =>
-		hostServices.runtime
-			.runSync(IntegrationsApi)
-			.delete(hostServices.scope, { params: { integrationId: IntegrationId.make(input) } })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "integrations", (group) =>
+			group.delete({ params: { integrationId: IntegrationId.make(input) } }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );

@@ -9,8 +9,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import type { EventsApi } from "#/api/events";
-import { makeEventsApi } from "#/api/ports.test-layer";
+import { type AuthenticatedApiOverrides, makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 
 import { CollectionReviewScreen } from "./review-screen";
@@ -41,7 +40,9 @@ const account = {
 	},
 };
 
-const mountReviews = (overrides: Partial<EventsApi["Service"]> = {}) => {
+const mountReviews = (
+	overrides: Partial<NonNullable<AuthenticatedApiOverrides["events"]>> = {},
+) => {
 	const requests: unknown[] = [];
 	const outcomes: unknown[] = [];
 	let rows: readonly CollectionReview[] = [migrated];
@@ -73,34 +74,36 @@ const mountReviews = (overrides: Partial<EventsApi["Service"]> = {}) => {
 							},
 				});
 			},
-			layer: makeEventsApi({
-				update: (_scope, request) =>
-					Effect.sync(() => {
-						requests.push(request.payload);
-						return { eventId: migrated.id };
-					}),
-				delete: (_scope, request) =>
-					Effect.sync(() => {
-						requests.push(request.params);
-						rows = [];
-						return { eventId: migrated.id };
-					}),
-				create: (_scope, request) =>
-					Effect.sync(() => {
-						requests.push(request.payload);
-						return {
-							count: 0,
-							failure: null,
-							outcomes: [
-								{
-									index: 0,
-									status: "skipped_by_policy",
-									reason: { namespace: "plugin1", key: "rejection.policy" },
-								},
-							],
-						};
-					}),
-				...overrides,
+			layer: makeAuthenticatedApiStub({
+				events: {
+					update: (_scope, request) =>
+						Effect.sync(() => {
+							requests.push(request.payload);
+							return { eventId: migrated.id };
+						}),
+					delete: (_scope, request) =>
+						Effect.sync(() => {
+							requests.push(request.params);
+							rows = [];
+							return { eventId: migrated.id };
+						}),
+					create: (_scope, request) =>
+						Effect.sync(() => {
+							requests.push(request.payload);
+							return {
+								count: 0,
+								failure: null,
+								outcomes: [
+									{
+										index: 0,
+										status: "skipped_by_policy",
+										reason: { namespace: "plugin1", key: "rejection.policy" },
+									},
+								],
+							};
+						}),
+					...overrides,
+				},
 			}),
 		},
 	);

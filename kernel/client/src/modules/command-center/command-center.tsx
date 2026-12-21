@@ -11,7 +11,7 @@ import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Effect, Result } from "effect";
 import { useEffect, useMemo, useState } from "react";
 
-import { ApplicationsApi } from "#/api/applications";
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 import { arrangementQuery } from "#/modules/applications/service";
 import { CommandCenterDialog } from "#/modules/command-center/command-center-dialog";
@@ -166,15 +166,16 @@ export function CommandCenter(props: CommandCenterProps) {
 		const searchRecords =
 			request.query.length > RECORD_QUERY_LIMIT
 				? Effect.succeed([])
-				: runtime
-						.runSync(ApplicationsApi)
-						.searchTrackers(scope, {
-							query: {
-								search: request.query,
-								...(searchEverywhere ? { everywhere: "true" as const } : {}),
-							},
-						})
-						.pipe(Effect.map(({ matches }) => matches));
+				: bindAuthenticatedGroup(runtime.runSync(AuthenticatedApi), "applications")(
+						scope,
+						(group) =>
+							group.searchTrackers({
+								query: {
+									search: request.query,
+									...(searchEverywhere ? { everywhere: "true" as const } : {}),
+								},
+							}),
+					).pipe(Effect.map(({ matches }) => matches));
 		return schedule.run(
 			runLibrarySearch({
 				searchRecords,

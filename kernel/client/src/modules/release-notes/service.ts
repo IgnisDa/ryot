@@ -1,23 +1,23 @@
-import { ReleaseNotesApi } from "#/api/release-notes";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 
 export const releaseNotesQuery = defineKernelQuery(
 	({ hostServices }: KernelOperationContext<Record<string, never>>) =>
-		hostServices.runtime.runSync(ReleaseNotesApi).list(hostServices.scope),
+		runHostGroup(hostServices, "releaseNotes", (group) => group.list()),
 );
 
 export const unseenReleaseNotesQuery = defineKernelQuery(
 	({ hostServices }: KernelOperationContext<Record<string, never>>) =>
-		hostServices.runtime.runSync(ReleaseNotesApi).unseen(hostServices.scope),
+		runHostGroup(hostServices, "releaseNotes", (group) => group.unseen()),
 );
 
 export const markReleaseNotesSeenMutation = defineKernelMutation(
 	({ input, hostServices }: KernelOperationContext<string>) =>
-		hostServices.runtime
-			.runSync(ReleaseNotesApi)
-			.markSeen(hostServices.scope, { payload: { version: input } }),
+		runHostGroup(hostServices, "releaseNotes", (group) =>
+			group.markSeen({ payload: { version: input } }),
+		),
 );

@@ -10,7 +10,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 
@@ -45,14 +45,16 @@ const mountTray = Effect.fnUntraced(function* (
 		catalogs: [testMessageCatalog("Pinned Coffee to Home")],
 		layer: Layer.merge(
 			Layer.succeed(SetupChanges, changes),
-			makeApplicationsApi({
-				revertChange: (_scope, request) =>
-					Effect.suspend(() => {
-						reverts.push(request.payload);
-						return revert(reverts.length);
-					}).pipe(
-						Effect.as({ home: [], revision: 5, latestChange: null, applicationId: "garden" }),
-					),
+			makeAuthenticatedApiStub({
+				applications: {
+					revertChange: (_scope, request) =>
+						Effect.suspend(() => {
+							reverts.push(request.payload);
+							return revert(reverts.length);
+						}).pipe(
+							Effect.as({ home: [], revision: 5, latestChange: null, applicationId: "garden" }),
+						),
+				},
 			}),
 		),
 	});

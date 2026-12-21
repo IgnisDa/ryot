@@ -1,4 +1,5 @@
 import { Browser } from "@capacitor/browser";
+import type { ContractPayload } from "@ryot-io/contract/client";
 import {
 	OAUTH_CONNECTION_RETURN_PATH,
 	OAuthConnectionNotFoundError,
@@ -35,8 +36,11 @@ import {
 	Schema,
 } from "effect";
 
-import { AuthenticatedApiError } from "#/api/authenticated";
-import { OAuthConnectionsApi } from "#/api/oauth-connections";
+import {
+	AuthenticatedApi,
+	AuthenticatedApiError,
+	bindAuthenticatedGroup,
+} from "#/api/authenticated";
 import { RyotQLApi } from "#/api/ryotql";
 import type { ApiScope } from "#/api/scope";
 import { RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
@@ -220,7 +224,10 @@ export class OAuthConnectService extends Context.Service<OAuthConnectService>()(
 	"@ryot-io/kernel-client/modules/integrations/oauth-connect/OAuthConnectService",
 	{
 		make: Effect.gen(function* () {
-			const api = yield* OAuthConnectionsApi;
+			const runOAuthConnections = bindAuthenticatedGroup(
+				yield* AuthenticatedApi,
+				"oauthConnections",
+			);
 			const queries = yield* RyotQLApi;
 			const claims = yield* DeepLinkClaims;
 			const platform = yield* OAuthConnectPlatform;
@@ -228,23 +235,23 @@ export class OAuthConnectService extends Context.Service<OAuthConnectService>()(
 
 			const createConnection = (
 				input: OAuthConnectInput,
-				client: Parameters<typeof api.create>[1]["payload"]["client"],
+				client: ContractPayload<"oauthConnections", "create">["client"],
 			) =>
-				api
-					.create(input.scope, {
+				runOAuthConnections(input.scope, (group) =>
+					group.create({
 						payload: {
 							client,
 							field: input.field,
 							integrationProvider: input.integrationProvider,
 							...(input.integrationId === undefined ? {} : { integrationId: input.integrationId }),
 						},
-					})
-					.pipe(
-						Effect.filterOrFail(
-							(created) => isHttpsUrl(created.authorizeUrl),
-							() => new OAuthConnectFailed({ reason: MESSAGES.failed }),
-						),
-					);
+					}),
+				).pipe(
+					Effect.filterOrFail(
+						(created) => isHttpsUrl(created.authorizeUrl),
+						() => new OAuthConnectFailed({ reason: MESSAGES.failed }),
+					),
+				);
 
 			const pollStatus = (scope: ApiScope, connectionId: OAuthConnectionId) => {
 				const recipe = oauthConnectionStatusRecipe;
@@ -358,10 +365,12 @@ export class OAuthConnectService extends Context.Service<OAuthConnectService>()(
 						return failed(MESSAGES.notAuthorized);
 					}
 					yield* platform.browser.close;
-					yield* api.complete(input.scope, {
-						payload: { secret: returned.secret },
-						params: { connectionId: created.connectionId },
-					});
+					yield* runOAuthConnections(input.scope, (group) =>
+						group.complete({
+							payload: { secret: returned.secret },
+							params: { connectionId: created.connectionId },
+						}),
+					);
 					return { kind: "connected", connectionId: created.connectionId } as const;
 				}).pipe(Effect.catch((error) => Effect.succeed(failed(requestFailureMessage(error)))));
 

@@ -20,7 +20,6 @@ import { ClientRelease, ServerService } from "#/modules/server/service";
 import { makeClientStorage } from "#/persistence/storage.test-layer";
 import { getRouter } from "#/router";
 import {
-	ApplicationRouteStubs,
 	catalog,
 	ClientPageSessionsRouteStubs,
 	DeviceRouteStubs,
@@ -33,8 +32,8 @@ import {
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
-	PagesApiRouteStubs,
 	ProviderAddRouteStubs,
+	RouteApiStubs,
 	server,
 	StorageStubLayer,
 	theme,
@@ -94,13 +93,12 @@ const makeView = (options: {
 			ManagedAssetRouteStubs,
 			makePublicApiStub(),
 			KernelApiTestLayer,
-			PagesApiRouteStubs,
 			ClientPageSessionsRouteStubs,
 			makePluginCatalogEventsTestLayer().layer,
 			serverService,
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
-			ApplicationRouteStubs,
+			RouteApiStubs,
 			pluginBridgeServicesTestLayer,
 		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
 	);

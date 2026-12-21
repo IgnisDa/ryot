@@ -4,11 +4,11 @@ import type {
 } from "@ryot-io/contract/modules/upgrade-report/contract";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 
-import { UpgradeReportApi } from "#/api/upgrade-report";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 import { ClientStorage } from "#/persistence/storage";
 
@@ -19,7 +19,7 @@ export const upgradeReportQuery = defineKernelQuery(
 	}: KernelOperationContext<{
 		readonly offset: number;
 		readonly status: undefined | UpgradeStatus;
-	}>) => hostServices.runtime.runSync(UpgradeReportApi).list(hostServices.scope, { query: input }),
+	}>) => runHostGroup(hostServices, "upgradeReport", (group) => group.list({ query: input })),
 );
 
 const summaryInput = { offset: 0, status: "attention" } as const;

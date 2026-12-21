@@ -6,8 +6,8 @@ import type {
 import { paginationItems, useRyotInfiniteQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "effect";
 
-import { ApplicationsApi } from "#/api/applications";
-import { defineKernelQuery, type KernelOperationContext } from "#/host-services";
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
+import { defineKernelQuery, type KernelOperationContext, runHostGroup } from "#/host-services";
 
 export type HistorySource = HistoryRow["source"];
 export type HistoryInput = typeof HistoryRequest.Type;
@@ -15,19 +15,22 @@ type HistoryPageData = typeof HistoryPage.Type;
 
 const historyPageQuery = defineKernelQuery(
 	({ input, hostServices }: KernelOperationContext<HistoryInput>) =>
-		hostServices.runtime.runSync(ApplicationsApi).history(hostServices.scope, { query: input }),
+		runHostGroup(hostServices, "applications", (group) => group.history({ query: input })),
 	{ cancelOnUnmount: true },
 );
 
 export const historyEntriesQuery = defineKernelQuery(
 	({ input, hostServices }: KernelOperationContext<{ readonly keys: readonly string[] }>) => {
-		const api = hostServices.runtime.runSync(ApplicationsApi);
+		const runApplications = bindAuthenticatedGroup(
+			hostServices.runtime.runSync(AuthenticatedApi),
+			"applications",
+		);
 		return Effect.forEach(
 			input.keys,
 			(key) =>
-				api
-					.history(hostServices.scope, { query: { key } })
-					.pipe(Effect.map((page) => page.entries.filter((row) => row.key === key).slice(0, 1))),
+				runApplications(hostServices.scope, (group) => group.history({ query: { key } })).pipe(
+					Effect.map((page) => page.entries.filter((row) => row.key === key).slice(0, 1)),
+				),
 			{ concurrency: 4 },
 		).pipe(Effect.map((rows) => rows.flat()));
 	},

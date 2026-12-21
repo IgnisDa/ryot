@@ -30,7 +30,6 @@ import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/even
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import { getRouter } from "#/router";
 import {
-	ApplicationRouteStubs,
 	catalog,
 	ClientPageSessionsRouteStubs,
 	DeviceRouteStubs,
@@ -45,9 +44,9 @@ import {
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
-	PagesApiRouteStubs,
 	pluginMessages,
 	ProviderAddRouteStubs,
+	RouteApiStubs,
 	ServerStub,
 	StorageStubLayer,
 	theme,
@@ -268,13 +267,12 @@ const mountView = (
 					...Array.from({ length: 100 }, (_, index) => `A ${index}`),
 				),
 			),
-			PagesApiRouteStubs,
 			ClientPageSessionsRouteStubs,
 			makeUserSettingsStub(),
 			events.layer,
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
-			ApplicationRouteStubs,
+			RouteApiStubs,
 			pluginBridgeServicesTestLayer,
 			imports,
 			importsApi,

@@ -10,7 +10,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
-import { makeApplicationsApi, makeUpgradeReportApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import type { EdgeResolution } from "#/modules/navigation/edge-intent";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
@@ -101,51 +101,53 @@ const mountStart = (options: {
 			},
 			layer: Layer.mergeAll(
 				fakeClientStorageLayer(),
-				makeUpgradeReportApi({
-					list: () =>
-						Effect.succeed({
-							rows: [],
-							nextOffset: null,
-							totals: { omitted: 0, pending: 0, attention: 0, transferred: 0 },
-						}),
-				}),
-				makeApplicationsApi({
-					get: () => Effect.succeed(emptyHome),
-					trackers: () => Effect.succeed(options.definitions ?? []),
-					appDirectory: () => Effect.succeed({ apps: [options.app] }),
-					arrangement: () => Effect.succeed(options.arrangement ?? arrangement([], [])),
-					photo: () => Effect.succeed({ data: "dGh1bWI=", mime: "image/jpeg" as const }),
-					trackerPage: (_scope, request) =>
-						Effect.sync(() => {
-							pages.push(request.query.trackerId);
-							const entry = (id: string, occurredAt: string, itemName: string) => ({
-								id,
-								itemName,
-								occurredAt,
-								revision: 1,
-								itemId: `${id}-item`,
-								trackerId: request.query.trackerId,
-								answers: {
-									"field-0": "Notes",
-									"field-1": { ids: [`${id}-photo`], kind: "photos" as const },
-								},
-							});
-							return {
-								items: [],
-								previous: null,
-								nextItems: null,
-								nextEntries: null,
-								definition: definition(request.query.trackerId, ["text", "photos"]),
-								entries: [
-									entry("older", "2026-03-01T09:00:00.000Z", "Corner bakery"),
-									entry("newer", "2026-05-01T09:00:00.000Z", "Harbor cafe"),
-									{
-										...entry("plain", "2026-06-01T09:00:00.000Z", "No photos"),
-										answers: { "field-0": "Just words" },
+				makeAuthenticatedApiStub({
+					upgradeReport: {
+						list: () =>
+							Effect.succeed({
+								rows: [],
+								nextOffset: null,
+								totals: { omitted: 0, pending: 0, attention: 0, transferred: 0 },
+							}),
+					},
+					applications: {
+						get: () => Effect.succeed(emptyHome),
+						trackers: () => Effect.succeed(options.definitions ?? []),
+						appDirectory: () => Effect.succeed({ apps: [options.app] }),
+						arrangement: () => Effect.succeed(options.arrangement ?? arrangement([], [])),
+						photo: () => Effect.succeed({ data: "dGh1bWI=", mime: "image/jpeg" as const }),
+						trackerPage: (_scope, request) =>
+							Effect.sync(() => {
+								pages.push(request.query.trackerId);
+								const entry = (id: string, occurredAt: string, itemName: string) => ({
+									id,
+									itemName,
+									occurredAt,
+									revision: 1,
+									itemId: `${id}-item`,
+									trackerId: request.query.trackerId,
+									answers: {
+										"field-0": "Notes",
+										"field-1": { ids: [`${id}-photo`], kind: "photos" as const },
 									},
-								],
-							};
-						}),
+								});
+								return {
+									items: [],
+									previous: null,
+									nextItems: null,
+									nextEntries: null,
+									definition: definition(request.query.trackerId, ["text", "photos"]),
+									entries: [
+										entry("older", "2026-03-01T09:00:00.000Z", "Corner bakery"),
+										entry("newer", "2026-05-01T09:00:00.000Z", "Harbor cafe"),
+										{
+											...entry("plain", "2026-06-01T09:00:00.000Z", "No photos"),
+											answers: { "field-0": "Just words" },
+										},
+									],
+								};
+							}),
+					},
 				}),
 			),
 		},

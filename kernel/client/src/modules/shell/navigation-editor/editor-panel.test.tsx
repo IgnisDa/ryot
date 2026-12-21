@@ -9,7 +9,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { testMessageCatalog } from "#/modules/i18n/provider.test-support";
 
@@ -52,7 +52,7 @@ const mountEditor = (
 		);
 	}
 	return mountHostedTestScreen(<Editor />, {
-		layer: makeApplicationsApi({}),
+		layer: makeAuthenticatedApiStub(),
 		query: () => Effect.succeed({ data: {} }),
 		catalogs: [testMessageCatalog("Fixture")],
 	});

@@ -13,7 +13,7 @@ import { Context, Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
 import { ServerOrigin } from "#/api/origin";
-import { makeOAuthConnectionsApi, makeRyotQLApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub, makeRyotQLApi } from "#/api/ports.test-layer";
 import { makeRuntimeOAuthClient, RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
 import {
 	OAuthConnectPlatform,
@@ -82,20 +82,22 @@ const makeHarness = (
 		},
 	});
 
-	const api = makeOAuthConnectionsApi({
-		create: (_scope, request) =>
-			Effect.sync(() => {
-				creates.push(request.payload);
-				return { connectionId, authorizeUrl: options.authorizeUrl ?? AUTHORIZE_URL };
-			}),
-		complete: (_scope, request) =>
-			Effect.sync(() => {
-				completes.push({
-					secret: request.payload.secret,
-					connectionId: request.params.connectionId,
-				});
-				return { id: request.params.connectionId };
-			}),
+	const api = makeAuthenticatedApiStub({
+		oauthConnections: {
+			create: (_scope, request) =>
+				Effect.sync(() => {
+					creates.push(request.payload);
+					return { connectionId, authorizeUrl: options.authorizeUrl ?? AUTHORIZE_URL };
+				}),
+			complete: (_scope, request) =>
+				Effect.sync(() => {
+					completes.push({
+						secret: request.payload.secret,
+						connectionId: request.params.connectionId,
+					});
+					return { id: request.params.connectionId };
+				}),
+		},
 	});
 	const queries = makeRyotQLApi({
 		execute: (_scope, request) =>
