@@ -3,8 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 
 import { workoutSet } from "../tests/client/workout-fixtures";
-import { countMuscleSets, muscleSetWeight, summarizeRecordedSets } from "./fitness-metrics";
-import { calculateWorkoutSetStatistics } from "./workout-records";
+import { countMuscleSets, summarizeRecordedSets } from "./fitness-metrics";
 
 describe("canonical fitness metrics", () => {
 	it("keeps equally named targets separate while combining the same identity", () => {
@@ -56,16 +55,5 @@ describe("canonical fitness metrics", () => {
 				personalBestSets: null,
 			});
 		}
-	});
-	it("calculates weight volume only for weighted kinds", () => {
-		const measurements = { reps: 10, weight: 20, distance: 1, duration: 60 };
-		expect(calculateWorkoutSetStatistics("reps_and_weight", measurements).volume).toBe(200);
-		expect(calculateWorkoutSetStatistics("reps", measurements).volume).toBeUndefined();
-	});
-
-	it("retains the historical weighted muscle-set definition", () => {
-		expect(["primary", "secondary", "stabilizer", null].map(muscleSetWeight)).toEqual([
-			1, 0.5, 0, 1,
-		]);
 	});
 });

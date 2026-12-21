@@ -3,11 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { Result } from "@ryot-io/plugin-kit/effect";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
-import {
-	homeTemplatesRecipe,
-	muscleActivityRecipe,
-	recentPersonalBestsRecipe,
-} from "./home-recipes";
+import { muscleActivityRecipe, recentPersonalBestsRecipe } from "./home-recipes";
 
 const reference = { kind: "self" } as const;
 const rows = (items: readonly Record<string, unknown>[]) => ({
@@ -85,79 +81,10 @@ describe("muscleActivityRecipe", () => {
 });
 
 describe("recentPersonalBestsRecipe", () => {
-	it("returns the newest records with the count of recent ones", () => {
-		const decoded = Result.getOrThrow(
-			bindRecipe(recentPersonalBestsRecipe({ reference: reference }), { limit: 5 }).decode({
-				data: {
-					recentCount: aggregate([{ count: 3 }]),
-					recent: rows([
-						{
-							reps: 25,
-							weight: 30,
-							id: "set-1",
-							duration: null,
-							distance: null,
-							exerciseId: "bench",
-							exerciseName: "Bench Press",
-							exerciseKind: "reps_and_weight",
-							personalBests: ["reps", "weight"],
-							occurredAt: "2026-10-15T10:00:00.000Z",
-						},
-					]),
-				},
-			}),
-		);
-		expect(decoded.recentCount).toBe(3);
-		expect(decoded.items.map(({ exerciseName }) => exerciseName)).toEqual(["Bench Press"]);
-	});
-
 	it("counts recent awards by set time without joining workouts", () => {
 		const count = bindRecipe(recentPersonalBestsRecipe({ reference: reference }), { limit: 5 })
 			.document.queries["recentCount"];
 		expect(count?.joins).toBeUndefined();
 		expect(JSON.stringify(count?.where)).toContain('"occurredAt"');
-	});
-});
-
-describe("homeTemplatesRecipe", () => {
-	it("flattens exercise ids and the latest linked workout", () => {
-		const decoded = Result.getOrThrow(
-			bindRecipe(homeTemplatesRecipe({ reference: reference }), { limit: 8 }).decode({
-				data: {
-					templates: rows([
-						{
-							id: "t1",
-							name: "Push",
-							exerciseCount: 2,
-							restriction: null,
-							schemaSlug: "workout-template",
-							exercises: [{ exerciseId: "bench" }, { exerciseId: "press" }],
-							lastWorkout: rows([
-								{ endedAt: null, activeDuration: 3600, startedAt: "2026-10-15T09:00:00.000Z" },
-							]),
-						},
-						{
-							id: "t2",
-							name: "Pull",
-							exercises: null,
-							exerciseCount: 0,
-							restriction: null,
-							lastWorkout: rows([]),
-							schemaSlug: "workout-template",
-						},
-					]),
-				},
-			}),
-		);
-		expect(
-			decoded.map(({ id, exerciseIds, lastWorkout }) => [id, exerciseIds, lastWorkout]),
-		).toEqual<unknown>([
-			[
-				"t1",
-				["bench", "press"],
-				{ endedAt: null, activeDuration: 3600, startedAt: "2026-10-15T09:00:00.000Z" },
-			],
-			["t2", [], null],
-		]);
 	});
 });

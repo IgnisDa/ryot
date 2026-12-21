@@ -55,7 +55,7 @@ const buildMovePresentations = (
 	);
 };
 
-export const prepareMovePresentations: EntityPresentationPrepare<MovePresentationData> = ({
+const prepareMovePresentations: EntityPresentationPrepare<MovePresentationData> = ({
 	sources,
 	references,
 }) => {

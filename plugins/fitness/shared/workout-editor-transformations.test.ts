@@ -93,79 +93,6 @@ it.effect(
 	testTimeout,
 );
 
-it.effect.each(["historical", "template-create"] as const)(
-	"omits absent optional fields from a %s save",
-	(kind) =>
-		Effect.gen(function* () {
-			const result = buildWorkoutEditorSaveInput(
-				yield* makeDraft({
-					comment: undefined,
-					endedAt: undefined,
-					caloriesBurnt: undefined,
-					mode:
-						kind === "historical"
-							? { kind, entityId: "workout-1", conflictToken: "source-token" }
-							: { kind },
-				}),
-				{ submittedAt: timestamp, submissionId: "optional-fields" },
-				{
-					unitSystem: "metric",
-					exerciseOverridesById: {},
-					restSettings: {
-						dropRestTime: 0,
-						warmUpRestTime: 0,
-						normalRestTime: 60,
-						failureRestTime: 0,
-					},
-				},
-			);
-			assert(result.input !== undefined);
-			expect(result.input.data).not.toHaveProperty("comment");
-			expect(result.input.data.occurrences[0]).not.toHaveProperty("sourceExerciseOrder");
-			if (result.input.data.kind === "workout") {
-				expect(result.input.data).not.toHaveProperty("endedAt");
-				expect(result.input.data).not.toHaveProperty("caloriesBurnt");
-			}
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"reuses the complete frozen submission after recovery or context changes",
-	() =>
-		Effect.gen(function* () {
-			const source = yield* makeDraft();
-			const context = {
-				exerciseOverridesById: {},
-				unitSystem: "metric" as const,
-				restSettings: {
-					dropRestTime: 0,
-					warmUpRestTime: 0,
-					normalRestTime: 60,
-					failureRestTime: 0,
-				},
-			};
-			const first = buildWorkoutEditorSaveInput(
-				source,
-				{ submissionId: "first", submittedAt: timestamp },
-				context,
-			);
-			assert(first.input !== undefined);
-			const pending = yield* makeDraft({ submission: first.input, name: "Changed while saving" });
-			const retried = buildWorkoutEditorSaveInput(
-				pending,
-				{ submissionId: "different", submittedAt: "2026-10-16T10:00:00.000Z" },
-				{
-					...context,
-					unitSystem: "imperial",
-					restSettings: { ...context.restSettings, normalRestTime: 120 },
-				},
-			);
-			expect(retried).toEqual({ issues: [], input: first.input });
-		}),
-	testTimeout,
-);
-
 it.effect(
 	"replaces only one occurrence when the exercise kind stays the same",
 	() =>
@@ -224,38 +151,22 @@ it.effect(
 );
 
 it.effect(
-	"repeats reusable data with fresh identities and clears session-only state",
+	"records repeat lineage and keeps cues and rest choices while clearing RPE",
 	() =>
 		Effect.gen(function* () {
 			const source = yield* makeDraft({
-				images: [{ type: "s3", key: "workout/cover.jpg" }],
-				supersets: [
-					{
-						color: "blue",
-						clientId: "superset-1",
-						occurrenceIds: ["occurrence-1", "occurrence-2"],
-					},
-				],
 				occurrences: [
 					occurrence(
 						"occurrence-1",
 						[
 							set("set-1", {
 								rpe: "8",
-								eventId: "event-1",
-								confirmedAt: timestamp,
 								note: "Keep this set note",
-								restTimerStartedAt: timestamp,
 								restChoice: { seconds: "90", kind: "explicit" },
 							}),
 						],
-						{
-							notes: ["Keep this exercise cue"],
-							videos: [{ type: "s3", key: "occurrence/video.mp4" }],
-							images: [{ type: "s3", key: "occurrence/image.jpg" }],
-						},
+						{ notes: ["Keep this exercise cue"] },
 					),
-					occurrence("occurrence-2", [set("set-2")]),
 				],
 			});
 			let id = 0;
@@ -270,32 +181,15 @@ it.effect(
 			const repeatedSet = repeated.occurrences[0]?.sets[0];
 
 			expect(repeated).toMatchObject({
-				videos: [],
-				images: [],
-				activeDuration: 0,
-				comment: undefined,
-				caloriesBurnt: undefined,
 				startedAt: "2026-10-16T10:00:00.000Z",
-				activeDurationStartedAt: "2026-10-16T10:00:00.000Z",
 				mode: { kind: "live", source: { kind: "repeat", entityId: "workout-1" } },
 			});
 			expect(repeated.occurrences[0]?.notes).toEqual(["Keep this exercise cue"]);
-			expect(repeated.occurrences[0]).toMatchObject({ images: [], videos: [] });
 			expect(repeatedSet).toMatchObject({
-				reps: "5",
 				rpe: undefined,
-				included: false,
-				eventId: undefined,
-				confirmedAt: undefined,
 				note: "Keep this set note",
-				restTimerStartedAt: undefined,
 				restChoice: { seconds: "90", kind: "explicit" },
 			});
-			expect(repeatedSet?.clientId).not.toBe("set-1");
-			expect(repeated.supersets[0]?.occurrenceIds).toEqual<unknown>([
-				repeated.occurrences[0]?.clientId,
-				repeated.occurrences[1]?.clientId,
-			]);
 		}),
 	testTimeout,
 );

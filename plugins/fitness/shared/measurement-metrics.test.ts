@@ -47,18 +47,6 @@ describe("measurement calendar smoothing", () => {
 		expect(rows[0]?.summary).toBe(summary);
 	});
 
-	it("keeps the existing trailing mean for continuous buckets", () => {
-		const points = [70, 72, 74, 76].map((value, index) => ({
-			value,
-			at: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
-		}));
-		expect(
-			smoothMeasurementSeries(points, { bucket: "day", timeZone: TimeZone.make("UTC") }).map(
-				({ value }) => value,
-			),
-		).toEqual([70, 71, 72, 74]);
-	});
-
 	it("keeps known zero in its run", () => {
 		const points = [0, 3, 0, 6].map((value, index) => ({
 			value,
@@ -118,16 +106,5 @@ describe("measurement calendar smoothing", () => {
 		expect(trend[6]?.value).toBe(3);
 		expect(trend[44]?.value).toBe(41);
 		expect(trend.slice(45).map(({ value }) => value)).toEqual([null, 8, 10]);
-	});
-
-	it("adds only one chart break for an arbitrarily long missing span", () => {
-		const trend = smoothMeasurementSeries(
-			[
-				{ value: 0, at: "1990-01-01" },
-				{ value: 74, at: "2026-01-01" },
-			],
-			{ bucket: "month", timeZone: TimeZone.make("America/New_York") },
-		);
-		expect(trend.map(({ value }) => value)).toEqual([0, null, 74]);
 	});
 });

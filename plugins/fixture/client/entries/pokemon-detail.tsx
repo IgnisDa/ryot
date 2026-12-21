@@ -14,7 +14,7 @@ type PokemonDetailState =
 	| { readonly status: "error"; readonly retry: () => void }
 	| { readonly status: "ready"; readonly data: PokemonDetailData };
 
-export const PokemonDetailBody = ({ state }: { readonly state: PokemonDetailState }) => {
+const PokemonDetailBody = ({ state }: { readonly state: PokemonDetailState }) => {
 	const text = useMessages(PLUGIN_PACKAGE_ID, catalogMessage);
 	if (state.status === "loading") {
 		return <StatusMessage tone="pending">{text("pokemon.status.loading")}</StatusMessage>;

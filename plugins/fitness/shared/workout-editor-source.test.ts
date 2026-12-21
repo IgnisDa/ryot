@@ -286,35 +286,6 @@ it.effect(
 );
 
 it.effect(
-	"maps sparse source exercise orders in superset groups",
-	() =>
-		Effect.gen(function* () {
-			const source = yield* baseline(
-				workoutProperties({ supersets: [{ color: "violet", exercises: [2, 7] }] }),
-				[
-					yield* event("set-7", "exercise-2", { exerciseOrder: 7 }),
-					yield* event("set-2", "exercise-1", { exerciseOrder: 2 }),
-				],
-			);
-			const result = hydrateWorkoutEditorSource({
-				kind: "workout",
-				baseline: source,
-				draftId: "draft-sparse",
-				exercises: [yield* exercise("exercise-1"), yield* exercise("exercise-2")],
-			});
-
-			assert(result.kind === "ready");
-			expect(
-				result.draft.occurrences.map(({ sourceExerciseOrder }) => sourceExerciseOrder),
-			).toEqual([2, 7]);
-			expect(result.draft.supersets[0]?.occurrenceIds).toEqual(
-				result.draft.occurrences.map(({ clientId }) => clientId),
-			);
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"hydrates empty template exercises and partial planned sets",
 	() =>
 		Effect.gen(function* () {

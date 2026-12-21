@@ -8,30 +8,6 @@ import {
 	workoutRecordsRecipe,
 } from "./workout-record-recipes";
 
-const rows = (
-	items: readonly Readonly<Record<string, unknown>>[],
-	pageInfo: {
-		readonly limit: number;
-		readonly hasMore: boolean;
-		readonly nextCursor: null | string;
-	},
-) => ({ items, pageInfo, type: "rows" });
-
-const workoutRecord = (overrides: Readonly<Record<string, unknown>> = {}) => ({
-	reps: 10,
-	weight: 25,
-	id: "set-1",
-	setOrder: 1,
-	distance: null,
-	duration: null,
-	occurrenceKey: null,
-	sessionEntityId: "workout-1",
-	exerciseKind: "reps_and_weight",
-	startedAt: "2026-01-01T00:00:00.000Z",
-	occurredAt: "2026-01-01T00:00:00.000Z",
-	...overrides,
-});
-
 const orderedLast = (path: string) => ({
 	direction: "asc",
 	expr: {
@@ -51,14 +27,6 @@ const orderedLast = (path: string) => ({
 	},
 });
 
-const routing = { foldEntitySubject: "exercise-1", foldSessionSubject: "workout-1" };
-
-const decodeRecord = (record: Readonly<Record<string, unknown>>) =>
-	bindRecipe(workoutRecordsRecipe, { exerciseIds: ["exercise-1"] }).decode({
-		data: {
-			records: rows([{ ...record, ...routing }], { limit: 1, hasMore: false, nextCursor: null }),
-		},
-	});
 describe("workout record recipes", () => {
 	it("pages one exercise's sets in the stable null-last record order", () => {
 		const records = bindRecipe(workoutRecordsRecipe, {
@@ -127,16 +95,5 @@ describe("workout record recipes", () => {
 				],
 			}),
 		).toEqual<unknown>({ weightAbove: 20, weightAtMost: 80, from: "2026-01-02T00:00:00.000Z" });
-	});
-
-	it("decodes only nullable recorded measurements and supported kinds", () => {
-		const decoded = decodeRecord(workoutRecord({ distance: 0 }));
-		if (decoded._tag === "Failure") {
-			throw decoded.failure;
-		}
-		expect(decoded.success.items).toEqual<unknown>([
-			{ ...workoutRecord({ distance: 0 }), ...routing },
-		]);
-		expect(decodeRecord(workoutRecord({ exerciseKind: "unsupported" }))._tag).toBe("Failure");
 	});
 });

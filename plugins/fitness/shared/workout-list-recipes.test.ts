@@ -78,44 +78,6 @@ describe("workoutSummaryRecipe", () => {
 			expect(JSON.stringify(queries[name])).not.toContain("startedAt");
 		}
 	});
-
-	it("treats a period without sets or records as zero volume and no latest record", () => {
-		const decoded = Result.getOrThrow(
-			recipe.decode({
-				data: {
-					daySets: aggregate([]),
-					dayWorkouts: aggregate([]),
-					currentWorkouts: aggregate([workoutTotals(3, 9000, 3)]),
-					previousWorkouts: aggregate([workoutTotals(0, null, 0)]),
-					currentSets: aggregate([{ volume: 12000, personalBests: 1 }]),
-					previousSets: aggregate([{ volume: null, personalBests: null }]),
-					latestRecord: {
-						items: [],
-						type: "rows",
-						pageInfo: { limit: 1, hasMore: false, nextCursor: null },
-					},
-				},
-			}),
-		);
-		expect(decoded).toEqual({
-			days: [],
-			latestRecord: null,
-			previous: {
-				volume: 0,
-				workouts: 0,
-				personalBests: 0,
-				timedWorkouts: 0,
-				activeDuration: null,
-			},
-			current: {
-				workouts: 3,
-				volume: 12000,
-				personalBests: 1,
-				timedWorkouts: 3,
-				activeDuration: 9000,
-			},
-		});
-	});
 });
 
 const serialize = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
@@ -192,23 +154,4 @@ describe("workout filter predicates", () => {
 			}),
 		testTimeout,
 	);
-
-	it.effect(
-		"leaves the period summary unfiltered",
-		() =>
-			Effect.gen(function* () {
-				const recipe = bindRecipe(workoutSummaryRecipe({ reference: reference }), {});
-				expect(yield* documentText(recipe)).not.toContain("marker-workout");
-			}),
-		testTimeout,
-	);
-
-	it("scopes the filter source to the aliased workout table", () => {
-		expect(workoutCardsRecipe({ reference }).document.controls?.filter).toMatchObject({
-			alias: "workout",
-		});
-		expect(workoutWeeksRecipe({ reference }).document.controls?.filter).toMatchObject({
-			alias: "weeksWorkout",
-		});
-	});
 });

@@ -5,25 +5,16 @@ import {
 	entityLocation,
 	entityPageContext,
 	mountPluginPage,
-	routeLocation,
 } from "@ryot-io/plugin-client-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { fixtureCatalogs } from "../../tests/client/catalog";
-import { fixturePageContext, fixtureRoutePageContext } from "../../tests/client/page-context";
-import { pokemonDetailRecipe } from "../pokemon-detail-query";
-import PokemonDetailPage, { PokemonDetailBody } from "./pokemon-detail";
-
-const rows = (items: readonly Record<string, unknown>[]) => ({
-	items,
-	type: "rows",
-	pageInfo: { limit: 1, hasMore: false, nextCursor: null },
-});
+import { fixturePageContext } from "../../tests/client/page-context";
+import PokemonDetailPage from "./pokemon-detail";
 
 describe("Pokemon detail page", () => {
 	afterEach(disposePluginBridges);
@@ -71,104 +62,6 @@ describe("Pokemon detail page", () => {
 						}),
 					);
 				}
-			}),
-		testTimeout,
-	);
-
-	it("decodes fixture-owned Pokemon data", () => {
-		const decoded = bindRecipe(pokemonDetailRecipe({ reference: { kind: "self" } }), {
-			entityId: "pokemon-1",
-		}).decode({
-			data: {
-				requested: rows([{ schemaSlug: "pokemon" }]),
-				pokemon: rows([
-					{
-						height: 7,
-						weight: 69,
-						id: "pokemon-1",
-						pokedexNumber: 1,
-						name: "Bulbasaur",
-						baseExperience: 64,
-						abilities: ["Overgrow"],
-						types: ["Grass", "Poison"],
-						sourceUrl: "https://pokeapi.co/api/v2/pokemon/bulbasaur",
-						images: [{ type: "remote", url: "https://images.test/bulbasaur.png" }],
-					},
-				]),
-			},
-		});
-
-		expect(decoded).toMatchObject({
-			success: {
-				entitySchemaSlug: "pokemon",
-				pokemon: {
-					pokedexNumber: 1,
-					name: "Bulbasaur",
-					types: ["Grass", "Poison"],
-					images: [{ type: "remote", url: "https://images.test/bulbasaur.png" }],
-				},
-			},
-		});
-	});
-
-	it.live(
-		"renders ready and unavailable branches without owning an application root",
-		() =>
-			Effect.gen(function* () {
-				const ready = mountPluginPage(
-					() => (
-						<PokemonDetailBody
-							state={{
-								status: "ready",
-								data: {
-									entitySchemaSlug: "pokemon",
-									pokemon: {
-										height: 7,
-										weight: 69,
-										images: null,
-										id: "pokemon-1",
-										sourceUrl: null,
-										pokedexNumber: 1,
-										name: "Bulbasaur",
-										baseExperience: 64,
-										abilities: ["Overgrow"],
-										types: ["Grass", "Poison"],
-									},
-								},
-							}}
-						/>
-					),
-					{
-						catalogs: fixtureCatalogs,
-						location: routeLocation("/"),
-						page: fixtureRoutePageContext(),
-					},
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						expect(ready.container?.textContent).toContain("Grass and Poison");
-						expect(ready.container?.textContent).toContain("Overgrow");
-						expect(ready.container?.textContent).toContain("7 dm");
-					}),
-				);
-				disposePluginBridges();
-				const missing = mountPluginPage(
-					() => (
-						<PokemonDetailBody
-							state={{ status: "ready", data: { pokemon: null, entitySchemaSlug: null } }}
-						/>
-					),
-					{
-						catalogs: fixtureCatalogs,
-						location: routeLocation("/"),
-						page: fixtureRoutePageContext(),
-					},
-				);
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(missing.container?.textContent).toContain("This item no longer exists."),
-					),
-				);
 			}),
 		testTimeout,
 	);

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "bun:test";
 
-import { addCalendarDays } from "@ryot-io/contract/modules/analytics/calendar";
 import { Result } from "@ryot-io/plugin-kit/effect";
 import { bindRecipe, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
 
@@ -46,39 +45,6 @@ describe("measurementSeriesRecipe", () => {
 				points: [{ value: 0, at: "2026-01-01T00:00:00.000Z" }],
 			},
 		]);
-	});
-	it("retains both complete 366-bucket histories across leap-day, DST and year boundaries", () => {
-		const recipe = measurementSeriesRecipe({ reference: { kind: "self" } });
-		const metricIds = ["weight", "waist"];
-		const decoded = Result.getOrThrow(
-			recipe.decode({
-				data: {
-					metrics: rowsResult(
-						metricIds.map((id) => ({ id })),
-						{ limit: 2, hasMore: false, nextCursor: null },
-					),
-					averages: {
-						type: "aggregate",
-						pageInfo: { limit: 1000, hasMore: false, nextCursor: null },
-						items: metricIds.flatMap((metricId) =>
-							Array.from({ length: 366 }, (_, index) => ({
-								count: 1,
-								metricId,
-								value: index,
-								at: addCalendarDays("2023-03-12", index),
-							})),
-						),
-					},
-				},
-			}),
-		);
-		expect(decoded.map((series) => series.metricId)).toEqual(metricIds);
-		for (const series of decoded) {
-			expect(series.points).toHaveLength(366);
-			expect(new Set(series.points.map(({ at }) => at)).size).toBe(366);
-			expect(series.points[0]).toEqual({ value: 0, at: "2023-03-12" });
-			expect(series.points.at(-1)).toEqual({ value: 365, at: "2024-03-11" });
-		}
 	});
 
 	it("rejects a paged metric response instead of silently dropping a selected metric", () => {

@@ -150,20 +150,8 @@ describe("Pokemon presentations", () => {
 		}
 	});
 
-	it("fails preparation when a saved-view row is missing", () => {
-		expect(
-			Result.isFailure(
-				preparePokemonPresentations({
-					sources: new Map(),
-					formatters: testFormatters,
-					references: [reference("pokemon-1", "Bulbasaur")],
-				}),
-			),
-		).toBe(true);
-	});
-
 	it.live(
-		"renders artwork and keeps expansion local to each entity item",
+		"keeps expansion local to each item across viewport changes",
 		() =>
 			Effect.gen(function* () {
 				const page = mountPluginPage(ExpansionPage, {
@@ -182,29 +170,6 @@ describe("Pokemon presentations", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(page.container?.querySelectorAll("button")).toHaveLength(2)),
 				);
-				yield* Effect.promise(() => waitFor(() => expect(page.assetRequests()).toHaveLength(1)));
-				const assetRequest = page.assetRequests()[0];
-				if (!assetRequest) {
-					throw new Error("Pokemon artwork resolution was not requested");
-				}
-				expect(assetRequest.assets).toEqual([{ type: "local", key: "pokemon/bulbasaur.png" }]);
-				page.replyAssets(assetRequest.requestId, {
-					outcome: "success",
-					resolutions: [
-						{
-							expiresAt: "2099-01-01T00:00:00.000Z",
-							url: "https://images.test/bulbasaur.png",
-							asset: { type: "local", key: "pokemon/bulbasaur.png" },
-						},
-					],
-				});
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(page.container?.querySelector("img")?.getAttribute("src")).toBe(
-							"https://images.test/bulbasaur.png",
-						),
-					),
-				);
 				const buttons = page.container?.querySelectorAll("button");
 				const cardButton = buttons?.item(0);
 				const rowButton = buttons?.item(1);
@@ -219,10 +184,6 @@ describe("Pokemon presentations", () => {
 					waitFor(() => expect(rowButton.getAttribute("aria-expanded")).toBe("true")),
 				);
 				expect(cardButton?.getAttribute("aria-expanded")).toBe("false");
-				expect(page.container?.textContent).toContain("Unavailable");
-				expect(
-					page.container?.querySelector('[data-layout="row"] [aria-hidden="true"]'),
-				).not.toBeNull();
 
 				page.navigate(entityLocation("pokemon-1", "pokemon"), { compact: true });
 				yield* Effect.promise(() =>

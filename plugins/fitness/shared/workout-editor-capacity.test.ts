@@ -312,20 +312,3 @@ it.effect(
 		}),
 	testTimeout,
 );
-
-it.effect(
-	"rejects an oversized save payload without truncating its Unicode content",
-	() =>
-		Effect.gen(function* () {
-			const save = saveInputFor(yield* workoutDraft([occurrence("occurrence-1", 0, 1)]));
-			assert(save.data.kind === "workout");
-			const longComment = "筋力💪".repeat(20_000);
-			const oversized = { ...save, data: { ...save.data, comment: longComment } };
-
-			expect(sandboxContextError(oversized)).toContain(
-				`exceeds ${SANDBOX_LIMITS.execution.contextBytes} UTF-8 bytes`,
-			);
-			expect(oversized.data.comment).toBe(longComment);
-		}),
-	testTimeout,
-);

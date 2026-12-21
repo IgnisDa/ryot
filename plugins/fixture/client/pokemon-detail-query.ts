@@ -24,7 +24,7 @@ import {
 	PokemonStringsSchema,
 } from "./pokemon-schema";
 
-export const pokemonDetailRecipe = (input: { readonly reference: PluginIdentityReference }) => {
+const pokemonDetailRecipe = (input: { readonly reference: PluginIdentityReference }) => {
 	const inputParameters = parameters({
 		fields: {
 			entityId: {

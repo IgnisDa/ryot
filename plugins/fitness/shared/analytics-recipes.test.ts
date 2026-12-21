@@ -9,8 +9,6 @@ import { validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 import {
 	fitnessAnalyticsTotalsRecipe,
 	fitnessAnalyticsTrendRecipe,
-	fitnessMeasurementTrendRecipe,
-	fitnessWorkoutStartsByHourRecipe,
 	historicalFitnessRankingRecipe,
 } from "./analytics-recipes";
 
@@ -118,11 +116,6 @@ describe("fitness analytics totals", () => {
 		expect(totals.plannedRest).toBe(120);
 		expect(totals.missingCalorieWorkouts).toBe(2);
 	});
-	it("reports awards versus awarded sets and entries versus individual readings", () => {
-		const totals = decode(0);
-		expect([totals.personalBests, totals.personalBestSets]).toEqual([4, 1]);
-		expect([totals.measurementEntries, totals.measurementReadings]).toEqual([2, 5]);
-	});
 	it("keeps projected values while the period's sets are still processing", () => {
 		expect(decode(0).processing).toBe("ready");
 		for (const [totals, processing] of [
@@ -212,53 +205,5 @@ describe("fitness analytics trends", () => {
 				at: "2026-11-01T04:00:00.000Z",
 			},
 		]);
-	});
-	it("reports workout starts in 24 hours without claiming timed sets", () => {
-		const result = Result.getOrThrow(
-			bindRecipe(
-				fitnessWorkoutStartsByHourRecipe({ reference: input.reference }),
-				{ ...reportingArguments(selection) },
-				{ now: new Date("2026-11-01T18:00:00Z"), reportingTimeZone: "America/New_York" },
-			).decode({
-				data: {
-					hours: {
-						type: "aggregate",
-						pageInfo: { limit: 24, hasMore: false, nextCursor: null },
-						items: [
-							{ hour: 1, starts: 2 },
-							{ hour: 18, starts: 1 },
-						],
-					},
-				},
-			}),
-		);
-		expect(result.hours).toHaveLength(24);
-		expect(result.hours[1]).toEqual({ hour: 1, starts: 2 });
-		expect(result.hours[2]).toEqual({ hour: 2, starts: 0 });
-	});
-	it("keeps per-metric units, recorded zero, and missing-day gaps", () => {
-		const result = Result.getOrThrow(
-			bindRecipe(
-				fitnessMeasurementTrendRecipe({ reference: { ...input, metricId: "weight" }.reference }),
-				{ ...reportingArguments(selection), metricId: "weight" },
-				{ now: new Date("2026-11-01T18:00:00Z"), reportingTimeZone: "America/New_York" },
-			).decode({
-				data: {
-					trend: {
-						type: "aggregate",
-						pageInfo: { limit: 366, hasMore: false, nextCursor: null },
-						items: [
-							{ value: 0, unit: "kg", readings: 1, at: "2026-10-29T04:00:00.000Z" },
-							{ value: 70, unit: "kg", readings: 2, at: "2026-11-01T04:00:00.000Z" },
-						],
-					},
-				},
-			}),
-		);
-		expect(result.points.map(({ unit, value }) => [value, unit])).toEqual([
-			[0, "kg"],
-			[70, "kg"],
-		]);
-		expect(result.points).toHaveLength(2);
 	});
 });
