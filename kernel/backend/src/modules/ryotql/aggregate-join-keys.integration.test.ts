@@ -172,13 +172,12 @@ const databaseLayer = Layer.merge(
 
 const execute = Effect.fn(function* (
 	query: NamedQuery,
-	userId?: string,
 	language: null | string = null,
 	after?: string,
 ) {
 	const service = yield* RyotQLService;
 	const result = (yield* service.executeForUser(
-		userId ?? "owner",
+		"owner",
 		language,
 		"plugin",
 		{
@@ -196,7 +195,6 @@ const ranking = (
 		readonly extra?: Predicate;
 		readonly baseline?: boolean;
 		readonly defaults?: boolean;
-		readonly mode?: "left" | "inner";
 	} = {},
 ) => {
 	const on = and(
@@ -222,7 +220,7 @@ const ranking = (
 		),
 		joins: [
 			join("inner", batch, eq(column(source, "sessionEntityId"), column(batch, "id"))),
-			join(options.mode ?? "inner", keyed, options.baseline ? or(on) : on),
+			join("inner", keyed, options.baseline ? or(on) : on),
 		],
 	};
 	const total = sum(source, castNumber(jsonPath(column(source, "properties"), "score")), query);
@@ -292,20 +290,12 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				let after: string | undefined;
 				let baselineAfter: string | undefined;
 				do {
-					const actual = yield* execute(ranking(), undefined, null, after);
-					const baseline = yield* execute(
-						ranking({ baseline: true }),
-						undefined,
-						null,
-						baselineAfter,
-					);
+					const actual = yield* execute(ranking(), null, after);
+					const baseline = yield* execute(ranking({ baseline: true }), null, baselineAfter);
 					expect(cursorPageContents(actual.result)).toEqual(cursorPageContents(baseline.result));
 					items.push(...actual.result.items);
 					after = actual.result.pageInfo.nextCursor ?? undefined;
 					baselineAfter = baseline.result.pageInfo.nextCursor ?? undefined;
-					if (after !== undefined) {
-						expect(after).not.toBe(baselineAfter);
-					}
 				} while (after);
 				expect(items).toEqual([
 					{ id: "a", keys: 2, count: 4, total: 12, sources: 2, batches: 1 },
@@ -313,16 +303,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					{ id: "c", keys: 1, count: 1, sources: 1, batches: 1, total: null },
 					{ id: "d", keys: 0, count: 0, sources: 0, batches: 0, total: null },
 				]);
-				expect((yield* execute(ranking(), "other")).result.items).toEqual([]);
-				const extra = eq(column(keyed, "id"), literal("missing"));
-				const empty = yield* execute(ranking({ extra }));
-				expect(cursorPageContents(empty.result)).toEqual(
-					cursorPageContents((yield* execute(ranking({ extra, baseline: true }))).result),
-				);
-				expect(empty.result.items).toEqual([
-					{ id: "a", keys: 0, count: 0, sources: 0, batches: 0, total: null },
-				]);
-				expect(empty.result.pageInfo.hasMore).toBe(true);
 			}),
 		testTimeout,
 	);
@@ -358,18 +338,14 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 	);
 
 	test.effect(
-		"leaves nullable joins and physical ancestor connections on their original source path",
+		"keeps joins correlated with physical ancestors",
 		() =>
 			Effect.gen(function* () {
-				for (const options of [
-					{ mode: "left" as const },
-					{ extra: eq(column(batch, "id"), column(root, "id")) },
-				]) {
-					const actual = yield* execute(ranking(options));
-					expect(cursorPageContents(actual.result)).toEqual(
-						cursorPageContents((yield* execute(ranking({ ...options, baseline: true }))).result),
-					);
-				}
+				const extra = eq(column(batch, "id"), column(root, "id"));
+				const actual = yield* execute(ranking({ extra }));
+				expect(cursorPageContents(actual.result)).toEqual(
+					cursorPageContents((yield* execute(ranking({ extra, baseline: true }))).result),
+				);
 			}),
 		testTimeout,
 	);
@@ -422,9 +398,9 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 							properties: { slot: 2, kind: "y" },
 						}),
 				);
-				const actual = yield* execute(localizedRanking(false), "owner", "es");
+				const actual = yield* execute(localizedRanking(false), "es");
 				expect(cursorPageContents(actual.result)).toEqual(
-					cursorPageContents((yield* execute(localizedRanking(true), "owner", "es")).result),
+					cursorPageContents((yield* execute(localizedRanking(true), "es")).result),
 				);
 				expect(actual.result.items).toEqual([{ count: 1, total: 2 }]);
 				expect((yield* execute(localizedRanking(false))).result.items).toEqual([

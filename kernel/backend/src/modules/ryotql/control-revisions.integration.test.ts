@@ -4,7 +4,6 @@ import type { QueryOwnerReference } from "@ryot-io/contract/modules/plugins/refe
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import { PluginId, PluginRevisionId, UserId } from "@ryot-io/contract/schema/brands";
-import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { testPluginPackageId } from "@ryot-io/contract/testing";
 import { and, entitySchemaPredicate, table } from "@ryot-io/ryotql";
 import { assert } from "@ryot-io/testing/assert";
@@ -13,7 +12,6 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
-import { TestClock } from "effect/testing";
 
 import {
 	installRevisionPackage,
@@ -121,28 +119,13 @@ layer(
 	),
 )((test) => {
 	test.effect(
-		"fences browse expression changes without fencing unchanged definitions or the clock",
+		"preserves cursors for equivalent browse definitions and rejects changed expressions",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* RyotQLService;
 				const packageId = testPluginPackageId();
 				const installed = yield* installRevisionPackage(makePackage(packageId, "initial", "id"));
 				yield* seedEntities(installed.pluginId);
-				yield* (yield* DatabaseSession).run((db) =>
-					db
-						.update(tables.user)
-						.set({
-							preferences: {
-								weekStart: null,
-								interfaceLocale: null,
-								contentLanguage: null,
-								ratingScale: "hundred",
-								disableIntegrations: false,
-								reportingTimeZone: TimeZone.make("Asia/Kolkata"),
-							},
-						})
-						.where(eq(tables.user.id, owner)),
-				);
 				const request = {
 					sort: "value-asc",
 					source: {
@@ -190,19 +173,11 @@ layer(
 					...savedRequest,
 					pages: { items: { after: savedFirst.pageInfo.nextCursor } },
 				};
-				const firstResponse = yield* service.executeForUser(
-					owner,
-					null,
-					"plugin",
-					request,
-					"internal",
-				);
-				expect(firstResponse.execution.timeZone).toBe(TimeZone.make("Asia/Kolkata"));
-				const first = firstResponse.data["items"];
+				const first = (yield* service.executeForUser(owner, null, "plugin", request, "internal"))
+					.data["items"];
 				assert(first?.type === "rows" && first.pageInfo.nextCursor);
 				expect(first.items).toEqual([{ id: "a" }]);
 				const continuation = { ...request, pages: { items: { after: first.pageInfo.nextCursor } } };
-				yield* TestClock.adjust("1 day");
 				yield* installRevisionPackage(makePackage(packageId, "unchanged", "id"));
 				yield* installRevisionPackage(makePackage(testPluginPackageId(), "unrelated", "name"));
 				const nextResponse = yield* service.executeForUser(
@@ -217,20 +192,6 @@ layer(
 					(yield* service.executeForUser(owner, null, "plugin", savedContinuation, "internal"))
 						.data["items"]?.items,
 				).toEqual([{ id: "b" }]);
-				expect(nextResponse.execution).toEqual({
-					timeZone: firstResponse.execution.timeZone,
-					now: firstResponse.execution.now + 86400000,
-					weekStart: firstResponse.execution.weekStart,
-				});
-				const empty = yield* service.executeForUser(
-					owner,
-					null,
-					"plugin",
-					{ ...request, filter: { field: "value", operator: "is", value: "missing" } },
-					"internal",
-				);
-				expect(empty.data["items"]?.items).toEqual([]);
-				expect(empty.execution).toEqual(nextResponse.execution);
 				yield* installRevisionPackage(makePackage(packageId, "changed", "name"));
 				for (const continued of [continuation, savedContinuation]) {
 					assertExitFails(

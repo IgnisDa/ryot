@@ -12,7 +12,7 @@ export const pageReference = {
 	scope: "user" as const,
 	packageId: PluginPackageId.make("test/page"),
 };
-export const presentationReference = {
+const presentationReference = {
 	scope: "user" as const,
 	packageId: PluginPackageId.make("test/presentation"),
 };

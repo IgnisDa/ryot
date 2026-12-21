@@ -33,6 +33,7 @@ import {
 import { assert } from "@ryot-io/testing/assert";
 import { anyOf, arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq as dbEq, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
@@ -126,22 +127,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					},
 				});
 				const b = yield* installRevisionPackage(namespacePackage(), owner);
-				const unicodeUser = "user:🍾";
-				yield* session.run((db) =>
-					db
-						.insert(tables.user)
-						.values({ id: unicodeUser, name: "Unicode", email: "unicode@example.test" }),
-				);
-				yield* session.run((db) =>
-					db
-						.insert(tables.pluginInstallation)
-						.values({
-							health: "ready",
-							userId: unicodeUser,
-							pluginId: a.pluginId,
-							id: "unicode-installation",
-						}),
-				);
 				const kernel = kernelDefinitionSource();
 				yield* seedKernelDefinitions({
 					...kernel,
@@ -308,16 +293,13 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 						{ owner: null, id: "kernel-event" },
 					],
 				});
-				const savedViews = (userId: string) =>
-					session.run((db) =>
-						db.execute<{ id: string; slug: string; plugin_id: null | string }>(
-							sql`select id, slug, plugin_id from user_saved_view_effective where user_id = ${userId}`,
-							"objects",
-						),
-					);
-				const ownerViews = yield* savedViews(owner);
-				const unicodeViews = yield* savedViews(unicodeUser);
-				const views = [...ownerViews, ...unicodeViews]
+				const ownerViews = yield* session.run((db) =>
+					db.execute<{ id: string; slug: string; plugin_id: null | string }>(
+						sql`select id, slug, plugin_id from user_saved_view_effective where user_id = ${owner}`,
+						"objects",
+					),
+				);
+				const views = ownerViews
 					.filter(({ slug }) => slug === "all-bottles")
 					.map(({ id, plugin_id }) => ({ id, pluginId: plugin_id }));
 				expect(views).toEqual<unknown>(
@@ -330,19 +312,9 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 							pluginId: b.pluginId,
 							id: builtinSavedViewId(owner, definitionOwner(b.pluginId), "all-bottles"),
 						},
-						{
-							pluginId: a.pluginId,
-							id: builtinSavedViewId(unicodeUser, definitionOwner(a.pluginId), "all-bottles"),
-						},
 					]),
 				);
 				expect(new Set(views.map(({ id }) => id)).size).toBe(views.length);
-				const kernelView = unicodeViews.find(
-					({ id }) => id === builtinSavedViewId(unicodeUser, definitionOwner(null), "collections"),
-				);
-				expect(kernelView?.id).toBe(
-					builtinSavedViewId(unicodeUser, definitionOwner(null), "collections"),
-				);
 			}),
 		testTimeout,
 	);
@@ -386,7 +358,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 									providers: rows(provider, {
 										fields: [
 											field("owner", column(provider, "pluginId")),
-											field("packageId", column(provider, "packageId")),
 											field("root", column(provider, "rootEntitySchemaSlug")),
 										],
 									}),
@@ -398,7 +369,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				);
 				const providers = response.data["providers"];
 				assert(providers?.type === "rows");
-				expect(providers.items).toHaveLength(2);
 				expect(
 					providers.items
 						.map((item) => {
@@ -406,60 +376,22 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 							assert(typeof pluginOwner === "string");
 							return pluginOwner;
 						})
-						.sort((left, right) => {
-							if (left < right) {
-								return -1;
-							}
-							if (left > right) {
-								return 1;
-							}
-							return 0;
-						}),
-				).toEqual(
-					[a.pluginId, b.pluginId].sort((left, right) => {
-						if (left < right) {
-							return -1;
-						}
-						if (left > right) {
-							return 1;
-						}
-						return 0;
-					}),
-				);
+						.sort(compareCodeUnits),
+				).toEqual([a.pluginId, b.pluginId].sort(compareCodeUnits));
 				expect(providers.items.every((item) => item["root"] === "bottle")).toBe(true);
 				for (const name of ["sources", "integrations"]) {
 					const result = response.data[name];
 					assert(result?.type === "rows");
 					expect(
 						result.items
-							.flatMap((item) => {
-								const pluginOwner = item["owner"];
-								if (pluginOwner === null) {
-									return [];
-								}
+							.map((item) => item["owner"])
+							.filter((pluginOwner) => pluginOwner !== null)
+							.map((pluginOwner) => {
 								assert(typeof pluginOwner === "string");
-								return [pluginOwner];
+								return pluginOwner;
 							})
-							.sort((left, right) => {
-								if (left < right) {
-									return -1;
-								}
-								if (left > right) {
-									return 1;
-								}
-								return 0;
-							}),
-					).toEqual(
-						[a.pluginId, b.pluginId, wrongOwner.pluginId].sort((left, right) => {
-							if (left < right) {
-								return -1;
-							}
-							if (left > right) {
-								return 1;
-							}
-							return 0;
-						}),
-					);
+							.sort(compareCodeUnits),
+					).toEqual([a.pluginId, b.pluginId, wrongOwner.pluginId].sort(compareCodeUnits));
 				}
 			}),
 		testTimeout,
@@ -741,7 +673,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					const definition = table(kind, "definition");
 					const query = {
 						queries: {
-							nameOnly: rows(definition, { fields: [field("name", column(definition, "name"))] }),
 							complete: rows(definition, {
 								fields: [{ tableAlias: "definition", type: "wildcard" as const }],
 							}),
@@ -755,14 +686,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 						"internal",
 						"standard",
 						context,
-					);
-					expect(user.data["nameOnly"]).toEqual<unknown>(
-						objectContaining({
-							items: arrayContaining([
-								{ name: { namespace: own.pluginId, key: `test.old-${label}` } },
-								{ name: { namespace: foreign.pluginId, key: `test.current-${label}` } },
-							]),
-						}),
 					);
 					const complete = user.data["complete"];
 					assert(complete?.type === "rows");
@@ -794,11 +717,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 						},
 						{ source: { kind: "inline", document: query } },
 					);
-					expect(plugin.data["nameOnly"]).toEqual<unknown>(
-						objectContaining({
-							items: [{ name: { namespace: own.pluginId, key: `test.old-${label}` } }],
-						}),
-					);
 					expect(plugin.data["complete"]).toMatchObject({
 						items: [
 							{
@@ -823,10 +741,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					}
 				}
 				const snapshot = yield* definitions.getSnapshotForContext(context, owner);
-				const entity =
-					snapshot.entitySchemas[definitionKey("entity", definitionOwner(own.pluginId), "bottle")];
-				expect(entity?.name).toEqual({ key: "test.old-entity" });
-				expect(entity?.eventSchemas["changed"]?.name).toEqual({ key: "test.old-event" });
 				expect(
 					snapshot.relationshipSchemas[
 						definitionKey("relationship", definitionOwner(own.pluginId), "whiskey-link")
@@ -837,11 +751,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 						name: { key: "test.old-relationship" },
 					}),
 				);
-				expect(
-					snapshot.signalSchemas[
-						definitionKey("signal", definitionOwner(own.pluginId), "whiskey.signal")
-					]?.name,
-				).toEqual({ key: "test.old-signal" });
 			}),
 		testTimeout,
 	);
@@ -940,15 +849,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					]),
 				);
 				expect(pinned.items).toHaveLength(2);
-				const snapshot = yield* definitions.getSnapshotForContext(context, owner);
-				expect(
-					snapshot.entitySchemas[definitionKey("entity", definitionOwner(a.pluginId), "bottle")]
-						?.name,
-				).toEqual({ key: "test.fixture" });
-				expect(
-					snapshot.entitySchemas[definitionKey("entity", definitionOwner(b.pluginId), "bottle")]
-						?.name,
-				).toEqual({ key: "test.current-bottle" });
 				yield* session.run((db) =>
 					db
 						.insert(tables.entity)

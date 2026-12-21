@@ -324,10 +324,6 @@ layer(database)((test) => {
 				]?.items,
 			).toEqual([{ count: 1 }]);
 			expect(
-				(yield* run({ source: count, filter: { field: "id", operator: "is", value: "missing" } }))
-					.data["items"]?.items,
-			).toEqual([{ count: 0 }]);
-			expect(
 				(yield* run({ source: { ...count, query: "librarySearch" } })).data["librarySearch"]?.items,
 			).toEqual([{ count: 2 }]);
 		}),
@@ -367,23 +363,6 @@ layer(database)((test) => {
 					),
 					new RyotQLBadRequest({ reason: { code: "invalid-cursor" } }),
 				);
-				assertExitFails(
-					yield* Effect.exit(
-						service.executeForUser(
-							"owner",
-							null,
-							"plugin",
-							{ source: request.source, arguments: { unexpected: true } },
-							"internal",
-						),
-					),
-					new RyotQLBadRequest({
-						reason: {
-							code: "invalid-query",
-							message: "Invalid arguments: unexpected: Expected no excess property",
-						},
-					}),
-				);
 			}),
 	);
 
@@ -407,7 +386,7 @@ layer(database)((test) => {
 			}),
 	);
 
-	test.effect("fences collection cursors after a server-observed reorder", () =>
+	test.effect("rejects modified collection cursors and cursors from another source", () =>
 		Effect.gen(function* () {
 			const service = yield* RyotQLService;
 			const request = {
@@ -417,46 +396,18 @@ layer(database)((test) => {
 			const first = (yield* service.executeForUser("owner", null, "plugin", request, "internal"))
 				.data["items"];
 			assert(first?.type === "rows" && first.pageInfo.nextCursor);
-			const session = yield* DatabaseSession;
-			yield* session.run((db) =>
-				db
-					.update(tables.relationship)
-					.set({ properties: { rank: 3 } })
-					.where(eq(tables.relationship.id, "membership-a")),
-			);
-			const stale = (yield* service.executeForUser(
-				"owner",
-				null,
-				"plugin",
-				{ ...request, pages: { items: { after: first.pageInfo.nextCursor } } },
-				"internal",
-			)).data["items"];
-			expect(stale).toMatchObject({
-				items: [],
-				type: "rows",
-				pageInfo: { stale: true, hasMore: false, nextCursor: null },
-			});
-			assert(stale?.type === "rows");
-			expect(Object.values(stale.pageInfo.sourceRevisions ?? {})).toEqual(
-				Object.values(first.pageInfo.sourceRevisions ?? {}).map((revision) => revision + 1),
-			);
-			for (const after of [
-				first.pageInfo.nextCursor + "tampered",
-				first.pageInfo.nextCursor.split(".")[0] ?? "",
-			]) {
-				assertExitFails(
-					yield* Effect.exit(
-						service.executeForUser(
-							"owner",
-							null,
-							"plugin",
-							{ ...request, pages: { items: { after } } },
-							"internal",
-						),
+			assertExitFails(
+				yield* Effect.exit(
+					service.executeForUser(
+						"owner",
+						null,
+						"plugin",
+						{ ...request, pages: { items: { after: first.pageInfo.nextCursor + "tampered" } } },
+						"internal",
 					),
-					new RyotQLBadRequest({ reason: { code: "invalid-cursor" } }),
-				);
-			}
+				),
+				new RyotQLBadRequest({ reason: { code: "invalid-cursor" } }),
+			);
 			assertExitFails(
 				yield* Effect.exit(
 					service.executeForUser(

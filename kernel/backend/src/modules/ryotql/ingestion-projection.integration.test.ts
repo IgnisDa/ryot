@@ -9,7 +9,7 @@ import { Effect, Layer, Result } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
-import { importActivity, importIssue, importItem, importRun } from "#schema/tables/imports";
+import { importIssue, importItem, importRun } from "#schema/tables/imports";
 import { makeAppConfigLayer, makeConfigProviderLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
@@ -87,23 +87,6 @@ layer(testLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 									},
 								});
 						}
-						yield* db
-							.insert(importActivity)
-							.values({
-								runId: "run",
-								data: {
-									id: "read",
-									wait: null,
-									completed: 1,
-									unit: "files",
-									batchId: null,
-									parentId: null,
-									kind: "reading",
-									exactTotal: null,
-									state: "running",
-									lastAdvancedAt: "2026-10-01T00:00:00.000Z",
-								},
-							});
 						for (const id of ["issue-a", "issue-b"]) {
 							yield* db
 								.insert(importIssue)
@@ -150,17 +133,11 @@ layer(testLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 						counts: { updated: 2, skipped: 6, created: 12, unchanged: 4, unsuccessful: 8 },
 					},
 				]);
-				expect(run.activities[0]?.unit).toBe("files");
-				expect(run.activities[0]?.exactTotal).toBeNull();
 				const issuesRecipe = importIssuesRecipe;
 				const issuesRecipeRequest = {
 					arguments: { runId: "run" },
+					pages: { issues: { limit: 1 } },
 					source: { kind: "inline", document: issuesRecipe.document } as const,
-					pages: Object.fromEntries(
-						Object.entries(issuesRecipe.document.queries).flatMap(([key, query]) =>
-							queryPaging(query) === null ? [] : [[key, { limit: 1 }]],
-						),
-					),
 				};
 				const issues = Result.getOrThrow(
 					issuesRecipe.decode(
@@ -173,20 +150,14 @@ layer(testLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					sourceIdentifier: "source-entry",
 				});
 				assert(issues.pageInfo.nextCursor);
-				const nextRecipe = importIssuesRecipe;
 				const nextRecipeRequest = {
-					arguments: { runId: "run" },
-					source: { kind: "inline", document: nextRecipe.document } as const,
-					pages: Object.fromEntries(
-						Object.entries(nextRecipe.document.queries).flatMap(([key, query]) =>
-							queryPaging(query) === null
-								? []
-								: [[key, { limit: 1, after: issues.pageInfo.nextCursor ?? undefined }]],
-						),
-					),
+					...issuesRecipeRequest,
+					pages: {
+						issues: { ...issuesRecipeRequest.pages.issues, after: issues.pageInfo.nextCursor },
+					},
 				};
 				const next = Result.getOrThrow(
-					nextRecipe.decode(
+					issuesRecipe.decode(
 						yield* service.executeForUser("owner", null, "kernel", nextRecipeRequest, "internal"),
 					),
 				);

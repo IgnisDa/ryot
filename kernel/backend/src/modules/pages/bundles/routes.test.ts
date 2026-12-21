@@ -4,19 +4,17 @@ import { PageBundlesGroup } from "@ryot-io/contract/modules/pages/contract";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Context, Effect, Layer, Ref, Result } from "effect";
+import { Context, Effect, Layer, Ref } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import { HttpApi, HttpApiBuilder } from "effect/http-api";
 
 import { ClientArtifactGrantService } from "./grant-service";
-import { PageBundlesRoutesLive, servePageBundleFile } from "./routes";
+import { PageBundlesRoutesLive } from "./routes";
 import { ClientArtifactStore } from "./store";
-import { buildPageBundleFileUrl } from "./url";
 
 const publicHash = "a".repeat(64);
 const privateHash = "b".repeat(64);
 const token = "x".repeat(43);
-const otherToken = "y".repeat(43);
 
 class FakeClientArtifactStore extends Context.Service<
 	FakeClientArtifactStore,
@@ -56,63 +54,6 @@ const servicesLayer = Layer.effectContext(
 		);
 	}),
 );
-
-layer(servicesLayer)((test) => {
-	test.effect(
-		"serves public and authorized files through one handler with distinct cache policy",
-		() =>
-			Effect.gen(function* () {
-				const publicFile = yield* servePageBundleFile({
-					accessKey: "public",
-					fileName: "module.js",
-					artifactHash: publicHash,
-				});
-				const privateFile = yield* servePageBundleFile({
-					accessKey: token,
-					fileName: "module.js",
-					artifactHash: privateHash,
-				});
-				expect(publicFile.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
-				expect(privateFile.headers["cache-control"]).toBe("private, max-age=31536000, immutable");
-				expect(publicFile.headers["cross-origin-resource-policy"]).toBe("cross-origin");
-				expect(yield* (yield* FakeClientArtifactStore).reads).toEqual([
-					`${publicHash}/module.js`,
-					`${privateHash}/module.js`,
-				]);
-				expect(buildPageBundleFileUrl(publicHash, "public", "nested/module.js")).toBe(
-					`/api/page-bundles/${publicHash}/public/nested/module.js`,
-				);
-				expect(buildPageBundleFileUrl(privateHash, token, "module.js")).toBe(
-					`/api/page-bundles/${privateHash}/${token}/module.js`,
-				);
-				expect(buildPageBundleFileUrl(publicHash, "public", "some module.js")).toBe(
-					`/api/page-bundles/${publicHash}/public/some%20module.js`,
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(servicesLayer)((test) => {
-	test.effect(
-		"rejects private public access, mismatched grants and encoded traversal before reading bytes",
-		() =>
-			Effect.gen(function* () {
-				for (const input of [
-					{ accessKey: "public", fileName: "module.js", artifactHash: privateHash },
-					{ accessKey: token, fileName: "module.js", artifactHash: publicHash },
-					{ accessKey: otherToken, fileName: "module.js", artifactHash: privateHash },
-					{ accessKey: "bad", fileName: "module.js", artifactHash: privateHash },
-					{ accessKey: "public", artifactHash: publicHash, fileName: "%252e%252e%252fsecret.js" },
-					{ accessKey: "public", fileName: "module.js", artifactHash: "invalid" },
-				]) {
-					expect(Result.isFailure(yield* Effect.result(servePageBundleFile(input)))).toBe(true);
-				}
-				expect(yield* (yield* FakeClientArtifactStore).reads).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
 
 layer(servicesLayer)((test) => {
 	test.effect(

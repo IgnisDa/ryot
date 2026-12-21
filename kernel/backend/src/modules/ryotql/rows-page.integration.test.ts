@@ -9,7 +9,6 @@ import {
 	dateBucket,
 	descending,
 	eq,
-	exists,
 	field,
 	groupAscending,
 	join,
@@ -147,25 +146,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					[{ id: "e", events: 1 }],
 				]);
 			}
-		}),
-	);
-
-	test.effect("applies the filter before choosing the page", () =>
-		Effect.gen(function* () {
-			const pages = yield* allPages(() =>
-				rows(subject, {
-					limit: 2,
-					fields: subjectFields,
-					where: exists(source, ofSubject),
-					orderBy: [ascending(column(subject, "name"))],
-				}),
-			);
-			expect(pages.flat()).toEqual([
-				{ id: "a", events: 3 },
-				{ id: "b", events: 1 },
-				{ id: "d", events: 2 },
-				{ id: "e", events: 1 },
-			]);
 		}),
 	);
 

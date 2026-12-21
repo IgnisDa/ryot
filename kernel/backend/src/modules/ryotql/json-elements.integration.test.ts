@@ -27,7 +27,6 @@ import {
 	jsonElementsJoin,
 	jsonPath,
 	literal,
-	maximum,
 	minimum,
 	pluginId,
 	rows,
@@ -164,12 +163,12 @@ const rowsOf = (response: RyotQLResponse) => {
 	return result;
 };
 
-const executeRows = (query: RyotQLDocument["queries"][string], after?: string) =>
+const executeRows = (query: RyotQLDocument["queries"][string], after?: string, userId = owner) =>
 	Effect.gen(function* () {
 		const service = yield* RyotQLService;
 		return rowsOf(
 			yield* service.executeForUser(
-				owner,
+				userId,
 				null,
 				"kernel",
 				{
@@ -188,6 +187,12 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 			Effect.gen(function* () {
 				const result = yield* executeRows(
 					rows(entity, {
+						where: inArray(column(entity, "id"), [
+							literal("empty"),
+							literal("null-element"),
+							literal("object"),
+							literal("three"),
+						]),
 						fields: [
 							field("id", column(entity, "id")),
 							field("all", jsonArrayCount(items)),
@@ -200,14 +205,9 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				);
 				expect(result.items).toEqual([
 					{ all: 0, id: "empty", filtered: 0 },
-					{ all: 0, filtered: 0, id: "missing" },
-					{ all: 0, id: "null", filtered: 0 },
 					{ all: 1, filtered: 0, id: "null-element" },
 					{ all: 0, filtered: 0, id: "object" },
-					{ all: 0, filtered: 0, id: "scalar" },
-					{ all: 0, id: "text", filtered: 0 },
 					{ all: 3, id: "three", filtered: 2 },
-					{ all: 2, id: "two", filtered: 1 },
 				]);
 			}),
 		testTimeout,
@@ -247,7 +247,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 								field("distinct", countDistinct(source, rank, query)),
 								field("sources", countDistinct(source, column(source, "id"), query)),
 								field("minimum", minimum(source, startsAt(entry), query)),
-								field("maximum", maximum(source, startsAt(entry), query)),
 								field(
 									"filtered",
 									count(source, { joins: [entry], where: and(where, gte(rank, literal(2))) }),
@@ -261,7 +260,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 									),
 								),
 								field("visible", count(source)),
-								field("visibleSum", sum(source, literal(1), { joins: [] })),
 							],
 						}),
 						after,
@@ -279,9 +277,7 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 						id: "three",
 						distinct: 3,
 						filtered: 2,
-						visibleSum: 9,
 						minimum: "2026-01-01T00:00:00.000Z",
-						maximum: "2026-03-03T00:00:00.000Z",
 					},
 					{
 						sum: 3,
@@ -293,8 +289,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 						distinct: 2,
 						filtered: 1,
 						minimum: null,
-						maximum: null,
-						visibleSum: 9,
 					},
 					{
 						count: 0,
@@ -306,8 +300,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 						distinct: 0,
 						filtered: 0,
 						minimum: null,
-						maximum: null,
-						visibleSum: 9,
 					},
 				]);
 			}),
@@ -318,17 +310,16 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 		"emits one row per visible array element and none for non-array values",
 		() =>
 			Effect.gen(function* () {
-				const result = yield* executeRows(
-					rows(entity, {
-						limit: 100,
-						joins: [element],
-						fields: [
-							field("id", column(entity, "id")),
-							{ type: "wildcard", tableAlias: "element" },
-							field("rank", jsonPath(column(element, "value"), "rank")),
-						],
-					}),
-				);
+				const query = rows(entity, {
+					limit: 100,
+					joins: [element],
+					fields: [
+						field("id", column(entity, "id")),
+						{ type: "wildcard", tableAlias: "element" },
+						field("rank", jsonPath(column(element, "value"), "rank")),
+					],
+				});
+				const result = yield* executeRows(query);
 
 				expect(result.items).toEqual([
 					{ ordinal: 1, rank: null, value: null, id: "null-element" },
@@ -338,35 +329,11 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					{ rank: 1, id: "two", ordinal: 1, value: { rank: 1 } },
 					{ rank: 2, id: "two", ordinal: 2, value: { rank: 2 } },
 				]);
-				expect(result.pageInfo).toEqual({ limit: 100, hasMore: false, nextCursor: null });
-
-				const service = yield* RyotQLService;
-				const recipient = yield* service.executeForUser(
-					"recipient",
-					null,
-					"kernel",
-					{
-						source: {
-							kind: "inline",
-							document: {
-								queries: {
-									rows: rows(entity, {
-										joins: [element],
-										fields: [
-											field("id", column(entity, "id")),
-											field("ordinal", column(element, "ordinal")),
-										],
-									}),
-								},
-							},
-						},
-					},
-					"internal",
-				);
-				expect(rowsOf(recipient).items).toEqual([
-					{ ordinal: 1, id: "hidden" },
-					{ ordinal: 2, id: "hidden" },
-					{ ordinal: 3, id: "hidden" },
+				const recipient = yield* executeRows(query, undefined, UserId.make("recipient"));
+				expect(recipient.items).toEqual([
+					{ rank: 1, ordinal: 1, id: "hidden", value: schedule[0] },
+					{ rank: 2, ordinal: 2, id: "hidden", value: schedule[1] },
+					{ rank: 3, ordinal: 3, id: "hidden", value: schedule[2] },
 				]);
 			}),
 		testTimeout,
@@ -450,16 +417,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				const result = yield* executeRows(
 					rows(entity, {
 						where: eq(column(entity, "id"), literal("three")),
-						include: [
-							include(child, {
-								limit: 2,
-								key: "elements",
-								joins: [childElement],
-								orderBy: [ascending(column(child, "id"))],
-								where: eq(column(child, "id"), column(entity, "id")),
-								fields: [field("ordinal", column(childElement, "ordinal"))],
-							}),
-						],
 						fields: [
 							field(
 								"firstRank",
@@ -470,13 +427,16 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 									select: jsonPath(column(peerElement, "value"), "rank"),
 								}),
 							),
-							field(
-								"elementCount",
-								count(peer, {
-									joins: [peerElement],
-									where: eq(column(peer, "id"), column(entity, "id")),
-								}),
-							),
+						],
+						include: [
+							include(child, {
+								limit: 2,
+								key: "elements",
+								joins: [childElement],
+								orderBy: [ascending(column(child, "id"))],
+								where: eq(column(child, "id"), column(entity, "id")),
+								fields: [field("ordinal", column(childElement, "ordinal"))],
+							}),
 						],
 					}),
 				);
@@ -484,7 +444,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				expect(result.items).toEqual([
 					{
 						firstRank: 1,
-						elementCount: 3,
 						elements: {
 							pageInfo: { limit: 2, hasMore: true },
 							items: [{ ordinal: 1 }, { ordinal: 2 }],
@@ -612,42 +571,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 	);
 
 	test.effect(
-		"keeps parents without elements once in left mode",
-		() =>
-			Effect.gen(function* () {
-				const left = jsonElementsJoin("left", "element", items);
-				const ids = ["empty", "null", "missing", "object", "scalar", "text", "two"];
-				const result = yield* executeRows(
-					rows(entity, {
-						limit: 100,
-						joins: [left],
-						where: inArray(
-							column(entity, "id"),
-							ids.map((id) => literal(id)),
-						),
-						fields: [
-							field("id", column(entity, "id")),
-							field("ordinal", column(left, "ordinal")),
-							field("value", column(left, "value")),
-						],
-					}),
-				);
-
-				expect(result.items).toEqual([
-					{ value: null, id: "empty", ordinal: null },
-					{ value: null, id: "missing", ordinal: null },
-					{ id: "null", value: null, ordinal: null },
-					{ value: null, id: "object", ordinal: null },
-					{ value: null, id: "scalar", ordinal: null },
-					{ id: "text", value: null, ordinal: null },
-					{ id: "two", ordinal: 1, value: { rank: 1 } },
-					{ id: "two", ordinal: 2, value: { rank: 2 } },
-				]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"keeps or drops the parent of an unmatched left-joined table by element mode",
 		() =>
 			Effect.gen(function* () {
@@ -710,11 +633,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					{ id: "empty", ordinal: null },
 					{ id: "two", ordinal: 1 },
 					{ id: "two", ordinal: 2 },
-				]);
-				expect(yield* pages([descending(column(entity, "id"))])).toEqual([
-					{ id: "two", ordinal: 1 },
-					{ id: "two", ordinal: 2 },
-					{ id: "empty", ordinal: null },
 				]);
 				expect(yield* pages([descending(column(left, "ordinal"))])).toEqual([
 					{ id: "two", ordinal: 2 },

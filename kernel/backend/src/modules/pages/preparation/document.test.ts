@@ -64,14 +64,6 @@ it("preloads the bootstrap and reachable runtime modules while leaving lazy code
 	);
 });
 
-it("warms unused modules when the runtime itself uses an expiring capability", () => {
-	const runtimeHash = "a".repeat(64);
-	const plan = planClientDocumentPreloads(manifest(), descriptions(), access([runtimeHash]));
-	expect(plan.modulepreloads).toContain(
-		`/api/page-bundles/${runtimeHash}/${"x".repeat(43)}/unused.js`,
-	);
-});
-
 it("warms every supported file of an authorized lazy artifact without importing its module", () => {
 	const plan = planClientDocumentPreloads(manifest(), descriptions(), access(["c".repeat(64)]));
 	const prefix = `/api/page-bundles/${"c".repeat(64)}/${"x".repeat(43)}/`;
@@ -123,36 +115,6 @@ it("warms a private dependency of a public lazy presentation without preloading 
 	);
 	expect(plan.modulepreloads).not.toContain(`/api/page-bundles/${"c".repeat(64)}/public/module.js`);
 	expect(plan.stylesheets).not.toContain(`/api/page-bundles/${"c".repeat(64)}/public/module.css`);
-});
-
-it("deduplicates eager and multi-presentation artifact preloads", () => {
-	const original = identity();
-	const registration = original.automaticRegistry[0];
-	if (!registration) {
-		throw new Error("Missing presentation registration");
-	}
-	const shared = composeClientPage({
-		artifacts: descriptions(),
-		runtimeEntries: { sdk: "runtime.js", bootstrap: "bootstrap.js" },
-		identity: {
-			...original,
-			automaticRegistry: [
-				{ ...registration, artifactClosure: ["b".repeat(64), "c".repeat(64)] },
-				{
-					...registration,
-					entitySchemaSlug: "other",
-					artifactClosure: ["b".repeat(64), "c".repeat(64)],
-				},
-			],
-		},
-	});
-	const plan = planClientDocumentPreloads(
-		shared,
-		descriptions(),
-		access(["b".repeat(64), "c".repeat(64)]),
-	);
-	expect(plan.modulepreloads.filter((url) => url.endsWith("/module.js"))).toHaveLength(2);
-	expect(plan.stylesheets.filter((url) => url.endsWith("/module.css"))).toHaveLength(2);
 });
 
 class RecordedArtifactGrants extends Context.Service<

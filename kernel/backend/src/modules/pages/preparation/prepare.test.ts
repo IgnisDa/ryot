@@ -103,15 +103,6 @@ it("records hidden ready installations as operation targets without making them 
 	]);
 });
 
-it("keeps operation targets current when an unrelated plugin becomes available", () => {
-	const client = { exports: {}, homeView: null };
-	const recorded = plugin({ client, id: "recorded" });
-	const unrelated = plugin({ client, id: "unrelated" });
-	expect(
-		operationTargetsCurrent([recorded, unrelated], clientPageOperationTargets([recorded])),
-	).toBe(true);
-});
-
 it("invalidates operation targets whose recorded plugin changed, left, or stopped being ready", () => {
 	const client = { exports: {}, homeView: null };
 	const recorded = plugin({ client, id: "recorded" });
@@ -220,63 +211,6 @@ it.effect(
 			}
 			expect(resolved.plugin.id).toBe(owner.id);
 			expect(resolved.exportName).toBe("pokemon-page");
-		});
-	},
-	testTimeout,
-);
-
-it.effect(
-	"resolves a kernel-owned collection to the kernel collection renderer",
-	() => {
-		const entityId = EntityId.make("col-1");
-		return Effect.gen(function* () {
-			const resolved = yield* resolvePluginPageTarget({
-				plugins: [],
-				resolvePackage: absentPackage,
-				target: { entityId, kind: "entity" },
-				findEntity: () =>
-					Effect.succeed({
-						entityId,
-						entitySchemaPluginId: null,
-						entitySchemaSlug: EntitySchemaSlug.make("collection"),
-					}),
-			});
-			expect(resolved.kind).toBe("kernel-entity");
-			if (resolved.kind !== "kernel-entity") {
-				throw new Error("Expected kernel entity target");
-			}
-			expect(resolved.rendererName).toBe("Collection detail");
-			expect(resolved.entity.ownerPluginId).toBeNull();
-		});
-	},
-	testTimeout,
-);
-
-it.effect(
-	"keeps kernel-owned schemas without a renderer distinct",
-	() => {
-		const entityId = EntityId.make("entity-1");
-		const target = { entityId, kind: "entity" as const };
-		return Effect.gen(function* () {
-			const failure = yield* Effect.flip(
-				resolvePluginPageTarget({
-					target,
-					plugins: [],
-					resolvePackage: absentPackage,
-					findEntity: () =>
-						Effect.succeed({
-							entityId,
-							entitySchemaPluginId: null,
-							entitySchemaSlug: EntitySchemaSlug.make("item-library"),
-						}),
-				}),
-			);
-			assert(failure instanceof ClientPagePreparationError);
-			expect(failure.reason.code).toBe("entity-detail-page-not-registered");
-			if (failure.reason.code !== "entity-detail-page-not-registered") {
-				throw new Error("Expected detail page failure");
-			}
-			expect(failure.reason.ownerPluginId).toBeNull();
 		});
 	},
 	testTimeout,

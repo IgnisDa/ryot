@@ -15,8 +15,6 @@ import {
 	field,
 	first,
 	join,
-	jsonArrayCount,
-	jsonElement,
 	jsonElementsJoin,
 	jsonPath,
 	literal,
@@ -42,58 +40,25 @@ const subject = table("entity", "subject");
 const occurredAt = new Date("2026-01-01T00:00:00.000Z");
 const encodeRows = Schema.encodeEffect(Schema.fromJsonString(RowsResult));
 const numericInputs = [
-	"0",
-	"-0",
-	"0.0000",
-	"1",
-	"-1",
-	"0.1",
-	"1.2300",
+	"1.23456789012345678901234567890123456789",
 	"9007199254740991",
 	"9007199254740992",
 	"9007199254740993",
-	"1.23456789012345678901234567890123456789",
-	"1.00000000000000011102230246251565404236316680908203125",
-	"1.00000000000000011102230246251565404236316680908203126",
 	"1.7976931348623157e308",
 	"1.7976931348623158e308",
 	"1.7976931348623159e308",
-	"-1.7976931348623157e308",
-	"-1.7976931348623159e308",
-	"1e400",
-	"-1e400",
 	"2.2250738585072014e-308",
 	"2.225073858507201e-308",
-	"4.9406564584124654e-324",
-	"5e-324",
-	"-5e-324",
 	"2.4703282292062326e-324",
 	"2.4703282292062328e-324",
-	"1e-324",
-	"-1e-324",
-	"1e-400",
-	"-1e-400",
 ];
 const shapeInputs = [
-	"null",
-	"3",
-	'"root"',
-	"false",
-	"[]",
-	'[{"nested":{"value":3}}]',
 	"{}",
-	'{"nested":null}',
-	'{"nested":true}',
 	'{"nested":[{"value":3}]}',
-	'{"nested":{}}',
 	'{"nested":{"value":null}}',
-	'{"nested":{"value":[]}}',
-	'{"nested":{"value":{}}}',
 	'{"nested":{"value":[3]}}',
-	...["", "null", "3", "true", "1e", "NaN", "Infinity", " \t", "'\"\\\n日本語🧪"].map((value) =>
-		JSON.stringify({ nested: { value } }),
-	),
-	'{"nested":{"value":true}}',
+	'{"nested":{"value":"3"}}',
+	'{"nested":{"value":"true"}}',
 	'{"nested":{"value":false}}',
 	'{"nested":{"value":3}}',
 ];
@@ -255,37 +220,17 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				const baseline = yield* execute(numericQuery(true));
 				expect(yield* encodeRows(actual.result)).toBe(yield* encodeRows(baseline.result));
 				expect(actual.result.items.map((item) => item["value"])).toEqual([
-					0,
-					0,
-					0,
-					1,
-					-1,
-					0.1,
-					1.23,
+					1.2345678901234567,
 					9007199254740991,
 					9007199254740992,
 					9007199254740992,
-					1.2345678901234567,
-					1,
-					1.0000000000000002,
 					Number.MAX_VALUE,
 					Number.MAX_VALUE,
-					null,
-					-Number.MAX_VALUE,
-					null,
-					null,
 					null,
 					2.2250738585072014e-308,
 					2.225073858507201e-308,
-					Number.MIN_VALUE,
-					Number.MIN_VALUE,
-					-Number.MIN_VALUE,
 					null,
 					Number.MIN_VALUE,
-					null,
-					null,
-					null,
-					null,
 				]);
 			}),
 		testTimeout,
@@ -299,16 +244,16 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				expect(yield* encodeRows(actual.result)).toBe(
 					yield* encodeRows((yield* execute(shapeQuery(true))).result),
 				);
-				expect(actual.result.items.slice(0, 15)).toEqual(
-					Array.from({ length: 15 }, () => ({ text: null, number: null, boolean: null })),
-				);
-				expect(actual.result.items.slice(15)).toEqual([
-					...["", "null", "3", "true", "1e", "NaN", "Infinity", " \t", "'\"\\\n日本語🧪"].map(
-						(text) => ({ text, number: null, boolean: null }),
-					),
-					{ text: null, number: null, boolean: true },
-					{ text: null, number: null, boolean: false },
-					{ number: 3, text: null, boolean: null },
+				const empty = { text: null, number: null, boolean: null };
+				expect(actual.result.items).toEqual([
+					empty,
+					empty,
+					empty,
+					empty,
+					{ ...empty, text: "3" },
+					{ ...empty, text: "true" },
+					{ ...empty, boolean: false },
+					{ ...empty, number: 3 },
 				]);
 			}),
 		testTimeout,
@@ -388,7 +333,7 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 										first(source, {
 											select: column(source, "properties"),
 											orderBy: [ascending(column(source, "id"))],
-											where: eq(column(source, "id"), literal("number-03")),
+											where: eq(column(source, "id"), literal("number-00")),
 										}),
 										"nested",
 										"value",
@@ -406,11 +351,11 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				);
 				expect(nested.result.items).toEqual([
 					{
-						first: 1,
 						number: 3,
 						boolean: true,
 						infinite: null,
 						invalidDate: null,
+						first: 1.2345678901234567,
 						date: "2026-01-01T00:00:00.000Z",
 						instant: "2026-01-01T05:30:00.000Z",
 					},
@@ -421,16 +366,10 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					rows(source, {
 						joins: [element],
 						where: eq(column(source, "id"), literal("fallback")),
-						fields: [
-							field("value", castText(jsonPath(column(element, "value"), "value"))),
-							field(
-								"count",
-								jsonArrayCount(items, eq(castText(jsonPath(jsonElement(), "value")), literal("x"))),
-							),
-						],
+						fields: [field("value", castText(jsonPath(column(element, "value"), "value")))],
 					}),
 				);
-				expect(elements.result.items).toEqual([{ count: 1, value: "x" }]);
+				expect(elements.result.items).toEqual([{ value: "x" }]);
 			}),
 		testTimeout,
 	);

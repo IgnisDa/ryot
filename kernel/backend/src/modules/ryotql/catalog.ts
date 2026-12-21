@@ -1021,7 +1021,7 @@ const pluginConfigEnvironmentSegment = (value: string) =>
 const pluginPackageEnvironmentSegment = (value: string, part: 1 | 2) =>
 	`upper(replace(split_part(${value}, '/', ${part}), '-', '_'))`;
 
-export const pluginConfigEnvironmentKeySql = (packageId: string, key: string) =>
+const pluginConfigEnvironmentKeySql = (packageId: string, key: string) =>
 	`'RYOT_PLUGIN__' || ${pluginPackageEnvironmentSegment(packageId, 1)} || '__' || ${pluginPackageEnvironmentSegment(packageId, 2)} || '__' || ${pluginConfigEnvironmentSegment(key)}`;
 
 const missingPluginConfigKeys = (sqlAlias: string) => `COALESCE((

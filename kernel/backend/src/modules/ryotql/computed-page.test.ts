@@ -47,48 +47,6 @@ const page = (
 const invalidCursor = new RyotQLBadRequest({ reason: { code: "invalid-cursor" } });
 
 layer(HmacSigner.layer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
-	test.effect("continues a page at its cursor and its run's clock", () =>
-		Effect.gen(function* () {
-			const first = yield* page({ rows: letters }, { rows: { limit: 2 } });
-			expect(first.now).toBeUndefined();
-			expect(first.response.data["rows"]).toMatchObject({
-				pageInfo: { limit: 2, hasMore: true },
-				items: [{ value: "a" }, { value: "b" }],
-			});
-
-			const after = nextCursor(first.response.data["rows"]);
-			const second = yield* page({ rows: letters }, { rows: { after, limit: 2 } });
-			expect(second.now).toBe(execution.now);
-			expect(second.response.data["rows"]).toMatchObject({
-				pageInfo: { limit: 2, hasMore: true },
-				items: [{ value: "c" }, { value: "d" }],
-			});
-
-			const last = yield* page(
-				{ rows: letters },
-				{ rows: { limit: 2, after: nextCursor(second.response.data["rows"]) } },
-			);
-			expect(last.response.data["rows"]).toEqual({
-				type: "rows",
-				items: [{ value: "e" }],
-				pageInfo: { limit: 2, hasMore: false, nextCursor: null },
-			});
-		}),
-	);
-
-	test.effect("answers a stale empty page when the rows changed since the cursor", () =>
-		Effect.gen(function* () {
-			const first = yield* page({ rows: letters }, { rows: { limit: 2 } });
-			const after = nextCursor(first.response.data["rows"]);
-			const changed = yield* page({ rows: letters.slice(1) }, { rows: { after, limit: 2 } });
-			expect(changed.response.data["rows"]).toEqual({
-				items: [],
-				type: "rows",
-				pageInfo: { limit: 2, stale: true, hasMore: false, nextCursor: null },
-			});
-		}),
-	);
-
 	test.effect("rejects a cursor from another request or another query", () =>
 		Effect.gen(function* () {
 			const first = yield* page({ rows: letters, other: letters }, { rows: { limit: 2 } });

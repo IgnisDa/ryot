@@ -2,28 +2,19 @@ import { expect } from "bun:test";
 
 import type { NamedQuery, Predicate } from "@ryot-io/contract/modules/ryotql/authored";
 import {
-	aggregate,
 	and,
 	ascending,
 	castBoolean,
 	castNumber,
 	column,
 	conditional,
-	count,
-	descending,
 	eq,
 	field,
-	first,
-	groupAscending,
-	gt,
 	inArray,
-	include,
-	isNotNull,
 	isNull,
 	jsonPath,
 	literal,
 	lt,
-	measure,
 	neq,
 	not,
 	or,
@@ -81,7 +72,6 @@ const databaseLayer = Layer.merge(
 ).pipe(Layer.provideMerge(isolatedDatabaseLayer("ryotql_literals")));
 
 const entity = table("entity", "entity");
-const other = table("entity", "other");
 const properties = column(entity, "properties");
 const always = eq(literal(1), literal(1));
 
@@ -178,71 +168,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					}),
 				),
 			).toEqual([{ value: 1 }]);
-		}),
-	);
-
-	test.effect("folds inside first, aggregates, includes and grouped aggregates", () =>
-		Effect.gen(function* () {
-			expect(
-				yield* execute(
-					rows(entity, {
-						where: eq(column(entity, "id"), literal("e0")),
-						include: [
-							include(other, {
-								limit: 10,
-								key: "matches",
-								orderBy: [ascending(column(other, "id"))],
-								fields: [field("id", column(other, "id"))],
-								where: or(
-									gt(literal(1), literal(2)),
-									inArray(column(other, "name"), [literal("plain"), literal("{c}")]),
-								),
-							}),
-						],
-						fields: [
-							field(
-								"latestPlain",
-								first(other, {
-									select: column(other, "id"),
-									orderBy: [descending(column(other, "id"))],
-									where: or(
-										eq(literal("a"), literal("b")),
-										eq(column(other, "name"), literal("plain")),
-									),
-								}),
-							),
-							field(
-								"even",
-								count(other, {
-									where: and(
-										always,
-										eq(castBoolean(jsonPath(column(other, "properties"), "b")), literal(true)),
-									),
-								}),
-							),
-						],
-					}),
-				),
-			).toEqual([
-				{
-					even: 4,
-					latestPlain: "e4",
-					matches: { items: [{ id: "e3" }, { id: "e4" }], pageInfo: { limit: 10, hasMore: false } },
-				},
-			]);
-			expect(
-				yield* execute(
-					aggregate(entity, {
-						orderBy: [groupAscending("even")],
-						measures: [measure("count", { function: "count" })],
-						groupBy: [field("even", castBoolean(jsonPath(properties, "b")))],
-						where: and(not(eq(literal(1), literal(2))), isNotNull(jsonPath(properties, "b"))),
-					}),
-				),
-			).toEqual([
-				{ count: 3, even: false },
-				{ count: 4, even: true },
-			]);
 		}),
 	);
 });

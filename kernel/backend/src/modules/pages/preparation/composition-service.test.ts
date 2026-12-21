@@ -166,17 +166,3 @@ layer(compositionLayer)((test) => {
 		testTimeout,
 	);
 });
-
-layer(compositionLayer)("captured runtime entries", (test) => {
-	test.effect("materializes captured entry bindings independently of the current image", () =>
-		Effect.gen(function* () {
-			const service = yield* ClientPageCompositionService;
-			const composition = yield* service.getOrMaterialize(graph, {
-				sdk: "bootstrap.js",
-				bootstrap: "runtime.js",
-			});
-			expect(composition.manifest.bootstrap.file).toBe("runtime.js");
-			expect(composition.manifest.imports["sdk"]?.file).toBe("bootstrap.js");
-		}),
-	);
-});

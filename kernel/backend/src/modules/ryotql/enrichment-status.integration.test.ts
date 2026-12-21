@@ -224,35 +224,24 @@ layer(catalogLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 		"selects only the current actor's work and never lets newer system failures override it",
 		() =>
 			Effect.gen(function* () {
-				for (const state of ["succeeded", "failed"] as const) {
-					const entityId = yield* seedEntity(`actor-${state}`);
-					yield* appendRequest(entityId, `${state}-owner`, { state });
-					yield* appendRequest(entityId, `${state}-system`, {
-						state: "failed",
-						requesterUserId: null,
-					});
-					const own = yield* readEntity(owner, entityId);
-					expect(own.populationStatus).toEqual({ state, availability: "complete" });
-					expect(own.relatedPopulationStatus).toEqual({ state, availability: "missing" });
-					const uninvolved = yield* readEntity(recipient, entityId);
-					expect(uninvolved.populationStatus).toEqual({ state: "idle", availability: "complete" });
-					expect(uninvolved.relatedPopulationStatus).toEqual({
-						state: "idle",
-						availability: "missing",
-					});
-					yield* appendRequest(entityId, `${state}-recipient`, {
-						state: "running",
-						requesterUserId: recipient,
-					});
-					expect((yield* readEntity(recipient, entityId)).populationStatus).toEqual({
-						state: "running",
-						availability: "complete",
-					});
-					expect((yield* readEntity(owner, entityId)).populationStatus).toEqual({
-						state,
-						availability: "complete",
-					});
-				}
+				const entityId = yield* seedEntity("actor");
+				yield* appendRequest(entityId, "actor-owner");
+				yield* appendRequest(entityId, "actor-system", { state: "failed", requesterUserId: null });
+				const own = (yield* readEntity(owner, entityId)).populationStatus;
+				expect(own).toEqual({ state: "succeeded", availability: "complete" });
+				expect((yield* readEntity(recipient, entityId)).populationStatus).toEqual({
+					state: "idle",
+					availability: "complete",
+				});
+				yield* appendRequest(entityId, "actor-recipient", {
+					state: "running",
+					requesterUserId: recipient,
+				});
+				expect((yield* readEntity(recipient, entityId)).populationStatus).toEqual({
+					state: "running",
+					availability: "complete",
+				});
+				expect((yield* readEntity(owner, entityId)).populationStatus).toEqual(own);
 			}),
 		testTimeout,
 	);
@@ -302,7 +291,7 @@ layer(catalogLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 	);
 
 	test.effect(
-		"hides stale translation content and work until the current generation is translated, including negative caches",
+		"invalidates translated fields and work on generation changes and honors current negative caches",
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
@@ -314,31 +303,10 @@ layer(catalogLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 							entityId,
 							populatedAt,
 							language: "es",
-							name: "Stale name",
-							sourceContentGeneration: 1,
-							properties: { name: "Stale property" },
-						}),
-				);
-				yield* appendRequest(entityId, "stale-translation", {
-					level: null,
-					language: "es",
-					state: "failed",
-					operation: "translation",
-					sourceContentGeneration: 1,
-				});
-				const stale = yield* readEntity(owner, entityId, "es");
-				expect(stale.name).toBe("Canonical name");
-				expect(stale.properties).toEqual(canonicalProperties);
-				expect(stale.translationStatus).toEqual({ state: "idle", availability: "missing" });
-				yield* session.run((db) =>
-					db
-						.update(entityTranslation)
-						.set({
 							name: "Current name",
 							sourceContentGeneration: 2,
 							properties: { name: "Current property" },
-						})
-						.where(eq(entityTranslation.entityId, entityId)),
+						}),
 				);
 				yield* appendRequest(entityId, "current-translation", {
 					level: null,

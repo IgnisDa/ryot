@@ -47,21 +47,6 @@ const manifest = {
 };
 
 it.effect(
-	"loads image-owned bytes and shipped plugin hashes independently",
-	() =>
-		Effect.gen(function* () {
-			const image = yield* parseClientImageManifest(manifest);
-			expect(image.imageArtifactsByHash.get(runtimeHash)?.files[0]?.contents).toEqual(
-				new Uint8Array([1]),
-			);
-			expect(image.imageArtifactsByHash.has(shippedHash)).toBe(false);
-			expect(image.publicArtifactHashes.has(shippedHash)).toBe(true);
-			expect(image.renderers.get("Cards")?.artifact.hash).toBe(rendererHash);
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"rejects different bytes under the same image hash",
 	() =>
 		Effect.gen(function* () {

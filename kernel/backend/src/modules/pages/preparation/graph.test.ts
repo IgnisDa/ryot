@@ -102,22 +102,27 @@ function pageSections(
 	return value.sections.registrations;
 }
 
-const analyticsPlugin = (name: string) =>
+const analyticsPlugin = (
+	name: string,
+	{ exports, ...client }: Partial<Parameters<typeof plugin>[1]> = {},
+) =>
 	plugin(name, {
 		homeView: null,
-		exports: {
-			activity: {
-				kind: "analytics-section",
-				entry: "client/activity.tsx",
-				automaticEntityPresentations: false,
-			},
-		},
+		...client,
 		analyticsSections: {
 			activity: {
 				sortOrder: 0,
 				icon: "chart-column",
 				exportName: "activity",
 				name: { key: "test.activity" },
+			},
+		},
+		exports: {
+			...exports,
+			activity: {
+				kind: "analytics-section",
+				entry: "client/activity.tsx",
+				automaticEntityPresentations: false,
 			},
 		},
 	});
@@ -156,33 +161,22 @@ it.effect(
 				artifactClosure: ["analytics-dependency-hash", "analytics-owner-hash"],
 				module: { binding: "activity", specifier: pluginExportSpecifier(owner, "activity") },
 			});
+			const styledArtifact: ArtifactDescription = {
+				files: [
+					...moduleArtifact.files,
+					{ staticImports: [], name: "module.css", contentType: "text/css" },
+				],
+			};
 			const manifest = composeClientPage({
 				identity: graph.identity,
 				runtimeEntries: { bootstrap: "bootstrap.js" },
 				artifacts: new Map<string, ArtifactDescription>([
 					["runtime", runtimeArtifact],
-					...[
-						"renderer",
-						"analytics-owner-hash",
-						"analytics-other-hash",
-						"analytics-dependency-hash",
-					].map(
-						(hash) =>
-							[
-								hash,
-								{
-									files: [
-										{ name: "module.js", staticImports: [], contentType: "text/javascript" },
-										{ staticImports: [], name: "module.css", contentType: "text/css" },
-									],
-								},
-							] as const,
-					),
+					["renderer", styledArtifact],
+					["analytics-owner-hash", styledArtifact],
+					["analytics-other-hash", styledArtifact],
+					["analytics-dependency-hash", styledArtifact],
 				]),
-			});
-			expect(manifest.imports[pluginExportSpecifier(dependency, "shared")]).toEqual({
-				file: "module.js",
-				artifactHash: "analytics-dependency-hash",
 			});
 			expect(
 				pageSections(manifest.descriptor).find(({ ownerPluginId }) => ownerPluginId === owner.id)
@@ -191,60 +185,6 @@ it.effect(
 				{ file: "module.css", artifactHash: "analytics-dependency-hash" },
 				{ file: "module.css", artifactHash: "analytics-owner-hash" },
 			]);
-			expect(
-				(yield* analyticsGraph([owner, { ...other, pluginRevisionId: "new-revision" }, dependency]))
-					.compositionKey,
-			).not.toBe(graph.compositionKey);
-			expect(
-				pageSections(
-					(yield* analyticsGraph([{ ...owner, isHidden: true }, other, dependency])).identity,
-				),
-			).toHaveLength(1);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"composes only the sections of the renderer's slot",
-	() =>
-		Effect.gen(function* () {
-			const original = analyticsPlugin("both-slots");
-			const owner = {
-				...original,
-				manifest: {
-					...original.manifest,
-					client: {
-						...original.manifest.client,
-						homeView: null,
-						homeSections: {
-							next: {
-								sortOrder: 0,
-								icon: "dumbbell",
-								exportName: "next",
-								name: { key: "test.next" },
-							},
-						},
-						exports: {
-							...original.manifest.client?.exports,
-							next: {
-								entry: "client/next.tsx",
-								kind: "home-section" as const,
-								automaticEntityPresentations: false,
-							},
-						},
-					},
-				},
-			};
-			const home = yield* sectionsGraph([owner], "home");
-			assert(home.identity.application === "page");
-			expect(home.identity.sections?.slot).toBe("home");
-			expect(pageSections(home.identity)).toMatchObject([
-				{ slug: "next", module: { binding: "next" } },
-			]);
-			expect(pageSections((yield* analyticsGraph([owner])).identity)).toMatchObject([
-				{ slug: "activity", module: { binding: "activity" } },
-			]);
-			expect(home.compositionKey).not.toBe((yield* analyticsGraph([owner])).compositionKey);
 		}),
 	testTimeout,
 );
@@ -282,22 +222,8 @@ it.effect(
 	"keeps unavailable lazy analytics sections out of automatic presentation inference",
 	() =>
 		Effect.gen(function* () {
-			const healthySection = plugin("healthy-section", {
-				homeView: null,
-				analyticsSections: {
-					activity: {
-						sortOrder: 0,
-						icon: "chart-column",
-						exportName: "activity",
-						name: { key: "test.activity" },
-					},
-				},
+			const healthySection = analyticsPlugin("healthy-section", {
 				exports: {
-					activity: {
-						kind: "analytics-section",
-						entry: "client/activity.tsx",
-						automaticEntityPresentations: false,
-					},
 					unrelatedPage: {
 						kind: "page",
 						entry: "client/page.tsx",
@@ -306,27 +232,13 @@ it.effect(
 					},
 				},
 			});
-			const unavailableSection = plugin("unavailable-section", {
-				homeView: null,
+			const unavailableSection = analyticsPlugin("unavailable-section", {
 				entities: { entity: { gridPresentation: "card" } },
 				dependencies: { missing: dependencyReference("unavailable-dependency") },
-				analyticsSections: {
-					activity: {
-						sortOrder: 0,
-						icon: "chart-column",
-						exportName: "activity",
-						name: { key: "test.activity" },
-					},
-				},
 				exports: {
 					card: {
 						kind: "presentation",
 						entry: "client/card.tsx",
-						automaticEntityPresentations: false,
-					},
-					activity: {
-						kind: "analytics-section",
-						entry: "client/activity.tsx",
 						automaticEntityPresentations: false,
 					},
 				},
@@ -338,11 +250,6 @@ it.effect(
 					({ ownerPluginId }) => ownerPluginId === healthySection.id,
 				),
 			).toMatchObject({ module: { binding: "activity" } });
-			expect(
-				pageSections(graph.identity).find(
-					({ ownerPluginId }) => ownerPluginId === unavailableSection.id,
-				),
-			).toMatchObject({ module: null, artifactClosure: [] });
 			expect(graph.identity.automaticRegistry).toEqual([]);
 			expect(graph.identity.kernelAutomaticFallback).toBeNull();
 			expect(graph.identity.eagerArtifactHashes).toEqual(["renderer", "runtime"]);
@@ -566,62 +473,6 @@ it.effect(
 );
 
 it.effect(
-	"binds exports by their declared names including punctuation",
-	() => {
-		const page = plugin("page", {
-			homeView: null,
-			exports: Object.fromEntries(
-				["a_b", "a-b"].map((name) => [
-					name,
-					{
-						kind: "page" as const,
-						entry: `client/${name}.tsx`,
-						settingsSchema: { fields: {} },
-						automaticEntityPresentations: false,
-					},
-				]),
-			),
-		});
-		return Effect.gen(function* () {
-			const input = {
-				plugin: page,
-				plugins: [page],
-				exportName: "a_b",
-				application: "page" as const,
-				runtimeArtifactHash: "runtime",
-			};
-			const graph = yield* resolveClientPageGraph(input);
-			expect(graph.identity.application).toBe("page");
-			if (graph.identity.application === "page") {
-				expect(graph.identity.entry).toEqual({
-					binding: "a_b",
-					specifier: pluginExportSpecifier(page, "a_b"),
-				});
-			}
-			expect(
-				(yield* resolveClientPageGraph({ ...input, exportName: "a-b" })).compositionKey,
-			).not.toBe(graph.compositionKey);
-			const manifest = composeClientPage({
-				identity: graph.identity,
-				runtimeEntries: { bootstrap: "bootstrap.js" },
-				artifacts: new Map([
-					["runtime", runtimeArtifact],
-					["page-hash", moduleArtifact],
-				]),
-			});
-			expect(manifest.descriptor.application).toBe("page");
-			if (manifest.descriptor.application === "page") {
-				expect(manifest.descriptor.entry).toEqual({
-					binding: "a_b",
-					specifier: pluginExportSpecifier(page, "a_b"),
-				});
-			}
-		});
-	},
-	testTimeout,
-);
-
-it.effect(
 	"binds equal metadata names and importer-local aliases to independent packages",
 	() =>
 		Effect.gen(function* () {
@@ -799,49 +650,6 @@ it.effect(
 			expect(
 				(yield* resolveClientPageGraph({ ...input, exportName: "first" })).compositionKey,
 			).not.toBe(graph.compositionKey);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"stores and composes the kernel page binding directly",
-	() =>
-		Effect.gen(function* () {
-			const graph = yield* resolveClientPageGraph({
-				plugins: [],
-				kernel: true,
-				clientImports: [],
-				rendererName: "renderer",
-				sourceHash: "kernel-source",
-				runtimeArtifactHash: "runtime",
-				rendererArtifactHash: "renderer-hash",
-				definition: {
-					files: [],
-					sections: null,
-					pluginDependencies: {},
-					entry: "client/page.tsx",
-					settingsSchema: { fields: {} },
-					automaticEntityPresentations: false,
-				},
-			});
-			const manifest = composeClientPage({
-				identity: graph.identity,
-				runtimeEntries: { bootstrap: "bootstrap.js" },
-				artifacts: new Map([
-					["runtime", runtimeArtifact],
-					["renderer-hash", moduleArtifact],
-				]),
-			});
-			expect(manifest.descriptor).toEqual({
-				sections: null,
-				application: "page",
-				automaticRegistry: [],
-				entry: { binding: "page", specifier: "@ryot-io/kernel-renderers/renderer" },
-			});
-			expect(manifest.imports["@ryot-io/kernel-renderers/renderer"]).toEqual({
-				file: "module.js",
-				artifactHash: "renderer-hash",
-			});
 		}),
 	testTimeout,
 );

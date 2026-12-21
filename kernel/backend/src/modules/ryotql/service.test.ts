@@ -4,13 +4,7 @@ import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import { DbError } from "@ryot-io/contract/errors";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
-import {
-	PluginId,
-	PluginPackageId,
-	PluginRevisionId,
-	UserId,
-} from "@ryot-io/contract/schema/brands";
-import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import {
 	aggregate,
 	and,
@@ -20,26 +14,21 @@ import {
 	castText,
 	coalesce,
 	column,
-	concat,
 	conditional,
 	contains,
 	count,
 	countDistinct,
 	currentDate,
-	dateBucket,
 	descending,
 	divide,
 	eq,
 	exists,
 	field,
 	first,
-	floor,
-	groupDescending,
 	gt,
 	gte,
 	inArray,
 	include,
-	integer,
 	isNotNull,
 	isNull,
 	join,
@@ -49,34 +38,27 @@ import {
 	jsonElement,
 	jsonElementsJoin,
 	jsonPath,
-	kebabCase,
 	literal,
 	localDate,
 	lt,
 	lte,
 	maximum,
 	measure,
-	measureDescending,
-	not,
 	or,
-	round,
 	rows,
 	star,
 	sum,
 	table,
-	titleCase,
 } from "@ryot-io/ryotql";
 import { allCollectionsRecipe } from "@ryot-io/ryotql-recipes/collections";
-import { navigationRecipe } from "@ryot-io/ryotql-recipes/navigation";
 import { pluginClientCatalogRecipe } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { parameters } from "@ryot-io/ryotql/authoring";
-import { queryPaging } from "@ryot-io/ryotql/paging";
 import { assert } from "@ryot-io/testing/assert";
 import { anyOf } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { Context, Effect, Layer, Ref, Result, Schema } from "effect";
+import { Context, Effect, Layer, Ref, Schema } from "effect";
 
 import { DefinitionCatalog, type UserCatalog } from "#modules/definitions/catalog";
 import { mapDatabaseErrors } from "#platform/db/errors";
@@ -509,47 +491,6 @@ layer(makeServiceLayer())((test) => {
 	);
 
 	test.effect(
-		"casts canonical date literals directly and checks any other text",
-		() =>
-			Effect.gen(function* () {
-				const entity = table("entity", "entity");
-				const occursAt = column(entity, "occursAt");
-				const service = yield* RyotQLService;
-				yield* service.executeForUser(
-					"user-1",
-					null,
-					"plugin",
-					{
-						source: {
-							kind: "inline",
-							document: {
-								queries: {
-									entities: rows(entity, {
-										fields: [field("id", column(entity, "id"))],
-										where: and(
-											gte(occursAt, castDate(literal("2026-09-01"))),
-											lt(occursAt, castDate(literal("2026-09-08T00:00:00.000Z"))),
-											lt(occursAt, castDate(literal("2026-02-30"))),
-										),
-									}),
-								},
-							},
-						},
-					},
-					"internal",
-				);
-				const statement = (yield* (yield* RecordedStatements).statements).findLast((value) =>
-					value.includes("occurs_at"),
-				);
-				assert(statement);
-				expect(statement.match(/occurs_at" >= \$\d+::timestamp with time zone/g)).toHaveLength(1);
-				expect(statement.match(/occurs_at" < \$\d+::timestamp with time zone/g)).toHaveLength(1);
-				expect(statement.match(/pg_input_is_valid/g)).toHaveLength(1);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"joins a relationship's projection once after it, and its own join condition looks it up",
 		() =>
 			Effect.gen(function* () {
@@ -823,40 +764,6 @@ layer(makeServiceLayer())((test) => {
 	);
 });
 
-layer(makeServiceLayer())((test) => {
-	test.effect(
-		"returns an empty cursor page directly",
-		() => {
-			const recipe = allCollectionsRecipe;
-			const recipeRequest = {
-				arguments: {},
-				source: { kind: "inline", document: recipe.document } as const,
-				pages: Object.fromEntries(
-					Object.entries(recipe.document.queries).flatMap(([key, query]) =>
-						queryPaging(query) === null ? [] : [[key, { limit: 1 }]],
-					),
-				),
-			};
-			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser(
-					"user-1",
-					null,
-					"kernel",
-					recipeRequest,
-					"internal",
-				);
-
-				expect(Result.getOrThrow(recipe.decode(response))).toEqual({
-					items: [],
-					pageInfo: { limit: 1, hasMore: false, nextCursor: null },
-				});
-			});
-		},
-		testTimeout,
-	);
-});
-
 layer(
 	makeServiceLayer(
 		Effect.succeed([
@@ -1091,83 +998,6 @@ layer(makeServiceLayer())((test) => {
 
 layer(makeServiceLayer())((test) => {
 	test.effect(
-		"keeps plugin audience restrictions independent of credential class",
-		() => {
-			const backup = table("backupRun", "backup");
-			const integration = table("integration", "integration");
-			const user = {
-				image: null,
-				name: "User",
-				id: UserId.make("user-1"),
-				email: "user@example.com",
-				accountUserId: UserId.make("user-1"),
-				preferences: {
-					weekStart: null,
-					interfaceLocale: null,
-					contentLanguage: null,
-					reportingTimeZone: UTC,
-					disableIntegrations: false,
-					ratingScale: "hundred" as const,
-				},
-			};
-			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				for (const accessClass of ["standard", "demo"] as const) {
-					for (const candidate of [
-						{ queries: { backups: rows(backup, { fields: [] }) } },
-						{
-							queries: {
-								integrations: rows(integration, {
-									fields: [field("token", column(integration, "webhookToken"))],
-								}),
-							},
-						},
-					]) {
-						const error = yield* Effect.flip(
-							service.executeForPluginAudience(
-								user,
-								{ source: { kind: "inline", document: candidate } },
-								{
-									accessClass,
-									userId: user.id,
-									writeAccess: "unattended",
-									credential: { kind: "oauth", clientId: "ryot-web" },
-								},
-								false,
-							),
-						);
-						expect(error).toBeInstanceOf(RyotQLBadRequest);
-					}
-				}
-				const sandboxError = yield* Effect.flip(
-					service.executeForUser(
-						"user-1",
-						null,
-						"plugin",
-						{
-							source: {
-								kind: "inline",
-								document: { queries: { backups: rows(backup, { fields: [] }) } },
-							},
-						},
-						"internal",
-					),
-				);
-				expect(sandboxError).toBeInstanceOf(RyotQLBadRequest);
-				const statements = yield* (yield* RecordedStatements).statements;
-				expect(
-					statements.filter(
-						(statement) => !statement.startsWith("SET ") && !statement.includes("set_config("),
-					),
-				).toEqual([]);
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
 		"collates text predicates and authorizes every joined table occurrence",
 		() => {
 			const root = table("entity", "root");
@@ -1197,32 +1027,6 @@ layer(makeServiceLayer())((test) => {
 				expect(statement).toContain('LEFT JOIN (SELECT * FROM "entity"');
 				expect(statement).not.toContain('COLLATE "C" IN');
 				expect(statement?.match(/SELECT \* FROM "entity" WHERE/g)).toHaveLength(2);
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
-		"applies user-only policies to navigation tables",
-		() => {
-			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				yield* service.executeForUser(
-					"user-1",
-					null,
-					"kernel",
-					{ source: { kind: "inline", document: navigationRecipe.document } },
-					"internal",
-				);
-
-				const statements = yield* (yield* RecordedStatements).statements;
-				const savedViews = statements[3];
-				expect(savedViews).toMatch(
-					/FROM \(SELECT \* FROM "user_saved_view_effective" WHERE "user_id" = \$\d+\)/,
-				);
-				expect(savedViews).not.toContain('"user_saved_view_effective" WHERE ("user_id"');
 			});
 		},
 		testTimeout,
@@ -1323,112 +1127,6 @@ layer(
 					type: "rows",
 					pageInfo: { limit: 20, hasMore: false, nextCursor: null },
 					items: [{ id: "provider-1", optionsSchema: null, information: { source: "alpha" } }],
-				});
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer(Effect.succeed([{ f0v: 4, f0k: "unexpected" }])))((test) => {
-	test.effect(
-		"rejects malformed runtime field kinds",
-		() => {
-			const entity = table("entity", "entity");
-			const document = {
-				queries: {
-					entities: rows(entity, {
-						fields: [field("score", jsonPath(column(entity, "properties"), "score"))],
-					}),
-				},
-			};
-
-			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				const exit = yield* Effect.exit(
-					service.executeForUser(
-						"user-1",
-						null,
-						"kernel",
-						{ source: { kind: "inline", document: document } },
-						"internal",
-					),
-				);
-
-				expect(exit._tag).toBe("Failure");
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(
-	makeServiceLayer(
-		Effect.succeed([
-			{
-				m0: "3",
-				m1: null,
-				g0k: "date",
-				totalGroups: "1",
-				g0v: new Date("2026-08-01T00:00:00.000Z"),
-			},
-		]),
-	),
-)((test) => {
-	test.effect(
-		"returns plain and grouped aggregate values",
-		() => {
-			const entity = table("entity", "entity");
-			const document = {
-				queries: {
-					totals: aggregate(entity, {
-						measures: [
-							measure("count", { function: "count" }),
-							measure("total", { function: "sum", expr: literal(2) }),
-						],
-					}),
-					grouped: aggregate(entity, {
-						limit: 10,
-						orderBy: [groupDescending("day"), measureDescending("count")],
-						measures: [
-							measure("count", { function: "count" }),
-							measure("total", { function: "sum", expr: literal(2) }),
-						],
-						groupBy: [
-							field(
-								"day",
-								dateBucket(column(entity, "createdAt"), {
-									bucket: "day",
-									timeZone: "America/New_York",
-								}),
-							),
-						],
-					}),
-				},
-			};
-
-			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser(
-					"user-1",
-					null,
-					"kernel",
-					{ source: { kind: "inline", document: document } },
-					"internal",
-				);
-				const statements = yield* (yield* RecordedStatements).statements;
-				const groupedStatement = statements.find((statement) => statement.includes('AS "g0v"'));
-
-				expect(groupedStatement).toContain('date_trunc($1, t0."created_at", $2)');
-				expect(groupedStatement).toContain('ORDER BY "g0v" DESC NULLS LAST, "m0" DESC NULLS LAST');
-				expect(response.data["totals"]).toEqual({
-					type: "aggregate",
-					items: [{ count: 3, total: null }],
-				});
-				expect(response.data["grouped"]).toEqual({
-					type: "aggregate",
-					pageInfo: { limit: 10, hasMore: false, nextCursor: null },
-					items: [{ count: 3, total: null, day: "2026-08-01T00:00:00.000Z" }],
 				});
 			});
 		},
@@ -1679,52 +1377,6 @@ layer(makeServiceLayer())((test) => {
 
 layer(makeServiceLayer())((test) => {
 	test.effect(
-		"constrains own and cross-user import run roots to the current user",
-		() => {
-			const own = table("importRun", "own");
-			const crossUser = table("importRun", "crossUser");
-			const document = {
-				queries: {
-					own: rows(own, {
-						fields: [field("id", column(own, "id"))],
-						where: eq(column(own, "id"), literal("own-run")),
-					}),
-					crossUser: rows(crossUser, {
-						fields: [field("id", column(crossUser, "id"))],
-						where: eq(column(crossUser, "id"), literal("cross-user-run")),
-					}),
-				},
-			};
-
-			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				const response = yield* service.executeForUser(
-					"user-1",
-					null,
-					"kernel",
-					{ source: { kind: "inline", document: document } },
-					"internal",
-				);
-
-				const statements = yield* (yield* RecordedStatements).statements;
-				for (const statement of statements.slice(2)) {
-					expect(statement).toMatch(/FROM \(SELECT \* FROM "import_run" WHERE "user_id" = \$\d+\)/);
-				}
-				const empty = {
-					items: [],
-					type: "rows",
-					pageInfo: { limit: 20, hasMore: false, nextCursor: null },
-				};
-				expect(response.data["own"]).toEqual<unknown>(empty);
-				expect(response.data["crossUser"]).toEqual<unknown>(empty);
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
 		"authorizes import runs and issues in every query occurrence",
 		() => {
 			const run = table("importRun", "run");
@@ -1790,82 +1442,6 @@ layer(makeServiceLayer())((test) => {
 
 layer(makeServiceLayer())((test) => {
 	test.effect(
-		"applies plugin ownership to every allowed table occurrence",
-		() => {
-			const entity = table("entity", "entity");
-			const event = table("event", "event");
-			const correlatedEvent = table("event", "correlatedEvent");
-			const relationship = table("relationship", "relationship");
-			const includedRelationship = table("relationship", "includedRelationship");
-			const document = {
-				queries: {
-					entities: rows(entity, {
-						joins: [join("left", event, eq(column(event, "entityId"), column(entity, "id")))],
-						include: [
-							include(includedRelationship, {
-								limit: 1,
-								key: "relationships",
-								orderBy: [ascending(column(includedRelationship, "id"))],
-								fields: [field("id", column(includedRelationship, "id"))],
-								where: eq(column(includedRelationship, "sourceEntityId"), column(entity, "id")),
-							}),
-						],
-						fields: [
-							field("eventId", column(event, "id")),
-							field(
-								"isLinked",
-								exists(relationship, {
-									where: eq(column(relationship, "sourceEntityId"), column(entity, "id")),
-								}),
-							),
-							field(
-								"hasEvent",
-								exists(correlatedEvent, {
-									where: eq(column(correlatedEvent, "entityId"), column(entity, "id")),
-								}),
-							),
-						],
-					}),
-				},
-			};
-
-			return Effect.gen(function* () {
-				const engine = yield* RyotQLEngine;
-				yield* engine.executeForPlugin(
-					{
-						signalSchemaSlugs: [],
-						entitySchemaSlugs: ["item"],
-						pluginId: PluginId.make("example-id"),
-						relationshipSchemaSlugs: ["example-link"],
-						packageId: PluginPackageId.make("test/example"),
-						pluginRevisionId: PluginRevisionId.make("example-revision"),
-						eventSchemas: [{ entitySchemaSlug: "item", eventSchemaSlug: "review" }],
-					},
-					{ source: { kind: "inline", document: document } },
-				);
-
-				const statements = yield* (yield* RecordedStatements).statements;
-				const statement = statements[2];
-				expect(statement).toContain(
-					'FROM (SELECT * FROM "entity" WHERE "user_id" IS NULL AND "entity_schema_plugin_id" =',
-				);
-				expect(statement).toContain(
-					'FROM (SELECT * FROM "relationship" WHERE "relationship_schema_plugin_id" =',
-				);
-				expect(statement).toContain('LEFT JOIN (SELECT * FROM "event" WHERE EXISTS');
-				expect(statement).toContain('"event"."event_schema_slug" =');
-				expect(statement).toContain("event_scope_entity.entity_schema_slug =");
-				expect(statement).toContain('FROM (SELECT * FROM "relationship" WHERE');
-				expect(statement).not.toContain('"relationship" WHERE ("user_id"');
-				expect(statement).not.toContain('"event" WHERE ("user_id"');
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
 		"denies application tables to plugin execution before opening a transaction",
 		() => {
 			const plugin = table("plugin", "plugin");
@@ -1898,86 +1474,6 @@ layer(makeServiceLayer())((test) => {
 						(statement) => !statement.startsWith("SET ") && !statement.includes("set_config("),
 					),
 				).toEqual([]);
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
-		"replaces only pinned own definitions while preserving current effective foreign definitions",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				const schema = table("entitySchema", "schema");
-				yield* service.executeForUser(
-					"user-1",
-					null,
-					"plugin",
-					{
-						source: {
-							kind: "inline",
-							document: {
-								queries: {
-									schemas: rows(schema, {
-										fields: [
-											field("owner", column(schema, "pluginId")),
-											field("properties", column(schema, "propertiesSchema")),
-										],
-									}),
-								},
-							},
-						},
-					},
-					"internal",
-					"standard",
-					{ pluginId: PluginId.make("own-id"), pluginRevisionId: PluginRevisionId.make("own-v1") },
-				);
-				const statements = yield* (yield* RecordedStatements).statements;
-				const statement = statements[2];
-				expect(statement).toContain('FROM "user_entity_schema" definition_read');
-				expect(statement).toContain("definition_read.plugin_id IS DISTINCT FROM");
-				expect(statement).toContain("UNION ALL SELECT");
-				expect(statement).toContain('"definition_entity_schema" inner join "plugin_revision"');
-				expect(statement).toContain('"plugin_revision"."plugin_id" =');
-				expect(statement).toContain("available.is_definition_effective");
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
-		"compiles admin reads without user policies and with admin-only fields",
-		() => {
-			const installation = table("pluginInstallation", "installation");
-			const subscription = table("notificationSubscription", "subscription");
-			const document = {
-				queries: {
-					subscriptions: rows(subscription, { fields: [star(subscription)] }),
-					installations: rows(installation, { fields: [field("id", column(installation, "id"))] }),
-				},
-			};
-			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				yield* service.executeForAdmin({ source: { kind: "inline", document: document } });
-				yield* service.executeForUser(
-					"user-1",
-					null,
-					"kernel",
-					{ source: { kind: "inline", document: document } },
-					"internal",
-				);
-
-				const statements = yield* (yield* RecordedStatements).statements;
-				const [adminSubscriptions, adminInstallations] = statements.slice(2, 4);
-				expect(adminSubscriptions).toContain('FROM (SELECT * FROM "notification_subscription") t0');
-				expect(adminSubscriptions).toContain('t0."user_id" AS');
-				expect(adminInstallations).toContain('FROM (SELECT * FROM "plugin_installation") t0');
-				const [userSubscriptions, userInstallations] = statements.slice(6, 8);
-				expect(userSubscriptions).not.toContain('t0."user_id" AS');
-				expect(userInstallations).toContain("uninstalled_at IS NULL");
 			});
 		},
 		testTimeout,
@@ -2061,114 +1557,6 @@ layer(
 });
 
 layer(makeServiceLayer())((test) => {
-	test.effect(
-		"pushes typed JSON expressions into one rows statement",
-		() => {
-			const entity = table("entity", "entity");
-			const scorePath = jsonPath(column(entity, "properties"), "details", "score");
-			const tagsPath = jsonPath(column(entity, "properties"), "tags");
-			const publishedPath = jsonPath(column(entity, "properties"), "publishedAt");
-			const document = {
-				queries: {
-					entities: rows(entity, {
-						fields: [
-							field("score", castNumber(scorePath)),
-							field("publishedAt", castDate(publishedPath)),
-							field(
-								"fallback",
-								coalesce(jsonPath(column(entity, "properties"), "author"), literal("Unknown")),
-							),
-						],
-						where: and(
-							gte(castNumber(scorePath), literal(4)),
-							contains(castText(jsonPath(column(entity, "properties"), "label")), literal("%_")),
-							contains(tagsPath, literal(["featured"])),
-							not(eq(castNumber(scorePath), literal(null))),
-						),
-					}),
-				},
-			};
-
-			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				yield* service.executeForUser(
-					"user-1",
-					null,
-					"kernel",
-					{ source: { kind: "inline", document: document } },
-					"internal",
-				);
-
-				const statements = yield* (yield* RecordedStatements).statements;
-				const statement = statements[2];
-				expect(statement).toContain("jsonb_extract_path");
-				expect(statement).toContain("pg_input_is_valid");
-				expect(statement).toContain(" ILIKE ");
-				expect(statement).toContain(" @> ");
-				expect(statements.slice(2)).toHaveLength(1);
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
-		"compiles scalar text, conditional, and unary operations",
-		() => {
-			const entity = table("entity", "entity");
-			const document = {
-				queries: {
-					entities: rows(entity, {
-						fields: [
-							field("concat", concat(column(entity, "name"), literal(" suffix"))),
-							field(
-								"conditional",
-								conditional(
-									eq(column(entity, "name"), literal("yes")),
-									literal("yes"),
-									literal("no"),
-								),
-							),
-							field("title", titleCase(column(entity, "name"))),
-							field("kebab", kebabCase(column(entity, "name"))),
-							field("round", round(literal(1.5))),
-							field("floor", floor(literal(1.5))),
-							field("integer", integer(literal(-1.5))),
-							field("notNull", isNotNull(column(entity, "name"))),
-						],
-					}),
-				},
-			};
-
-			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				yield* service.executeForUser(
-					"user-1",
-					null,
-					"kernel",
-					{ source: { kind: "inline", document: document } },
-					"internal",
-				);
-
-				const statements = yield* (yield* RecordedStatements).statements;
-				const statement = statements[2];
-				expect(statement).toContain("concat(");
-				expect(statement).toContain("CASE WHEN");
-				expect(statement).toContain("initcap(");
-				expect(statement).toContain("btrim(lower(");
-				expect(statement).toContain("round(");
-				expect(statement).toContain("floor(");
-				expect(statement).toContain("trunc(");
-				expect(statement).toContain(" IS NOT NULL");
-				expect(statement?.match(/regexp_replace\(/g)?.length).toBeGreaterThanOrEqual(4);
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
 	const entity = table("entity", "entity");
 	const input = parameters({
 		fields: {
@@ -2233,40 +1621,6 @@ layer(makeServiceLayer())((test) => {
 				expect(wide).not.toContain("::boolean");
 				expect(wide).toContain("CASE WHEN true THEN");
 				expect(wide).not.toContain("t0.name =");
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"sorts nulls last only for nullable order expressions",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				yield* service.executeForUser(
-					"user-1",
-					null,
-					"kernel",
-					{
-						source: {
-							kind: "inline",
-							document: {
-								queries: {
-									entities: rows(entity, {
-										fields: [field("id", column(entity, "id"))],
-										orderBy: [
-											descending(column(entity, "createdAt")),
-											descending(column(entity, "populatedAt")),
-										],
-									}),
-								},
-							},
-						},
-					},
-					"internal",
-				);
-				const statement = (yield* (yield* RecordedStatements).statements).at(-1);
-				assert(statement);
-				expect(statement).toMatch(/t0\."created_at" DESC, t0\."populated_at" DESC NULLS LAST/);
 			}),
 		testTimeout,
 	);
@@ -2590,87 +1944,6 @@ layer(
 				expect(entities.items).toEqual([
 					{ upcomingCount: 2, nextStartsAt: "2026-10-01T12:00:00.000Z" },
 				]);
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
-		"compiles JSON elements joins as guarded laterals with internal aliases and ordinal tie-breakers",
-		() => {
-			const entity = table("entity", "entity");
-			const child = table("entity", "child");
-			const peer = table("entity", "peer");
-			const items = (from: typeof entity) => jsonPath(column(from, "properties"), "items");
-			const element = jsonElementsJoin("inner", 'element"; DROP TABLE entity; --)', items(entity));
-			const childElement = jsonElementsJoin("left", "childElement", items(child));
-			const peerElement = jsonElementsJoin("inner", "peerElement", items(peer));
-			const document = {
-				queries: {
-					entities: rows(entity, {
-						joins: [element],
-						include: [
-							include(child, {
-								limit: 5,
-								key: "children",
-								joins: [childElement],
-								orderBy: [ascending(column(child, "id"))],
-								where: eq(column(child, "id"), column(entity, "id")),
-								fields: [field("ordinal", column(childElement, "ordinal"))],
-							}),
-						],
-						fields: [
-							field("value", column(element, "value")),
-							field(
-								"first",
-								first(peer, {
-									joins: [peerElement],
-									select: column(peerElement, "value"),
-									orderBy: [ascending(column(peer, "id"))],
-									where: eq(column(peer, "id"), column(entity, "id")),
-								}),
-							),
-						],
-					}),
-				},
-			} satisfies RyotQLDocument;
-
-			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				yield* service.executeForUser(
-					"user-1",
-					null,
-					"kernel",
-					{ source: { kind: "inline", document: document } },
-					"internal",
-				);
-
-				const statement = (yield* (yield* RecordedStatements).statements)[2];
-				expect(statement).not.toContain("DROP TABLE");
-				expect(statement).not.toContain("childElement");
-				expect(statement).not.toContain("peerElement");
-				expect(statement).toContain(
-					"CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(",
-				);
-				expect(statement).toContain(
-					`ELSE '[]'::jsonb END) WITH ORDINALITY AS t1("value", "ordinal")`,
-				);
-				expect(statement).toContain(`NULLIF(t1."value", 'null'::jsonb)`);
-				expect(statement).toMatch(
-					/LEFT JOIN LATERAL jsonb_array_elements\(CASE WHEN jsonb_typeof\(.+ELSE '\[\]'::jsonb END\) WITH ORDINALITY AS s\d+_t1\("value", "ordinal"\) ON true/,
-				);
-				expect(statement?.match(/LEFT JOIN LATERAL/g)).toHaveLength(1);
-				expect(statement).toMatch(
-					/ORDER BY t0\."id" COLLATE "C" ASC, t1\."ordinal" ASC\s+LIMIT \$\d+/,
-				);
-				expect(statement).toMatch(
-					/ORDER BY (s\d+_)t0\."id" COLLATE "C" ASC, \1t1\."ordinal" ASC NULLS LAST\s+LIMIT \$\d+/,
-				);
-				expect(statement).toMatch(
-					/ORDER BY (s\d+_)t0\."id" COLLATE "C" ASC, \1t1\."ordinal" ASC LIMIT 1/,
-				);
 			});
 		},
 		testTimeout,

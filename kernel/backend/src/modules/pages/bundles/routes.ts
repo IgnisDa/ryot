@@ -10,7 +10,7 @@ import { ClientArtifactStore } from "./store";
 import { canonicalClientArtifactFileName, CLIENT_ARTIFACT_HASH_PATTERN } from "./url";
 
 const missing = () => new PageBundleFileNotFound({ reason: { code: "client-asset-not-found" } });
-export const servePageBundleFile = Effect.fn("servePageBundleFile")(function* (input: {
+const servePageBundleFile = Effect.fn("servePageBundleFile")(function* (input: {
 	readonly fileName: string;
 	readonly accessKey: string;
 	readonly artifactHash: string;
