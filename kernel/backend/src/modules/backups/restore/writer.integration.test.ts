@@ -87,11 +87,14 @@ import {
 	type ArchiveRecords,
 } from "../archive/schemas";
 import { BackupExportSnapshot } from "../export/snapshot";
-import { BackupStaging } from "../staging";
-import { memoryStagingLayer, restoreFixtureRecords } from "./staging.test-support";
+import { BACKUP_STAGE_BATCH_SIZE, BackupStaging } from "../staging";
+import {
+	memoryStagingLayer,
+	preflightFixtureRecords,
+	restoreFixtureRecords,
+} from "./staging.test-support";
 import {
 	BackupRestoreWriter,
-	preflightProvenance,
 	resolveBootstrapEntityMappings,
 	resolveRequiredPluginIds,
 	resolveRestoredInstallationLifecycle,
@@ -516,173 +519,6 @@ const provenanceEvent = (eventSchemaPluginKey: null | string = "owner-key"): Arc
 	orderCreatedAt: "2026-08-23T12:00:00.000Z",
 });
 
-it.effect(
-	"preflights all qualified schema provenance including streamed events",
-	() =>
-		Effect.gen(function* () {
-			const pluginIds = new Map([
-				["owner-key", "owner-id"],
-				["foreign-key", "foreign-id"],
-			]);
-			const cases = [
-				{
-					records: provenanceRecords(),
-					event: provenanceEvent(null),
-					name: "plugin-owned event with null key",
-				},
-				{
-					name: "entity",
-					event: provenanceEvent(),
-					records: provenanceRecords({ entityKey: "foreign-key" }),
-				},
-				{
-					event: provenanceEvent(),
-					name: "unmanaged dependency",
-					records: provenanceRecords({ dependencyKey: "foreign-key" }),
-				},
-				{
-					name: "relationship",
-					event: provenanceEvent(),
-					records: provenanceRecords({ relationshipKey: "foreign-key" }),
-				},
-				{
-					name: "subscription",
-					event: provenanceEvent(),
-					records: provenanceRecords({ subscriptionKey: "foreign-key" }),
-				},
-				{
-					event: provenanceEvent(),
-					name: "calendar source with a foreign owner",
-					records: provenanceRecords({ calendarSourceKey: "foreign-key" }),
-				},
-			] as const;
-			for (const testCase of cases) {
-				const error = yield* preflightProvenance(
-					testCase.records,
-					{ count: 1, sha256: "", read: () => Stream.make(testCase.event) },
-					pluginIds,
-					provenanceDefinitions,
-					[],
-				).pipe(Effect.flip);
-				expect(error.message, testCase.name).toMatch(
-					/wrong plugin owner|unmapped plugin key|unavailable/,
-				);
-			}
-			yield* preflightProvenance(
-				provenanceRecords({ calendarSourceKey: "owner-key" }),
-				{ count: 1, sha256: "", read: () => Stream.make(provenanceEvent()) },
-				pluginIds,
-				provenanceDefinitions,
-				[],
-			);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"rejects user entities with system-provider provenance during preflight",
-	() =>
-		Effect.gen(function* () {
-			const source = revisionPackage("shared", "v1", "bottle");
-			const packageId = source.manifest.metadata.packageId;
-			const key = pluginPackageKey({ packageId, scope: "system" });
-			const entity = provenanceRecords().entities[0];
-			assert(entity);
-			const records: ArchiveRecords = {
-				...provenanceRecords(),
-				relationships: [],
-				entityDependencies: [],
-				notificationSubscriptions: [],
-				entities: [
-					{
-						...entity,
-						externalId: "external",
-						entitySchemaSlug: "bottle",
-						entitySchemaPluginKey: key,
-						properties: { kind: "one", name: "Private" },
-						provider: { pluginKey: key, providerSlug: "shared-provider" },
-					},
-				],
-			};
-			const definitions = buildDefinitionSnapshot(
-				mergeManifestDefinitions(
-					{
-						savedViews: [],
-						entitySchemas: [],
-						signalSchemas: [],
-						calendarSources: [],
-						relationshipSchemas: [],
-					},
-					[{ id: "system-owner", manifest: source.manifest }],
-				),
-			);
-			const exit = yield* Effect.exit(
-				preflightProvenance(
-					records,
-					{ count: 0, sha256: "", read: () => Stream.empty },
-					new Map([[key, "system-owner"]]),
-					definitions,
-					[
-						{
-							packageId,
-							version: "v1",
-							contentHash: source.contentHash,
-							definitionContract: archivePluginDefinitionContract(source.manifest),
-						},
-					],
-				),
-			);
-			assertExitFails(
-				exit,
-				archiveError("invalid_entry", "Backup user entity cannot use a system provider"),
-			);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"rejects private-owned global snapshots during preflight",
-	() =>
-		Effect.gen(function* () {
-			const packageValue = revisionPackage("whiskey", "v1", "bottle");
-			const packageId = packageValue.manifest.metadata.packageId;
-			const key = pluginPackageKey({ packageId, scope: "user" });
-			const dependency = provenanceRecords().entityDependencies[0];
-			assert(dependency);
-			const records: ArchiveRecords = {
-				...provenanceRecords(),
-				entities: [],
-				relationships: [],
-				notificationSubscriptions: [],
-				entityDependencies: [
-					{ ...dependency, entitySchemaSlug: "bottle", entitySchemaPluginKey: key },
-				],
-				privatePlugins: [
-					recordedAsBuilt(
-						withCatalogs({
-							key,
-							packageId,
-							version: "v1",
-							compiledScripts: [],
-							contentHash: "a".repeat(64),
-							manifest: packageValue.manifest,
-							source: fixturePluginSource.files,
-						}),
-					),
-				],
-			};
-			const error = yield* preflightProvenance(
-				records,
-				{ count: 0, sha256: "", read: () => Stream.empty },
-				new Map([[key, "private-owner"]]),
-				provenanceDefinitions,
-				[],
-			).pipe(Effect.flip);
-			expect(error.message).toContain("private entity cannot request global scope");
-		}),
-	testTimeout,
-);
-
 type RestoreEntityInput = Parameters<EntitiesRepository["Service"]["insertMany"]>[0][number];
 type RestoreEventInput = { readonly references?: ReadonlyArray<unknown> } & Parameters<
 	EventsRepository["Service"]["insertMany"]
@@ -816,7 +652,12 @@ const itemSection = (id: string, entityId: EntityId) => ({
 	kind: "item" as const,
 });
 
-const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}) =>
+const restoreWriterLayer = (
+	options: {
+		readonly duplicateEvents?: boolean;
+		readonly activeSystemPlugins?: ReadonlyArray<StoredPlugin>;
+	} = {},
+) =>
 	Layer.provideMerge(
 		Layer.effect(BackupRestoreWriter, BackupRestoreWriter.make).pipe(
 			Layer.provide(Layer.mock(ApplicationsRepository, { defaultFor: () => Effect.succeed(null) })),
@@ -826,9 +667,9 @@ const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}
 					memoryStagingLayer,
 					Layer.mock(PluginRepository, {
 						listPrivateForUser: () => Effect.succeed([]),
-						listActiveSystemPlugins: () => Effect.succeed([]),
 						listPortablePluginMetadata: () => Effect.succeed([]),
 						listSystemPublishers: () => Effect.succeed(["shipped"]),
+						listActiveSystemPlugins: () => Effect.succeed([...(options.activeSystemPlugins ?? [])]),
 					}),
 					Layer.unwrap(
 						Effect.gen(function* () {
@@ -882,6 +723,196 @@ const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}
 		),
 		BunCrypto.layerSecureRandom,
 	);
+
+layer(restoreWriterLayer())((test) => {
+	test.effect(
+		"preflights all qualified schema provenance including streamed events",
+		() =>
+			Effect.gen(function* () {
+				const pluginIds = new Map([
+					["owner-key", "owner-id"],
+					["foreign-key", "foreign-id"],
+				]);
+				const cases = [
+					{
+						records: provenanceRecords(),
+						event: provenanceEvent(null),
+						name: "plugin-owned event with null key",
+					},
+					{
+						name: "entity",
+						event: provenanceEvent(),
+						records: provenanceRecords({ entityKey: "foreign-key" }),
+					},
+					{
+						event: provenanceEvent(),
+						name: "unmanaged dependency",
+						records: provenanceRecords({ dependencyKey: "foreign-key" }),
+					},
+					{
+						name: "relationship",
+						event: provenanceEvent(),
+						records: provenanceRecords({ relationshipKey: "foreign-key" }),
+					},
+					{
+						name: "subscription",
+						event: provenanceEvent(),
+						records: provenanceRecords({ subscriptionKey: "foreign-key" }),
+					},
+					{
+						event: provenanceEvent(),
+						name: "calendar source with a foreign owner",
+						records: provenanceRecords({ calendarSourceKey: "foreign-key" }),
+					},
+				] as const;
+				for (const testCase of cases) {
+					const error = yield* preflightFixtureRecords(
+						UserId.make("recipient"),
+						testCase.records,
+						{ count: 1, sha256: "", read: () => Stream.make(testCase.event) },
+						pluginIds,
+						provenanceDefinitions,
+						[],
+					).pipe(Effect.flip);
+					expect(error.message, testCase.name).toMatch(
+						/wrong plugin owner|unmapped plugin key|unavailable/,
+					);
+				}
+				yield* preflightFixtureRecords(
+					UserId.make("recipient"),
+					provenanceRecords({ calendarSourceKey: "owner-key" }),
+					{ count: 1, sha256: "", read: () => Stream.make(provenanceEvent()) },
+					pluginIds,
+					provenanceDefinitions,
+					[],
+				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"rejects private-owned global snapshots during preflight",
+		() =>
+			Effect.gen(function* () {
+				const packageValue = revisionPackage("whiskey", "v1", "bottle");
+				const packageId = packageValue.manifest.metadata.packageId;
+				const key = pluginPackageKey({ packageId, scope: "user" });
+				const dependency = provenanceRecords().entityDependencies[0];
+				assert(dependency);
+				const records: ArchiveRecords = {
+					...provenanceRecords(),
+					entities: [],
+					relationships: [],
+					notificationSubscriptions: [],
+					entityDependencies: [
+						{ ...dependency, entitySchemaSlug: "bottle", entitySchemaPluginKey: key },
+					],
+					privatePlugins: [
+						recordedAsBuilt(
+							withCatalogs({
+								key,
+								packageId,
+								version: "v1",
+								compiledScripts: [],
+								contentHash: "a".repeat(64),
+								manifest: packageValue.manifest,
+								source: fixturePluginSource.files,
+							}),
+						),
+					],
+				};
+				const error = yield* preflightFixtureRecords(
+					UserId.make("recipient"),
+					records,
+					{ count: 0, sha256: "", read: () => Stream.empty },
+					new Map([[key, "private-owner"]]),
+					provenanceDefinitions,
+					[],
+				).pipe(Effect.flip);
+				expect(error.message).toContain("private entity cannot request global scope");
+			}),
+		testTimeout,
+	);
+});
+
+const systemProviderPlugin = revisionPackage("shared", "v1", "bottle");
+layer(
+	restoreWriterLayer({
+		activeSystemPlugins: [
+			{
+				...systemProviderPlugin,
+				ownerId: null,
+				scope: "system",
+				status: "active",
+				id: "system-owner",
+				activationId: "system-activation",
+				packageId: systemProviderPlugin.manifest.metadata.packageId,
+			},
+		],
+	}),
+)((test) => {
+	test.effect(
+		"rejects user entities with system-provider provenance during preflight",
+		() =>
+			Effect.gen(function* () {
+				const source = systemProviderPlugin;
+				const packageId = source.manifest.metadata.packageId;
+				const key = pluginPackageKey({ packageId, scope: "system" });
+				const entity = provenanceRecords().entities[0];
+				assert(entity);
+				const records: ArchiveRecords = {
+					...provenanceRecords(),
+					relationships: [],
+					entityDependencies: [],
+					notificationSubscriptions: [],
+					entities: [
+						{
+							...entity,
+							externalId: "external",
+							entitySchemaSlug: "bottle",
+							entitySchemaPluginKey: key,
+							properties: { kind: "one", name: "Private" },
+							provider: { pluginKey: key, providerSlug: "shared-provider" },
+						},
+					],
+				};
+				const definitions = buildDefinitionSnapshot(
+					mergeManifestDefinitions(
+						{
+							savedViews: [],
+							entitySchemas: [],
+							signalSchemas: [],
+							calendarSources: [],
+							relationshipSchemas: [],
+						},
+						[{ id: "system-owner", manifest: source.manifest }],
+					),
+				);
+				const exit = yield* Effect.exit(
+					preflightFixtureRecords(
+						UserId.make("recipient"),
+						records,
+						{ count: 0, sha256: "", read: () => Stream.empty },
+						new Map([[key, "system-owner"]]),
+						definitions,
+						[
+							{
+								packageId,
+								version: "v1",
+								contentHash: source.contentHash,
+								definitionContract: archivePluginDefinitionContract(source.manifest),
+							},
+						],
+					),
+				);
+				assertExitFails(
+					exit,
+					archiveError("invalid_entry", "Backup user entity cannot use a system provider"),
+				);
+			}),
+		testTimeout,
+	);
+});
 
 const bootstrapEntity = (
 	id: string,
@@ -1033,13 +1064,16 @@ layer(restoreWriterLayer())((test) => {
 
 layer(restoreWriterLayer())((test) => {
 	test.effect(
-		"remaps event references to restored events and drops references to absent events",
+		"remaps optional event reference cycles across pages and drops missing targets",
 		() =>
 			Effect.gen(function* () {
 				yield* restoreArchivedEvents(
 					[
 						{ ...archivedEvent("note-kept"), properties: { about: "occurrence" } },
-						archivedEvent("occurrence"),
+						...Array.from({ length: BACKUP_STAGE_BATCH_SIZE }, (_, index) =>
+							archivedEvent(`nx-filler-${index}`),
+						),
+						{ ...archivedEvent("occurrence"), properties: { about: "note-kept" } },
 						{ ...archivedEvent("note-dropped"), properties: { text: "Kept", about: "absent" } },
 					],
 					{
@@ -1062,6 +1096,7 @@ layer(restoreWriterLayer())((test) => {
 					properties: { about: occurrence.id },
 					references: [{ property: "about", referencedEventId: occurrence.id }],
 				});
+				expect(occurrence.properties).toEqual({ about: byOrder.get("note-kept")?.id });
 				expect(byOrder.get("note-dropped")).toMatchObject({
 					references: [],
 					properties: { text: "Kept" },
@@ -1541,7 +1576,36 @@ describe("account backup restore in PostgreSQL", () => {
 					];
 					const mapped = yield* writer.assertRequiredPlugins(required);
 					const events = { count: 0, sha256: "", read: () => Stream.empty };
-					yield* writer.preflight(records, events, mapped, definitions, required);
+					yield* preflightFixtureRecords(
+						UserId.make("recipient"),
+						records,
+						events,
+						mapped,
+						definitions,
+						required,
+					);
+					const [plugin] = required;
+					assert(plugin);
+					const archived = {
+						...plugin,
+						definitionContract: { ...plugin.definitionContract, providers: [] },
+					};
+					assertExitFails(
+						yield* Effect.exit(
+							preflightFixtureRecords(
+								UserId.make("recipient"),
+								records,
+								events,
+								mapped,
+								definitions,
+								[archived],
+							),
+						),
+						archiveError(
+							"invalid_entry",
+							"Backup provider provenance is not declared by the owner of 'bottle'",
+						),
+					);
 					yield* restoreFixtureRecords(
 						UserId.make("recipient"),
 						records,
@@ -1970,13 +2034,13 @@ describe("account backup restore in PostgreSQL", () => {
 						const systemBefore =
 							systemId === null ? null : yield* plugins.findActiveSystemPluginById(systemId);
 						const pluginRestore = yield* PluginBackupRestore;
-						const writer = yield* BackupRestoreWriter;
 						const prepared = yield* pluginRestore.prepare(validated.records.privatePlugins);
 						const { ids, definitions: restoredDefinitions } = yield* session.transaction(
 							Effect.gen(function* () {
 								const persistedIds = yield* pluginRestore.persist(destinationUser, prepared);
 								const definitions = yield* pluginRestore.buildDefinitions(prepared, persistedIds);
-								yield* writer.preflight(
+								yield* preflightFixtureRecords(
+									destinationUser,
 									validatedRecords,
 									validated.sections["events.ndjson"],
 									persistedIds,

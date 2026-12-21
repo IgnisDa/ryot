@@ -25,7 +25,7 @@ import {
 	BackupArchiveError,
 	BackupRyotUpgradeRequired,
 } from "./error";
-import { collectReferencedPluginKeys } from "./references";
+import { collectMetadataPluginKeys } from "./references";
 import {
 	ARCHIVE_CODECS,
 	ARCHIVE_SECTION_PATHS,
@@ -240,18 +240,7 @@ const validatePluginKeys = (
 		...records.privatePlugins.map(({ key }) => key),
 		...required.map((plugin) => pluginPackageKey({ scope: "system", packageId: plugin.packageId })),
 	]);
-	const referenced = collectReferencedPluginKeys({
-		...records,
-		entities: [],
-		reminders: [],
-		foldValues: [],
-		integrations: [],
-		relationships: [],
-		entityDependencies: [],
-		calendarSourceOverrides: [],
-		notificationSubscriptions: [],
-	});
-	for (const key of referenced) {
+	for (const key of collectMetadataPluginKeys(records)) {
 		if (!declared.has(key)) {
 			throw archiveError(
 				"missing_reference_mapping",

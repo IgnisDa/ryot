@@ -101,31 +101,30 @@ import type { entityTranslation } from "#schema/tables/translations";
 import type { ValidatedArchiveBinary } from "../archive/archive";
 import { archiveError } from "../archive/error";
 import {
-	collectReferencedPluginKeys,
+	collectMetadataPluginKeys,
 	rewriteEventReferences,
 	rewriteRelationshipReferences,
 } from "../archive/references";
 import {
-	ArchiveCalendarSourceOverride,
+	ARCHIVE_CODECS,
+	type ArchiveCalendarSourceOverride,
 	ArchiveEntityDependency,
-	ArchiveEvent,
-	ArchiveFoldValue,
+	type ArchiveEvent,
+	type ArchiveFoldValue,
 	type ArchiveInstallation,
-	ArchiveIntegration,
-	ArchiveNotificationSubscription,
+	type ArchiveIntegration,
+	type ArchiveNotificationSubscription,
 	archivePluginDefinitionContract,
-	type ArchiveRecords,
-	ArchiveRelationship,
-	ArchiveReminder,
+	type ArchiveRelationship,
+	type ArchiveReminder,
 	ArchiveRequiredPlugin,
-	ArchiveSharedPage,
-	ArchiveTrackerRecord,
 	ArchiveUserEntity,
 	decodeArchiveJsonObject,
 } from "../archive/schemas";
 import {
 	type ArchiveMetadata,
 	type ArchiveSectionReader,
+	type ArchiveSectionRecord,
 	type ArchiveSections,
 	STREAMED_SECTION_PATHS,
 	type StreamedSectionPath,
@@ -142,6 +141,9 @@ export class RequiredBackupPluginUnavailable extends Schema.TaggedError<
 
 const archiveReferenceError = (error: DataReferenceError) =>
 	archiveError(error.code, error.message);
+
+const invalidTrackerRecord = () =>
+	archiveError("invalid_entry", "Invalid personal tracker record", "trackers.ndjson");
 
 const assetForbidden = () => new BackupBadRequest({ reason: { code: "asset-forbidden" } });
 
@@ -334,14 +336,22 @@ const emptyPluginUserSettingsSchema: PropertySchema<unknown> = {
 	unknownKeys: "strict",
 };
 
-type ArchivePropertyReference = {
-	readonly id: string;
+type ArchiveReference = {
+	readonly targetId: string;
 	readonly required: boolean;
-	readonly kind: "event-id" | "entity-id" | "relationship-id";
+	readonly targetNamespace: "event" | "entity" | "reminder" | "relationship" | "installation";
 };
 
-const collectPropertyReferences = (properties: unknown, schema: PropertySchema<unknown>) => {
-	const references: ArchivePropertyReference[] = [];
+const directReference = (
+	targetNamespace: ArchiveReference["targetNamespace"],
+	targetId: null | string,
+): ArchiveReference[] => (targetId === null ? [] : [{ targetId, required: true, targetNamespace }]);
+
+const collectPropertyReferences = (
+	properties: unknown,
+	schema: undefined | PropertySchema<unknown>,
+) => {
+	const references: ArchiveReference[] = [];
 	const visit = (definition: AppPropertyDefinition<unknown>, value: unknown) => {
 		if (
 			definition.type === "string" &&
@@ -350,9 +360,9 @@ const collectPropertyReferences = (properties: unknown, schema: PropertySchema<u
 			typeof value === "string"
 		) {
 			references.push({
-				id: value,
-				kind: definition.reference.kind,
+				targetId: value,
 				required: definition.reference.required === true,
+				targetNamespace: propertyReferenceNamespaces[definition.reference.kind],
 			});
 			return;
 		}
@@ -368,7 +378,7 @@ const collectPropertyReferences = (properties: unknown, schema: PropertySchema<u
 			}
 		}
 	};
-	if (isObjectRecord(properties)) {
+	if (schema && isObjectRecord(properties)) {
 		for (const [key, definition] of Object.entries(schema.fields)) {
 			visit(definition, properties[key]);
 		}
@@ -376,42 +386,97 @@ const collectPropertyReferences = (properties: unknown, schema: PropertySchema<u
 	return references;
 };
 
-const referenceNamespace = (kind: ArchivePropertyReference["kind"]) => {
-	if (kind === "entity-id") {
-		return "entity";
-	}
-	if (kind === "relationship-id") {
-		return "relationship";
-	}
-	return "event";
+const propertyReferenceNamespaces = {
+	"event-id": "event",
+	"entity-id": "entity",
+	"relationship-id": "relationship",
+} as const;
+
+const archiveSchemas = (
+	definitions: DefinitionSnapshot,
+	pluginIdByKey: ReadonlyMap<string, string>,
+) => {
+	const key = (kind: string, slug: string, plugin: null | string) => {
+		const id = plugin === null ? null : pluginIdByKey.get(plugin);
+		return id === undefined ? "" : definitionKey(kind, definitionOwner(id), slug);
+	};
+	return {
+		entity: (value: ArchiveEntityIdentity) =>
+			definitions.entitySchemas[key("entity", value.entitySchemaSlug, value.entitySchemaPluginKey)],
+		signal: (value: ArchiveNotificationSubscription) =>
+			definitions.signalSchemas[key("signal", value.signalSchemaSlug, value.signalSchemaPluginKey)],
+		relationship: (value: ArchiveRelationship) =>
+			definitions.relationshipSchemas[
+				key("relationship", value.relationshipSchemaSlug, value.relationshipSchemaPluginKey)
+			],
+	};
 };
 
-const emptyArchiveRecords = (
-	metadata: ArchiveMetadata,
-	sectionRecords: Partial<
-		Pick<
-			ArchiveRecords,
-			| "entities"
-			| "reminders"
-			| "integrations"
-			| "relationships"
-			| "entityDependencies"
-			| "calendarSourceOverrides"
-			| "notificationSubscriptions"
-		>
-	> = {},
-): ArchiveRecords => ({
-	...metadata,
-	entities: [],
-	reminders: [],
-	foldValues: [],
-	integrations: [],
-	relationships: [],
-	entityDependencies: [],
-	calendarSourceOverrides: [],
-	notificationSubscriptions: [],
-	...sectionRecords,
+const archiveReferences = (
+	schemas: ReturnType<typeof archiveSchemas>,
+	manifests: ReadonlyMap<string, PluginManifest>,
+) => ({
+	foldValue: (value: ArchiveFoldValue) => directReference("entity", value.entityId),
+	entity: (value: ArchiveUserEntity) =>
+		collectPropertyReferences(value.properties, schemas.entity(value)?.propertiesSchema),
+	subscription: (value: ArchiveNotificationSubscription) =>
+		collectPropertyReferences(value.metadata, schemas.signal(value)?.propertiesSchema),
+	reminder: (value: ArchiveReminder) => [
+		...directReference("entity", value.entityId),
+		...directReference("entity", value.parentEntityId),
+		...directReference("reminder", value.replacementId),
+	],
+	relationship: (value: ArchiveRelationship) => [
+		...directReference("entity", value.sourceEntityId),
+		...directReference("entity", value.targetEntityId),
+		...collectPropertyReferences(value.properties, schemas.relationship(value)?.propertiesSchema),
+	],
+	installation: (value: ArchiveInstallation) => {
+		const manifest = manifests.get(value.packageKey);
+		return [
+			...collectPropertyReferences(value.config, manifest?.configSchema),
+			...collectPropertyReferences(value.userSettings, manifest?.userSettingsSchema),
+		];
+	},
+	event: (value: ArchiveEvent, endpoint?: ArchiveEntityIdentity) => [
+		...directReference("entity", value.entityId),
+		...directReference("entity", value.sessionEntityId),
+		...collectPropertyReferences(
+			value.properties,
+			endpoint && schemas.entity(endpoint)?.eventSchemas[value.eventSchemaSlug]?.propertiesSchema,
+		),
+	],
+	integration: (value: ArchiveIntegration) => [
+		...directReference("installation", value.packageKey),
+		...collectPropertyReferences(
+			value.providerSpecifics,
+			resolveIntegrationSettingsSchema(
+				value,
+				value.packageKey === null
+					? undefined
+					: manifests.get(value.packageKey)?.integrationProviders,
+			),
+		),
+	],
+	dependency: (value: ArchiveEntityDependency) => {
+		if (value.kind !== "snapshot") {
+			return [];
+		}
+		const schema = schemas.entity(value)?.propertiesSchema;
+		return [
+			...collectPropertyReferences(value.properties, schema),
+			...value.translations.flatMap(({ properties }) =>
+				collectPropertyReferences(properties, schema),
+			),
+		];
+	},
 });
+
+const sectionCodecs: { [P in StreamedSectionPath]: Schema.Decoder<ArchiveSectionRecord<P>> } =
+	ARCHIVE_CODECS;
+
+const eventEndpoints = (event: ArchiveEvent) =>
+	event.sessionEntityId === null ? [event.entityId] : [event.entityId, event.sessionEntityId];
 
 const archiveSectionNamespaces = {
 	"events.ndjson": "event",
@@ -464,7 +529,7 @@ const foldValueTokens = (value: unknown, tokens = new Set<string>()) => {
 };
 
 const validateIntegrationSettings = (
-	integration: ArchiveRecords["integrations"][number],
+	integration: ArchiveIntegration,
 	properties: Record<string, unknown>,
 	propertiesSchema: PropertySchema<unknown>,
 ) =>
@@ -498,7 +563,7 @@ type TargetBootstrapEntity = Pick<
 	"id" | "provider" | "externalId" | "entitySchemaSlug" | "entitySchemaPluginId"
 >;
 type ArchivedBootstrapEntity = Pick<
-	ArchiveRecords["entities"][number],
+	ArchiveUserEntity,
 	"id" | "provider" | "externalId" | "entitySchemaSlug" | "entitySchemaPluginKey"
 >;
 
@@ -613,23 +678,19 @@ const assertDependencySchemaOwnership = Effect.fn(function* (
 	return yield* Effect.void;
 });
 
-type ArchiveEntityIdentity = {
-	readonly id: string;
-	readonly entitySchemaSlug: string;
-	readonly entitySchemaPluginKey: null | string;
-};
+type ArchiveEntityIdentity = Pick<
+	ArchiveUserEntity,
+	"id" | "entitySchemaSlug" | "entitySchemaPluginKey"
+>;
 
-export const preflightProvenance = Effect.fn(function* (
-	records: ArchiveRecords,
-	archivedEvents: ArchiveSectionReader<ArchiveEvent>,
+const makeProvenanceValidators = (
+	metadata: ArchiveMetadata,
 	pluginIdByKey: ReadonlyMap<string, string>,
 	definitions: DefinitionSnapshot,
 	requiredPlugins: ReadonlyArray<ArchiveRequiredPlugin>,
-	endpointEntities: ReadonlyMap<string, ArchiveEntityIdentity> = new Map(),
-) {
-	const privateKeys = new Set(records.privatePlugins.map(({ key }) => key));
-	const entitiesById = new Map(
-		[...records.entities, ...records.entityDependencies].map((entity) => [entity.id, entity]),
+) => {
+	const privateManifests = new Map(
+		metadata.privatePlugins.map(({ key, manifest }) => [key, manifest]),
 	);
 	const definition = (kind: string, slug: string, key: null | string) =>
 		Effect.map(mappedOwner(pluginIdByKey, key), (owner) => definitionKey(kind, owner, slug));
@@ -650,7 +711,7 @@ export const preflightProvenance = Effect.fn(function* (
 		return yield* Effect.void;
 	});
 	const contracts = new Map([
-		...records.privatePlugins.map((plugin) => [plugin.key, plugin.manifest] as const),
+		...privateManifests,
 		...requiredPlugins.map(
 			(plugin) =>
 				[
@@ -659,25 +720,23 @@ export const preflightProvenance = Effect.fn(function* (
 				] as const,
 		),
 	]);
-	for (const plugin of records.privatePlugins) {
-		for (const imported of plugin.compiledClient?.imports ?? []) {
-			const key = pluginPackageKey(imported.reference);
-			yield* mappedPluginId(pluginIdByKey, key);
-			if (!contracts.get(key)?.client?.exports?.[imported.exportName]) {
+	const assertDeclared = Effect.fnUntraced(function* (...keys: ReadonlyArray<null | string>) {
+		for (const key of keys) {
+			if (key !== null && !pluginIdByKey.has(key)) {
 				return yield* archiveError(
 					"invalid_entry",
-					"Backup client dependency references an unavailable export",
+					`Backup references undeclared plugin key '${key}'`,
 				);
 			}
 		}
-	}
+		return yield* Effect.void;
+	});
 	const assertProvider = Effect.fn(function* (
 		provider: null | { readonly pluginKey: string; readonly providerSlug: string },
 		schemaKey: null | string,
 		schemaSlug: string,
 	) {
 		if (provider) {
-			yield* mappedPluginId(pluginIdByKey, provider.pluginKey);
 			if (
 				provider.pluginKey !== schemaKey ||
 				!contracts
@@ -693,27 +752,40 @@ export const preflightProvenance = Effect.fn(function* (
 		return yield* Effect.void;
 	});
 
-	for (const installation of records.installations) {
-		yield* mappedPluginId(pluginIdByKey, installation.packageKey);
-		const privatePlugin = records.privatePlugins.find(({ key }) => key === installation.packageKey);
-		if (privatePlugin) {
-			yield* validateRestoredProperties(
-				installation.config,
-				privatePlugin.manifest.configSchema,
-				installation.configuredSecretPaths,
-				installation.lifecycleIntent === "needs-configuration" ||
-					installation.lifecycleIntent === "incompatible",
-			).pipe(Effect.mapError((error) => archiveError("invalid_entry", error.message)));
+	const validateMetadata = Effect.fnUntraced(function* () {
+		yield* assertDeclared(...collectMetadataPluginKeys(metadata));
+		for (const plugin of metadata.privatePlugins) {
+			for (const imported of plugin.compiledClient?.imports ?? []) {
+				const key = pluginPackageKey(imported.reference);
+				yield* mappedPluginId(pluginIdByKey, key);
+				if (!contracts.get(key)?.client?.exports?.[imported.exportName]) {
+					return yield* archiveError(
+						"invalid_entry",
+						"Backup client dependency references an unavailable export",
+					);
+				}
+			}
 		}
-		yield* resolveRestoredPluginUserSettings(
-			installation.userSettings,
-			contracts.get(installation.packageKey)?.userSettingsSchema,
-		);
-	}
-	for (const integration of records.integrations) {
-		if (integration.packageKey !== null) {
-			yield* mappedPluginId(pluginIdByKey, integration.packageKey);
+		for (const installation of metadata.installations) {
+			const privateManifest = privateManifests.get(installation.packageKey);
+			if (privateManifest) {
+				yield* validateRestoredProperties(
+					installation.config,
+					privateManifest.configSchema,
+					installation.configuredSecretPaths,
+					installation.lifecycleIntent === "needs-configuration" ||
+						installation.lifecycleIntent === "incompatible",
+				).pipe(Effect.mapError((error) => archiveError("invalid_entry", error.message)));
+			}
+			yield* resolveRestoredPluginUserSettings(
+				installation.userSettings,
+				contracts.get(installation.packageKey)?.userSettingsSchema,
+			);
 		}
+		return yield* Effect.void;
+	});
+	const validateIntegration = Effect.fnUntraced(function* (integration: ArchiveIntegration) {
+		yield* assertDeclared(integration.packageKey);
 		const settingsSchema = resolveIntegrationSettingsSchema(
 			integration,
 			integration.packageKey === null
@@ -726,23 +798,18 @@ export const preflightProvenance = Effect.fn(function* (
 				"Backup integration provider is not declared by its owner",
 			);
 		}
-		yield* parsePropertyValues({
-			kind: "Integration settings",
-			propertiesSchema: settingsSchema,
-			properties: integration.providerSpecifics,
-			allowedMissingRequiredPaths: integration.configuredSecretPaths.map((path) =>
-				path.slice(1).split("/").map(decodePointerSegment),
-			),
-		}).pipe(Effect.mapError((error) => archiveError("invalid_entry", error.message)));
-	}
-	for (const entity of records.entities) {
+		yield* validateIntegrationSettings(integration, integration.providerSpecifics, settingsSchema);
+		return yield* Effect.void;
+	});
+	const validateEntity = Effect.fnUntraced(function* (entity: ArchiveUserEntity) {
+		yield* assertDeclared(entity.entitySchemaPluginKey, entity.provider?.pluginKey ?? null);
 		const schema =
 			definitions.entitySchemas[
 				yield* definition("entity", entity.entitySchemaSlug, entity.entitySchemaPluginKey)
 			];
 		yield* assertOwner(entity.entitySchemaPluginKey, schema, "entity schema");
 		yield* assertProvider(entity.provider, entity.entitySchemaPluginKey, entity.entitySchemaSlug);
-		if (entity.provider !== null && !privateKeys.has(entity.provider.pluginKey)) {
+		if (entity.provider !== null && !privateManifests.has(entity.provider.pluginKey)) {
 			return yield* archiveError(
 				"invalid_entry",
 				"Backup user entity cannot use a system provider",
@@ -751,11 +818,17 @@ export const preflightProvenance = Effect.fn(function* (
 		if (schema) {
 			yield* validateProperties(entity.properties, schema.propertiesSchema, "Entity properties");
 		}
-	}
-	for (const dependency of records.entityDependencies) {
+		return yield* Effect.void;
+	});
+	const validateDependency = Effect.fnUntraced(function* (dependency: ArchiveEntityDependency) {
+		yield* assertDeclared(
+			dependency.entitySchemaPluginKey,
+			dependency.provider?.pluginKey ?? null,
+			dependency.identity.kind === "unmanaged" ? null : dependency.identity.pluginKey,
+		);
 		if (
 			dependency.entitySchemaPluginKey !== null &&
-			privateKeys.has(dependency.entitySchemaPluginKey)
+			privateManifests.has(dependency.entitySchemaPluginKey)
 		) {
 			return yield* archiveError(
 				"invalid_entry",
@@ -804,11 +877,13 @@ export const preflightProvenance = Effect.fn(function* (
 				}
 			}
 		}
-		if (dependency.identity.kind !== "unmanaged") {
-			yield* mappedPluginId(pluginIdByKey, dependency.identity.pluginKey);
-		}
-	}
-	for (const relationship of records.relationships) {
+		return yield* Effect.void;
+	});
+	const validateRelationship = Effect.fnUntraced(function* (
+		relationship: ArchiveRelationship,
+		endpointEntities: ReadonlyMap<string, ArchiveEntityIdentity>,
+	) {
+		yield* assertDeclared(relationship.relationshipSchemaPluginKey);
 		if (relationship.scope !== "user") {
 			return yield* archiveError(
 				"invalid_entry",
@@ -834,7 +909,7 @@ export const preflightProvenance = Effect.fn(function* (
 				[relationship.sourceEntityId, schema.sourceEntitySchemaSlug],
 				[relationship.targetEntityId, schema.targetEntitySchemaSlug],
 			] as const) {
-				const endpoint = entitiesById.get(id) ?? endpointEntities.get(id);
+				const endpoint = endpointEntities.get(id);
 				if (!endpoint) {
 					return yield* archiveError(
 						"invalid_entry",
@@ -858,8 +933,10 @@ export const preflightProvenance = Effect.fn(function* (
 				}
 			}
 		}
-	}
-	for (const override of records.calendarSourceOverrides) {
+		return yield* Effect.void;
+	});
+	const validateOverride = Effect.fnUntraced(function* (override: ArchiveCalendarSourceOverride) {
+		yield* assertDeclared(override.pluginKey);
 		yield* assertOwner(
 			override.pluginKey,
 			definitions.calendarSources[
@@ -867,8 +944,11 @@ export const preflightProvenance = Effect.fn(function* (
 			],
 			"calendar source",
 		);
-	}
-	for (const subscription of records.notificationSubscriptions) {
+	});
+	const validateSubscription = Effect.fnUntraced(function* (
+		subscription: ArchiveNotificationSubscription,
+	) {
+		yield* assertDeclared(subscription.signalSchemaPluginKey);
 		const schema =
 			definitions.signalSchemas[
 				yield* definition(
@@ -885,61 +965,53 @@ export const preflightProvenance = Effect.fn(function* (
 				"Notification metadata",
 			);
 		}
-	}
-	const entitySchemaById = new Map<string, string>();
-	for (const { id, entitySchemaSlug, entitySchemaPluginKey } of [
-		...entitiesById.values(),
-		...endpointEntities.values(),
-	]) {
-		entitySchemaById.set(id, yield* definition("entity", entitySchemaSlug, entitySchemaPluginKey));
-	}
-	yield* Stream.runForEach(archivedEvents.read(), (event) =>
-		Effect.gen(function* () {
-			if (
-				(event.sessionEntityId !== null &&
-					!entitiesById.has(event.sessionEntityId) &&
-					!endpointEntities.has(event.sessionEntityId)) ||
-				(!entitiesById.has(event.entityId) && !endpointEntities.has(event.entityId))
-			) {
-				return yield* archiveError(
-					"invalid_entry",
-					"Backup event session references an unknown entity",
-				);
-			}
-			const schemaKey = entitySchemaById.get(event.entityId);
-			const eventDefinition = schemaKey
-				? definitions.entitySchemas[schemaKey]?.eventSchemas[event.eventSchemaSlug]
-				: undefined;
-			yield* assertOwner(event.eventSchemaPluginKey, eventDefinition, "event schema");
-			if (eventDefinition) {
-				yield* validateProperties(
-					event.properties,
-					eventDefinition.propertiesSchema,
-					"Event properties",
-				);
-			}
-			return yield* Effect.void;
-		}),
-	);
-	return yield* Effect.void;
-});
-
-type DependencyTarget = { readonly id: EntityId; readonly inserted: boolean };
+	});
+	const validateEvent = Effect.fnUntraced(function* (
+		value: ArchiveEvent,
+		endpointEntities: ReadonlyMap<string, ArchiveEntityIdentity>,
+	) {
+		const endpoint = endpointEntities.get(value.entityId);
+		if (
+			!endpoint ||
+			(value.sessionEntityId !== null && !endpointEntities.has(value.sessionEntityId))
+		) {
+			return yield* archiveError(
+				"invalid_entry",
+				"Backup event session references an unknown entity",
+			);
+		}
+		const schemaKey = yield* definition(
+			"entity",
+			endpoint.entitySchemaSlug,
+			endpoint.entitySchemaPluginKey,
+		);
+		const eventDefinition =
+			definitions.entitySchemas[schemaKey]?.eventSchemas[value.eventSchemaSlug];
+		yield* assertOwner(value.eventSchemaPluginKey, eventDefinition, "event schema");
+		if (eventDefinition) {
+			yield* validateProperties(
+				value.properties,
+				eventDefinition.propertiesSchema,
+				"Event properties",
+			);
+		}
+		return yield* Effect.void;
+	});
+	return {
+		validateMetadata,
+		event: validateEvent,
+		entity: validateEntity,
+		override: validateOverride,
+		dependency: validateDependency,
+		integration: validateIntegration,
+		relationship: validateRelationship,
+		subscription: validateSubscription,
+	};
+};
 
 type RestoredEvent = Parameters<EventsRepository["Service"]["insertMany"]>[0][number] & {
 	readonly id: string;
 	readonly references: ReadonlyArray<EventPropertyReference>;
-};
-
-type RestoreRecordBatchContext = {
-	readonly eventIdMap: ReadonlyMap<string, string>;
-	readonly reminderIds: ReadonlyMap<string, string>;
-	readonly entityIdMap: ReadonlyMap<string, EntityId>;
-	readonly relationshipIdMap: ReadonlyMap<string, string>;
-	readonly bootstrapMappings: ReadonlyMap<string, EntityId>;
-	readonly installationIdByKey: ReadonlyMap<string, string>;
-	readonly dependencyTargets: ReadonlyMap<string, DependencyTarget>;
-	readonly entitySchemaById: ReadonlyMap<EntityId, EntitySchemaSlug>;
 };
 
 export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
@@ -976,90 +1048,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				},
 			);
 
-			const preflight = Effect.fn("BackupRestoreWriter.preflight")(function* (
-				records: ArchiveRecords,
-				archivedEvents: ArchiveSectionReader<ArchiveEvent>,
-				pluginIdByKey: ReadonlyMap<string, string>,
-				definitions: DefinitionSnapshot,
-				required: ReadonlyArray<ArchiveRequiredPlugin>,
-				endpointEntities: ReadonlyMap<string, ArchiveEntityIdentity> = new Map(),
-			) {
-				const system = new Map(
-					(yield* plugins.listActiveSystemPlugins()).map((plugin) => [
-						plugin.manifest.metadata.packageId,
-						plugin,
-					]),
-				);
-				const currentContracts: ArchiveRequiredPlugin[] = [];
-				const archivedCandidates: Array<Parameters<typeof mergeManifestDefinitions>[1][number]> =
-					[];
-				const systemIds = new Set<string>();
-				for (const plugin of required) {
-					const target = system.get(plugin.packageId);
-					if (
-						!target ||
-						pluginIdByKey.get(
-							pluginPackageKey({ scope: "system", packageId: plugin.packageId }),
-						) !== target.id
-					) {
-						return yield* unavailable(plugin);
-					}
-					currentContracts.push({
-						...plugin,
-						definitionContract: archivePluginDefinitionContract(target.manifest),
-					});
-					systemIds.add(target.id);
-					archivedCandidates.push({ id: target.id, manifest: archivedManifest(target, plugin) });
-				}
-				const source = definitionSourceFromSnapshot(definitions);
-				const archivedDefinitions = yield* Effect.try({
-					catch: (error) => archiveError("invalid_entry", unknownToMessage(error)),
-					try: () =>
-						buildDefinitionSnapshot(
-							mergeManifestDefinitions(
-								{
-									savedViews: source.savedViews.filter(notSystemOwned(systemIds)),
-									entitySchemas: source.entitySchemas.filter(notSystemOwned(systemIds)),
-									signalSchemas: source.signalSchemas.filter(notSystemOwned(systemIds)),
-									calendarSources: source.calendarSources.filter(notSystemOwned(systemIds)),
-									relationshipSchemas: source.relationshipSchemas.filter(notSystemOwned(systemIds)),
-								},
-								archivedCandidates,
-							),
-						),
-				});
-				for (const key of collectReferencedPluginKeys(records)) {
-					if (!pluginIdByKey.has(key)) {
-						return yield* archiveError(
-							"invalid_entry",
-							`Backup references undeclared plugin key '${key}'`,
-						);
-					}
-				}
-				yield* preflightProvenance(
-					records,
-					archivedEvents,
-					pluginIdByKey,
-					archivedDefinitions,
-					required,
-					endpointEntities,
-				);
-				return yield* preflightProvenance(
-					records,
-					archivedEvents,
-					pluginIdByKey,
-					definitions,
-					currentContracts,
-					endpointEntities,
-				);
-			});
-
-			const emptyEvents: ArchiveSectionReader<ArchiveEvent> = {
-				count: 0,
-				sha256: "",
-				read: () => Stream.empty,
-			};
-
 			const forEachStagePage = Effect.fn("BackupRestoreWriter.forEachStagePage")(function* <E, R>(
 				runId: BackupRunId,
 				path: StreamedSectionPath,
@@ -1077,6 +1065,34 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						afterId = rows[rows.length - 1]?.id;
 					}
 				}
+			});
+
+			type StagedRow = Effect.Success<ReturnType<typeof staging.listRecords>>[number];
+			type StagedPage<P extends StreamedSectionPath> = ReadonlyArray<
+				Omit<StagedRow, "value"> & { readonly value: ArchiveSectionRecord<P> }
+			>;
+			const forEachRecordPage = <P extends StreamedSectionPath, E, R>(
+				runId: BackupRunId,
+				path: P,
+				visit: (rows: StagedPage<P>) => Effect.Effect<void, E, R>,
+			) => {
+				const decode = Schema.decodeUnknownEffect(sectionCodecs[path]);
+				return forEachStagePage(runId, path, (rows) =>
+					Effect.gen(function* () {
+						const page = yield* Effect.forEach(rows, (row) =>
+							Effect.map(decode(row.value), (value) => ({ ...row, value })),
+						);
+						yield* visit(page);
+					}),
+				);
+			};
+
+			const readEndpoints = Effect.fnUntraced(function* (
+				runId: BackupRunId,
+				ids: ReadonlyArray<string>,
+			) {
+				const endpoints = yield* staging.getEntityIdentities(runId, [...new Set(ids)]);
+				return new Map(endpoints.map((endpoint) => [endpoint.id, endpoint]));
 			});
 
 			const stageArchive = Effect.fn("BackupRestoreWriter.stageArchive")(function* (
@@ -1189,298 +1205,88 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				return yield* Effect.void;
 			});
 
-			const collectArchiveReferences = Effect.fn("BackupRestoreWriter.collectArchiveReferences")(
-				function* (
-					runId: BackupRunId,
-					metadata: ArchiveMetadata,
-					pluginIdByKey: ReadonlyMap<string, string>,
-					definitions: DefinitionSnapshot,
+			const collectArchiveReferences = Effect.fnUntraced(function* (
+				runId: BackupRunId,
+				metadata: ArchiveMetadata,
+				pluginIdByKey: ReadonlyMap<string, string>,
+				definitions: DefinitionSnapshot,
+			) {
+				const manifests = new Map(
+					metadata.privatePlugins.map(({ key, manifest }) => [key, manifest]),
+				);
+				const system = new Map(
+					(yield* plugins.listActiveSystemPlugins()).map(({ id, manifest }) => [id, manifest]),
+				);
+				for (const [key, id] of pluginIdByKey) {
+					const manifest = system.get(id);
+					if (manifest && !manifests.has(key)) {
+						manifests.set(key, manifest);
+					}
+				}
+				const references = archiveReferences(archiveSchemas(definitions, pluginIdByKey), manifests);
+				const stageReferences = Effect.fnUntraced(function* (
+					sourceNamespace: string,
+					rows: ReadonlyArray<{
+						readonly id: string;
+						readonly references: ReadonlyArray<ArchiveReference>;
+					}>,
 				) {
-					const contracts = new Map(
-						metadata.privatePlugins.map((plugin) => [plugin.key, plugin.manifest] as const),
+					const requiredReferences = rows.flatMap(({ id, references: targets }) =>
+						targets.flatMap(({ required, ...target }) =>
+							required ? [{ ...target, sourceId: id, sourceNamespace }] : [],
+						),
 					);
-					const candidates: Array<{
-						readonly sourceId: string;
-						readonly targetId: string;
-						readonly required: boolean;
-						readonly sourceNamespace: string;
-						readonly targetNamespace: string;
-					}> = [];
-					const add = (
-						sourceNamespace: string,
-						sourceId: string,
-						targetNamespace: string,
-						targetId: null | string,
-						required = true,
-					) => {
-						if (targetId !== null) {
-							candidates.push({ sourceId, targetId, required, sourceNamespace, targetNamespace });
-						}
-					};
-					const addProperties = (
-						sourceNamespace: string,
-						sourceId: string,
-						properties: unknown,
-						propertiesSchema: PropertySchema<unknown>,
-					) => {
-						if (!isObjectRecord(properties)) {
-							return;
-						}
-						const refs = collectPropertyReferences(properties, propertiesSchema);
-						for (const reference of refs) {
-							add(
-								sourceNamespace,
-								sourceId,
-								referenceNamespace(reference.kind),
-								reference.id,
-								reference.required,
-							);
-						}
-					};
-					const flushReferences = Effect.fn(function* () {
-						const required = candidates.splice(0).filter((reference) => reference.required);
-						for (let offset = 0; offset < required.length; offset += BACKUP_STAGE_BATCH_SIZE) {
-							const batch = required.slice(offset, offset + BACKUP_STAGE_BATCH_SIZE);
-							yield* staging.addReferences(
-								runId,
-								batch.map(({ required: _required, ...reference }) => reference),
-							);
-						}
-					});
-					const forEachReferencePage = <E, R>(
-						path: StreamedSectionPath,
-						visit: (
-							rows: Effect.Success<ReturnType<typeof staging.listRecords>>,
-						) => Effect.Effect<void, E, R>,
-					) =>
-						forEachStagePage(runId, path, (rows) =>
-							Effect.gen(function* () {
-								yield* visit(rows);
-								yield* flushReferences();
-							}),
-						);
-					const entitySchemaFor = (slug: string, key: null | string) => {
-						const ownerId = key === null ? null : pluginIdByKey.get(key);
-						return ownerId === undefined
-							? undefined
-							: definitions.entitySchemas[definitionKey("entity", definitionOwner(ownerId), slug)];
-					};
-					const pluginByKey = new Map<string, { readonly manifest: StoredPlugin["manifest"] }>();
-					const systemPlugins = yield* plugins.listActiveSystemPlugins();
-					for (const [key, pluginId] of pluginIdByKey) {
-						const privatePlugin = metadata.privatePlugins.find((plugin) => plugin.key === key);
-						const systemPlugin = systemPlugins.find((plugin) => plugin.id === pluginId);
-						if (privatePlugin) {
-							pluginByKey.set(key, { manifest: privatePlugin.manifest });
-						} else if (systemPlugin) {
-							pluginByKey.set(key, { manifest: systemPlugin.manifest });
-						}
-					}
-					for (const [key, plugin] of pluginByKey) {
-						contracts.set(key, plugin.manifest);
-					}
-					for (const installation of metadata.installations) {
-						const plugin = pluginByKey.get(installation.packageKey)?.manifest;
-						if (plugin) {
-							addProperties(
-								"installation",
-								installation.packageKey,
-								installation.config,
-								plugin.configSchema,
-							);
-							if (plugin.userSettingsSchema) {
-								addProperties(
-									"installation",
-									installation.packageKey,
-									installation.userSettings,
-									plugin.userSettingsSchema,
-								);
-							}
-						}
-					}
-					yield* flushReferences();
-
-					const entityPage = (value: ArchiveUserEntity | ArchiveEntityDependency) => {
-						const schema = entitySchemaFor(value.entitySchemaSlug, value.entitySchemaPluginKey);
-						if (!schema) {
-							return;
-						}
-						if ("kind" in value) {
-							if (value.kind === "snapshot") {
-								addProperties("entity", value.id, value.properties, schema.propertiesSchema);
-								for (const translation of value.translations) {
-									if (translation.properties !== null) {
-										addProperties(
-											"entity",
-											value.id,
-											translation.properties,
-											schema.propertiesSchema,
-										);
-									}
-								}
-							}
-							return;
-						}
-						addProperties("entity", value.id, value.properties, schema.propertiesSchema);
-					};
-					for (const path of ["entities.ndjson", "entity-dependencies.ndjson"] as const) {
-						yield* forEachReferencePage(path, (rows) =>
-							Effect.forEach(
-								rows,
-								(row) =>
-									Effect.gen(function* () {
-										if (path === "entities.ndjson") {
-											const value = yield* Schema.decodeUnknownEffect(ArchiveUserEntity)(row.value);
-											entityPage(value);
-										} else {
-											const value = yield* Schema.decodeUnknownEffect(ArchiveEntityDependency)(
-												row.value,
-											);
-											entityPage(value);
-										}
-									}),
-								{ discard: true },
-							),
+					for (
+						let offset = 0;
+						offset < requiredReferences.length;
+						offset += BACKUP_STAGE_BATCH_SIZE
+					) {
+						yield* staging.addReferences(
+							runId,
+							requiredReferences.slice(offset, offset + BACKUP_STAGE_BATCH_SIZE),
 						);
 					}
-					yield* forEachReferencePage("relationships.ndjson", (rows) =>
-						Effect.forEach(
-							rows,
-							(row) =>
-								Effect.gen(function* () {
-									const value = yield* Schema.decodeUnknownEffect(ArchiveRelationship)(row.value);
-									add("relationship", value.id, "entity", value.sourceEntityId);
-									add("relationship", value.id, "entity", value.targetEntityId);
-									const schema =
-										definitions.relationshipSchemas[
-											definitionKey(
-												"relationship",
-												definitionOwner(
-													value.relationshipSchemaPluginKey === null
-														? null
-														: (pluginIdByKey.get(value.relationshipSchemaPluginKey) ?? null),
-												),
-												value.relationshipSchemaSlug,
-											)
-										];
-									if (schema) {
-										addProperties(
-											"relationship",
-											value.id,
-											value.properties,
-											schema.propertiesSchema,
-										);
-									}
-								}),
-							{ discard: true },
+				});
+				const stage = <P extends StreamedSectionPath>(
+					path: P,
+					collect: (value: ArchiveSectionRecord<P>) => ReadonlyArray<ArchiveReference>,
+				) =>
+					forEachRecordPage(runId, path, (rows) =>
+						stageReferences(
+							archiveSectionNamespace(path),
+							rows.map(({ id, value }) => ({ id, references: collect(value) })),
 						),
 					);
-					yield* forEachReferencePage("events.ndjson", (rows) =>
-						Effect.gen(function* () {
-							const values = yield* Effect.forEach(rows, (row) =>
-								Schema.decodeUnknownEffect(ArchiveEvent)(row.value),
-							);
-							const identities = yield* staging.getEntityIdentities(runId, [
-								...new Set(values.map((value) => value.entityId)),
-							]);
-							const identityById = new Map(identities.map((identity) => [identity.id, identity]));
-							for (const event of values) {
-								add("event", event.id, "entity", event.entityId);
-								add("event", event.id, "entity", event.sessionEntityId);
-								const identity = identityById.get(event.entityId);
-								const schema = identity
-									? entitySchemaFor(identity.entitySchemaSlug, identity.entitySchemaPluginKey)
-									: undefined;
-								const eventSchema = schema?.eventSchemas[event.eventSchemaSlug];
-								if (eventSchema) {
-									addProperties("event", event.id, event.properties, eventSchema.propertiesSchema);
-								}
-							}
-						}),
-					);
-					yield* forEachReferencePage("fold-values.ndjson", (rows) =>
-						Effect.forEach(
-							rows,
-							(row) =>
-								Schema.decodeUnknownEffect(ArchiveFoldValue)(row.value).pipe(
-									Effect.map((value) =>
-										add("fold-value", value.entityId, "entity", value.entityId),
-									),
-								),
-							{ discard: true },
-						),
-					);
-					yield* forEachReferencePage("reminders.ndjson", (rows) =>
-						Effect.forEach(
-							rows,
-							(row) =>
-								Effect.gen(function* () {
-									const value = yield* Schema.decodeUnknownEffect(ArchiveReminder)(row.value);
-									add("reminder", value.id, "entity", value.entityId);
-									add("reminder", value.id, "entity", value.parentEntityId);
-									add("reminder", value.id, "reminder", value.replacementId);
-								}),
-							{ discard: true },
-						),
-					);
-					yield* forEachReferencePage("integrations.ndjson", (rows) =>
-						Effect.forEach(
-							rows,
-							(row) =>
-								Effect.gen(function* () {
-									const value = yield* Schema.decodeUnknownEffect(ArchiveIntegration)(row.value);
-									if (value.packageKey !== null) {
-										add("integration", value.id, "installation", value.packageKey);
-									}
-									const settingsSchema = resolveIntegrationSettingsSchema(
-										value,
-										value.packageKey === null
-											? undefined
-											: contracts.get(value.packageKey)?.integrationProviders,
-									);
-									if (settingsSchema) {
-										addProperties("integration", value.id, value.providerSpecifics, settingsSchema);
-									}
-								}),
-							{ discard: true },
-						),
-					);
-					yield* forEachReferencePage("notification-subscriptions.ndjson", (rows) =>
-						Effect.forEach(
-							rows,
-							(row) =>
-								Effect.gen(function* () {
-									const value = yield* Schema.decodeUnknownEffect(ArchiveNotificationSubscription)(
-										row.value,
-									);
-									const schema =
-										definitions.signalSchemas[
-											definitionKey(
-												"signal",
-												definitionOwner(
-													value.signalSchemaPluginKey === null
-														? null
-														: (pluginIdByKey.get(value.signalSchemaPluginKey) ?? null),
-												),
-												value.signalSchemaSlug,
-											)
-										];
-									if (schema && isJsonObject(value.metadata)) {
-										addProperties(
-											"subscription",
-											sectionRecordId("notification-subscriptions.ndjson", value),
-											value.metadata,
-											schema.propertiesSchema,
-										);
-									}
-								}),
-							{ discard: true },
-						),
-					);
-
-					return yield* Effect.void;
-				},
-			);
+				yield* stageReferences(
+					"installation",
+					metadata.installations.map((value) => ({
+						id: value.packageKey,
+						references: references.installation(value),
+					})),
+				);
+				yield* stage("entities.ndjson", references.entity);
+				yield* stage("entity-dependencies.ndjson", references.dependency);
+				yield* stage("relationships.ndjson", references.relationship);
+				yield* forEachRecordPage(runId, "events.ndjson", (rows) =>
+					Effect.gen(function* () {
+						const endpoints = yield* readEndpoints(
+							runId,
+							rows.map(({ value }) => value.entityId),
+						);
+						yield* stageReferences(
+							"event",
+							rows.map(({ id, value }) => ({
+								id,
+								references: references.event(value, endpoints.get(value.entityId)),
+							})),
+						);
+					}),
+				);
+				yield* stage("fold-values.ndjson", references.foldValue);
+				yield* stage("reminders.ndjson", references.reminder);
+				yield* stage("integrations.ndjson", references.integration);
+				yield* stage("notification-subscriptions.ndjson", references.subscription);
+			});
 
 			const preflightArchive = Effect.fn("BackupRestoreWriter.preflightArchive")(function* (
 				runId: BackupRunId,
@@ -1489,168 +1295,107 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				definitions: DefinitionSnapshot,
 				required: ReadonlyArray<ArchiveRequiredPlugin>,
 			) {
-				yield* preflight(
-					emptyArchiveRecords(metadata),
-					emptyEvents,
-					pluginIdByKey,
-					definitions,
-					required,
+				const system = new Map(
+					(yield* plugins.listActiveSystemPlugins()).map((plugin) => [
+						plugin.manifest.metadata.packageId,
+						plugin,
+					]),
 				);
-				for (const path of STREAMED_SECTION_PATHS) {
-					yield* forEachStagePage(runId, path, (rows) =>
+				const currentContracts: ArchiveRequiredPlugin[] = [];
+				const archivedCandidates: Array<Parameters<typeof mergeManifestDefinitions>[1][number]> =
+					[];
+				const systemIds = new Set<string>();
+				for (const plugin of required) {
+					const target = system.get(plugin.packageId);
+					if (
+						!target ||
+						pluginIdByKey.get(
+							pluginPackageKey({ scope: "system", packageId: plugin.packageId }),
+						) !== target.id
+					) {
+						return yield* unavailable(plugin);
+					}
+					currentContracts.push({
+						...plugin,
+						definitionContract: archivePluginDefinitionContract(target.manifest),
+					});
+					systemIds.add(target.id);
+					archivedCandidates.push({ id: target.id, manifest: archivedManifest(target, plugin) });
+				}
+				const source = definitionSourceFromSnapshot(definitions);
+				const archivedDefinitions = yield* Effect.try({
+					catch: (error) => archiveError("invalid_entry", unknownToMessage(error)),
+					try: () =>
+						buildDefinitionSnapshot(
+							mergeManifestDefinitions(
+								{
+									savedViews: source.savedViews.filter(notSystemOwned(systemIds)),
+									entitySchemas: source.entitySchemas.filter(notSystemOwned(systemIds)),
+									signalSchemas: source.signalSchemas.filter(notSystemOwned(systemIds)),
+									calendarSources: source.calendarSources.filter(notSystemOwned(systemIds)),
+									relationshipSchemas: source.relationshipSchemas.filter(notSystemOwned(systemIds)),
+								},
+								archivedCandidates,
+							),
+						),
+				});
+				const contexts = [
+					makeProvenanceValidators(metadata, pluginIdByKey, archivedDefinitions, required),
+					makeProvenanceValidators(metadata, pluginIdByKey, definitions, currentContracts),
+				];
+				for (const context of contexts) {
+					yield* context.validateMetadata();
+				}
+				type Validator = (typeof contexts)[number];
+				const validate = <P extends StreamedSectionPath, E, R>(
+					path: P,
+					check: (
+						context: Validator,
+						value: ArchiveSectionRecord<P>,
+						endpoints: ReadonlyMap<string, ArchiveEntityIdentity>,
+					) => Effect.Effect<void, E, R>,
+					endpointIds?: (value: ArchiveSectionRecord<P>) => ReadonlyArray<string>,
+				) =>
+					forEachRecordPage(runId, path, (rows) =>
 						Effect.gen(function* () {
-							switch (path) {
-								case "events.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveEvent)(row.value),
-									);
-									const ids = [
-										...new Set(
-											values.flatMap((value) => [
-												value.entityId,
-												...(value.sessionEntityId === null ? [] : [value.sessionEntityId]),
-											]),
-										),
-									];
-									const endpoints = yield* staging.getEntityIdentities(runId, ids);
-									const endpointMap = new Map(endpoints.map((endpoint) => [endpoint.id, endpoint]));
-									const reader: ArchiveSectionReader<ArchiveEvent> = {
-										sha256: "",
-										count: values.length,
-										read: () => Stream.fromIterable(values),
-									};
-									yield* preflight(
-										emptyArchiveRecords(metadata),
-										reader,
-										pluginIdByKey,
-										definitions,
-										required,
-										endpointMap,
-									);
-									break;
-								}
-								case "entities.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveUserEntity)(row.value),
-									);
-									yield* preflight(
-										emptyArchiveRecords(metadata, { entities: values }),
-										emptyEvents,
-										pluginIdByKey,
-										definitions,
-										required,
-									);
-									break;
-								}
-								case "trackers.ndjson": {
-									for (const row of rows) {
-										yield* Schema.decodeUnknownEffect(ArchiveTrackerRecord)(row.value);
-									}
-									break;
-								}
-								case "reminders.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveReminder)(row.value),
-									);
-									yield* preflight(
-										emptyArchiveRecords(metadata, { reminders: values }),
-										emptyEvents,
-										pluginIdByKey,
-										definitions,
-										required,
-									);
-									break;
-								}
-								case "fold-values.ndjson": {
-									yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveFoldValue)(row.value),
-									);
-									break;
-								}
-								case "shared-pages.ndjson": {
-									for (const row of rows) {
-										yield* Schema.decodeUnknownEffect(ArchiveSharedPage)(row.value);
-									}
-									break;
-								}
-								case "integrations.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveIntegration)(row.value),
-									);
-									yield* preflight(
-										emptyArchiveRecords(metadata, { integrations: values }),
-										emptyEvents,
-										pluginIdByKey,
-										definitions,
-										required,
-									);
-									break;
-								}
-								case "relationships.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveRelationship)(row.value),
-									);
-									const ids = [
-										...new Set(
-											values.flatMap((value) => [value.sourceEntityId, value.targetEntityId]),
-										),
-									];
-									const endpoints = yield* staging.getEntityIdentities(runId, ids);
-									const endpointMap = new Map(endpoints.map((endpoint) => [endpoint.id, endpoint]));
-									yield* preflight(
-										emptyArchiveRecords(metadata, { relationships: values }),
-										emptyEvents,
-										pluginIdByKey,
-										definitions,
-										required,
-										endpointMap,
-									);
-									break;
-								}
-								case "entity-dependencies.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveEntityDependency)(row.value),
-									);
-									yield* preflight(
-										emptyArchiveRecords(metadata, { entityDependencies: values }),
-										emptyEvents,
-										pluginIdByKey,
-										definitions,
-										required,
-									);
-									break;
-								}
-								case "calendar-source-overrides.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveCalendarSourceOverride)(row.value),
-									);
-									yield* preflight(
-										emptyArchiveRecords(metadata, { calendarSourceOverrides: values }),
-										emptyEvents,
-										pluginIdByKey,
-										definitions,
-										required,
-									);
-									break;
-								}
-								case "notification-subscriptions.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveNotificationSubscription)(row.value),
-									);
-									yield* preflight(
-										emptyArchiveRecords(metadata, { notificationSubscriptions: values }),
-										emptyEvents,
-										pluginIdByKey,
-										definitions,
-										required,
-									);
-									break;
+							const endpoints = endpointIds
+								? yield* readEndpoints(
+										runId,
+										rows.flatMap(({ value }) => endpointIds(value)),
+									)
+								: new Map<string, ArchiveEntityIdentity>();
+							for (const context of contexts) {
+								for (const { value } of rows) {
+									yield* check(context, value, endpoints);
 								}
 							}
-							return yield* Effect.void;
 						}),
 					);
-				}
+				yield* validate("entities.ndjson", (context, value) => context.entity(value));
+				yield* validate("entity-dependencies.ndjson", (context, value) =>
+					context.dependency(value),
+				);
+				yield* validate(
+					"relationships.ndjson",
+					(context, value, endpoints) => context.relationship(value, endpoints),
+					(value) => [value.sourceEntityId, value.targetEntityId],
+				);
+				yield* validate(
+					"events.ndjson",
+					(context, value, endpoints) => context.event(value, endpoints),
+					eventEndpoints,
+				);
+				yield* forEachRecordPage(runId, "trackers.ndjson", () => Effect.void);
+				yield* validate("calendar-source-overrides.ndjson", (context, value) =>
+					context.override(value),
+				);
+				yield* validate("integrations.ndjson", (context, value) => context.integration(value));
+				yield* validate("notification-subscriptions.ndjson", (context, value) =>
+					context.subscription(value),
+				);
+				yield* forEachRecordPage(runId, "reminders.ndjson", () => Effect.void);
+				yield* forEachRecordPage(runId, "fold-values.ndjson", () => Effect.void);
+				return yield* forEachRecordPage(runId, "shared-pages.ndjson", () => Effect.void);
 			});
 
 			const resolveProvider = Effect.fn("BackupRestoreWriter.resolveProvider")(function* (
@@ -1670,214 +1415,53 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				);
 			});
 
-			const buildBatchContext = Effect.fn("BackupRestoreWriter.buildBatchContext")(function* (
+			const resolveReferenceMappings = Effect.fnUntraced(function* (
 				runId: BackupRunId,
-				metadata: ArchiveMetadata,
-				records: ArchiveRecords,
-				events: ReadonlyArray<ArchiveEvent>,
-				pluginIdByKey: ReadonlyMap<string, string>,
-				definitions: DefinitionSnapshot,
-				installationIdByKey: ReadonlyMap<string, string>,
+				references: ReadonlyArray<ArchiveReference>,
+				assetLocators: ReadonlyMap<string, AssetLocator>,
 			) {
-				const entityIds = new Set<string>();
-				const relationshipIds = new Set<string>();
-				const eventIds = new Set<string>();
-				const reminderIds = new Set<string>();
-				const addPropertyRefs = (
-					properties: unknown,
-					propertiesSchema: undefined | PropertySchema<unknown>,
-				) => {
-					if (!propertiesSchema) {
-						return;
-					}
-					for (const reference of collectPropertyReferences(properties, propertiesSchema)) {
-						if (reference.kind === "entity-id") {
-							entityIds.add(reference.id);
-						}
-						if (reference.kind === "relationship-id") {
-							relationshipIds.add(reference.id);
-						}
-						if (reference.kind === "event-id") {
-							eventIds.add(reference.id);
-						}
-					}
-				};
-				const getEntitySchema = (slug: string, key: null | string) => {
-					const pluginId = key === null ? null : pluginIdByKey.get(key);
-					return pluginId === undefined
-						? undefined
-						: definitions.entitySchemas[definitionKey("entity", definitionOwner(pluginId), slug)];
-				};
-				const getRelationshipSchema = (slug: string, key: null | string) => {
-					const pluginId = key === null ? null : pluginIdByKey.get(key);
-					return pluginId === undefined
-						? undefined
-						: definitions.relationshipSchemas[
-								definitionKey("relationship", definitionOwner(pluginId), slug)
-							];
-				};
-				const contracts = new Map(
-					metadata.privatePlugins.map((plugin) => [plugin.key, plugin.manifest] as const),
+				const ids = (namespace: ArchiveReference["targetNamespace"]) => [
+					...new Set(
+						references.flatMap(({ targetId, targetNamespace }) =>
+							targetNamespace === namespace ? [targetId] : [],
+						),
+					),
+				];
+				const entityIdMap = new Map(
+					(yield* staging.resolveMappings(runId, "entity", ids("entity")))
+						.entries()
+						.map(([id, destination]) => [id, EntityId.make(destination)] as const),
 				);
-				const activeSystemPlugins = yield* plugins.listActiveSystemPlugins();
-				for (const [key, pluginId] of pluginIdByKey) {
-					const system = activeSystemPlugins.find((plugin) => plugin.id === pluginId);
-					if (system && !contracts.has(key)) {
-						contracts.set(key, system.manifest);
-					}
-				}
-				for (const entity of records.entities) {
-					entityIds.add(entity.id);
-					addPropertyRefs(
-						entity.properties,
-						getEntitySchema(entity.entitySchemaSlug, entity.entitySchemaPluginKey)
-							?.propertiesSchema,
-					);
-				}
-				for (const dependency of records.entityDependencies) {
-					entityIds.add(dependency.id);
-					if (dependency.kind === "snapshot") {
-						const propertiesSchema = getEntitySchema(
-							dependency.entitySchemaSlug,
-							dependency.entitySchemaPluginKey,
-						)?.propertiesSchema;
-						addPropertyRefs(dependency.properties, propertiesSchema);
-						for (const translation of dependency.translations) {
-							addPropertyRefs(translation.properties, propertiesSchema);
-						}
-					}
-				}
-				for (const relationship of records.relationships) {
-					relationshipIds.add(relationship.id);
-					entityIds.add(relationship.sourceEntityId);
-					entityIds.add(relationship.targetEntityId);
-					addPropertyRefs(
-						relationship.properties,
-						getRelationshipSchema(
-							relationship.relationshipSchemaSlug,
-							relationship.relationshipSchemaPluginKey,
-						)?.propertiesSchema,
-					);
-				}
-				for (const reminder of records.reminders) {
-					reminderIds.add(reminder.id);
-					if (reminder.replacementId !== null) {
-						reminderIds.add(reminder.replacementId);
-					}
-					if (reminder.entityId !== null) {
-						entityIds.add(reminder.entityId);
-					}
-					if (reminder.parentEntityId !== null) {
-						entityIds.add(reminder.parentEntityId);
-					}
-				}
-				for (const event of events) {
-					entityIds.add(event.entityId);
-					if (event.sessionEntityId !== null) {
-						entityIds.add(event.sessionEntityId);
-					}
-				}
-				const entityIdentityRows = yield* staging.getEntityIdentities(runId, [...entityIds]);
-				const entityIdentityById = new Map(
-					entityIdentityRows.map((identity) => [identity.id, identity]),
+				const relationshipIdMap = yield* staging.resolveMappings(
+					runId,
+					"relationship",
+					ids("relationship"),
 				);
-				for (const event of events) {
-					const identity = entityIdentityById.get(event.entityId);
-					const eventSchema = identity
-						? getEntitySchema(identity.entitySchemaSlug, identity.entitySchemaPluginKey)
-								?.eventSchemas[event.eventSchemaSlug]
-						: undefined;
-					addPropertyRefs(event.properties, eventSchema?.propertiesSchema);
-				}
-				for (const integration of records.integrations) {
-					const settingsSchema = resolveIntegrationSettingsSchema(
-						integration,
-						integration.packageKey === null
-							? undefined
-							: contracts.get(integration.packageKey)?.integrationProviders,
+				const eventIdMap = yield* staging.resolveMappings(runId, "event", ids("event"));
+				const reminderIds = yield* staging.resolveMappings(runId, "reminder", ids("reminder"));
+				const rewriteProperties = Effect.fnUntraced(function* (
+					properties: Record<string, unknown>,
+					schema: PropertySchema<unknown>,
+				) {
+					const rewritten = yield* rewritePropertyReferences(
+						yield* decodeArchiveJsonObject(properties).pipe(Effect.orDie),
+						schema,
+						entityIdMap,
+						relationshipIdMap,
+						(id) => eventIdMap.get(id),
 					);
-					addPropertyRefs(integration.providerSpecifics, settingsSchema);
-				}
-				for (const subscription of records.notificationSubscriptions) {
-					const pluginId =
-						subscription.signalSchemaPluginKey === null
-							? null
-							: (pluginIdByKey.get(subscription.signalSchemaPluginKey) ?? null);
-					const schema =
-						definitions.signalSchemas[
-							definitionKey("signal", definitionOwner(pluginId), subscription.signalSchemaSlug)
-						];
-					addPropertyRefs(subscription.metadata, schema?.propertiesSchema);
-				}
-				for (const installation of metadata.installations) {
-					const plugin = contracts.get(installation.packageKey);
-					if (plugin) {
-						addPropertyRefs(installation.config, plugin.configSchema);
-						addPropertyRefs(installation.userSettings, plugin.userSettingsSchema);
-					}
-				}
-				const entityIdMap = new Map<string, EntityId>();
-				for (const [id, destinationId] of yield* staging.resolveMappings(runId, "entity", [
-					...entityIds,
-				])) {
-					entityIdMap.set(id, EntityId.make(destinationId));
-				}
-				const relationshipIdMap = yield* staging.resolveMappings(runId, "relationship", [
-					...relationshipIds,
-				]);
-				const eventIdMap = yield* staging.resolveMappings(runId, "event", [...eventIds]);
-				const reminderIdsMap = yield* staging.resolveMappings(runId, "reminder", [...reminderIds]);
-				const entitySchemaById = new Map<EntityId, EntitySchemaSlug>();
-				for (const identity of entityIdentityRows) {
-					if (identity.destinationId !== null) {
-						entitySchemaById.set(
-							EntityId.make(identity.destinationId),
-							EntitySchemaSlug.make(identity.entitySchemaSlug),
-						);
-					}
-				}
-				for (const entity of records.entities) {
-					const destinationId = entityIdMap.get(entity.id);
-					if (destinationId) {
-						entitySchemaById.set(destinationId, EntitySchemaSlug.make(entity.entitySchemaSlug));
-					}
-				}
-				for (const dependency of records.entityDependencies) {
-					const destinationId = entityIdMap.get(dependency.id);
-					if (destinationId) {
-						entitySchemaById.set(destinationId, EntitySchemaSlug.make(dependency.entitySchemaSlug));
-					}
-				}
-				const currentEntityRows = yield* staging.getEntityIdentities(runId, [
-					...records.entities.map(({ id }) => id),
-					...records.entityDependencies.map(({ id }) => id),
-				]);
-				const bootstrapMappings = new Map<string, EntityId>();
-				const dependencyTargets = new Map<string, DependencyTarget>();
-				for (const row of currentEntityRows) {
-					if (row.destinationId === null) {
-						continue;
-					}
-					if (row.section === "entity-dependencies.ndjson") {
-						dependencyTargets.set(row.id, {
-							inserted: row.inserted,
-							id: EntityId.make(row.destinationId),
-						});
-					}
-					if (row.section === "entities.ndjson" && !row.inserted) {
-						bootstrapMappings.set(row.id, EntityId.make(row.destinationId));
-					}
-				}
+					return yield* rewriteManagedAssetLocators(rewritten, schema, assetLocators);
+				});
 				return {
 					eventIdMap,
 					entityIdMap,
-					entitySchemaById,
+					reminderIds,
 					relationshipIdMap,
-					bootstrapMappings,
-					dependencyTargets,
-					installationIdByKey,
-					reminderIds: reminderIdsMap,
-				} satisfies RestoreRecordBatchContext;
+					rewriteProperties: (
+						properties: Record<string, unknown>,
+						schema: PropertySchema<unknown>,
+					) => rewriteProperties(properties, schema).pipe(Effect.mapError(archiveReferenceError)),
+				};
 			});
 
 			const restoreEventBatch = Effect.fn("BackupRestoreWriter.restoreEventBatch")(function* (
@@ -1897,461 +1481,14 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				);
 			});
 
-			const restoreRecordBatch = Effect.fn("BackupRestoreWriter.restoreRecordBatch")(function* (
-				userId: UserId,
-				records: ArchiveRecords,
-				events: ReadonlyArray<ArchiveEvent>,
-				assetLocators: ReadonlyMap<string, AssetLocator>,
-				pluginIdByKey: ReadonlyMap<string, string>,
-				definitions: DefinitionSnapshot,
-				context: RestoreRecordBatchContext,
-			) {
-				const privatePlugins = yield* plugins.listPrivateForUser(userId);
-				const systemPlugins = yield* plugins.listActiveSystemPlugins();
-				const installedPlugins = new Map(
-					[
-						...systemPlugins.map((plugin) => ({
-							id: plugin.id,
-							client: plugin.manifest.client,
-							queries: plugin.manifest.queries,
-							configSchema: plugin.manifest.configSchema,
-							userSettingsSchema: plugin.manifest.userSettingsSchema,
-							integrationProviders: plugin.manifest.integrationProviders,
-						})),
-						...privatePlugins.map((plugin) => ({
-							id: plugin.id,
-							client: plugin.manifest.client,
-							queries: plugin.manifest.queries,
-							configSchema: plugin.manifest.configSchema,
-							userSettingsSchema: plugin.manifest.userSettingsSchema,
-							integrationProviders: plugin.manifest.integrationProviders,
-						})),
-					].map((plugin) => [plugin.id, plugin]),
-				);
-				const getEntitySchema = (slug: string, key: null | string) => {
-					const owner = key === null ? null : pluginIdByKey.get(key);
-					return owner === undefined
-						? undefined
-						: definitions.entitySchemas[definitionKey("entity", definitionOwner(owner), slug)];
-				};
-				const getRelationshipSchema = (slug: string, key: null | string) => {
-					const owner = key === null ? null : pluginIdByKey.get(key);
-					return owner === undefined
-						? undefined
-						: definitions.relationshipSchemas[
-								definitionKey("relationship", definitionOwner(owner), slug)
-							];
-				};
-				const rewriteProperties = (
-					properties: Record<string, unknown>,
-					propertiesSchema: PropertySchema<unknown>,
-				) =>
-					Effect.gen(function* () {
-						const references = yield* rewritePropertyReferences(
-							yield* decodeArchiveJsonObject(properties).pipe(Effect.orDie),
-							propertiesSchema,
-							context.entityIdMap,
-							context.relationshipIdMap,
-							(id) => context.eventIdMap.get(id),
-						);
-						return yield* rewriteManagedAssetLocators(references, propertiesSchema, assetLocators);
-					}).pipe(Effect.mapError(archiveReferenceError));
-
-				const entityRows: Array<InsertEntityInput & { readonly id: EntityId }> = [];
-				for (const entity of records.entities) {
-					const id = context.entityIdMap.get(entity.id);
-					if (!id) {
-						return yield* archiveError("invalid_entry", "Backup entity mapping is incomplete");
-					}
-					if (context.bootstrapMappings.has(entity.id)) {
-						continue;
-					}
-					const schema = getEntitySchema(entity.entitySchemaSlug, entity.entitySchemaPluginKey);
-					if (!schema) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup references an unavailable entity schema",
-						);
-					}
-					const provider = yield* resolveProvider(pluginIdByKey, entity.provider);
-					const properties = yield* rewriteProperties(entity.properties, schema.propertiesSchema);
-					yield* validateProperties(properties, schema.propertiesSchema, "Entity properties");
-					entityRows.push({
-						id,
-						userId,
-						properties,
-						scope: "user",
-						name: entity.name,
-						providerId: provider?.id,
-						createdAt: parseDate(entity.createdAt),
-						updatedAt: parseDate(entity.updatedAt),
-						externalId: entity.externalId ?? undefined,
-						entitySchemaSlug: EntitySchemaSlug.make(entity.entitySchemaSlug),
-						populatedAt: entity.populatedAt ? parseDate(entity.populatedAt) : null,
-						entitySchemaPluginId:
-							entity.entitySchemaPluginKey === null
-								? null
-								: (pluginIdByKey.get(entity.entitySchemaPluginKey) ?? null),
-					});
-				}
-				if ((yield* entities.insertMany(entityRows)).length !== entityRows.length) {
-					return yield* archiveError(
-						"invalid_entry",
-						"Backup entity mapping changed during restore",
-					);
-				}
-
-				const translationRows: Array<typeof entityTranslation.$inferInsert> = [];
-				for (const dependency of records.entityDependencies) {
-					const schema = getEntitySchema(
-						dependency.entitySchemaSlug,
-						dependency.entitySchemaPluginKey,
-					);
-					const target = context.dependencyTargets.get(dependency.id);
-					if (!schema || !target) {
-						return yield* archiveError("invalid_entry", "Backup dependency mapping is incomplete");
-					}
-					if (target.inserted && dependency.kind === "snapshot") {
-						const properties = yield* rewriteProperties(
-							dependency.properties,
-							schema.propertiesSchema,
-						);
-						yield* validateProperties(properties, schema.propertiesSchema, "Entity properties");
-						yield* assetReferences
-							.lock([{ properties, ownerUserId: null, propertiesSchema: schema.propertiesSchema }])
-							.pipe(Effect.catchTag("ManagedAssetReferenceRejected", assetForbidden));
-						const provider = yield* resolveProvider(pluginIdByKey, dependency.provider);
-						const { contentGeneration } = yield* entities.replaceGlobalEntity({
-							properties,
-							id: target.id,
-							name: dependency.name,
-							providerId: provider?.id ?? null,
-							externalId: dependency.externalId,
-							createdAt: parseDate(dependency.createdAt),
-							updatedAt: parseDate(dependency.updatedAt),
-							entitySchemaSlug: dependency.entitySchemaSlug,
-							populatedAt: dependency.populatedAt ? parseDate(dependency.populatedAt) : null,
-							entitySchemaPluginId:
-								dependency.entitySchemaPluginKey === null
-									? null
-									: (pluginIdByKey.get(dependency.entitySchemaPluginKey) ?? null),
-						});
-						for (const translation of dependency.translations) {
-							const translationProperties =
-								translation.properties === null
-									? null
-									: yield* rewriteProperties(translation.properties, schema.propertiesSchema);
-							if (translationProperties !== null) {
-								yield* assetReferences
-									.lock([
-										{
-											ownerUserId: null,
-											properties: translationProperties,
-											propertiesSchema: schema.propertiesSchema,
-										},
-									])
-									.pipe(Effect.catchTag("ManagedAssetReferenceRejected", assetForbidden));
-							}
-							translationRows.push({
-								entityId: target.id,
-								name: translation.name,
-								language: translation.language,
-								properties: translationProperties,
-								sourceContentGeneration: contentGeneration,
-								createdAt: parseDate(translation.createdAt),
-								updatedAt: parseDate(translation.updatedAt),
-								populatedAt: translation.populatedAt ? parseDate(translation.populatedAt) : null,
-							});
-						}
-					}
-				}
-				yield* translations.insertMany(translationRows);
-
-				const relationshipRows: Array<Parameters<typeof relationships.insertMany>[0][number]> = [];
-				for (const relationship of records.relationships) {
-					const schema = getRelationshipSchema(
-						relationship.relationshipSchemaSlug,
-						relationship.relationshipSchemaPluginKey,
-					);
-					if (
-						!schema ||
-						relationship.scope !== "user" ||
-						(relationship.key !== undefined) !== (schema.keyed === true)
-					) {
-						return yield* archiveError("invalid_entry", "Backup relationship mapping is invalid");
-					}
-					const rewritten = yield* rewriteRelationshipReferences(relationship, context.entityIdMap);
-					const properties = yield* rewriteProperties(
-						relationship.properties,
-						schema.propertiesSchema,
-					);
-					yield* validateProperties(properties, schema.propertiesSchema, "Relationship properties");
-					relationshipRows.push({
-						userId,
-						properties,
-						scope: "user",
-						...(relationship.key === undefined ? {} : { key: relationship.key }),
-						createdAt: parseDate(relationship.createdAt),
-						sourceEntityId: EntityId.make(rewritten.sourceEntityId),
-						targetEntityId: EntityId.make(rewritten.targetEntityId),
-						relationshipSchemaSlug: RelationshipSchemaSlug.make(
-							relationship.relationshipSchemaSlug,
-						),
-						relationshipSchemaPluginId:
-							relationship.relationshipSchemaPluginKey === null
-								? null
-								: (pluginIdByKey.get(relationship.relationshipSchemaPluginKey) ?? null),
-						id: RelationshipId.make(
-							context.relationshipIdMap.get(relationship.id) ??
-								(yield* archiveError("invalid_entry", "Backup relationship mapping is incomplete")),
-						),
-					});
-				}
-				if (
-					(yield* relationships.insertMany(relationshipRows)).length !== relationshipRows.length
-				) {
-					return yield* archiveError(
-						"invalid_entry",
-						"Backup relationship mapping changed during restore",
-					);
-				}
-
-				if (records.reminders.length > 0) {
-					yield* admission.currentAccount(userId);
-					const reminderRows: Array<typeof reminder.$inferInsert> = [];
-					for (const row of records.reminders) {
-						const unfinished = row.state === "scheduled" || row.state === "processing";
-						const entityId = row.entityId === null ? null : context.entityIdMap.get(row.entityId);
-						const parentEntityId =
-							row.parentEntityId === null ? null : context.entityIdMap.get(row.parentEntityId);
-						if (entityId === undefined || parentEntityId === undefined) {
-							return yield* archiveError(
-								"invalid_entry",
-								"Backup reminder entity mapping is incomplete",
-							);
-						}
-						reminderRows.push({
-							userId,
-							entityId,
-							parentEntityId,
-							reason: row.reason,
-							message: row.message,
-							outcome: row.outcome,
-							entityTitle: row.entityTitle,
-							createdAt: parseDate(row.createdAt),
-							updatedAt: parseDate(row.updatedAt),
-							timezone: unfinished ? null : row.timezone,
-							state: unfinished ? "needs-scheduling" : row.state,
-							settledAt: row.settledAt === null ? null : parseDate(row.settledAt),
-							dueAt: unfinished || row.dueAt === null ? null : parseDate(row.dueAt),
-							processingAt: row.processingAt === null ? null : parseDate(row.processingAt),
-							replacementId:
-								row.replacementId === null ? null : context.reminderIds.get(row.replacementId),
-							id:
-								context.reminderIds.get(row.id) ??
-								(yield* archiveError("invalid_entry", "Backup reminder mapping is incomplete")),
-							originalSchedule: unfinished
-								? {
-										dueAt: row.dueAt,
-										timezone: row.timezone,
-										date: row.originalSchedule?.date ?? null,
-										mayHaveSent:
-											row.state === "processing" || row.originalSchedule?.mayHaveSent === true,
-									}
-								: row.originalSchedule,
-						});
-					}
-					yield* reminders.insertMany(reminderRows);
-				}
-
-				const eventBatch: Parameters<typeof restoreEventBatch>[0][number][] = [];
-				for (const event of events) {
-					const entityId = context.entityIdMap.get(event.entityId);
-					if (!entityId) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup event references an unknown entity",
-						);
-					}
-					const entitySchemaSlug = context.entitySchemaById.get(entityId);
-					if (!entitySchemaSlug) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup event references an unknown entity schema",
-						);
-					}
-					const propertiesSchema = getEntitySchema(entitySchemaSlug, event.eventSchemaPluginKey)
-						?.eventSchemas[event.eventSchemaSlug]?.propertiesSchema;
-					if (!propertiesSchema) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup references an unavailable event schema",
-						);
-					}
-					const rewritten = yield* rewriteEventReferences(
-						event,
-						propertiesSchema,
-						context.entityIdMap,
-						context.relationshipIdMap,
-						(id) => context.eventIdMap.get(id),
-					);
-					const properties = yield* rewriteManagedAssetLocators(
-						rewritten.properties,
-						propertiesSchema,
-						assetLocators,
-					).pipe(Effect.mapError(archiveReferenceError));
-					yield* validateProperties(properties, propertiesSchema, "Event properties");
-					eventBatch.push({
-						userId,
-						entityId,
-						properties,
-						orderKey: event.orderKey,
-						createdAt: parseDate(event.createdAt),
-						updatedAt: parseDate(event.updatedAt),
-						eventSchemaSlug: event.eventSchemaSlug,
-						occurredAt: parseDate(event.occurredAt),
-						orderCreatedAt: parseDate(event.orderCreatedAt),
-						references: eventPropertyReferences(propertiesSchema, properties),
-						id: sha256Hex(identityTupleKey("backup-event", userId, event.id)),
-						sessionEntityId: rewritten.sessionEntityId
-							? EntityId.make(rewritten.sessionEntityId)
-							: null,
-						eventSchemaPluginId:
-							event.eventSchemaPluginKey === null
-								? null
-								: (pluginIdByKey.get(event.eventSchemaPluginKey) ?? null),
-					});
-					if (eventBatch.length >= RESTORE_EVENT_BATCH_SIZE) {
-						yield* restoreEventBatch(eventBatch.splice(0));
-					}
-				}
-				yield* restoreEventBatch(eventBatch.splice(0));
-
-				for (const override of records.calendarSourceOverrides) {
-					const pluginId = yield* mappedPluginId(pluginIdByKey, override.pluginKey);
-					if (
-						pluginId === null ||
-						!definitions.calendarSources[
-							definitionKey("calendar-source", definitionOwner(pluginId), override.slug)
-						]
-					) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup references an unavailable calendar source",
-						);
-					}
-					yield* calendarSources.upsertOverride(
-						{ userId, pluginId, slug: override.slug },
-						override.isHidden,
-					);
-				}
-				for (const integration of records.integrations) {
-					const pluginId =
-						integration.packageKey === null ? undefined : pluginIdByKey.get(integration.packageKey);
-					const plugin = pluginId ? installedPlugins.get(pluginId) : undefined;
-					const settingsSchema = resolveIntegrationSettingsSchema(
-						integration,
-						plugin?.integrationProviders,
-					);
-					const pluginInstallationId =
-						integration.packageKey === null
-							? null
-							: context.installationIdByKey.get(integration.packageKey);
-					if (
-						!settingsSchema ||
-						pluginInstallationId === undefined ||
-						(integration.packageKey !== null && !plugin)
-					) {
-						return yield* archiveError("invalid_entry", "Backup integration mapping is invalid");
-					}
-					const providerSpecifics = yield* rewriteProperties(
-						integration.providerSpecifics,
-						settingsSchema,
-					);
-					yield* validateIntegrationSettings(integration, providerSpecifics, settingsSchema);
-					if (
-						isIntegrationSettingsTooLarge({
-							providerSpecifics,
-							name: integration.name,
-							provider: integration.provider,
-						})
-					) {
-						return yield* archiveError(
-							"invalid_entry",
-							`Backup integration settings exceed ${INTEGRATION_LIMITS.settingsBytes} UTF-8 bytes`,
-						);
-					}
-					yield* integrations.insertMany([
-						{
-							userId,
-							providerSpecifics,
-							id: yield* newUuid,
-							lot: integration.lot,
-							pluginInstallationId,
-							name: integration.name,
-							provider: integration.provider,
-							sourceKey: integration.sourceKey,
-							extraSettings: integration.extraSettings,
-							createdAt: parseDate(integration.createdAt),
-							updatedAt: parseDate(integration.updatedAt),
-							minimumProgress: integration.minimumProgress,
-							maximumProgress: integration.maximumProgress,
-							isDisabled: resolveRestoredIntegrationDisabled(integration, settingsSchema),
-							lastFinishedAt: integration.lastFinishedAt
-								? parseDate(integration.lastFinishedAt)
-								: null,
-							webhookToken:
-								pluginInstallationId === null || integration.lot === "sink"
-									? IntegrationWebhookToken.make(yield* newUuid)
-									: null,
-						},
-					]);
-				}
-				for (const subscription of records.notificationSubscriptions) {
-					const pluginId =
-						subscription.signalSchemaPluginKey === null
-							? null
-							: pluginIdByKey.get(subscription.signalSchemaPluginKey);
-					if (pluginId === undefined) {
-						return yield* archiveError("invalid_entry", "Backup subscription mapping is invalid");
-					}
-					const definition =
-						definitions.signalSchemas[
-							definitionKey("signal", definitionOwner(pluginId), subscription.signalSchemaSlug)
-						];
-					if (!definition) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup references an unavailable notification subscription",
-						);
-					}
-					const metadataValue =
-						subscription.metadata && isJsonObject(subscription.metadata)
-							? yield* rewriteProperties(subscription.metadata, definition.propertiesSchema)
-							: subscription.metadata;
-					const restored = yield* automations.replaceNotificationSubscription({
-						userId,
-						metadata: metadataValue,
-						signalSchemaPluginId: pluginId,
-						isActive: subscription.isActive,
-						signalSchemaSlug: SignalSchemaSlug.make(subscription.signalSchemaSlug),
-					});
-					if (!restored) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup target is missing a notification subscription",
-						);
-					}
-				}
-				return yield* Effect.void;
-			});
-
 			const allocateArchiveMappings = Effect.fn("BackupRestoreWriter.allocateArchiveMappings")(
-				function* (userId: UserId, runId: BackupRunId, pluginIdByKey: ReadonlyMap<string, string>) {
+				function* (
+					userId: UserId,
+					runId: BackupRunId,
+					pluginIdByKey: ReadonlyMap<string, string>,
+					systemIds: ReadonlySet<string>,
+				) {
 					yield* staging.assertBootstrapArchiveUnambiguous(userId, runId, pluginIdByKey);
-					const systemIds = new Set(
-						(yield* plugins.listActiveSystemPlugins()).map((plugin) => plugin.id),
-					);
 					for (const path of STREAMED_SECTION_PATHS) {
 						yield* forEachStagePage(runId, path, (rows) =>
 							Effect.gen(function* () {
@@ -2362,15 +1499,10 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								}> = [];
 								switch (path) {
 									case "events.ndjson": {
-										const values = yield* Effect.forEach(rows, (row) =>
-											Schema.decodeUnknownEffect(ArchiveEvent)(row.value),
-										);
-										for (const value of values) {
+										for (const { id } of rows) {
 											mappings.push({
-												id: value.id,
-												destinationId: sha256Hex(
-													identityTupleKey("backup-event", userId, value.id),
-												),
+												id,
+												destinationId: sha256Hex(identityTupleKey("backup-event", userId, id)),
 											});
 										}
 										break;
@@ -2432,28 +1564,18 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									case "shared-pages.ndjson":
 									case "integrations.ndjson":
 										break;
-									case "reminders.ndjson": {
-										const values = yield* Effect.forEach(rows, (row) =>
-											Schema.decodeUnknownEffect(ArchiveReminder)(row.value),
-										);
-										for (const value of values) {
-											mappings.push({ id: value.id, destinationId: yield* newUuid });
+									case "reminders.ndjson":
+									case "relationships.ndjson": {
+										for (const { id } of rows) {
+											mappings.push({ id, destinationId: yield* newUuid });
 										}
 										break;
 									}
 									case "fold-values.ndjson":
-									case "calendar-source-overrides.ndjson": {
-										for (const row of rows) {
-											mappings.push({ id: row.id, destinationId: row.id });
-										}
-										break;
-									}
-									case "relationships.ndjson": {
-										const values = yield* Effect.forEach(rows, (row) =>
-											Schema.decodeUnknownEffect(ArchiveRelationship)(row.value),
-										);
-										for (const value of values) {
-											mappings.push({ id: value.id, destinationId: yield* newUuid });
+									case "calendar-source-overrides.ndjson":
+									case "notification-subscriptions.ndjson": {
+										for (const { id } of rows) {
+											mappings.push({ id, destinationId: id });
 										}
 										break;
 									}
@@ -2504,12 +1626,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										}
 										break;
 									}
-									case "notification-subscriptions.ndjson": {
-										for (const row of rows) {
-											mappings.push({ id: row.id, destinationId: row.id });
-										}
-										break;
-									}
 								}
 								if (mappings.length > 0) {
 									yield* staging.setMappings(runId, archiveSectionNamespace(path), mappings);
@@ -2527,14 +1643,12 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				metadata: ArchiveMetadata,
 				assetLocators: ReadonlyMap<string, AssetLocator>,
 				pluginIdByKey: ReadonlyMap<string, string>,
-				definitions: DefinitionSnapshot,
+				privatePlugins: ReadonlyArray<StoredPlugin>,
+				systemPlugins: ReadonlyArray<StoredPlugin>,
+				manifests: ReadonlyMap<string, PluginManifest>,
+				references: ReturnType<typeof archiveReferences>,
 			) {
 				const release = yield* ServerRelease;
-				const privatePlugins = yield* plugins.listPrivateForUser(userId);
-				const systemPlugins = yield* plugins.listActiveSystemPlugins();
-				const installedPlugins = new Map(
-					[...systemPlugins, ...privatePlugins].map((plugin) => [plugin.id, plugin]),
-				);
 				const pluginKeyById = new Map([...pluginIdByKey].map(([key, id]) => [id, key]));
 				const privateKeys = new Set(metadata.privatePlugins.map(({ key }) => key));
 				for (const plugin of privatePlugins) {
@@ -2546,29 +1660,11 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				const systemPackageIds = new Set(
 					systemPlugins.map((plugin) => plugin.manifest.metadata.packageId),
 				);
-				const batchContext = yield* buildBatchContext(
+				const { rewriteProperties } = yield* resolveReferenceMappings(
 					runId,
-					metadata,
-					emptyArchiveRecords(metadata),
-					[],
-					pluginIdByKey,
-					definitions,
-					new Map(),
+					metadata.installations.flatMap(references.installation),
+					assetLocators,
 				);
-				const rewriteMetadataProperties = (
-					properties: Record<string, unknown>,
-					propertiesSchema: PropertySchema<unknown>,
-				) =>
-					Effect.gen(function* () {
-						const references = yield* rewritePropertyReferences(
-							yield* decodeArchiveJsonObject(properties).pipe(Effect.orDie),
-							propertiesSchema,
-							batchContext.entityIdMap,
-							batchContext.relationshipIdMap,
-							(id) => batchContext.eventIdMap.get(id),
-						);
-						return yield* rewriteManagedAssetLocators(references, propertiesSchema, assetLocators);
-					}).pipe(Effect.mapError(archiveReferenceError));
 				const installationIdByKey = new Map<string, string>();
 				const activations: Array<{
 					readonly id: string;
@@ -2580,19 +1676,16 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				}> = [];
 				for (const state of metadata.installations) {
 					const pluginId = pluginIdByKey.get(state.packageKey);
-					const installedPlugin = pluginId ? installedPlugins.get(pluginId) : undefined;
-					if (!pluginId || !installedPlugin || installationIdByKey.has(state.packageKey)) {
+					const manifest = manifests.get(state.packageKey);
+					if (!pluginId || !manifest || installationIdByKey.has(state.packageKey)) {
 						return yield* archiveError(
 							"invalid_entry",
 							"Backup plugin installation mapping is invalid",
 						);
 					}
-					const config = yield* rewriteMetadataProperties(
-						yield* decodeArchiveJsonObject(state.config).pipe(Effect.orDie),
-						installedPlugin.manifest.configSchema,
-					);
-					const userSettingsSchema = installedPlugin.manifest.userSettingsSchema;
-					const rewrittenUserSettings = yield* rewriteMetadataProperties(
+					const config = yield* rewriteProperties(state.config, manifest.configSchema);
+					const userSettingsSchema = manifest.userSettingsSchema;
+					const rewrittenUserSettings = yield* rewriteProperties(
 						state.userSettings,
 						userSettingsSchema ?? emptyPluginUserSettingsSchema,
 					);
@@ -2605,14 +1698,14 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						? false
 						: (yield* validateRestoredProperties(
 								config,
-								installedPlugin.manifest.configSchema,
+								manifest.configSchema,
 								state.configuredSecretPaths,
 								state.lifecycleIntent === "needs-configuration" ||
 									state.lifecycleIntent === "incompatible",
 							)).needsConfiguration;
 					const lifecycle = resolveRestoredInstallationLifecycle(
 						state,
-						installedPlugin.manifest.configSchema,
+						manifest.configSchema,
 						redactedConfigNeedsConfiguration,
 						isSystemPackage
 							? null
@@ -2621,7 +1714,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										(plugin) =>
 											plugin.key === state.packageKey && systemPackageIds.has(plugin.packageId),
 									),
-									installedPlugin.manifest,
+									manifest,
 									release,
 								),
 					);
@@ -2868,14 +1961,36 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				blobs: ReadonlyMap<string, ValidatedArchiveBinary> = new Map(),
 			) {
 				yield* database.requireTransaction;
-				yield* allocateArchiveMappings(userId, runId, pluginIdByKey);
+				const systemPlugins = yield* plugins.listActiveSystemPlugins();
+				yield* allocateArchiveMappings(
+					userId,
+					runId,
+					pluginIdByKey,
+					new Set<string>(systemPlugins.map(({ id }) => id)),
+				);
+				const privatePlugins = yield* plugins.listPrivateForUser(userId);
+				const installed = new Map(
+					[...systemPlugins, ...privatePlugins].map(({ id, manifest }) => [id, manifest]),
+				);
+				const manifests = new Map<string, PluginManifest>();
+				for (const [key, id] of pluginIdByKey) {
+					const manifest = installed.get(id);
+					if (manifest) {
+						manifests.set(key, manifest);
+					}
+				}
+				const schemas = archiveSchemas(definitions, pluginIdByKey);
+				const references = archiveReferences(schemas, manifests);
 				const restoredMetadata = yield* restoreMetadata(
 					userId,
 					runId,
 					metadata,
 					assetLocators,
 					pluginIdByKey,
-					definitions,
+					privatePlugins,
+					systemPlugins,
+					manifests,
+					references,
 				);
 				yield* restoreDefaultSubscriptions(
 					userId,
@@ -2883,245 +1998,663 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					pluginIdByKey,
 					restoredMetadata.privateKeys,
 				);
-				for (const path of STREAMED_SECTION_PATHS) {
-					yield* forEachStagePage(runId, path, (rows) =>
-						Effect.gen(function* () {
-							if (path === "shared-pages.ndjson") {
-								for (const row of rows) {
-									const { draft, plugins: named } = yield* Schema.decodeUnknownEffect(
-										ArchiveSharedPage,
-									)(row.value);
-									const references = new Map(
-										yield* staging.resolveMappings(runId, "entity", [...draftReferences(draft)]),
-									);
-									for (const [archived, key] of Object.entries(named)) {
-										const pluginId = pluginIdByKey.get(key);
-										if (pluginId !== undefined) {
-											references.set(archived, pluginId);
-										}
+				yield* forEachRecordPage(
+					runId,
+					"entities.ndjson",
+					Effect.fnUntraced(function* (rows) {
+						const { rewriteProperties } = yield* resolveReferenceMappings(
+							runId,
+							rows.flatMap(({ value }) => references.entity(value)),
+							assetLocators,
+						);
+						const entityRows: Array<InsertEntityInput & { readonly id: EntityId }> = [];
+						for (const { inserted, value: entity, destinationId } of rows) {
+							const id = destinationId === null ? null : EntityId.make(destinationId);
+							if (!id) {
+								return yield* archiveError("invalid_entry", "Backup entity mapping is incomplete");
+							}
+							if (!inserted) {
+								continue;
+							}
+							const schema = schemas.entity(entity);
+							if (!schema) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Backup references an unavailable entity schema",
+								);
+							}
+							const provider = yield* resolveProvider(pluginIdByKey, entity.provider);
+							const properties = yield* rewriteProperties(
+								entity.properties,
+								schema.propertiesSchema,
+							);
+							yield* validateProperties(properties, schema.propertiesSchema, "Entity properties");
+							entityRows.push({
+								id,
+								userId,
+								properties,
+								scope: "user",
+								name: entity.name,
+								providerId: provider?.id,
+								createdAt: parseDate(entity.createdAt),
+								updatedAt: parseDate(entity.updatedAt),
+								externalId: entity.externalId ?? undefined,
+								entitySchemaSlug: EntitySchemaSlug.make(entity.entitySchemaSlug),
+								populatedAt: entity.populatedAt ? parseDate(entity.populatedAt) : null,
+								entitySchemaPluginId:
+									entity.entitySchemaPluginKey === null
+										? null
+										: (pluginIdByKey.get(entity.entitySchemaPluginKey) ?? null),
+							});
+						}
+						if ((yield* entities.insertMany(entityRows)).length !== entityRows.length) {
+							return yield* archiveError(
+								"invalid_entry",
+								"Backup entity mapping changed during restore",
+							);
+						}
+						return yield* Effect.void;
+					}),
+				);
+				yield* forEachRecordPage(
+					runId,
+					"entity-dependencies.ndjson",
+					Effect.fnUntraced(function* (rows) {
+						const { rewriteProperties } = yield* resolveReferenceMappings(
+							runId,
+							rows.flatMap(({ value }) => references.dependency(value)),
+							assetLocators,
+						);
+						const translationRows: Array<typeof entityTranslation.$inferInsert> = [];
+						for (const { inserted, destinationId, value: dependency } of rows) {
+							const schema = schemas.entity(dependency);
+							if (!schema || destinationId === null) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Backup dependency mapping is incomplete",
+								);
+							}
+							if (inserted && dependency.kind === "snapshot") {
+								const id = EntityId.make(destinationId);
+								const properties = yield* rewriteProperties(
+									dependency.properties,
+									schema.propertiesSchema,
+								);
+								yield* validateProperties(properties, schema.propertiesSchema, "Entity properties");
+								yield* assetReferences
+									.lock([
+										{ properties, ownerUserId: null, propertiesSchema: schema.propertiesSchema },
+									])
+									.pipe(Effect.catchTag("ManagedAssetReferenceRejected", assetForbidden));
+								const provider = yield* resolveProvider(pluginIdByKey, dependency.provider);
+								const { contentGeneration } = yield* entities.replaceGlobalEntity({
+									id,
+									properties,
+									name: dependency.name,
+									providerId: provider?.id ?? null,
+									externalId: dependency.externalId,
+									createdAt: parseDate(dependency.createdAt),
+									updatedAt: parseDate(dependency.updatedAt),
+									entitySchemaSlug: dependency.entitySchemaSlug,
+									populatedAt: dependency.populatedAt ? parseDate(dependency.populatedAt) : null,
+									entitySchemaPluginId:
+										dependency.entitySchemaPluginKey === null
+											? null
+											: (pluginIdByKey.get(dependency.entitySchemaPluginKey) ?? null),
+								});
+								for (const translation of dependency.translations) {
+									const translationProperties =
+										translation.properties === null
+											? null
+											: yield* rewriteProperties(translation.properties, schema.propertiesSchema);
+									if (translationProperties !== null) {
+										yield* assetReferences
+											.lock([
+												{
+													ownerUserId: null,
+													properties: translationProperties,
+													propertiesSchema: schema.propertiesSchema,
+												},
+											])
+											.pipe(Effect.catchTag("ManagedAssetReferenceRejected", assetForbidden));
 									}
-									yield* publishing.create(
-										userId,
-										yield* newUuid,
-										yield* remapDraft(draft, references, (photo) => {
-											const restored = assetLocators.get(managedAssetLocatorKey(photo));
-											return restored && restored.type !== "remote" ? restored : null;
+									translationRows.push({
+										entityId: id,
+										name: translation.name,
+										language: translation.language,
+										properties: translationProperties,
+										sourceContentGeneration: contentGeneration,
+										createdAt: parseDate(translation.createdAt),
+										updatedAt: parseDate(translation.updatedAt),
+										populatedAt: translation.populatedAt
+											? parseDate(translation.populatedAt)
+											: null,
+									});
+								}
+							}
+						}
+						yield* translations.insertMany(translationRows);
+						return yield* Effect.void;
+					}),
+				);
+				yield* forEachRecordPage(
+					runId,
+					"relationships.ndjson",
+					Effect.fnUntraced(function* (rows) {
+						const { entityIdMap, rewriteProperties } = yield* resolveReferenceMappings(
+							runId,
+							rows.flatMap(({ value }) => references.relationship(value)),
+							assetLocators,
+						);
+						const relationshipRows: Array<Parameters<typeof relationships.insertMany>[0][number]> =
+							[];
+						for (const { destinationId, value: relationship } of rows) {
+							const schema = schemas.relationship(relationship);
+							if (
+								!schema ||
+								relationship.scope !== "user" ||
+								(relationship.key !== undefined) !== (schema.keyed === true)
+							) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Backup relationship mapping is invalid",
+								);
+							}
+							const rewritten = yield* rewriteRelationshipReferences(relationship, entityIdMap);
+							const properties = yield* rewriteProperties(
+								relationship.properties,
+								schema.propertiesSchema,
+							);
+							yield* validateProperties(
+								properties,
+								schema.propertiesSchema,
+								"Relationship properties",
+							);
+							relationshipRows.push({
+								userId,
+								properties,
+								scope: "user",
+								...(relationship.key === undefined ? {} : { key: relationship.key }),
+								createdAt: parseDate(relationship.createdAt),
+								sourceEntityId: EntityId.make(rewritten.sourceEntityId),
+								targetEntityId: EntityId.make(rewritten.targetEntityId),
+								relationshipSchemaSlug: RelationshipSchemaSlug.make(
+									relationship.relationshipSchemaSlug,
+								),
+								relationshipSchemaPluginId:
+									relationship.relationshipSchemaPluginKey === null
+										? null
+										: (pluginIdByKey.get(relationship.relationshipSchemaPluginKey) ?? null),
+								id: RelationshipId.make(
+									destinationId ??
+										(yield* archiveError(
+											"invalid_entry",
+											"Backup relationship mapping is incomplete",
+										)),
+								),
+							});
+						}
+						if (
+							(yield* relationships.insertMany(relationshipRows)).length !== relationshipRows.length
+						) {
+							return yield* archiveError(
+								"invalid_entry",
+								"Backup relationship mapping changed during restore",
+							);
+						}
+						return yield* Effect.void;
+					}),
+				);
+				yield* forEachRecordPage(
+					runId,
+					"events.ndjson",
+					Effect.fnUntraced(function* (rows) {
+						const endpoints = yield* readEndpoints(
+							runId,
+							rows.map(({ value }) => value.entityId),
+						);
+						const { eventIdMap, entityIdMap, relationshipIdMap } = yield* resolveReferenceMappings(
+							runId,
+							rows.flatMap(({ value }) => references.event(value, endpoints.get(value.entityId))),
+							assetLocators,
+						);
+						const eventBatch: Parameters<typeof restoreEventBatch>[0][number][] = [];
+						for (const { value: event } of rows) {
+							const entityId = entityIdMap.get(event.entityId);
+							if (!entityId) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Backup event references an unknown entity",
+								);
+							}
+							const endpoint = endpoints.get(event.entityId);
+							if (!endpoint) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Backup event references an unknown entity schema",
+								);
+							}
+							const propertiesSchema = schemas.entity({
+								...endpoint,
+								entitySchemaPluginKey: event.eventSchemaPluginKey,
+							})?.eventSchemas[event.eventSchemaSlug]?.propertiesSchema;
+							if (!propertiesSchema) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Backup references an unavailable event schema",
+								);
+							}
+							const rewritten = yield* rewriteEventReferences(
+								event,
+								propertiesSchema,
+								entityIdMap,
+								relationshipIdMap,
+								(id) => eventIdMap.get(id),
+							);
+							const properties = yield* rewriteManagedAssetLocators(
+								rewritten.properties,
+								propertiesSchema,
+								assetLocators,
+							).pipe(Effect.mapError(archiveReferenceError));
+							yield* validateProperties(properties, propertiesSchema, "Event properties");
+							eventBatch.push({
+								userId,
+								entityId,
+								properties,
+								orderKey: event.orderKey,
+								createdAt: parseDate(event.createdAt),
+								updatedAt: parseDate(event.updatedAt),
+								eventSchemaSlug: event.eventSchemaSlug,
+								occurredAt: parseDate(event.occurredAt),
+								orderCreatedAt: parseDate(event.orderCreatedAt),
+								references: eventPropertyReferences(propertiesSchema, properties),
+								id: sha256Hex(identityTupleKey("backup-event", userId, event.id)),
+								sessionEntityId: rewritten.sessionEntityId
+									? EntityId.make(rewritten.sessionEntityId)
+									: null,
+								eventSchemaPluginId:
+									event.eventSchemaPluginKey === null
+										? null
+										: (pluginIdByKey.get(event.eventSchemaPluginKey) ?? null),
+							});
+							if (eventBatch.length >= RESTORE_EVENT_BATCH_SIZE) {
+								yield* restoreEventBatch(eventBatch.splice(0));
+							}
+						}
+						yield* restoreEventBatch(eventBatch.splice(0));
+						return yield* Effect.void;
+					}),
+				);
+				yield* forEachRecordPage(
+					runId,
+					"trackers.ndjson",
+					Effect.fnUntraced(function* (rows) {
+						const trackerDefinitions = [...(yield* applications.list(userId))];
+						for (const { value } of rows) {
+							if (value.revision < 1) {
+								return yield* invalidTrackerRecord();
+							}
+							if (value.kind === "definition") {
+								const { kind: _kind, ...definition } = value;
+								if (
+									!validDesign(
+										{ retired: false, design: definition, expectedRevision: 0 },
+										trackerDefinitions,
+									)
+								) {
+									return yield* invalidTrackerRecord();
+								}
+								yield* applications.define(userId, definition);
+								trackerDefinitions.push(definition);
+							} else if (value.kind === "item") {
+								const { kind: _kind, ...item } = value;
+								if (
+									!trackerDefinitions.some((d) => d.itemTypeId === item.itemTypeId) ||
+									(yield* applications.item(userId, item.id))
+								) {
+									return yield* invalidTrackerRecord();
+								}
+								yield* applications.saveItem({ ...item, userId });
+							} else {
+								const { photos, kind: _kind, ...entry } = value;
+								const ids = photoIds(entry.answers);
+								if (
+									!validLocalDate(entry.localDate) ||
+									ids.length !== photos.length ||
+									photos.some((photo, index) => ids[index] !== photo.id)
+								) {
+									return yield* invalidTrackerRecord();
+								}
+								for (const [field, answer] of Object.entries(entry.answers)) {
+									if (
+										typeof answer !== "object" ||
+										!("kind" in answer) ||
+										answer.kind !== "links"
+									) {
+										continue;
+									}
+									const eventIds = answer.entries
+										.filter((link) => link.key.startsWith("e:"))
+										.map((link) => link.key.slice(2));
+									if (!eventIds.length) {
+										continue;
+									}
+									const mapped = yield* staging.resolveMappings(runId, "event", eventIds);
+									entry.answers = {
+										...entry.answers,
+										[field]: {
+											...answer,
+											entries: answer.entries.map((link) =>
+												link.key.startsWith("e:")
+													? {
+															title: link.title,
+															key: "e:" + (mapped.get(link.key.slice(2)) ?? link.key.slice(2)),
+														}
+													: link,
+											),
+										},
+									};
+								}
+								const definition = trackerDefinitions.find((d) => d.id === entry.trackerId);
+								const parent = yield* applications.item(userId, entry.itemId);
+								if (
+									!definition ||
+									parent?.itemTypeId !== definition.itemTypeId ||
+									!validAnswers(definition, entry.answers, undefined, true) ||
+									(yield* applications.entry(userId, entry.id))
+								) {
+									return yield* invalidTrackerRecord();
+								}
+								yield* applications.saveEntry({
+									...entry,
+									userId,
+									itemTypeId: definition.itemTypeId,
+									createdAt: parseDate(entry.createdAt),
+									occurredAt: parseDate(entry.occurredAt),
+								});
+								const readPhoto = Effect.fnUntraced(function* (hash: string, max: number) {
+									const blob = blobs.get(hash);
+									if (!blob || blob.size > max) {
+										return yield* invalidTrackerRecord();
+									}
+									const data = Buffer.alloc(blob.size);
+									let offset = 0;
+									yield* Stream.runForEach(blob.stream, (chunk) =>
+										Effect.gen(function* () {
+											if (offset + chunk.length > data.length) {
+												return yield* invalidTrackerRecord();
+											}
+											data.set(chunk, offset);
+											offset += chunk.length;
+											return yield* Effect.void;
 										}),
 									);
-								}
-								return yield* Effect.void;
-							}
-							if (path === "trackers.ndjson") {
-								const trackerDefinitions = [...(yield* applications.list(userId))];
-								const invalid = () =>
-									archiveError("invalid_entry", "Invalid personal tracker record", path);
-								for (const row of rows) {
-									const value = yield* Schema.decodeUnknownEffect(ArchiveTrackerRecord)(row.value);
-									if (value.revision < 1) {
-										return yield* invalid();
+									if (offset !== data.length || sha256Hex(data) !== hash) {
+										return yield* invalidTrackerRecord();
 									}
-									if (value.kind === "definition") {
-										const { kind: _kind, ...definition } = value;
-										if (
-											!validDesign(
-												{ retired: false, design: definition, expectedRevision: 0 },
-												trackerDefinitions,
-											)
-										) {
-											return yield* invalid();
-										}
-										yield* applications.define(userId, definition);
-										trackerDefinitions.push(definition);
-									} else if (value.kind === "item") {
-										const { kind: _kind, ...item } = value;
-										if (
-											!trackerDefinitions.some((d) => d.itemTypeId === item.itemTypeId) ||
-											(yield* applications.item(userId, item.id))
-										) {
-											return yield* invalid();
-										}
-										yield* applications.saveItem({ ...item, userId });
-									} else {
-										const { photos, kind: _kind, ...entry } = value;
-										const ids = photoIds(entry.answers);
-										if (
-											!validLocalDate(entry.localDate) ||
-											ids.length !== photos.length ||
-											photos.some((photo, index) => ids[index] !== photo.id)
-										) {
-											return yield* invalid();
-										}
-										for (const [field, answer] of Object.entries(entry.answers)) {
-											if (
-												typeof answer !== "object" ||
-												!("kind" in answer) ||
-												answer.kind !== "links"
-											) {
-												continue;
-											}
-											const eventIds = answer.entries
-												.filter((link) => link.key.startsWith("e:"))
-												.map((link) => link.key.slice(2));
-											if (!eventIds.length) {
-												continue;
-											}
-											const mapped = yield* staging.resolveMappings(runId, "event", eventIds);
-											entry.answers = {
-												...entry.answers,
-												[field]: {
-													...answer,
-													entries: answer.entries.map((link) =>
-														link.key.startsWith("e:")
-															? {
-																	title: link.title,
-																	key: "e:" + (mapped.get(link.key.slice(2)) ?? link.key.slice(2)),
-																}
-															: link,
-													),
-												},
-											};
-										}
-										const definition = trackerDefinitions.find((d) => d.id === entry.trackerId);
-										const parent = yield* applications.item(userId, entry.itemId);
-										if (
-											!definition ||
-											parent?.itemTypeId !== definition.itemTypeId ||
-											!validAnswers(definition, entry.answers, undefined, true) ||
-											(yield* applications.entry(userId, entry.id))
-										) {
-											return yield* invalid();
-										}
-										yield* applications.saveEntry({
-											...entry,
-											userId,
-											itemTypeId: definition.itemTypeId,
-											createdAt: parseDate(entry.createdAt),
-											occurredAt: parseDate(entry.occurredAt),
-										});
-										const readPhoto = Effect.fnUntraced(function* (hash: string, max: number) {
-											const blob = blobs.get(hash);
-											if (!blob || blob.size > max) {
-												return yield* invalid();
-											}
-											const data = Buffer.alloc(blob.size);
-											let offset = 0;
-											yield* Stream.runForEach(blob.stream, (chunk) =>
-												Effect.gen(function* () {
-													if (offset + chunk.length > data.length) {
-														return yield* invalid();
-													}
-													data.set(chunk, offset);
-													offset += chunk.length;
-													return yield* Effect.void;
-												}),
-											);
-											if (offset !== data.length || sha256Hex(data) !== hash) {
-												return yield* invalid();
-											}
-											return data.toString("base64");
-										});
-										for (const photo of photos) {
-											const original = yield* readPhoto(photo.original, 5242880);
-											const thumbnail = yield* readPhoto(photo.thumbnail, 262144);
-											const upload = { ...photo, original, thumbnail };
-											if (
-												!validPhoto(upload) ||
-												!(yield* applications.putPhoto(userId, upload, entry.id)).length
-											) {
-												return yield* invalid();
-											}
-										}
+									return data.toString("base64");
+								});
+								for (const photo of photos) {
+									const original = yield* readPhoto(photo.original, 5242880);
+									const thumbnail = yield* readPhoto(photo.thumbnail, 262144);
+									const upload = { ...photo, original, thumbnail };
+									if (
+										!validPhoto(upload) ||
+										!(yield* applications.putPhoto(userId, upload, entry.id)).length
+									) {
+										return yield* invalidTrackerRecord();
 									}
 								}
-								return yield* Effect.void;
 							}
-							let records: ArchiveRecords;
-							let events: ReadonlyArray<ArchiveEvent> = [];
-							switch (path) {
-								case "events.ndjson": {
-									events = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveEvent)(row.value),
-									);
-									records = emptyArchiveRecords(metadata);
-									break;
-								}
-								case "entities.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveUserEntity)(row.value),
-									);
-									records = emptyArchiveRecords(metadata, { entities: values });
-									break;
-								}
-								case "reminders.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveReminder)(row.value),
-									);
-									records = emptyArchiveRecords(metadata, { reminders: values });
-									break;
-								}
-								case "fold-values.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveFoldValue)(row.value),
-									);
-									return yield* restoreFoldValues(userId, runId, values, pluginIdByKey);
-								}
-								case "integrations.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveIntegration)(row.value),
-									);
-									records = emptyArchiveRecords(metadata, { integrations: values });
-									break;
-								}
-								case "relationships.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveRelationship)(row.value),
-									);
-									records = emptyArchiveRecords(metadata, { relationships: values });
-									break;
-								}
-								case "entity-dependencies.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveEntityDependency)(row.value),
-									);
-									records = emptyArchiveRecords(metadata, { entityDependencies: values });
-									break;
-								}
-								case "calendar-source-overrides.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveCalendarSourceOverride)(row.value),
-									);
-									records = emptyArchiveRecords(metadata, { calendarSourceOverrides: values });
-									break;
-								}
-								case "notification-subscriptions.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveNotificationSubscription)(row.value),
-									);
-									records = emptyArchiveRecords(metadata, { notificationSubscriptions: values });
-									break;
-								}
+						}
+						return yield* Effect.void;
+					}),
+				);
+				yield* forEachRecordPage(
+					runId,
+					"calendar-source-overrides.ndjson",
+					Effect.fnUntraced(function* (rows) {
+						for (const { value: override } of rows) {
+							const pluginId = yield* mappedPluginId(pluginIdByKey, override.pluginKey);
+							if (
+								pluginId === null ||
+								!definitions.calendarSources[
+									definitionKey("calendar-source", definitionOwner(pluginId), override.slug)
+								]
+							) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Backup references an unavailable calendar source",
+								);
 							}
-							const context = yield* buildBatchContext(
-								runId,
-								metadata,
-								records,
-								events,
-								pluginIdByKey,
-								definitions,
-								restoredMetadata.installationIdByKey,
+							yield* calendarSources.upsertOverride(
+								{ userId, pluginId, slug: override.slug },
+								override.isHidden,
 							);
-							return yield* restoreRecordBatch(
+						}
+						return yield* Effect.void;
+					}),
+				);
+				yield* forEachRecordPage(
+					runId,
+					"integrations.ndjson",
+					Effect.fnUntraced(function* (rows) {
+						const { rewriteProperties } = yield* resolveReferenceMappings(
+							runId,
+							rows.flatMap(({ value }) => references.integration(value)),
+							assetLocators,
+						);
+						for (const { value: integration } of rows) {
+							const plugin =
+								integration.packageKey === null ? undefined : manifests.get(integration.packageKey);
+							const settingsSchema = resolveIntegrationSettingsSchema(
+								integration,
+								plugin?.integrationProviders,
+							);
+							const pluginInstallationId =
+								integration.packageKey === null
+									? null
+									: restoredMetadata.installationIdByKey.get(integration.packageKey);
+							if (
+								!settingsSchema ||
+								pluginInstallationId === undefined ||
+								(integration.packageKey !== null && !plugin)
+							) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Backup integration mapping is invalid",
+								);
+							}
+							const providerSpecifics = yield* rewriteProperties(
+								integration.providerSpecifics,
+								settingsSchema,
+							);
+							yield* validateIntegrationSettings(integration, providerSpecifics, settingsSchema);
+							if (
+								isIntegrationSettingsTooLarge({
+									providerSpecifics,
+									name: integration.name,
+									provider: integration.provider,
+								})
+							) {
+								return yield* archiveError(
+									"invalid_entry",
+									`Backup integration settings exceed ${INTEGRATION_LIMITS.settingsBytes} UTF-8 bytes`,
+								);
+							}
+							yield* integrations.insertMany([
+								{
+									userId,
+									providerSpecifics,
+									id: yield* newUuid,
+									lot: integration.lot,
+									pluginInstallationId,
+									name: integration.name,
+									provider: integration.provider,
+									sourceKey: integration.sourceKey,
+									extraSettings: integration.extraSettings,
+									createdAt: parseDate(integration.createdAt),
+									updatedAt: parseDate(integration.updatedAt),
+									minimumProgress: integration.minimumProgress,
+									maximumProgress: integration.maximumProgress,
+									isDisabled: resolveRestoredIntegrationDisabled(integration, settingsSchema),
+									lastFinishedAt: integration.lastFinishedAt
+										? parseDate(integration.lastFinishedAt)
+										: null,
+									webhookToken:
+										pluginInstallationId === null || integration.lot === "sink"
+											? IntegrationWebhookToken.make(yield* newUuid)
+											: null,
+								},
+							]);
+						}
+						return yield* Effect.void;
+					}),
+				);
+				yield* forEachRecordPage(
+					runId,
+					"notification-subscriptions.ndjson",
+					Effect.fnUntraced(function* (rows) {
+						const { rewriteProperties } = yield* resolveReferenceMappings(
+							runId,
+							rows.flatMap(({ value }) => references.subscription(value)),
+							assetLocators,
+						);
+						for (const { value: subscription } of rows) {
+							const pluginId =
+								subscription.signalSchemaPluginKey === null
+									? null
+									: pluginIdByKey.get(subscription.signalSchemaPluginKey);
+							if (pluginId === undefined) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Backup subscription mapping is invalid",
+								);
+							}
+							const definition = schemas.signal(subscription);
+							if (!definition) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Backup references an unavailable notification subscription",
+								);
+							}
+							const metadataValue =
+								subscription.metadata && isJsonObject(subscription.metadata)
+									? yield* rewriteProperties(subscription.metadata, definition.propertiesSchema)
+									: subscription.metadata;
+							const restored = yield* automations.replaceNotificationSubscription({
 								userId,
-								records,
-								events,
-								assetLocators,
-								pluginIdByKey,
-								definitions,
-								context,
+								metadata: metadataValue,
+								signalSchemaPluginId: pluginId,
+								isActive: subscription.isActive,
+								signalSchemaSlug: SignalSchemaSlug.make(subscription.signalSchemaSlug),
+							});
+							if (!restored) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Backup target is missing a notification subscription",
+								);
+							}
+						}
+						return yield* Effect.void;
+					}),
+				);
+				yield* forEachRecordPage(
+					runId,
+					"reminders.ndjson",
+					Effect.fnUntraced(function* (rows) {
+						const { entityIdMap, reminderIds } = yield* resolveReferenceMappings(
+							runId,
+							rows.flatMap(({ value }) => references.reminder(value)),
+							assetLocators,
+						);
+						yield* admission.currentAccount(userId);
+						const reminderRows: Array<typeof reminder.$inferInsert> = [];
+						for (const { value: row, destinationId } of rows) {
+							const unfinished = row.state === "scheduled" || row.state === "processing";
+							const entityId = row.entityId === null ? null : entityIdMap.get(row.entityId);
+							const parentEntityId =
+								row.parentEntityId === null ? null : entityIdMap.get(row.parentEntityId);
+							if (entityId === undefined || parentEntityId === undefined) {
+								return yield* archiveError(
+									"invalid_entry",
+									"Backup reminder entity mapping is incomplete",
+								);
+							}
+							reminderRows.push({
+								userId,
+								entityId,
+								parentEntityId,
+								reason: row.reason,
+								message: row.message,
+								outcome: row.outcome,
+								entityTitle: row.entityTitle,
+								createdAt: parseDate(row.createdAt),
+								updatedAt: parseDate(row.updatedAt),
+								timezone: unfinished ? null : row.timezone,
+								state: unfinished ? "needs-scheduling" : row.state,
+								settledAt: row.settledAt === null ? null : parseDate(row.settledAt),
+								dueAt: unfinished || row.dueAt === null ? null : parseDate(row.dueAt),
+								processingAt: row.processingAt === null ? null : parseDate(row.processingAt),
+								replacementId:
+									row.replacementId === null ? null : reminderIds.get(row.replacementId),
+								id:
+									destinationId ??
+									(yield* archiveError("invalid_entry", "Backup reminder mapping is incomplete")),
+								originalSchedule: unfinished
+									? {
+											dueAt: row.dueAt,
+											timezone: row.timezone,
+											date: row.originalSchedule?.date ?? null,
+											mayHaveSent:
+												row.state === "processing" || row.originalSchedule?.mayHaveSent === true,
+										}
+									: row.originalSchedule,
+							});
+						}
+						yield* reminders.insertMany(reminderRows);
+						return yield* Effect.void;
+					}),
+				);
+				yield* forEachRecordPage(
+					runId,
+					"fold-values.ndjson",
+					Effect.fnUntraced(function* (rows) {
+						yield* restoreFoldValues(
+							userId,
+							runId,
+							rows.map(({ value }) => value),
+							pluginIdByKey,
+						);
+					}),
+				);
+				yield* forEachRecordPage(
+					runId,
+					"shared-pages.ndjson",
+					Effect.fnUntraced(function* (rows) {
+						for (const {
+							value: { draft, plugins: named },
+						} of rows) {
+							const draftMappings = new Map(
+								yield* staging.resolveMappings(runId, "entity", [...draftReferences(draft)]),
 							);
-						}),
-					);
-				}
+							for (const [archived, key] of Object.entries(named)) {
+								const pluginId = pluginIdByKey.get(key);
+								if (pluginId !== undefined) {
+									draftMappings.set(archived, pluginId);
+								}
+							}
+							yield* publishing.create(
+								userId,
+								yield* newUuid,
+								yield* remapDraft(draft, draftMappings, (photo) => {
+									const restored = assetLocators.get(managedAssetLocatorKey(photo));
+									return restored && restored.type !== "remote" ? restored : null;
+								}),
+							);
+						}
+					}),
+				);
 				yield* groups
 					.validateHistorical(
 						userId,
@@ -3161,7 +2694,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				return yield* Effect.void;
 			});
 
-			return { preflight, stageArchive, restoreArchive, preflightArchive, assertRequiredPlugins };
+			return { stageArchive, restoreArchive, preflightArchive, assertRequiredPlugins };
 		}),
 	},
 ) {

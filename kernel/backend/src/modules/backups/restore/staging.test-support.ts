@@ -10,8 +10,8 @@ import * as tables from "#schema/tables/backups";
 
 import { archiveFixtureMetadata } from "../archive/archive.test-support";
 import { archiveError } from "../archive/error";
-import type { ArchiveEvent, ArchiveRecords } from "../archive/schemas";
-import type { ArchiveSectionReader, ArchiveSections } from "../archive/sections";
+import type { ArchiveEvent, ArchiveRecords, ArchiveRequiredPlugin } from "../archive/schemas";
+import type { ArchiveMetadata, ArchiveSectionReader, ArchiveSections } from "../archive/sections";
 import { BACKUP_STAGE_BATCH_SIZE, BackupStaging } from "../staging";
 import { BackupRestoreWriter } from "./writer";
 
@@ -220,13 +220,17 @@ export const memoryStagingLayer = Layer.mergeAll(
 	Layer.succeed(FixtureStagingUsesDatabase, false),
 );
 
-export const restoreFixtureRecords = (
+const withStagedFixture = <E, R>(
 	userId: UserId,
 	records: ArchiveRecords,
-	assetLocators: ReadonlyMap<string, AssetLocator>,
 	eventReader: ArchiveSectionReader<ArchiveEvent>,
 	pluginIds: ReadonlyMap<string, string>,
 	definitions: Parameters<BackupRestoreWriter["Service"]["stageArchive"]>[4],
+	use: (
+		writer: BackupRestoreWriter["Service"],
+		runId: BackupRunId,
+		metadata: ArchiveMetadata,
+	) => Effect.Effect<void, E, R>,
 	sharedPages?: ArchiveSections["shared-pages.ndjson"],
 ) =>
 	Effect.scoped(
@@ -263,8 +267,49 @@ export const restoreFixtureRecords = (
 				pluginIds,
 				definitions,
 			);
-			yield* session.transaction(
-				writer.restoreArchive(userId, runId, metadata, pluginIds, definitions, assetLocators),
-			);
+			yield* use(writer, runId, metadata);
 		}),
+	);
+
+export const preflightFixtureRecords = (
+	userId: UserId,
+	records: ArchiveRecords,
+	eventReader: ArchiveSectionReader<ArchiveEvent>,
+	pluginIds: ReadonlyMap<string, string>,
+	definitions: Parameters<BackupRestoreWriter["Service"]["stageArchive"]>[4],
+	required: ReadonlyArray<ArchiveRequiredPlugin>,
+) =>
+	withStagedFixture(
+		userId,
+		records,
+		eventReader,
+		pluginIds,
+		definitions,
+		(writer, runId, metadata) =>
+			writer.preflightArchive(runId, metadata, pluginIds, definitions, required),
+	);
+
+export const restoreFixtureRecords = (
+	userId: UserId,
+	records: ArchiveRecords,
+	assetLocators: ReadonlyMap<string, AssetLocator>,
+	eventReader: ArchiveSectionReader<ArchiveEvent>,
+	pluginIds: ReadonlyMap<string, string>,
+	definitions: Parameters<BackupRestoreWriter["Service"]["stageArchive"]>[4],
+	sharedPages?: ArchiveSections["shared-pages.ndjson"],
+) =>
+	withStagedFixture(
+		userId,
+		records,
+		eventReader,
+		pluginIds,
+		definitions,
+		(writer, runId, metadata) =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				yield* session.transaction(
+					writer.restoreArchive(userId, runId, metadata, pluginIds, definitions, assetLocators),
+				);
+			}),
+		sharedPages,
 	);

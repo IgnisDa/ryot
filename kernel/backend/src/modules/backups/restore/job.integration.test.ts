@@ -29,7 +29,7 @@ import { BackupsRepository } from "../runs/repository";
 import { BackupAccountCleanliness } from "./account-cleanliness";
 import { BackupRestoreError, RestoreBackupOperations, RestoreBackupOperationsLive } from "./job";
 import { memoryStagingLayer } from "./staging.test-support";
-import { BackupRestoreWriter, preflightProvenance, resolveRequiredPluginIds } from "./writer";
+import { BackupRestoreWriter, resolveRequiredPluginIds } from "./writer";
 
 const localTempDir = "/tmp/ryot-backup-restore-tests";
 const EMPTY_SHA256 = new CryptoHasher("sha256").digest("hex");
@@ -119,7 +119,6 @@ const makeLayer = (
 							}),
 							mockRepository(input.repository ?? {}),
 							mockWriter({
-								preflight: preflightProvenance,
 								stageArchive: () => Effect.void,
 								restoreArchive: () => Effect.void,
 								preflightArchive: () => Effect.void,

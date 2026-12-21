@@ -404,7 +404,7 @@ export const ArchiveEntityDependency = archiveRecordRow(
 export type ArchiveEntityDependency = typeof ArchiveEntityDependency.Type;
 export type ArchiveEntitySnapshot = Extract<ArchiveEntityDependency, { readonly kind: "snapshot" }>;
 
-export const ArchiveRelationship = archiveRecordRow(
+const ArchiveRelationship = archiveRecordRow(
 	decodeDataRelationshipRecord,
 	["restore", "identityKey", "sourceEntityKey", "targetEntityKey", "relationshipSchema"],
 	(row) => {
@@ -505,21 +505,21 @@ export const ArchiveEvent = archiveRecordRow(
 );
 export type ArchiveEvent = typeof ArchiveEvent.Type;
 
-export const ArchiveFoldValue = strictStruct({
+const ArchiveFoldValue = strictStruct({
 	value: JsonValue,
 	entityId: Schema.String,
 	pluginKey: Schema.String,
 });
 export type ArchiveFoldValue = typeof ArchiveFoldValue.Type;
 
-export const ArchiveCalendarSourceOverride = strictStruct({
+const ArchiveCalendarSourceOverride = strictStruct({
 	slug: Schema.String,
 	isHidden: Schema.Boolean,
 	pluginKey: Schema.String,
 });
 export type ArchiveCalendarSourceOverride = typeof ArchiveCalendarSourceOverride.Type;
 
-export const ArchiveIntegration = strictStruct({
+const ArchiveIntegration = strictStruct({
 	id: Schema.String,
 	provider: Schema.String,
 	isDisabled: Schema.Boolean,
@@ -545,7 +545,7 @@ export const ArchiveIntegration = strictStruct({
 );
 export type ArchiveIntegration = typeof ArchiveIntegration.Type;
 
-export const ArchiveNotificationSubscription = strictStruct({
+const ArchiveNotificationSubscription = strictStruct({
 	isActive: Schema.Boolean,
 	signalSchemaSlug: Schema.String,
 	metadata: Schema.NullOr(JsonValue),
@@ -553,7 +553,7 @@ export const ArchiveNotificationSubscription = strictStruct({
 });
 export type ArchiveNotificationSubscription = typeof ArchiveNotificationSubscription.Type;
 
-export const ArchiveReminder = strictStruct({
+const ArchiveReminder = strictStruct({
 	state: ReminderState,
 	id: Schema.NonEmptyString,
 	entityTitle: Schema.String,
@@ -599,13 +599,13 @@ export const ArchiveReminder = strictStruct({
 export type ArchiveReminder = typeof ArchiveReminder.Type;
 
 /** A page as its owner last edited it. Its photos and plugins are named as the archive names them. */
-export const ArchiveSharedPage = strictStruct({
+const ArchiveSharedPage = strictStruct({
 	draft: PageDraft,
 	id: Schema.NonEmptyString,
 	plugins: Schema.Record(Schema.String, Schema.NonEmptyString),
 });
 
-export const ArchiveTrackerRecord = Schema.Union([
+const ArchiveTrackerRecord = Schema.Union([
 	strictStruct({ kind: Schema.Literal("definition"), ...TrackerDefinition.fields }),
 	strictStruct({ kind: Schema.Literal("item"), ...TrackerItem.fields }),
 	strictStruct({

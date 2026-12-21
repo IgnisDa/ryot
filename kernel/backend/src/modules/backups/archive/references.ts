@@ -30,7 +30,9 @@ const requiredArchiveReference = (
 	kind: "asset" | "entity" | "relationship",
 ) => requiredReference(mapping, id, kind).pipe(Effect.mapError(archiveReferenceError));
 
-export const collectReferencedPluginKeys = (records: ArchiveRecords) => {
+export const collectMetadataPluginKeys = (
+	records: Pick<ArchiveRecords, "installations" | "privatePlugins">,
+) => {
 	const referenced = new Set<string>();
 	const add = (key: null | string) => {
 		if (key !== null) {
@@ -62,6 +64,16 @@ export const collectReferencedPluginKeys = (records: ArchiveRecords) => {
 	for (const installation of records.installations) {
 		add(installation.packageKey);
 	}
+	return referenced;
+};
+
+export const collectReferencedPluginKeys = (records: ArchiveRecords) => {
+	const referenced = collectMetadataPluginKeys(records);
+	const add = (key: null | string) => {
+		if (key !== null) {
+			referenced.add(key);
+		}
+	};
 	for (const integration of records.integrations) {
 		add(integration.packageKey);
 	}

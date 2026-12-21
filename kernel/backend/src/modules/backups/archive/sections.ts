@@ -21,6 +21,9 @@ export type StreamedSectionPath = (typeof STREAMED_SECTION_PATHS)[number];
 
 export type ArchiveMetadata = Pick<ArchiveRecords, "profile" | "installations" | "privatePlugins">;
 
+export type ArchiveSectionRecord<P extends StreamedSectionPath> =
+	(typeof ARCHIVE_CODECS)[P]["Type"];
+
 export type ArchiveSections = {
 	readonly [P in StreamedSectionPath]: ArchiveSectionReader<ArchiveSectionRecord<P>>;
 };
@@ -38,5 +41,3 @@ export type ArchiveSectionInput = {
 	readonly path: StreamedSectionPath;
 	readonly chunks: Iterable<Uint8Array> | AsyncIterable<Uint8Array>;
 };
-
-type ArchiveSectionRecord<P extends StreamedSectionPath> = (typeof ARCHIVE_CODECS)[P]["Type"];
