@@ -1,4 +1,3 @@
-import type { SetupChange } from "@ryot-io/contract/modules/applications/changes";
 import type {
 	AppDirectory,
 	AppProfile,
@@ -13,7 +12,7 @@ import type {
 import type { Message } from "@ryot-io/i18n/message";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createRyotHostMutation, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Dialog,
@@ -29,8 +28,7 @@ import { Effect } from "effect";
 import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import { ApplicationsApi } from "#/api/applications";
-import type { AuthenticatedApiError } from "#/api/authenticated";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
 import { offerSetupChange } from "#/modules/setup-changes/service";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 import { TrackerFormPreview } from "#/modules/trackers/review";
@@ -39,26 +37,15 @@ import { type TrackerEditFailure, trackerEditFailure } from "#/modules/trackers/
 import { AppSettingsFields } from "./manager-editor";
 import { readTemplateFile, type TemplateFileFailure } from "./template-install-file";
 
-const previewTemplateMutation = createRyotHostMutation<
-	TemplatePlan,
-	TemplateReview,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, hostServices }) =>
+const previewTemplateMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<TemplatePlan>) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.previewTemplate(hostServices.scope, { payload: input }),
-	{ hostServices: KernelHostServices },
 );
 
-const applyTemplateMutation = createRyotHostMutation<
-	TemplateApproval,
-	{ readonly id: string; readonly change: null | SetupChange },
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+const applyTemplateMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<TemplateApproval>) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.applyTemplate(hostServices.scope, { payload: input })
@@ -66,7 +53,6 @@ const applyTemplateMutation = createRyotHostMutation<
 				Effect.ensuring(client.mutationCompleted.refresh),
 				Effect.tap(({ change }) => offerSetupChange(hostServices, change)),
 			),
-	{ hostServices: KernelHostServices },
 );
 
 const NEW_APP = ":new";

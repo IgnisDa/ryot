@@ -1,8 +1,6 @@
-import type { BackupRunIdResponse } from "@ryot-io/contract/modules/backups/schemas";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
-	createRyotHostMutation,
 	createRyotQuery,
 	paginationItems,
 	useNow,
@@ -25,9 +23,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
 import { BackupsApi } from "#/api/backups";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
 import { useTrackEvent } from "#/modules/analytics/provider";
 import { AuthService } from "#/modules/auth/service";
 import {
@@ -61,32 +58,19 @@ const backupRunsQuery = createRyotQuery<string | undefined, BackupRunsPage>(
 		client.data.query(backupRunsRecipe, {}, { pages: { runs: { after, limit: PAGE_SIZE } } }),
 );
 
-const createBackupMutation = createRyotHostMutation<
-	void,
-	BackupRunIdResponse,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ client, hostServices }) =>
-		hostServices.runtime
-			.runSync(BackupsApi)
-			.createExport(hostServices.scope)
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
+const createBackupMutation = defineKernelMutation(({ client, hostServices }) =>
+	hostServices.runtime
+		.runSync(BackupsApi)
+		.createExport(hostServices.scope)
+		.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
-const deleteBackupMutation = createRyotHostMutation<
-	BackupRunItem,
-	BackupRunIdResponse,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+const deleteBackupMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<BackupRunItem>) =>
 		hostServices.runtime
 			.runSync(BackupsApi)
 			.deleteRun(hostServices.scope, { params: { id: input.id } })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
 export const Route = createFileRoute("/_authenticated/settings/backups")({

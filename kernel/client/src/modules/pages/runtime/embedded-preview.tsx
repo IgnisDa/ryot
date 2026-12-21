@@ -1,7 +1,4 @@
-import type {
-	PluginDraftClientPageTarget,
-	PreparedClientPage,
-} from "@ryot-io/contract/modules/pages/schemas";
+import type { PluginDraftClientPageTarget } from "@ryot-io/contract/modules/pages/schemas";
 import type {
 	PluginCaptureLayout,
 	PluginDraftIdentity,
@@ -9,16 +6,15 @@ import type {
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createRyotHostQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { SegmentedControl, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { useRouteContext, useRouterState } from "@tanstack/react-router";
 import clsx from "clsx";
 import { useMemo, useRef, useState } from "react";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
 import { PagesApi } from "#/api/pages";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelQuery, type KernelOperationContext } from "#/host-services";
 import { useEntitlement } from "#/modules/entitlements/context";
 import { historyEntry } from "#/modules/navigation/history-entry";
 import type { PreviewCapture } from "#/modules/pages/capture/service";
@@ -32,17 +28,12 @@ import {
 
 type PreviewTarget = typeof PluginDraftClientPageTarget.Type;
 
-const previewQuery = createRyotHostQuery<
-	PreviewTarget,
-	PreparedClientPage,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, hostServices }) =>
+const previewQuery = defineKernelQuery(
+	({ input, hostServices }: KernelOperationContext<PreviewTarget>) =>
 		hostServices.runtime
 			.runSync(PagesApi)
 			.prepare(hostServices.scope, { payload: { target: input } }),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
 /** A built plugin draft from its root route. */

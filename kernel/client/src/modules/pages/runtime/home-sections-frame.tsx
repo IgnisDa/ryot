@@ -1,15 +1,13 @@
-import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createRyotHostQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { useRouteContext, useRouterState } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
 import { PagesApi } from "#/api/pages";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelQuery } from "#/host-services";
 import { historyEntry } from "#/modules/navigation/history-entry";
 import { PageDocumentHost } from "#/modules/pages/runtime/page-document-host";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
@@ -18,17 +16,12 @@ import {
 	useShellChrome,
 } from "#/modules/shell/authenticated-shell-context";
 
-const homeSectionsQuery = createRyotHostQuery<
-	void,
-	PreparedClientPage,
-	KernelHostServices,
-	AuthenticatedApiError
->(
+const homeSectionsQuery = defineKernelQuery(
 	({ hostServices }) =>
 		hostServices.runtime
 			.runSync(PagesApi)
 			.prepare(hostServices.scope, { payload: { target: { kind: "home" } } }),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
 export function HomeSectionsFrame(props: { readonly compact: boolean }) {

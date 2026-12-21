@@ -1,4 +1,4 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import type { ContractPayload } from "@ryot-io/contract/client";
 import {
 	MANAGED_ASSET_RESOLUTION_MAX_ASSETS,
 	type ManagedAssetLocator,
@@ -14,23 +14,23 @@ import {
 import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
 import type { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Array as Arr, Effect } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { PublishingApi } from "#/api/publishing";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelHostServices,
+	type KernelOperationContext,
+} from "#/host-services";
 import { ManagedAssetsService } from "#/modules/assets/managed-assets";
 import { Uploads } from "#/modules/assets/uploads";
 import { shareOrCopy } from "#/modules/device/share";
 import { ExternalLinks } from "#/modules/external-links/service";
 
-const host = { hostServices: KernelHostServices };
 const api = ({ runtime }: KernelHostServices) => runtime.runSync(PublishingApi);
 
-type Success<
-	Endpoint extends "page" | "save" | "link" | "pages" | "start" | "sources" | "preview",
-> = ContractSuccess<"publishing", Endpoint>;
 type Payload<
 	Endpoint extends
 		| "save"
@@ -63,38 +63,21 @@ export const sharingMessage = (error: unknown): Message => {
 	return kernelMessage("client.shared-pages.failed");
 };
 
-export const pagesQuery = createRyotHostQuery<
-	void,
-	{ readonly origin: string; readonly pages: Success<"pages"> },
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ hostServices: h }) =>
-		Effect.map(api(h).pages(h.scope), (pages) => ({ pages, origin: h.scope.serverUrl })),
-	host,
+export const pagesQuery = defineKernelQuery(({ hostServices: h }) =>
+	Effect.map(api(h).pages(h.scope), (pages) => ({ pages, origin: h.scope.serverUrl })),
 );
 
-export const pageQuery = createRyotHostQuery<
-	string,
-	Success<"page">,
-	KernelHostServices,
-	AuthenticatedApiError
->(({ input, hostServices: h }) => api(h).page(h.scope, input), { ...host, cancelOnUnmount: true });
+export const pageQuery = defineKernelQuery(
+	({ input, hostServices: h }: KernelOperationContext<string>) => api(h).page(h.scope, input),
+	{ cancelOnUnmount: true },
+);
 
 /** Reads the page again after it changed somewhere else. */
-export const reloadPageMutation = createRyotHostMutation<
-	string,
-	Success<"page">,
-	KernelHostServices,
-	AuthenticatedApiError
->(({ input, hostServices: h }) => api(h).page(h.scope, input), host);
+export const reloadPageMutation = defineKernelMutation(
+	({ input, hostServices: h }: KernelOperationContext<string>) => api(h).page(h.scope, input),
+);
 
-export const sourcesQuery = createRyotHostQuery<
-	void,
-	Success<"sources">,
-	KernelHostServices,
-	AuthenticatedApiError
->(({ hostServices: h }) => api(h).sources(h.scope), host);
+export const sourcesQuery = defineKernelQuery(({ hostServices: h }) => api(h).sources(h.scope));
 
 type PreviewImage = PreviewContent["cover"];
 const managed = (image: PreviewImage): readonly ManagedAssetLocator[] =>
@@ -136,62 +119,55 @@ const withImages = (
 };
 
 /** The page as visitors would see it now, with what each section could also show. */
-export const previewQuery = createRyotHostQuery<
-	PageDraft,
-	Omit<Success<"preview">, "content"> & { readonly content: PublishedContent },
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input: draft, hostServices: h }) =>
+export const previewQuery = defineKernelQuery(
+	({ input: draft, hostServices: h }: KernelOperationContext<PageDraft>) =>
 		Effect.flatMap(api(h).preview(h.scope, { draft }), (preview) =>
 			Effect.map(withImages(h, preview.content), (content) => ({ ...preview, content })),
 		),
-	{ ...host, cancelOnUnmount: true },
+	{ cancelOnUnmount: true },
 );
 
-export const startMutation = createRyotHostMutation<
-	Payload<"start">,
-	Success<"start">,
-	KernelHostServices,
-	AuthenticatedApiError
->(({ input, hostServices: h }) => api(h).start(h.scope, input), host);
+export const startMutation = defineKernelMutation(
+	({ input, hostServices: h }: KernelOperationContext<Payload<"start">>) =>
+		api(h).start(h.scope, input),
+);
 
 /** Saving leaves the lists of pages as they are, so typing never reloads them. */
-export const saveMutation = createRyotHostMutation<
-	Payload<"save">,
-	Success<"save">,
-	KernelHostServices,
-	AuthenticatedApiError
->(({ input, hostServices: h }) => api(h).save(h.scope, input), host);
+export const saveMutation = defineKernelMutation(
+	({ input, hostServices: h }: KernelOperationContext<Payload<"save">>) =>
+		api(h).save(h.scope, input),
+);
 
 type PublishProgressListener = (progress: {
 	readonly done: number;
 	readonly total: number;
 }) => void;
 
-export const publishMutation = createRyotHostMutation<
-	Payload<"publish"> & { readonly onProgress?: PublishProgressListener },
-	void,
-	KernelHostServices,
-	AuthenticatedApiError
->(({ client, hostServices: h, input: { onProgress, ...input } }) => {
-	const step = (): Effect.Effect<void, AuthenticatedApiError> =>
-		Effect.flatMap(api(h).publish(h.scope, input), (progress) => {
-			if (progress.state === "published") {
-				return Effect.void;
-			}
-			onProgress?.(progress);
-			return step();
-		});
-	return Effect.tap(step(), () => client.mutationCompleted.refresh);
-}, host);
+export const publishMutation = defineKernelMutation(
+	({
+		client,
+		hostServices: h,
+		input: { onProgress, ...input },
+	}: KernelOperationContext<
+		Payload<"publish"> & { readonly onProgress?: PublishProgressListener }
+	>) => {
+		const step = (): Effect.Effect<void, AuthenticatedApiError> =>
+			Effect.flatMap(api(h).publish(h.scope, input), (progress) => {
+				if (progress.state === "published") {
+					return Effect.void;
+				}
+				onProgress?.(progress);
+				return step();
+			});
+		return Effect.tap(step(), () => client.mutationCompleted.refresh);
+	},
+);
 
-export const linkQuery = createRyotHostQuery<
-	Payload<"link">,
-	Success<"link">,
-	KernelHostServices,
-	AuthenticatedApiError
->(({ input, hostServices: h }) => api(h).link(h.scope, input), { ...host, cancelOnUnmount: true });
+export const linkQuery = defineKernelQuery(
+	({ input, hostServices: h }: KernelOperationContext<Payload<"link">>) =>
+		api(h).link(h.scope, input),
+	{ cancelOnUnmount: true },
+);
 
 const changeMutation = <Input, Data>(
 	run: (
@@ -200,10 +176,8 @@ const changeMutation = <Input, Data>(
 		input: Input,
 	) => Effect.Effect<Data, AuthenticatedApiError>,
 ) =>
-	createRyotHostMutation<Input, Data, KernelHostServices, AuthenticatedApiError>(
-		({ input, client, hostServices: h }) =>
-			Effect.tap(run(api(h), h.scope, input), () => client.mutationCompleted.refresh),
-		host,
+	defineKernelMutation(({ input, client, hostServices: h }: KernelOperationContext<Input>) =>
+		Effect.tap(run(api(h), h.scope, input), () => client.mutationCompleted.refresh),
 	);
 
 export const audienceMutation = changeMutation((service, scope, input: Payload<"audience">) =>
@@ -228,13 +202,8 @@ export const createPageMutation = changeMutation((service, scope, input: Payload
 	service.save(scope, input),
 );
 
-export const uploadPhotoMutation = createRyotHostMutation<
-	File,
-	ManagedAssetLocator,
-	KernelHostServices,
-	Error
->(
-	({ input: file, hostServices: { scope, runtime } }) =>
+export const uploadPhotoMutation = defineKernelMutation(
+	({ input: file, hostServices: { scope, runtime } }: KernelOperationContext<File>) =>
 		Effect.map(
 			runtime
 				.runSync(Uploads)
@@ -246,7 +215,6 @@ export const uploadPhotoMutation = createRyotHostMutation<
 				}),
 			({ asset }) => asset,
 		),
-	host,
 );
 
 type LinkedPage = { readonly origin: string; readonly page: SharedPageSummary };
@@ -259,21 +227,14 @@ const pageUrl = (h: KernelHostServices, { page, origin }: LinkedPage) => {
 		: Effect.map(api(h).link(h.scope, { page: page.page, link: link?.id ?? "" }), ({ url }) => url);
 };
 
-export const openPageMutation = createRyotHostMutation<LinkedPage, void, KernelHostServices, Error>(
-	({ input, hostServices: h }) =>
+export const openPageMutation = defineKernelMutation(
+	({ input, hostServices: h }: KernelOperationContext<LinkedPage>) =>
 		Effect.flatMap(pageUrl(h, input), (url) =>
 			Effect.asVoid(h.runtime.runSync(ExternalLinks).open({ url })),
 		),
-	host,
 );
 
-export const copyPageLinkMutation = createRyotHostMutation<
-	LinkedPage,
-	void,
-	KernelHostServices,
-	Error
->(
-	({ input, hostServices: h }) =>
+export const copyPageLinkMutation = defineKernelMutation(
+	({ input, hostServices: h }: KernelOperationContext<LinkedPage>) =>
 		Effect.flatMap(pageUrl(h, input), (url) => shareOrCopy({ url, title: input.page.title })),
-	host,
 );

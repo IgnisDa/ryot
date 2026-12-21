@@ -3,13 +3,7 @@ import type { TwoFactorStatus } from "@ryot-io/contract/modules/account/schemas"
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { RyotClientError } from "@ryot-io/plugin-client-sdk";
-import {
-	createRyotHostMutation,
-	createRyotHostQuery,
-	createRyotQuery,
-	useRyotMutation,
-	useRyotQuery,
-} from "@ryot-io/plugin-client-sdk/react";
+import { createRyotQuery, useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Button, buttonClassName, Dialog, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
@@ -19,15 +13,17 @@ import { Effect, Fiber } from "effect";
 import { useState } from "react";
 
 import { AccountApi } from "#/api/account";
-import type { AuthenticatedApiError } from "#/api/authenticated";
 import { PublicApi } from "#/api/public";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 import { UsageSettings } from "#/modules/analytics/provider";
 import { deriveAuthMethods } from "#/modules/auth/config";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
 import { RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
-import { AuthService, type SettledAuthSession } from "#/modules/auth/service";
-import type { OAuthTokenError } from "#/modules/auth/token-service";
+import { AuthService } from "#/modules/auth/service";
 import { useIsDemoSession } from "#/modules/demo-protection";
 import { ExternalLinks } from "#/modules/external-links/service";
 import { AccountPasskeys } from "#/modules/settings/account-passkeys";
@@ -40,13 +36,11 @@ export const Route = createFileRoute("/_authenticated/settings/account")({
 	component: AccountRoute,
 });
 
-const accountIdentityQuery = createRyotHostQuery<void, SettledAuthSession, KernelHostServices>(
-	({ hostServices }) =>
-		hostServices.runtime
-			.runSync(AuthService)
-			.settledSession(hostServices.scope.serverUrl)
-			.pipe(Effect.mapError(() => new RyotClientError({ reason: "transport" }))),
-	{ hostServices: KernelHostServices },
+const accountIdentityQuery = defineKernelQuery(({ hostServices }) =>
+	hostServices.runtime
+		.runSync(AuthService)
+		.settledSession(hostServices.scope.serverUrl)
+		.pipe(Effect.mapError(() => new RyotClientError({ reason: "transport" }))),
 );
 
 const twoFactorStatusQuery = createRyotQuery<void, TwoFactorStatus>(
@@ -54,51 +48,37 @@ const twoFactorStatusQuery = createRyotQuery<void, TwoFactorStatus>(
 	{ cancelOnUnmount: true },
 );
 
-const passkeyCountQuery = createRyotHostQuery<void, null | number, KernelHostServices>(
-	({ client, hostServices }) =>
-		hostServices.runtime
-			.runSync(PublicApi)
-			.getSystemConfig(hostServices.scope.serverUrl)
-			.pipe(
-				Effect.mapError(() => new RyotClientError({ reason: "transport" })),
-				Effect.flatMap((config) =>
-					deriveAuthMethods(config).passkeys
-						? client.data.query(passkeyCountRecipe, {})
-						: Effect.succeed(null),
-				),
+const passkeyCountQuery = defineKernelQuery(({ client, hostServices }) =>
+	hostServices.runtime
+		.runSync(PublicApi)
+		.getSystemConfig(hostServices.scope.serverUrl)
+		.pipe(
+			Effect.mapError(() => new RyotClientError({ reason: "transport" })),
+			Effect.flatMap((config) =>
+				deriveAuthMethods(config).passkeys
+					? client.data.query(passkeyCountRecipe, {})
+					: Effect.succeed(null),
 			),
-	{ hostServices: KernelHostServices },
+		),
 );
 
-const refreshAvatarMutation = createRyotHostMutation<
-	void,
-	void,
-	KernelHostServices,
-	OAuthTokenError | AuthenticatedApiError
->(
-	({ client, hostServices }) =>
-		hostServices.runtime
-			.runSync(AccountApi)
-			.refreshAvatar(hostServices.scope)
-			.pipe(
-				Effect.flatMap(() =>
-					hostServices.runtime
-						.runSync(AuthService)
-						.settledSession(hostServices.scope.serverUrl, true),
-				),
-				Effect.tap(() => client.mutationCompleted.refresh),
-				Effect.as(undefined),
+const refreshAvatarMutation = defineKernelMutation(({ client, hostServices }) =>
+	hostServices.runtime
+		.runSync(AccountApi)
+		.refreshAvatar(hostServices.scope)
+		.pipe(
+			Effect.flatMap(() =>
+				hostServices.runtime
+					.runSync(AuthService)
+					.settledSession(hostServices.scope.serverUrl, true),
 			),
-	{ hostServices: KernelHostServices },
+			Effect.tap(() => client.mutationCompleted.refresh),
+			Effect.as(undefined),
+		),
 );
 
-const renameMutation = createRyotHostMutation<
-	string,
-	void,
-	KernelHostServices,
-	OAuthTokenError | AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+const renameMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<string>) =>
 		hostServices.runtime
 			.runSync(AccountApi)
 			.rename(hostServices.scope, { payload: { name: input } })
@@ -111,25 +91,16 @@ const renameMutation = createRyotHostMutation<
 				Effect.tap(() => client.mutationCompleted.refresh),
 				Effect.as(undefined),
 			),
-	{ hostServices: KernelHostServices },
 );
 
-const signOutMutation = createRyotHostMutation<void, boolean, KernelHostServices, OAuthTokenError>(
-	({ hostServices: { scope, runtime } }) => {
-		const signOut = Effect.flatMap(AuthService, (auth) => auth.signOut(scope.serverUrl));
-		return Fiber.join(runtime.runFork(signOut));
-	},
-	{ hostServices: KernelHostServices },
-);
+const signOutMutation = defineKernelMutation(({ hostServices: { scope, runtime } }) => {
+	const signOut = Effect.flatMap(AuthService, (auth) => auth.signOut(scope.serverUrl));
+	return Fiber.join(runtime.runFork(signOut));
+});
 
 type Deletion = ContractSuccess<"account", "selfDeletion">;
-const deletionMutation = createRyotHostMutation<
-	boolean,
-	Deletion,
-	KernelHostServices,
-	OAuthTokenError | AuthenticatedApiError
->(
-	({ input, hostServices }) =>
+const deletionMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<boolean>) =>
 		hostServices.runtime
 			.runSync(AccountApi)
 			.selfDeletion(hostServices.scope, input)
@@ -140,7 +111,6 @@ const deletionMutation = createRyotHostMutation<
 						: Effect.void,
 				),
 			),
-	{ hostServices: KernelHostServices },
 );
 
 function AccountRoute() {

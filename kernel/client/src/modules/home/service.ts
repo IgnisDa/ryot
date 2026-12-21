@@ -1,11 +1,8 @@
 import { SubmissionExpired } from "@ryot-io/contract/errors";
 import {
-	type ApplicationActionOptions,
 	type ApplicationActionReference,
 	ApplicationActionUnavailable,
 	ApplicationConflict,
-	type ApplicationHome,
-	type ApplicationHomeState,
 	type ApplicationShortcut,
 	type InvokeApplicationAction,
 	type ReplaceApplicationHome,
@@ -13,18 +10,18 @@ import {
 import { TrackerPhotos } from "@ryot-io/contract/modules/applications/trackers";
 import { PluginOperationRejected } from "@ryot-io/contract/modules/plugins/schemas";
 import type { Message } from "@ryot-io/i18n/message";
-import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Cause, Effect, Exit, Schema } from "effect";
 
 import { ApplicationsApi } from "#/api/applications";
 import { AuthenticatedApiError, isDemoOperationProtectedError } from "#/api/authenticated";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 import { demoProtectionMessage } from "#/modules/demo-protection";
 import { offerSetupChange } from "#/modules/setup-changes/service";
 import { type ActionDraft, ClientStorage } from "#/persistence/storage";
-
-type Home = typeof ApplicationHome.Type;
-type ActionOptions = typeof ApplicationActionOptions.Type;
 
 class HomeLoadError extends Schema.TaggedError<HomeLoadError, { readonly brand: unique symbol }>()(
 	"HomeLoadError",
@@ -41,22 +38,17 @@ export const sameAction = (left: ApplicationActionReference, right: ApplicationA
 	left.installationId === right.installationId &&
 	left.operationSlug === right.operationSlug;
 
-export const homeQuery = createRyotHostQuery<void, Home, KernelHostServices, HomeLoadError>(
+export const homeQuery = defineKernelQuery(
 	({ hostServices }) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.get(hostServices.scope)
 			.pipe(Effect.mapError((cause) => new HomeLoadError({ cause }))),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
-export const actionOptionsQuery = createRyotHostQuery<
-	ApplicationActionReference,
-	null | ActionOptions,
-	KernelHostServices,
-	HomeLoadError
->(
-	({ input, hostServices }) =>
+export const actionOptionsQuery = defineKernelQuery(
+	({ input, hostServices }: KernelOperationContext<ApplicationActionReference>) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.actionOptions(hostServices.scope, { query: input })
@@ -64,7 +56,7 @@ export const actionOptionsQuery = createRyotHostQuery<
 				Effect.catchIf(isUnavailable, () => Effect.succeed(null)),
 				Effect.mapError((cause) => new HomeLoadError({ cause })),
 			),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
 export type JournalPhoto = {
@@ -78,13 +70,8 @@ export type JournalPhoto = {
 
 const isPhotos = Schema.is(TrackerPhotos);
 
-export const photoJournalQuery = createRyotHostQuery<
-	readonly string[],
-	readonly JournalPhoto[],
-	KernelHostServices,
-	HomeLoadError
->(
-	({ input, hostServices }) =>
+export const photoJournalQuery = defineKernelQuery(
+	({ input, hostServices }: KernelOperationContext<readonly string[]>) =>
 		Effect.forEach(
 			input,
 			(trackerId) =>
@@ -120,16 +107,11 @@ export const photoJournalQuery = createRyotHostQuery<
 						.sort((left, right) => Date.parse(right.occurredAt) - Date.parse(left.occurredAt)),
 			}),
 		),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
-export const editHomeMutation = createRyotHostMutation<
-	typeof ReplaceApplicationHome.Type,
-	ApplicationHomeState,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const editHomeMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<typeof ReplaceApplicationHome.Type>) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.replaceHome(hostServices.scope, { payload: input })
@@ -137,7 +119,6 @@ export const editHomeMutation = createRyotHostMutation<
 				Effect.tap(() => client.mutationCompleted.refresh),
 				Effect.tap(({ latestChange }) => offerSetupChange(hostServices, latestChange)),
 			),
-	{ hostServices: KernelHostServices },
 );
 
 type Entry = typeof InvokeApplicationAction.Type;
@@ -147,24 +128,14 @@ class LogEntryError extends Schema.TaggedError<LogEntryError, { readonly brand: 
 	{ kept: Schema.Boolean, cause: Schema.Unknown },
 ) {}
 
-export const pendingEntriesQuery = createRyotHostQuery<
-	void,
-	readonly Entry[],
-	KernelHostServices,
-	never
->(
+export const pendingEntriesQuery = defineKernelQuery(
 	({ hostServices }) =>
 		hostServices.runtime.runSync(ClientStorage).getPendingActions(hostServices.scope),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
-export const logEntryMutation = createRyotHostMutation<
-	Entry,
-	unknown,
-	KernelHostServices,
-	LogEntryError
->(
-	({ input, client, hostServices }) =>
+export const logEntryMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<Entry>) =>
 		Effect.gen(function* () {
 			const storage = hostServices.runtime.runSync(ClientStorage);
 			const kept = yield* storage.retainPendingAction(hostServices.scope, input);
@@ -183,18 +154,11 @@ export const logEntryMutation = createRyotHostMutation<
 			yield* client.mutationCompleted.refresh;
 			return exit.value;
 		}),
-	{ hostServices: KernelHostServices },
 );
 
-export const dismissPendingEntryMutation = createRyotHostMutation<
-	string,
-	void,
-	KernelHostServices,
-	never
->(
-	({ input, hostServices }) =>
+export const dismissPendingEntryMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<string>) =>
 		hostServices.runtime.runSync(ClientStorage).releasePendingAction(hostServices.scope, input),
-	{ hostServices: KernelHostServices },
 );
 
 export const draftOrigin = (shortcut: ApplicationShortcut, pin: Entry["pin"]) =>
@@ -207,30 +171,19 @@ export const draftOrigin = (shortcut: ApplicationShortcut, pin: Entry["pin"]) =>
 		pin.configRevisionId,
 	]);
 
-export const logDraftQuery = createRyotHostQuery<
-	string,
-	null | ActionDraft,
-	KernelHostServices,
-	never
->(
-	({ input, hostServices }) =>
+export const logDraftQuery = defineKernelQuery(
+	({ input, hostServices }: KernelOperationContext<string>) =>
 		hostServices.runtime.runSync(ClientStorage).getActionDraft(hostServices.scope, input),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
-export const logDraftMutation = createRyotHostMutation<
-	ActionDraft,
-	void,
-	KernelHostServices,
-	never
->(
-	({ input, hostServices }) => {
+export const logDraftMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<ActionDraft>) => {
 		const storage = hostServices.runtime.runSync(ClientStorage);
 		return input.value.trim() === ""
 			? storage.discardActionDraft(hostServices.scope, input.shortcutId)
 			: storage.keepActionDraft(hostServices.scope, input);
 	},
-	{ hostServices: KernelHostServices },
 );
 
 export type HomeEditFailure = "changed" | "expired" | "unknown" | "unavailable";

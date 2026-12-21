@@ -1,7 +1,6 @@
 import type { ContractRequest } from "@ryot-io/contract/client";
-import type { CreatedApiKey } from "@ryot-io/contract/modules/account/schemas";
 import type { ApiKeyId, ConnectedAppId } from "@ryot-io/contract/schema/brands";
-import { createRyotHostMutation, createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { type ApiKeysPage, apiKeysRecipe } from "@ryot-io/ryotql-recipes/api-keys";
 import {
 	type ConnectedAppsPage,
@@ -10,8 +9,7 @@ import {
 import { Effect } from "effect";
 
 import { AccountApi } from "#/api/account";
-import type { AuthenticatedApiError } from "#/api/authenticated";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
 
 const CREDENTIALS_PAGE_SIZE = 50;
 
@@ -35,44 +33,30 @@ export const connectedAppsQuery = createRyotQuery<string | undefined, ConnectedA
 	{ cancelOnUnmount: true },
 );
 
-export const createApiKeyMutation = createRyotHostMutation<
-	ContractRequest<"account", "createApiKey">["payload"],
-	CreatedApiKey,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const createApiKeyMutation = defineKernelMutation(
+	({
+		input,
+		client,
+		hostServices,
+	}: KernelOperationContext<ContractRequest<"account", "createApiKey">["payload"]>) =>
 		hostServices.runtime
 			.runSync(AccountApi)
 			.createApiKey(hostServices.scope, { payload: input })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
-export const revokeApiKeyMutation = createRyotHostMutation<
-	ApiKeyId,
-	void,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const revokeApiKeyMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<ApiKeyId>) =>
 		hostServices.runtime
 			.runSync(AccountApi)
 			.revokeApiKey(hostServices.scope, { params: { apiKeyId: input } })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
-export const revokeConnectedAppMutation = createRyotHostMutation<
-	ConnectedAppId,
-	void,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const revokeConnectedAppMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<ConnectedAppId>) =>
 		hostServices.runtime
 			.runSync(AccountApi)
 			.revokeConnectedApp(hostServices.scope, { params: { connectedAppId: input } })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );

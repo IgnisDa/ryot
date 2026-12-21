@@ -1,7 +1,6 @@
 import {
 	PLUGIN_CAPTURE_MAX_BYTES,
 	PLUGIN_CAPTURE_MAX_EDGE,
-	type PluginCapture,
 	type PluginCaptureLayout,
 	type PluginDraftIdentity,
 } from "@ryot-io/contract/modules/plugins/drafts";
@@ -12,17 +11,18 @@ import {
 import type { PluginCaptureId } from "@ryot-io/contract/schema/brands";
 import { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import { canvasBlob, createCanvas, decodeImage } from "@ryot-io/plugin-ui-sdk/canvas";
 import { Effect, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import { PluginsApi } from "#/api/plugins";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 
 export type PreviewCapture = () => Effect.Effect<Blob, PreviewCaptureError>;
-
-type SavedPreviewCapture = { readonly image: Blob; readonly capture: PluginCapture };
 
 export class PreviewCaptureError extends Schema.TaggedError<
 	PreviewCaptureError,
@@ -76,17 +76,15 @@ const saveFailure = (error: AuthenticatedApiError) =>
 				: kernelMessage("client.pages.capture.save-failed"),
 	});
 
-export const savePreviewCaptureMutation = createRyotHostMutation<
-	{
+export const savePreviewCaptureMutation = defineKernelMutation(
+	({
+		input,
+		hostServices,
+	}: KernelOperationContext<{
 		readonly capture: PreviewCapture;
 		readonly layout: PluginCaptureLayout;
 		readonly identity: PluginDraftIdentity;
-	},
-	SavedPreviewCapture,
-	KernelHostServices,
-	PreviewCaptureError
->(
-	({ input, hostServices }) =>
+	}>) =>
 		Effect.gen(function* () {
 			const image = yield* input.capture().pipe(Effect.flatMap(encodeCapture));
 			const bytes = yield* Effect.tryPromise({
@@ -106,16 +104,10 @@ export const savePreviewCaptureMutation = createRyotHostMutation<
 				.pipe(Effect.mapError(saveFailure));
 			return { image, capture };
 		}),
-	{ hostServices: KernelHostServices },
 );
 
-export const previewCaptureImageQuery = createRyotHostQuery<
-	{ readonly captureId: PluginCaptureId },
-	null | Blob,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, hostServices }) =>
+export const previewCaptureImageQuery = defineKernelQuery(
+	({ input, hostServices }: KernelOperationContext<{ readonly captureId: PluginCaptureId }>) =>
 		hostServices.runtime
 			.runSync(PluginsApi)
 			.capture(hostServices.scope, { params: { captureId: input.captureId } })
@@ -130,5 +122,4 @@ export const previewCaptureImageQuery = createRyotHostQuery<
 					() => Effect.succeed(null),
 				),
 			),
-	{ hostServices: KernelHostServices },
 );

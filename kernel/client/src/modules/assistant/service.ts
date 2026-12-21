@@ -1,12 +1,8 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import type { ContractPayload } from "@ryot-io/contract/client";
 import { AssistantError } from "@ryot-io/contract/modules/assistant/schemas";
 import type { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import {
-	createRyotHostMutation,
-	createRyotHostQuery,
-	createRyotQuery,
-} from "@ryot-io/plugin-client-sdk/react";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	assistantActivityRecipe,
 	type AssistantConversationDetail,
@@ -23,7 +19,11 @@ import {
 	isEntitlementRequiredError,
 } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 
 import { ASSISTANT_NAME } from "./presentation";
 
@@ -48,15 +48,9 @@ export const transcriptQuery = createRyotQuery<
 		{ pages: { messages: { after: input.after } } },
 	),
 );
-export const providerQuery = createRyotHostQuery<
-	Record<string, never>,
-	ContractSuccess<"assistant", "providerMetadata">,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ hostServices }) =>
+export const providerQuery = defineKernelQuery(
+	({ hostServices }: KernelOperationContext<Record<string, never>>) =>
 		hostServices.runtime.runSync(AssistantApi).providerMetadata(hostServices.scope, {}),
-	{ hostServices: KernelHostServices },
 );
 
 const assistantMutation = <Payload, Success>(
@@ -66,21 +60,18 @@ const assistantMutation = <Payload, Success>(
 		payload: Payload,
 	) => Effect.Effect<Success, AuthenticatedApiError>,
 ) =>
-	createRyotHostMutation<Payload, Success, KernelHostServices, AuthenticatedApiError>(
-		({ input, client, hostServices }) =>
-			run(hostServices.runtime.runSync(AssistantApi), hostServices.scope, input).pipe(
-				Effect.tap(() => client.mutationCompleted.refresh),
-			),
-		{ hostServices: KernelHostServices },
+	defineKernelMutation(({ input, client, hostServices }: KernelOperationContext<Payload>) =>
+		run(hostServices.runtime.runSync(AssistantApi), hostServices.scope, input).pipe(
+			Effect.tap(() => client.mutationCompleted.refresh),
+		),
 	);
-export const reportMutation = createRyotHostMutation<
-	Parameters<AssistantApi["Service"]["report"]>[0],
-	boolean,
-	KernelHostServices,
-	never
->(({ input, hostServices }) => hostServices.runtime.runSync(AssistantApi).report(input), {
-	hostServices: KernelHostServices,
-});
+export const reportMutation = defineKernelMutation(
+	({
+		input,
+		hostServices,
+	}: KernelOperationContext<Parameters<AssistantApi["Service"]["report"]>[0]>) =>
+		hostServices.runtime.runSync(AssistantApi).report(input),
+);
 type AssistantPayload<Name extends Exclude<keyof AssistantApi["Service"], "report">> =
 	ContractPayload<"assistant", Name>;
 

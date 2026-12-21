@@ -1,14 +1,14 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { RyotClientError } from "@ryot-io/plugin-client-sdk";
-import { createRyotHostQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { RowGroup } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Effect } from "effect";
 
 import { PublicApi } from "#/api/public";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelQuery } from "#/host-services";
 import { RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
 import { AboutServer } from "#/modules/settings/about-server";
 import { AboutVersions } from "#/modules/settings/about-versions";
@@ -19,18 +19,16 @@ export const Route = createFileRoute("/_authenticated/settings/administration")(
 	component: AdministrationRoute,
 });
 
-const serverVersionQuery = createRyotHostQuery<void, string, KernelHostServices>(
-	({ hostServices }) =>
-		hostServices.runtime
-			.runSync(PublicApi)
-			.getSystemConfig(hostServices.scope.serverUrl)
-			.pipe(
-				Effect.mapBoth({
-					onSuccess: (config) => config.version,
-					onFailure: () => new RyotClientError({ reason: "transport" }),
-				}),
-			),
-	{ hostServices: KernelHostServices },
+const serverVersionQuery = defineKernelQuery(({ hostServices }) =>
+	hostServices.runtime
+		.runSync(PublicApi)
+		.getSystemConfig(hostServices.scope.serverUrl)
+		.pipe(
+			Effect.mapBoth({
+				onSuccess: (config) => config.version,
+				onFailure: () => new RyotClientError({ reason: "transport" }),
+			}),
+		),
 );
 
 function AdministrationRoute() {

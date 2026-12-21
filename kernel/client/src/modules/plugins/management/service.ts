@@ -5,7 +5,6 @@ import {
 	PluginConflictError,
 	PluginDiagnostic,
 	PluginFirstPartyAppRequired,
-	type PluginInspection,
 	PluginNotFoundError,
 	PluginRequestError,
 } from "@ryot-io/contract/modules/plugins/schemas";
@@ -14,11 +13,7 @@ import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import {
-	createRyotHostMutation,
-	createRyotHostQuery,
-	createRyotQuery,
-} from "@ryot-io/plugin-client-sdk/react";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	pluginDraftFileRecipe,
 	type PluginDraftFilesPage,
@@ -44,7 +39,11 @@ import { resolveApiUrl } from "#/api/origin";
 import { PluginInstallationsApi } from "#/api/plugin-installations";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 import { FileDownloads } from "#/modules/downloads/file";
 import { DownloadsLive } from "#/modules/downloads/layer";
 
@@ -381,34 +380,16 @@ export const PluginManagementLive = PluginManagementService.layer.pipe(
 	Layer.provide(Layer.merge(PluginInstallationsApi.layer, DownloadsLive)),
 );
 
-export const pluginManagementQuery = createRyotHostQuery<
-	void,
-	ManagedPlugins,
-	KernelHostServices,
-	PluginManagementError
->(
-	({ client, hostServices }) => hostServices.runtime.runSync(PluginManagementService).load(client),
-	{ hostServices: KernelHostServices },
+export const pluginManagementQuery = defineKernelQuery(({ client, hostServices }) =>
+	hostServices.runtime.runSync(PluginManagementService).load(client),
 );
-export const pluginManagementMutation = createRyotHostMutation<
-	PluginManagementAction,
-	Effect.Success<ReturnType<PluginManagementService["Service"]["execute"]>>,
-	KernelHostServices,
-	PluginManagementError
->(
-	({ input, hostServices }) =>
+export const pluginManagementMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<PluginManagementAction>) =>
 		hostServices.runtime.runSync(PluginManagementService).execute(hostServices.scope, input),
-	{ hostServices: KernelHostServices },
 );
-export const pluginArchiveInspectionMutation = createRyotHostMutation<
-	PluginArchiveInspectionRequest,
-	PluginInspection,
-	KernelHostServices,
-	PluginManagementError
->(
-	({ input, hostServices }) =>
+export const pluginArchiveInspectionMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<PluginArchiveInspectionRequest>) =>
 		hostServices.runtime.runSync(PluginManagementService).inspect(hostServices.scope, input),
-	{ hostServices: KernelHostServices },
 );
 
 /** The caller's installed plugins, as the management screen lists them. */

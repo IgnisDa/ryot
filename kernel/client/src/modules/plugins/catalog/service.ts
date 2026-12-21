@@ -1,5 +1,4 @@
 import type { PluginRevisionClient } from "@ryot-io/contract/modules/plugins/schemas";
-import { createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	type PluginClientCatalog,
 	pluginClientCatalogEntry,
@@ -13,7 +12,7 @@ import type { AuthenticatedApiError } from "#/api/authenticated";
 import { PluginsApi } from "#/api/plugins";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelQuery, type KernelOperationContext } from "#/host-services";
 
 export type LoadedPluginCatalog = {
 	readonly version: string;
@@ -110,13 +109,8 @@ export class PluginCatalogService extends Context.Service<PluginCatalogService>(
 	static readonly layer = Layer.effect(this, this.make);
 }
 
-export const pluginCatalogQuery = createRyotHostQuery<
-	LoadedPluginCatalog,
-	LoadedPluginCatalog,
-	KernelHostServices,
-	PluginCatalogError
->(
-	({ client, hostServices }) =>
+export const pluginCatalogQuery = defineKernelQuery(
+	({ client, hostServices }: KernelOperationContext<LoadedPluginCatalog>) =>
 		hostServices.runtime.runSync(PluginCatalogService).load(client, hostServices.scope),
-	{ cancelOnUnmount: true, initialData: (input) => input, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true, initialData: (input) => input },
 );

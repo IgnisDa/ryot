@@ -1,8 +1,11 @@
-import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Option, Schema } from "effect";
 
 import { type ApiScope, apiScopeKey } from "#/api/scope";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 
 const SessionTimer = Schema.Struct({
 	elapsed: Schema.Finite,
@@ -38,13 +41,8 @@ const bestEffort = <A>(fallback: A, evaluate: (storage: Storage) => A) => {
 	}
 };
 
-export const sessionTimerQuery = createRyotHostQuery<
-	string,
-	SessionTimer,
-	KernelHostServices,
-	never
->(
-	({ input, hostServices }) =>
+export const sessionTimerQuery = defineKernelQuery(
+	({ input, hostServices }: KernelOperationContext<string>) =>
 		Effect.sync(() =>
 			bestEffort(IDLE_TIMER, (storage) =>
 				Option.getOrElse(
@@ -53,16 +51,14 @@ export const sessionTimerQuery = createRyotHostQuery<
 				),
 			),
 		),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
-export const keepSessionTimerMutation = createRyotHostMutation<
-	{ readonly appId: string; readonly timer: SessionTimer },
-	void,
-	KernelHostServices,
-	never
->(
-	({ input, hostServices }) =>
+export const keepSessionTimerMutation = defineKernelMutation(
+	({
+		input,
+		hostServices,
+	}: KernelOperationContext<{ readonly appId: string; readonly timer: SessionTimer }>) =>
 		Effect.sync(() =>
 			bestEffort(undefined, (storage) => {
 				const key = timerKey(hostServices.scope, input.appId);
@@ -73,5 +69,4 @@ export const keepSessionTimerMutation = createRyotHostMutation<
 				}
 			}),
 		),
-	{ hostServices: KernelHostServices },
 );
