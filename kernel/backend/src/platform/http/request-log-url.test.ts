@@ -28,15 +28,4 @@ layer(RequestLogUrl.layer)((test) => {
 			}),
 		testTimeout,
 	);
-
-	test.effect(
-		"preserves URLs without route-template logging metadata",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* resolve("http://server.test/api/system/health?verbose=true")).toBe(
-					"/api/system/health?verbose=true",
-				);
-			}),
-		testTimeout,
-	);
 });

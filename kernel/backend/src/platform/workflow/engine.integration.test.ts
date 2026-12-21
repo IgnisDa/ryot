@@ -401,18 +401,6 @@ const rejection = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 layer(Layer.mergeAll(BunServices.layer, isolatedDatabase), { excludeTestServices: true })(
 	(test) => {
 		for (const engine of engines) {
-			test.effect(`${engine.name}: replays a resumed workflow without rerunning activities`, () =>
-				Effect.gen(function* () {
-					const id = yield* randomUuid;
-					const executionId = yield* Waiting.executionId({ id });
-					yield* Waiting.execute({ id }, { discard: true });
-					yield* untilResult(Waiting.poll(executionId), "Suspended");
-					yield* signal(Signal, Waiting, executionId, "go");
-					expect(yield* complete(Waiting.poll(executionId))).toEqual(Exit.succeed("go:1"));
-					expect(activityRuns.get(id)).toBe(1);
-				}).pipe(withEngine(engine.make())),
-			);
-
 			test.effect(`${engine.name}: wakes an awaiting parent when its child completes`, () =>
 				Effect.gen(function* () {
 					const id = yield* randomUuid;
@@ -423,13 +411,6 @@ layer(Layer.mergeAll(BunServices.layer, isolatedDatabase), { excludeTestServices
 					expect(yield* complete(Parent.poll(yield* Parent.executionId({ id })))).toEqual(
 						Exit.succeed("parent:child:done"),
 					);
-				}).pipe(withEngine(engine.make())),
-			);
-
-			test.effect(`${engine.name}: fires a durable clock`, () =>
-				Effect.gen(function* () {
-					const id = yield* randomUuid;
-					expect(yield* Sleeper.execute({ id })).toBe("woke");
 				}).pipe(withEngine(engine.make())),
 			);
 

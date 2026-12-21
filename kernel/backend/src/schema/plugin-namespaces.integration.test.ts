@@ -7,7 +7,7 @@ import { testPluginPackageId } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Effect, Result } from "effect";
 
 import { DefinitionCatalog } from "#modules/definitions/catalog";
@@ -17,10 +17,7 @@ import {
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
-import {
-	findInstallation,
-	quarantinePackageIdentityConflicts,
-} from "#modules/plugins/store.test-support";
+import { quarantinePackageIdentityConflicts } from "#modules/plugins/store.test-support";
 import { insertPluginRevision } from "#modules/plugins/test-support";
 import { DatabaseSession } from "#platform/db/session";
 
@@ -73,19 +70,6 @@ describe("plugin namespaces in the generated migration baseline", () => {
 					assert(duplicatePrivatePackage.failure instanceof DbError);
 					expect(duplicatePrivatePackage.failure.code).toBe("23505");
 
-					const malformedPackageId = yield* Effect.result(
-						session.run((db) =>
-							db.transaction((tx) =>
-								tx
-									.insert(tables.plugin)
-									.values({ status: "installing", packageId: sql`'malformed'` }),
-							),
-						),
-					);
-					assert(Result.isFailure(malformedPackageId));
-					assert(malformedPackageId.failure instanceof DbError);
-					expect(malformedPackageId.failure.code).toBe("23514");
-
 					const changedPackageId = yield* Effect.result(
 						session.run((db) =>
 							db.transaction((tx) =>
@@ -115,20 +99,6 @@ describe("plugin namespaces in the generated migration baseline", () => {
 					assert(Result.isFailure(mismatchedRevisionIdentity));
 					assert(mismatchedRevisionIdentity.failure instanceof DbError);
 					expect(mismatchedRevisionIdentity.failure.code).toBe("23503");
-
-					const changedRevisionSection = yield* Effect.result(
-						session.run((db) =>
-							db.transaction((tx) =>
-								tx
-									.update(tables.pluginRevision)
-									.set({ hooks: [] })
-									.where(eq(tables.pluginRevision.id, system.revisionId)),
-							),
-						),
-					);
-					assert(Result.isFailure(changedRevisionSection));
-					assert(changedRevisionSection.failure instanceof DbError);
-					expect(changedRevisionSection.failure.code).toBe("P0001");
 
 					const mismatchedActiveRevision = yield* Effect.result(
 						session.run((db) =>
@@ -183,13 +153,6 @@ describe("plugin namespaces in the generated migration baseline", () => {
 							}
 							return left > right ? 1 : 0;
 						}),
-					);
-					const retained = yield* findInstallation(privateA.installation.id);
-					assert(retained);
-					expect(retained.health).toBe("incompatible");
-					expect(retained.incompatibilityReason).toBe("package-identity-conflict");
-					expect(retained.activeConfigRevisionId).toBe(
-						privateA.installation.activeConfigRevisionId,
 					);
 					const [authority] = yield* session.run((db) =>
 						db

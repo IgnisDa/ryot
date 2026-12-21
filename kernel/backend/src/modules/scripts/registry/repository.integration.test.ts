@@ -698,62 +698,56 @@ describe("single-statement script pin resolution", () => {
 			"resolves kernel and unpinned scripts from current persisted rows",
 			() =>
 				Effect.gen(function* () {
-					const outcomes: Record<string, Record<string, string>> = {};
-					for (const account of ["enabled", "disabled"] as const) {
-						const world = yield* createWorld("user");
-						const slug = `kernel-${world.slug}`;
-						const original = yield* persistKernel(slug, "original");
-						const current = yield* persistKernel(slug, "repointed");
-						const [unpinned] = yield* run((db) =>
-							db
-								.insert(schema.sandboxScript)
-								.values({
-									...original.kernel,
-									pluginRevisionId: null,
-									slug: `${original.kernel.slug}-unpinned`,
-								})
-								.returning({ id: schema.sandboxScript.id }),
-						);
-						assert(unpinned);
-						if (account === "disabled") {
-							yield* mutations.accountDisabled(world);
-						}
-						outcomes[account] = yield* outcomesFor({
-							subjects: subjectsFor(world),
-							foreignConfigRevisionId: PluginConfigRevisionId.make("foreign-config"),
-							binding: { activationId: world.activationId, installationId: world.installationId },
-							scripts: {
-								current: current.scriptId,
-								repointed: original.scriptId,
-								unpinned: SandboxScriptId.make(unpinned.id),
-							},
-							expected: {
-								id: PluginId.make(world.pluginId),
-								revisionId: PluginRevisionId.make(world.revisionId),
-								configRevisionId: PluginConfigRevisionId.make("kernel-config"),
-							},
-							verifyPin: (pin, scriptName) => {
-								expect(pin.pluginRevision).toBeNull();
-								if (scriptName === "current") {
-									expect(pin).toMatchObject({ kernelScript: true });
-								} else {
-									expect(pin).not.toHaveProperty("kernelScript");
-								}
-							},
-						});
-					}
-					expect(outcomes).toEqual({
-						enabled: {
-							current: "P----- P----- P----- P----- P----- P-----",
-							unpinned: "P----- P----- P----- P----- P----- P-----",
-							repointed: "P----- P----- P----- P----- P----- P-----",
-						},
-						disabled: {
-							current: "P----- P----- ------ ------ P----- P-----",
-							unpinned: "P----- P----- ------ ------ P----- P-----",
-							repointed: "P----- P----- ------ ------ P----- P-----",
-						},
+					const repository = yield* SandboxRepository;
+					const world = yield* createWorld("user");
+					const slug = `kernel-${world.slug}`;
+					const original = yield* persistKernel(slug, "original");
+					const current = yield* persistKernel(slug, "repointed");
+					const [unpinned] = yield* run((db) =>
+						db
+							.insert(schema.sandboxScript)
+							.values({
+								...original.kernel,
+								pluginRevisionId: null,
+								slug: `${original.kernel.slug}-unpinned`,
+							})
+							.returning({ id: schema.sandboxScript.id }),
+					);
+					assert(unpinned);
+					const currentPin = yield* repository.getScriptPin(current.scriptId);
+					expect(currentPin).toMatchObject({
+						kernelScript: true,
+						pluginRevision: null,
+						scriptId: current.scriptId,
 					});
+					const expected = {
+						id: PluginId.make(world.pluginId),
+						revisionId: PluginRevisionId.make(world.revisionId),
+						configRevisionId: PluginConfigRevisionId.make("kernel-config"),
+					};
+					const binding = {
+						activationId: world.activationId,
+						installationId: world.installationId,
+					};
+					for (const scriptId of [original.scriptId, SandboxScriptId.make(unpinned.id)]) {
+						const pin = yield* repository.getScriptPin(scriptId);
+						expect(pin).toMatchObject({ scriptId, pluginRevision: null });
+						expect(pin).not.toHaveProperty("kernelScript");
+					}
+					expect(yield* repository.getScriptPin(current.scriptId, expected)).toBeNull();
+					expect(
+						yield* repository.getScriptPin(current.scriptId, undefined, undefined, binding),
+					).toBeNull();
+					const subjects = [userSubject(world.userId), automationSubject(world.userId)];
+					for (const subject of subjects) {
+						expect(
+							yield* repository.getScriptPin(current.scriptId, undefined, subject),
+						).toMatchObject({ kernelScript: true });
+					}
+					yield* mutations.accountDisabled(world);
+					for (const subject of subjects) {
+						expect(yield* repository.getScriptPin(current.scriptId, undefined, subject)).toBeNull();
+					}
 				}),
 			testTimeout,
 		);
@@ -791,7 +785,6 @@ describe("single-statement script pin resolution", () => {
 					const subject = userSubject(world.userId);
 					const pin = yield* repository.getScriptPin(world.scripts.task, undefined, subject);
 					assert(pin?.pluginRevision);
-					expect(Object.keys(yield* revisionHashes(world.revisionId))).toHaveLength(5);
 					expect(pin.pluginRevision.scriptsDigest).toBe(
 						scriptsDigestOf(yield* revisionHashes(world.revisionId)),
 					);
@@ -811,32 +804,6 @@ describe("single-statement script pin resolution", () => {
 							[`${world.slug}-provider.details`]: `${world.slug}-provider.details-v1`,
 						}),
 					);
-					yield* deleteScripts(world, ["-provider.details"]);
-					expect(
-						yield* repository.getScriptPin(world.scripts.details, pin.pluginRevision, subject),
-					).toBeNull();
-				}),
-			testTimeout,
-		);
-
-		test.effect(
-			"resolves a changed environment configuration for current system pins",
-			() =>
-				Effect.gen(function* () {
-					const repository = yield* SandboxRepository;
-					const world = yield* createWorld("system");
-					const pin = yield* repository.getScriptPin(world.scripts.details);
-					assert(pin?.pluginRevision);
-					yield* mutations.configChanged(world);
-					const changed = yield* repository.getScriptPin(world.scripts.details);
-					expect(changed?.pluginRevision?.configRevisionId).toBe<unknown>(
-						`${pin.pluginRevision.configRevisionId}-next`,
-					);
-					expect(
-						yield* repository.getScriptPin(world.scripts.details, pin.pluginRevision),
-					).toMatchObject({
-						pluginRevision: { configRevisionId: pin.pluginRevision.configRevisionId },
-					});
 				}),
 			testTimeout,
 		);

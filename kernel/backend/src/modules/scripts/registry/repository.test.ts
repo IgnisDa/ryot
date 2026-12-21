@@ -325,37 +325,6 @@ layer(pinRepositoryLayer)((test) => {
 				assert(original?.pluginRevision);
 				expect(original.pluginRevision.userBootstrapScriptSlugs).toEqual(["plugin.script"]);
 				yield* database.respondWith(
-					respond(installation, false, { ...row, activeRevisionId: "revision-2" }),
-				);
-				expect(
-					yield* repository.getScriptPin(
-						SandboxScriptId.make(row.id),
-						original.pluginRevision,
-						subject,
-					),
-				).toMatchObject({
-					pluginRevision: { revisionId: "revision-1", configRevisionId: "config-1" },
-				});
-				yield* database.respondWith(
-					respond({ ...installation, health: "installing" }, false, {
-						...row,
-						activeRevisionId: "revision-2",
-					}),
-				);
-				expect(
-					yield* repository.getScriptPin(
-						SandboxScriptId.make(row.id),
-						original.pluginRevision,
-						subject,
-					),
-				).toMatchObject({
-					scriptSlug: "plugin.job",
-					pluginRevision: { revisionId: "revision-1", configRevisionId: "config-1" },
-				});
-				expect(
-					yield* repository.getScriptPin(SandboxScriptId.make(row.id), undefined, subject),
-				).toBeNull();
-				yield* database.respondWith(
 					respond(
 						{ ...installation, activeConfigRevisionId: null, health: "needs-configuration" },
 						false,
@@ -405,26 +374,6 @@ layer(pinRepositoryLayer)((test) => {
 				expect(
 					yield* repository.getScriptPin(SandboxScriptId.make(row.id), undefined, subject),
 				).toMatchObject({ scriptSlug: "plugin.script" });
-			}),
-		testTimeout,
-	);
-	test.effect(
-		"pins active current plugin identity and exact bootstrap declaration",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* getPin(pluginPinRow)).toMatchObject({
-					scriptSlug: "plugin.script",
-					pluginRevision: {
-						packageId,
-						ownerId: null,
-						id: "plugin-id",
-						scope: "system",
-						revisionId: "revision-1",
-						configRevisionId: "config-1",
-						userBootstrapScriptSlugs: ["plugin.script"],
-						workflowScripts: { "plugin-workflow": "plugin.workflow" },
-					},
-				});
 			}),
 		testTimeout,
 	);

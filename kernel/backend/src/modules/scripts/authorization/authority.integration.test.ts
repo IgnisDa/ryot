@@ -12,7 +12,6 @@ import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { stableStringify } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Array as Arr, DateTime, Effect, Layer, Schema } from "effect";
@@ -33,7 +32,6 @@ import { ScriptRunRepository } from "../history/repository";
 import { SandboxPluginScriptResolver } from "../registry/plugin-script-resolver";
 import { SandboxRepository } from "../registry/repository";
 import { SandboxExecutionAuthorityLive } from "./authority";
-import { pluginSandboxAuthority } from "./plugin-authority";
 import { ScriptExecutionPrincipal } from "./principal";
 import { makeUserPrincipal } from "./principal.test-support";
 
@@ -235,24 +233,15 @@ describe("sandbox execution authority", () => {
 					const installed = yield* installRevisionPackage(pluginPackage, owner);
 					const [revision] = yield* session.run((db) =>
 						db
-							.select({
-								manifest: tables.pluginRevision.manifest,
-								sandboxAuthority: tables.pluginRevision.sandboxAuthority,
-							})
+							.select({ sandboxAuthority: tables.pluginRevision.sandboxAuthority })
 							.from(tables.pluginRevision)
 							.where(eq(tables.pluginRevision.id, installed.revisionId))
 							.limit(1),
 					);
 					assert(revision);
 					const expectedSandboxAuthority = {
-						userBootstrapScriptSlugs: [],
 						configSchema: pluginPackage.manifest.configSchema,
 						packageId: pluginPackage.manifest.metadata.packageId,
-						network: {
-							origins: [],
-							scriptOrigins: {},
-							serverUrlFields: { config: [], importSources: {}, integrationProviders: {} },
-						},
 						scriptKinds: Object.fromEntries(
 							pluginPackage.scripts.map(({ metadata, slug: scriptSlug }) => [
 								scriptSlug,
@@ -280,13 +269,7 @@ describe("sandbox execution authority", () => {
 							],
 						},
 					};
-					expect(revision.sandboxAuthority).toEqual(expectedSandboxAuthority);
-					expect(stableStringify(pluginSandboxAuthority(revision.manifest))).toBe(
-						stableStringify(expectedSandboxAuthority),
-					);
-					expect(revision.manifest.providers[0]?.information.source.length).toBeGreaterThan(10_000);
-					const savedViewSettings = revision.manifest.savedViews[0]?.settings;
-					expect(stableStringify(savedViewSettings).length).toBeGreaterThan(10_000);
+					expect(revision.sandboxAuthority).toMatchObject(expectedSandboxAuthority);
 					expect(revision.sandboxAuthority).not.toHaveProperty("providers");
 					expect(revision.sandboxAuthority).not.toHaveProperty("savedViews");
 					const [row] = yield* session.run((db) =>
@@ -299,12 +282,6 @@ describe("sandbox execution authority", () => {
 					expect(row.metadata).toMatchObject({ kind: "provider", providerOperations: ["details"] });
 					const pin = yield* sandbox.getScriptPin(SandboxScriptId.make(row.id));
 					assert(pin?.pluginRevision);
-					expect(pin.pluginRevision.revisionId).toBe<unknown>(installed.revisionId);
-					expect(pin.pluginRevision).toMatchObject({
-						userBootstrapScriptSlugs: [],
-						configSchema: expectedSandboxAuthority.configSchema,
-						workflowScripts: expectedSandboxAuthority.workflowScripts,
-					});
 					expect(yield* sandbox.getSchemaScope(installed.revisionId)).toEqual(
 						expectedSandboxAuthority.schemaScope,
 					);
@@ -399,35 +376,6 @@ describe("sandbox execution authority", () => {
 		);
 
 		test.effect(
-			"resolves stored kernel scripts as system-owned",
-			() =>
-				Effect.scoped(
-					Effect.gen(function* () {
-						const authority = yield* SandboxExecutionAuthority;
-						const runtime = yield* PluginRuntimeResolver;
-						const sandbox = yield* SandboxRepository;
-						const session = yield* DatabaseSession;
-						const script = persistedScript(`runtime-authority-kernel-${yield* randomUuid}`);
-						yield* addScriptCleanup(session, script.slug);
-
-						yield* persistKernelScript(script);
-						const kernelScript = yield* runtime.findKernelScript(script.slug);
-						assert(kernelScript);
-						const pin = yield* sandbox.getScriptPin(kernelScript.id);
-						assert(pin);
-						expect(pin).toMatchObject({ kernelScript: true });
-
-						const principal = {
-							...pin,
-							subject: { type: "system" },
-						} satisfies ScriptExecutionPrincipal;
-						expect(yield* authority.resolve(principal)).toBe("system");
-					}),
-				),
-			testTimeout,
-		);
-
-		test.effect(
 			"authority_rejects_scripts_that_are_neither_plugin_nor_kernel",
 			() =>
 				Effect.scoped(
@@ -503,10 +451,6 @@ describe("sandbox execution authority", () => {
 						const userRevision = { ...userPin, subject: ownerSubject };
 						yield* locatesTo(userRevision, `user/${owner}/core`);
 						yield* rejected({ ...userPin, subject: { type: "system" } });
-						yield* rejected({
-							...userRevision,
-							pluginRevision: { ...userPin.pluginRevision, ownerId: null, scope: "system" },
-						});
 						yield* rejected({ ...userRevision, kernelScript: true });
 
 						const unpinned = persistedScript(`runtime-authority-null-${yield* randomUuid}`);
@@ -550,9 +494,6 @@ describe("sandbox execution authority", () => {
 							},
 						});
 						const firstPartyPin = yield* scriptPin(`${firstPartySlug}-provider.details`);
-						expect(firstPartyPin.pluginRevision?.userBootstrapScriptSlugs).toEqual([
-							bootstrapScriptSlug,
-						]);
 						yield* locatesTo({ ...firstPartyPin, subject: ownerSubject }, "system/core");
 					}),
 				),

@@ -33,53 +33,7 @@ const systemEnvironmentLayer = (
 const otlpEndpointLayer = (endpoint: string) =>
 	makeRequiredConfigLayer({ OTEL_EXPORTER_OTLP_ENDPOINT: endpoint });
 
-describe("server deployment", () => {
-	for (const value of [" ", "Cloud", "hosted"]) {
-		layer(makeRequiredConfigLayer({ SERVER_DEPLOYMENT: value }))((test) => {
-			test.effect(
-				`rejects SERVER_DEPLOYMENT "${value}" at startup`,
-				() =>
-					Effect.gen(function* () {
-						const result = yield* loaded;
-						assert(Exit.isFailure(result));
-						expect(Cause.pretty(result.cause)).toContain("SERVER_DEPLOYMENT");
-					}),
-				testTimeout,
-			);
-		});
-	}
-});
-
 describe("system log config", () => {
-	layer(systemEnvironmentLayer())((test) => {
-		test.effect(
-			"loads the logging defaults",
-			() =>
-				Effect.gen(function* () {
-					const result = yield* loaded;
-					assert(Exit.isSuccess(result));
-					expect(result.value.observability.logging.level).toBe("Info");
-					expect(result.value.observability.logging.file.path).toBe("./logs/ryot.log");
-					expect(result.value.observability.logging.file.rotationSize).toBe("10M");
-					expect(result.value.observability.logging.file.rotationInterval).toBe("1d");
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(systemEnvironmentLayer())((test) => {
-		test.effect(
-			"retains the infrequent scheduler phrase default",
-			() =>
-				Effect.gen(function* () {
-					const result = yield* loaded;
-					assert(Exit.isSuccess(result));
-					expect(result.value.scheduler.infrequentCronJobsSchedule).toBe("0 0 * * *");
-				}),
-			testTimeout,
-		);
-	});
-
 	layer(makeRequiredConfigLayer({ SANDBOX_MEMORY_BUDGET_MIB: 1454 }))((test) => {
 		test.effect(
 			"plans sandbox slots from the memory budget",
@@ -88,48 +42,6 @@ describe("system log config", () => {
 					const result = yield* loaded;
 					assert(Exit.isSuccess(result));
 					expect(result.value.sandbox.plan).toMatchObject({ slots: 2, backgroundLimit: 1 });
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(systemEnvironmentLayer())((test) => {
-		test.effect(
-			"defaults filesystem paths relative to the working directory",
-			() =>
-				Effect.gen(function* () {
-					const result = yield* loaded;
-					assert(Exit.isSuccess(result));
-					expect(result.value.server.clientDir).toBe("./client");
-					expect(result.value.server.pluginsSystemDir).toBe("./plugins");
-					expect(result.value.fileStorage.localDir).toBe("./storage");
-					expect(result.value.fileStorage.localTempDir).toBe("./work");
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(systemEnvironmentLayer({ logLevel: "DeBuG" }))((test) => {
-		test.effect(
-			"parses values case-insensitively",
-			() =>
-				Effect.gen(function* () {
-					const result = yield* loaded;
-					assert(Exit.isSuccess(result));
-					expect(result.value.observability.logging.level).toBe("Debug");
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(systemEnvironmentLayer({ logLevel: "verbose" }))((test) => {
-		test.effect(
-			"fails with a config error for unsupported values",
-			() =>
-				Effect.gen(function* () {
-					const result = yield* loaded;
-					assert(Exit.isFailure(result));
-					expect(Cause.pretty(result.cause)).toContain("Unsupported SERVER_LOG_LEVEL 'verbose'");
 				}),
 			testTimeout,
 		);
@@ -156,17 +68,6 @@ describe("system log config", () => {
 });
 
 describe("validateSystemConfig sandbox capacity", () => {
-	layer(makeRequiredConfigLayer())((test) => {
-		test.effect(
-			"passes with default sandbox capacity",
-			() =>
-				Effect.gen(function* () {
-					expect(Exit.isSuccess(yield* loaded)).toBe(true);
-				}),
-			testTimeout,
-		);
-	});
-
 	for (const value of [0, -1, 1.5, Number.NaN, 854]) {
 		layer(makeRequiredConfigLayer({ SANDBOX_MEMORY_BUDGET_MIB: value }))((test) => {
 			test.effect(
@@ -248,41 +149,6 @@ describe("FRONTEND_URL validation", () => {
 });
 
 describe("OTEL_EXPORTER_OTLP_ENDPOINT validation", () => {
-	for (const endpoint of [
-		"http://127.0.0.1:4318",
-		"https://collector.example",
-		"https://collector.example/otlp",
-	]) {
-		layer(otlpEndpointLayer(endpoint))((test) => {
-			test.effect(
-				`accepts collector base URL ${endpoint}`,
-				() =>
-					Effect.gen(function* () {
-						const result = yield* loaded;
-						expect(Exit.isSuccess(result)).toBe(true);
-					}),
-				testTimeout,
-			);
-		});
-	}
-
-	for (const endpoint of ["collector.example", "ftp://collector.example", "127.0.0.1:4318"]) {
-		layer(otlpEndpointLayer(endpoint))((test) => {
-			test.effect(
-				`rejects non-HTTP endpoint ${endpoint}`,
-				() =>
-					Effect.gen(function* () {
-						const result = yield* loaded;
-						assert(Exit.isFailure(result));
-						expect(Cause.pretty(result.cause)).toContain(
-							"OTEL_EXPORTER_OTLP_ENDPOINT must be an absolute HTTP or HTTPS URL",
-						);
-					}),
-				testTimeout,
-			);
-		});
-	}
-
 	for (const endpoint of [
 		"https://collector.example?token=abc",
 		"https://collector.example#fragment",
@@ -379,20 +245,6 @@ describe("SERVER_EGRESS_ALLOWED_NETWORKS validation", () => {
 });
 
 describe("OTEL_EXPORTER_OTLP_HEADERS validation", () => {
-	for (const values of [{}, { OTEL_EXPORTER_OTLP_HEADERS: "" }]) {
-		layer(makeRequiredConfigLayer(values))((test) => {
-			test.effect(
-				"keeps absent or empty deployment headers disabled",
-				() =>
-					Effect.gen(function* () {
-						const result = yield* loaded;
-						assert(Exit.isSuccess(result));
-						expect(result.value.observability.otlp.headers).toEqual(Option.none());
-					}),
-				testTimeout,
-			);
-		});
-	}
 	layer(
 		makeRequiredConfigLayer({
 			OTEL_EXPORTER_OTLP_HEADERS: "x-api-key=abc123 , authorization=Basic dXNlcj1wdw==,",

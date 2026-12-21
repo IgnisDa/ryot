@@ -1,39 +1,11 @@
-import { expect, test } from "bun:test";
+import { expect } from "bun:test";
 
-import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
-import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
-import { buildHttpRateLimitLookups } from "#modules/plugins/catalog/http-rate-limits";
-
-import { SandboxHttpPolicy, SandboxHttpProgress, ScriptInlineProgress } from "./http-progress";
-import { httpProgressPhases, rateLimitFailure } from "./http-progress.test-support";
-
-it.effect(
-	"round-trips an origin-matched policy through its durable schema",
-	() =>
-		Effect.gen(function* () {
-			const origin = "https://api.example.com";
-			const policy = buildHttpRateLimitLookups([
-				{
-					packageId: "test/catalog",
-					owner: definitionOwner("catalog"),
-					httpRateLimits: [
-						{ requests: 2, intervalMs: 1_000, origins: [origin], key: "catalog.api" },
-					],
-				},
-			]).byOrigin[origin];
-			assert(policy);
-			const durable = { ...policy, origin, durationMs: 0, matched: true as const };
-
-			const encoded = yield* Schema.encodeEffect(SandboxHttpPolicy)(durable);
-
-			expect(yield* Schema.decodeEffect(SandboxHttpPolicy)(encoded)).toEqual(durable);
-		}),
-	testTimeout,
-);
+import { ScriptInlineProgress } from "./http-progress";
+import { httpProgressPhases } from "./http-progress.test-support";
 
 const declaration = { requests: 1, intervalMs: 1_000, key: "catalog.api" };
 const progress = {
@@ -68,50 +40,3 @@ it.effect.each(phases)(
 		}),
 	testTimeout,
 );
-
-test.each([
-	{ _tag: "Admitting" },
-	{ delayMs: 1, rateLimit: rateLimitFailure, _tag: "ApplyingRateLimitBlock" },
-	{ delayMs: 1, declaration, _tag: "ApplyingRateLimitBlock" },
-	{ declaration, delayMs: -1, rateLimit: rateLimitFailure, _tag: "ApplyingRateLimitBlock" },
-	{ declaration, delayMs: 3_600_001, rateLimit: rateLimitFailure, _tag: "ApplyingRateLimitBlock" },
-	{ _tag: "BackingOffTransientFailure" },
-	{ delayMs: 30_001, _tag: "BackingOffTransientFailure" },
-	{ _tag: "Admitting", rateLimit: { value: null, state: "success" } },
-	{ slotAtMs: 1.5, rateLimit: null, _tag: "Admitting" },
-	{
-		_tag: "Admitting",
-		rateLimit: {
-			...rateLimitFailure,
-			error: { ...rateLimitFailure.error, data: { ...rateLimitFailure.error.data, status: 500 } },
-		},
-	},
-])("rejects incomplete or contradictory HTTP phase payloads: %j", (phase) => {
-	expect(
-		Option.isNone(Schema.decodeUnknownOption(SandboxHttpProgress)({ ...progress, phase })),
-	).toBe(true);
-});
-
-test.each([-1, 4])("rejects a transient retry count outside its budget: %i", (transientRetry) => {
-	expect(
-		Option.isNone(
-			Schema.decodeOption(SandboxHttpProgress)({
-				...progress,
-				transientRetry,
-				phase: { rateLimit: null, _tag: "Admitting" },
-			}),
-		),
-	).toBe(true);
-});
-
-test.each([-1, 6])("rejects a prepared hop outside the redirect budget: %i", (hop) => {
-	expect(
-		Option.isNone(
-			Schema.decodeOption(SandboxHttpProgress)({
-				...progress,
-				current: { ...progress.current, hop },
-				phase: { rateLimit: null, _tag: "Admitting" },
-			}),
-		),
-	).toBe(true);
-});

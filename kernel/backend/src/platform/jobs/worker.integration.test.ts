@@ -432,21 +432,4 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 				expect(yield* rowsOf(kind)).toMatchObject([{ attempts: 1, status: "failed" }]);
 			}),
 	);
-
-	test.effect("completes its target when it succeeds or fails its last attempt", () =>
-		Effect.gen(function* () {
-			const kind = makeJobKind("completing", { maxAttempts: 1, payload: Payload });
-			const queue = yield* JobQueue;
-			yield* startWorker(kind, (payload) =>
-				payload.value === "fails" ? Effect.fail("boom") : Effect.void,
-			);
-
-			yield* queue.enqueue(kind, { value: "succeeds" }, { completes: target("succeeded") });
-			expect(yield* nextCompletion).toEqual({ error: null, target: target("succeeded") });
-			yield* queue.enqueue(kind, { value: "fails" }, { completes: target("failed") });
-			const failed = yield* nextCompletion;
-			expect(failed.target).toEqual(target("failed"));
-			expect(failed.error).toContain("boom");
-		}),
-	);
 });

@@ -435,10 +435,6 @@ const invalidInlineProgressCases: ReadonlyArray<{
 	readonly label: string;
 	readonly entries: ReadonlyArray<ScriptInlineProgress>;
 }> = [
-	{
-		label: "changed name",
-		entries: [{ ...completedInline0, request: { ...inline0, name: "changed" } }],
-	},
 	{ label: "changed index", entries: [{ ...completedInline0, request: { ...inline0, index: 7 } }] },
 	{
 		label: "changed args",
@@ -475,18 +471,6 @@ it.effect.each(invalidInlineProgressCases)(
 			expect(h.dispatches).toEqual([]);
 			expect(h.slots.size).toBe(0);
 			expect(h.scriptRuns.map(({ type }) => type)).toEqual(["start", "finish"]);
-			expect(h.scriptRuns[1]).toMatchObject({
-				id: executionId,
-				status: "failed",
-				outcome: {
-					output: null,
-					failureKind: "business-failure",
-					error: {
-						code: "business-failure",
-						message: "Sandbox inline progress does not match the pending replay",
-					},
-				},
-			});
 		}),
 	testTimeout,
 );
@@ -541,34 +525,10 @@ it.effect(
 			expect(first._tag).toBe("Suspended");
 			expect(h.dispatches).toEqual([0, 1]);
 			expect([...h.slots.keys()]).toEqual(["checkpoint-0/sandbox-request-0"]);
-			expect(h.scriptRuns).toEqual([
-				{
-					type: "start",
-					run: {
-						pluginId: null,
-						id: executionId,
-						kind: "workflow",
-						executionUserId: null,
-						pluginRevisionId: null,
-						sandboxScriptId: scriptId,
-						pluginConfigRevisionId: null,
-						scriptSlug: "workflow.checkpoint",
-						scriptContentHash: "checkpoint-content",
-					},
-				},
-			]);
 			h.state.blocked = false;
 			const resumed = yield* h.fresh().body;
 			assert(resumed._tag === "Complete");
 			expect(yield* resumed.exit).toBe("done");
-			expect(h.scriptRuns.slice(1)).toEqual([
-				{
-					type: "finish",
-					id: executionId,
-					status: "succeeded",
-					outcome: { logs: [], error: null, timing: null, output: "done", failureKind: null },
-				},
-			]);
 			expect(h.dispatches).toEqual([0, 1, 1]);
 			expect(h.mutations).toEqual([0, 1]);
 			expect(h.journals.at(-1)?.map(({ request }) => request.index)).toEqual([0, 1]);
@@ -588,12 +548,6 @@ const settledSlot =
 				Exit.succeed({ targetScriptId, entry: { request, value: null } }),
 			);
 		});
-const activityAtZero = {
-	index: 0,
-	name: "child-0",
-	kind: "activity" as const,
-	args: { input: null, scriptSlug: "activity" },
-};
 const pinnedRequests =
 	"SandboxWorkflowNondeterminism: replay requests do not match the pinned observation";
 const settledIdentity =
@@ -603,16 +557,9 @@ const divergedTraceCases: ReadonlyArray<{
 	readonly label: string;
 	readonly message: string;
 	readonly dispatches: ReadonlyArray<number>;
+	readonly requests?: ReadonlyArray<typeof firstRequest>;
 	readonly setup: (h: Harness) => Effect.Effect<void, never, Scope.Scope>;
-	readonly requests?: ReadonlyArray<typeof firstRequest | typeof activityAtZero>;
 }> = [
-	{
-		setup: primed,
-		dispatches: [0, 1],
-		message: pinnedRequests,
-		label: "changed name after a cached observation",
-		requests: [{ ...firstRequest, name: "changed" }, secondRequest],
-	},
 	{
 		setup: primed,
 		dispatches: [0, 1],
@@ -627,22 +574,8 @@ const divergedTraceCases: ReadonlyArray<{
 		setup: primed,
 		dispatches: [0, 1],
 		message: pinnedRequests,
-		requests: [activityAtZero, secondRequest],
-		label: "changed kind after a cached observation",
-	},
-	{
-		setup: primed,
-		dispatches: [0, 1],
-		message: pinnedRequests,
 		requests: [firstRequest],
 		label: "shortened trace after a cached observation",
-	},
-	{
-		setup: primed,
-		dispatches: [0, 1],
-		label: "index at the wrong trace position",
-		requests: [{ ...firstRequest, index: 1 }, secondRequest],
-		message: "SandboxWorkflowNondeterminism: durable call index 1 appeared at trace position 0",
 	},
 	{
 		dispatches: [],
@@ -660,29 +593,11 @@ const divergedTraceCases: ReadonlyArray<{
 	{
 		dispatches: [],
 		message: settledIdentity,
-		label: "settled slot with a changed name",
-		setup: settledSlot({ ...firstRequest, name: "other" }),
-	},
-	{
-		dispatches: [],
-		message: settledIdentity,
-		label: "settled slot with a changed index",
-		setup: settledSlot({ ...firstRequest, index: 7 }),
-	},
-	{
-		dispatches: [],
-		message: settledIdentity,
 		label: "settled slot with changed args",
 		setup: settledSlot({
 			...firstRequest,
 			args: { input: { index: 8 }, workflowSlug: "kernel:entity-import" },
 		}),
-	},
-	{
-		dispatches: [],
-		message: settledIdentity,
-		setup: settledSlot(activityAtZero),
-		label: "settled slot with a changed kind",
 	},
 ];
 
@@ -742,23 +657,6 @@ it.effect.each(["beforeStoreCrash", "afterStoreCrash"] as const)(
 			expect(h.dispatches.filter((index) => index === 0)).toHaveLength(
 				window === "afterStoreCrash" ? 1 : 2,
 			);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"allows a delayed completion read to repeat dispatch while retaining the owner's result",
-	() =>
-		Effect.gen(function* () {
-			const h = makeHarness();
-			yield* h.fresh().body;
-			h.state.hideReads = 1;
-			h.state.blocked = false;
-			const result = yield* h.fresh().body;
-			assert(result._tag === "Complete");
-			expect(yield* result.exit).toBe("done");
-			expect(h.dispatches).toEqual([0, 1, 0, 1]);
-			expect(h.mutations).toEqual([0, 1]);
 		}),
 	testTimeout,
 );

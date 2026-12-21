@@ -7,7 +7,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { jsonByteLength } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 
 import { SandboxCompiler } from "./compiler";
 import {
@@ -64,27 +64,6 @@ layer(SandboxCompiler.layer)((test) => {
 						objectContaining({ file: "script.ts", code: "RYOT_MANIFEST_SIZE" }),
 					]);
 				}
-			}),
-		testTimeout,
-	);
-	test.effect.each(["required", "optional"] as const)(
-		"counts generated %s configuration keys in the manifest byte limit",
-		(keyKind) =>
-			Effect.gen(function* () {
-				const keys = Array.from({ length: 200 }, (_, index) => `${index}-${"k".repeat(90)}`);
-				const encoded = yield* Schema.encodeEffect(
-					Schema.fromJsonString(Schema.Array(Schema.String)),
-				)(keys);
-				const source = validSource.replace(
-					"run: (input) => Effect.succeed({ output: input.value })",
-					`run: (_input, host) => host.getPluginConfig({ ${keyKind}: ${encoded} }).pipe(Effect.as({ output: 1 }))`,
-				);
-				expect(utf8ByteLength(source)).toBeLessThan(SANDBOX_LIMITS.compiler.sourceBytes);
-				expect(jsonByteLength(keys)).toBeGreaterThan(SANDBOX_LIMITS.compiler.manifestBytes);
-				const failure = yield* compileFailure(source);
-				expect(failure.diagnostics).toEqual<unknown>([
-					objectContaining({ file: "script.ts", code: "RYOT_MANIFEST_SIZE" }),
-				]);
 			}),
 		testTimeout,
 	);

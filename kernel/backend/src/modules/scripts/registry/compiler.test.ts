@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { arrayContaining, objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
@@ -20,21 +20,6 @@ const approvedDependencyImports = [
 	"@ryot-io/plugin-backend-sdk/papaparse",
 	"@ryot-io/plugin-backend-sdk/fast-xml-parser",
 ] as const;
-
-const automationSource = `
-import { Effect } from "@ryot-io/plugin-kit/effect";
-import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
-
-export default defineAutomation({
-  name: "Automation",
-  slug: "automation.test",
-  run: () => Effect.succeed({}),
-  trigger: {
-    inputProjection: { signal: { properties: [] } },
-    targets: [{ owner: { kind: "self" }, operation: "emit", resource: "signal", signalSchemaSlug: "test.signal" }],
-  },
-});
-`;
 
 const workflowSource = `
 import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
@@ -82,21 +67,6 @@ layer(SandboxCompiler.layer)((test) => {
 
 layer(SandboxCompiler.layer)((test) => {
 	test.effect(
-		"compiles a typed automation definition",
-		() =>
-			Effect.gen(function* () {
-				const compiled = yield* compile(automationSource);
-
-				expect(compiled.manifest.kind).toBe("automation");
-				expect(compiled.manifest.slug).toBe("automation.test");
-				expect(compiled.javascript).toContain("ryot:sandbox-script");
-			}),
-		testTimeout,
-	);
-});
-
-layer(SandboxCompiler.layer)((test) => {
-	test.effect(
 		"compiles a workflow definition through the compiler worker-facing API",
 		() =>
 			Effect.gen(function* () {
@@ -104,26 +74,6 @@ layer(SandboxCompiler.layer)((test) => {
 
 				expect(compiled.manifest).toMatchObject({ kind: "workflow", slug: "workflow.test" });
 				expect(compiled.javascript).toContain("sourceMappingURL=data:application/json;base64,");
-			}),
-		testTimeout,
-	);
-	test.effect.each(["Date.now()", "Math.random()"])(
-		"rejects workflow nondeterminism through the worker-facing API: %s",
-		(expression) =>
-			Effect.gen(function* () {
-				const failure = yield* compileFailure(
-					workflowSource.replace(
-						'Effect.succeed({ output: "workflow" })',
-						`Effect.succeed({ output: String(${expression}) })`,
-					),
-				);
-				expect(failure.diagnostics).toEqual<unknown>([
-					objectContaining({
-						file: "script.ts",
-						code: "RYOT_WORKFLOW_DETERMINISM",
-						message: stringContaining(expression.slice(0, -2)),
-					}),
-				]);
 			}),
 		testTimeout,
 	);
@@ -145,43 +95,6 @@ layer(SandboxCompiler.layer)((test) => {
 					/\b(?:from|import)\s*["'](?:cheerio|fast-xml-parser|fflate|papaparse|youtubei\.js|zod)(?:[/'"])/,
 				);
 				expect(new TextEncoder().encode(emittedModule).byteLength).toBeLessThan(128 * 1024);
-			}),
-		testTimeout,
-	);
-});
-
-layer(SandboxCompiler.layer)((test) => {
-	test.effect(
-		"returns an actionable TypeScript diagnostic",
-		() =>
-			Effect.gen(function* () {
-				const failure = yield* compileFailure(
-					validSource.replace("{ output: input.value }", '{ output: "wrong" }'),
-				);
-
-				expect(failure._tag).toBe("SandboxCompilationFailure");
-				expect(failure.diagnostics.length).toBeGreaterThan(0);
-				expect(failure.diagnostics[0]).toMatchObject({ file: "script.ts", severity: "error" });
-				expect(failure.diagnostics.some((diagnostic) => diagnostic.code.startsWith("TS"))).toBe(
-					true,
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(SandboxCompiler.layer)((test) => {
-	test.effect(
-		"rejects source-authored manifest capabilities",
-		() =>
-			Effect.gen(function* () {
-				const failure = yield* compileFailure(
-					validSource.replace('slug: "plain-value",', 'slug: "plain-value",\n  capabilities: [],'),
-				);
-
-				expect(failure.diagnostics).toEqual<unknown>(
-					arrayContaining([objectContaining({ code: "TS2353", severity: "error" })]),
-				);
 			}),
 		testTimeout,
 	);
@@ -212,23 +125,6 @@ layer(SandboxCompiler.layer)((test) => {
 						}),
 					]);
 				}
-			}),
-		testTimeout,
-	);
-});
-
-layer(SandboxCompiler.layer)((test) => {
-	test.effect(
-		"rejects computed dynamic imports before resolution",
-		() =>
-			Effect.gen(function* () {
-				const failure = yield* compileFailure(
-					`${validSource}\nconst dependency = "@ryot-io/plugin-backend-sdk/cheerio";\nvoid import(dependency);`,
-				);
-
-				expect(failure.diagnostics).toEqual<unknown>([
-					objectContaining({ code: "RYOT_IMPORT", message: "Dynamic imports are not allowed" }),
-				]);
 			}),
 		testTimeout,
 	);

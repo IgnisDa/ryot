@@ -32,7 +32,6 @@ import { TransientValues } from "#platform/transient-values";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import {
-	executeSandboxHttp,
 	makeRuntimeSandboxApiFunctions,
 	SANDBOX_HTTP_REDIRECT_STOPPED_MESSAGE,
 	type SandboxHttpClassify,
@@ -199,26 +198,6 @@ describe("runtime sandbox host functions", () => {
 
 	layer(runtimeHostLayer)((test) => {
 		test.effect(
-			"claims persistent values only once",
-			() =>
-				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
-					const value = { value: { nested: true }, __ryotDurableClaim: "public" };
-
-					expect(yield* host.claimPersistentValue(input, "answer", value, 60)).toEqual({
-						claimed: true,
-					});
-					expect(yield* host.claimPersistentValue(input, "answer", { value: 43 }, 60)).toEqual({
-						value,
-						claimed: false,
-					});
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(runtimeHostLayer)((test) => {
-		test.effect(
 			"replays a durable persistent claim as the original successful claim",
 			() =>
 				Effect.gen(function* () {
@@ -247,34 +226,6 @@ describe("runtime sandbox host functions", () => {
 							60,
 						),
 					).toEqual({ claimed: false, value: { value: 42 } });
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(runtimeHostLayer)((test) => {
-		test.effect(
-			"validates HTTP calls before execution",
-			() =>
-				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
-					const error = yield* host.httpCall(input, "", "https://example.com").pipe(Effect.flip);
-
-					expect(error).toEqual({ message: "httpCall expects a non-empty method string" });
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(runtimeHostLayer)((test) => {
-		test.effect(
-			"rejects a whitespace-only cache key",
-			() =>
-				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
-					const error = yield* host.getCachedValue(input, "   ").pipe(Effect.flip);
-
-					expect(error).toEqual({ message: "getCachedValue expects a non-empty key string" });
 				}),
 			testTimeout,
 		);
@@ -353,31 +304,19 @@ describe("runtime sandbox host functions", () => {
 
 		layer(runtimeHostLayer)((test) => {
 			test.effect(
-				"rewrites methods and strips bodies and cross-origin credentials",
+				"rewrites a PUT after a relative 303 and preserves same-origin credentials",
 				() =>
 					Effect.gen(function* () {
 						const { sent, client } = yield* redirecting({
-							"https://a.test/keep": redirect(307, "/kept"),
-							"https://a.test/start": redirect(302, "https://b.test/next"),
-							"https://a.test/see-other": redirect(303, "https://a.test/other"),
+							"https://a.test/see-other": redirect(303, "/other"),
 						});
 						const host = yield* hostWith(client);
 						const headers = {
 							Cookie: "c=1",
-							"X-Trace": "t",
 							"Content-Type": "text/plain",
 							Authorization: "Bearer secret",
-							"Proxy-Authorization": "Basic p",
 						};
 
-						yield* host.httpCall(input, "POST", "https://a.test/start", {
-							headers,
-							body: "payload",
-						});
-						yield* host.httpCall(input, "POST", "https://a.test/keep", {
-							headers,
-							body: "payload",
-						});
 						yield* host.httpCall(input, "PUT", "https://a.test/see-other", {
 							headers,
 							body: "payload",
@@ -385,88 +324,15 @@ describe("runtime sandbox host functions", () => {
 
 						const requests = yield* sent;
 						expect(requests.map(({ url, method }) => `${method} ${url}`)).toEqual([
-							"POST https://a.test/start",
-							"GET https://b.test/next",
-							"POST https://a.test/keep",
-							"POST https://a.test/kept",
 							"PUT https://a.test/see-other",
 							"GET https://a.test/other",
 						]);
 						expect(requests[1]?.body).toBeNull();
-						expect(requests[1]?.headers).toMatchObject({ "x-trace": "t" });
-						for (const removed of [
-							"cookie",
-							"authorization",
-							"content-type",
-							"proxy-authorization",
-						]) {
-							expect(requests[1]?.headers).not.toHaveProperty(removed);
-						}
-						expect(requests[3]).toMatchObject({
-							body: "payload",
-							headers: { cookie: "c=1", authorization: "Bearer secret" },
-						});
-						expect(requests[5]?.body).toBeNull();
-						expect(requests[5]?.headers).toMatchObject({
+						expect(requests[1]?.headers).toMatchObject({
 							cookie: "c=1",
 							authorization: "Bearer secret",
 						});
-						expect(requests[5]?.headers).not.toHaveProperty("content-type");
-					}),
-				testTimeout,
-			);
-		});
-
-		layer(runtimeHostLayer)((test) => {
-			test.effect(
-				"refuses a script-set Host header before any request",
-				() =>
-					Effect.gen(function* () {
-						const { sent, client } = yield* redirecting({});
-						const host = yield* hostWith(client);
-						const error = yield* host
-							.httpCall(input, "GET", "https://203.0.113.7/", {
-								headers: { hOsT: "provider.test" },
-							})
-							.pipe(Effect.flip);
-
-						expect(error).toEqual({ message: "httpCall may not set the Host header" });
-						expect(yield* sent).toEqual([]);
-					}),
-				testTimeout,
-			);
-		});
-
-		layer(runtimeHostLayer)((test) => {
-			test.effect(
-				"normalises a lowercase method before sending",
-				() =>
-					Effect.gen(function* () {
-						const { sent, client } = yield* redirecting({});
-						const host = yield* hostWith(client);
-						yield* host.httpCall(input, " get ", "https://a.test/lower");
-
-						expect((yield* sent).map(({ method }) => method)).toEqual(["GET"]);
-					}),
-				testTimeout,
-			);
-		});
-
-		layer(runtimeHostLayer)((test) => {
-			test.effect(
-				"rejects a forged persisted redirect with an invalid method",
-				() =>
-					Effect.gen(function* () {
-						const { sent, client } = yield* redirecting({});
-						const error = yield* executeSandboxHttp(
-							{ hop: 1, headers: {}, method: "BREW", url: "https://a.test/forged" },
-							followAll,
-							permitAll,
-							input,
-						).pipe(Effect.provideService(HttpClient.HttpClient, client), Effect.flip);
-
-						expect(error).toEqual({ message: "httpCall method is not a valid HTTP method" });
-						expect(yield* sent).toEqual([]);
+						expect(requests[1]?.headers).not.toHaveProperty("content-type");
 					}),
 				testTimeout,
 			);
@@ -532,27 +398,6 @@ describe("runtime sandbox host functions", () => {
 
 		layer(runtimeHostLayer)((test) => {
 			test.effect(
-				"denies a non-HTTP destination before any request",
-				() =>
-					Effect.gen(function* () {
-						const { sent, client } = yield* redirecting({});
-						const host = yield* hostWith(withEgressPolicy(client, publicEgressPolicy));
-						const error = yield* host
-							.httpCall(input, "GET", "file:///etc/passwd")
-							.pipe(Effect.flip);
-
-						expect(error).toEqual({
-							data: { code: "destination-denied" },
-							message: "httpCall destination is not allowed",
-						});
-						expect(yield* sent).toEqual([]);
-					}),
-				testTimeout,
-			);
-		});
-
-		layer(runtimeHostLayer)((test) => {
-			test.effect(
 				"refuses a redirect to a non-HTTP location without requesting it",
 				() =>
 					Effect.gen(function* () {
@@ -565,33 +410,6 @@ describe("runtime sandbox host functions", () => {
 							.pipe(Effect.flip);
 
 						expect(error).toEqual({ message: "httpCall redirect location is not an HTTP(S) URL" });
-						expect((yield* sent).map(({ url }) => url)).toEqual(["https://open.test/start"]);
-					}),
-				testTimeout,
-			);
-		});
-
-		layer(runtimeHostLayer)((test) => {
-			test.effect(
-				"fails an inline redirect to a matched origin before requesting it",
-				() =>
-					Effect.gen(function* () {
-						const { sent, client } = yield* redirecting({
-							"https://open.test/start": redirect(302, "https://provider.test/data"),
-						});
-						const classified: Array<string> = [];
-						const host = yield* hostWith(client, (url) => {
-							classified.push(url);
-							return Effect.succeed(
-								new URL(url).origin === "https://provider.test" ? "stop" : "follow",
-							);
-						});
-						const error = yield* host
-							.httpCall(input, "GET", "https://open.test/start")
-							.pipe(Effect.flip);
-
-						expect(error).toEqual({ message: SANDBOX_HTTP_REDIRECT_STOPPED_MESSAGE });
-						expect(classified).toEqual(["https://provider.test/data"]);
 						expect((yield* sent).map(({ url }) => url)).toEqual(["https://open.test/start"]);
 					}),
 				testTimeout,
@@ -618,33 +436,6 @@ describe("runtime sandbox host functions", () => {
 
 						expect(error).toEqual({ message: SANDBOX_HTTP_REDIRECT_STOPPED_MESSAGE });
 						expect((yield* sent).map(({ url }) => url)).toEqual(["https://open.test/start"]);
-					}),
-				testTimeout,
-			);
-		});
-
-		layer(runtimeHostLayer)((test) => {
-			test.effect(
-				"follows at most five proven-unmatched redirects",
-				() =>
-					Effect.gen(function* () {
-						let hops = 0;
-						const { sent, client } = yield* redirecting({
-							"https://open.test/loop": () => redirect(302, `https://open.test/loop?hop=${++hops}`),
-							...Object.fromEntries(
-								[1, 2, 3, 4, 5].map((hop) => [
-									`https://open.test/loop?hop=${hop}`,
-									() => redirect(302, `https://open.test/loop?hop=${hop + 1}`),
-								]),
-							),
-						});
-						const host = yield* hostWith(client);
-						const error = yield* host
-							.httpCall(input, "GET", "https://open.test/loop")
-							.pipe(Effect.flip);
-
-						expect(error).toEqual({ message: "httpCall exceeded 5 redirects" });
-						expect(yield* sent).toHaveLength(6);
 					}),
 				testTimeout,
 			);

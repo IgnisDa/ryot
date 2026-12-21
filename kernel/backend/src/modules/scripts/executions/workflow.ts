@@ -578,7 +578,7 @@ const observeWorkflowReplay = Effect.fnUntraced(function* (
 	return observed;
 });
 
-export const performSandboxWorkflowRequest = Effect.fn("performSandboxWorkflowRequest")(function* (
+const performSandboxWorkflowRequest = Effect.fn("performSandboxWorkflowRequest")(function* (
 	request: WorkflowDurableCallRequest,
 	targetScriptId: undefined | SandboxScriptId,
 	payload: PinnedScriptExecutionWorkflowPayload,

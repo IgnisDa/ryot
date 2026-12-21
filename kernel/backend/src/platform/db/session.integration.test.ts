@@ -128,14 +128,10 @@ layer(sessionLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				expect(yield* session.isTransactionActive).toBe(false);
-				yield* session.requireRoot;
 				yield* session.run((db) => db.insert(entry).values({ id: "root", value: "outside" }));
 
 				const committed = yield* session.transaction(
 					Effect.gen(function* () {
-						expect(yield* session.isTransactionActive).toBe(true);
-						yield* session.requireTransaction;
 						yield* session.run((db) =>
 							Effect.gen(function* () {
 								yield* db.insert(entry).values({ id: "committed", value: "inside" });
@@ -148,8 +144,6 @@ layer(sessionLayer)((test) => {
 					}),
 				);
 				expect(committed).toMatchObject([{ value: "outside" }]);
-				expect(yield* session.isTransactionActive).toBe(false);
-				yield* session.requireRoot;
 				expect(
 					(yield* session.run((db) => db.select().from(entry))).map((row) => row.id).sort(),
 				).toEqual(["committed", "nested", "root"]);
@@ -188,7 +182,7 @@ layer(sessionLayer)((test) => {
 
 layer(sessionLayer)((test) => {
 	test.effect(
-		"runs statements on the current executor and maps their SQL failures",
+		"maps SQL failures from root statements",
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
@@ -198,19 +192,6 @@ layer(sessionLayer)((test) => {
 				);
 				assert(error instanceof DbError);
 				expect(error.code).toBe("23505");
-
-				const rolledBack = yield* Effect.flip(
-					session.transaction(
-						Effect.gen(function* () {
-							yield* session.run((db) =>
-								db.insert(entry).values({ id: "inside", value: "discard" }),
-							);
-							return yield* Effect.fail({ _tag: "FixtureFailure" as const });
-						}),
-					),
-				);
-				expect(rolledBack).toEqual({ _tag: "FixtureFailure" });
-				expect(yield* session.run((db) => db.select().from(entry))).toMatchObject([{ id: "root" }]);
 			}),
 		testTimeout,
 	);

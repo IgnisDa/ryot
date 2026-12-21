@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import { SignalSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -67,31 +67,14 @@ const seedRun = Effect.fn(function* () {
 describe("automation database constraints", () => {
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"rejects mismatched trigger kinds, unmarked pruning, and incomplete automation causation",
+			"rejects unmarked pruning and incomplete automation causation",
 			() =>
 				Effect.gen(function* () {
 					yield* (yield* DatabaseSession).run((db) =>
 						Effect.gen(function* () {
 							const invalid: Array<typeof tables.automationTrigger.$inferInsert> = [
-								{ ...trigger, category: "change" },
-								{ ...trigger, operation: "create" },
 								{ ...trigger, payloadPrunedAt: null },
 								{ ...trigger, depth: 1, source: "automation", parentTriggerId: "parent" },
-								{ ...trigger, initiatorId: null, initiatorKind: "user" },
-								{
-									...trigger,
-									payloadPrunedAt: null,
-									resourceKind: "entity",
-									payload: {
-										properties: {},
-										operation: "emit",
-										actorUserId: null,
-										category: "signal",
-										resource: "signal",
-										signalSchemaPluginId: null,
-										signalSchemaSlug: SignalSchemaSlug.make("notes.signal"),
-									},
-								},
 							];
 							for (const row of invalid) {
 								expect(

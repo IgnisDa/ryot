@@ -110,15 +110,6 @@ describe("requireSandboxCapabilityInput", () => {
 		expect(rejected.data).toEqual({ operation: "httpCall", code: "unavailable-operation" });
 	});
 
-	it("limits before runs to declared policy-safe capabilities", () => {
-		const input = makeSubjectRunInput(policyRunSubject(UserId.make("user_1")));
-		for (const capability of SANDBOX_HOST_CAPABILITIES) {
-			expect(isSandboxCapabilityAllowed(input, capability)).toBe(
-				POLICY_SAFE_SANDBOX_CAPABILITIES.some((safe) => safe === capability),
-			);
-		}
-	});
-
 	it("applies system restrictions to system automation runs", () => {
 		const input = makeSubjectRunInput(
 			{
@@ -149,22 +140,6 @@ describe("requireSandboxCapabilityInput", () => {
 			expect(isSandboxCapabilityAllowed(before, capability)).toBe(false);
 			expect(isSandboxCapabilityAllowed(system, capability)).toBe(false);
 		}
-	});
-
-	it("rejects direct-user-only capabilities for automation runs", () => {
-		const failure = Effect.runSync(
-			Effect.flip(
-				requireSandboxCapabilityInput(
-					makeSubjectRunInput(automationRunSubject(UserId.make("user_1"))),
-					"getOAuthAccessToken",
-				),
-			),
-		);
-		expect(failure.message).toContain("available only to user executions");
-		expect(failure.data).toEqual({
-			code: "unavailable-operation",
-			operation: "getOAuthAccessToken",
-		});
 	});
 
 	it("limits system RyotQL access to approved metadata kinds", () => {

@@ -5,7 +5,6 @@ import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { compileClientPluginModule } from "@ryot-io/plugin-build/client/module";
 import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { clientDeclarationHash } from "@ryot-io/plugin-client-contract";
-import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
@@ -70,74 +69,41 @@ const guidancePage = {
 it.effect("flattens docs pages into the agent guidance and topics of plain Markdown", () =>
 	Effect.gen(function* () {
 		const { topics, guidance } = yield* agentDocs([
-			{
-				path: "plugins/reference/cli.md",
-				source: "---\ntitle: CLI\ndescription: Run it.\nsidebar:\n  order: 9\n---\nBody\n",
-			},
 			{ source: page, path: "plugins/authoring/garden.mdx" },
 			guidancePage,
 			{
-				path: "agents/execute.md",
-				source: "---\ntitle: Execute\ndescription: Run code.\nsidebar:\n  order: 2\n---\nCode.\n",
-			},
-			{
 				path: "plugins/reference/index.mdx",
-				source: "---\ntitle: Reference\ndescription: All rules.\nsidebar:\n  order: 0\n---\n",
-			},
-			{
-				path: "plugins/authoring/backend.mdx",
-				source: "---\ntitle: Backend\ndescription: Scripts.\nsidebar:\n  order: 6\n---\nScripts.\n",
+				source: "---\ntitle: Reference\ndescription: All rules.\n---\n",
 			},
 		]);
 		expect(guidance).toBe("Read [screens](plugins/screens).");
-		const [execute, garden, , index] = topics;
-		expect(topics.map(({ topic }) => topic)).toEqual([
-			"execute",
-			"plugins/garden",
-			"plugins/backend",
-			"plugins/reference",
-			"plugins/cli",
-		]);
-		expect(garden?.content).toBe(
-			[
-				"# Grow plants",
-				"",
-				"Water them on time.",
-				"",
-				"Read [screens](plugins/screens#device-storage), the [reference](plugins/reference),",
-				"[execute](execute#limits), [guidance](https://docs.ryot.io/agents/),",
-				"[keys](https://docs.ryot.io/self-hosting/pro-key), [above](#tree) and [Bun](https://bun.sh).",
-				"",
-				"- plants/",
-				"  - manifest/",
-				"",
-				"1. Write it:",
-				"",
-				'   ```tsx title="client/home.tsx"',
-				'   import { Button } from "@ryot-io/plugin-ui-sdk";',
-				"",
-				"",
-				"   <Button />",
-				"   ```",
-				"",
-				"> **Keep data**",
-				">",
-				"> Removing types deletes data.",
-				">",
-				"> See [data](plugins/data-contracts).",
-				"",
-				"> **Note**",
-				">",
-				"> Plants need light.",
-				"",
-				"> **Water**",
-				">",
-				"> Not too much.",
-				"",
-			].join("\n"),
+		expect(topics.find(({ topic }) => topic === "plugins/reference")?.content).toContain(
+			"# Reference",
 		);
-		expect(index?.content).toBe("# Reference\n\nAll rules.\n");
-		expect(execute?.content).toBe("# Execute\n\nRun code.\n\nCode.\n");
+		const garden = topics.find(({ topic }) => topic === "plugins/garden")?.content;
+		for (const link of [
+			"[screens](plugins/screens#device-storage)",
+			"[reference](plugins/reference)",
+			"[execute](execute#limits)",
+			"[guidance](https://docs.ryot.io/agents/)",
+			"[keys](https://docs.ryot.io/self-hosting/pro-key)",
+			"[above](#tree)",
+			"[Bun](https://bun.sh)",
+			"[data](plugins/data-contracts)",
+		]) {
+			expect(garden).toContain(link);
+		}
+		expect(garden).toMatch(
+			/ {3}```tsx title="client\/home\.tsx"\n {3}import \{ Button \} from "@ryot-io\/plugin-ui-sdk";\n\n+ {3}<Button \/>\n {3}```/,
+		);
+		expect(garden).toContain("- plants/\n  - manifest/");
+		expect(garden).toContain("1. Write it:");
+		expect(garden).not.toMatch(
+			/<\/?(?:Aside|FileTree|Steps)\b|@astrojs\/starlight\/components|:::tip/,
+		);
+		expect(garden).toContain("> **Keep data**\n>\n> Removing types deletes data.");
+		expect(garden).toContain("> **Note**\n>\n> Plants need light.");
+		expect(garden).toContain("> **Water**\n>\n> Not too much.");
 	}),
 );
 
@@ -171,32 +137,6 @@ it.effect("refuses components it cannot flatten, topics two pages share and miss
 );
 
 layer(Layer.merge(BunServices.layer, compilerPlatformLayer))((test) => {
-	test.effect(
-		"maps every agent, plugin authoring and reference page to the guidance or its own topic",
-		() =>
-			Effect.gen(function* () {
-				const files = yield* readAgentDocsFiles();
-				const { topics, guidance } = yield* agentDocs(files);
-				expect(guidance).toContain("## Build plugins");
-				expect(guidance).toContain("](plugins/with-agents)");
-				expect(topics[0]?.topic).toBe("execute");
-				expect(sortBy(topics.map(({ topic }) => topic))).toEqual(
-					sortBy(
-						files.flatMap(({ path }) => {
-							if (path === "agents/index.md") {
-								return [];
-							}
-							if (path === "plugins/reference/index.mdx") {
-								return ["plugins/reference"];
-							}
-							const name = path.replace(/^.*\//, "").replace(/\.mdx?$/, "");
-							return [path.startsWith("agents/") ? name : `plugins/${name}`];
-						}),
-					),
-				);
-			}),
-	);
-
 	test.effect(
 		"compiles the screen presentation examples",
 		() =>

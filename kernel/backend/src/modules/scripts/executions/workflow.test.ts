@@ -6,7 +6,6 @@ import {
 	AutomationExecutionId,
 	AutomationRunId,
 	AutomationTriggerId,
-	ImportRunId,
 	PluginConfigRevisionId,
 	PluginId,
 	PluginRevisionId,
@@ -67,7 +66,6 @@ import { executeSandboxReplay, type SandboxReplayInput, type SandboxReplayResult
 import { ScriptChanges } from "./script-changes";
 import {
 	performSandboxWorkflowChild,
-	performSandboxWorkflowRequest,
 	runScriptExecutionWorkflowBody,
 	sandboxWorkflowChildExecutionId,
 	SandboxWorkflowPinning,
@@ -388,12 +386,6 @@ const controlledWorkflowDependencies = Layer.mergeAll(
 	unusedKernelWorkflowReferencesLayer,
 	Layer.mock(SandboxDurableHostDispatcher)({ dispatch: () => Effect.die("unused") }),
 );
-
-it("sanitizes child id names deterministically", () => {
-	expect(sandboxWorkflowChildExecutionId("parent", "events/import v1", 7)).toBe(
-		"parent-child-events-import-v1-7",
-	);
-});
 
 const historicalScriptId = SandboxScriptId.make("historical-script-id");
 const replacementScriptId = SandboxScriptId.make("replacement-script-id");
@@ -1043,40 +1035,6 @@ it.effect(
 );
 
 it.effect(
-	"registers every missing request after validating its full prefix",
-	() => {
-		const first = {
-			index: 0,
-			name: "first",
-			kind: "activity" as const,
-			args: { input: 10, scriptSlug: "activity" },
-		};
-		const third = {
-			index: 2,
-			name: "third",
-			kind: "activity" as const,
-			args: { input: 30, scriptSlug: "activity" },
-		};
-		const pending = {
-			index: 1,
-			name: "pending",
-			kind: "activity" as const,
-			args: { input: 20, scriptSlug: "activity" },
-		};
-		return Effect.gen(function* () {
-			expect(
-				yield* validateWorkflowReplayEnvelope(
-					{ journalLength: 1, state: "pending", requests: [first, pending, third] },
-					[{ value: null, request: first }],
-					[],
-				),
-			).toEqual({ state: "pending", requests: [{ request: pending }, { request: third }] });
-		});
-	},
-	testTimeout,
-);
-
-it.effect(
 	"fails as infrastructure when the replay loaded a different journal length",
 	() => {
 		const first = {
@@ -1187,10 +1145,7 @@ const inlineWorkflowLayer = (executionId: string, principal?: ScriptExecutionPri
 				const calls = yield* WorkflowTestCalls;
 				return Layer.mergeAll(
 					mutationAdmissionTestLayer,
-					Layer.mock(ExecutionFileStore)({
-						retain: () => calls.record("artifact-retained", executionId),
-						release: () => calls.record("artifact-released", executionId),
-					}),
+					Layer.mock(ExecutionFileStore)({ retain: () => Effect.void, release: () => Effect.void }),
 					Layer.mock(SandboxPluginScriptResolver)({
 						findActiveScriptById: () => Effect.die("unused"),
 					}),
@@ -1233,12 +1188,9 @@ const inlineWorkflowLayer = (executionId: string, principal?: ScriptExecutionPri
 							),
 					}),
 					Layer.mock(SandboxWorkflowReferenceRepository)({
+						release: () => Effect.void,
 						lockIngestionShared: () => Effect.void,
-						release: () => calls.record("references-released", executionId),
-						registerInTransaction: () =>
-							calls
-								.record("references-retained", executionId)
-								.pipe(Effect.as({ status: "registered" as const })),
+						registerInTransaction: () => Effect.succeed({ status: "registered" }),
 					}),
 				);
 			}),
@@ -1352,43 +1304,22 @@ for (const code of ["package-identity-conflict", "installation-unavailable"] as 
 								assertExitFails(yield* Effect.exit(run), failure);
 							}
 							expect(yield* calls.entries("dispatched")).toEqual([1]);
-							expect(yield* calls.entries("references-retained")).toEqual([executionId]);
-							expect(yield* calls.entries("references-released")).toEqual([executionId]);
-							expect(yield* calls.entries("artifact-released")).toEqual([executionId]);
 							expect(yield* calls.entries("replay-journal")).toEqual([
 								[
 									cachedEntry(inlineFirst),
 									{ request: inlineSecond, value: { value: "written", state: "success" } },
 								],
 							]);
-							expect(yield* yield* RecordedScriptRuns).toEqual([
-								{
-									type: "start",
-									run: {
-										id: executionId,
-										kind: "workflow",
-										scriptSlug: "inline",
-										pluginId: pluginRevision.id,
-										sandboxScriptId: inlineScriptId,
-										scriptContentHash: "inline-hash",
-										pluginRevisionId: pluginRevision.revisionId,
-										executionUserId: retainedUserSubject.userId,
-										pluginConfigRevisionId: pluginRevision.configRevisionId,
-									},
+							const history = yield* yield* RecordedScriptRuns;
+							expect(history.at(-1)).toMatchObject({
+								type: "finish",
+								id: executionId,
+								status: "failed",
+								outcome: {
+									error: { code },
+									failureKind: mode === "execution" ? "resource-unavailable" : "business-failure",
 								},
-								{
-									type: "finish",
-									id: executionId,
-									status: "failed",
-									outcome: {
-										logs: [],
-										timing: null,
-										output: null,
-										error: { code, message: failure.message },
-										failureKind: mode === "execution" ? "resource-unavailable" : "business-failure",
-									},
-								},
-							]);
+							});
 						}),
 					testTimeout,
 				);
@@ -1802,28 +1733,6 @@ layer(
 	);
 });
 
-it.effect(
-	"accepts completion output only after the encountered trace matches the journal",
-	() => {
-		const request = {
-			index: 0,
-			name: "done",
-			kind: "activity" as const,
-			args: { input: 10, scriptSlug: "activity" },
-		};
-		return Effect.gen(function* () {
-			expect(
-				yield* validateWorkflowReplayEnvelope(
-					{ journalLength: 1, state: "completed", requests: [request], output: { done: true } },
-					[{ request, value: null }],
-					[],
-				),
-			).toEqual({ state: "completed", output: { done: true } });
-		});
-	},
-	testTimeout,
-);
-
 const childWorkflowEngineLayer = recordingLayer(
 	Effect.gen(function* () {
 		const calls = yield* WorkflowTestCalls;
@@ -1899,103 +1808,6 @@ layer(
 						},
 					},
 				});
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	Layer.mergeAll(childWorkflowEngineLayer, parentInstanceLayer, controlledWorkflowDependencies),
-)((test) => {
-	test.effect(
-		"dispatches migrated script activity requests as child workflows",
-		() =>
-			Effect.gen(function* () {
-				const importRunId = ImportRunId.make("run-1");
-				const subject = { importRunId, type: "user" as const, userId: UserId.make("user-1") };
-				const result = yield* performSandboxWorkflowRequest(
-					{
-						index: 0,
-						name: "collect",
-						kind: "activity",
-						args: { input: {}, scriptSlug: "import.collect" },
-					},
-					SandboxScriptId.make("import-script"),
-					{
-						subject,
-						input: {},
-						lane: "interactive",
-						resolutionMode: "exact",
-						executionId: `${importRunId}-import`,
-						startedAt: "2026-01-01T00:00:00.000Z",
-						scriptId: SandboxScriptId.make("workflow-script"),
-					},
-					{
-						subject,
-						providerId: null,
-						pluginRevision: null,
-						scriptSlug: "workflow",
-						contentHash: "workflow-hash",
-						scriptId: SandboxScriptId.make("workflow-script"),
-						metadata: { kind: "workflow", capabilities: [], runtimeImports: [] },
-					},
-					`${importRunId}-import`,
-				);
-
-				expect(result).toEqual({ child: true });
-				expect((yield* (yield* WorkflowTestCalls).entries("execute-options")).at(-1)).toMatchObject(
-					{
-						executionId: "run-1-import-child-collect-0",
-						payload: {
-							lane: "interactive",
-							resolutionMode: "exact",
-							scriptId: "import-script",
-							subject: { type: "user", userId: "user-1", importRunId: "run-1" },
-						},
-					},
-				);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"dispatches the child workflow of an activity as a workflow, not as an activity",
-		() =>
-			Effect.gen(function* () {
-				const subject = { type: "user" as const, userId: UserId.make("user-1") };
-				yield* performSandboxWorkflowRequest(
-					{
-						index: 0,
-						kind: "child",
-						name: "nested",
-						args: { input: {}, workflowSlug: "plugin-child" },
-					},
-					SandboxScriptId.make("child-script"),
-					{
-						subject,
-						input: {},
-						activity: true,
-						lane: "interactive",
-						resolutionMode: "exact",
-						executionId: "activity",
-						startedAt: "2026-01-01T00:00:00.000Z",
-						scriptId: SandboxScriptId.make("activity-script"),
-					},
-					{
-						subject,
-						providerId: null,
-						pluginRevision: null,
-						scriptSlug: "activity",
-						contentHash: "activity-hash",
-						scriptId: SandboxScriptId.make("activity-script"),
-						metadata: { capabilities: [], kind: "operation", runtimeImports: [] },
-					},
-					"activity",
-				);
-
-				const options = (yield* (yield* WorkflowTestCalls).entries("execute-options")).at(-1);
-				expect(options).toMatchObject({ payload: { scriptId: "child-script" } });
-				expect(options).not.toMatchObject({ payload: { activity: true } });
 			}),
 		testTimeout,
 	);

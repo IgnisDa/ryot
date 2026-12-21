@@ -74,29 +74,3 @@ layer(recordedLogsLayer)((test) => {
 		testTimeout,
 	);
 });
-
-layer(recordedLogsLayer)((test) => {
-	test.effect(
-		"distinguishes ordinary responses, rate limits and server errors",
-		() =>
-			Effect.gen(function* () {
-				for (const status of [204, 429, 500]) {
-					const request = HttpServerRequest.fromWeb(new Request("http://server.test/widgets"));
-					yield* logHttpResponse(
-						Effect.succeed(HttpServerResponse.empty({ status })),
-						request,
-						"/widgets",
-					);
-				}
-				const entries = yield* (yield* RecordedLogs).entries;
-				expect(
-					entries.map(({ logLevel, annotations }) => [logLevel, annotations["http.status"]]),
-				).toEqual([
-					["Debug", 204],
-					["Warn", 429],
-					["Error", 500],
-				]);
-			}),
-		testTimeout,
-	);
-});

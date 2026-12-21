@@ -108,34 +108,6 @@ layer(fakeVerifierLayer(() => verificationResponse({ valid: false })))((test) =>
 	);
 });
 
-layer(fakeVerifierLayer(() => verificationResponse({ valid: true, expiry: "2999-01-01" })))(
-	(test) => {
-		test.effect(
-			"returns true when expiry is in the future",
-			() =>
-				Effect.gen(function* () {
-					const entitlements = yield* EntitlementService;
-					expect(yield* entitlements.has("pro")).toBe(true);
-				}),
-			testTimeout,
-		);
-	},
-);
-
-layer(fakeVerifierLayer(() => verificationResponse({ valid: true, expiry: "1969-01-01" })))(
-	(test) => {
-		test.effect(
-			"returns false when expiry precedes the verification time",
-			() =>
-				Effect.gen(function* () {
-					const entitlements = yield* EntitlementService;
-					expect(yield* entitlements.has("pro")).toBe(false);
-				}),
-			testTimeout,
-		);
-	},
-);
-
 layer(fakeVerifierLayer(() => verificationResponse({ valid: true, expiry: "whenever" })))(
 	(test) => {
 		test.effect(

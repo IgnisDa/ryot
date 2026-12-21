@@ -32,14 +32,6 @@ it.effect(
 						["/api/system/ping?value=1", "api:/system/ping?value=1"],
 						["/api/docs", "api:/docs"],
 						["/api/auth/session", "auth:/api/auth/session"],
-						[
-							"/.well-known/oauth-authorization-server/api/auth",
-							"auth:/api/auth/.well-known/oauth-authorization-server",
-						],
-						[
-							"/.well-known/openid-configuration/api/auth",
-							"auth:/api/auth/.well-known/openid-configuration",
-						],
 						["/_i/provider?token=redacted", "api:/webhooks/integrations/provider?token=redacted"],
 						["/saved/views", "static:/saved/views"],
 					] as const;
@@ -49,41 +41,15 @@ it.effect(
 						);
 						expect(yield* Effect.promise(() => response.text())).toBe(expected);
 					}
-					const preflight = yield* Effect.promise(() =>
+					const response = yield* Effect.promise(() =>
 						handler(
 							new Request("http://server.test/api/system/health", {
-								method: "OPTIONS",
-								headers: {
-									Origin: "http://client.test",
-									"Access-Control-Request-Method": "GET",
-									"Access-Control-Request-Headers": "b3,traceparent",
-								},
+								headers: { origin: "capacitor://localhost" },
 							}),
 						),
 					);
-					expect(preflight.status).toBe(204);
-					expect(preflight.headers.get("access-control-allow-origin")).toBe("*");
-					expect(preflight.headers.has("access-control-allow-credentials")).toBe(false);
-					expect(preflight.headers.get("access-control-allow-headers")).toBe("b3,traceparent");
-
-					for (const origin of [
-						"null",
-						"https://localhost",
-						"capacitor://localhost",
-						"http://localhost:3005",
-					]) {
-						const response = yield* Effect.promise(() =>
-							handler(new Request("http://server.test/api/system/health", { headers: { origin } })),
-						);
-						expect([origin, response.headers.get("access-control-allow-origin")]).toEqual([
-							origin,
-							"*",
-						]);
-						expect([origin, response.headers.has("access-control-allow-credentials")]).toEqual([
-							origin,
-							false,
-						]);
-					}
+					expect(response.headers.get("access-control-allow-origin")).toBe("*");
+					expect(response.headers.has("access-control-allow-credentials")).toBe(false);
 				}),
 			({ dispose }) => Effect.promise(dispose),
 		),

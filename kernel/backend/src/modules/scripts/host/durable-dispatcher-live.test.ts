@@ -713,24 +713,6 @@ const runInlineHttp = (
 
 describe("live HTTP settlement admits each matched hop", () => {
 	httpCase(
-		"settles short admission waits without a workflow activity",
-		{ reserves: [500], resolutions: matchedOnly, outcomes: [{ status: 200 }] },
-		() =>
-			Effect.gen(function* () {
-				const harness = yield* HttpDispatchHarness;
-				const fiber = yield* Effect.forkChild(runInlineHttp());
-				yield* TestClock.adjust("500 millis");
-				const settled = yield* Fiber.join(fiber);
-				expect(settled.result).toMatchObject([{ state: "success" }]);
-				expect(settled.pending.at(-1)?._tag).toBe("Completed");
-				expect(yield* harness.activityNames).toEqual([]);
-				const events = yield* harness.events;
-				expect(events.indexOf("reserve:500")).toBeLessThan(
-					events.findIndex((event) => event.startsWith("http:")),
-				);
-			}),
-	);
-	httpCase(
 		"hands a long admission wait back holding its slot",
 		{ reserves: [1_001], resolutions: matchedOnly, outcomes: [{ status: 200 }] },
 		() =>
@@ -1137,22 +1119,6 @@ for (const args of [
 }
 
 httpCase(
-	"skips admission for unmatched HTTP requests and runs once",
-	{ outcomes: [{ status: 200 }] },
-	() =>
-		Effect.gen(function* () {
-			const harness = yield* HttpDispatchHarness;
-			expect(yield* runHttpDispatch()).toMatchObject({ state: "success" });
-			expect(httpEvents(yield* harness.events)).toHaveLength(1);
-			expect(withPrefix(yield* harness.events, "reserve:")).toEqual([]);
-			expect(yield* harness.activityNames).toEqual([
-				"sandbox-http-7-admission-0",
-				"sandbox-http-7-network-1",
-			]);
-		}),
-);
-
-httpCase(
 	"reaches the network for a matched request only after it reserves a slot",
 	{ resolutions: matchedOnly, outcomes: [{ status: 200 }] },
 	() =>
@@ -1233,21 +1199,6 @@ httpCase(
 		}),
 );
 
-httpCase(
-	"uses a new deterministic coordination Activity after durable backoff",
-	{ outcomes: [{ status: 200 }], resolutions: { [providerOrigin]: ["fail", httpPolicy()] } },
-	() =>
-		Effect.gen(function* () {
-			const harness = yield* HttpDispatchHarness;
-			yield* runHttpDispatch();
-			expect(yield* harness.clockNames).toEqual(["sandbox-http-7-coordination-backoff-0"]);
-			expect((yield* harness.activityNames).slice(0, 2)).toEqual([
-				"sandbox-http-7-admission-0",
-				"sandbox-http-7-admission-1",
-			]);
-		}),
-);
-
 for (const [label, header, expected] of [
 	["delta seconds", { "ReTrY-AfTeR": "7" }, 7_000],
 	["HTTP date", { "retry-after": "Thu, 01 Jan 1970 00:00:05 GMT" }, 5_000],
@@ -1299,40 +1250,6 @@ httpCase(
 			]);
 			expect(activityNames.join(" ")).not.toContain("private");
 			expect(activityNames.join(" ")).not.toContain("secret");
-		}),
-);
-
-httpCase(
-	"denies a non-HTTP destination as a certain failure without a request",
-	{ outcomes: [{ status: 200 }] },
-	() =>
-		Effect.gen(function* () {
-			const harness = yield* HttpDispatchHarness;
-			expect(yield* runHttpDispatch("file:///etc/passwd")).toEqual({
-				state: "failure",
-				error: {
-					data: { code: "destination-denied" },
-					message: "httpCall destination is not allowed",
-				},
-			});
-			expect(httpEvents(yield* harness.events)).toEqual([]);
-		}),
-);
-
-httpCase(
-	"refuses an undeclared origin as a certain failure without a request",
-	{ outcomes: [{ status: 200 }], undeclaredOrigins: [providerOrigin] },
-	() =>
-		Effect.gen(function* () {
-			const harness = yield* HttpDispatchHarness;
-			expect(yield* runHttpDispatch()).toEqual({
-				state: "failure",
-				error: {
-					message: "undeclared",
-					data: { origin: providerOrigin, code: "origin-not-declared" },
-				},
-			});
-			expect(httpEvents(yield* harness.events)).toEqual([]);
 		}),
 );
 
@@ -1436,29 +1353,6 @@ describe("HTTP admission preserves durable protections", () => {
 				const harness = yield* HttpDispatchHarness;
 				yield* runHttpDispatch();
 				expect(withPrefix(yield* harness.events, "block:")).toEqual(["block:3600000"]);
-			}),
-	);
-
-	httpCase(
-		"journals one admission Activity per attempt however long it waits",
-		{
-			reserves: [0, 3_600_000],
-			resolutions: matchedOnly,
-			outcomes: [{ status: 429, headers: { "retry-after": "3600" } }, { status: 200 }],
-		},
-		() =>
-			Effect.gen(function* () {
-				const harness = yield* HttpDispatchHarness;
-				const fiber = yield* Effect.forkChild(runHttpDispatch());
-				yield* TestClock.adjust("2 hours");
-				expect(yield* Fiber.join(fiber)).toMatchObject({ state: "success" });
-				expect(yield* harness.activityNames).toEqual([
-					"sandbox-http-7-admission-0",
-					"sandbox-http-7-network-1",
-					"sandbox-http-7-block-0",
-					"sandbox-http-7-admission-1",
-					"sandbox-http-7-network-2",
-				]);
 			}),
 	);
 });

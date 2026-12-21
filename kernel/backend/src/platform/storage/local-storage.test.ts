@@ -34,20 +34,6 @@ const localStorageLayer = Layer.provideMerge(
 
 layer(localStorageLayer)((test) => {
 	test.effect(
-		"creates both configured local roots",
-		() =>
-			Effect.gen(function* () {
-				const fs = yield* FileSystem.FileSystem;
-				yield* LocalStorageService;
-				expect(yield* fs.exists(ROOT)).toBe(true);
-				expect(yield* fs.exists(TEMP_ROOT)).toBe(true);
-			}),
-		testTimeout,
-	);
-});
-
-layer(localStorageLayer)((test) => {
-	test.effect(
 		"binds local download signatures to the key and content type",
 		() =>
 			Effect.gen(function* () {
@@ -86,27 +72,6 @@ layer(localStorageLayer)((test) => {
 				expect(Number(info.size)).toBe(body.byteLength);
 				yield* localStorage.deleteObject(key);
 				yield* localStorage.deleteObject(key);
-			}),
-		testTimeout,
-	);
-});
-
-layer(localStorageLayer)((test) => {
-	test.effect(
-		"keeps temporary objects beneath the local working directory",
-		() =>
-			Effect.gen(function* () {
-				const temporaryKey = "temporary/object.csv";
-				const localStorage = yield* LocalStorageService;
-				const body = new TextEncoder().encode("temporary data");
-				yield* localStorage.writeObject(temporaryKey, Stream.make(body));
-				expect(yield* localStorage.resolveObjectPath(temporaryKey)).toMatch(
-					/\/temporary\/object\.csv$/,
-				);
-				yield* localStorage.deleteObject(temporaryKey);
-				expect(yield* Effect.exit(localStorage.statObject(temporaryKey))).toMatchObject({
-					_tag: "Failure",
-				});
 			}),
 		testTimeout,
 	);

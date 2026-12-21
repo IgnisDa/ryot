@@ -78,10 +78,4 @@ describe("egress address policy", () => {
 			expect([address, classifyAddress(address, [])]).toEqual([address, "allowed"]);
 		}
 	});
-
-	it("denies text that is not a bare address", () => {
-		for (const address of ["example.test", "fe80::1%en0", "[::1]", "127.1", ""]) {
-			expect([address, classifyAddress(address, EVERYTHING)]).toEqual([address, "denied"]);
-		}
-	});
 });

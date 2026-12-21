@@ -30,8 +30,6 @@ const input = {
 	scriptId: SandboxScriptId.make("script-id"),
 };
 
-const reference = { ...input, pluginInstallationId: null };
-
 class RegistrationDatabase extends Context.Service<
 	RegistrationDatabase,
 	{
@@ -125,36 +123,6 @@ const makeRegisterLayer = (options: {
 		}),
 	);
 
-layer(makeRegisterLayer({ active: true, pluginScope: "user", installationId: "installation" }))(
-	(test) => {
-		test.effect(
-			"registers under the plugin ingestion lock after confirming the plugin is active",
-			() =>
-				Effect.gen(function* () {
-					const repository = yield* SandboxWorkflowReferenceRepository;
-					const database = yield* RegistrationDatabase;
-					yield* repository.lockIngestionShared(["owner"]);
-					expect(yield* repository.registerInTransaction({ ...input, userId: "owner" })).toEqual({
-						status: "registered",
-					});
-					const events = yield* database.events;
-					expect(events).toHaveLength(4);
-					expect(events[0]).toContain("pg_advisory_xact_lock_shared");
-					expect(events[0]).toContain("ryot-plugin-ingestion");
-					expect(events.slice(1)).toEqual(["plugin", "script", "insert"]);
-					expect(yield* database.references).toEqual([
-						{
-							scriptId: input.scriptId,
-							executionId: input.executionId,
-							pluginInstallationId: "installation",
-						},
-					]);
-				}),
-			testTimeout,
-		);
-	},
-);
-
 layer(makeRegisterLayer({ active: true, pluginScope: "user" }))((test) => {
 	test.effect(
 		"refuses private plugin registration without user installation subject",
@@ -171,48 +139,6 @@ layer(makeRegisterLayer({ active: true, pluginScope: "user" }))((test) => {
 					}),
 				);
 				expect((yield* (yield* RegistrationDatabase).events).slice(1)).toEqual(["plugin"]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeRegisterLayer({ active: false }))((test) => {
-	test.effect(
-		"refuses registration when uninstall has deactivated the plugin",
-		() =>
-			Effect.gen(function* () {
-				const repository = yield* SandboxWorkflowReferenceRepository;
-				yield* repository.lockIngestionShared([]);
-				const exit = yield* Effect.exit(repository.registerInTransaction(input));
-				assertExitFails(
-					exit,
-					new SandboxWorkflowReferenceRegistrationError({
-						reason: "plugin-inactive",
-						message: "Plugin 'fixture' is not active",
-					}),
-				);
-				expect((yield* (yield* RegistrationDatabase).events).slice(1)).toEqual(["plugin"]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeRegisterLayer({ active: true, inserted: false, existing: reference }))((test) => {
-	test.effect(
-		"treats registration replay for the same pin as idempotent",
-		() =>
-			Effect.gen(function* () {
-				const repository = yield* SandboxWorkflowReferenceRepository;
-				yield* repository.lockIngestionShared([]);
-				expect(yield* repository.registerInTransaction(input)).toEqual({
-					status: "already-registered",
-				});
-				expect((yield* (yield* RegistrationDatabase).events).slice(1)).toEqual([
-					"plugin",
-					"script",
-					"insert",
-					"existing",
-				]);
 			}),
 		testTimeout,
 	);

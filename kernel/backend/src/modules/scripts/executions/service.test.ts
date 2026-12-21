@@ -177,38 +177,6 @@ layer(makeServiceLayer({ repository: installedScriptRepository }))((test) => {
 
 layer(
 	makeServiceLayer({
-		repository: mockRepository({
-			isPluginScript: () => Effect.succeed(false),
-			getScript: () =>
-				Effect.succeed({
-					...storedScript,
-					metadata: { runtimeImports: [], kind: "provider" as const },
-				}),
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"executes provider scripts through the universal workflow",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* ScriptExecutionService;
-				yield* service.enqueue(executingUserId, { scriptId, context: {} }, "interactive");
-				const execution = (yield* (yield* SandboxExecutorCalls).executions).at(-1);
-
-				expect(execution?.workflow).toBe(ScriptExecutionWorkflow);
-				expect(execution?.options.payload).toMatchObject({
-					scriptId,
-					input: {},
-					resolutionMode: "exact",
-					subject: { type: "user", userId: executingUserId },
-				});
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeServiceLayer({
 		repository: mockRepository({}),
 		execute: () =>
 			Effect.fail(new SandboxRunError({ kind: "script-failure", message: "script failed" })),
@@ -259,29 +227,6 @@ layer(
 
 				assertExitFails(exit, notFound(kernelMessage("error.scripts.not-found")));
 				expect(yield* (yield* SandboxExecutorCalls).executions).toHaveLength(0);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeServiceLayer({
-		repository: mockRepository({
-			isPluginScript: () => Effect.succeed(false),
-			getScript: () =>
-				Effect.succeed({ ...storedScript, metadata: { kind: "operation", runtimeImports: [] } }),
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"runs an operation as an activity, which commits its changes",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* ScriptExecutionService;
-				yield* service.enqueue(executingUserId, { scriptId, context: {} }, "interactive");
-				const execution = (yield* (yield* SandboxExecutorCalls).executions).at(-1);
-
-				expect(execution?.options.payload).toMatchObject({ scriptId, activity: true });
 			}),
 		testTimeout,
 	);

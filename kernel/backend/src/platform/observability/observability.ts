@@ -28,7 +28,7 @@ const stdoutLogfmtLogger = Logger.formatLogFmt.pipe(
 	Logger.map((line) => globalThis.console.log(line)),
 );
 
-export const filterLogger = <Message, Output>(
+const filterLogger = <Message, Output>(
 	logger: Logger.Logger<Message, Output>,
 	minimumLevel: LogLevel.LogLevel,
 ) =>

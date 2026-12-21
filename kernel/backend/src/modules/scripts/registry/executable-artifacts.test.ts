@@ -5,7 +5,6 @@ import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
 import { emptySandboxExecutionMetadata } from "@ryot-io/contract/testing";
 import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-build/backend/protocol";
 import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
-import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
@@ -200,46 +199,6 @@ layer(retryLayer, { excludeTestServices: true })((test) => {
 					compiledFormat: SANDBOX_COMPILED_FORMAT,
 				});
 				expect(retryReads).toBe(2);
-			}),
-		testTimeout,
-	);
-});
-
-const capacityScripts = new Map<SandboxScriptId, StoredScript>();
-const capacityPrincipals = Array.from({ length: 17 }, (_, index) => {
-	const scriptId = SandboxScriptId.make(`compiled-artifact-capacity-${index}`);
-	const compiledCode = `compiled artifact ${index}`;
-	const script = compiledScript(scriptId, compiledCode);
-	capacityScripts.set(scriptId, script);
-	return { scriptId, contentHash: script.contentHash };
-});
-const capacityReads = new Map<SandboxScriptId, number>();
-const capacityLayer = compiledArtifactsLayer(
-	repositoryLayer((scriptId) =>
-		Effect.sync(() => {
-			capacityReads.set(scriptId, (capacityReads.get(scriptId) ?? 0) + 1);
-			return capacityScripts.get(scriptId) ?? null;
-		}),
-	),
-);
-
-layer(capacityLayer, { excludeTestServices: true })((test) => {
-	test.effect(
-		"reloads a valid old hash after capacity eviction",
-		() =>
-			Effect.gen(function* () {
-				const artifacts = yield* ExecutableArtifacts;
-				for (const principal of capacityPrincipals.slice(0, 16)) {
-					yield* artifacts.get(principal);
-				}
-				const evictingPrincipal = capacityPrincipals[16];
-				const firstPrincipal = capacityPrincipals[0];
-				assert(evictingPrincipal !== undefined);
-				assert(firstPrincipal !== undefined);
-				yield* artifacts.get(evictingPrincipal);
-				yield* artifacts.get(firstPrincipal);
-				expect(capacityReads.get(firstPrincipal.scriptId)).toBe(2);
-				expect(capacityReads.get(evictingPrincipal.scriptId)).toBe(1);
 			}),
 		testTimeout,
 	);

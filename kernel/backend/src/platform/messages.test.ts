@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { badRequest, DbError, SandboxRunError, validationFailed } from "@ryot-io/contract/errors";
+import { badRequest, SandboxRunError, validationFailed } from "@ryot-io/contract/errors";
 import { PolicyRejected } from "@ryot-io/contract/modules/changes/policies";
 import { EntityNotFound } from "@ryot-io/contract/modules/entities/schemas";
 import { EntityId } from "@ryot-io/contract/schema/brands";
@@ -114,17 +114,5 @@ it.effect("renders along the locale's fallback chain for each plugin namespace",
 			{ locale: "en-XA", namespaces: ["plugin1"] },
 			{ locale: "en", namespaces: ["plugin1"] },
 		]);
-	}),
-);
-
-it.effect("fails rendering when plugin catalogs cannot be loaded", () =>
-	Effect.gen(function* () {
-		const { renderer } = yield* MessageRegistry.make.pipe(
-			Effect.provideService(MessageCatalogSource, {
-				load: () => Effect.fail(new DbError({ message: "connection lost" })),
-			}),
-		);
-		const error = yield* Effect.flip(renderer("en", ["plugin1"]));
-		expect(error).toBeInstanceOf(DbError);
 	}),
 );

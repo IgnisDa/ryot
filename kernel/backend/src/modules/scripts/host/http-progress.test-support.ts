@@ -1,6 +1,6 @@
 import type { SandboxHttpProgress } from "./http-progress";
 
-export const rateLimitFailure = {
+const rateLimitFailure = {
 	state: "failure" as const,
 	error: {
 		message: "HTTP 429" as const,

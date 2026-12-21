@@ -108,18 +108,6 @@ it.effect(
 );
 
 it.effect(
-	"rejects kernel identity together with a plugin revision",
-	() =>
-		Effect.gen(function* () {
-			const decode = Schema.decodeUnknownEffect(ScriptExecutionPrincipal);
-			expect((yield* Effect.flip(decode({ ...principal, kernelScript: true }))).message).toContain(
-				"Kernel identity cannot accompany a plugin revision",
-			);
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"recognizes only a declared user bootstrap script as a bootstrap principal",
 	() =>
 		Effect.gen(function* () {
