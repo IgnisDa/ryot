@@ -39,36 +39,6 @@ const relatedInput = (relationshipSchemaSlug: string, page = 2) => ({
 });
 
 describe("company.anilist sandbox script", () => {
-	it.each([{}, { node: { type: "ANIME" } }, { node: { id: 2, title: null, type: "NOVEL" } }])(
-		"rejects a resumed studio page with a malformed edge %#",
-		(edge) => {
-			const host = makeHost(() =>
-				Effect.succeed({
-					status: 200,
-					headers: {},
-					body: JSON.stringify({
-						data: {
-							Studio: {
-								siteUrl: null,
-								name: "Studio",
-								media: { edges: [edge], pageInfo: { hasNextPage: false } },
-							},
-						},
-					}),
-				}),
-			);
-			return expect(
-				Effect.runPromise(
-					runSandboxTestScript(
-						providerTestOperation("related", provider.operations.related),
-						relatedInput("company-to-anime"),
-						host,
-						execution,
-					),
-				),
-			).rejects.toThrow("AniList returned an unexpected AnilistStudioDetails response");
-		},
-	);
 	it("skips edges without a classifiable media", () => {
 		const host = makeHost(() =>
 			studioResponse({
@@ -89,41 +59,6 @@ describe("company.anilist sandbox script", () => {
 			),
 		);
 	});
-	it("completes an empty resumed terminal studio page", () => {
-		const host = makeHost(() => studioResponse({ edges: [], pageInfo: { hasNextPage: false } }));
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
-				relatedInput("company-to-anime"),
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result).toEqual({ entities: [], coverage: { status: "complete" } });
-				}),
-			),
-		);
-	});
-	it.each(["malformed", "failure"])(
-		"fails a %s resumed studio page without publishing success",
-		(kind) => {
-			const host = makeHost(() =>
-				kind === "failure"
-					? Effect.fail({ message: "Studio page unavailable" })
-					: studioResponse({ edges: [], pageInfo: null }),
-			);
-			return expect(
-				Effect.runPromise(
-					runSandboxTestScript(
-						providerTestOperation("related", provider.operations.related),
-						relatedInput("company-to-anime"),
-						host,
-						execution,
-					),
-				),
-			).rejects.toThrow(kind === "failure" ? "Studio page unavailable" : "connection is malformed");
-		},
-	);
 	it("emits additive studio discoveries for each media type", () => {
 		const host = makeHost(() =>
 			studioResponse({

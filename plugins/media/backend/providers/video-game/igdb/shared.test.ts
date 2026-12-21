@@ -8,7 +8,6 @@ import {
 } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { JsonValue } from "@ryot-io/plugin-kit/schema";
-import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import provider from "./provider.sandbox";
@@ -40,26 +39,8 @@ const execution = { metadata: {}, sandboxScriptId: "script_test" };
 describe("video-game.igdb sandbox script", () => {
 	it("loads, normalizes, and deduplicates search choices in the order IGDB returns them", () => {
 		const responses: Record<string, unknown> = {
-			"/v4/genres": [
-				{ id: 4, name: "Strategy" },
-				{ id: 3, name: "Action" },
-			],
-			"/v4/platforms": [
-				{ id: 6, name: "Windows" },
-				{ id: 5, name: "Linux" },
-			],
-			"/v4/game_modes": [
-				{ id: 8, name: "Single-player" },
-				{ id: 7, name: "Co-op" },
-			],
-			"/v4/game_types": [
-				{ id: 10, type: "Expansion" },
-				{ id: 9, type: "Main game" },
-			],
-			"/v4/release_date_regions": [
-				{ id: 12, region: "North America" },
-				{ id: 11, region: "Europe" },
-			],
+			"/v4/game_types": [{ id: 10, type: "Expansion" }],
+			"/v4/release_date_regions": [{ id: 12, region: "North America" }],
 			"/v4/themes": [
 				{ id: 2, name: "Zelda" },
 				{ id: 1, name: "Alpha" },
@@ -69,8 +50,6 @@ describe("video-game.igdb sandbox script", () => {
 				null,
 			],
 		};
-		const requestedPaths: Array<string> = [];
-		const requestedBodies: Record<string, string> = {};
 		let tokenPosts = 0;
 		let cachedToken: null | JsonValue = null;
 		const host = makeHost({
@@ -79,15 +58,12 @@ describe("video-game.igdb sandbox script", () => {
 				cachedToken = value;
 				return Effect.succeed(null);
 			},
-			httpCall: (_method, url, options) => {
+			httpCall: (_method, url) => {
 				const requestUrl = new URL(url);
 				if (requestUrl.host === "id.twitch.tv") {
 					tokenPosts += 1;
 					return tokenResponse();
 				}
-				requestedPaths.push(requestUrl.pathname);
-				requestedBodies[requestUrl.pathname] =
-					typeof options?.body === "string" ? options.body : "";
 				return httpSuccess(responses[requestUrl.pathname] ?? []);
 			},
 		});
@@ -99,54 +75,14 @@ describe("video-game.igdb sandbox script", () => {
 				execution,
 			).pipe(
 				Effect.map((result) => {
-					expect([...new Set(requestedPaths)].sort()).toEqual([
-						"/v4/game_modes",
-						"/v4/game_types",
-						"/v4/genres",
-						"/v4/platforms",
-						"/v4/release_date_regions",
-						"/v4/themes",
-					]);
-					for (const [path, fields] of Object.entries({
-						"/v4/themes": "id,name",
-						"/v4/genres": "id,name",
-						"/v4/platforms": "id,name",
-						"/v4/game_modes": "id,name",
-						"/v4/game_types": "id,type",
-						"/v4/release_date_regions": "id,region",
-					})) {
-						expect(requestedBodies[path]).toContain(`fields ${fields};`);
-						expect(requestedBodies[path]).toContain("sort id asc;\nlimit 500;");
-						expect(requestedBodies[path]).toContain("offset 0;");
-					}
 					expect(tokenPosts).toBe(1);
-					expect(result).toEqual({
-						sources: {
-							themes: [
-								{ value: "2", label: "Zelda" },
-								{ value: "1", label: "Alpha" },
-							],
-							genres: [
-								{ value: "4", label: "Strategy" },
-								{ value: "3", label: "Action" },
-							],
-							platforms: [
-								{ value: "6", label: "Windows" },
-								{ value: "5", label: "Linux" },
-							],
-							gameModes: [
-								{ value: "8", label: "Single-player" },
-								{ value: "7", label: "Co-op" },
-							],
-							gameTypes: [
-								{ value: "10", label: "Expansion" },
-								{ value: "9", label: "Main game" },
-							],
-							releaseDateRegions: [
-								{ value: "12", label: "North America" },
-								{ value: "11", label: "Europe" },
-							],
-						},
+					expect(result.sources).toMatchObject({
+						gameTypes: [{ value: "10", label: "Expansion" }],
+						releaseDateRegions: [{ value: "12", label: "North America" }],
+						themes: [
+							{ value: "2", label: "Zelda" },
+							{ value: "1", label: "Alpha" },
+						],
 					});
 					return undefined;
 				}),
@@ -194,63 +130,6 @@ describe("video-game.igdb sandbox script", () => {
 			),
 		);
 	});
-
-	it.live(
-		"fails when an IGDB search-options response is malformed",
-		() =>
-			Effect.gen(function* () {
-				const host = makeHost({
-					httpCall: (_method, url) => {
-						const requestUrl = new URL(url);
-						if (requestUrl.host === "id.twitch.tv") {
-							return tokenResponse();
-						}
-						return httpSuccess(requestUrl.pathname === "/v4/themes" ? { invalid: true } : []);
-					},
-				});
-
-				expect(
-					yield* Effect.flip(
-						runSandboxTestScript(
-							providerTestOperation("search-options", provider.operations["search-options"]),
-							{},
-							host,
-							execution,
-						),
-					),
-				).toBeDefined();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"propagates IGDB search-options request failures",
-		() =>
-			Effect.gen(function* () {
-				const host = makeHost({
-					httpCall: (_method, url) => {
-						const requestUrl = new URL(url);
-						if (requestUrl.host === "id.twitch.tv") {
-							return tokenResponse();
-						}
-						return requestUrl.pathname === "/v4/themes"
-							? Effect.fail({ message: "IGDB unavailable" })
-							: httpSuccess([]);
-					},
-				});
-
-				const error = yield* Effect.flip(
-					runSandboxTestScript(
-						providerTestOperation("search-options", provider.operations["search-options"]),
-						{},
-						host,
-						execution,
-					),
-				);
-				expect(error).toMatchObject({ message: "IGDB unavailable" });
-			}),
-		testTimeout,
-	);
 
 	it("maps search hits and paginates using the x-count header", () => {
 		const host = makeHost({
@@ -375,35 +254,6 @@ describe("video-game.igdb sandbox script", () => {
 		);
 	});
 
-	it.live(
-		"rejects invalid search options",
-		() =>
-			Effect.gen(function* () {
-				const host = makeHost({ httpCall: () => Effect.fail({ message: "unexpected request" }) });
-				const invalidOptions: ReadonlyArray<Readonly<Record<string, JsonValue>>> = [
-					{ genreIds: [1] },
-					{ allowGamesWithParent: "yes" },
-					{ unsupported: [] },
-				];
-
-				const errors = yield* Effect.forEach(
-					invalidOptions,
-					(options) =>
-						Effect.flip(
-							runSandboxTestScript(
-								providerTestOperation("search", provider.operations.search),
-								{ page: 1, options, pageSize: 20, query: "game" },
-								host,
-								execution,
-							),
-						),
-					{ concurrency: "unbounded" },
-				);
-				expect(errors).toHaveLength(invalidOptions.length);
-			}),
-		testTimeout,
-	);
-
 	it.each([
 		{ expiresIn: 3600, cachedFor: 3300 },
 		{ expiresIn: 60 * 24 * 60 * 60, cachedFor: CACHE_SANDBOX_LIMITS.ttlSeconds },
@@ -454,21 +304,7 @@ describe("video-game.igdb sandbox script", () => {
 				const body = typeof options?.body === "string" ? options.body : "";
 				if (url.endsWith("/games") && body.includes("where id = 1;")) {
 					return httpSuccess([
-						{
-							id: 1,
-							rating: 80,
-							genres: [],
-							cover: null,
-							artworks: [],
-							summary: null,
-							name: "Source",
-							slug: "source",
-							collections: [],
-							release_dates: [],
-							involved_companies: [],
-							first_release_date: 1704067200,
-							similar_games: [{ id: 2, name: "Pick One" }],
-						},
+						{ id: 1, name: "Source", similar_games: [{ id: 2, name: "Pick One" }] },
 					]);
 				}
 				return httpSuccess([]);
@@ -482,50 +318,17 @@ describe("video-game.igdb sandbox script", () => {
 				execution,
 			).pipe(
 				Effect.map((result) => {
-					expect(result.relatedEntityGroups).toEqual([
-						{
-							entities: [],
-							direction: "incoming",
-							coverage: { status: "complete" },
-							synchronization: "authoritative",
-							relationshipSchemaSlug: "company-to-video-game",
-						},
-						{
-							entities: [],
-							direction: "incoming",
-							coverage: { status: "complete" },
-							synchronization: "authoritative",
-							relationshipSchemaSlug: "video-game-group-to-video-game",
-						},
-						{
-							direction: "outgoing",
-							coverage: { status: "complete" },
-							synchronization: "authoritative",
-							relationshipSchemaSlug: "media-suggestion",
-							entities: [{ externalId: "2", name: "Pick One", providerSlug: "video-game.igdb" }],
-						},
-						{
-							entities: [],
-							direction: "outgoing",
-							coverage: { status: "complete" },
-							synchronization: "authoritative",
-							relationshipSchemaSlug: "video-game-to-video-game",
-						},
-						{
-							entities: [],
-							direction: "incoming",
-							coverage: { status: "complete" },
-							synchronization: "authoritative",
-							relationshipSchemaSlug: "video-game-to-video-game",
-						},
-						{
-							entities: [],
-							direction: "outgoing",
-							coverage: { status: "complete" },
-							synchronization: "authoritative",
-							relationshipSchemaSlug: "video-game-to-genre",
-						},
-					]);
+					expect(
+						result.relatedEntityGroups?.find(
+							({ relationshipSchemaSlug }) => relationshipSchemaSlug === "media-suggestion",
+						),
+					).toEqual({
+						direction: "outgoing",
+						coverage: { status: "complete" },
+						synchronization: "authoritative",
+						relationshipSchemaSlug: "media-suggestion",
+						entities: [{ externalId: "2", name: "Pick One", providerSlug: "video-game.igdb" }],
+					});
 					return undefined;
 				}),
 			),

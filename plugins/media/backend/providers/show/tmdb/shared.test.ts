@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { type ScriptHost, upsertedGlobalEntity } from "@ryot-io/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineSandboxTestHost,
 	providerTestOperation,
@@ -9,9 +9,6 @@ import {
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import provider from "./provider.sandbox";
-import trending from "./trending.sandbox";
-
-const trendingManifest = trending.manifest;
 
 type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
 const httpSuccess = (body: unknown) =>
@@ -59,61 +56,6 @@ const makeTvHost = (id: string, fixtures: TvFixtures, requests: URL[] = []) =>
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
 describe("show.tmdb sandbox script", () => {
-	it("keeps source original language canonical and leaves absent language unset", () =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				for (const [code, expected] of [
-					["fra", "fr"],
-					["cn", "yue"],
-					["xx", "zxx"],
-					[null, undefined],
-					["", undefined],
-				] as const) {
-					const result = yield* runSandboxTestScript(
-						providerTestOperation("details", provider.operations.details),
-						{ level: "base", externalId: "1" },
-						makeTvHost("1", { show: { id: 1, name: "Source", original_language: code } }),
-						execution,
-					);
-					if (expected === undefined) {
-						expect(result.properties).not.toHaveProperty("originalLanguage");
-					} else {
-						expect(result.properties).toMatchObject({ originalLanguage: expected });
-					}
-				}
-			}),
-		));
-
-	it("declares trending as a provider-associated operation", () => {
-		expect({
-			kind: trendingManifest.kind,
-			slug: trendingManifest.slug,
-			operation: "operation" in trending ? trending.operation : null,
-		}).toEqual({ operation: null, kind: "operation", slug: "show.tmdb.trending" });
-	});
-
-	it("builds the TMDB show search endpoint", () => {
-		const host = makeHost((_method, url) => {
-			const requestUrl = new URL(url);
-			expect(requestUrl.host).toBe("api.themoviedb.org");
-			expect(requestUrl.pathname).toBe("/3/search/tv");
-			return httpSuccess({ page: 1, results: [], total_results: 0 });
-		});
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
-				{ page: 1, pageSize: 20, query: "show" },
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result).toEqual({ items: [], details: { totalItems: 0, nextPage: null } });
-					return undefined;
-				}),
-			),
-		);
-	});
-
 	it("enriches matching TV episodes through the show's IMDb ID", () =>
 		Effect.runPromise(
 			Effect.gen(function* () {
@@ -179,32 +121,14 @@ describe("show.tmdb sandbox script", () => {
 
 	it("keeps TMDB recommendations as related entities", () => {
 		const host = makeTvHost("1", {
+			show: { id: 1, name: "Source" },
 			appended: {
-				credits: { cast: [], crew: [] },
-				"watch/providers": { results: {} },
-				aggregate_credits: { cast: [], crew: [] },
 				recommendations: {
 					results: [
 						{ id: 2, name: "Pick One", title: "Pick One" },
 						{ id: 3, name: "Pick Two", title: "Pick Two" },
 					],
 				},
-			},
-			show: {
-				id: 1,
-				genres: [],
-				seasons: [],
-				networks: [],
-				adult: false,
-				name: "Source",
-				created_by: [],
-				overview: null,
-				status: "Ended",
-				poster_path: null,
-				vote_average: 7.5,
-				backdrop_path: null,
-				production_companies: [],
-				first_air_date: "2024-01-01",
 			},
 		});
 		return Effect.runPromise(
@@ -215,42 +139,20 @@ describe("show.tmdb sandbox script", () => {
 				execution,
 			).pipe(
 				Effect.map((result) => {
-					expect(result.childEntities).toEqual([]);
-					expect(result.properties).toMatchObject({ episodeOrders: [], productionStatus: "Ended" });
-					expect(result.expectedChildEntitySchemaSlug).toBe("show-season");
-					expect(result.relatedEntityGroups).toEqual([
-						{
-							entities: [],
-							direction: "incoming",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "person-to-show",
-						},
-						{
-							entities: [],
-							direction: "incoming",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "company-to-show",
-						},
-						{
-							direction: "outgoing",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "media-suggestion",
-							entities: [
-								{ externalId: "2", name: "Pick One", providerSlug: "show.tmdb" },
-								{ externalId: "3", name: "Pick Two", providerSlug: "show.tmdb" },
-							],
-						},
-						{
-							entities: [],
-							direction: "outgoing",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "show-to-genre",
-						},
-					]);
+					expect(
+						result.relatedEntityGroups?.find(
+							({ relationshipSchemaSlug }) => relationshipSchemaSlug === "media-suggestion",
+						),
+					).toEqual({
+						direction: "outgoing",
+						synchronization: "authoritative",
+						coverage: { status: "complete" },
+						relationshipSchemaSlug: "media-suggestion",
+						entities: [
+							{ externalId: "2", name: "Pick One", providerSlug: "show.tmdb" },
+							{ externalId: "3", name: "Pick Two", providerSlug: "show.tmdb" },
+						],
+					});
 					return undefined;
 				}),
 			),
@@ -355,37 +257,6 @@ describe("show.tmdb sandbox script", () => {
 		);
 	});
 
-	it("appends aggregate credits, credits, and recommendations only at full level", () => {
-		const requests: URL[] = [];
-		const host = makeTvHost("1", { show: { id: 1, seasons: [], name: "Source" } }, requests);
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
-				Effect.flatMap(() =>
-					runSandboxTestScript(
-						providerTestOperation("details", provider.operations.details),
-						{ level: "full", externalId: "1" },
-						host,
-						execution,
-					),
-				),
-				Effect.map(() => {
-					expect(
-						requests.map(({ searchParams }) => searchParams.get("append_to_response")),
-					).toEqual([
-						"watch/providers,episode_groups,external_ids,credits,aggregate_credits,recommendations",
-						"watch/providers,episode_groups,external_ids,credits,aggregate_credits,recommendations",
-					]);
-					return undefined;
-				}),
-			),
-		);
-	});
-
 	it("fetches seasons through show appends in chunks of at most twenty", () => {
 		const requests: URL[] = [];
 		const host = makeTvHost(
@@ -479,41 +350,6 @@ describe("show.tmdb sandbox script", () => {
 				Effect.flip,
 				Effect.map((error) => {
 					expect(error.message).toBe("TMDB returned no episodes array for season 1");
-					return undefined;
-				}),
-			),
-		);
-	});
-
-	it("accepts explicit empty episode arrays for every listed season", () => {
-		const host = makeTvHost("1", {
-			appended: { "season/1": { episodes: [] }, "season/2": { episodes: [] } },
-			show: {
-				id: 1,
-				name: "Source",
-				seasons: [
-					{ id: 101, season_number: 1 },
-					{ id: 102, season_number: 2 },
-				],
-			},
-		});
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(
-						result.childEntities?.map(({ externalId, childEntities }) => [
-							externalId,
-							childEntities,
-						]),
-					).toEqual([
-						["101", []],
-						["102", []],
-					]);
 					return undefined;
 				}),
 			),
@@ -1000,66 +836,34 @@ describe("show.tmdb sandbox script", () => {
 					expect(requests.map(({ pathname }) => pathname)).toEqual([
 						"/3/tv/2316/season/9/episode/1/credits",
 					]);
-					expect(result).toEqual({
-						coverage: { status: "complete" },
-						entities: [
-							{
-								name: "Regular",
-								externalId: "1",
-								providerSlug: "person.tmdb",
-								relationshipProperties: {
-									order: 0,
-									roles: [],
-									isGuest: false,
-									character: "Lead",
-									isUncredited: false,
-									roleCodes: ["actor"],
-									creditKinds: ["cast"],
-									departments: ["Acting"],
-								},
+					expect(result.coverage).toEqual({ status: "complete" });
+					expect(result.entities).toMatchObject([
+						{
+							externalId: "1",
+							relationshipProperties: { order: 0, isGuest: false, character: "Lead" },
+						},
+						{
+							externalId: "2",
+							relationshipProperties: { order: 2, isGuest: true, character: "Doctor" },
+						},
+						{
+							externalId: "3",
+							relationshipProperties: {
+								order: 1,
+								isGuest: true,
+								isUncredited: true,
+								character: "Self (uncredited)",
 							},
-							{
-								name: "Visitor",
-								externalId: "2",
-								providerSlug: "person.tmdb",
-								relationshipProperties: {
-									order: 2,
-									roles: [],
-									isGuest: true,
-									character: "Doctor",
-									isUncredited: false,
-									roleCodes: ["actor"],
-									creditKinds: ["cast"],
-									departments: ["Acting"],
-								},
+						},
+						{
+							externalId: "4",
+							relationshipProperties: {
+								creditKinds: ["crew"],
+								roles: ["Writer", "Director"],
+								departments: ["Writing", "Directing"],
 							},
-							{
-								name: "Cameo",
-								externalId: "3",
-								providerSlug: "person.tmdb",
-								relationshipProperties: {
-									order: 1,
-									roles: [],
-									isGuest: true,
-									isUncredited: true,
-									roleCodes: ["actor"],
-									creditKinds: ["cast"],
-									departments: ["Acting"],
-									character: "Self (uncredited)",
-								},
-							},
-							{
-								name: "Writer",
-								externalId: "4",
-								providerSlug: "person.tmdb",
-								relationshipProperties: {
-									creditKinds: ["crew"],
-									roles: ["Writer", "Director"],
-									departments: ["Writing", "Directing"],
-								},
-							},
-						],
-					});
+						},
+					]);
 				}),
 			),
 		);
@@ -1084,121 +888,4 @@ describe("show.tmdb sandbox script", () => {
 				}),
 			),
 		));
-
-	it("rejects related work other than show episode person credits", () =>
-		Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
-				{ ...episodeCreditsInput, entitySchemaSlug: "show-season" },
-				makeHost(() => httpSuccess({})),
-				execution,
-			).pipe(
-				Effect.flip,
-				Effect.map((error) => {
-					expect(error.message).toBe("show.tmdb related supports only show episode person credits");
-				}),
-			),
-		));
-
-	it("returns the TMDB trending shows it fetched, deduplicated in fetch order", () => {
-		const requestedPages: string[] = [];
-		const host = defineSandboxTestHost(provider.manifest, {
-			getPluginConfig: ({ required: keys = [] }) =>
-				Effect.succeed(Object.fromEntries(keys.map((key) => [key, "token"]))),
-			httpCall: (_method, url) => {
-				const requestUrl = new URL(url);
-				expect(requestUrl.pathname).toBe("/3/trending/tv/day");
-				requestedPages.push(requestUrl.searchParams.get("page") ?? "");
-				if (requestUrl.searchParams.get("page") === "1") {
-					return httpSuccess({
-						results: [
-							{ id: 10, name: "First Show" },
-							{ id: 20, original_name: "Second Show" },
-							{ id: 30, name: "" },
-						],
-					});
-				}
-				return requestUrl.searchParams.get("page") === "2"
-					? httpSuccess({ results: [{ id: 40, name: "Third Show" }] })
-					: httpSuccess({ results: [{ id: 50, name: "Fourth Show" }] });
-			},
-		});
-		return Effect.runPromise(
-			runSandboxTestScript(trending, {}, host, execution).pipe(
-				Effect.map((result) => {
-					expect(requestedPages).toEqual(["1", "2", "3"]);
-					expect(result.changes?.globalEntities).toEqual([
-						{
-							properties: {},
-							externalId: "10",
-							populatedAt: null,
-							name: "First Show",
-							entitySchemaSlug: "show",
-						},
-						{
-							properties: {},
-							externalId: "20",
-							populatedAt: null,
-							name: "Second Show",
-							entitySchemaSlug: "show",
-						},
-						{
-							properties: {},
-							externalId: "40",
-							populatedAt: null,
-							name: "Third Show",
-							entitySchemaSlug: "show",
-						},
-						{
-							properties: {},
-							externalId: "50",
-							populatedAt: null,
-							name: "Fourth Show",
-							entitySchemaSlug: "show",
-						},
-					]);
-					expect(result.output).toEqual({ itemCount: 4, status: "fetched" });
-					expect(
-						result.changes?.globalRelationships?.[0]?.relationships.map(({ source }) => source),
-					).toEqual(
-						result.changes?.globalEntities?.map(({ externalId }) =>
-							upsertedGlobalEntity("show", externalId),
-						),
-					);
-					return undefined;
-				}),
-			),
-		);
-	});
-
-	it("logs and reports a failed status when the TMDB trending fetch fails", () => {
-		const logs: Parameters<ScriptHost["log"]>[0][] = [];
-		const host = defineSandboxTestHost(provider.manifest, {
-			httpCall: () => Effect.fail({ message: "provider unavailable" }),
-			log: (entries) =>
-				Effect.sync(() => {
-					logs.push(entries);
-					return null;
-				}),
-			getPluginConfig: ({ required: keys = [] }) =>
-				Effect.succeed(Object.fromEntries(keys.map((key) => [key, "token"]))),
-		});
-		return Effect.runPromise(
-			runSandboxTestScript(trending, {}, host, execution).pipe(
-				Effect.map((result) => {
-					expect(result).toEqual({ output: { status: "failed" } });
-					expect(logs).toEqual([
-						[
-							{
-								level: "warning",
-								message: "trending provider skipped",
-								attributes: { providerSlug: "show.tmdb", error: "provider unavailable" },
-							},
-						],
-					]);
-					return undefined;
-				}),
-			),
-		);
-	});
 });

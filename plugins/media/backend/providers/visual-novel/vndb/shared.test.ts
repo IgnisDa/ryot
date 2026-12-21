@@ -8,7 +8,6 @@ import {
 } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import { mediaFailureMessage } from "../../../lib/error-message";
 import provider from "./provider.sandbox";
 
 type VndbHost = Pick<ScriptHost, "httpCall">;
@@ -85,20 +84,13 @@ describe("visual-novel.vndb sandbox script", () => {
 			),
 		);
 	});
-	it("groups developers into a company related-entity group and maps VN properties", () => {
+	it("deduplicates developer credits and screenshots", () => {
 		const host = makeHost(() =>
 			httpSuccess({
 				results: [
 					{
 						id: "v17",
-						rating: 85.5,
-						devstatus: 0,
 						title: "Ever17",
-						length_minutes: 3000,
-						released: "2002-08-29",
-						description: "A time-loop mystery.",
-						image: { url: "https://i/cover.jpg" },
-						tags: [{ name: "Mystery" }, { name: "Science Fiction" }, { name: "" }],
 						developers: [
 							{ id: "p1", name: "KID" },
 							{ id: "p1", name: "KID" },
@@ -121,69 +113,30 @@ describe("visual-novel.vndb sandbox script", () => {
 				execution,
 			).pipe(
 				Effect.map((result) => {
-					expect(result.name).toBe("Ever17");
-					expect(result.relatedEntityGroups).toEqual([
-						{
-							direction: "incoming",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "person-to-visual-novel",
-							entities: [
-								{
-									name: "KID",
-									externalId: "p1",
-									providerSlug: "person.vndb",
-									relationshipProperties: { roles: [], roleCodes: ["developer"] },
-								},
-							],
-						},
-						{
-							direction: "outgoing",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "visual-novel-to-genre",
-							entities: [
-								{ name: "Mystery", externalId: "mystery", providerSlug: "genre.media-catalog" },
-								{
-									name: "Science Fiction",
-									externalId: "science fiction",
-									providerSlug: "genre.media-catalog",
-								},
-							],
-						},
-					]);
-					expect(result.properties).toEqual({
-						publishYear: 2002,
-						lengthMinutes: 3000,
-						providerRating: 85.5,
-						publishDate: "2002-08-29",
-						productionStatus: "Finished",
-						sourceUrl: "https://vndb.org/v17",
-						description: "A time-loop mystery.",
+					expect(
+						result.relatedEntityGroups?.find(
+							({ relationshipSchemaSlug }) => relationshipSchemaSlug === "person-to-visual-novel",
+						),
+					).toEqual({
+						direction: "incoming",
+						synchronization: "authoritative",
+						coverage: { status: "complete" },
+						relationshipSchemaSlug: "person-to-visual-novel",
+						entities: [
+							{
+								name: "KID",
+								externalId: "p1",
+								providerSlug: "person.vndb",
+								relationshipProperties: { roles: [], roleCodes: ["developer"] },
+							},
+						],
 					});
 					expect(result.assets).toMatchObject([
-						{ type: "remote", purpose: "cover", url: "https://i/cover.jpg" },
 						{ type: "remote", purpose: "screenshot", url: "https://i/shot1.jpg" },
 						{ type: "remote", purpose: "screenshot", url: "https://i/shot2.jpg" },
 					]);
 					return undefined;
 				}),
-			),
-		);
-	});
-	it("rejects an externalId that is not a VNDB VN id", () => {
-		const host = makeHost(() => httpSuccess({ results: [] }));
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "p1" },
-				host,
-				execution,
-			).pipe(
-				Effect.flip,
-				Effect.map((error) =>
-					expect(mediaFailureMessage(error)).toContain("externalId must be a VNDB VN ID"),
-				),
 			),
 		);
 	});

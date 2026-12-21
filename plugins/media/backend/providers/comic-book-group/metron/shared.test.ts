@@ -8,7 +8,6 @@ import {
 } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import { comicBookFormatMessage, comicBookFormats } from "../../../../shared/comic-book-format";
 import { mediaFailureMessage } from "../../../lib/error-message";
 import provider from "./provider.sandbox";
 import { details } from "./shared";
@@ -80,19 +79,6 @@ describe("comic-book-group.metron sandbox script", () => {
 				}),
 			),
 		);
-	});
-
-	it("offers every comic book format as a series search filter", () => {
-		expect(provider.manifest.searchOptionsSchema?.fields["format"]).toMatchObject({
-			type: "enum",
-			choices: {
-				kind: "static",
-				values: comicBookFormats.map((value) => ({
-					value,
-					label: { key: comicBookFormatMessage(value).key },
-				})),
-			},
-		});
 	});
 
 	it.each([

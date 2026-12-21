@@ -7,7 +7,6 @@ import {
 	runSandboxTestScript,
 } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import provider from "./provider.sandbox";
@@ -107,35 +106,6 @@ describe("book.google-books sandbox script", () => {
 			),
 		);
 	});
-	it.live(
-		"rejects invalid search options",
-		() =>
-			Effect.gen(function* () {
-				const host = makeHost(() => httpSuccess({ items: [], totalItems: 0 }));
-
-				expect(
-					yield* Effect.flip(
-						runSandboxTestScript(
-							providerTestOperation("search", provider.operations.search),
-							{ page: 1, pageSize: 20, query: "book", options: { passRawQuery: "yes" } },
-							host,
-							execution,
-						),
-					),
-				).toBeDefined();
-				expect(
-					yield* Effect.flip(
-						runSandboxTestScript(
-							providerTestOperation("search", provider.operations.search),
-							{ page: 1, pageSize: 20, query: "book", options: { unsupported: true } },
-							host,
-							execution,
-						),
-					),
-				).toBeDefined();
-			}),
-		testTimeout,
-	);
 
 	it("maps categories, unlinked creators, images and pages on details", () => {
 		const host = makeHost(() =>

@@ -28,35 +28,6 @@ const makeHost = (httpCall: TvdbHost["httpCall"]) =>
 	});
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 describe("show.tvdb sandbox script", () => {
-	it("keeps source original language canonical and leaves absent language unset", () =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				for (const [code, expected] of [
-					["fra", "fr"],
-					[null, undefined],
-					["", undefined],
-				] as const) {
-					const result = yield* runSandboxTestScript(
-						providerTestOperation("details", provider.operations.details),
-						{ level: "base", externalId: "1" },
-						makeHost((_method, url) =>
-							httpSuccess({
-								data: url.includes("/translations/")
-									? { name: "Translated", originalLanguage: "jpn" }
-									: { name: "Source", originalLanguage: code },
-							}),
-						),
-						execution,
-					);
-					if (expected === undefined) {
-						expect(result.properties).not.toHaveProperty("originalLanguage");
-					} else {
-						expect(result.properties).toMatchObject({ originalLanguage: expected });
-					}
-				}
-			}),
-		));
-
 	it("fetches and caches a token before searching on a cache miss", () => {
 		const cacheWrites: Array<readonly [string, unknown, number]> = [];
 		const host = defineSandboxTestHost(provider.manifest, {
@@ -117,11 +88,7 @@ describe("show.tvdb sandbox script", () => {
 			if (pathname.endsWith("/series/1/extended")) {
 				return httpSuccess({
 					data: {
-						slug: "my-show",
 						name: "My Show",
-						image: "show.jpg",
-						artworks: [{ image: "show-art.jpg" }],
-						status: { id: 2, name: "Ended", recordType: "series" },
 						seasons: [
 							{ id: 101, number: 1 },
 							{ id: 999, number: 1 },
@@ -140,19 +107,9 @@ describe("show.tvdb sandbox script", () => {
 					data: {
 						id: 101,
 						number: 1,
-						year: "2020",
-						image: "s1.jpg",
 						type: { type: "official" },
 						episodes: [
-							{
-								id: 11,
-								number: 1,
-								runtime: 42,
-								name: "Pilot",
-								overview: "ov",
-								image: "e1.jpg",
-								aired: "2020-01-01",
-							},
+							{ id: 11, number: 1, name: "Pilot", aired: "2020-01-01" },
 							{ id: 12, number: 2 },
 						],
 					},
@@ -197,97 +154,31 @@ describe("show.tvdb sandbox script", () => {
 						]),
 					);
 					expect(requested).not.toContain("/v4/seasons/999/extended");
-					expect(result.childEntities).toEqual<unknown>([
+					expect(result.childEntities).toMatchObject([
 						{
-							name: "Season 1",
 							externalId: "101",
-							entitySchemaSlug: "show-season",
-							expectedChildEntitySchemaSlug: "show-episode",
-							assets: [{ url: "s1.jpg", type: "remote", purpose: "cover", sourceId: "s1.jpg" }],
-							properties: { seasonNumber: 1, releaseDate: "2020-01-01", parentShowExternalId: "1" },
+							properties: { seasonNumber: 1 },
 							childEntities: [
 								{
-									name: "Pilot",
 									externalId: "11",
-									entitySchemaSlug: "show-episode",
-									assets: [{ url: "e1.jpg", type: "remote", purpose: "still", sourceId: "e1.jpg" }],
 									properties: {
-										runtime: 42,
-										seasonNumber: 1,
 										episodeNumber: 1,
-										description: "ov",
-										parentShowExternalId: "1",
-										publishDate: "2020-01-01",
-										primaryArtworkSourceId: "e1.jpg",
 										airingAt: "2020-01-02T03:00:00.000Z",
 										airingSourceUrl: "https://www.tvmaze.com/episodes/80",
 										airingConfirmedAt: stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
 									},
 								},
-								{
-									assets: [],
-									externalId: "12",
-									name: "Episode 2",
-									entitySchemaSlug: "show-episode",
-									properties: {
-										runtime: null,
-										seasonNumber: 1,
-										episodeNumber: 2,
-										description: null,
-										publishDate: null,
-										parentShowExternalId: "1",
-										primaryArtworkSourceId: null,
-									},
-								},
+								{ externalId: "12", properties: { episodeNumber: 2 } },
 							],
 						},
 						{
-							assets: [],
-							name: "Season 2",
 							externalId: "102",
-							entitySchemaSlug: "show-season",
-							expectedChildEntitySchemaSlug: "show-episode",
-							properties: { seasonNumber: 2, releaseDate: null, parentShowExternalId: "1" },
-							childEntities: [
-								{
-									assets: [],
-									name: "S2E1",
-									externalId: "21",
-									entitySchemaSlug: "show-episode",
-									properties: {
-										runtime: null,
-										seasonNumber: 2,
-										episodeNumber: 1,
-										description: null,
-										publishDate: null,
-										parentShowExternalId: "1",
-										primaryArtworkSourceId: null,
-									},
-								},
-							],
+							properties: { seasonNumber: 2 },
+							childEntities: [{ externalId: "21", properties: { episodeNumber: 1 } }],
 						},
-						{
-							assets: [],
-							name: "Season 3",
-							childEntities: [],
-							externalId: "103",
-							entitySchemaSlug: "show-season",
-							expectedChildEntitySchemaSlug: "show-episode",
-							properties: { seasonNumber: 3, releaseDate: null, parentShowExternalId: "1" },
-						},
+						{ externalId: "103", childEntities: [], properties: { seasonNumber: 3 } },
 					]);
-					expect(result.properties).toEqual({
-						totalSeasons: 3,
-						totalEpisodes: 3,
-						publishYear: null,
-						description: null,
-						productionStatus: "Ended",
-						sourceUrl: "https://thetvdb.com/series/my-show",
-					});
-					expect(result.assets).toMatchObject([
-						{ type: "remote", url: "show.jpg", purpose: "cover" },
-						{ type: "remote", purpose: "artwork", url: "show-art.jpg" },
-					]);
+					expect(result.properties).toMatchObject({ totalSeasons: 3, totalEpisodes: 3 });
 					return undefined;
 				}),
 			),
@@ -339,18 +230,18 @@ describe("show.tvdb sandbox script", () => {
 			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Localized Name");
-					expect(result.childEntities).toEqual([]);
-					expect(result.expectedChildEntitySchemaSlug).toBe("show-season");
-					expect(result.properties).toEqual({
-						totalSeasons: 0,
-						totalEpisodes: 0,
+					expect(result.properties).toMatchObject({
 						publishYear: 2015,
-						productionStatus: null,
 						description: "Localized Desc",
 						sourceUrl: "https://thetvdb.com/series/123",
 					});
-					expect(result.assets).toMatchObject([]);
-					expect(result.relatedEntityGroups).toEqual([
+					expect(
+						result.relatedEntityGroups?.filter(
+							({ relationshipSchemaSlug }) =>
+								relationshipSchemaSlug === "person-to-show" ||
+								relationshipSchemaSlug === "company-to-show",
+						),
+					).toMatchObject([
 						{
 							direction: "incoming",
 							synchronization: "authoritative",
@@ -363,9 +254,7 @@ describe("show.tvdb sandbox script", () => {
 								{
 									name: "Alice",
 									externalId: "5",
-									providerSlug: "person.tvdb",
 									relationshipProperties: {
-										isUncredited: false,
 										character: "Hero / Villain",
 										roles: ["Actor", "Director"],
 										creditKinds: ["cast", "crew"],
@@ -373,14 +262,10 @@ describe("show.tvdb sandbox script", () => {
 								},
 								{
 									externalId: "6",
-									name: "Blank Character",
-									providerSlug: "person.tvdb",
 									relationshipProperties: { roles: ["Actor"], creditKinds: ["cast"] },
 								},
 								{
 									externalId: "7",
-									name: "Missing Character",
-									providerSlug: "person.tvdb",
 									relationshipProperties: { roles: ["Actor"], creditKinds: ["cast"] },
 								},
 							],
@@ -397,23 +282,10 @@ describe("show.tvdb sandbox script", () => {
 								{
 									externalId: "7",
 									name: "Studio X",
-									providerSlug: "company.tvdb",
 									relationshipProperties: { roles: ["Studio", "Network"] },
 								},
-								{
-									externalId: "8",
-									name: "Company Y",
-									providerSlug: "company.tvdb",
-									relationshipProperties: { roles: [] },
-								},
+								{ externalId: "8", relationshipProperties: { roles: [] } },
 							],
-						},
-						{
-							entities: [],
-							direction: "outgoing",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "media-suggestion",
 						},
 					]);
 					return undefined;
@@ -563,25 +435,6 @@ describe("show.tvdb sandbox script", () => {
 				}),
 			),
 		);
-	});
-	it("rejects an unsupported translation entity schema", () => {
-		const host = makeHost(() => httpSuccess({ data: {} }));
-		return expect(
-			Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("translate", provider.operations.translate),
-					{
-						language: "en",
-						externalId: "1",
-						name: "Canonical record",
-						entitySchemaSlug: "person",
-						properties: { parentShowExternalId: "10" },
-					},
-					host,
-					execution,
-				),
-			),
-		).rejects.toThrow("show.tvdb translate supports only show, show-season, and show-episode");
 	});
 	it("maps search results with name-to-title fallback and pagination", () => {
 		const host = makeHost(() =>

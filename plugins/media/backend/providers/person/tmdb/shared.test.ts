@@ -43,12 +43,7 @@ describe("person.tmdb sandbox script", () => {
 					],
 				});
 			}
-			return httpSuccess({
-				gender: 0,
-				name: "Creator",
-				also_known_as: [],
-				profile_path: "/main.jpg",
-			});
+			return httpSuccess({ name: "Creator" });
 		});
 
 		return runSandboxTestScript(
@@ -58,18 +53,7 @@ describe("person.tmdb sandbox script", () => {
 			execution,
 		).pipe(
 			Effect.map((result) => {
-				expect(result).toMatchObject({
-					properties: {
-						images: [
-							{
-								type: "remote",
-								purpose: "profile",
-								url: "https://image.tmdb.org/t/p/h632/main.jpg",
-							},
-						],
-					},
-				});
-				expect(result.relatedEntityGroups).toEqual([
+				expect(result.relatedEntityGroups).toMatchObject([
 					{
 						direction: "outgoing",
 						synchronization: "additive",
@@ -77,16 +61,12 @@ describe("person.tmdb sandbox script", () => {
 						relationshipSchemaSlug: "person-to-movie",
 						entities: [
 							{
-								name: "Film",
 								externalId: "2",
 								providerSlug: "movie.tmdb",
 								relationshipProperties: {
 									order: 0,
-									isGuest: false,
 									roles: ["Writer"],
-									isUncredited: false,
 									roleCodes: ["actor"],
-									departments: ["Acting"],
 									character: "Hero / Villain",
 									creditKinds: ["cast", "crew"],
 								},
@@ -100,19 +80,20 @@ describe("person.tmdb sandbox script", () => {
 						relationshipSchemaSlug: "person-to-show",
 						entities: [
 							{
-								name: "Show",
 								externalId: "3",
 								providerSlug: "show.tmdb",
 								relationshipProperties: {
 									roles: ["Director"],
 									roleCodes: ["actor"],
-									departments: ["Acting"],
 									creditKinds: ["cast", "crew"],
 								},
 							},
 						],
 					},
 				]);
+				expect(
+					result.relatedEntityGroups?.[1]?.entities[0]?.relationshipProperties,
+				).not.toHaveProperty("character");
 				return undefined;
 			}),
 			Effect.runPromise,

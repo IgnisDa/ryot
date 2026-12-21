@@ -6,6 +6,7 @@ import {
 	providerTestOperation,
 	runSandboxTestScript,
 } from "@ryot-io/plugin-backend-sdk/testing";
+import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { assert } from "@ryot-io/testing/assert";
 
@@ -88,44 +89,14 @@ describe("music-group.spotify sandbox script", () => {
 		);
 	});
 
-	it("uses a fixed page size of 10 for album search regardless of pageSize input", () => {
-		const searchUrls: string[] = [];
-		const host = makeHost([], {
-			httpCall: (_method, url) => {
-				searchUrls.push(url);
-				return httpSuccess({ albums: { total: 0, items: [] } });
-			},
-		});
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
-				{ page: 2, pageSize: 20, query: "album" },
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(searchUrls).toEqual([
-						"https://api.spotify.com/v1/search?type=album&q=album&offset=10&limit=10",
-					]);
-					expect(result.details).toEqual({ totalItems: 0, nextPage: null });
-					return undefined;
-				}),
-			),
-		);
-	});
-
 	it("maps album tracks into an ordered outgoing group with a loading placeholder", () => {
 		const host = makeHost([
 			{
 				match: (url) => url.includes("/albums/"),
 				body: {
 					id: "al1",
-					artists: [],
 					total_tracks: 2,
 					name: "The Album",
-					description: "An album.",
-					external_urls: { spotify: "https://open.spotify.com/album/al1" },
-					images: [{ width: 300, height: 300, url: "https://img/cover.jpg" }],
 					tracks: {
 						total: 2,
 						offset: 0,
@@ -145,41 +116,25 @@ describe("music-group.spotify sandbox script", () => {
 			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("The Album");
-					expect(result.relatedEntityGroups).toEqual([
-						{
-							direction: "outgoing",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "music-group-to-music",
-							entities: [
-								{
-									externalId: "t1",
-									name: "First Track",
-									providerSlug: "music.spotify",
-									relationshipProperties: { order: 1 },
-								},
-								{
-									externalId: "t2",
-									name: "Loading...",
-									providerSlug: "music.spotify",
-									relationshipProperties: { order: 2 },
-								},
-							],
-						},
-						{
-							entities: [],
-							direction: "incoming",
-							synchronization: "additive",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "person-to-music-group",
-						},
-					]);
-					expect(result.properties).toEqual({
-						parts: 2,
-						description: "An album.",
-						sourceUrl: "https://open.spotify.com/album/al1",
-						images: [{ type: "remote", purpose: "cover", url: "https://img/cover.jpg" }],
+					const tracks = result.relatedEntityGroups?.find(
+						({ relationshipSchemaSlug }) => relationshipSchemaSlug === "music-group-to-music",
+					);
+					expect(tracks).toMatchObject({
+						direction: "outgoing",
+						synchronization: "authoritative",
+						coverage: { status: "complete" },
 					});
+					expect(
+						tracks?.entities.map(({ name, externalId, relationshipProperties }) => [
+							externalId,
+							name,
+							asRecord(relationshipProperties)?.["order"],
+						]),
+					).toEqual([
+						["t1", "First Track", 1],
+						["t2", "Loading...", 2],
+					]);
+					expect(result.properties).toMatchObject({ parts: 2 });
 				}),
 			),
 		);

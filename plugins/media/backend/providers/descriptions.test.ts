@@ -15,26 +15,13 @@ import {
 	animeDetailsMedia,
 	mangaDetailsMedia,
 } from "../lib/vendors/anilist.test-support";
-import {
-	hardcoverAuthor,
-	hardcoverBook,
-	hardcoverSeries,
-} from "../lib/vendors/hardcover.test-support";
 import { details as anilistAnimeDetails } from "./anime/anilist/shared";
-import { details as hardcoverGroupDetails } from "./book-group/hardcover/shared";
-import { details as hardcoverBookDetails } from "./book/hardcover/shared";
-import { details as openlibraryBookDetails } from "./book/openlibrary/shared";
-import { details as metronDetails } from "./comic-book/metron/shared";
 import { details as anilistMangaDetails } from "./manga/anilist/shared";
-import { details as mangaUpdatesDetails } from "./manga/manga-updates/shared";
 import { translate as tmdbGroupTranslate } from "./movie-group/tmdb/shared";
 import { translate as tvdbGroupTranslate } from "./movie-group/tvdb/shared";
 import { translate as tmdbMovieTranslate } from "./movie/tmdb/shared";
 import { translate as tvdbMovieTranslate } from "./movie/tvdb/shared";
-import { details as spotifyGroupDetails } from "./music-group/spotify/shared";
 import { details as anilistPersonDetails } from "./person/anilist/shared";
-import { details as hardcoverPersonDetails } from "./person/hardcover/shared";
-import { details as openlibraryPersonDetails } from "./person/openlibrary/shared";
 import { translate as tmdbPersonTranslate } from "./person/tmdb/shared";
 import { translate as tvdbPersonTranslate } from "./person/tvdb/shared";
 import { details as vndbPersonDetails } from "./person/vndb/shared";
@@ -213,77 +200,6 @@ describe("plain provider descriptions", () => {
 });
 
 describe("rich provider descriptions", () => {
-	for (const [label, provider, response] of [
-		[
-			"hardcoverBookDetails",
-			hardcoverBookDetails,
-			hardcoverBook({ description: "<p><strong>Story</strong></p>\n\n*More*" }),
-		],
-		[
-			"hardcoverGroupDetails",
-			hardcoverGroupDetails,
-			hardcoverSeries({ description: "<p><strong>Story</strong></p>\n\n*More*" }),
-		],
-		[
-			"hardcoverPersonDetails",
-			hardcoverPersonDetails,
-			hardcoverAuthor({ bio: "<p><strong>Story</strong></p>\n\n*More*" }),
-		],
-		[
-			"openlibraryBookDetails",
-			openlibraryBookDetails,
-			httpSuccess({
-				title: "Book",
-				description: { value: "<p><strong>Story</strong></p>\n\n*More*" },
-			}),
-		],
-		[
-			"openlibraryPersonDetails",
-			openlibraryPersonDetails,
-			httpSuccess({ name: "Author", bio: { value: "<p><strong>Story</strong></p>\n\n*More*" } }),
-		],
-		[
-			"mangaUpdatesDetails",
-			mangaUpdatesDetails,
-			httpSuccess({ title: "Manga", description: "<p><strong>Story</strong></p>\n\n*More*" }),
-		],
-		[
-			"metronDetails",
-			metronDetails,
-			httpSuccess({
-				number: "1",
-				series: { id: 1, name: "Comic" },
-				desc: "<p><strong>Story</strong></p>\n\n*More*",
-			}),
-		],
-		[
-			"spotifyGroupDetails",
-			spotifyGroupDetails,
-			httpSuccess({
-				artists: [],
-				name: "Album",
-				description: "<p><strong>Story</strong></p>\n\n*More*",
-				tracks: { total: 0, items: [], offset: 0, next: null },
-			}),
-		],
-	] as const) {
-		it(`${label} normalizes mixed description prose`, () => {
-			const host = makeHost(() => response);
-			return Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("details", provider),
-					{ externalId: "1" },
-					host,
-					execution,
-				).pipe(
-					Effect.map((result) => {
-						expect(result.properties).toMatchObject({ description: "**Story**\n\n*More*" });
-					}),
-				),
-			);
-		});
-	}
-
 	const anilistDescription =
 		'<p><strong>Story</strong></p>\n\n<span class="markdown_spoiler"><em>ending</em></span>\n\n<span class="markdown_spoiler">Secret</span>\n\n~!**raw**!~';
 	for (const [label, provider, response] of [

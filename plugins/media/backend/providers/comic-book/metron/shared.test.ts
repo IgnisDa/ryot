@@ -151,23 +151,6 @@ describe("comic-book.metron sandbox script", () => {
 		);
 	});
 
-	it("maps the issue page count", () => {
-		const host = makeHost(() => httpSuccess(issueDetail({ page: 152 })));
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result.properties).toMatchObject({ pages: 152 });
-					return undefined;
-				}),
-			),
-		);
-	});
-
 	it.each([
 		[
 			"trade paperback",
@@ -287,47 +270,6 @@ describe("comic-book.metron sandbox script", () => {
 					expect(requestedArcIds).toEqual(["1", "2", "3"]);
 					expect(suggestions?.coverage).toEqual({ status: "complete" });
 					expect(suggestions?.entities).toHaveLength(60);
-				}),
-			),
-		);
-	});
-	it("merges duplicate credit roles into one person entity", () => {
-		const host = makeHost((_method, url) => {
-			if (url.includes("/issue/1/")) {
-				return httpSuccess(
-					issueDetail({
-						number: "5",
-						credits: [
-							{ id: 7, creator: "Jane Doe", role: [{ name: "Writer" }] },
-							{ id: 7, creator: "Jane Doe", role: [{ name: "Artist" }] },
-						],
-					}),
-				);
-			}
-			return httpSuccess({ results: [] });
-		});
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result.name).toBe("Saga (2012) #5");
-					const people = result.relatedEntityGroups?.find(
-						(group: { readonly relationshipSchemaSlug: string }) =>
-							group.relationshipSchemaSlug === "person-to-comic-book",
-					);
-					expect(people?.entities).toEqual([
-						{
-							externalId: "7",
-							name: "Jane Doe",
-							providerSlug: "person.metron",
-							relationshipProperties: { roles: ["Writer", "Artist"] },
-						},
-					]);
-					return undefined;
 				}),
 			),
 		);

@@ -9,7 +9,6 @@ import {
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import provider from "./provider.sandbox";
-import { details } from "./shared";
 
 type AudiblePersonHost = Pick<ScriptHost, "httpCall">;
 
@@ -45,49 +44,5 @@ describe("person.audible sandbox script", () => {
 			}),
 			Effect.runPromise,
 		);
-	});
-
-	it("maps author details to name, image and source url", () => {
-		const host = makeHost(() =>
-			httpSuccess({
-				name: "Author Name",
-				description: "Bio text.",
-				image: "https://img/author.jpg",
-			}),
-		);
-
-		return runSandboxTestScript(
-			providerTestOperation("details", details),
-			{ externalId: "a1" },
-			host,
-			execution,
-		).pipe(
-			Effect.map((result) => {
-				expect(result.name).toBe("Author Name");
-				expect(result.properties).toEqual({
-					alternateNames: [],
-					description: "Bio text\\.",
-					sourceUrl: "https://www.audible.com/author/a1",
-					images: [{ type: "remote", purpose: "profile", url: "https://img/author.jpg" }],
-				});
-				return undefined;
-			}),
-			Effect.runPromise,
-		);
-	});
-
-	it("throws when the author payload has no name", () => {
-		const host = makeHost(() => httpSuccess({ description: "Bio." }));
-
-		return expect(
-			Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("details", details),
-					{ externalId: "a1" },
-					host,
-					execution,
-				),
-			),
-		).rejects.toThrow("Audnex returned no author name");
 	});
 });

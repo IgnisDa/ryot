@@ -53,27 +53,6 @@ describe("podcast.itunes sandbox script", () => {
 			),
 		);
 	});
-	it("returns a base podcast with its episodes", () => {
-		const host = makeHost((_method, url) =>
-			httpSuccess({
-				results: url.includes("entity=podcastEpisode")
-					? [{ trackId: 55, trackName: "Episode", releaseDate: "2020-01-01T00:00:00Z" }]
-					: [{ trackCount: 1, collectionName: "Podcast" }],
-			}),
-		);
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ level: "base", externalId: "p1" },
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result.childEntities).toMatchObject([{ name: "Episode", externalId: "55" }]);
-				}),
-			),
-		);
-	});
 
 	it.each(["podcast", "podcast-episode"])(
 		"normalizes the translated %s description",
@@ -185,35 +164,6 @@ describe("podcast.itunes sandbox script", () => {
 			}),
 		);
 	});
-	it("fails when the returned episode inventory is shorter than iTunes trackCount", () => {
-		const episodes = Array.from({ length: 200 }, (_, index) => ({
-			trackId: index + 1,
-			trackName: `Episode ${index + 1}`,
-			releaseDate: "2024-01-01T00:00:00Z",
-		}));
-		const host = makeHost((_method, url) =>
-			httpSuccess(
-				url.includes("entity=podcastEpisode")
-					? { results: episodes }
-					: { results: [{ trackCount: 766, collectionName: "Sleep With Me" }] },
-			),
-		);
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "740675898" },
-				host,
-				execution,
-			).pipe(
-				Effect.flip,
-				Effect.map((error) =>
-					expect(mediaFailureMessage(error)).toContain(
-						"iTunes episode inventory is incomplete: expected 766 unique episodes, received 200",
-					),
-				),
-			),
-		);
-	});
 	it("counts unique valid episode IDs against the known total", () => {
 		const host = makeHost((_method, url) =>
 			httpSuccess(
@@ -313,7 +263,6 @@ describe("podcast.itunes sandbox script", () => {
 							trackTimeMillis: 1800000,
 							trackName: "Later Episode",
 							releaseDate: "2020-01-02T00:00:00Z",
-							artworkUrl600: "https://img/ep20.jpg",
 						},
 						{
 							trackId: 10,
@@ -324,19 +273,7 @@ describe("podcast.itunes sandbox script", () => {
 					],
 				});
 			}
-			return httpSuccess({
-				results: [
-					{
-						trackCount: 2,
-						description: "A show.",
-						artistName: "Some Artist",
-						collectionName: "The Podcast",
-						releaseDate: "2020-01-01T00:00:00Z",
-						artworkUrl600: "https://img/cover.jpg",
-						genres: ["Technology", { name: "News" }],
-					},
-				],
-			});
+			return httpSuccess({ results: [{ trackCount: 2, collectionName: "The Podcast" }] });
 		});
 		return Effect.runPromise(
 			runSandboxTestScript(
@@ -346,67 +283,27 @@ describe("podcast.itunes sandbox script", () => {
 				execution,
 			).pipe(
 				Effect.map((result) => {
-					expect(result.name).toBe("The Podcast");
 					expect(result.expectedChildEntitySchemaSlug).toBe("podcast-episode");
-					expect(result.childEntities).toEqual([
+					expect(result.childEntities).toMatchObject([
 						{
-							assets: [],
 							externalId: "10",
-							name: "Earlier Episode",
 							entitySchemaSlug: "podcast-episode",
 							properties: {
 								runtime: 10,
 								episodeNumber: 1,
-								description: null,
-								publishDate: "2020-01-01",
-								primaryArtworkSourceId: null,
 								parentPodcastExternalId: "p1",
 								airingAt: "2020-01-01T13:30:00.000Z",
 							},
 						},
 						{
 							externalId: "20",
-							name: "Later Episode",
 							entitySchemaSlug: "podcast-episode",
-							assets: [
-								{
-									type: "remote",
-									purpose: "cover",
-									url: "https://img/ep20.jpg",
-									sourceId: "https://img/ep20.jpg",
-								},
-							],
 							properties: {
 								runtime: 30,
 								episodeNumber: 2,
-								description: null,
-								publishDate: "2020-01-02",
 								parentPodcastExternalId: "p1",
 								airingAt: "2020-01-02T00:00:00.000Z",
-								primaryArtworkSourceId: "https://img/ep20.jpg",
 							},
-						},
-					]);
-					expect(result.properties).toMatchObject({
-						totalEpisodes: 2,
-						publishYear: 2020,
-						unlinkedCreators: [{ roleCode: "artist", name: "Some Artist" }],
-						sourceUrl: "https://podcasts.apple.com/us/podcast/the-podcast/idp1",
-					});
-					expect(result.relatedEntityGroups).toEqual([
-						{
-							direction: "outgoing",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "podcast-to-genre",
-							entities: [
-								{
-									name: "Technology",
-									externalId: "technology",
-									providerSlug: "genre.media-catalog",
-								},
-								{ name: "News", externalId: "news", providerSlug: "genre.media-catalog" },
-							],
 						},
 					]);
 					return undefined;

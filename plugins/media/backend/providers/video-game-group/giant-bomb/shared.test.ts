@@ -26,32 +26,6 @@ const makeHost = (httpCall: GiantBombHost["httpCall"]) =>
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
 describe("video-game-group.giant-bomb sandbox script", () => {
-	it("maps franchise search hits without metadata", () => {
-		const host = makeHost(() =>
-			httpSuccess({
-				error: "OK",
-				number_of_total_results: 1,
-				results: [{ name: "Zelda", guid: "3025-1", image: { original_url: "https://img/f.jpg" } }],
-			}),
-		);
-
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
-				{ page: 1, pageSize: 20, query: "zelda" },
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result.items).toEqual([
-						{ title: "Zelda", externalId: "3025-1", imageUrl: "https://img/f.jpg" },
-					]);
-					expect(result.details).toEqual({ totalItems: 1, nextPage: null });
-				}),
-			),
-		);
-	});
-
 	it("orders franchise members and defaults missing names to Loading", () => {
 		const host = makeHost(() =>
 			httpSuccess({

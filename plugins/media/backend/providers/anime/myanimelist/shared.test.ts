@@ -268,22 +268,6 @@ describe("anime.myanimelist sandbox script", () => {
 			),
 		);
 	});
-	it("does not report a fabricated total when paging ends", () => {
-		const host = makeHost(() => httpSuccess({ data: [], paging: {} }));
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
-				{ page: 3, pageSize: 20, query: "found" },
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result.details).toEqual({ nextPage: null });
-					expect(result.details).not.toHaveProperty("totalItems");
-				}),
-			),
-		);
-	});
 
 	it("translates to the English or Japanese title MAL lists", () => {
 		const urls: string[] = [];

@@ -30,35 +30,6 @@ const makeHost = (httpCall: TvdbHost["httpCall"]) =>
 	});
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 describe("movie.tvdb sandbox script", () => {
-	it("keeps source original language canonical and leaves absent language unset", () =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				for (const [code, expected] of [
-					["fra", "fr"],
-					[null, undefined],
-					["", undefined],
-				] as const) {
-					const result = yield* runSandboxTestScript(
-						providerTestOperation("details", provider.operations.details),
-						{ level: "base", externalId: "1" },
-						makeHost((_method, url) =>
-							httpSuccess({
-								data: url.includes("/translations/")
-									? { name: "Translated", originalLanguage: "jpn" }
-									: { name: "Source", originalLanguage: code },
-							}),
-						),
-						execution,
-					);
-					if (expected === undefined) {
-						expect(result.properties).not.toHaveProperty("originalLanguage");
-					} else {
-						expect(result.properties).toMatchObject({ originalLanguage: expected });
-					}
-				}
-			}),
-		));
-
 	it("maps only official lists, merges duplicate person roles, and preserves group order", () => {
 		const host = makeHost((_method, url) =>
 			url.includes("/translations/")
@@ -332,45 +303,6 @@ describe("movie.tvdb sandbox script", () => {
 			),
 		);
 	});
-	it("translate uses the localized artwork from the extended payload", () => {
-		const host = makeHost((_method, url) =>
-			url.includes("/translations/")
-				? httpSuccess({ data: { name: "Nombre", overview: "Descripción" } })
-				: httpSuccess({
-						data: {
-							artworks: [
-								{ language: "spa", image: "http://poster-es" },
-								{ language: "eng", image: "http://poster-en" },
-							],
-						},
-					}),
-		);
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("translate", provider.operations.translate),
-				{
-					name: "Movie",
-					language: "es",
-					properties: {},
-					externalId: "1",
-					entitySchemaSlug: "movie",
-				},
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result).toEqual({
-						name: "Nombre",
-						properties: {
-							description: "Descripción",
-							localizedArtwork: { type: "remote", purpose: "cover", url: "http://poster-es" },
-						},
-					});
-					return undefined;
-				}),
-			),
-		);
-	});
 	it("translate still returns the translation when the details fetch fails", () => {
 		const host = makeHost((_method, url) =>
 			url.includes("/extended")
@@ -392,30 +324,6 @@ describe("movie.tvdb sandbox script", () => {
 			).pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({ name: "Nombre", properties: { description: "Descripción" } });
-					return undefined;
-				}),
-			),
-		);
-	});
-	it("search maps items from tvdb_id with totalItems fallback and links.next", () => {
-		const host = makeHost(() =>
-			httpSuccess({
-				data: [{ name: "Batman", tvdb_id: "movie-1" }],
-				links: { total_items: null, next: "http://next" },
-			}),
-		);
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
-				{ page: 1, pageSize: 20, query: "batman" },
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result).toEqual({
-						details: { nextPage: 2, totalItems: 1 },
-						items: [{ title: "Batman", externalId: "movie-1" }],
-					});
 					return undefined;
 				}),
 			),

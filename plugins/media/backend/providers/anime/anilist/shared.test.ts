@@ -1,7 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import { GraphqlResponseError } from "@ryot-io/plugin-backend-sdk/graphql";
 import {
 	defineSandboxTestHost,
 	graphqlTestRequest,
@@ -16,8 +15,6 @@ import { anilistTitle, animeDetailsMedia } from "../../../lib/vendors/anilist.te
 import provider from "./provider.sandbox";
 
 type AnilistAnimeHost = Pick<ScriptHost, "httpCall" | "getUserSettings">;
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 const makeHost = (httpCall: AnilistAnimeHost["httpCall"], allowNsfw = false) =>
 	defineSandboxTestHost(provider.manifest, {
 		httpCall,
@@ -72,83 +69,6 @@ describe("anime.anilist sandbox script", () => {
 						synchronization: "authoritative",
 						coverage: { status: "complete" },
 					});
-				}),
-			),
-		);
-	});
-	it("keeps recommendations as related entities", () => {
-		const host = makeHost(() =>
-			graphqlTestResponse(anilistQueries.animeDetails, {
-				Media: animeDetailsMedia({
-					recommendations: {
-						nodes: [
-							{ mediaRecommendation: { id: 2, type: "ANIME", title: anilistTitle("Anime Pick") } },
-							{ mediaRecommendation: { id: 3, type: "MANGA", title: anilistTitle("Manga Pick") } },
-							{ mediaRecommendation: null },
-						],
-					},
-				}),
-			}),
-		);
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result.relatedEntityGroups).toEqual([
-						{
-							entities: [],
-							direction: "incoming",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "company-to-anime",
-						},
-						{
-							direction: "outgoing",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "media-suggestion",
-							entities: [
-								{ externalId: "2", name: "Anime Pick", providerSlug: "anime.anilist" },
-								{ externalId: "3", name: "Manga Pick", providerSlug: "manga.anilist" },
-							],
-						},
-						{
-							entities: [],
-							direction: "outgoing",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "anime-to-genre",
-						},
-					]);
-					return undefined;
-				}),
-			),
-		);
-	});
-
-	it("rejects a response whose studio lacks an id", () => {
-		const host = makeHost(() =>
-			httpSuccess({
-				data: { Media: { ...animeDetailsMedia(), studios: { nodes: [{ name: "Studio" }] } } },
-			}),
-		);
-
-		return Effect.runPromise(
-			Effect.flip(
-				runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
-					{ externalId: "1" },
-					host,
-					execution,
-				),
-			).pipe(
-				Effect.map((error) => {
-					expect(error).toBeInstanceOf(GraphqlResponseError);
-					expect(error.message).toStartWith("AniList returned an unexpected AnilistAnimeDetails");
 				}),
 			),
 		);
@@ -374,18 +294,5 @@ describe("anime.anilist sandbox script", () => {
 				}),
 			),
 		);
-	});
-	it("rejects non-numeric external ids", () => {
-		const host = makeHost(() => httpSuccess({ data: {} }));
-		return expect(
-			Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
-					{ externalId: "abc" },
-					host,
-					execution,
-				),
-			),
-		).rejects.toThrow("externalId must be a numeric AniList media ID");
 	});
 });

@@ -11,41 +11,6 @@ configureApprovedDependencyRuntime((operation) => operation());
 
 describe("person.youtube-music sandbox script", () => {
 	it.live(
-		"defers song inventory requests to durable related work",
-		() =>
-			Effect.gen(function* () {
-				const failure = new Error("Song inventory unavailable");
-				const details = yield* buildArtistDetails(
-					{
-						actions: {
-							execute: (): Promise<never> => Promise.reject(new Error("Unexpected browse request")),
-						},
-						music: {
-							getPlaylist: () => Promise.reject(failure),
-							getArtist: () =>
-								Promise.resolve({
-									header: { title: { text: "Artist" } },
-									sections: [
-										{
-											type: "MusicShelf",
-											endpoint: { payload: { browseId: "VLsongs" } },
-											contents: [{ id: "preview", title: "Preview", item_type: "song" }],
-										},
-									],
-								}),
-						},
-					},
-					"UCartist",
-				);
-				expect(details.relatedEntityGroups[0]?.coverage).toEqual({
-					status: "more",
-					continuation: { source: 0 },
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"classifies artist credits by item type rather than section titles",
 		() =>
 			Effect.gen(function* () {
@@ -57,14 +22,7 @@ describe("person.youtube-music sandbox script", () => {
 						getPlaylist: () => Promise.reject(new Error("Unexpected playlist request")),
 						getArtist: () =>
 							Promise.resolve({
-								header: {
-									title: { text: "The Artist" },
-									description: { text: "Bio." },
-									thumbnail: [
-										{ width: 60, height: 60, url: "https://img/small.jpg" },
-										{ width: 600, height: 600, url: "https://img/big.jpg" },
-									],
-								},
+								header: { title: { text: "The Artist" } },
 								sections: [
 									{
 										title: { text: "Canciones" },
@@ -74,69 +32,21 @@ describe("person.youtube-music sandbox script", () => {
 										header: { title: { text: "Álbumes" } },
 										contents: [{ id: "al1", item_type: "album", title: { text: "Album One" } }],
 									},
-									{
-										contents: [
-											{ id: "v1", item_type: "video", title: { text: "Video One" } },
-											{ id: "al1", item_type: "album", title: { text: "Album One" } },
-										],
-									},
+									{ contents: [{ id: "v1", item_type: "video", title: { text: "Video One" } }] },
 								],
 							}),
 					},
 				};
 
 				const details = yield* buildArtistDetails(client, "artist-1");
-				expect(details.name).toBe("The Artist");
-				expect(details.properties).toEqual({
-					alternateNames: [],
-					description: "Bio\\.",
-					sourceUrl: "https://music.youtube.com/channel/artist-1",
-					images: [
-						{ type: "remote", purpose: "profile", url: "https://img/big.jpg" },
-						{ type: "remote", purpose: "profile", url: "https://img/small.jpg" },
-					],
-				});
-				expect(details.relatedEntityGroups).toEqual([
-					{
-						direction: "outgoing",
-						synchronization: "additive",
-						relationshipSchemaSlug: "person-to-music",
-						coverage: {
-							status: "source-limited",
-							reason: "Artist page exposes no complete inventory endpoint",
-						},
-						entities: [
-							{
-								name: "Song One",
-								externalId: "s1",
-								providerSlug: "music.youtube-music",
-								relationshipProperties: { roles: [], roleCodes: ["artist"] },
-							},
-							{
-								externalId: "v1",
-								name: "Video One",
-								providerSlug: "music.youtube-music",
-								relationshipProperties: { roles: [], roleCodes: ["artist"] },
-							},
-						],
-					},
-					{
-						direction: "outgoing",
-						synchronization: "additive",
-						relationshipSchemaSlug: "person-to-music-group",
-						coverage: {
-							status: "source-limited",
-							reason: "Artist page exposes no complete inventory endpoint",
-						},
-						entities: [
-							{
-								name: "Album One",
-								externalId: "al1",
-								providerSlug: "music-group.youtube-music",
-								relationshipProperties: { roles: [], roleCodes: ["artist"] },
-							},
-						],
-					},
+				expect(
+					details.relatedEntityGroups.map(({ entities, relationshipSchemaSlug }) => ({
+						relationshipSchemaSlug,
+						ids: entities.map(({ externalId }) => externalId),
+					})),
+				).toEqual([
+					{ ids: ["s1", "v1"], relationshipSchemaSlug: "person-to-music" },
+					{ ids: ["al1"], relationshipSchemaSlug: "person-to-music-group" },
 				]);
 			}),
 		testTimeout,

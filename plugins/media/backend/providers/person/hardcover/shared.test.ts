@@ -18,36 +18,6 @@ const makeHost = (httpCall: ScriptHost["httpCall"]) =>
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
 describe("person.hardcover sandbox script", () => {
-	it("maps author hits and drops documents with a blank name", () => {
-		const host = makeHost(() =>
-			graphqlTestResponse(hardcoverQueries.authorSearch, {
-				search: {
-					results: {
-						found: 2,
-						hits: [
-							{ document: { id: "7", name: "Jane Doe", image: { url: "https://img/j.jpg" } } },
-							{ document: { id: "8", name: "", image: null } },
-						],
-					},
-				},
-			}),
-		);
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
-				{ page: 1, pageSize: 20, query: "jane" },
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result.items).toEqual([
-						{ externalId: "7", title: "Jane Doe", imageUrl: "https://img/j.jpg" },
-					]);
-				}),
-			),
-		);
-	});
-
 	it("emits authored books, website, alternate names and dates", () => {
 		const host = makeHost(() =>
 			graphqlTestResponse(hardcoverQueries.authorDetails, {

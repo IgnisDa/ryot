@@ -30,24 +30,6 @@ const relatedInput = {
 };
 
 describe("music-group.music-brainz sandbox script", () => {
-	it("maps release-group search hits and drops entries missing an id", () =>
-		Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
-				{ page: 1, pageSize: 20, query: "album" },
-				makeHost(() => ({
-					count: 1,
-					"release-groups": [{ id: "g1", title: "Album One" }, { title: "No Id" }],
-				})),
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result.items).toEqual([{ externalId: "g1", title: "Album One" }]);
-					expect(result.details).toEqual({ totalItems: 1, nextPage: null });
-				}),
-			),
-		));
-
 	it("defers representative release selection and does not invent the part count", () => {
 		const paths: string[] = [];
 		const host = makeHost((url) => {

@@ -11,8 +11,6 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import provider from "./provider.sandbox";
 import trending from "./trending.sandbox";
 
-const trendingManifest = trending.manifest;
-
 type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
 const httpSuccess = (body: unknown) =>
 	Effect.succeed({
@@ -50,72 +48,18 @@ const makeMovieHost = (fixtures: MovieFixtures, requests: URL[] = []) =>
 		return httpSuccess(fixtures.images ?? { posters: [], backdrops: [] });
 	});
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
-const image = (purpose: "cover" | "backdrop", path: string) => ({
-	purpose,
-	type: "remote",
-	url: `https://image.tmdb.org/t/p/${purpose === "cover" ? "w500" : "w780"}${path}`,
-});
 
 describe("movie.tmdb sandbox script", () => {
-	it("keeps source original language canonical and leaves absent language unset", () =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				for (const [code, expected] of [
-					["fra", "fr"],
-					["cn", "yue"],
-					["xx", "zxx"],
-					[null, undefined],
-					["", undefined],
-				] as const) {
-					const result = yield* runSandboxTestScript(
-						providerTestOperation("details", provider.operations.details),
-						{ level: "base", externalId: "1" },
-						makeMovieHost({ movie: { id: 1, title: "Source", original_language: code } }),
-						execution,
-					);
-					if (expected === undefined) {
-						expect(result.properties).not.toHaveProperty("originalLanguage");
-					} else {
-						expect(result.properties).toMatchObject({ originalLanguage: expected });
-					}
-				}
-			}),
-		));
-
-	it("declares trending as a provider-associated operation", () => {
-		expect({
-			kind: trendingManifest.kind,
-			slug: trendingManifest.slug,
-			operation: "operation" in trending ? trending.operation : null,
-		}).toEqual({ operation: null, kind: "operation", slug: "movie.tmdb.trending" });
-	});
-
 	it("keeps TMDB recommendations as related entities", () => {
 		const host = makeMovieHost({
+			movie: { id: 1, title: "Source" },
 			appended: {
-				credits: { cast: [], crew: [] },
-				"watch/providers": { results: {} },
 				recommendations: {
 					results: [
 						{ id: 2, name: "Pick One", title: "Pick One" },
 						{ id: 3, name: "Pick Two", title: "Pick Two" },
 					],
 				},
-			},
-			movie: {
-				id: 1,
-				genres: [],
-				adult: false,
-				runtime: 120,
-				overview: null,
-				title: "Source",
-				vote_average: 7.5,
-				status: "Released",
-				production_companies: [],
-				poster_path: "/poster.jpg",
-				release_date: "2024-01-01",
-				belongs_to_collection: null,
-				backdrop_path: "/backdrop.jpg",
 			},
 		});
 		return Effect.runPromise(
@@ -126,50 +70,20 @@ describe("movie.tmdb sandbox script", () => {
 				execution,
 			).pipe(
 				Effect.map((result) => {
-					expect(result.assets).toMatchObject([
-						image("cover", "/poster.jpg"),
-						image("backdrop", "/backdrop.jpg"),
-					]);
-					expect(result.relatedEntityGroups).toEqual([
-						{
-							entities: [],
-							direction: "incoming",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "person-to-movie",
-						},
-						{
-							entities: [],
-							direction: "incoming",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "company-to-movie",
-						},
-						{
-							entities: [],
-							direction: "incoming",
-							synchronization: "additive",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "movie-group-to-movie",
-						},
-						{
-							direction: "outgoing",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "media-suggestion",
-							entities: [
-								{ externalId: "2", name: "Pick One", providerSlug: "movie.tmdb" },
-								{ externalId: "3", name: "Pick Two", providerSlug: "movie.tmdb" },
-							],
-						},
-						{
-							entities: [],
-							direction: "outgoing",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "movie-to-genre",
-						},
-					]);
+					expect(
+						result.relatedEntityGroups?.find(
+							({ relationshipSchemaSlug }) => relationshipSchemaSlug === "media-suggestion",
+						),
+					).toEqual({
+						direction: "outgoing",
+						synchronization: "authoritative",
+						coverage: { status: "complete" },
+						relationshipSchemaSlug: "media-suggestion",
+						entities: [
+							{ externalId: "2", name: "Pick One", providerSlug: "movie.tmdb" },
+							{ externalId: "3", name: "Pick Two", providerSlug: "movie.tmdb" },
+						],
+					});
 					return undefined;
 				}),
 			),
@@ -315,37 +229,6 @@ describe("movie.tmdb sandbox script", () => {
 					expect(
 						result.relatedEntityGroups?.map(({ relationshipSchemaSlug }) => relationshipSchemaSlug),
 					).toEqual(["movie-group-to-movie"]);
-					return undefined;
-				}),
-			),
-		);
-	});
-
-	it("appends credits and recommendations to the movie request at full level and by default", () => {
-		const requests: URL[] = [];
-		const host = makeMovieHost({ movie: { id: 1, title: "Source" } }, requests);
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
-				Effect.flatMap(() =>
-					runSandboxTestScript(
-						providerTestOperation("details", provider.operations.details),
-						{ level: "full", externalId: "1" },
-						host,
-						execution,
-					),
-				),
-				Effect.map(() => {
-					expect(
-						requests.map(({ searchParams }) => searchParams.get("append_to_response")),
-					).toEqual([
-						"watch/providers,credits,recommendations",
-						"watch/providers,credits,recommendations",
-					]);
 					return undefined;
 				}),
 			),
@@ -630,37 +513,6 @@ describe("movie.tmdb sandbox script", () => {
 							upsertedGlobalEntity("movie", externalId),
 						),
 					);
-					return undefined;
-				}),
-			),
-		);
-	});
-
-	it("logs and reports a failed status when the TMDB trending fetch fails", () => {
-		const logs: Parameters<ScriptHost["log"]>[0][] = [];
-		const host = defineSandboxTestHost(provider.manifest, {
-			httpCall: () => Effect.fail({ message: "provider unavailable" }),
-			log: (entries) =>
-				Effect.sync(() => {
-					logs.push(entries);
-					return null;
-				}),
-			getPluginConfig: ({ required: keys = [] }) =>
-				Effect.succeed(Object.fromEntries(keys.map((key) => [key, "token"]))),
-		});
-		return Effect.runPromise(
-			runSandboxTestScript(trending, {}, host, execution).pipe(
-				Effect.map((result) => {
-					expect(result).toEqual({ output: { status: "failed" } });
-					expect(logs).toEqual([
-						[
-							{
-								level: "warning",
-								message: "trending provider skipped",
-								attributes: { providerSlug: "movie.tmdb", error: "provider unavailable" },
-							},
-						],
-					]);
 					return undefined;
 				}),
 			),

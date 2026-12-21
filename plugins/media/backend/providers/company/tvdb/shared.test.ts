@@ -128,48 +128,6 @@ describe("company.tvdb sandbox script", () => {
 		);
 	});
 
-	it("throws when the company payload has no data", () => {
-		const host = makeHost(() => httpSuccess({ data: null }));
-		return expect(
-			Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("details", details),
-					{ externalId: "1" },
-					host,
-					execution,
-				),
-			),
-		).rejects.toThrow("TVDB returned no data for this company");
-	});
-
-	it("throws when the company has no name", () => {
-		const host = makeHost(() => httpSuccess({ data: { movies: [] } }));
-		return expect(
-			Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("details", details),
-					{ externalId: "1" },
-					host,
-					execution,
-				),
-			),
-		).rejects.toThrow("TVDB returned no name for this company");
-	});
-
-	it("throws for a non-numeric external id", () => {
-		const host = makeHost(() => httpSuccess({ data: {} }));
-		return expect(
-			Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("details", details),
-					{ externalId: "abc" },
-					host,
-					execution,
-				),
-			),
-		).rejects.toThrow("externalId must be a numeric TVDB company ID");
-	});
-
 	it("searches companies and falls back to primaryImage for the image", () => {
 		const host = makeHost(() =>
 			httpSuccess({

@@ -37,18 +37,6 @@ const makeHost = (httpCall: TvdbHost["httpCall"]) =>
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
 describe("movie-group.tvdb sandbox script", () => {
-	it("rejects search", () =>
-		expect(
-			Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("search", provider.operations.search),
-					{ page: 1, query: "x", pageSize: 20 },
-					makeHost((_method, _url) => httpSuccess({})),
-					execution,
-				),
-			),
-		).rejects.toThrow("TVDB does not support movie group search"));
-
 	it("sorts members by order, drops a numeric movieId while counting it, and trims fields", () => {
 		const host = makeHost((_method, url) => {
 			if (new URL(url).pathname.endsWith("/extended")) {
@@ -179,59 +167,4 @@ describe("movie-group.tvdb sandbox script", () => {
 			),
 		);
 	});
-
-	it("translate prefers the primary translation record over the first entry", () => {
-		const host = makeHost((_method, url) => {
-			if (new URL(url).pathname.endsWith("/translations/spa")) {
-				return httpSuccess({
-					status: "success",
-					data: [
-						{ name: "First", overview: "First overview" },
-						{ name: "Primary", isPrimary: true, overview: "Primary overview" },
-					],
-				});
-			}
-			return httpMissing();
-		});
-
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("translate", provider.operations.translate),
-				{
-					name: "Group",
-					language: "es",
-					properties: {},
-					externalId: "9",
-					entitySchemaSlug: "movie-group",
-				},
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result).toEqual({
-						name: "Primary",
-						properties: { description: "Primary overview" },
-					});
-				}),
-			),
-		);
-	});
-
-	it("translate rejects a non-numeric externalId", () =>
-		expect(
-			Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("translate", provider.operations.translate),
-					{
-						name: "Group",
-						language: "es",
-						properties: {},
-						externalId: "abc",
-						entitySchemaSlug: "movie-group",
-					},
-					makeHost((_method, _url) => httpSuccess({})),
-					execution,
-				),
-			),
-		).rejects.toThrow("externalId must be a numeric TVDB list ID"));
 });

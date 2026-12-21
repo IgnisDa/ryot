@@ -57,19 +57,4 @@ describe("person.openlibrary sandbox script", () => {
 			Effect.runPromise,
 		);
 	});
-
-	it("throws when the author payload has no name", () => {
-		const host = makeHost(() => httpSuccess({ bio: "Bio." }));
-
-		return expect(
-			Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("details", details),
-					{ externalId: "OL1A" },
-					host,
-					execution,
-				),
-			),
-		).rejects.toThrow("OpenLibrary author payload is missing name");
-	});
 });

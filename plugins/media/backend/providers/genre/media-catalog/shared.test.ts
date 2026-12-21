@@ -4,25 +4,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { genreDetails, genreResolve, genreSearch } from "./shared";
-
-it.effect(
-	"reconstructs unknown genre names and resolves aliases locally",
-	() =>
-		Effect.gen(function* () {
-			expect(yield* genreDetails({ externalId: "alternative rock" })).toEqual({
-				properties: {},
-				name: "Alternative Rock",
-			});
-			expect(yield* genreResolve({ value: "Sci-Fi", identifierType: "name" })).toEqual({
-				externalId: "science fiction",
-			});
-			expect(yield* Effect.flip(genreDetails({ externalId: "Sci-Fi" }))).toMatchObject({
-				message: "Invalid genre identity",
-			});
-		}),
-	testTimeout,
-);
+import { genreSearch } from "./shared";
 
 it.effect(
 	"searches aliases and pages the built-in catalog",

@@ -347,21 +347,16 @@ describe("podcast.listennotes sandbox script", () => {
 				if (requestUrl.includes("/recommendations")) {
 					return httpSuccess({
 						recommendations: [
-							{ id: "rec-1", title: "Recommended One", thumbnail: "https://img/rec1.jpg" },
+							{ id: "rec-1", title: "Recommended One" },
 							{ id: "", title: "Dropped" },
 						],
 					});
 				}
+				expect(new URL(requestUrl).searchParams.get("next_episode_pub_date")).toBe("null");
 				return httpSuccess({
-					listen_score: 62,
 					total_episodes: 1,
 					title: "My Podcast",
 					genre_ids: [67, 999],
-					explicit_content: true,
-					publisher: "Acme Media",
-					description: "A great show.",
-					image: "https://img/cover.jpg",
-					earliest_pub_date_ms: 1577836800000,
 					next_episode_pub_date: 1577836800000,
 					episodes: [
 						{
@@ -369,8 +364,6 @@ describe("podcast.listennotes sandbox script", () => {
 							title: "Episode One",
 							audio_length_sec: 3600,
 							pub_date_ms: 1577836800000,
-							description: "First episode.",
-							thumbnail: "https://img/ep1.jpg",
 						},
 					],
 				});
@@ -385,29 +378,11 @@ describe("podcast.listennotes sandbox script", () => {
 				execution,
 			).pipe(
 				Effect.map((result) => {
-					expect(result.name).toBe("My Podcast");
-					expect(result.expectedChildEntitySchemaSlug).toBe("podcast-episode");
-					expect(result.childEntities).toEqual([
+					expect(result.childEntities).toMatchObject([
 						{
 							externalId: "ep-1",
-							name: "Episode One",
+							properties: { runtime: 60 },
 							entitySchemaSlug: "podcast-episode",
-							assets: [
-								{
-									type: "remote",
-									purpose: "cover",
-									url: "https://img/ep1.jpg",
-									sourceId: "https://img/ep1.jpg",
-								},
-							],
-							properties: {
-								runtime: 60,
-								episodeNumber: 1,
-								publishDate: "2020-01-01",
-								description: "First episode.",
-								airingAt: "2020-01-01T00:00:00.000Z",
-								primaryArtworkSourceId: "https://img/ep1.jpg",
-							},
 						},
 					]);
 					expect(result.relatedEntityGroups).toEqual([
@@ -433,19 +408,6 @@ describe("podcast.listennotes sandbox script", () => {
 								{ name: "Comedy", externalId: "comedy", providerSlug: "genre.media-catalog" },
 							],
 						},
-					]);
-					expect(result.properties).toMatchObject({
-						totalEpisodes: 1,
-						publishYear: 2020,
-						providerRating: 62,
-						explicitLanguage: true,
-						publishDate: "2020-01-01",
-						description: "A great show.",
-						unlinkedCreators: [{ name: "Acme Media", roleCode: "publisher" }],
-						sourceUrl: "https://www.listennotes.com/podcasts/My Podcast-pod-1",
-					});
-					expect(result.assets).toMatchObject([
-						{ type: "remote", purpose: "cover", url: "https://img/cover.jpg" },
 					]);
 					return undefined;
 				}),

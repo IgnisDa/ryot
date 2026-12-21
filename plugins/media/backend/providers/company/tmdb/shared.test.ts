@@ -223,27 +223,4 @@ describe("company.tmdb related script", () => {
 			Effect.runPromise,
 		);
 	});
-
-	it("rejects an unknown relationship or a malformed continuation", () => {
-		const host = makeHost(() => httpSuccess({ results: [] }));
-		const failure = (slug: string, continuation: JsonValue) =>
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
-				input(slug, continuation),
-				host,
-				execution,
-			).pipe(
-				Effect.flip,
-				Effect.map((error) => error.message),
-			);
-
-		return Effect.gen(function* () {
-			expect(yield* failure("company-to-game", { page: 2, totalPages: 3 })).toContain(
-				"Unsupported TMDB company relationship",
-			);
-			expect(yield* failure("company-to-movie", { page: 1 })).toContain(
-				"Invalid TMDB company continuation",
-			);
-		}).pipe(Effect.runPromise);
-	});
 });

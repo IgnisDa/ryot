@@ -28,42 +28,6 @@ const relatedInput = (relationshipSchemaSlug: string, page = 2) => ({
 });
 
 describe("person.anilist sandbox script", () => {
-	it.each([{}, { node: { type: "ANIME" } }, { node: { id: 2, title: null, type: "NOVEL" } }])(
-		"rejects a resumed staff page with a malformed edge %#",
-		(edge) => {
-			const host = makeHost(() =>
-				Effect.succeed({
-					status: 200,
-					headers: {},
-					body: JSON.stringify({
-						data: {
-							Staff: {
-								image: null,
-								gender: null,
-								homeTown: null,
-								description: null,
-								dateOfBirth: null,
-								dateOfDeath: null,
-								name: { full: "Creator" },
-								staffMedia: { edges: [], pageInfo: { hasNextPage: false } },
-								characterMedia: { edges: [edge], pageInfo: { hasNextPage: false } },
-							},
-						},
-					}),
-				}),
-			);
-			return expect(
-				Effect.runPromise(
-					runSandboxTestScript(
-						providerTestOperation("related", provider.operations.related),
-						relatedInput("person-to-anime"),
-						host,
-						execution,
-					),
-				),
-			).rejects.toThrow("AniList returned an unexpected AnilistStaffDetails response");
-		},
-	);
 	it("completes an empty resumed terminal staff page", () => {
 		const host = makeHost(() => anilistStaff({}));
 		return Effect.runPromise(

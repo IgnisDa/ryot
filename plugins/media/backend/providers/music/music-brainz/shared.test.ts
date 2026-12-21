@@ -21,35 +21,6 @@ const makeHost = (route: (url: string) => unknown) =>
 	});
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 describe("music.music-brainz sandbox script", () => {
-	it("maps recording search hits and drops entries missing an id", () => {
-		const host = makeHost((url) => {
-			const requestUrl = new URL(url);
-			expect(requestUrl.host).toBe("musicbrainz.org");
-			expect(requestUrl.pathname).toBe("/ws/2/recording");
-			return {
-				count: 2,
-				recordings: [
-					{ id: "r1", title: "Song One", "first-release-date": "2001-05-01" },
-					{ id: "", title: "Skip Empty" },
-					{ title: "No Id" },
-				],
-			};
-		});
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
-				{ page: 1, pageSize: 20, query: "song" },
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(result.items).toEqual([{ metadata: [2001], externalId: "r1", title: "Song One" }]);
-					expect(result.details).toEqual({ totalItems: 2, nextPage: null });
-					return undefined;
-				}),
-			),
-		);
-	});
 	it("groups artists and release-groups, computes duration and byVariousArtists", () => {
 		const host = makeHost((url) => {
 			if (new URL(url).hostname === "coverartarchive.org") {

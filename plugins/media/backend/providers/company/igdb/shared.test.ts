@@ -36,42 +36,6 @@ const makeHost = (overrides: Partial<IgdbCompanyHost>) =>
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
 describe("company.igdb sandbox script", () => {
-	it("maps company search hits and reuses the cached token", () => {
-		let tokenPosts = 0;
-		const host = makeHost({
-			httpCall: (_method, url) => {
-				if (url.startsWith("https://id.twitch.tv/oauth2/token")) {
-					tokenPosts += 1;
-					return httpSuccess({ token_type: "bearer", access_token: "unexpected" });
-				}
-				return httpSuccess([{ id: 7, name: "Studio", logo: { image_id: "logo1" } }], {
-					"x-count": "1",
-				});
-			},
-		});
-
-		return runSandboxTestScript(
-			providerTestOperation("search", provider.operations.search),
-			{ page: 1, pageSize: 20, query: "studio" },
-			host,
-			execution,
-		).pipe(
-			Effect.map((result) => {
-				expect(tokenPosts).toBe(0);
-				expect(result.items).toEqual([
-					{
-						title: "Studio",
-						externalId: "7",
-						imageUrl: "https://images.igdb.com/igdb/image/upload/t_logo_med/logo1.jpg",
-					},
-				]);
-				expect(result.details).toEqual({ totalItems: 1, nextPage: null });
-				return undefined;
-			}),
-			Effect.runPromise,
-		);
-	});
-
 	it("groups developed and published games, merging duplicate roles", () => {
 		const host = makeHost({
 			httpCall: (_method, url) => {

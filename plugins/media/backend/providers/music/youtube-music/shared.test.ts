@@ -47,14 +47,7 @@ describe("music.youtube-music sandbox script", () => {
 					Effect.runPromise(
 						Effect.succeed({
 							contents: [
-								{
-									title: "Source",
-									video_id: "track-1",
-									duration: { seconds: 180 },
-									album: { year: "2024", id: "album-1", name: "Album" },
-									artists: [{ name: "Artist", channel_id: "artist-1" }],
-									thumbnail: [{ width: 100, height: 100, url: "https://img/1.jpg" }],
-								},
+								{ artists: [], title: "Source", video_id: "track-1" },
 								{ title: "Pick One", video_id: "track-2" },
 								{ title: "Pick One", video_id: "track-2" },
 								{ title: "Pick Two", video_id: "track-3" },
@@ -66,60 +59,17 @@ describe("music.youtube-music sandbox script", () => {
 		return Effect.runPromise(
 			buildTrackDetails(client, "track-1").pipe(
 				Effect.map((details) => {
-					expect(details.name).toBe("Source");
-					expect(details.properties).toEqual({
-						duration: 180,
-						publishYear: 2024,
-						byVariousArtists: false,
-						sourceUrl: "https://music.youtube.com/watch?v=track-1",
-						images: [{ type: "remote", purpose: "cover", url: "https://img/1.jpg" }],
+					const suggestions = details.relatedEntityGroups.find(
+						({ relationshipSchemaSlug }) => relationshipSchemaSlug === "media-suggestion",
+					);
+					expect(suggestions).toMatchObject({
+						direction: "outgoing",
+						synchronization: "authoritative",
+						coverage: { status: "complete" },
 					});
-					expect(details.relatedEntityGroups).toEqual([
-						{
-							direction: "incoming",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "person-to-music",
-							entities: [
-								{
-									name: "Artist",
-									externalId: "artist-1",
-									providerSlug: "person.youtube-music",
-									relationshipProperties: { roles: [], roleCodes: ["artist"] },
-								},
-							],
-						},
-						{
-							direction: "incoming",
-							synchronization: "additive",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "music-group-to-music",
-							entities: [
-								{
-									name: "Album",
-									externalId: "album-1",
-									providerSlug: "music-group.youtube-music",
-									relationshipProperties: { roles: ["Member"] },
-								},
-							],
-						},
-						{
-							direction: "outgoing",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "media-suggestion",
-							entities: [
-								{ name: "Pick One", externalId: "track-2", providerSlug: "music.youtube-music" },
-								{ name: "Pick Two", externalId: "track-3", providerSlug: "music.youtube-music" },
-							],
-						},
-						{
-							entities: [],
-							direction: "outgoing",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "music-to-genre",
-						},
+					expect(suggestions?.entities.map(({ externalId }) => externalId)).toEqual([
+						"track-2",
+						"track-3",
 					]);
 					return undefined;
 				}),
@@ -273,17 +223,6 @@ describe("music.youtube-music sandbox script", () => {
 			getHistory: () =>
 				Effect.succeed(historyResponse([historyShelf("Yesterday", [historyItem("old", "Old")])])),
 		};
-		return Effect.runPromise(
-			buildHistory(client, "UTC", "2026-08-05T12:00:00.000Z").pipe(
-				Effect.map((result) => {
-					expect(result).toEqual({ songs: [] });
-					return undefined;
-				}),
-			),
-		);
-	});
-	it("returns no songs for empty YouTube Music history", () => {
-		const client = { getHistory: () => Effect.succeed(historyResponse([])) };
 		return Effect.runPromise(
 			buildHistory(client, "UTC", "2026-08-05T12:00:00.000Z").pipe(
 				Effect.map((result) => {

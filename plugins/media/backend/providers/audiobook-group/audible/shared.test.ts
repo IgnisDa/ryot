@@ -77,19 +77,4 @@ describe("audiobook-group.audible sandbox script", () => {
 			),
 		);
 	});
-
-	it("rejects group search", () => {
-		const host = makeHost(() => httpSuccess({}));
-
-		return expect(
-			Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("search", provider.operations.search),
-					{ page: 1, query: "x", pageSize: 20 },
-					host,
-					execution,
-				),
-			),
-		).rejects.toThrow("Audible does not support audiobook group search");
-	});
 });

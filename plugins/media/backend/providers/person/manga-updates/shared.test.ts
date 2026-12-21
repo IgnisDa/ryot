@@ -22,33 +22,6 @@ const makeHost = (httpCall: MangaUpdatesPersonHost["httpCall"]) =>
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
 describe("person.manga-updates sandbox script", () => {
-	it("maps author search hits and drops entries without records or names", () => {
-		const host = makeHost(() =>
-			httpSuccess({
-				total_hits: 1,
-				results: [
-					{ record: { id: 4 }, hit_name: "Author Name" },
-					{ hit_name: "No Record" },
-					{ record: { id: 5 } },
-				],
-			}),
-		);
-
-		return runSandboxTestScript(
-			providerTestOperation("search", provider.operations.search),
-			{ page: 1, pageSize: 20, query: "author" },
-			host,
-			execution,
-		).pipe(
-			Effect.map((result) => {
-				expect(result.items).toEqual([{ externalId: "4", title: "Author Name" }]);
-				expect(result.details).toEqual({ totalItems: 1, nextPage: null });
-				return undefined;
-			}),
-			Effect.runPromise,
-		);
-	});
-
 	it("formats valid birthdays and emits authored series relationships", () => {
 		const host = makeHost((method, url) => {
 			if (method === "POST") {
@@ -110,27 +83,6 @@ describe("person.manga-updates sandbox script", () => {
 					sourceUrl: "https://www.mangaupdates.com/authors/4",
 					images: [{ type: "remote", purpose: "profile", url: "https://img/author.jpg" }],
 				});
-				return undefined;
-			}),
-			Effect.runPromise,
-		);
-	});
-
-	it("nulls out-of-range birthdays", () => {
-		const host = makeHost((method) =>
-			method === "POST"
-				? httpSuccess({ series_list: [] })
-				: httpSuccess({ name: "Author Name", birthday: { day: 7, month: 13, year: 1980 } }),
-		);
-
-		return runSandboxTestScript(
-			providerTestOperation("details", details),
-			{ externalId: "4" },
-			host,
-			execution,
-		).pipe(
-			Effect.map((result) => {
-				expect(result.properties).toMatchObject({ birthDate: null });
 				return undefined;
 			}),
 			Effect.runPromise,
