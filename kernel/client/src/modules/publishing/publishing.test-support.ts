@@ -12,7 +12,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Effect } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makePublishingApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 
 export const collection = { kind: "collection", id: EntityId.make("books") } as const;
 
@@ -82,83 +82,93 @@ export const createTestPublishing = (
 				published === null ? [] : [{ id: "own", label: null, openedAt: null, expiresAt: null }],
 		};
 	};
-	const layer = makePublishingApi({
-		sources: () => Effect.succeed(sources),
-		start: () => Effect.succeed(listDraft),
-		pages: () => Effect.sync(() => [...pages].map(([id, page]) => summary(id, page))),
-		link: (_scope, { page }) => Effect.succeed({ url: `https://example.test/s/${page}#secret` }),
-		page: (_scope, id) =>
-			Effect.map(get(id), (page): OwnedPage => ({
-				draft: page.draft,
-				revision: page.revision,
-				summary: summary(id, page),
-			})),
-		publish: (_scope, { page }) =>
-			Effect.map(get(page), (stored) => {
-				calls.push(`publish ${stored.draft.title}`);
-				stored.published = stored.draft;
-				return { state: "published" as const };
-			}),
-		save: (_scope, { page, draft }) =>
-			Effect.gen(function* () {
-				calls.push(`save ${draft.title}`);
-				if (!page) {
-					const id = `page-${pages.size + 1}`;
-					pages.set(id, { draft, revision: 0, published: null });
-					return { page: id, revision: 0 };
-				}
-				const stored = yield* get(page.id);
-				if (stored.revision !== page.revision) {
-					return yield* stale();
-				}
-				stored.draft = draft;
-				stored.revision += 1;
-				return { page: page.id, revision: stored.revision };
-			}),
-		preview: (_scope, { draft }) =>
-			Effect.succeed({
-				requiresPro: draft.sections.length > 1,
-				digest: JSON.stringify(draft).slice(0, 100),
-				sections: draft.sections.map((section): SectionPreview => ({
-					total: 1,
-					sorts: [],
-					filters: [],
-					excluded: 0,
-					arguments: [],
-					id: section.id,
-					state: "ready",
-					truncated: false,
-					fields: section.kind === "list" ? fields : [],
-					name: section.kind === "list" ? "Winter books" : null,
+	const layer = makeAuthenticatedApiStub({
+		publishing: {
+			sources: () => Effect.succeed(sources),
+			start: () => Effect.succeed(listDraft),
+			pages: () => Effect.sync(() => [...pages].map(([id, page]) => summary(id, page))),
+			link: (_scope, { payload: { page } }) =>
+				Effect.succeed({ url: `https://example.test/s/${page}#secret` }),
+			page: (_scope, { params: { page: id } }) =>
+				Effect.map(get(id), (page): OwnedPage => ({
+					draft: page.draft,
+					revision: page.revision,
+					summary: summary(id, page),
 				})),
-				content: {
-					cover: null,
-					title: draft.title,
-					accent: draft.accent,
-					byline: draft.byline ? "Maya" : null,
-					sections: draft.sections.map((section) => ({
-						next: null,
+			publish: (_scope, { payload: { page } }) =>
+				Effect.map(get(page), (stored) => {
+					calls.push(`publish ${stored.draft.title}`);
+					stored.published = stored.draft;
+					return { state: "published" as const };
+				}),
+			save: (_scope, { payload: { page, draft } }) =>
+				Effect.gen(function* () {
+					calls.push(`save ${draft.title}`);
+					if (!page) {
+						const id = `page-${pages.size + 1}`;
+						pages.set(id, { draft, revision: 0, published: null });
+						return { page: id, revision: 0 };
+					}
+					const stored = yield* get(page.id);
+					if (stored.revision !== page.revision) {
+						return yield* stale();
+					}
+					stored.draft = draft;
+					stored.revision += 1;
+					return { page: page.id, revision: stored.revision };
+				}),
+			preview: (_scope, { payload: { draft } }) =>
+				Effect.succeed({
+					requiresPro: draft.sections.length > 1,
+					digest: JSON.stringify(draft).slice(0, 100),
+					sections: draft.sections.map((section): SectionPreview => ({
+						total: 1,
+						sorts: [],
+						filters: [],
+						excluded: 0,
+						arguments: [],
 						id: section.id,
-						...(section.body ? { body: section.body } : {}),
-						...(section.heading ? { heading: section.heading } : {}),
-						kind: section.kind === "list" ? ("list" as const) : ("text" as const),
-						items:
-							section.kind === "list"
-								? [{ key: "1", image: null, name: "Piranesi", values: { rating: 90, year: 2020 } }]
-								: [],
-						columns:
-							section.kind === "list"
-								? fields
-										.filter(({ id }) => section.include.includes(id))
-										.map(({ id, label }) => ({
-											id,
-											type: "number" as const,
-											label: typeof label === "string" ? label : id,
-										}))
-								: [],
+						state: "ready",
+						truncated: false,
+						fields: section.kind === "list" ? fields : [],
+						name: section.kind === "list" ? "Winter books" : null,
 					})),
-				},
-			}),
+					content: {
+						cover: null,
+						title: draft.title,
+						accent: draft.accent,
+						byline: draft.byline ? "Maya" : null,
+						sections: draft.sections.map((section) => ({
+							next: null,
+							id: section.id,
+							...(section.body ? { body: section.body } : {}),
+							...(section.heading ? { heading: section.heading } : {}),
+							kind: section.kind === "list" ? ("list" as const) : ("text" as const),
+							items:
+								section.kind === "list"
+									? [
+											{
+												key: "1",
+												image: null,
+												name: "Piranesi",
+												values: { rating: 90, year: 2020 },
+											},
+										]
+									: [],
+							columns:
+								section.kind === "list"
+									? fields
+											.filter(({ id }) => section.include.includes(id))
+											.map(({ id, label }) => ({
+												id,
+												type: "number" as const,
+												label: typeof label === "string" ? label : id,
+											}))
+									: [],
+						})),
+					},
+				}),
+		},
 	});
 	return { calls, layer, pages };
 };

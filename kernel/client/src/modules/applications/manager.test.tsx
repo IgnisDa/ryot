@@ -14,7 +14,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
@@ -83,7 +83,7 @@ const mount = (
 		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
-			layer: makeApplicationsApi({ trackers: () => Effect.succeed([]) }),
+			layer: makeAuthenticatedApiStub({ applications: { trackers: () => Effect.succeed([]) } }),
 		},
 	);
 	return Effect.acquireRelease(Effect.succeed({ changes, reloads }), () =>

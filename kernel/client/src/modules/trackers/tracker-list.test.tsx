@@ -12,7 +12,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 
 import { TrackerList } from "./tracker-list";
@@ -107,36 +107,38 @@ const mountList = (
 	const view = mountHostedTestScreen(<TrackerList readOnly={options.readOnly ?? false} />, {
 		routes,
 		query: () => Effect.succeed({ data: {} }),
-		layer: makeApplicationsApi({
-			trackers: () => Effect.succeed([archivedTracker]),
-			arrangement: () => Effect.sync(() => arrangement),
-			replaceSelection: (_, request) =>
-				Effect.sync(() => {
-					selected.push(request);
-					arrangement = {
-						...arrangement,
-						revision: arrangement.revision + 1,
-						selection: request.payload.selection,
-						active: request.payload.selection ?? arrangement.active,
-					};
-					return state();
-				}),
-			pinAction: (_, request) => {
-				pinned.push(request);
-				if (options.pinFailure !== undefined) {
-					return Effect.fail(options.pinFailure);
-				}
-				return Effect.sync(() => {
-					const keys = arrangement.pinnedActions ?? [];
-					arrangement = {
-						...arrangement,
-						revision: arrangement.revision + 1,
-						pinnedActions: request.payload.pinned
-							? [...keys, request.payload.key]
-							: keys.filter((key) => key !== request.payload.key),
-					};
-					return state();
-				});
+		layer: makeAuthenticatedApiStub({
+			applications: {
+				trackers: () => Effect.succeed([archivedTracker]),
+				arrangement: () => Effect.sync(() => arrangement),
+				replaceSelection: (_, request) =>
+					Effect.sync(() => {
+						selected.push(request);
+						arrangement = {
+							...arrangement,
+							revision: arrangement.revision + 1,
+							selection: request.payload.selection,
+							active: request.payload.selection ?? arrangement.active,
+						};
+						return state();
+					}),
+				pinAction: (_, request) => {
+					pinned.push(request);
+					if (options.pinFailure !== undefined) {
+						return Effect.fail(options.pinFailure);
+					}
+					return Effect.sync(() => {
+						const keys = arrangement.pinnedActions ?? [];
+						arrangement = {
+							...arrangement,
+							revision: arrangement.revision + 1,
+							pinnedActions: request.payload.pinned
+								? [...keys, request.payload.key]
+								: keys.filter((key) => key !== request.payload.key),
+						};
+						return state();
+					});
+				},
 			},
 		}),
 	});

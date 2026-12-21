@@ -2,7 +2,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Deferred, Effect } from "effect";
 import { Base64 } from "effect/encoding";
 
-import { ApplicationsApi } from "#/api/applications";
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import { type ApiScope, apiScopeKey } from "#/api/scope";
 import {
 	defineKernelMutation,
@@ -76,17 +76,17 @@ const sendPhoto = Effect.fnUntraced(function* (scope: ApiScope, id: string) {
 		yield* keep(false);
 		return "offline" as const;
 	}
-	const api = yield* ApplicationsApi;
-	const sent = yield* api
-		.uploadPhoto(scope, {
+	const runApplications = bindAuthenticatedGroup(yield* AuthenticatedApi, "applications");
+	const sent = yield* runApplications(scope, (group) =>
+		group.uploadPhoto({
 			payload: {
 				id,
 				mime: photo.mime,
 				original: Base64.encode(new Uint8Array(photo.original)),
 				thumbnail: Base64.encode(new Uint8Array(photo.thumbnail)),
 			},
-		})
-		.pipe(Effect.result);
+		}),
+	).pipe(Effect.result);
 	if (sent._tag === "Success") {
 		yield* queue.store.remove(account, [id]).pipe(Effect.ignore);
 		return "uploaded" as const;
@@ -141,10 +141,10 @@ export const flushQueuedPhotos = (scope: ApiScope) =>
 
 const withHost = <A, E>(
 	hostServices: KernelHostServices,
-	effect: Effect.Effect<A, E, ApplicationsApi>,
+	effect: Effect.Effect<A, E, AuthenticatedApi>,
 ) =>
 	effect.pipe(
-		Effect.provideService(ApplicationsApi, hostServices.runtime.runSync(ApplicationsApi)),
+		Effect.provideService(AuthenticatedApi, hostServices.runtime.runSync(AuthenticatedApi)),
 		Effect.provideService(PhotoQueue, hostServices.runtime.runSync(PhotoQueue)),
 	);
 

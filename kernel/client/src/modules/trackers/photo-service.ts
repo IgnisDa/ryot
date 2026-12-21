@@ -10,11 +10,11 @@ import {
 import { Context, Effect, Layer, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 
-import { ApplicationsApi } from "#/api/applications";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 import { FileDownloads } from "#/modules/downloads/file";
 import { fitLongEdge } from "#/modules/pages/capture/service";
@@ -113,19 +113,18 @@ export class PhotoImages extends Context.Service<
 
 export const photoQuery = defineKernelQuery(
 	({ input, hostServices }: KernelOperationContext<typeof PhotoRead.Type>) =>
-		hostServices.runtime
-			.runSync(ApplicationsApi)
-			.photo(hostServices.scope, { query: { id: input.id, size: input.size } })
-			.pipe(
-				Effect.flatMap(({ data, mime }) =>
-					Effect.fromResult(Base64.decode(data)).pipe(
-						Effect.map((bytes) => new Blob([new Uint8Array(bytes)], { type: mime })),
-					),
-				),
-				Effect.mapError(
-					() => new PhotoError({ reason: kernelMessage("client.records.photos.load-failed") }),
+		runHostGroup(hostServices, "applications", (group) =>
+			group.photo({ query: { id: input.id, size: input.size } }),
+		).pipe(
+			Effect.flatMap(({ data, mime }) =>
+				Effect.fromResult(Base64.decode(data)).pipe(
+					Effect.map((bytes) => new Blob([new Uint8Array(bytes)], { type: mime })),
 				),
 			),
+			Effect.mapError(
+				() => new PhotoError({ reason: kernelMessage("client.records.photos.load-failed") }),
+			),
+		),
 	{ cancelOnUnmount: true },
 );
 

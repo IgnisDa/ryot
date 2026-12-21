@@ -6,7 +6,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Schema } from "effect";
 
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import type { FileDownloadError } from "#/modules/downloads/file";
 import { FileDownloads } from "#/modules/downloads/file";
@@ -69,13 +69,15 @@ const mount = (
 	const requested: string[] = [];
 	const files: { readonly name: string; readonly source: Blob }[] = [];
 	const layer = Layer.merge(
-		makeApplicationsApi({
-			trackers: () => Effect.succeed(options.trackers ?? [visits, reading, old]),
-			exportTemplate: (_scope, request) =>
-				Effect.sync(() => {
-					requested.push(request.query.trackerId);
-					return { ...template, source: request.query.trackerId };
-				}),
+		makeAuthenticatedApiStub({
+			applications: {
+				trackers: () => Effect.succeed(options.trackers ?? [visits, reading, old]),
+				exportTemplate: (_scope, request) =>
+					Effect.sync(() => {
+						requested.push(request.query.trackerId);
+						return { ...template, source: request.query.trackerId };
+					}),
+			},
 		}),
 		Layer.succeed(FileDownloads, {
 			download: (request) =>

@@ -10,7 +10,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
@@ -92,20 +92,22 @@ const mountRecords = (focus?: TrackerFocus, fields?: readonly TrackerField[]) =>
 		{
 			query: () => Effect.succeed({ data: {} }),
 			layer: Layer.mergeAll(
-				makeApplicationsApi({
-					uploadPhoto: () => Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" })),
-					writeTracker: (_scope, request) =>
-						Effect.sync(() => {
-							writes.push(request.payload);
-							return { revision: 1, change: null, id: request.payload.change.id };
-						}),
-					trackerPage: (_scope, request) =>
-						Effect.succeed(
-							page(
-								request.query.before === undefined ? null : { ...rated, localDate: "2025-12-31" },
-								tracker,
+				makeAuthenticatedApiStub({
+					applications: {
+						uploadPhoto: () => Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" })),
+						writeTracker: (_scope, request) =>
+							Effect.sync(() => {
+								writes.push(request.payload);
+								return { revision: 1, change: null, id: request.payload.change.id };
+							}),
+						trackerPage: (_scope, request) =>
+							Effect.succeed(
+								page(
+									request.query.before === undefined ? null : { ...rated, localDate: "2025-12-31" },
+									tracker,
+								),
 							),
-						),
+					},
 				}),
 				Layer.succeed(PhotoImages, {
 					copy: () => Effect.die("unused"),
@@ -282,19 +284,21 @@ it.live(
 				{
 					query: () => Effect.succeed({ data: {} }),
 					layer: Layer.mergeAll(
-						makeApplicationsApi({
-							trackerPage: () => Effect.succeed(page(null, tracker)),
-							uploadPhoto: (_scope, request) =>
-								Effect.sync(() => {
-									events.push("photo");
-									return { id: request.payload.id };
-								}),
-							writeTracker: (_scope, request) =>
-								Effect.sync(() => {
-									events.push("write");
-									writes.push(request.payload);
-									return { revision: 1, change: null, id: request.payload.change.id };
-								}),
+						makeAuthenticatedApiStub({
+							applications: {
+								trackerPage: () => Effect.succeed(page(null, tracker)),
+								uploadPhoto: (_scope, request) =>
+									Effect.sync(() => {
+										events.push("photo");
+										return { id: request.payload.id };
+									}),
+								writeTracker: (_scope, request) =>
+									Effect.sync(() => {
+										events.push("write");
+										writes.push(request.payload);
+										return { revision: 1, change: null, id: request.payload.change.id };
+									}),
+							},
 						}),
 						Layer.succeed(PhotoImages, {
 							copy: () => Effect.die("unused"),

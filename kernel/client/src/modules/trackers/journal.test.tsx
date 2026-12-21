@@ -10,7 +10,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 import type { ReactNode } from "react";
 
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 
 import { JournalHistory, JournalTimeline, ReturnSummary } from "./journal";
@@ -67,7 +67,7 @@ const mount = (content: ReactNode) =>
 	Effect.acquireRelease(
 		Effect.sync(() =>
 			mountHostedTestScreen(content, {
-				layer: makeApplicationsApi(),
+				layer: makeAuthenticatedApiStub(),
 				query: () => Effect.succeed({ data: {} }),
 			}),
 		),

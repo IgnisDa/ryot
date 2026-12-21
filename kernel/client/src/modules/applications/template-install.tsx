@@ -27,8 +27,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Effect } from "effect";
 import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 
-import { ApplicationsApi } from "#/api/applications";
-import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext, runHostGroup } from "#/host-services";
 import { offerSetupChange } from "#/modules/setup-changes/service";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 import { TrackerFormPreview } from "#/modules/trackers/review";
@@ -39,20 +38,19 @@ import { readTemplateFile, type TemplateFileFailure } from "./template-install-f
 
 const previewTemplateMutation = defineKernelMutation(
 	({ input, hostServices }: KernelOperationContext<TemplatePlan>) =>
-		hostServices.runtime
-			.runSync(ApplicationsApi)
-			.previewTemplate(hostServices.scope, { payload: input }),
+		runHostGroup(hostServices, "applications", (group) =>
+			group.previewTemplate({ payload: input }),
+		),
 );
 
 const applyTemplateMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<TemplateApproval>) =>
-		hostServices.runtime
-			.runSync(ApplicationsApi)
-			.applyTemplate(hostServices.scope, { payload: input })
-			.pipe(
-				Effect.ensuring(client.mutationCompleted.refresh),
-				Effect.tap(({ change }) => offerSetupChange(hostServices, change)),
-			),
+		runHostGroup(hostServices, "applications", (group) =>
+			group.applyTemplate({ payload: input }),
+		).pipe(
+			Effect.ensuring(client.mutationCompleted.refresh),
+			Effect.tap(({ change }) => offerSetupChange(hostServices, change)),
+		),
 );
 
 const NEW_APP = ":new";

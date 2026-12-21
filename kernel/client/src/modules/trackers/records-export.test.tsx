@@ -7,7 +7,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Schema } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { type FileDownloadRequest, FileDownloads } from "#/modules/downloads/file";
 
@@ -82,15 +82,17 @@ const mountExport = (
 	const view = mountHostedTestScreen(<RecordsExport compact={false} definition={definition} />, {
 		query: () => Effect.succeed({ data: {} }),
 		layer: Layer.mergeAll(
-			makeApplicationsApi({
-				trackerPage: (_scope, request) =>
-					Effect.suspend(() => {
-						reads.push(request.query);
-						const page = respond(request.query, reads.length);
-						return page === null
-							? Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" }))
-							: Effect.succeed(page);
-					}),
+			makeAuthenticatedApiStub({
+				applications: {
+					trackerPage: (_scope, request) =>
+						Effect.suspend(() => {
+							reads.push(request.query);
+							const page = respond(request.query, reads.length);
+							return page === null
+								? Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" }))
+								: Effect.succeed(page);
+						}),
+				},
 			}),
 			Layer.succeed(FileDownloads, {
 				download: (request) => Effect.sync(() => void downloads.push(request)),

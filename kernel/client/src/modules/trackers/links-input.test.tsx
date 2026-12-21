@@ -8,7 +8,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 import { type ReactNode, useState } from "react";
 
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import type { HistoryInput } from "#/modules/history/service";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
@@ -42,16 +42,18 @@ const mount = (children: ReactNode) => {
 		{
 			query: () => Effect.succeed({ data: {} }),
 			routes: { "/e/harbor": <p>Harbor walk page</p> },
-			layer: makeApplicationsApi({
-				history: (_scope, request) =>
-					Effect.sync(() => {
-						reads.push(request.query);
-						const key = request.query.key;
-						return {
-							nextCursor: null,
-							entries: key === undefined ? rows : rows.filter((row) => row.key === key),
-						};
-					}),
+			layer: makeAuthenticatedApiStub({
+				applications: {
+					history: (_scope, request) =>
+						Effect.sync(() => {
+							reads.push(request.query);
+							const key = request.query.key;
+							return {
+								nextCursor: null,
+								entries: key === undefined ? rows : rows.filter((row) => row.key === key),
+							};
+						}),
+				},
 			}),
 		},
 	);

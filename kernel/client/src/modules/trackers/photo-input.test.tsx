@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { apiScopeKey } from "#/api/scope";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 
@@ -64,21 +64,23 @@ const mountInput = (
 	const view = mountHostedTestScreen(<Harness />, {
 		query: () => Effect.succeed({ data: {} }),
 		layer: Layer.mergeAll(
-			makeApplicationsApi({
-				photo: (_scope, request) =>
-					Effect.sync(() => {
-						reads.push(`${request.query.id}:${request.query.size}`);
-						return { data: "dGh1bWI=", mime: "image/jpeg" as const };
-					}),
-				uploadPhoto: (_scope, request) =>
-					Effect.suspend(() => {
-						const { thumbnail, ...upload } = request.payload;
-						uploads.push(upload);
-						thumbnails.push(thumbnail);
-						return uploads.length <= (options.failUploads ?? 0)
-							? Effect.fail(failure())
-							: Effect.succeed({ id: upload.id });
-					}),
+			makeAuthenticatedApiStub({
+				applications: {
+					photo: (_scope, request) =>
+						Effect.sync(() => {
+							reads.push(`${request.query.id}:${request.query.size}`);
+							return { data: "dGh1bWI=", mime: "image/jpeg" as const };
+						}),
+					uploadPhoto: (_scope, request) =>
+						Effect.suspend(() => {
+							const { thumbnail, ...upload } = request.payload;
+							uploads.push(upload);
+							thumbnails.push(thumbnail);
+							return uploads.length <= (options.failUploads ?? 0)
+								? Effect.fail(failure())
+								: Effect.succeed({ id: upload.id });
+						}),
+				},
 			}),
 			Layer.succeed(PhotoImages, {
 				copy: () => Effect.die("unused"),

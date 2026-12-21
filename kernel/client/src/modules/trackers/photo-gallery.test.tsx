@@ -5,7 +5,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { type FileDownloadRequest, FileDownloads } from "#/modules/downloads/file";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
@@ -27,15 +27,17 @@ const mountGallery = (failures: ReadonlySet<string> = new Set()) => {
 		{
 			query: () => Effect.succeed({ data: {} }),
 			layer: Layer.mergeAll(
-				makeApplicationsApi({
-					photo: (_scope, request) =>
-						Effect.suspend(() => {
-							const read = `${request.query.id}:${request.query.size}`;
-							reads.push(read);
-							return failures.has(read) && reads.filter((item) => item === read).length === 1
-								? Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" }))
-								: Effect.succeed({ data: "b3JpZ2luYWw=", mime: "image/jpeg" as const });
-						}),
+				makeAuthenticatedApiStub({
+					applications: {
+						photo: (_scope, request) =>
+							Effect.suspend(() => {
+								const read = `${request.query.id}:${request.query.size}`;
+								reads.push(read);
+								return failures.has(read) && reads.filter((item) => item === read).length === 1
+									? Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" }))
+									: Effect.succeed({ data: "b3JpZ2luYWw=", mime: "image/jpeg" as const });
+							}),
+					},
 				}),
 				Layer.succeed(PhotoImages, {
 					thumbnail: () => Effect.die("unused"),

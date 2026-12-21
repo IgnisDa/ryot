@@ -5,7 +5,7 @@ import { Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { apiScopeKey } from "#/api/scope";
 
 import { flushQueuedPhotos, queuePhoto } from "./photo-queue";
@@ -30,16 +30,18 @@ const setup = (duringUpload: () => Effect.Effect<void> = () => Effect.void) => {
 	const store = memoryPhotoStore();
 	const failing = new Set<string>();
 	const layer = Layer.mergeAll(
-		makeApplicationsApi({
-			uploadPhoto: (_scope, request) =>
-				Effect.gen(function* () {
-					uploads.push(request.payload.id);
-					yield* duringUpload();
-					if (failing.has(request.payload.id)) {
-						return yield* new AuthenticatedApiError({ cause: "Rejected" });
-					}
-					return { id: request.payload.id };
-				}),
+		makeAuthenticatedApiStub({
+			applications: {
+				uploadPhoto: (_scope, request) =>
+					Effect.gen(function* () {
+						uploads.push(request.payload.id);
+						yield* duringUpload();
+						if (failing.has(request.payload.id)) {
+							return yield* new AuthenticatedApiError({ cause: "Rejected" });
+						}
+						return { id: request.payload.id };
+					}),
+			},
 		}),
 		Layer.succeed(PhotoImages, {
 			copy: () => Effect.die("unused"),

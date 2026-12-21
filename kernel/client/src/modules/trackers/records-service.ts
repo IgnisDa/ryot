@@ -6,11 +6,11 @@ import type {
 } from "@ryot-io/contract/modules/applications/trackers";
 import { Effect } from "effect";
 
-import { ApplicationsApi } from "#/api/applications";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 
 import { keepTrackerDraft, readTrackerDrafts, type TrackerDraft } from "./records-storage";
@@ -24,16 +24,15 @@ export type TrackerPageInput = ContractRequest<"applications", "trackerPage">["q
 
 export const trackerPageQuery = defineKernelQuery(
 	({ input, hostServices }: KernelOperationContext<TrackerPageInput>) =>
-		hostServices.runtime.runSync(ApplicationsApi).trackerPage(hostServices.scope, { query: input }),
+		runHostGroup(hostServices, "applications", (group) => group.trackerPage({ query: input })),
 	{ cancelOnUnmount: true },
 );
 
 export const writeTrackerMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<TrackerWriteInput>) =>
-		hostServices.runtime
-			.runSync(ApplicationsApi)
-			.writeTracker(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "applications", (group) =>
+			group.writeTracker({ payload: input }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
 export const trackerPageParam: number | undefined = undefined;

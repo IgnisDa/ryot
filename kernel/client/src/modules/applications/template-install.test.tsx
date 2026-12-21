@@ -14,7 +14,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
@@ -117,14 +117,16 @@ const mount = (
 		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
-			layer: makeApplicationsApi({
-				previewTemplate: (_scope, { payload }) => {
-					plans.push(payload);
-					return Effect.succeed((options.review ?? (() => review()))(payload));
-				},
-				applyTemplate: (_scope, { payload }) => {
-					approvals.push(payload);
-					return options.apply?.(payload) ?? Effect.succeed({ change: null, id: "new-app" });
+			layer: makeAuthenticatedApiStub({
+				applications: {
+					previewTemplate: (_scope, { payload }) => {
+						plans.push(payload);
+						return Effect.succeed((options.review ?? (() => review()))(payload));
+					},
+					applyTemplate: (_scope, { payload }) => {
+						approvals.push(payload);
+						return options.apply?.(payload) ?? Effect.succeed({ change: null, id: "new-app" });
+					},
 				},
 			}),
 		},

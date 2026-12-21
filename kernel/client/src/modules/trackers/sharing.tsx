@@ -37,11 +37,11 @@ import { useNavigate } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useId, useState } from "react";
 
-import { ApplicationsApi } from "#/api/applications";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 import { apiKeysQuery } from "#/modules/access/service";
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
@@ -73,18 +73,17 @@ const ASSISTANT_OPTION = "assistant";
 
 const trackerAccessQuery = defineKernelQuery(
 	({ hostServices, input: entryId }: KernelOperationContext<string>) =>
-		hostServices.runtime
-			.runSync(ApplicationsApi)
-			.trackerAccess(hostServices.scope, { query: { entryId } }),
+		runHostGroup(hostServices, "applications", (group) =>
+			group.trackerAccess({ query: { entryId } }),
+		),
 	{ cancelOnUnmount: true },
 );
 
 const setTrackerAccessMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<typeof SetTrackerAccess.Type>) =>
-		hostServices.runtime
-			.runSync(ApplicationsApi)
-			.setTrackerAccess(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "applications", (group) =>
+			group.setTrackerAccess({ payload: input }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
 export function RecipientPicker(props: {

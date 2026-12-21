@@ -1,18 +1,16 @@
 import type { TrackerTemplate } from "@ryot-io/contract/modules/applications/templates";
 
-import { ApplicationsApi } from "#/api/applications";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 import { FileDownloads } from "#/modules/downloads/file";
 
 export const templateQuery = defineKernelQuery(
 	({ input, hostServices }: KernelOperationContext<{ readonly trackerId: string }>) =>
-		hostServices.runtime
-			.runSync(ApplicationsApi)
-			.exportTemplate(hostServices.scope, { query: input }),
+		runHostGroup(hostServices, "applications", (group) => group.exportTemplate({ query: input })),
 );
 
 export const sharedTemplate = (template: TrackerTemplate, example: string): TrackerTemplate => ({

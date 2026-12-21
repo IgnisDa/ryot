@@ -20,11 +20,11 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Effect } from "effect";
 import { type RefObject, useId, useRef, useState } from "react";
 
-import { ApplicationsApi } from "#/api/applications";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
@@ -36,18 +36,17 @@ type AccessData = typeof DesignAccess.Type;
 
 const designAccessQuery = defineKernelQuery(
 	({ hostServices, input: trackerId }: KernelOperationContext<string>) =>
-		hostServices.runtime
-			.runSync(ApplicationsApi)
-			.designAccess(hostServices.scope, { query: { trackerId } }),
+		runHostGroup(hostServices, "applications", (group) =>
+			group.designAccess({ query: { trackerId } }),
+		),
 	{ cancelOnUnmount: true },
 );
 
 const setDesignAccessMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<typeof SetDesignAccess.Type>) =>
-		hostServices.runtime
-			.runSync(ApplicationsApi)
-			.setDesignAccess(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "applications", (group) =>
+			group.setDesignAccess({ payload: input }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
 export function TrackerDesignAccess(props: {

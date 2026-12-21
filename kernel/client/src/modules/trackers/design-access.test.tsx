@@ -11,7 +11,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
@@ -84,18 +84,20 @@ const mountAccess = (options: {
 					},
 				});
 			},
-			layer: makeApplicationsApi({
-				designAccess: (_scope, request) =>
-					Effect.sync(() => {
-						expect(request.query).toEqual({ trackerId: "tracker-1" });
-						return options.reads();
-					}),
-				setDesignAccess: (_scope, request) =>
-					Effect.gen(function* () {
-						writes.push(request.payload);
-						yield* options.write?.(writes.length) ?? Effect.void;
-						return { grant: request.payload.grant, revision: request.payload.revision + 1 };
-					}),
+			layer: makeAuthenticatedApiStub({
+				applications: {
+					designAccess: (_scope, request) =>
+						Effect.sync(() => {
+							expect(request.query).toEqual({ trackerId: "tracker-1" });
+							return options.reads();
+						}),
+					setDesignAccess: (_scope, request) =>
+						Effect.gen(function* () {
+							writes.push(request.payload);
+							yield* options.write?.(writes.length) ?? Effect.void;
+							return { grant: request.payload.grant, revision: request.payload.revision + 1 };
+						}),
+				},
 			}),
 		},
 	);

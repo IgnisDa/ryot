@@ -5,9 +5,10 @@ import { Button } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useRouteContext } from "@tanstack/react-router";
 import { Effect } from "effect";
+import { HttpClient } from "effect/http";
 import { useState } from "react";
 
-import { PublishingApi } from "#/api/publishing";
+import { openVisitorPage, readVisitorRows } from "#/api/publishing";
 import { shareOrCopy } from "#/modules/device/share";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
@@ -32,10 +33,10 @@ export function loadVisitor(
 		window.history.replaceState(window.history.state, "", window.location.pathname);
 	}
 	return context.runtime.runPromise(
-		PublishingApi.pipe(
-			Effect.flatMap((api) =>
-				api.visit(id ? { token, page: id } : { path, embed }, id ? initial : token || undefined),
-			),
+		openVisitorPage(
+			id ? { token, page: id } : { path, embed },
+			id ? initial : token || undefined,
+		).pipe(
 			Effect.map((result) => ({
 				...result,
 				base: `${window.location.origin}${path}#${id ? token + "." : ""}`,
@@ -46,9 +47,9 @@ export function loadVisitor(
 }
 
 export function VisitorPage({ page }: { readonly page: Awaited<ReturnType<typeof loadVisitor>> }) {
+	const { runtime } = useRouteContext({ from: "__root__" });
 	const t = useT();
 	const compact = !useIsDesktop();
-	const { runtime } = useRouteContext({ from: "__root__" });
 	const [copied, setCopied] = useState<null | string>(null);
 	const [opened, setOpened] = useState<null | Opened>(() =>
 		page?.opened
@@ -81,7 +82,12 @@ export function VisitorPage({ page }: { readonly page: Awaited<ReturnType<typeof
 					actions={{
 						open: (section, item) => setOpened({ item, section }),
 						more: (section, after) =>
-							runtime.runSync(PublishingApi).rows({ ...page.grant, after, section }),
+							readVisitorRows({ ...page.grant, after, section }).pipe(
+								Effect.provideService(
+									HttpClient.HttpClient,
+									runtime.runSync(HttpClient.HttpClient),
+								),
+							),
 					}}
 				/>
 			) : (

@@ -8,7 +8,7 @@ import { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { DateTime, Effect, Schema } from "effect";
 
-import { ApplicationsApi } from "#/api/applications";
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
 import { FileDownloads } from "#/modules/downloads/file";
 
@@ -65,11 +65,14 @@ export const exportRecordsMutation = defineKernelMutation(
 		hostServices,
 	}: KernelOperationContext<{ readonly fileName: string; readonly trackerId: string }>) =>
 		Effect.gen(function* () {
-			const api = hostServices.runtime.runSync(ApplicationsApi);
+			const runApplications = bindAuthenticatedGroup(
+				hostServices.runtime.runSync(AuthenticatedApi),
+				"applications",
+			);
 			const read = (offset: number | undefined) =>
-				api.trackerPage(hostServices.scope, {
-					query: pageInput({ trackerId: input.trackerId }, offset),
-				});
+				runApplications(hostServices.scope, (group) =>
+					group.trackerPage({ query: pageInput({ trackerId: input.trackerId }, offset) }),
+				);
 			const first = yield* read(trackerPageParam);
 			const pages = [first];
 			let offset = first.nextItems ?? first.nextEntries;

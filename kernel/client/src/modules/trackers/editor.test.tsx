@@ -11,7 +11,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
@@ -77,29 +77,32 @@ const mountEditor = (
 		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
-			layer: makeApplicationsApi({
-				applyTracker: (_scope, request) =>
-					Effect.suspend(() => {
-						applied.push(request.payload);
-						return options.apply?.(applied.length) ?? Effect.void;
-					}).pipe(Effect.as({ revision: 1, change: null, id: request.payload.edit.design.id })),
-				previewTracker: (_scope, request) =>
-					Effect.sync(() => {
-						previews.push(request.payload);
-						return {
-							edit: request.payload,
-							expectedApplicationRevision: 9,
-							placement: placementOf(request.payload),
-							submittedAt: "2026-12-13T10:00:00.000Z",
-							idempotencyKey: `key-${previews.length}`,
-							fingerprint: `fingerprint-${previews.length}`,
-							sharedWith: catalog.flatMap(({ id, name, itemTypeId }) =>
-								id !== request.payload.design.id && itemTypeId === request.payload.design.itemTypeId
-									? [name]
-									: [],
-							),
-						};
-					}),
+			layer: makeAuthenticatedApiStub({
+				applications: {
+					applyTracker: (_scope, request) =>
+						Effect.suspend(() => {
+							applied.push(request.payload);
+							return options.apply?.(applied.length) ?? Effect.void;
+						}).pipe(Effect.as({ revision: 1, change: null, id: request.payload.edit.design.id })),
+					previewTracker: (_scope, request) =>
+						Effect.sync(() => {
+							previews.push(request.payload);
+							return {
+								edit: request.payload,
+								expectedApplicationRevision: 9,
+								placement: placementOf(request.payload),
+								submittedAt: "2026-12-13T10:00:00.000Z",
+								idempotencyKey: `key-${previews.length}`,
+								fingerprint: `fingerprint-${previews.length}`,
+								sharedWith: catalog.flatMap(({ id, name, itemTypeId }) =>
+									id !== request.payload.design.id &&
+									itemTypeId === request.payload.design.itemTypeId
+										? [name]
+										: [],
+								),
+							};
+						}),
+				},
 			}),
 		},
 	);

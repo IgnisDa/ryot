@@ -11,7 +11,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
@@ -66,33 +66,35 @@ const mountForms = (
 		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
-			layer: makeApplicationsApi({
-				arrangement: () =>
-					Effect.sync(() => ({
-						revision,
-						active: [],
-						catalog: [],
-						selection: null,
-						applicationId: "application-1",
-						forms: [{ key: "movies", presets: options.saved ?? [] }],
-					})),
-				editForms: (_scope, request) =>
-					Effect.suspend(() => {
-						edits.push(request.payload);
-						return options.edit?.(edits.length) ?? Effect.void;
-					}).pipe(
-						Effect.tapError(() =>
-							Effect.sync(() => {
-								revision += 1;
-							}),
-						),
-						Effect.map(() => ({
+			layer: makeAuthenticatedApiStub({
+				applications: {
+					arrangement: () =>
+						Effect.sync(() => ({
 							revision,
-							home: [],
-							latestChange: null,
+							active: [],
+							catalog: [],
+							selection: null,
 							applicationId: "application-1",
+							forms: [{ key: "movies", presets: options.saved ?? [] }],
 						})),
-					),
+					editForms: (_scope, request) =>
+						Effect.suspend(() => {
+							edits.push(request.payload);
+							return options.edit?.(edits.length) ?? Effect.void;
+						}).pipe(
+							Effect.tapError(() =>
+								Effect.sync(() => {
+									revision += 1;
+								}),
+							),
+							Effect.map(() => ({
+								revision,
+								home: [],
+								latestChange: null,
+								applicationId: "application-1",
+							})),
+						),
+				},
 			}),
 		},
 	);

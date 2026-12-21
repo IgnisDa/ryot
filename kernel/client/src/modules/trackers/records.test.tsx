@@ -11,7 +11,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
@@ -154,26 +154,28 @@ const mountRecords = (
 					copy: () => Effect.die("unused"),
 					thumbnail: () => Effect.die("unused"),
 				}),
-				makeApplicationsApi({
-					writeTracker: (_scope, request) =>
-						Effect.suspend(() => {
-							writes.push(request.payload);
-							return write(request.payload, writes.length);
-						}),
-					trackerPage: (_scope, request) =>
-						Effect.sync(() => {
-							reads.push(request.query);
-							return pageFor(request.query, options.latest ?? entries);
-						}),
-					arrangement: () =>
-						Effect.succeed({
-							active: [],
-							catalog: [],
-							revision: 1,
-							selection: null,
-							applicationId: "application-1",
-							forms: [{ presets, key: "t:tracker-1" }],
-						}),
+				makeAuthenticatedApiStub({
+					applications: {
+						writeTracker: (_scope, request) =>
+							Effect.suspend(() => {
+								writes.push(request.payload);
+								return write(request.payload, writes.length);
+							}),
+						trackerPage: (_scope, request) =>
+							Effect.sync(() => {
+								reads.push(request.query);
+								return pageFor(request.query, options.latest ?? entries);
+							}),
+						arrangement: () =>
+							Effect.succeed({
+								active: [],
+								catalog: [],
+								revision: 1,
+								selection: null,
+								applicationId: "application-1",
+								forms: [{ presets, key: "t:tracker-1" }],
+							}),
+					},
 				}),
 			),
 		},

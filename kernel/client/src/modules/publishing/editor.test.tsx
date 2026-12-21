@@ -8,7 +8,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 import { useState } from "react";
 
-import { makePublishingApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { PageTitleProvider } from "#/modules/navigation/page-title";
 import { EdgeContext, ShellChromeContext } from "#/modules/shell/authenticated-shell-context";
@@ -154,18 +154,20 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			let previewState = "idle";
-			const layer = makePublishingApi({
-				preview: () =>
-					Effect.sync(() => {
-						previewState = "started";
-					}).pipe(
-						Effect.andThen(Effect.never),
-						Effect.onInterrupt(() =>
-							Effect.sync(() => {
-								previewState = "interrupted";
-							}),
+			const layer = makeAuthenticatedApiStub({
+				publishing: {
+					preview: () =>
+						Effect.sync(() => {
+							previewState = "started";
+						}).pipe(
+							Effect.andThen(Effect.never),
+							Effect.onInterrupt(() =>
+								Effect.sync(() => {
+									previewState = "interrupted";
+								}),
+							),
 						),
-					),
+				},
 			});
 			mountHostedTestScreen(<PreviewScreen />, { layer, query: () => Effect.die("unused") });
 			yield* Effect.promise(() => waitFor(() => expect(previewState).toBe("started")));

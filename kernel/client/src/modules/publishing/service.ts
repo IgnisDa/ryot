@@ -1,4 +1,4 @@
-import type { ContractPayload } from "@ryot-io/contract/client";
+import type { ContractClient, ContractPayload } from "@ryot-io/contract/client";
 import {
 	MANAGED_ASSET_RESOLUTION_MAX_ASSETS,
 	type ManagedAssetLocator,
@@ -17,19 +17,17 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Array as Arr, Effect } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { PublishingApi } from "#/api/publishing";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelHostServices,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 import { ManagedAssetsService } from "#/modules/assets/managed-assets";
 import { Uploads } from "#/modules/assets/uploads";
 import { shareOrCopy } from "#/modules/device/share";
 import { ExternalLinks } from "#/modules/external-links/service";
-
-const api = ({ runtime }: KernelHostServices) => runtime.runSync(PublishingApi);
 
 type Payload<
 	Endpoint extends
@@ -64,20 +62,27 @@ export const sharingMessage = (error: unknown): Message => {
 };
 
 export const pagesQuery = defineKernelQuery(({ hostServices: h }) =>
-	Effect.map(api(h).pages(h.scope), (pages) => ({ pages, origin: h.scope.serverUrl })),
+	Effect.map(
+		runHostGroup(h, "publishing", (api) => api.pages()),
+		(pages) => ({ pages, origin: h.scope.serverUrl }),
+	),
 );
 
 export const pageQuery = defineKernelQuery(
-	({ input, hostServices: h }: KernelOperationContext<string>) => api(h).page(h.scope, input),
+	({ input, hostServices: h }: KernelOperationContext<string>) =>
+		runHostGroup(h, "publishing", (api) => api.page({ params: { page: input } })),
 	{ cancelOnUnmount: true },
 );
 
 /** Reads the page again after it changed somewhere else. */
 export const reloadPageMutation = defineKernelMutation(
-	({ input, hostServices: h }: KernelOperationContext<string>) => api(h).page(h.scope, input),
+	({ input, hostServices: h }: KernelOperationContext<string>) =>
+		runHostGroup(h, "publishing", (api) => api.page({ params: { page: input } })),
 );
 
-export const sourcesQuery = defineKernelQuery(({ hostServices: h }) => api(h).sources(h.scope));
+export const sourcesQuery = defineKernelQuery(({ hostServices: h }) =>
+	runHostGroup(h, "publishing", (api) => api.sources()),
+);
 
 type PreviewImage = PreviewContent["cover"];
 const managed = (image: PreviewImage): readonly ManagedAssetLocator[] =>
@@ -121,21 +126,23 @@ const withImages = (
 /** The page as visitors would see it now, with what each section could also show. */
 export const previewQuery = defineKernelQuery(
 	({ input: draft, hostServices: h }: KernelOperationContext<PageDraft>) =>
-		Effect.flatMap(api(h).preview(h.scope, { draft }), (preview) =>
-			Effect.map(withImages(h, preview.content), (content) => ({ ...preview, content })),
+		Effect.flatMap(
+			runHostGroup(h, "publishing", (api) => api.preview({ payload: { draft } })),
+			(preview) =>
+				Effect.map(withImages(h, preview.content), (content) => ({ ...preview, content })),
 		),
 	{ cancelOnUnmount: true },
 );
 
 export const startMutation = defineKernelMutation(
 	({ input, hostServices: h }: KernelOperationContext<Payload<"start">>) =>
-		api(h).start(h.scope, input),
+		runHostGroup(h, "publishing", (api) => api.start({ payload: input })),
 );
 
 /** Saving leaves the lists of pages as they are, so typing never reloads them. */
 export const saveMutation = defineKernelMutation(
 	({ input, hostServices: h }: KernelOperationContext<Payload<"save">>) =>
-		api(h).save(h.scope, input),
+		runHostGroup(h, "publishing", (api) => api.save({ payload: input })),
 );
 
 type PublishProgressListener = (progress: {
@@ -152,54 +159,56 @@ export const publishMutation = defineKernelMutation(
 		Payload<"publish"> & { readonly onProgress?: PublishProgressListener }
 	>) => {
 		const step = (): Effect.Effect<void, AuthenticatedApiError> =>
-			Effect.flatMap(api(h).publish(h.scope, input), (progress) => {
-				if (progress.state === "published") {
-					return Effect.void;
-				}
-				onProgress?.(progress);
-				return step();
-			});
+			Effect.flatMap(
+				runHostGroup(h, "publishing", (api) => api.publish({ payload: input })),
+				(progress) => {
+					if (progress.state === "published") {
+						return Effect.void;
+					}
+					onProgress?.(progress);
+					return step();
+				},
+			);
 		return Effect.tap(step(), () => client.mutationCompleted.refresh);
 	},
 );
 
 export const linkQuery = defineKernelQuery(
 	({ input, hostServices: h }: KernelOperationContext<Payload<"link">>) =>
-		api(h).link(h.scope, input),
+		runHostGroup(h, "publishing", (api) => api.link({ payload: input })),
 	{ cancelOnUnmount: true },
 );
 
-const changeMutation = <Input, Data>(
-	run: (
-		service: ReturnType<typeof api>,
-		scope: KernelHostServices["scope"],
-		input: Input,
-	) => Effect.Effect<Data, AuthenticatedApiError>,
+const changeMutation = <Input, Data, Failure>(
+	run: (service: ContractClient["publishing"], input: Input) => Effect.Effect<Data, Failure>,
 ) =>
 	defineKernelMutation(({ input, client, hostServices: h }: KernelOperationContext<Input>) =>
-		Effect.tap(run(api(h), h.scope, input), () => client.mutationCompleted.refresh),
+		Effect.tap(
+			runHostGroup(h, "publishing", (api) => run(api, input)),
+			() => client.mutationCompleted.refresh,
+		),
 	);
 
-export const audienceMutation = changeMutation((service, scope, input: Payload<"audience">) =>
-	service.audience(scope, input),
+export const audienceMutation = changeMutation((api, input: Payload<"audience">) =>
+	api.audience({ payload: input }),
 );
-export const addLinkMutation = changeMutation((service, scope, input: Payload<"addLink">) =>
-	service.addLink(scope, input),
+export const addLinkMutation = changeMutation((api, input: Payload<"addLink">) =>
+	api.addLink({ payload: input }),
 );
-export const resetLinkMutation = changeMutation((service, scope, input: Payload<"resetLink">) =>
-	service.resetLink(scope, input),
+export const resetLinkMutation = changeMutation((api, input: Payload<"resetLink">) =>
+	api.resetLink({ payload: input }),
 );
-export const removeLinkMutation = changeMutation((service, scope, input: Payload<"removeLink">) =>
-	service.removeLink(scope, input),
+export const removeLinkMutation = changeMutation((api, input: Payload<"removeLink">) =>
+	api.removeLink({ payload: input }),
 );
-export const duplicateMutation = changeMutation((service, scope, input: Payload<"duplicate">) =>
-	service.duplicate(scope, input),
+export const duplicateMutation = changeMutation((api, input: Payload<"duplicate">) =>
+	api.duplicate({ payload: input }),
 );
-export const removePageMutation = changeMutation((service, scope, input: Payload<"remove">) =>
-	service.remove(scope, input),
+export const removePageMutation = changeMutation((api, input: Payload<"remove">) =>
+	api.remove({ payload: input }),
 );
-export const createPageMutation = changeMutation((service, scope, input: Payload<"save">) =>
-	service.save(scope, input),
+export const createPageMutation = changeMutation((api, input: Payload<"save">) =>
+	api.save({ payload: input }),
 );
 
 export const uploadPhotoMutation = defineKernelMutation(
@@ -224,7 +233,12 @@ const pageUrl = (h: KernelHostServices, { page, origin }: LinkedPage) => {
 	const link = page.links.find(({ label }) => label === null) ?? page.links.at(0);
 	return page.audience === "public" && page.address
 		? Effect.succeed(origin + publicPath(page.address))
-		: Effect.map(api(h).link(h.scope, { page: page.page, link: link?.id ?? "" }), ({ url }) => url);
+		: Effect.map(
+				runHostGroup(h, "publishing", (api) =>
+					api.link({ payload: { page: page.page, link: link?.id ?? "" } }),
+				),
+				({ url }) => url,
+			);
 };
 
 export const openPageMutation = defineKernelMutation(
