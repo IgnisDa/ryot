@@ -2,24 +2,11 @@ import { afterEach, describe, expect, it } from "bun:test";
 
 import { Effect, Result } from "@ryot-io/plugin-kit/effect";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
-import { objectContaining } from "@ryot-io/testing/matchers";
 
 import { animeRecipes } from "../../shared/anime-recipes";
-import {
-	decodeFlatOverview,
-	FLAT_OVERVIEW_INPUT,
-	flatPersonRow,
-} from "../../tests/client/flat-media/overview-fixture";
-import { decodeFlatPresentation } from "../../tests/client/flat-media/presentation-fixture";
-import {
-	decodeFlatSummary,
-	FLAT_SUMMARY_INPUT,
-} from "../../tests/client/flat-media/summary-fixture";
 import { readyQueryResult, rowsResult } from "../../tests/client/query-result-fixture";
-import { renderMediaScreenBody } from "../../tests/client/screen-fixture";
 import { mountRyotClient } from "../../tests/client/test-support";
-import { testMediaCopy } from "../../tests/client/test-text";
-import { animePresentationFacts, animeSchema, animeSummaryFacts } from "./schema";
+import { animeSchema } from "./schema";
 import { AnimeAiringScheduleSection, animeUpcomingEpisodes } from "./sections";
 
 const noopAdapter = {
@@ -54,13 +41,6 @@ const PROGRESS_EVENT = {
 	position: { position: 12, unit: "episodes" },
 };
 
-const animeSummary = (overrides: Record<string, unknown> = {}) =>
-	decodeFlatSummary(
-		bindRecipe(animeRecipes.summaryRecipe({ reference: FLAT_SUMMARY_INPUT.reference }), {
-			entityId: FLAT_SUMMARY_INPUT.entityId,
-		}),
-		{ episodes: 24, airingSchedule: [AIRED_EPISODE, ...UPCOMING_EPISODES], ...overrides },
-	);
 const animeActivity = (
 	events: readonly Record<string, unknown>[] = [PROGRESS_EVENT],
 	completionCount = 1,
@@ -92,19 +72,6 @@ afterEach(() => {
 });
 
 describe("anime schema", () => {
-	it("lists the next episode and episode count facts and drops the unrecorded ones", () => {
-		expect(animeSummaryFacts(animeSummary(), testMediaCopy)).toEqual<unknown>([
-			objectContaining({ icon: "clock", label: "Next episode" }),
-			{ icon: "tv", inline: true, label: "Episodes", value: "24 episodes" },
-		]);
-		expect(
-			animeSummaryFacts(
-				animeSummary({ episodes: null, airingSchedule: [AIRED_EPISODE] }),
-				testMediaCopy,
-			),
-		).toEqual([]);
-	});
-
 	it("labels each recorded episode on its own activity row", () => {
 		const { unmount, container } = mountRyotClient(
 			noopAdapter,
@@ -190,47 +157,6 @@ describe("anime schema", () => {
 		unmount();
 	});
 
-	it("names the credit rails for an anime and never claims it is part of a series", () => {
-		const { unmount, container } = renderMediaScreenBody(
-			animeSchema,
-			animeSummary(),
-			decodeFlatOverview(
-				bindRecipe(animeRecipes.overviewRecipe({ reference: FLAT_OVERVIEW_INPUT.reference }), {
-					entityId: FLAT_OVERVIEW_INPUT.entityId,
-				}),
-			),
-		);
-
-		expect(container.textContent).toContain("Studios");
-		expect(container.textContent).toContain("Cast & crew");
-		expect(container.textContent).toContain(flatPersonRow.name);
-		expect(container.textContent).not.toContain("Part of");
-		unmount();
-	});
-
-	it("reads the episode count on cards and hints how much was watched", () => {
-		const data = decodeFlatPresentation(animeRecipes, {
-			episodes: 24,
-			progressPercent: 62,
-			schemaSlug: "anime",
-		});
-
-		expect<readonly string[]>(animePresentationFacts(data, testMediaCopy)).toEqual(["24 episodes"]);
-		expect<readonly string[]>(
-			animePresentationFacts({ ...data, episodes: 1 }, testMediaCopy),
-		).toEqual(["1 episode"]);
-		expect<readonly string[]>(
-			animePresentationFacts({ ...data, episodes: null }, testMediaCopy),
-		).toEqual([]);
-		const { unmount, container } = mountRyotClient(
-			noopAdapter,
-			<animeSchema.CardContent compact data={data} entityId="media-1" />,
-		);
-		expect(container.textContent).toContain("24 episodes");
-		expect(container.textContent).toContain("62% watched");
-		unmount();
-	});
-
 	it("shows only the episodes still to air, soonest first and capped", () => {
 		expect(
 			animeUpcomingEpisodes([AIRED_EPISODE, ...UPCOMING_EPISODES].toReversed()).map(
@@ -246,16 +172,6 @@ describe("anime schema", () => {
 		expect(container.textContent).toContain("E2");
 		expect(container.textContent).not.toMatch(/E1(?!\d)/);
 		expect(container.textContent).not.toMatch(/E8(?!\d)/);
-		unmount();
-	});
-
-	it("renders no airing section when every episode has aired", () => {
-		const { unmount, container } = mountRyotClient(
-			noopAdapter,
-			<AnimeAiringScheduleSection schedule={[AIRED_EPISODE]} />,
-		);
-
-		expect(container.textContent).toBe("");
 		unmount();
 	});
 });

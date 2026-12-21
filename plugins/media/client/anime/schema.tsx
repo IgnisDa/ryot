@@ -25,7 +25,7 @@ type AnimeListStateSnapshot = Pick<
 	"listState"
 >;
 
-export const animeSummaryFacts = (
+const animeSummaryFacts = (
 	anime: AnimeSummary,
 	{ text, formatters }: MediaCopy,
 ): readonly MediaSummaryFact[] => {
@@ -42,7 +42,7 @@ export const animeSummaryFacts = (
 	].filter((fact) => fact !== undefined);
 };
 
-export const animePresentationFacts = (anime: AnimePresentation, { text }: MediaCopy) =>
+const animePresentationFacts = (anime: AnimePresentation, { text }: MediaCopy) =>
 	mediaCountLabels(text, anime.episodes, "episode");
 
 export const animeSchema = defineFlatMediaSchema({

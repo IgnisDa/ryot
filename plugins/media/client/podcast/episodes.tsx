@@ -45,10 +45,7 @@ const podcastEpisodePagesCopy = (text: MediaText): MediaEpisodePagesCopy => ({
 	error: mediaCursorPageError(text, "episodes"),
 });
 
-export const podcastEpisodeCountLine = (
-	{ t, text }: MediaCopy,
-	summary: undefined | PodcastSummary,
-) => {
+const podcastEpisodeCountLine = ({ t, text }: MediaCopy, summary: undefined | PodcastSummary) => {
 	if (summary === undefined) {
 		return undefined;
 	}

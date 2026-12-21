@@ -14,7 +14,7 @@ type ComicBookSummary = MediaSummaryOf<typeof comicBookRecipes>;
 
 type ComicBookPresentation = MediaPresentationDataOf<typeof comicBookRecipes>;
 
-export const comicBookSummaryFacts = (
+const comicBookSummaryFacts = (
 	comicBook: ComicBookSummary,
 	{ text, local }: MediaCopy,
 ): readonly MediaSummaryFact[] =>
@@ -29,7 +29,7 @@ export const comicBookSummaryFacts = (
 		mediaCountFact(text, comicBook.pages, "page", "book-open"),
 	].filter((fact) => fact !== undefined);
 
-export const comicBookPresentationFacts = (
+const comicBookPresentationFacts = (
 	comicBook: ComicBookPresentation,
 	{ text, local }: MediaCopy,
 ) => [

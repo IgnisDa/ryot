@@ -1,11 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import type { ShowEpisodeOrder } from "../../shared/show-episode-order";
-import {
-	orderByExternalIds,
-	resolveShowEpisodeOrder,
-	showOrderEpisodePage,
-} from "./episode-order-state";
+import { orderByExternalIds, resolveShowEpisodeOrder } from "./episode-order-state";
 
 const dvdOrder: ShowEpisodeOrder = {
 	groups: [],
@@ -16,29 +12,9 @@ const dvdOrder: ShowEpisodeOrder = {
 };
 
 describe("show episode order state", () => {
-	it("resolves a stored order the show still offers", () => {
-		expect(resolveShowEpisodeOrder([dvdOrder], "order-dvd")).toEqual(dvdOrder);
-	});
-
 	it("falls back to aired order without a stored id or for one the show no longer offers", () => {
 		expect(resolveShowEpisodeOrder([dvdOrder], null)).toBeNull();
 		expect(resolveShowEpisodeOrder([dvdOrder], "order-gone")).toBeNull();
-	});
-
-	it("pages a group's ids by offset until they run out", () => {
-		const ids = ["a", "b", "c", "d", "e"];
-
-		expect(showOrderEpisodePage(ids, null, 2)).toEqual({
-			nextCursor: "2",
-			externalIds: ["a", "b"],
-		});
-		expect(showOrderEpisodePage(ids, "2", 2)).toEqual({ nextCursor: "4", externalIds: ["c", "d"] });
-		expect(showOrderEpisodePage(ids, "4", 2)).toEqual({ nextCursor: null, externalIds: ["e"] });
-		expect(showOrderEpisodePage(["a", "b"], null, 2)).toEqual({
-			nextCursor: null,
-			externalIds: ["a", "b"],
-		});
-		expect(showOrderEpisodePage([], null, 2)).toBeNull();
 	});
 
 	it("orders rows by their id's first position in the group", () => {

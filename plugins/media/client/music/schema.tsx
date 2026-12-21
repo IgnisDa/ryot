@@ -19,10 +19,7 @@ type MusicSummary = MediaSummaryOf<typeof musicRecipes>;
 
 type MusicPresentation = MediaPresentationDataOf<typeof musicRecipes>;
 
-export const musicSummaryFacts = (
-	music: MusicSummary,
-	{ text }: MediaCopy,
-): readonly MediaSummaryFact[] =>
+const musicSummaryFacts = (music: MusicSummary, { text }: MediaCopy): readonly MediaSummaryFact[] =>
 	[
 		music.duration === null
 			? undefined
@@ -42,7 +39,7 @@ export const musicSummaryFacts = (
 				},
 	].filter((fact) => fact !== undefined);
 
-export const musicPresentationFacts = (music: MusicPresentation, { text }: MediaCopy) => [
+const musicPresentationFacts = (music: MusicPresentation, { text }: MediaCopy) => [
 	...(music.duration === null ? [] : [formatClock(music.duration)]),
 	...explicitLanguageLabel(text, music.explicitLanguage),
 ];

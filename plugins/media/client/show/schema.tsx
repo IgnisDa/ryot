@@ -43,17 +43,14 @@ export const showActivityCoverage = (result: ShowActivity): MediaEpisodicCoverag
 	return { headline: result.headline, rows: ordered.map(seasonCoverageRow) };
 };
 
-export const showSummaryFacts = (
-	show: ShowSummary,
-	{ text }: MediaCopy,
-): readonly MediaSummaryFact[] =>
+const showSummaryFacts = (show: ShowSummary, { text }: MediaCopy): readonly MediaSummaryFact[] =>
 	[
 		...originalLanguageFact(text("property.original-language"), show.originalLanguage),
 		mediaCountFact(text, show.totalSeasons, "season", "layers-3"),
 		mediaCountFact(text, show.totalEpisodes, "episode", "tv"),
 	].filter((fact) => fact !== undefined);
 
-export const showPresentationFacts = (show: ShowPresentation) =>
+const showPresentationFacts = (show: ShowPresentation) =>
 	show.productionStatus === null ? [] : [show.productionStatus];
 
 const episodeProgressLabel = (text: MediaText, show: ShowPresentation) => {
@@ -66,7 +63,7 @@ const episodeProgressLabel = (text: MediaText, show: ShowPresentation) => {
 	return text("show.aired-watched", { aired: show.airedEpisodes, watched: show.watchedEpisodes });
 };
 
-export const showPresentationDetail = (show: ShowPresentation, { t, text }: MediaCopy) => {
+const showPresentationDetail = (show: ShowPresentation, { t, text }: MediaCopy) => {
 	const progress = episodeProgressLabel(text, show);
 	if (show.storedSeasons === 0 && progress === undefined) {
 		return undefined;

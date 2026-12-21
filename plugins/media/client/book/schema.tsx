@@ -13,10 +13,7 @@ type BookSummary = MediaSummaryOf<typeof bookRecipes>;
 
 type BookPresentation = MediaPresentationDataOf<typeof bookRecipes>;
 
-export const bookSummaryFacts = (
-	book: BookSummary,
-	{ text }: MediaCopy,
-): readonly MediaSummaryFact[] =>
+const bookSummaryFacts = (book: BookSummary, { text }: MediaCopy): readonly MediaSummaryFact[] =>
 	[
 		mediaCountFact(text, book.pages, "page", "book-open"),
 		book.isCompilation === null
@@ -28,7 +25,7 @@ export const bookSummaryFacts = (
 				},
 	].filter((fact) => fact !== undefined);
 
-export const bookPresentationFacts = (book: BookPresentation, { text }: MediaCopy) =>
+const bookPresentationFacts = (book: BookPresentation, { text }: MediaCopy) =>
 	mediaCountLabels(text, book.pages, "page");
 
 export const bookSchema = defineFlatMediaSchema({

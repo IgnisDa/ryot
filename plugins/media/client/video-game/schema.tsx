@@ -69,7 +69,7 @@ const kindRank = (kind: string) => {
 	return rank === -1 ? videoGameRelationKinds.length : rank;
 };
 
-export const videoGameSummaryFacts = (
+const videoGameSummaryFacts = (
 	game: VideoGameSummary,
 	{ text, formatters }: MediaCopy,
 ): readonly MediaSummaryFact[] => {
@@ -198,10 +198,7 @@ export const videoGameOverviewRails = (
 	];
 };
 
-export const videoGamePresentationFacts = (
-	game: VideoGamePresentation,
-	{ formatters }: MediaCopy,
-) =>
+const videoGamePresentationFacts = (game: VideoGamePresentation, { formatters }: MediaCopy) =>
 	game.timeToBeatMainAndExtras === null
 		? []
 		: [formatDuration(formatters, game.timeToBeatMainAndExtras * 60, "minute")];

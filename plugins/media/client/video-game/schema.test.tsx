@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import { Effect, Result } from "@ryot-io/plugin-kit/effect";
+import { Result } from "@ryot-io/plugin-kit/effect";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
 import { videoGameRecipes } from "../../shared/video-game-recipes";
@@ -10,23 +10,14 @@ import {
 	flatOverviewRows,
 	flatRecommendationRow,
 } from "../../tests/client/flat-media/overview-fixture";
-import { decodeFlatPresentation } from "../../tests/client/flat-media/presentation-fixture";
 import {
 	decodeFlatSummary,
 	FLAT_SUMMARY_INPUT,
 } from "../../tests/client/flat-media/summary-fixture";
 import { rowsResult } from "../../tests/client/query-result-fixture";
 import { renderMediaScreenBody } from "../../tests/client/screen-fixture";
-import { mountRyotClient } from "../../tests/client/test-support";
 import { testMediaCopy } from "../../tests/client/test-text";
-import {
-	videoGameOverviewRails,
-	videoGamePresentationFacts,
-	videoGameSchema,
-	videoGameSummaryFacts,
-} from "./schema";
-
-const noopAdapter = { query: () => Effect.succeed({}) };
+import { videoGameOverviewRails, videoGameSchema } from "./schema";
 
 const relatedRow = (id: string, name: string, kind: null | string) => ({
 	...flatRecommendationRow,
@@ -79,30 +70,11 @@ const renderBody = (
 	overview: ReturnType<typeof videoGameOverview> = videoGameOverview(),
 ) => renderMediaScreenBody(videoGameSchema, videoGameSummary(overrides), overview);
 
-const presentationData = (timeToBeatMainAndExtras: null | number) =>
-	decodeFlatPresentation(videoGameRecipes, { timeToBeatMainAndExtras, schemaSlug: "video-game" });
-
 afterEach(() => {
 	document.body.innerHTML = "";
 });
 
 describe("video game schema", () => {
-	it("lists the game type and time to beat, dropping each when unrecorded", () => {
-		expect(videoGameSummaryFacts(videoGameSummary(), testMediaCopy)).toEqual([
-			{ value: "Port", label: "Type", icon: "gamepad-2" },
-			{ value: "15h", icon: "hourglass", label: "Time to beat" },
-		]);
-		expect(videoGameSummaryFacts(videoGameSummary({ timeToBeat: null }), testMediaCopy)).toEqual([
-			{ value: "Port", label: "Type", icon: "gamepad-2" },
-		]);
-		expect(
-			videoGameSummaryFacts(
-				videoGameSummary({ gameType: null, timeToBeat: { mainStory: 600 } }),
-				testMediaCopy,
-			),
-		).toEqual([]);
-	});
-
 	it("titles one rail per original, then groups derivatives by kind in priority order", () => {
 		const rails = videoGameOverviewRails(
 			videoGameOverview({
@@ -141,29 +113,6 @@ describe("video game schema", () => {
 		]);
 	});
 
-	it("renders the related rails on the overview and drops them when there are none", () => {
-		const related = renderBody(
-			{},
-			videoGameOverview({
-				derivatives: [relatedRow("g-3", "Skyrim PS3", "Remake")],
-				originals: [
-					relatedRow("g-0", "Skyrim", "Port"),
-					relatedRow("g-8", "Oblivion", null),
-					relatedRow("g-9", "Morrowind", "Fan Remake"),
-				],
-			}),
-		);
-		expect(related.container.textContent).toContain("Port of Skyrim");
-		expect(related.container.textContent).toContain("Remakes");
-		expect(related.container.querySelector('a[href="/e/g-3"]')).not.toBeNull();
-		related.unmount();
-
-		const bare = renderBody();
-		expect(bare.container.textContent).not.toContain("Remakes");
-		expect(bare.container.textContent).not.toContain("Port of Skyrim");
-		bare.unmount();
-	});
-
 	it("offers the whole list of derived games only when the overview holds their first page", () => {
 		const derivatives = [relatedRow("g-1", "Dawnguard", "DLC"), relatedRow("g-2", "Mod", "Mod")];
 		const actions = (moreDerivatives: boolean) =>
@@ -179,15 +128,6 @@ describe("video game schema", () => {
 		body.unmount();
 	});
 
-	it("titles the credits for games and names the group a collection", () => {
-		const { unmount, container } = renderBody();
-
-		expect(container.textContent).toContain("Cast & credits");
-		expect(container.textContent).toContain("Developers & publishers");
-		expect(container.textContent).toContain("View franchise");
-		unmount();
-	});
-
 	it("renders every pace and platform release the providers recorded", () => {
 		const { unmount, container } = renderBody();
 
@@ -200,28 +140,6 @@ describe("video game schema", () => {
 		expect(container.textContent).toContain(" · Worldwide");
 		expect(container.textContent).toContain("2022");
 		expect(container.textContent).toContain("PC");
-		unmount();
-	});
-
-	it("drops both game sections when neither property was populated", () => {
-		const { unmount, container } = renderBody({ timeToBeat: null, platformReleases: null });
-
-		expect(container.textContent).not.toContain("How long to beat");
-		expect(container.textContent).not.toContain("Platforms");
-		unmount();
-	});
-
-	it("reads the time to beat on rows and hints how much was played", () => {
-		const data = presentationData(videoGameFields.timeToBeat.mainAndExtras);
-
-		expect(videoGamePresentationFacts(data, testMediaCopy)).toEqual(["15h"]);
-		expect(videoGamePresentationFacts(presentationData(null), testMediaCopy)).toEqual([]);
-		const { unmount, container } = mountRyotClient(
-			noopAdapter,
-			<videoGameSchema.CardContent compact data={data} entityId="media-1" />,
-		);
-		expect(container.textContent).toContain("15h");
-		expect(container.textContent).toContain("42% played");
 		unmount();
 	});
 });

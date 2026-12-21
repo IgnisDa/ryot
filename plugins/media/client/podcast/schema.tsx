@@ -27,7 +27,7 @@ type PodcastSummary = MediaSummaryOf<typeof podcastRecipes>;
 
 type PodcastPresentation = MediaPresentationDataOf<typeof podcastRecipes>;
 
-export const podcastActivityCoverage = (
+const podcastActivityCoverage = (
 	result: MediaActivityOf<typeof podcastRecipes>,
 ): MediaEpisodicCoverage => {
 	const [episodes] = result.coverage;
@@ -48,7 +48,7 @@ export const podcastActivityCoverage = (
 	};
 };
 
-export const podcastSummaryFacts = (
+const podcastSummaryFacts = (
 	podcast: PodcastSummary,
 	{ text }: MediaCopy,
 ): readonly MediaSummaryFact[] =>
@@ -57,12 +57,12 @@ export const podcastSummaryFacts = (
 		explicitLanguageFact(text, podcast.explicitLanguage),
 	].filter((fact) => fact !== undefined);
 
-export const podcastPresentationFacts = (podcast: PodcastPresentation, { text }: MediaCopy) => [
+const podcastPresentationFacts = (podcast: PodcastPresentation, { text }: MediaCopy) => [
 	...(podcast.productionStatus === null ? [] : [podcast.productionStatus]),
 	...explicitLanguageLabel(text, podcast.explicitLanguage),
 ];
 
-export const podcastPresentationDetail = (podcast: PodcastPresentation, { t, text }: MediaCopy) => {
+const podcastPresentationDetail = (podcast: PodcastPresentation, { t, text }: MediaCopy) => {
 	if (podcast.airedEpisodes === 0) {
 		return undefined;
 	}

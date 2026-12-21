@@ -248,16 +248,6 @@ export const decodeEpisodicActivity = (input: ActivityRows = {}) => {
 	);
 };
 
-export const emptyEpisodicActivity = () =>
-	decodeEpisodicActivity({
-		watchDays: [],
-		watchCount: 0,
-		parentEvents: [],
-		episodeEvents: [],
-		episodeProgress: [],
-		collectionEvents: [],
-	});
-
 export const rewatchedEpisodicActivity = () =>
 	decodeEpisodicActivity({
 		watchCount: 2,

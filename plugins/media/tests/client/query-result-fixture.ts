@@ -1,4 +1,3 @@
-import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import type { RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
 
 const refetch = () => undefined;
@@ -44,12 +43,6 @@ export const errorQueryResult = <Data>(error: Error, data?: Data): RyotQueryResu
 	isSuccess: false,
 	isFetching: false,
 });
-
-export const malformedQueryResult = <Data>() =>
-	errorQueryResult<Data>(new RyotClientError({ reason: "malformed-result" }));
-
-export const transportErrorQueryResult = <Data>() =>
-	errorQueryResult<Data>(new RyotClientError({ reason: "transport" }));
 
 /** Watch-day aggregates as an episodic activity recipe reads them, sources split from each day. */
 export const watchDayResults = (items: readonly Record<string, unknown>[], hasMore = false) => {

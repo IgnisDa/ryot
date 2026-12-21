@@ -17,7 +17,7 @@ type VisualNovelSummary = MediaSummaryOf<typeof visualNovelRecipes>;
 
 type VisualNovelPresentation = MediaPresentationDataOf<typeof visualNovelRecipes>;
 
-export const visualNovelSummaryFacts = (
+const visualNovelSummaryFacts = (
 	visualNovel: VisualNovelSummary,
 	copy: MediaCopy,
 ): readonly MediaSummaryFact[] =>
@@ -25,7 +25,7 @@ export const visualNovelSummaryFacts = (
 		(fact) => fact !== undefined,
 	);
 
-export const visualNovelPresentationFacts = (
+const visualNovelPresentationFacts = (
 	visualNovel: VisualNovelPresentation,
 	{ formatters }: MediaCopy,
 ) => mediaDurationLabels(formatters, visualNovel.lengthMinutes);

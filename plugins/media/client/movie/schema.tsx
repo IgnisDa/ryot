@@ -19,16 +19,13 @@ type MovieSummary = MediaSummaryOf<typeof movieRecipes>;
 
 type MoviePresentation = MediaPresentationDataOf<typeof movieRecipes>;
 
-export const movieSummaryFacts = (
-	movie: MovieSummary,
-	copy: MediaCopy,
-): readonly MediaSummaryFact[] =>
+const movieSummaryFacts = (movie: MovieSummary, copy: MediaCopy): readonly MediaSummaryFact[] =>
 	[
 		...originalLanguageFact(copy.text("property.original-language"), movie.originalLanguage),
 		mediaDurationFact(copy, movie.runtime, copy.text("property.runtime")),
 	].filter((fact) => fact !== undefined);
 
-export const moviePresentationFacts = (movie: MoviePresentation, { formatters }: MediaCopy) =>
+const moviePresentationFacts = (movie: MoviePresentation, { formatters }: MediaCopy) =>
 	mediaDurationLabels(formatters, movie.runtime);
 
 export const movieSchema = defineFlatMediaSchema({

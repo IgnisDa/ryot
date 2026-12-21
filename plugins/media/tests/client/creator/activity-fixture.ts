@@ -1,13 +1,5 @@
-import { Result } from "@ryot-io/plugin-kit/effect";
-import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
-
 import { rowsResult } from "../query-result-fixture";
-import { creatorFixtureRecipes } from "./recipes";
 
-const creatorActivityRecipe = bindRecipe(
-	creatorFixtureRecipes.activityRecipe({ reference: { kind: "self" } }),
-	{ entityId: "creator-1" },
-);
 const creatorReviewEventRow = {
 	rating: 88,
 	properties: {},
@@ -61,6 +53,3 @@ export const creatorActivityData = (
 		input.truncated === true,
 	),
 });
-
-export const decodeCreatorActivity = (input: Parameters<typeof creatorActivityData>[0] = {}) =>
-	Result.getOrThrow(creatorActivityRecipe.decode({ data: creatorActivityData(input) }));

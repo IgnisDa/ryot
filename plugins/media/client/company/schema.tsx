@@ -7,7 +7,7 @@ import type { MediaCopy } from "../messages";
 
 type CompanySummary = MediaSummaryOf<typeof companyRecipes>;
 
-export const companySummaryFacts = (
+const companySummaryFacts = (
 	company: CompanySummary,
 	{ text }: MediaCopy,
 ): readonly MediaSummaryFact[] =>

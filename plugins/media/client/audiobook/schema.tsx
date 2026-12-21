@@ -17,7 +17,7 @@ type AudiobookSummary = MediaSummaryOf<typeof audiobookRecipes>;
 
 type AudiobookPresentation = MediaPresentationDataOf<typeof audiobookRecipes>;
 
-export const audiobookSummaryFacts = (
+const audiobookSummaryFacts = (
 	audiobook: AudiobookSummary,
 	copy: MediaCopy,
 ): readonly MediaSummaryFact[] =>
@@ -25,10 +25,8 @@ export const audiobookSummaryFacts = (
 		(fact) => fact !== undefined,
 	);
 
-export const audiobookPresentationFacts = (
-	audiobook: AudiobookPresentation,
-	{ formatters }: MediaCopy,
-) => mediaDurationLabels(formatters, audiobook.runtime);
+const audiobookPresentationFacts = (audiobook: AudiobookPresentation, { formatters }: MediaCopy) =>
+	mediaDurationLabels(formatters, audiobook.runtime);
 
 export const audiobookSchema = defineFlatMediaSchema({
 	recipes: audiobookRecipes,

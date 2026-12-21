@@ -1,7 +1,6 @@
 import { defineGroupMediaSchema } from "../../../client/media/group-schema";
-import { catalogMessage } from "../../../shared/messages.generated";
 import { fixtureSchema } from "../flat-media/schema-fixture";
-import { creditGroupFixtureRecipes, groupFixtureRecipes } from "./recipes";
+import { groupFixtureRecipes } from "./recipes";
 
 const GROUP_FIXTURE = {
 	aspect: "poster",
@@ -13,14 +12,4 @@ const GROUP_FIXTURE = {
 export const groupFixtureSchema = defineGroupMediaSchema({
 	...GROUP_FIXTURE,
 	recipes: groupFixtureRecipes,
-});
-
-export const creditGroupFixtureSchema = defineGroupMediaSchema({
-	...GROUP_FIXTURE,
-	recipes: creditGroupFixtureRecipes,
-	creditCopy: {
-		people: catalogMessage("credits.artists"),
-		companies: catalogMessage("credits.labels"),
-		notice: catalogMessage("credits.notice.music-group"),
-	},
 });

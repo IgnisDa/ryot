@@ -22,16 +22,13 @@ type MangaListStateSnapshot = Pick<
 	"listState"
 >;
 
-export const mangaSummaryFacts = (
-	manga: MangaSummary,
-	{ text }: MediaCopy,
-): readonly MediaSummaryFact[] =>
+const mangaSummaryFacts = (manga: MangaSummary, { text }: MediaCopy): readonly MediaSummaryFact[] =>
 	[
 		mediaCountFact(text, manga.chapters, "chapter", "book-open"),
 		mediaCountFact(text, manga.volumes, "volume", "layers"),
 	].filter((fact) => fact !== undefined);
 
-export const mangaPresentationFacts = (manga: MangaPresentation, { text }: MediaCopy) =>
+const mangaPresentationFacts = (manga: MangaPresentation, { text }: MediaCopy) =>
 	mediaCountLabels(text, manga.chapters, "chapter");
 
 export const mangaSchema = defineFlatMediaSchema({

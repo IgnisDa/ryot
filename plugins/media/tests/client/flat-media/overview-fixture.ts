@@ -39,7 +39,7 @@ export const flatPersonRow = {
 	relatedPopulationStatus: { state: "succeeded", availability: "complete" },
 };
 
-export const flatCompanyRow = {
+const flatCompanyRow = {
 	order: 1,
 	roles: [],
 	id: "company-1",

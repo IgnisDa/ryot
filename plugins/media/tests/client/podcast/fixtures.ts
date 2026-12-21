@@ -2,7 +2,7 @@ import { Result } from "@ryot-io/plugin-kit/effect";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
 import { podcastRecipes } from "../../../shared/podcast-recipes";
-import { headlineTotals, rowsResult, watchDayResults } from "../query-result-fixture";
+import { rowsResult } from "../query-result-fixture";
 import { servedProviderName } from "../served-names";
 import { artworkSummaryFixture } from "../summary-fixture";
 
@@ -14,10 +14,6 @@ const podcastSummaryFixtureRecipe = bindRecipe(
 );
 const podcastOverviewFixtureRecipe = bindRecipe(
 	podcastRecipes.overviewRecipe({ reference: { kind: "self" } }),
-	{ entityId: "podcast-1" },
-);
-const podcastActivityFixtureRecipe = bindRecipe(
-	podcastRecipes.activityRecipe({ reference: { kind: "self" } }),
 	{ entityId: "podcast-1" },
 );
 export const podcastSummaryRow = {
@@ -90,58 +86,6 @@ export const decodePodcastOverview = (
 							{ name: "PJ Vogt", roleCode: "artist" },
 							{ name: "Gimlet Media", roleCode: "publisher" },
 						],
-					},
-				]),
-			},
-		}),
-	);
-
-const podcastCoverageRow = {
-	id: "podcast-1",
-	upcomingTotal: 0,
-	episodeTotal: 400,
-	watchedTotal: 183,
-};
-
-export const decodePodcastActivity = (
-	input: { readonly coverage?: readonly Record<string, unknown>[] } = {},
-) =>
-	Result.getOrThrow(
-		podcastActivityFixtureRecipe.decode({
-			data: {
-				seasonEvents: rows([]),
-				episodeEvents: rows([]),
-				watchDayReviews: rows([]),
-				episodeProgress: rows([]),
-				collectionEvents: rows([]),
-				coverage: rows(input.coverage ?? [podcastCoverageRow]),
-				...watchDayResults([]),
-				totals: rows([
-					{
-						...headlineTotals(input.coverage ?? [podcastCoverageRow]),
-						completionCount: 4,
-						historyEventCount: 0,
-						consumedAmount: 9150,
-						unknownAmountCount: 2,
-						consumptionProcessing: "ready",
-					},
-				]),
-				parentEvents: rows([
-					{
-						text: null,
-						rating: null,
-						properties: {},
-						timeSpent: null,
-						startedOn: null,
-						isSpoiler: null,
-						consumedOn: null,
-						dateUnknown: null,
-						entityId: "entity-1",
-						sessionEntityId: null,
-						id: "podcast-complete",
-						eventSchemaSlug: "complete",
-						createdAt: "2025-11-06T12:00:05.000Z",
-						occurredAt: "2025-11-06T12:00:00.000Z",
 					},
 				]),
 			},
