@@ -1,3 +1,3 @@
-import { audiobookSchema } from "../audiobook/schema";
+import { audiobookSchema } from "./audiobook/screen";
 
 export default audiobookSchema.rowPresentation;

@@ -10,7 +10,7 @@ entity schema, while saved views reference client renderers rather than sandbox 
 ## Client
 
 `client/media/` contains schema-agnostic engines. Each schema configures a recipe factory in
-`shared/<slug>-recipes.ts` and a descriptor in `client/<slug>/schema.tsx`:
+`shared/<slug>-recipes.ts` and a descriptor in `client/entries/<slug>/screen.tsx`:
 
 | Family   | Recipes                | Descriptor                  | Pages                        |
 | -------- | ---------------------- | --------------------------- | ---------------------------- |

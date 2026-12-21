@@ -1,3 +1,3 @@
-import { bookGroupSchema } from "../book-group/schema";
+import { bookGroupSchema } from "./book-group/screen";
 
 export default bookGroupSchema.rowPresentation;

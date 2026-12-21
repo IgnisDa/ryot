@@ -20,7 +20,7 @@ import { readyQueryResult, rowsResult } from "../../tests/client/query-result-fi
 import { decodeShowActivity, firstWatchDayRow } from "../../tests/client/show/activity-fixture";
 import { clickRyotElement, mountRyotClient } from "../../tests/client/test-support";
 import { ryotqlDocumentNodes } from "../../tests/ryotql-test-utils";
-import { showSchema } from "../show/schema";
+import { showSchema } from "../entries/show/screen";
 import { MediaReviewEditForm, MediaReviewForm } from "./review";
 import type { ReviewCompletion } from "./review-about";
 import { MediaReviewLinksScope } from "./review-links";

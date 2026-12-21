@@ -6,7 +6,7 @@ import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 import { mangaRecipes } from "../../shared/manga-recipes";
 import { readyQueryResult, rowsResult } from "../../tests/client/query-result-fixture";
 import { mountRyotClient } from "../../tests/client/test-support";
-import { mangaSchema } from "./schema";
+import { mangaSchema } from "../entries/manga/screen";
 
 const noopAdapter = {
 	query: () => Effect.succeed({}),

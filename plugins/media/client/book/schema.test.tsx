@@ -5,7 +5,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { decodeFlatActivity } from "../../tests/client/flat-media/activity-fixture";
 import { readyQueryResult } from "../../tests/client/query-result-fixture";
 import { mountRyotClient } from "../../tests/client/test-support";
-import { bookSchema } from "./schema";
+import { bookSchema } from "../entries/book/screen";
 
 const noopAdapter = { query: () => Effect.succeed({}) };
 

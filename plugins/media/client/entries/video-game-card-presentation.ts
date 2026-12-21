@@ -1,3 +1,3 @@
-import { videoGameSchema } from "../video-game/schema";
+import { videoGameSchema } from "./video-game/screen";
 
 export default videoGameSchema.cardPresentation;

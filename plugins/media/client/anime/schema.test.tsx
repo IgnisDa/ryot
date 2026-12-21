@@ -6,7 +6,7 @@ import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 import { animeRecipes } from "../../shared/anime-recipes";
 import { readyQueryResult, rowsResult } from "../../tests/client/query-result-fixture";
 import { mountRyotClient } from "../../tests/client/test-support";
-import { animeSchema } from "./schema";
+import { animeSchema } from "../entries/anime/screen";
 import { AnimeAiringScheduleSection, animeUpcomingEpisodes } from "./sections";
 
 const noopAdapter = {

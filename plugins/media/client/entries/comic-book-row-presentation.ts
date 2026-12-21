@@ -1,3 +1,3 @@
-import { comicBookSchema } from "../comic-book/schema";
+import { comicBookSchema } from "./comic-book/screen";
 
 export default comicBookSchema.rowPresentation;

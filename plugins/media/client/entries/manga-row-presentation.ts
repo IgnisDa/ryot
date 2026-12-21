@@ -1,3 +1,3 @@
-import { mangaSchema } from "../manga/schema";
+import { mangaSchema } from "./manga/screen";
 
 export default mangaSchema.rowPresentation;

@@ -17,7 +17,7 @@ import {
 import { rowsResult } from "../../tests/client/query-result-fixture";
 import { renderMediaScreenBody } from "../../tests/client/screen-fixture";
 import { testMediaCopy } from "../../tests/client/test-text";
-import { videoGameOverviewRails, videoGameSchema } from "./schema";
+import { videoGameOverviewRails, videoGameSchema } from "../entries/video-game/screen";
 
 const relatedRow = (id: string, name: string, kind: null | string) => ({
 	...flatRecommendationRow,

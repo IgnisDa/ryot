@@ -5,8 +5,8 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { decodePodcastOverview, decodePodcastSummary } from "../../tests/client/podcast/fixtures";
 import { readyQueryResult } from "../../tests/client/query-result-fixture";
 import { mountRyotClient } from "../../tests/client/test-support";
+import { podcastSchema } from "../entries/podcast/screen";
 import { mapMediaOverview } from "../media/overview-state";
-import { podcastSchema } from "./schema";
 
 const noopAdapter = {
 	query: () => Effect.succeed({}),

@@ -1,3 +1,3 @@
-import { animeSchema } from "../anime/schema";
+import { animeSchema } from "./anime/screen";
 
 export default animeSchema.cardPresentation;

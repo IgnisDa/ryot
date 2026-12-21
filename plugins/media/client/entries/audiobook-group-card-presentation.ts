@@ -1,3 +1,3 @@
-import { audiobookGroupSchema } from "../audiobook-group/schema";
+import { audiobookGroupSchema } from "./audiobook-group/screen";
 
 export default audiobookGroupSchema.cardPresentation;

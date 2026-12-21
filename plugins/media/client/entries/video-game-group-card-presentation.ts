@@ -1,3 +1,3 @@
-import { videoGameGroupSchema } from "../video-game-group/schema";
+import { videoGameGroupSchema } from "./video-game-group/screen";
 
 export default videoGameGroupSchema.cardPresentation;

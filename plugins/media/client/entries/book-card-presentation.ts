@@ -1,3 +1,3 @@
-import { bookSchema } from "../book/schema";
+import { bookSchema } from "./book/screen";
 
 export default bookSchema.cardPresentation;

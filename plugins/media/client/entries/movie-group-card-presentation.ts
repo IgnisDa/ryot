@@ -1,3 +1,3 @@
-import { movieGroupSchema } from "../movie-group/schema";
+import { movieGroupSchema } from "./movie-group/screen";
 
 export default movieGroupSchema.cardPresentation;

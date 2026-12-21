@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { decodeShowActivity } from "../../tests/client/show/activity-fixture";
-import { showActivityCoverage } from "./schema";
+import { showActivityCoverage } from "../entries/show/screen";
 
 afterEach(() => {
 	document.body.innerHTML = "";

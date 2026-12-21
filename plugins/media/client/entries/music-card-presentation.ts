@@ -1,3 +1,3 @@
-import { musicSchema } from "../music/schema";
+import { musicSchema } from "./music/screen";
 
 export default musicSchema.cardPresentation;

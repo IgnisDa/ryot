@@ -1,3 +1,3 @@
-import { podcastSchema } from "../podcast/schema";
+import { podcastSchema } from "./podcast/screen";
 
 export default podcastSchema.rowPresentation;

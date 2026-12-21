@@ -1,3 +1,3 @@
-import { showSchema } from "../show/schema";
+import { showSchema } from "./show/screen";
 
 export default showSchema.cardPresentation;

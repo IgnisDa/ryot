@@ -15,8 +15,8 @@ import { decodeShowSeasonsResult } from "../../tests/client/show/episodes-fixtur
 import { decodeShowOverview } from "../../tests/client/show/overview-fixture";
 import { decodeShowSummaryResult, showSummaryRow } from "../../tests/client/show/summary-fixture";
 import { mountRyotClient } from "../../tests/client/test-support";
+import { showSchema } from "../entries/show/screen";
 import { mapShowSeasons } from "../show/episodes-state";
-import { showSchema } from "../show/schema";
 import { mapMediaOverview } from "./overview-state";
 import { MediaRefreshStatus } from "./primitives";
 import { classifyRyotQueryResult } from "./query-state";

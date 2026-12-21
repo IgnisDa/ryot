@@ -8,8 +8,8 @@ import {
 	decodeCreatorSummary,
 } from "../../tests/client/creator/summary-fixture";
 import { testMediaCopy } from "../../tests/client/test-text";
+import { personSummaryFacts } from "../entries/person/screen";
 import { mediaSourceLinks } from "../media/summary-state";
-import { personSummaryFacts } from "./schema";
 
 const TODAY = "2026-09-14";
 
