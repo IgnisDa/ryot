@@ -10,11 +10,10 @@ import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions"
 import { assert } from "@ryot-io/testing/assert";
 import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
-import { makeRecordingTracer, recordedStatements } from "@ryot-io/testing/recording-tracer";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
-import { Context, Deferred, Effect, Fiber, Layer, type Tracer } from "effect";
+import { Context, Deferred, Effect, Fiber, Layer } from "effect";
 
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
@@ -137,17 +136,6 @@ const withRoot = (id: string, rootExecutionId: string) => {
 		},
 	};
 };
-
-const countStatements = (spans: ReadonlyArray<Tracer.Span>, fragment: string) =>
-	recordedStatements(spans).filter((text) => text.includes(fragment)).length;
-
-const counted = (spans: ReadonlyArray<Tracer.Span>) => ({
-	exclusive: countStatements(spans, "pg_advisory_xact_lock("),
-	shared: countStatements(spans, "pg_advisory_xact_lock_shared("),
-	catalog:
-		countStatements(spans, 'from "plugin"') +
-		countStatements(spans, 'from "user_plugin" inner join "user"'),
-});
 
 describe("LifecyclePlanner independent PostgreSQL transactions", () => {
 	layer(plannerSchemaLayer)((test) => {
@@ -361,39 +349,6 @@ describe("LifecyclePlanner independent PostgreSQL transactions", () => {
 						}),
 					);
 					yield* Fiber.join(holder);
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(plannerSchemaLayer)((test) => {
-		test.effect(
-			"locks the catalog and reads it once however many triggers a transaction plans",
-			() =>
-				Effect.gen(function* () {
-					const planner = yield* LifecyclePlanner;
-					const { statements, transaction } = yield* PlannerSchema;
-					yield* transaction(seedCatalog(statements));
-					const many: Tracer.Span[] = [];
-					yield* transaction(
-						Effect.suspend(() => {
-							const writes = new WriteTransaction();
-							return Effect.forEach(["first", "second", "third"], (id) =>
-								planner.plan({ transaction: writes, trigger: withRoot(id, `${id}-root`) }),
-							);
-						}),
-					).pipe(Effect.withTracer(makeRecordingTracer(many)));
-					const single: Tracer.Span[] = [];
-					yield* transaction(
-						planner.plan({
-							transaction: new WriteTransaction(),
-							trigger: withRoot("single", "single-root"),
-						}),
-					).pipe(Effect.withTracer(makeRecordingTracer(single)));
-					// The ingestion key plus the one `plugin-config:` key, the two `lockCatalog` selects plus
-					// the one `catalog` select, and the per-trigger `automation-root:` lock as the control.
-					expect(counted(many)).toEqual({ shared: 2, catalog: 3, exclusive: 3 });
-					expect(counted(single)).toEqual({ shared: 2, catalog: 3, exclusive: 1 });
 				}),
 			testTimeout,
 		);

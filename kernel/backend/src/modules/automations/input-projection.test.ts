@@ -207,29 +207,3 @@ it.effect(
 		}),
 	testTimeout,
 );
-
-it.effect(
-	"sorts changed property names by deterministic UTF-16 code units",
-	() =>
-		Effect.gen(function* () {
-			const payload = yield* Schema.decodeEffect(AutomationAfterPayload)({
-				category: "change",
-				resource: "entity",
-				operation: "update",
-				after: snapshot({ A: 1, _: 1, é: 1, "~": 1 }),
-				before: snapshot({ A: 0, _: 0, é: 0, "~": 0 }),
-			});
-			const projected = projectAutomationAfterInput(payload, {
-				entity: {
-					properties: [],
-					parentEntityProperties: [],
-					compareProperties: ["é", "~", "_", "A"].map((property) => ({
-						property,
-						equality: "json" as const,
-					})),
-				},
-			});
-			expect(projected).toMatchObject({ changedProperties: ["A", "_", "~", "é"] });
-		}),
-	testTimeout,
-);

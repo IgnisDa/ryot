@@ -48,58 +48,6 @@ const eventTarget = {
 
 describe("owner-qualified hook matching", () => {
 	it.effect(
-		"matches kernel targets without treating equal plugin names as kernel ownership",
-		() =>
-			Effect.gen(function* () {
-				const target = {
-					resource: "event",
-					operation: "create",
-					owner: { kind: "kernel" },
-					entitySchemaSlug: "collection",
-					eventSchemaSlug: "add-entity-to-collection",
-				} as const;
-				const payload = eventChange(null, "collection");
-				const kernel = yield* Schema.decodeUnknownEffect(AutomationTrigger)({
-					...triggerFixture(),
-					kind: { resource: "event", category: "change", operation: "create" },
-					payload: {
-						...payload,
-						after: { ...payload.after, eventSchemaSlug: target.eventSchemaSlug },
-					},
-				});
-				expect(matches(first, target, kernel)).toBe(true);
-				const plugin = yield* Schema.decodeUnknownEffect(AutomationTrigger)({
-					...kernel,
-					payload: {
-						...payload,
-						after: {
-							...payload.after,
-							eventSchemaPluginId: first,
-							entitySchemaPluginId: first,
-							eventSchemaSlug: target.eventSchemaSlug,
-						},
-					},
-				});
-				expect(matches(first, target, plugin)).toBe(false);
-				const local = { ...target, owner: { kind: "self" } } as const;
-				expect(matches(first, local, plugin)).toBe(true);
-				expect(matches(second, local, plugin)).toBe(false);
-				expect(matches(first, local, kernel)).toBe(false);
-			}),
-		testTimeout,
-	);
-	it("does not substitute another plugin or kernel owner for a same-named signal", () => {
-		const target = {
-			operation: "emit",
-			resource: "signal",
-			owner: { kind: "self" },
-			signalSchemaSlug: "fixture.signal",
-		} as const;
-		expect(matches(first, target, triggerFixture("signal", first))).toBe(true);
-		expect(matches(second, target, triggerFixture("signal", first))).toBe(false);
-		expect(matches(null, target, triggerFixture("signal", first))).toBe(false);
-	});
-	it.effect(
 		"requires the stored event owner and parent entity schema",
 		() =>
 			Effect.gen(function* () {

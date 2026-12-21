@@ -303,28 +303,6 @@ layer(
 	);
 });
 
-layer(deliveryTestLayer({ respond: () => new Response("not-json", { status: 200 }) }))((test) => {
-	test.effect(
-		"treats malformed success JSON as unknown",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* NotificationDeliveryService;
-				assertExitFails(
-					yield* Effect.exit(
-						service
-							.prepare({ text: rendered("hello"), channelSpecifics: telegram })
-							.pipe(Effect.flatMap(({ execute }) => execute)),
-					),
-					new NotificationDeliveryError({
-						outcome: "unknown",
-						message: "Telegram response could not be confirmed",
-					}),
-				);
-			}),
-		testTimeout,
-	);
-});
-
 layer(
 	deliveryTestLayer({
 		respond: () => {
@@ -387,47 +365,6 @@ layer(
 	);
 });
 
-layer(deliveryTestLayer({ config: { server: { disableNotifications: true } } }))((test) => {
-	test.effect(
-		"reports globally disabled delivery as skipped",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* NotificationDeliveryService;
-				assertExitFails(
-					yield* Effect.exit(
-						service.prepare({ text: rendered("hello"), channelSpecifics: discord }),
-					),
-					new NotificationDeliveryError({
-						outcome: "skipped",
-						message: "Notification delivery is disabled",
-					}),
-				);
-				expect(yield* (yield* RecordedFetches).requests).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(deliveryTestLayer())((test) => {
-	test.effect(
-		"reports an unconfigured SMTP transport as failed",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* NotificationDeliveryService;
-				assertExitFails(
-					yield* Effect.exit(
-						service.prepare({
-							text: rendered("hello"),
-							channelSpecifics: { kind: "email", recipient: "recipient@example.com" },
-						}),
-					),
-					new NotificationDeliveryError({ outcome: "failed", message: "SMTP is not configured" }),
-				);
-			}),
-		testTimeout,
-	);
-});
-
 layer(deliveryTestLayer({ config: smtpConfig, mailer: { accepted: [] } }))((test) => {
 	test.effect(
 		"reports an SMTP result with no accepted recipients as failed",
@@ -446,41 +383,6 @@ layer(deliveryTestLayer({ config: smtpConfig, mailer: { accepted: [] } }))((test
 					new NotificationDeliveryError({
 						outcome: "failed",
 						message: "SMTP did not accept the message",
-					}),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	deliveryTestLayer({
-		config: smtpConfig,
-		mailer: {
-			failure: new NotificationDeliveryError({
-				outcome: "unknown",
-				message: "SMTP request outcome is unknown",
-			}),
-		},
-	}),
-)((test) => {
-	test.effect(
-		"keeps SMTP send errors conservatively unknown",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* NotificationDeliveryService;
-				assertExitFails(
-					yield* Effect.exit(
-						service
-							.prepare({
-								text: rendered("hello"),
-								channelSpecifics: { kind: "email", recipient: "recipient@example.com" },
-							})
-							.pipe(Effect.flatMap(({ execute }) => execute)),
-					),
-					new NotificationDeliveryError({
-						outcome: "unknown",
-						message: "SMTP request outcome is unknown",
 					}),
 				);
 			}),

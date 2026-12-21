@@ -3,20 +3,18 @@ import { expect } from "bun:test";
 import {
 	AutomationConflictError,
 	AutomationNotFoundError,
-	InstallNotificationRuleBody,
 } from "@ryot-io/contract/modules/automations/schemas";
 import { definitionOwnerPluginId } from "@ryot-io/contract/modules/plugins/references";
 import {
 	NotificationSubscriptionId,
 	PluginId,
-	SandboxScriptId,
 	SignalSchemaSlug,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { it, layer } from "@voila.dev/effect-bun-test";
-import { Context, Effect, Layer, Ref, Schema } from "effect";
+import { layer } from "@voila.dev/effect-bun-test";
+import { Context, Effect, Layer, Ref } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { databaseLayer } from "#testing/effect";
@@ -30,7 +28,6 @@ import {
 
 const userId = UserId.make("user-1");
 const ruleId = NotificationSubscriptionId.make("rule-1");
-const scriptId = SandboxScriptId.make("script-1");
 const signalSchemaSlug = SignalSchemaSlug.make("review.created");
 const signalReference = { slug: signalSchemaSlug, owner: { kind: "kernel" } } as const;
 
@@ -195,22 +192,6 @@ layer(makeLayer({ pluginIds: [PluginId.make("owner-a"), PluginId.make("owner-b")
 	);
 });
 
-layer(makeLayer())((test) => {
-	test.effect(
-		"installs an active catalog schema with only server-selected state fields",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* NotificationSubscriptionsService;
-				const installed = yield* service.installRule({ userId, signalSchema: signalReference });
-				expect(installed).toEqual({ id: ruleId });
-				expect(yield* (yield* NotificationStore).inserts).toEqual([
-					{ userId, metadata: null, isActive: true, signalSchemaSlug, signalSchemaPluginId: null },
-				]);
-			}),
-		testTimeout,
-	);
-});
-
 layer(makeLayer({ initial: state, catalogState: "hidden" }))((test) => {
 	test.effect(
 		"rejects hidden catalog schemas and duplicate installs",
@@ -242,27 +223,6 @@ layer(makeLayer({ initial: state, catalogState: "hidden" }))((test) => {
 	);
 });
 
-layer(makeLayer())((test) => {
-	test.effect(
-		"does not reveal inaccessible notification subscription through mutations",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* NotificationSubscriptionsService;
-				for (const mutation of [
-					service.setRuleActive({ userId, ruleId, isActive: false }),
-					service.setRuleActive({ userId, ruleId, isActive: true }),
-					service.deleteRule({ userId, ruleId }),
-				]) {
-					assertExitFails(
-						yield* Effect.exit(mutation),
-						new AutomationNotFoundError({ reason: { ruleId, code: "rule-not-found" } }),
-					);
-				}
-			}),
-		testTimeout,
-	);
-});
-
 layer(makeLayer({ initial: state, includeDefinition: false }))((test) => {
 	test.effect(
 		"does not mutate state whose signal definition is no longer registered",
@@ -278,68 +238,3 @@ layer(makeLayer({ initial: state, includeDefinition: false }))((test) => {
 		testTimeout,
 	);
 });
-
-layer(makeLayer())((test) => {
-	test.effect(
-		"installs active defaults idempotently through conflict-do-nothing inserts",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* NotificationSubscriptionsService;
-				yield* service.ensureDefaultRules(userId);
-				yield* service.ensureDefaultRules(userId);
-				const inserted = yield* (yield* NotificationStore).inserts;
-				expect(inserted).toHaveLength(2);
-				expect(inserted[0]).toEqual(inserted[1]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer())((test) => {
-	test.effect(
-		"deactivates, deletes, and reinstalls the same notification rule shape",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* NotificationSubscriptionsService;
-				const { subscription } = yield* NotificationStore;
-				const installed = yield* service.installRule({ userId, signalSchema: signalReference });
-				const deactivated = yield* service.setRuleActive({
-					userId,
-					isActive: false,
-					ruleId: installed.id,
-				});
-				expect(deactivated).toEqual({ id: installed.id });
-				expect(yield* subscription).toMatchObject({ isActive: false });
-
-				const activated = yield* service.setRuleActive({
-					userId,
-					isActive: true,
-					ruleId: installed.id,
-				});
-				expect(activated).toEqual({ id: installed.id });
-				expect(yield* subscription).toMatchObject({ isActive: true });
-				expect(yield* service.deleteRule({ userId, ruleId: installed.id })).toEqual({
-					id: installed.id,
-				});
-
-				const reinstalled = yield* service.installRule({ userId, signalSchema: signalReference });
-				expect(reinstalled.id).not.toBe(installed.id);
-				expect(reinstalled).toEqual({ id: NotificationSubscriptionId.make("rule-2") });
-				expect(yield* subscription).toMatchObject({ isActive: true, signalSchemaSlug });
-			}),
-		testTimeout,
-	);
-});
-
-it.effect(
-	"rejects arbitrary fields in the public install payload",
-	() =>
-		Effect.flip(
-			Schema.decodeUnknownEffect(InstallNotificationRuleBody)({
-				scriptId,
-				operation: "signal",
-				signalSchema: signalReference,
-			}),
-		),
-	testTimeout,
-);

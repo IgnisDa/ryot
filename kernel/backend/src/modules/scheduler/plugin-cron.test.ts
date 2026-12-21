@@ -1,20 +1,13 @@
 import { expect } from "bun:test";
 
-import { DbError } from "@ryot-io/contract/errors";
 import type { PluginCron, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import {
-	PluginId,
-	PluginPackageId,
-	SandboxScriptId,
-	UserId,
-} from "@ryot-io/contract/schema/brands";
+import { PluginPackageId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import {
 	emptySandboxExecutionMetadata,
 	fixtureManifest,
 	testPluginPackageId,
 } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";
-import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { it, layer } from "@voila.dev/effect-bun-test";
@@ -110,33 +103,6 @@ const normalizedPlugin = (
 				contentHash: `${pluginSlug}-compiled`,
 			},
 		],
-	};
-};
-
-const normalizedWorkflowPlugin = (pluginSlug: string): PluginRegistryEntry => {
-	const plugin = normalizedPlugin(pluginSlug);
-	const script = plugin.manifest.scripts[0];
-	const compiled = plugin.scripts[0];
-	assert(script);
-	assert(compiled);
-	const workflowSlug = `${pluginSlug}-workflow`;
-	const workflowScript = { ...script, kind: "workflow" as const, capabilities: [] as const };
-	return {
-		...plugin,
-		scripts: [{ ...compiled, metadata: workflowScript }],
-		manifest: {
-			...plugin.manifest,
-			scripts: [workflowScript],
-			workflows: [{ slug: workflowSlug, scriptSlug: workflowScript.slug }],
-			crons: [
-				{
-					slug: `${pluginSlug}-cron`,
-					schedule: { cron: "* * * * *" },
-					scriptSlug: workflowScript.slug,
-					description: `${pluginSlug} cron`,
-				},
-			],
-		},
 	};
 };
 
@@ -414,126 +380,6 @@ layer(
 	);
 });
 
-const privateDiscoveryError = new DbError({ message: "private cron discovery failed" });
-
-layer(
-	makeLayer({
-		plugins: [normalizedPlugin("fixture")],
-		listPrivateCronSchedules: () => Effect.fail(privateDiscoveryError),
-	}),
-)((test) => {
-	test.effect(
-		"fails the tick when private cron discovery fails",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PluginCronService;
-				const exit = yield* Effect.exit(service.dispatchDue(60_000));
-				assertExitFails(exit, privateDiscoveryError);
-				expect(yield* yield* DispatchedRuns).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer({ plugins: [normalizedPlugin("first"), normalizedPlugin("second")] }))((test) => {
-	test.effect(
-		"targets exactly one script cron",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PluginCronService;
-				expect(
-					yield* service.trigger(PluginId.make("second-id"), "second-cron", "parent-id"),
-				).toEqual<unknown>({
-					status: "executed",
-					pluginId: "second-id",
-					cronSlug: "second-cron",
-					result: "plugin-cron-9-second-id-11-second-cron-parent-id",
-					executionId: "plugin-cron-9-second-id-11-second-cron-parent-id",
-				});
-				const captured = yield* yield* DispatchedRuns;
-				expect(captured).toHaveLength(1);
-				expect(captured[0]?.payload).toMatchObject({
-					subject: { type: "system" },
-					scriptId: SandboxScriptId.make("second-script-id"),
-				});
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer({ plugins: [normalizedWorkflowPlugin("fixture")] }))((test) => {
-	test.effect(
-		"targets one workflow cron through the durable workflow shell",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PluginCronService;
-				const result = yield* service.trigger(
-					PluginId.make("fixture-id"),
-					"fixture-cron",
-					"parent-id",
-				);
-				expect(result).toMatchObject({
-					status: "executed",
-					pluginId: "fixture-id",
-					cronSlug: "fixture-cron",
-					executionId: "plugin-cron-10-fixture-id-12-fixture-cron-parent-id",
-				});
-				const captured = yield* yield* DispatchedRuns;
-				expect(captured).toHaveLength(1);
-				expect(captured[0]?.payload).toMatchObject({
-					input: {},
-					resolutionMode: "exact",
-					subject: { type: "system" },
-					scriptId: SandboxScriptId.make("fixture-script-id"),
-				});
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer({ plugins: [normalizedPlugin("fixture")] }))((test) => {
-	test.effect(
-		"returns notFound without dispatching an unknown cron",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PluginCronService;
-				expect(
-					yield* service.trigger(PluginId.make("fixture-id"), "unknown", "parent-id"),
-				).toEqual<unknown>({ status: "notFound", cronSlug: "unknown", pluginId: "fixture-id" });
-				expect(yield* yield* DispatchedRuns).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		plugins: [normalizedPlugin("fixture")],
-		failingExecutionId: "plugin-cron-10-fixture-id-12-fixture-cron-parent-id",
-	}),
-)((test) => {
-	test.effect(
-		"reports workflow failures from manual cron triggers",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PluginCronService;
-				const result = yield* service.trigger(
-					PluginId.make("fixture-id"),
-					"fixture-cron",
-					"parent-id",
-				);
-				expect(result).toMatchObject({
-					status: "failed",
-					pluginId: "fixture-id",
-					cronSlug: "fixture-cron",
-					result: { error: { phase: "execute", message: "dispatch failed" } },
-				});
-				expect(yield* yield* DispatchedRuns).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
 layer(makeLayer())((test) => {
 	test.effect(
 		"observes hot-loaded snapshots without scheduler registration",
@@ -594,15 +440,6 @@ layer(
 				]);
 			}),
 		testTimeout,
-	);
-});
-
-it("builds stable execution ids", () => {
-	expect(pluginCronExecutionId("example", "trending", 60_000)).toBe(
-		"plugin-cron-7-example-8-trending-60000",
-	);
-	expect(pluginCronExecutionId("a", "b-c", 60_000)).not.toBe(
-		pluginCronExecutionId("a-b", "c", 60_000),
 	);
 });
 

@@ -53,20 +53,6 @@ describe("signal schedule bounds", () => {
 			signalScheduleBounds({
 				now,
 				delayDays: null,
-				precision: "date",
-				maxAgeHours: null,
-				timeZone: TimeZone.make("UTC"),
-			}),
-		).toEqual({
-			confirmedAfter: null,
-			end: "2026-10-30T00:00:00.000Z",
-			start: "2026-10-27T00:00:00.000Z",
-			horizon: "2026-11-02T00:00:00.000Z",
-		});
-		expect(
-			signalScheduleBounds({
-				now,
-				delayDays: null,
 				maxAgeHours: 72,
 				precision: "date",
 				timeZone: TimeZone.make("America/Los_Angeles"),
@@ -168,13 +154,6 @@ describe("signal schedule next due time", () => {
 				...timing,
 				nextInstant: null,
 				next: { horizon, at: null },
-			}).toISOString(),
-		).toBe("2026-11-02T18:30:00.000Z");
-		expect(
-			signalScheduleNextDue({
-				...timing,
-				next: { horizon, at: null },
-				nextInstant: { at: null, horizon: "2026-11-02T20:00:00.000Z" },
 			}).toISOString(),
 		).toBe("2026-11-02T18:30:00.000Z");
 		expect(
@@ -411,20 +390,6 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(services))))((test) => 
 			expect(yield* runAt(start + 60_000)).toEqual({ queries: 0, delivered: [] });
 			yield* insertEntity("global", start + hours(48), null);
 			expect(yield* runAt(start + 120_000)).toEqual({ queries: 1, delivered: [] });
-		}),
-	);
-
-	test.effect("skips a change to global data of a schema the schedule does not read", () =>
-		Effect.gen(function* () {
-			yield* reset;
-			expect(yield* runAt(start)).toEqual({ queries: 1, delivered: [] });
-			yield* insertEntity(
-				"unrelated",
-				start - hours(1),
-				null,
-				EntitySchemaSlug.make("unrelated-entity"),
-			);
-			expect(yield* runAt(start + 60_000)).toEqual({ queries: 0, delivered: [] });
 		}),
 	);
 

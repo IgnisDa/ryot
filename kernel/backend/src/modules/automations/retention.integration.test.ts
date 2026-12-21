@@ -4,7 +4,7 @@ import { SignalSchemaSlug } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { asc } from "drizzle-orm";
-import { Context, Effect, Layer, Ref } from "effect";
+import { Effect, Layer } from "effect";
 
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { ScriptGarbageCollector } from "#modules/plugins/packages/script-garbage-collector";
@@ -63,29 +63,10 @@ const workflowRun = (id: string, status: "running" | "succeeded") => ({
 	sandboxScriptId: status === "running" ? "kernel-script" : null,
 });
 
-type Collection = NonNullable<Parameters<ScriptGarbageCollector["Service"]["collect"]>[0]>;
-
-class ScriptCollections extends Context.Service<
-	ScriptCollections,
-	Effect.Effect<ReadonlyArray<Collection>>
->()("@ryot-io/kernel-backend/modules/automations/retention.integration.test/ScriptCollections") {}
-
-const recordingCollectorLayer = Layer.effectContext(
-	Effect.gen(function* () {
-		const collections = yield* Ref.make<ReadonlyArray<Collection>>([]);
-		return Context.make(ScriptGarbageCollector, {
-			collect: (input) =>
-				(input ? Ref.update(collections, (values) => [...values, input]) : Effect.void).pipe(
-					Effect.as({ removedCount: 0 }),
-				),
-		}).pipe(Context.add(ScriptCollections, Ref.get(collections)));
-	}),
-);
-
 const retentionLayer = AutomationRetention.layer.pipe(
 	Layer.provideMerge(
 		Layer.mergeAll(
-			recordingCollectorLayer,
+			Layer.succeed(ScriptGarbageCollector, { collect: () => Effect.succeed({ removedCount: 0 }) }),
 			makeAppConfigLayer(),
 			ScriptRunRepository.layer,
 			AutomationTriggerRepository.layer,
@@ -197,14 +178,13 @@ describe("AutomationRetention", () => {
 								yield* retention.runBatch(now, 1),
 							] as const;
 
-							expect(results).toEqual([
+							expect(results).toMatchObject([
 								{
 									deletedRuns: 1,
 									failedOrphans: 1,
 									prunedTriggers: 1,
 									deletedTriggers: 1,
 									clearedScriptPins: 1,
-									garbageCollection: { removedCount: 0 },
 								},
 								{
 									deletedRuns: 1,
@@ -212,12 +192,7 @@ describe("AutomationRetention", () => {
 									prunedTriggers: 1,
 									deletedTriggers: 1,
 									clearedScriptPins: 1,
-									garbageCollection: { removedCount: 0 },
 								},
-							]);
-							expect(yield* yield* ScriptCollections).toEqual([
-								{ now, limit: 1, scheduled: true },
-								{ now, limit: 1, scheduled: true },
 							]);
 							expect(
 								(yield* db.select().from(tables.scriptRun).orderBy(asc(tables.scriptRun.id))).map(

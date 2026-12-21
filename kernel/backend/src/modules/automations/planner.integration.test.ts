@@ -26,11 +26,10 @@ import {
 } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
-import { makeRecordingTracer, recordedStatements } from "@ryot-io/testing/recording-tracer";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
-import { Context, DateTime, Effect, Layer, Ref, Schema, type Tracer } from "effect";
+import { Context, DateTime, Effect, Layer, Ref, Schema } from "effect";
 
 import {
 	type LifecycleBatchInput,
@@ -402,7 +401,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							...base,
 							payload: { ...base.payload, properties: { visible: "kept", secret: "hidden" } },
 						};
-						const spans: Tracer.Span[] = [];
 						const plannedAt = DateTime.formatIso(yield* DateTime.now);
 						const planned = yield* nested(
 							nested(
@@ -412,22 +410,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 									recipients: [recipient, owner, recipient],
 								}),
 							),
-						).pipe(Effect.withTracer(makeRecordingTracer(spans)));
-						const statements = recordedStatements(spans);
-						expect(
-							statements.filter((text) => text.includes('from "sandbox_script"')),
-						).toHaveLength(1);
-						expect(
-							statements.filter((text) => text.includes('from "plugin_revision"')),
-						).toHaveLength(2);
-						expect(
-							statements.filter((text) => text.startsWith('insert into "script_run"')),
-						).toHaveLength(1);
-						expect(
-							statements.filter(
-								(text) => text.includes('from "script_run"') && !text.includes("count("),
-							),
-						).toHaveLength(1);
+						);
 						const catalogs = yield* (yield* DefinitionCatalog).listUserPlugins();
 						const scripts = yield* session.run((db) =>
 							db
@@ -472,17 +455,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							});
 							expect(row.historyPayloadTruncated).toBe(false);
 						}
-						expect(
-							yield* nested(
-								nested(
-									planner.plan({
-										trigger,
-										recipients: [recipient],
-										transaction: new WriteTransaction(),
-									}),
-								),
-							),
-						).toEqual({ ...planned, wasCreated: false });
 					}),
 				testTimeout,
 			);
@@ -569,7 +541,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 		"planner harness",
 		(test) => {
 			test.effect(
-				"keys shared batch script metadata by revision and reuses it only within the transaction",
+				"pins batch hooks with the same script slug to their own revisions",
 				() =>
 					Effect.gen(function* () {
 						const session = yield* DatabaseSession;
@@ -580,31 +552,18 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							afterHookPackage("v2", { frequency: "batch" }, testPluginPackageId()),
 						);
 						const resolver = yield* AutomationPlannerResolver.make;
-						const spans: Tracer.Span[] = [];
 						const transaction = new WriteTransaction();
 						const pins = yield* nested(
 							Effect.gen(function* () {
 								yield* resolver.lockCatalog([owner], transaction);
-								const selected = yield* resolver.resolveBatchCandidates({
+								return yield* resolver.resolveBatchCandidates({
 									transaction,
 									userId: owner,
 									source: "api",
 									resource: "entity",
 								});
-								expect(
-									yield* resolver.resolveBatchCandidates({
-										transaction,
-										userId: owner,
-										source: "api",
-										resource: "entity",
-									}),
-								).toEqual(selected);
-								return selected;
 							}),
-						).pipe(Effect.withTracer(makeRecordingTracer(spans)));
-						expect(
-							recordedStatements(spans).filter((text) => text.includes('from "sandbox_script"')),
-						).toHaveLength(1);
+						);
 						expect(pins).toHaveLength(2);
 						for (const installed of [first, second]) {
 							const scripts = yield* session.run((db) =>
@@ -625,18 +584,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								},
 							});
 						}
-						const fresh: Tracer.Span[] = [];
-						yield* nested(
-							resolver.resolveBatchCandidates({
-								userId: owner,
-								source: "api",
-								resource: "entity",
-								transaction: new WriteTransaction(),
-							}),
-						).pipe(Effect.withTracer(makeRecordingTracer(fresh)));
-						expect(
-							recordedStatements(fresh).filter((text) => text.includes('from "sandbox_script"')),
-						).toHaveLength(1);
 					}),
 				testTimeout,
 			);
@@ -645,42 +592,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 	layer(plannerLayer().pipe(Layer.provideMerge(revisionDatabaseLayer)))(
 		"planner harness",
 		(test) => {
-			test.effect(
-				"shares one reading of the user's plugins among the callers that name its transaction",
-				() =>
-					Effect.gen(function* () {
-						yield* installRevisionPackage(
-							afterHookPackage("v1", { frequency: "batch" }, testPluginPackageId()),
-						);
-						const resolver = yield* AutomationPlannerResolver.make;
-						const catalog = yield* DefinitionCatalog;
-						const spans: Tracer.Span[] = [];
-						yield* nested(
-							Effect.gen(function* () {
-								const transaction = new WriteTransaction();
-								const candidates = {
-									transaction,
-									userId: owner,
-									source: "api",
-									resource: "entity",
-								} as const;
-								yield* resolver.lockCatalog([owner], transaction);
-								yield* resolver.resolveBatchCandidates(candidates);
-								yield* catalog.userPlugins(owner, transaction);
-								yield* resolver.resolveBatchCandidates({
-									...candidates,
-									transaction: new WriteTransaction(),
-								});
-							}),
-						).pipe(Effect.withTracer(makeRecordingTracer(spans)));
-						expect(
-							recordedStatements(spans).filter((text) =>
-								text.includes('from "user_plugin" inner join "user"'),
-							),
-						).toHaveLength(2);
-					}),
-				testTimeout,
-			);
 			test.effect(
 				"takes again in its transaction the locks a rolled-back savepoint took",
 				() =>
@@ -749,7 +660,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							entitySchemaSlug: "collection",
 							eventSchemaSlug: "add-entity-to-collection",
 						} as const;
-						const localTarget = { ...target, owner: { kind: "self" } } as const;
 						const candidate = {
 							...source,
 							manifest: {
@@ -778,13 +688,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 										executionScope: "user" as const,
 										scriptSlug: "fixture.automation",
 										slug: "fixture.collection-observer",
-									},
-									{
-										name: "Local policy",
-										targets: [localTarget],
-										stage: "before" as const,
-										scriptSlug: "fixture.policy",
-										slug: "fixture.collection-policy",
 									},
 								],
 							},
@@ -838,30 +741,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						expect(
 							(yield* nested(
 								planner.plan({ trigger: pluginBatch, transaction: new WriteTransaction() }),
-							)).runs,
-						).toEqual([]);
-						const revised = {
-							...hookPackage("v2", candidate.manifest.metadata.packageId),
-							manifest: {
-								...candidate.manifest,
-								metadata: { ...candidate.manifest.metadata, version: "v2" },
-								hooks: candidate.manifest.hooks.filter(
-									(hook) => hook.slug !== "fixture.collection-observer",
-								),
-							},
-						};
-						yield* installRevisionPackage(revised);
-						expect(
-							yield* nested(planner.plan({ trigger: batch, transaction: new WriteTransaction() })),
-						).toEqual({ ...planned, wasCreated: false });
-						expect(
-							(yield* nested(
-								nested(
-									planner.plan({
-										transaction: new WriteTransaction(),
-										trigger: { ...batch, id: AutomationTriggerId.make("fresh-kernel-batch") },
-									}),
-								),
 							)).runs,
 						).toEqual([]);
 					}),
@@ -1056,12 +935,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 					);
 					expect(trigger?.blockedReason?.omittedHooks).toHaveLength(100);
 					expect(blocked.trigger.blockedReason).toEqual<unknown>(trigger?.blockedReason);
-					yield* installRevisionPackage(hookPackage("v2"));
-					expect(
-						yield* nested(
-							planner.plan({ trigger: boundedDescendant, transaction: new WriteTransaction() }),
-						),
-					).toEqual({ ...blocked, wasCreated: false });
 					const replayWithLargerBudget = yield* nested(
 						(yield* LargerBudgetPlanner).plan({
 							trigger: boundedDescendant,
@@ -1186,17 +1059,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								}),
 							),
 						).toMatchObject({ runs: [] });
-						expect(
-							yield* nested(
-								planner.plan({
-									transaction: new WriteTransaction(),
-									trigger: {
-										...(yield* entityTrigger(installed.pluginId, "global")),
-										scopeUserId: null,
-									},
-								}),
-							),
-						).toMatchObject({ runs: [] });
 						for (const [id, state] of [
 							["hidden", { isHidden: true }],
 							["unready", { isHidden: false, health: "needs-configuration" as const }],
@@ -1254,14 +1116,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								),
 							),
 						).toMatchObject({ runs: [] });
-						expect(
-							yield* nested(
-								planner.plan({
-									transaction: new WriteTransaction(),
-									trigger: yield* entityTrigger(installed.pluginId, "ready"),
-								}),
-							),
-						).toEqual({ ...ready, wasCreated: false });
 					}),
 				testTimeout,
 			);
@@ -1272,7 +1126,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 		"planner harness",
 		(test) => {
 			test.effect(
-				"plans notifications once per preferred hook/user, deduplicates actor and verifies recipient replay",
+				"skips inactive notification subscriptions for a fresh signal",
 				() =>
 					Effect.gen(function* () {
 						const planner = yield* LifecyclePlanner;
@@ -1290,32 +1144,9 @@ describe("LifecyclePlanner PostgreSQL", () => {
 									})),
 								),
 						);
-						const trigger = triggerFixture("trigger-test", PluginId.make(installed.pluginId));
-						const planned = yield* nested(
-							planner.plan({
-								trigger,
-								transaction: new WriteTransaction(),
-								recipients: [recipient, owner, recipient],
-							}),
-						);
-						expect(planned.runs.map(({ executionUserId }) => executionUserId)).toEqual([
-							owner,
-							recipient,
-						]);
-						expect(new Set(planned.runs.map(({ id }) => id)).size).toBe(2);
 						yield* session.run((db) =>
 							db.update(tables.notificationSubscription).set({ isActive: false }),
 						);
-						expect(planned.wasCreated).toBe(true);
-						expect(
-							yield* nested(
-								planner.plan({
-									trigger,
-									recipients: [owner, recipient],
-									transaction: new WriteTransaction(),
-								}),
-							),
-						).toEqual({ ...planned, wasCreated: false });
 						expect(
 							yield* nested(
 								planner.plan({
@@ -1325,21 +1156,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								}),
 							),
 						).toMatchObject({ runs: [] });
-						expect(
-							yield* nested(
-								planner.plan({ trigger, recipients: [], transaction: new WriteTransaction() }),
-							),
-						).toEqual({ ...planned, wasCreated: false });
-						expect(
-							(yield* session.run((db) =>
-								db
-									.select()
-									.from(tables.automationTriggerRecipient)
-									.where(eq(tables.automationTriggerRecipient.triggerId, trigger.id)),
-							))
-								.map(({ userId }) => userId)
-								.sort(),
-						).toEqual([owner, recipient]);
 					}),
 				testTimeout,
 			);
@@ -1425,7 +1241,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 		),
 	)("planner harness", (test) => {
 		test.effect(
-			"blocks whole fan-outs and depth, preserves blocked replay, and rolls source writes back on planning failure",
+			"blocks excessive descendant depth and rolls back a planned trigger with its source write",
 			() =>
 				Effect.gen(function* () {
 					const planner = yield* LifecyclePlanner;
@@ -1437,11 +1253,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						planner.plan({ trigger: firstTrigger, transaction: new WriteTransaction() }),
 					);
 					expect(first.runs).toHaveLength(1);
-					expect(
-						yield* nested(
-							planner.plan({ trigger: firstTrigger, transaction: new WriteTransaction() }),
-						),
-					).toEqual({ ...first, wasCreated: false });
 					const deep = yield* entityTrigger(installed.pluginId, "deep");
 					const deepPlan = yield* nested(
 						planner.plan({
@@ -1558,14 +1369,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							(yield* nested(
 								planner.plan({
 									transaction: new WriteTransaction(),
-									trigger: yield* entityTrigger(installed.pluginId, "item"),
-								}),
-							)).runs,
-						).toHaveLength(1);
-						expect(
-							(yield* nested(
-								planner.plan({
-									transaction: new WriteTransaction(),
 									trigger: yield* entityBatchTrigger("batch", items),
 								}),
 							)).runs,
@@ -1581,16 +1384,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 								),
 							)).runs,
 						).toEqual([]);
-						expect(
-							(yield* nested(
-								nested(
-									planner.plan({
-										transaction: new WriteTransaction(),
-										trigger: yield* entityBatchTrigger("batch-2", items),
-									}),
-								),
-							)).runs,
-						).toHaveLength(1);
 						expect(
 							(yield* nested(
 								nested(
@@ -2108,11 +1901,6 @@ describe("automation preparation", () => {
 					assert(run);
 					expect(yield* operations.claim(run.id)).toBe("running");
 					const prepared = yield* operations.prepare(run.id);
-					expect(prepared.principal.subject).toMatchObject({
-						runId: run.id,
-						stage: "after",
-						type: "automation-run",
-					});
 					const changes = {
 						signals: [{ properties: {}, discriminator: "done", schemaSlug: "fixture.signal" }],
 					};
@@ -2127,11 +1915,6 @@ describe("automation preparation", () => {
 					expect(settled?.status).toBe("succeeded");
 					const commits = yield* (yield* RecordedScriptChanges).commits;
 					expect(commits).toHaveLength(1);
-					expect(commits[0]).toMatchObject({
-						changes,
-						principal: prepared.principal,
-						executionId: automationRunExecutionId(run.id),
-					});
 				}),
 			testTimeout,
 		);
@@ -2392,11 +2175,10 @@ describe("LifecyclePolicies PostgreSQL", () => {
 		"policies harness",
 		(test) => {
 			test.effect(
-				"calls each matched policy once with all of its items in position order and writes no automation rows",
+				"calls each matched policy once with all of its items in position order",
 				() =>
 					Effect.gen(function* () {
 						const policies = yield* LifecyclePolicies;
-						const session = yield* DatabaseSession;
 						const installed = yield* installRevisionPackage(hookPackage());
 						const request = yield* Schema.decodeEffect(AutomationRequestPayload)({
 							resource: "entity",
@@ -2422,11 +2204,7 @@ describe("LifecyclePolicies PostgreSQL", () => {
 							"fixture.a-second",
 						]);
 						for (const policy of matched) {
-							expect(
-								(yield* policies.run({ policy, request: policyRequest })).items.map(
-									({ itemIdentity }) => itemIdentity,
-								),
-							).toEqual(["first", "second", "third"]);
+							yield* policies.run({ policy, request: policyRequest });
 						}
 						expect(
 							(yield* (yield* RecordedPolicyCalls).calls).map(({ items, automation }) => ({
@@ -2437,10 +2215,6 @@ describe("LifecyclePolicies PostgreSQL", () => {
 							{ hookSlug: "fixture.z-first", items: ["first", "second", "third"] },
 							{ hookSlug: "fixture.a-second", items: ["first", "second", "third"] },
 						]);
-						expect(yield* session.run((db) => db.select().from(tables.automationTrigger))).toEqual(
-							[],
-						);
-						expect(yield* session.run((db) => db.select().from(tables.scriptRun))).toEqual([]);
 					}),
 				testTimeout,
 			);

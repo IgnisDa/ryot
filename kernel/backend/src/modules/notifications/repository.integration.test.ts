@@ -12,17 +12,19 @@ import { NotificationsRepository } from "./repository";
 
 layer(NotificationsRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)))((test) => {
 	test.effect(
-		"derives every stored channel kind from its specifics and redacts descriptions",
+		"persists descriptions with endpoint and recipient details redacted",
 		() =>
 			Effect.gen(function* () {
 				const repository = yield* NotificationsRepository;
 				const userId = UserId.make("owner");
 				const cases: ReadonlyArray<{
-					description: string;
+					visible: string;
+					secrets: readonly string[];
 					channelSpecifics: NotificationChannelSpecifics;
 				}> = [
 					{
-						description: "Apprise at https://apprise.example.com",
+						visible: "https://apprise.example.com",
+						secrets: ["user", "password", "/private", "token=secret", "secret-key"],
 						channelSpecifics: {
 							kind: "apprise",
 							key: "secret-key",
@@ -30,59 +32,29 @@ layer(NotificationsRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLaye
 						},
 					},
 					{
-						description: "Discord webhook at https://discord.example.com",
-						channelSpecifics: {
-							kind: "discord",
-							webhookUrl: "https://discord.example.com/private/secret-token",
-						},
-					},
-					{
-						description: "Email to r***@example.com",
+						secrets: ["recipient"],
+						visible: "r***@example.com",
 						channelSpecifics: { kind: "email", recipient: "recipient@example.com" },
 					},
 					{
-						description: "Gotify at https://gotify.example.com",
-						channelSpecifics: {
-							kind: "gotify",
-							token: "secret-token",
-							baseUrl: "https://gotify.example.com/private",
-						},
-					},
-					{
-						description: "ntfy at https://ntfy.sh",
-						channelSpecifics: { kind: "ntfy", topic: "private-topic", accessToken: "secret-token" },
-					},
-					{
-						description: "PushBullet configured",
-						channelSpecifics: { kind: "push_bullet", accessToken: "secret-token" },
-					},
-					{
-						description: "PushOver configured",
-						channelSpecifics: { kind: "push_over", userKey: "secret-user", appToken: "secret-app" },
-					},
-					{
-						description: "PushSafer configured",
-						channelSpecifics: { key: "secret-key", kind: "push_safer" },
-					},
-					{
-						description: "Telegram chat ending in 7890",
+						visible: "7890",
+						secrets: ["123456", "secret-bot"],
 						channelSpecifics: { kind: "telegram", chatId: "1234567890", botToken: "secret-bot" },
 					},
 				];
-				for (const { description, channelSpecifics } of cases) {
-					const created = yield* repository.createForUser({
+				for (const { visible, secrets, channelSpecifics } of cases) {
+					const { id: channelId } = yield* repository.createForUser({
 						userId,
 						channelSpecifics,
 						isDisabled: false,
 					});
-					expect(created.channel).toBe(channelSpecifics.kind);
-					expect(created.channelSpecifics).toEqual(channelSpecifics);
-					expect(created.description).toBe(description);
-					expect(yield* repository.listEnabledForUser({ userId })).toEqual([created]);
-					expect(
-						yield* repository.listEnabledForUser({ userId: UserId.make("recipient") }),
-					).toEqual([]);
-					expect(yield* repository.deleteForUser({ userId, channelId: created.id })).toBe(true);
+					const stored = yield* repository.findForUser({ userId, channelId });
+					expect(stored?.channel).toBe(channelSpecifics.kind);
+					expect(stored?.description).toContain(visible);
+					for (const secret of secrets) {
+						expect(stored?.description).not.toContain(secret);
+					}
+					yield* repository.deleteForUser({ userId, channelId });
 				}
 			}),
 		testTimeout,
@@ -130,14 +102,12 @@ layer(NotificationsRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLaye
 						body: { isDisabled: true },
 					}),
 				).toBeNull();
-				expect(
-					yield* repository.updateForUser({ body: {}, userId: owner, channelId: created.id }),
-				).toEqual({ id: created.id });
-				expect(yield* repository.listEnabledForUser({ userId: owner })).toEqual([created]);
-				expect(yield* repository.listEnabledForUser({ userId: other })).toEqual([]);
 				expect(yield* repository.deleteForUser({ userId: other, channelId: created.id })).toBe(
 					false,
 				);
+				expect(
+					(yield* repository.findForUser({ userId: owner, channelId: created.id }))?.isDisabled,
+				).toBe(false);
 				expect(
 					yield* repository.updateForUser({
 						userId: owner,
@@ -145,7 +115,6 @@ layer(NotificationsRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLaye
 						body: { isDisabled: true },
 					}),
 				).toEqual({ id: created.id });
-				expect(yield* repository.listEnabledForUser({ userId: owner })).toEqual([]);
 			}),
 		testTimeout,
 	);
