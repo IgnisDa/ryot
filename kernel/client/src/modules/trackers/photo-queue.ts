@@ -1,11 +1,14 @@
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createRyotHostMutation } from "@ryot-io/plugin-client-sdk/react";
 import { Deferred, Effect } from "effect";
 import { Base64 } from "effect/encoding";
 
 import { ApplicationsApi } from "#/api/applications";
 import { type ApiScope, apiScopeKey } from "#/api/scope";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	type KernelHostServices,
+	type KernelOperationContext,
+} from "#/host-services";
 
 import { PhotoError, PhotoImages, type PhotoMime } from "./photo-service";
 import {
@@ -145,71 +148,38 @@ const withHost = <A, E>(
 		Effect.provideService(PhotoQueue, hostServices.runtime.runSync(PhotoQueue)),
 	);
 
-export const queuePhotoMutation = createRyotHostMutation<
-	Parameters<typeof queuePhoto>[1],
-	void,
-	KernelHostServices,
-	PhotoError
->(
-	({ input, hostServices }) =>
+export const queuePhotoMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<Parameters<typeof queuePhoto>[1]>) =>
 		withHost(
 			hostServices,
 			queuePhoto(hostServices.scope, input).pipe(
 				Effect.provideService(PhotoImages, hostServices.runtime.runSync(PhotoImages)),
 			),
 		),
-	{ hostServices: KernelHostServices },
 );
 
-export const uploadQueuedPhotoMutation = createRyotHostMutation<
-	string,
-	PhotoUploadOutcome,
-	KernelHostServices,
-	PhotoError
->(
-	({ input, hostServices }) => withHost(hostServices, uploadQueuedPhoto(hostServices.scope, input)),
-	{ hostServices: KernelHostServices },
+export const uploadQueuedPhotoMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<string>) =>
+		withHost(hostServices, uploadQueuedPhoto(hostServices.scope, input)),
 );
 
-export const queuedPhotoStatesMutation = createRyotHostMutation<
-	readonly string[],
-	ReadonlyMap<string, boolean>,
-	KernelHostServices,
-	PhotoError
->(
-	({ input, hostServices }) => withHost(hostServices, queuedPhotoStates(hostServices.scope, input)),
-	{ hostServices: KernelHostServices },
+export const queuedPhotoStatesMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<readonly string[]>) =>
+		withHost(hostServices, queuedPhotoStates(hostServices.scope, input)),
 );
 
-export const discardQueuedPhotoMutation = createRyotHostMutation<
-	string,
-	void,
-	KernelHostServices,
-	never
->(
-	({ input, hostServices }) =>
+export const discardQueuedPhotoMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<string>) =>
 		withHost(hostServices, discardQueuedPhoto(hostServices.scope, input)),
-	{ hostServices: KernelHostServices },
 );
 
-export const discardEntryPhotosMutation = createRyotHostMutation<
-	{ readonly entryId: string },
-	void,
-	KernelHostServices,
-	never
->(
-	({ input, hostServices }) =>
+export const discardEntryPhotosMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<{ readonly entryId: string }>) =>
 		withHost(hostServices, discardEntryPhotos(hostServices.scope, input.entryId)),
-	{ hostServices: KernelHostServices },
 );
 
-export const flushQueuedPhotosMutation = createRyotHostMutation<
-	readonly string[],
-	readonly string[],
-	KernelHostServices,
-	never
->(
-	({ input, hostServices }) =>
+export const flushQueuedPhotosMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<readonly string[]>) =>
 		withHost(
 			hostServices,
 			flushQueuedPhotos(hostServices.scope).pipe(
@@ -218,5 +188,4 @@ export const flushQueuedPhotosMutation = createRyotHostMutation<
 				Effect.orElseSucceed(() => input),
 			),
 		),
-	{ hostServices: KernelHostServices },
 );

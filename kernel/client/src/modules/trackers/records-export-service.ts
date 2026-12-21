@@ -6,11 +6,10 @@ import {
 } from "@ryot-io/contract/modules/applications/trackers";
 import { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createRyotHostMutation } from "@ryot-io/plugin-client-sdk/react";
 import { DateTime, Effect, Schema } from "effect";
 
 import { ApplicationsApi } from "#/api/applications";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
 import { FileDownloads } from "#/modules/downloads/file";
 
 import { pageInput, type TrackerPageData, trackerPageParam } from "./records-service";
@@ -60,13 +59,11 @@ const consistent = (pages: readonly TrackerPageData[], definition: TrackerDefini
 
 const encodeDocument = Schema.encodeEffect(RecordsDocument);
 
-export const exportRecordsMutation = createRyotHostMutation<
-	{ readonly fileName: string; readonly trackerId: string },
-	void,
-	KernelHostServices,
-	RecordsExportError
->(
-	({ input, hostServices }) =>
+export const exportRecordsMutation = defineKernelMutation(
+	({
+		input,
+		hostServices,
+	}: KernelOperationContext<{ readonly fileName: string; readonly trackerId: string }>) =>
 		Effect.gen(function* () {
 			const api = hostServices.runtime.runSync(ApplicationsApi);
 			const read = (offset: number | undefined) =>
@@ -123,5 +120,4 @@ export const exportRecordsMutation = createRyotHostMutation<
 					),
 			),
 		),
-	{ hostServices: KernelHostServices },
 );

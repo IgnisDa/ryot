@@ -3,52 +3,33 @@ import {
 	ApplicationActionUnavailable,
 	ApplicationConflict,
 } from "@ryot-io/contract/modules/applications/schemas";
-import type {
-	TrackerCatalog,
-	TrackerEdit,
-	TrackerProposal,
-	TrackerResult,
-} from "@ryot-io/contract/modules/applications/trackers";
+import type { TrackerEdit, TrackerProposal } from "@ryot-io/contract/modules/applications/trackers";
 import type { Message } from "@ryot-io/i18n/message";
-import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Schema } from "effect";
 
 import { ApplicationsApi } from "#/api/applications";
 import { AuthenticatedApiError, isDemoOperationProtectedError } from "#/api/authenticated";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 import { demoProtectionMessage } from "#/modules/demo-protection";
 import { offerSetupChange } from "#/modules/setup-changes/service";
 
-export const trackersQuery = createRyotHostQuery<
-	void,
-	typeof TrackerCatalog.Type,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ hostServices }) => hostServices.runtime.runSync(ApplicationsApi).trackers(hostServices.scope),
-	{ hostServices: KernelHostServices },
+export const trackersQuery = defineKernelQuery(({ hostServices }) =>
+	hostServices.runtime.runSync(ApplicationsApi).trackers(hostServices.scope),
 );
 
-export const previewTrackerMutation = createRyotHostMutation<
-	TrackerEdit,
-	typeof TrackerProposal.Type,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, hostServices }) =>
+export const previewTrackerMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<TrackerEdit>) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.previewTracker(hostServices.scope, { payload: input }),
-	{ hostServices: KernelHostServices },
 );
 
-export const applyTrackerMutation = createRyotHostMutation<
-	typeof TrackerProposal.Type,
-	typeof TrackerResult.Type,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const applyTrackerMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<typeof TrackerProposal.Type>) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.applyTracker(hostServices.scope, { payload: input })
@@ -56,7 +37,6 @@ export const applyTrackerMutation = createRyotHostMutation<
 				Effect.tap(() => client.mutationCompleted.refresh),
 				Effect.tap(({ change }) => offerSetupChange(hostServices, change)),
 			),
-	{ hostServices: KernelHostServices },
 );
 
 export type TrackerEditFailure =

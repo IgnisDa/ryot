@@ -13,8 +13,6 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
-	createRyotHostMutation,
-	createRyotHostQuery,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
@@ -40,8 +38,11 @@ import { Effect } from "effect";
 import { useId, useState } from "react";
 
 import { ApplicationsApi } from "#/api/applications";
-import type { AuthenticatedApiError } from "#/api/authenticated";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 import { apiKeysQuery } from "#/modules/access/service";
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
 import { useEntitlement } from "#/modules/entitlements/context";
@@ -70,31 +71,20 @@ export const shareableAnswers = (
 
 const ASSISTANT_OPTION = "assistant";
 
-const trackerAccessQuery = createRyotHostQuery<
-	string,
-	AccessData,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ hostServices, input: entryId }) =>
+const trackerAccessQuery = defineKernelQuery(
+	({ hostServices, input: entryId }: KernelOperationContext<string>) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.trackerAccess(hostServices.scope, { query: { entryId } }),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
-const setTrackerAccessMutation = createRyotHostMutation<
-	typeof SetTrackerAccess.Type,
-	AccessData,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+const setTrackerAccessMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<typeof SetTrackerAccess.Type>) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.setTrackerAccess(hostServices.scope, { payload: input })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
 export function RecipientPicker(props: {

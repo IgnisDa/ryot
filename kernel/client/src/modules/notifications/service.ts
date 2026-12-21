@@ -1,24 +1,21 @@
-import type { ContractSuccess } from "@ryot-io/contract/client";
 import type { CreateNotificationChannelBody } from "@ryot-io/contract/modules/notifications/schemas";
 import { NotificationChannelId } from "@ryot-io/contract/schema/brands";
-import {
-	createRyotHostMutation,
-	createRyotHostQuery,
-	createRyotQuery,
-} from "@ryot-io/plugin-client-sdk/react";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { notificationChannelsRecipe } from "@ryot-io/ryotql-recipes/notification-channels";
-import type { NotificationChannelsResult } from "@ryot-io/ryotql-recipes/notification-channels";
 import {
 	notificationOutcomeRecipe,
 	type NotificationOutcomeResult,
 } from "@ryot-io/ryotql-recipes/notification-delivery";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
 import { NotificationsApi } from "#/api/notifications";
 import { PublicApi } from "#/api/public";
 import type { KernelRyotClient } from "#/api/ryot-client";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 
 const NOTIFICATION_CHANNELS_PAGE_SIZE = 20;
 
@@ -70,18 +67,13 @@ export class NotificationChannelsService extends Context.Service<NotificationCha
 	static readonly layer = Layer.effect(this, this.make);
 }
 
-export const notificationChannelsQuery = createRyotHostQuery<
-	string | undefined,
-	NotificationChannelsResult,
-	KernelHostServices,
-	NotificationChannelsLoadError
->(
-	({ input, client, hostServices }) =>
+export const notificationChannelsQuery = defineKernelQuery(
+	({ input, client, hostServices }: KernelOperationContext<string | undefined>) =>
 		hostServices.runtime.runSync(NotificationChannelsService).loadChannels(client, input),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
-export const notificationSmtpEnabledQuery = createRyotHostQuery<void, boolean, KernelHostServices>(
+export const notificationSmtpEnabledQuery = defineKernelQuery(
 	({ hostServices }) =>
 		hostServices.runtime
 			.runSync(PublicApi)
@@ -92,44 +84,30 @@ export const notificationSmtpEnabledQuery = createRyotHostQuery<void, boolean, K
 					onSuccess: (config) => config.notifications.smtpEnabled,
 				}),
 			),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
-export const testNotificationChannelsMutation = createRyotHostMutation<
-	void,
-	ContractSuccess<"notifications", "testChannels">,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ client, hostServices }) =>
-		hostServices.runtime
-			.runSync(NotificationsApi)
-			.testChannels(hostServices.scope)
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
+export const testNotificationChannelsMutation = defineKernelMutation(({ client, hostServices }) =>
+	hostServices.runtime
+		.runSync(NotificationsApi)
+		.testChannels(hostServices.scope)
+		.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
-export const createNotificationChannelMutation = createRyotHostMutation<
-	CreateNotificationChannelBody,
-	ContractSuccess<"notifications", "createChannel">,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const createNotificationChannelMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<CreateNotificationChannelBody>) =>
 		hostServices.runtime
 			.runSync(NotificationsApi)
 			.createChannel(hostServices.scope, { payload: input })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
-export const updateNotificationChannelMutation = createRyotHostMutation<
-	{ readonly id: string; readonly isDisabled: boolean },
-	void,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const updateNotificationChannelMutation = defineKernelMutation(
+	({
+		input,
+		client,
+		hostServices,
+	}: KernelOperationContext<{ readonly id: string; readonly isDisabled: boolean }>) =>
 		hostServices.runtime
 			.runSync(NotificationsApi)
 			.updateChannel(hostServices.scope, {
@@ -137,21 +115,14 @@ export const updateNotificationChannelMutation = createRyotHostMutation<
 				params: { channelId: NotificationChannelId.make(input.id) },
 			})
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
-export const deleteNotificationChannelMutation = createRyotHostMutation<
-	string,
-	ContractSuccess<"notifications", "deleteChannel">,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const deleteNotificationChannelMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<string>) =>
 		hostServices.runtime
 			.runSync(NotificationsApi)
 			.deleteChannel(hostServices.scope, {
 				params: { channelId: NotificationChannelId.make(input) },
 			})
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );

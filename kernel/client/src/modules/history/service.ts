@@ -3,39 +3,24 @@ import type {
 	HistoryRequest,
 	HistoryRow,
 } from "@ryot-io/contract/modules/applications/history";
-import {
-	createRyotHostQuery,
-	paginationItems,
-	useRyotInfiniteQuery,
-} from "@ryot-io/plugin-client-sdk/react";
+import { paginationItems, useRyotInfiniteQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "effect";
 
 import { ApplicationsApi } from "#/api/applications";
-import type { AuthenticatedApiError } from "#/api/authenticated";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelQuery, type KernelOperationContext } from "#/host-services";
 
 export type HistorySource = HistoryRow["source"];
 export type HistoryInput = typeof HistoryRequest.Type;
 type HistoryPageData = typeof HistoryPage.Type;
 
-const historyPageQuery = createRyotHostQuery<
-	HistoryInput,
-	HistoryPageData,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, hostServices }) =>
+const historyPageQuery = defineKernelQuery(
+	({ input, hostServices }: KernelOperationContext<HistoryInput>) =>
 		hostServices.runtime.runSync(ApplicationsApi).history(hostServices.scope, { query: input }),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
-export const historyEntriesQuery = createRyotHostQuery<
-	{ readonly keys: readonly string[] },
-	readonly HistoryRow[],
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, hostServices }) => {
+export const historyEntriesQuery = defineKernelQuery(
+	({ input, hostServices }: KernelOperationContext<{ readonly keys: readonly string[] }>) => {
 		const api = hostServices.runtime.runSync(ApplicationsApi);
 		return Effect.forEach(
 			input.keys,
@@ -46,7 +31,7 @@ export const historyEntriesQuery = createRyotHostQuery<
 			{ concurrency: 4 },
 		).pipe(Effect.map((rows) => rows.flat()));
 	},
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
 const historyPageInput = (input: HistoryInput, cursor: string | undefined) =>

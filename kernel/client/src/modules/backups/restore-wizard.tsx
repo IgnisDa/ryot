@@ -1,13 +1,11 @@
-import type { BackupRunIdResponse } from "@ryot-io/contract/modules/backups/schemas";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createRyotHostMutation, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
 import { Cause, Effect, Match } from "effect";
 import { useState } from "react";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
 import { BackupsApi } from "#/api/backups";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
 import { BackupRestoreConfirmStep } from "#/modules/backups/restore-confirm-step";
 import {
 	BACKUP_RESTORE_STEPS,
@@ -20,18 +18,12 @@ import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
 import { WizardShell } from "#/modules/ui/wizard/wizard-shell";
 import { wizardStepLabel } from "#/modules/ui/wizard/wizard-state";
 
-const createRestoreMutation = createRyotHostMutation<
-	string,
-	BackupRunIdResponse,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+const createRestoreMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<string>) =>
 		hostServices.runtime
 			.runSync(BackupsApi)
 			.createRestore(hostServices.scope, { payload: { uploadToken: input } })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
 export function BackupRestoreWizard(props: {

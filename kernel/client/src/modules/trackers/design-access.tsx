@@ -6,12 +6,7 @@ import type {
 } from "@ryot-io/contract/modules/applications/trackers";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import {
-	createRyotHostMutation,
-	createRyotHostQuery,
-	useRyotMutation,
-	useRyotQuery,
-} from "@ryot-io/plugin-client-sdk/react";
+import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Dialog,
@@ -26,8 +21,11 @@ import { Effect } from "effect";
 import { type RefObject, useId, useRef, useState } from "react";
 
 import { ApplicationsApi } from "#/api/applications";
-import type { AuthenticatedApiError } from "#/api/authenticated";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
 import { recordFailureMessage } from "./records-write";
@@ -36,31 +34,20 @@ import { type Recipient, RecipientPicker } from "./sharing";
 
 type AccessData = typeof DesignAccess.Type;
 
-const designAccessQuery = createRyotHostQuery<
-	string,
-	AccessData,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ hostServices, input: trackerId }) =>
+const designAccessQuery = defineKernelQuery(
+	({ hostServices, input: trackerId }: KernelOperationContext<string>) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.designAccess(hostServices.scope, { query: { trackerId } }),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
-const setDesignAccessMutation = createRyotHostMutation<
-	typeof SetDesignAccess.Type,
-	AccessData,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+const setDesignAccessMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<typeof SetDesignAccess.Type>) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.setDesignAccess(hostServices.scope, { payload: input })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
 export function TrackerDesignAccess(props: {

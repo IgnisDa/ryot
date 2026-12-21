@@ -1,15 +1,12 @@
-import type { ContractSuccess } from "@ryot-io/contract/client";
 import {
 	OAUTH_CONNECTION_RETURN_PATH,
 	OAuthConnectionReturnFragment,
 } from "@ryot-io/contract/modules/oauth-connections/schemas";
 import type { OAuthConnectionId } from "@ryot-io/contract/schema/brands";
-import { createRyotHostMutation } from "@ryot-io/plugin-client-sdk/react";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
 import { OAuthConnectionsApi } from "#/api/oauth-connections";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
 
 type ReturnHistory = Pick<History, "state" | "replaceState">;
 
@@ -52,18 +49,18 @@ export class OAuthReturnCapture extends Context.Service<
 	static readonly layer = Layer.sync(this, () => makeOAuthReturnCapture(() => window.close()));
 }
 
-export const completeOAuthConnectionMutation = createRyotHostMutation<
-	{ readonly secret: string; readonly connectionId: OAuthConnectionId },
-	ContractSuccess<"oauthConnections", "complete">,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, hostServices }) =>
+export const completeOAuthConnectionMutation = defineKernelMutation(
+	({
+		input,
+		hostServices,
+	}: KernelOperationContext<{
+		readonly secret: string;
+		readonly connectionId: OAuthConnectionId;
+	}>) =>
 		hostServices.runtime
 			.runSync(OAuthConnectionsApi)
 			.complete(hostServices.scope, {
 				payload: { secret: input.secret },
 				params: { connectionId: input.connectionId },
 			}),
-	{ hostServices: KernelHostServices },
 );

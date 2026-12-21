@@ -1,7 +1,6 @@
 import { type PhotoRead, PhotoUpload } from "@ryot-io/contract/modules/applications/trackers";
 import { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	canvasBlob,
 	CanvasImageError,
@@ -12,7 +11,11 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 
 import { ApplicationsApi } from "#/api/applications";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 import { FileDownloads } from "#/modules/downloads/file";
 import { fitLongEdge } from "#/modules/pages/capture/service";
 
@@ -108,13 +111,8 @@ export class PhotoImages extends Context.Service<
 	static readonly layer = Layer.effect(this, this.make);
 }
 
-export const photoQuery = createRyotHostQuery<
-	typeof PhotoRead.Type,
-	Blob,
-	KernelHostServices,
-	PhotoError
->(
-	({ input, hostServices }) =>
+export const photoQuery = defineKernelQuery(
+	({ input, hostServices }: KernelOperationContext<typeof PhotoRead.Type>) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.photo(hostServices.scope, { query: { id: input.id, size: input.size } })
@@ -128,16 +126,14 @@ export const photoQuery = createRyotHostQuery<
 					() => new PhotoError({ reason: kernelMessage("client.records.photos.load-failed") }),
 				),
 			),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
-export const savePhotoCopyMutation = createRyotHostMutation<
-	{ readonly name: string; readonly original: Blob },
-	void,
-	KernelHostServices,
-	PhotoError
->(
-	({ input, hostServices }) =>
+export const savePhotoCopyMutation = defineKernelMutation(
+	({
+		input,
+		hostServices,
+	}: KernelOperationContext<{ readonly name: string; readonly original: Blob }>) =>
 		Effect.gen(function* () {
 			const copy = yield* hostServices.runtime.runSync(PhotoImages).copy(input.original);
 			const extension = COPY_EXTENSIONS[copy.type] ?? "png";
@@ -149,5 +145,4 @@ export const savePhotoCopyMutation = createRyotHostMutation<
 				() => new PhotoError({ reason: kernelMessage("client.records.photos.save-failed") }),
 			),
 		),
-	{ hostServices: KernelHostServices },
 );

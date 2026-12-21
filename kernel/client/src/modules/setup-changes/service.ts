@@ -3,14 +3,16 @@ import type { SetupChange } from "@ryot-io/contract/modules/applications/changes
 import {
 	ApplicationActionUnavailable,
 	ApplicationConflict,
-	type ApplicationHomeState,
 } from "@ryot-io/contract/modules/applications/schemas";
-import { createRyotHostMutation } from "@ryot-io/plugin-client-sdk/react";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { ApplicationsApi } from "#/api/applications";
 import type { AuthenticatedApiError } from "#/api/authenticated";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	type KernelHostServices,
+	type KernelOperationContext,
+} from "#/host-services";
 
 export type SetupChangeStatus = "failed" | "undone" | "offered" | "undoing" | "superseded";
 
@@ -73,13 +75,8 @@ export type RevertInput = {
 	readonly idempotencyKey: string;
 };
 
-export const revertChangeMutation = createRyotHostMutation<
-	RevertInput,
-	ApplicationHomeState,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) => {
+export const revertChangeMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<RevertInput>) => {
 		const changes = hostServices.runtime.runSync(SetupChanges);
 		const { change, submittedAt, idempotencyKey } = input;
 		return Effect.sync(() => changes.track(change, "undoing")).pipe(
@@ -104,5 +101,4 @@ export const revertChangeMutation = createRyotHostMutation<
 			),
 		);
 	},
-	{ hostServices: KernelHostServices },
 );

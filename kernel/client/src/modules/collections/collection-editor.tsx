@@ -11,11 +11,7 @@ import type { EntityId } from "@ryot-io/contract/schema/brands";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import {
-	createRyotHostMutation,
-	useRyotMutation,
-	useRyotQuery,
-} from "@ryot-io/plugin-client-sdk/react";
+import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Checkbox,
@@ -34,7 +30,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { CollectionsApi } from "#/api/collections";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
 import { collectionHeaderQuery } from "#/modules/collections/collection-header";
 import { CollectionLoadDialog } from "#/modules/collections/collection-load-dialog";
 import {
@@ -50,17 +46,16 @@ type SaveRequest =
 	| { readonly action: "create"; readonly request: ContractRequest<"collections", "create"> }
 	| { readonly action: "update"; readonly request: ContractRequest<"collections", "update"> };
 
-const saveCollection = createRyotHostMutation<
-	{
+const saveCollection = defineKernelMutation(
+	({
+		input,
+		client,
+		hostServices,
+	}: KernelOperationContext<{
 		readonly save: SaveRequest;
 		readonly invalidate: () => Promise<void>;
 		readonly onSaved: (collectionId: EntityId) => void;
-	},
-	void,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+	}>) =>
 		Effect.gen(function* () {
 			const api = hostServices.runtime.runSync(CollectionsApi);
 			const saved = yield* input.save.action === "create"
@@ -70,20 +65,18 @@ const saveCollection = createRyotHostMutation<
 			yield* Effect.promise(input.invalidate).pipe(Effect.ignoreCause);
 			input.onSaved(saved.id);
 		}),
-	{ hostServices: KernelHostServices },
 );
 
-const deleteCollection = createRyotHostMutation<
-	{
+const deleteCollection = defineKernelMutation(
+	({
+		input,
+		client,
+		hostServices,
+	}: KernelOperationContext<{
 		readonly onDeleted: () => void;
 		readonly collectionId: EntityId;
 		readonly invalidate: () => Promise<void>;
-	},
-	void,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+	}>) =>
 		hostServices.runtime
 			.runSync(CollectionsApi)
 			.delete(hostServices.scope, { payload: { collectionId: input.collectionId } })
@@ -92,7 +85,6 @@ const deleteCollection = createRyotHostMutation<
 				Effect.andThen(() => Effect.promise(input.invalidate).pipe(Effect.ignoreCause)),
 				Effect.andThen(() => Effect.sync(input.onDeleted)),
 			),
-	{ hostServices: KernelHostServices },
 );
 
 const defaultInputTypes: Partial<Record<FieldDraft["type"], string>> = {

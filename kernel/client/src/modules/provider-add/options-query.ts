@@ -1,17 +1,10 @@
-import type { SearchProviderOptionsResponse } from "@ryot-io/contract/modules/entity-providers/schemas";
 import type { SandboxProviderId } from "@ryot-io/contract/schema/brands";
-import { createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 
-import { KernelHostServices } from "#/host-services";
-import { type ProviderAddLoadError, ProviderAddService } from "#/modules/provider-add/service";
+import { defineKernelQuery, type KernelOperationContext } from "#/host-services";
+import { ProviderAddService } from "#/modules/provider-add/service";
 
-export const providerSearchOptionsQuery = createRyotHostQuery<
-	SandboxProviderId,
-	SearchProviderOptionsResponse,
-	KernelHostServices,
-	ProviderAddLoadError
->(
-	({ input, hostServices }) =>
+export const providerSearchOptionsQuery = defineKernelQuery(
+	({ input, hostServices }: KernelOperationContext<SandboxProviderId>) =>
 		hostServices.runtime.runSync(ProviderAddService).loadSearchOptions(hostServices.scope, input),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );

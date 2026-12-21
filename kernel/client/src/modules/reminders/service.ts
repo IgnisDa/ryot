@@ -1,13 +1,6 @@
 import type { ContractRequest } from "@ryot-io/contract/client";
-import type {
-	ReminderCommandResult,
-	ReminderDeliveryConfiguration,
-} from "@ryot-io/contract/modules/reminders/schemas";
-import {
-	createRyotHostMutation,
-	createRyotHostQuery,
-	createRyotQuery,
-} from "@ryot-io/plugin-client-sdk/react";
+import type { ReminderCommandResult } from "@ryot-io/contract/modules/reminders/schemas";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import type { Recipe } from "@ryot-io/ryotql";
 import {
 	reminderDeliveriesRecipe,
@@ -15,7 +8,6 @@ import {
 } from "@ryot-io/ryotql-recipes/notification-delivery";
 import {
 	reminderReadinessRecipe,
-	type ReminderReadinessResult,
 	remindersRecipe,
 	type RemindersResult,
 } from "@ryot-io/ryotql-recipes/reminders";
@@ -23,7 +15,11 @@ import { Effect, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import { RemindersApi } from "#/api/reminders";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 
 class RemindersLoadError extends Schema.TaggedError<
 	RemindersLoadError,
@@ -46,15 +42,7 @@ export const remindersQuery = createRyotQuery<
 	{ cancelOnUnmount: true },
 );
 
-export const reminderReadinessQuery = createRyotHostQuery<
-	void,
-	{
-		readonly channels: ReminderReadinessResult;
-		readonly configuration: ReminderDeliveryConfiguration;
-	},
-	KernelHostServices,
-	RemindersLoadError
->(
+export const reminderReadinessQuery = defineKernelQuery(
 	({ client, hostServices }) =>
 		Effect.all(
 			{
@@ -65,7 +53,7 @@ export const reminderReadinessQuery = createRyotHostQuery<
 			},
 			{ concurrency: 2 },
 		).pipe(Effect.mapError((cause) => new RemindersLoadError({ cause }))),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
 export const reminderDeliveriesQuery = createRyotQuery<
@@ -91,13 +79,8 @@ export type ReminderCommand = {
 	};
 }["edit" | "create" | "cancel" | "remove"];
 
-export const reminderCommandMutation = createRyotHostMutation<
-	ReminderCommand,
-	ReminderCommandResult,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) => {
+export const reminderCommandMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<ReminderCommand>) => {
 		const api = hostServices.runtime.runSync(RemindersApi);
 		let command: Effect.Effect<ReminderCommandResult, AuthenticatedApiError>;
 		switch (input.action) {
@@ -116,5 +99,4 @@ export const reminderCommandMutation = createRyotHostMutation<
 		}
 		return command.pipe(Effect.tap(() => client.mutationCompleted.refresh));
 	},
-	{ hostServices: KernelHostServices },
 );

@@ -1,4 +1,3 @@
-import type { ContractSuccess } from "@ryot-io/contract/client";
 import { integrationWebhookUrl } from "@ryot-io/contract/modules/integrations/schemas";
 import type {
 	CreateIntegrationBody,
@@ -6,28 +5,28 @@ import type {
 } from "@ryot-io/contract/modules/integrations/schemas";
 import { IntegrationId } from "@ryot-io/contract/schema/brands";
 import { isEntitled } from "@ryot-io/contract/schema/entitlement";
-import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import { integrationImportRunsRecipe } from "@ryot-io/ryotql-recipes/import-runs";
-import type { ImportRunList } from "@ryot-io/ryotql-recipes/import-runs";
 import {
 	type IntegrationProvidersPage,
 	integrationProvidersRecipe,
 } from "@ryot-io/ryotql-recipes/integration-providers";
 import {
 	type IntegrationDetail,
-	type IntegrationList,
 	integrationRecipe,
 	integrationsRecipe,
 } from "@ryot-io/ryotql-recipes/integrations";
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
 import { IntegrationsApi } from "#/api/integrations";
 import { PublicApi } from "#/api/public";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 import { loadEntitlements } from "#/modules/entitlements/service";
 
 const INTEGRATIONS_PAGE_SIZE = 20;
@@ -134,55 +133,37 @@ export const getIntegration = Effect.fnUntraced(function* (
 	return yield* service.loadIntegration(client, serverUrl, integrationId);
 });
 
-export const integrationsQuery = createRyotHostQuery<
-	string | undefined,
-	IntegrationList,
-	KernelHostServices,
-	IntegrationsLoadError
->(
-	({ input, client, hostServices }) =>
+export const integrationsQuery = defineKernelQuery(
+	({ input, client, hostServices }: KernelOperationContext<string | undefined>) =>
 		hostServices.runtime.runSync(IntegrationsService).loadIntegrations(client, input),
-	{ hostServices: KernelHostServices },
 );
 
-export const integrationRunsQuery = createRyotHostQuery<
-	{ readonly integrationId: string; readonly after: string | undefined },
-	ImportRunList,
-	KernelHostServices,
-	IntegrationsLoadError
->(
-	({ input, client, hostServices }) =>
-		hostServices.runtime.runSync(IntegrationsService).loadRuns(client, input),
-	{ hostServices: KernelHostServices },
+export const integrationRunsQuery = defineKernelQuery(
+	({
+		input,
+		client,
+		hostServices,
+	}: KernelOperationContext<{
+		readonly integrationId: string;
+		readonly after: string | undefined;
+	}>) => hostServices.runtime.runSync(IntegrationsService).loadRuns(client, input),
 );
 
-export const integrationProvidersQuery = createRyotHostQuery<
-	void,
-	readonly IntegrationProviderItem[],
-	KernelHostServices,
-	IntegrationsLoadError
->(
-	({ client, hostServices }) =>
-		hostServices.runtime
-			.runSync(IntegrationsService)
-			.loadProviders(client, hostServices.scope.serverUrl)
-			.pipe(
-				Effect.mapError((cause) =>
-					cause instanceof IntegrationsLoadError
-						? cause
-						: new IntegrationsLoadError({ cause, stage: "list" }),
-				),
+export const integrationProvidersQuery = defineKernelQuery(({ client, hostServices }) =>
+	hostServices.runtime
+		.runSync(IntegrationsService)
+		.loadProviders(client, hostServices.scope.serverUrl)
+		.pipe(
+			Effect.mapError((cause) =>
+				cause instanceof IntegrationsLoadError
+					? cause
+					: new IntegrationsLoadError({ cause, stage: "list" }),
 			),
-	{ hostServices: KernelHostServices },
+		),
 );
 
-export const integrationDetailQuery = createRyotHostQuery<
-	string,
-	undefined | IntegrationClientDetail,
-	KernelHostServices,
-	IntegrationsLoadError
->(
-	({ input, client, hostServices }) =>
+export const integrationDetailQuery = defineKernelQuery(
+	({ input, client, hostServices }: KernelOperationContext<string>) =>
 		hostServices.runtime
 			.runSync(IntegrationsService)
 			.loadIntegration(client, hostServices.scope.serverUrl, input)
@@ -195,44 +176,29 @@ export const integrationDetailQuery = createRyotHostQuery<
 							: new IntegrationsLoadError({ cause, stage: "list" }),
 				}),
 			),
-	{ hostServices: KernelHostServices },
 );
 
-export const syncIntegrationsMutation = createRyotHostMutation<
-	void,
-	ContractSuccess<"integrations", "sync">,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ client, hostServices }) =>
-		hostServices.runtime
-			.runSync(IntegrationsApi)
-			.sync(hostServices.scope)
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
+export const syncIntegrationsMutation = defineKernelMutation(({ client, hostServices }) =>
+	hostServices.runtime
+		.runSync(IntegrationsApi)
+		.sync(hostServices.scope)
+		.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
-export const createIntegrationMutation = createRyotHostMutation<
-	CreateIntegrationBody,
-	ContractSuccess<"integrations", "create">,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const createIntegrationMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<CreateIntegrationBody>) =>
 		hostServices.runtime
 			.runSync(IntegrationsApi)
 			.create(hostServices.scope, { payload: input })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
-export const updateIntegrationMutation = createRyotHostMutation<
-	{ readonly id: string; readonly payload: UpdateIntegrationBody },
-	ContractSuccess<"integrations", "update">,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const updateIntegrationMutation = defineKernelMutation(
+	({
+		input,
+		client,
+		hostServices,
+	}: KernelOperationContext<{ readonly id: string; readonly payload: UpdateIntegrationBody }>) =>
 		hostServices.runtime
 			.runSync(IntegrationsApi)
 			.update(hostServices.scope, {
@@ -240,19 +206,12 @@ export const updateIntegrationMutation = createRyotHostMutation<
 				params: { integrationId: IntegrationId.make(input.id) },
 			})
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
-export const deleteIntegrationMutation = createRyotHostMutation<
-	string,
-	ContractSuccess<"integrations", "delete">,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const deleteIntegrationMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<string>) =>
 		hostServices.runtime
 			.runSync(IntegrationsApi)
 			.delete(hostServices.scope, { params: { integrationId: IntegrationId.make(input) } })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );

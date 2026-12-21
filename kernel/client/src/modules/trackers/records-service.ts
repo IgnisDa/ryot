@@ -4,12 +4,14 @@ import type {
 	TrackerResult,
 	TrackerWrite,
 } from "@ryot-io/contract/modules/applications/trackers";
-import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "effect";
 
 import { ApplicationsApi } from "#/api/applications";
-import type { AuthenticatedApiError } from "#/api/authenticated";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 
 import { keepTrackerDraft, readTrackerDrafts, type TrackerDraft } from "./records-storage";
 
@@ -20,29 +22,18 @@ export type TrackerRecordItem = TrackerPageData["items"][number];
 export type TrackerRecordEntry = TrackerPageData["entries"][number];
 export type TrackerPageInput = ContractRequest<"applications", "trackerPage">["query"];
 
-export const trackerPageQuery = createRyotHostQuery<
-	TrackerPageInput,
-	TrackerPageData,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, hostServices }) =>
+export const trackerPageQuery = defineKernelQuery(
+	({ input, hostServices }: KernelOperationContext<TrackerPageInput>) =>
 		hostServices.runtime.runSync(ApplicationsApi).trackerPage(hostServices.scope, { query: input }),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
-export const writeTrackerMutation = createRyotHostMutation<
-	TrackerWriteInput,
-	TrackerWriteResult,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const writeTrackerMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<TrackerWriteInput>) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.writeTracker(hostServices.scope, { payload: input })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
 export const trackerPageParam: number | undefined = undefined;
@@ -67,30 +58,22 @@ const bestEffort = <A>(fallback: A, evaluate: (storage: Storage) => A) => {
 	}
 };
 
-export const trackerDraftsQuery = createRyotHostQuery<
-	string,
-	readonly TrackerDraft[],
-	KernelHostServices,
-	never
->(
-	({ input, hostServices }) =>
+export const trackerDraftsQuery = defineKernelQuery(
+	({ input, hostServices }: KernelOperationContext<string>) =>
 		Effect.sync(() =>
 			bestEffort([], (storage) => readTrackerDrafts(storage, hostServices.scope, input)),
 		),
-	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+	{ cancelOnUnmount: true },
 );
 
-export const keepTrackerDraftMutation = createRyotHostMutation<
-	{ readonly entryId: string; readonly draft: null | TrackerDraft },
-	boolean,
-	KernelHostServices,
-	never
->(
-	({ input, hostServices }) =>
+export const keepTrackerDraftMutation = defineKernelMutation(
+	({
+		input,
+		hostServices,
+	}: KernelOperationContext<{ readonly entryId: string; readonly draft: null | TrackerDraft }>) =>
 		Effect.sync(() =>
 			bestEffort(false, (storage) =>
 				keepTrackerDraft(storage, hostServices.scope, input.entryId, input.draft),
 			),
 		),
-	{ hostServices: KernelHostServices },
 );

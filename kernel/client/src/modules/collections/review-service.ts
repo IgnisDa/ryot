@@ -7,7 +7,7 @@ import {
 import type { EventWritePrecondition } from "@ryot-io/contract/modules/events/schemas";
 import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
 import type { EntityId, EventId } from "@ryot-io/contract/schema/brands";
-import { createRyotHostMutation, createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import type { Recipe } from "@ryot-io/ryotql";
 import {
 	collectionReviewsRecipe,
@@ -15,9 +15,8 @@ import {
 } from "@ryot-io/ryotql-recipes/collection-reviews";
 import { Effect, Schema } from "effect";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
 import { EventsApi } from "#/api/events";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
 
 export type CollectionReview = CollectionReviewsResult["items"][number];
 type ReviewCommand =
@@ -60,13 +59,11 @@ const reviewPrecondition = (review: CollectionReview): EventWritePrecondition =>
 	};
 };
 
-export const collectionReviewMutation = createRyotHostMutation<
-	{ readonly onSaved: () => void; readonly command: ReviewCommand },
-	void,
-	KernelHostServices,
-	ReviewNotSaved | AuthenticatedApiError
->(
-	({ input, hostServices }) =>
+export const collectionReviewMutation = defineKernelMutation(
+	({
+		input,
+		hostServices,
+	}: KernelOperationContext<{ readonly onSaved: () => void; readonly command: ReviewCommand }>) =>
 		Effect.gen(function* () {
 			const api = hostServices.runtime.runSync(EventsApi);
 			const command = input.command;
@@ -99,5 +96,4 @@ export const collectionReviewMutation = createRyotHostMutation<
 			}
 			return input.onSaved();
 		}),
-	{ hostServices: KernelHostServices },
 );

@@ -1,17 +1,11 @@
 import type { ContractRequest } from "@ryot-io/contract/client";
 import { ImportRunId } from "@ryot-io/contract/schema/brands";
 import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
-import {
-	createRyotHostMutation,
-	createRyotHostQuery,
-	createRyotQuery,
-} from "@ryot-io/plugin-client-sdk/react";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import type { Recipe } from "@ryot-io/ryotql";
 import {
 	type ImportIssuesPage,
 	importIssuesRecipe,
-	type ImportRunDetail,
-	type ImportRunList,
 	importRunRecipe,
 	manualImportRunsRecipe,
 } from "@ryot-io/ryotql-recipes/import-runs";
@@ -22,10 +16,13 @@ import {
 import { type PaginationError, readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
 import { ImportsApi } from "#/api/imports";
 import type { KernelRyotClient } from "#/api/ryot-client";
-import { KernelHostServices } from "#/host-services";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+} from "#/host-services";
 
 const IMPORT_RUNS_PAGE_SIZE = 20;
 
@@ -85,26 +82,19 @@ export class ImportsService extends Context.Service<ImportsService>()(
 	static readonly layer = Layer.effect(this, this.make);
 }
 
-export const importRunsQuery = createRyotHostQuery<
-	string | undefined,
-	ImportRunList,
-	KernelHostServices,
-	ImportsLoadError
->(
-	({ input, client, hostServices }) =>
+export const importRunsQuery = defineKernelQuery(
+	({ input, client, hostServices }: KernelOperationContext<string | undefined>) =>
 		hostServices.runtime.runSync(ImportsService).loadRuns(client, input),
-	{ hostServices: KernelHostServices },
 );
 
-export const importRunQuery = createRyotHostQuery<
-	Recipe.Arguments<typeof importRunRecipe> & { readonly after?: string; readonly limit?: number },
-	ImportRunDetail,
-	KernelHostServices,
-	ImportsLoadError
->(
-	({ input, client, hostServices }) =>
-		hostServices.runtime.runSync(ImportsService).loadRun(client, input),
-	{ hostServices: KernelHostServices },
+export const importRunQuery = defineKernelQuery(
+	({
+		input,
+		client,
+		hostServices,
+	}: KernelOperationContext<
+		Recipe.Arguments<typeof importRunRecipe> & { readonly after?: string; readonly limit?: number }
+	>) => hostServices.runtime.runSync(ImportsService).loadRun(client, input),
 );
 
 export const importSourcesQuery = createRyotQuery<
@@ -128,44 +118,26 @@ export type ImportSourceItem = Omit<ImportSourcesPage["items"][number], "id" | "
 
 type CreateRunPayload = ContractRequest<"imports", "createRun">["payload"];
 
-export const createImportRunMutation = createRyotHostMutation<
-	CreateRunPayload,
-	unknown,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const createImportRunMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<CreateRunPayload>) =>
 		hostServices.runtime
 			.runSync(ImportsApi)
 			.createRun(hostServices.scope, { payload: input })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
-export const deleteImportRunMutation = createRyotHostMutation<
-	string,
-	unknown,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const deleteImportRunMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<string>) =>
 		hostServices.runtime
 			.runSync(ImportsApi)
 			.deleteRun(hostServices.scope, { params: { runId: ImportRunId.make(input) } })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
-export const cancelImportRunMutation = createRyotHostMutation<
-	string,
-	unknown,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const cancelImportRunMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<string>) =>
 		hostServices.runtime
 			.runSync(ImportsApi)
 			.cancelRun(hostServices.scope, { params: { runId: ImportRunId.make(input) } })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );

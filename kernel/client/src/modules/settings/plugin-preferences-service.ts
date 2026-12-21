@@ -1,6 +1,6 @@
 import type { ContractRequest } from "@ryot-io/contract/client";
 import { RyotClientError } from "@ryot-io/plugin-client-sdk";
-import { createRyotHostMutation, createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	type PluginUserSettingsPage,
 	pluginUserSettingsRecipe,
@@ -8,10 +8,9 @@ import {
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Effect } from "effect";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
 import { PluginsApi } from "#/api/plugins";
 import type { KernelRyotClient } from "#/api/ryot-client";
-import { KernelHostServices } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
 
 const PLUGIN_USER_SETTINGS_PAGE_SIZE = 100;
 
@@ -48,13 +47,8 @@ export const pluginUserSettingQuery = createRyotQuery<
 	),
 );
 
-export const savePluginUserSettingsMutation = createRyotHostMutation<
-	SavePluginUserSettingsInput,
-	void,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const savePluginUserSettingsMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<SavePluginUserSettingsInput>) =>
 		hostServices.runtime
 			.runSync(PluginsApi)
 			.saveUserSettings(hostServices.scope, {
@@ -62,19 +56,12 @@ export const savePluginUserSettingsMutation = createRyotHostMutation<
 				params: { installationId: input.installationId },
 			})
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
 
-export const resetPluginUserSettingsMutation = createRyotHostMutation<
-	string,
-	void,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) =>
+export const resetPluginUserSettingsMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<string>) =>
 		hostServices.runtime
 			.runSync(PluginsApi)
 			.resetUserSettings(hostServices.scope, { params: { installationId: input } })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
-	{ hostServices: KernelHostServices },
 );
