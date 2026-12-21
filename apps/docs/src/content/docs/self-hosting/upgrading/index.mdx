@@ -72,7 +72,7 @@ upgrade needs a few extra steps. Read this whole section before you start.
 
 ### At a glance
 
-1. Upgrade to `v10.6.6` and make a full backup.
+1. Upgrade to `v10.6.7` and make a full backup.
 2. Change the image to `v11`, add a storage volume (or keep your S3 settings), and check
    `FRONTEND_URL` and `SERVER_ADMIN_ACCESS_TOKEN`.
 3. Rename the environment variables that changed and delete the ones that were removed.
@@ -92,14 +92,14 @@ upgrade needs a few extra steps. Read this whole section before you start.
 
 <Steps>
 
-1. Upgrade the server to `v10.6.6` so that all `v10` database changes are applied. In your
+1. Upgrade the server to `v10.6.7` so that all `v10` database changes are applied. In your
    Docker Compose file, set:
 
    ```yaml title="docker-compose.yml"
-   image: ignisda/ryot:v10.6.6
+   image: ignisda/ryot:v10.6.7
    ```
 
-   If you currently use the `latest` tag, switch to `v10.6.6` now so that you do not move to `v11`
+   If you currently use the `latest` tag, switch to `v10.6.7` now so that you do not move to `v11`
    before you are ready.
 
 2. Back up your database. Follow the
