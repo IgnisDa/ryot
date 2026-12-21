@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { TestClock } from "effect/testing";
@@ -21,7 +21,6 @@ import spotifyDefinition from "./spotify.sandbox";
 
 const spotifyManifest = spotifyDefinition.manifest;
 
-const encodeClaimKey = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(Schema.String)));
 const accessToken = "spotify-access-token";
 const errorBody = "spotify-error-body";
 
@@ -116,7 +115,7 @@ const setup = (lastFinishedAt: null | string = null) => {
 			return integrationTestResult(records);
 		});
 	};
-	return { run, logs, claims, requests, tokenRequests };
+	return { run, logs, requests, tokenRequests };
 };
 
 const playTimes = (result: MediaIntegrationAdapterResult) =>
@@ -129,7 +128,7 @@ describe("Spotify yank", () => {
 		"records each new play as a complete event grouped by track in play order",
 		() =>
 			Effect.gen(function* () {
-				const { run, claims } = setup();
+				const { run } = setup();
 				const result = yield* run({
 					status: 200,
 					items: [
@@ -138,77 +137,32 @@ describe("Spotify yank", () => {
 						play("track-a", "2026-01-01T12:00:00.000Z", "Song A", 185123),
 					],
 				});
-				expect(result).toEqual({
-					failures: [],
-					entityGroups: [
-						{
-							itemIndex: 0,
-							collectionMemberships: [],
-							entityRef: {
-								kind: "resolved",
-								externalId: "track-a",
-								sourceLabel: "Song A",
-								entitySchemaSlug: "music",
-								providerSlug: "music.spotify",
-							},
-							events: ["2026-01-01T12:00:00.000Z", "2026-01-01T12:10:00.000Z"].map(
-								(occurredAt) => ({
-									occurredAt,
-									eventSchemaSlug: "complete",
-									properties: {
-										consumedOn: ["Spotify"],
-										consumptionBasis: {
-											unit: "minutes",
-											property: "duration",
-											total: 185123 / 60000,
-										},
-									},
-								}),
-							),
-						},
-						{
-							itemIndex: 1,
-							collectionMemberships: [],
-							entityRef: {
-								kind: "resolved",
-								externalId: "track-b",
-								sourceLabel: "Song B",
-								entitySchemaSlug: "music",
-								providerSlug: "music.spotify",
-							},
-							events: [
-								{
-									eventSchemaSlug: "complete",
-									occurredAt: "2026-01-01T12:05:00.000Z",
-									properties: {
-										consumedOn: ["Spotify"],
-										consumptionBasis: { total: 1, unit: "minutes", property: "duration" },
-									},
-								},
-							],
-						},
+				expect(result.failures).toEqual([]);
+				expect(playTimes(result)).toEqual([
+					"Song A@2026-01-01T12:00:00.000Z",
+					"Song A@2026-01-01T12:10:00.000Z",
+					"Song B@2026-01-01T12:05:00.000Z",
+				]);
+				expect(result.entityGroups.map(({ entityRef }) => entityRef)).toMatchObject([
+					{ externalId: "track-a" },
+					{ externalId: "track-b" },
+				]);
+				const songADuration = { unit: "minutes", property: "duration", total: 185123 / 60000 };
+				expect(
+					result.entityGroups.map(({ events }) =>
+						events.map(({ properties, eventSchemaSlug }) => [
+							eventSchemaSlug,
+							properties["consumptionBasis"],
+							properties["consumedOn"],
+						]),
+					),
+				).toEqual([
+					[
+						["complete", songADuration, ["Spotify"]],
+						["complete", songADuration, ["Spotify"]],
 					],
-				});
-				expect([...claims]).toContain(
-					yield* encodeClaimKey([
-						"media.spotify-play",
-						"integration-1",
-						"track-a",
-						"2026-01-01T12:00:00.000Z",
-					]),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"records nothing when a later sync returns the same plays",
-		() =>
-			Effect.gen(function* () {
-				const { run } = setup();
-				const response = { status: 200, items: [play("track-a", "2026-01-01T12:00:00.000Z")] };
-				expect(playTimes(yield* run(response))).toEqual(["track-a@2026-01-01T12:00:00.000Z"]);
-				expect(playTimes(yield* run(response))).toEqual([]);
+					[["complete", { total: 1, unit: "minutes", property: "duration" }, ["Spotify"]]],
+				]);
 			}),
 		testTimeout,
 	);

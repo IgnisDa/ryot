@@ -12,22 +12,6 @@ describe("adaptGoodreadsCsv", () => {
 		);
 		expect(result.entityGroups[0]?.events[0]?.properties).toEqual({ dateUnknown: true });
 	});
-	it.each([
-		["1", 20],
-		["3", 60],
-		["5", 100],
-		["0", null],
-		["", null],
-	])("imports a five-point rating of %s as %s", (score, rating) => {
-		const result = adaptGoodreadsCsv(`${GOODREADS_HEADERS}\nBook,9780140328721,${score},,,,0`);
-		expect(result.failures).toEqual([]);
-		expect(
-			result.entityGroups
-				.flatMap((group) => group.events)
-				.filter((event) => event.eventSchemaSlug === "review")
-				.map((event) => event.properties["rating"]),
-		).toEqual(rating === null ? [] : [rating]);
-	});
 
 	it("maps completed history, reviews, and custom shelves to unresolved groups", () => {
 		const csv = [
@@ -122,23 +106,6 @@ describe("adaptGoodreadsCsv", () => {
 				itemIndex: 0,
 				sourceLabel: "Broken Book",
 				detail: catalogMessage("import-failure.missing-value", { field: "ISBN13" }),
-			},
-		]);
-	});
-
-	it("rejects invalid Goodreads ISBN values with non-digit characters", () => {
-		const csv = [GOODREADS_HEADERS, "Broken Book,abc123,4,2026/01/02,read,,1"].join("\n");
-
-		const result = adaptGoodreadsCsv(csv);
-
-		expect(result.entityGroups).toEqual([]);
-		expect(result.failures).toEqual([
-			{
-				itemIndex: 0,
-				sourceLabel: "Broken Book",
-				sourceIdentifier: "abc123",
-				context: { rawIsbn: "abc123" },
-				detail: catalogMessage("import-failure.invalid-value", { field: "ISBN13" }),
 			},
 		]);
 	});

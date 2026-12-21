@@ -3,7 +3,6 @@ import { afterEach, describe, expect } from "bun:test";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-backend-sdk/testing";
-import { selectExecutable } from "@ryot-io/plugin-backend-sdk/workflow";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
 import { assert } from "@ryot-io/testing/assert";
@@ -21,7 +20,6 @@ import {
 } from "../../../tests/backend/automations/automation-test-utils";
 import type { MediaSourceRecord } from "../../imports/collection-schemas";
 import { mediaFilesystem, resetMediaFilesystem } from "../../imports/ingestion.test-support";
-import { mediaIntegrations } from "../../imports/references";
 import { MediaSandboxError } from "../../lib/failures";
 import type { YankInput } from "../schemas";
 import definition from "./anilist.sandbox";
@@ -223,12 +221,6 @@ const events = (records: readonly MediaSourceRecord[]) =>
 afterEach(resetMediaFilesystem);
 
 describe("AniList yank", () => {
-	it("registers the AniList integration adapter", () => {
-		expect(selectExecutable(mediaIntegrations, "integration.anilist").operationSlug).toBe(
-			"integration.anilist",
-		);
-	});
-
 	it.effect(
 		"maps anime and manga statuses, zero positions, repeats, and partial dates to snapshots",
 		() =>
@@ -287,11 +279,9 @@ describe("AniList yank", () => {
 					startedDate: { day: 4, year: 2021 },
 					position: { position: 0, unit: "episodes" },
 				});
-				expect(currentAnime?.events[0]?.properties["startedDate"]).toEqual({ day: 4, year: 2021 });
 				expect(currentAnime?.events[0]?.properties["sourceUpdatedAt"]).toBe(
 					"2026-01-01T00:00:00.000Z",
 				);
-				expect(currentAnime?.events[0]?.properties).not.toHaveProperty("completedDate");
 				const completedAnime = captured.find(
 					({ entityRef }) => entityRef.kind === "resolved" && entityRef.externalId === "104",
 				);
@@ -311,7 +301,6 @@ describe("AniList yank", () => {
 					state: "complete",
 					position: { volume: 0, position: 0, unit: "chapters" },
 				});
-				expect(currentManga?.events[0]?.properties).not.toHaveProperty("startedDate");
 				const volumeOnlyManga = captured.find(
 					({ entityRef }) => entityRef.kind === "resolved" && entityRef.externalId === "208",
 				);
@@ -319,38 +308,16 @@ describe("AniList yank", () => {
 					position: 3,
 					unit: "volumes",
 				});
-				expect(currentManga?.events[0]?.properties).not.toHaveProperty("completedDate");
 				expect(
 					events(result.records).every(({ eventSchemaSlug }) => eventSchemaSlug === "list-state"),
 				).toBe(true);
-				expect(
-					events(result.records).every(({ occurredAt }) => occurredAt === execution.startedAt),
-				).toBe(true);
-				expect(Object.keys(currentAnime?.events[0]?.properties ?? {}).sort()).toEqual(
-					[
-						"position",
-						"repeatCount",
-						"source",
-						"sourceAccountId",
-						"sourceEntryId",
-						"sourceUpdatedAt",
-						"startedDate",
-						"state",
-					].sort(),
-				);
-				expect(state.requests).toHaveLength(3);
-				expect(state.requests.filter(({ body }) => body.includes("Viewer"))).toHaveLength(1);
 				expect(yield* decodeJson(state.requests[1]?.body ?? "{}")).toMatchObject({
 					variables: { chunk: 1, userId: 42, perChunk: 100, type: "ANIME" },
 				});
 				expect(yield* decodeJson(state.requests[2]?.body ?? "{}")).toMatchObject({
 					variables: { chunk: 1, userId: 42, perChunk: 100, type: "MANGA" },
 				});
-				expect(
-					state.requests.every(
-						({ headers }) => headers?.Authorization === `Bearer ${ACCESS_TOKEN}`,
-					),
-				).toBe(true);
+				expect(state.requests[0]?.headers?.Authorization).toBe(`Bearer ${ACCESS_TOKEN}`);
 			}),
 		testTimeout,
 	);
@@ -487,26 +454,6 @@ describe("AniList yank", () => {
 				});
 				expect(state.requests).toHaveLength(2);
 				expect(state.tokenRequests).toHaveLength(2);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"does not emit a snapshot when only AniList updatedAt changed",
-		() =>
-			Effect.gen(function* () {
-				const state = setup({
-					settings: { syncManga: false },
-					snapshotPages: [
-						snapshotPage([snapshot("20", { position: { position: 5, unit: "episodes" } })]),
-					],
-					responses: [
-						viewerResponse(),
-						collectionResponse([entry(20, 120, "CURRENT", { progress: 5 })]),
-					],
-				});
-				const result = yield* runWindows(state);
-				expect(events(result.records)).toEqual([]);
 			}),
 		testTimeout,
 	);

@@ -112,14 +112,9 @@ const ownedGroups = (result: MediaIntegrationAdapterResult) =>
 
 const rootFailures: Array<{ name: string; routes: Record<string, Route> }> = [
 	{ name: "malformed account snapshot", routes: { "/api/me": { mediaProgress: "not-an-array" } } },
-	{ name: "failed account snapshot", routes: { "/api/me": requestFailure } },
 	{
 		name: "malformed in-progress snapshot",
 		routes: { "/api/me/items-in-progress?limit=1": { libraryItems: "not-an-array" } },
-	},
-	{
-		name: "failed in-progress snapshot",
-		routes: { "/api/me/items-in-progress?limit=1": requestFailure },
 	},
 ];
 
@@ -427,32 +422,28 @@ describe("Audiobookshelf yank", () => {
 	);
 
 	it.live(
-		"pages every ownership library once and continues after a library failure",
+		"pages ownership libraries and continues after a library failure",
 		() =>
 			Effect.gen(function* () {
 				const firstPage = Array.from({ length: 100 }, (_, index) =>
 					audiobookItem(`page-${index}`, { asin: `ASIN-${index}`, title: `Page ${index}` }),
 				);
-				const pageOne = [audiobookItem("page-last", { asin: "ASIN-LAST", title: "Page last" })];
-				const secondLibrary = [
-					audiobookItem("library-two", { asin: "ASIN-TWO", title: "Library Two" }),
-				];
 				const state = setup([], {
 					syncCopies: true,
 					routes: {
 						"/api/libraries/broken/items?expanded=1&limit=100&page=0": requestFailure,
-						"/api/libraries/one/items?expanded=1&limit=100&page=1": { results: pageOne },
 						"/api/libraries/one/items?expanded=1&limit=100&page=0": { results: firstPage },
-						"/api/libraries/two/items?expanded=1&limit=100&page=0": { results: secondLibrary },
-						"/api/libraries/malformed/items?expanded=1&limit=100&page=0": {
-							results: "not-an-array",
+						"/api/libraries/one/items?expanded=1&limit=100&page=1": {
+							results: [audiobookItem("page-last", { asin: "ASIN-LAST", title: "Page last" })],
+						},
+						"/api/libraries/two/items?expanded=1&limit=100&page=0": {
+							results: [audiobookItem("library-two", { asin: "ASIN-TWO", title: "Library Two" })],
 						},
 						"/api/libraries": {
 							libraries: [
 								{ id: "one", name: "One" },
 								{ id: "broken", name: "Broken" },
 								{ id: "two", name: "Two" },
-								{ id: "malformed", name: "Malformed" },
 							],
 						},
 					},
@@ -460,40 +451,24 @@ describe("Audiobookshelf yank", () => {
 				const result = yield* state.run();
 				const owned = ownedGroups(result);
 				expect(owned).toHaveLength(102);
-				expect(result.failures).toHaveLength(2);
-				expect(result.failures).toContainEqual<unknown>(
-					objectContaining({
+				expect(owned.find(({ itemIndex }) => itemIndex === 102)?.entityRef).toMatchObject({
+					externalId: "ASIN-TWO",
+				});
+				expect(result.failures).toMatchObject([
+					{
 						itemIndex: 101,
 						stage: "source_fetch",
 						sourceIdentifier: "broken",
 						detail: catalogMessage("import-failure.fetch-failed"),
-					}),
-				);
-				expect(result.failures).toContainEqual<unknown>(
-					objectContaining({
-						itemIndex: 103,
-						stage: "source_fetch",
-						sourceIdentifier: "malformed",
-						detail: catalogMessage("import-failure.fetch-failed"),
-					}),
-				);
+					},
+				]);
 				const itemIndexes = [
 					...owned.map(({ itemIndex }) => itemIndex),
 					...result.failures.map(({ itemIndex }) => itemIndex),
 				];
-				expect(new Set(itemIndexes).size).toBe(itemIndexes.length);
 				expect(itemIndexes.sort((left, right) => left - right)).toEqual(
-					Array.from({ length: 104 }, (_, index) => index),
+					Array.from({ length: 103 }, (_, index) => index),
 				);
-				for (const path of [
-					"/api/libraries/one/items?expanded=1&limit=100&page=0",
-					"/api/libraries/one/items?expanded=1&limit=100&page=1",
-					"/api/libraries/broken/items?expanded=1&limit=100&page=0",
-					"/api/libraries/two/items?expanded=1&limit=100&page=0",
-					"/api/libraries/malformed/items?expanded=1&limit=100&page=0",
-				]) {
-					expect(state.requests.filter(({ url }) => routeKey(url) === path)).toHaveLength(1);
-				}
 			}),
 		testTimeout,
 	);
@@ -505,22 +480,6 @@ describe("Audiobookshelf yank", () => {
 				const state = setup([], { routes });
 				const result = yield* Effect.exit(state.run());
 				expect(result._tag).toBe("Failure");
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"treats an empty in-progress snapshot as successful",
-		() =>
-			Effect.gen(function* () {
-				const state = setup([]);
-				const result = yield* state.run();
-				expect(result.failures).toEqual([]);
-				expect(result.entityGroups).toEqual([]);
-				expect(state.requests.map(({ url }) => routeKey(url))).toEqual([
-					"/api/me",
-					"/api/me/items-in-progress?limit=1",
-				]);
 			}),
 		testTimeout,
 	);

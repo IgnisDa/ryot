@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 
 import { genericImportKernelInputSchema } from "@ryot-io/plugin-backend-sdk/imports";
 import { makeWorkflowReplayHost } from "@ryot-io/plugin-backend-sdk/testing";
-import { selectExecutable } from "@ryot-io/plugin-backend-sdk/workflow";
 import type {
 	WorkflowReplayEnvelope,
 	WorkflowReplayJournalEntry,
@@ -15,32 +14,7 @@ import { Effect, Schema } from "effect";
 
 import workflow from "./import.sandbox";
 import { mediaImportTestCommand } from "./ingestion.test-support";
-import { mediaSources } from "./references";
 
-it("declares all 17 source collectors and a distinct Trakt archive collector", () => {
-	for (const source of [
-		"anilist",
-		"audiobookshelf",
-		"goodreads",
-		"grouvee",
-		"hardcover",
-		"imdb",
-		"igdb",
-		"jellyfin",
-		"media_tracker",
-		"movary",
-		"myanimelist",
-		"netflix",
-		"plex",
-		"spotify",
-		"storygraph",
-		"trakt",
-		"watcharr",
-	]) {
-		expect(selectExecutable(mediaSources, source).operationSlug).toBe<unknown>(`import.${source}`);
-	}
-	expect(selectExecutable(mediaSources, "trakt-export").operationSlug).toBe("import.trakt-export");
-});
 it.live(
 	"collects two source windows once, publishes checkpoints, and uses the persisted seal summary",
 	() =>

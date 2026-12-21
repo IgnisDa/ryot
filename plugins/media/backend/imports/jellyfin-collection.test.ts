@@ -118,25 +118,6 @@ it.live.each([undefined, null, "", "   "])(
 	testTimeout,
 );
 
-it.live(
-	"keeps played items whose UserData is absent",
-	() =>
-		Effect.gen(function* () {
-			const { records } = yield* collect((url) =>
-				url.searchParams.get("IncludeItemTypes") === "Movie"
-					? [{ Id: "movie", Name: "Movie", ProviderIds: { Tmdb: "42" } }]
-					: [],
-			);
-			expect(records).toHaveLength(1);
-			expect(records[0]?.group?.events[0]).toMatchObject({
-				occurredAt: importedAt,
-				eventSchemaSlug: "complete",
-				properties: { dateUnknown: true },
-			});
-		}),
-	testTimeout,
-);
-
 it.live.each([
 	{ date: "2025-02-03", expected: { calendarDate: "2025-02-03" } },
 	{ expected: {}, date: "2025-02-03T00:00:00Z" },

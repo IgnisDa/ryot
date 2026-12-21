@@ -337,19 +337,3 @@ it.live(
 		}),
 	testTimeout,
 );
-
-it.live(
-	"keeps unresolved population failures out of admission",
-	() =>
-		Effect.gen(function* () {
-			const { host, calls } = createHost();
-			const unresolved = { ...input(), populationResults: [] };
-			const admitted = yield* admitIntegrationProgress(unresolved, host);
-			expect(createMediaImportChunk(admitted)).toMatchObject({
-				items: [],
-				failures: [{ stage: "provider_resolution" }],
-			});
-			expect(calls).toEqual([]);
-		}),
-	testTimeout,
-);

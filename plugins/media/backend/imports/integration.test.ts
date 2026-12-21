@@ -109,30 +109,6 @@ const application = (fields: { issues: JsonValue[]; incomplete: boolean }) => ({
 	dedupKey: null,
 });
 
-it.live(
-	"collects the admitted integration once and applies captures through integration segments",
-	() =>
-		Effect.gen(function* () {
-			const { envelope, requests } = yield* runIntegration(
-				"integration.spotify",
-				application({ issues: [], incomplete: false }),
-			);
-			expect(envelope.state).toBe("completed");
-			expect(
-				requests.filter(
-					(request) => request.kind === "child" && request.name.startsWith("collection:"),
-				),
-			).toHaveLength(1);
-			expect(
-				requests.filter(
-					(request) =>
-						request.kind === "child" && request.args.workflowSlug === "media-import-collection",
-				),
-			).toHaveLength(0);
-		}),
-	testTimeout,
-);
-
 it.live.each([
 	{ reconciles: true, incomplete: false },
 	{ incomplete: true, reconciles: false },

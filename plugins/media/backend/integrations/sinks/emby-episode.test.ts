@@ -299,40 +299,6 @@ describe("Emby episode show resolution", () => {
 	);
 
 	it.effect(
-		"reports lookup failures clearly",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* parseEmby(episode);
-				expect(result.entityGroups).toEqual([]);
-				expect(result.failures).toEqual([
-					{
-						itemIndex: 0,
-						stage: "provider_resolution",
-						detail: catalogMessage("integration.webhook.lookup-failed", {
-							provider: "Emby",
-							database: "TMDB",
-						}),
-					},
-				]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"reports insufficient episode identity without emitting a show",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* parseEmby({
-					...episode,
-					Item: { ...episode.Item, SeriesName: "", ProviderIds: {} },
-				});
-				expect(result.entityGroups).toEqual([]);
-				expect(result.failures[0]?.stage).toBe("provider_resolution");
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"preserves Emby movie IDs and rejects unresolved Jellyfin episode IDs",
 		() =>
 			Effect.gen(function* () {

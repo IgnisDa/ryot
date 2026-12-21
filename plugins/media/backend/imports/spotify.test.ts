@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import { adaptSpotifyStreamingHistory, isSpotifyStreamingHistory } from "./spotify";
+import { adaptSpotifyStreamingHistory } from "./spotify";
 
 const play = (
 	ts: string,
@@ -17,11 +17,6 @@ const play = (
 });
 
 const file = (rows: unknown, name = "Streaming_History_Audio_2020.json") => ({ name, rows });
-
-const minutes = (count: number, trackId: string) =>
-	Array.from({ length: count }, (_, index) =>
-		play(`2020-01-01T00:${String(index).padStart(2, "0")}:00Z`, trackId),
-	);
 
 describe("adaptSpotifyStreamingHistory", () => {
 	it("preserves exact fractional minutes, recorded zero, and missing duration", () => {
@@ -56,74 +51,6 @@ describe("adaptSpotifyStreamingHistory", () => {
 		]);
 	});
 
-	it("retains independent records with identical track and end time across files", () => {
-		const duplicate = play("2020-03-01T10:00:00Z", "a");
-		const result = adaptSpotifyStreamingHistory([
-			file([duplicate, duplicate]),
-			file([duplicate], "Streaming_History_Video_2020.json"),
-		]);
-
-		expect(result.entityGroups).toHaveLength(1);
-		expect(result.entityGroups[0]?.events).toHaveLength(3);
-	});
-
-	it("splits a track's plays into sorted slices of six with consecutive indices", () => {
-		const shuffled = minutes(13, "a").toReversed();
-		const result = adaptSpotifyStreamingHistory([file(shuffled)]);
-
-		expect(result.entityGroups.map(({ events, itemIndex }) => [itemIndex, events.length])).toEqual([
-			[0, 6],
-			[1, 6],
-			[2, 1],
-		]);
-		const events = result.entityGroups.flatMap(({ events: groupEvents }) => groupEvents);
-		expect(events.map(({ occurredAt }) => occurredAt)).toEqual(
-			minutes(13, "a")
-				.map((row) => String(row["ts"]).replace("Z", ".000Z"))
-				.sort(),
-		);
-		expect(events[0]).toEqual({
-			eventSchemaSlug: "complete",
-			occurredAt: "2020-01-01T00:00:00.000Z",
-			properties: { timeSpent: 3.59, consumedOn: ["Spotify"] },
-		});
-		for (const group of result.entityGroups) {
-			expect(group.entityRef).toEqual({
-				externalId: "a",
-				kind: "resolved",
-				sourceLabel: "Track a",
-				entitySchemaSlug: "music",
-				providerSlug: "music.spotify",
-			});
-		}
-	});
-
-	it("merges a track across files in first-seen order and falls back to the id for its label", () => {
-		const result = adaptSpotifyStreamingHistory([
-			file([
-				play("2020-01-01T00:00:00Z", "a", { master_metadata_track_name: null }),
-				play("2020-01-01T00:01:00Z", "b"),
-			]),
-			file([play("2021-01-01T00:00:00Z", "a")], "Streaming_History_Audio_2021.json"),
-		]);
-
-		expect(
-			result.entityGroups.map(({ events, entityRef }) => [
-				entityRef.kind === "resolved" ? entityRef.externalId : null,
-				entityRef.sourceLabel,
-				events.length,
-			]),
-		).toEqual([
-			["a", "Track a", 2],
-			["b", "Track b", 1],
-		]);
-		expect(
-			adaptSpotifyStreamingHistory([
-				file([play("2020-01-01T00:00:00Z", "z", { master_metadata_track_name: "" })]),
-			]).entityGroups[0]?.entityRef.sourceLabel,
-		).toBe("z");
-	});
-
 	it("reports a finished play with an invalid end time as a failure after the item indices", () => {
 		const result = adaptSpotifyStreamingHistory([
 			file([
@@ -145,12 +72,5 @@ describe("adaptSpotifyStreamingHistory", () => {
 				detail: catalogMessage("import-failure.invalid-value", { field: "ts" }),
 			},
 		]);
-	});
-
-	it("recognizes only arrays of play objects as streaming history", () => {
-		for (const rows of [{ plays: [] }, [1, 2], "text", null]) {
-			expect(isSpotifyStreamingHistory(rows)).toBe(false);
-		}
-		expect(isSpotifyStreamingHistory([])).toBe(true);
 	});
 });

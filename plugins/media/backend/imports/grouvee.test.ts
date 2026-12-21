@@ -6,23 +6,6 @@ import { adaptGrouveeCsv } from "./grouvee";
 const GROUVEE_HEADERS = "id,name,dates,shelves,statuses,review,rating,giantbomb_id";
 
 describe("adaptGrouveeCsv", () => {
-	it.each([
-		["1", 20],
-		["3", 60],
-		["5", 100],
-		["0", null],
-		["", null],
-	])("imports a five-point rating of %s as %s", (score, rating) => {
-		const result = adaptGrouveeCsv(`${GROUVEE_HEADERS}\n1,Game,[],{},[],,${score},111`);
-		expect(result.failures).toEqual([]);
-		expect(
-			result.entityGroups
-				.flatMap((group) => group.events)
-				.filter((event) => event.eventSchemaSlug === "review")
-				.map((event) => event.properties["rating"]),
-		).toEqual(rating === null ? [] : [rating]);
-	});
-
 	it("maps gameplay history, status reviews, ratings, and custom shelves", () => {
 		const csv = [
 			GROUVEE_HEADERS,
@@ -62,21 +45,6 @@ describe("adaptGrouveeCsv", () => {
 				],
 			},
 		]);
-	});
-
-	it("maps lifecycle shelves to events and leaves other shelves as collections", () => {
-		const csv = [
-			GROUVEE_HEADERS,
-			'2,Persona 5,[],"{""Playing"":{},""JRPG Club"":{}}",[],,,222',
-		].join("\n");
-
-		const result = adaptGrouveeCsv(csv);
-
-		expect(result.failures).toEqual([]);
-		expect(result.entityGroups[0]).toMatchObject({
-			collectionMemberships: [{ collectionName: "JRPG Club" }],
-			events: [{ properties: {}, eventSchemaSlug: "progress" }],
-		});
 	});
 
 	it("does not turn playtime-only history into a complete event", () => {

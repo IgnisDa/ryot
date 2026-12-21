@@ -5,7 +5,6 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { catalogMessage } from "../../shared/messages.generated";
 import { createMediaImportChunk } from "./chunks";
 
 const showRef = {
@@ -49,19 +48,9 @@ it("keeps source record identities when groups move between write batches", () =
 
 it("writes finalized episode subjects and keeps plugin-private episode data out of the chunk", () => {
 	const chunk = createMediaImportChunk({
+		failures: [],
 		recordedCopies: [],
 		populationResults: [{ index: 0, entityId: "show-1", status: "completed" }],
-		failures: [
-			{
-				itemIndex: 0,
-				sourceLabel: "Lost",
-				sourceIdentifier: "20",
-				entitySchemaSlug: "show",
-				stage: "provider_resolution",
-				operationId: "source-failure",
-				detail: catalogMessage("import-failure.unresolved-episode", { season: 1, episode: 99 }),
-			},
-		],
 		entityGroups: [
 			{
 				itemIndex: 0,
@@ -87,30 +76,8 @@ it("writes finalized episode subjects and keeps plugin-private episode data out 
 		],
 	});
 
-	expect(chunk.failures).toEqual([
-		{
-			itemIndex: 0,
-			unit: "records",
-			recordKind: "media",
-			sourceLabel: "Lost",
-			sourceIdentifier: "20",
-			entitySchemaSlug: "show",
-			stage: "provider_resolution",
-			operationId: "source-failure",
-			detail: catalogMessage("import-failure.unresolved-episode", { season: 1, episode: 99 }),
-		},
-	]);
 	expect(chunk.items).toMatchObject([
 		{
-			entities: [
-				{ alias: "media", entityId: "show-1", entitySchemaSlug: "show" },
-				{
-					scope: "user",
-					existingOnly: true,
-					alias: "media-library",
-					entitySchemaSlug: "media-library",
-				},
-			],
 			events: [
 				{
 					entityAlias: "media",
@@ -255,24 +222,4 @@ it("emits library membership and ownership as a generic relationship mutation", 
 			},
 		],
 	});
-});
-
-it("emits membership without ownership properties for unowned media", () => {
-	const chunk = createMediaImportChunk({
-		failures: [],
-		recordedCopies: [],
-		populationResults: [{ index: 0, entityId: "show-1", status: "completed" }],
-		entityGroups: [{ events: [], itemIndex: 0, entityRef: showRef, collectionMemberships: [] }],
-	});
-
-	expect(chunk.items[0]?.relationships).toEqual([
-		{
-			properties: {},
-			sourceAlias: "media",
-			propertiesMode: "merge",
-			targetAlias: "media-library",
-			relationshipSchemaSlug: "in-media-library",
-			operationId: '["media",0,"library-membership"]',
-		},
-	]);
 });

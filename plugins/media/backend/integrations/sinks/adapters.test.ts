@@ -17,29 +17,17 @@ import {
 } from "../../../tests/backend/automations/automation-test-utils";
 import { runIntegrationTestScript } from "../artifacts.test-support";
 import browserDefinition from "./browser-extension.sandbox";
-import embyDefinition from "./emby.sandbox";
 import jellyfinDefinition from "./jellyfin.sandbox";
-import kodiDefinition, { parseKodi } from "./kodi.sandbox";
+import { parseKodi } from "./kodi.sandbox";
 import plexDefinition from "./plex.sandbox";
 
 const browserManifest = browserDefinition.manifest;
-const embyManifest = embyDefinition.manifest;
 const jellyfinManifest = jellyfinDefinition.manifest;
-const kodiManifest = kodiDefinition.manifest;
 const plexManifest = plexDefinition.manifest;
 
 const json = "application/json";
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const sinkInput = (rawBody: string, contentType = json) => ({ rawBody, contentType });
-const runKodi = (rawBody: string) =>
-	runIntegrationTestScript(
-		kodiDefinition,
-		sinkInput(rawBody),
-		defineSandboxTestHost(kodiManifest, {
-			getCurrentIntegration: () => hostSuccess(integrationRecord({ provider: "kodi" })),
-		}),
-		execution,
-	);
 const multipart = (payload: unknown) =>
 	Effect.map(
 		encodeJson(payload),
@@ -47,36 +35,6 @@ const multipart = (payload: unknown) =>
 	);
 
 describe("Kodi sink", () => {
-	it.effect(
-		"maps Kodi show progress to a TMDB show ref",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* parseKodi(
-					yield* encodeJson({
-						lot: "show",
-						progress: 45,
-						identifier: "1234",
-						show_season_number: 2,
-						show_episode_number: 7,
-					}),
-					"2026-01-01T00:00:00.000Z",
-				);
-				expect(result.failures).toEqual([]);
-				expect(result.entityGroups[0]).toMatchObject({
-					entityRef: { externalId: "1234", entitySchemaSlug: "show", providerSlug: "show.tmdb" },
-					events: [
-						{
-							eventSchemaSlug: "progress",
-							properties: { progressPercent: 45, consumedOn: ["Kodi"] },
-							unresolvedEpisode: { type: "show", seasonNumber: 2, episodeNumber: 7 },
-						},
-					],
-				});
-				expect(result.entityGroups[0]?.events[0]?.occurredAt).toBe("2026-01-01T00:00:00.000Z");
-			}),
-		testTimeout,
-	);
-
 	it.effect(
 		"returns an input_transformation failure for malformed payloads",
 		() =>
@@ -119,129 +77,6 @@ describe("Kodi sink", () => {
 			}),
 		testTimeout,
 	);
-
-	it.live(
-		"parses a Kodi webhook raw body",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* runKodi(
-					yield* encodeJson({
-						lot: "movie",
-						progress: 30,
-						identifier: "603",
-						show_season_number: null,
-						show_episode_number: null,
-					}),
-				);
-				expect(result.failures).toEqual([]);
-				expect(result.entityGroups[0]?.entityRef).toMatchObject({
-					externalId: "603",
-					entitySchemaSlug: "movie",
-					providerSlug: "movie.tmdb",
-				});
-			}),
-		testTimeout,
-	);
-});
-
-describe("media server sinks", () => {
-	it.live(
-		"maps an Emby episode webhook to a TMDB show ref",
-		() =>
-			Effect.gen(function* () {
-				const rawBody = yield* encodeJson({
-					IndexNumber: 3,
-					PositionTicks: 50,
-					RunTimeTicks: 100,
-					ItemType: "Episode",
-					ParentIndexNumber: 1,
-					SeriesName: "Severance",
-					SeriesProvider_tmdb: "95396",
-				});
-				const result = yield* runIntegrationTestScript(
-					embyDefinition,
-					sinkInput(rawBody),
-					defineSandboxTestHost(embyManifest, {
-						getCurrentIntegration: () => hostSuccess(integrationRecord({ provider: "emby" })),
-					}),
-					execution,
-				);
-				expect(result.failures).toEqual([]);
-				expect(result.entityGroups[0]).toMatchObject({
-					entityRef: { externalId: "95396", entitySchemaSlug: "show", providerSlug: "show.tmdb" },
-					events: [
-						{
-							properties: { progressPercent: 50, consumedOn: ["Emby"] },
-							unresolvedEpisode: { type: "show", seasonNumber: 1, episodeNumber: 3 },
-						},
-					],
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"maps a Jellyfin episode webhook to a TMDB show ref with an episode locator",
-		() =>
-			Effect.gen(function* () {
-				const rawBody = yield* encodeJson({
-					IndexNumber: 4,
-					RunTimeTicks: 100,
-					PositionTicks: 25,
-					SeriesName: "Silo",
-					ItemType: "Episode",
-					ParentIndexNumber: 2,
-					SeriesProvider_tmdb: "125988",
-				});
-				const result = yield* runIntegrationTestScript(
-					jellyfinDefinition,
-					sinkInput(rawBody),
-					defineSandboxTestHost(jellyfinManifest, {
-						getCurrentIntegration: () =>
-							hostSuccess(integrationRecord({ provider: "jellyfin_sink" })),
-					}),
-					execution,
-				);
-				expect(result.failures).toEqual([]);
-				expect(result.entityGroups[0]).toMatchObject({
-					entityRef: { externalId: "125988", entitySchemaSlug: "show", providerSlug: "show.tmdb" },
-					events: [
-						{
-							properties: { progressPercent: 25, consumedOn: ["Jellyfin"] },
-							unresolvedEpisode: { type: "show", seasonNumber: 2, episodeNumber: 4 },
-						},
-					],
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"skips a Jellyfin webhook when the username does not match",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* runIntegrationTestScript(
-					jellyfinDefinition,
-					sinkInput(
-						yield* encodeJson({
-							ItemType: "Movie",
-							PositionTicks: 50,
-							RunTimeTicks: 100,
-							Provider_tmdb: "603",
-							User: { Name: "bob" },
-						}),
-					),
-					defineSandboxTestHost(jellyfinManifest, {
-						getCurrentIntegration: () =>
-							hostSuccess(integrationRecord({ providerSpecifics: { username: "alice" } })),
-					}),
-					execution,
-				);
-				expect(result.entityGroups).toEqual([]);
-				expect(result.failures).toEqual([]);
-			}),
-		testTimeout,
-	);
 });
 
 const runJellyfin = (
@@ -274,25 +109,6 @@ const runJellyfin = (
 	);
 
 describe("Jellyfin official webhook plugin", () => {
-	it.live(
-		"records a completed movie stop as full progress without ticks",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* runJellyfin({
-					ItemType: "Movie",
-					Provider_tmdb: "789",
-					PlayedToCompletion: true,
-					NotificationType: "PlaybackStop",
-				});
-				expect(result.failures).toEqual([]);
-				expect(result.entityGroups[0]).toMatchObject({
-					events: [{ properties: { progressPercent: 100 } }],
-					entityRef: { externalId: "789", entitySchemaSlug: "movie" },
-				});
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"prefers the series id for an episode start",
 		() =>

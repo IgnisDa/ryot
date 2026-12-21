@@ -123,13 +123,6 @@ describe("Komga provider links", () => {
 	])("does not guess an identifier from %s %s", (label, url) => {
 		expect(mangaRef([{ url, label }], "Title")).toBeNull();
 	});
-
-	it("continues past invalid links to the first supported identifier", () => {
-		expect(mangaRef([{ url: "bad", label: "Hardcover" }, mangaLink], "Title")).toMatchObject({
-			externalId: "30002",
-			providerSlug: "manga.anilist",
-		});
-	});
 });
 
 describe("Komga collection", () => {

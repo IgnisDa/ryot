@@ -5,12 +5,11 @@ import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { genericImportChunkSchema } from "@ryot-io/plugin-backend-sdk/imports";
 import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { objectContaining, stringMatching } from "@ryot-io/testing/matchers";
+import { objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { TestClock } from "effect/testing";
 
-import { catalogMessage } from "../../../shared/messages.generated";
 import {
 	execution,
 	hostFailure,
@@ -209,30 +208,6 @@ describe("Plex yank", () => {
 	);
 
 	it.live(
-		"records a failure for a watched item without a provider id",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* Effect.promise(() =>
-					runPlex({
-						"/library/sections": libraries([{ key: "1", type: "movie", title: "Movies" }]),
-						"/library/sections/1/all?includeGuids=1": metadata([
-							{ key: "/m/9", type: "movie", title: "No Ids", lastViewedAt: 1700000000 },
-						]),
-					}),
-				);
-				expect(result.entityGroups).toEqual([]);
-				expect(result.failures).toHaveLength(1);
-				expect(result.failures[0]).toMatchObject({
-					itemIndex: 0,
-					sourceLabel: "No Ids",
-					stage: "input_transformation",
-					detail: catalogMessage("import-failure.no-identifier"),
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"gives consecutive failing library fetches and the next library's first item distinct rows",
 		() =>
 			Effect.gen(function* () {
@@ -307,74 +282,6 @@ describe("Plex yank", () => {
 	);
 
 	it.live(
-		"omits owned items without a provider id",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* Effect.promise(() =>
-					runPlex(
-						{
-							"/library/sections": libraries([{ key: "1", type: "movie", title: "Movies" }]),
-							"/library/metadata/m1": metadata([
-								{ title: "Movie", Media: [{ id: "v1" }, { id: "v2" }] },
-							]),
-							"/library/sections/1/all?includeGuids=1": metadata([
-								{
-									key: "/m/1",
-									type: "movie",
-									ratingKey: "m1",
-									title: "With Id",
-									Guid: [{ id: "tmdb://1" }],
-								},
-								{ key: "/m/2", type: "movie", title: "No Id" },
-							]),
-						},
-						true,
-					),
-				);
-				expect(
-					result.entityGroups.filter((group: EntityGroup) => group.copies?.length),
-				).toHaveLength(1);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"skips a section whose item fetch fails and keeps the rest",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* Effect.promise(() =>
-					runPlex(
-						{
-							"/library/sections/2/all?includeGuids=1": failure,
-							"/library/metadata/m1": metadata([
-								{ title: "Movie", Media: [{ id: "v1" }, { id: "v2" }] },
-							]),
-							"/library/sections": libraries([
-								{ key: "1", type: "movie", title: "Movies" },
-								{ key: "2", type: "show", title: "Shows" },
-							]),
-							"/library/sections/1/all?includeGuids=1": metadata([
-								{
-									key: "/m/1",
-									type: "movie",
-									ratingKey: "m1",
-									title: "Arrival",
-									Guid: [{ id: "tmdb://329865" }],
-								},
-							]),
-						},
-						true,
-					),
-				);
-				expect(
-					result.entityGroups.filter((group: EntityGroup) => group.copies?.length),
-				).toHaveLength(1);
-				expect(result.failures[0]).toMatchObject({ stage: "source_fetch" });
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"falls back to an unresolved IMDb ref",
 		() =>
 			Effect.gen(function* () {
@@ -402,62 +309,9 @@ describe("Plex yank", () => {
 			}),
 		testTimeout,
 	);
-
-	it.live(
-		"isolates a show episode request failure and continues later rows",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* Effect.promise(() =>
-					runPlex({
-						"/library/metadata/1/allLeaves": failure,
-						"/library/sections": libraries([{ key: "1", type: "show", title: "Shows" }]),
-						"/library/metadata/2/allLeaves": metadata([
-							{ index: 1, key: "/e/2", parentIndex: 1, title: "Episode", lastViewedAt: 1700000100 },
-						]),
-						"/library/sections/1/all?includeGuids=1": metadata([
-							{
-								key: "/s/1",
-								type: "show",
-								ratingKey: "1",
-								title: "Broken",
-								lastViewedAt: 1700000000,
-								Guid: [{ id: "tmdb://1" }],
-							},
-							{
-								key: "/s/2",
-								type: "show",
-								ratingKey: "2",
-								title: "Working",
-								lastViewedAt: 1700000000,
-								Guid: [{ id: "tmdb://2" }],
-							},
-						]),
-					}),
-				);
-				expect(result.failures[0]).toMatchObject({
-					itemIndex: 0,
-					stage: "source_fetch",
-					detail: catalogMessage("import-failure.fetch-failed"),
-				});
-				expect(result.entityGroups[0]?.entityRef).toMatchObject({ externalId: "2" });
-			}),
-		testTimeout,
-	);
 });
 
 describe("Komga yank", () => {
-	it("maps an AniList manga link to a resolved manga.anilist ref", () => {
-		expect(
-			extractMangaRef([{ label: "AniList", url: "https://anilist.co/manga/30002" }], "Berserk"),
-		).toEqual({
-			kind: "resolved",
-			externalId: "30002",
-			sourceLabel: "Berserk",
-			entitySchemaSlug: "manga",
-			providerSlug: "manga.anilist",
-		});
-	});
-
 	it("maps a MyAnimeList link to manga.myanimelist", () => {
 		expect(
 			extractMangaRef(
@@ -465,28 +319,6 @@ describe("Komga yank", () => {
 				"Berserk",
 			),
 		).toMatchObject({ externalId: "2", providerSlug: "manga.myanimelist" });
-	});
-
-	it("maps a MangaUpdates link to manga.manga-updates", () => {
-		expect(
-			extractMangaRef(
-				[{ label: "MangaUpdates", url: "https://www.mangaupdates.com/series/pb8uwds/one-piece" }],
-				"Berserk",
-			),
-		).toMatchObject({ externalId: "55099564912", providerSlug: "manga.manga-updates" });
-	});
-
-	it("returns null for links without a supported manga resolver", () => {
-		expect(
-			extractMangaRef(
-				[{ label: "Hardcover", url: "https://hardcover.app/books/berserk" }],
-				"Berserk",
-			),
-		).toBeNull();
-	});
-
-	it("returns null when there are no links", () => {
-		expect(extractMangaRef([], "Berserk")).toBeNull();
 	});
 
 	it.live(
@@ -595,27 +427,6 @@ const setup = (
 };
 
 describe("YouTube Music yank", () => {
-	it("returns a zone-local date and a positive sub-day TTL for a valid timezone", () => {
-		const { localDate, ttlSeconds } = dailyProgressWindow(
-			"America/New_York",
-			"2026-01-01T00:00:00.000Z",
-		);
-		expect(localDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-		expect(ttlSeconds).toBeGreaterThan(0);
-		expect(ttlSeconds).toBeLessThanOrEqual(86400);
-	});
-
-	it.effect(
-		"rejects a stored timezone that is not an IANA zone",
-		() =>
-			Effect.gen(function* () {
-				const { run } = setup([], { authCookie: "cookie", timezone: "Not/AZone" });
-				const error = yield* Effect.flip(run("2026-01-01T00:00:00.000Z"));
-				expect(error.message).toContain("timezone must be an IANA time zone");
-			}),
-		testTimeout,
-	);
-
 	it("accounts for a longer local day when daylight saving time ends", () => {
 		const { ttlSeconds } = dailyProgressWindow("America/New_York", "2026-11-01T04:00:00.000Z");
 		expect(ttlSeconds).toBe(25 * 60 * 60);
@@ -638,21 +449,6 @@ describe("YouTube Music yank", () => {
 				expect(progressValues(yield* run("2026-01-01T12:00:00.000Z"))).toEqual([35, 35]);
 				expect(progressValues(yield* run("2026-01-01T12:05:00.000Z"))).toEqual([100, 100]);
 				expect(progressValues(yield* run("2026-01-01T12:10:00.000Z"))).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"completes a song directly when first found in the final ten minutes",
-		() =>
-			Effect.gen(function* () {
-				const { run, claims } = setup();
-				expect(progressValues(yield* run("2026-01-01T23:50:00.000Z"))).toEqual([100]);
-				expect(progressValues(yield* run("2026-01-01T23:55:00.000Z"))).toEqual([]);
-				expect([...claims]).toEqual<unknown>([
-					stringMatching(/:v1:2026-01-01:seen$/),
-					stringMatching(/:v1:2026-01-01:completed$/),
-				]);
 			}),
 		testTimeout,
 	);

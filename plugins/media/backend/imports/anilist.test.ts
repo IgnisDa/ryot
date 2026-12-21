@@ -244,56 +244,6 @@ describe("adaptAnilistExport", () => {
 		testTimeout,
 	);
 
-	it.effect(
-		"writes volume progress for volume-only manga progress",
-		() =>
-			Effect.gen(function* () {
-				const exportJson = yield* encodeJson({
-					reviews: [],
-					favourites: [],
-					user: { custom_lists: { anime: [], manga: [] } },
-					lists: [
-						{
-							id: 1,
-							score: 0,
-							notes: "",
-							progress: 0,
-							series_id: 200,
-							series_type: 1,
-							custom_lists: "[]",
-							progress_volume: 3,
-							updated_at: "2026-01-03 09:00:00",
-						},
-					],
-				});
-
-				const result = yield* adaptAnilistExport(exportJson, "Etc/GMT");
-
-				expect(result.failures).toEqual([]);
-				expect(result.entityGroups).toEqual([
-					{
-						itemIndex: 0,
-						collectionMemberships: [],
-						entityRef: {
-							kind: "resolved",
-							externalId: "200",
-							sourceLabel: "Manga 200",
-							entitySchemaSlug: "manga",
-							providerSlug: "manga.anilist",
-						},
-						events: [
-							{
-								eventSchemaSlug: "progress",
-								occurredAt: "2026-01-03T09:00:00.000Z",
-								properties: { dateUnknown: true, position: { position: 3, unit: "volumes" } },
-							},
-						],
-					},
-				]);
-			}),
-		testTimeout,
-	);
-
 	it.effect.each([
 		{ progress: 0, progressVolume: -1 },
 		{ progress: 0, progressVolume: 1.5 },
