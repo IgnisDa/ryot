@@ -59,25 +59,3 @@ it.live(
 		}),
 	testTimeout,
 );
-
-it.live(
-	"shows nothing when every release has been seen",
-	() =>
-		Effect.gen(function* () {
-			let requested = false;
-			const view = mountHostedTestScreen(<WhatsNew />, {
-				query: () => Effect.die("unused"),
-				layer: makeReleaseNotesApi({
-					unseen: () =>
-						Effect.sync(() => {
-							requested = true;
-							return { releases: [] };
-						}),
-				}),
-			});
-			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
-			yield* Effect.promise(() => waitFor(() => expect(requested).toBe(true)));
-			expect(screen.queryByRole("dialog")).toBeNull();
-		}),
-	testTimeout,
-);

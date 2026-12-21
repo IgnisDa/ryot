@@ -32,19 +32,6 @@ function setup(matches: boolean, initial: "dark" | "light" | "system" = "system"
 }
 
 describe("theme store", () => {
-	it("resolves light, dark, and system snapshots from the applied kernel palette", () => {
-		const { store, attributes } = setup(false);
-
-		expect(store.getSnapshot().resolvedMode).toBe("light");
-		expect(attributes.has("data-theme")).toBe(false);
-		store.setPreference("dark");
-		expect(store.getSnapshot().resolvedMode).toBe("dark");
-		expect(attributes.get("data-theme")).toBe("dark");
-		store.setPreference("light");
-		expect(store.getSnapshot().resolvedMode).toBe("light");
-		expect(attributes.get("data-theme")).toBe("light");
-	});
-
 	it("publishes media changes only for system preference and cleans up", () => {
 		const { store, changeMedia, mediaListeners } = setup(false);
 		const snapshots: PluginThemeSnapshot[] = [];

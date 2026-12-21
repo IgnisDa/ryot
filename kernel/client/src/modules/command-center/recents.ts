@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-export const RECENT_DESTINATION_LIMIT = 8;
+const RECENT_DESTINATION_LIMIT = 8;
 
 const RecentDestination = Schema.Struct({
 	icon: Schema.String,

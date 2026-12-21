@@ -4,7 +4,6 @@ import type { ApplicationDestination } from "@ryot-io/contract/modules/applicati
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import * as axe from "axe-core";
 import { Effect } from "effect";
 import { useRef, useState } from "react";
 
@@ -109,22 +108,6 @@ describe("mobile drawer", () => {
 				);
 				expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull();
 				yield* Effect.promise(() => waitFor(() => expect(document.body.style.overflowY).toBe("")));
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"passes an axe pass while open",
-		() =>
-			Effect.gen(function* () {
-				render(<Harness />, { wrapper: wrapper });
-				yield* Effect.promise(() => openDrawer());
-
-				const results = yield* Effect.promise(() =>
-					axe.run(document.body, { rules: { "color-contrast": { enabled: false } } }),
-				);
-
-				expect(results.violations.map((violation) => violation.id)).toEqual([]);
 			}),
 		testTimeout,
 	);

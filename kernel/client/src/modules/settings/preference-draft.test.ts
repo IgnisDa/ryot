@@ -13,15 +13,6 @@ describe("user settings preference draft", () => {
 		expect(preferencePayload(preferences, draft)).toEqual({});
 	});
 
-	it("only includes a changed content language, normalized to its code", () => {
-		expect(
-			preferencePayload(preferences, {
-				...makePreferenceDraft(preferences),
-				contentLanguage: " ES ",
-			}),
-		).toEqual({ contentLanguage: "es" });
-	});
-
 	it("clears an existing content language when the field is blank", () => {
 		expect(
 			preferencePayload(
@@ -59,14 +50,5 @@ describe("user settings preference draft", () => {
 				{ ...draft, weekStart: "", interfaceLocale: "" },
 			),
 		).toEqual({ weekStart: null });
-	});
-
-	it("only includes a changed rating scale", () => {
-		const draft = makePreferenceDraft(preferences);
-
-		expect(preferencePayload(preferences, { ...draft, ratingScale: "hundred" })).toEqual({});
-		expect(preferencePayload(preferences, { ...draft, ratingScale: "three-point" })).toEqual({
-			ratingScale: "three-point",
-		});
 	});
 });

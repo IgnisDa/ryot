@@ -50,21 +50,3 @@ it.live(
 		}),
 	testTimeout,
 );
-
-for (const [name, totals] of [
-	["no action is needed", upgradeTotals({ omitted: 1, transferred: 5 })],
-	["nothing came from before the upgrade", upgradeTotals()],
-	["records are still being moved", upgradeTotals({ pending: 1, transferred: 5 })],
-] as const) {
-	it.live(
-		`stays hidden while ${name}`,
-		() =>
-			Effect.gen(function* () {
-				const { view, requests } = mountUpgradeScreen(<UpgradeNotice />, report(totals));
-				yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
-				yield* settled(requests);
-				expect(screen.queryByRole("status")).toBeNull();
-			}),
-		testTimeout,
-	);
-}

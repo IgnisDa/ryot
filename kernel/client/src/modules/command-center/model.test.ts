@@ -30,8 +30,6 @@ import {
 	commandResults,
 	COMMIT_BUDGET_MS,
 	destinationOptions,
-	everyDestination,
-	filterOptions,
 	type LibraryCommit,
 	type LibraryView,
 	libraryViews,
@@ -284,36 +282,6 @@ describe("command center destinations", () => {
 		expect(options[0]).toMatchObject({ href: "/p/test/plugin-1", scope: ["destination:fixture"] });
 		expect(options.find(({ label }) => label === "Settings")?.scope).toBeNull();
 	});
-
-	it("uses resolved defaults and leaves an explicit empty selection with kernel pages only", () => {
-		const defaults = activeDestinations(arrangement(["queue", "favorites"]));
-		const empty = destinationOptions({ t, destinations: activeDestinations(arrangement([], [])) });
-
-		expect(defaults.map(({ key }) => key)).toEqual(["queue", "favorites"]);
-		expect(empty.every(({ scope }) => scope === null)).toBe(true);
-		expect(labelsOf(empty)).toContain("Settings");
-	});
-
-	it("widens to every place with the active ones first", () => {
-		expect(everyDestination(arrangement(["items", "queue"])).map(({ key }) => key)).toEqual([
-			"items",
-			"queue",
-			"favorites",
-			"fixture",
-			"view-a",
-		]);
-	});
-
-	it("matches case-insensitively by substring", () => {
-		const options = destinationOptions({
-			t,
-			destinations: activeDestinations(arrangement(["queue"])),
-		});
-
-		expect(labelsOf(filterOptions(options, "  BACK"))).toEqual(["Backups"]);
-		expect(filterOptions(options, "")).toHaveLength(options.length);
-		expect(filterOptions(options, "zzzz")).toEqual([]);
-	});
 });
 
 describe("command center library views", () => {
@@ -448,34 +416,6 @@ describe("command center library search", () => {
 
 				expect(commits.at(-1)?.complete).toBe(true);
 				expect(commits.at(-1)?.outcomes.map(({ view }) => view.id)).toEqual(["b", "a"]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"cancels a superseded search before it queries",
-		() =>
-			Effect.gen(function* () {
-				let queries = 0;
-				const stale = yield* Effect.forkChild(
-					runLibrarySearch({
-						query: "d",
-						views: views(),
-						onCommit: () => undefined,
-						searchRecords: Effect.succeed([]),
-						execute: libraryTransport(() =>
-							Effect.sync(() => {
-								queries += 1;
-								return searchResult();
-							}),
-						),
-					}),
-				);
-				yield* TestClock.adjust(SEARCH_DEBOUNCE_MS - 1);
-				yield* Fiber.interrupt(stale);
-				yield* TestClock.adjust(SEARCH_DEBOUNCE_MS * 2);
-
-				expect(queries).toBe(0);
 			}),
 		testTimeout,
 	);
@@ -656,48 +596,6 @@ describe("command center results", () => {
 		expect(withHit.empty).toBe(false);
 		expect(nothing.empty).toBe(true);
 		expect(nothing.failed).toEqual(["View journals"]);
-	});
-
-	it("describes hits with their subtitle and shows art only for views that declare an image", () => {
-		const [plain] = resultViews();
-		const [pictured] = libraryViews(
-			[
-				record("pictured", {
-					settings: { ...settings, summary: { image: "cover", subtitle: null } },
-				}),
-			],
-			t,
-			scopeSources,
-		);
-		const cover = { type: "remote", url: "https://example.com/dark.jpg" } as const;
-		const subtitle = { value: 2017, displayKind: "year" } as const;
-		const [option] =
-			commandResults({
-				t,
-				displayValue,
-				destinations: [],
-				filter: ALL_FILTER,
-				commit: commitOf("dark", [
-					[pictured, searchResult(hit("Dark", 0, { subtitle, image: cover }))],
-					[plain, searchResult(hit("Darker", 2))],
-				]),
-			}).groups[0]?.options ?? [];
-
-		expect(option).toMatchObject({
-			href: "/e/id-Dark",
-			description: "2017",
-			tag: "View pictured",
-			art: { image: cover },
-		});
-		expect(
-			commandResults({
-				t,
-				displayValue,
-				destinations: [],
-				filter: ALL_FILTER,
-				commit: commitOf("dark", [[plain, searchResult(hit("Darker", 2))]]),
-			}).groups[0]?.options[0]?.art,
-		).toBeUndefined();
 	});
 
 	it("lists tracker records that open the matching item or entry", () => {

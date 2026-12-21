@@ -212,7 +212,7 @@ export const destinationOptions = (input: {
 	];
 };
 
-export const filterOptions = (options: readonly CommandOption[], query: string) =>
+const filterOptions = (options: readonly CommandOption[], query: string) =>
 	query.trim() === "" ? options : options.filter(({ label }) => matchesText(label, query));
 
 export const libraryViews = (

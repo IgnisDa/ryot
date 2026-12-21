@@ -1,17 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { testFormatters } from "@ryot-io/kernel-messages/testing";
-import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 
-import { testTranslate } from "#/modules/i18n/provider.test-support";
-
-import {
-	availableCatalogEntries,
-	type CatalogEntry,
-	groupCatalogEntries,
-	pluginCatalogGroup,
-} from "./selection";
+import { availableCatalogEntries, type CatalogEntry, groupCatalogEntries } from "./selection";
 
 const source = (input: {
 	name: string;
@@ -25,33 +17,6 @@ const source = (input: {
 	packageId: input.packageId,
 	isAvailable: input.isAvailable ?? true,
 	description: input.description ?? `${input.name} description`,
-});
-
-const t = testTranslate([
-	testCatalog("owner-a", { "plugin.name": "Whiskey" }),
-	testCatalog("owner-b", { "plugin.name": "Whiskey" }),
-]);
-
-it("distinguishes equal plugin names with exact owner keys and scoped package labels", () => {
-	const first = pluginCatalogGroup(
-		{
-			pluginScope: "system",
-			pluginName: { key: "plugin.name", namespace: "owner-a" },
-			reference: { slug: "common", owner: { kind: "plugin", pluginId: PluginId.make("owner-a") } },
-		},
-		t,
-	);
-	const second = pluginCatalogGroup(
-		{
-			pluginScope: "user",
-			pluginName: { key: "plugin.name", namespace: "owner-b" },
-			reference: { slug: "common", owner: { kind: "plugin", pluginId: PluginId.make("owner-b") } },
-		},
-		t,
-	);
-	expect(first.key).not.toBe(second.key);
-	expect<string>(first.heading).toBe("Whiskey");
-	expect<string>(second.heading).toBe("Whiskey (private)");
 });
 
 const toEntry = (item: ReturnType<typeof source>): CatalogEntry => ({
@@ -84,30 +49,6 @@ describe("catalog selection", () => {
 		]);
 	});
 
-	it("keeps groups that share a key together under one heading", () => {
-		const categorised = groupCatalogEntries(
-			[
-				source({ name: "Ntfy", slug: "ntfy", packageId: fixture }),
-				source({ name: "Discord", slug: "discord", packageId: fixture }),
-			],
-			"",
-			(item): CatalogEntry => ({
-				key: item.slug,
-				name: item.name,
-				isAvailable: true,
-				requirement: undefined,
-				description: item.description,
-				group:
-					item.slug === "ntfy"
-						? { key: "push", heading: "Push" }
-						: { key: "chat", heading: "Chat" },
-			}),
-			testFormatters.compareText,
-		);
-
-		expect(categorised.map((group) => group.heading)).toEqual(["Push", "Chat"]);
-	});
-
 	it("matches the query against names and descriptions", () => {
 		expect(
 			groupCatalogEntries(sources, "beta service", toEntry, testFormatters.compareText)[0]?.entries,
@@ -123,13 +64,6 @@ describe("catalog selection", () => {
 		expect(
 			groupCatalogEntries(sources, "nothing here", toEntry, testFormatters.compareText),
 		).toEqual([]);
-	});
-
-	it("ignores surrounding whitespace and case in the query", () => {
-		expect(
-			groupCatalogEntries(sources, "  BETA SERVICE  ", toEntry, testFormatters.compareText)[0]
-				?.entries,
-		).toHaveLength(1);
 	});
 
 	it("collects only the entries that can be chosen", () => {

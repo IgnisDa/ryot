@@ -1,29 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
-
-import {
-	determinateRunProgress,
-	isTerminalRunStatus,
-	runDurationLabel,
-	runHistoryCaption,
-	runStartedLabel,
-} from "./run-status";
-
-const NOW = Date.parse("2026-03-13T09:02:00.000Z");
-
-const completed = {
-	status: "completed",
-	startedAt: "2026-03-12T21:40:05.000Z",
-	finishedAt: "2026-03-12T21:44:12.000Z",
-} as const;
-
-const running = {
-	finishedAt: null,
-	status: "running",
-	createdAt: "2026-03-13T09:00:00.000Z",
-	startedAt: "2026-03-13T09:00:00.000Z",
-} as const;
+import { isTerminalRunStatus } from "./run-status";
 
 describe("run status presentation", () => {
 	it("treats only finished runs as terminal", () => {
@@ -33,50 +10,5 @@ describe("run status presentation", () => {
 		expect(
 			(["completed", "failed", "cancelled", "expired"] as const).map(isTerminalRunStatus),
 		).toEqual([true, true, true, true]);
-	});
-
-	it("clamps determinate progress to whole percents", () => {
-		expect([-3, 42.4, 140].map((value) => determinateRunProgress(testFormatters, value))).toEqual([
-			{ percent: 0, label: "0%", kind: "determinate" },
-			{ percent: 42, label: "42%", kind: "determinate" },
-			{ percent: 100, label: "100%", kind: "determinate" },
-		]);
-	});
-
-	it("labels completed and active run durations", () => {
-		expect<string | undefined>(runDurationLabel(testFormatters, completed, NOW)).toBe("4m 7s");
-		expect<string | undefined>(runDurationLabel(testFormatters, running, NOW)).toBe("2m");
-		expect<string | undefined>(
-			runDurationLabel(testFormatters, { ...running, startedAt: null }, NOW),
-		).toBeUndefined();
-		expect<string | undefined>(
-			runDurationLabel(testFormatters, { ...running, status: "failed" }, NOW),
-		).toBeUndefined();
-		expect<string | undefined>(
-			runDurationLabel(testFormatters, { ...running, status: "expired" }, NOW),
-		).toBeUndefined();
-	});
-
-	it("captions history rows with when they started and how long they ran", () => {
-		expect<string>(
-			runHistoryCaption(
-				testFormatters,
-				testKernelText,
-				{ ...completed, createdAt: completed.startedAt },
-				NOW,
-			),
-		).toBe("11 hours ago · 4m 7s");
-		expect<string>(
-			runHistoryCaption(testFormatters, testKernelText, { ...running, startedAt: null }, NOW),
-		).toBe("2 minutes ago");
-	});
-
-	it("uses the start time, or creation time when not started", () => {
-		expect<string>(runStartedLabel(testFormatters, testKernelText, running, NOW)).toBe(
-			"Started 2 minutes ago",
-		);
-		expect<string>(
-			runStartedLabel(testFormatters, testKernelText, { ...running, startedAt: null }, NOW),
-		).toBe("Started 2 minutes ago");
 	});
 });

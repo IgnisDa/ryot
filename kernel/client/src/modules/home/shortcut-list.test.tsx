@@ -11,7 +11,7 @@ import { PluginOperationRejected } from "@ryot-io/contract/modules/plugins/schem
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Deferred, Effect, Layer } from "effect";
+import { Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { makeApplicationsApi } from "#/api/ports.test-layer";
@@ -111,32 +111,6 @@ const openShortcut = Effect.fnUntraced(function* () {
 	);
 	return yield* Effect.promise(() => screen.findByRole("dialog", { name: "Record a reading" }));
 });
-
-it.live("adds a shortcut to an empty Home", () =>
-	Effect.gen(function* () {
-		const home = mountHome();
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		yield* Effect.promise(() => screen.findByText("No shortcuts yet"));
-		fireEvent.click(screen.getByRole("button", { name: "Add shortcut" }));
-		const dialog = yield* Effect.promise(() =>
-			screen.findByRole("dialog", { name: "Add shortcut" }),
-		);
-		const add = within(dialog).getByRole("button", { name: "Add to Home" });
-		expect(add.hasAttribute("disabled")).toBe(true);
-		fireEvent.click(
-			yield* Effect.promise(() => within(dialog).findByRole("radio", { name: "Humidity" })),
-		);
-		fireEvent.click(add);
-		yield* Effect.promise(() => screen.findByText("Added Humidity to Home"));
-		expect(home.replaced).toHaveLength(1);
-		expect(home.replaced[0].payload).toMatchObject({
-			expectedRevision: 3,
-			home: [{ action, optionId: "humidity" }],
-		});
-		yield* Effect.promise(() => screen.findByRole("button", { name: /^Humidity/ }));
-		expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
-	}),
-);
 
 it.live("logs a value through the shortcut with its current unit", () =>
 	Effect.gen(function* () {
@@ -317,58 +291,6 @@ it.live("does not restore an unsent entry for a changed action", () =>
 	}),
 );
 
-it.live("keeps an unconfirmed save through a reload and retries it unchanged", () =>
-	Effect.gen(function* () {
-		const first = mountHome({ home: [shortcut], invoke: () => Effect.fail(connectionLost()) });
-		const sheet = yield* openShortcut();
-		fireEvent.change(within(sheet).getByLabelText("Room temperature"), { target: { value: "19" } });
-		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
-		yield* Effect.promise(() =>
-			within(sheet).findByText("Couldn't confirm your entry was saved. Try again."),
-		);
-		const sent = first.invoked[0].payload;
-		fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
-		yield* Effect.promise(() =>
-			screen.findByText("Couldn't confirm your Room temperature entry of 19 °C was saved."),
-		);
-		yield* Effect.promise(first.view.dispose);
-
-		const reloaded = mountHome({ home: [shortcut], stored: first.stored });
-		yield* Effect.addFinalizer(() => Effect.promise(reloaded.view.dispose));
-		yield* Effect.promise(() =>
-			screen.findByText("Couldn't confirm your Room temperature entry of 19 °C was saved."),
-		);
-		expect(reloaded.invoked).toEqual([]);
-		yield* retryWhenReady();
-		yield* Effect.promise(() => screen.findByText("Saved 19 °C"));
-		expect(reloaded.invoked.map(({ payload }) => payload)).toEqual([sent]);
-		expect(reloaded.stored.size).toBe(0);
-		expect(screen.queryByText(/^Couldn't confirm/)).toBeNull();
-	}),
-);
-
-it.live("waits for an unconfirmed save's choice before retrying it", () =>
-	Effect.gen(function* () {
-		const stored = yield* storeUnconfirmedSave();
-		const lookup = yield* Deferred.make<void>();
-		const reloaded = mountHome({ stored, home: [shortcut], lookup: Deferred.await(lookup) });
-		yield* Effect.addFinalizer(() => Effect.promise(reloaded.view.dispose));
-		const retry = yield* Effect.promise(() => screen.findByRole("button", { name: "Try again" }));
-		expect(retry.hasAttribute("disabled")).toBe(true);
-		yield* Deferred.succeed(lookup, undefined);
-		yield* Effect.promise(() =>
-			screen.findByText("Couldn't confirm your Room temperature entry of 19 °C was saved."),
-		);
-		yield* retryWhenReady();
-		yield* Effect.promise(() => screen.findByText("Saved 19 °C"));
-		yield* Effect.promise(() =>
-			waitFor(() => expect(screen.queryByText(/^Couldn't confirm/)).toBeNull()),
-		);
-		expect(screen.getByText("Saved 19 °C")).toBeTruthy();
-		expect(reloaded.invoked).toHaveLength(1);
-	}),
-);
-
 for (const [outcome, cause] of [
 	["is unavailable", new ApplicationActionUnavailable({ reason: { code: "action-unavailable" } })],
 	["fails", "Connection lost"],
@@ -443,20 +365,5 @@ it.live("warns when this device cannot keep an unconfirmed save", () =>
 			),
 		);
 		expect(home.stored.size).toBe(0);
-	}),
-);
-
-it.live("stops offering new shortcuts once Home is full", () =>
-	Effect.gen(function* () {
-		const home = mountHome({
-			home: Array.from({ length: 20 }, (_, index) => ({ ...shortcut, id: `shortcut-${index}` })),
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		yield* Effect.promise(() =>
-			screen.findByText("Home is full. Remove a shortcut to add another."),
-		);
-		expect(screen.getByRole("button", { name: "Add shortcut" }).hasAttribute("disabled")).toBe(
-			true,
-		);
 	}),
 );

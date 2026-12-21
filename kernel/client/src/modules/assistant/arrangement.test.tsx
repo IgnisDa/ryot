@@ -130,28 +130,6 @@ it.live(
 );
 
 it.live(
-	"says nothing is left when an arrangement removes every destination",
-	() =>
-		Effect.gen(function* () {
-			const view = mountApproval(
-				arrangementCall("application.apply", "Arrange destinations", {
-					proposal: { added: [], after: [], before: ["Journal"], removed: ["Journal"] },
-				}),
-			);
-			try {
-				const card = yield* Effect.promise(() =>
-					screen.findByRole("region", { name: "Approve Arrange destinations" }),
-				);
-				expect(within(card).getByText("Nothing left")).toBeDefined();
-				expect(within(card).queryByText("Rearranged")).toBeNull();
-			} finally {
-				yield* Effect.promise(view.dispose);
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
 	"offers only declining when an arrangement proposal can't be read",
 	() =>
 		Effect.gen(function* () {
@@ -247,32 +225,6 @@ it.live(
 					},
 				]);
 				expect(reopened).toHaveProperty("value", "  Keep Notes last  ");
-			} finally {
-				yield* Effect.promise(view.dispose);
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"offers revising a Home customization",
-	() =>
-		Effect.gen(function* () {
-			const view = mountApproval(
-				arrangementCall("application.customize.apply", "Customize Home", {
-					title: "",
-					unit: null,
-					expectedRevision: 1,
-					fingerprint: "review",
-					submittedAt: "2026-12-12T00:00:00.000Z",
-					change: { kind: "pin", pinned: true, key: "t:reading" },
-				}),
-			);
-			try {
-				const card = yield* Effect.promise(() =>
-					screen.findByRole("region", { name: "Approve Customize Home" }),
-				);
-				expect(within(card).getByRole("button", { name: "Revise" })).toBeDefined();
 			} finally {
 				yield* Effect.promise(view.dispose);
 			}

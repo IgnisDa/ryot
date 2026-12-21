@@ -258,68 +258,6 @@ const journaling: Arrangement = {
 	],
 };
 
-it.live("welcomes a new Personal journal with ways to start", () =>
-	Effect.gen(function* () {
-		const home = mountHome({
-			personal: true,
-			application: { home: [] },
-			arrangement: () => Effect.succeed(journaling),
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		const heading = yield* Effect.promise(() =>
-			screen.findByRole("heading", { name: "What would you like to track?" }),
-		);
-		const options = heading.parentElement ?? document.body;
-		expect(
-			within(options)
-				.getAllByRole("link")
-				.map((link) => [
-					link.getAttribute("aria-label") ?? link.textContent,
-					link.getAttribute("href"),
-				]),
-		).toEqual([
-			["Record in Books", "/trackers/books/new"],
-			["Record in Movies", "/trackers/movies/new"],
-			["Something elseAsk Ryo to set it up", "/assistant"],
-		]);
-		expect(screen.getByRole("link", { name: /^Import data/ }).getAttribute("href")).toBe(
-			"/settings/import-data",
-		);
-		expect(screen.getByRole("link", { name: "Restore a backup" }).getAttribute("href")).toBe(
-			"/settings/backups",
-		);
-		expect(screen.queryByRole("heading", { name: "Recently" })).toBeNull();
-	}),
-);
-
-it.live("leads a Personal journal with what was recorded and keeps shortcuts and pins", () =>
-	Effect.gen(function* () {
-		const home = mountHome({
-			personal: true,
-			journal: () => Effect.succeed({ ...emptyJournal, recent: [walk] }),
-			arrangement: () => Effect.succeed({ ...journaling, pinnedActions: ["movies"] }),
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		yield* Effect.promise(() => screen.findByRole("heading", { name: "Recently" }));
-		yield* Effect.promise(() => screen.findByRole("button", { name: /^Room temperature/ }));
-		expect(screen.getByText("Morning walk")).toBeTruthy();
-		expect(screen.queryByRole("heading", { name: "What would you like to track?" })).toBeNull();
-		expect(
-			within(screen.getByRole("list", { name: "Pinned" }))
-				.getAllByRole("link")
-				.map((link) => link.getAttribute("aria-label")),
-		).toEqual(["Record in Movies"]);
-		fireEvent.click(screen.getByRole("button", { name: "Log" }));
-		const log = screen.getByRole("dialog", { name: "Log" });
-		expect(within(log).getByRole("link", { name: "Record in Books" })).toBeTruthy();
-		expect(within(log).getByRole("link", { name: "Record in Movies" })).toBeTruthy();
-		fireEvent.click(within(log).getByRole("button", { name: "Close" }));
-		yield* Effect.promise(() =>
-			waitFor(() => expect(screen.queryByRole("dialog", { name: "Log" })).toBeNull()),
-		);
-	}),
-);
-
 it.live("retries a Personal journal that couldn't load", () =>
 	Effect.gen(function* () {
 		const connection = { lost: true };

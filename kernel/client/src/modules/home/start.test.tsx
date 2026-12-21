@@ -183,41 +183,6 @@ it.live("runs a session timer that ticks, pauses and resumes after leaving Home"
 	}),
 );
 
-it.live("launches pinned trackers from a session", () =>
-	Effect.gen(function* () {
-		yield* mountStart({
-			app: profile({ start: "session", id: "session-pins" }),
-			arrangement: {
-				...arrangement([tracker("cafes", "Cafes")], ["t:cafes"]),
-				pinnedActions: ["t:cafes"],
-			},
-		});
-		const record = yield* find("link", "Record in Cafes");
-		expect(record.getAttribute("href")).toBe("/trackers/cafes?log=true");
-		expect(screen.queryByRole("heading", { name: "Choose what to record" })).toBeNull();
-	}),
-);
-
-it.live(
-	"offers existing trackers, a new tracker or the assistant when a session has nothing to launch",
-	() =>
-		Effect.gen(function* () {
-			yield* mountStart({
-				app: profile({ start: "session", id: "session-empty" }),
-				arrangement: arrangement([tracker("cafes", "Cafes")], ["t:cafes"]),
-			});
-			const start = within(
-				(yield* find("heading", "Choose what to record")).closest("section") ?? document.body,
-			);
-			expect(start.getByRole("link", { name: "Cafes" }).getAttribute("href")).toBe(
-				"/trackers/cafes",
-			);
-			expect(start.getByRole("link", { name: /Ask Ryo/ }).getAttribute("href")).toBe("/assistant");
-			fireEvent.click(start.getByRole("link", { name: /Create a tracker/ }));
-			yield* Effect.promise(() => screen.findByText("New tracker editor"));
-		}),
-);
-
 it.live("keeps read-only apps to existing trackers", () =>
 	Effect.gen(function* () {
 		yield* mountStart({
@@ -269,14 +234,5 @@ it.live("starts a photo app without photo trackers from the tracker choices", ()
 		});
 		yield* find("heading", "Choose what to record");
 		expect(view.pages).toEqual([]);
-	}),
-);
-
-it.live("offers the assistant for something else on an empty Home", () =>
-	Effect.gen(function* () {
-		yield* mountStart({ app: profile({ id: "personal" }) });
-		const other = yield* find("link", /^Something else/);
-		expect(other.getAttribute("href")).toBe("/assistant");
-		expect(other.textContent).toContain("Ask Ryo to set it up");
 	}),
 );

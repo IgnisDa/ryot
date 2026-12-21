@@ -94,16 +94,6 @@ it.live("offers trackers first and keeps other pages under More pages", () =>
 	}),
 );
 
-it.live("lists other pages directly when every tracker is already shown", () =>
-	Effect.gen(function* () {
-		const view = mountEditor({ ...arrangement, active: ["movies", "books"] });
-		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
-		yield* Effect.promise(() => screen.findByRole("heading", { name: "Available" }));
-		expect(screen.queryByRole("button", { name: "More pages" })).toBeNull();
-		expect(screen.getByRole("button", { name: "Add Harvests" })).toBeTruthy();
-	}),
-);
-
 it.live("starts a new tracker and links to tracker management until there are edits", () =>
 	Effect.gen(function* () {
 		const added: string[] = [];

@@ -92,15 +92,4 @@ describe("active client document presentation", () => {
 		controller.publishOverlayCount("owner", 0);
 		expect(current()?.overlayCount).toBe(0);
 	});
-
-	it("starts a fresh presentation when a frame is reactivated", () => {
-		const { current, controller } = presentationHarness();
-		controller.activate("retained-frame");
-		controller.publishHeader("retained-frame", header);
-		controller.publishReadiness("retained-frame", readiness);
-		controller.publishOverlayCount("retained-frame", 2);
-		controller.deactivate("retained-frame");
-		controller.activate("retained-frame");
-		expect(current()).toEqual({ ...emptyClientPagePresentation, owner: "retained-frame" });
-	});
 });

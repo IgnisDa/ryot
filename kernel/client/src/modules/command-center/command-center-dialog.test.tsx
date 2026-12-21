@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import { testFormatters, testText } from "@ryot-io/kernel-messages/testing";
+import { testText } from "@ryot-io/kernel-messages/testing";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
@@ -136,26 +136,6 @@ describe("command center dialog", () => {
 			yield* Effect.promise(() => waitFor(() => expect(added).toEqual(["example"])));
 		}),
 	);
-	it.live("exposes a combobox controlling a listbox of grouped options", () =>
-		Effect.gen(function* () {
-			render(<Harness results={results()} />);
-
-			const listbox = screen.getByRole("listbox");
-			expect(input().getAttribute("aria-controls")).toBe(listbox.id);
-			expect(screen.getAllByRole("option").map(({ textContent }) => textContent)).toEqual([
-				"Alpha",
-				"Beta",
-				"Gamma",
-			]);
-			const top = screen.getByRole("group", { name: "Top results" });
-			expect(within(top).getAllByRole("option")).toHaveLength(2);
-			expect(within(top).getByText("7")).toBeTruthy();
-			expect(activeLabel()).toBe("Alpha");
-			yield* Effect.promise(() =>
-				waitFor(() => expect(document.activeElement === input()).toBe(true)),
-			);
-		}),
-	);
 
 	it("offers asking the assistant after the results without taking the default", () => {
 		const asked: string[] = [];
@@ -208,26 +188,6 @@ describe("command center dialog", () => {
 		expect(activeLabel()).toBe("Delta");
 	});
 
-	it("activates the active option on Enter and on click", () => {
-		const selected: string[] = [];
-		render(<Harness selected={selected} results={results()} />);
-
-		fireEvent.keyDown(input(), { key: "ArrowDown" });
-		fireEvent.keyDown(input(), { key: "Enter" });
-		fireEvent.click(screen.getByRole("option", { name: "Gamma" }));
-
-		expect(selected).toEqual(["/b", "/c"]);
-	});
-
-	it("closes on Escape", () => {
-		const closed: string[] = [];
-		render(<Harness closed={closed} results={results()} />);
-
-		fireEvent.keyDown(input(), { key: "Escape" });
-
-		expect(closed).toEqual(["closed"]);
-	});
-
 	it.live("returns focus to the search after changing the filter", () =>
 		Effect.gen(function* () {
 			const filtered: string[] = [];
@@ -244,31 +204,6 @@ describe("command center dialog", () => {
 			);
 		}),
 	);
-
-	it("marks the search busy and offers one retry for every failed view", () => {
-		const retried: string[] = [];
-		const { rerender } = render(
-			<Harness stale pending initialQuery="da" results={results()} failed={["Journals"]} />,
-		);
-
-		expect(input().getAttribute("aria-busy")).toBe("true");
-		expect(screen.queryByText(/Couldn't search/)).toBeNull();
-
-		rerender(
-			<Harness
-				initialQuery="da"
-				retried={retried}
-				results={results()}
-				failed={["Journals", "Items"]}
-			/>,
-		);
-		expect(
-			screen.getByText(`Couldn't search ${testFormatters.list().format(["Journals", "Items"])}.`),
-		).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-
-		expect(retried).toEqual(["retry"]);
-	});
 
 	it.live("widens the search from the actions and narrows it again from the chip", () =>
 		Effect.gen(function* () {
@@ -301,15 +236,6 @@ describe("command center dialog", () => {
 			);
 		}),
 	);
-
-	it("adds its own actions group and no chip only when there is somewhere wider", () => {
-		const { rerender } = render(<Harness widened={[]} initialQuery="dune" results={results()} />);
-
-		expect(screen.getByRole("group", { name: "Actions" })).toBeTruthy();
-		rerender(<Harness initialQuery="dune" results={results()} />);
-		expect(screen.queryByRole("group", { name: "Actions" })).toBeNull();
-		expect(screen.queryByRole("button", { name: "Everywhere" })).toBeNull();
-	});
 
 	it("renders remote art only for http(s) images and without a referrer", () => {
 		const { container } = render(

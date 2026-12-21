@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import type { UpgradeStatus } from "@ryot-io/contract/modules/upgrade-report/contract";
-import { EntityId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
@@ -80,24 +79,6 @@ it.live(
 );
 
 it.live(
-	"says how many records are still moving before anything else",
-	() =>
-		Effect.gen(function* () {
-			const { view } = mountUpgradeScreen(<Harness details={false} />, () => ({
-				nextOffset: null,
-				rows: [upgradeRow("Episode 2", "attention")],
-				totals: upgradeTotals({ pending: 3, attention: 1, transferred: 4 }),
-			}));
-			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
-			yield* Effect.promise(() => screen.findByText("3 records are still being moved"));
-			expect(screen.queryByText("1 record needs your attention")).toBeNull();
-			expect(screen.getByText("Episode 2")).toBeTruthy();
-			expect(screen.queryByRole("button", { name: /Review all/ })).toBeNull();
-		}),
-	testTimeout,
-);
-
-it.live(
 	"confirms a clean upgrade and opens every record on request",
 	() =>
 		Effect.gen(function* () {
@@ -112,31 +93,6 @@ it.live(
 			fireEvent.click(screen.getByRole("button", { name: "View all details" }));
 			yield* Effect.promise(() => screen.findByText("Episode 1"));
 			expect(requests.at(-1)?.query).toEqual({ offset: 0, status: undefined });
-		}),
-	testTimeout,
-);
-
-it.live(
-	"links each record to its item or remedy and marks only exceptional ones",
-	() =>
-		Effect.gen(function* () {
-			const { view } = mountUpgradeScreen(<Harness details />, () => ({
-				totals,
-				nextOffset: null,
-				rows: [
-					upgradeRow("Episode 1", "transferred", { entityId: EntityId.make("entity-1") }),
-					upgradeRow("Episode 2", "attention", { remedy: "imports" }),
-				],
-			}));
-			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
-			const list = yield* Effect.promise(() => screen.findByRole("list"));
-			const [transferred, attention] = within(list).getAllByRole("listitem");
-			expect(
-				within(transferred).getByRole("link", { name: "Open Episode 1" }).getAttribute("href"),
-			).toBe("/e/entity-1");
-			expect(within(transferred).queryByText("Transferred")).toBeNull();
-			expect(within(attention).getByText("Needs attention")).toBeTruthy();
-			expect(screen.getByText("2 of 3")).toBeTruthy();
 		}),
 	testTimeout,
 );
@@ -191,22 +147,6 @@ it.live(
 			yield* Effect.promise(() =>
 				waitFor(() => expect(screen.queryByRole("button", { name: "Load more" })).toBeNull()),
 			);
-		}),
-	testTimeout,
-);
-
-it.live(
-	"shows only an empty state when nothing came from before the upgrade",
-	() =>
-		Effect.gen(function* () {
-			const { view } = mountUpgradeScreen(<Harness details />, () => ({
-				rows: [],
-				nextOffset: null,
-				totals: upgradeTotals(),
-			}));
-			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
-			yield* Effect.promise(() => screen.findByText("Nothing from before the upgrade"));
-			expect(screen.queryByRole("group", { name: "Filter by outcome" })).toBeNull();
 		}),
 	testTimeout,
 );

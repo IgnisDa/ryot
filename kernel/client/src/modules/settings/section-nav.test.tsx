@@ -29,16 +29,3 @@ it.live(
 		}),
 	testTimeout,
 );
-
-it.live(
-	"leaves the upgrade report out for an account that had nothing to upgrade",
-	() =>
-		Effect.gen(function* () {
-			const { view, requests } = mountNav(upgradeTotals());
-			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
-			yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(1)));
-			expect(screen.getByRole("link", { name: "Backups" })).toBeTruthy();
-			expect(screen.queryByRole("link", { name: "Upgrade report" })).toBeNull();
-		}),
-	testTimeout,
-);

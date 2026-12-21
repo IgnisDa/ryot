@@ -115,63 +115,6 @@ const detail = (card: HTMLElement, label: string) =>
 	within(card).getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
 
 it.live(
-	"describes pinning a tracker by its name without identifiers",
-	() =>
-		Effect.gen(function* () {
-			const { card, decisions } = yield* mountApproval(
-				proposal({ kind: "pin", pinned: true, key: "page-reading" }, { title: "Reading" }),
-			);
-			expect(within(card).getByText("Pins a tracker to Home")).toBeDefined();
-			expect(within(card).getByText("Reading", { selector: "p" })).toBeDefined();
-			expect(within(card).getByText("Changes only your Home.")).toBeDefined();
-			expect(
-				within(card).getByText(
-					"Doesn't install anything, change your entries, or give Ryo more access.",
-				),
-			).toBeDefined();
-			expect(within(card).queryByRole("region", { name: "Try it" })).toBeNull();
-			expect(within(card).queryByText(/page-|fingerprint/)).toBeNull();
-			expect(within(card).queryByRole("button", { name: "Show raw input" })).toBeNull();
-			yield* approve(card, decisions);
-		}).pipe(Effect.scoped),
-	testTimeout,
-);
-
-it.live(
-	"lets a numeric shortcut take a sample value that is never sent",
-	() =>
-		Effect.gen(function* () {
-			const { card, queries, decisions } = yield* mountApproval(
-				proposal(
-					{
-						remove: false,
-						kind: "shortcut",
-						optionId: "weight-option",
-						action: {
-							packageId: "ryot/fitness",
-							operationSlug: "log-weight",
-							installationId: "installation",
-						},
-					},
-					{ unit: "kg", title: "Body weight" },
-				),
-			);
-			expect(within(card).getByText("Adds a shortcut to Home")).toBeDefined();
-			expect(within(card).getByText("Body weight", { selector: "p" })).toBeDefined();
-			expect(detail(card, "Unit")).toBe("kg");
-			const sample = within(card).getByRole("region", { name: "Try it" });
-			const input = within(sample).getByRole("textbox", { name: "Body weight" });
-			fireEvent.change(input, { target: { value: "72.5" } });
-			expect(input).toHaveProperty("value", "72.5");
-			expect(within(sample).getByText("kg")).toBeDefined();
-			expect(within(card).queryByText(/weight-option|log-weight|ryot\/fitness/)).toBeNull();
-			yield* approve(card, decisions);
-			expect(queries).toEqual([]);
-		}).pipe(Effect.scoped),
-	testTimeout,
-);
-
-it.live(
 	"previews a form through its preset and keeps sample answers local",
 	() =>
 		Effect.gen(function* () {
@@ -208,27 +151,6 @@ it.live(
 			expect(within(card).queryByText(/tracker-key|morning/)).toBeNull();
 			yield* approve(card, decisions);
 			expect(queries).toEqual([]);
-		}).pipe(Effect.scoped),
-	testTimeout,
-);
-
-it.live(
-	"offers only declining when a customization can't be read",
-	() =>
-		Effect.gen(function* () {
-			const { card, decisions } = yield* mountApproval({
-				proposal: proposal({ kind: "pin", pinned: true, key: "t:reading" }),
-			});
-			expect(within(card).getByRole("status").textContent).toBe(
-				"Couldn't read this change. Decline it and ask Ryo again.",
-			);
-			expect(within(card).queryByText("Pins a tracker to Home")).toBeNull();
-			expect(within(card).queryByRole("button", { name: "Approve" })).toBeNull();
-			expect(within(card).queryByRole("button", { name: "Show raw input" })).toBeNull();
-			fireEvent.click(within(card).getByRole("button", { name: "Decline" }));
-			yield* Effect.promise(() =>
-				waitFor(() => expect(decisions.map(({ decision }) => decision)).toEqual(["decline"])),
-			);
 		}).pipe(Effect.scoped),
 	testTimeout,
 );

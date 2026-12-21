@@ -14,7 +14,7 @@ import type { ThemeStore } from "#/modules/theme/store";
 
 const MANAGE_APPS_HREF = "/applications";
 
-export type ActiveApp =
+type ActiveApp =
 	| { readonly status: "loading" }
 	| { readonly status: "missing" }
 	| { readonly status: "error"; readonly retry: () => void }
