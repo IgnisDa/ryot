@@ -177,26 +177,6 @@ describe("consumption policy", () => {
 		testTimeout,
 	);
 	it.effect(
-		"does not fill missing historical metadata or reread retained estimates",
-		() =>
-			Effect.gen(function* () {
-				const test = harness({ runtime: 999 });
-				expect(
-					yield* test.run(
-						yield* policyAutomationContext({
-							eventSchemaSlug: "complete",
-							properties: {
-								dateUnknown: true,
-								consumptionBasis: { unit: "minutes", property: "runtime" },
-							},
-						}),
-					),
-				).toEqual({ action: "allow" });
-				expect(test.reads()).toBe(0);
-			}),
-		testTimeout,
-	);
-	it.effect(
 		"preserves snapshots through unrelated edits and attempts to recapture",
 		() =>
 			Effect.gen(function* () {

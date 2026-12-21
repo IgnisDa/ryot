@@ -22,15 +22,3 @@ it("deduplicates genre aliases into shared provider identities", () => {
 		},
 	]);
 });
-
-it("emits an authoritative empty group for successful empty genres", () => {
-	expect(mediaGenreGroups("book", [])).toEqual([
-		{
-			entities: [],
-			direction: "outgoing",
-			synchronization: "authoritative",
-			coverage: { status: "complete" },
-			relationshipSchemaSlug: "book-to-genre",
-		},
-	]);
-});

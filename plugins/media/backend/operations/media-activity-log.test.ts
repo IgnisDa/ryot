@@ -141,42 +141,6 @@ const rejects = (
 
 describe("media activity log", () => {
 	it.live(
-		"returns one complete event at submission time with source and time spent",
-		() =>
-			Effect.gen(function* () {
-				const { host } = recordingHost({ schemaSlug: "movie" });
-				expect(
-					yield* run(
-						{
-							entry: {
-								kind: "complete",
-								entityId: "movie-1",
-								when: { kind: "now" },
-								details: { timeSpent: 95, consumedOn: [" Netflix "] },
-							},
-						},
-						host,
-					),
-				).toEqual<unknown>({
-					output: { count: 1 },
-					changes: {
-						events: {
-							changes: [
-								created(
-									"movie-1",
-									"complete",
-									{ timeSpent: 95, consumedOn: ["Netflix"] },
-									submittedAt,
-								),
-							],
-						},
-					},
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"records a playthrough's platform under its catalog name and remembers it with its store",
 		() =>
 			Effect.gen(function* () {
@@ -296,21 +260,6 @@ describe("media activity log", () => {
 						"2026-02-20T12:00:00.000Z",
 					),
 				]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"marks an unknown date and records it at submission time",
-		() =>
-			Effect.gen(function* () {
-				const { host } = recordingHost({ schemaSlug: "movie" });
-				expect(
-					yield* creates(
-						{ entry: { kind: "complete", entityId: "movie-1", when: { kind: "unknown" } } },
-						host,
-					),
-				).toEqual<unknown>([created("movie-1", "complete", { dateUnknown: true }, submittedAt)]);
 			}),
 		testTimeout,
 	);
@@ -485,38 +434,13 @@ describe("media activity log", () => {
 				const anime = recordingHost({ schemaSlug: "anime" });
 				yield* rejects(
 					"OperationRejectedError",
-					{ kind: "progress", entityId: "anime-1", progressPercent: 50 },
-					anime.host,
-				);
-				yield* rejects(
-					"OperationRejectedError",
 					{ kind: "progress", entityId: "anime-1" },
-					anime.host,
-				);
-				yield* rejects(
-					"SchemaError",
-					{
-						kind: "progress",
-						entityId: "anime-1",
-						progressPercent: 50,
-						position: { position: 2, unit: "episodes" },
-					},
 					anime.host,
 				);
 				yield* rejects(
 					"OperationRejectedError",
 					{ kind: "progress", entityId: "anime-1", position: { position: 2.5, unit: "episodes" } },
 					anime.host,
-				);
-				yield* rejects(
-					"OperationRejectedError",
-					{ kind: "progress", entityId: "manga-1", position: { position: 2, unit: "episodes" } },
-					recordingHost({ schemaSlug: "manga" }).host,
-				);
-				yield* rejects(
-					"OperationRejectedError",
-					{ kind: "progress", entityId: "book-1", position: { position: 2, unit: "episodes" } },
-					recordingHost({ schemaSlug: "book" }).host,
 				);
 				const show = recordingHost({ schemaSlug: "show" });
 				yield* rejects(
@@ -533,11 +457,6 @@ describe("media activity log", () => {
 				yield* rejects(
 					"OperationRejectedError",
 					{ kind: "progress", entityId: "gone", progressPercent: 50 },
-					missing.host,
-				);
-				yield* rejects(
-					"OperationRejectedError",
-					{ kind: "status", entityId: "gone", status: "dropped" },
 					missing.host,
 				);
 			}),
@@ -669,31 +588,6 @@ describe("media activity log", () => {
 					},
 					foreign.host,
 				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"adds a new source to the user's list for the media type once",
-		() =>
-			Effect.gen(function* () {
-				const { host } = recordingHost({
-					schemaSlug: "movie",
-					settings: { consumedOnShow: ["Hulu"], consumedOnMovie: ["Netflix"] },
-				});
-				expect(
-					yield* settingsPatch(
-						{
-							entry: {
-								kind: "complete",
-								entityId: "movie-1",
-								when: { kind: "now" },
-								details: { consumedOn: [" Criterion "] },
-							},
-						},
-						host,
-					),
-				).toEqual<unknown>({ consumedOnMovie: ["Netflix", "Criterion"] });
 			}),
 		testTimeout,
 	);

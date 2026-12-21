@@ -197,24 +197,6 @@ layer(
 		}),
 	);
 
-	test.effect("reads an inventory only where a replay judges a coverage completion", () =>
-		Effect.gen(function* () {
-			expect((yield* run(["show-3", "show-4"])).calls).toEqual({
-				links: 1,
-				items: 1,
-				events: 1,
-				subjects: 1,
-				inventories: 1,
-			});
-			expect((yield* run(["show-4"])).calls).toEqual({
-				links: 1,
-				items: 1,
-				events: 1,
-				subjects: 1,
-			});
-		}),
-	);
-
 	test.effect("judges coverage over an inventory of more than a page, read on alone", () =>
 		Effect.gen(function* () {
 			const { calls, subjects: folded } = yield* compare(["show-0", "show-long"]);

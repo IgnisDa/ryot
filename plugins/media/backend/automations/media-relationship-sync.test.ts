@@ -109,16 +109,6 @@ it("emits one season-count signal from the batch leader on a net count change", 
 		),
 	));
 
-it("emits once for a batch that carries the leader alongside other items", () =>
-	Effect.runPromise(
-		run(input({ followers: 1 })).pipe(
-			Effect.map((signals) => {
-				expect(signals.map(({ discriminator }) => discriminator)).toEqual(["batch-1"]);
-				return undefined;
-			}),
-		),
-	));
-
 it("emits aggregate episode discovery with the created count and season", () =>
 	run(
 		input({

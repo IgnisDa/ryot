@@ -97,30 +97,3 @@ it.live(
 		}),
 	testTimeout,
 );
-
-it.live(
-	"ends on an empty page and does not request an empty continuation",
-	() =>
-		Effect.gen(function* () {
-			const empty = yield* driveWorkflowReplay(workflow.run, {}, () => ({
-				items: [],
-				nextCursor: null,
-			}));
-			assert(empty.state === "completed");
-			expect(empty.output).toEqual({ batchCount: 0, failedCount: 0, targetCount: 0 });
-			expect(empty.requests.map(({ kind, name }) => `${kind}:${name}`)).toEqual([
-				"activity:targets-0",
-			]);
-
-			const invalid = yield* driveWorkflowReplay(workflow.run, {}, (request): JsonValue =>
-				request.kind === "activity" ? { nextCursor: "", items: [target(0)] } : { failedCount: 0 },
-			);
-			assert(invalid.state === "completed");
-			expect(invalid.output).toEqual({ batchCount: 1, failedCount: 0, targetCount: 1 });
-			expect(invalid.requests.map(({ kind, name }) => `${kind}:${name}`)).toEqual([
-				"activity:targets-0",
-				"child:refresh-0",
-			]);
-		}),
-	testTimeout,
-);

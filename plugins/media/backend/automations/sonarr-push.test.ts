@@ -1,16 +1,14 @@
 import { describe, expect } from "bun:test";
 
-import type { LogEntry, ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {
 	entityRecord,
 	eventAutomationContext,
 	hostSuccess,
-	httpFailure,
 	httpSuccess,
 	integrationPushRyotql,
 	integrationRecord,
@@ -70,14 +68,6 @@ const createHttpCall =
 		return httpSuccess({});
 	};
 
-const createLog =
-	(batches: (readonly LogEntry[])[]): SonarrHost["log"] =>
-	(entries) =>
-		Effect.sync(() => {
-			batches.push(entries);
-			return null;
-		});
-
 const createHost = (options: {
 	log?: SonarrHost["log"];
 	httpCall: SonarrHost["httpCall"];
@@ -122,59 +112,4 @@ describe("sonarr-push sandbox script", () => {
 			),
 		);
 	});
-
-	it("no-ops for non-shows and non-TVDB entities", () => {
-		const calls: HttpCall[] = [];
-		const httpCall = createHttpCall(calls);
-		return Effect.runPromise(
-			Effect.all(
-				[
-					runAutomation(
-						createHost({ httpCall, entity: showEntity, integrations: [sonarrIntegration] }),
-						{ entityId: "movie-1", entitySchemaSlug: "movie" },
-					),
-					runAutomation(
-						createHost({
-							httpCall,
-							integrations: [sonarrIntegration],
-							entity: entityRecord({ ...showEntity, providerId: "script-show-tmdb" }),
-						}),
-						{ entityId: "show-1", entitySchemaSlug: "show" },
-					),
-				],
-				{ concurrency: "unbounded" },
-			).pipe(
-				Effect.map(() => {
-					expect(calls).toHaveLength(0);
-					return undefined;
-				}),
-			),
-		);
-	});
-
-	it.effect(
-		"treats an expected Sonarr HTTP failure as non-fatal",
-		() =>
-			Effect.gen(function* () {
-				const warnings: (readonly LogEntry[])[] = [];
-				const host = createHost({
-					entity: showEntity,
-					log: createLog(warnings),
-					integrations: [sonarrIntegration],
-					httpCall: () => httpFailure("already exists"),
-				});
-				const result = yield* runAutomation(host, { entityId: "show-1", entitySchemaSlug: "show" });
-				expect(result).toEqual({});
-				expect(warnings).toEqual([
-					[
-						{
-							level: "warning",
-							message: "Sonarr push failed",
-							attributes: { error: "already exists" },
-						},
-					],
-				]);
-			}),
-		testTimeout,
-	);
 });

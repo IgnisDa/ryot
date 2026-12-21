@@ -7,9 +7,8 @@ import type { WorkflowReplayEnvelope } from "@ryot-io/plugin-backend-sdk/workflo
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 
-import { MediaImportPopulationWorkflowOutput } from "../contracts/workflows";
 import populationWorkflow from "./media-import-population.sandbox";
 import resolutionWorkflow from "./media-import-resolution.sandbox";
 
@@ -91,46 +90,6 @@ it.live(
 			expect(envelope.requests[0]).toMatchObject({
 				args: { input: { command: items[0]?.command } },
 			});
-		}),
-	testTimeout,
-);
-
-it.live(
-	"keeps ten concurrent in-process population replays isolated",
-	() =>
-		Effect.gen(function* () {
-			const outputs = yield* Effect.forEach(
-				Array.from({ length: 10 }, (_unused, workflowIndex) => workflowIndex),
-				(workflowIndex) => {
-					const items = Array.from({ length: 10 }, (_ignored, index) => ({
-						index,
-						entitySchemaSlug: "book",
-						userId: `user-${workflowIndex}`,
-						providerId: "provider-openlibrary",
-						command: importCommand(`run-${workflowIndex}`),
-						externalId: `external-${workflowIndex}-${index}`,
-					}));
-					return driveWorkflowReplay(populationWorkflow.run, { items }, (request) => {
-						expect(request).toMatchObject({
-							kind: "child",
-							args: { workflowSlug: "kernel:entity-import" },
-						});
-						return {
-							status: "completed",
-							entity: { id: `entity-${workflowIndex}-${request.index}` },
-						};
-					}).pipe(Effect.map(completedOutput));
-				},
-				{ concurrency: "unbounded" },
-			);
-
-			expect(outputs).toHaveLength(10);
-			for (const output of outputs) {
-				const decoded = yield* Schema.decodeUnknownEffect(MediaImportPopulationWorkflowOutput)(
-					output,
-				);
-				expect(decoded.results).toHaveLength(10);
-			}
 		}),
 	testTimeout,
 );

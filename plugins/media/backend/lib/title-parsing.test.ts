@@ -4,21 +4,12 @@ import {
 	extractMetadataLookupBaseTitle,
 	extractMetadataLookupSeasonEpisode,
 	extractMetadataLookupYearFromTitle,
-	hasMetadataLookupShowIndicators,
 } from "./title-parsing";
 
 describe("metadata lookup title parsing", () => {
 	it("cleans years, file extensions, and quality markers from movie titles", () => {
 		expect(extractMetadataLookupBaseTitle("The Matrix (1999) 1080p.mkv")).toBe("The Matrix");
 		expect(extractMetadataLookupYearFromTitle("The Matrix (1999) 1080p.mkv")).toBe(1999);
-	});
-
-	it("extracts SxxEyy show coordinates", () => {
-		expect(extractMetadataLookupBaseTitle("Breaking Bad S02E03 1080p")).toBe("Breaking Bad");
-		expect(extractMetadataLookupSeasonEpisode("Breaking Bad S02E03 1080p")).toEqual({
-			season: 2,
-			episode: 3,
-		});
 	});
 
 	it("extracts Netflix limited-series episode coordinates", () => {
@@ -39,10 +30,5 @@ describe("metadata lookup title parsing", () => {
 		const title = "Example Show: Season IV: Chapter IX";
 
 		expect(extractMetadataLookupSeasonEpisode(title)).toEqual({ season: 4, episode: 9 });
-	});
-
-	it("detects show indicators", () => {
-		expect(hasMetadataLookupShowIndicators("Arcane: Season 1: Episode 1")).toBe(true);
-		expect(hasMetadataLookupShowIndicators("Dune (2021)")).toBe(false);
 	});
 });

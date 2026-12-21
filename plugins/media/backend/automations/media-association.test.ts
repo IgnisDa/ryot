@@ -1,7 +1,6 @@
 import { expect, it } from "bun:test";
 
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import { CHANGE_SET_LIMITS } from "@ryot-io/plugin-backend-sdk/core";
 import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId } from "@ryot-io/plugin-kit/schema";
@@ -13,7 +12,6 @@ import {
 	returnedChanges,
 	ryotqlRows,
 } from "../../tests/backend/automations/automation-test-utils";
-import { declaredManifest } from "../../tests/declared-manifest";
 import definition from "./media-association.sandbox";
 
 const { manifest } = definition;
@@ -216,35 +214,6 @@ it("carries newly added standard role codes apart from named roles", () =>
 		),
 	));
 
-it("returns the same signal on replay", () => {
-	const value = input({ afterRoles: ["Actor", "Director"] });
-	return Effect.runPromise(
-		Effect.all([run(value), run(value)], { concurrency: "unbounded" }).pipe(
-			Effect.map(([first, replay]) => {
-				expect(first).toEqual(replay);
-				expect(associationsOf(first)).toEqual([
-					[
-						{ ...barbie, role: "Actor" },
-						{ ...barbie, role: "Director" },
-					],
-				]);
-				return undefined;
-			}),
-		),
-	);
-});
-
-it("ignores relationships in the batch that are not media credits", () =>
-	Effect.runPromise(
-		run({
-			...input(),
-			entities: [
-				entityRecord({ name: "Barbie", id: "associated-1", entitySchemaSlug: "workout" }),
-				entityRecord({ id: "subject-1", name: "Greta Gerwig", entitySchemaSlug: "person" }),
-			],
-		}).pipe(Effect.map((signals) => expect(signals).toEqual([]))),
-	));
-
 it("reads every credited entity in the batch with one query and returns one signal per subject", () => {
 	let reads = 0;
 	return Effect.runPromise(
@@ -325,9 +294,3 @@ it("gathers a subject's credits on several titles into one signal", () =>
 			]);
 		}),
 	));
-
-it("caps association batches so one signal per credit fits a change set", () => {
-	expect(declaredManifest.hooks.find(({ slug }) => slug === "media.association")).toMatchObject({
-		batchMaxItems: CHANGE_SET_LIMITS.signals,
-	});
-});

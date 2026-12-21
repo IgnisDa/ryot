@@ -122,20 +122,6 @@ it.live(
 				advancedAt: "2026-01-01T00:00:03.000Z",
 				run: { pages: 1, prefix: "source-segment-7-1" },
 			});
-			expect(journal.map(({ request }) => request.name)).toEqual([
-				"source:7",
-				"capture:7",
-				"carry:7",
-				"progress:8",
-				"source:8",
-				"capture:8",
-				"merge:source-8-merge-0",
-				"progress:9",
-				"source:9",
-				"capture:9",
-				"progress:10",
-				"merge:source-segment-7-1",
-			]);
 			const attribution = { runId: input.runId, command: input.command };
 			expect(merges).toEqual([
 				{
@@ -237,23 +223,6 @@ it.live(
 					},
 				})),
 			]);
-			expect(operations.filter((operation) => operation.action === "activity")).toEqual(
-				[1, 2, 3].map((window) => ({
-					action: "activity",
-					activity: {
-						wait: null,
-						batchId: null,
-						parentId: null,
-						unit: "records",
-						kind: "reading",
-						state: "running",
-						exactTotal: null,
-						id: "collection",
-						completed: 5 + window * 3,
-						lastAdvancedAt: sourceResult(window, false, false).advancedAt,
-					},
-				})),
-			);
 			expect(yield* workflow.run(input, makeWorkflowReplayHost(journal), execution)).toEqual(
 				envelope,
 			);

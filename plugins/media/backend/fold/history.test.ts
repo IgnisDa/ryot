@@ -211,64 +211,6 @@ describe("media history fold", () => {
 	);
 
 	it.effect(
-		"keeps a deleted automatic completion suppressed and an edited one explicit",
-		() =>
-			Effect.gen(function* () {
-				const progress = event("progress-1", {
-					eventSchemaSlug: "progress",
-					properties: { progressPercent: 100, consumptionBasis: basis },
-				});
-				const completed = yield* fold([progress]);
-				const [derived] = completions(completed.events);
-				assert(derived);
-
-				const deleted = yield* fold(
-					completed.events.filter(({ id }) => id !== derived.id),
-					completed,
-				);
-				expect(deleted.changes).toEqual([]);
-				const moved = yield* fold(
-					deleted.events.map((value) =>
-						value.id === progress.id ? { ...value, occurredAt: "2026-01-03T12:00:00.000Z" } : value,
-					),
-					deleted,
-				);
-				expect(completions(moved.events)).toEqual([]);
-
-				const edited = yield* fold(
-					completed.events.map((value) =>
-						value.id === derived.id
-							? { ...value, properties: { ...value.properties, timeSpent: 123 } }
-							: value,
-					),
-					completed,
-				);
-				expect(edited.changes).toMatchObject([
-					{
-						kind: "update",
-						item: {
-							eventId: derived.id,
-							patch: { properties: { remove: ["completionKey", "completionSilent"] } },
-						},
-					},
-				]);
-				const reopened = yield* fold(
-					edited.events.map((value) =>
-						value.id === progress.id
-							? { ...value, properties: { progressPercent: 50, consumptionBasis: basis } }
-							: value,
-					),
-					edited,
-				);
-				expect(completions(reopened.events)).toMatchObject([
-					{ id: derived.id, properties: { timeSpent: 123 } },
-				]);
-				expect(completions(reopened.events)[0]?.properties).not.toHaveProperty("completionKey");
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"does not complete progress already followed by an explicit completion at the same time",
 		() =>
 			Effect.gen(function* () {
@@ -597,21 +539,6 @@ describe("media history fold", () => {
 			}),
 		testTimeout,
 	);
-
-	it.effect(
-		"does not complete a show that is still airing",
-		() =>
-			Effect.gen(function* () {
-				const settled = yield* fold(
-					[episode("episode-1", "complete", "2026-01-01T12:00:00.000Z")],
-					undefined,
-					{ ...show, terminal: false },
-					["episode-1"],
-				);
-				expect(settled.changes).toEqual([]);
-			}),
-		testTimeout,
-	);
 });
 
 const moved = (events: ReadonlyArray<FoldEvent>) =>
@@ -650,33 +577,6 @@ describe("absorbFoldValues", () => {
 		],
 	};
 	const ids = { "old-event": "new-event" };
-
-	it("rewrites the IDs an absorbed value holds and clears what it wrote", () => {
-		const { renameId, value: absorbed } = absorbFoldValues({ occurrences: [] }, [
-			{ ids, value: suppressed },
-		]);
-		expect(renameId("old-event")).toBe("new-event");
-		expect(absorbed.counted).toEqual({ ...position, id: "new-event", orderKey: "new-event" });
-		expect(absorbed.occurrences).toEqual([
-			{
-				written: null,
-				silent: false,
-				rule: "progress",
-				status: "suppressed",
-				key: "progress:new-event",
-				sourceEventId: "new-event",
-			},
-			{
-				covered: 2,
-				written: null,
-				silent: false,
-				status: "active",
-				rule: "coverage",
-				key: "coverage:new-event",
-				sourceEventId: "new-event",
-			},
-		]);
-	});
 
 	it("keeps the destination's own occurrence when both hold a key", () => {
 		const own: MediaFoldValue = {

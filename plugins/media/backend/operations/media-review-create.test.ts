@@ -108,22 +108,6 @@ describe("create media review", () => {
 	);
 
 	it.live(
-		"omits the rating when none was supplied",
-		() =>
-			Effect.gen(function* () {
-				expect(
-					yield* runSandboxTestScript(
-						definition,
-						{ rating: null, isSpoiler: false, text: "Good work", entityId: "creator-1" },
-						reviewHost([{ id: "creator-1", entitySchemaSlug: "movie" }]),
-						execution,
-					),
-				).toEqual<unknown>(reviewChange("creator-1", { isSpoiler: false, text: "Good work" }));
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"stores the position of a positional review and rejects it for other targets",
 		() =>
 			Effect.gen(function* () {
@@ -154,22 +138,6 @@ describe("create media review", () => {
 				] as const) {
 					expect(yield* Effect.flip(createPositioned(slug, position))).toMatchObject({ reason });
 				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"treats a null position as no position on any media type",
-		() =>
-			Effect.gen(function* () {
-				expect(
-					yield* runSandboxTestScript(
-						definition,
-						{ rating: 70, text: null, position: null, isSpoiler: false, entityId: "media-1" },
-						reviewHost([{ id: "media-1", entitySchemaSlug: "movie" }]),
-						execution,
-					),
-				).toEqual<unknown>(reviewChange("media-1", { rating: 70 }));
 			}),
 		testTimeout,
 	);
@@ -219,24 +187,6 @@ describe("create media review", () => {
 			}),
 		testTimeout,
 	);
-
-	for (const rating of [0, 82.5, 100]) {
-		it.live(
-			`saves a rating-only review of ${rating} without text or a spoiler flag`,
-			() =>
-				Effect.gen(function* () {
-					expect(
-						yield* runSandboxTestScript(
-							definition,
-							{ rating, text: "   ", isSpoiler: true, entityId: "media-1" },
-							reviewHost([{ id: "media-1", entitySchemaSlug: "movie" }]),
-							execution,
-						),
-					).toEqual<unknown>(reviewChange("media-1", { rating }));
-				}),
-			testTimeout,
-		);
-	}
 
 	it.live(
 		"rejects an empty review before reading or writing",

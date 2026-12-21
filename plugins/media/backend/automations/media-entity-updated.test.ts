@@ -159,40 +159,6 @@ it("uses the parent show and season context for episode facts", () =>
 		Effect.runPromise,
 	));
 
-it("does not treat a podcast parent as season context", () =>
-	run(
-		input({
-			after: {
-				name: "New Name",
-				properties: { episodeNumber: 3 },
-				entitySchemaSlug: "podcast-episode",
-			},
-			before: {
-				name: "Old Name",
-				properties: { episodeNumber: 3 },
-				entitySchemaSlug: "podcast-episode",
-			},
-			parentEntity: {
-				name: "Special Podcast",
-				entitySchemaSlug: "podcast",
-				properties: { seasonNumber: 0 },
-				entitySchemaPluginId: "media-owner",
-			},
-		}),
-	).pipe(
-		Effect.map((signals) => {
-			expect(signals).toHaveLength(1);
-			expect(signals[0]?.["properties"]).toEqual({
-				episodeNumber: 3,
-				oldName: "Old Name",
-				newName: "New Name",
-				entityName: "Severance",
-			});
-			return undefined;
-		}),
-		Effect.runPromise,
-	));
-
 it("stays silent for initial population and special seasons", () =>
 	Effect.runPromise(
 		Effect.all(

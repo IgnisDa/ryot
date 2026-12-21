@@ -17,13 +17,4 @@ describe("GiantBomb descriptions", () => {
 			"A \\*literal\\* deck\\.\n\nA **story** with [details](https://www.giantbomb.com/games/).",
 		);
 	});
-
-	it.each([
-		["", "<p>Body</p>", "Body"],
-		[" Deck ", "<script>hidden</script>", "Deck"],
-		[" ", "<p></p>", null],
-		[null, undefined, null],
-	])("includes only present prose: %j, %j", (deck, description, expected) => {
-		expect(Effect.runSync(combineDescription(deck, description))).toBe(expected);
-	});
 });

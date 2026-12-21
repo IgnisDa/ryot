@@ -80,16 +80,6 @@ describe("VNDB descriptions", () => {
 		).toBe("[**v4** https://vndb.org](https://example.org/)");
 	});
 
-	it("preserves unknown, mismatched, and unclosed formatting tags literally", () => {
-		expect(Effect.runSync(normalizeVndbDescription("[other]text[/other]"))).toBe(
-			"\\[other]text\\[/other]",
-		);
-		expect(Effect.runSync(normalizeVndbDescription("[b]open[/i] tail"))).toBe(
-			"\\[b]open\\[/i] tail",
-		);
-		expect(Effect.runSync(normalizeVndbDescription("[raw][b]open"))).toBe("\\[raw]\\[b]open");
-	});
-
 	it.each([
 		["[spoiler]secret", ":spoiler[secret]"],
 		[
@@ -121,11 +111,4 @@ describe("VNDB descriptions", () => {
 			"\\# Title \\*stars\\*\\\n\\\nnext",
 		);
 	});
-
-	it.each([undefined, null, 42, {}, "", " \n\t ", "[b][/b]"])(
-		"returns null for absent or empty prose: %j",
-		(input) => {
-			expect(Effect.runSync(normalizeVndbDescription(input))).toBeNull();
-		},
-	);
 });

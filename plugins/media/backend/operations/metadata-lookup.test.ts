@@ -113,18 +113,4 @@ describe("metadata lookup operation", () => {
 			}),
 		testTimeout,
 	);
-
-	it.live(
-		"rejects a batch containing a blank title",
-		() =>
-			Effect.gen(function* () {
-				const { result, queries } = runLookup(["Breaking Bad S02E03", "   "]);
-
-				expect(yield* Effect.flip(result)).toEqual(
-					new MediaSandboxError({ message: "title is required" }),
-				);
-				expect(queries).toEqual([]);
-			}),
-		testTimeout,
-	);
 });

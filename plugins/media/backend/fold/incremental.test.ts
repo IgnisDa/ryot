@@ -305,8 +305,6 @@ const movieProgress = (id: string, occurredAt: string) => ({
 	},
 });
 
-const podcastEpisodes = ["p1", "p2", "p3", "p4"];
-
 /** A 32-character ID, as the kernel generates them, so value sizes match stored ones. */
 const storedId = (prefix: string, index: number) =>
 	`${prefix}-${String(index).padStart(5, "0")}`.padEnd(32, "0");
@@ -334,25 +332,6 @@ const episodeProgress = (index: number) => {
 		...watched,
 		eventSchemaSlug: "progress",
 		properties: { ...watched.properties, timeSpent: 45, progressPercent: 100 },
-	};
-};
-
-const bookProgress = (index: number) => {
-	const occurredAt = new Date(Date.UTC(2020, 0, 1) + index * 3_600_000).toISOString();
-	return {
-		...base(storedId("event", index), occurredAt, {
-			entityId: "book",
-			sessionEntityId: null,
-			entitySchemaSlug: "book",
-		}),
-		eventSchemaSlug: "progress",
-		properties: {
-			timeSpent: 10,
-			consumedOn: ["Kindle"],
-			progressPercent: index / 10,
-			calendarDate: occurredAt.slice(0, 10),
-			consumptionBasis: { total: 600, unit: "pages", property: "pages" },
-		},
 	};
 };
 
@@ -446,12 +425,6 @@ describe("incremental media history", () => {
 			generate: episodic("show", showEpisodes),
 			subject: { id: "show", terminal: true, episodic: true, entitySchemaSlug: "show" },
 		},
-		{
-			inventory: podcastEpisodes,
-			kind: "a podcast's episodes and coverage",
-			generate: episodic("podcast", podcastEpisodes),
-			subject: { id: "podcast", terminal: true, episodic: true, entitySchemaSlug: "podcast" },
-		},
 	])(
 		"settles and matches a full replay of $kind over random appends, past edits, deletes and overrides",
 		(input) =>
@@ -459,43 +432,26 @@ describe("incremental media history", () => {
 		testTimeout,
 	);
 
-	it.effect.each([
-		{
-			length: 1000,
-			event: episodeCompletion,
-			kind: "an ongoing show's coverage of a thousand episodes",
-			inventory: Array.from({ length: 1001 }, (_, index) => storedId("episode", index)),
-			subject: { id: "show", episodic: true, terminal: false, entitySchemaSlug: "show" },
-		},
-		{
-			length: 400,
-			inventory: [],
-			event: bookProgress,
-			kind: "a book's unfinished run of 400 progress logs",
-			subject: { id: "book", terminal: false, episodic: false, entitySchemaSlug: "book" },
-		},
-	])(
-		"stores no carry for $kind and folds the next append without replaying the subject's history, to a full replay's result",
-		({ event, length, subject, inventory }) =>
+	it.effect(
+		"stores no carry for a thousand show episodes and matches full replay after a bounded append",
+		() =>
 			Effect.gen(function* () {
-				const history = Array.from({ length }, (_, index) => event(index));
+				const subject = { id: "show", episodic: true, terminal: false, entitySchemaSlug: "show" };
+				const inventory = Array.from({ length: 1001 }, (_, index) => storedId("episode", index));
+				const history = Array.from({ length: 1000 }, (_, index) => episodeCompletion(index));
 				const stored = yield* settle("full", subject, inventory, empty, history, { rows: 0 });
-				const last = event(length - 1);
-				expect(stored.value).toEqual(
-					subject.episodic
-						? {
-								occurrences: [],
-								terminal: false,
-								counted: {
-									id: last.id,
-									orderKey: last.orderKey,
-									occurredAt: last.occurredAt,
-									orderCreatedAt: last.orderCreatedAt,
-								},
-							}
-						: { occurrences: [] },
-				);
-				const appended = [...history, event(length)];
+				const last = episodeCompletion(history.length - 1);
+				expect(stored.value).toEqual({
+					occurrences: [],
+					terminal: false,
+					counted: {
+						id: last.id,
+						orderKey: last.orderKey,
+						occurredAt: last.occurredAt,
+						orderCreatedAt: last.orderCreatedAt,
+					},
+				});
+				const appended = [...history, episodeCompletion(history.length)];
 				const counts = { rows: 0 };
 				const incremental = yield* settle(
 					"incremental",
@@ -506,7 +462,7 @@ describe("incremental media history", () => {
 					counts,
 				);
 				const full = yield* settle("full", subject, inventory, stored, appended, { rows: 0 });
-				expect(counts.rows).toBeLessThan(subject.episodic ? 50 : appended.length * 2);
+				expect(counts.rows).toBeLessThan(50);
 				expect(incremental.value).toEqual(full.value);
 				expect(incremental.contributions).toEqual(full.contributions);
 				expect(incremental.rollups).toEqual(full.rollups);

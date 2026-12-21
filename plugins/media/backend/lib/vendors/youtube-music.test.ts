@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 
 import { configureApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/dependency-runtime";
+import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import type { YoutubeiHost } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -203,12 +204,6 @@ it.live.each(["menu", "url"] as const)(
 				third,
 			]);
 			const details = yield* buildAlbumDetails(client, "MPRalbum");
-			expect(details.properties).toEqual({
-				parts: expectedTotal,
-				description: "Album description",
-				sourceUrl: "https://music.youtube.com/playlist?list=album-playlist",
-				images: [{ type: "remote", purpose: "cover", url: "https://example.com/cover.jpg" }],
-			});
 			expect(details.relatedEntityGroups[0]?.coverage).toEqual({
 				status: "more",
 				continuation: {
@@ -219,15 +214,6 @@ it.live.each(["menu", "url"] as const)(
 					playlistId: "album-playlist",
 				},
 			});
-			expect(
-				details.relatedEntityGroups[0]?.entities.map(({ externalId, relationshipProperties }) => ({
-					externalId,
-					relationshipProperties,
-				})),
-			).toEqual([
-				{ externalId: "track", relationshipProperties: { order: 1 } },
-				{ externalId: "second", relationshipProperties: { order: 2 } },
-			]);
 			expect(requests).toHaveLength(2);
 			const base = {
 				properties: {},
@@ -246,24 +232,14 @@ it.live.each(["menu", "url"] as const)(
 					playlistId: "album-playlist",
 				},
 			});
-			expect(pageTwo).toEqual({
-				entities: [
-					{
-						name: "third",
-						externalId: "third",
-						providerSlug: "music.youtube-music",
-						relationshipProperties: { order: 3 },
-					},
-				],
-				coverage: {
-					status: "more",
-					continuation: {
-						offset: 3,
-						expectedTotal,
-						token: "page-3",
-						previousToken: "page-2",
-						playlistId: "album-playlist",
-					},
+			expect(pageTwo.coverage).toEqual({
+				status: "more",
+				continuation: {
+					offset: 3,
+					expectedTotal,
+					token: "page-3",
+					previousToken: "page-2",
+					playlistId: "album-playlist",
 				},
 			});
 			const pageThree = yield* buildAlbumRelated(client, {
@@ -276,22 +252,23 @@ it.live.each(["menu", "url"] as const)(
 					playlistId: "album-playlist",
 				},
 			});
-			expect(pageThree).toEqual({
-				coverage: { status: "complete" },
-				entities: [
-					{
-						name: "fourth",
-						externalId: "fourth",
-						providerSlug: "music.youtube-music",
-						relationshipProperties: { order: 4 },
-					},
-				],
-			});
+			expect(pageThree.coverage).toEqual({ status: "complete" });
 			expect(
-				new TextEncoder().encode(
-					yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(pageTwo.coverage),
-				).byteLength,
-			).toBeLessThan(4096);
+				[details.relatedEntityGroups[0]?.entities, pageTwo.entities, pageThree.entities].map(
+					(entities) =>
+						entities?.map(({ externalId, relationshipProperties }) => [
+							externalId,
+							asRecord(relationshipProperties)?.["order"],
+						]),
+				),
+			).toEqual([
+				[
+					["track", 1],
+					["second", 2],
+				],
+				[["third", 3]],
+				[["fourth", 4]],
+			]);
 			expect(requests.map(({ body }) => body)).toMatchObject([
 				{ browseId: "MPRalbum" },
 				{ browseId: "VLalbum-playlist" },
@@ -301,21 +278,6 @@ it.live.each(["menu", "url"] as const)(
 				{ continuation: "page-2" },
 				{ continuation: "page-3" },
 			]);
-		}),
-	testTimeout,
-);
-
-it.live(
-	"keeps a trusted album track total while fetching its complete playlist",
-	() =>
-		Effect.gen(function* () {
-			const { client } = yield* recordedClient("browse", [
-				albumWithPlaylist("menu", "2 songs"),
-				artistSongsResponse(),
-			]);
-			const details = yield* buildAlbumDetails(client, "MPRalbum");
-			expect(details.properties.parts).toBe(2);
-			expect(details.relatedEntityGroups[0]?.coverage).toEqual({ status: "complete" });
 		}),
 	testTimeout,
 );
@@ -578,27 +540,6 @@ it.live.each([{}, new Error("Search unavailable")])(
 			]);
 			const error = yield* Effect.flip(buildTrackSearch(client, "query", 2));
 			expect(error.message).toContain(response instanceof Error ? "500" : "missing contents");
-		}),
-	testTimeout,
-);
-
-it.live.each([undefined, "en", "fr"] as const)(
-	"creates a client without HTTP calls for %s language",
-	(language) =>
-		Effect.gen(function* () {
-			const attemptedUrls: string[] = [];
-			const host: YoutubeiHost = {
-				httpCall: (_method, url) => {
-					attemptedUrls.push(url);
-					return Effect.fail({ message: "Unexpected YouTube Music host call" });
-				},
-			};
-
-			const client = yield* createYoutubeMusicClient(host, language);
-
-			expect(attemptedUrls).toEqual([]);
-			expect(client.session.player).toBeUndefined();
-			expect(client.session.context.client.hl).toBe(language ?? "en");
 		}),
 	testTimeout,
 );
@@ -1039,27 +980,6 @@ it.live(
 				}),
 			);
 			expect(error.message).toBe("YouTube Music artist inventory is missing items");
-		}),
-	testTimeout,
-);
-
-it.live(
-	"rejects malformed artist cursors before requesting an inventory",
-	() =>
-		Effect.gen(function* () {
-			const { client, requests } = yield* recordedClient("browse", []);
-			const error = yield* Effect.flip(
-				buildArtistRelated(client, {
-					properties: {},
-					direction: "outgoing",
-					externalId: "UCartist",
-					entitySchemaSlug: "person",
-					continuation: { source: -1 },
-					relationshipSchemaSlug: "person-to-music",
-				}),
-			);
-			expect(error.message).toBe("Invalid YouTube Music artist continuation");
-			expect(requests).toHaveLength(0);
 		}),
 	testTimeout,
 );

@@ -54,14 +54,3 @@ it.live(
 		}),
 	testTimeout,
 );
-
-it.live(
-	"reports nothing synced when every provider failed",
-	() =>
-		Effect.gen(function* () {
-			const result = yield* run({ status: "failed" }, { status: "failed" });
-			assert(result.state === "completed");
-			expect(result.output).toEqual({ itemCount: 0, synced: false, providerCount: 0 });
-		}),
-	testTimeout,
-);

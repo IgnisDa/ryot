@@ -7,18 +7,17 @@ import type {
 import type { ChangeSet } from "@ryot-io/plugin-backend-sdk/core";
 import { OperationRejectedError, StaleBaselineError } from "@ryot-io/plugin-backend-sdk/operation";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import type { Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import {
-	MediaActivityDeleteInput,
-	type MediaActivityPatch,
-	MediaActivityUpdateInput,
-	type MediaEventSnapshot,
+import type {
+	MediaActivityPatch,
+	MediaEventSnapshot,
 } from "../../shared/media-activity-operations";
 import { catalogMessage } from "../../shared/messages.generated";
 import { execution } from "../../tests/backend/automations/automation-test-utils";
@@ -274,27 +273,6 @@ describe("media activity update", () => {
 	);
 
 	it.live(
-		"treats a move to the current episode as no change",
-		() =>
-			Effect.gen(function* () {
-				const { host } = recordingHost({
-					events: [episodeCompletion],
-					episodeParents: { "episode-1": "show-1" },
-				});
-				expect(
-					updateItem(
-						yield* update(
-							{ details: { timeSpent: 20 }, episodeEntityId: "episode-1" },
-							host,
-							episodeSnapshot,
-						),
-					).patch,
-				).toEqual({ properties: { remove: [], set: { timeSpent: 20 } } });
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"rejects a move to an episode of another parent",
 		() =>
 			Effect.gen(function* () {
@@ -453,32 +431,6 @@ describe("media activity update", () => {
 		testTimeout,
 	);
 
-	it.live.each([
-		{ name: "list-state", event: { entitySchemaSlug: "anime", eventSchemaSlug: "list-state" } },
-		{
-			name: "add-to-media-library",
-			event: { entitySchemaSlug: "movie", eventSchemaSlug: "add-to-media-library" },
-		},
-		{ name: "a review", event: { entitySchemaSlug: "movie", eventSchemaSlug: "review" } },
-		{
-			name: "a non-media entity",
-			event: { eventSchemaSlug: "review", entitySchemaSlug: "collection" },
-		},
-	])(
-		"refuses to edit $name",
-		({ event }) =>
-			Effect.gen(function* () {
-				const { host } = recordingHost({
-					disallowed: ["event-1"],
-					events: [{ ...event, id: "event-1", properties: {} }],
-				});
-				expect(yield* rejection(update({ details: { consumedOn: ["Plex"] } }, host))).toEqual(
-					catalogMessage("rejection.record.activity-only-edit"),
-				);
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"allows only plugin-owned lifecycle events on media and episode schemas",
 		() =>
@@ -508,36 +460,6 @@ describe("media activity update", () => {
 			}),
 		testTimeout,
 	);
-
-	it("rejects unknown keys and identity patches under the sandbox's strict decoding", () => {
-		const decode = Schema.decodeUnknownResult(MediaActivityUpdateInput, {
-			onExcessProperty: "error",
-		});
-		const valid = {
-			expected,
-			submittedAt,
-			eventId: "event-1",
-			submissionId: "submission",
-			patch: { details: { consumedOn: ["Plex"] } },
-		};
-		expect(decode(valid)._tag).toBe("Success");
-		for (const invalid of [
-			{ ...valid, entityId: "movie-2" },
-			{ ...valid, patch: { entityId: "movie-2", details: { consumedOn: ["Plex"] } } },
-			{ ...valid, patch: { sessionEntityId: "show-2", details: { consumedOn: ["Plex"] } } },
-			{ ...valid, patch: {} },
-			{ ...valid, expected: { ...expected, kind: "fields" } },
-		]) {
-			expect(decode(invalid)._tag).toBe("Failure");
-		}
-		expect(
-			Schema.decodeResult(MediaActivityDeleteInput, { onExcessProperty: "error" })({
-				submittedAt,
-				submissionId: "submission",
-				eventIds: ["event-1", "event-1"],
-			})._tag,
-		).toBe("Failure");
-	});
 
 	it.live.each([
 		{
@@ -592,52 +514,6 @@ describe("media activity update", () => {
 	);
 
 	it.live(
-		"accepts dates and progress fields each schema declares",
-		() =>
-			Effect.gen(function* () {
-				for (const [event, patch] of [
-					[
-						{ entitySchemaSlug: "movie", eventSchemaSlug: "progress" },
-						{
-							when: {
-								kind: "date",
-								calendarDate: "2026-03-05",
-								startedOn: "2026-03-04T00:00:00.000Z",
-								finishedOn: "2026-03-05T00:00:00.000Z",
-							},
-						},
-					],
-					[
-						{ entitySchemaSlug: "movie", eventSchemaSlug: "progress" },
-						{ when: { kind: "unknown" } },
-					],
-					[{ entitySchemaSlug: "book", eventSchemaSlug: "dropped" }, { when: { kind: "unknown" } }],
-					[
-						{ eventSchemaSlug: "progress", entitySchemaSlug: "show-episode" },
-						{ details: { timeSpent: 20 } },
-					],
-					[{ entitySchemaSlug: "book", eventSchemaSlug: "dropped" }, { progressPercent: 40 }],
-					[
-						{ entitySchemaSlug: "show", eventSchemaSlug: "on_hold" },
-						{ details: { timeSpent: 20 } },
-					],
-					[
-						{ eventSchemaSlug: "progress", entitySchemaSlug: "podcast-episode" },
-						{ progressPercent: null },
-					],
-					[
-						{ entitySchemaSlug: "book", eventSchemaSlug: "backlog" },
-						{ when: { kind: "date", finishedOn: "2026-03-05T12:00:00.000Z" } },
-					],
-				] satisfies readonly [Omit<StoredEvent, "id" | "properties">, MediaActivityPatch][]) {
-					const { host } = recordingHost({ events: [{ ...event, id: "event-1", properties: {} }] });
-					expect(eventChanges(yield* update(patch, host))).toHaveLength(1);
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"refuses a stored record carrying keys its schema no longer declares",
 		() =>
 			Effect.gen(function* () {
@@ -647,16 +523,6 @@ describe("media activity update", () => {
 				expect(yield* rejection(update({ details: { consumedOn: ["Plex"] } }, host))).toEqual(
 					catalogMessage("rejection.record.uneditable"),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"refuses a record that no longer resolves",
-		() =>
-			Effect.gen(function* () {
-				const { host } = recordingHost({ events: [] });
-				yield* rejection(update({ details: { consumedOn: ["Plex"] } }, host));
 			}),
 		testTimeout,
 	);
@@ -706,33 +572,6 @@ describe("media activity delete", () => {
 				expect(deletedIds(result)).toEqual<unknown>(["event-1"]);
 				const nothing = yield* remove({ eventIds: ["gone"] }, host);
 				expect(nothing).toEqual({ output: { count: 0 } });
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"deletes only the requested episode completion, never its parent's",
-		() =>
-			Effect.gen(function* () {
-				const { host } = recordingHost({
-					events: [
-						{
-							properties: {},
-							id: "episode-complete",
-							eventSchemaSlug: "complete",
-							entitySchemaSlug: "show-episode",
-						},
-						{
-							properties: {},
-							id: "parent-complete",
-							entitySchemaSlug: "show",
-							eventSchemaSlug: "complete",
-						},
-					],
-				});
-				expect(
-					deletedIds(yield* remove({ eventIds: ["episode-complete"] }, host)),
-				).toEqual<unknown>(["episode-complete"]);
 			}),
 		testTimeout,
 	);

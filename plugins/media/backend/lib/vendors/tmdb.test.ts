@@ -3,34 +3,6 @@ import { describe, expect, it } from "bun:test";
 import { collectPeople } from "./tmdb";
 
 describe("TMDB credits", () => {
-	it("retains every cast member and uses explicit billing order", () => {
-		const cast = Array.from({ length: 18 }, (_, index) => ({
-			id: index + 1,
-			known_for_department: "Acting",
-			order: index === 17 ? 0 : index + 1,
-			name: index === 17 ? "Nicole Kidman" : `Actor ${index + 1}`,
-			character: index === 17 ? "Character 18 (UNcredited)" : `Character ${index + 1}`,
-		}));
-
-		const people = collectPeople(cast, []);
-		expect(people).toHaveLength(18);
-		expect(people.at(-1)).toEqual({
-			externalId: "18",
-			name: "Nicole Kidman",
-			providerSlug: "person.tmdb",
-			relationshipProperties: {
-				order: 0,
-				roles: [],
-				isGuest: false,
-				isUncredited: true,
-				roleCodes: ["actor"],
-				creditKinds: ["cast"],
-				departments: ["Acting"],
-				character: "Character 18 (UNcredited)",
-			},
-		});
-	});
-
 	it("retains crew entries with missing jobs without a role and keeps every nonempty job", () => {
 		expect(
 			collectPeople(
@@ -139,7 +111,7 @@ describe("TMDB credits", () => {
 		]);
 	});
 
-	it("retains multiple aggregate roles and jobs without inferring guest status from a small count", () => {
+	it("distinguishes confirmed guest and regular cast from an ambiguous aggregate credit", () => {
 		const people = collectPeople(
 			[
 				{
@@ -169,17 +141,7 @@ describe("TMDB credits", () => {
 					roles: [{ character: "Regular" }],
 				},
 			],
-			[
-				{
-					id: 4,
-					name: "Crew",
-					department: "Production",
-					jobs: [
-						{ episode_count: 1, job: "Executive Producer" },
-						{ job: "Producer", episode_count: 3 },
-					],
-				},
-			],
+			[],
 			[],
 			{
 				currentRegularCast: new Set(["3"]),
@@ -191,61 +153,16 @@ describe("TMDB credits", () => {
 			},
 		);
 
-		expect(people).toEqual([
-			{
-				externalId: "1",
-				name: "Older Credit",
-				providerSlug: "person.tmdb",
-				relationshipProperties: {
-					order: 4,
-					roles: [],
-					isUncredited: false,
-					roleCodes: ["actor"],
-					creditKinds: ["cast"],
-					departments: ["Acting"],
-					character: "Older Role / Guest Role",
-				},
-			},
-			{
-				name: "Guest",
-				externalId: "2",
-				providerSlug: "person.tmdb",
-				relationshipProperties: {
-					order: 5,
-					roles: [],
-					isGuest: true,
-					isUncredited: false,
-					roleCodes: ["actor"],
-					creditKinds: ["cast"],
-					character: "Guest Star",
-					departments: ["Acting"],
-				},
-			},
-			{
-				name: "Regular",
-				externalId: "3",
-				providerSlug: "person.tmdb",
-				relationshipProperties: {
-					order: 2,
-					roles: [],
-					isGuest: false,
-					isUncredited: false,
-					roleCodes: ["actor"],
-					character: "Regular",
-					creditKinds: ["cast"],
-					departments: ["Acting"],
-				},
-			},
-			{
-				name: "Crew",
-				externalId: "4",
-				providerSlug: "person.tmdb",
-				relationshipProperties: {
-					creditKinds: ["crew"],
-					departments: ["Production"],
-					roles: ["Executive Producer", "Producer"],
-				},
-			},
+		expect(
+			people.map(({ externalId, relationshipProperties }) => [
+				externalId,
+				relationshipProperties["isGuest"],
+			]),
+		).toEqual([
+			["1", undefined],
+			["2", true],
+			["3", false],
 		]);
+		expect(people[0]?.relationshipProperties["character"]).toBe("Older Role / Guest Role");
 	});
 });

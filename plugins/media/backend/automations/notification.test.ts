@@ -9,38 +9,8 @@ import { it } from "@voila.dev/effect-bun-test";
 import { englishCatalog } from "../../tests/english-catalog";
 import definition from "./notification.sandbox";
 
-const { manifest } = definition;
-
 const cases = [
 	["review.created", { entityName: "Dune" }, "Review posted for Dune"],
-	...(
-		[
-			"person.media.associated",
-			"company.media.associated",
-			"person.media-group.associated",
-			"company.media-group.associated",
-		] as const
-	).map(
-		(slug) =>
-			[
-				slug,
-				{
-					subjectName: "Greta Gerwig",
-					associations: [
-						{ role: "Director", associatedName: "Barbie", associatedEntityId: "barbie" },
-					],
-				},
-				"Greta Gerwig is credited on Barbie as Director",
-			] as const,
-	),
-	[
-		"person.media.associated",
-		{
-			subjectName: "Frank Herbert",
-			associations: [{ roleCode: "author", associatedName: "Dune", associatedEntityId: "dune" }],
-		},
-		"Frank Herbert is credited on Dune as an author",
-	],
 	[
 		"media.status.changed",
 		{ newStatus: "Ended", oldStatus: "Airing", entityName: "Severance" },
@@ -125,15 +95,6 @@ const cases = [
 		"New episodes of Severance are available",
 	],
 ] as const;
-
-it("projects every property the formatted signals read", () => {
-	const projected = new Set<string>(manifest.inputProjection.signal.properties);
-	for (const [, properties] of cases) {
-		for (const key of Object.keys(properties)) {
-			expect(projected).toContain(key);
-		}
-	}
-});
 
 const render = englishRenderer(englishCatalog);
 

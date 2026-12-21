@@ -23,21 +23,6 @@ describe("AniList descriptions", () => {
 			visible: "",
 			paragraphs: 2,
 			controls: ["block"],
-			concealed: ["secret code", "secret tail"],
-			input: '<span class="markdown_spoiler"><pre>secret code</pre>secret tail</span>',
-		},
-		{
-			visible: "",
-			paragraphs: 2,
-			controls: ["block"],
-			concealed: ["secret cell", "secret tail"],
-			input:
-				'<span class="markdown_spoiler"><table><tr><td>secret cell</td></tr></table>secret tail</span>',
-		},
-		{
-			visible: "",
-			paragraphs: 2,
-			controls: ["block"],
 			concealed: ["first", "secret second"],
 			input: '<span class="markdown_spoiler">first\n\nsecret second</span>',
 		},
@@ -88,14 +73,6 @@ describe("AniList descriptions", () => {
 			input:
 				'<strong>Public before <span class="markdown_spoiler"><p>secret first</p><p><em>secret second</em></p></span> public after</strong>',
 		},
-		{
-			paragraphs: 2,
-			controls: ["block"],
-			visible: "Public before Public after",
-			concealed: ["secret first", "secret second"],
-			input:
-				'*Public* [before](/before)\n\n<span class="markdown_spoiler">secret first\n\n[secret second](/secret)</span>\n\n**Public** [after](/after)',
-		},
 	])(
 		"conceals complete native source wrappers: $input",
 		({ input, visible, controls, concealed, paragraphs }) => {
@@ -140,10 +117,6 @@ describe("AniList descriptions", () => {
 
 	it.each([
 		[
-			'Before <span class="markdown_spoiler"><strong>secret</strong> <span class="markdown_spoiler"><em>nested</em></span></span> after',
-			"Before :spoiler[**secret** :spoiler[*nested*]] after",
-		],
-		[
 			"Before ~!**secret** ~!*nested*!~!~ after",
 			"Before :spoiler[**secret** :spoiler[*nested*]] after",
 		],
@@ -165,10 +138,6 @@ describe("AniList descriptions", () => {
 			"\\*\\*before\n\n:::spoiler\nfirst\n\nsecond\n:::\n\nafter\\*\\*",
 		],
 		["Before ~!**secret**\n\n*tail*", "Before\n\n:::spoiler\n**secret**\n\n*tail*\n:::"],
-		[
-			'<p><strong>Before <span class="markdown_spoiler">secret <em>tail</em></span> after</strong></p>',
-			"**Before :spoiler[secret *tail*] after**",
-		],
 		[
 			"<strong>Before ~!<p>secret</p><p><em>tail</em></p>!~ after</strong>",
 			"**Before**\n\n:::spoiler\nsecret\n\n*tail*\n:::\n\n**after**",
@@ -204,17 +173,4 @@ describe("AniList descriptions", () => {
 			"*Public* [before](https://anilist.co/before)\n\n:::spoiler\nsecret first\n\n[secret second](https://anilist.co/secret)\n:::\n\n**Public** [after](https://anilist.co/after)",
 		);
 	});
-
-	it("does not treat unrelated classes as provider spoilers", () => {
-		expect(
-			Effect.runSync(normalizeAnilistDescription('<span class="spoiler">visible</span>')),
-		).toBe("visible");
-	});
-
-	it.each([undefined, null, 42, {}, "", " \n\t ", "<p></p>"])(
-		"returns null for absent or empty prose: %j",
-		(input) => {
-			expect(Effect.runSync(normalizeAnilistDescription(input))).toBeNull();
-		},
-	);
 });

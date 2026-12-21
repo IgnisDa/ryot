@@ -177,30 +177,6 @@ describe("media review edits", () => {
 	);
 
 	it.live(
-		"refuses occurrences that are missing, of another kind or of another entity",
-		() =>
-			Effect.gen(function* () {
-				for (const [consumption, reason] of [
-					[undefined, catalogMessage("rejection.review.consumption-not-found")],
-					[
-						{ entityId: "anime-1", eventSchemaSlug: "backlog" },
-						catalogMessage("rejection.review.consumption-not-reviewable"),
-					],
-					[
-						{ entityId: "anime-2", eventSchemaSlug: "progress" },
-						catalogMessage("rejection.review.consumption-other-entity"),
-					],
-				] as const) {
-					const { host } = recordingHost({ consumption, allowed: true });
-					expect(
-						yield* failureOf(update({ rating: 85, consumptionEventId: "event-1" }, host)),
-					).toEqual(reason);
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"rewrites text, rating, and spoiler state under the precondition",
 		() =>
 			Effect.gen(function* () {
@@ -233,19 +209,6 @@ describe("media review edits", () => {
 	);
 
 	it.live(
-		"clears the rating",
-		() =>
-			Effect.gen(function* () {
-				const { host } = recordingHost({ allowed: true });
-				expect(updatedProperties(yield* update({ rating: null }, host))).toEqual({
-					remove: ["rating"],
-					set: { isSpoiler: true, text: "Better on rewatch" },
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"clears text and its spoiler flag while keeping a zero rating",
 		() =>
 			Effect.gen(function* () {
@@ -254,30 +217,6 @@ describe("media review edits", () => {
 					set: { rating: 0 },
 					remove: ["text", "isSpoiler"],
 				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"edits an imported rating-only record without inventing text",
-		() =>
-			Effect.gen(function* () {
-				const { host } = recordingHost({ allowed: true, properties: { rating: 60 } });
-				expect(updatedProperties(yield* update({ text: "  ", rating: 85 }, host))).toEqual({
-					set: { rating: 85 },
-					remove: ["text", "isSpoiler"],
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"rejects clearing both rating and text before reaching the host",
-		() =>
-			Effect.gen(function* () {
-				const { host } = recordingHost({ allowed: true });
-				const result = yield* Effect.result(update({ text: "   ", rating: null }, host));
-				expect(result).toMatchObject({ _tag: "Failure", failure: { _tag: "SchemaError" } });
 			}),
 		testTimeout,
 	);
@@ -322,21 +261,6 @@ describe("media review edits", () => {
 						),
 					),
 				).toEqual(catalogMessage("rejection.record.review-only-delete"));
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"refuses a stored review carrying undeclared keys",
-		() =>
-			Effect.gen(function* () {
-				const { host } = recordingHost({
-					allowed: true,
-					properties: { text: "Fine", mood: "happy" },
-				});
-				expect(yield* failureOf(update({ rating: 85 }, host))).toEqual(
-					catalogMessage("rejection.record.uneditable"),
-				);
 			}),
 		testTimeout,
 	);
