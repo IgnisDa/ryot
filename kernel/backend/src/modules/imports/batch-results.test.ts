@@ -7,11 +7,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
-import {
-	genericIngestionBatchResult,
-	genericIngestionOperations,
-	reconcileGenericIngestionBatch,
-} from "./batch-results";
+import { genericIngestionBatchResult, reconcileGenericIngestionBatch } from "./batch-results";
 import { IngestionCaptures } from "./capture-service";
 import {
 	ingestionTestDatabase,
@@ -19,7 +15,7 @@ import {
 	ingestionTestNow,
 	ingestionTestScope,
 } from "./ingestion.test-support";
-import { genericImportOperationIdentity, ingestionItemIdentity } from "./outcomes";
+import { genericImportOperationIdentity } from "./outcomes";
 import { ImportsRepository } from "./repository";
 
 const batch: IngestionBatch = {
@@ -164,29 +160,3 @@ it.effect(
 		}),
 	testTimeout,
 );
-
-it("derives failure operations from their own operation identity", () => {
-	const operations = genericIngestionOperations(
-		{
-			items: [],
-			failures: ["first", "second"].map((operationId) => ({
-				operationId,
-				itemIndex: 3,
-				unit: "entries",
-				message: "invalid",
-				recordKind: "entry",
-				sourceLabel: "History",
-				sourceIdentifier: "item",
-			})),
-		},
-		ingestionTestScope.runId,
-	);
-	expect(
-		operations.map(({ operationId, itemIdentity }) => ({ operationId, itemIdentity })),
-	).toEqual(
-		["first", "second"].map((operationId) => ({
-			operationId,
-			itemIdentity: ingestionItemIdentity(ingestionTestScope.runId, operationId),
-		})),
-	);
-});

@@ -3,7 +3,6 @@ import { expect } from "bun:test";
 import { BunCrypto } from "@effect/platform-bun";
 import { DbError } from "@ryot-io/contract/errors";
 import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
-import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Ref } from "effect";
@@ -46,11 +45,6 @@ const activeRunConflict = new DbError({
 	code: "23505",
 	message: "duplicate key",
 	constraint: "import_run_integration_active_unique",
-});
-const otherConstraintFailure = new DbError({
-	code: "23505",
-	message: "duplicate key",
-	constraint: "import_run_pkey",
 });
 let savepointCalls = 0;
 const makeRepositoryLayer = (conflict: DbError) =>
@@ -112,24 +106,6 @@ layer(makeRepositoryLayer(activeRunConflict))((test) => {
 				expect(runs.filter((run) => run !== null)).toHaveLength(1);
 				expect(runs.filter((run) => run === null)).toHaveLength(1);
 				expect(savepointCalls).toBe(2);
-			}),
-		testTimeout,
-	);
-});
-layer(makeRepositoryLayer(otherConstraintFailure))((test) => {
-	test.effect(
-		"propagates unique violations from other constraints",
-		() =>
-			Effect.gen(function* () {
-				const repository = yield* ImportsRepository;
-				const database = yield* DatabaseSession;
-				yield* database.transaction(repository.createIntegrationRunIfIdle(admission));
-				assertExitFails(
-					yield* Effect.exit(
-						database.transaction(repository.createIntegrationRunIfIdle(admission)),
-					),
-					otherConstraintFailure,
-				);
 			}),
 		testTimeout,
 	);

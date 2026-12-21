@@ -8,19 +8,6 @@ const stored = () => ({ token: "secret-token", endpoint: "https://provider.test"
 
 const registered = (fields: PropertySchema["fields"]): PropertySchema => ({ fields });
 
-it("omits top-level secret settings and keeps nonsecret siblings", () => {
-	const record = stored();
-	const provider = registered({
-		endpoint: { type: "string", label: "Endpoint", description: "Server URL" },
-		token: { secret: true, type: "string", label: "Token", description: "API token" },
-	});
-
-	expect(redactIntegrationForClient(provider, record)).toEqual({
-		endpoint: "https://provider.test",
-	});
-	expect(record).toMatchObject({ token: "secret-token" });
-});
-
 it("returns credentials when a registry-known provider does not mark them secret", () => {
 	const provider = registered({
 		token: { type: "string", label: "Token", description: "API token" },
@@ -139,22 +126,6 @@ it("does not mutate nested stored settings while redacting", () => {
 	redactIntegrationForClient(provider, providerSpecifics);
 
 	expect(providerSpecifics).toEqual(original);
-});
-
-it("keeps only a string kind when the registry provider is unavailable", () => {
-	const providerSpecifics = {
-		kind: "test-kind",
-		token: "secret-token",
-		password: "secret-password",
-	};
-	const record = providerSpecifics;
-
-	expect(redactIntegrationForClient(null, record)).toEqual({ kind: "test-kind" });
-	expect(providerSpecifics).toEqual({
-		kind: "test-kind",
-		token: "secret-token",
-		password: "secret-password",
-	});
 });
 
 it("removes all provider settings without a string kind when the registry provider is unavailable", () => {

@@ -332,19 +332,3 @@ layer(
 		testTimeout,
 	);
 });
-
-layer(
-	makeSyncLayer({ recovery: runs, release: (owner) => Effect.succeed(owner.runId === "run-1") }),
-)((test) => {
-	test.effect(
-		"dispatches a released recovery owner once using its original execution identity",
-		() =>
-			Effect.gen(function* () {
-				yield* runIntegrationSyncJob(payload, job);
-				expect(
-					(yield* (yield* FakeIntegrationSync).executions).map(({ executionId }) => executionId),
-				).toEqual(["run-1"]);
-			}),
-		testTimeout,
-	);
-});

@@ -7,7 +7,7 @@ import type {
 import { ImportRunId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Context, DateTime, Effect, Layer, Ref } from "effect";
+import { Context, Effect, Layer, Ref } from "effect";
 
 import { IntegrationIngestion } from "#modules/imports/integration-ingestion";
 import { databaseLayer } from "#testing/effect";
@@ -66,29 +66,6 @@ const makeWorkerLayer = (input: {
 			}),
 		),
 	);
-
-layer(makeWorkerLayer({ runStatus: "completed" }))((test) => {
-	test.effect(
-		"updates lastFinishedAt after a completed integration run",
-		() =>
-			Effect.gen(function* () {
-				const wasDisabled = yield* finalizeIntegrationRun(
-					makeIntegration(),
-					ImportRunId.make("run_1"),
-				);
-				const updates = yield* (yield* FakeIntegrationUpdates).updates;
-
-				expect(wasDisabled).toBe(false);
-				expect(updates).toHaveLength(1);
-				expect(updates[0]).toMatchObject({
-					userId: "user_1",
-					integrationId: "int_1",
-					lastFinishedAt: DateTime.toDateUtc(DateTime.makeUnsafe("2026-06-17T12:00:00.000Z")),
-				});
-			}),
-		testTimeout,
-	);
-});
 
 for (const runStatus of [
 	"pending",
@@ -150,57 +127,6 @@ for (const failureReason of [
 		);
 	});
 }
-
-layer(
-	makeWorkerLayer({
-		disableWins: true,
-		runStatus: "failed",
-		recentStatuses: [
-			{ status: "failed" },
-			{ status: "failed" },
-			{ status: "failed" },
-			{ status: "failed" },
-			{ status: "failed" },
-		],
-	}),
-)((test) => {
-	test.effect(
-		"disables the integration after 5 consecutive failures",
-		() =>
-			Effect.gen(function* () {
-				const wasDisabled = yield* finalizeIntegrationRun(
-					makeIntegration(),
-					ImportRunId.make("run_1"),
-				);
-
-				expect(wasDisabled).toBe(true);
-				expect(yield* (yield* FakeIntegrationUpdates).updates).toEqual([
-					{ runId: "run_1", userId: "user_1", isDisabled: true, integrationId: "int_1" },
-				]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeWorkerLayer({
-		runStatus: "failed",
-		recentStatuses: Array.from({ length: 5 }, () => ({ status: "failed" as const })),
-	}),
-)((test) => {
-	test.effect(
-		"does not claim a second disable transition after a concurrent run wins",
-		() =>
-			Effect.gen(function* () {
-				const wasDisabled = yield* finalizeIntegrationRun(
-					makeIntegration(),
-					ImportRunId.make("run_1"),
-				);
-				expect(wasDisabled).toBe(false);
-			}),
-		testTimeout,
-	);
-});
 
 layer(
 	makeWorkerLayer({

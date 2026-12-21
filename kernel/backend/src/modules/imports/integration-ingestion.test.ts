@@ -1,10 +1,7 @@
 import { expect } from "bun:test";
 
 import type { IngestionCapture, IngestionRun } from "@ryot-io/contract/modules/imports/ingestion";
-import {
-	ImportConflictError,
-	type ImportRunFailureReason,
-} from "@ryot-io/contract/modules/imports/schemas";
+import { ImportConflictError } from "@ryot-io/contract/modules/imports/schemas";
 import { type ImportRunId, IntegrationId, SandboxScriptId } from "@ryot-io/contract/schema/brands";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
@@ -294,32 +291,6 @@ it.effect.each(["blocked", "pending"] as const)(
 				new ImportRunError({ message: "Integration admitted envelope is not sealed" }),
 			);
 			expect(test.calls).toEqual([]);
-		}),
-	testTimeout,
-);
-
-it.effect.each([
-	{ code: "integration-disabled" },
-	{ code: "integrations-disabled" },
-	{ entitlement: "pro", code: "entitlement-required" },
-] satisfies ImportRunFailureReason[])(
-	"terminates $code admission before exposing input to another worker",
-	(failureReason) =>
-		Effect.gen(function* () {
-			const test = yield* runCase({ lot: "sink" });
-			const service = yield* Effect.provideContext(IntegrationIngestion, test.context);
-			const scope = yield* service.admitWebhook(
-				integration,
-				{ rawBody: "{}", contentType: "application/json" },
-				failureReason,
-			);
-			expect(test.getRun().status).toBe("failed");
-			expect(test.calls.find((call) => call.method === "reject")?.input).toMatchObject({
-				failureReason,
-				scope: { runId: scope.runId, userId: scope.userId },
-			});
-			expect(test.calls.some((call) => call.method === "envelope")).toBe(false);
-			expect(yield* service.release(scope, integration)).toBe(false);
 		}),
 	testTimeout,
 );

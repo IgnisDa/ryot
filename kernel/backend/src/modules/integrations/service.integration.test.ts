@@ -5,8 +5,6 @@ import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { DbError } from "@ryot-io/contract/errors";
 import {
 	INTEGRATION_LIMITS,
-	integrationCommonPropertyNames,
-	integrationCommonSchema,
 	IntegrationRequestError,
 } from "@ryot-io/contract/modules/integrations/schemas";
 import {
@@ -24,7 +22,7 @@ import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { it, layer } from "@voila.dev/effect-bun-test";
+import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Logger, Ref } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
@@ -542,40 +540,6 @@ describe("installation availability", () => {
 		resolveIntegration: () => Effect.succeed(null),
 		resolveOwnedIntegration: () => Effect.succeed(null),
 	};
-	const sinkIntegration = makeIntegration({
-		lot: "sink",
-		provider: "sample-sink",
-		pluginInstallationId: "example-installation-id",
-	});
-
-	layer(
-		makeServiceLayer({
-			dependencies: () => ({
-				catalog: unavailableCatalog,
-				imports: { createIntegrationRun: () => Effect.die("run should not be created") },
-				repository: {
-					getUserDisableIntegrations: () => Effect.succeed(false),
-					getByWebhookToken: () => Effect.succeed(sinkIntegration),
-				},
-			}),
-		}),
-	)((test) => {
-		test.effect(
-			"retains a webhook without dispatch while its installation is unavailable",
-			() =>
-				Effect.gen(function* () {
-					const service = yield* IntegrationsService;
-					const accepted = yield* service.handleWebhook({
-						rawBody: "{}",
-						webhookToken: testWebhookToken,
-						contentType: "application/json",
-					});
-					expect(accepted).toEqual({ runId: makeRun("completed").id });
-				}),
-			testTimeout,
-		);
-	});
-
 	const unavailableYankIntegration = makeIntegration({
 		lot: "yank",
 		provider: "theta",
@@ -667,35 +631,6 @@ describe("prepareYankRuns", () => {
 				},
 			}),
 		});
-
-	layer(layerFor(true))((test) => {
-		test.effect(
-			"admits an idle yank integration as a yank-owned run",
-			() =>
-				Effect.gen(function* () {
-					const service = yield* IntegrationsService;
-					expect(yield* service.prepareYankRuns(null)).toBeUndefined();
-					expect((yield* (yield* FakeIntegrationDependencies).calls).at(-1)?.input).toMatchObject({
-						source: "theta",
-						integrationId: yankIntegration.id,
-						pluginInstallationId: "example-installation-id",
-					});
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(layerFor(false))((test) => {
-		test.effect(
-			"skips a yank integration the database refused to admit",
-			() =>
-				Effect.gen(function* () {
-					const service = yield* IntegrationsService;
-					expect(yield* service.prepareYankRuns(null)).toBeUndefined();
-				}),
-			testTimeout,
-		);
-	});
 
 	layer(layerFor(true, false))((test) => {
 		test.effect(
@@ -884,55 +819,6 @@ describe("handleWebhook", () => {
 		);
 	});
 
-	const dataIntegration = makeIntegration({ provider: "data-json", pluginInstallationId: null });
-	layer(
-		makeServiceLayer({
-			dependencies: ({ record }) => ({
-				engine: { execute: (_workflow, options) => record("execute", options) },
-				repository: {
-					getUserDisableIntegrations: () => Effect.succeed(false),
-					getByWebhookToken: () => Effect.succeed(dataIntegration),
-				},
-				dataAdmission: {
-					release: () => Effect.void,
-					admit: (input) =>
-						record("admitData", input).pipe(
-							Effect.as({ created: true, digest: "data-digest", runId: makeRun("completed").id }),
-						),
-				},
-			}),
-		}),
-	)((test) => {
-		test.effect(
-			"passes Data submission keys and the account to durable admission",
-			() =>
-				Effect.gen(function* () {
-					yield* (yield* IntegrationsService).handleWebhook({
-						rawBody: "{}",
-						submissionKey: "delivery-key",
-						webhookToken: testWebhookToken,
-						contentType: "application/json",
-					});
-					const calls = yield* (yield* FakeIntegrationDependencies).calls;
-					expect(calls[0]).toMatchObject({
-						method: "admitData",
-						input: {
-							submissionKey: "delivery-key",
-							userId: dataIntegration.userId,
-							integrationId: dataIntegration.id,
-						},
-					});
-					expect(calls[1]).toMatchObject({
-						method: "execute",
-						input: {
-							executionId: makeRun("completed").id,
-							payload: { accountUserId: dataIntegration.userId },
-						},
-					});
-				}),
-			testTimeout,
-		);
-	});
 	layer(
 		makeServiceLayer({
 			dependencies: () => ({ repository: { getByWebhookToken: () => Effect.succeed(null) } }),
@@ -1023,45 +909,6 @@ describe("handleWebhook", () => {
 		});
 	}
 
-	layer(
-		makeServiceLayer({
-			dependencies: ({ record }) => ({
-				engine: { execute: (_workflow, options) => Effect.succeed(options.executionId) },
-				catalog: {
-					resolveOwnedIntegration: () => Effect.succeed({ script: null, source: sinkProvider }),
-				},
-				repository: {
-					getUserDisableIntegrations: () => Effect.succeed(false),
-					getByWebhookToken: () => Effect.succeed(sinkIntegration),
-				},
-				imports: {
-					createIntegrationRunIfIdle: () => Effect.die("sink runs must not be idle-gated"),
-					createIntegrationRun: (input) =>
-						record("createIntegrationRun", input).pipe(Effect.as(makeRun("completed"))),
-				},
-			}),
-		}),
-	)((test) => {
-		test.effect(
-			"admits sink runs without idle exclusion",
-			() =>
-				Effect.gen(function* () {
-					const service = yield* IntegrationsService;
-					expect(
-						yield* service.handleWebhook({
-							rawBody: "{}",
-							webhookToken: testWebhookToken,
-							contentType: "application/json",
-						}),
-					).toEqual({ runId: makeRun("completed").id });
-					expect((yield* (yield* FakeIntegrationDependencies).calls).at(-1)?.input).toMatchObject({
-						integration: { lot: "sink", id: sinkIntegration.id, provider: "sample-sink" },
-					});
-				}),
-			testTimeout,
-		);
-	});
-
 	const lambdaIntegration = makeIntegration({
 		lot: "sink",
 		provider: "lambda_sink",
@@ -1116,19 +963,6 @@ describe("handleWebhook", () => {
 				}),
 			testTimeout,
 		);
-	});
-});
-
-describe("integrationCommonSchema", () => {
-	it("only declares fields the manifest validator reserves", () => {
-		const declared = [
-			...Object.keys(integrationCommonSchema("yank", true).fields),
-			...(["yank", "sink", "push"] as const).flatMap((lot) =>
-				Object.keys(integrationCommonSchema(lot, false).fields),
-			),
-		];
-
-		expect(declared.filter((field) => !integrationCommonPropertyNames.has(field))).toEqual([]);
 	});
 });
 

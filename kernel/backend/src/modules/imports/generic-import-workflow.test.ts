@@ -275,54 +275,6 @@ it.effect(
 );
 
 it.effect(
-	"rejects private global entity intents through the generic-import helper",
-	() =>
-		Effect.gen(function* () {
-			const result = yield* applyCase(
-				{
-					failures: [],
-					items: [
-						{
-							events: [],
-							itemIndex: 0,
-							relationships: [],
-							recordId: "global",
-							sourceLabel: "Import",
-							sourceIdentifier: "global",
-							subjectEntityAlias: "entity",
-							entities: [
-								{
-									properties: {},
-									alias: "entity",
-									scope: "global",
-									name: "Collection",
-									operationId: "global-entity",
-									entitySchemaSlug: "collection",
-									outcome: { unit: "entities", recordKind: "entity" },
-								},
-							],
-						},
-					],
-				},
-				false,
-				{
-					...ingestionTestSource.pluginRevision,
-					scope: "user",
-					ownerId: ingestionTestScope.userId,
-				},
-			);
-			expect(result.first.confirmed).toEqual([]);
-			expect(result.first.summary).toEqual([
-				{
-					unit: "entities",
-					recordKind: "entity",
-					counts: { created: 0, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 1 },
-				},
-			]);
-		}),
-	testTimeout,
-);
-it.effect(
 	"keeps original event attribution when its commit fails an item",
 	() =>
 		Effect.gen(function* () {

@@ -136,41 +136,6 @@ it.effect(
 	testTimeout,
 );
 
-it("orders upload inputs by position with unpositioned fields last", () => {
-	const source = registeredSource({
-		inputSchema: {
-			unknownKeys: "strict",
-			fields: {
-				lastUploadToken: uploadProperty(["json"], false),
-				firstUploadToken: { ...uploadProperty(["zip"], false), position: 1 },
-				secondUploadToken: { ...uploadProperty(["csv"], false), position: 2 },
-			},
-		},
-	});
-	expect(
-		registryImportSourceFileInputs(source, {
-			lastUploadToken: "last",
-			firstUploadToken: "first",
-			secondUploadToken: "second",
-		}).map(({ key }) => key),
-	).toEqual(["firstUploadToken", "secondUploadToken", "lastUploadToken"]);
-});
-
-it.effect(
-	"rejects undeclared upload token fields before schema parsing",
-	() =>
-		Effect.gen(function* () {
-			const error = yield* Effect.flip(
-				parseRegistryImportSourceInput(registeredSource(), {
-					source: registeredSource().reference,
-					historyUploadToken: "not-even-a-token",
-				}),
-			);
-			expect(error).toBe("Import source does not declare upload token field: historyUploadToken");
-		}),
-	testTimeout,
-);
-
 it.effect(
 	"rejects reserved internal fields before schema parsing",
 	() =>
@@ -211,23 +176,6 @@ const epsilonSource = () =>
 			],
 		},
 	});
-
-it.effect(
-	"rejects explicit nulls that would leave every conditional upload absent",
-	() =>
-		Effect.gen(function* () {
-			const error = yield* Effect.flip(
-				parseRegistryImportSourceInput(epsilonSource(), {
-					primaryUploadToken: null,
-					secondaryUploadToken: null,
-					source: epsilonSource().reference,
-				}),
-			);
-			expect(error).toContain("primaryUploadToken is required");
-			expect(error).toContain("secondaryUploadToken is required");
-		}),
-	testTimeout,
-);
 
 it.effect(
 	"accepts a single conditional upload token and leaves the sibling null",

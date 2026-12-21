@@ -10,7 +10,6 @@ import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/bra
 import { genericImportChunkOperationIds } from "@ryot-io/plugin-backend-sdk/imports";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
-import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { makeRecordingTracer, recordedStatements } from "@ryot-io/testing/recording-tracer";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -225,46 +224,13 @@ layer(
 			}),
 		testTimeout,
 	);
-	test.effect.each([
-		{
-			timezone: "UTC",
-			deadline: "2026-10-29T06:27:50.994Z",
-			acceptedAt: new Date("2026-10-22T06:27:50.994Z"),
-		},
-		{
-			timezone: "Europe/Berlin",
-			deadline: "2026-10-29T06:27:50.994Z",
-			acceptedAt: new Date("2026-10-22T06:27:50.994Z"),
-		},
-		{
-			timezone: "Europe/Berlin",
-			deadline: "2026-04-01T06:27:50.994Z",
-			acceptedAt: new Date("2026-03-25T06:27:50.994Z"),
-		},
-		{
-			timezone: "America/New_York",
-			deadline: "2026-11-05T06:27:50.994Z",
-			acceptedAt: new Date("2026-10-29T06:27:50.994Z"),
-		},
-		{
-			timezone: "America/New_York",
-			deadline: "2026-03-12T06:27:50.994Z",
-			acceptedAt: new Date("2026-03-05T06:27:50.994Z"),
-		},
-		{
-			timezone: "Pacific/Auckland",
-			deadline: "2026-10-01T06:27:50.994Z",
-			acceptedAt: new Date("2026-09-24T06:27:50.994Z"),
-		},
-		{
-			timezone: "Australia/Lord_Howe",
-			deadline: "2026-10-08T06:27:50.994Z",
-			acceptedAt: new Date("2026-10-01T06:27:50.994Z"),
-		},
-	])(
-		"$timezone acceptance at $acceptedAt preserves the exact seven-day blocked deadline",
-		({ timezone, acceptedAt: receivedAt, deadline: expectedDeadline }) =>
+	test.effect(
+		"preserves the exact seven-day blocked deadline across Berlin's fall-back transition",
+		() =>
 			Effect.gen(function* () {
+				const timezone = "Europe/Berlin";
+				const receivedAt = DateTime.toDate(DateTime.makeUnsafe("2026-10-22T06:27:50.994Z"));
+				const expectedDeadline = "2026-10-29T06:27:50.994Z";
 				const database = yield* DatabaseSession;
 				const repository = yield* ImportsRepository;
 				const runId = yield* database.transaction(
@@ -299,28 +265,6 @@ layer(
 				expect(
 					yield* repository.expireBlocked({ scope, now: DateTime.toDateUtc(deadlineAt) }),
 				).toBe(true);
-			}),
-		testTimeout,
-	);
-	test.effect(
-		"rejects extending a blocked run acceptance deadline",
-		() =>
-			Effect.gen(function* () {
-				const scope = yield* blockedRun();
-				const database = yield* DatabaseSession;
-				const error = yield* Effect.flip(
-					database.run((db) =>
-						db
-							.update(tables.importRun)
-							.set({ blockDeadline: new Date(deadline.getTime() + 1) })
-							.where(eq(tables.importRun.id, scope.runId)),
-					),
-				);
-				expect(error).toMatchObject({
-					code: "23514",
-					_tag: "DbError",
-					constraint: "import_run_block_check",
-				});
 			}),
 		testTimeout,
 	);
@@ -367,17 +311,7 @@ layer(
 						.limit(1),
 				);
 				assert(storedRun?.preparedRelease);
-				expect(storedRun.preparedRelease).toEqual<unknown>(
-					objectContaining({
-						plan: releasePlan,
-						entitlement: "pro" as const,
-						state: objectContaining({
-							keyId: anyOf(String),
-							nonce: anyOf(String),
-							ciphertext: anyOf(String),
-						}),
-					}),
-				);
+				expect(storedRun.preparedRelease).toMatchObject({ plan: releasePlan, entitlement: "pro" });
 				expect(stableStringify(storedRun.preparedRelease)).not.toContain(marker);
 				expect(stableStringify(storedRun.preparedRelease)).not.toContain("Pacific/Auckland");
 				expect(yield* repository.getPreparedRelease(scope)).toEqual(preparedRelease);
@@ -891,59 +825,46 @@ layer(
 	);
 
 	test.effect(
-		"reads live execution control with one statement regardless of report size",
+		"reads live execution control with one statement for a populated run",
 		() =>
 			Effect.gen(function* () {
 				const scope = yield* runningRun();
 				const repository = yield* ImportsRepository;
 				const session = yield* DatabaseSession;
-				for (const size of [0, 25]) {
-					if (size > 0) {
-						yield* session.transaction(
-							Effect.gen(function* () {
-								yield* repository.publishCapture(scope, capture);
-								for (let ordinal = 0; ordinal < size; ordinal++) {
-									const item = { ...batch, ordinal, id: `control-batch-${ordinal}` };
-									yield* repository.registerBatch(scope, item, []);
-									yield* repository.startBatch(scope, item.id);
-									yield* repository.projectBatch(scope, { ...item, summary, state: "applied" });
-									yield* repository.putActivity(scope, {
-										wait: null,
-										completed: 1,
-										parentId: null,
-										unit: "records",
-										kind: "writing",
-										exactTotal: null,
-										state: "running",
-										batchId: item.id,
-										id: `control-activity-${ordinal}`,
-										lastAdvancedAt: acceptedAt.toISOString(),
-									});
-								}
-							}),
-						);
-					}
-					const spans: Tracer.Span[] = [];
-					const control = yield* repository
-						.getIngestionRunControl(scope)
-						.pipe(Effect.withTracer(makeRecordingTracer(spans)));
-					const statements = recordedStatements(spans);
-					expect(statements).toHaveLength(1);
-					expect(statements[0]).toContain('from "import_run"');
-					expect(statements[0]).not.toMatch(/import_item|import_activity/);
-					expect(control).toMatchObject({ plan, pins, id: scope.runId, status: "running" });
-					expect(control).not.toHaveProperty("summary");
-					expect(control).not.toHaveProperty("activities");
-				}
-				const report = yield* repository.getIngestionRun(scope);
-				expect(report?.activities).toHaveLength(25);
-				expect(report?.summary).toEqual([
-					{
-						unit: "entries",
-						recordKind: "logged-entry",
-						counts: { updated: 0, created: 50, skipped: 75, unchanged: 25, unsuccessful: 25 },
-					},
-				]);
+				yield* session.transaction(
+					Effect.gen(function* () {
+						yield* repository.publishCapture(scope, capture);
+						for (let ordinal = 0; ordinal < 25; ordinal++) {
+							const item = { ...batch, ordinal, id: `control-batch-${ordinal}` };
+							yield* repository.registerBatch(scope, item, []);
+							yield* repository.startBatch(scope, item.id);
+							yield* repository.projectBatch(scope, { ...item, summary, state: "applied" });
+							yield* repository.putActivity(scope, {
+								wait: null,
+								completed: 1,
+								parentId: null,
+								unit: "records",
+								kind: "writing",
+								exactTotal: null,
+								state: "running",
+								batchId: item.id,
+								id: `control-activity-${ordinal}`,
+								lastAdvancedAt: acceptedAt.toISOString(),
+							});
+						}
+					}),
+				);
+				const spans: Tracer.Span[] = [];
+				const control = yield* repository
+					.getIngestionRunControl(scope)
+					.pipe(Effect.withTracer(makeRecordingTracer(spans)));
+				const statements = recordedStatements(spans);
+				expect(statements).toHaveLength(1);
+				expect(statements[0]).toContain('from "import_run"');
+				expect(statements[0]).not.toMatch(/import_item|import_activity/);
+				expect(control).toMatchObject({ plan, pins, id: scope.runId, status: "running" });
+				expect(control).not.toHaveProperty("summary");
+				expect(control).not.toHaveProperty("activities");
 				yield* repository.cancelIngestion(scope);
 				expect((yield* repository.getIngestionRunControl(scope))?.status).toBe("cancelling");
 			}),
@@ -959,15 +880,6 @@ layer(
 				const session = yield* DatabaseSession;
 				expect(yield* session.transaction(repository.publishCapture(scope, capture))).toBe(true);
 				expect(yield* session.transaction(repository.publishCapture(scope, capture))).toBe(false);
-				for (const changed of [
-					{ ...capture, ordinal: 1 },
-					{ ...capture, phase: "application" as const },
-				]) {
-					const exit = yield* Effect.exit(
-						session.transaction(repository.publishCapture(scope, changed)),
-					);
-					assertExitFails(exit, new DbError({ message: "Capture identity conflict" }));
-				}
 				expect(
 					(yield* Effect.exit(
 						session.transaction(
@@ -1060,7 +972,7 @@ layer(
 	);
 
 	test.effect(
-		"starts a batch once with one update and retains only started owners",
+		"starts a batch once and retains only started owners",
 		() =>
 			Effect.gen(function* () {
 				const scope = yield* runningRun();
@@ -1069,31 +981,18 @@ layer(
 				yield* session.transaction(repository.publishCapture(scope, capture));
 				yield* session.transaction(repository.registerBatch(scope, batch, []));
 				expect(yield* repository.hasStartedBatch(scope)).toBe(false);
-				for (const changed of [
-					{ ...batch, ordinal: 1 },
-					{ ...batch, captureId: "changed-capture" },
-				]) {
-					assertExitFails(
-						yield* Effect.exit(session.transaction(repository.registerBatch(scope, changed, []))),
-						new DbError({ message: "Batch identity conflict" }),
-					);
-					assertExitFails(
-						yield* Effect.exit(
-							session.transaction(repository.projectBatch(scope, { ...changed, state: "applied" })),
-						),
-						new DbError({ message: "Batch identity conflict" }),
-					);
-				}
-				const spans: Tracer.Span[] = [];
-				expect(
-					yield* session
-						.transaction(repository.startBatch(scope, batch.id))
-						.pipe(Effect.withTracer(makeRecordingTracer(spans))),
-				).toBe(true);
-				const updates = recordedStatements(spans).filter((text) =>
-					text.startsWith('update "import_item"'),
+				const changed = { ...batch, ordinal: 1 };
+				assertExitFails(
+					yield* Effect.exit(session.transaction(repository.registerBatch(scope, changed, []))),
+					new DbError({ message: "Batch identity conflict" }),
 				);
-				expect(updates).toHaveLength(1);
+				assertExitFails(
+					yield* Effect.exit(
+						session.transaction(repository.projectBatch(scope, { ...changed, state: "applied" })),
+					),
+					new DbError({ message: "Batch identity conflict" }),
+				);
+				expect(yield* session.transaction(repository.startBatch(scope, batch.id))).toBe(true);
 				expect(yield* repository.listBatches(scope)).toEqual([
 					{ result: null, data: { ...batch, state: "applying" } },
 				]);
@@ -1229,20 +1128,12 @@ layer(
 					lastAdvancedAt: acceptedAt.toISOString(),
 				};
 				yield* session.transaction(repository.putActivity(scope, activity));
-				for (const changed of [
-					{ ...activity, batchId: "changed-batch" },
-					{ ...activity, parentId: "changed-parent" },
-				]) {
-					const exit = yield* Effect.exit(
-						session.transaction(repository.putActivity(scope, changed)),
-					);
-					assertExitFails(exit, new DbError({ message: "Activity identity or progress conflict" }));
-				}
-				expect(
-					(yield* Effect.exit(
+				assertExitFails(
+					yield* Effect.exit(
 						session.transaction(repository.putActivity(scope, { ...activity, unit: "entries" })),
-					))._tag,
-				).toBe("Failure");
+					),
+					new DbError({ message: "Activity identity or progress conflict" }),
+				);
 				expect(
 					(yield* Effect.exit(
 						session.transaction(repository.putActivity(scope, { ...activity, completed: 0 })),

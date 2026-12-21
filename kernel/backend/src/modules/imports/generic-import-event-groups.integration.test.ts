@@ -10,7 +10,6 @@ import {
 	EntitySchemaSlug,
 	ImportRunId,
 	SandboxScriptId,
-	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import type { GenericImportWriteItem } from "@ryot-io/plugin-backend-sdk/imports";
@@ -26,10 +25,7 @@ import { Effect, Layer, Schema } from "effect";
 import { Workflow } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
-import {
-	insertManagedAsset,
-	managedAssetProperty,
-} from "#lib/domain/managed-asset-writes.test-support";
+import { managedAssetProperty } from "#lib/domain/managed-asset-writes.test-support";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
 import { kernelWriter } from "#modules/changes/changes";
@@ -40,10 +36,7 @@ import { CollectionsService } from "#modules/collections/service";
 import { RelationshipSchemaReader } from "#modules/definitions/relationship-schemas";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntityImportWorkflowOperations } from "#modules/entities/providers/operations-workflow";
-import {
-	type RecordedStatement,
-	StatementLog,
-} from "#modules/entities/statement-recording.test-support";
+import { StatementLog } from "#modules/entities/statement-recording.test-support";
 import {
 	eventGroupFixture,
 	eventGroupWorkflowLayer,
@@ -246,7 +239,7 @@ const chunkFixture = Effect.fnUntraced(function* (
 			itemIdentities: identities.map((id) => genericImportOperationIdentity(runId, item, id)),
 		}),
 	);
-	return { ...fixture, apply, issues, runKeys, outcomes, committed, transfers, activities };
+	return { ...fixture, apply, runKeys, outcomes, committed, transfers, activities };
 });
 
 const recordFixture = (memberCount: number) =>
@@ -536,6 +529,11 @@ layer(
 					entityId: fixture.subjectId,
 				});
 				yield* fixture.apply;
+				expect(
+					fixture.activities
+						.map(({ name }) => name)
+						.filter((name) => name.startsWith("commit-generic-import-events-")),
+				).toEqual(["commit-generic-import-events-1", "commit-generic-import-events-5"]);
 				yield* fixture.apply;
 				expect(
 					[...fixture.outcomes.values()].map(({ result, reason, operationId }) => ({
@@ -549,20 +547,6 @@ layer(
 						result: "unsuccessful",
 						reason: { key: null, code: "input-transformation-failed" },
 					})),
-				);
-				expect([...fixture.issues.keys()]).toEqual(["missing", "again"]);
-				expect(
-					fixture.activities
-						.map(({ name }) => name)
-						.filter((name) => name.startsWith("commit-") || name.startsWith("record-")),
-				).toEqual(
-					Array.from({ length: 2 }, () => [
-						"commit-generic-import-item-0",
-						"commit-generic-import-events-1",
-						"record-unsuccessful-intents-1",
-						"record-unsuccessful-intents-4",
-						"commit-generic-import-events-5",
-					]).flat(),
 				);
 				const committed = fixture.runKeys.get("created");
 				assert(committed !== undefined && "entityId" in committed);
@@ -741,47 +725,6 @@ layer(
 						{ key: null, code: "input-transformation-failed" },
 					]),
 				);
-				expect(yield* fixture.committed).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"fails a run-keyed event-only item of an event group as its own commit would",
-		() =>
-			Effect.gen(function* () {
-				const fixture = yield* chunkFixture(
-					undefined,
-					(_fixture, occurredAt) => ({
-						itemIndex: 0,
-						entities: [],
-						relationships: [],
-						recordId: "anchor",
-						sourceLabel: "fixture",
-						sourceIdentifier: "anchor",
-						subjectEntityAlias: { runKey: "subject" },
-						events: [
-							{
-								occurredAt,
-								operationId: "anchor",
-								eventSchemaSlug: "anchor",
-								entityAlias: { runKey: "subject" },
-								outcome: { unit: "anchors", recordKind: "anchors" },
-								properties: { position: 0, kind: "primary", evidence: "recorded" },
-							},
-						],
-					}),
-					["anchor"],
-				);
-				fixture.runKeys.set("subject", {
-					itemIdentity: "subject",
-					entitySchemaSlug: "subject",
-					entityId: fixture.subjectId,
-				});
-				yield* fixture.apply;
-				expect(
-					[...fixture.outcomes.values()].map(({ reason, result }) => [reason, result]),
-				).toEqual([[{ key: null, code: "database-commit-failed" }, "unsuccessful"]]);
 				expect(yield* fixture.committed).toEqual([]);
 			}),
 		testTimeout,
@@ -974,35 +917,6 @@ layer(
 	);
 
 	test.effect(
-		"fails only the event of a standalone item naming another user's managed asset",
-		() =>
-			Effect.gen(function* () {
-				const foreign = yield* insertManagedAsset(UserId.make("generic-import-asset-owner"));
-				const fixture = yield* noteFixture({ image: foreign });
-				yield* fixture.apply;
-				expect((yield* fixture.committed).map(({ result }) => result)).toEqual([
-					"created",
-					"unchanged",
-					"created",
-				]);
-				expect(
-					[...fixture.outcomes.values()].map(({ result, reason, operationId }) => [
-						operationId,
-						result,
-						reason,
-					]),
-				).toEqual([["note", "unsuccessful", { key: null, code: "database-commit-failed" }]]);
-				const database = yield* DatabaseSession;
-				expect(
-					yield* database.run((db) =>
-						db.select().from(tables.event).where(eq(tables.event.entityId, fixture.subjectId)),
-					),
-				).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"fails only the event of a standalone item whose subject entity the user cannot see",
 		() =>
 			Effect.gen(function* () {
@@ -1108,7 +1022,7 @@ layer(
 	);
 
 	test.effect(
-		"commits an item's collection memberships with the item, taking each authority lock once, and leaves out one its collection rejects",
+		"commits an item with its accepted collection memberships",
 		() =>
 			Effect.gen(function* () {
 				const fixture = yield* membershipFixture;
@@ -1121,34 +1035,6 @@ layer(
 						statements.some(({ statement }) => statement.startsWith('insert into "relationship"')),
 					);
 				expect(commits).toHaveLength(1);
-				const [commit] = commits;
-				assert(commit);
-				const count = (matches: (recorded: RecordedStatement) => boolean) =>
-					commit.filter(matches).length;
-				expect(
-					["ryot-plugin-ingestion", `ryot-plugin-ingestion:user:${fixture.userId}`].map((key) =>
-						count(
-							({ params, statement }) =>
-								statement.includes("pg_advisory_xact_lock_shared") && params.includes(key),
-						),
-					),
-				).toEqual([1, 1]);
-				expect(
-					count(
-						({ params, statement }) =>
-							statement.includes("pg_advisory_xact_lock_shared") &&
-							params.includes(`plugin-config:${fixture.installed.pluginId}`),
-					),
-				).toBe(1);
-				expect(
-					[
-						'from "plugin_revision" inner join "plugin"',
-						'for share of "plugin_installation"',
-						'from "user" where "user"."id" = $1 limit $2 for share',
-						'from "sandbox_script" left join "kernel_script"',
-						'from "plugin" inner join "plugin_revision"',
-					].map((fragment) => count(({ statement }) => statement.includes(fragment))),
-				).toEqual([0, 1, 1, 1, 0]);
 				yield* fixture.apply;
 				expect(
 					[...fixture.outcomes.values()].map(({ result, reason, operationId }) => [

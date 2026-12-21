@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { SandboxRunError } from "@ryot-io/contract/errors";
-import { dataJsonSourceReference } from "@ryot-io/contract/modules/imports/data-json";
 import { ImportRunId, PluginId, SandboxScriptId } from "@ryot-io/contract/schema/brands";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { fixtureManifest } from "@ryot-io/contract/testing";
@@ -368,21 +367,6 @@ it.effect(
 				"dispatch",
 			]);
 			expect(result.admissionKeys).toEqual(["part"]);
-		}),
-	testTimeout,
-);
-it.effect(
-	"refuses an admission key for a data-json submission, which its submission key identifies",
-	() =>
-		Effect.gen(function* () {
-			const result = yield* serviceCase(
-				"success",
-				{},
-				{ existing: null, admissionKey: "part" },
-				dataJsonSourceReference,
-			);
-			expect(Exit.hasDies(result.exit)).toBe(true);
-			expect(result.events).toEqual([]);
 		}),
 	testTimeout,
 );

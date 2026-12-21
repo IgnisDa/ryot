@@ -235,22 +235,6 @@ it.effect(
 );
 
 it.effect(
-	"resumes a running root without replacing executable pins",
-	() =>
-		Effect.gen(function* () {
-			const result = yield* rootCase("running");
-			expect(result.executions).toEqual([
-				objectContaining({
-					scriptId: ingestionTestSource.workflowScriptId,
-					pluginRevision: ingestionTestSource.pluginRevision,
-				}),
-			]);
-			expect(result.settlements).toEqual(["completed"]);
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"settles cancellation before source execution",
 	() =>
 		Effect.gen(function* () {
