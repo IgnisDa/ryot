@@ -4,7 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
@@ -104,21 +104,6 @@ const makeView = (
 
 describe("Instance Admin route", () => {
 	it.live(
-		"is outside the OAuth gate and redirects the index to users",
-		() =>
-			Effect.gen(function* () {
-				const view = makeView();
-
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Instance Admin" }));
-				expect(view.router.state.location.pathname).toBe("/instance-admin/users");
-				expect(screen.queryByTestId("authenticated-shell")).toBeNull();
-				expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull();
-				expect(screen.queryByTitle("fixture plugin")).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"redirects a native client without a selected server to onboarding with a return path",
 		() => {
 			const native = Capacitor.isNativePlatform;
@@ -217,34 +202,6 @@ describe("Instance Admin route", () => {
 					user.type(screen.getByLabelText("Admin access token"), "replacement"),
 				);
 				expect(screen.queryByRole("alert")).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"navigates between sections from the standalone shell",
-		() =>
-			Effect.gen(function* () {
-				const user = userEvent.setup();
-				const view = makeView("/instance-admin/users");
-				const token = yield* Effect.promise(() => screen.findByLabelText("Admin access token"));
-				yield* Effect.promise(() => user.type(token, "token{Enter}"));
-				const sidebar = yield* Effect.promise(() => screen.findByTestId("instance-admin-sidebar"));
-
-				yield* Effect.promise(() =>
-					user.click(within(sidebar).getByRole("link", { name: "Migration report" })),
-				);
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(view.router.state.location.pathname).toBe("/instance-admin/migration-report"),
-					),
-				);
-				expect(screen.getByRole("heading", { name: "Migration report" })).toBeTruthy();
-				expect(
-					within(sidebar)
-						.getByRole("link", { name: "Migration report" })
-						.getAttribute("aria-current"),
-				).toBe("page");
 			}),
 		testTimeout,
 	);

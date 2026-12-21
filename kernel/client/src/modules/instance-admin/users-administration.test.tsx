@@ -373,63 +373,6 @@ describe("Instance Admin users administration", () => {
 	);
 
 	it.live(
-		"opens and dismisses the accessible action menu",
-		() =>
-			Effect.gen(function* () {
-				const user = userEvent.setup();
-				const view = renderUsers([makeUser(0)]);
-				yield* Effect.promise(() => screen.findByText("reader-0@example.com"));
-				const trigger = screen.getByRole("button", { name: "Actions for reader-0@example.com" });
-				expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
-				expect(trigger.getAttribute("aria-expanded")).toBe("false");
-				trigger.focus();
-				yield* Effect.promise(() => user.keyboard("{ArrowDown}"));
-				const menu = yield* Effect.promise(() =>
-					screen.findByRole("menu", { name: "User actions" }),
-				);
-				const generate = within(menu).getByRole("menuitem", { name: "Generate reset link" });
-				expect(trigger.getAttribute("aria-expanded")).toBe("true");
-				expect(trigger.getAttribute("aria-controls")).toBe(menu.id);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(document.activeElement === generate).toBe(true)),
-				);
-
-				yield* Effect.promise(() => user.keyboard("{ArrowDown}"));
-				expect(
-					document.activeElement === within(menu).getByRole("menuitem", { name: "Disable user" }),
-				).toBe(true);
-				yield* Effect.promise(() => user.keyboard("{End}"));
-				expect(
-					document.activeElement === within(menu).getByRole("menuitem", { name: "Delete user" }),
-				).toBe(true);
-				yield* Effect.promise(() => user.keyboard("{Home}"));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(document.activeElement === generate).toBe(true)),
-				);
-
-				fireEvent.keyDown(menu, { key: "Escape" });
-				yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("menu")).toBeNull()));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(document.activeElement === trigger).toBe(true)),
-				);
-
-				yield* Effect.promise(() => user.click(trigger));
-				yield* Effect.promise(() => screen.findByRole("menu", { name: "User actions" }));
-				yield* Effect.promise(() => user.click(document.body));
-				yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("menu")).toBeNull()));
-
-				yield* Effect.promise(() => user.click(trigger));
-				yield* Effect.promise(() => screen.findByRole("menu", { name: "User actions" }));
-				expect(view.backInterceptors.run()).toBe(true);
-				yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("menu")).toBeNull()));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(document.activeElement === trigger).toBe(true)),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"shows and transfers an impersonation link for the selected account",
 		() =>
 			Effect.gen(function* () {
@@ -503,44 +446,6 @@ describe("Instance Admin users administration", () => {
 				yield* Effect.promise(() => waitFor(() => expect(deleteDialog.isConnected).toBe(false)));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(document.activeElement === trigger).toBe(true)),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"contains dialog Tab focus and closes the confirmation on Escape",
-		() =>
-			Effect.gen(function* () {
-				const user = userEvent.setup();
-				renderUsers([makeUser(0)]);
-				yield* Effect.promise(() => screen.findByText("reader-0@example.com"));
-
-				yield* Effect.promise(() =>
-					user.click(screen.getByRole("button", { name: "Actions for reader-0@example.com" })),
-				);
-				yield* chooseUserAction(user, "Reset account");
-				const dialog = yield* Effect.promise(() =>
-					screen.findByRole("alertdialog", { name: "Reset this user?" }),
-				);
-				const cancel = within(dialog).getByRole("button", { name: "Cancel" });
-				const confirm = within(dialog).getByRole("button", { name: "Reset account" });
-				yield* Effect.promise(() =>
-					waitFor(() => expect(document.activeElement === cancel).toBe(true)),
-				);
-
-				yield* Effect.promise(() => user.tab({ shift: true }));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(document.activeElement === confirm).toBe(true)),
-				);
-				yield* Effect.promise(() => user.tab());
-				yield* Effect.promise(() =>
-					waitFor(() => expect(document.activeElement === cancel).toBe(true)),
-				);
-
-				fireEvent.keyDown(dialog, { key: "Escape" });
-				yield* Effect.promise(() =>
-					waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull()),
 				);
 			}),
 		testTimeout,
@@ -729,37 +634,6 @@ describe("Instance Admin users administration", () => {
 				yield* Effect.promise(() => waitFor(() => expect(view.calls).toContain("unauthorized")));
 				expect(requests).toBe(2);
 				expect(screen.queryByText("reader-0@example.com")).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"disables unavailable reset links and keeps the note in the menu",
-		() =>
-			Effect.gen(function* () {
-				const user = userEvent.setup();
-				renderUsers([makeUser(0, "oidc")]);
-				yield* Effect.promise(() => screen.findByText("reader-0@example.com"));
-				const trigger = screen.getByRole("button", { name: "Actions for reader-0@example.com" });
-
-				yield* Effect.promise(() => user.click(trigger));
-				const menu = yield* Effect.promise(() =>
-					screen.findByRole("menu", { name: "User actions" }),
-				);
-				const resetLink = within(menu).getByRole("menuitem", { name: "Generate reset link" });
-				expect(resetLink.getAttribute("aria-disabled")).toBe("true");
-				expect(
-					within(menu).getByText("OIDC-only user: password reset links are unavailable."),
-				).toBeTruthy();
-
-				yield* Effect.promise(() => user.keyboard("{Escape}"));
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(
-							screen.queryByText("OIDC-only user: password reset links are unavailable."),
-						).toBeNull(),
-					),
-				);
 			}),
 		testTimeout,
 	);

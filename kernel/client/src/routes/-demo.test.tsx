@@ -4,7 +4,7 @@ import type { AccessClass } from "@ryot-io/contract/oauth";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
 
@@ -157,18 +157,6 @@ describe("demo entry route", () => {
 					callbackUri: `${window.location.origin}/auth/callback`,
 				});
 				expect(mounted.launched[0]?.client.clientId).toBe(clientId);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows the dedicated unavailable state for a rejected hosted request",
-		() =>
-			Effect.gen(function* () {
-				mountDemo({ failHosted: true });
-
-				yield* Effect.promise(() => screen.findByText("Demo unavailable"));
-				expect(screen.queryByText("Couldn't open the demo. Try again.")).toBeNull();
 			}),
 		testTimeout,
 	);

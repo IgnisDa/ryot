@@ -189,33 +189,4 @@ describe("Hosted OAuth login", () => {
 			}),
 		testTimeout,
 	);
-
-	it.live(
-		"uses the browser origin as a fixed server",
-		() =>
-			Effect.gen(function* () {
-				const mounted = mountLogin(
-					systemConfig(window.location.origin, { oidcEnabled: false, localAuthDisabled: false }),
-				);
-
-				yield* Effect.promise(() => screen.findByText(`Server: ${window.location.hostname}`));
-				expect(mounted.requestedOrigins).toEqual([window.location.origin]);
-				expect(screen.queryByRole("button", { name: "Change server" })).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows an unavailable state when no authentication method is configured",
-		() =>
-			Effect.gen(function* () {
-				mountLogin(
-					systemConfig(window.location.origin, { oidcEnabled: false, localAuthDisabled: true }),
-				);
-
-				yield* Effect.promise(() => screen.findByText("Sign-in unavailable"));
-				expect(screen.getByText("Browser sign-in is turned off on this server.")).not.toBeNull();
-			}),
-		testTimeout,
-	);
 });

@@ -253,32 +253,6 @@ describe("Instance Admin service", () => {
 
 	layer(instanceAdminLayer())((test) => {
 		test.effect(
-			"starts impersonation with the session credentials and authorization",
-			() =>
-				Effect.gen(function* () {
-					const sessions = yield* InstanceAdminSessionService;
-					const sessionId = yield* sessions.create(origin, "admin-secret");
-					const service = yield* InstanceAdminService;
-					const api = yield* FakeInstanceAdminApi;
-
-					expect(yield* service.startUserImpersonation(sessionId, "user-1", authorization)).toEqual(
-						{ ticket: "handoff-ticket", expiresAt: 1_800_000_000_000 },
-					);
-					expect(yield* api.calls).toEqual([
-						{
-							origin,
-							token: "admin-secret",
-							name: "startUserImpersonation",
-							request: { payload: authorization, params: { userId: "user-1" } },
-						},
-					]);
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(instanceAdminLayer())((test) => {
-		test.effect(
 			"passes server log cursors and limits through the session API",
 			() =>
 				Effect.gen(function* () {

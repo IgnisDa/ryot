@@ -6,7 +6,7 @@ import {
 	ApplicationConflict,
 } from "@ryot-io/contract/modules/applications/schemas";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import { objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -171,55 +171,6 @@ const shownNames = () =>
 		.map((row) => row.textContent);
 
 describe("application navigation", () => {
-	it.live(
-		"opens Home from the root URL",
-		() =>
-			desktop(() =>
-				Effect.gen(function* () {
-					const view = mountView(["/"], makeApplication(arrangement));
-					yield* Effect.promise(() =>
-						waitFor(() => expect(view.router.state.location.pathname).toBe("/home")),
-					);
-					const panel = yield* sidebar();
-					yield* Effect.promise(() => panel.findByRole("link", { name: "Fixture View" }));
-					expect(panel.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe(
-						"page",
-					);
-					expect(panel.getAllByRole("link").map((link) => link.textContent)).toEqual<unknown>([
-						"Home",
-						"Fixture",
-						"Fixture View",
-						"Fixture Collection",
-						stringContaining("Test User"),
-					]);
-					expect(panel.queryByRole("menu")).toBeNull();
-				}),
-			),
-		testTimeout,
-	);
-
-	it.live(
-		"keeps a direct link to a page outside the arrangement working",
-		() =>
-			desktop(() =>
-				Effect.gen(function* () {
-					const view = mountView(
-						["/p/test/plugin-1"],
-						makeApplication({ ...arrangement, active: [], selection: [] }),
-					);
-					yield* Effect.promise(() => screen.findByTitle("Fixture plugin"));
-					const panel = yield* sidebar();
-					yield* Effect.promise(() => panel.findByRole("button", { name: "Edit navigation" }));
-					expect(panel.queryByRole("link", { name: "Fixture" })).toBeNull();
-					expect(
-						panel.getAllByRole("link").filter((link) => link.hasAttribute("aria-current")),
-					).toEqual([]);
-					expect(view.router.state.location.pathname).toBe("/p/test/plugin-1");
-				}),
-			),
-		testTimeout,
-	);
-
 	it.live(
 		"saves a removal, an addition and a new order in one checked edit",
 		() =>

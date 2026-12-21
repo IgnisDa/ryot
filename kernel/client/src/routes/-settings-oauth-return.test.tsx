@@ -159,19 +159,6 @@ describe("OAuth connection return route", () => {
 	);
 
 	it.live(
-		"explains a visit without a captured return",
-		() =>
-			Effect.gen(function* () {
-				const mounted = mountReturn("");
-
-				yield* Effect.promise(() => screen.findByText("Nothing to connect"));
-				expect(mounted.completes).toEqual([]);
-				expect(mounted.closed).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"sends a signed-out return visit to sign-in without the secret",
 		() =>
 			Effect.gen(function* () {

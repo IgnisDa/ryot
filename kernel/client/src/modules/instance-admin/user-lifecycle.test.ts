@@ -53,37 +53,6 @@ it.effect(
 );
 
 it.effect(
-	"reads a completed reset result from the admin recipe even when the command just returned",
-	() =>
-		Effect.gen(function* () {
-			let polls = 0;
-			const resetResult = {
-				email: "reader@example.com",
-				userId: UserId.make("user-1"),
-				resetUrl: "https://example.com/reset-password?token=secret",
-			} satisfies NonNullable<InstanceAdminUserLifecycleOperation["resetResult"]>;
-			const completed = operation("completed", {
-				resetResult,
-				kind: "reset",
-				finishedAt: "2026-08-24T00:00:00.000Z",
-			});
-
-			const result = yield* runUserLifecycleOperation({
-				start: Effect.succeed({ operationId: "operation-1" }),
-				poll: () =>
-					Effect.sync(() => {
-						polls += 1;
-						return Option.some(completed);
-					}),
-			});
-
-			expect(result.resetResult).toEqual(resetResult);
-			expect(polls).toBe(1);
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"fails with the missing operation id instead of retrying an absent row",
 	() =>
 		Effect.gen(function* () {

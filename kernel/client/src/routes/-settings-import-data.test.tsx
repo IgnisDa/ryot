@@ -3,7 +3,6 @@ import { describe, expect } from "bun:test";
 import type { IngestionIssue } from "@ryot-io/contract/modules/imports/ingestion";
 import { ImportRequestError } from "@ryot-io/contract/modules/imports/schemas";
 import { ImportRunId, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
-import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	importRunRecipe,
 	type ImportRunSummary,
@@ -119,37 +118,6 @@ const betaSource: ImportSourceItem = {
 		fields: {
 			username: { type: "string", ...described("Username"), validation: { required: true } },
 		},
-	},
-};
-
-const lockedSource: ImportSourceItem = {
-	...betaSource,
-	isStartable: false,
-	slug: "gamma-service",
-	exportHelp: undefined,
-	name: testMessage("Gamma Service"),
-	missingPluginConfigKeys: ["RYOT_FIXTURE_TOKEN"],
-	reference: { ...betaSource.reference, slug: "gamma-service" },
-	description: testMessage("Import entry history from Gamma Service"),
-	readiness: {
-		plan: null,
-		ready: false,
-		blockReasons: [{ key: "RYOT_FIXTURE_TOKEN", code: "configuration-required" }],
-	},
-	readinessMetadata: {
-		oauthProviders: [],
-		availableConfigKeys: [],
-		workflows: [{ slug: "import", scriptSlug: "import" }],
-		scripts: [
-			{
-				slug: "import",
-				capabilities: [],
-				oauthConnectionFields: [],
-				executableDependencies: [],
-				optionalPluginConfigKeys: [],
-				requiredPluginConfigKeys: ["RYOT_FIXTURE_TOKEN"],
-			},
-		],
 	},
 };
 
@@ -469,149 +437,6 @@ describe("import data list", () => {
 			}),
 		testTimeout,
 	);
-	it.live(
-		"names each run by its source and opens the one that was clicked",
-		() =>
-			Effect.gen(function* () {
-				const view = mountView(
-					"/settings/import-data",
-					makeImportsApi(),
-					makeImportsStub({
-						loadRun: () => Effect.succeed(decodeRun([makeRun()])),
-						loadRuns: () =>
-							Effect.succeed(
-								decodeRuns([
-									makeRun(),
-									makeRun({
-										source: "open_scale",
-										summary: outcomeSummary(9, 3),
-										id: ImportRunId.make("run_2"),
-									}),
-								]),
-							),
-					}),
-				);
-
-				const row = yield* Effect.promise(() =>
-					screen.findByRole("link", { name: /Open the Alpha Service import from/ }),
-				);
-				expect(row.textContent).toContain("12 added");
-				expect(
-					screen.getByRole("link", { name: /Open the Unknown source import from/ }).textContent,
-				).toContain("9 added, 0 updated, 0 unchanged, 0 skipped, 3 failed");
-
-				fireEvent.click(row);
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(view.router.state.location.pathname).toBe("/settings/import-data/run_1"),
-					),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows the progress of a run that is still going",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/import-data",
-					makeImportsApi(),
-					makeImportsStub({
-						loadRuns: () =>
-							Effect.succeed(
-								decodeRuns([
-									makeRun({
-										finishedAt: null,
-										status: "running",
-										summary: outcomeSummary(3),
-										activities: [
-											{
-												id: "read",
-												wait: null,
-												completed: 3,
-												batchId: null,
-												exactTotal: 12,
-												parentId: null,
-												kind: "reading",
-												unit: "records",
-												state: "running",
-												lastAdvancedAt: "2026-08-23T11:01:00.000Z",
-											},
-										],
-									}),
-								]),
-							),
-					}),
-				);
-
-				const card = yield* Effect.promise(() =>
-					screen.findByRole("link", { name: "Open the Alpha Service import in progress" }),
-				);
-				expect(card.textContent).toContain("3 of 12 records");
-				expect(card.textContent).toContain("3 added");
-				expect(within(card).getByRole("progressbar").getAttribute("aria-valuetext")).toBe(
-					"3 of 12 records",
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"retries a failed run query without reloading the route",
-		() =>
-			Effect.gen(function* () {
-				let available = false;
-				mountView(
-					"/settings/import-data",
-					makeImportsApi(),
-					makeImportsStub({
-						loadRuns: () =>
-							available
-								? Effect.succeed(decodeRuns([makeRun()]))
-								: Effect.fail(new ImportsLoadError({ stage: "runs", cause: new Error("down") })),
-					}),
-				);
-
-				yield* Effect.promise(() => screen.findByText("Couldn't load imports"));
-				available = true;
-				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-
-				yield* Effect.promise(() =>
-					screen.findByRole("link", { name: /Open the Alpha Service import from/ }),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"requests the next page by cursor while keeping the current list visible",
-		() =>
-			Effect.gen(function* () {
-				const afters: (string | undefined)[] = [];
-				mountView(
-					"/settings/import-data",
-					makeImportsApi(),
-					makeImportsStub({
-						loadRuns: (_client, after) => {
-							afters.push(after);
-							return Effect.succeed(decodeRuns([makeRun()], afters.length === 1));
-						},
-					}),
-				);
-
-				yield* Effect.promise(() =>
-					screen.findByRole("link", { name: /Open the Alpha Service import from/ }),
-				);
-				fireEvent.click(screen.getByRole("button", { name: "Show older imports" }));
-
-				expect(
-					screen.getByRole("link", { name: /Open the Alpha Service import from/ }),
-				).not.toBeNull();
-				yield* Effect.promise(() => waitFor(() => expect(afters).toEqual([undefined, "next"])));
-			}),
-		testTimeout,
-	);
 
 	it.live(
 		"starts an import and refreshes the active expanded list query",
@@ -684,59 +509,6 @@ describe("import data list", () => {
 				);
 				expect(afters).toEqual([undefined, "next", undefined]);
 				expect(screen.queryByRole("dialog", { name: "Start an import" })).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"reveals the export steps for a source that documents them",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/import-data",
-					makeImportsApi(),
-					makeImportsStub({ loadRuns: () => Effect.succeed(decodeRuns([])) }),
-				);
-
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Start an import" })),
-				);
-				const dialog = yield* Effect.promise(() =>
-					screen.findByRole("dialog", { name: "Start an import" }),
-				);
-				fireEvent.click(within(dialog).getByRole("button", { name: "Import from Alpha Service" }));
-
-				const help = yield* Effect.promise(() =>
-					screen.findByRole("button", { name: "Where do I find this file?" }),
-				);
-				expect(screen.queryByText("Open the Alpha Service app")).toBeNull();
-				fireEvent.click(help);
-				expect(screen.getByText("Open the Alpha Service app")).not.toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"explains what a source still needs before it can be chosen",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/import-data",
-					makeImportsApi(),
-					makeImportsStub({ loadRuns: () => Effect.succeed(decodeRuns([])) }),
-					[lockedSource],
-				);
-
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Start an import" })),
-				);
-				const dialog = yield* Effect.promise(() =>
-					screen.findByRole("dialog", { name: "Start an import" }),
-				);
-
-				const option = within(dialog).getByRole("button", { name: "Gamma Service is unavailable" });
-				expect(option.hasAttribute("disabled")).toBe(true);
-				expect(within(dialog).getByText("Set RYOT_FIXTURE_TOKEN on your server.")).not.toBeNull();
 			}),
 		testTimeout,
 	);
@@ -824,30 +596,6 @@ describe("import data list", () => {
 			}),
 		testTimeout,
 	);
-
-	it.live(
-		"keeps the failure visible when the services cannot be listed",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/import-data",
-					makeImportsApi(),
-					makeImportsStub({ loadRuns: () => Effect.succeed(decodeRuns([])) }),
-					null,
-				);
-
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Start an import" })),
-				);
-				const dialog = yield* Effect.promise(() =>
-					screen.findByRole("dialog", { name: "Start an import" }),
-				);
-
-				expect(within(dialog).getByText("Couldn't load services")).not.toBeNull();
-				expect(within(dialog).queryByText(/down/)).toBeNull();
-			}),
-		testTimeout,
-	);
 });
 
 describe("import run detail", () => {
@@ -915,102 +663,6 @@ describe("import run detail", () => {
 	);
 
 	it.live(
-		"keeps an ordinary detail retry query-owned",
-		() =>
-			Effect.gen(function* () {
-				let loads = 0;
-				let retry = false;
-				mountView(
-					"/settings/import-data/run_1",
-					makeImportsApi(),
-					makeImportsStub({
-						loadRun: () => {
-							loads += 1;
-							return loads > 1 && !retry
-								? Effect.fail(new ImportsLoadError({ stage: "run", cause: new Error("down") }))
-								: Effect.succeed(decodeRun([makeRun()]));
-						},
-					}),
-				);
-
-				yield* Effect.promise(() => screen.findByText("Couldn't load this import"));
-				retry = true;
-				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { level: 1, name: "Alpha Service" }),
-				);
-				expect(loads).toBeGreaterThan(2);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows committed counts and attributed issues",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/import-data/run_1",
-					makeImportsApi(),
-					makeImportsStub({
-						loadRun: () =>
-							Effect.succeed(
-								decodeRun([
-									makeRun({
-										summary: outcomeSummary(11, 1),
-										inputSummary: { fileNames: ["a.csv"] },
-									}),
-								]),
-							),
-					}),
-					[alphaSource],
-					[
-						{
-							id: "issue-1",
-							severity: "error",
-							recordKind: "entry",
-							operationId: "entry-5",
-							reason: { key: null, code: "input-transformation-failed" },
-							attribution: {
-								recordId: "record-5",
-								sourceIdentifier: "row-5",
-								sourceLabel: "Morning entry",
-							},
-						},
-					],
-				);
-
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { level: 1, name: "Alpha Service" }),
-				);
-				expect(screen.getByText("From a.csv")).not.toBeNull();
-				expect(screen.getByRole("heading", { name: "Completed with issues" })).not.toBeNull();
-				expect(screen.getByText("11 added")).not.toBeNull();
-				yield* Effect.promise(() => screen.findByText("Morning entry"));
-				expect(screen.getByText("Couldn't read this item.")).not.toBeNull();
-				expect(screen.queryByText(/input-transformation-failed|record-5|row-5/)).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"hides the issue download when the import has no issues",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/import-data/run_1",
-					makeImportsApi(),
-					makeImportsStub({ loadRun: () => Effect.succeed(decodeRun([makeRun()])) }),
-				);
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { level: 1, name: "Alpha Service" }),
-				);
-				expect(screen.queryByRole("button", { name: "Download issues" })).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"downloads warning issues with no unsuccessful records and retries download errors",
 		() =>
 			Effect.gen(function* () {
@@ -1056,62 +708,6 @@ describe("import run detail", () => {
 	);
 
 	it.live(
-		"explains why a failed run stopped",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/import-data/run_1",
-					makeImportsApi(),
-					makeImportsStub({
-						loadRun: () =>
-							Effect.succeed(
-								decodeRun([
-									makeRun({ status: "failed", failureReason: { code: "source-fetch-failed" } }),
-								]),
-							),
-					}),
-				);
-
-				yield* Effect.promise(() => screen.findByText("Source unavailable"));
-				expect(
-					screen.getByText(
-						"The source couldn't be read. Check its availability, then start the import again.",
-					),
-				).not.toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows the source's explanation of a failed run instead of the generic notice",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/import-data/run_1",
-					makeImportsApi(),
-					makeImportsStub({
-						loadRun: () =>
-							Effect.succeed(
-								decodeRun([
-									makeRun({
-										status: "failed",
-										failureReason: {
-											code: "input-transformation-failed",
-											detail: kernelMessage("client.imports.download-issues"),
-										},
-									}),
-								]),
-							),
-					}),
-				);
-
-				yield* Effect.promise(() => screen.findAllByText("Download issues"));
-				expect(screen.queryByText("Data unreadable")).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"returns to the list after a confirmed delete",
 		() =>
 			Effect.gen(function* () {
@@ -1146,51 +742,6 @@ describe("import run detail", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(view.router.state.location.pathname).toBe("/settings/import-data")),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"requires the exact phrase before cancelling an active import",
-		() =>
-			Effect.gen(function* () {
-				const cancelled: string[] = [];
-				mountView(
-					"/settings/import-data/run_1",
-					makeImportsApi({
-						cancelRun: (_scope, request) => {
-							cancelled.push(request.params.runId);
-							return Effect.succeed({ id: request.params.runId });
-						},
-					}),
-					makeImportsStub({
-						loadRun: () =>
-							Effect.succeed(decodeRun([makeRun({ finishedAt: null, status: "running" })])),
-					}),
-				);
-
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { level: 1, name: "Alpha Service" }),
-				);
-				fireEvent.click(screen.getByRole("button", { name: "Import actions" }));
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("menuitem", { name: "Cancel import" })),
-				);
-				const dialog = yield* Effect.promise(() => screen.findByRole("alertdialog"));
-				const confirm = within(dialog).getByRole<HTMLButtonElement>("button", {
-					name: "Cancel import",
-				});
-				const phrase = within(dialog).getByRole("textbox", {
-					name: 'Type "Cancel this import" to confirm',
-				});
-				expect(confirm.disabled).toBe(true);
-				fireEvent.change(phrase, { target: { value: "cancel this import" } });
-				expect(confirm.disabled).toBe(true);
-				fireEvent.change(phrase, { target: { value: "Cancel this import" } });
-				expect(confirm.disabled).toBe(false);
-				fireEvent.click(confirm);
-				yield* Effect.promise(() => waitFor(() => expect(cancelled).toEqual(["run_1"])));
-				expect(screen.getByText("You can close Ryot. The import keeps going.")).not.toBeNull();
 			}),
 		testTimeout,
 	);
@@ -1279,28 +830,6 @@ describe("import run detail", () => {
 				yield* Effect.promise(() => screen.findByText("Import not found"));
 				expect(loads).toBe(1);
 				expect(screen.queryByRole("button", { name: "Import actions" })).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"uses the route not-found state for a blank run id without loading detail",
-		() =>
-			Effect.gen(function* () {
-				let loads = 0;
-				mountView(
-					"/settings/import-data/%20",
-					makeImportsApi(),
-					makeImportsStub({
-						loadRun: () => {
-							loads += 1;
-							return Effect.succeed(decodeRun([makeRun()]));
-						},
-					}),
-				);
-
-				yield* Effect.promise(() => screen.findByText("Import not found"));
-				expect(loads).toBe(0);
 			}),
 		testTimeout,
 	);

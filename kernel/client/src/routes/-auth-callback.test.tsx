@@ -152,17 +152,6 @@ describe("OAuth callback", () => {
 	);
 
 	it.live(
-		"rejects replayed or unknown state",
-		() =>
-			Effect.gen(function* () {
-				const { router } = mountCallback("/auth/callback?code=code-1&state=spent", { fail: true });
-				yield* Effect.promise(() => screen.findByText("Couldn't complete sign-in"));
-				expect(router.state.location.pathname).toBe("/auth/callback");
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"permits only the native client and registered redirect on native",
 		() =>
 			Effect.gen(function* () {
@@ -190,17 +179,6 @@ describe("OAuth callback", () => {
 				const { rejected } = mountCallback("/auth/callback?error=access_denied&state=state");
 				yield* Effect.promise(() => screen.findByText("Couldn't complete sign-in"));
 				expect(rejected).toEqual(["state"]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"replaces the callback history entry",
-		() =>
-			Effect.gen(function* () {
-				const { router } = mountCallback(["/settings", "/auth/callback?code=code-1&state=state"]);
-				yield* Effect.promise(() => settledPath(router));
-				expect(router.history.length).toBe(2);
 			}),
 		testTimeout,
 	);

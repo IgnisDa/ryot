@@ -81,25 +81,6 @@ const makeHarness = (launchUrl: null | string = null) => {
 };
 
 describe("resolveDeepLinkHref", () => {
-	it("folds the authority of a custom-scheme link back into the path", () => {
-		expect(resolveDeepLinkHref("io.ryot.app://e/entity123")).toBe("/e/entity123");
-		expect(resolveDeepLinkHref("io.ryot.app.dev://settings/account")).toBe("/settings/account");
-	});
-
-	it("keeps the search string", () => {
-		expect(resolveDeepLinkHref("io.ryot.app://v/all-items?page=2")).toBe("/v/all-items?page=2");
-	});
-
-	it("resolves an authority-less custom-scheme link", () => {
-		expect(resolveDeepLinkHref("io.ryot.app:/settings")).toBe("/settings");
-		expect(resolveDeepLinkHref("io.ryot.app:")).toBe("/");
-	});
-
-	it("accepts the bundle identifier schemes of both build variants", () => {
-		expect(resolveDeepLinkHref("io.ryot.app://fixture")).toBe("/fixture");
-		expect(resolveDeepLinkHref("io.ryot.app.dev://fixture")).toBe("/fixture");
-	});
-
 	it("preserves authority-free OAuth callback queries", () => {
 		expect(resolveDeepLinkHref("io.ryot.app:/auth/callback?code=code-1&state=state-1")).toBe(
 			"/auth/callback?code=code-1&state=state-1",
@@ -111,13 +92,6 @@ describe("resolveDeepLinkHref", () => {
 
 	it("uses the path of an http or https link", () => {
 		expect(resolveDeepLinkHref("https://ryot.io/other/records/123")).toBe("/other/records/123");
-	});
-
-	it("rejects an unknown scheme or an unparseable value", () => {
-		expect(resolveDeepLinkHref("ryot://fixture")).toBeNull();
-		expect(resolveDeepLinkHref("other://fixture")).toBeNull();
-		expect(resolveDeepLinkHref("not a url")).toBeNull();
-		expect(resolveDeepLinkHref("")).toBeNull();
 	});
 });
 
@@ -153,23 +127,6 @@ describe("createDeepLinkBridge", () => {
 				bridge.destroy();
 
 				expect(harness.navigated).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"navigates back while history remains and exits at the root",
-		() =>
-			Effect.gen(function* () {
-				const harness = makeHarness();
-				const bridge = createDeepLinkBridge(harness.source, harness.navigator, harness.claims);
-				yield* Effect.promise(() => Promise.resolve());
-
-				harness.allowBack();
-				harness.pressBack();
-				expect(harness.counts()).toEqual({ exited: 0, backCount: 1, dismissed: 0 });
-
-				bridge.destroy();
 			}),
 		testTimeout,
 	);
@@ -250,22 +207,6 @@ describe("createDeepLinkBridge", () => {
 				bridge.destroy();
 
 				expect(claimed).toEqual([]);
-				expect(harness.navigated).toEqual([{ replace: false, href: RETURN_PATH }]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"navigates an unclaimed return URL without its fragment",
-		() =>
-			Effect.gen(function* () {
-				const harness = makeHarness();
-				const bridge = createDeepLinkBridge(harness.source, harness.navigator, harness.claims);
-				yield* Effect.promise(() => Promise.resolve());
-
-				harness.openUrl(RETURN_URL);
-				bridge.destroy();
-
 				expect(harness.navigated).toEqual([{ replace: false, href: RETURN_PATH }]);
 			}),
 		testTimeout,

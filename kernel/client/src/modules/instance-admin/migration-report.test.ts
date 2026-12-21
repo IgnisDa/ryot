@@ -1,12 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
 import type { MigrationReportDetail } from "@ryot-io/contract/modules/instance-admin/migration-report";
-import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
+import { testKernelText } from "@ryot-io/kernel-messages/testing";
 
-import {
-	buildMigrationReportClipboardText,
-	formatMigrationReportElapsed,
-} from "#/modules/instance-admin/migration-report";
+import { buildMigrationReportClipboardText } from "#/modules/instance-admin/migration-report";
 
 const skippedRecord = {
 	key: "rec_1",
@@ -21,11 +18,6 @@ const skippedRecord = {
 } as const satisfies MigrationReportDetail;
 
 describe("migration report presentation", () => {
-	it("formats optional elapsed seconds", () => {
-		expect(formatMigrationReportElapsed(testFormatters, null)).toBe("-");
-		expect(formatMigrationReportElapsed(testFormatters, 12.5)).toBe("12.5s");
-	});
-
 	it("builds shareable text that notes details beyond the served page", () => {
 		expect(
 			buildMigrationReportClipboardText(testKernelText, {

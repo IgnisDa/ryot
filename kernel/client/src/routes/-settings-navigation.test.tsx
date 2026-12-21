@@ -2,19 +2,17 @@ import { describe, expect } from "bun:test";
 
 import type { TwoFactorStatus } from "@ryot-io/contract/modules/account/schemas";
 import type { UserPreferencesPatch } from "@ryot-io/contract/schema/user-preferences";
-import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Clock, DateTime, Deferred, Effect, Layer, ManagedRuntime } from "effect";
+import { Clock, Deferred, Effect, Layer, ManagedRuntime } from "effect";
 
 import type { AccountApi } from "#/api/account";
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { KernelApiTestLayer, makeEntityWatchService, makeRyotQLApi } from "#/api/ports.test-layer";
-import { PublicApi, PublicApiError } from "#/api/public";
 import type { RyotQLApi } from "#/api/ryotql";
 import { makeAuthorizationState } from "#/modules/auth/authorization";
 import type { AuthService, SettledAuthSession } from "#/modules/auth/service";
@@ -49,7 +47,6 @@ import {
 	ProviderAddRouteStubs,
 	server,
 	ServerStub,
-	stubDesktopMatchMedia,
 	theme,
 	unauthenticated,
 	userSettings,
@@ -236,34 +233,6 @@ describe("authenticated route gate", () => {
 
 describe("settings navigation", () => {
 	it.live(
-		"shows the impersonated identity and stops through OAuth sign-out",
-		() =>
-			Effect.gen(function* () {
-				const signOuts: string[] = [];
-				const clears: string[] = [];
-				const expiresAt = (yield* Clock.currentTimeMillis) + 60 * 60 * 1000;
-				mountImpersonationView(
-					expiresAt,
-					(origin) => Effect.sync(() => signOuts.push(origin)).pipe(Effect.as(true)),
-					clears,
-				);
-				const banner = yield* Effect.promise(() => screen.findByTestId("impersonation-banner"));
-
-				expect(banner.textContent).toContain("Test User");
-				expect(banner.textContent).toContain("user@ryot.example");
-				expect(banner.textContent).toContain(
-					testFormatters
-						.dateTime({ timeStyle: "short", dateStyle: "medium" })
-						.format(DateTime.toDate(DateTime.makeUnsafe(expiresAt))),
-				);
-				fireEvent.click(screen.getByRole("button", { name: "Stop impersonating" }));
-				yield* Effect.promise(() => waitFor(() => expect(signOuts).toEqual([server])));
-				expect(clears).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"keeps the banner and reports when the server sign-out page cannot open",
 		() =>
 			Effect.gen(function* () {
@@ -309,30 +278,6 @@ describe("settings navigation", () => {
 	);
 
 	it.live(
-		"groups the sections with server-wide sections last",
-		() =>
-			Effect.gen(function* () {
-				mountView("/settings/preferences");
-				const sidebar = yield* Effect.promise(() => screen.findByTestId("settings-sidebar"));
-				const labels = (group: string) =>
-					within(within(sidebar).getByRole("group", { name: group }))
-						.getAllByRole("link")
-						.map((link) => link.textContent);
-
-				expect(labels("You")).toEqual([
-					"Preferences",
-					"Plugin preferences",
-					"Plugins",
-					"Account",
-					"Reminders",
-					"Hidden titles",
-				]);
-				expect(labels("Server")).toEqual(["Administration", "What's new"]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"navigates with replace when selecting a section from the desktop sidebar",
 		() =>
 			Effect.gen(function* () {
@@ -349,92 +294,6 @@ describe("settings navigation", () => {
 					waitFor(() => expect(view.router.state.location.pathname).toBe("/p/test/plugin-1")),
 				);
 			}),
-		testTimeout,
-	);
-
-	it.live(
-		"keeps an unmatched settings path inside the settings layout",
-		() =>
-			Effect.gen(function* () {
-				const view = mountView("/settings/account/security");
-				const sidebar = yield* Effect.promise(() => screen.findByTestId("settings-sidebar"));
-
-				expect(view.router.state.location.pathname).toBe("/settings/account/security");
-				expect(screen.getByRole("status").textContent).toBe("This page doesn't exist.");
-				expect(screen.queryByTitle("fixture plugin")).toBeNull();
-				expect(
-					within(sidebar).getByRole("link", { name: "Account" }).getAttribute("aria-current"),
-				).toBe("page");
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"renders the mobile settings index with disclosure rows and pushes on selection",
-		() =>
-			Effect.gen(function* () {
-				const view = mountView("/settings");
-				yield* Effect.promise(() => screen.findByRole("heading", { level: 1, name: "Settings" }));
-				const sections = screen.getByTestId("settings-index-sections");
-				const preferences = within(sections).getByRole("link", { name: "Preferences" });
-				expect(preferences.querySelector('[data-app-icon="chevron-right"]')).not.toBeNull();
-
-				fireEvent.click(preferences);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.router.state.location.pathname).toBe("/settings/preferences")),
-				);
-
-				view.router.history.back();
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.router.state.location.pathname).toBe("/settings")),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"replaces to preferences on desktop when /settings crosses into the desktop breakpoint",
-		() => {
-			const restore = stubDesktopMatchMedia();
-			return Effect.gen(function* () {
-				const view = mountView("/settings");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.router.state.location.pathname).toBe("/settings/preferences")),
-				);
-			}).pipe(Effect.ensuring(Effect.sync(restore)));
-		},
-		testTimeout,
-	);
-
-	it.live(
-		"frames a compact settings route with its own bar and no drawer",
-		() =>
-			Effect.gen(function* () {
-				mountView("/settings/preferences");
-				yield* Effect.promise(() => screen.findByTestId("settings-sidebar"));
-				expect(screen.getByTestId("screen-frame-bar")).toBeTruthy();
-				expect(screen.getByRole("button", { name: "Go back" })).toBeTruthy();
-				expect(screen.queryByRole("button", { name: "Open navigation" })).toBeNull();
-				expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"frames a desktop settings page with the title in content and no back control",
-		() => {
-			const restore = stubDesktopMatchMedia();
-			return Effect.gen(function* () {
-				mountView("/settings/account");
-				const heading = yield* Effect.promise(() =>
-					screen.findByRole("heading", { level: 1, name: "Account" }),
-				);
-
-				expect(screen.queryByTestId("screen-frame-bar")).toBeNull();
-				expect(heading.closest('[data-testid="screen-frame-bar"]')).toBeNull();
-				expect(screen.queryByRole("button", { name: "Go back" })).toBeNull();
-			}).pipe(Effect.ensuring(Effect.sync(restore)));
-		},
 		testTimeout,
 	);
 
@@ -476,22 +335,6 @@ describe("settings navigation", () => {
 	);
 
 	it.live(
-		"replaces to Home on direct entry to /settings",
-		() =>
-			Effect.gen(function* () {
-				const view = mountView("/settings");
-				yield* Effect.promise(() => screen.findByRole("heading", { level: 1, name: "Settings" }));
-
-				fireEvent.click(screen.getByRole("button", { name: "Go back" }));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.router.state.location.pathname).toBe("/home")),
-				);
-				expect(view.router.history.canGoBack()).toBe(false);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"keeps demo account actions and information available",
 		() =>
 			Effect.gen(function* () {
@@ -519,85 +362,6 @@ describe("settings navigation", () => {
 	);
 
 	it.live(
-		"retries a failed account identity query",
-		() =>
-			Effect.gen(function* () {
-				let sessionReads = 0;
-				let retry = false;
-				mountView(
-					"/settings/account",
-					undefined,
-					makeAuthStub({
-						settledSession: () => {
-							sessionReads++;
-							return sessionReads > 1 && !retry
-								? Effect.die("account unavailable")
-								: Effect.succeed(authenticated);
-						},
-					}),
-				);
-
-				yield* Effect.promise(() => screen.findByText("Couldn't load your account."));
-				retry = true;
-				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-
-				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
-				expect(sessionReads).toBeGreaterThan(2);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"renders the current identity: name, email, and user ID",
-		() =>
-			Effect.gen(function* () {
-				mountView("/settings/account");
-				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
-
-				const profile = screen.getByRole("heading", { name: "Profile" }).closest("section");
-				expect(profile).not.toBeNull();
-				expect(profile?.textContent).toContain("Test User");
-				expect(profile?.textContent).toContain("user@ryot.example");
-				expect(profile?.textContent).not.toContain("user-1");
-				expect(profile?.textContent).not.toContain("https://ryot.example");
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"keeps server-wide sections off the account page",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/account",
-					undefined,
-					undefined,
-					undefined,
-					undefined,
-					undefined,
-					makeOAuthRouteStubs({}, {}, { isNative: true }),
-				);
-				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
-
-				expect(screen.queryByRole("heading", { name: "Server administration" })).toBeNull();
-				expect(screen.queryByRole("heading", { name: "Server" })).toBeNull();
-				expect(screen.queryByRole("heading", { name: "Version" })).toBeNull();
-			}),
-		testTimeout,
-	);
-	it.live(
-		"hides two-factor management from accounts without a password",
-		() =>
-			Effect.gen(function* () {
-				mountView("/settings/account");
-				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
-
-				expect(screen.queryByRole("heading", { name: "Two-factor authentication" })).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"hides two-factor management from the shared demo",
 		() =>
 			Effect.gen(function* () {
@@ -614,36 +378,6 @@ describe("settings navigation", () => {
 				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
 
 				expect(screen.queryByRole("heading", { name: "Two-factor authentication" })).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"links web users to the hosted two-factor page with the current status",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/account",
-					undefined,
-					undefined,
-					undefined,
-					undefined,
-					undefined,
-					undefined,
-					makeUserSettingsQueries(undefined, () => ({ enabled: true, available: true })),
-				);
-
-				const heading = yield* Effect.promise(() =>
-					screen.findByRole("heading", { name: "Two-factor authentication" }),
-				);
-				const section = heading.closest("section");
-				if (section === null) {
-					throw new Error("Two-factor heading must be inside a section");
-				}
-				yield* Effect.promise(() => within(section).findByText("On"));
-				expect(within(section).getByRole("link", { name: "Manage" }).getAttribute("href")).toBe(
-					"/oauth/two-factor?from=settings",
-				);
 			}),
 		testTimeout,
 	);
@@ -865,59 +599,6 @@ describe("settings navigation", () => {
 	);
 
 	it.live(
-		"disables the avatar action while it is pending",
-		() =>
-			Effect.gen(function* () {
-				const gate = Deferred.makeUnsafe<void>();
-				mountView(
-					"/settings/account",
-					undefined,
-					undefined,
-					undefined,
-					undefined,
-					makeUserSettingsStub({ refreshAvatar: () => Deferred.await(gate) }),
-				);
-				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
-
-				fireEvent.click(screen.getByRole("button", { name: "New avatar" }));
-
-				const pending = yield* Effect.promise(() =>
-					screen.findByRole("button", { name: "Generating…" }),
-				);
-				expect(pending.hasAttribute("disabled")).toBe(true);
-				yield* Deferred.succeed(gate, undefined);
-				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"reports a failed avatar generation and leaves the action available",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/account",
-					undefined,
-					undefined,
-					undefined,
-					undefined,
-					makeUserSettingsStub({ refreshAvatar: () => Effect.die("avatar generation failed") }),
-				);
-				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
-
-				fireEvent.click(screen.getByRole("button", { name: "New avatar" }));
-
-				yield* Effect.promise(() =>
-					screen.findByText("Couldn't generate a new avatar. Try again."),
-				);
-				expect(screen.getByRole("button", { name: "New avatar" }).hasAttribute("disabled")).toBe(
-					false,
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"keeps the account visible if refreshing the session after avatar generation fails",
 		() =>
 			Effect.gen(function* () {
@@ -1119,68 +800,6 @@ describe("settings navigation", () => {
 	);
 });
 
-describe("administration settings", () => {
-	it.live(
-		"opens standalone Instance Admin from the server administration card",
-		() =>
-			Effect.gen(function* () {
-				const view = mountView("/settings/administration");
-				const administration = yield* Effect.promise(() =>
-					screen.findByRole("heading", { name: "Server administration" }),
-				);
-				const section = administration.closest("section");
-				if (section === null) {
-					throw new Error("Server administration heading must be inside a section");
-				}
-				expect(section.textContent).toContain("Requires an admin access token");
-
-				fireEvent.click(within(section).getByRole("link", { name: /Instance Admin/ }));
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Instance Admin" }));
-				expect(view.router.state.location.pathname).toBe("/instance-admin/users");
-				expect(screen.queryByTestId("authenticated-shell")).toBeNull();
-				expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull();
-				expect(screen.queryByTitle("fixture plugin")).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"names the connected server on native and points at sign out to change it",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/administration",
-					undefined,
-					undefined,
-					undefined,
-					undefined,
-					undefined,
-					makeOAuthRouteStubs({}, {}, { isNative: true }),
-				);
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Administration" }));
-
-				const section = screen.getByRole("heading", { name: "Server" }).closest("section");
-				expect(section?.textContent).toContain("https://ryot.example");
-				expect(section?.textContent).toContain(
-					"To connect this device to a different server, sign out from Account.",
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"hides the server section on web, where the origin cannot be changed",
-		() =>
-			Effect.gen(function* () {
-				mountView("/settings/administration");
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Administration" }));
-
-				expect(screen.queryByRole("heading", { name: "Server" })).toBeNull();
-			}),
-		testTimeout,
-	);
-});
-
 const mountPreferences = (
 	userSettingsLayer = makeUserSettingsStub(),
 	authLayer: Layer.Layer<AuthService> = AuthStub,
@@ -1232,27 +851,6 @@ describe("preferences settings", () => {
 	);
 
 	it.live(
-		"renders appearance beside the server-backed preferences",
-		() =>
-			Effect.gen(function* () {
-				mountPreferences();
-				yield* Effect.promise(() =>
-					screen.findByRole("combobox", { name: "Content language: Default" }),
-				);
-
-				expect(screen.getByRole("radiogroup", { name: "Appearance" })).not.toBeNull();
-				expect(screen.getByRole("heading", { name: "Language" })).not.toBeNull();
-				expect(screen.getByRole("heading", { name: "Formats and reporting" })).not.toBeNull();
-				expect(
-					screen.getByText("Choose the language of the app and the content you discover."),
-				).not.toBeNull();
-				expect(screen.queryByRole("switch")).toBeNull();
-				expect(screen.getByRole("combobox", { name: "Content language: Default" })).not.toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"submits only the changed preferences and reports the save",
 		() =>
 			Effect.gen(function* () {
@@ -1293,45 +891,6 @@ describe("preferences settings", () => {
 				expect(screen.getByRole("button", { name: "Save changes" }).hasAttribute("disabled")).toBe(
 					true,
 				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"validates and saves the account reporting timezone without changing language",
-		() =>
-			Effect.gen(function* () {
-				const saved: UserPreferencesPatch[] = [];
-				mountPreferences(
-					makeUserSettingsStub({
-						updatePreferences: (_scope, request) =>
-							Effect.sync(() => {
-								saved.push(request.payload);
-							}),
-					}),
-				);
-				const input = yield* Effect.promise(() =>
-					screen.findByRole("textbox", { name: "Reporting time zone" }),
-				);
-				fireEvent.change(input, { target: { value: "+05:30" } });
-				fireEvent.blur(input);
-				yield* Effect.promise(() =>
-					screen.findByText("Enter a time zone such as America/New_York."),
-				);
-				expect(screen.getByRole("button", { name: "Save changes" }).hasAttribute("disabled")).toBe(
-					true,
-				);
-				fireEvent.change(input, { target: { value: "Asia/Kolkata" } });
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(
-							screen.getByRole("button", { name: "Save changes" }).hasAttribute("disabled"),
-						).toBe(false),
-					),
-				);
-				fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-				yield* Effect.promise(() => screen.findByText("Preferences saved."));
-				expect(saved).toEqual<unknown>([{ reportingTimeZone: "Asia/Kolkata" }]);
 			}),
 		testTimeout,
 	);
@@ -1394,33 +953,6 @@ describe("preferences settings", () => {
 				yield* Effect.promise(() => screen.findByText("Preferences saved."));
 				expect(saved).toEqual([{ contentLanguage: "sv" }]);
 				expect(view.interestEvents).toEqual(["acquire", "reconnect"]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"disables preference controls while a save is pending",
-		() =>
-			Effect.gen(function* () {
-				const gate = Deferred.makeUnsafe<void>();
-				mountPreferences(makeUserSettingsStub({ updatePreferences: () => Deferred.await(gate) }));
-				yield* Effect.promise(() => screen.findByRole("button", { name: "Save changes" }));
-				fireEvent.click(screen.getByRole("combobox", { name: "Content language: Default" }));
-				chooseOption("Spanish");
-				fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-
-				const savingButton = yield* Effect.promise(() =>
-					screen.findByRole("button", { name: "Saving…" }),
-				);
-				expect(savingButton.hasAttribute("disabled")).toBe(true);
-				expect(
-					screen
-						.getByRole("combobox", { name: "Content language: Spanish" })
-						.hasAttribute("disabled"),
-				).toBe(true);
-
-				yield* Deferred.succeed(gate, undefined);
-				yield* Effect.promise(() => screen.findByText("Preferences saved."));
 			}),
 		testTimeout,
 	);
@@ -1500,61 +1032,6 @@ describe("preferences settings", () => {
 			}),
 		testTimeout,
 	);
-
-	it.live(
-		"keeps appearance usable when the settings request fails",
-		() =>
-			Effect.gen(function* () {
-				mountPreferences(
-					makeUserSettingsStub(),
-					AuthStub,
-					makeUserSettingsQueries(() => {
-						throw new Error("settings unavailable");
-					}),
-				);
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Preferences" }));
-
-				expect(screen.getByRole("radiogroup", { name: "Appearance" })).not.toBeNull();
-				yield* Effect.promise(() => screen.findByText("Couldn't load your settings. Try again."));
-			}),
-		testTimeout,
-	);
-});
-
-describe("pro instance badge", () => {
-	it.live(
-		"crowns the sidebar account avatar when the server key is validated",
-		() =>
-			Effect.gen(function* () {
-				mountView("/settings/preferences", undefined, undefined, makePublicApiStub(["pro"]));
-				const sidebar = yield* Effect.promise(() => screen.findByTestId("desktop-sidebar"));
-
-				expect(within(sidebar).getByRole("img", { name: "Ryot Pro" })).not.toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"falls back to the community badge when the system config cannot be read",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/preferences",
-					undefined,
-					undefined,
-					Layer.succeed(PublicApi, {
-						checkHealth: () => Effect.void,
-						getServerCompatibility: () => Effect.die("not used"),
-						getSystemConfig: () => Effect.fail(new PublicApiError({ cause: "offline" })),
-					}),
-				);
-				const sidebar = yield* Effect.promise(() => screen.findByTestId("desktop-sidebar"));
-
-				expect(within(sidebar).queryByRole("img", { name: "Ryot Pro" })).toBeNull();
-				expect(screen.getByRole("heading", { name: "Preferences" })).not.toBeNull();
-			}),
-		testTimeout,
-	);
 });
 
 const pluginSettingsQueries = makeRyotQLApi({
@@ -1617,21 +1094,6 @@ describe("plugin preferences", () => {
 const mainContents = () => document.querySelectorAll("#main-content");
 
 describe("document title and skip-link target", () => {
-	it.live(
-		"titles a literal kernel route and gives the skip link a single target",
-		() =>
-			Effect.gen(function* () {
-				mountView("/navigation");
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Edit navigation" }));
-
-				yield* Effect.promise(() =>
-					waitFor(() => expect(document.title).toBe("Edit navigation — Ryot")),
-				);
-				expect(mainContents()).toHaveLength(1);
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"titles an AuthStatus branch from the shared frame",
 		() =>

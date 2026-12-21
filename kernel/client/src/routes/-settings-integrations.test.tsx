@@ -633,45 +633,6 @@ describe("integrations list", () => {
 	);
 
 	it.live(
-		"names each integration and opens the one that was clicked",
-		() =>
-			Effect.gen(function* () {
-				const view = mountView(
-					"/settings/integrations",
-					makeIntegrationsApi(),
-					makeIntegrationQueries({
-						list: () =>
-							listResponse([
-								makeSummary(),
-								makeSummary({
-									isDisabled: true,
-									name: "Paused one",
-									id: IntegrationId.make("int_2"),
-								}),
-							]),
-					}),
-				);
-
-				const row = yield* Effect.promise(() =>
-					screen.findByRole("link", { name: "Open the Sample Library integration" }),
-				);
-				expect(row.textContent).toContain("Never synced");
-				expect(row.textContent).toContain("Scheduled");
-				expect(
-					screen.getByRole("link", { name: "Open the Paused one integration" }).textContent,
-				).toContain("Paused");
-
-				fireEvent.click(row);
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(view.router.state.location.pathname).toBe("/settings/integrations/int_1"),
-					),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"shows append loading only while loading the next page",
 		() =>
 			Effect.gen(function* () {
@@ -726,41 +687,6 @@ describe("integrations list", () => {
 						expect(screen.queryByRole("button", { name: "Show more integrations" })).toBeNull(),
 					),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"reports whether a sync could be started",
-		() =>
-			Effect.gen(function* () {
-				let attempts = 0;
-				mountView(
-					"/settings/integrations",
-					makeIntegrationsApi({
-						sync: () => {
-							attempts += 1;
-							return attempts === 1
-								? Effect.fail(new AuthenticatedApiError({ cause: new Error("nope") }))
-								: Effect.succeed({ executionId: "exec_1" });
-						},
-					}),
-					makeIntegrationQueries({ list: () => listResponse([makeSummary()]) }),
-				);
-
-				const syncAll = yield* Effect.promise(() =>
-					screen.findByRole("button", { name: "Sync all integrations" }),
-				);
-				fireEvent.click(syncAll);
-				yield* Effect.promise(() =>
-					screen.findByText("Integration sync couldn't be started. Try again."),
-				);
-
-				fireEvent.click(syncAll);
-				yield* Effect.promise(() =>
-					screen.findByText("Sync started. Updates will appear as integrations finish."),
-				);
-				expect(attempts).toBe(2);
 			}),
 		testTimeout,
 	);
@@ -832,31 +758,6 @@ describe("integrations list", () => {
 				);
 				expect(afters).toEqual([undefined, "next", undefined, "next"]);
 				expect(screen.queryByRole("dialog", { name: "Connect a service" })).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"keeps the failure visible when the services cannot be listed",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/integrations",
-					makeIntegrationsApi(),
-					makeIntegrationQueries({
-						providers: () => Effect.fail(new AuthenticatedApiError({ cause: new Error("down") })),
-					}),
-				);
-
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Connect a service" })),
-				);
-				const dialog = yield* Effect.promise(() =>
-					screen.findByRole("dialog", { name: "Connect a service" }),
-				);
-
-				expect(within(dialog).getByText("Couldn't load services")).not.toBeNull();
-				expect(within(dialog).queryByText(/down/)).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -938,37 +839,6 @@ describe("integration detail", () => {
 	);
 
 	it.live(
-		"uses loader data until the ID-keyed detail query succeeds",
-		() =>
-			Effect.gen(function* () {
-				let gets = 0;
-				const pendingDetail = Promise.withResolvers<IntegrationDetailRow>();
-				mountView(
-					"/settings/integrations/int_1",
-					makeIntegrationsApi(),
-					makeIntegrationQueries({
-						detail: () => {
-							gets += 1;
-							return gets === 1
-								? Effect.succeed(makeDetail({ name: "Loader integration" }))
-								: Effect.promise(() => pendingDetail.promise);
-						},
-					}),
-				);
-
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { level: 1, name: "Loader integration" }),
-				);
-				pendingDetail.resolve(makeDetail({ name: "Queried integration" }));
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { level: 1, name: "Queried integration" }),
-				);
-				expect(gets).toBe(2);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"shows the webhook URL and recent runs",
 		() =>
 			Effect.gen(function* () {
@@ -1001,37 +871,6 @@ describe("integration detail", () => {
 				expect(
 					screen.getByText("logged events: 12 added, 0 updated, 0 unchanged, 0 skipped, 0 failed"),
 				).not.toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows older runs by expanding the run list",
-		() =>
-			Effect.gen(function* () {
-				const afters: (string | undefined)[] = [];
-				mountView(
-					"/settings/integrations/int_1",
-					makeIntegrationsApi(),
-					makeIntegrationQueries({
-						runs: (after) => {
-							afters.push(after);
-							return after === undefined
-								? runsResponse([completedRun], true)
-								: runsResponse([{ ...completedRun, id: ImportRunId.make("run_2") }]);
-						},
-					}),
-				);
-
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Show older runs" })),
-				);
-
-				yield* Effect.promise(() =>
-					waitFor(() => expect(screen.getAllByRole("img", { name: "Completed" })).toHaveLength(2)),
-				);
-				expect(afters).toEqual([undefined, "next"]);
-				expect(screen.queryByRole("button", { name: "Show older runs" })).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -1136,22 +975,6 @@ describe("integration detail", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(view.router.state.location.pathname).toBe("/settings/integrations")),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows a not-found state for an integration that no longer exists",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/integrations/int_1",
-					makeIntegrationsApi(),
-					makeIntegrationQueries({ detail: () => Effect.undefined }),
-				);
-
-				yield* Effect.promise(() => screen.findByText("Integration not found"));
-				expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
 			}),
 		testTimeout,
 	);

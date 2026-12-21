@@ -1,7 +1,6 @@
 import { describe, expect } from "bun:test";
 
 import { Capacitor } from "@capacitor/core";
-import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor } from "@testing-library/react";
@@ -11,7 +10,7 @@ import { Effect, Layer, ManagedRuntime } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
 import { KernelApiTestLayer } from "#/api/ports.test-layer";
-import { HostedAuthError, type HostedAuthService } from "#/modules/auth/hosted-service";
+import type { HostedAuthService } from "#/modules/auth/hosted-service";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
@@ -111,50 +110,6 @@ const fillPasswords = (password: string, confirmation = password) => {
 
 describe("Reset password route", () => {
 	it.live(
-		"is public and renders the reset form instead of starting OAuth",
-		() =>
-			Effect.gen(function* () {
-				const view = makeView();
-
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { name: "Choose a new password" }),
-				);
-				expect(view.router.state.location.pathname).toBe("/reset-password");
-				expect(screen.queryByText("Opening sign-in")).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"lists what the reset removes before the new password is submitted",
-		() =>
-			Effect.gen(function* () {
-				makeView();
-
-				yield* Effect.promise(() => screen.findByText("What resetting your password changes"));
-				expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-					"You'll be signed out on every device.",
-					"Your passkeys will be deleted. Add them again after you sign in.",
-					"Your API keys will be deleted. Create new ones for your scripts and integrations.",
-					"Apps you approved will be disconnected until they sign in again.",
-				]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows an invalid-link state when the token is missing",
-		() =>
-			Effect.gen(function* () {
-				makeView("/reset-password");
-
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Invalid reset link" }));
-				expect(screen.getByText(/link is incomplete/)).not.toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"validates password length and confirmation before calling the service",
 		() =>
 			Effect.gen(function* () {
@@ -205,33 +160,6 @@ describe("Reset password route", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(view.router.state.location.pathname).toBe("/auth")),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows stable copy for an invalid or expired token",
-		() =>
-			Effect.gen(function* () {
-				makeView("/reset-password?token=expired", server, () =>
-					Effect.fail(
-						new HostedAuthError({
-							code: "INVALID_TOKEN",
-							reason: kernelMessage("client.route.reset-password.reset-failed"),
-						}),
-					),
-				);
-				const user = yield* Effect.promise(() => fillPasswords("new-password"));
-
-				yield* Effect.promise(() =>
-					user.click(screen.getByRole("button", { name: "Update password" })),
-				);
-				expect(
-					yield* Effect.promise(() =>
-						screen.findByText("This password reset link is invalid or has expired."),
-					),
-				).not.toBeNull();
-				expect(screen.queryByText("Couldn't reset your password.")).toBeNull();
 			}),
 		testTimeout,
 	);

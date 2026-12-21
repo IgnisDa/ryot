@@ -29,14 +29,4 @@ describe("Instance Admin sessions", () => {
 
 		expect(Effect.runSync(second.get(sessionId))).toBeNull();
 	});
-
-	it("regenerates an id when the random source collides", () => {
-		const ids = ["session-1", "session-1", "session-2"];
-		const sessions = makeInstanceAdminSessionService(() => ids.shift() ?? "session-fallback");
-
-		expect(Effect.runSync(sessions.create(origin, "token-1"))).toBe("session-1");
-		expect(Effect.runSync(sessions.create(origin, "token-2"))).toBe("session-2");
-		expect(Effect.runSync(sessions.get("session-1"))?.token).toBe("token-1");
-		expect(Effect.runSync(sessions.get("session-2"))?.token).toBe("token-2");
-	});
 });

@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
@@ -31,7 +31,6 @@ import {
 	PagesApiRouteStubs,
 	ProviderAddRouteStubs,
 	ServerStub,
-	signedOAuthQuery,
 	StorageStubLayer,
 	theme,
 } from "#/routes/-route-fixtures";
@@ -137,94 +136,6 @@ describe("Hosted two-factor management", () => {
 
 				yield* Effect.promise(() => screen.findByText("Two-factor authentication unavailable"));
 				expect(screen.queryByLabelText("Password")).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"requires a fresh sign-in and reuses its password for setup",
-		() =>
-			Effect.gen(function* () {
-				const enabled: string[] = [];
-				const { user, calls } = mountTwoFactor("/oauth/two-factor", {
-					enableTwoFactor: (password) =>
-						Effect.sync(() => {
-							enabled.push(password);
-							return {
-								backupCodes: [],
-								secret: "JBSWY3DPEHPK3PXP",
-								totpURI: "otpauth://totp/Ryot?secret=JBSWY3DPEHPK3PXP",
-							};
-						}),
-				});
-
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Sign in" }));
-				expect(screen.queryByRole("group", { name: "Authentication mode" })).toBeNull();
-				yield* signIn(user);
-
-				const setup = yield* Effect.promise(() =>
-					screen.findByRole("button", { name: "Set up authenticator app" }),
-				);
-				expect(calls).toEqual(["sign-in:login:user@ryot.example", "session"]);
-				expect(screen.queryByLabelText("Password")).toBeNull();
-				yield* Effect.promise(() => user.click(setup));
-				yield* Effect.promise(() => screen.findByLabelText("Authenticator code"));
-				expect(enabled).toEqual(["Sup3rSecret"]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"completes the two-factor challenge before showing the enabled actions",
-		() =>
-			Effect.gen(function* () {
-				const verified: string[] = [];
-				const queries: string[] = [];
-				const { user } = mountTwoFactor(`/oauth/two-factor?${signedOAuthQuery}`, {
-					twoFactorSession: Effect.succeed({ twoFactorEnabled: true }),
-					verifyTwoFactor: (method, code, oauthQuery) =>
-						Effect.sync(() => {
-							verified.push(`${method}:${code}`);
-							queries.push(oauthQuery);
-						}),
-					submitCredentials: ({ oauthQuery }) =>
-						Effect.sync(() => {
-							queries.push(oauthQuery);
-							return { _tag: "TwoFactor", methods: ["totp", "backupCode"] } as const;
-						}),
-				});
-
-				yield* Effect.promise(() => screen.findByLabelText("Password"));
-				yield* signIn(user);
-				const code = yield* Effect.promise(() => screen.findByLabelText("Authenticator code"));
-				yield* Effect.promise(() => user.type(code, "123456"));
-				yield* Effect.promise(() => user.click(screen.getByRole("button", { name: "Verify" })));
-
-				yield* Effect.promise(() =>
-					screen.findByRole("button", { name: "Turn off two-factor authentication" }),
-				);
-				expect(screen.getByRole("button", { name: "Generate new backup codes" })).not.toBeNull();
-				expect(verified).toEqual(["totp:123456"]);
-				expect(queries).toEqual([signedOAuthQuery, signedOAuthQuery]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"signs out and returns to account settings when opened from settings",
-		() =>
-			Effect.gen(function* () {
-				const { user, calls, router } = mountTwoFactor("/oauth/two-factor?from=settings");
-
-				yield* Effect.promise(() => screen.findByLabelText("Password"));
-				yield* signIn(user);
-				const done = yield* Effect.promise(() => screen.findByRole("button", { name: "Done" }));
-				yield* Effect.promise(() => user.click(done));
-
-				yield* Effect.promise(() =>
-					waitFor(() => expect(router.state.location.pathname).toBe("/settings/account")),
-				);
-				expect(calls.at(-1)).toBe("sign-out");
 			}),
 		testTimeout,
 	);

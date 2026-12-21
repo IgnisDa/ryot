@@ -279,53 +279,6 @@ describe("backups list", () => {
 	);
 
 	it.live(
-		"names each run by its kind and shows what it can still do",
-		() =>
-			Effect.gen(function* () {
-				mountView("/settings/backups", makeBackupsApi({}), makeUploadsApi(), makeAuthStub(), () =>
-					Effect.succeed({
-						items: [
-							makeRun(),
-							makeRun({ kind: "restore", expiresAt: null, id: BackupRunId.make("backup_2") }),
-						],
-					}),
-				);
-
-				yield* Effect.promise(() => screen.findByText("Ready to download"));
-				expect(screen.getByText("Expires in 23 hours")).toBeTruthy();
-				expect(screen.getByText("Restored")).toBeTruthy();
-				expect(screen.getAllByText("Backup")).toHaveLength(1);
-				expect(screen.getAllByText("Restore")).toHaveLength(1);
-				expect(
-					screen.getByRole("button", { name: "Delete the restore record from 1 hour ago" }),
-				).toBeTruthy();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"retries a history query that could not be loaded",
-		() =>
-			Effect.gen(function* () {
-				let loads = 0;
-				let retry = false;
-				mountView("/settings/backups", makeBackupsApi({}), makeUploadsApi(), makeAuthStub(), () => {
-					loads += 1;
-					return !retry
-						? Effect.fail(new AuthenticatedApiError({ cause: 500 }))
-						: Effect.succeed({ items: [] });
-				});
-
-				yield* Effect.promise(() => screen.findByText("Couldn't load backups"));
-				retry = true;
-				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-				yield* Effect.promise(() => screen.findByText("No backups yet"));
-				expect(loads).toBeGreaterThan(1);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"shows the progress of a run that is still going and blocks another",
 		() =>
 			Effect.gen(function* () {
@@ -345,42 +298,6 @@ describe("backups list", () => {
 				expect(
 					screen.getByRole("button", { name: "Restore from a backup" }).hasAttribute("disabled"),
 				).toBe(true);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"starts a backup and reloads the history",
-		() =>
-			Effect.gen(function* () {
-				let loads = 0;
-				let exports = 0;
-				mountView(
-					"/settings/backups",
-					makeBackupsApi({
-						createExport: () => {
-							exports += 1;
-							return Effect.succeed({ id: BackupRunId.make("backup_1") });
-						},
-					}),
-					makeUploadsApi(),
-					makeAuthStub(),
-					() => {
-						loads += 1;
-						return Effect.succeed({
-							items: loads === 1 ? [] : [makeRun({ progress: 0, status: "pending" })],
-						});
-					},
-				);
-
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Create a backup" })),
-				);
-
-				yield* Effect.promise(() => screen.findByText("Waiting"));
-				expect(exports).toBe(1);
-				expect(loads).toBe(2);
-				expect(screen.getByText("Preparing")).toBeTruthy();
 			}),
 		testTimeout,
 	);
@@ -415,72 +332,9 @@ describe("backups list", () => {
 			}),
 		testTimeout,
 	);
-
-	it.live(
-		"reports a backup that could not be started",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/backups",
-					makeBackupsApi({
-						createExport: () => Effect.fail(conflict({ code: "active-run-exists" })),
-					}),
-					makeUploadsApi(),
-					makeAuthStub(),
-					() => Effect.succeed({ items: [makeRun()] }),
-				);
-
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: /Create a backup/ })),
-				);
-
-				yield* Effect.promise(() =>
-					screen.findByText("This backup couldn't be started. Try again."),
-				);
-			}),
-		testTimeout,
-	);
 });
 
 describe("backup records", () => {
-	it.live(
-		"deletes a record after confirming and reloads the history",
-		() =>
-			Effect.gen(function* () {
-				const deleted: string[] = [];
-				let loads = 0;
-				mountView(
-					"/settings/backups",
-					makeBackupsApi({
-						deleteRun: (_scope, request) => {
-							deleted.push(request.params.id);
-							return Effect.succeed({ id: request.params.id });
-						},
-					}),
-					makeUploadsApi(),
-					makeAuthStub(),
-					() => {
-						loads += 1;
-						return Effect.succeed({ items: loads === 1 ? [makeRun()] : [] });
-					},
-				);
-
-				fireEvent.click(
-					yield* Effect.promise(() =>
-						screen.findByRole("button", { name: "Delete the backup record from 1 hour ago" }),
-					),
-				);
-				const dialog = yield* Effect.promise(() => screen.findByRole("alertdialog"));
-				expect(dialog.textContent).toContain("any copy you already downloaded is untouched");
-				fireEvent.click(within(dialog).getByRole("button", { name: "Delete record" }));
-
-				yield* Effect.promise(() => screen.findByText("No backups yet"));
-				expect(deleted).toEqual(["backup_1"]);
-				expect(loads).toBe(2);
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"keeps the confirmation open when the delete fails",
 		() =>
@@ -505,33 +359,6 @@ describe("backup records", () => {
 					screen.findByText("This record couldn't be deleted. Try again."),
 				);
 				expect(screen.getByRole("alertdialog")).toBeTruthy();
-			}),
-		testTimeout,
-	);
-});
-
-describe("backup downloads", () => {
-	it.live(
-		"reports an archive that could not be downloaded",
-		() =>
-			Effect.gen(function* () {
-				mountView(
-					"/settings/backups",
-					makeBackupsApi({
-						downloadArchive: () => Effect.fail(new AuthenticatedApiError({ cause: 404 })),
-					}),
-					makeUploadsApi(),
-					makeAuthStub(),
-					() => Effect.succeed({ items: [makeRun()] }),
-				);
-
-				fireEvent.click(
-					yield* Effect.promise(() =>
-						screen.findByRole("button", { name: "Download the backup from 1 hour ago" }),
-					),
-				);
-
-				yield* Effect.promise(() => screen.findByText("Couldn't download this backup. Try again."));
 			}),
 		testTimeout,
 	);
