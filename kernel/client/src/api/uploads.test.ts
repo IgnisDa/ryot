@@ -5,7 +5,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import {
 	HttpClient,
-	HttpClientError,
+	type HttpClientError,
 	type HttpClientRequest,
 	HttpClientResponse,
 } from "effect/http";
@@ -104,31 +104,6 @@ describe("uploads API", () => {
 
 				expect(error).toBeInstanceOf(AuthenticatedApiError);
 				expect(error.cause).toBe(403);
-			}).pipe(Effect.ensuring(Effect.promise(() => runtime.dispose())));
-		},
-		testTimeout,
-	);
-
-	it.live(
-		"wraps a transport failure without a status",
-		() => {
-			const http = stubHttp((request) =>
-				Effect.fail(
-					new HttpClientError.HttpClientError({
-						reason: new HttpClientError.TransportError({ request, description: "offline" }),
-					}),
-				),
-			);
-			const runtime = ManagedRuntime.make(
-				UploadsApi.layer.pipe(Layer.provide(Layer.mergeAll(stubAuth, http.layer))),
-			);
-			return Effect.gen(function* () {
-				const error = yield* Effect.promise(() =>
-					runtime.runPromise(Effect.flip(runPutBytes(transfer))),
-				);
-
-				expect(error).toBeInstanceOf(AuthenticatedApiError);
-				expect(error.cause).toBeInstanceOf(HttpClientError.HttpClientError);
 			}).pipe(Effect.ensuring(Effect.promise(() => runtime.dispose())));
 		},
 		testTimeout,

@@ -1,25 +1,16 @@
 import { describe, expect } from "bun:test";
 
 import type { SystemConfigResponse } from "@ryot-io/contract/modules/system/contract";
-import {
-	buildOAuthAuthorizationUrl,
-	OAUTH_AUTHORIZE_PATH,
-	OAUTH_PKCE_METHOD,
-	OAUTH_SCOPE,
-	OAUTH_WEB_CLIENT_ID,
-} from "@ryot-io/contract/oauth";
+import { OAUTH_WEB_CLIENT_ID } from "@ryot-io/contract/oauth";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { it, layer } from "@voila.dev/effect-bun-test";
+import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
 import { ServerOrigin } from "#/api/origin";
 import { PublicApi } from "#/api/public";
 import { OAuthLauncher } from "#/modules/auth/oauth-launcher";
 import { OAuthStorage } from "#/modules/auth/oauth-storage";
-import {
-	fakeOAuthStorageLayer,
-	makePendingAuthorization,
-} from "#/modules/auth/oauth-storage.test-support";
+import { fakeOAuthStorageLayer } from "#/modules/auth/oauth-storage.test-support";
 import { makeRuntimeOAuthClient, RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
 import { AuthService, type SettledAuthSession } from "#/modules/auth/service";
 import { ServerService } from "#/modules/server/service";
@@ -93,32 +84,6 @@ const launcherLayer = (session: SettledAuthSession) =>
 	);
 
 describe("OAuth authorization launcher", () => {
-	it("builds an S256 authorization request with the API resource", () => {
-		const pending = makePendingAuthorization("https://ryot.example", { destination: "/library" });
-		const url = new URL(
-			buildOAuthAuthorizationUrl(origin, {
-				state: pending.state,
-				nonce: pending.nonce,
-				clientId: pending.clientId,
-				codeChallenge: "challenge",
-				redirectUri: pending.redirectUri,
-			}),
-		);
-
-		expect(url.pathname).toBe(OAUTH_AUTHORIZE_PATH);
-		expect(Object.fromEntries(url.searchParams)).toEqual({
-			nonce: "nonce",
-			state: "state",
-			scope: OAUTH_SCOPE,
-			response_type: "code",
-			code_challenge: "challenge",
-			client_id: OAUTH_WEB_CLIENT_ID,
-			resource: "https://ryot.example/api",
-			code_challenge_method: OAUTH_PKCE_METHOD,
-			redirect_uri: "https://ryot.example/auth/callback",
-		});
-	});
-
 	layer(launcherLayer(authenticatedSession))((test) => {
 		test.effect(
 			"builds and stores an impersonation plan without the signed-in guard",

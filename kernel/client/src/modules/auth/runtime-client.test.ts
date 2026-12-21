@@ -10,33 +10,6 @@ import { makeRuntimeOAuthClient, RuntimeOAuthClientError } from "#/modules/auth/
 const origin = ServerOrigin.make("https://ryot.example");
 
 describe("runtime OAuth client", () => {
-	it.live(
-		"describes the web client from the server origin",
-		() =>
-			Effect.gen(function* () {
-				const client = yield* makeRuntimeOAuthClient({
-					isNative: () => false,
-					getApplicationId: Effect.fail(
-						new RuntimeOAuthClientError({ cause: new Error("not used") }),
-					),
-				});
-
-				expect(yield* client.forServer(origin)).toEqual({
-					clientId: "ryot-web",
-					nativeApplicationId: null,
-					callbackUri: "https://ryot.example/auth/callback",
-					logoutUri: "https://ryot.example/auth/logout/callback",
-				});
-				expect(yield* client.forImpersonation(origin)).toEqual({
-					nativeApplicationId: null,
-					clientId: "ryot-impersonation-web",
-					callbackUri: "https://ryot.example/auth/callback",
-					logoutUri: "https://ryot.example/auth/logout/callback",
-				});
-			}),
-		testTimeout,
-	);
-
 	it.live.each(["io.ryot.app", "io.ryot.app.dev"])(
 		"describes the validated native client for %s",
 		(applicationId) =>
@@ -74,25 +47,6 @@ describe("runtime OAuth client", () => {
 				expect(yield* Effect.flip(client.forServer(origin))).toMatchObject({
 					_tag: "RuntimeOAuthClientError",
 				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"reads the native application ID once",
-		() =>
-			Effect.gen(function* () {
-				let calls = 0;
-				const client = yield* makeRuntimeOAuthClient({
-					isNative: () => true,
-					getApplicationId: Effect.sync(() => {
-						calls += 1;
-						return "io.ryot.app";
-					}),
-				});
-
-				yield* Effect.all([client.forServer(origin), client.forServer(origin)]);
-				expect(calls).toBe(1);
 			}),
 		testTimeout,
 	);

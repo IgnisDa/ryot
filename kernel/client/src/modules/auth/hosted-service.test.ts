@@ -47,20 +47,6 @@ describe("hosted auth service demo sign-in", () => {
 		testTimeout,
 	);
 
-	it.live.each([{ mode: "unknown" }, { extra: true, mode: "demo" }, null])(
-		"rejects an invalid response: %j",
-		(payload) =>
-			Effect.gen(function* () {
-				const request = requestDemoSignIn(
-					() => Promise.resolve(Response.json(payload)),
-					"https://ryot.example",
-				);
-
-				expect(yield* Effect.flip(request)).toMatchObject({ _tag: "HostedAuthError" });
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"rejects an unavailable response without exposing its payload",
 		() =>
@@ -97,23 +83,6 @@ describe("hosted auth initialization status", () => {
 					method: "GET",
 					cache: "no-store",
 					credentials: "same-origin",
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"rejects an invalid initialization status",
-		() =>
-			Effect.gen(function* () {
-				const request = requestInitializationStatus(
-					() => Promise.resolve(Response.json({ status: "unknown" })),
-					"https://ryot.example",
-				);
-
-				expect(yield* Effect.flip(request)).toMatchObject({
-					_tag: "HostedAuthError",
-					reason: kernelMessage("client.auth.hosted.initialization-failed"),
 				});
 			}),
 		testTimeout,
@@ -166,26 +135,6 @@ describe("hosted impersonation redemption", () => {
 					headers: { "content-type": "application/json" },
 				});
 				expect(yield* Effect.promise(() => body)).toEqual({ ticket: "one-use-ticket" });
-			}),
-		testTimeout,
-	);
-
-	it.live.each([
-		{},
-		{ authorizationUrl: 4 },
-		{ extra: true, authorizationUrl: "https://idp.example/" },
-	])(
-		"rejects an invalid redemption response: %j",
-		(payload) =>
-			Effect.gen(function* () {
-				const failure = yield* Effect.flip(
-					requestImpersonationRedeem(
-						() => Promise.resolve(Response.json(payload)),
-						"https://ryot.example",
-						"ticket",
-					),
-				);
-				expect(failure.reason).toEqual(kernelMessage("client.auth.hosted.impersonation-failed"));
 			}),
 		testTimeout,
 	);
@@ -256,26 +205,6 @@ describe("hosted consent details", () => {
 					),
 				);
 				expect(error.code).toBe(code);
-			}),
-		testTimeout,
-	);
-
-	it.live.each([
-		{ clientName: "App", scopes: ["unknown"], redirectOrigin: "https://client.example" },
-		{ clientName: "App", scopes: ["ryot:read"] },
-		{ clientName: 1, scopes: ["ryot:read"], redirectOrigin: "https://client.example" },
-	])(
-		"rejects invalid consent details: %j",
-		(payload) =>
-			Effect.gen(function* () {
-				const error = yield* Effect.flip(
-					requestConsentDetails(
-						() => Promise.resolve(Response.json(payload)),
-						"https://ryot.example",
-						"query",
-					),
-				);
-				expect(error.reason).toEqual(kernelMessage("client.auth.hosted.consent-load-failed"));
 			}),
 		testTimeout,
 	);

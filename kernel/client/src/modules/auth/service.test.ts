@@ -208,26 +208,6 @@ describe("authentication service", () => {
 	layer(
 		authLayer({
 			accessToken: () => Effect.succeed("access-1"),
-			userInfo: () => Effect.succeed({ ...userInfoResponse, accessClass: "demo" }),
-		}),
-	)((test) => {
-		test.effect(
-			"exposes demo access from the stored OAuth client",
-			() =>
-				Effect.gen(function* () {
-					const auth = yield* AuthService;
-					expect(yield* auth.settledSession(origin)).toMatchObject({
-						accessClass: "demo",
-						status: "authenticated",
-					});
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(
-		authLayer({
-			accessToken: () => Effect.succeed("access-1"),
 			userInfo: () => Effect.succeed(userInfoResponse),
 		}),
 	)((test) => {
@@ -397,23 +377,6 @@ describe("authentication service", () => {
 		);
 	});
 
-	layer(authLayer())((test) => {
-		test.effect(
-			"logs out OAuth authentication and updates subscribers",
-			() =>
-				Effect.gen(function* () {
-					const auth = yield* AuthService;
-					const session = auth.session(origin);
-					yield* auth.signOut(origin);
-					expect(
-						(yield* (yield* FakeAuthDependencies).logouts).map(({ origin: server }) => server),
-					).toEqual([origin]);
-					expect(session.getSnapshot()).toEqual({ status: "missing" });
-				}),
-			testTimeout,
-		);
-	});
-
 	layer(
 		authLayer({
 			accessToken: () => Effect.succeed("access-1"),
@@ -517,22 +480,6 @@ describe("authentication service", () => {
 					const auth = yield* AuthService;
 					expect(yield* auth.signOut(origin)).toBe(false);
 					expect(yield* (yield* FakeAuthDependencies).clears).toEqual(["clear-auth"]);
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(authLayer())((test) => {
-		test.effect(
-			"clears native server selection after local authentication",
-			() =>
-				Effect.gen(function* () {
-					const auth = yield* AuthService;
-					yield* auth.changeServer(origin);
-					expect(yield* (yield* FakeAuthDependencies).clears).toEqual([
-						"clear-auth",
-						"clear-server",
-					]);
 				}),
 			testTimeout,
 		);

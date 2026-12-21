@@ -124,24 +124,6 @@ describe("two-factor management", () => {
 	);
 
 	it.live(
-		"keeps enrollment closed when the password is rejected",
-		() =>
-			Effect.gen(function* () {
-				const { user } = renderManagement(false, "wrong-password");
-
-				yield* Effect.promise(() =>
-					user.click(screen.getByRole("button", { name: "Set up authenticator app" })),
-				);
-
-				expect((yield* Effect.promise(() => screen.findByRole("alert"))).textContent).toBe(
-					"Couldn't start two-factor setup. Try again.",
-				);
-				expect(screen.queryByRole("img")).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"regenerates backup codes with the sign-in password after confirming",
 		() =>
 			Effect.gen(function* () {

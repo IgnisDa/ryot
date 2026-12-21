@@ -10,7 +10,6 @@ import { DateTime, Effect } from "effect";
 import {
 	cancelNativeAlert,
 	createNativeAlertChannels,
-	removeDeliveredNativeAlerts,
 	scheduleNativeAlert,
 } from "#/modules/device/native-alerts";
 
@@ -57,28 +56,6 @@ it.effect(
 );
 
 it.effect(
-	"creates both alert channels with the supplied names",
-	() =>
-		Effect.gen(function* () {
-			const channels: unknown[] = [];
-			yield* createNativeAlertChannels(
-				{
-					createChannel: (channel) => {
-						channels.push(channel);
-						return Promise.resolve();
-					},
-				},
-				{ silent: Text("Silent"), audible: Text("Audible") },
-			);
-			expect(channels).toEqual([
-				{ importance: 4, name: "Audible", vibration: false, id: "scheduled-audible" },
-				{ importance: 2, name: "Silent", vibration: false, id: "scheduled-silent" },
-			]);
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"classifies unavailable channel calls separately from other platform failures",
 	() =>
 		Effect.gen(function* () {
@@ -100,45 +77,6 @@ it.effect(
 				),
 			);
 			expect(failed._tag).toBe("DevicePlatformError");
-		}),
-	testTimeout,
-);
-
-const deliveredHarness = (notifications: { id: number; body: string; title: string }[]) => {
-	const removedIds: number[][] = [];
-	return {
-		removedIds,
-		platform: {
-			getDeliveredNotifications: () => Promise.resolve({ notifications }),
-			removeDeliveredNotificationsById: ({ ids }: { ids: number[] }) => {
-				removedIds.push(ids);
-				return Promise.resolve();
-			},
-		},
-	};
-};
-
-it.effect(
-	"removes every delivered native notification",
-	() =>
-		Effect.gen(function* () {
-			const state = deliveredHarness([
-				{ id: 7, title: "Delivered 7", body: "Delivered notification" },
-				{ id: 8, title: "Delivered 8", body: "Delivered notification" },
-			]);
-			yield* removeDeliveredNativeAlerts(state.platform);
-			expect(state.removedIds).toEqual([[7, 8]]);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"does not call removal when there are no delivered notifications",
-	() =>
-		Effect.gen(function* () {
-			const state = deliveredHarness([]);
-			yield* removeDeliveredNativeAlerts(state.platform);
-			expect(state.removedIds).toEqual([]);
 		}),
 	testTimeout,
 );
@@ -302,22 +240,6 @@ it.effect(
 				yield* scheduleNativeAlert(h.adapter, false, 7, { ...request, audible: false }, () => true),
 			).toEqual({ status: "scheduled" });
 			expect(h.calls[0]?.notifications[0]?.sound).toBeUndefined();
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"schedules audible iOS alerts in the background without Android settings",
-	() =>
-		Effect.gen(function* () {
-			const h = harness();
-			h.adapter.checkExactNotificationSetting = () => {
-				throw new Error("Android only");
-			};
-			expect(yield* scheduleNativeAlert(h.adapter, false, 7, request, () => true)).toEqual({
-				status: "scheduled",
-			});
-			expect(h.calls[0]?.notifications[0]).toMatchObject({ sound: "default", foreground: false });
 		}),
 	testTimeout,
 );

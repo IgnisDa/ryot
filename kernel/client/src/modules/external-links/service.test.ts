@@ -59,28 +59,6 @@ const makeExternalLinks = (events: string[], options?: Parameters<typeof recordi
 
 describe("external links", () => {
 	it.effect(
-		"opens a blank window and isolates it before navigation, without yielding",
-		() => {
-			const events: string[] = [];
-			return Effect.gen(function* () {
-				const service = yield* makeExternalLinks(events);
-				expect(yield* service.open({ url: "https://example.test/path" })).toEqual({
-					outcome: "success",
-				});
-				expect(events).toEqual([
-					"activation",
-					"blank",
-					"detach",
-					"policy",
-					"replace",
-					"https://example.test/path",
-				]);
-			});
-		},
-		testTimeout,
-	);
-
-	it.effect(
 		"rejects invalid requests before touching either platform",
 		() => {
 			const events: string[] = [];

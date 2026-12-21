@@ -10,12 +10,7 @@ const OAuthErrorResponse = Schema.Struct({
 
 export type OAuthFetch = (...args: Parameters<typeof fetch>) => ReturnType<typeof fetch>;
 
-export class OAuthTransportError extends Schema.TaggedError<
-	OAuthTransportError,
-	{ readonly brand: unique symbol }
->()("OAuthTransportError", { cause: Schema.Unknown }) {}
-
-export class OAuthEndpointError extends Schema.TaggedError<
+class OAuthEndpointError extends Schema.TaggedError<
 	OAuthEndpointError,
 	{ readonly brand: unique symbol }
 >()("OAuthEndpointError", {
@@ -23,6 +18,11 @@ export class OAuthEndpointError extends Schema.TaggedError<
 	code: Schema.String,
 	description: Schema.optionalKey(Schema.String),
 }) {}
+
+export class OAuthTransportError extends Schema.TaggedError<
+	OAuthTransportError,
+	{ readonly brand: unique symbol }
+>()("OAuthTransportError", { cause: Schema.Unknown }) {}
 
 const readJson = (response: Response) =>
 	Effect.tryPromise({

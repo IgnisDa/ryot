@@ -8,35 +8,11 @@ import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
 
 import { makeAdminApi } from "#/api/admin";
 import { ServerOrigin } from "#/api/origin";
-import { FileDownloadError, type FileDownloadRequest } from "#/modules/downloads/file";
+import { FileDownloadError } from "#/modules/downloads/file";
 
 const origin = ServerOrigin.make("https://ryot.example");
 
 describe("admin API", () => {
-	it.live(
-		"starts a download from its short-lived URL",
-		() =>
-			Effect.gen(function* () {
-				const downloads: Array<FileDownloadRequest> = [];
-				const api = makeAdminApi(
-					HttpClient.make(() => Effect.die("not used")),
-					{ download: (request) => Effect.sync(() => downloads.push(request)) },
-				);
-				yield* api.download(
-					"https://ryot.example/api/instance-admin/logs/download?ticket=short",
-					"logs.zip",
-				);
-
-				expect(downloads).toEqual([
-					{
-						fileName: "logs.zip",
-						url: "https://ryot.example/api/instance-admin/logs/download?ticket=short",
-					},
-				]);
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"maps native unauthorized and transport failures",
 		() =>

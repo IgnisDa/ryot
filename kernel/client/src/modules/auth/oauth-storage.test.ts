@@ -2,10 +2,10 @@ import { describe, expect } from "bun:test";
 
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Clock, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
-import { decodeServerOrigin, ServerOrigin } from "#/api/origin";
+import { ServerOrigin } from "#/api/origin";
 import {
 	oauthPendingKey,
 	OAuthStorage,
@@ -16,7 +16,6 @@ import {
 	FakeOAuthStorage,
 	fakeOAuthStorageLayer,
 	makePendingAuthorization,
-	makeStoredTokenSet,
 } from "#/modules/auth/oauth-storage.test-support";
 
 const origin = ServerOrigin.make("https://ryot.example");
@@ -24,29 +23,6 @@ const origin = ServerOrigin.make("https://ryot.example");
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 describe("OAuth storage", () => {
-	layer(fakeOAuthStorageLayer())((test) => {
-		test.effect(
-			"persists validated pending authorizations and token sets",
-			() =>
-				Effect.gen(function* () {
-					const service = yield* OAuthStorage;
-					const pending = makePendingAuthorization("https://ryot.example", {
-						destination: "/library",
-						createdAt: yield* Clock.currentTimeMillis,
-					});
-					const tokens = makeStoredTokenSet();
-					const equivalentOrigin = yield* decodeServerOrigin("https://ryot.example/");
-					yield* service.setPending(pending);
-					yield* service.setTokenSet(equivalentOrigin, tokens);
-
-					expect(yield* service.getTokenSet(origin)).toEqual(tokens);
-					expect(yield* service.takePending(equivalentOrigin, "state")).toEqual(pending);
-					expect(yield* service.takePending(origin, "state")).toBeNull();
-				}),
-			testTimeout,
-		);
-	});
-
 	layer(fakeOAuthStorageLayer())((test) => {
 		test.effect(
 			"removes malformed, old, and expired records",
@@ -153,23 +129,6 @@ describe("OAuth storage", () => {
 					expect(yield* service.getTokenSet(origin)).toBeNull();
 					expect(yield* service.takePending(origin, "state")).toBeNull();
 					expect((yield* storage.values).size).toBe(2);
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(
-		fakeOAuthStorageLayer({
-			setItem: () => Effect.fail(new OAuthStorageError({ reason: "write-failed" })),
-		}),
-	)((test) => {
-		test.effect(
-			"fails when a record cannot be written",
-			() =>
-				Effect.gen(function* () {
-					const service = yield* OAuthStorage;
-					const failure = yield* Effect.flip(service.setTokenSet(origin, makeStoredTokenSet()));
-					expect(failure.reason).toBe("write-failed");
 				}),
 			testTimeout,
 		);

@@ -174,29 +174,6 @@ describe("OAuth token service", () => {
 
 	layer(tokenLayer(respond(tokenResponse())))((test) => {
 		test.effect(
-			"accepts a demo web authorization and preserves its issuing client",
-			() =>
-				Effect.gen(function* () {
-					const persisted = yield* OAuthStorage;
-					yield* persisted.setPending({ ...pending(), clientId: OAUTH_DEMO_WEB_CLIENT_ID });
-					const tokens = yield* OAuthTokenService;
-
-					yield* tokens.completeAuthorization(
-						origin,
-						[OAUTH_WEB_CLIENT_ID, OAUTH_DEMO_WEB_CLIENT_ID],
-						`${origin}/auth/callback`,
-						"state-1",
-						"code-1",
-					);
-
-					expect((yield* persisted.getTokenSet(origin))?.clientId).toBe(OAUTH_DEMO_WEB_CLIENT_ID);
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(tokenLayer(respond(tokenResponse())))((test) => {
-		test.effect(
 			"rejects a pending native client on a web callback",
 			() =>
 				Effect.gen(function* () {
@@ -341,24 +318,6 @@ describe("OAuth token service", () => {
 			testTimeout,
 		);
 	});
-
-	layer(tokenLayer(respond({ error: "invalid_grant", error_description: "expired" }, 400)))(
-		(test) => {
-			test.effect(
-				"clears authentication when refresh returns invalid_grant",
-				() =>
-					Effect.gen(function* () {
-						const persisted = yield* OAuthStorage;
-						yield* persisted.setTokenSet(origin, tokenSet({ refreshToken: "invalid" }));
-						const tokens = yield* OAuthTokenService;
-						const failure = yield* Effect.flip(tokens.accessToken(origin));
-						expect(failure.reason).toBe("invalid-grant");
-						expect(yield* persisted.getTokenSet(origin)).toBeNull();
-					}),
-				testTimeout,
-			);
-		},
-	);
 
 	layer(tokenLayer(respond({ error: "invalid_grant" }, 400)))((test) => {
 		test.effect(

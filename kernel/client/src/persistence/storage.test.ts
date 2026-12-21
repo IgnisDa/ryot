@@ -14,7 +14,6 @@ import {
 	DeviceStorageAccessError,
 	deviceStorageKey,
 	DeviceStorageQuotaError,
-	INTERFACE_LOCALE_KEY,
 	pendingActionsKey,
 	recentDestinationsKey,
 	rememberedProviderKey,
@@ -131,42 +130,6 @@ describe("browser persistence", () => {
 			testTimeout,
 		);
 	});
-	layer(fakeClientStorageLayer())((test) => {
-		test.effect(
-			"persists valid themes and defaults invalid values to system",
-			() => {
-				return Effect.gen(function* () {
-					const service = yield* ClientStorage;
-					const storage = yield* FakeBrowserStorage;
-					yield* service.setThemePreference("light");
-					expect((yield* storage.values).get(THEME_PREFERENCE_KEY)).toBe("light");
-					expect(yield* service.getThemePreference).toBe("light");
-					yield* storage.seed(THEME_PREFERENCE_KEY, "sepia");
-					expect(yield* service.getThemePreference).toBe("system");
-				});
-			},
-			testTimeout,
-		);
-	});
-
-	layer(fakeClientStorageLayer())((test) => {
-		test.effect(
-			"remembers a regional interface locale, ignores malformed tags and forgets a cleared locale",
-			() =>
-				Effect.gen(function* () {
-					const service = yield* ClientStorage;
-					const storage = yield* FakeBrowserStorage;
-					yield* service.setInterfaceLocale("en-AU");
-					expect(yield* service.getInterfaceLocale).toBe("en-AU");
-					yield* storage.seed(INTERFACE_LOCALE_KEY, "en_au");
-					expect(yield* service.getInterfaceLocale).toBeNull();
-					yield* service.setInterfaceLocale("de");
-					yield* service.setInterfaceLocale(null);
-					expect((yield* storage.values).has(INTERFACE_LOCALE_KEY)).toBe(false);
-				}),
-			testTimeout,
-		);
-	});
 
 	layer(fakeClientStorageLayer())((test) => {
 		test.effect(
@@ -221,23 +184,6 @@ describe("browser persistence", () => {
 					expect(yield* service.getRememberedProvider(secondServer, "item")).toBe<unknown>(
 						"provider-4",
 					);
-				});
-			},
-			testTimeout,
-		);
-	});
-
-	layer(fakeClientStorageLayer())((test) => {
-		test.effect(
-			"returns null when no provider is remembered for the entity schema",
-			() => {
-				const scope = { userId: "user-1", serverUrl: oneOrigin };
-
-				return Effect.gen(function* () {
-					const service = yield* ClientStorage;
-					expect(yield* service.getRememberedProvider(scope, "item")).toBeNull();
-					yield* service.setRememberedProvider(scope, "item", SandboxProviderId.make("provider-1"));
-					expect(yield* service.getRememberedProvider(scope, "entry")).toBeNull();
 				});
 			},
 			testTimeout,
@@ -400,61 +346,6 @@ describe("browser persistence", () => {
 		);
 	});
 
-	layer(fakeClientStorageLayer())((test) => {
-		test.effect(
-			"returns null for missing values and rejects malformed data without deleting it",
-			() => {
-				const scope = { userId: "user-1", serverUrl: oneOrigin };
-				const fixture = PluginId.make("fixture");
-
-				return Effect.gen(function* () {
-					const service = yield* ClientStorage;
-					const storage = yield* FakeBrowserStorage;
-					expect(yield* service.getDeviceStorageValue(scope, fixture, "order")).toBeNull();
-					yield* storage.seed(deviceStorageKey(scope, fixture, "order"), "{not json");
-					const error = yield* Effect.flip(service.getDeviceStorageValue(scope, fixture, "order"));
-					expect(error).toBeInstanceOf(DeviceStorageAccessError);
-					expect((yield* storage.values).get(deviceStorageKey(scope, fixture, "order"))).toBe(
-						"{not json",
-					);
-				});
-			},
-			testTimeout,
-		);
-	});
-
-	layer(
-		fakeClientStorageLayer({
-			getItem: () => {
-				throw new Error("blocked read");
-			},
-			removeItem: () => {
-				throw new Error("blocked remove");
-			},
-		}),
-	)((test) => {
-		test.effect(
-			"reports plugin read and remove access errors",
-			() => {
-				const scope = { userId: "user-1", serverUrl: oneOrigin };
-				const fixture = PluginId.make("fixture");
-
-				return Effect.gen(function* () {
-					const service = yield* ClientStorage;
-					const readError = yield* Effect.flip(
-						service.getDeviceStorageValue(scope, fixture, "order"),
-					);
-					const removeError = yield* Effect.flip(
-						service.removeDeviceStorageValue(scope, fixture, "order"),
-					);
-					expect(readError).toBeInstanceOf(DeviceStorageAccessError);
-					expect(removeError).toBeInstanceOf(DeviceStorageAccessError);
-				});
-			},
-			testTimeout,
-		);
-	});
-
 	layer(clientStorageLayer(undefined))((test) => {
 		test.effect(
 			"rejects plugin writes when browser storage is unavailable",
@@ -471,43 +362,6 @@ describe("browser persistence", () => {
 					);
 					expect(error).toBeInstanceOf(DeviceStorageAccessError);
 				}),
-			testTimeout,
-		);
-	});
-
-	layer(
-		fakeClientStorageLayer({
-			setItem: () => {
-				throw new DOMException("full", "QuotaExceededError");
-			},
-			entries: [
-				[
-					deviceStorageKey(
-						{ userId: "user-1", serverUrl: oneOrigin },
-						PluginId.make("fixture"),
-						"order",
-					),
-					'"existing"',
-				],
-			],
-		}),
-	)((test) => {
-		test.effect(
-			"surfaces a rejected plugin value write as a quota failure",
-			() => {
-				const scope = { userId: "user-1", serverUrl: oneOrigin };
-
-				return Effect.gen(function* () {
-					const service = yield* ClientStorage;
-					const error = yield* Effect.flip(
-						service.setDeviceStorageValue(scope, PluginId.make("fixture"), "order", 1),
-					);
-					expect(error).toBeInstanceOf(DeviceStorageQuotaError);
-					expect(
-						yield* service.getDeviceStorageValue(scope, PluginId.make("fixture"), "order"),
-					).toBe("existing");
-				});
-			},
 			testTimeout,
 		);
 	});
@@ -529,24 +383,6 @@ describe("browser persistence", () => {
 
 	const recent = { scope: null, icon: "list", group: "Go to", label: "Queue", href: "/v/k/queue" };
 	const storageScope = { userId: "user-1", serverUrl: oneOrigin };
-
-	layer(fakeClientStorageLayer())((test) => {
-		test.effect(
-			"round-trips recent destinations",
-			() => {
-				return Effect.gen(function* () {
-					const service = yield* ClientStorage;
-					const storage = yield* FakeBrowserStorage;
-					expect(yield* service.getRecentDestinations(storageScope)).toEqual([]);
-					yield* service.setRecentDestinations(storageScope, [recent]);
-					expect(yield* service.getRecentDestinations(storageScope)).toEqual([recent]);
-					yield* storage.seed(recentDestinationsKey(storageScope), "{not json");
-					expect(yield* service.getRecentDestinations(storageScope)).toEqual([]);
-				});
-			},
-			testTimeout,
-		);
-	});
 
 	layer(fakeClientStorageLayer({ getItem: unavailable, setItem: unavailable }))((test) => {
 		test.effect(

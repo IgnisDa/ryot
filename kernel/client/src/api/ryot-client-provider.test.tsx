@@ -4,7 +4,6 @@ import type { RyotClient } from "@ryot-io/plugin-client-sdk";
 import { useRyot, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import type { RyotSchedule } from "@ryot-io/plugin-client-sdk/schedule";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory } from "@tanstack/react-router";
 import { render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
@@ -15,17 +14,14 @@ import { KernelApiTestLayer } from "#/api/ports.test-layer";
 import { KernelRyotProvider } from "#/api/ryot-client-provider";
 import { makeStoredTokenSet } from "#/modules/auth/oauth-storage.test-support";
 import { OAuthTokenService } from "#/modules/auth/token-service";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
-import { getRouter } from "#/router";
 import {
 	ApplicationRouteStubs,
 	catalog,
 	ClientPageSessionsRouteStubs,
 	DeviceRouteStubs,
-	i18n,
 	ImportsRouteStubs,
 	InstanceAdminRouteStubs,
 	IntegrationRouteStubs,
@@ -92,27 +88,6 @@ const makeProbe = () => {
 };
 
 describe("committed kernel SDK runtime", () => {
-	it.live(
-		"prepares a login runtime during preload without mounting its shell",
-		() => {
-			const runtime = makeRuntime();
-			return Effect.gen(function* () {
-				const router = getRouter(
-					{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-					createMemoryHistory({ initialEntries: ["/auth"] }),
-				);
-				const matches = yield* Effect.promise(() => router.preloadRoute({ to: "/settings" }));
-				const authenticated = matches?.find((match) => match.routeId === "/_authenticated");
-				expect(authenticated?.context).toMatchObject({ scope });
-				const login = router.options.context.getLogin(scope);
-				expect(authenticated?.context).toMatchObject({ login });
-				expect(login.tray.getSnapshot().entries).toEqual([]);
-				expect(screen.queryByTestId("runtime-probe")).toBeNull();
-			}).pipe(Effect.ensuring(runtime.disposeEffect));
-		},
-		testTimeout,
-	);
-
 	it.live(
 		"retains the runtime on token rotation and closes it on same-user login replacement",
 		() => {

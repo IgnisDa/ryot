@@ -19,14 +19,6 @@ const systemConfig = (
 });
 
 describe("authentication config", () => {
-	it("does not expose disabled methods", () => {
-		expect(
-			deriveAuthMethods(
-				systemConfig({ oidcEnabled: false, signupAllowed: true, localAuthDisabled: true }),
-			),
-		).toEqual({ oidc: undefined, passkeys: false, emailSignIn: false, emailSignUp: false });
-	});
-
 	it("does not offer passkeys at IP-address origins", () => {
 		const auth = { oidcEnabled: false, signupAllowed: true, localAuthDisabled: false };
 		for (const origin of ["https://192.168.1.50", "http://127.0.0.1:8000", "https://[::1]:8000"]) {

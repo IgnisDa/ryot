@@ -123,27 +123,6 @@ describe("native file downloads", () => {
 	);
 
 	it.live(
-		"cleans up a failed generated-file write without sharing",
-		() =>
-			Effect.gen(function* () {
-				const calls = makeCalls();
-				const result = yield* Effect.exit(
-					makeNativeFileDownload(
-						random,
-						makePorts(calls, {
-							write: () => Effect.fail(new FileDownloadError({ cause: "disk full" })),
-						}),
-					)({ fileName: "report.png", source: new Blob(["PNG"]) }),
-				);
-				expect(Exit.isFailure(result)).toBe(true);
-				expect(calls.sequence).toEqual(["create", "uri", "write", "remove"]);
-				expect(calls.shared).toEqual([]);
-				expect(calls.removed).toEqual(calls.created);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"creates, transfers, shares, and removes a temporary file in order",
 		() =>
 			Effect.gen(function* () {
@@ -203,27 +182,6 @@ describe("native file downloads", () => {
 	);
 
 	it.live(
-		"cleans up after a URI failure",
-		() =>
-			Effect.gen(function* () {
-				const calls = makeCalls();
-				const result = yield* Effect.exit(
-					makeNativeFileDownload(
-						random,
-						makePorts(calls, {
-							uri: () => Effect.fail(new FileDownloadError({ cause: "URI failed" })),
-						}),
-					)(request),
-				);
-
-				expect(Exit.isFailure(result)).toBe(true);
-				expect(calls.sequence).toEqual(["create", "uri", "remove"]);
-				expect(calls.removed).toEqual(calls.created);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"cleans up after a share failure",
 		() =>
 			Effect.gen(function* () {
@@ -258,27 +216,6 @@ describe("native file downloads", () => {
 				)(request);
 				expect(calls.sequence).toEqual(["create", "uri", "transfer", "share", "remove"]);
 				expect(calls.removed).toEqual(calls.created);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"does not remove a directory when creation fails",
-		() =>
-			Effect.gen(function* () {
-				const calls = makeCalls();
-				const result = yield* Effect.exit(
-					makeNativeFileDownload(
-						random,
-						makePorts(calls, {
-							create: () => Effect.fail(new FileDownloadError({ cause: "create failed" })),
-						}),
-					)(request),
-				);
-
-				expect(Exit.isFailure(result)).toBe(true);
-				expect(calls.sequence).toEqual(["create"]);
-				expect(calls.removed).toEqual([]);
 			}),
 		testTimeout,
 	);

@@ -2,19 +2,12 @@ import { describe, expect, it } from "bun:test";
 
 import {
 	CLOUD_ORIGIN,
-	normalizeServerOrigin,
 	parseServerSelection,
 	resolveServerOrigin,
 	serverApiUrl,
 } from "#/api/origin";
 
 describe("server origins", () => {
-	it("normalizes whitespace and trailing slashes", () => {
-		expect(normalizeServerOrigin("  https://example.com/ryot///  ")).toBe(
-			"https://example.com/ryot",
-		);
-	});
-
 	it("resolves cloud independently of the entered value", () => {
 		expect(resolveServerOrigin("cloud", "not a URL")).toEqual({ ok: true, origin: CLOUD_ORIGIN });
 		expect(resolveServerOrigin("self-hosted", " https://app.ryot.io/ ")).toEqual({

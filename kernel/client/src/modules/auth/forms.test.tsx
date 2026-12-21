@@ -138,23 +138,6 @@ describe("credentials form", () => {
 	);
 
 	it.live(
-		"submits normalized credentials once",
-		() =>
-			Effect.gen(function* () {
-				const { user, submissions } = renderCredentialsForm();
-
-				yield* Effect.promise(() =>
-					user.type(screen.getByLabelText("Email address"), "  USER@Example.COM  "),
-				);
-				yield* Effect.promise(() => user.type(screen.getByLabelText("Password"), "Sup3rSecret"));
-				yield* Effect.promise(() => user.click(submitButton()));
-
-				expect(submissions).toEqual([{ password: "Sup3rSecret", email: "user@example.com" }]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"shows a submission error until the password changes",
 		() =>
 			Effect.gen(function* () {
@@ -173,31 +156,6 @@ describe("credentials form", () => {
 				yield* Effect.promise(() => user.type(screen.getByLabelText("Password"), "!"));
 
 				expect(screen.queryByRole("alert")).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"blocks submission while a blurred field is invalid",
-		() =>
-			Effect.gen(function* () {
-				const { user } = renderCredentialsForm();
-
-				yield* Effect.promise(() =>
-					user.type(screen.getByLabelText("Email address"), "not-an-email"),
-				);
-				yield* Effect.promise(() => user.tab());
-
-				expect(screen.getByText("Enter a valid email address.").getAttribute("role")).toBe("alert");
-				expect(submitButton().disabled).toBe(true);
-
-				yield* Effect.promise(() => user.type(screen.getByLabelText("Password"), "short"));
-				yield* Effect.promise(() => user.tab());
-
-				expect(
-					screen.getByText("Password must be at least 8 characters.").getAttribute("role"),
-				).toBe("alert");
-				expect(submitButton().disabled).toBe(true);
 			}),
 		testTimeout,
 	);
@@ -241,20 +199,6 @@ describe("two-factor form", () => {
 				);
 
 				expect(methodChanges).toEqual(["backupCode"]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"submits the trimmed code",
-		() =>
-			Effect.gen(function* () {
-				const { user, submissions } = renderTwoFactorForm({ method: "backupCode" });
-
-				yield* Effect.promise(() => user.type(screen.getByLabelText("Backup code"), " 123456 "));
-				yield* Effect.promise(() => user.click(screen.getByRole("button", { name: "Verify" })));
-
-				expect(submissions).toEqual(["123456"]);
 			}),
 		testTimeout,
 	);

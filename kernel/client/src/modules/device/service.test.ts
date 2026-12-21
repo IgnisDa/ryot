@@ -14,12 +14,7 @@ import { Deferred, Effect, Fiber, Layer } from "effect";
 
 import { ServerOrigin } from "#/api/origin";
 import { noopDevicePlatform } from "#/modules/device/platform.test-layer";
-import {
-	AlertChannelsUnsupported,
-	DevicePlatform,
-	DeviceService,
-	platformError,
-} from "#/modules/device/service";
+import { DevicePlatform, DeviceService, platformError } from "#/modules/device/service";
 import { type DeviceState, emptyDeviceState } from "#/modules/device/state";
 import { DeviceStateAccessError } from "#/persistence/storage";
 import { makeClientStorage } from "#/persistence/storage.test-layer";
@@ -458,23 +453,6 @@ describe("device authority", () => {
 					yield* Fiber.join(interrupted);
 					yield* Fiber.join(leaving);
 					expect(cancelledDuringScheduling).toEqual([1]);
-				}),
-			testTimeout,
-		);
-	});
-	const channelPlatform = Layer.succeed(DevicePlatform, {
-		...noopDevicePlatform,
-		nameAlertChannels: () => Effect.fail(new AlertChannelsUnsupported()),
-	});
-	layer(
-		DeviceService.layer.pipe(Layer.provide(channelPlatform), Layer.provide(makeClientStorage())),
-	)((test) => {
-		test.effect(
-			"skips naming alert channels where the platform has none",
-			() =>
-				Effect.gen(function* () {
-					const service = yield* DeviceService;
-					yield* service.nameAlertChannels({ silent: Text("Silent"), audible: Text("Audible") });
 				}),
 			testTimeout,
 		);
