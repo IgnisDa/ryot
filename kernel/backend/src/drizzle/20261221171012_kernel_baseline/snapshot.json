@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "26627799-fb66-48de-beb9-9c957618323a",
+	"id": "f375da7c-e0be-48de-b0f6-40a3ad97c9d2",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -24927,10 +24927,23 @@
 		{
 			"schema": "public",
 			"table": "user_provisioning_receipt",
-			"name": "request_id",
-			"type": "uuid",
+			"name": "input_hash",
+			"type": "text",
 			"typeSchema": null,
-			"notNull": true,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user_provisioning_receipt",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
 			"dimensions": 0,
 			"default": null,
 			"generated": null,
@@ -24953,23 +24966,10 @@
 		{
 			"schema": "public",
 			"table": "user_provisioning_receipt",
-			"name": "input_hash",
-			"type": "text",
+			"name": "request_id",
+			"type": "uuid",
 			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "user_provisioning_receipt",
-			"name": "user_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
+			"notNull": true,
 			"dimensions": 0,
 			"default": null,
 			"generated": null,
@@ -34147,7 +34147,7 @@
 			"schema": "public",
 			"table": "assistant_provider",
 			"name": "assistant_provider_api",
-			"value": "\"api\" in ('openai-compatible', 'anthropic')",
+			"value": "\"api\" in ('openai', 'openai-compatible', 'anthropic')",
 			"entityType": "checks"
 		},
 		{

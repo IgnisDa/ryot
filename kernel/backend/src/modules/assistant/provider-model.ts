@@ -1,4 +1,8 @@
 import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic";
+import {
+	OpenAiClient as OpenAiResponsesClient,
+	OpenAiLanguageModel as OpenAiResponsesLanguageModel,
+} from "@effect/ai-openai";
 import { OpenAiClient, OpenAiLanguageModel } from "@effect/ai-openai-compat";
 import type {
 	AssistantCaptureRendering,
@@ -167,8 +171,27 @@ const retryDelay = (attempt: number, retryAfter: undefined | Duration.Duration) 
 		Duration.millis(exponentialBackoffMs(attempt + 1, 30_000) * (0.5 + Math.random() / 2)),
 	);
 
-const languageModel = (request: AssistantModelRequest) =>
-	request.provider.api === "anthropic"
+const languageModel = (request: AssistantModelRequest) => {
+	if (request.provider.api === "openai") {
+		return OpenAiResponsesLanguageModel.make({
+			model: request.provider.model,
+			config: {
+				store: false,
+				strictJsonSchema: false,
+				reasoning: { summary: "auto" },
+				max_output_tokens: request.maxOutputTokens,
+			},
+		}).pipe(
+			Effect.provideServiceEffect(
+				OpenAiResponsesClient.OpenAiClient,
+				OpenAiResponsesClient.make({
+					apiKey: request.provider.apiKey,
+					apiUrl: request.provider.baseUrl,
+				}),
+			),
+		);
+	}
+	return request.provider.api === "anthropic"
 		? AnthropicLanguageModel.make({
 				model: request.provider.model,
 				config: {
@@ -194,6 +217,7 @@ const languageModel = (request: AssistantModelRequest) =>
 					OpenAiClient.make({ apiKey: request.provider.apiKey, apiUrl: request.provider.baseUrl }),
 				),
 			);
+};
 
 export class AssistantModel extends Context.Service<
 	AssistantModel,
@@ -252,6 +276,22 @@ export class AssistantModel extends Context.Service<
 										const pending = pendingCalls.get(part.id);
 										if (pending) {
 											pending.rawArguments += part.delta;
+										}
+									}
+									if (part.type === "reasoning-start" || part.type === "reasoning-end") {
+										const item = part.metadata.openai;
+										if (item?.itemId != null) {
+											emitted = true;
+											return {
+												text: "",
+												id: part.id,
+												type: "reasoning-delta",
+												replay: {
+													format: "openai",
+													itemId: item.itemId,
+													encryptedContent: item.encryptedContent ?? null,
+												},
+											} satisfies AssistantModelEvent;
 										}
 									}
 									if (part.type === "reasoning-start") {
@@ -407,6 +447,14 @@ export const promptSize = (prompt: Prompt.Prompt, tools: readonly AssistantModel
 const reasoningOptions = (replay: AssistantReasoningBlock): Prompt.ReasoningPartOptions => {
 	if (replay.format === "openai-compatible") {
 		return { "openai-compat": { reasoningField: replay.field } };
+	}
+	if (replay.format === "openai") {
+		return {
+			openai: {
+				itemId: replay.itemId,
+				...(replay.encryptedContent === null ? {} : { encryptedContent: replay.encryptedContent }),
+			},
+		};
 	}
 	return {
 		anthropic: {

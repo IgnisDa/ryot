@@ -120,9 +120,11 @@ tokens, from the instance settings or a user's override; the output limit must b
 Removing the override deletes its key and falls back to the instance provider. To clear a key while retaining a keyless override, remove the override then configure it
 again without a key. Instance defaults require both `SERVER_ASSISTANT_BASE_URL` and
 `SERVER_ASSISTANT_MODEL`; `SERVER_ASSISTANT_API_KEY` is optional, and `SERVER_ASSISTANT_API`
-(`openai-compatible` by default, or `anthropic`) chooses the API. OpenAI-compatible base URLs include
-the API prefix (such as `/v1`); the Anthropic client adds `/v1` itself. Base URLs cannot contain
-credentials, a query or a fragment.
+(`openai-compatible` by default, `openai` or `anthropic`) chooses the API. OpenAI and
+OpenAI-compatible base URLs include the API prefix (such as `/v1`); the Anthropic client adds `/v1`
+itself. Base URLs cannot contain credentials, a query or a fragment. `openai-compatible` with an
+`api.openai.com` base URL is refused, at startup and when a user saves it, because OpenAI serves its
+current models' tools only through the Responses API that `openai` uses.
 
 Keys use the existing `SubkeyCiphertext` envelope, dedicated HKDF context
 `ryot/assistant/provider-api-key`, and authenticated user attribution. The shared encryption-key
@@ -135,12 +137,14 @@ requires an injected `HttpClient` for transport tests; workflow tests can instea
 `AssistantModel` service directly. `stream({ provider, prompt, tools, maxOutputTokens })` yields typed
 `AssistantModelEvent` values: text deltas, reasoning deltas carrying their block ID and, once known,
 what replaying the block needs (an OpenAI-compatible response field, an Anthropic signature or
-redacted data), complete JSON tool calls preserving `modelCallId`, malformed tool calls carrying
-their raw arguments, and finish reasons with the provider's reported usage. The provider's API picks
-the model: `@effect/ai-openai-compat` for Chat Completions, or `@effect/ai-anthropic` for the
-Messages API with `max_tokens`, adaptive thinking with summarized display, non-strict tool schemas
-and the model's default temperature and effort. Both stream through one pipeline with Effect
-`LanguageModel`, and handle fragmented tool arguments. The clients fail the
+redacted data, or an OpenAI reasoning item ID and its encrypted content), complete JSON tool calls
+preserving `modelCallId`, malformed tool calls carrying their raw arguments, and finish reasons with
+the provider's reported usage. The provider's API picks the model: `@effect/ai-openai` for OpenAI's
+Responses API with `store: false`, encrypted reasoning, summarized reasoning and
+`max_output_tokens`; `@effect/ai-openai-compat` for Chat Completions with `max_tokens`; or
+`@effect/ai-anthropic` for the Messages API with `max_tokens`, adaptive thinking with summarized
+display, non-strict tool schemas and the model's default temperature and effort. All stream through
+one pipeline with Effect `LanguageModel`, and handle fragmented tool arguments. The clients fail the
 stream when a tool call's arguments are not JSON
 ([Effect-TS/effect#12107](https://github.com/Effect-TS/effect/issues/12107)); the pipeline turns that
 call, rebuilt from its streamed argument text, into a malformed tool call followed by a `tool-calls`
@@ -230,7 +234,7 @@ Each streamed reasoning block records a `binding`, a fingerprint of the system p
 the provider's API and model, and how the prompt rendered its newest capture then. A block is
 replayed only if it is of the provider's own format, its binding matches the current request, it
 follows the latest compaction, and the capture before it still renders the same (shown, replaced or
-captioned); OpenAI-compatible providers also replay only the current turn's. Restored reasoning has
+captioned); OpenAI and OpenAI-compatible providers also replay only the current turn's. Restored reasoning has
 no replay data. When the
 provider accepts images, the round loads the newest capture's image by its capture ID. The system
 prompt is Ryo's role, the shared `AgentGuidance` MCP agents also receive, and Ryo's own sections on

@@ -77,6 +77,11 @@ export const AssistantReasoningBlock = Schema.Union([
 	strictStruct({ field: AssistantReasoningField, format: Schema.Literal("openai-compatible") }),
 	strictStruct({ signature: Schema.String, format: Schema.Literal("anthropic") }),
 	strictStruct({ data: Schema.String, format: Schema.Literal("anthropic-redacted") }),
+	strictStruct({
+		itemId: Schema.String,
+		format: Schema.Literal("openai"),
+		encryptedContent: Schema.NullOr(Schema.String),
+	}),
 ]);
 export type AssistantReasoningBlock = typeof AssistantReasoningBlock.Type;
 export const AssistantCaptureRendering = Schema.Literals(["shown", "replaced", "omitted"]);
@@ -89,8 +94,11 @@ export const AssistantReasoningReplay = strictStruct({
 	),
 });
 export type AssistantReasoningReplay = typeof AssistantReasoningReplay.Type;
-export const AssistantProviderApi = Schema.Literals(["openai-compatible", "anthropic"]);
+export const AssistantProviderApi = Schema.Literals(["openai", "openai-compatible", "anthropic"]);
 export type AssistantProviderApi = typeof AssistantProviderApi.Type;
+/** OpenAI serves its current models' tools only through the Responses API, which `openai` uses. */
+export const requiresOpenAiApi = (api: AssistantProviderApi, baseUrl: string) =>
+	api === "openai-compatible" && URL.parse(baseUrl)?.hostname === "api.openai.com";
 export const AssistantPreviewCapturePart = strictStruct({
 	pluginId: PluginId,
 	captureId: PluginCaptureId,

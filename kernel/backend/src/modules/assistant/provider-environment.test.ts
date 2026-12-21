@@ -41,14 +41,17 @@ for (const environment of [
 		SERVER_ASSISTANT_MODEL: "remote",
 		SERVER_ASSISTANT_BASE_URL: "https://provider.example/v1?key=secret",
 	},
+	{ SERVER_ASSISTANT_MODEL: "gpt-model", SERVER_ASSISTANT_BASE_URL: "https://api.openai.com/v1" },
 ]) {
 	layer(makeRequiredConfigLayer(environment))((test) => {
-		test.effect("rejects incomplete or credential-bearing instance provider configuration", () =>
-			Effect.gen(function* () {
-				const error = yield* Effect.flip(AppConfig.make);
-				expect(error.message).toContain("SERVER_ASSISTANT_");
-				expect(error.message).not.toContain("secret");
-			}),
+		test.effect(
+			"rejects incomplete, credential-bearing or mismatched instance provider configuration",
+			() =>
+				Effect.gen(function* () {
+					const error = yield* Effect.flip(AppConfig.make);
+					expect(error.message).toContain("SERVER_ASSISTANT_");
+					expect(error.message).not.toContain("secret");
+				}),
 		);
 	});
 }

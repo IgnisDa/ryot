@@ -1,6 +1,7 @@
 import {
 	ASSISTANT_DEFAULT_MODEL_LIMITS,
 	assistantModelLimitsValid,
+	requiresOpenAiApi,
 } from "@ryot-io/contract/modules/assistant/schemas";
 import { isLoopbackOrigin } from "@ryot-io/contract/oauth";
 import { planSlots } from "@ryot-io/sandbox/host/memory-plan";
@@ -256,6 +257,14 @@ export const validateSystemConfig = (system: SystemConfigValue) =>
 				configError(
 					"SERVER_ASSISTANT_BASE_URL must be HTTP or HTTPS without credentials, query or fragment.",
 				),
+			);
+		}
+		if (
+			Option.isSome(assistant.baseUrl) &&
+			requiresOpenAiApi(assistant.api, assistant.baseUrl.value)
+		) {
+			return yield* Effect.fail(
+				configError("Set SERVER_ASSISTANT_API to openai to use OpenAI's API."),
 			);
 		}
 

@@ -216,5 +216,7 @@ export const assistantProvider = snakeCase.table(
 			.primaryKey()
 			.references(() => user.id, { onDelete: "cascade" }),
 	},
-	(t) => [check("assistant_provider_api", sql`${t.api} in ('openai-compatible', 'anthropic')`)],
+	(t) => [
+		check("assistant_provider_api", sql`${t.api} in ('openai', 'openai-compatible', 'anthropic')`),
+	],
 );

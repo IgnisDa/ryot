@@ -6,6 +6,7 @@ import type {
 } from "@ryot-io/contract/modules/assistant/schemas";
 import type { AgentToolDescriptor } from "@ryot-io/contract/schema/agent-tool";
 import { AssistantToolCallId, PluginCaptureId, PluginId } from "@ryot-io/contract/schema/brands";
+import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { it } from "@voila.dev/effect-bun-test";
@@ -294,6 +295,124 @@ it.effect("sanitizes transport defects without exposing provider diagnostics", (
 		assertExitFails(exit, new AssistantModelError({ code: "provider-failed" }));
 		expect(stableStringify(exit)).not.toContain("secret-provider-diagnostic");
 	}),
+);
+
+const openai = {
+	...request,
+	provider: {
+		...request.provider,
+		api: "openai",
+		model: "gpt-5.4-mini",
+		apiKey: Redacted.make("key"),
+		baseUrl: "https://api.openai.test/v1",
+	},
+} as const;
+const OpenAiRequest = Schema.fromJsonString(
+	Schema.Struct({ input: Schema.Array(Schema.Record(Schema.String, Schema.Unknown)) }),
+);
+
+it.effect(
+	"streams OpenAI's Responses API with encrypted reasoning and replays it with the call it led to",
+	() =>
+		Effect.gen(function* () {
+			const fixture = yield* Effect.promise(() =>
+				Bun.file(new URL("./test-fixtures/openai-responses-stream.sse", import.meta.url)).text(),
+			);
+			const requests: string[] = [];
+			const bodies: string[] = [];
+			const client = HttpClient.make((incoming) =>
+				Effect.sync(() => {
+					requests.push(`${incoming.method} ${incoming.url}`);
+					if (incoming.body._tag === "Uint8Array") {
+						bodies.push(new TextDecoder().decode(incoming.body.body));
+					}
+					return HttpClientResponse.fromWeb(
+						incoming,
+						new Response(fixture, { headers: { "content-type": "text/event-stream" } }),
+					);
+				}),
+			);
+			const events = yield* collect(client, openai);
+			expect(requests).toEqual(["POST https://api.openai.test/v1/responses"]);
+			expect(
+				yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(bodies[0]),
+			).toMatchObject({
+				store: false,
+				max_output_tokens: 4_096,
+				reasoning: { summary: "auto" },
+				include: ["reasoning.encrypted_content"],
+			});
+			const itemId = "rs_08e57550b5b91434016b2958e0965487d086adbc1050fa3163";
+			const replays = events.flatMap((event) =>
+				event.type === "reasoning-delta" && event.replay !== undefined ? [event.replay] : [],
+			);
+			expect(replays.at(-1)).toEqual({
+				itemId,
+				format: "openai",
+				encryptedContent: "encrypted-reasoning",
+			});
+			const call = {
+				kind: "tool",
+				tool: "search",
+				requiresApproval: false,
+				arguments: { query: "recent records" },
+				id: AssistantToolCallId.make("turn:1:0"),
+				modelCallId: "call_ea725c3d3afc48009d2a432956360a8b",
+			} as const;
+			expect(events.filter((event) => event.type === "tool-call")).toEqual([
+				{
+					name: call.tool,
+					type: "tool-call",
+					arguments: call.arguments,
+					modelCallId: call.modelCallId,
+				},
+			]);
+			expect(events.at(-1)).toMatchObject({ type: "finish", reason: "tool-calls" });
+			const block = replays.at(-1);
+			assert(block);
+			yield* collect(client, {
+				...openai,
+				prompt: assistantProviderPrompt(
+					"system",
+					null,
+					[
+						{ role: "user", parts: [{ kind: "text", text: "Read records" }] },
+						{
+							role: "assistant",
+							parts: [
+								{ kind: "reasoning", text: "Searching.", replay: replayOf(block) },
+								{ call, kind: "tool-call" },
+							],
+						},
+						{
+							role: "tool",
+							parts: [
+								{
+									kind: "tool-result",
+									toolCallId: call.id,
+									result: { value: [], truncated: false },
+								},
+							],
+						},
+					],
+					null,
+					null,
+				),
+			});
+			const followUp = yield* Schema.decodeUnknownEffect(OpenAiRequest)(bodies[1]);
+			expect(followUp.input.map((item) => item["type"] ?? item["role"])).toEqual([
+				"developer",
+				"user",
+				"reasoning",
+				"function_call",
+				"function_call_output",
+			]);
+			expect(followUp.input[2]).toMatchObject({
+				id: itemId,
+				encrypted_content: "encrypted-reasoning",
+			});
+			expect(followUp.input[3]).toMatchObject({ call_id: call.modelCallId });
+		}),
 );
 
 it.effect("replays a malformed call with empty arguments beside its failure", () =>

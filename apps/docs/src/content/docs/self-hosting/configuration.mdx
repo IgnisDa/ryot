@@ -70,21 +70,21 @@ Ryo, Ryot's built-in assistant, needs an AI service. You can set one up for ever
 server, and each person can also add their own. Chatting with Ryo needs
 [Ryot Pro](/self-hosting/pro-key).
 
-The service must offer an OpenAI-compatible Chat Completions API or the Anthropic Messages API,
-with streaming and tool calling. For Anthropic, use a Claude model that supports adaptive
-thinking.
+The service must offer OpenAI's Responses API, an OpenAI-compatible Chat Completions API or the
+Anthropic Messages API, with streaming and tool calling. For OpenAI itself, choose the `openai` API.
+For Anthropic, use a Claude model that supports adaptive thinking.
 
 ### Set a server-wide default
 
-| Variable                             | What to set                                                                                                                                                                                           |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SERVER_ASSISTANT_API`               | Optional. `openai-compatible` or `anthropic`. Default: `openai-compatible`.                                                                                                                           |
-| `SERVER_ASSISTANT_BASE_URL`          | The API address. For OpenAI-compatible APIs include the prefix, such as `https://api.openai.com/v1`; for Anthropic use `https://api.anthropic.com`, without `/v1`. No credentials, query or fragment. |
-| `SERVER_ASSISTANT_MODEL`             | The model name your provider uses.                                                                                                                                                                    |
-| `SERVER_ASSISTANT_API_KEY`           | Optional. The API key, if your provider needs one.                                                                                                                                                    |
-| `SERVER_ASSISTANT_CONTEXT_WINDOW`    | Optional. The model's context window in tokens. Default: 496,000.                                                                                                                                     |
-| `SERVER_ASSISTANT_MAX_OUTPUT_TOKENS` | Optional. The most tokens the model may write in one reply. Default: 32,000. It must be smaller than the context window.                                                                              |
-| `SERVER_ASSISTANT_IMAGE_INPUT`       | Optional. Set to `true` if the model accepts images, such as captures of plugin previews. Default: `false`.                                                                                           |
+| Variable                             | What to set                                                                                                                                                                                                                                             |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SERVER_ASSISTANT_API`               | Optional. `openai`, `openai-compatible` or `anthropic`. Default: `openai-compatible`.                                                                                                                                                                   |
+| `SERVER_ASSISTANT_BASE_URL`          | The API address. For OpenAI use `https://api.openai.com/v1`; for other OpenAI-compatible APIs include the prefix, such as `http://localhost:11434/v1`; for Anthropic use `https://api.anthropic.com`, without `/v1`. No credentials, query or fragment. |
+| `SERVER_ASSISTANT_MODEL`             | The model name your provider uses.                                                                                                                                                                                                                      |
+| `SERVER_ASSISTANT_API_KEY`           | Optional. The API key, if your provider needs one.                                                                                                                                                                                                      |
+| `SERVER_ASSISTANT_CONTEXT_WINDOW`    | Optional. The model's context window in tokens. Default: 496,000.                                                                                                                                                                                       |
+| `SERVER_ASSISTANT_MAX_OUTPUT_TOKENS` | Optional. The most tokens the model may write in one reply. Default: 32,000. It must be smaller than the context window.                                                                                                                                |
+| `SERVER_ASSISTANT_IMAGE_INPUT`       | Optional. Set to `true` if the model accepts images, such as captures of plugin previews. Default: `false`.                                                                                                                                             |
 
 Set the base URL and the model together, or neither. Set the context window to your model's, so
 Ryo knows when to summarize long conversations: Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5 take

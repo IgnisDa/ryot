@@ -6,6 +6,7 @@ import {
 	assistantModelLimitsValid,
 	type AssistantProviderMetadata,
 	ConfigureAssistantProviderBody,
+	requiresOpenAiApi,
 	type SubmitAssistantTurnBody,
 } from "@ryot-io/contract/modules/assistant/schemas";
 import { UserId } from "@ryot-io/contract/schema/brands";
@@ -217,6 +218,9 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 				yield* requireMutable(accessClass);
 				const validated = yield* Schema.decodeEffect(ConfigureAssistantProviderBody)(input);
 				const baseUrl = yield* validateAssistantProviderUrl(validated.baseUrl);
+				if (requiresOpenAiApi(validated.api, baseUrl)) {
+					return yield* badRequest(kernelMessage("error.assistant.provider-openai-api-required"));
+				}
 				const contextWindow = validated.contextWindow ?? null;
 				const maxOutputTokens = validated.maxOutputTokens ?? null;
 				if (

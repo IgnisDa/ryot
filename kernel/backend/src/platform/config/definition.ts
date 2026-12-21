@@ -371,10 +371,10 @@ const server = group(
 					defaultValue: "openai-compatible",
 					choices: {
 						kind: "static",
-						values: [{ value: "openai-compatible" }, { value: "anthropic" }],
+						values: [{ value: "openai" }, { value: "openai-compatible" }, { value: "anthropic" }],
 					},
 					description:
-						"Provider API: openai-compatible for Chat Completions APIs, or anthropic for the Anthropic Messages API",
+						"Provider API: openai for OpenAI's Responses API, openai-compatible for other Chat Completions APIs, or anthropic for the Anthropic Messages API",
 				}),
 			},
 		),

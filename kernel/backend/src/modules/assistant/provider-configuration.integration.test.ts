@@ -109,6 +109,17 @@ layer(services)((test) => {
 					),
 					badRequest(kernelMessage("error.assistant.output-limit-too-high")),
 				);
+				assertExitFails(
+					yield* Effect.exit(
+						providers.configure(owner, "standard", {
+							imageInput: false,
+							model: "gpt-model",
+							api: "openai-compatible",
+							baseUrl: "https://api.openai.com/v1",
+						}),
+					),
+					badRequest(kernelMessage("error.assistant.provider-openai-api-required")),
+				);
 				expect(yield* providers.metadata(other)).toMatchObject(instance);
 				yield* providers.configure(owner, "standard", {
 					baseUrl,
@@ -128,6 +139,14 @@ layer(services)((test) => {
 				yield* providers.remove(owner, "standard");
 				expect(yield* repository.find(owner)).toBeNull();
 				expect(yield* providers.metadata(owner)).toMatchObject(instance);
+				yield* providers.configure(owner, "standard", {
+					api: "openai",
+					imageInput: true,
+					model: "gpt-model",
+					baseUrl: "https://api.openai.com/v1",
+				});
+				expect(yield* providers.metadata(owner)).toMatchObject({ api: "openai", source: "user" });
+				yield* providers.remove(owner, "standard");
 			}),
 	);
 	test.effect(

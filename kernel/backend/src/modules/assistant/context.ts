@@ -56,6 +56,7 @@ const replayFormats: Record<
 	AssistantProviderApi,
 	ReadonlySet<AssistantReasoningBlock["format"]>
 > = {
+	openai: new Set(["openai"]),
 	"openai-compatible": new Set(["openai-compatible"]),
 	anthropic: new Set(["anthropic", "anthropic-redacted"]),
 };
@@ -123,7 +124,7 @@ export type AssistantReplayContext = {
 /**
  * Keeps only reasoning the provider accepts back: of its own format, produced against the same
  * system prompt, tools and model (`binding`), after the latest compaction, and while every capture
- * before it renders as it did then. OpenAI-compatible providers replay only the current turn's.
+ * before it renders as it did then. OpenAI and OpenAI-compatible providers replay only the current turn's.
  */
 export const replayableHistory = <M extends ContextMessage>(
 	history: { readonly compactedAt: number; readonly messages: readonly M[] },

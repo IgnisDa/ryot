@@ -29,10 +29,11 @@ import {
 } from "./service";
 
 const apiLabels: Record<AssistantProviderApi, Message> = {
+	openai: kernelMessage("client.assistant.provider.api-openai"),
 	anthropic: kernelMessage("client.assistant.provider.api-anthropic"),
 	"openai-compatible": kernelMessage("client.assistant.provider.api-openai-compatible"),
 };
-const apis: readonly AssistantProviderApi[] = ["openai-compatible", "anthropic"];
+const apis: readonly AssistantProviderApi[] = ["openai-compatible", "openai", "anthropic"];
 
 export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 	const t = useT();

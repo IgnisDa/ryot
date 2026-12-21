@@ -126,7 +126,7 @@ CREATE TABLE "assistant_provider" (
 	"encrypted_api_key" jsonb,
 	"api" text NOT NULL,
 	"user_id" text PRIMARY KEY,
-	CONSTRAINT "assistant_provider_api" CHECK ("api" in ('openai-compatible', 'anthropic'))
+	CONSTRAINT "assistant_provider_api" CHECK ("api" in ('openai', 'openai-compatible', 'anthropic'))
 );
 --> statement-breakpoint
 CREATE TABLE "assistant_tool_call" (
@@ -1756,10 +1756,10 @@ CREATE TABLE "user_plugin" (
 );
 --> statement-breakpoint
 CREATE TABLE "user_provisioning_receipt" (
-	"request_id" uuid PRIMARY KEY,
-	"owner_id" uuid NOT NULL,
 	"input_hash" text,
 	"user_id" text UNIQUE,
+	"owner_id" uuid NOT NULL,
+	"request_id" uuid PRIMARY KEY,
 	CONSTRAINT "user_provisioning_receipt_pair_check" CHECK (("input_hash" is null) = ("user_id" is null))
 );
 --> statement-breakpoint
