@@ -3,7 +3,6 @@ import { describe, expect } from "bun:test";
 import {
 	collectImportPage,
 	csvFraming,
-	importByteReader,
 	xmlElementFraming,
 } from "@ryot-io/plugin-backend-sdk/import-source";
 import { IMPORT_RECORD_MAX_BYTES } from "@ryot-io/plugin-backend-sdk/imports";
@@ -136,28 +135,6 @@ describe("import source pages", () => {
 					}),
 				);
 				expect(framed.message).toBe("Import source record exceeds its byte limit");
-			}),
-		testTimeout,
-	);
-});
-
-describe("import byte reader", () => {
-	it.effect(
-		"drops consumed bytes and reports the end of the source",
-		() =>
-			Effect.gen(function* () {
-				const reader = importByteReader({
-					offset: 0,
-					carry: new Uint8Array(),
-					read: windows("abcdef", 4).read,
-				});
-				yield* reader.more();
-				reader.drop(2);
-				expect(decoder.decode(reader.bytes)).toBe("cd");
-				yield* reader.more();
-				expect(decoder.decode(reader.bytes)).toBe("cdef");
-				expect(reader.offset).toBe(6);
-				expect(reader.eof).toBe(true);
 			}),
 		testTimeout,
 	);

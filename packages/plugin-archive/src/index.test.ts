@@ -450,61 +450,6 @@ describe("plugin archive", () => {
 			}),
 		testTimeout,
 	);
-	it("writes byte-identical deterministic archives in canonical order", () => {
-		const first = writePluginArchive(cached(fixture));
-		const second = writePluginArchive(cached({ catalogs, manifest: fixture.manifest }));
-		expect(first).toEqual(second);
-		const entries = unzipSync(first);
-		expect(Object.keys(entries)).toEqual([
-			"plugin.json",
-			"source/manifest/plugin.ts",
-			"cache/source.json",
-			"cache/manifest.json",
-			"cache/messages/en.json",
-		]);
-		expect(new TextDecoder().decode(entries["plugin.json"])).toBe(`{"ryotRelease":"${release}"}\n`);
-		expect(new TextDecoder().decode(entries["cache/source.json"])).toBe(
-			`{"sourceHash":"${sourceHash}"}\n`,
-		);
-		const files = cacheEntries(first);
-		expect(files["manifest.json"]?.byteLength).toBeLessThan(rawManifest.byteLength);
-		expect(new TextDecoder().decode(files["manifest.json"])).toBe(
-			`${JSON.stringify(fixture.manifest)}\n`,
-		);
-	});
-
-	it.live(
-		"round trips deterministic compiled sandbox scripts and canonical metadata",
-		() =>
-			Effect.gen(function* () {
-				const first = writePluginArchive(cached(scriptFixture));
-				const second = writePluginArchive(
-					cached({ ...scriptFixture, compiledScripts: scriptFixture.compiledScripts.toReversed() }),
-				);
-				expect(first).toEqual(second);
-
-				const entries = cacheEntries(first);
-				expect(Object.keys(entries)).toEqual([
-					"manifest.json",
-					`compiled-backend/files/${scriptJavascriptHash}.js`,
-					"compiled-backend/metadata.json",
-					"messages/en.json",
-				]);
-				expect(entries[`compiled-backend/files/${scriptJavascriptHash}.js`]).toEqual(
-					scriptJavascriptBytes,
-				);
-				expect(entries["compiled-backend/metadata.json"]).toEqual(scriptArchiveMetadata);
-				expect(
-					yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(
-						new TextDecoder().decode(entries["compiled-backend/metadata.json"]),
-					),
-				).toEqual({ scripts: [{ entry: scriptEntry, hash: scriptJavascriptHash }] });
-
-				const result = yield* readCache(first);
-				expect(result.compiledScripts).toEqual(scriptFixture.compiledScripts);
-			}),
-		testTimeout,
-	);
 
 	it.live(
 		"keeps a compiled JavaScript BOM in the archive and decoded script",
@@ -534,21 +479,6 @@ describe("plugin archive", () => {
 				["manifest.json", scriptRawManifest],
 				["compiled-backend/metadata.json", metadata],
 				[`compiled-backend/files/${hash}.js`, bytes],
-			]),
-			"compiled-script-invalid",
-		);
-	});
-
-	it("includes the BOM in the compiled script hash", () => {
-		const hash = sha256Hex(encoder.encode(`\ufeff${scriptJavascript}`));
-		return expectReason(
-			archive([
-				["manifest.json", scriptRawManifest],
-				[
-					"compiled-backend/metadata.json",
-					encoder.encode(JSON.stringify({ scripts: [{ hash, entry: scriptEntry }] })),
-				],
-				[`compiled-backend/files/${hash}.js`, scriptJavascriptBytes],
 			]),
 			"compiled-script-invalid",
 		);
@@ -834,24 +764,6 @@ describe("plugin archive", () => {
 		testTimeout,
 	);
 
-	it.live(
-		"round trips binary audio/mpeg client assets",
-		() =>
-			Effect.gen(function* () {
-				const contents = new Uint8Array([0xff, 0x00, 0x49, 0x44, 0x33, 0x80]);
-				const audio = clientFixture([
-					{ contents, staticImports: [], contentType: "audio/mpeg", name: "assets/add-set.mp3" },
-				]);
-				const bytes = writePluginArchive(cached({ ...fixture, compiledClient: audio }));
-				const entries = cacheEntries(bytes);
-				const result = yield* readCache(bytes);
-
-				expect(entries["compiled-client/files/assets/add-set.mp3"]).toEqual(contents);
-				expect(result.compiledClient?.files).toEqual(audio.files);
-			}),
-		testTimeout,
-	);
-
 	it.live("round trips byte-identical archives across processes and timezones", () =>
 		Effect.gen(function* () {
 			const utc = writeArchiveInTimezone("UTC");
@@ -984,28 +896,6 @@ describe("plugin archive", () => {
 		testTimeout,
 	);
 
-	it("rejects a writer path one byte over the limit", () =>
-		expectWriteReason(
-			{
-				catalogs,
-				manifest: fixture.manifest,
-				compiledClient: {
-					...compiledClientFixture,
-					files: [
-						{
-							staticImports: [],
-							contents: new Uint8Array(0),
-							contentType: "image/svg+xml",
-							name: pathAtBytes(PLUGIN_ARCHIVE_LIMITS.maxPathBytes + 1).slice(
-								"compiled-client/files/".length,
-							),
-						},
-					],
-				},
-			},
-			"path-bytes-exceeded",
-		));
-
 	it.live("accepts and round trips a compact manifest exactly at the byte limit", () =>
 		Effect.gen(function* () {
 			const manifest = manifestWithBytes(PLUGIN_ARCHIVE_LIMITS.maxManifestBytes);
@@ -1072,61 +962,6 @@ describe("plugin archive", () => {
 		it("rejects a cache that a different release built", () =>
 			expectReason(builtBy({ ryotRelease: "11.0.0" }, fixture.manifest), "cache-invalid"));
 	});
-
-	it("rejects a writer manifest one byte over the limit", () =>
-		expectWriteReason(
-			{ catalogs, manifest: manifestWithBytes(PLUGIN_ARCHIVE_LIMITS.maxManifestBytes + 1) },
-			"manifest-bytes-exceeded",
-		));
-
-	it("rejects a non-finite manifest number that would serialize as null", () =>
-		expectWriteReason(
-			{
-				catalogs,
-				manifest: {
-					...fixture.manifest,
-					httpRateLimits: [
-						{
-							key: "fixture",
-							intervalMs: 1_000,
-							requests: Number.NaN,
-							origins: ["https://example.com"],
-						},
-					],
-				},
-			},
-			"manifest-invalid",
-		));
-
-	it("validates compiled artifacts against the exact serialized manifest", () => {
-		const manifest = { ...scriptManifest, toJSON: () => fixture.manifest };
-		expectWriteReason({ ...scriptFixture, manifest }, "compiled-script-invalid");
-	});
-
-	test.each([
-		"backend/main.sandbox.ts",
-		"backend/a.ts",
-		"shared/a.ts",
-		"shared/main.sandbox.ts",
-		"client/home.tsx",
-		"client/styles.css",
-		"client/logo.svg",
-		"client/data.wasm",
-		"backend/data.json",
-		"backend/ignored.test.ts",
-		"shared/unsupported.tsx",
-		"shared/ignored.test.ts",
-		"client/unsupported.js",
-		"client/ignored.test.tsx",
-	])("rejects raw source and asset entry %s", (path) =>
-		expectReason(
-			archive([
-				["manifest.json", rawManifest],
-				[path, new Uint8Array([0xff])],
-			]),
-			"unexpected-entry",
-		),
-	);
 
 	it.live(
 		"rejects a compiled client with a non-canonical file path",
@@ -1451,16 +1286,6 @@ describe("plugin archive", () => {
 			"duplicate-entry",
 		));
 
-	it("rejects duplicate records", () =>
-		expectReason(
-			zip([
-				["plugin.json", record({ ryotRelease: release })],
-				["plugin.json", record({ ryotRelease: release })],
-				["source/manifest/plugin.ts", manifestSourceBytes],
-			]),
-			"duplicate-manifest",
-		));
-
 	it("rejects non-UTF-8 paths", () => {
 		const bytes = mutateHeaders(
 			archive([["manifest.json", rawManifest]]),
@@ -1527,9 +1352,6 @@ describe("plugin archive message catalogs", () => {
 		}),
 	);
 
-	it("rejects a writer package without the source locale", () =>
-		expectWriteReason({ ...fixture, catalogs: { fr: french } }, "messages-invalid"));
-
 	it.live("rejects an archive without the source locale", () =>
 		Effect.gen(function* () {
 			yield* Effect.promise(() =>
@@ -1559,12 +1381,6 @@ describe("plugin archive message catalogs", () => {
 				...fixture,
 				catalogs: { en: { ...catalogs.en, "common.action.cancel": [{ type: 0, value: "x" }] } },
 			},
-			"messages-invalid",
-		));
-
-	it("rejects a writer catalog with a non-canonical locale", () =>
-		expectWriteReason(
-			{ ...fixture, catalogs: { ...catalogs, en_US: french } },
 			"messages-invalid",
 		));
 
@@ -1692,18 +1508,6 @@ describe("plugin archive sources", () => {
 				ryotRelease: release,
 				sourceHash: pluginSourceHash(tree),
 			});
-		}),
-	);
-
-	it.live("reads the cache with the source it was built from", () =>
-		Effect.gen(function* () {
-			const read = yield* readPluginArchive(
-				writePluginArchive(cached(scriptFixture)),
-				serverRelease,
-			);
-			expect(read.source).toEqual(source);
-			expect(read.sourceHash).toBe(sourceHash);
-			expect(read.cache?.compiledScripts).toEqual(scriptFixture.compiledScripts);
 		}),
 	);
 

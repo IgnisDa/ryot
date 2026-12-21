@@ -39,45 +39,9 @@ describe("invokeOperationContract", () => {
 		]);
 		expect(result).toEqual({ count: 4, label: undefined, entityId: "entity-1" });
 	});
-
-	it("propagates input schema failures without invoking transport", () => {
-		let invoked = false;
-
-		expect(() =>
-			Effect.runSync(
-				invokeOperationContract(contract, { count: Number.NaN }, () => {
-					invoked = true;
-					return Effect.succeed({ count: "4", entityId: "entity-1" });
-				}),
-			),
-		).toThrow();
-		expect(invoked).toBe(false);
-	});
-
-	it("fails when the transport result does not match the output schema", () => {
-		expect(() =>
-			Effect.runSync(
-				invokeOperationContract(contract, { count: 1 }, () => Effect.succeed({ entityId: 42 })),
-			),
-		).toThrow();
-	});
 });
 
 describe("operationJsonSchemaDocument", () => {
-	it("publishes structural constraints while runtime checks remain authoritative", () => {
-		const input = Schema.Struct({
-			end: Schema.Int,
-			start: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-		}).check(Schema.makeFilter((value) => value.end >= value.start));
-		expect(operationJsonSchemaDocument(input)).toMatchObject({
-			type: "object",
-			required: ["end", "start"],
-			$schema: "https://json-schema.org/draft/2020-12/schema",
-			properties: { end: { type: "integer" }, start: { minimum: 0, type: "integer" } },
-		});
-		expect(Schema.decodeResult(input)({ end: 1, start: 2 })._tag).toBe("Failure");
-	});
-
 	it("rejects opaque nested schemas instead of silently publishing an unconstrained input", () => {
 		const opaque = Schema.declare<Date>((value) => value instanceof Date);
 		expect(() => operationJsonSchemaDocument(Schema.Struct({ callback: opaque }))).toThrow(

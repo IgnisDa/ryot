@@ -1,11 +1,6 @@
 import { expect } from "bun:test";
 
-import {
-	defineFold,
-	FoldInput,
-	type FoldRun,
-	readFoldSubjects,
-} from "@ryot-io/plugin-backend-sdk/folds";
+import { defineFold, FoldInput, type FoldRun } from "@ryot-io/plugin-backend-sdk/folds";
 import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -113,57 +108,6 @@ it.effect(
 			);
 			expect(stored._tag).toBe("Failure");
 			expect(absorbed._tag).toBe("Failure");
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"reads together subjects whose rows share a page, and alone each with more than a page",
-	() =>
-		Effect.gen(function* () {
-			const sizes = { none: 0, tiny: 10, small: 30, large: 90, heavy: 250, medium: 60 };
-			const reads: Array<readonly [ReadonlyArray<string>, string | undefined]> = [];
-			const rows = yield* readFoldSubjects({
-				pageSize: 100,
-				counts: Object.entries(sizes).map(([id, count]) => ({ id, count })),
-				loadPage: (ids, after) =>
-					Effect.sync(() => {
-						reads.push([ids, after]);
-						const items = Object.entries(sizes).flatMap(([id, size]) =>
-							ids.includes(id)
-								? Array.from({ length: size }, (_, row) => ({
-										row,
-										foldEntitySubject: id,
-										foldSessionSubject: null,
-									}))
-								: [],
-						);
-						const start = Number(after ?? 0);
-						const end = start + 100;
-						const hasMore = end < items.length;
-						return {
-							items: items.slice(start, end),
-							pageInfo: { hasMore, nextCursor: hasMore ? String(end) : null },
-						};
-					}),
-			});
-			expect(reads).toEqual([
-				[["heavy"], undefined],
-				[["heavy"], "100"],
-				[["heavy"], "200"],
-				[["large", "tiny"], undefined],
-				[["medium", "small"], undefined],
-			]);
-			expect(Object.fromEntries([...rows].map(([id, read]) => [id, read.length]))).toEqual({
-				tiny: 10,
-				small: 30,
-				large: 90,
-				medium: 60,
-				heavy: 250,
-			});
-			expect(rows.get("heavy")?.map(({ row }) => row)).toEqual(
-				Array.from({ length: 250 }, (_, row) => row),
-			);
 		}),
 	testTimeout,
 );

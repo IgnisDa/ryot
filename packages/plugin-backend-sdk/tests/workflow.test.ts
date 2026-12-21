@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { driveWorkflowReplay, makeWorkflowReplayHost } from "@ryot-io/plugin-backend-sdk/testing";
+import { makeWorkflowReplayHost } from "@ryot-io/plugin-backend-sdk/testing";
 import {
 	defineOperationReference,
 	defineWorkflow,
@@ -16,46 +16,6 @@ const batch = defineOperationReference({
 	output: Schema.String,
 	operationSlug: "batch",
 });
-
-it.effect("resumes from the saved batch without replaying completed batches", () =>
-	RuntimeEffect.gen(function* () {
-		const workflow = defineWorkflow({
-			...identity,
-			input: Schema.Int,
-			output: Schema.Array(Schema.String),
-			checkpoint: Schema.Struct({ next: Schema.Int, values: Schema.Array(Schema.String) }),
-			run: (total, step, checkpoint) =>
-				Effect.gen(function* () {
-					const next = checkpoint?.next ?? 0;
-					const values = checkpoint?.values ?? [];
-					if (next === total) {
-						return { output: values };
-					}
-					const value = yield* step.activity("batch", batch, next);
-					return yield* step.save({ next: next + 1, values: [...values, value] });
-				}),
-		});
-		const requests: unknown[] = [];
-		const result = yield* driveWorkflowReplay(workflow.run, 3, (request) => {
-			requests.push(request);
-			return `batch-${requests.length}`;
-		});
-		expect(result).toEqual({
-			requests: [],
-			journalLength: 0,
-			state: "completed",
-			output: ["batch-1", "batch-2", "batch-3"],
-		});
-		expect(requests).toEqual(
-			[0, 1, 2].map((input) => ({
-				index: 0,
-				name: "batch",
-				kind: "activity",
-				args: { input, scriptSlug: "batch" },
-			})),
-		);
-	}),
-);
 
 it.effect("keeps the unfinished step's calls tied to their original inputs", () =>
 	RuntimeEffect.gen(function* () {

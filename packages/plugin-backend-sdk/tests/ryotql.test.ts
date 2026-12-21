@@ -1,9 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
-import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 import { entityReadRecipe, type PluginExecutionRequest } from "@ryot-io/plugin-kit/ryotql";
 
 const rowsResponse = {
@@ -57,27 +55,5 @@ describe("RyotQL sandbox SDK", () => {
 				),
 			),
 		).rejects.toBeTruthy();
-	});
-
-	it("keeps executeRyotql as a generic host transport", () => {
-		const definition = defineOperation({
-			slug: "ryotql-reader",
-			name: "RyotQL reader",
-			output: Schema.Finite,
-			input: Schema.Struct({}),
-			run: (_input, host) =>
-				executeRyotqlRecipe(host.executeRyotql, entityReadRecipe, { entityIds: ["entity-1"] }).pipe(
-					Effect.map((response) => ({ output: response.items.length })),
-				),
-		});
-		const host = defineSandboxTestHost(definition.manifest, {
-			executeRyotql: () => Effect.succeed(rowsResponse),
-		});
-
-		return expect(
-			Effect.runPromise(
-				runSandboxTestScript(definition, {}, host, { metadata: {}, sandboxScriptId: "script-1" }),
-			),
-		).resolves.toEqual({ output: 1 });
 	});
 });

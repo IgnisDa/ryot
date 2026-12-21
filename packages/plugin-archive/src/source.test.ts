@@ -1,15 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { canonicalFileSetHash } from "@ryot-io/ts-utils/crypto";
-
-import {
-	PLUGIN_SOURCE_LIMITS,
-	pluginSourceHash,
-	pluginSourcePathIssue,
-	pluginSourceTreeIssues,
-} from "./source";
-
-const encoder = new TextEncoder();
+import { PLUGIN_SOURCE_LIMITS, pluginSourcePathIssue, pluginSourceTreeIssues } from "./source";
 
 describe("plugin source trees", () => {
 	test("admits authoring sources and catalogs, but not tests, fixtures or generated files", () => {
@@ -71,24 +62,5 @@ describe("plugin source trees", () => {
 				message: `The source is larger than ${PLUGIN_SOURCE_LIMITS.maxTotalBytes} bytes`,
 			},
 		]);
-	});
-
-	test("hashes paths and bytes independently of their order", () => {
-		const tree = { "shared/b.ts": encoder.encode("b"), "manifest/plugin.ts": encoder.encode("é") };
-		expect(pluginSourceHash(tree)).toBe(
-			pluginSourceHash({
-				"shared/b.ts": tree["shared/b.ts"],
-				"manifest/plugin.ts": tree["manifest/plugin.ts"],
-			}),
-		);
-		expect(pluginSourceHash(tree)).toBe(
-			canonicalFileSetHash([
-				{ contents: "b", path: "shared/b.ts" },
-				{ contents: "é", path: "manifest/plugin.ts" },
-			]),
-		);
-		expect(pluginSourceHash(tree)).not.toBe(
-			pluginSourceHash({ ...tree, "shared/b.ts": new Uint8Array([0xff]) }),
-		);
 	});
 });

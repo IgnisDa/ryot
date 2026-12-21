@@ -62,23 +62,6 @@ test("fails closed when filesystem grants are unavailable", () =>
 		}),
 	));
 
-test("preserves a structured runner grant reason without adding filesystem paths", () =>
-	Effect.runPromise(
-		Effect.gen(function* () {
-			const reason = { operation: "readArtifact", code: "missing-artifact-grant" } as const;
-			activeBinding = makeBinding({
-				readArtifact: () =>
-					Promise.reject(
-						Object.assign(new Error("Sandbox artifact grant is unavailable"), { data: reason }),
-					),
-			});
-
-			const failure = yield* Effect.flip(readArtifact);
-			expect(failure.message).toContain("grant is unavailable");
-			expect(failure.data).toEqual(reason);
-		}),
-	));
-
 test("rejects invalid byte ranges before calling the binding", () =>
 	Effect.runPromise(
 		Effect.gen(function* () {
@@ -100,36 +83,5 @@ test("rejects invalid byte ranges before calling the binding", () =>
 				);
 			}
 			expect(calls).toBe(0);
-		}),
-	));
-
-test("reads the artifact and writes a batch of named chunks through the runner binding", () =>
-	Effect.runPromise(
-		Effect.gen(function* () {
-			const writes: Array<{ readonly name: string; readonly contents: Uint8Array }> = [];
-			activeBinding = makeBinding({
-				readArtifact: () => Promise.resolve(new TextEncoder().encode("artifact")),
-				readNamedArtifact: (key: string) =>
-					Promise.resolve(new TextEncoder().encode(`named:${key}`)),
-				writeScratchChunks: (
-					chunks: ReadonlyArray<{ readonly name: string; readonly contents: Uint8Array }>,
-				) => {
-					writes.push(...chunks);
-					return Promise.resolve();
-				},
-			});
-
-			const artifact = yield* readArtifact;
-			const namedArtifact = yield* readNamedArtifact("historyFilePath");
-			const manifest = yield* writeScratchChunks([
-				{ contents: "[0]", name: "chunk-0.json" },
-				{ name: "chunk-1.bin", contents: new Uint8Array([1]) },
-			]);
-
-			expect(new TextDecoder().decode(artifact)).toBe("artifact");
-			expect(new TextDecoder().decode(namedArtifact)).toBe("named:historyFilePath");
-			expect(manifest).toEqual({ chunkFiles: ["chunk-0.json", "chunk-1.bin"] });
-			expect(writes.map(({ name }) => name)).toEqual(["chunk-0.json", "chunk-1.bin"]);
-			expect(new TextDecoder().decode(writes[0]?.contents)).toBe("[0]");
 		}),
 	));

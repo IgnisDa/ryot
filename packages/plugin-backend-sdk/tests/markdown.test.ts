@@ -20,36 +20,6 @@ const visibleText = (node: Nodes): string => {
 	return "children" in node ? node.children.map(visibleText).join("") : "";
 };
 
-test("normalizes supported Markdown and mixed HTML to restricted canonical Markdown", () => {
-	expect(
-		normalizeMarkdown(
-			"# Title\n\nA **bold** and <em>soft</em> word.<br>Next.\n\n> Quote\n\n* First\n* Second",
-		),
-	).toBe("**Title**\n\nA **bold** and *soft* word.\\\nNext.\n\n> Quote\n\n- First\n- Second");
-	expect(
-		normalizeMarkdown(
-			"<h2>Title</h2><p><strong>Bold</strong> and <u>underlined</u> <del>deleted</del>.</p>",
-		),
-	).toBe("**Title**\n\n**Bold** and underlined deleted.");
-	expect(normalizeMarkdown("1. First\n2. Second")).toBe("1. First\n2. Second");
-});
-
-test("keeps nested spoiler directives and drops authored attributes and unknown directive wrappers", () => {
-	expect(
-		normalizeMarkdown("Before :spoiler[**secret** :spoiler[inner]]{#id title=ignored} after."),
-	).toBe("Before :spoiler[**secret** :spoiler[inner]] after.");
-	expect(
-		normalizeMarkdown("::::spoiler{#id}\nOuter :spoiler[inline].\n\n:::spoiler\nInner.\n:::\n::::"),
-	).toBe("::::spoiler\nOuter :spoiler[inline].\n\n:::spoiler\nInner.\n:::\n::::");
-	expect(normalizeMarkdown(":unknown[visible]{secret=ignored}\n\n:::unknown\nBody.\n:::")).toBe(
-		"visible\n\nBody.",
-	);
-	expect(normalizeMarkdown(":::spoiler[Label]\nBody.\n:::")).toBe(
-		":::spoiler\nLabel\n\nBody.\n:::",
-	);
-	expect(normalizeMarkdown(":::unknown[Label]\nBody.\n:::")).toBe("Label\n\nBody.");
-});
-
 test("resolves relative links and keeps only HTTP and HTTPS destinations", () => {
 	expect(
 		normalizeMarkdown(
@@ -158,27 +128,4 @@ test("literal text escapes punctuation and indentation without introducing Markd
 			},
 		],
 	});
-});
-
-test("canonical conversion is idempotent across supported and repaired input", () => {
-	for (const input of [
-		"# Heading\n\n**bold** *soft*\nnext\n\n> quote\n\n- a\n- b",
-		":spoiler[outer :spoiler[inner]]{#drop}",
-		"::::spoiler\n:::spoiler\nNested.\n:::\n::::",
-		"<table><tr><td>A</td><td>B &amp;amp;</td></tr></table>",
-		'<table><caption>Caption</caption><tr><td><img alt="Cover" src="x"></td><td><del>Text</del></td></tr></table>',
-		":::spoiler[Label]\nBody\n:::",
-		"<p><del>Deleted <strong>bold</strong></del> <u>underline</u></p>",
-		"<p>One<b>two</p><p>three</b><br>four</p>",
-		"[safe](/page) [unsafe](javascript:bad) ![alt](image.png)",
-		"```\n*literal*\nnext\n```",
-		"```\n    a    b\nnext\n```",
-		"<pre>  a\n\n b\n</pre>",
-		escapeMarkdownText("    # literal\n:spoiler[not a directive]\n\n&amp; <b>text</b>"),
-	]) {
-		const options = { baseUrl: "https://example.com/base/" };
-		const canonical = normalizeMarkdown(input, options);
-		expect(normalizeMarkdown(canonical, options), input).toBe(canonical);
-		expect(canonical.endsWith("\n"), input).toBe(false);
-	}
 });

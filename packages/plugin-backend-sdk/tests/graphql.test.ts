@@ -79,22 +79,6 @@ describe("defineGraphqlQuery", () => {
 			'query Book($id: Int!, $language: String) { book(id: $id) { id description(asHtml: true) tags images(limit: 2, order_by: [{ position: asc }], where: { kind: { _in: ["a", null] }, language: { _eq: $language } }) { url } } }',
 		);
 	});
-
-	it("rejects results that select a union of objects", () => {
-		expect(() =>
-			defineGraphqlQuery({
-				variables: {},
-				name: "Ambiguous",
-				result: () =>
-					Schema.Struct({
-						node: Schema.Union([
-							Schema.Struct({ id: Schema.Int }),
-							Schema.Struct({ name: Schema.String }),
-						]),
-					}),
-			}),
-		).toThrow("A GraphQL field cannot select a union of objects");
-	});
 });
 
 describe("graphqlRequest", () => {

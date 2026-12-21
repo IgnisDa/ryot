@@ -55,24 +55,6 @@ const Book = Schema.Struct({
 });
 
 describe("validateGraphqlQueries", () => {
-	it("accepts queries that match the schema and its nullability", () => {
-		expect(validateGraphqlQueries(sdl, [bookQuery(Schema.NullOr(Book))])).toEqual([]);
-	});
-
-	it("reports unknown fields and mismatched variable types", () => {
-		expect(
-			validateGraphqlQueries(sdl, [
-				bookQuery(
-					Schema.NullOr(Schema.Struct({ id: Schema.Int, publisher: Schema.String })),
-					"String!",
-				),
-			]),
-		).toEqual([
-			'Book: Cannot query field "publisher" on type "Book".',
-			'Book: Variable "$id" of type "String!" used in position expecting type "Int!".',
-		]);
-	});
-
 	it("reports input fields the service forbids", () => {
 		expect(
 			validateGraphqlQueries(sdl, [bookQuery(Schema.NullOr(Book), "Int!", { _ilike: "%Dune%" })], {

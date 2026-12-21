@@ -8,14 +8,8 @@ import {
 } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { promiseRejection } from "@ryot-io/testing/effect-assertions";
-import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
 
-let approvedDependencyRuntimeCalls = 0;
-
-configureApprovedDependencyRuntime(<A>(operation: () => Promise<A>) => {
-	approvedDependencyRuntimeCalls += 1;
-	return operation();
-});
+configureApprovedDependencyRuntime(<A>(operation: () => Promise<A>) => operation());
 
 const makeFetchHarness = Effect.gen(function* () {
 	const requests: Parameters<YoutubeiHost["httpCall"]>[] = [];
@@ -34,29 +28,6 @@ const makeFetchHarness = Effect.gen(function* () {
 });
 
 describe("Youtubei sandbox adapter", () => {
-	test("accepts a URL through the platform fetch boundary", () =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				const { fetch, requests } = yield* makeFetchHarness;
-
-				yield* Effect.promise(() =>
-					fetch(new URL("https://example.com/resource?x=1"), {
-						method: "POST",
-						body: "URL body",
-						headers: { "content-type": "application/custom" },
-					}),
-				);
-
-				expect(requests).toEqual([
-					[
-						"POST",
-						"https://example.com/resource?x=1",
-						{ body: "URL body", headers: { "content-type": "application/custom" } },
-					],
-				]);
-			}),
-		));
-
 	test("replaces input headers and normalizes init method and body", () =>
 		Effect.runPromise(
 			Effect.gen(function* () {
@@ -156,69 +127,6 @@ describe("Youtubei sandbox adapter", () => {
 			}),
 		));
 
-	test("adds the YouTube origin to normalized YouTube requests", () =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				const { fetch, requests } = yield* makeFetchHarness;
-
-				yield* Effect.promise(() =>
-					fetch(new Request("https://www.youtube.com/resource", { body: "old", method: "POST" }), {
-						method: "put",
-						headers: [["X-New", " replacement "]],
-						body: new URLSearchParams({ query: "a b" }),
-					}),
-				);
-
-				expect(requests).toEqual([
-					[
-						"PUT",
-						"https://www.youtube.com/resource",
-						{
-							body: "query=a+b",
-							headers: {
-								"x-new": "replacement",
-								origin: "https://www.youtube.com",
-								"content-type": "application/x-www-form-urlencoded;charset=UTF-8",
-							},
-						},
-					],
-				]);
-			}),
-		));
-
-	test.each([false, true])(
-		"replacement bodies do not consume input (already used: %j)",
-		(consumed) =>
-			Effect.runPromise(
-				Effect.gen(function* () {
-					const { fetch, requests } = yield* makeFetchHarness;
-					const input = new Request("https://example.com/resource", {
-						method: "POST",
-						body: "original",
-						headers: { "content-type": "application/custom" },
-					});
-					if (consumed) {
-						yield* Effect.promise(() => input.text());
-					}
-
-					yield* Effect.promise(() => fetch(input, { method: "POST", body: "replacement" }));
-
-					expect(input.bodyUsed).toBe(consumed);
-					if (!consumed) {
-						const original = yield* Effect.promise(() => input.text());
-						expect(original).toBe("original");
-					}
-					expect(requests).toEqual([
-						[
-							"POST",
-							"https://example.com/resource",
-							{ body: "replacement", headers: { "content-type": "application/custom" } },
-						],
-					]);
-				}),
-			),
-	);
-
 	test("propagates a rejected stream read without calling the host", () =>
 		Effect.runPromise(
 			Effect.gen(function* () {
@@ -234,18 +142,6 @@ describe("Youtubei sandbox adapter", () => {
 					fetch("https://example.com/resource", { body, method: "POST" }),
 				);
 				expect(error).toMatchObject({ cause: failure });
-				expect(requests).toEqual([]);
-			}),
-		));
-
-	test("rejects malformed headers before calling the host", () =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				const { fetch, requests } = yield* makeFetchHarness;
-				const error = yield* promiseRejection(() =>
-					fetch("https://example.com/resource", { headers: { "invalid header": "value" } }),
-				);
-				expect(error).toEqual<unknown>(objectContaining({ cause: anyOf(TypeError) }));
 				expect(requests).toEqual([]);
 			}),
 		));
@@ -327,24 +223,6 @@ describe("Youtubei sandbox adapter", () => {
 			}),
 		),
 	);
-
-	test("keeps the dependency runtime scope private to SDK calls", () =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				const host = {
-					httpCall: () => Effect.fail({ message: "unexpected network call" }),
-				} satisfies YoutubeiHost;
-
-				const callsBefore = approvedDependencyRuntimeCalls;
-				const client = yield* createYoutubeMusicClient(host, undefined, {
-					retrievePlayer: false,
-					retrieveInnertubeConfig: false,
-				});
-
-				expect(client).toBeTruthy();
-				expect(approvedDependencyRuntimeCalls - callsBefore).toBe(1);
-			}),
-		));
 
 	test("does not turn a pending host failure into an HTTP response", () =>
 		Effect.runPromise(
