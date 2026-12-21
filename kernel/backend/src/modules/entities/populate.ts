@@ -16,7 +16,7 @@ import {
 	type PopulationExecution,
 	userPopulationRequest,
 } from "./population-trigger";
-import { EntityRetentionRepository } from "./retention/repository";
+import { makeEntityRetentionRepository } from "./retention/repository";
 
 type WatchedEntity = EntityWatchResult[number];
 
@@ -59,7 +59,7 @@ export class EntityPopulation extends Context.Service<EntityPopulation>()(
 		make: Effect.gen(function* () {
 			const ryotql = yield* RyotQLService;
 			const definitions = yield* DefinitionRepository;
-			const retention = yield* EntityRetentionRepository;
+			const retention = yield* makeEntityRetentionRepository;
 			const translations = yield* TranslationsService;
 			const trigger = yield* EntityPopulationTrigger;
 

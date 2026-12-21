@@ -11,19 +11,15 @@ import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-reso
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 
 import { ClientPageCompositionService } from "./composition-service";
-import { PagesRepository } from "./repository";
 import { PagesService } from "./service";
 
 const composition = ClientPageCompositionService.layer.pipe(
-	Layer.provide(
-		Layer.mergeAll(PagesRepository.layer, ClientArtifactStoreLive, ImageClientArtifacts.layer),
-	),
+	Layer.provide(Layer.mergeAll(ClientArtifactStoreLive, ImageClientArtifacts.layer)),
 );
 
 export const PagesServiceLive = PagesService.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
-			PagesRepository.layer,
 			SavedViewsRepository.layer,
 			EntitiesRepository.layer.pipe(Layer.provide(PluginRuntimeResolverLive)),
 			composition,

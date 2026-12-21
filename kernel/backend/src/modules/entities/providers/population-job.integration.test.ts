@@ -21,7 +21,6 @@ import { Context, DateTime, Effect, Layer, Ref, Schema } from "effect";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import type { RecordedCommit } from "#modules/changes/change-sets.test-support";
-import { EnrichmentRequestsRepository } from "#modules/entities/enrichment/repository";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { TranslationsService } from "#modules/entities/localization/service";
 import { EntitiesRepository } from "#modules/entities/repository";
@@ -310,10 +309,7 @@ const existingRequestFixture = Effect.fnUntraced(function* (
 					populatedAt === null ? null : DateTime.toDateUtc(DateTime.makeUnsafe(populatedAt)),
 			}),
 	);
-	const requestsRepository = yield* EnrichmentRequestsRepository.make;
-	const requests = yield* EnrichmentRequests.make.pipe(
-		Effect.provideService(EnrichmentRequestsRepository, requestsRepository),
-	);
+	const requests = yield* EnrichmentRequests.make;
 	yield* requests.ensure({
 		payload,
 		level: "base",

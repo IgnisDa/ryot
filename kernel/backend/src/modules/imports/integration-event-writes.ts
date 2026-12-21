@@ -19,7 +19,7 @@ import { registerJobHandler } from "#platform/jobs/worker";
 
 import {
 	IntegrationEventStreamKey,
-	IntegrationEventStreamRepository,
+	makeIntegrationEventStreamRepository,
 } from "./integration-event-stream-repository";
 
 const PendingEvent = Schema.Struct({
@@ -54,7 +54,7 @@ export class IntegrationEventWrites extends Context.Service<IntegrationEventWrit
 	"@ryot-io/kernel-backend/modules/imports/integration-event-writes/IntegrationEventWrites",
 	{
 		make: Effect.gen(function* () {
-			const streams = yield* IntegrationEventStreamRepository;
+			const streams = yield* makeIntegrationEventStreamRepository;
 			const database = yield* DatabaseSession;
 			const queue = yield* JobQueue;
 			const changeSets = yield* ChangeSets;
@@ -233,9 +233,7 @@ export class IntegrationEventWrites extends Context.Service<IntegrationEventWrit
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(IntegrationEventStreamRepository.layer),
-	);
+	static readonly layer = Layer.effect(this, this.make).pipe();
 }
 
 export const IntegrationEventFlushJobLive = registerJobHandler(FlushJob, (key) =>

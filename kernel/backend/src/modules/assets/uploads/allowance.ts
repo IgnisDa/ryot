@@ -8,7 +8,7 @@ import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 
 import { ManagedAssetsRepository } from "../storage/managed-assets-repository";
-import { UploadIntentsRepository } from "./intents-repository";
+import { makeUploadIntentsRepository } from "./intents-repository";
 
 const TEMPORARY_LIMIT_BYTES = 2 * UPLOAD_MAX_ARCHIVE_BYTES;
 const MAX_OPEN_INTENTS_PER_USER = 20;
@@ -20,7 +20,7 @@ export class StorageAllowance extends Context.Service<StorageAllowance>()(
 			const config = yield* AppConfig;
 			const session = yield* DatabaseSession;
 			const lifecycle = yield* LifecycleWriteGuard;
-			const intents = yield* UploadIntentsRepository;
+			const intents = yield* makeUploadIntentsRepository;
 			const managedAssets = yield* ManagedAssetsRepository;
 
 			const admit = Effect.fn("StorageAllowance.admit")(function* (

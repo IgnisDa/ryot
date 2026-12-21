@@ -14,7 +14,6 @@ import * as tables from "#schema/tables/combined";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { ManagedAssetCollector } from "./managed-asset-collector";
-import { ManagedAssetReferencesRepository } from "./managed-asset-references-repository";
 import { ManagedAssetsRepository } from "./managed-assets-repository";
 import { ObjectStorageService } from "./object-storage";
 
@@ -54,7 +53,7 @@ const testLayer = ManagedAssetCollector.layer.pipe(
 	Layer.provideMerge(
 		Layer.mergeAll(
 			ManagedAssetsRepository.layer,
-			ManagedAssetReferencesRepository.layer,
+
 			objectStorageLayer,
 		),
 	),

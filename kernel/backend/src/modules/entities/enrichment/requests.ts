@@ -11,7 +11,7 @@ import { settledNotificationStatement } from "#platform/workflow/execution-notif
 import {
 	type EnrichmentRequestInput,
 	type EnrichmentRequestPatch,
-	EnrichmentRequestsRepository,
+	makeEnrichmentRequestsRepository,
 	type SettledEnrichmentRequest,
 } from "./repository";
 
@@ -27,7 +27,7 @@ export class EnrichmentRequests extends Context.Service<EnrichmentRequests>()(
 	"@ryot-io/kernel-backend/modules/entities/enrichment/requests/EnrichmentRequests",
 	{
 		make: Effect.gen(function* () {
-			const repository = yield* EnrichmentRequestsRepository;
+			const repository = yield* makeEnrichmentRequestsRepository;
 			const session = yield* DatabaseSession;
 			const admission = yield* AccountAdmission.make;
 			const completions = yield* DeferredCompletions;
@@ -172,7 +172,5 @@ export class EnrichmentRequests extends Context.Service<EnrichmentRequests>()(
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(EnrichmentRequestsRepository.layer),
-	);
+	static readonly layer = Layer.effect(this, this.make).pipe();
 }

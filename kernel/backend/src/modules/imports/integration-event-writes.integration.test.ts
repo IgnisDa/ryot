@@ -21,7 +21,7 @@ import { command } from "#modules/relationships/lifecycle.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 
-import { IntegrationEventStreamRepository } from "./integration-event-stream-repository";
+import { makeIntegrationEventStreamRepository } from "./integration-event-stream-repository";
 import { IntegrationEventWrites } from "./integration-event-writes";
 
 const progress = EventSchemaSlug.make("progress");
@@ -97,7 +97,7 @@ const streamFixture = Effect.fnUntraced(function* () {
 			},
 		});
 	});
-	const stream = Effect.flatMap(IntegrationEventStreamRepository.make, (streams) =>
+	const stream = Effect.flatMap(makeIntegrationEventStreamRepository, (streams) =>
 		streams.read(key),
 	);
 	return { key, events, sample, stream, session };
@@ -321,7 +321,7 @@ layer(testLayer)((test) => {
 			Effect.gen(function* () {
 				const fixture = yield* streamFixture();
 				let policyRuns = 0;
-				const streams = yield* IntegrationEventStreamRepository.make;
+				const streams = yield* makeIntegrationEventStreamRepository;
 				const supersede = fixture.session.transaction(
 					streams.write(fixture.key, {
 						pending: null,
@@ -365,7 +365,6 @@ layer(testLayer)((test) => {
 							),
 						),
 					),
-					Effect.provideService(IntegrationEventStreamRepository, streams),
 				);
 				expect((yield* fixture.sample(writes, { value: 1, observedAt: at(1) })).count).toBe(0);
 				expect(policyRuns).toBe(1);

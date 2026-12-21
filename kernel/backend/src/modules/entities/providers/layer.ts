@@ -7,7 +7,6 @@ import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { TranslationsServiceLive } from "#modules/entities/localization/layer";
 import { EntityPopulation } from "#modules/entities/populate";
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
-import { EntityRetentionRepository } from "#modules/entities/retention/repository";
 import { DomainWriteChecksLive } from "#modules/entities/write-context";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { RyotQLService } from "#modules/ryotql/service";
@@ -70,12 +69,7 @@ export const EntityPopulationLive = EntityPopulation.layer.pipe(
 		),
 	),
 	Layer.provide(
-		Layer.mergeAll(
-			RyotQLService.layer,
-			TranslationsServiceLive,
-			DefinitionRepository.layer,
-			EntityRetentionRepository.layer,
-		),
+		Layer.mergeAll(RyotQLService.layer, TranslationsServiceLive, DefinitionRepository.layer),
 	),
 	Layer.provide(PluginRuntimeResolverLive),
 );

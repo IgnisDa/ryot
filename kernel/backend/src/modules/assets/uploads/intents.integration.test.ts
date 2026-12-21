@@ -33,7 +33,7 @@ import { ManagedAssetsRepository } from "../storage/managed-assets-repository";
 import { ObjectStorageService } from "../storage/object-storage";
 import { StorageAllowance } from "./allowance";
 import { UploadIntentsService } from "./intents";
-import { UploadIntentsRepository } from "./intents-repository";
+import { makeUploadIntentsRepository } from "./intents-repository";
 
 const user: CurrentUserValue = {
 	image: null,
@@ -144,7 +144,7 @@ const makeUploadIntentsLayer = (
 		Layer.provideMerge(
 			Layer.mergeAll(
 				TransientValues.layer,
-				UploadIntentsRepository.layer,
+
 				ManagedAssetsRepository.layer,
 				SignedTickets.layer.pipe(Layer.provide(HmacSigner.layer)),
 			),
@@ -179,7 +179,7 @@ const transfer = (
 	);
 
 const storedIntent = (intentId: string) =>
-	Effect.flatMap(UploadIntentsRepository, (repository) => repository.get(intentId));
+	Effect.flatMap(makeUploadIntentsRepository, (repository) => repository.get(intentId));
 
 layer(makeUploadIntentsLayer({ quotaBytes: 10 }))((test) => {
 	test.effect(
@@ -457,7 +457,7 @@ layer(makeUploadIntentsLayer({ blockWrite: true }))((test) => {
 				const intent = yield* service.createUploadIntent(user, { ...png, kind: "temporary" });
 				const transferring = yield* Effect.forkScoped(Effect.exit(transfer(intent)));
 				yield* fake.awaitWrite;
-				yield* Effect.flatMap(UploadIntentsRepository, (repository) =>
+				yield* Effect.flatMap(makeUploadIntentsRepository, (repository) =>
 					repository.remove(intent.intentId),
 				);
 				yield* fake.releaseWrite;

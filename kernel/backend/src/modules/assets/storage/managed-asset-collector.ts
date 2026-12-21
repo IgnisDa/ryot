@@ -5,7 +5,7 @@ import { Context, Effect, Layer } from "effect";
 import { managedAssetLocatorKey } from "#lib/domain/managed-asset-locators";
 import { DatabaseSession } from "#platform/db/session";
 
-import { ManagedAssetReferencesRepository } from "./managed-asset-references-repository";
+import { makeManagedAssetReferencesRepository } from "./managed-asset-references-repository";
 import { ManagedAssetsRepository } from "./managed-assets-repository";
 import { ObjectStorageService } from "./object-storage";
 
@@ -16,7 +16,7 @@ export class ManagedAssetCollector extends Context.Service<ManagedAssetCollector
 			const session = yield* DatabaseSession;
 			const objectStorage = yield* ObjectStorageService;
 			const repository = yield* ManagedAssetsRepository;
-			const references = yield* ManagedAssetReferencesRepository;
+			const references = yield* makeManagedAssetReferencesRepository;
 
 			const checkOwner = Effect.fn("ManagedAssetCollector.checkOwner")(function* (
 				ownerUserId: UserId,

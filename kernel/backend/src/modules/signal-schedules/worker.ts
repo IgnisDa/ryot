@@ -39,7 +39,7 @@ import { RyotQLService } from "#modules/ryotql/service";
 import { AppConfig } from "#platform/config/service";
 import { EntitlementService } from "#platform/entitlements";
 
-import { type SignalScheduleCursor, SignalScheduleRepository } from "./repository";
+import { makeSignalScheduleRepository, type SignalScheduleCursor } from "./repository";
 
 const CATCH_UP_DAYS = 2;
 const LOOKAHEAD_DAYS = 3;
@@ -53,7 +53,7 @@ const OCCURRENCE_PAGE_SIZE = 100;
 const OCCURRENCE_PAGE_LIMIT = 5;
 
 type SignalScheduleTarget = Effect.Success<
-	ReturnType<SignalScheduleRepository["Service"]["listTargets"]>
+	ReturnType<Effect.Success<typeof makeSignalScheduleRepository>["listTargets"]>
 >[number];
 
 class SignalScheduleQueryError extends Schema.TaggedError<
@@ -133,7 +133,7 @@ export class SignalScheduleWorker extends Context.Service<SignalScheduleWorker>(
 			const ryotql = yield* RyotQLService;
 			const admission = yield* AccountAdmission.make;
 			const kernelSignals = yield* KernelSignals.make;
-			const repository = yield* SignalScheduleRepository;
+			const repository = yield* makeSignalScheduleRepository;
 			const resumeAfter = yield* Ref.make<null | SignalScheduleCursor>(null);
 
 			const admit = Effect.fn("SignalScheduleWorker.admit")(function* (

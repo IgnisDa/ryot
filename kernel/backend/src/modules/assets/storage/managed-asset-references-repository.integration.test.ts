@@ -11,7 +11,7 @@ import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import {
 	insertManagedAsset,
@@ -25,11 +25,7 @@ import {
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 
-import { ManagedAssetReferencesRepository } from "./managed-asset-references-repository";
-
-const testLayer = ManagedAssetReferencesRepository.layer.pipe(
-	Layer.provideMerge(revisionDatabaseLayer),
-);
+import { makeManagedAssetReferencesRepository } from "./managed-asset-references-repository";
 
 const signalPayload = (properties: Record<string, JsonValue>): AutomationSignalPayload => ({
 	properties,
@@ -308,7 +304,7 @@ const insertEncryptedConfig = Effect.fn(function* (revisionId: string, ownerUser
 	return id;
 });
 
-layer(testLayer)((test) => {
+layer(revisionDatabaseLayer)((test) => {
 	for (const source of referenceSources) {
 		if (source === "run") {
 			continue;
@@ -317,7 +313,7 @@ layer(testLayer)((test) => {
 			`${source} matches only the owning scope and returns no candidate JSON`,
 			() =>
 				Effect.gen(function* () {
-					const references = yield* ManagedAssetReferencesRepository;
+					const references = yield* makeManagedAssetReferencesRepository;
 					const ownerUserId = UserId.make(yield* randomUuid);
 					const otherUserId = UserId.make(yield* randomUuid);
 					const locator = yield* insertManagedAsset(ownerUserId);
@@ -343,7 +339,7 @@ layer(testLayer)((test) => {
 			`${source} retains shared references`,
 			() =>
 				Effect.gen(function* () {
-					const references = yield* ManagedAssetReferencesRepository;
+					const references = yield* makeManagedAssetReferencesRepository;
 					const ownerUserId = UserId.make(yield* randomUuid);
 					const locator = yield* insertManagedAsset(ownerUserId);
 					yield* insertReferenceSource(source, null, locator);
@@ -358,7 +354,7 @@ layer(testLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const references = yield* ManagedAssetReferencesRepository;
+				const references = yield* makeManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				yield* insertManagedAsset(ownerUserId);
 				const locator: ManagedAssetLocator = {
@@ -408,7 +404,7 @@ layer(testLayer)((test) => {
 		"returns only the referenced locators from one batch",
 		() =>
 			Effect.gen(function* () {
-				const references = yield* ManagedAssetReferencesRepository;
+				const references = yield* makeManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				const referenced = yield* insertManagedAsset(ownerUserId);
 				const unreferenced = yield* insertManagedAsset(ownerUserId);
@@ -429,7 +425,7 @@ layer(testLayer)((test) => {
 		"run history belongs to its trigger scope, not its execution user",
 		() =>
 			Effect.gen(function* () {
-				const references = yield* ManagedAssetReferencesRepository;
+				const references = yield* makeManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				const otherUserId = UserId.make(yield* randomUuid);
 				const locator = yield* insertManagedAsset(ownerUserId);
@@ -453,7 +449,7 @@ layer(testLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const references = yield* ManagedAssetReferencesRepository;
+				const references = yield* makeManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				const otherUserId = UserId.make(yield* randomUuid);
 				const locator = yield* insertManagedAsset(ownerUserId);
@@ -500,13 +496,13 @@ layer(testLayer)((test) => {
 	);
 });
 
-layer(testLayer)((test) => {
+layer(revisionDatabaseLayer)((test) => {
 	test.effect(
 		"encrypted configurations follow declared object and array schema paths only",
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const references = yield* ManagedAssetReferencesRepository;
+				const references = yield* makeManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				const otherUserId = UserId.make(yield* randomUuid);
 				const locator = yield* insertManagedAsset(ownerUserId);
@@ -572,7 +568,7 @@ layer(testLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const references = yield* ManagedAssetReferencesRepository;
+				const references = yield* makeManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				const locator = yield* insertManagedAsset(ownerUserId);
 				const { pluginId, revisionId, installation } = yield* installRevisionPackage(
@@ -604,7 +600,7 @@ layer(testLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const references = yield* ManagedAssetReferencesRepository;
+				const references = yield* makeManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				const locator = yield* insertManagedAsset(ownerUserId);
 				const packageValue = revisionPackage(`shared-encrypted-${yield* randomUuid}`);
@@ -652,7 +648,7 @@ layer(testLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const references = yield* ManagedAssetReferencesRepository;
+				const references = yield* makeManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				const locator = yield* insertManagedAsset(ownerUserId);
 				const { pluginId, revisionId, installation } = yield* installRevisionPackage(
@@ -738,12 +734,12 @@ layer(testLayer)((test) => {
 	);
 });
 
-layer(testLayer)((test) => {
+layer(revisionDatabaseLayer)((test) => {
 	test.effect(
 		"a locator outside the schema's declared asset fields keeps it referenced",
 		() =>
 			Effect.gen(function* () {
-				const references = yield* ManagedAssetReferencesRepository;
+				const references = yield* makeManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				const locator = yield* insertManagedAsset(ownerUserId);
 				yield* insertEntity({
@@ -760,7 +756,7 @@ layer(testLayer)((test) => {
 		"another user's run from the owner's trigger keeps the locator referenced",
 		() =>
 			Effect.gen(function* () {
-				const references = yield* ManagedAssetReferencesRepository;
+				const references = yield* makeManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				const otherUserId = UserId.make(yield* randomUuid);
 				const locator = yield* insertManagedAsset(ownerUserId);
@@ -783,7 +779,7 @@ layer(testLayer)((test) => {
 		"a kernel saved view definition holding the locator keeps it referenced",
 		() =>
 			Effect.gen(function* () {
-				const references = yield* ManagedAssetReferencesRepository;
+				const references = yield* makeManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				const locator = yield* insertManagedAsset(ownerUserId);
 				yield* (yield* DatabaseSession).run((db) =>

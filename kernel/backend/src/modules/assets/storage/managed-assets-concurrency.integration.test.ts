@@ -18,7 +18,7 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { ManagedAssetReferencesRepository } from "./managed-asset-references-repository";
+import { makeManagedAssetReferencesRepository } from "./managed-asset-references-repository";
 import { ManagedAssetsRepository } from "./managed-assets-repository";
 
 const assetSchema: PropertySchema = {
@@ -36,10 +36,9 @@ const assetSchema: PropertySchema = {
 const testLayer = ManagedAssetsRepository.layer.pipe(
 	Layer.provideMerge(isolatedDatabaseLayer("managed_asset_concurrency")),
 );
-const referenceTestLayer = Layer.mergeAll(
-	ManagedAssetsRepository.layer,
-	ManagedAssetReferencesRepository.layer,
-).pipe(Layer.provideMerge(isolatedDatabaseLayer("managed_asset_references")));
+const referenceTestLayer = Layer.mergeAll(ManagedAssetsRepository.layer).pipe(
+	Layer.provideMerge(isolatedDatabaseLayer("managed_asset_references")),
+);
 
 layer(testLayer)((test) => {
 	test.effect(
@@ -157,7 +156,7 @@ layer(referenceTestLayer)((test) => {
 				const session = yield* DatabaseSession;
 				const assetReferences = yield* ManagedAssetReferenceLocker.make;
 				const repository = yield* ManagedAssetsRepository;
-				const references = yield* ManagedAssetReferencesRepository;
+				const references = yield* makeManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				const locator: ManagedAssetLocator = { type: "s3", key: `permanent/${ownerUserId}.png` };
 				const entitySchemaSlug = `owned-asset-${ownerUserId}`;

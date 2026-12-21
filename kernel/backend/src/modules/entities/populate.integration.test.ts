@@ -23,7 +23,6 @@ import { makeAppConfigLayer } from "#testing/effect";
 import { TranslationsService } from "./localization/service";
 import { EntityPopulation } from "./populate";
 import { EntityPopulationTrigger, type PopulationRequest } from "./population-trigger";
-import { EntityRetentionRepository } from "./retention/repository";
 
 const owner = UserId.make("owner");
 const principal = { userId: owner, accountUserId: owner, preferredLanguage: null };
@@ -50,7 +49,7 @@ const populateLayer = Layer.unwrap(
 			Layer.provide(
 				Layer.mergeAll(
 					RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
-					EntityRetentionRepository.layer,
+
 					Layer.mock(TranslationsService)({}),
 					Layer.succeed(EntityPopulationTrigger, {
 						request: (input) =>

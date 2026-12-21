@@ -32,13 +32,12 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { deferredCompletionsTestLayer, makeAppConfigLayer } from "#testing/effect";
 
-import { EntityGraphCollector } from "./collector";
-import { EntityRetentionRepository } from "./repository";
+import { EntityGraphCollector, makeEntityGraphCollector } from "./collector";
+import { makeEntityRetentionRepository } from "./repository";
 
 const testLayer = Layer.mergeAll(EntityGraphCollector.layer, RemindersServiceLive).pipe(
 	Layer.provideMerge(
 		Layer.mergeAll(
-			EntityRetentionRepository.layer,
 			EntitiesRepository.layer,
 			EntityUserDataGraphRepository.layer,
 			notificationStoreLayer,
@@ -182,22 +181,19 @@ layer(testLayer)((test) => {
 				const input = yield* reminderTestInput();
 				const graph = yield* installGraphPlugin();
 				const target = EntityId.make(yield* graph.entity());
-				const retention = yield* EntityRetentionRepository;
+				const retention = yield* makeEntityRetentionRepository;
 				const locked = yield* Deferred.make<void>();
 				const release = yield* Deferred.make<void>();
 				const attempted = yield* Deferred.make<void>();
-				const collector = yield* EntityGraphCollector.make.pipe(
-					Effect.provideService(EntityRetentionRepository, {
-						...retention,
-						lockMembers: (ids) =>
-							Effect.gen(function* () {
-								const members = yield* retention.lockMembers(ids);
-								yield* Deferred.succeed(locked, undefined);
-								yield* Deferred.await(release);
-								return members;
-							}),
-					}),
-				);
+				const collector = yield* makeEntityGraphCollector({
+					lockMembers: (ids) =>
+						Effect.gen(function* () {
+							const members = yield* retention.lockMembers(ids);
+							yield* Deferred.succeed(locked, undefined);
+							yield* Deferred.await(release);
+							return members;
+						}),
+				});
 				const collecting = yield* collector.runBatch(500).pipe(Effect.forkChild);
 				yield* Deferred.await(locked);
 				const entities = yield* EntitiesRepository;

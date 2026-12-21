@@ -9,10 +9,9 @@ import { DeclaredLifecycleWorkLive } from "./lifecycle-work";
 import { PluginMembershipWrites } from "./plugin-memberships";
 import { EntitiesRepositoryLive } from "./repository";
 import { EntityGraphCollector } from "./retention/collector";
-import { EntityRetentionRepository } from "./retention/repository";
 
 export const EntityGraphCollectorLive = EntityGraphCollector.layer.pipe(
-	Layer.provide(Layer.merge(EntityRetentionRepository.layer, EnrichmentRequests.layer)),
+	Layer.provide(EnrichmentRequests.layer),
 );
 
 export const DeclaredLifecycleWorkProvidedLive = DeclaredLifecycleWorkLive.pipe(

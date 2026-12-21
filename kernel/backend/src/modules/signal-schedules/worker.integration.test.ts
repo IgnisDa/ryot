@@ -42,7 +42,7 @@ import { EntitlementService, entitlementServiceFrom } from "#platform/entitlemen
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
-import { type SignalScheduleCursor, SignalScheduleRepository } from "./repository";
+import { makeSignalScheduleRepository, type SignalScheduleCursor } from "./repository";
 import { signalScheduleBounds, signalScheduleNextDue, SignalScheduleWorker } from "./worker";
 
 const now = new Date("2026-10-29T02:30:00.000Z");
@@ -259,9 +259,7 @@ const fixture = Layer.effect(
 );
 
 const services = SignalScheduleWorker.layer.pipe(
-	Layer.provideMerge(
-		Layer.mergeAll(fixture, recordedQueries, SignalScheduleRepository.layer, heldEntitlements),
-	),
+	Layer.provideMerge(Layer.mergeAll(fixture, recordedQueries, heldEntitlements)),
 	Layer.provideMerge(Layer.effect(ChangeSets, userDataChangeSets())),
 	Layer.provideMerge(
 		SignalEmissionService.layer.pipe(
@@ -547,7 +545,7 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(services))))((test) => 
 	test.effect("lists a schedule's targets only while the deployment holds its entitlement", () =>
 		Effect.gen(function* () {
 			yield* reset;
-			const repository = yield* SignalScheduleRepository;
+			const repository = yield* makeSignalScheduleRepository;
 			const slugs = (entitlements: ReadonlyArray<"pro">) =>
 				repository
 					.listTargets({ limit: 50, after: null, entitlements, now: new Date(start) })
@@ -562,7 +560,7 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(services))))((test) => 
 			yield* reset;
 			const { pluginId } = yield* Fixture;
 			const session = yield* DatabaseSession;
-			const repository = yield* SignalScheduleRepository;
+			const repository = yield* makeSignalScheduleRepository;
 			const paged = ["paged-a", "paged-b", "paged-c"];
 			yield* session.run((db) =>
 				db

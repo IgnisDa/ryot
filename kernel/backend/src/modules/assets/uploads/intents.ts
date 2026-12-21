@@ -25,7 +25,7 @@ import { TransientValues } from "#platform/transient-values";
 import { ManagedAssetsService } from "../storage/managed-assets";
 import { ObjectStorageService } from "../storage/object-storage";
 import { StorageAllowance } from "./allowance";
-import { type UploadIntentRecord, UploadIntentsRepository } from "./intents-repository";
+import { makeUploadIntentsRepository, type UploadIntentRecord } from "./intents-repository";
 
 const UPLOAD_URL_TTL = Duration.minutes(15);
 const UPLOAD_TOKEN_TTL = Duration.minutes(15);
@@ -104,7 +104,7 @@ export class UploadIntentsService extends Context.Service<UploadIntentsService>(
 	"@ryot-io/kernel-backend/modules/assets/uploads/intents/UploadIntentsService",
 	{
 		make: Effect.gen(function* () {
-			const intents = yield* UploadIntentsRepository;
+			const intents = yield* makeUploadIntentsRepository;
 			const values = yield* TransientValues;
 			const session = yield* DatabaseSession;
 			const tickets = yield* SignedTickets;

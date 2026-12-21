@@ -13,9 +13,8 @@ import { ImageClientArtifacts } from "#modules/pages/bundles/image-artifacts";
 import { ClientArtifactStore } from "#modules/pages/bundles/store";
 
 import type { composeClientPage } from "./composition";
-import { ClientPageCompositionService } from "./composition-service";
+import { ClientPageCompositionService, makeClientPageComposition } from "./composition-service";
 import { descriptions, identity } from "./fixtures.test-support";
-import { PagesRepository } from "./repository";
 
 const createdAt = new Date(0);
 
@@ -51,23 +50,21 @@ class FakeCompositionRepository extends Context.Service<
 	"@ryot-io/kernel-backend/modules/pages/preparation/composition-service.test/FakeCompositionRepository",
 ) {}
 
-const fakeRepositoryLayer = Layer.effectContext(
+const composition = Layer.effectContext(
 	Effect.gen(function* () {
 		const row = yield* Ref.make<null | CompositionRow>(null);
 		const writes = yield* Ref.make<ReadonlyArray<string>>([]);
-		return Context.make(
-			PagesRepository,
-			PagesRepository.of(
-				partialFake<PagesRepository["Service"]>({
-					findComposition: () => Ref.get(row),
-					createComposition: (input: Omit<CompositionRow, "createdAt">) =>
-						Ref.update(writes, (all) => [...all, input.compositionKey]).pipe(
-							Effect.andThen(Ref.set(row, { ...input, createdAt })),
-							Effect.as(input.compositionKey),
-						),
-				}),
-			),
-		).pipe(
+		const service = yield* makeClientPageComposition(
+			Effect.succeed({
+				findComposition: () => Ref.get(row),
+				createComposition: (input: Omit<CompositionRow, "createdAt">) =>
+					Ref.update(writes, (all) => [...all, input.compositionKey]).pipe(
+						Effect.andThen(Ref.set(row, { ...input, createdAt })),
+						Effect.as(input.compositionKey),
+					),
+			}),
+		);
+		return Context.make(ClientPageCompositionService, service).pipe(
 			Context.add(FakeCompositionRepository, {
 				writes: Ref.get(writes),
 				replaceRow: (next) => Ref.set(row, next),
@@ -76,7 +73,7 @@ const fakeRepositoryLayer = Layer.effectContext(
 	}),
 );
 
-const compositionLayer = ClientPageCompositionService.layer.pipe(
+const compositionLayer = composition.pipe(
 	Layer.provideMerge(
 		Layer.mergeAll(
 			Layer.succeed(
@@ -120,7 +117,6 @@ const compositionLayer = ClientPageCompositionService.layer.pipe(
 					).pipe(Context.add(DescribedArtifacts, { hashes: Ref.get(hashes) }));
 				}),
 			),
-			fakeRepositoryLayer,
 		),
 	),
 );
