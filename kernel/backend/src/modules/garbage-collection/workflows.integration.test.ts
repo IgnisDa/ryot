@@ -14,8 +14,8 @@ import type { WorkflowIdentity } from "#platform/workflow/identity";
 import { workflowExecution } from "#schema/tables/workflow-executions";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { WorkflowGarbageCollectionRepository } from "./workflow-repository";
-import { WorkflowGarbageCollector } from "./workflows";
+import { makeWorkflowGarbageCollectionRepository } from "./workflow-repository";
+import { collectExpiredWorkflows } from "./workflows";
 
 const admit = Effect.fnUntraced(function* (identity: WorkflowIdentity, parent?: WorkflowIdentity) {
 	return yield* (yield* WorkflowEngineStore).admit({
@@ -78,9 +78,7 @@ const stepCount = Effect.fnUntraced(function* (identity: WorkflowIdentity) {
 	return row?.steps;
 });
 
-const collectorLayer = WorkflowGarbageCollector.layer.pipe(
-	Layer.provideMerge(WorkflowGarbageCollectionRepository.layer),
-	Layer.provideMerge(WorkflowEngineStore.layer),
+const collectorLayer = WorkflowEngineStore.layer.pipe(
 	Layer.provideMerge(isolatedDatabaseLayer("workflow_gc")),
 	Layer.provide(BunServices.layer),
 );
@@ -105,7 +103,7 @@ layer(
 					}
 				}
 				yield* TestClock.adjust("32 days");
-				yield* (yield* WorkflowGarbageCollector).runBatch();
+				yield* collectExpiredWorkflows();
 				expect(
 					yield* store.settledExecutionIds(workflowName, ["done", "failed", "missing", "active"]),
 				).toEqual(new Set(["done", "failed"]));
@@ -119,18 +117,17 @@ layer(
 			Effect.gen(function* () {
 				yield* TestClock.setTime(Date.parse("2026-10-02T00:00:00Z"));
 				const identity = { executionId: "success", workflowName: "SuccessWorkflow" };
-				const collector = yield* WorkflowGarbageCollector;
 				yield* admit(identity);
 				yield* write(identity, "activity", "load");
 				yield* write(identity, "deferred", "signal");
 				yield* (yield* WorkflowEngineStore).saveCheckpoint(identity, { offset: 2 }, "completed/");
 				yield* finish(identity, true);
 				yield* TestClock.adjust("23 hours");
-				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 0, clearedExecutions: 0 });
+				expect(yield* collectExpiredWorkflows()).toEqual({ expiredTrees: 0, clearedExecutions: 0 });
 				expect(yield* stepCount(identity)).toBe(2);
 				expect((yield* storedRow(identity))?.checkpoint).toEqual({ offset: 2 });
 				yield* TestClock.adjust("1 hour");
-				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 1, clearedExecutions: 1 });
+				expect(yield* collectExpiredWorkflows()).toEqual({ expiredTrees: 1, clearedExecutions: 1 });
 				expect(yield* stepCount(identity)).toBe(0);
 				expect(yield* write(identity, "deferred", "late")).toMatchObject({
 					written: false,
@@ -163,12 +160,11 @@ layer(
 				yield* admit(child, parent);
 				yield* finish(child, true);
 				yield* TestClock.adjust("8 days");
-				const collector = yield* WorkflowGarbageCollector;
-				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 0, clearedExecutions: 0 });
+				expect(yield* collectExpiredWorkflows()).toEqual({ expiredTrees: 0, clearedExecutions: 0 });
 				yield* finish(parent, true);
-				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 0, clearedExecutions: 0 });
+				expect(yield* collectExpiredWorkflows()).toEqual({ expiredTrees: 0, clearedExecutions: 0 });
 				yield* TestClock.adjust("24 hours");
-				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 1, clearedExecutions: 2 });
+				expect(yield* collectExpiredWorkflows()).toEqual({ expiredTrees: 1, clearedExecutions: 2 });
 			}),
 		testTimeout,
 	);
@@ -185,10 +181,9 @@ layer(
 				yield* finish(child, false);
 				yield* finish(parent, true);
 				yield* TestClock.adjust("6 days");
-				const collector = yield* WorkflowGarbageCollector;
-				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 0, clearedExecutions: 0 });
+				expect(yield* collectExpiredWorkflows()).toEqual({ expiredTrees: 0, clearedExecutions: 0 });
 				yield* TestClock.adjust("1 day");
-				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 1, clearedExecutions: 2 });
+				expect(yield* collectExpiredWorkflows()).toEqual({ expiredTrees: 1, clearedExecutions: 2 });
 			}),
 		testTimeout,
 	);
@@ -203,7 +198,7 @@ layer(
 					{ timeZone: "Australia/Lord_Howe", completedAt: "2026-10-01T06:00:00Z" },
 				];
 				const session = yield* DatabaseSession;
-				const repository = yield* WorkflowGarbageCollectionRepository;
+				const repository = yield* makeWorkflowGarbageCollectionRepository;
 				const expireIn = (timeZone: string, now: DateTime.Utc) =>
 					session.transaction(
 						Effect.gen(function* () {
@@ -227,7 +222,7 @@ layer(
 					const row = yield* storedRow(identity);
 					expect(row?.expiredAt?.toISOString()).toBe(DateTime.formatIso(expiresAt));
 					yield* TestClock.setTime(DateTime.toEpochMillis(expiresAt));
-					yield* (yield* WorkflowGarbageCollector).runBatch();
+					yield* collectExpiredWorkflows();
 				}
 			}),
 		testTimeout,
@@ -244,11 +239,10 @@ layer(
 				yield* admit(child, parent);
 				yield* finish(parent, true);
 				yield* TestClock.adjust("8 days");
-				const collector = yield* WorkflowGarbageCollector;
-				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 0, clearedExecutions: 0 });
+				expect(yield* collectExpiredWorkflows()).toEqual({ expiredTrees: 0, clearedExecutions: 0 });
 				yield* finish(child, true);
 				yield* TestClock.adjust("24 hours");
-				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 1, clearedExecutions: 2 });
+				expect(yield* collectExpiredWorkflows()).toEqual({ expiredTrees: 1, clearedExecutions: 2 });
 			}),
 		testTimeout,
 	);
@@ -265,8 +259,7 @@ layer(
 				yield* finish(identity, true);
 				expect(yield* stepCount(identity)).toBe(1);
 				yield* TestClock.adjust("24 hours");
-				const collector = yield* WorkflowGarbageCollector;
-				expect(yield* collector.runBatch()).toEqual({ expiredTrees: 1, clearedExecutions: 1 });
+				expect(yield* collectExpiredWorkflows()).toEqual({ expiredTrees: 1, clearedExecutions: 1 });
 				expect(yield* stepCount(identity)).toBe(0);
 			}),
 		testTimeout,
@@ -283,7 +276,7 @@ layer(
 				yield* finish(root, true);
 				yield* TestClock.adjust("24 hours");
 				const session = yield* DatabaseSession;
-				const repository = yield* WorkflowGarbageCollectionRepository;
+				const repository = yield* makeWorkflowGarbageCollectionRepository;
 				const expired = yield* Deferred.make<number>();
 				const release = yield* Deferred.make<void>();
 				const expiry = yield* Effect.forkScoped(

@@ -9,10 +9,11 @@ import {
 import { Effect, Match } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { ReminderWorker } from "#modules/reminders/worker";
+import { SignalScheduleWorker } from "#modules/signal-schedules/worker";
+
 import { OperationalGateService } from "./operational-gate-service";
-import { ReminderTestSupport } from "./reminders";
 import { TestSupportService } from "./service";
-import { SignalScheduleTestSupport } from "./signal-schedules";
 
 const mapTestSupportFailure = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 	effect.pipe(
@@ -47,16 +48,18 @@ const mapTestSupportFailure = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 		}),
 	);
 
+const runReminderScan = Effect.fn("ReminderTestSupport.scan")(function* () {
+	yield* (yield* ReminderWorker).run();
+}, mapTestSupportFailure);
+
+const runSignalScheduleScan = Effect.fn("SignalScheduleTestSupport.scan")(function* () {
+	yield* (yield* SignalScheduleWorker).run();
+}, mapTestSupportFailure);
+
 export const TestSupportRoutesLive = HttpApiBuilder.group(RyotHttpApi, "testSupport", (handlers) =>
 	handlers
-		.handle("runReminderScan", () =>
-			Effect.flatMap(ReminderTestSupport, (service) => service.scan()).pipe(mapTestSupportFailure),
-		)
-		.handle("runSignalScheduleScan", () =>
-			Effect.flatMap(SignalScheduleTestSupport, (service) => service.scan()).pipe(
-				mapTestSupportFailure,
-			),
-		)
+		.handle("runReminderScan", runReminderScan)
+		.handle("runSignalScheduleScan", runSignalScheduleScan)
 		.handle("enqueueSandbox", ({ payload }) =>
 			Effect.gen(function* () {
 				const svc = yield* TestSupportService;

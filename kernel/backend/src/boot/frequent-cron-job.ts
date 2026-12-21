@@ -19,7 +19,7 @@ import {
 } from "#modules/entities/providers/asset-sync";
 import type { EntityGraphCollector } from "#modules/entities/retention/collector";
 import { entityGraphFrequentTask } from "#modules/entities/retention/frequent-task";
-import { WorkflowGarbageCollector } from "#modules/garbage-collection/workflows";
+import { collectExpiredWorkflows } from "#modules/garbage-collection/workflows";
 import { ingestionFrequentTask } from "#modules/imports/frequent-task";
 import type { ImportsService } from "#modules/imports/service";
 import { integrationsFrequentTask } from "#modules/integrations/frequent-task";
@@ -66,7 +66,6 @@ const frequentCronTasks: ReadonlyArray<
 		| OAuthConnectionsService
 		| UserBootstrapScheduling
 		| PluginCatalogInvalidator
-		| WorkflowGarbageCollector
 		| PluginInstallationService
 	>
 > = [
@@ -132,10 +131,8 @@ const frequentCronTasks: ReadonlyArray<
 	{
 		name: "workflow-garbage-collection",
 		run: () =>
-			Effect.gen(function* () {
-				const garbageCollector = yield* WorkflowGarbageCollector;
-				yield* garbageCollector.runBatch();
-			}).pipe(
+			collectExpiredWorkflows().pipe(
+				Effect.asVoid,
 				Effect.catchCause((cause) =>
 					Effect.logWarning("workflow garbage collection batch failed", cause),
 				),

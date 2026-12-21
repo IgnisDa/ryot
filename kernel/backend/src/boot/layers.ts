@@ -75,7 +75,6 @@ import {
 } from "#modules/entities/providers/layer";
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
 import { EventMutationsLive } from "#modules/events/layer";
-import { WorkflowGarbageCollector } from "#modules/garbage-collection/workflows";
 import { ImportRunCancellationService } from "#modules/imports/cancellation-service";
 import { IngestionCaptures } from "#modules/imports/capture-service";
 import { GenericImportChunks } from "#modules/imports/generic-import-workflow";
@@ -325,7 +324,6 @@ const ServicesLive = Layer.mergeAll(
 	ClientArtifactGrantServiceLive,
 	ClientArtifactStoreLive,
 	AutomationRetentionLive,
-	WorkflowGarbageCollector.layer,
 	PluginCronServiceLive,
 	LifecycleServicesLive,
 	// HTTP routes consume these ports directly.

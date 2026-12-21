@@ -10,23 +10,20 @@ import { ImportsRepository } from "#modules/imports/repository";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginIngestionServiceLive, PluginInstallationRuntimeLive } from "#modules/plugins/layer";
 import { RelationshipsRepository } from "#modules/relationships/repository";
+import { ReminderWorkerLive } from "#modules/reminders/layer";
 import { PluginCronServiceLive } from "#modules/scheduler/layer";
 import { ScriptExecutionServiceLive } from "#modules/scripts/layer";
+import { SignalScheduleWorkerLive } from "#modules/signal-schedules/layer";
 
-import { AutomationInspectionRepository } from "./automation-inspection-repository";
-import { OperationalGateRepository } from "./operational-gate-repository";
 import { OperationalGateService } from "./operational-gate-service";
-import { ReminderTestSupport } from "./reminders";
 import { TestSupportService } from "./service";
-import { SignalScheduleTestSupport } from "./signal-schedules";
 
 export const TestSupportServicesLive = Layer.mergeAll(
-	ReminderTestSupport.layer,
-	SignalScheduleTestSupport.layer,
+	ReminderWorkerLive,
+	SignalScheduleWorkerLive,
 	TestSupportService.layer.pipe(
 		Layer.provide(
 			Layer.mergeAll(
-				AutomationInspectionRepository.layer,
 				AuthServiceLive,
 				EntitiesRepositoryLive,
 				PluginCronServiceLive,
@@ -43,7 +40,6 @@ export const TestSupportServicesLive = Layer.mergeAll(
 	OperationalGateService.layer.pipe(
 		Layer.provide(
 			Layer.mergeAll(
-				OperationalGateRepository.layer,
 				ImportsServiceLive,
 				IngestionExecutionLive,
 				ImportsRepository.layer,

@@ -18,7 +18,7 @@ import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
 
-import { OperationalGateRepository } from "./operational-gate-repository";
+import { makeOperationalGateRepository } from "./operational-gate-repository";
 
 const WORKFLOW_LOAD_GATE_CHUNK_SIZE = 1_000;
 
@@ -36,7 +36,7 @@ export class OperationalGateService extends Context.Service<OperationalGateServi
 			const imports = yield* ImportsService;
 			const repository = yield* ImportsRepository;
 			const ingestion = yield* IngestionExecution;
-			const gateRepository = yield* OperationalGateRepository;
+			const gateRepository = yield* makeOperationalGateRepository;
 			const sandbox = yield* ScriptExecutionService;
 			const supervisor = yield* SandboxSidecarSupervisor;
 			const pluginRuntime = yield* PluginRuntimeResolver;

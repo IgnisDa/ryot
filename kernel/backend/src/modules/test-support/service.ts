@@ -42,7 +42,7 @@ import { PluginCronService } from "#modules/scheduler/plugin-cron";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
 
-import { AutomationInspectionRepository } from "./automation-inspection-repository";
+import { makeAutomationInspectionRepository } from "./automation-inspection-repository";
 
 type CreateGlobalEntityInput = {
 	readonly name: string;
@@ -105,7 +105,7 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 	"@ryot-io/kernel-backend/modules/test-support/service/TestSupportService",
 	{
 		make: Effect.gen(function* () {
-			const automationInspection = yield* AutomationInspectionRepository;
+			const automationInspection = yield* makeAutomationInspectionRepository;
 			const auth = yield* AuthService;
 			const session = yield* DatabaseSession;
 			const entityRepository = yield* EntitiesRepository;
