@@ -12,8 +12,6 @@ import type {
 } from "./sections";
 import { decodeNdjson, encodeNdjson, IncrementalSha256 } from "./streaming";
 
-export const currentArchiveShape = (value: unknown) => value;
-
 export type ArchiveFixtureInput = Omit<CreateArchiveInput, "records" | "sections"> & {
 	readonly records: ArchiveRecords;
 	readonly events: ArchiveFixtureEvents;
@@ -135,9 +133,7 @@ const collectExportSection = <A, I>(
 		if (!section) {
 			return yield* Effect.die(new Error(`Missing export fixture section '${path}'`));
 		}
-		return Array.from(
-			decodeNdjson<A, I>([yield* fs.readFile(section.filePath)], codec, path, currentArchiveShape),
-		);
+		return Array.from(decodeNdjson<A, I>([yield* fs.readFile(section.filePath)], codec, path));
 	});
 
 export const collectExportFixtureRecords = Effect.fn(function* (

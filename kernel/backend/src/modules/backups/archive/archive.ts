@@ -49,7 +49,6 @@ import {
 	type StreamedSectionPath,
 } from "./sections";
 import {
-	type ArchiveUpgrade,
 	decodeArchiveJson,
 	decodeNdjson,
 	encodeArchiveJsonLine,
@@ -57,7 +56,7 @@ import {
 	IncrementalSha256,
 	NdjsonDecoder,
 } from "./streaming";
-import { requiredArchiveRelease, upgradeArchiveValue } from "./upgrade";
+import { requiredArchiveRelease } from "./upgrade";
 
 const ZIP_EOCD_BYTES = 22;
 const MAX_ZIP_PATH_BYTES = 71;
@@ -763,14 +762,9 @@ const parseJson = (entry: ExtractedEntry): unknown => {
 	}
 };
 
-const decodeRecords = <A, I>(
-	codec: Schema.Codec<A, I>,
-	entry: ExtractedEntry,
-	limit: number,
-	upgrade: ArchiveUpgrade,
-) => {
+const decodeRecords = <A, I>(codec: Schema.Codec<A, I>, entry: ExtractedEntry, limit: number) => {
 	const records: A[] = [];
-	for (const record of decodeNdjson(takeChunks(entry), codec, entry.path, upgrade)) {
+	for (const record of decodeNdjson(takeChunks(entry), codec, entry.path)) {
 		records.push(record);
 		if (records.length > limit) {
 			throw archiveError("count_mismatch", "Section record limit exceeded", entry.path, {
@@ -842,12 +836,11 @@ class SpooledRecords<A, I> implements AsyncIterableIterator<A> {
 		codec: Schema.Codec<A, I>,
 		path: string,
 		declared: number,
-		upgrade: ArchiveUpgrade,
 	) {
 		this.#path = path;
 		this.#declared = declared;
 		this.#chunks = asyncIterator(chunks);
-		this.#decoder = new NdjsonDecoder(codec, path, { upgrade });
+		this.#decoder = new NdjsonDecoder(codec, path);
 	}
 
 	[Symbol.asyncIterator]() {
@@ -913,13 +906,12 @@ const spooledSectionReader = <A, I>(
 	count: number,
 	sha256: string,
 	codec: Schema.Codec<A, I>,
-	upgrade: ArchiveUpgrade,
 ): ArchiveSectionReader<A> => ({
 	count,
 	sha256,
 	read: () =>
 		Stream.fromAsyncIterable(
-			new SpooledRecords(Stream.toAsyncIterable(fs.stream(filePath)), codec, path, count, upgrade),
+			new SpooledRecords(Stream.toAsyncIterable(fs.stream(filePath)), codec, path, count),
 			(error) =>
 				error instanceof BackupArchiveError
 					? error
@@ -999,18 +991,9 @@ const validateExtracted = (
 	if (required !== undefined) {
 		throw required;
 	}
-	const written = parseVersion(appVersion);
-	const upgrade =
-		(path: "manifest.json" | ArchiveSectionPath): ArchiveUpgrade =>
-		(value) =>
-			upgradeArchiveValue(written, path, value);
 	let manifest: ArchiveManifest;
 	try {
-		manifest = decodeArchiveJson(
-			ArchiveManifest,
-			upgrade("manifest.json")(manifestValue),
-			"manifest.json",
-		);
+		manifest = decodeArchiveJson(ArchiveManifest, manifestValue, "manifest.json");
 	} catch (error) {
 		throw error instanceof BackupArchiveError && error.reason === "invalid_entry"
 			? unsupportedFormat()
@@ -1034,11 +1017,7 @@ const validateExtracted = (
 	if (profileSection === undefined) {
 		throw archiveError("missing_entry", "Manifest section is missing", "profile.json");
 	}
-	const profile = decodeArchiveJson(
-		ArchiveProfile,
-		upgrade("profile.json")(parseJson(profileEntry)),
-		"profile.json",
-	);
+	const profile = decodeArchiveJson(ArchiveProfile, parseJson(profileEntry), "profile.json");
 	validateSectionCount("profile.json", profileSection, 1);
 
 	const readMetadataSection = <A, I>(path: BoundedSectionPath, codec: Schema.Codec<A, I>) => {
@@ -1051,7 +1030,6 @@ const validateExtracted = (
 			codec,
 			entry,
 			Math.min(limits.maxRecordsPerSection, limits.maxPluginRecords),
-			upgrade(path),
 		);
 		validateSectionCount(path, section, records.length);
 		return records;
@@ -1087,15 +1065,7 @@ const validateExtracted = (
 		if (filePath === undefined) {
 			throw archiveError("invalid_entry", "Streamed section was not spooled", path);
 		}
-		return spooledSectionReader(
-			fs,
-			filePath,
-			path,
-			section.count,
-			section.sha256,
-			codec,
-			upgrade(path),
-		);
+		return spooledSectionReader(fs, filePath, path, section.count, section.sha256, codec);
 	};
 	const streamedSections: ArchiveSections = {
 		"events.ndjson": createSectionReader("events.ndjson", ARCHIVE_CODECS["events.ndjson"]),

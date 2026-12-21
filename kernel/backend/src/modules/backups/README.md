@@ -26,13 +26,8 @@ count and prereleases come before their release). A checkout's `0.0.0` or a valu
 version, such as `unknown`, on either side never blocks. A backup never needs a rebuild, so one from
 an earlier major restores.
 
-Each entry is parsed, passed through `upgradeArchiveValue(release, path, value)` with the parsed
-writing release (`undefined` when it is not a version), then validated against the current schemas.
-Every NDJSON reader must pass the step. Every release writes the current shape, so it is the
-identity; an archive change adds its conversion there, keyed on the writing release, instead of a
-new format version.
-
-Private plugin manifests are not part of that step. A backup stores each one as the plugin's
+Each entry is parsed and validated against the current schemas. A backup stores each private
+plugin manifest as the plugin's
 revision recorded it (`ArchivePrivatePluginRecord`), the form its content hash covers. The reader
 decodes it once through `upgradePluginManifest`, keyed on the release that built the plugin, and
 hands restore both forms (`ArchivePrivatePlugin`): checks use the decoded manifest, and the content

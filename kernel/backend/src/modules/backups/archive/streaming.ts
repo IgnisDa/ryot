@@ -6,10 +6,6 @@ const encoder = new TextEncoder();
 
 export const ARCHIVE_MAX_RECORD_BYTES = 4 * 1024 * 1024;
 
-export type ArchiveUpgrade = (value: unknown) => unknown;
-
-type NdjsonOptions = { readonly upgrade: ArchiveUpgrade; readonly maxRecordBytes?: number };
-
 export class IncrementalSha256 {
 	get bytes() {
 		return this.#bytes;
@@ -34,18 +30,12 @@ export class NdjsonDecoder<A, I> {
 	readonly #path: string;
 	#buffered = new Uint8Array(0);
 	readonly #maxRecordBytes: number;
-	readonly #upgrade: ArchiveUpgrade;
 	readonly #codec: Schema.Codec<A, I>;
 	readonly #decoder = new TextDecoder("utf-8", { fatal: true });
 
-	constructor(
-		codec: Schema.Codec<A, I>,
-		path: string,
-		{ upgrade, maxRecordBytes = ARCHIVE_MAX_RECORD_BYTES }: NdjsonOptions,
-	) {
+	constructor(codec: Schema.Codec<A, I>, path: string, maxRecordBytes = ARCHIVE_MAX_RECORD_BYTES) {
 		this.#path = path;
 		this.#codec = codec;
-		this.#upgrade = upgrade;
 		this.#maxRecordBytes = maxRecordBytes;
 	}
 
@@ -84,8 +74,7 @@ export class NdjsonDecoder<A, I> {
 			} catch {
 				throw archiveError("invalid_entry", `Invalid NDJSON at line ${this.#line}`, this.#path);
 			}
-			// The upgrade step may refuse a record with its own error, which must not read as damage.
-			const decoded = Schema.decodeUnknownResult(this.#codec)(this.#upgrade(parsed));
+			const decoded = Schema.decodeUnknownResult(this.#codec)(parsed);
 			if (Result.isFailure(decoded)) {
 				throw archiveError("invalid_entry", `Invalid NDJSON at line ${this.#line}`, this.#path);
 			}
@@ -162,9 +151,8 @@ export function* decodeNdjson<A, I>(
 	chunks: Iterable<Uint8Array>,
 	codec: Schema.Codec<A, I>,
 	path: string,
-	upgrade: ArchiveUpgrade,
 ): Generator<A, void, undefined> {
-	const decoder = new NdjsonDecoder(codec, path, { upgrade });
+	const decoder = new NdjsonDecoder(codec, path);
 	for (const chunk of chunks) {
 		yield* decoder.push(chunk);
 	}
