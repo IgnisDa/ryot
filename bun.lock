@@ -279,11 +279,14 @@
         "tldts": "7.6.6",
       },
       "devDependencies": {
+        "@ryot-io/cli": "workspace:*",
         "@ryot-io/fixture-plugin": "workspace:*",
-        "@ryot-io/plugin-templates": "workspace:*",
+        "@ryot-io/plugin-client-sdk": "workspace:*",
+        "@ryot-io/plugin-ui-sdk": "workspace:*",
         "@ryot-io/testing": "workspace:*",
         "@testcontainers/postgresql": "catalog:",
         "@types/pg": "8.23.1",
+        "@types/react": "catalog:",
         "@voila.dev/effect-bun-test": "catalog:",
         "bun-types": "catalog:",
         "drizzle-kit": "catalog:",
@@ -706,19 +709,6 @@
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
         "bun-types": "catalog:",
-      },
-    },
-    "packages/plugin-templates": {
-      "name": "@ryot-io/plugin-templates",
-      "devDependencies": {
-        "@ryot-io/cli": "workspace:*",
-        "@ryot-io/plugin-backend-sdk": "workspace:*",
-        "@ryot-io/plugin-client-sdk": "workspace:*",
-        "@ryot-io/plugin-kit": "workspace:*",
-        "@ryot-io/plugin-ui-sdk": "workspace:*",
-        "@types/react": "catalog:",
-        "bun-types": "catalog:",
-        "react": "catalog:",
       },
     },
     "packages/plugin-ui-sdk": {
@@ -1808,8 +1798,6 @@
     "@ryot-io/plugin-client-sdk": ["@ryot-io/plugin-client-sdk@workspace:packages/plugin-client-sdk"],
 
     "@ryot-io/plugin-kit": ["@ryot-io/plugin-kit@workspace:packages/plugin-kit"],
-
-    "@ryot-io/plugin-templates": ["@ryot-io/plugin-templates@workspace:packages/plugin-templates"],
 
     "@ryot-io/plugin-ui-sdk": ["@ryot-io/plugin-ui-sdk@workspace:packages/plugin-ui-sdk"],
 

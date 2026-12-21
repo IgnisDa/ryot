@@ -3,15 +3,15 @@
 	"tasks": {
 		"generate": {
 			"inputs": [
-				"$TURBO_DEFAULT$",
+				"$TURBO_EXTENDS$",
 				"!src/**/*.generated.ts",
-				"$TURBO_ROOT$/packages/plugin-templates/templates/**",
-				"!$TURBO_ROOT$/packages/plugin-templates/templates/*/shared/messages.generated.ts",
+				"!plugin-templates/*/shared/messages.generated.ts",
 				"$TURBO_ROOT$/apps/docs/src/content/docs/agents/**",
 				"$TURBO_ROOT$/apps/docs/src/content/docs/plugins/authoring/**",
 				"$TURBO_ROOT$/apps/docs/src/content/docs/plugins/reference/**"
 			],
 			"outputs": [
+				"plugin-templates/*/shared/messages.generated.ts",
 				"src/modules/definitions/*.generated.ts",
 				"src/modules/definitions/kernel-scripts/shared/messages.generated.ts",
 				"src/modules/agent-tools/*.generated.ts",

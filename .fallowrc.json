@@ -16,9 +16,9 @@
 		"packages/plugin-backend-sdk/tests/*-types.ts",
 		"plugins/*/backend/**/*.sandbox.ts",
 		"plugins/*/client/entries/**",
-		"packages/plugin-templates/templates/*/manifest/plugin.ts",
-		"packages/plugin-templates/templates/*/backend/**/*.sandbox.ts",
-		"packages/plugin-templates/templates/*/client/entries/**"
+		"kernel/backend/plugin-templates/*/manifest/plugin.ts",
+		"kernel/backend/plugin-templates/*/backend/**/*.sandbox.ts",
+		"kernel/backend/plugin-templates/*/client/entries/**"
 	],
 	"dynamicallyLoaded": [
 		"apps/server/dev.ts",
@@ -410,20 +410,20 @@
 			{ "name": "client-pages", "patterns": ["kernel/client/src/modules/pages/**"] },
 			{
 				"name": "plugin-manifest",
-				"patterns": ["plugins/*/manifest/**", "packages/plugin-templates/templates/*/manifest/**"]
+				"patterns": ["plugins/*/manifest/**", "kernel/backend/plugin-templates/*/manifest/**"]
 			},
 			{ "name": "plugin-backend-contracts", "patterns": ["plugins/*/backend/contracts/**"] },
 			{
 				"name": "plugin-backend",
-				"patterns": ["plugins/*/backend/**", "packages/plugin-templates/templates/*/backend/**"]
+				"patterns": ["plugins/*/backend/**", "kernel/backend/plugin-templates/*/backend/**"]
 			},
 			{
 				"name": "plugin-client",
-				"patterns": ["plugins/*/client/**", "packages/plugin-templates/templates/*/client/**"]
+				"patterns": ["plugins/*/client/**", "kernel/backend/plugin-templates/*/client/**"]
 			},
 			{
 				"name": "plugin-shared",
-				"patterns": ["plugins/*/shared/**", "packages/plugin-templates/templates/*/shared/**"]
+				"patterns": ["plugins/*/shared/**", "kernel/backend/plugin-templates/*/shared/**"]
 			}
 		],
 		"rules": [

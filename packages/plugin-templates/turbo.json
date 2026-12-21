@@ -1,9 +1,0 @@
-{
-	"extends": ["//"],
-	"tasks": {
-		"generate": {
-			"outputs": ["templates/*/shared/messages.generated.ts"],
-			"inputs": ["$TURBO_EXTENDS$", "!templates/*/shared/messages.generated.ts"]
-		}
-	}
-}

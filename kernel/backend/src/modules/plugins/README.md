@@ -525,7 +525,7 @@ with other input answers `validation-failed`. A missing or foreign workspace ans
   stores the given tree at draft revision 1, in one transaction. The user's discarded plugin with
   that ID becomes `pending` again; an uninstalled one stays `inactive` with its last revision, which
   activating a build is reviewed against, as reinstalling its archive is.
-- `createFromTemplate` creates the plugin as `create` does from a `@ryot-io/plugin-templates`
+- `createFromTemplate` creates the plugin as `create` does from an embedded
   template (`templates.ts`) rendered under `<publisher>/<slug>` in the same transaction, with the
   given name as its English `plugin.name` message quoted so it renders as written. The backend build
   embeds the templates in `drafts/templates.generated.ts`.

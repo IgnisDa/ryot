@@ -207,7 +207,7 @@ files = [
 	"plugins/fitness/client/**/*.tsx",
 	"plugins/fixture/client/**/*.tsx",
 	"plugins/media/client/**/*.tsx",
-	"packages/plugin-templates/templates/*/client/**/*.tsx",
+	"kernel/backend/plugin-templates/*/client/**/*.tsx",
 ]
 excludeFiles = ["**/*.test.tsx", "**/*.test-support.tsx"]
 [lint.overrides.rules]
@@ -221,7 +221,7 @@ files = [
 	"packages/plugin-ui-sdk/src/**",
 	"packages/plugin-client-sdk/src/**",
 	"plugins/*/client/**",
-	"packages/plugin-templates/templates/*/client/**",
+	"kernel/backend/plugin-templates/*/client/**",
 ]
 excludeFiles = ["**/*.test.ts", "**/*.test.tsx", "**/*.test-support.ts", "**/*.test-support.tsx", "**/*.generated.ts"]
 [lint.overrides.rules]

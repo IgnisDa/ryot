@@ -30,15 +30,8 @@ const readTemplate = Effect.fn("readTemplate")(function* (root: string) {
 const program = Effect.gen(function* () {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	const scriptPath = yield* path.fromFileUrl(new URL(import.meta.url));
-	const templatesRoot = path.join(
-		path.dirname(
-			yield* path.fromFileUrl(
-				new URL(import.meta.resolve("@ryot-io/plugin-templates/package.json")),
-			),
-		),
-		"templates",
-	);
+	const toolingDirectory = path.dirname(yield* path.fromFileUrl(new URL(import.meta.url)));
+	const templatesRoot = path.resolve(toolingDirectory, "../plugin-templates");
 	const templates = yield* Effect.forEach(PluginTemplateName.literals, (name) =>
 		Effect.map(
 			readTemplate(path.join(templatesRoot, name)),
@@ -46,7 +39,7 @@ const program = Effect.gen(function* () {
 		),
 	);
 	yield* fs.writeFileString(
-		path.resolve(path.dirname(scriptPath), "../src/modules/plugins/drafts/templates.generated.ts"),
+		path.resolve(toolingDirectory, "../src/modules/plugins/drafts/templates.generated.ts"),
 		[
 			`import type { PluginTemplateName } from "@ryot-io/contract/modules/plugins/drafts";`,
 			"",

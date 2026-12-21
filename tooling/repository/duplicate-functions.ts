@@ -32,11 +32,11 @@ const allowed: ReadonlyArray<{ readonly reason: string; readonly files: Readonly
 	{
 		reason: "Each plugin template is a standalone source tree that an agent starts a plugin from.",
 		files: [
-			"packages/plugin-templates/templates/provider/client/entries/home.tsx",
-			"packages/plugin-templates/templates/provider/shared/plugin-identity.ts",
-			"packages/plugin-templates/templates/screen/shared/plugin-identity.ts",
-			"packages/plugin-templates/templates/tracker/client/entries/home.tsx",
-			"packages/plugin-templates/templates/tracker/shared/plugin-identity.ts",
+			"kernel/backend/plugin-templates/provider/client/entries/home.tsx",
+			"kernel/backend/plugin-templates/provider/shared/plugin-identity.ts",
+			"kernel/backend/plugin-templates/screen/shared/plugin-identity.ts",
+			"kernel/backend/plugin-templates/tracker/client/entries/home.tsx",
+			"kernel/backend/plugin-templates/tracker/shared/plugin-identity.ts",
 		],
 	},
 	{
