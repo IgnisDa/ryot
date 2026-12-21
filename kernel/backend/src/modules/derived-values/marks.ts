@@ -40,6 +40,8 @@ import { derivedValue } from "#schema/tables/derived-values";
 /** An event as it was before the transaction first changed it, with the fields that route it to a subject. */
 export type FoldEventRow = FoldSource & FoldEventImage;
 
+export type QueuedFold = FoldSubject & { readonly pluginId: PluginId };
+
 export type FoldSubject = { readonly userId: UserId; readonly entityId: EntityId };
 
 export type ResolvedFold = { readonly subject: FoldSubject; readonly declaration: FoldDeclaration };
@@ -114,6 +116,10 @@ export type FoldDeclaration = CatalogFold & {
 	readonly pluginId: PluginId;
 };
 
+/**
+ * Whether the fold's plugin declares its subject's schema. Only such a fold runs right after the
+ * write that queued it, and only it may write more than its subject's value and rollup rows.
+ */
 export const ownsSubject = (declaration: FoldDeclaration) =>
 	declaration.subject.owner.kind === "self";
 
@@ -143,7 +149,7 @@ export const FoldJob = makeJobKind("fold", {
 	}),
 });
 
-const FOLLOW_UP_GRACE = Duration.seconds(10);
+const EAGER_FOLD_GRACE = Duration.seconds(10);
 
 /** Fold jobs claim in priority order, so refreshes that came due run ahead of what writes and rebuilds queue. */
 const FOLD_PRIORITY = { queued: 1, refresh: 0 };
@@ -433,9 +439,9 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 
 			/**
 			 * Marks subjects pending, after their last fold or for a full replay, and records each changed
-			 * event's first image before the change. A later write keeps that image and bumps the change's
-			 * version. Replays skip creation entries but keep earlier images for backup export to detect
-			 * unresolved corrections.
+			 * event's first image before the change unless the subject replays anyway; a later write keeps
+			 * that image and bumps the change's version. A subject without a row has never folded, so it
+			 * replays.
 			 */
 			const pend = Effect.fn("FoldMarks.pend")(function* (subjects: ReadonlyArray<QueuedSubject>) {
 				if (subjects.length === 0) {
@@ -479,7 +485,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 						from jsonb_to_recordset(${JSON.stringify(changes)}::jsonb)
 							as c("userId" text, "pluginId" text, "entityId" text, "eventId" text, before jsonb)
 						join subjects s on s.user_id = c."userId" and s.plugin_id = c."pluginId"
-							and s.target_id = c."entityId" and (not s.replay or c.before is not null)
+							and s.target_id = c."entityId" and not s.replay
 						order by 3, 1, 2, 4
 						on conflict (subject_entity_id, user_id, plugin_id, event_id)
 							do update set version = derived_change.version + 1
@@ -639,9 +645,15 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				}
 			});
 
+			/**
+			 * Queues what a transaction's writes left to fold as fold jobs: each changed event joins the
+			 * change lists of the subjects it left and those it entered. An `eager` writer folds the
+			 * subjects of folds that own them itself after the commit, so their jobs wait to take over, and
+			 * returns them; other folds run only as their jobs, which wait for nothing.
+			 */
 			const queuePending = Effect.fn("FoldMarks.queuePending")(function* (
 				transaction: WriteTransaction,
-				followUpFor?: { readonly userId: UserId; readonly pluginId: PluginId },
+				eager: boolean,
 			) {
 				const pending = pendingFolds(transaction);
 				const marks = [...pending.events.values()];
@@ -731,23 +743,19 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				const queued = [...subjects.entries()]
 					.sort(([left], [right]) => compareCodeUnits(left, right))
 					.map(([, value]) => value);
+				const folded = eager ? queued.filter(({ declaration }) => ownsSubject(declaration)) : [];
 				yield* pend(queued);
-				if (followUpFor === undefined) {
-					yield* enqueue(queued);
-					return [];
-				}
-				const followUp = queued.filter(
-					({ subject, declaration }) =>
-						subject.userId === followUpFor.userId && declaration.pluginId === followUpFor.pluginId,
+				yield* enqueue(folded, {
+					runAt: DateTime.toDate(DateTime.addDuration(yield* DateTime.now, EAGER_FOLD_GRACE)),
+				});
+				yield* enqueue(queued.filter((entry) => !folded.includes(entry)));
+				return folded.map(
+					({ declaration: { pluginId }, subject: { userId, entityId } }): QueuedFold => ({
+						userId,
+						entityId,
+						pluginId,
+					}),
 				);
-				if (followUp.length > 0) {
-					// The running job checks its own writes first. These jobs recover an interrupted check.
-					yield* enqueue(followUp, {
-						runAt: DateTime.toDate(DateTime.addDuration(yield* DateTime.now, FOLLOW_UP_GRACE)),
-					});
-				}
-				yield* enqueue(queued.filter((entry) => !followUp.includes(entry)));
-				return followUp.map(({ subject }) => subject.entityId);
 			});
 
 			/**

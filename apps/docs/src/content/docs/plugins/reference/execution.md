@@ -294,8 +294,9 @@ that zone.
 - A result's `changes` are applied before the fold runs once more for the subjects they changed;
   asking again fails the subject.
 - Fold-owned events skip before-policies and after-hooks.
-- Every fold runs as a background job after the source write commits. Saves can succeed before their
-  projections update. A fold must give the same result however late it runs.
+- A fold of the plugin's own subjects runs right after an interactive write, outside its
+  transaction, or later as a job; a fold of another owner's subjects runs only as a job. Either must
+  give the same result however late it runs.
 - A failing fold never undoes the write; its subject reads as pending or failed until a fold
   succeeds.
 - Changing the fold script, a folded event schema or a rollup declaration replays every subject. So

@@ -128,8 +128,10 @@ event persistence steps) are called only from this pipeline.
 
 Each attempt has one `WritePreparation` and each transaction one `WriteTransaction`, handed to every
 step; features keep per-scope state through `writeState`. Every commit stores its fold change lists and
-queues fold jobs atomically with the source writes. The jobs process derived state after commit (see
-[folds](../derived-values/README.md#when-a-fold-runs)).
+queues fold jobs. An interactive commit then folds outside any transaction before returning, so a save
+normally includes its derived state; a background commit, or one passing `queueFolds`, leaves them to
+their jobs (see [folds](../derived-values/README.md#when-a-fold-runs)). A failing fold never rolls back
+the commit.
 
 ### Validation
 

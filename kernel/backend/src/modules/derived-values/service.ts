@@ -1,4 +1,5 @@
 import { DbError, unknownToMessage } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	FOLD_LIMITS,
 	FoldAbsorbed,
@@ -46,6 +47,7 @@ import {
 	foldSubjectOf,
 	foldValuesSql,
 	ownsSubject,
+	type QueuedFold,
 	readFoldEvents,
 	refreshTime,
 	type ResolvedFold,
@@ -58,6 +60,9 @@ type FoldInput = { readonly slug: string; readonly pluginId: null | string };
 const foldInputsSql = (inputs: ReadonlyArray<FoldInput>) =>
 	sql`select * from jsonb_to_recordset(${JSON.stringify(inputs)}::jsonb) as i("pluginId" text, slug text)`;
 
+/** Whether a write folds the subjects it queued right after its commit or leaves them to their jobs. */
+export type FoldMode = "eager" | "queue";
+
 export type ApplyFoldChanges = (
 	transaction: WriteTransaction,
 	input: {
@@ -68,13 +73,14 @@ export type ApplyFoldChanges = (
 ) => Effect.Effect<void, unknown>;
 
 /**
- * The fold's transaction durably queues changed subjects and returns the ones this job checks again.
+ * How a fold writes its results: `commit` runs a transaction that queues whatever its writes change
+ * and returns the subjects it queued, and `apply` applies a fold's event changes in it.
  */
 export type FoldWriter = {
 	readonly apply: ApplyFoldChanges;
 	readonly commit: <A>(
 		work: (transaction: WriteTransaction) => Effect.Effect<A, DbError>,
-	) => Effect.Effect<{ readonly value: A; readonly followUp: ReadonlyArray<EntityId> }, DbError>;
+	) => Effect.Effect<{ readonly value: A; readonly queued: ReadonlyArray<QueuedFold> }, DbError>;
 };
 
 type Consumed = { readonly eventId: string; readonly version: number };
@@ -432,8 +438,7 @@ export class Folds extends Context.Service<Folds>()(
 			/**
 			 * Builds the runs of one fold's pending subjects from their stored state, without locks: a
 			 * stored change keeps its image before, its image after is the event now while it still
-			 * belongs to the subject. Replay a creation followed by deletion because the fold may have
-			 * written the event and still need to record its removal.
+			 * belongs to the subject, and a change whose two images are equal drops out of the list.
 			 */
 			const prepare = Effect.fnUntraced(function* (
 				userId: UserId,
@@ -515,15 +520,7 @@ export class Folds extends Context.Service<Folds>()(
 						const list = changes.flatMap(({ after, before }) =>
 							jsonValueEquals(before, after) ? [] : [{ after, before }],
 						);
-						const createdThenDeleted = changes.some(
-							({ after, before }) => before === null && after === null,
-						);
-						if (
-							!own.replay &&
-							!createdThenDeleted &&
-							absorbed.length === 0 &&
-							list.length <= FOLD_LIMITS.inputChanges
-						) {
+						if (!own.replay && absorbed.length === 0 && list.length <= FOLD_LIMITS.inputChanges) {
 							const incremental = { ...replay, changes: list };
 							const cost = costOf(incremental);
 							if (cost !== null) {
@@ -754,12 +751,13 @@ export class Folds extends Context.Service<Folds>()(
 				subject: FoldSubject,
 				pluginId: PluginId,
 				writeContext: DomainLifecycleCommand["writeContext"],
+				lane: ExecutionLane,
 			) {
 				return {
 					writeContext,
 					...rootLifecycleCommand({
+						lane,
 						source: "api",
-						lane: "background",
 						...lifecycleActor({ userId: subject.userId }),
 						itemIdentity: `fold:${subject.entityId}`,
 						occurredAt: DateTime.formatIso(yield* DateTime.now),
@@ -770,10 +768,10 @@ export class Folds extends Context.Service<Folds>()(
 				} satisfies DomainLifecycleCommand;
 			});
 
-			const execute = Effect.fnUntraced(function* (run: Run) {
+			const execute = Effect.fnUntraced(function* (run: Run, lane: ExecutionLane) {
 				const result = yield* calls.run(
 					{
-						lane: "background",
+						lane,
 						principal: run.binding.principal,
 						contextBytes: FOLD_LIMITS.inputBytes,
 						executionId: `fold-${yield* random.uuidV4()}`,
@@ -804,7 +802,7 @@ export class Folds extends Context.Service<Folds>()(
 				transaction: WriteTransaction,
 				run: Run,
 				results: Results,
-				timeZone: TimeZone,
+				input: { readonly timeZone: TimeZone; readonly lane: ExecutionLane },
 			) {
 				const changed: Array<Changed> = [];
 				if (results.length === 0) {
@@ -867,51 +865,28 @@ export class Folds extends Context.Service<Folds>()(
 						changed.push({
 							subject,
 							changes,
-							command: yield* commandOf(subject, run.pluginId, run.binding.principal),
+							command: yield* commandOf(subject, run.pluginId, run.binding.principal, input.lane),
 						});
 					}
 				}
-				return { changed, revisions: yield* write(run.userId, run.pluginId, timeZone, writes) };
+				return {
+					changed,
+					revisions: yield* write(run.userId, run.pluginId, input.timeZone, writes),
+				};
 			});
 
-			const pendingRevisions = Effect.fn("Folds.pendingRevisions")(function* (
-				userId: UserId,
-				pluginId: PluginId,
-				entityIds: ReadonlyArray<EntityId>,
-			) {
-				return yield* session.run((db) =>
-					db.execute<{ entityId: string; revision: number }>(
-						sql`select target_id as "entityId", revision from derived_value
-						where user_id = ${userId} and plugin_id = ${pluginId} and kind = 'subject'
-							and status = 'pending' and target_id in (${foldValuesSql(entityIds)})`,
-						"objects",
-					),
-				);
-			});
-
-			/** Marks unchanged pending subjects failed; their next folds replay in full. */
+			/** Marks subjects' last folds failed; their next folds replay in full. */
 			const failed = Effect.fn("Folds.failed")(function* (
 				userId: UserId,
 				pluginId: PluginId,
-				subjects: ReadonlyArray<{ readonly entityId: string; readonly revision: number }>,
+				entityIds: ReadonlyArray<string>,
 			) {
-				if (subjects.length === 0) {
-					return;
-				}
-				const updated = yield* session.run((db) =>
-					db.execute(
-						sql`update derived_value v set status = 'failed', replay = true,
-							revision = v.revision + 1, updated_at = now()
-						from jsonb_to_recordset(${JSON.stringify(subjects)}::jsonb) as s("entityId" text, revision integer)
-						where v.user_id = ${userId} and v.plugin_id = ${pluginId} and v.kind = 'subject'
-							and v.status = 'pending' and v.target_id = s."entityId" and v.revision = s.revision
-						returning v.target_id`,
-						"objects",
-					),
+				yield* session.run((db) =>
+					db.execute(sql`update derived_value set status = 'failed', replay = true,
+						revision = revision + 1, updated_at = now()
+						where user_id = ${userId} and plugin_id = ${pluginId} and kind = 'subject'
+							and target_id in (${foldValuesSql(entityIds)})`),
 				);
-				if (updated.length > 0) {
-					yield* publishUpdated(userId);
-				}
 			});
 
 			/**
@@ -925,52 +900,46 @@ export class Folds extends Context.Service<Folds>()(
 				transaction: WriteTransaction,
 				run: Run,
 				results: Results,
-				written: ReadonlyMap<string, number>,
+				input: { readonly lane: ExecutionLane; readonly written: ReadonlyMap<string, number> },
 				apply: ApplyFoldChanges,
 			) {
 				const ids = run.subjects.map(({ entry }) => entry.subject.entityId).sort();
 				const timeZone = yield* reportingTimeZone(run.userId);
 				yield* lockSubjects(ids);
-				const stored = new Map(
+				const versions = new Map(
 					(yield* session.run((db) =>
-						db.execute<{ version: number; revision: number; targetId: string }>(
-							sql`select target_id as "targetId", value_version as version, revision from derived_value
+						db.execute<{ version: number; targetId: string }>(
+							sql`select target_id as "targetId", value_version as version from derived_value
 							where user_id = ${run.userId} and plugin_id = ${run.pluginId} and kind = 'subject'
 								and target_id in (${foldValuesSql(ids)})
 							order by target_id for update`,
 							"objects",
 						),
-					)).map((row) => [row.targetId, row]),
+					)).map((row) => [row.targetId, row.version]),
 				);
-				const current = results.filter(({ item, prepared }) => {
-					const row = stored.get(prepared.entry.subject.entityId);
-					return (
-						row?.version === prepared.version &&
-						(item.changes.length === 0 || row.revision === prepared.revision)
-					);
-				});
+				const current = results.filter(
+					({ prepared }) => versions.get(prepared.entry.subject.entityId) === prepared.version,
+				);
 				const kept = current.filter(
 					({ item, prepared }) =>
 						item.changes.length > 0 &&
-						written.get(prepared.entry.subject.entityId) === prepared.revision,
+						input.written.get(prepared.entry.subject.entityId) === prepared.revision,
 				);
 				const applied = current.filter((result) => !kept.includes(result));
-				yield* failed(
-					run.userId,
-					run.pluginId,
-					kept.map(({ prepared }) => ({
-						revision: prepared.revision,
-						entityId: prepared.entry.subject.entityId,
-					})),
-				);
-				const { changed, revisions } = yield* persist(transaction, run, applied, timeZone);
+				if (kept.length > 0) {
+					yield* failed(run.userId, run.pluginId, subjectIds(kept));
+				}
+				const { changed, revisions } = yield* persist(transaction, run, applied, {
+					timeZone,
+					lane: input.lane,
+				});
 				yield* applyChanges(transaction, changed, apply);
 				return {
 					revisions,
 					kept: subjectIds(kept),
 					lost: subjectIds(
 						results.filter(({ prepared }) => {
-							const version = stored.get(prepared.entry.subject.entityId)?.version;
+							const version = versions.get(prepared.entry.subject.entityId);
 							return version !== undefined && version !== prepared.version;
 						}),
 					),
@@ -988,6 +957,7 @@ export class Folds extends Context.Service<Folds>()(
 				input: {
 					readonly userId: UserId;
 					readonly pluginId: PluginId;
+					readonly lane: ExecutionLane;
 					readonly entityIds: ReadonlyArray<EntityId>;
 				},
 				writer: FoldWriter,
@@ -998,19 +968,32 @@ export class Folds extends Context.Service<Folds>()(
 				while (entityIds.length > 0) {
 					const next = new Set<EntityId>();
 					for (const run of yield* runsOf(input.userId, input.pluginId, entityIds)) {
-						const results = yield* execute(run);
-						const { value, followUp } = yield* writer.commit((transaction) =>
-							commitRun(transaction, run, results, written, writer.apply).pipe(asDbError),
+						const results = yield* execute(run, input.lane);
+						const { value, queued } = yield* writer.commit((transaction) =>
+							commitRun(
+								transaction,
+								run,
+								results,
+								{ written, lane: input.lane },
+								writer.apply,
+							).pipe(asDbError),
 						);
-						for (const [entityId, revision] of value.revisions) {
-							written.set(entityId, revision);
-						}
-						for (const entityId of followUp) {
-							const revision = written.get(entityId);
+						const own = new Set(
+							queued.flatMap(({ userId, pluginId, entityId }) =>
+								userId === input.userId && pluginId === input.pluginId ? [entityId] : [],
+							),
+						);
+						for (const entityId of own) {
+							const revision = value.revisions.get(entityId) ?? written.get(entityId);
 							if (revision !== undefined) {
 								written.set(entityId, revision + 1);
 							}
 							next.add(entityId);
+						}
+						for (const [entityId, revision] of value.revisions) {
+							if (!own.has(EntityId.make(entityId))) {
+								written.set(entityId, revision);
+							}
 						}
 						kept.push(...value.kept);
 						for (const entityId of value.lost) {
@@ -1179,7 +1162,7 @@ export class Folds extends Context.Service<Folds>()(
 				} while (after !== null);
 			});
 
-			return { fold, failed, rebuild, pendingRevisions, queue: queuePending };
+			return { fold, failed, rebuild, queue: queuePending };
 		}),
 	},
 ) {

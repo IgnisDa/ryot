@@ -83,14 +83,17 @@ event's old and new images to their subjects, one per plugin that folds the even
 - the subject row becomes `pending` with a new `revision`, and a `fold` job of up to 25 subjects of
   one user and plugin is queued; jobs run four at a time.
 
-Source writes and their fold jobs commit together. The response can arrive while derived state is
-pending. Every fold runs on the background lane.
+**Interactive commits** fold the subjects of folds that own them right after commit, on the
+interactive lane, and respond once that fold has written, so a save normally returns its derived
+state. Their jobs wait ten seconds and usually find nothing left. A fold that fails leaves the write
+committed and the subject `pending` for its job. Dependent folds never run in the writer: their jobs
+are queued to run at once. **Background-lane writes** (imports, integrations, async hooks) and
+provider population only queue.
 
-A fold job:
+A fold, from a commit or a job:
 
-1. Reads its pending subjects' rows, absorbed values and stored changes without locks. Equal event images
-   drop out. If both images are absent, the subject replays so the fold can record the deletion of
-   an event it created. A subject also replays when its row has `replay` set, it holds absorbed
+1. Reads its pending subjects' rows, absorbed values and stored changes without locks. A change whose
+   images are equal drops out. A subject replays when its row has `replay` set, it holds absorbed
    values, or its change list exceeds 500 events or the input bound.
 2. Runs the script with no transaction open.
 3. In a short transaction, locks the subjects' entity rows (as every event write does first) and
@@ -99,10 +102,9 @@ A fold job:
    absorbed values and changes it read; changes written since stay pending. It becomes `ready` only if
    no write marked it since the read, and otherwise replays next, since its host reads may have seen
    part of that write.
-4. Applies a result's event changes only if the subject revision also matches. A newer source write
-   already queued another fold. After committing event changes, the worker checks its affected
-   subjects again. The transaction also queues recovery jobs in case that check is interrupted.
-   A subject that asks again while only that fold's own writes marked it is marked `failed` and `replay`.
+4. Applies the changes the results ask for in that transaction and folds the subjects they changed.
+   A subject that asks again while only that fold's own writes marked it is marked `failed` and
+   `replay`.
 
 A failing job of several subjects requeues each subject alone; a single-subject job retries eight
 times, one second apart, then marks the subject `failed` and `replay`. A job that wrote derived state

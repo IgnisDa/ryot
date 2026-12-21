@@ -19,8 +19,8 @@ schema, and otherwise to its own entity.
 `entityProperties` lists the properties of entities the fold reads: of its subjects and of the
 entities and sessions its events are on. Validation requires each own schema and property to be
 declared. The script must be a fold of that plugin; validation limits it to read-only host
-capabilities and disallows workflow dependencies. A fold whose subject another owner defines writes
-only its subject value and rollup rows. The derived-values
+capabilities and disallows workflow dependencies. A fold whose subject another owner defines runs
+only in the background and writes only its subject value and rollup rows; the derived-values
 [README](../derived-values/README.md) describes scheduling and storage.
 
 ## Event IDs and ordering

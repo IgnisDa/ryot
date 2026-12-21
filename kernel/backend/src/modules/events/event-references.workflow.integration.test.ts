@@ -242,12 +242,14 @@ layer(Layer.provideMerge(eventGroupWorkflowLayer, BunCrypto.layerSecureRandom))(
 				const mutations = yield* EventMutations.make.pipe(
 					Effect.provideService(Folds, unfoldedFolds),
 				);
-				yield* mutations.transaction((transaction) =>
-					mutations.applyFoldChanges(transaction, {
-						command: foldCommand,
-						userId: fixture.userId,
-						changes: [{ kind: "delete", eventId: occurrence, itemIdentity: "fold-delete" }],
-					}),
+				yield* mutations.transaction(
+					(transaction) =>
+						mutations.applyFoldChanges(transaction, {
+							command: foldCommand,
+							userId: fixture.userId,
+							changes: [{ kind: "delete", eventId: occurrence, itemIdentity: "fold-delete" }],
+						}),
+					"queue",
 				);
 				expect((yield* fixture.stored(note))?.properties).toEqual({ text: "Derived" });
 				expect(yield* fixture.stored(occurrence)).toBeUndefined();
@@ -301,22 +303,24 @@ layer(Layer.provideMerge(eventGroupWorkflowLayer, BunCrypto.layerSecureRandom))(
 				const mutations = yield* EventMutations.make.pipe(
 					Effect.provideService(Folds, unfoldedFolds),
 				);
-				yield* mutations.transaction((transaction) =>
-					mutations.applyFoldChanges(transaction, {
-						command: foldCommand,
-						userId: fixture.userId,
-						changes: [
-							{ kind: "delete", eventId: occurrence, itemIdentity: "fold-delete" },
-							{
-								kind: "update",
-								itemIdentity: "fold-update",
-								item: {
-									eventId: note,
-									patch: { properties: { remove: [], set: { text: "Edited" } } },
+				yield* mutations.transaction(
+					(transaction) =>
+						mutations.applyFoldChanges(transaction, {
+							command: foldCommand,
+							userId: fixture.userId,
+							changes: [
+								{ kind: "delete", eventId: occurrence, itemIdentity: "fold-delete" },
+								{
+									kind: "update",
+									itemIdentity: "fold-update",
+									item: {
+										eventId: note,
+										patch: { properties: { remove: [], set: { text: "Edited" } } },
+									},
 								},
-							},
-						],
-					}),
+							],
+						}),
+					"queue",
 				);
 				expect((yield* fixture.stored(note))?.properties).toEqual({ text: "Edited" });
 				expect(yield* fixture.references([note])).toEqual([]);

@@ -201,9 +201,11 @@ export type ImportItemCommit = {
 /**
  * How a commit runs. `writer` decides whose the changes are. `verbatimIdentities` keeps each entity
  * (global upserts included), event or relationship item's own identity rather than prefixing it with
- * the command's. `independentEvents` gives each event create its own outcome.
+ * the command's; `independentEvents` gives each event create its own outcome; `queueFolds` queues the
+ * folds the commit marks whatever its lane.
  */
 export type CommitOptions<E = never> = {
+	readonly queueFolds?: true;
 	readonly writer: ChangesWriter;
 	readonly independentEvents?: true;
 	readonly precondition?: CommitPrecondition<E>;
@@ -1942,7 +1944,12 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					);
 				const transaction = <X, E, R>(
 					work: (transaction: WriteTransaction) => Effect.Effect<X, E, R>,
-				) => eventMutations.transaction(work, preparation);
+				) =>
+					eventMutations.transaction(
+						work,
+						command.causation.lane === "background" || options.queueFolds ? "queue" : "eager",
+						preparation,
+					);
 				// Every catalog read and write check of a commit transaction follows its catalog lock, so they
 				// share one current reading of the user's plugins.
 				const lockCatalog = Effect.fnUntraced(function* (writes: WriteTransaction) {
