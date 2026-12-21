@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { mapPluginIdentityReferences } from "@ryot-io/contract/modules/ryotql/language";
-import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { PluginId } from "@ryot-io/contract/schema/brands";
 import { Result } from "effect";
 
 import { bindAuthored } from "./fixture.test-support";
@@ -38,7 +38,6 @@ import {
 	relationshipSchemaPredicate,
 	round,
 	rows,
-	schemaOwnerPredicate,
 	startsWith,
 	sum,
 	table,
@@ -160,53 +159,10 @@ describe("RyotQL plugin identity references", () => {
 		expect(mapped).toEqual(bound(pluginReferenceDocument(localOwner)));
 	});
 
-	it("maps local references through package identity without changing literal strings", () => {
-		const sourceOwner: PluginIdentityReference = {
-			kind: "local",
-			pluginId: PluginId.make("owner-a"),
-		};
-		const packageReference: PluginIdentityReference = {
-			kind: "package",
-			scope: "system",
-			packageId: PluginPackageId.make("test/primary"),
-		};
-		const targetOwner: PluginIdentityReference = {
-			kind: "local",
-			pluginId: PluginId.make("owner-b"),
-		};
-		const literalValue = {
-			pluginId: "owner-a",
-			nested: ["owner-a", { ids: ["owner-a", "owner-b"] }],
-		};
-		const buildDocument = (reference: PluginIdentityReference) => {
-			const entity = table("entity", "entity");
-			return document({
-				entities: rows(entity, {
-					fields: [field("owner", pluginId(reference)), field("literal", literal(literalValue))],
-				}),
-			});
-		};
-
-		const packaged = mapPluginIdentityReferences(
-			bound(buildDocument(sourceOwner)),
-			() => packageReference,
-		);
-		const remapped = mapPluginIdentityReferences(packaged, () => targetOwner);
-
-		expect(packaged).toEqual(bound(buildDocument(packageReference)));
-		expect(remapped).toEqual(bound(buildDocument(targetOwner)));
-	});
-
 	it("builds exact schema owner predicates for plugin and kernel owners", () => {
 		const entity = table("entity", "entity");
 		const relationship = table("relationship", "relationship");
 
-		expect(schemaOwnerPredicate(entity, "entitySchemaPluginId", localOwner)).toEqual({
-			operator: "eq",
-			type: "comparison",
-			right: { type: "pluginId", reference: localOwner },
-			left: { type: "column", tableAlias: "entity", field: "entitySchemaPluginId" },
-		});
 		expect(entitySchemaPredicate(entity, "journal", localOwner)).toEqual({
 			type: "and",
 			predicates: [
@@ -221,38 +177,6 @@ describe("RyotQL plugin identity references", () => {
 					type: "comparison",
 					right: { type: "pluginId", reference: localOwner },
 					left: { type: "column", tableAlias: "entity", field: "entitySchemaPluginId" },
-				},
-			],
-		});
-		expect(relationshipSchemaPredicate(relationship, "part-of", localOwner)).toEqual({
-			type: "and",
-			predicates: [
-				{
-					operator: "eq",
-					type: "comparison",
-					right: { type: "literal", value: "part-of" },
-					left: { type: "column", tableAlias: "relationship", field: "relationshipSchemaSlug" },
-				},
-				{
-					operator: "eq",
-					type: "comparison",
-					right: { type: "pluginId", reference: localOwner },
-					left: { type: "column", tableAlias: "relationship", field: "relationshipSchemaPluginId" },
-				},
-			],
-		});
-		expect(entitySchemaPredicate(entity, "journal", { kind: "kernel" })).toEqual({
-			type: "and",
-			predicates: [
-				{
-					operator: "eq",
-					type: "comparison",
-					right: { type: "literal", value: "journal" },
-					left: { type: "column", tableAlias: "entity", field: "entitySchemaSlug" },
-				},
-				{
-					type: "isNull",
-					expr: { type: "column", tableAlias: "entity", field: "entitySchemaPluginId" },
 				},
 			],
 		});

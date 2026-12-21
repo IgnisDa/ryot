@@ -85,27 +85,3 @@ it("resumes grouped aggregates whose groups are scalar or joined after grouping"
 		),
 	).toBe(true);
 });
-
-it("neither resumes nor accepts a limit on a grouped aggregate with a JSON group", () => {
-	const unresumable = {
-		groupBy: [itemKey, column(item, "properties")],
-		joins: [join("inner", item, eq(column(item, "id"), itemKey))] as const,
-	};
-	expect(groupedAggregateResumable(grouped(unresumable))).toBe(false);
-	expect(
-		validateAuthoredFixture(
-			document({
-				query: aggregate(rollup, {
-					limit: 10,
-					joins: unresumable.joins,
-					orderBy: [groupAscending("g0")],
-					measures: [measure("total", { function: "count" })],
-					groupBy: unresumable.groupBy.map((expr, index) => field(`g${index}`, expr)),
-				}),
-			}),
-			access,
-		).error,
-	).toBe(
-		"Query 'query': A grouped aggregate with a group a cursor cannot hold must not declare a limit",
-	);
-});

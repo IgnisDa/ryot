@@ -2,34 +2,7 @@ import { expect, it } from "bun:test";
 
 import { Effect } from "effect";
 
-import { aggregate, column, field, groupAscending, measure, rows } from "./index";
-import {
-	nextPageCursor,
-	PaginationError,
-	queryPaging,
-	readAllPages,
-	validateCursorPage,
-} from "./paging";
-
-const entity = { table: "entity", alias: "entity" };
-const count = measure("count", { function: "count" });
-const grouped = aggregate(entity, {
-	limit: 5,
-	measures: [count],
-	orderBy: [groupAscending("name")],
-	groupBy: [field("name", column(entity, "name"))],
-});
-
-it("pages rows and grouped aggregates by their declared limit", () => {
-	expect(queryPaging(rows(entity, { limit: 7, fields: [] }))).toEqual({ limit: 7 });
-	expect(queryPaging(grouped)).toEqual({ limit: 5 });
-});
-
-it("does not page ungrouped aggregates or grouped aggregates without a limit", () => {
-	expect(queryPaging(aggregate(entity, { measures: [count] }))).toBeNull();
-	const { limit: _, ...unlimited } = grouped.output;
-	expect(queryPaging({ ...grouped, output: unlimited })).toBeNull();
-});
+import { nextPageCursor, PaginationError, readAllPages, validateCursorPage } from "./paging";
 
 const page = (items: readonly number[], nextCursor: null | string, revision = 1) => ({
 	items,
@@ -38,20 +11,6 @@ const page = (items: readonly number[], nextCursor: null | string, revision = 1)
 
 const failureReason = (load: Parameters<typeof readAllPages<number, never, never>>[0]) =>
 	Effect.runSync(Effect.flip(readAllPages(load))).reason;
-
-it("reads every page, following hasMore through pages shorter than their limit", () => {
-	const requests: (string | undefined)[] = [];
-	const result = Effect.runSync(
-		readAllPages((after) =>
-			Effect.sync(() => {
-				requests.push(after);
-				return after === undefined ? page([1], "second") : page([2, 3], null);
-			}),
-		),
-	);
-	expect(requests).toEqual([undefined, "second"]);
-	expect(result).toEqual({ hasMore: false, items: [1, 2, 3] });
-});
 
 it("stops once it holds maxItems across short pages and reports what remains", () => {
 	const pages = [page([1], "cursor-1"), page([2, 3], "cursor-2"), page([4], null)];

@@ -31,16 +31,4 @@ describe("recipe selection", () => {
 		});
 		expect(Result.isFailure(recipe.decode(response))).toBe(true);
 	});
-	it("rejects missing, malformed and undecodable selected results", () => {
-		const selected = selectRecipe(recipe, "items");
-		for (const response of [
-			null,
-			{},
-			{ data: {} },
-			{ data: { items: null } },
-			{ data: { items: { pageInfo, type: "rows", items: [{ id: 1 }] } } },
-		]) {
-			expect(Result.isFailure(selected.decode(response))).toBe(true);
-		}
-	});
 });

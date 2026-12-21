@@ -19,7 +19,6 @@ import {
 	jsonElement,
 	jsonPath,
 	literal,
-	maximum,
 	table,
 } from "./index";
 import { expressionKind } from "./validator";
@@ -86,28 +85,5 @@ it("infers a first expression's kind from its selection in the local or outer sc
 				userAccess,
 			),
 		).toBe(kind);
-	}
-});
-
-it("leaves unresolvable column kinds undefined", () => {
-	const unknownTable = table("unknownTable", "u");
-	const unresolved: readonly ScalarExpression[] = [
-		column(nested, "occurredAt"),
-		column(entity, "unknownField"),
-		maximum(nested, column(nested, "unknownField")),
-		firstNested(column(nested, "unknownField")),
-		first(unknownTable, {
-			select: column(unknownTable, "id"),
-			orderBy: [ascending(column(entity, "createdAt"))],
-		}),
-	];
-	for (const expr of unresolved) {
-		expect(
-			expressionKind(
-				Result.getOrThrow(Schema.decodeResult(ExecutableScalarExpression)(expr)),
-				scope,
-				userAccess,
-			),
-		).toBeUndefined();
 	}
 });

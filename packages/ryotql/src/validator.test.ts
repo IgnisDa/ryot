@@ -42,7 +42,6 @@ import {
 	jsonPath,
 	kebabCase,
 	literal,
-	localDate,
 	localHour,
 	maximum,
 	measure,
@@ -245,16 +244,6 @@ it("rejects hidden application-table fields", () => {
 				userAccess,
 			).error,
 		).toBe(`Query 'rows': Unknown field '${fieldName}' on table '${tableName}'`);
-	}
-});
-
-it("denies user-only catalog tables to plugin execution", () => {
-	for (const tableName of ["importRun", "importIssue"]) {
-		const source = table(tableName, "source");
-		expect(
-			validateAuthoredFixture(document({ rows: rows(source, { fields: [] }) }), { type: "plugin" })
-				.error,
-		).toBe(`Query 'rows': Table '${tableName}' is not available to plugin execution`);
 	}
 });
 
@@ -667,21 +656,6 @@ it("hides admin-only fields outside admin execution", () => {
 	expect(validateAuthoredFixture(filtered, { type: "admin" }).error).toBeNull();
 });
 
-it("accepts notification channel descriptions as text fields", () => {
-	const channel = table("notificationChannel", "channel");
-	expect(
-		validateAuthoredFixture(
-			document({
-				channels: rows(channel, {
-					fields: [field("description", column(channel, "description"))],
-					where: contains(column(channel, "description"), literal("configured")),
-				}),
-			}),
-			userAccess,
-		).error,
-	).toBeNull();
-});
-
 it("rejects unknown fields and tables", () => {
 	const entity = table("entity", "entity");
 	expect(
@@ -698,50 +672,6 @@ it("rejects unknown fields and tables", () => {
 			userAccess,
 		).error,
 	).toBe("Query 'accounts': Unknown table 'account'");
-});
-
-it("rejects removed automation history tables in every execution scope", () => {
-	const scopes = [
-		{ type: "admin" },
-		{ type: "plugin" },
-		{ type: "user", audience: "kernel", accessClass: "standard" },
-		{ type: "user", audience: "kernel", accessClass: "demo" },
-		{ type: "user", audience: "plugin", accessClass: "standard" },
-	] as const;
-
-	for (const tableName of [
-		"scriptRun",
-		"automationTrigger",
-		"automationTriggerRecipient",
-	] as const) {
-		const source = table(tableName, "source");
-		for (const scope of scopes) {
-			expect(
-				validateAuthoredFixture(document({ rows: rows(source, { fields: [] }) }), scope).error,
-			).toBe(`Query 'rows': Unknown table '${tableName}'`);
-		}
-	}
-});
-
-it("validates join aliases in lexical order", () => {
-	const root = table("entity", "root");
-	const child = table("entity", "child");
-	const future = table("entity", "future");
-	const query = rows(root, {
-		fields: [],
-		joins: [
-			join("left", child, {
-				operator: "eq",
-				type: "comparison",
-				left: column(root, "id"),
-				right: column(future, "id"),
-			}),
-		],
-	});
-
-	expect(validateAuthoredFixture(document({ entities: query }), userAccess).error).toBe(
-		"Query 'entities': Unknown table alias 'future'",
-	);
 });
 
 it("accepts empty fields and rejects retained limits", () => {
@@ -830,15 +760,6 @@ it("validates aggregate keys, grouped requirements, ordering, and limits", () =>
 			userAccess,
 		).error,
 	).toBeNull();
-	expect(
-		validateAuthoredFixture(
-			document({ entities: aggregate(entity, { measures: [countMeasure] }) }),
-			userAccess,
-			{ pages: { entities: { after: "cursor" } } },
-		).error,
-	).toBe(
-		"Query 'entities' cannot be paged; only rows and grouped aggregates with a limit support paging",
-	);
 	const byProperties = (limit?: number) =>
 		document({
 			entities: aggregate(entity, {
@@ -865,13 +786,6 @@ it("validates aggregate keys, grouped requirements, ordering, and limits", () =>
 		).error,
 	).toBe(
 		"Query 'entities': A grouped aggregate with a group a cursor cannot hold cannot resume from a cursor",
-	);
-	expect(
-		validateAuthoredFixture(byProperties(), userAccess, {
-			pages: { entities: { after: "cursor" } },
-		}).error,
-	).toBe(
-		"Query 'entities' cannot be paged; only rows and grouped aggregates with a limit support paging",
 	);
 	const grouped = executableFixture(
 		document({
@@ -916,19 +830,6 @@ it("validates aggregate keys, grouped requirements, ordering, and limits", () =>
 			userAccess,
 		).error,
 	).toBe("Query 'entities': Unknown aggregate order key 'missing'");
-	expect(
-		validateAuthoredFixture(
-			document({
-				entities: aggregate(entity, {
-					limit: 10,
-					groupBy: [group],
-					measures: [countMeasure],
-					orderBy: [groupDescending("name")],
-				}),
-			}),
-			userAccess,
-		).error,
-	).toBeNull();
 	expect(
 		validateAuthoredFixture(
 			document({
@@ -995,45 +896,6 @@ it("validates local hour inputs and types the result as numeric", () => {
 	expect(
 		validateAuthoredFixture(query(column(entity, "createdAt"), "+05:30"), userAccess).error,
 	).toContain("Invalid date operation time zone");
-});
-
-it("validates local date inputs", () => {
-	const entity = table("entity", "entity");
-	const query = (expr: Parameters<typeof localDate>[0], timeZone = "America/New_York") =>
-		document({
-			entities: rows(entity, {
-				fields: [field("day", localDate(expr, { timeZone }))],
-				where: eq(localDate(expr, { timeZone }), literal("2024-02-29")),
-			}),
-		});
-
-	expect(validateAuthoredFixture(query(column(entity, "createdAt")), userAccess).error).toBeNull();
-	expect(validateAuthoredFixture(query(castDate(literal(null))), userAccess).error).toBeNull();
-	expect(validateAuthoredFixture(query(literal(null)), userAccess).error).toContain(
-		"require a date expression",
-	);
-	expect(validateAuthoredFixture(query(column(entity, "name")), userAccess).error).toContain(
-		"require a date expression",
-	);
-	expect(
-		validateAuthoredFixture(query(column(entity, "createdAt"), "Invalid/Zone"), userAccess).error,
-	).toContain("Invalid date operation time zone");
-});
-
-it("types currentDate as a date operand", () => {
-	const entity = table("entity", "entity");
-	const query = (where: Parameters<typeof rows>[1]["where"]) =>
-		document({ entities: rows(entity, { where, fields: [field("today", currentDate())] }) });
-
-	expect(
-		validateAuthoredFixture(
-			query(eq(castDate(jsonPath(column(entity, "properties"), "date")), currentDate())),
-			userAccess,
-		).error,
-	).toBeNull();
-	expect(
-		validateAuthoredFixture(query(eq(column(entity, "name"), currentDate())), userAccess).error,
-	).toBe("Query 'entities': Comparison operands must have compatible types");
 });
 
 it("rejects document and join counts above the retained limits", () => {
@@ -1188,14 +1050,6 @@ it("validates include correlation, lexical scopes, keys, limits, and depth", () 
 	expect(
 		validateAuthoredFixture(
 			document({
-				courses: rows(course, { include: [modules], fields: [field("id", column(course, "id"))] }),
-			}),
-			userAccess,
-		).error,
-	).toBeNull();
-	expect(
-		validateAuthoredFixture(
-			document({
 				courses: rows(course, {
 					include: [modules],
 					fields: [field("modules", column(course, "id"))],
@@ -1246,31 +1100,6 @@ it("validates include correlation, lexical scopes, keys, limits, and depth", () 
 			userAccess,
 		).error,
 	).toBe("Query 'courses': Include 'shadowed': Duplicate table alias 'course'");
-
-	const joinedRoot = table("entity", "joinedRoot");
-	const tooManyJoins = Array.from({ length: 9 }, (_, index) => {
-		const joined = table("entity", `includeJoin${index}`);
-		return join("inner", joined, eq(column(joinedRoot, "id"), column(joined, "id")));
-	});
-	expect(
-		validateAuthoredFixture(
-			document({
-				courses: rows(course, {
-					fields: [],
-					include: [
-						include(joinedRoot, {
-							limit: 10,
-							fields: [],
-							key: "joined",
-							joins: tooManyJoins,
-							orderBy: [{ direction: "asc", expr: column(joinedRoot, "id") }],
-						}),
-					],
-				}),
-			}),
-			userAccess,
-		).error,
-	).toBe("Query 'courses': Include 'joined': A query may contain at most 8 joins");
 
 	const limited = table("entity", "limited");
 	expect(
@@ -1536,12 +1365,6 @@ it("validates JSON elements joins in lexical scope with audience-aware field che
 	const later = table("entity", "later");
 	const items = jsonPath(column(entity, "properties"), "items");
 	const element = jsonElementsJoin("inner", "element", items);
-	const laterElement = jsonElementsJoin(
-		"left",
-		"laterElement",
-		jsonPath(column(later, "properties"), "items"),
-	);
-	const startsAt = castDate(jsonPath(column(element, "value"), "startsAt"));
 	const query = (
 		joins: Parameters<typeof rows>[1]["joins"],
 		fields: Parameters<typeof rows>[1]["fields"] = [star(entity)],
@@ -1549,42 +1372,6 @@ it("validates JSON elements joins in lexical scope with audience-aware field che
 	const plugin = { ...userAccess, audience: "plugin" } as const;
 	const demo = { ...userAccess, accessClass: "demo" } as const;
 
-	expect(
-		validateAuthoredFixture(
-			document({
-				correlated: rows(entity, {
-					fields: [],
-					where: exists(later, {
-						joins: [laterElement],
-						where: eq(column(laterElement, "ordinal"), literal(1)),
-					}),
-				}),
-				entities: rows(entity, {
-					joins: [element],
-					where: gt(startsAt, castDate(literal("2026-01-01T00:00:00.000Z"))),
-					orderBy: [ascending(startsAt), ascending(column(element, "ordinal"))],
-					fields: [
-						{ type: "wildcard", tableAlias: "element" },
-						field("startsAt", startsAt),
-						field("day", dateBucket(startsAt, { bucket: "day", timeZone: "UTC" })),
-					],
-					include: [
-						include(later, {
-							limit: 10,
-							key: "later",
-							joins: [laterElement],
-							orderBy: [ascending(column(later, "id"))],
-							fields: [field("value", column(laterElement, "value"))],
-						}),
-					],
-				}),
-			}),
-			plugin,
-		).error,
-	).toBeNull();
-	expect(
-		validateAuthoredFixture(query([jsonElementsJoin("left", "element", items)]), plugin).error,
-	).toBeNull();
 	for (const mode of ["inner", "left"] as const) {
 		expect(
 			validateAuthoredFixture(

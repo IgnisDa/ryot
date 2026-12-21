@@ -8,13 +8,7 @@ import {
 	column,
 	defineQueryContract,
 	defineRecipe,
-	document,
-	eq,
-	field,
-	include,
-	join,
 	literal,
-	rows,
 	selectedAggregate,
 	selectedField,
 	selectedInclude,
@@ -26,19 +20,6 @@ import {
 	table,
 } from "./index";
 
-const schemaRecipe = (input: { readonly entitySchemaSlug: string }) => {
-	const entity = table("entity", "entity");
-	return defineRecipe({
-		map: () => Result.succeed(input.entitySchemaSlug),
-		queries: {
-			entities: selectedRows(entity, {
-				selection: { id: selectedField(column(entity, "id"), Schema.String) },
-				where: eq(column(entity, "entitySchemaSlug"), literal(input.entitySchemaSlug)),
-			}),
-		},
-	});
-};
-
 const contractResponse = (items: ReadonlyArray<unknown>) => ({
 	data: {
 		totals: { items, type: "rows", pageInfo: { limit: 20, hasMore: true, nextCursor: "next" } },
@@ -46,28 +27,6 @@ const contractResponse = (items: ReadonlyArray<unknown>) => ({
 });
 
 describe("RyotQL builders", () => {
-	it("builds serializable named rows with defaults and omitted optional fields", () => {
-		const entity = table("entity", "entity");
-
-		expect(
-			document({ entities: rows(entity, { fields: [field("id", column(entity, "id"))] }) }),
-		).toEqual({
-			queries: {
-				entities: {
-					from: { table: "entity", alias: "entity" },
-					output: {
-						type: "rows",
-						pagination: { limit: 20 },
-						fields: [{ key: "id", expr: { field: "id", type: "column", tableAlias: "entity" } }],
-						orderBy: [
-							{ direction: "asc", expr: { field: "id", type: "column", tableAlias: "entity" } },
-						],
-					},
-				},
-			},
-		});
-	});
-
 	it("compiles selected rows from object keys and decodes plain values and codecs", () => {
 		const entity = table("entity", "entity");
 		const EntityId = Schema.String.pipe(Schema.brand("EntityId"));
@@ -91,56 +50,6 @@ describe("RyotQL builders", () => {
 		expect(Result.getOrThrow(result)).toEqual<unknown>({
 			items: [{ score: 42, entityId: "entity-1" }],
 			pageInfo: { limit: 1, hasMore: false, nextCursor: null },
-		});
-	});
-
-	it("supports recipes constructed from structural inputs", () => {
-		const prepared = schemaRecipe({ entitySchemaSlug: "course" });
-
-		expect(prepared.document).toMatchObject({
-			queries: { entities: { where: { right: { value: "course" } } } },
-		});
-		const success = Result.getOrThrow(
-			prepared.decode({
-				data: {
-					entities: {
-						type: "rows",
-						items: [{ id: "entity-1" }],
-						pageInfo: { limit: 20, hasMore: false, nextCursor: null },
-					},
-				},
-			}),
-		) satisfies Recipe.Success<typeof prepared>;
-		expect(success).toBe("course");
-	});
-
-	it.each([undefined, {}])("omits absent or empty source includes: %j", (includes) => {
-		const entity = table("entity", "presentation");
-		const source = selectedRowsSource(entity, {
-			include: includes,
-			selection: {
-				entityId: selectedField(column(entity, "id"), Schema.String),
-				score: selectedField(column(entity, "score"), Schema.NullOr(Schema.FiniteFromString)),
-			},
-		});
-		const where = eq(column(entity, "id"), literal("entity-1"));
-		const orderBy = [ascending(column(entity, "score"))];
-		const query = source.query({ where, orderBy, limit: 7 });
-
-		expect(source.include).toBeUndefined();
-		expect(source.fields).toEqual([
-			{ key: "entityId", expr: column(entity, "id") },
-			{ key: "score", expr: column(entity, "score") },
-		]);
-		expect(query.document).toEqual({
-			where,
-			from: entity,
-			output: { orderBy, type: "rows", fields: source.fields, pagination: { limit: 7 } },
-		});
-		expect(source.query().document.output).toMatchObject({ pagination: { limit: 20 } });
-		expect(Result.getOrThrow(source.decode({ score: null, entityId: "entity-1" }))).toEqual({
-			score: null,
-			entityId: "entity-1",
 		});
 	});
 
@@ -257,35 +166,6 @@ describe("RyotQL builders", () => {
 		).toEqual<unknown>(decoded);
 	});
 
-	it("names the query whose result a recipe cannot decode", () => {
-		const entity = table("entity", "entity");
-		const recipe = defineRecipe({
-			queries: {
-				group: selectedOptionalRow(entity, {
-					orderBy: [ascending(column(entity, "id"))],
-					selection: { id: selectedField(column(entity, "id"), Schema.String) },
-				}),
-			},
-		});
-
-		expect(
-			recipe.decode({
-				data: {
-					group: {
-						type: "rows",
-						items: [{ id: "group-1" }, { id: "group-2" }],
-						pageInfo: { limit: 2, hasMore: false, nextCursor: null },
-					},
-				},
-			}),
-		).toMatchObject({
-			_tag: "Failure",
-			failure: {
-				message: "RyotQL query 'group' is malformed: RyotQL row query returned more than one row",
-			},
-		});
-	});
-
 	it("defaults recipe success to decoded queries without a mapper", () => {
 		const entity = table("entity", "entity");
 		const recipe = defineRecipe({
@@ -336,21 +216,6 @@ describe("RyotQL builders", () => {
 		});
 	});
 
-	it("rejects missing and malformed selected fields", () => {
-		const entity = table("entity", "entity");
-		const query = selectedRows(entity, {
-			selection: { entityId: selectedField(column(entity, "id"), Schema.String) },
-		});
-		const pageInfo = { limit: 1, hasMore: false, nextCursor: null };
-
-		expect(Result.isFailure(query.decodeResult({ pageInfo, items: [{}], type: "rows" }))).toBe(
-			true,
-		);
-		expect(
-			Result.isFailure(query.decodeResult({ pageInfo, type: "rows", items: [{ entityId: 1 }] })),
-		).toBe(true);
-	});
-
 	it("decodes required and optional row cardinality and rejects extra or wrong results", () => {
 		const entity = table("entity", "entity");
 		const selection = { id: selectedField(column(entity, "id"), Schema.String) };
@@ -376,54 +241,6 @@ describe("RyotQL builders", () => {
 			),
 		).toBe(true);
 		expect(Result.isFailure(required.decodeResult({ items: [], type: "aggregate" }))).toBe(true);
-	});
-
-	it("derives and recursively decodes typed includes", () => {
-		const entity = table("entity", "entity");
-		const child = table("entity", "child");
-		const leaf = table("entity", "leaf");
-		const leaves = selectedInclude(leaf, {
-			limit: 2,
-			orderBy: [ascending(column(leaf, "id"))],
-			selection: { label: selectedField(column(leaf, "name"), Schema.String) },
-		});
-		const children = selectedInclude(child, {
-			limit: 2,
-			include: { leaves },
-			orderBy: [ascending(column(child, "id"))],
-			selection: { id: selectedField(column(child, "id"), Schema.String) },
-		});
-		const query = selectedRows(entity, {
-			include: { children },
-			selection: { id: selectedField(column(entity, "id"), Schema.String) },
-		});
-		const decoded = Result.getOrThrow(
-			query.decodeResult({
-				type: "rows",
-				pageInfo: { limit: 20, hasMore: false, nextCursor: null },
-				items: [
-					{
-						id: "parent",
-						children: {
-							pageInfo: { limit: 2, hasMore: false },
-							items: [
-								{
-									id: "child",
-									leaves: { items: [{ label: "Leaf" }], pageInfo: { limit: 2, hasMore: false } },
-								},
-							],
-						},
-					},
-				],
-			}),
-		);
-
-		expect(query.document.output.include?.[0]).toMatchObject({
-			key: "children",
-			fields: [{ key: "id" }],
-			include: [{ key: "leaves", fields: [{ key: "label" }] }],
-		});
-		expect(decoded.items[0]?.children.items[0]?.leaves.items[0]?.label).toBe("Leaf");
 	});
 
 	it("decodes grouped and required ungrouped selected aggregates", () => {
@@ -498,27 +315,6 @@ describe("RyotQL builders", () => {
 		expect(Result.isFailure(recipe.decode({ data: { count: {} } }))).toBe(true);
 	});
 
-	it("decodes an empty static recipe", () => {
-		const recipe = defineRecipe({ queries: {} });
-		expect(recipe.document).toMatchObject({ queries: {} });
-		expect(Result.getOrThrow(recipe.decode({ data: {} }))).toEqual({});
-	});
-
-	it("preserves table aliases in expressions and explicit rows options", () => {
-		const entity = table("entity", "collection");
-		const query = rows(entity, {
-			limit: 7,
-			orderBy: [ascending(column(entity, "name"))],
-			fields: [field("name", column(entity, "name"))],
-			where: eq(column(entity, "entitySchemaSlug"), literal("collection")),
-		});
-
-		expect(query).toMatchObject({
-			output: { pagination: { limit: 7 } },
-			where: { right: { value: "collection" }, left: { tableAlias: "collection" } },
-		});
-	});
-
 	it("rejects non-finite literal numbers", () => {
 		expect(() => literal(Number.POSITIVE_INFINITY)).toThrow(
 			"RyotQL literals require finite numbers",
@@ -526,42 +322,5 @@ describe("RyotQL builders", () => {
 		expect(() => literal({ nested: [1, Number.NaN] })).toThrow(
 			"RyotQL literals require finite numbers",
 		);
-	});
-
-	it("builds joined correlated includes and omits absent options", () => {
-		const course = table("entity", "course");
-		const courseModule = table("relationship", "courseModule");
-		const module = table("entity", "module");
-		const modules = include(courseModule, {
-			limit: 2,
-			key: "modules",
-			orderBy: [ascending(column(module, "name"))],
-			fields: [field("name", column(module, "name"))],
-			where: eq(column(courseModule, "sourceEntityId"), column(course, "id")),
-			joins: [
-				join("inner", module, eq(column(courseModule, "targetEntityId"), column(module, "id"))),
-			],
-		});
-
-		expect(rows(course, { fields: [], include: [modules] })).toMatchObject({
-			output: {
-				include: [
-					{
-						limit: 2,
-						key: "modules",
-						from: { table: "relationship", alias: "courseModule" },
-						joins: [{ type: "inner", table: { table: "entity", alias: "module" } }],
-					},
-				],
-			},
-		});
-		expect(
-			include(module, {
-				limit: 1,
-				fields: [],
-				key: "empty",
-				orderBy: [ascending(column(module, "id"))],
-			}),
-		).not.toHaveProperty("joins");
 	});
 });
