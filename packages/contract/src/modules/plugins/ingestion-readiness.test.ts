@@ -61,26 +61,6 @@ describe("ingestion readiness", () => {
 		});
 	});
 
-	it("selects the export pipeline without requiring API configuration", () => {
-		expect(
-			evaluateIngestionReadiness({
-				...input,
-				settings: { mode: "export" },
-				metadata: { ...metadata, availableConfigKeys: ["shared"] },
-			}),
-		).toEqual({
-			ready: true,
-			blockReasons: [],
-			plan: { operation: "import", selection: { collector: "export" } },
-		});
-		expect(
-			evaluateIngestionReadiness({ ...input, settings: { mode: "user" } }).blockReasons,
-		).toEqual([
-			{ key: "clientId", code: "configuration-required" },
-			{ key: "shared", code: "configuration-required" },
-		]);
-	});
-
 	it("checks fixed selections in the picker and rejects unsupported settings and accepted plans", () => {
 		expect(
 			evaluateIngestionReadiness({

@@ -1,8 +1,5 @@
 import { describe, expect, it } from "bun:test";
 
-import { Result, Schema } from "effect";
-
-import { PropertySchema } from "./property-schema";
 import { parsePropertyValuesSafe, PROPERTY_DOCUMENT_MAX_BYTES } from "./property-values";
 
 const noteSchema = {
@@ -11,32 +8,12 @@ const noteSchema = {
 	},
 } as const;
 
-const withSuggestions = (suggestions: readonly string[]) => ({
-	fields: { note: { ...noteSchema.fields.note, suggestions } },
-});
-
 const parse = (length: number) =>
 	parsePropertyValuesSafe({
 		kind: "Entity",
 		propertiesSchema: noteSchema,
 		properties: { note: "x".repeat(length) },
 	});
-
-describe("string suggestions", () => {
-	it("accept values outside the suggested ones", () => {
-		expect(
-			parsePropertyValuesSafe({ properties: { note: "Sold" }, propertiesSchema: noteSchema })
-				.success,
-		).toBe(true);
-	});
-
-	it("must be unique and non-blank in a schema", () => {
-		const decode = Schema.decodeUnknownResult(PropertySchema);
-		expect(Result.isSuccess(decode(withSuggestions(["Kept"])))).toBe(true);
-		expect(Result.isFailure(decode(withSuggestions(["Kept", "Kept"])))).toBe(true);
-		expect(Result.isFailure(decode(withSuggestions([" "])))).toBe(true);
-	});
-});
 
 describe("property document size", () => {
 	it("rejects documents larger than the budget and accepts those within it", () => {

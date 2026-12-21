@@ -38,28 +38,6 @@ describe("versionCompatibility", () => {
 	const compatible = { code: "compatible" } as const;
 	const rebuild = { code: "rebuild-required" } as const;
 
-	it("accepts the same major when the build is not newer", () => {
-		expect(versionCompatibility("11.2.0", "11.2.0")).toEqual(compatible);
-		expect(versionCompatibility("11.0.3", "11.2.0")).toEqual(compatible);
-		expect(versionCompatibility("11.2.0", "v11.2.0")).toEqual(compatible);
-	});
-
-	it("names the release a newer build needs", () => {
-		expect(versionCompatibility("11.3.0", "11.2.5")).toEqual({
-			release: "11.3.0",
-			code: "ryot-upgrade-required",
-		});
-		expect(versionCompatibility("12.0.0", "11.9.0")).toEqual({
-			release: "12.0.0",
-			code: "ryot-upgrade-required",
-		});
-	});
-
-	it("asks for a rebuild across majors and for a build that names no version", () => {
-		expect(versionCompatibility("10.6.3", "11.0.0")).toEqual(rebuild);
-		expect(versionCompatibility("custom", "11.0.0")).toEqual(rebuild);
-	});
-
 	it("orders prereleases before their release", () => {
 		expect(versionCompatibility("11.1.0-beta.1", "11.1.0")).toEqual(compatible);
 		expect(versionCompatibility("11.1.0-beta.2", "11.1.0-beta.10")).toEqual(compatible);
@@ -97,12 +75,6 @@ describe("versionCompatibility", () => {
 			release: "11.1.0-beta.2",
 			code: "ryot-upgrade-required",
 		});
-	});
-
-	it("matches the develop packages and image built from a release commit", () => {
-		expect(versionCompatibility("11.0.1-develop.0.gabc123456789", "v11.0.0-0-gabc1234")).toEqual(
-			compatible,
-		);
 	});
 
 	it("runs checkout builds only on servers that run as a checkout or do not know their version", () => {

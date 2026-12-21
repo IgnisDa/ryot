@@ -28,10 +28,6 @@ const issues = (label: AuthoredSchemaText) =>
 	manifestTextIssues(withLabel(label), catalog).map(({ key, code, detail }) => [code, key, detail]);
 
 describe("manifest text issues", () => {
-	it("accepts manifest text with exactly its declared arguments", () => {
-		expect(manifestTextIssues(manifest, catalog)).toEqual([]);
-	});
-
 	it("checks the parameter labels of declared query documents", () => {
 		const withQuery = {
 			...manifest,

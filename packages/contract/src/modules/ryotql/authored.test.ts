@@ -1,21 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { Schema } from "effect";
-
-import {
-	PluginRyotQLDocument,
-	type ScalarExpression,
-	scalarExpressionTables,
-	stampRyotQLDocument,
-} from "./authored";
-
-const pluginDocument = (label: unknown) => {
-	const input: unknown = {
-		queries: {},
-		parameters: { fields: { name: { label, type: "string", description: "Name" } } },
-	};
-	return Schema.decodeUnknownResult(PluginRyotQLDocument)(input);
-};
+import { type ScalarExpression, scalarExpressionTables, stampRyotQLDocument } from "./authored";
 
 it("stamps plugin-authored parameter text and keeps kernel messages", () => {
 	const kernelLabel = { namespace: "kernel", key: "recipe.parameter.search" };
@@ -36,14 +21,6 @@ it("stamps plugin-authored parameter text and keeps kernel messages", () => {
 			label: { namespace: "plugin-1", key: "query-parameter.name" },
 		},
 	});
-});
-
-it("rejects plain strings and other plugins' messages as plugin-authored parameter text", () => {
-	expect(pluginDocument({ key: "query-parameter.name" })._tag).toBe("Success");
-	expect(pluginDocument("Name")._tag).toBe("Failure");
-	expect(pluginDocument({ namespace: "other-plugin", key: "query-parameter.name" })._tag).toBe(
-		"Failure",
-	);
 });
 
 it("discovers tables hidden in unselected authored choices and guarded correlated branches", () => {

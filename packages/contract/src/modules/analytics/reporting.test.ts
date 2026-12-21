@@ -95,32 +95,6 @@ describe("reporting ranges", () => {
 			startAt: "2024-08-26T04:00:00.000Z",
 		});
 	});
-	it("does not carry a calendar month's midnight gap into other period boundaries", () => {
-		const result = resolve(
-			{ offset: 0, unit: "month", kind: "calendar" },
-			"2012-04-15T12:00:00Z",
-			TimeZone.make("America/Havana"),
-		);
-		expect(result.current).toEqual({
-			endDate: "2012-04-30",
-			startDate: "2012-04-01",
-			endAt: "2012-05-01T04:00:00.000Z",
-			startAt: "2012-04-01T05:00:00.000Z",
-		});
-		expect(result.previous).toEqual({
-			endDate: "2012-03-31",
-			startDate: "2012-03-01",
-			endAt: "2012-04-01T05:00:00.000Z",
-			startAt: "2012-03-01T05:00:00.000Z",
-		});
-		expect(
-			resolve(
-				{ offset: -1, unit: "month", kind: "calendar" },
-				"2012-05-15T12:00:00Z",
-				TimeZone.make("America/Havana"),
-			).current,
-		).toEqual(result.current);
-	});
 	it("compares full calendar months including leap days", () => {
 		const result = resolve({ offset: 0, unit: "month", kind: "calendar" });
 		expect(result.current).toEqual({

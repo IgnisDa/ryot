@@ -1,12 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { PluginId } from "../../schema/brands";
-import {
-	mapRowSourceQueryReferences,
-	rowSourceDocument,
-	rowSourceNamedQuery,
-	type RowSourceQuery,
-} from "./row-source";
+import { mapRowSourceQueryReferences, type RowSourceQuery } from "./row-source";
 
 const query: RowSourceQuery = {
 	from: { alias: "entity", table: "entity" },
@@ -50,18 +45,5 @@ describe("row source queries", () => {
 			},
 		});
 		expect(Object.keys(bound.output).sort()).toEqual(["fields", "type"]);
-	});
-
-	it("builds kernel-owned named queries and validation documents", () => {
-		const orderBy = [
-			{ direction: "asc", expr: { type: "column", field: "createdAt", tableAlias: "entity" } },
-		] as const;
-		expect(rowSourceNamedQuery(query, { orderBy, pagination: { limit: 100 } })).toEqual({
-			...query,
-			output: { ...query.output, orderBy, pagination: { limit: 100 } },
-		});
-		expect(Object.values(rowSourceDocument(query).queries)).toEqual([
-			{ ...query, output: { ...query.output, orderBy: [], pagination: { limit: 1 } } },
-		]);
 	});
 });

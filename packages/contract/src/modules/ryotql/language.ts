@@ -823,22 +823,6 @@ export const languageMapper = (input: Partial<LanguageMapping>) => {
 	return { query, querySet, rowsOutput, expression };
 };
 
-export const mapScalarExpression = (
-	value: ScalarExpression,
-	mapping: Partial<LanguageMapping>,
-): ScalarExpression => languageMapper(mapping).expression(value);
-
-export const scalarExpressionTables = (value: ScalarExpression): ReadonlySet<string> => {
-	const tables = new Set<string>();
-	mapScalarExpression(value, {
-		table: (table) => {
-			tables.add(table);
-			return table;
-		},
-	});
-	return tables;
-};
-
 export const mapPluginIdentityReferences = <Selection extends RowSelection>(
 	document: RyotQLDocumentWithSelections<Selection>,
 	transform: (reference: PluginIdentityReference) => PluginIdentityReference,

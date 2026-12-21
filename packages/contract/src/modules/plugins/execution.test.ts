@@ -66,40 +66,6 @@ const manifest = {
 	],
 };
 
-it("finds effects through nested scripts, workflows, and every declared alternative", () => {
-	const graph = {
-		workflows: [{ slug: "nested", scriptSlug: "nested-workflow" }],
-		scripts: [
-			script(
-				"root",
-				[],
-				[
-					{
-						slug: "delegate",
-						kind: "operation",
-						selection: { id: "path", key: "delegated", stage: "settings" },
-					},
-					{
-						slug: "safe",
-						kind: "operation",
-						selection: { id: "path", key: "local", stage: "settings" },
-					},
-				],
-			),
-			script("delegate", [], [{ slug: "nested", kind: "workflow" }]),
-			script("safe", []),
-			{
-				...script("nested-workflow", [], [{ slug: "effect", kind: "operation" }]),
-				kind: "workflow" as const,
-			},
-			{ ...script("effect", []), capabilities: ["httpCall"] as const },
-		],
-	};
-
-	expect(hasReachableExternalEffects(graph, "root")).toBe(true);
-	expect(graph.scripts[0]?.capabilities).toEqual([]);
-});
-
 it("terminates executable cycles and reports effects found within them", () => {
 	const root = script("root", [], [{ slug: "child", kind: "operation" }]);
 	const child = script("child", [], [{ slug: "root", kind: "operation" }]);

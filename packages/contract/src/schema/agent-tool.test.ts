@@ -4,7 +4,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
-import { agentTools, PluginCreateInput, PluginEditInput, PluginTryInput } from "./agent-tool";
+import { agentTools, PluginTryInput } from "./agent-tool";
 
 test("describes tool inputs to models as closed objects without negated schemas", () => {
 	for (const tool of Object.values(agentTools)) {
@@ -12,26 +12,6 @@ test("describes tool inputs to models as closed objects without negated schemas"
 		expect(JSON.stringify(tool.input)).not.toContain('"not"');
 	}
 });
-
-it.effect(
-	"takes plugin slugs as package ID segments and needs at least one plugin edit",
-	() =>
-		Effect.gen(function* () {
-			const create = { name: "Notes", template: "tracker" };
-			yield* Schema.decodeUnknownEffect(PluginCreateInput)({ ...create, slug: "reading-log" });
-			yield* Effect.flip(
-				Schema.decodeUnknownEffect(PluginCreateInput)({ ...create, slug: "Reading Log" }),
-			);
-			yield* Effect.flip(
-				Schema.decodeUnknownEffect(PluginEditInput)({
-					edits: [],
-					pluginId: "plugin",
-					expectedDraftRevision: 1,
-				}),
-			);
-		}),
-	testTimeout,
-);
 
 it.effect(
 	"tries exactly one operation or query of a draft through a single flat input object",

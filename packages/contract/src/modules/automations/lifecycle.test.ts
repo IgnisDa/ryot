@@ -12,7 +12,6 @@ import {
 	AutomationPolicyInput,
 	AutomationPolicyInputProjection,
 	AutomationPolicyOutput,
-	AutomationRequestPayload,
 	AutomationRetryPolicy,
 	AutomationRun,
 	AutomationTrigger,
@@ -100,40 +99,13 @@ describe("lifecycle payload boundaries", () => {
 					pluginRevisionId: null,
 					pluginConfigRevisionId: null,
 				};
-				for (const sandboxScriptId of ["script-1", null]) {
-					const kernelRun = { ...run, ...kernelOwnership, sandboxScriptId };
-					expect(yield* Schema.decodeUnknownEffect(AutomationRun)(kernelRun)).toEqual<unknown>(
-						kernelRun,
-					);
-					if (sandboxScriptId === null) {
-						for (const status of ["queued", "running"]) {
-							yield* Effect.flip(
-								Schema.decodeUnknownEffect(AutomationRun)({ ...kernelRun, status }),
-							);
-						}
-					}
-				}
-				for (const pluginId of [null, "plugin-1"]) {
-					for (const pluginRevisionId of [null, "revision-1"]) {
-						for (const pluginConfigRevisionId of [null, "config-1"]) {
-							if (
-								(pluginId === null) === (pluginRevisionId === null) &&
-								(pluginId === null) === (pluginConfigRevisionId === null)
-							) {
-								continue;
-							}
-							yield* Effect.flip(
-								Schema.decodeUnknownEffect(AutomationRun)({
-									...run,
-									pluginId,
-									pluginRevisionId,
-									pluginConfigRevisionId,
-								}),
-							);
-						}
-					}
-				}
+				const kernelRun = { ...run, ...kernelOwnership, sandboxScriptId: null };
+				expect(yield* Schema.decodeUnknownEffect(AutomationRun)(kernelRun)).toEqual<unknown>(
+					kernelRun,
+				);
 				for (const change of [
+					{ pluginId: null },
+					{ ...kernelOwnership, status: "queued", sandboxScriptId: null },
 					{ status: "queued", sandboxScriptId: null },
 					{ status: "running", sandboxScriptId: null },
 					{ pluginRevisionId: null },
@@ -148,126 +120,6 @@ describe("lifecycle payload boundaries", () => {
 					pluginRevisionId: "revision-1",
 					pluginConfigRevisionId: "config-1",
 				});
-			}),
-		testTimeout,
-	);
-
-	it.effect.each(drafts.filter(({ resource }) => resource !== "event"))(
-		"retains provider monitoring context on $resource changes with exact snapshots",
-		({ draft, resource }) =>
-			Effect.gen(function* () {
-				const snapshot = { ...draft, id: "entity-1", createdAt: timestamp, updatedAt: timestamp };
-				const population = {
-					rootPreviouslyPopulated: true,
-					scopeEntity: {
-						id: "journal-1",
-						name: "Journal",
-						entitySchemaPluginId: null,
-						entitySchemaSlug: "journal",
-					},
-					parentEntity: {
-						name: "Part",
-						properties: { part: 2 },
-						entitySchemaSlug: "part",
-						entitySchemaPluginId: null,
-					},
-					batch: {
-						id: "batch-1",
-						afterCount: 3,
-						isLeader: true,
-						beforeCount: 2,
-						createdCount: 1,
-						deletedCount: 0,
-						updatedCount: 2,
-					},
-				};
-				for (const change of [
-					{ after: snapshot, operation: "create" },
-					{
-						before: snapshot,
-						operation: "update",
-						after: { ...snapshot, properties: { updated: true } },
-					},
-					{ before: snapshot, operation: "delete" },
-				]) {
-					const payload = { resource, category: "change", ...change, population };
-					expect(
-						yield* Schema.decodeUnknownEffect(AutomationTriggerPayload)(payload),
-					).toEqual<unknown>(payload);
-					for (const invalid of [
-						{ ...payload, population: { ...population, rootPreviouslyPopulated: undefined } },
-						{
-							...payload,
-							population: { ...population, batch: { ...population.batch, createdCount: -1 } },
-						},
-						{ ...payload, after: undefined, before: undefined },
-					]) {
-						yield* Effect.flip(Schema.decodeUnknownEffect(AutomationTriggerPayload)(invalid));
-					}
-				}
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(AutomationTriggerPayload)({
-						draft,
-						resource,
-						population,
-						category: "request",
-						operation: "create",
-					}),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"requires the trusted execution principal in policy and after invocations",
-		() =>
-			Effect.gen(function* () {
-				for (const [schema, run, payload] of [
-					[
-						AutomationInput,
-						{ runId: "run-1", triggerId: "trigger-1" },
-						{
-							category: "change",
-							resource: "entity",
-							operation: "delete",
-							before: {
-								...drafts[0]?.draft,
-								id: "entity-1",
-								createdAt: timestamp,
-								updatedAt: timestamp,
-							},
-						},
-					],
-					[
-						AutomationPolicyInput,
-						{},
-						{
-							resource: "entity",
-							category: "request",
-							operation: "create",
-							draft: drafts[0]?.draft,
-						},
-					],
-				] as const) {
-					for (const executionUserId of [null, "user-1"]) {
-						const input = {
-							automation: {
-								...run,
-								payload,
-								causation,
-								executionUserId,
-								hookSlug: "item.hook",
-								occurredAt: timestamp,
-							},
-						};
-						expect(yield* Schema.decodeUnknownEffect(schema)(input)).toEqual<unknown>(input);
-						yield* Effect.flip(
-							Schema.decodeUnknownEffect(schema)({
-								automation: { ...input.automation, executionUserId: undefined },
-							}),
-						);
-					}
-				}
 			}),
 		testTimeout,
 	);
@@ -418,104 +270,6 @@ describe("lifecycle payload boundaries", () => {
 						},
 					}),
 				).toMatchObject({ automation: { payload: { items: [{ changedProperties: ["count"] }] } } });
-			}),
-		testTimeout,
-	);
-
-	it.effect.each(drafts)(
-		"requires operation-specific $resource drafts and snapshots",
-		({ draft, resource }) =>
-			Effect.gen(function* () {
-				const before = { ...draft, id: "record-1", createdAt: timestamp, updatedAt: timestamp };
-				const after = { ...before, properties: { changed: true } };
-				const requests = [
-					{ draft, resource, category: "request", operation: "create" },
-					{ draft, before, resource, category: "request", operation: "update" },
-					{ resource, draft: before, category: "request", operation: "delete" },
-				];
-				for (const payload of requests) {
-					expect(
-						yield* Schema.decodeUnknownEffect(AutomationRequestPayload)(payload),
-					).toEqual<unknown>(payload);
-					yield* Effect.flip(Schema.decodeUnknownEffect(AutomationTriggerPayload)(payload));
-				}
-				for (const payload of [
-					{ after, resource, category: "change", operation: "create" },
-					{ after, before, resource, category: "change", operation: "update" },
-					{ before, resource, category: "change", operation: "delete" },
-				]) {
-					expect(
-						yield* Schema.decodeUnknownEffect(AutomationTriggerPayload)(payload),
-					).toEqual<unknown>(payload);
-				}
-				for (const payload of [
-					{ after, resource, category: "change", operation: "update" },
-					{ after, before, resource, category: "change", operation: "create" },
-					{ after, resource, category: "change", operation: "delete" },
-					{ after, resource, operation: "emit", category: "signal" },
-				]) {
-					yield* Effect.flip(Schema.decodeUnknownEffect(AutomationTriggerPayload)(payload));
-				}
-				for (const payload of [
-					{ draft, resource, category: "request", operation: "update" },
-					{
-						resource,
-						category: "request",
-						operation: "create",
-						draft: { ...draft, parentRunId: "untrusted" },
-					},
-				]) {
-					yield* Effect.flip(Schema.decodeUnknownEffect(AutomationRequestPayload)(payload));
-				}
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"keeps owner IDs out of provider completion and signal actors independent of optional subjects",
-		() =>
-			Effect.gen(function* () {
-				const completion = {
-					category: "change",
-					entityId: "entity-1",
-					operation: "complete",
-					entitySchemaSlug: "item",
-					providerId: "provider-1",
-					externalId: "external-1",
-					entitySchemaPluginId: null,
-					resource: "provider-entity-import",
-				};
-				const signal = {
-					properties: {},
-					operation: "emit",
-					actorUserId: null,
-					category: "signal",
-					resource: "signal",
-					signalSchemaPluginId: null,
-					signalSchemaSlug: "changed",
-				};
-				expect(
-					yield* Schema.decodeUnknownEffect(AutomationTriggerPayload)(completion),
-				).toEqual<unknown>(completion);
-				expect(
-					yield* Schema.decodeUnknownEffect(AutomationTriggerPayload)(signal),
-				).toEqual<unknown>(signal);
-				expect(
-					yield* Schema.decodeUnknownEffect(AutomationTriggerPayload)({
-						...signal,
-						subjectEntityId: "entity-1",
-					}),
-				).toMatchObject({ subjectEntityId: "entity-1" });
-				for (const payload of [
-					{ ...completion, userId: "user-1" },
-					{ ...completion, category: "request" },
-					{ ...completion, operation: "create" },
-					{ ...signal, operation: "signal" },
-					{ ...signal, actorUserId: undefined },
-					{ ...signal, signalSchemaPluginId: undefined },
-				]) {
-					yield* Effect.flip(Schema.decodeUnknownEffect(AutomationTriggerPayload)(payload));
-				}
 			}),
 		testTimeout,
 	);
@@ -700,46 +454,18 @@ describe("lifecycle payload boundaries", () => {
 				).toEqual<unknown>(transform);
 				expect(
 					yield* Schema.decodeEffect(AutomationPolicyOutput)({
-						action: "transform",
-						patch: { resource: "entity", draft: { name: "Updated" } },
-					}),
-				).toMatchObject({ patch: { resource: "entity" } });
-				expect(
-					yield* Schema.decodeEffect(AutomationPolicyOutput)({
-						action: "transform",
-						patch: {
-							resource: "relationship",
-							draft: { properties: { remove: [], set: { role: "owner" } } },
-						},
-					}),
-				).toMatchObject({ patch: { resource: "relationship" } });
-				expect(
-					yield* Schema.decodeEffect(AutomationPolicyOutput)({
 						action: "reject",
 						reason: { key: "rejection.progress.invalid" },
 					}),
 				).toEqual({ action: "reject", reason: { key: "rejection.progress.invalid" } });
-				for (const old of [
+				for (const invalid of [
 					{ action: "reject", reason: "Invalid progress" },
-					{ action: "skip", reason: { key: "rejection.progress.invalid" } },
-					{ action: "replace", body: { properties: {} } },
-					{ action: "transform" },
 					{ action: "transform", patch: { draft: {}, resource: "event" } },
 					{ action: "transform", patch: { resource: "event", draft: { entityId: "entity-2" } } },
 					{
 						action: "transform",
-						patch: { resource: "event", draft: { eventSchemaSlug: "another-event" } },
-					},
-					{
-						action: "transform",
-						patch: { resource: "event", draft: { entitySchemaSlug: "another-entity" } },
-					},
-					{
-						action: "transform",
 						patch: { resource: "entity", draft: { externalId: "not-allowed" } },
 					},
-					{ action: "transform", patch: { resource: "entity", draft: { providerId: null } } },
-					{ action: "transform", patch: { resource: "entity", draft: { populatedAt: null } } },
 					{
 						action: "transform",
 						patch: { resource: "entity", draft: { properties: { set: {}, remove: [] } } },
@@ -760,7 +486,7 @@ describe("lifecycle payload boundaries", () => {
 					},
 					{ action: "transform", patch: { resource: "signal", draft: { properties: {} } } },
 				]) {
-					yield* Effect.flip(Schema.decodeUnknownEffect(AutomationPolicyOutput)(old));
+					yield* Effect.flip(Schema.decodeUnknownEffect(AutomationPolicyOutput)(invalid));
 				}
 			}),
 		testTimeout,

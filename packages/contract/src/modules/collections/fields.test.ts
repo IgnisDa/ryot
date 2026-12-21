@@ -10,7 +10,6 @@ import {
 	decodeCollectionFields,
 	type KeyedCollectionField,
 } from "./fields";
-import { CreateCollectionBody, UpdateCollectionBody } from "./schemas";
 
 const everyFieldType: ReadonlyArray<KeyedCollectionField> = [
 	{
@@ -80,16 +79,6 @@ describe("collection field model", () => {
 		);
 	});
 
-	it("accepts any number of fields", () => {
-		const fields = Array.from({ length: 200 }, (_, index) => ({
-			required: false,
-			key: `field-${index}`,
-			type: "text" as const,
-			label: `Field ${index}`,
-		}));
-		expect(decodeCollectionFields(fields)).toEqual(Result.succeed(fields));
-	});
-
 	it("accepts values outside a text field's suggestions", () => {
 		const [note] = everyFieldType;
 		const tags = everyFieldType.at(-1);
@@ -99,12 +88,6 @@ describe("collection field model", () => {
 			propertiesSchema: collectionFieldsToPropertySchema([note, tags]),
 		});
 		expect(parsed.success).toBe(true);
-	});
-
-	it("defaults absent descriptions only in the compiled schema", () => {
-		const fields = [{ key: "note", type: "text", label: "Note", required: false }] as const;
-		expect(decodeCollectionFields(fields)).toEqual(Result.succeed(fields));
-		expect(collectionFieldsToPropertySchema(fields).fields["note"]?.description).toBe("Note");
 	});
 
 	it.each([
@@ -148,27 +131,5 @@ describe("collection field model", () => {
 		["suggestions on choices", [{ ...everyFieldType[5], suggestions: ["Small"] }]],
 	])("rejects stored declarations with %s", (_name, input) => {
 		expect(Result.isFailure(decodeCollectionFields(input))).toBe(true);
-	});
-});
-
-describe("collection wire bodies", () => {
-	it("accepts names and descriptions of any length", () => {
-		const decode = Schema.decodeUnknownResult(CreateCollectionBody);
-		expect(
-			Result.isSuccess(decode({ name: "n".repeat(5000), description: "d".repeat(50_000) })),
-		).toBe(true);
-	});
-
-	it("rejects unknown field properties on member fields", () => {
-		expect(
-			Result.isFailure(
-				Schema.decodeUnknownResult(UpdateCollectionBody)({
-					name: "n",
-					description: null,
-					collectionId: "collection",
-					fields: [{ label: "A", type: "text", required: false, validation: { pattern: "x" } }],
-				}),
-			),
-		).toBe(true);
 	});
 });

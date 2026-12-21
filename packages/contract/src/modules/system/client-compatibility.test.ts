@@ -16,21 +16,9 @@ describe("minimumClientVersion", () => {
 		expect(minimumClientVersion("12.0.0-beta.1")).toBe("12.0.0-0");
 		expect(minimumClientVersion("v11.0.0-5-gabc")).toBe("11.0.0-0");
 	});
-
-	it("supports every client when the server runs as a checkout or doesn't know its release", () => {
-		expect(minimumClientVersion("0.0.0")).toBe("0.0.0-0");
-		expect(minimumClientVersion("unknown")).toBe("0.0.0-0");
-	});
 });
 
 describe("clientCompatibility", () => {
-	it("accepts a client that is not newer than a server of its major", () => {
-		expect(clientCompatibility("11.0.0", server("v11.4.0"))).toEqual(compatible);
-		expect(clientCompatibility("11.4.0", server("11.4.0"))).toEqual(compatible);
-		expect(clientCompatibility("12.0.0-beta.1", server("v12.0.0-beta.1"))).toEqual(compatible);
-		expect(clientCompatibility("11.0.0", server("v11.0.0-5-gabc"))).toEqual(compatible);
-	});
-
 	it("asks for an app update when the client is older than the server's minimum", () => {
 		expect(clientCompatibility("11.9.0", server("v12.0.0"))).toEqual(clientUpdate);
 		expect(

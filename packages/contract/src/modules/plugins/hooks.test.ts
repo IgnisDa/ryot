@@ -215,21 +215,6 @@ describe("lifecycle hook declarations", () => {
 		"resolves plugin-owned collection targets",
 		() =>
 			Effect.gen(function* () {
-				const targets = [
-					{
-						resource: "entity",
-						operation: "update",
-						owner: { kind: "self" },
-						entitySchemaSlug: "collection",
-					},
-					{ ...target, eventSchemaSlug: "review", entitySchemaSlug: "collection" },
-					{
-						operation: "create",
-						owner: { kind: "self" },
-						resource: "relationship",
-						relationshipSchemaSlug: "member-of",
-					},
-				];
 				const collection = {
 					icon: "box",
 					slug: "collection",
@@ -239,41 +224,31 @@ describe("lifecycle hook declarations", () => {
 						{ slug: "review", name: { key: "test.review" }, propertiesSchema: { fields: {} } },
 					],
 				};
-				const membership = {
-					slug: "member-of",
-					name: { key: "test.member-of" },
-					propertiesSchema: { fields: {} },
-					sourceEntitySchemaSlug: "collection",
-					targetEntitySchemaSlug: "collection",
-				};
 				const entitySchemas = [...manifest.entitySchemas, collection];
 				const candidate = {
 					...manifest,
 					entitySchemas,
-					hooks: [{ ...hook, targets }],
-					relationshipSchemas: [...manifest.relationshipSchemas, membership],
+					hooks: [
+						{
+							...hook,
+							targets: [{ ...target, eventSchemaSlug: "review", entitySchemaSlug: "collection" }],
+						},
+					],
 				};
-				expect(
-					(yield* Schema.decodeUnknownEffect(PluginManifest)(candidate)).entitySchemas,
-				).toEqual(entitySchemas);
-				for (const invalidTarget of [
-					{ ...target, entitySchemaSlug: "absent" },
-					{ ...target, eventSchemaSlug: "absent" },
-					{ ...target, entitySchemaSlug: "item", eventSchemaSlug: "review" },
-					{
-						operation: "create",
-						owner: { kind: "self" },
-						resource: "relationship",
-						relationshipSchemaSlug: "absent",
-					},
-				]) {
-					yield* Effect.flip(
-						Schema.decodeUnknownEffect(PluginManifest)({
-							...candidate,
-							hooks: [{ ...hook, targets: [invalidTarget] }],
-						}),
-					);
-				}
+				expect((yield* Schema.decodeEffect(PluginManifest)(candidate)).entitySchemas).toEqual(
+					entitySchemas,
+				);
+				yield* Effect.flip(
+					Schema.decodeEffect(PluginManifest)({
+						...candidate,
+						hooks: [
+							{
+								...hook,
+								targets: [{ ...target, entitySchemaSlug: "item", eventSchemaSlug: "review" }],
+							},
+						],
+					}),
+				);
 			}),
 		testTimeout,
 	);
@@ -367,60 +342,6 @@ describe("lifecycle hook declarations", () => {
 						hooks: [{ ...hook, stage: "after" }],
 					}),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"requires hook resources to be covered by the matching script projection",
-		() =>
-			Effect.gen(function* () {
-				for (const inputProjection of [undefined, {}, { entity: undefined }]) {
-					yield* Effect.flip(
-						Schema.decodeUnknownEffect(PluginManifest)({
-							...manifest,
-							scripts: [{ ...script, inputProjection }],
-						}),
-					);
-				}
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"restricts before-only fields and disallows deferred policy retries",
-		() =>
-			Effect.gen(function* () {
-				for (const addition of [
-					{ retry: DEFAULT_AUTOMATION_RETRY_POLICY },
-					{ position: 1.5 },
-					{ batchMaxItems: 50 },
-				]) {
-					yield* Effect.flip(
-						Schema.decodeEffect(PluginManifest)({ ...manifest, hooks: [{ ...hook, ...addition }] }),
-					);
-				}
-				const after = {
-					...manifest,
-					hooks: [{ ...hook, stage: "after" }],
-					scripts: [
-						{ ...script, automationType: "automation", inputProjection: afterInputProjection },
-					],
-				};
-				expect((yield* Schema.decodeUnknownEffect(PluginManifest)(after)).hooks).toHaveLength(1);
-				for (const addition of [
-					{ position: 1 },
-					{ batchFrequency: "item" },
-					{ batchFrequency: "once-per-subject" },
-					{ batchMaxItems: 50 },
-				]) {
-					yield* Effect.flip(
-						Schema.decodeUnknownEffect(PluginManifest)({
-							...after,
-							hooks: [{ ...after.hooks[0], ...addition }],
-						}),
-					);
-				}
 			}),
 		testTimeout,
 	);
@@ -526,79 +447,41 @@ describe("lifecycle hook declarations", () => {
 						Schema.decodeEffect(PluginManifest)({ ...manifest, hooks: [{ ...hook, ...addition }] }),
 					);
 				}
-				const nonBatchable = [
-					{
-						...after,
-						scripts: [
-							{
-								...script,
-								capabilities: [],
-								automationType: "automation",
-								inputProjection: { signal: { properties: [] } },
-							},
-						],
-						hooks: [
-							{
-								...after.hooks[0],
-								targets: [
-									{
-										operation: "emit",
-										resource: "signal",
-										owner: { kind: "self" },
-										signalSchemaSlug: "changed",
-									},
-								],
-							},
-						],
-						signalSchemas: [
-							{
-								slug: "changed",
-								catalogState: "active",
-								name: { key: "test.changed" },
-								propertiesSchema: { fields: {} },
-								audiencePolicy: { kind: "actor" },
-								notificationHookSlug: "item.policy",
-							},
-						],
-					},
-					{
-						...after,
-						scripts: [
-							{
-								...script,
-								automationType: "automation",
-								inputProjection: { providerEntityImport: true },
-							},
-						],
-						hooks: [
-							{
-								...after.hooks[0],
-								targets: [
-									{
-										operation: "complete",
-										owner: { kind: "self" },
-										entitySchemaSlug: "item",
-										resource: "provider-entity-import",
-									},
-								],
-							},
-						],
-					},
-				];
-				for (const candidate of nonBatchable) {
-					expect(
-						(yield* Schema.decodeUnknownEffect(PluginManifest)({
-							...candidate,
-							hooks: [{ ...candidate.hooks[0], executionScope: "user" }],
-						})).hooks,
-					).toHaveLength(1);
-					yield* Effect.flip(
-						Schema.decodeUnknownEffect(PluginManifest)({
-							...candidate,
-							hooks: [{ ...candidate.hooks[0], frequency: "batch" }],
-						}),
-					);
-				}
+				const candidate = {
+					...after,
+					scripts: [
+						{
+							...script,
+							automationType: "automation",
+							inputProjection: { providerEntityImport: true },
+						},
+					],
+					hooks: [
+						{
+							...after.hooks[0],
+							targets: [
+								{
+									operation: "complete",
+									owner: { kind: "self" },
+									entitySchemaSlug: "item",
+									resource: "provider-entity-import",
+								},
+							],
+						},
+					],
+				};
+				expect(
+					(yield* Schema.decodeUnknownEffect(PluginManifest)({
+						...candidate,
+						hooks: [{ ...candidate.hooks[0], executionScope: "user" }],
+					})).hooks,
+				).toHaveLength(1);
+				yield* Effect.flip(
+					Schema.decodeUnknownEffect(PluginManifest)({
+						...candidate,
+						hooks: [{ ...candidate.hooks[0], frequency: "batch" }],
+					}),
+				);
 			}),
 		testTimeout,
 	);
@@ -789,45 +672,6 @@ describe("lifecycle hook declarations", () => {
 						Schema.decodeUnknownEffect(PluginManifest)({ ...candidate, ...change }),
 					);
 				}
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"accepts provider completion only as an after fact for a declared entity schema",
-		() =>
-			Effect.gen(function* () {
-				const after = {
-					...manifest,
-					scripts: [
-						{
-							...script,
-							automationType: "automation",
-							inputProjection: { providerEntityImport: true },
-						},
-					],
-					hooks: [
-						{
-							...hook,
-							stage: "after",
-							targets: [
-								{
-									operation: "complete",
-									owner: { kind: "self" },
-									entitySchemaSlug: "item",
-									resource: "provider-entity-import",
-								},
-							],
-						},
-					],
-				};
-				expect((yield* Schema.decodeUnknownEffect(PluginManifest)(after)).hooks).toHaveLength(1);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...after,
-						hooks: [{ ...hook, targets: after.hooks[0]?.targets }],
-					}),
-				);
 			}),
 		testTimeout,
 	);

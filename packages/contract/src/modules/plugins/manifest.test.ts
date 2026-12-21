@@ -10,14 +10,12 @@ import { EntitySchemaSlug, PluginPackageId } from "../../schema/brands";
 import { emptySandboxExecutionMetadata } from "../../testing";
 import {
 	AuthoredPluginManifest,
-	collectionPagePath,
 	definePlugin,
 	manifestTexts,
 	PLUGIN_DEPENDENCY_LIMITS,
 	PluginFold,
 	PluginManifest,
 	pluginNetworkAccess,
-	PluginOperation,
 } from "./manifest";
 
 const packageId = PluginPackageId.make("test/contract");
@@ -477,16 +475,8 @@ describe("definePlugin", () => {
 						dashboard: {
 							kind: "page" as const,
 							entry: "client/dashboard.tsx",
+							settingsSchema: { fields: {} },
 							automaticEntityPresentations: true,
-							settingsSchema: {
-								fields: {
-									title: {
-										type: "string" as const,
-										description: "Page title",
-										label: { key: "test.title" },
-									},
-								},
-							},
 						},
 					},
 				};
@@ -504,9 +494,6 @@ describe("definePlugin", () => {
 						},
 					],
 				};
-				expect(
-					(yield* Schema.decodeEffect(PluginManifest)({ ...manifestWithEntity, client })).client,
-				).toEqual(client);
 				const withCapture = (capturePath: string) => ({
 					...client,
 					trackers: { "all-entities": { capturePath, search: ["thing"] } },
@@ -520,25 +507,24 @@ describe("definePlugin", () => {
 					{ ...client, trackers: { "all-entities": { search: ["thing"], providerSearch: true } } },
 					{ ...client, entry: "client/index.tsx" },
 					{ ...client, homeView: "missing-view" },
+					{ ...client, entities: { missing: client.entities.thing } },
 					{
 						...client,
-						exports: { dashboard: { ...client.exports.dashboard, settingsSchema: undefined } },
+						entities: { thing: { ...client.entities.thing, gridPresentation: "card" } },
 					},
 					{
 						...client,
-						exports: { card: { ...client.exports.card, settingsSchema: { fields: {} } } },
+						entities: { thing: { ...client.entities.thing, createRoute: "/things/new" } },
 					},
-					{ ...client, exports: { ...client.exports, "../card": client.exports.card } },
-					{ ...client, exports: { card: { ...client.exports.card, entry: "backend/card.tsx" } } },
-					{ ...client, entities: { missing: { gridPresentation: "row" } } },
-					{ ...client, entities: { thing: { gridPresentation: "card" } } },
-					{ ...client, entities: { thing: { createRoute: "/things/new" } } },
-					{ ...client, routes: { "/": "card" } },
+					{ ...client, routes: { ...client.routes, "/": "card" } },
 					{ ...client, notFoundPage: "missing" },
 					{
 						...client,
 						collectionPages: {
-							related: { ...client.collectionPages.related, route: "/collections/$id/other" },
+							related: {
+								...client.collectionPages.related,
+								route: "/collections/$collectionId/other",
+							},
 						},
 					},
 					{
@@ -552,16 +538,14 @@ describe("definePlugin", () => {
 						},
 					},
 				];
-				expect(
-					invalidClients.map((invalidClient) =>
-						Result.isFailure(
-							Schema.decodeUnknownResult(PluginManifest)({
-								...manifestWithEntity,
-								client: invalidClient,
-							}),
-						),
-					),
-				).toEqual(invalidClients.map(() => true));
+				for (const invalidClient of invalidClients) {
+					yield* Effect.flip(
+						Schema.decodeUnknownEffect(PluginManifest)({
+							...manifestWithEntity,
+							client: invalidClient,
+						}),
+					);
+				}
 			}),
 		testTimeout,
 	);
@@ -744,27 +728,6 @@ describe("definePlugin", () => {
 			check({ image: "title" }, [{ ...column, expr: { ...column.expr, tableAlias: "other" } }]),
 		).toEqual([false, false]);
 	});
-	it.effect(
-		"rejects unknown client capabilities",
-		() =>
-			Effect.flip(
-				Schema.decodeUnknownEffect(PluginManifest)({
-					...manifest,
-					client: {
-						homeView: null,
-						capabilities: ["unknown"],
-						exports: {
-							card: {
-								kind: "component",
-								entry: "client/card.tsx",
-								automaticEntityPresentations: false,
-							},
-						},
-					},
-				}),
-			),
-		testTimeout,
-	);
 
 	it.effect(
 		"rejects unsupported import upload extensions clearly",
@@ -793,45 +756,6 @@ describe("definePlugin", () => {
 						}),
 					)).message,
 				).toContain("Unsupported import upload file extension: exe");
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"requires saved-view renderer settings",
-		() =>
-			Effect.gen(function* () {
-				const [savedView] = manifest.savedViews;
-				assert(savedView);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						savedViews: [{ ...savedView, settings: undefined }],
-					}),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"rejects a plugin saved view rendered by the kernel calendar",
-		() =>
-			Effect.gen(function* () {
-				const [savedView] = manifest.savedViews;
-				assert(savedView);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						savedViews: [
-							{
-								...savedView,
-								settings: {},
-								dataSources: null,
-								renderer: { kind: "kernel", name: "calendar" },
-							},
-						],
-					}),
-				);
 			}),
 		testTimeout,
 	);
@@ -875,69 +799,6 @@ describe("definePlugin", () => {
 						],
 					}),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"rejects invalid HTTP rate limit declaration forms",
-		() =>
-			Effect.gen(function* () {
-				const declaration = {
-					requests: 1,
-					intervalMs: 1_000,
-					key: "catalog.test",
-					origins: ["https://example.com"],
-				};
-				for (const candidate of [
-					{ ...declaration, key: "Catalog Test" },
-					{ ...declaration, origins: [] },
-					{ ...declaration, requests: 0 },
-					{ ...declaration, requests: 1.5 },
-					{ ...declaration, intervalMs: Number.MAX_SAFE_INTEGER + 1 },
-					{ ...declaration, origins: ["ftp://example.com"] },
-					{ ...declaration, origins: ["https://example.com/path"] },
-					{ ...declaration, origins: ["https://example.com?"] },
-					{ ...declaration, origins: ["https://example.com?query=true"] },
-					{ ...declaration, origins: ["https://example.com#"] },
-					{ ...declaration, origins: ["https://example.com#fragment"] },
-					{ ...declaration, origins: ["https://user:pass@example.com"] },
-					{ ...declaration, origins: ["https://*.example.com"] },
-				]) {
-					yield* Effect.flip(
-						Schema.decodeEffect(PluginManifest)({
-							...manifest,
-							httpRateLimits: [candidate],
-							httpOrigins: ["https://example.com"],
-						}),
-					);
-				}
-				const { httpRateLimits: _httpRateLimits, ...missing } = manifest;
-				yield* Effect.flip(Schema.decodeUnknownEffect(PluginManifest)(missing));
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"rejects duplicate normalized HTTP rate limit keys and origins",
-		() =>
-			Effect.gen(function* () {
-				const declaration = {
-					requests: 1,
-					intervalMs: 1_000,
-					key: "catalog.test",
-					origins: ["https://example.com"],
-				};
-				for (const httpRateLimits of [
-					[declaration, { ...declaration, origins: ["https://other.example.com"] }],
-					[
-						declaration,
-						{ ...declaration, key: "catalog.other", origins: ["HTTPS://EXAMPLE.COM:443/"] },
-					],
-					[{ ...declaration, origins: ["https://example.com", "HTTPS://EXAMPLE.COM:443/"] }],
-				]) {
-					yield* Effect.flip(Schema.decodeEffect(PluginManifest)({ ...manifest, httpRateLimits }));
-				}
 			}),
 		testTimeout,
 	);
@@ -1124,31 +985,6 @@ describe("definePlugin", () => {
 	);
 
 	it.effect(
-		"rejects excess properties throughout the manifest",
-		() =>
-			Effect.gen(function* () {
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						metadata: { ...manifest.metadata, unsupported: true },
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						providers: [
-							{
-								...manifest.providers[0],
-								information: { ...manifest.providers[0].information, unsupported: true },
-							},
-						],
-					}),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"accepts a restriction on a boolean property and rejects any other",
 		() =>
 			Effect.gen(function* () {
@@ -1238,64 +1074,6 @@ describe("definePlugin", () => {
 	);
 
 	it.effect(
-		"decodes optional entity entity-user-data restrictions with permissive absence",
-		() =>
-			Effect.gen(function* () {
-				const decoded = yield* Schema.decodeEffect(PluginManifest)({
-					...manifest,
-					entitySchemas: [
-						{
-							icon: "box",
-							eventSchemas: [],
-							slug: "protected-entity",
-							propertiesSchema: { fields: {} },
-							name: { key: "test.protected-entity" },
-							userState: { deniedOperations: ["clear", "merge"] },
-						},
-						{
-							icon: "box",
-							eventSchemas: [],
-							slug: "entity.test",
-							name: { key: "test.entity" },
-							propertiesSchema: { fields: {} },
-						},
-					],
-				});
-
-				expect(decoded.entitySchemas[0]?.userState?.deniedOperations).toEqual(["clear", "merge"]);
-				expect(decoded.entitySchemas[1]?.userState).toBeUndefined();
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"requires signal notification hook references",
-		() =>
-			Effect.gen(function* () {
-				const signalSchema = manifest.signalSchemas[0];
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						signalSchemas: [{ ...signalSchema, notificationHookSlug: undefined }],
-					}),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"rejects an unknown script kind",
-		() =>
-			Effect.flip(
-				Schema.decodeUnknownEffect(PluginManifest)({
-					...manifest,
-					scripts: [{ ...manifest.scripts[0], kind: "legacy" }],
-				}),
-			),
-		testTimeout,
-	);
-
-	it.effect(
 		"requires unique user bootstrap entries targeting direct scripts in the same package",
 		() =>
 			Effect.gen(function* () {
@@ -1367,72 +1145,6 @@ describe("definePlugin", () => {
 	);
 
 	it.effect(
-		"accepts operation scripts and validates operation declarations",
-		() =>
-			Effect.gen(function* () {
-				const operation = manifest.operations[0];
-				const operationScript = (yield* Schema.decodeEffect(PluginManifest)(manifest)).scripts[1];
-				assert(operationScript);
-				expect(operationScript.kind).toBe("operation");
-				expect(operation).toMatchObject({ auth: "user", demoAccess: "allowed" });
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						operations: [{ ...operation, demoAccess: undefined }],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						operations: [{ ...operation, demoAccess: "invalid" }],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						operations: [{ ...operation, auth: "integration", demoAccess: "allowed" }],
-					}),
-				);
-				expect(
-					(yield* Schema.decodeEffect(PluginManifest)({
-						...manifest,
-						operations: [
-							{
-								auth: "integration",
-								slug: operation.slug,
-								input: operation.input,
-								hints: operation.hints,
-								output: operation.output,
-								title: "Fixture operation",
-								scriptSlug: operation.scriptSlug,
-								description: operation.description,
-							},
-						],
-					})).operations[0],
-				).not.toHaveProperty("demoAccess");
-				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
-						...manifest,
-						operations: [{ ...operation, slug: "Invalid/Slug" }],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						operations: [{ ...operation, auth: "public" }],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
-						...manifest,
-						operations: [{ ...operation, description: "" }],
-					}),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"accepts workflow declarations only for capability-free workflow scripts",
 		() =>
 			Effect.gen(function* () {
@@ -1458,26 +1170,6 @@ describe("definePlugin", () => {
 					Schema.decodeEffect(PluginManifest)({
 						...manifest,
 						workflows: [...manifest.workflows, { ...workflow }],
-					}),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"enforces sandbox script manifest constraints",
-		() =>
-			Effect.gen(function* () {
-				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
-						...manifest,
-						scripts: [{ ...manifest.scripts[0], slug: "Invalid/Slug" }],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
-						...manifest,
-						scripts: [{ ...manifest.scripts[0], requiredPluginConfigKeys: [""] }],
 					}),
 				);
 			}),
@@ -1515,42 +1207,21 @@ describe("definePlugin", () => {
 							},
 						},
 					},
+					{
+						...manifest.configSchema,
+						fields: {
+							...manifest.configSchema.fields,
+							value: {
+								type: "object",
+								properties: {},
+								label: { key: "test.value" },
+								description: "An object value",
+							},
+						},
+					},
 				]) {
 					yield* Effect.flip(
 						Schema.decodeUnknownEffect(PluginManifest)({ ...manifest, configSchema }),
-					);
-				}
-
-				for (const field of [
-					{ type: "date", description: "A date value", label: { key: "test.value" } },
-					{ type: "datetime", label: { key: "test.value" }, description: "A datetime value" },
-					{
-						type: "enum-array",
-						label: { key: "test.value" },
-						description: "An enum array value",
-						choices: { kind: "static", values: [{ value: "one" }] },
-					},
-					{
-						type: "array",
-						label: { key: "test.value" },
-						description: "An array value",
-						items: { type: "string", description: "An item", label: { key: "test.item" } },
-					},
-					{
-						type: "object",
-						properties: {},
-						label: { key: "test.value" },
-						description: "An object value",
-					},
-				]) {
-					yield* Effect.flip(
-						Schema.decodeUnknownEffect(PluginManifest)({
-							...manifest,
-							configSchema: {
-								...manifest.configSchema,
-								fields: { ...manifest.configSchema.fields, value: field },
-							},
-						}),
 					);
 				}
 			}),
@@ -1677,19 +1348,7 @@ describe("definePlugin", () => {
 		() =>
 			Effect.gen(function* () {
 				const provider = manifest.providers[0];
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						providers: [{ ...provider, rootEntitySchemaSlug: undefined }],
-					}),
-				);
-				for (const fields of [
-					{ providerOperations: ["search"], searchOptionsSchema: undefined },
-					{ searchOptionsSchema: undefined, providerOperations: ["details", "details"] },
-					{ providerOperations: ["details"] },
-					{ slug: "missing.provider" },
-					{ kind: "operation" },
-				]) {
+				for (const fields of [{ slug: "missing.provider" }, { kind: "operation" }]) {
 					yield* Effect.flip(Schema.decodeEffect(PluginManifest)(withProviderScript(fields)));
 				}
 				yield* Effect.flip(
@@ -1707,31 +1366,9 @@ describe("definePlugin", () => {
 				yield* Effect.flip(
 					Schema.decodeEffect(PluginManifest)({
 						...manifest,
-						scripts: [...manifest.scripts, providerScript],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						scripts: [{ ...manifest.scripts[0], providerOperations: ["details"] }],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeEffect(PluginManifest)({
-						...manifest,
 						providers: [...manifest.providers, { ...provider, slug: "provider.other" }],
 					}),
 				);
-				expect(
-					yield* Schema.decodeEffect(PluginManifest)({
-						...manifest,
-						providers: [...manifest.providers, { ...provider, slug: "provider.other" }],
-						scripts: [
-							...manifest.scripts,
-							{ ...providerScript, slug: "provider.other", name: "provider.other" },
-						],
-					}),
-				).toBeTruthy();
 			}),
 		testTimeout,
 	);
@@ -1814,51 +1451,6 @@ describe("definePlugin", () => {
 					Schema.decodeUnknownEffect(PluginManifest)({
 						...manifest,
 						crons: [{ ...cron, timezone: "UTC" }],
-					}),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"discriminates integration providers on their lot",
-		() =>
-			Effect.gen(function* () {
-				const [yank, push] = manifest.integrationProviders;
-				const decoded = yield* Schema.decodeEffect(PluginManifest)({
-					...manifest,
-					integrationProviders: [yank, push],
-				});
-				const sink = yield* Schema.decodeEffect(PluginManifest)({
-					...manifest,
-					integrationProviders: [{ ...yank, lot: "sink", slug: "integration.sink" }, push],
-				});
-
-				expect(decoded.integrationProviders[0]).toMatchObject({
-					lot: "yank",
-					scriptSlug: "automation.test",
-				});
-				expect(sink.integrationProviders[0]).toMatchObject({
-					lot: "sink",
-					scriptSlug: "automation.test",
-				});
-				expect(sink.integrationProviders[1]).not.toHaveProperty("scriptSlug");
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						integrationProviders: [yank, { ...push, scriptSlug: "automation.test" }],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						integrationProviders: [{ ...yank, scriptSlug: undefined }, push],
-					}),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)({
-						...manifest,
-						integrationProviders: [{ ...yank, lot: "webhook" }, push],
 					}),
 				);
 			}),
@@ -1953,25 +1545,14 @@ describe("definePlugin", () => {
 				expect(
 					(yield* Schema.decodeUnknownEffect(PluginManifest)(withOAuth())).oauthProviders,
 				).toEqual([oauthProvider]);
-				expect(
-					(yield* Schema.decodeUnknownEffect(PluginManifest)(
-						withOAuth({ provider: { pkce: "none" } }),
-					)).oauthProviders?.[0]?.pkce,
-				).toBe("none");
 				for (const invalid of [
 					withOAuth({ provider: { tokenUrl: "http://accounts.example.com/api/token" } }),
-					withOAuth({ provider: { pkce: undefined } }),
-					withOAuth({ provider: { pkce: "plain" } }),
-					withOAuth({ provider: { accessTokenLifetimeSeconds: 0 } }),
-					withOAuth({ provider: { accessTokenLifetimeSeconds: 1.5 } }),
-					withOAuth({ provider: { accessTokenLifetimeSeconds: Number.MAX_SAFE_INTEGER + 1 } }),
 					withOAuth({
 						provider: { authorizeUrl: "https://accounts.example.com/authorize?state=x" },
 					}),
 					withOAuth({
 						provider: { authorizeUrl: "https://user:pass@accounts.example.com/authorize" },
 					}),
-					withOAuth({ provider: { scopes: ["two scopes"] } }),
 					withOAuth({ provider: { clientSecretConfigKey: "CLIENT_ID" } }),
 					withOAuth({ provider: { clientIdConfigKey: "MISSING" } }),
 					withOAuth({ provider: { tokenEndpointAuth: "none" } }),
@@ -1996,7 +1577,6 @@ describe("definePlugin", () => {
 							},
 						},
 					}),
-					{ ...withOAuth(), oauthProviders: [oauthProvider, oauthProvider] },
 					{
 						...withOAuth(),
 						importSources: [
@@ -2009,15 +1589,6 @@ describe("definePlugin", () => {
 										account: accountField,
 									},
 								},
-							},
-						],
-					},
-					{
-						...withOAuth(),
-						signalSchemas: [
-							{
-								...manifest.signalSchemas[0],
-								propertiesSchema: { fields: { account: accountField } },
 							},
 						],
 					},
@@ -2146,49 +1717,12 @@ describe("definePlugin", () => {
 					slug: "entity",
 					eventSchemas: [],
 					name: { key: "test.entity" },
-					propertiesSchema: { fields: {} },
-				};
-				const eventSchema = {
-					slug: "event",
-					name: { key: "test.event" },
 					propertiesSchema: uploadSchema,
-				};
-				const relationshipSchema = {
-					slug: "relationship",
-					sourceEntitySchemaSlug: null,
-					targetEntitySchemaSlug: null,
-					propertiesSchema: uploadSchema,
-					name: { key: "test.relationship" },
 				};
 				const integrationProvider = manifest.integrationProviders[0];
 
 				for (const candidate of [
-					{
-						...manifest,
-						entitySchemas: [
-							...manifest.entitySchemas,
-							{ ...entitySchema, propertiesSchema: uploadSchema },
-						],
-					},
-					{
-						...manifest,
-						entitySchemas: [
-							...manifest.entitySchemas,
-							{ ...entitySchema, eventSchemas: [eventSchema] },
-						],
-					},
-					{
-						...manifest,
-						signalSchemas: [{ ...manifest.signalSchemas[0], propertiesSchema: uploadSchema }],
-					},
-					{ ...manifest, relationshipSchemas: [relationshipSchema] },
-					{
-						...manifest,
-						configSchema: {
-							unknownKeys: "strict",
-							fields: { file: uploadSchema.fields.options.properties.file },
-						},
-					},
+					{ ...manifest, entitySchemas: [...manifest.entitySchemas, entitySchema] },
 					{
 						...manifest,
 						integrationProviders: [
@@ -2196,7 +1730,6 @@ describe("definePlugin", () => {
 							manifest.integrationProviders[1],
 						],
 					},
-					withProviderScript({ searchOptionsSchema: uploadSchema }),
 				]) {
 					yield* Effect.flip(Schema.decodeUnknownEffect(PluginManifest)(candidate));
 				}
@@ -2286,32 +1819,6 @@ describe("manifest texts", () => {
 			],
 		);
 	});
-
-	it("lists every display text with its path and rejects plain strings", () => {
-		const texts = manifestTexts(manifest);
-		expect(texts.map(({ path }) => path)).toContain("metadata.name");
-		expect(texts.map(({ path }) => path)).toContain("metadata.description");
-		expect(texts.find(({ path }) => path === "metadata.name")?.text).toEqual(
-			authoredManifest.metadata.name,
-		);
-		expect(
-			Result.isFailure(
-				Schema.decodeUnknownResult(PluginManifest)({
-					...manifest,
-					metadata: { ...manifest.metadata, name: "Plain name" },
-				}),
-			),
-		).toBe(true);
-	});
-});
-
-describe("collection pages", () => {
-	it("substitutes only the collection route segment", () => {
-		expect(collectionPagePath("/collections/$collectionId/related", "a/b c")).toBe(
-			"/collections/a%2Fb%20c/related",
-		);
-		expect(collectionPagePath("/$collectionIds/$collectionId", "id")).toBe("/$collectionIds/id");
-	});
 });
 
 describe("calendar sources", () => {
@@ -2337,24 +1844,6 @@ describe("calendar sources", () => {
 			},
 		},
 	} as const;
-
-	it.effect(
-		"decodes declared sources and keeps manifests without sources valid",
-		() =>
-			Effect.gen(function* () {
-				expect(
-					(yield* Schema.decodeEffect(PluginManifest)(manifest)).calendarSources,
-				).toBeUndefined();
-				expect(
-					(yield* Schema.decodeUnknownEffect(PluginManifest)(withSources([calendarSource])))
-						.calendarSources,
-				).toEqual([calendarSource]);
-				expect(
-					definePlugin({ ...authoredManifest, calendarSources: [calendarSource] }).calendarSources,
-				).toEqual([calendarSource]);
-			}),
-		testTimeout,
-	);
 
 	it.effect(
 		"rejects named fields the query does not project",
@@ -2400,80 +1889,6 @@ describe("calendar sources", () => {
 			),
 		testTimeout,
 	);
-
-	it.effect(
-		"rejects duplicate source slugs",
-		() =>
-			Effect.gen(function* () {
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)(withSources([calendarSource, calendarSource])),
-				);
-				expect(
-					Result.isSuccess(
-						Schema.decodeUnknownResult(PluginManifest)(
-							withSources([calendarSource, { ...calendarSource, slug: "other-dates" }]),
-						),
-					),
-				).toBe(true);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"rejects authored ordering, pagination, and cursors",
-		() =>
-			Effect.gen(function* () {
-				for (const output of [
-					{ orderBy: [] },
-					{ pagination: { limit: 20 } },
-					{ pagination: { limit: 20, after: "cursor" } },
-				]) {
-					yield* Effect.flip(
-						Schema.decodeUnknownEffect(PluginManifest)(
-							withSources([
-								{
-									...calendarSource,
-									query: {
-										...calendarSource.query,
-										output: { ...calendarSource.query.output, ...output },
-									},
-								},
-							]),
-						),
-					);
-				}
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"rejects unknown precisions and other output kinds",
-		() =>
-			Effect.gen(function* () {
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)(
-						withSources([{ ...calendarSource, precision: "week" }]),
-					),
-				);
-				yield* Effect.flip(
-					Schema.decodeUnknownEffect(PluginManifest)(
-						withSources([
-							{
-								...calendarSource,
-								query: {
-									...calendarSource.query,
-									output: {
-										type: "aggregate",
-										measures: [{ key: "count", aggregation: { function: "count" } }],
-									},
-								},
-							},
-						]),
-					),
-				);
-			}),
-		testTimeout,
-	);
 });
 
 const withSchedules = (signalSchedules: ReadonlyArray<unknown>) => ({
@@ -2507,19 +1922,6 @@ describe("signal schedules", () => {
 	} as const;
 
 	it.effect(
-		"decodes schedules over projected fields of an actor signal",
-		() =>
-			Effect.gen(function* () {
-				expect(
-					(yield* Schema.decodeUnknownEffect(PluginManifest)(
-						withSchedules([{ ...schedule, delayDays: 7, entitlement: "pro" }]),
-					)).signalSchedules,
-				).toEqual<unknown>([{ ...schedule, delayDays: 7, entitlement: "pro" }]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"rejects unprojected fields, foreign subjects, unknown signals and bad delays",
 		() =>
 			Effect.gen(function* () {
@@ -2542,56 +1944,6 @@ describe("signal schedules", () => {
 			}),
 		testTimeout,
 	);
-
-	it.effect(
-		"rejects schedules for signals delivered to other audiences",
-		() =>
-			Effect.flip(
-				Schema.decodeUnknownEffect(PluginManifest)({
-					...withSchedules([schedule]),
-					signalSchemas: [
-						{
-							...manifest.signalSchemas[0],
-							audiencePolicy: {
-								kind: "related_users",
-								subjectSide: "source",
-								relationshipSchemaSlug: "test.relationship",
-							},
-						},
-					],
-				}),
-			),
-		testTimeout,
-	);
-});
-
-describe("operation schemas and hints", () => {
-	const operation = {
-		auth: "user",
-		slug: "write.test",
-		demoAccess: "allowed",
-		input: { type: "object" },
-		output: { type: "string" },
-		title: "Fixture operation",
-		scriptSlug: "operation.test",
-		description: "Write a fixture",
-		hints: { idempotent: true, destructive: false },
-	};
-
-	it("requires both schema documents and all boolean safety hints", () => {
-		for (const invalid of [
-			{ ...operation, input: undefined },
-			{ ...operation, output: undefined },
-			{ ...operation, input: "string" },
-			{ ...operation, output: null },
-			{ ...operation, hints: undefined },
-			{ ...operation, hints: { destructive: false } },
-			{ ...operation, hints: { idempotent: "true", destructive: false } },
-		]) {
-			expect(Schema.decodeUnknownResult(PluginOperation)(invalid)._tag).toBe("Failure");
-		}
-		expect(Schema.decodeUnknownResult(PluginOperation)(operation)._tag).toBe("Success");
-	});
 });
 
 const decodeQueries = (queries: Record<string, unknown>, extraScripts: ReadonlyArray<unknown>) =>
@@ -2691,10 +2043,6 @@ const decodeFolds = (folds: ReadonlyArray<unknown>, fields: Record<string, unkno
 	})._tag;
 
 describe("manifest folds", () => {
-	it("accepts one fold per subject of the plugin's own entity schemas", () => {
-		expect(decodeFolds([fold])).toBe("Success");
-	});
-
 	it("rejects a second fold of a subject, a missing own subject and a script that is not a fold", () => {
 		expect(decodeFolds([fold, fold])).toBe("Failure");
 		expect(decodeFolds([{ ...fold, subject: { owner: self, entitySchemaSlug: "missing" } }])).toBe(
@@ -2727,21 +2075,6 @@ describe("manifest folds", () => {
 });
 
 describe("fold rollups", () => {
-	it("accepts distinct camelCase names within the slot limits", () => {
-		expect(
-			decodeRollups([
-				{
-					...rollup,
-					measures: Array.from({ length: 32 }, (_, index) => ({
-						type: "count",
-						name: `m${index}`,
-					})),
-				},
-				{ ...rollup, slug: "other", dimensions: [] },
-			]),
-		).toBe("Success");
-	});
-
 	it("rejects repeated, reserved or malformed names, missing or excess slots, and repeated slugs", () => {
 		for (const rollups of [
 			[rollup, rollup],

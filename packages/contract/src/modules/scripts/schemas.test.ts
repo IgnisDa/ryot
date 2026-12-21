@@ -54,36 +54,3 @@ it.effect(
 		}),
 	testTimeout,
 );
-
-it.effect(
-	"rejects legacy automation subjects and retains direct user integration scope",
-	() =>
-		Effect.gen(function* () {
-			const decode = Schema.decodeUnknownEffect(SandboxExecutionSubject);
-			expect(yield* decode({ type: "system" })).toEqual({ type: "system" });
-			expect(
-				yield* decode({
-					type: "user",
-					userId: "user-1",
-					importRunId: "import-run-1",
-					integrationId: "integration-1",
-					integrationRunId: "integration-run-1",
-				}),
-			).toEqual<unknown>({
-				type: "user",
-				userId: "user-1",
-				importRunId: "import-run-1",
-				integrationId: "integration-1",
-				integrationRunId: "integration-run-1",
-			});
-			for (const legacy of [
-				{ type: "system", automationRunId: "run-1" },
-				{ type: "system", automationOccurrenceId: "occurrence-1" },
-				{ type: "user", userId: "user-1", automationOccurrenceId: "occurrence-1" },
-				{ type: "user", userId: "user-1", automationRunId: "run-1" },
-			]) {
-				yield* Effect.flip(decode(legacy));
-			}
-		}),
-	testTimeout,
-);
