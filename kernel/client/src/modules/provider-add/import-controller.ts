@@ -25,14 +25,14 @@ const PROVIDER_IMPORT_BACKLOG_FULL_MESSAGE = kernelMessage(
 
 export const PROVIDER_IMPORT_TIMEOUT_MESSAGE = kernelMessage("client.provider-add.import.timeout");
 
-export type ProviderEntityImportState = ReadonlyMap<string, ProviderEntityImportEntry>;
-
 export type ProviderEntityImportEntry =
 	| { readonly status: "idle" }
 	| { readonly status: "queued" }
 	| { readonly status: "importing" }
 	| { readonly message: Message; readonly status: "failed" }
 	| { readonly status: "imported"; readonly entityId: EntityId };
+
+type ProviderEntityImportState = ReadonlyMap<string, ProviderEntityImportEntry>;
 
 const failedEntry = (message: Message) => ({ message, status: "failed" }) as const;
 

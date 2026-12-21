@@ -49,15 +49,11 @@ import {
 	createProviderEntityImportState,
 	type ProviderEntityImportEntry,
 	providerEntityImportEntry,
-	type ProviderEntityImportState,
 	setProviderEntityImportEntry,
 } from "#/modules/provider-add/import-controller";
 import { selectPreferredProvider } from "#/modules/provider-add/preferred-provider";
 import { ProviderSearchResultRow } from "#/modules/provider-add/result-row";
-import {
-	buildSearchPayload,
-	type ProviderSearchResultItem,
-} from "#/modules/provider-add/search-controller";
+import { buildSearchPayload } from "#/modules/provider-add/search-controller";
 import { describeSearchFailure, transportFailure } from "#/modules/provider-add/search-failure";
 import type { ProviderAddLoadError, ProviderSearchSummary } from "#/modules/provider-add/service";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
@@ -80,71 +76,78 @@ const nonEmptySearchOptions = (
 
 export type ProviderEntityLinks = ReadonlyMap<string, EntityId>;
 
+export type LoadMaterialized = (
+	input: ProviderExternalIds,
+) => Effect.Effect<ReadonlySet<string>, ProviderAddLoadError>;
+
 export type ProviderSummariesState =
 	| { readonly status: "failed" }
 	| { readonly status: "loading" }
 	| { readonly status: "ready"; readonly providers: readonly ProviderSearchSummary[] };
 
-export type ImportProviderEntity = (input: {
+export type ProviderPickerProps = {
+	readonly onClose: () => void;
+	readonly initialQuery?: string | undefined;
+	readonly providers: ProviderSummariesState;
+	readonly importEntity: ImportProviderEntity;
+	readonly selectedProviderId: undefined | SandboxProviderId;
+	readonly onSelectProvider: (providerId: SandboxProviderId) => void;
+	readonly search: (
+		payload: SearchProviderEntitiesBody,
+	) => Effect.Effect<SearchProviderEntitiesResponse, ProviderAddLoadError>;
+};
+
+type ProviderExternalIds = {
+	readonly providerId: SandboxProviderId;
+	readonly externalIds: readonly [string, ...string[]];
+};
+
+type LibrarySearchScope = {
+	readonly relationshipSlug: string;
+	readonly librarySchemaSlug: string;
+	readonly entitySchemaSlug: EntitySchemaSlug;
+};
+
+type LibrarySearchResults = {
+	readonly entryEvent: null | ProviderLibraryEntryEvent;
+	readonly loadEntityLinks: (
+		input: LibrarySearchScope & ProviderExternalIds,
+	) => Effect.Effect<ProviderEntityLinks, ProviderAddLoadError>;
+};
+
+type ImportProviderEntity = (input: {
 	readonly externalId: string;
 	readonly providerId: SandboxProviderId;
 	readonly entryEventSchemaSlug?: string | undefined;
 	readonly onProgress: (entry: ProviderEntityImportEntry) => void;
 }) => Effect.Effect<ProviderEntityImportEntry, ProviderAddLoadError>;
 
-type ProviderEntityLinksInput = {
-	readonly relationshipSlug: string;
-	readonly librarySchemaSlug: string;
-	readonly providerId: SandboxProviderId;
-	readonly entitySchemaSlug: EntitySchemaSlug;
-	readonly externalIds: readonly [string, ...string[]];
-};
+type ProviderSearchSessionProps = ProviderSearchPanelProps &
+	ReturnType<typeof useProviderEntityImports> & {
+		readonly query: string;
+		readonly provider: ProviderSearchSummary;
+		readonly onQueryChange: (query: string) => void;
+		readonly savedOptions: Map<SandboxProviderId, SchemaFormValues>;
+	};
 
-type ProviderSearchSessionProps = ProviderSearchPanelProps & {
-	readonly query: string;
-	readonly provider: ProviderSearchSummary;
-	readonly onQueryChange: (query: string) => void;
-	readonly importState: ProviderEntityImportState;
-	readonly savedOptions: Map<SandboxProviderId, SchemaFormValues>;
-	readonly importItem: (
-		providerId: SandboxProviderId,
-		externalId: string,
-		entryEventSchemaSlug?: string,
-	) => void;
-};
-
-type ProviderSearchPanelProps = {
-	readonly onClose: () => void;
-	readonly relationshipSlug: string;
-	readonly librarySchemaSlug: string;
-	readonly uploadFile: SchemaFileUpload;
-	readonly uploadAsset: SchemaAssetUpload;
-	readonly renderAsset: SchemaAssetRenderer;
-	readonly providers: ProviderSummariesState;
-	readonly initialQuery?: string | undefined;
-	readonly entitySchemaSlug: EntitySchemaSlug;
-	readonly importEntity: ImportProviderEntity;
-	readonly onImported: (entityId: EntityId) => void;
-	readonly entryEvent: null | ProviderLibraryEntryEvent;
-	readonly selectedProviderId: undefined | SandboxProviderId;
-	readonly onCreateCustom?: undefined | ((query: string) => void);
-	readonly onSelectProvider: (providerId: SandboxProviderId) => void;
-	readonly searchOptionsQuery: RyotQuery<SandboxProviderId, SearchProviderOptionsResponse, Error>;
-	readonly loadEntityLinks: (
-		input: ProviderEntityLinksInput,
-	) => Effect.Effect<ProviderEntityLinks, ProviderAddLoadError>;
-	readonly search: (
-		payload: SearchProviderEntitiesBody,
-	) => Effect.Effect<SearchProviderEntitiesResponse, ProviderAddLoadError>;
-	readonly destination?:
-		| undefined
-		| {
-				readonly name: Text;
-				readonly icon: string;
-				readonly onBack: (query: string) => void;
-				readonly onChange: undefined | ((query: string) => void);
-		  };
-};
+type ProviderSearchPanelProps = ProviderPickerProps &
+	LibrarySearchScope &
+	LibrarySearchResults & {
+		readonly uploadFile: SchemaFileUpload;
+		readonly uploadAsset: SchemaAssetUpload;
+		readonly renderAsset: SchemaAssetRenderer;
+		readonly onImported: (entityId: EntityId) => void;
+		readonly onCreateCustom?: undefined | ((query: string) => void);
+		readonly searchOptionsQuery: RyotQuery<SandboxProviderId, SearchProviderOptionsResponse, Error>;
+		readonly destination?:
+			| undefined
+			| {
+					readonly name: Text;
+					readonly icon: string;
+					readonly onBack: (query: string) => void;
+					readonly onChange: undefined | ((query: string) => void);
+			  };
+	};
 
 export function LoadingStatus(props: { readonly label: string; readonly className?: string }) {
 	return (
@@ -158,24 +161,32 @@ export function LoadingStatus(props: { readonly label: string; readonly classNam
 	);
 }
 
-export function PanelFailure(props: {
-	readonly error?: unknown;
-	readonly onRetry?: () => void;
-	readonly providerName?: string;
-}) {
-	const t = useT();
-	const formatters = useFormatters();
-	const copy =
-		props.providerName === undefined
-			? transportFailure(t)
-			: describeSearchFailure(t, formatters, props.error, props.providerName);
-	return (
-		<LoadErrorState
-			title={copy.title}
-			detail={copy.detail}
-			onRetry={copy.retryable ? props.onRetry : undefined}
-		/>
-	);
+export function useProviderSearch(
+	search: ProviderPickerProps["search"],
+	input: undefined | ProviderSearchInput,
+) {
+	return usePagination<SearchProviderEntitiesResponse, number>({
+		initialPageParam: 1,
+		enabled: input !== undefined,
+		identity: JSON.stringify(input),
+		getNextPageParam: (page) => page.details?.nextPage ?? null,
+		load: (page) =>
+			input === undefined ? Effect.interrupt : search(buildSearchPayload({ ...input, page })),
+	});
+}
+
+export function useSearchDebounce(query: string | undefined, onDebounced: () => void) {
+	const timer = useRef<undefined | ReturnType<typeof setTimeout>>(undefined);
+	const submit = useEffectEvent(onDebounced);
+	useEffect(() => {
+		if (query === undefined) {
+			return undefined;
+		}
+		const scheduled = setTimeout(submit, SEARCH_DEBOUNCE_MS);
+		timer.current = scheduled;
+		return () => clearTimeout(scheduled);
+	}, [query]);
+	return () => clearTimeout(timer.current);
 }
 
 export function ProviderChips(props: {
@@ -229,43 +240,6 @@ export function ProviderSearchPanel(props: ProviderSearchPanelProps) {
 		return <ProviderSearchLayout {...session} />;
 	}
 	return <ProviderSearchSession key={selected.providerId} {...session} provider={selected} />;
-}
-
-export function useExternalIdLookup<A>(input: {
-	readonly key: string;
-	readonly fallback: A;
-	readonly externalIds: readonly string[];
-	readonly load: (externalIds: readonly [string, ...string[]]) => Effect.Effect<A, unknown>;
-}) {
-	const [loaded, setLoaded] = useState<{ readonly value: A; readonly key: string }>();
-	const load = useEffectEvent((key: string, isActive: () => boolean) => {
-		if (input.externalIds.length === 0) {
-			return;
-		}
-		void Effect.runPromise(
-			input.load([input.externalIds[0], ...input.externalIds.slice(1)]).pipe(
-				Effect.orElseSucceed(() => input.fallback),
-				Effect.tap((value) =>
-					Effect.sync(() => {
-						if (isActive()) {
-							setLoaded({ key, value });
-						}
-					}),
-				),
-			),
-		);
-	});
-	useEffect(() => {
-		let active = true;
-		load(input.key, () => active);
-		return () => {
-			active = false;
-		};
-	}, [input.key]);
-	if (input.externalIds.length === 0) {
-		return input.fallback;
-	}
-	return loaded?.key === input.key ? loaded.value : undefined;
 }
 
 export function useProviderEntityImports(input: {
@@ -368,6 +342,122 @@ export function PickerSearchBar(props: {
 	);
 }
 
+export function ProviderSearchResults(
+	props: ReturnType<typeof useProviderEntityImports> &
+		(
+			| { readonly loadMaterialized: LoadMaterialized }
+			| (LibrarySearchResults & { readonly library: LibrarySearchScope })
+		) & {
+			readonly query: string;
+			readonly provider: ProviderSearchSummary;
+			readonly pagination: ReturnType<typeof useProviderSearch>;
+		},
+) {
+	const t = useT();
+	const { query, pagination } = props;
+	const { providerId } = props.provider;
+	const providerName = t(props.provider.providerName);
+	const library = "library" in props ? props.library : undefined;
+	const items = paginationItems(
+		pagination.pages,
+		(page) => page.items,
+		(item) => item.externalId,
+	);
+	const externalIds = items.map((item) => item.externalId);
+	const resolved = useExternalIdLookup<undefined | ReadonlySet<string> | ProviderEntityLinks>({
+		externalIds,
+		key: JSON.stringify([providerId, library, externalIds]),
+		fallback: library === undefined ? new Set<string>() : undefined,
+		load: (ids) =>
+			"loadMaterialized" in props
+				? props.loadMaterialized({ providerId, externalIds: ids })
+				: props.loadEntityLinks({ ...props.library, providerId, externalIds: ids }),
+	});
+	if (pagination.pages.length === 0 || (library === undefined && resolved === undefined)) {
+		return pagination.isError ? (
+			<PanelFailure
+				error={pagination.error}
+				onRetry={pagination.retry}
+				providerName={providerName}
+			/>
+		) : (
+			<LoadingStatus
+				label={t(kernelMessage("client.provider-add.search.searching"))}
+				className={library === undefined ? "py-4" : "min-h-32 items-center"}
+			/>
+		);
+	}
+	const links = resolved && "get" in resolved ? resolved : undefined;
+	const visible =
+		library === undefined ? items.filter((item) => !resolved?.has(item.externalId)) : items;
+	const entryEvent = links !== undefined && "entryEvent" in props ? props.entryEvent : undefined;
+	const error = pagination.errorOperation;
+	const retry = library !== undefined && error !== null;
+	return (
+		<div className={library === undefined ? "contents" : "grid gap-3"}>
+			{visible.length === 0 ? (
+				<StatusLine
+					text={t(
+						library === undefined
+							? kernelMessage("client.provider-add.no-other-results", { query })
+							: kernelMessage("client.provider-add.results.none", { query }),
+					)}
+				/>
+			) : (
+				<div className="grid gap-1">
+					{visible.map((item) => (
+						<ProviderSearchResultRow
+							item={item}
+							key={item.externalId}
+							entryEventLabel={entryEvent?.label}
+							linkedEntityId={links?.get(item.externalId)}
+							entry={providerEntityImportEntry(props.importState, providerId, item.externalId)}
+							onAdd={(withEntryEvent) =>
+								props.importItem(
+									providerId,
+									item.externalId,
+									withEntryEvent ? entryEvent?.eventSchemaSlug : undefined,
+								)
+							}
+						/>
+					))}
+				</div>
+			)}
+			{pagination.isRefreshing ? (
+				<LoadingStatus label={t(kernelMessage("client.provider-add.refreshing"))} />
+			) : null}
+			{error !== null ? (
+				<div className={retry ? "grid justify-items-center gap-2" : undefined}>
+					<StatusMessage tone="error" className={retry ? "text-center text-body" : "text-body"}>
+						{t(
+							error === "append"
+								? kernelMessage("client.provider-add.results.more-failed")
+								: kernelMessage("client.provider-add.results.refresh-failed"),
+						)}
+					</StatusMessage>
+					{retry ? (
+						<Button
+							onClick={pagination.retry}
+							aria-label={t(kernelMessage("client.provider-add.results.retry-label"))}
+						>
+							{t(kernelMessage("common.action.try-again"))}
+						</Button>
+					) : null}
+				</div>
+			) : null}
+			{!retry && pagination.hasNextPage ? (
+				<LoadMoreButton
+					onClick={pagination.loadMore}
+					disabled={pagination.isFetching}
+					isFetchingNextPage={pagination.isFetchingNextPage}
+					label={t(kernelMessage("client.provider-add.results.load-more"))}
+					loadingLabel={t(kernelMessage("client.provider-add.results.loading-more"))}
+				/>
+			) : null}
+		</div>
+	);
+}
+
 function StatusLine(props: { readonly text: string }) {
 	return <p className="text-body text-text-muted">{props.text}</p>;
 }
@@ -377,6 +467,26 @@ function ProviderSearchSession(props: ProviderSearchSessionProps) {
 		<ProviderSearchForm {...props} />
 	) : (
 		<ProviderSearchOptions {...props} />
+	);
+}
+
+function PanelFailure(props: {
+	readonly error?: unknown;
+	readonly onRetry?: () => void;
+	readonly providerName?: string;
+}) {
+	const t = useT();
+	const formatters = useFormatters();
+	const copy =
+		props.providerName === undefined
+			? transportFailure(t)
+			: describeSearchFailure(t, formatters, props.error, props.providerName);
+	return (
+		<LoadErrorState
+			title={copy.title}
+			detail={copy.detail}
+			onRetry={copy.retryable ? props.onRetry : undefined}
+		/>
 	);
 }
 
@@ -404,6 +514,43 @@ function SourceSelect(props: {
 			}))}
 		/>
 	);
+}
+
+function useExternalIdLookup<A>(input: {
+	readonly key: string;
+	readonly fallback: A;
+	readonly externalIds: readonly string[];
+	readonly load: (externalIds: readonly [string, ...string[]]) => Effect.Effect<A, unknown>;
+}) {
+	const [loaded, setLoaded] = useState<{ readonly value: A; readonly key: string }>();
+	const load = useEffectEvent((key: string, isActive: () => boolean) => {
+		if (input.externalIds.length === 0) {
+			return;
+		}
+		void Effect.runPromise(
+			input.load([input.externalIds[0], ...input.externalIds.slice(1)]).pipe(
+				Effect.orElseSucceed(() => input.fallback),
+				Effect.tap((value) =>
+					Effect.sync(() => {
+						if (isActive()) {
+							setLoaded({ key, value });
+						}
+					}),
+				),
+			),
+		);
+	});
+	useEffect(() => {
+		let active = true;
+		load(input.key, () => active);
+		return () => {
+			active = false;
+		};
+	}, [input.key]);
+	if (input.externalIds.length === 0) {
+		return input.fallback;
+	}
+	return loaded?.key === input.key ? loaded.value : undefined;
 }
 
 function ProviderSearchOptions(props: ProviderSearchSessionProps) {
@@ -438,140 +585,6 @@ function ProviderSearchOptions(props: ProviderSearchSessionProps) {
 	return <ProviderSearchForm {...props} optionsSchema={options.data.schema ?? undefined} />;
 }
 
-function ProviderSearchResultList(props: {
-	readonly relationshipSlug: string;
-	readonly librarySchemaSlug: string;
-	readonly providerId: SandboxProviderId;
-	readonly entitySchemaSlug: EntitySchemaSlug;
-	readonly importState: ProviderEntityImportState;
-	readonly items: readonly ProviderSearchResultItem[];
-	readonly entryEvent: null | ProviderLibraryEntryEvent;
-	readonly loadEntityLinks: ProviderSearchPanelProps["loadEntityLinks"];
-	readonly onAdd: (externalId: string, entryEventSchemaSlug?: string) => void;
-}) {
-	const externalIds = props.items.map((item) => item.externalId);
-	const links = useExternalIdLookup<undefined | ProviderEntityLinks>({
-		externalIds,
-		fallback: undefined,
-		key: JSON.stringify([
-			externalIds,
-			props.entitySchemaSlug,
-			props.librarySchemaSlug,
-			props.providerId,
-			props.relationshipSlug,
-		]),
-		load: (ids) =>
-			props.loadEntityLinks({
-				externalIds: ids,
-				providerId: props.providerId,
-				entitySchemaSlug: props.entitySchemaSlug,
-				relationshipSlug: props.relationshipSlug,
-				librarySchemaSlug: props.librarySchemaSlug,
-			}),
-	});
-
-	return (
-		<div className="grid gap-1">
-			{props.items.map((item) => (
-				<ProviderSearchResultRow
-					item={item}
-					key={item.externalId}
-					linkedEntityId={links?.get(item.externalId)}
-					entryEventLabel={links === undefined ? undefined : props.entryEvent?.label}
-					entry={providerEntityImportEntry(props.importState, props.providerId, item.externalId)}
-					onAdd={(withEntryEvent) =>
-						props.onAdd(
-							item.externalId,
-							withEntryEvent ? props.entryEvent?.eventSchemaSlug : undefined,
-						)
-					}
-				/>
-			))}
-		</div>
-	);
-}
-
-function ProviderSearchResults(props: {
-	readonly query: string;
-	readonly hasMore: boolean;
-	readonly onRetry: () => void;
-	readonly isFetching: boolean;
-	readonly isRefreshing: boolean;
-	readonly onLoadMore: () => void;
-	readonly relationshipSlug: string;
-	readonly librarySchemaSlug: string;
-	readonly isFetchingNextPage: boolean;
-	readonly providerId: SandboxProviderId;
-	readonly entitySchemaSlug: EntitySchemaSlug;
-	readonly importState: ProviderEntityImportState;
-	readonly items: readonly ProviderSearchResultItem[];
-	readonly entryEvent: null | ProviderLibraryEntryEvent;
-	readonly errorOperation: null | "append" | "initial" | "refresh";
-	readonly loadEntityLinks: ProviderSearchPanelProps["loadEntityLinks"];
-	readonly onAdd: (externalId: string, entryEventSchemaSlug?: string) => void;
-}) {
-	const t = useT();
-	const renderPaginationAction = () => {
-		if (props.errorOperation !== null) {
-			const message = t(
-				props.errorOperation === "append"
-					? kernelMessage("client.provider-add.results.more-failed")
-					: kernelMessage("client.provider-add.results.refresh-failed"),
-			);
-			return (
-				<div className="grid justify-items-center gap-2">
-					<StatusMessage tone="error" className="text-center text-body">
-						{message}
-					</StatusMessage>
-					<Button
-						onClick={props.onRetry}
-						aria-label={t(kernelMessage("client.provider-add.results.retry-label"))}
-					>
-						{t(kernelMessage("common.action.try-again"))}
-					</Button>
-				</div>
-			);
-		}
-		if (!props.hasMore) {
-			return null;
-		}
-		return (
-			<LoadMoreButton
-				onClick={props.onLoadMore}
-				disabled={props.isFetching}
-				isFetchingNextPage={props.isFetchingNextPage}
-				label={t(kernelMessage("client.provider-add.results.load-more"))}
-				loadingLabel={t(kernelMessage("client.provider-add.results.loading-more"))}
-			/>
-		);
-	};
-
-	return (
-		<div className="grid gap-3">
-			{props.items.length === 0 ? (
-				<StatusLine
-					text={t(kernelMessage("client.provider-add.results.none", { query: props.query }))}
-				/>
-			) : (
-				<ProviderSearchResultList
-					onAdd={props.onAdd}
-					items={props.items}
-					entryEvent={props.entryEvent}
-					providerId={props.providerId}
-					importState={props.importState}
-					loadEntityLinks={props.loadEntityLinks}
-					entitySchemaSlug={props.entitySchemaSlug}
-					relationshipSlug={props.relationshipSlug}
-					librarySchemaSlug={props.librarySchemaSlug}
-				/>
-			)}
-			{props.isRefreshing ? (
-				<LoadingStatus label={t(kernelMessage("client.provider-add.refreshing"))} />
-			) : null}
-			{renderPaginationAction()}
-		</div>
-	);
-}
 function ProviderSearchLayout(
 	props: ProviderSearchPanelProps & {
 		readonly query: string;
@@ -584,30 +597,13 @@ function ProviderSearchLayout(
 	},
 ) {
 	const t = useT();
-	const timer = useRef<undefined | ReturnType<typeof setTimeout>>(undefined);
-	const submit = useEffectEvent(() => props.onEnter?.());
 	const searchKey =
 		props.onEnter === undefined ||
 		props.query.trim() === "" ||
 		props.submittedQuery === props.query.trim()
 			? undefined
 			: props.query;
-	useEffect(() => {
-		if (searchKey === undefined) {
-			return undefined;
-		}
-		const scheduled = setTimeout(() => {
-			timer.current = undefined;
-			submit();
-		}, SEARCH_DEBOUNCE_MS);
-		timer.current = scheduled;
-		return () => {
-			clearTimeout(scheduled);
-			if (timer.current === scheduled) {
-				timer.current = undefined;
-			}
-		};
-	}, [searchKey]);
+	const cancelSearch = useSearchDebounce(searchKey, () => props.onEnter?.());
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			<div className="grid gap-3 p-4 pb-3">
@@ -630,10 +626,7 @@ function ProviderSearchLayout(
 					onChange={props.onQueryChange}
 					label={t(kernelMessage("client.provider-add.search.providers"))}
 					onEnter={() => {
-						if (timer.current !== undefined) {
-							clearTimeout(timer.current);
-							timer.current = undefined;
-						}
+						cancelSearch();
 						props.onEnter?.();
 					}}
 				/>
@@ -747,74 +740,7 @@ function ProviderSearchForm(
 			),
 		);
 	};
-	const pagination = usePagination<SearchProviderEntitiesResponse, number>({
-		initialPageParam: 1,
-		enabled: submitted !== undefined,
-		identity: JSON.stringify(submitted),
-		getNextPageParam: (page) => page.details?.nextPage ?? null,
-		load: (page) =>
-			submitted === undefined
-				? Effect.interrupt
-				: props.search(buildSearchPayload({ ...submitted, page })),
-	});
-	const resultItems = paginationItems(
-		pagination.pages,
-		(page) => page.items,
-		(item) => item.externalId,
-	);
-
-	const renderSearchState = () => {
-		if (submitted === undefined) {
-			return (
-				<EmptyState
-					className="py-16"
-					icon={<AppIcon size="lg" name="search" />}
-					description={t(kernelMessage("client.provider-add.search.hint"))}
-					title={t(kernelMessage("client.provider-add.search.title", { provider: providerName }))}
-				/>
-			);
-		}
-		if (pagination.pages.length === 0) {
-			if (pagination.isError) {
-				return (
-					<PanelFailure
-						error={pagination.error}
-						onRetry={pagination.retry}
-						providerName={providerName}
-					/>
-				);
-			}
-			return (
-				<LoadingStatus
-					className="min-h-32 items-center"
-					label={t(kernelMessage("client.provider-add.search.searching"))}
-				/>
-			);
-		}
-		return (
-			<ProviderSearchResults
-				items={resultItems}
-				query={submitted.query}
-				onRetry={pagination.retry}
-				entryEvent={props.entryEvent}
-				importState={props.importState}
-				hasMore={pagination.hasNextPage}
-				providerId={submitted.providerId}
-				isFetching={pagination.isFetching}
-				onLoadMore={pagination.fetchNextPage}
-				isRefreshing={pagination.isRefreshing}
-				loadEntityLinks={props.loadEntityLinks}
-				entitySchemaSlug={props.entitySchemaSlug}
-				relationshipSlug={props.relationshipSlug}
-				errorOperation={pagination.errorOperation}
-				librarySchemaSlug={props.librarySchemaSlug}
-				isFetchingNextPage={pagination.isFetchingNextPage}
-				onAdd={(externalId, entryEventSchemaSlug) =>
-					props.importItem(submitted.providerId, externalId, entryEventSchemaSlug)
-				}
-			/>
-		);
-	};
+	const pagination = useProviderSearch(props.search, submitted);
 
 	return (
 		<optionsForm.Subscribe selector={(state) => state.values.fields}>
@@ -899,7 +825,27 @@ function ProviderSearchForm(
 							)
 						}
 					>
-						{renderSearchState()}
+						{submitted === undefined ? (
+							<EmptyState
+								className="py-16"
+								icon={<AppIcon size="lg" name="search" />}
+								description={t(kernelMessage("client.provider-add.search.hint"))}
+								title={t(
+									kernelMessage("client.provider-add.search.title", { provider: providerName }),
+								)}
+							/>
+						) : (
+							<ProviderSearchResults
+								{...props}
+								pagination={pagination}
+								query={submitted.query}
+								library={{
+									entitySchemaSlug: props.entitySchemaSlug,
+									relationshipSlug: props.relationshipSlug,
+									librarySchemaSlug: props.librarySchemaSlug,
+								}}
+							/>
+						)}
 					</ProviderSearchLayout>
 				);
 			}}

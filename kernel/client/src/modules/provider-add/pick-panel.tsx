@@ -1,8 +1,4 @@
-import type {
-	SearchProviderEntitiesBody,
-	SearchProviderEntitiesResponse,
-} from "@ryot-io/contract/modules/entity-providers/schemas";
-import type { EntityId, SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
@@ -11,46 +7,31 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { EntityPickerEntitiesPage } from "@ryot-io/ryotql-recipes/entity-picker";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import type { Effect } from "effect";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { providerEntityImportEntry } from "#/modules/provider-add/import-controller";
 import {
-	type ImportProviderEntity,
 	LoadingStatus,
-	PanelFailure,
+	type LoadMaterialized,
 	PickerSearchBar,
 	ProviderChips,
-	type ProviderSummariesState,
-	SEARCH_DEBOUNCE_MS,
-	useExternalIdLookup,
+	type ProviderPickerProps,
+	ProviderSearchResults,
 	useProviderEntityImports,
+	useProviderSearch,
+	useSearchDebounce,
 } from "#/modules/provider-add/panel";
 import { selectPreferredProvider } from "#/modules/provider-add/preferred-provider";
-import { ProviderSearchResultRow } from "#/modules/provider-add/result-row";
-import { buildSearchPayload } from "#/modules/provider-add/search-controller";
 import type { ProviderAddLoadError, ProviderSearchSummary } from "#/modules/provider-add/service";
 import { SheetFooter } from "#/modules/ui/sheet-modal";
 
-type EntityPickPanelProps = {
-	readonly onClose: () => void;
-	readonly initialQuery?: string | undefined;
-	readonly providers: ProviderSummariesState;
-	readonly importEntity: ImportProviderEntity;
+type EntityPickPanelProps = ProviderPickerProps & {
+	readonly loadMaterialized: LoadMaterialized;
 	readonly onSelect: (entityId: EntityId) => void;
 	readonly onCreate?: undefined | ((query: string) => void);
-	readonly selectedProviderId: undefined | SandboxProviderId;
-	readonly onSelectProvider: (providerId: SandboxProviderId) => void;
-	readonly search: (
-		payload: SearchProviderEntitiesBody,
-	) => Effect.Effect<SearchProviderEntitiesResponse, ProviderAddLoadError>;
 	readonly loadEntities: (input: {
 		readonly query: string;
 		readonly after: string | undefined;
 	}) => Effect.Effect<EntityPickerEntitiesPage, ProviderAddLoadError>;
-	readonly loadMaterialized: (input: {
-		readonly providerId: SandboxProviderId;
-		readonly externalIds: readonly [string, ...string[]];
-	}) => Effect.Effect<ReadonlySet<string>, ProviderAddLoadError>;
 };
 
 export function EntityPickPanel(props: EntityPickPanelProps) {
@@ -58,7 +39,8 @@ export function EntityPickPanel(props: EntityPickPanelProps) {
 	const available = props.providers.status === "ready" ? props.providers.providers : [];
 	const selected = selectPreferredProvider(available, props.selectedProviderId ?? null);
 	const [query, setQuery] = useState(props.initialQuery ?? "");
-	const debouncedQuery = useDebouncedQuery(query);
+	const [debouncedQuery, setDebouncedQuery] = useState(query);
+	useSearchDebounce(query === debouncedQuery ? undefined : query, () => setDebouncedQuery(query));
 	const trimmed = query.trim();
 
 	return (
@@ -86,7 +68,7 @@ export function EntityPickPanel(props: EntityPickPanelProps) {
 					loadEntities={props.loadEntities}
 				/>
 				{selected === undefined || debouncedQuery.trim() === "" ? null : (
-					<ProviderResults
+					<PickerProviderResults
 						provider={selected}
 						search={props.search}
 						query={debouncedQuery}
@@ -113,13 +95,29 @@ export function EntityPickPanel(props: EntityPickPanelProps) {
 	);
 }
 
-function useDebouncedQuery(query: string) {
-	const [debounced, setDebounced] = useState(query);
-	useEffect(() => {
-		const timer = setTimeout(() => setDebounced(query), SEARCH_DEBOUNCE_MS);
-		return () => clearTimeout(timer);
-	}, [query]);
-	return debounced;
+function PickerProviderResults(
+	props: { readonly query: string; readonly provider: ProviderSearchSummary } & Pick<
+		EntityPickPanelProps,
+		"search" | "onSelect" | "importEntity" | "loadMaterialized"
+	>,
+) {
+	const t = useT();
+	const providerName = t(props.provider.providerName);
+	const pagination = useProviderSearch(props.search, {
+		query: props.query,
+		providerId: props.provider.providerId,
+	});
+	const imports = useProviderEntityImports({
+		showImported: false,
+		onImported: props.onSelect,
+		importEntity: props.importEntity,
+	});
+	return (
+		<section className="grid gap-2" aria-label={providerName}>
+			<h3 className="text-body font-semibold text-text">{providerName}</h3>
+			<ProviderSearchResults {...props} {...imports} pagination={pagination} />
+		</section>
+	);
 }
 
 function ExistingEntities(props: {
@@ -192,100 +190,6 @@ function ExistingEntities(props: {
 					isFetchingNextPage={pagination.isFetchingNextPage}
 					label={t(kernelMessage("client.provider-add.existing.load-more"))}
 					loadingLabel={t(kernelMessage("client.provider-add.existing.loading-more"))}
-				/>
-			) : null}
-		</section>
-	);
-}
-
-function ProviderResults(props: {
-	readonly query: string;
-	readonly provider: ProviderSearchSummary;
-	readonly onSelect: (entityId: EntityId) => void;
-	readonly search: EntityPickPanelProps["search"];
-	readonly importEntity: EntityPickPanelProps["importEntity"];
-	readonly loadMaterialized: EntityPickPanelProps["loadMaterialized"];
-}) {
-	const t = useT();
-	const providerName = t(props.provider.providerName);
-	const providerId = props.provider.providerId;
-	const pagination = usePagination<SearchProviderEntitiesResponse, number>({
-		initialPageParam: 1,
-		identity: JSON.stringify([props.query, providerId]),
-		getNextPageParam: (page) => page.details?.nextPage ?? null,
-		load: (page) => props.search(buildSearchPayload({ page, providerId, query: props.query })),
-	});
-	const items = paginationItems(
-		pagination.pages,
-		(page) => page.items,
-		(item) => item.externalId,
-	);
-	const externalIds = items.map((item) => item.externalId);
-	const materializedIds = useExternalIdLookup<ReadonlySet<string>>({
-		externalIds,
-		fallback: new Set(),
-		key: JSON.stringify([providerId, externalIds]),
-		load: (ids) => props.loadMaterialized({ providerId, externalIds: ids }),
-	});
-	const { importItem, importState } = useProviderEntityImports({
-		showImported: false,
-		onImported: props.onSelect,
-		importEntity: props.importEntity,
-	});
-
-	const heading = <h3 className="text-body font-semibold text-text">{providerName}</h3>;
-	if (pagination.pages.length === 0 || materializedIds === undefined) {
-		return (
-			<section className="grid gap-2" aria-label={providerName}>
-				{heading}
-				{pagination.isError ? (
-					<PanelFailure
-						error={pagination.error}
-						onRetry={pagination.retry}
-						providerName={providerName}
-					/>
-				) : (
-					<LoadingStatus
-						className="py-4"
-						label={t(kernelMessage("client.provider-add.search.searching"))}
-					/>
-				)}
-			</section>
-		);
-	}
-	const visible = items.filter((item) => !materializedIds.has(item.externalId));
-	return (
-		<section className="grid gap-2" aria-label={providerName}>
-			{heading}
-			{visible.length === 0 ? (
-				<p className="text-body text-text-muted">
-					{t(kernelMessage("client.provider-add.no-other-results", { query: props.query }))}
-				</p>
-			) : (
-				<div className="grid gap-1">
-					{visible.map((item) => (
-						<ProviderSearchResultRow
-							item={item}
-							key={item.externalId}
-							linkedEntityId={undefined}
-							onAdd={() => importItem(providerId, item.externalId)}
-							entry={providerEntityImportEntry(importState, providerId, item.externalId)}
-						/>
-					))}
-				</div>
-			)}
-			{pagination.errorOperation === "append" ? (
-				<StatusMessage tone="error" className="text-body">
-					{t(kernelMessage("client.provider-add.results.more-failed"))}
-				</StatusMessage>
-			) : null}
-			{pagination.hasNextPage ? (
-				<LoadMoreButton
-					disabled={pagination.isFetching}
-					onClick={pagination.fetchNextPage}
-					isFetchingNextPage={pagination.isFetchingNextPage}
-					label={t(kernelMessage("client.provider-add.results.load-more"))}
-					loadingLabel={t(kernelMessage("client.provider-add.results.loading-more"))}
 				/>
 			) : null}
 		</section>

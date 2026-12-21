@@ -65,13 +65,14 @@ const renderPanel = ({
 
 describe("entity pick panel", () => {
 	it.live(
-		"hides provider results that are already materialized",
+		"searches after typing and hides provider results that are already materialized",
 		() =>
 			Effect.gen(function* () {
 				const lookups: unknown[] = [];
 				const searches: SearchProviderEntitiesBody[] = [];
 				renderPanel({
 					selected: [],
+					initialQuery: " ",
 					search: (payload) => {
 						searches.push(payload);
 						return Effect.succeed(searchResponse);
@@ -82,6 +83,9 @@ describe("entity pick panel", () => {
 					},
 				});
 
+				fireEvent.change(screen.getByRole("textbox", { name: "Search" }), {
+					target: { value: "tea" },
+				});
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Add Teacup" }));
 
 				expect(screen.queryByText("Teapot")).toBeNull();
