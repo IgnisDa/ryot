@@ -45,8 +45,9 @@ from `apps/server`. When `SERVER_ASSISTANT_MODEL` and `SERVER_ASSISTANT_BASE_URL
 loads them from `.env`), the script configures them, with the optional `SERVER_ASSISTANT_API_KEY` and
 `SERVER_ASSISTANT_API`, as the account's own provider; otherwise the account's resolved provider is used. `RYOT_EVAL_ONLY` takes
 comma-separated task names. Each task starts a conversation, approves every write, and checks the
-turn status, the tools and capabilities used and, for plugin tasks, whether the plugin is built or
-active. Plugin names carry the run's tag, because a package ID stays taken once it exists. The script
+turn status, the tools used, the capabilities it reached (a recorded write, or a read inside a
+successful `execute`) and, for plugin tasks, whether the plugin is built or active. Ryo's guidance
+activates a plugin once its build is tried, so only the task that asks to wait expects a built draft. Plugin names carry the run's tag, because a package ID stays taken once it exists. The script
 prints a summary table and writes a JSON report with each answer to `tmp/`. Both include each task's
 input and output tokens, summed from the conversation's recorded provider requests, and the share of
 input tokens read from the provider's cache.

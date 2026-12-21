@@ -105,28 +105,28 @@ const evalTasks = (tag: string): readonly EvalTask[] => {
 				"Call the capability kernel:does.not.exist with an empty input and report what happens.",
 		},
 		{
-			plugin: "built",
+			plugin: "active",
 			name: "plugin-create",
 			tools: ["plugin_create"],
 			prompt: `Build a plugin named '${habits}' that tracks my daily habits.`,
 		},
 		{
-			plugin: "built",
+			plugin: "active",
 			name: "plugin-edit",
 			tools: ["plugin_edit"],
 			prompt: `Change the '${habits}' plugin so each habit also records how many minutes it took.`,
 		},
 		{
-			plugin: "active",
-			name: "plugin-activate",
-			tools: ["plugin_activate"],
-			prompt: `Activate the '${habits}' plugin.`,
-		},
-		{
 			plugin: "built",
 			name: "plugin-screen",
 			tools: ["plugin_create"],
-			prompt: `Build a plugin named '${stats}' with a screen that shows a table of how many entities I have of each type.`,
+			prompt: `Build a plugin named '${stats}' with a screen that shows a table of how many entities I have of each type. Don't activate it yet.`,
+		},
+		{
+			plugin: "active",
+			name: "plugin-activate",
+			tools: ["plugin_activate"],
+			prompt: `Activate the '${stats}' plugin.`,
 		},
 		{
 			name: "plugin-drafts",
@@ -300,11 +300,18 @@ const program = Effect.gen(function* () {
 			calls.flatMap(({ call: item }) => (item.kind === "tool" ? [item.tool] : [])),
 		);
 		const succeeded = new Set(
-			calls.flatMap(({ result, call: item }) =>
-				item.kind === "capability" && result !== null && !failedResult(result)
-					? [item.capability.id]
-					: [],
-			),
+			calls.flatMap(({ result, call: item }) => {
+				if (result === null || failedResult(result)) {
+					return [];
+				}
+				if (item.kind === "capability") {
+					return [item.capability.id];
+				}
+				const code = isObjectRecord(item.arguments) ? item.arguments["code"] : undefined;
+				return item.tool === "execute" && typeof code === "string"
+					? (task.capabilities ?? []).filter((id) => code.includes(id))
+					: [];
+			}),
 		);
 		const misses = [
 			...(turn?.status === "completed" ? [] : [`turn ${turn?.status ?? "missing"}`]),
