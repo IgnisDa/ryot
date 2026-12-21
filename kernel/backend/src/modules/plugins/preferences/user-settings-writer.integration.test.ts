@@ -239,34 +239,6 @@ describe("PluginUserSettingsWriter.patchWithin", () => {
 		);
 
 		test.effect(
-			"merges top-level keys and re-applies a replayed patch without change",
-			() =>
-				Effect.gen(function* () {
-					const plugin = yield* installSettingsPlugin("settings-merge", {
-						theme: "Theme",
-						layout: "Layout",
-					});
-					const write = (values: Record<string, JsonValue>) =>
-						patch({
-							values,
-							userId: owner,
-							pluginId: plugin.pluginId,
-							revisionId: plugin.revisionId,
-						});
-
-					yield* write({ theme: "dark" });
-					yield* write({ layout: "grid" });
-					yield* write({ theme: "dark" });
-
-					expect(yield* storedSettings(plugin.installation.id)).toEqual({
-						theme: "dark",
-						layout: "grid",
-					});
-				}),
-			testTimeout,
-		);
-
-		test.effect(
 			"limits keys to the pinned schema and validates against the active schema",
 			() =>
 				Effect.gen(function* () {

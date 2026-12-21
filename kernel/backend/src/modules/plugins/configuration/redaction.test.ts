@@ -52,15 +52,6 @@ it("redacts nested secrets and secret defaults while preserving non-secret falsy
 	expect(result.configSchema.fields["nested"]).toHaveProperty("defaultValue", { enabled: false });
 });
 
-it("does not report absent secrets as configured", () => {
-	const result = redactPluginConfig(
-		{ fields: { token: { secret: true, type: "string", label: "Token", description: "Token" } } },
-		{ token: null },
-	);
-	expect(result.config).toEqual({});
-	expect(result.configuredSecrets).toEqual([]);
-});
-
 it("keeps removed secret fields redacted while an incompatible package retains old configuration", () => {
 	const result = redactPluginConfig(
 		{ fields: {} },

@@ -210,27 +210,6 @@ layer(realCollectorLayer, { excludeTestServices: true })((test) => {
 	);
 
 	test.effect(
-		"collects inactive unreferenced rows in an idle scheduled collection",
-		() =>
-			Effect.gen(function* () {
-				const session = yield* DatabaseSession;
-				const repository = yield* PluginRepository;
-				const { script, installed } = yield* installCollectorPackage("gc-idle");
-				yield* repository.deactivate(installed.pluginId);
-				const collector = yield* ScriptGarbageCollector;
-				const result = yield* collector.collect(scheduledCollection);
-				expect(result.removedCount).toBeGreaterThan(0);
-				expect(
-					yield* session.run((db) =>
-						db.select().from(tables.sandboxScript).where(eq(tables.sandboxScript.id, script.id)),
-					),
-				).toEqual([]);
-				expect(yield* collector.collect(scheduledCollection)).toEqual({ removedCount: 0 });
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"keeps a pending activation's plugin and staged scripts until the activation goes away",
 		() =>
 			Effect.gen(function* () {

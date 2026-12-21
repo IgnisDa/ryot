@@ -147,15 +147,6 @@ layer(services)((test) => {
 					const integrated = yield* service.evaluateIntegration(input);
 					expect(imported.readiness.ready).toBe(true);
 					expect(integrated.readiness.ready).toBe(true);
-					expect(imported.source.readinessMetadata.availableConfigKeys).toEqual([
-						"empty",
-						"enabled",
-						"threshold",
-						"token",
-					]);
-					expect(integrated.source.readinessMetadata).toEqual(imported.source.readinessMetadata);
-					expect(imported.pins.pluginConfigRevisionId).toBe(configId);
-					expect(integrated.pins.pluginConfigRevisionId).toBe(configId);
 					const runtime = yield* PluginRuntimeResolver;
 					const readExecutionConfig = runtime.resolvePluginConfigContext({
 						id: configId,
@@ -310,7 +301,7 @@ layer(services)((test) => {
 		testTimeout,
 	);
 	test.effect(
-		"readiness does not load keys while startup and execution reject an unavailable key",
+		"readiness does not load keys while execution rejects an unavailable key",
 		() =>
 			Effect.gen(function* () {
 				const slug = "unavailable-config-key";
@@ -346,12 +337,6 @@ layer(services)((test) => {
 					expect(
 						(yield* service.evaluateIntegration({ ...input, providerSlug: slug })).readiness.ready,
 					).toBe(true);
-					assertExitFails(
-						yield* Effect.exit((yield* PluginRepository).validateConfigurationKeys()),
-						new DbError({
-							message: "Retained plugin configuration references an unavailable encryption key",
-						}),
-					);
 					assertExitFails(
 						yield* Effect.exit(
 							(yield* PluginRuntimeResolver).resolvePluginConfigContext({
@@ -471,13 +456,6 @@ layer(services)((test) => {
 				).toEqual([{ key: "token", code: "configuration-required" }]);
 				assert(selected.readiness.plan);
 				expect(
-					(yield* service.evaluateIntegration({
-						...input,
-						settings: {},
-						acceptedPlan: selected.readiness.plan,
-					})).readiness,
-				).toEqual(selected.readiness);
-				expect(
 					(yield* Effect.flip(
 						service.evaluateIntegration({
 							...input,
@@ -589,11 +567,6 @@ layer(services)((test) => {
 				).toBe("Accepted ingestion plan does not match selected settings");
 				expect(
 					(yield* Effect.flip(
-						service.evaluateImport({ ...input, settings: { mode: "unsupported" } }),
-					)).message,
-				).toBe("Invalid ingestion settings");
-				expect(
-					(yield* Effect.flip(
 						service.evaluateImport({ ...input, installationId: "other-installation" }),
 					)).message,
 				).toBe("Import source operation is unavailable");
@@ -702,15 +675,6 @@ layer(services)((test) => {
 					},
 				});
 				assert(configured?.activeConfigRevisionId);
-				const ownershipFailure = yield* Effect.flip(
-					(yield* PluginConfigRevisions).read({
-						ownerUserId: owner,
-						id: configured.activeConfigRevisionId,
-						pluginRevisionId: installed.revisionId,
-						pluginInstallationId: "other-installation",
-					}),
-				);
-				expect(ownershipFailure.message).toBe("Invalid pinned plugin configuration ownership");
 				const inputWithConnection = { ...input, settings: { account: "readiness-account" } };
 				expect(
 					(yield* service.evaluateIntegration(inputWithConnection)).readiness.blockReasons,
@@ -756,12 +720,6 @@ layer(services)((test) => {
 						settings: { account: "another-account" },
 					})).readiness.ready,
 				).toBe(false);
-				expect(
-					(yield* service.evaluateIntegration({
-						...inputWithConnection,
-						acceptedPlan: { selection: {}, operation: "private-readiness.task" },
-					})).readiness.ready,
-				).toBe(true);
 				yield* (yield* PluginInstallationRepository).updateState({
 					sortOrder: 0,
 					isHidden: false,

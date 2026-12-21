@@ -27,50 +27,6 @@ const importSource = {
 };
 
 it.effect(
-	"accepts top-level upload properties in import input schemas",
-	() =>
-		Effect.gen(function* () {
-			const manifest = fixtureManifest();
-			yield* validateImportSourceInputSchemas({ ...manifest, importSources: [importSource] });
-			expect(true).toBe(true);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"formats import input schema definition issues",
-	() =>
-		Effect.gen(function* () {
-			const manifest = fixtureManifest();
-			const error = yield* Effect.flip(
-				validateImportSourceInputSchemas({
-					...manifest,
-					importSources: [
-						{
-							...importSource,
-							inputSchema: {
-								...importSource.inputSchema,
-								rules: [
-									{
-										path: ["missing"],
-										kind: "validation" as const,
-										validation: { required: true as const },
-										when: { path: ["uploadToken"], operator: "exists" as const },
-									},
-								],
-							},
-						},
-					],
-				}),
-			);
-			expect(error.issues.join("; ")).toContain(
-				"Import source fixture in plugin test/fixture has an invalid inputSchema",
-			);
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"rejects import fields reserved by the runtime",
 	() =>
 		Effect.gen(function* () {

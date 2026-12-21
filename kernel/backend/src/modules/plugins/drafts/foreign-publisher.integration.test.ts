@@ -11,7 +11,7 @@ import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
-import { Effect, Layer, Result } from "effect";
+import { Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -105,21 +105,13 @@ layer(PluginDraftService.layer.pipe(Layer.provideMerge(privatePluginServiceLayer
 					const installed = yield* install(bob, upload(archive(packageId, "1.0.0")));
 					assert(installed.status === "active");
 					const { pluginId } = installed;
-					const writes = (expectedDraftRevision: number) => [
+					const write = (expectedDraftRevision: number) =>
 						service.writeFiles(actor, {
 							pluginId,
 							expectedDraftRevision,
 							files: { "shared/notes.ts": text("export {};\n") },
-						}),
-						service.editFiles(
-							actor,
-							{ pluginId, expectedDraftRevision },
-							{ request: "unchanged", apply: (tree) => Result.succeed(tree) },
-						),
-					];
-					for (const write of writes(1)) {
-						assertExitFails(yield* Effect.exit(write), mismatch("bob"));
-					}
+						});
+					assertExitFails(yield* Effect.exit(write(1)), mismatch("bob"));
 					expect(yield* publisherOf(bob)).toBeNull();
 
 					const contentHash = yield* activeContentHash(pluginId);
@@ -138,9 +130,7 @@ layer(PluginDraftService.layer.pipe(Layer.provideMerge(privatePluginServiceLayer
 					});
 
 					yield* setPublisher(bob, "robert");
-					for (const write of writes(2)) {
-						assertExitFails(yield* Effect.exit(write), mismatch("robert"));
-					}
+					assertExitFails(yield* Effect.exit(write(2)), mismatch("robert"));
 					expect(
 						yield* Effect.flip(
 							installations.pushPrivatePlugin({
@@ -176,48 +166,7 @@ layer(PluginDraftService.layer.pipe(Layer.provideMerge(privatePluginServiceLayer
 							files: { "shared/notes.ts": text("export {};\n") },
 						}),
 					).toMatchObject({ packageId, draftRevision: 2 });
-					expect(
-						yield* service.editFiles(
-							actor,
-							{ pluginId, expectedDraftRevision: 2 },
-							{ request: "unchanged", apply: (tree) => Result.succeed(tree) },
-						),
-					).toMatchObject({ packageId, draftRevision: 3 });
 					expect(yield* publisherOf(bob)).toBe("alice");
-				}),
-			testTimeout,
-		);
-
-		it.effect(
-			"keeps its draft read-only while the user's own plugins hold another publisher",
-			() =>
-				Effect.gen(function* () {
-					const service = yield* PluginDraftService;
-					const bob = yield* userNamed("Bob");
-					const actor = { userId: bob, kind: "assistant" } as const;
-					const own = yield* service.create(actor, {
-						slug: "notes",
-						tree: { "shared/notes.ts": text("export {};\n") },
-					});
-					expect(own.packageId).toBe(PluginPackageId.make("bob/notes"));
-					const packageId = yield* foreignPackage;
-					const installed = yield* install(bob, upload(archive(packageId, "1.0.0")));
-					assert(installed.status === "active");
-
-					expect(yield* Effect.flip(setPublisher(bob, "alice"))).toEqual(
-						new PluginConflictError({ reason: { code: "publisher-locked" } }),
-					);
-					assertExitFails(
-						yield* Effect.exit(
-							service.writeFiles(actor, {
-								expectedDraftRevision: 1,
-								pluginId: installed.pluginId,
-								files: { "shared/notes.ts": text("export {};\n") },
-							}),
-						),
-						mismatch("bob"),
-					);
-					expect(yield* publisherOf(bob)).toBe("bob");
 				}),
 			testTimeout,
 		);

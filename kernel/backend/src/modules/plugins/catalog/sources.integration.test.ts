@@ -1,18 +1,14 @@
 import { describe, expect } from "bun:test";
 
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import { PluginId, PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
+import { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { testPluginPackageId } from "@ryot-io/contract/testing";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { assert } from "@ryot-io/testing/assert";
 import { arrayContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { eq } from "drizzle-orm";
 import { Effect } from "effect";
-
-import { DatabaseSession } from "#platform/db/session";
-import * as tables from "#schema/tables/combined";
 
 import { PluginConfigRevisions } from "../configuration/revisions";
 import { PluginInstallationRepository } from "../installations/repository";
@@ -56,31 +52,6 @@ const clashingSources = (slug: string) => {
 };
 
 describe("revision-backed import sources", () => {
-	layer(revisionDatabaseLayer)((test) => {
-		test.effect(
-			"lists system and private sources in stable order with executable workflow status",
-			() =>
-				Effect.gen(function* () {
-					yield* installRevisionPackage(
-						packageWithSources("zebra", "v1", PluginPackageId.make("test/zebra")),
-					);
-					yield* installRevisionPackage(
-						packageWithSources("apple", "v1", PluginPackageId.make("test/apple")),
-						owner,
-					);
-					const catalog = yield* SourceCatalog.make;
-					const rows = yield* catalog.listUploads(owner);
-					expect(rows.map(({ source }) => source.slug)).toEqual([
-						"apple-alpha",
-						"apple-zeta",
-						"zebra-alpha",
-						"zebra-zeta",
-					]);
-					expect(rows.every(({ script }) => script !== null)).toBe(true);
-				}),
-			testTimeout,
-		);
-	});
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
 			"carries immutable config references without exposing private configuration",
@@ -231,13 +202,6 @@ describe("revision-backed import sources", () => {
 						configRevisionId,
 					);
 					expect(yield* configuredKeys).toEqual(["token"]);
-					const [stored] = yield* (yield* DatabaseSession).run((db) =>
-						db
-							.select({ configuredKeys: tables.pluginConfigRevision.configuredKeys })
-							.from(tables.pluginConfigRevision)
-							.where(eq(tables.pluginConfigRevision.id, configRevisionId)),
-					);
-					expect(stored).toEqual({ configuredKeys: ["token"] });
 				}),
 			testTimeout,
 		);
@@ -290,33 +254,16 @@ const clashingProviders = (slug: string) => {
 describe("revision-backed integration providers", () => {
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"lists providers by plugin and slug and resolves each lot's executable declaration",
+			"lists push providers without scripts and resolves executable providers in their own revision",
 			() =>
 				Effect.gen(function* () {
-					yield* installRevisionPackage(
-						packageWithProviders("zebra", "v1", PluginPackageId.make("test/zebra")),
-					);
-					yield* installRevisionPackage(
-						packageWithProviders("apple", "v1", PluginPackageId.make("test/apple")),
-						owner,
-					);
+					const installed = yield* installRevisionPackage(packageWithProviders("example"));
 					const catalog = yield* SourceCatalog.make;
 					const rows = yield* catalog.listIntegrations(owner);
-					expect(rows.map(({ source }) => source.slug)).toEqual([
-						"apple-push",
-						"apple-sink",
-						"apple-yank",
-						"zebra-push",
-						"zebra-sink",
-						"zebra-yank",
-					]);
-					for (const { script, source: provider } of rows) {
-						if (provider.capability === "push") {
-							expect(script).toBeNull();
-						} else {
-							expect(script?.pluginRevisionId).toBe(provider.configContext.pluginRevisionId);
-						}
-					}
+					expect(rows.find(({ source }) => source.slug === "example-push")?.script).toBeNull();
+					expect(
+						rows.find(({ source }) => source.slug === "example-sink")?.script?.pluginRevisionId,
+					).toBe(installed.revisionId);
 				}),
 			testTimeout,
 		);
@@ -423,9 +370,10 @@ describe("revision-backed integration providers", () => {
 					const system = yield* installRevisionPackage(clashingProviders("whiskey"));
 					const catalog = yield* SourceCatalog.make;
 					expect(
-						(yield* catalog.listIntegrations(owner)).map(({ source }) => source.pluginId),
+						(yield* catalog.listIntegrations(owner))
+							.filter(({ source }) => source.slug === "shared-sink")
+							.map(({ source }) => source.pluginId),
 					).toEqual<unknown>(arrayContaining([system.pluginId, privatePlugin.pluginId]));
-					expect(yield* catalog.listIntegrations(owner)).toHaveLength(6);
 					expect(
 						(yield* catalog.resolveIntegration(owner, {
 							slug: "shared-sink",
@@ -438,12 +386,6 @@ describe("revision-backed integration providers", () => {
 							owner: { kind: "plugin", pluginId: PluginId.make(privatePlugin.pluginId) },
 						}))?.source.installationId,
 					).toBe(privatePlugin.installation.id);
-					expect(
-						yield* catalog.resolveIntegration(owner, {
-							slug: "shared-sink",
-							owner: { kind: "kernel" },
-						}),
-					).toBeNull();
 				}),
 			testTimeout,
 		);

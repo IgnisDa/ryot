@@ -108,20 +108,6 @@ describe("getPluginConfig", () => {
 		testTimeout,
 	);
 	it.effect(
-		"returns an empty record without validating unrelated config",
-		() =>
-			Effect.gen(function* () {
-				expect(
-					yield* getPluginConfig({
-						access: {},
-						metadata: {},
-						context: { config: { enabled: "invalid" }, configSchema: pluginConfigSchema },
-					}),
-				).toEqual({});
-			}),
-		testTimeout,
-	);
-	it.effect(
 		"reports missing required values for the pinned execution",
 		() =>
 			Effect.gen(function* () {

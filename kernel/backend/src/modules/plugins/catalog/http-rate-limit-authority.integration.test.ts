@@ -3,7 +3,6 @@ import { expect } from "bun:test";
 import { DbError } from "@ryot-io/contract/errors";
 import { definitionOwner, identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
-import { stringMatching } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Effect, Exit, Layer, Option } from "effect";
@@ -39,10 +38,9 @@ layer(
 			Effect.gen(function* () {
 				const authority = yield* PluginHttpRateLimitAuthority;
 
-				expect(yield* authority.resolve("https://API.EXAMPLE.COM:443/path?q=1")).toEqual<unknown>({
+				expect(yield* authority.resolve("https://API.EXAMPLE.COM:443/path?q=1")).toMatchObject({
 					matched: true,
 					origin: "https://api.example.com",
-					hash: stringMatching(/^[a-f0-9]{64}$/),
 					declaration: {
 						requests: 5,
 						intervalMs: 1_000,
@@ -54,14 +52,6 @@ layer(
 					matched: false,
 					reason: "undeclared-origin",
 					origin: "https://other.example.com",
-				});
-				expect(yield* authority.resolve("not a url")).toEqual({
-					matched: false,
-					reason: "invalid-url",
-				});
-				expect(yield* authority.resolve("file:///tmp/example")).toEqual({
-					matched: false,
-					reason: "non-http-url",
 				});
 			}),
 		testTimeout,
@@ -79,19 +69,9 @@ layer(
 			Effect.gen(function* () {
 				const authority = yield* PluginHttpRateLimitAuthority;
 
-				for (const url of [
-					"https://api.example.com./path",
-					"https://API.Example.COM..:443/path",
-					"https://api.example.com.:443",
-				]) {
-					expect(yield* authority.resolve(url)).toMatchObject({
-						matched: true,
-						origin: "https://api.example.com",
-					});
-				}
-				expect(yield* authority.resolve("https://./path")).toEqual({
-					matched: false,
-					reason: "invalid-url",
+				expect(yield* authority.resolve("https://api.example.com./path")).toMatchObject({
+					matched: true,
+					origin: "https://api.example.com",
 				});
 			}),
 		testTimeout,

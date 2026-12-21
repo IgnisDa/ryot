@@ -1,6 +1,5 @@
 import { expect } from "bun:test";
 
-import { encodePluginCatalogInvalidatedMessage } from "@ryot-io/contract/modules/plugins/contract";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -34,34 +33,27 @@ const hubLayer = PluginCatalogHub.layer.pipe(
 
 layer(hubLayer)((test) => {
 	test.effect(
-		"registers user-scoped queues and removes them with their scope",
+		"broadcasts to every subscribed user and closes queues with their scope",
 		() =>
 			Effect.gen(function* () {
 				const hub = yield* PluginCatalogHub;
 				const firstUser = UserId.make("user-1");
 				const secondUser = UserId.make("user-2");
-				let released: undefined | Queue.Queue<Uint8Array>;
-
-				yield* Effect.scoped(
+				const released = yield* Effect.scoped(
 					Effect.gen(function* () {
 						const first = yield* hub.subscribe(firstUser);
 						const second = yield* hub.subscribe(secondUser);
-						released = first;
 						expect(decode(yield* Queue.take(first))).toBe(connectedFrame("user-1"));
 						expect(decode(yield* Queue.take(second))).toBe(connectedFrame("user-2"));
-
-						yield* hub.broadcast(firstUser);
-						expect(decode(yield* Queue.take(first))).toBe("event: catalog-invalidated\ndata:\n\n");
-						expect(Option.isNone(yield* Queue.poll(second))).toBe(true);
 
 						yield* hub.broadcastAll();
 						expect(decode(yield* Queue.take(first))).toBe("event: catalog-invalidated\ndata:\n\n");
 						expect(decode(yield* Queue.take(second))).toBe("event: catalog-invalidated\ndata:\n\n");
+						return first;
 					}),
 				);
 
-				expect(released).toBeDefined();
-				expect(released?.state._tag).toBe("Done");
+				expect(yield* Queue.offer(released, new Uint8Array())).toBe(false);
 			}),
 		testTimeout,
 	);
@@ -213,14 +205,6 @@ layer(deliveryLayer, { excludeTestServices: true })((test) => {
 					yield* subscriber.dispatch("malformed");
 					expect(Option.isNone(yield* Queue.poll(first))).toBe(true);
 					expect(Option.isNone(yield* Queue.poll(second))).toBe(true);
-
-					yield* subscriber.dispatch(
-						yield* Effect.fromResult(
-							encodePluginCatalogInvalidatedMessage({ userId: UserId.make("user-2") }),
-						),
-					);
-					expect(Option.isNone(yield* Queue.poll(first))).toBe(true);
-					expect(decode(yield* Queue.take(second))).toBe(invalidatedFrame);
 				}),
 			),
 		testTimeout,

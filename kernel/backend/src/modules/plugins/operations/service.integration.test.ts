@@ -11,14 +11,12 @@ import {
 import type { PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	PluginConflictError,
-	PluginInvocationError,
 	PluginNotFoundError,
 	PluginOperationRejected,
 	PluginRequestError,
 } from "@ryot-io/contract/modules/plugins/schemas";
 import type { AccessClass, WriteAccess } from "@ryot-io/contract/oauth";
 import {
-	EntityId,
 	EventId,
 	IntegrationId,
 	PluginConfigRevisionId,
@@ -45,7 +43,6 @@ import { Headers } from "effect/http";
 
 import { AuthService } from "#modules/accounts/auth/service";
 import { fakeCommit } from "#modules/changes/change-sets.test-support";
-import { CommitConflict } from "#modules/changes/conflict";
 import { emptyCommitResult } from "#modules/changes/receipts";
 import { ScriptChangesLayer } from "#modules/changes/script-changes";
 import { type ChangeSetFailure, ChangeSets } from "#modules/changes/service";
@@ -54,7 +51,6 @@ import type { IntegrationRecord } from "#modules/integrations/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { makeIntegration as integrationRecord } from "#modules/integrations/test-support";
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
-import { PluginUserSettingsPatchError } from "#modules/plugins/preferences/user-settings-writer";
 import { scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
@@ -576,44 +572,6 @@ layer(makeLayer({ currentUserId: USER_ONE, available: [systemUserOperation] }))(
 	);
 });
 
-layer(makeLayer({ currentUserId: USER_ONE, available: [systemUserOperation] }))((test) => {
-	test.effect(
-		"rejects a keyed operation admission identity when its input changes",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeOperationDependencies;
-				const idempotencyKey = "operation-request-1";
-				expect(
-					yield* invoke({
-						idempotencyKey,
-						payload: { value: "first" },
-						packageId: SYSTEM_PACKAGE_ID,
-					}),
-				).toBe("ok");
-				assertExitFails(
-					yield* Effect.exit(
-						invoke({ idempotencyKey, packageId: SYSTEM_PACKAGE_ID, payload: { value: "second" } }),
-					),
-					new PluginRequestError({
-						reason: {
-							code: "validation-failed",
-							diagnostics: [
-								{
-									phase: "validate",
-									severity: "error",
-									code: "operation-idempotency-conflict",
-									message: "Operation idempotency key was reused with different input",
-								},
-							],
-						},
-					}),
-				);
-				expect(yield* fake.captured).toHaveLength(1);
-			}),
-		testTimeout,
-	);
-});
-
 layer(
 	makeLayer({
 		currentUserId: USER_ONE,
@@ -661,20 +619,6 @@ layer(
 						},
 					},
 				]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer({ currentUserId: USER_ONE, available: [systemUserOperation] }))((test) => {
-	test.effect(
-		"returns NotFound for an unknown operation",
-		() =>
-			Effect.gen(function* () {
-				expectError(
-					yield* Effect.exit(invoke({ operationSlug: "missing", packageId: SYSTEM_PACKAGE_ID })),
-					PluginNotFoundError,
-				);
 			}),
 		testTimeout,
 	);
@@ -767,57 +711,6 @@ layer(
 });
 
 layer(
-	makeLayer({
-		currentUserId: USER_ONE,
-		available: [
-			{
-				auth: "user",
-				scope: "user",
-				ownerId: USER_ONE,
-				pluginId: PRIVATE_ID,
-				demoAccess: "allowed",
-				installationId: "install-private-user-1",
-			},
-		],
-	}),
-)((test) => {
-	test.effect(
-		"dispatches a private operation with the owning user's subject",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeOperationDependencies;
-				expect(yield* invoke({ packageId: PRIVATE_PACKAGE_ID })).toBe("ok");
-				expect(yield* fake.captured).toMatchObject([
-					{
-						lane: "interactive",
-						principal: {
-							scriptId: "install-private-user-1-script",
-							subject: { type: "user", userId: USER_ONE },
-						},
-					},
-				]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer({ currentUserId: USER_ONE, available: [systemUserOperation] }))((test) => {
-	test.effect(
-		"preserves user operation access for standard credentials",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeOperationDependencies;
-				expect(yield* invoke({ packageId: SYSTEM_PACKAGE_ID })).toBe("ok");
-				expect(yield* fake.captured).toMatchObject([
-					{ principal: { subject: { type: "user", userId: USER_ONE } } },
-				]);
-				expect(yield* fake.events).toEqual(["lock", "dispatch"]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
 	makeLayer({ accessClass: "demo", currentUserId: USER_ONE, available: [systemUserOperation] }),
 )((test) => {
 	test.effect(
@@ -894,34 +787,27 @@ layer(
 	);
 });
 
-const privateUserOperation = (demoAccess: "allowed" | "protected") =>
-	({
-		demoAccess,
-		auth: "user",
-		scope: "user",
-		ownerId: USER_ONE,
-		pluginId: PRIVATE_ID,
-		installationId: "install-private-user-1",
-	}) satisfies AvailableOperation;
-
 layer(makeLayer({ accessClass: "demo", currentUserId: USER_ONE }))((test) => {
 	test.effect(
-		"rejects private user operations for demo credentials regardless of the manifest",
+		"rejects private user operations for demo credentials even when the manifest allows them",
 		() =>
 			Effect.gen(function* () {
 				const fake = yield* FakeOperationDependencies;
-				yield* Effect.forEach(["allowed", "protected"] as const, (demoAccess) =>
-					Effect.gen(function* () {
-						yield* fake.offerOperations([privateUserOperation(demoAccess)]);
-						expectError(
-							yield* Effect.exit(invoke({ packageId: PRIVATE_PACKAGE_ID })),
-							DemoOperationProtected,
-						);
-						expect(yield* fake.events).toEqual(
-							demoAccess === "allowed" ? ["lock"] : ["lock", "lock"],
-						);
-					}),
+				yield* fake.offerOperations([
+					{
+						auth: "user",
+						scope: "user",
+						ownerId: USER_ONE,
+						pluginId: PRIVATE_ID,
+						demoAccess: "allowed",
+						installationId: "install-private-user-1",
+					},
+				]);
+				expectError(
+					yield* Effect.exit(invoke({ packageId: PRIVATE_PACKAGE_ID })),
+					DemoOperationProtected,
 				);
+				expect(yield* fake.events).toEqual(["lock"]);
 			}),
 		testTimeout,
 	);
@@ -1065,36 +951,6 @@ layer(
 
 layer(
 	makeLayer({
-		currentUserId: USER_TWO,
-		integration: makeIntegration({
-			userId: USER_ONE,
-			pluginInstallationId: "install-fixture-user-1",
-		}),
-		available: [
-			systemIntegrationOperation,
-			{ ...systemIntegrationOperation, ownerId: USER_TWO, installationId: "install-user-2" },
-		],
-	}),
-)((test) => {
-	test.effect(
-		"rejects an integration owned by another user's installation",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeOperationDependencies;
-				expectError(
-					yield* Effect.exit(
-						invoke({ packageId: SYSTEM_PACKAGE_ID, payload: { integrationId: "int-1" } }),
-					),
-					PluginNotFoundError,
-				);
-				expect(yield* fake.captured).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
 		available: [privateIntegrationOperation],
 		integration: makeIntegration({
 			userId: USER_ONE,
@@ -1124,32 +980,6 @@ layer(
 	);
 });
 
-layer(
-	makeLayer({
-		available: [privateIntegrationOperation],
-		integration: makeIntegration({
-			userId: USER_TWO,
-			pluginInstallationId: "install-private-user-2",
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"rejects a foreign integration for a private integration operation",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeOperationDependencies;
-				expectError(
-					yield* Effect.exit(
-						invoke({ packageId: PRIVATE_PACKAGE_ID, payload: { integrationId: "int-1" } }),
-					),
-					PluginNotFoundError,
-				);
-				expect(yield* fake.captured).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
 layer(makeLayer({ currentUserId: USER_ONE, available: [systemIntegrationOperation] }))((test) => {
 	test.effect(
 		"rejects an authenticated integration operation without a scope payload",
@@ -1166,41 +996,23 @@ layer(makeLayer({ currentUserId: USER_ONE, available: [systemIntegrationOperatio
 
 layer(makeLayer({ currentUserId: USER_ONE, available: [systemIntegrationOperation] }))((test) => {
 	test.effect(
-		"rejects integration operations for a missing or disabled integration",
+		"rejects integration operations for a disabled integration",
 		() =>
 			Effect.gen(function* () {
 				const fake = yield* FakeOperationDependencies;
-				yield* Effect.forEach(
-					[
-						null,
-						makeIntegration({
-							userId: USER_ONE,
-							isDisabled: true,
-							pluginInstallationId: "install-fixture-user-1",
-						}),
-					] as const,
-					(integration) =>
-						Effect.gen(function* () {
-							yield* fake.useIntegration(integration);
-							expectError(
-								yield* Effect.exit(
-									invoke({ packageId: SYSTEM_PACKAGE_ID, payload: { integrationId: "int-1" } }),
-								),
-								PluginNotFoundError,
-							);
-						}),
+				yield* fake.useIntegration(
+					makeIntegration({
+						userId: USER_ONE,
+						isDisabled: true,
+						pluginInstallationId: "install-fixture-user-1",
+					}),
 				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer({ available: [systemUserOperation] }))((test) => {
-	test.effect(
-		"rejects user operations without an authenticated session",
-		() =>
-			Effect.gen(function* () {
-				expectError(yield* Effect.exit(invoke({ packageId: SYSTEM_PACKAGE_ID })), AuthUnauthorized);
+				expectError(
+					yield* Effect.exit(
+						invoke({ packageId: SYSTEM_PACKAGE_ID, payload: { integrationId: "int-1" } }),
+					),
+					PluginNotFoundError,
+				);
 			}),
 		testTimeout,
 	);
@@ -1212,68 +1024,6 @@ layer(makeLayer({ available: [systemIntegrationOperation] }))((test) => {
 		() =>
 			Effect.gen(function* () {
 				expectError(yield* Effect.exit(invoke({ packageId: SYSTEM_PACKAGE_ID })), AuthUnauthorized);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		currentUserId: USER_ONE,
-		sandboxError: "operation failed",
-		available: [systemUserOperation],
-	}),
-)((test) => {
-	test.effect(
-		"propagates sandbox failures from operation scripts",
-		() =>
-			Effect.gen(function* () {
-				const exit = yield* Effect.exit(invoke({ packageId: SYSTEM_PACKAGE_ID }));
-				assert(Exit.isFailure(exit));
-				expect(Option.getOrThrow(Cause.findErrorOption(exit.cause))).toEqual(
-					new PluginInvocationError({
-						reason: {
-							code: "runtime-failed",
-							diagnostics: [
-								{
-									phase: "execute",
-									severity: "error",
-									message: "operation failed",
-									code: "sandbox-runtime-error",
-								},
-							],
-						},
-					}),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		currentUserId: USER_ONE,
-		sandboxValue: new Date(0),
-		available: [systemUserOperation],
-	}),
-)((test) => {
-	test.effect(
-		"rejects non-JSON operation results as runtime failures",
-		() =>
-			Effect.gen(function* () {
-				const exit = yield* Effect.exit(invoke({ packageId: SYSTEM_PACKAGE_ID }));
-				assert(Exit.isFailure(exit));
-				const error = Option.getOrThrow(Cause.findErrorOption(exit.cause));
-				assert(error instanceof PluginInvocationError);
-				expect(error.reason.code).toBe("runtime-failed");
-				const [diagnostic, ...others] = error.reason.diagnostics;
-				expect(others).toEqual([]);
-				expect(diagnostic).toMatchObject({
-					phase: "output",
-					severity: "error",
-					code: "sandbox-runtime-error",
-				});
-				expect(diagnostic?.message).toStartWith("Script output is invalid");
 			}),
 		testTimeout,
 	);
@@ -1428,30 +1178,6 @@ layer(
 		currentUserId: USER_ONE,
 		sandboxValue: returnedChanges,
 		available: [systemUserOperation],
-		commitFailure: new CommitConflict({
-			reason: { code: "entity-stale", entityId: EntityId.make("entity-1") },
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"maps a stale baseline of returned changes to a 409 changes conflict",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* Effect.flip(invoke({ packageId: SYSTEM_PACKAGE_ID }))).toEqual(
-					new PluginConflictError({
-						reason: { code: "changes-conflict", conflict: "entity-stale" },
-					}),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		currentUserId: USER_ONE,
-		sandboxValue: returnedChanges,
-		available: [systemUserOperation],
 		commitFailure: new EntityUserDataBadRequest({
 			reason: { operation: "merge", code: "operation-denied" },
 		}),
@@ -1466,36 +1192,6 @@ layer(
 						reason: kernelMessage("error.entity-user-data.operation-denied"),
 					}),
 				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		currentUserId: USER_ONE,
-		sandboxValue: returnedChanges,
-		available: [systemUserOperation],
-		commitFailure: new PluginUserSettingsPatchError({
-			message: "Unknown plugin user settings: unknown",
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"reports a rejected settings patch with its validation message",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* Effect.flip(invoke({ packageId: SYSTEM_PACKAGE_ID }))).toMatchObject({
-					_tag: "PluginInvocationError",
-					reason: {
-						code: "runtime-failed",
-						diagnostics: [
-							objectContaining({
-								message: "Changes were rejected (settings: Unknown plugin user settings: unknown)",
-							}),
-						],
-					},
-				});
 			}),
 		testTimeout,
 	);

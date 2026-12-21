@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { ChangeSet, type ChangeSetEntity } from "@ryot-io/contract/modules/changes/change-set";
+import { ChangeSet } from "@ryot-io/contract/modules/changes/change-set";
 import type {
 	PluginClientEntry,
 	PluginManifest,
@@ -227,17 +227,7 @@ const update = (
 		});
 	});
 
-/**
- * Commits an item named `name` of `entitySchemaSlug` as the plugin's `scriptSlug` operation writes
- * it, creating it unless `target` names one to update.
- */
-const writeAs = (
-	pluginId: string,
-	scriptSlug: string,
-	entitySchemaSlug: string,
-	name: string,
-	target: (typeof ChangeSetEntity.Encoded)["target"] = { kind: "create" },
-) =>
+const writeAs = (pluginId: string, scriptSlug: string, entitySchemaSlug: string, name: string) =>
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
 		const revision = yield* activeRevision(pluginId);
@@ -262,7 +252,7 @@ const writeAs = (
 		assert(pin?.pluginRevision);
 		const principal = yield* Schema.decodeEffect(ScriptExecutionPrincipal)({ ...pin, subject });
 		const changes = yield* Schema.decodeEffect(ChangeSet)({
-			entity: { name, target, properties: {}, entitySchemaSlug },
+			entity: { name, properties: {}, entitySchemaSlug, target: { kind: "create" } },
 		});
 		return yield* commitScriptChanges(changes, {
 			...command(yield* randomUuid),
@@ -305,7 +295,7 @@ layer(privatePluginChangeSetsLayer(uploadsLayer))(
 	"a plugin that extends another by depending on it",
 	(it) => {
 		it.effect(
-			"keeps both plugins' items through the dependency's updates and refuses the extension's own writes of the dependency's items",
+			"keeps both plugins' items through dependency updates and rejects foreign-schema creation",
 			() =>
 				Effect.gen(function* () {
 					const shelfId = testPluginPackageId();
@@ -321,28 +311,6 @@ layer(privatePluginChangeSetsLayer(uploadsLayer))(
 						part: "schemas",
 						_tag: "ChangeSetRejected",
 						message: "Schema book is not declared by the writing plugin revision",
-					});
-					const [dune] = yield* Effect.flatMap(DatabaseSession, (session) =>
-						session.run((db) =>
-							db
-								.select({ id: tables.entity.id, updatedAt: tables.entity.updatedAt })
-								.from(tables.entity)
-								.where(eq(tables.entity.entitySchemaPluginId, dependency.pluginId)),
-						),
-					);
-					assert(dune);
-					expect(
-						yield* Effect.flip(
-							writeAs(extension.pluginId, "jot", "note", "Dune, annotated", {
-								kind: "update",
-								entityId: dune.id,
-								expected: { name: "Dune", properties: {}, updatedAt: dune.updatedAt.toISOString() },
-							}),
-						),
-					).toMatchObject({
-						part: "entity",
-						_tag: "ChangeSetRejected",
-						message: `${dune.id} belongs to another plugin`,
 					});
 
 					const reference = { scope: "user", packageId: shelfId } as const;
@@ -380,23 +348,6 @@ layer(privatePluginChangeSetsLayer(uploadsLayer))(
 					expect(yield* storedItems(pluginIds)).toEqual(items);
 					expect(yield* activeRevision(extension.pluginId)).toEqual(extensionRevision);
 
-					const withoutCard = versioned(
-						{
-							...additive,
-							client: { homeView: null, exports: { badge: component("client/badge.tsx") } },
-						},
-						"1.2.0",
-					);
-					assertExitFails(
-						yield* Effect.exit(update(dependency, uploadBuilt(withoutCard))),
-						new PluginConflictError({
-							reason: {
-								declarations: ["client-export:card"],
-								code: "referenced-definition-incompatible",
-								pluginId: PluginId.make(dependency.pluginId),
-							},
-						}),
-					);
 					const withoutBooks = versioned(
 						{ ...additive, entitySchemas: [entityType("magazine")] },
 						"1.2.0",

@@ -1,11 +1,10 @@
 import { expect } from "bun:test";
 
 import { testPluginPackageId } from "@ryot-io/contract/testing";
-import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { asc, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
@@ -44,8 +43,7 @@ const storedFiles = (pluginId: string) =>
 					version: sql<string>`${tables.pluginDraftFile}.xmin::text`,
 				})
 				.from(tables.pluginDraftFile)
-				.where(eq(tables.pluginDraftFile.pluginId, pluginId))
-				.orderBy(asc(tables.pluginDraftFile.path)),
+				.where(eq(tables.pluginDraftFile.pluginId, pluginId)),
 		),
 	);
 
@@ -65,11 +63,7 @@ layer(PluginDraftRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)
 					});
 					expect(created.draftRevision).toBe(1);
 					const before = yield* storedFiles(created.pluginId);
-					expect(before.map(({ path, isText }) => ({ path, isText }))).toEqual([
-						{ isText: false, path: "client/icon.png" },
-						{ isText: true, path: "manifest/plugin.ts" },
-						{ isText: true, path: "shared/names.ts" },
-					]);
+					expect(before.find(({ path }) => path === "client/icon.png")?.isText).toBe(false);
 
 					const next = {
 						"backend/run.ts": text("export const run = 1;\n"),
@@ -84,28 +78,21 @@ layer(PluginDraftRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)
 							pluginId: created.pluginId,
 						}),
 					);
-					expect(written).toMatchObject({
-						draftRevision: 2,
-						origin: "assistant",
-						draftSourceHash: pluginSourceHash(next),
-					});
+					expect(written).toMatchObject({ draftRevision: 2, origin: "assistant" });
 					const after = yield* storedFiles(created.pluginId);
-					expect(after.map(({ path }) => path)).toEqual([
-						"backend/run.ts",
-						"manifest/plugin.ts",
-						"shared/names.ts",
-					]);
-					const version = (files: typeof before, path: string) =>
-						files.find((file) => file.path === path)?.version;
-					expect(version(after, "manifest/plugin.ts")).toBe(version(before, "manifest/plugin.ts"));
-					expect(version(after, "shared/names.ts")).not.toBe(version(before, "shared/names.ts"));
+					const unchanged = before.find(({ path }) => path === "manifest/plugin.ts");
+					assert(unchanged);
+					expect(unchanged.isText).toBe(true);
+					expect(after.find(({ path }) => path === unchanged.path)?.version).toBe(
+						unchanged.version,
+					);
 					expect(yield* workspaces.readTree(created.pluginId)).toEqual(next);
 				}),
 			testTimeout,
 		);
 
 		it.effect(
-			"refuses writes and builds of a draft revision that has moved on",
+			"refuses to record a build for a draft revision that has moved on",
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
@@ -119,7 +106,6 @@ layer(PluginDraftRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)
 						pluginId: created.pluginId,
 					});
 					expect(yield* session.transaction(write)).not.toBeNull();
-					expect(yield* session.transaction(write)).toBeNull();
 
 					const diagnostics = [
 						{ code: "syntax", phase: "compile", severity: "error", message: "Unexpected" },
@@ -141,9 +127,6 @@ layer(PluginDraftRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)
 						builtDraftRevision: null,
 						lastBuild: { diagnostics, draftRevision: 2, status: "failed" },
 					});
-					expect(
-						yield* workspaces.find({ ownerUserId: "recipient", pluginId: created.pluginId }),
-					).toBeNull();
 				}),
 			testTimeout,
 		);

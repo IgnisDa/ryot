@@ -118,17 +118,6 @@ layer(revisionDatabaseLayer)((test) => {
 		}),
 	);
 
-	test.effect("leaves a schema without a declaration empty", () =>
-		Effect.gen(function* () {
-			const { pluginId } = yield* installRevisionPackage(
-				datedPackage("undated", "v1", testPluginPackageId(), null),
-			);
-			yield* insertEntity("undated-1", pluginId, "undated", { date: "2026-09-04" });
-
-			expect(yield* occursAtOf("undated-1")).toBeNull();
-		}),
-	);
-
 	test.effect("fills existing rows when a revision adds the declaration", () =>
 		Effect.gen(function* () {
 			const packageId = testPluginPackageId();

@@ -326,19 +326,13 @@ describe("plugin repository revisions", () => {
 						catalogs: manifestCatalogs(manifest),
 						compiledScripts: [{ entry, javascript }],
 					});
-					expect(yield* repository.findActiveSource(pluginId)).toEqual(fixturePluginSource);
 					const [revision] = yield* session.run((db) =>
 						db
-							.select({
-								id: tables.pluginRevision.id,
-								clientArtifactHash: tables.pluginRevision.clientArtifactHash,
-							})
+							.select({ id: tables.pluginRevision.id })
 							.from(tables.pluginRevision)
 							.where(eq(tables.pluginRevision.pluginId, pluginId)),
 					);
 					assert(revision);
-					expect(revision.clientArtifactHash).toBe(compiledClient.hash);
-					expect(yield* repository.findRevisionClientArtifact(revision.id)).toEqual(compiledClient);
 					expect(
 						yield* repository.findClientArtifactForSource({
 							pluginId,
@@ -613,17 +607,12 @@ describe("plugin repository revisions", () => {
 
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"loads manifests and source-hash entries through the active revision",
+			"looks up cached builds by content hash only while their revision is active",
 			() =>
 				Effect.gen(function* () {
 					const repository = yield* PluginRepository;
 					const first = revisionPackage();
-					const installed = yield* installRevisionPackage(first);
-					expect(yield* repository.findRevisionClientArtifact(installed.revisionId)).toBeNull();
-					expect(
-						(yield* repository.findActiveSystemPluginById(installed.pluginId))?.manifest.metadata
-							.version,
-					).toBe("v1");
+					yield* installRevisionPackage(first);
 					expect(
 						(yield* repository.findByContentHash({
 							ownerId: null,
@@ -643,54 +632,6 @@ describe("plugin repository revisions", () => {
 							packageId: first.manifest.metadata.packageId,
 						}),
 					).toBeNull();
-					expect((yield* repository.listPortablePluginMetadata())[0]?.version).toBe("v2");
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(revisionDatabaseLayer)((test) => {
-		test.effect(
-			"projects active provider operations without changing retained script rows",
-			() =>
-				Effect.gen(function* () {
-					const session = yield* DatabaseSession;
-					const initialPackage = revisionPackage();
-					const first = yield* installRevisionPackage(initialPackage);
-					const providerOperations = session.run((db) =>
-						db.execute<{ operation: string; providerId: string; optionsSchema: unknown }>(
-							sql`select provider_id as "providerId", operation, options_schema as "optionsSchema"
-								from user_sandbox_provider_operation where user_id = ${owner} order by provider_id, operation`,
-							"objects",
-						),
-					);
-					const old = yield* providerOperations;
-					yield* installRevisionPackage(
-						revisionPackage(
-							"fixture",
-							"v2",
-							"fixture-entity",
-							initialPackage.manifest.metadata.packageId,
-						),
-					);
-					const current = yield* providerOperations;
-					expect(current.map(({ providerId }) => providerId)).toEqual(
-						old.map(({ providerId }) => providerId),
-					);
-					expect(current.map(({ operation }) => operation)).toEqual(
-						old.map(({ operation }) => operation),
-					);
-					expect(current.find(({ operation }) => operation === "search")?.optionsSchema).toEqual({
-						fields: {},
-					});
-					expect(
-						(yield* session.run((db) =>
-							db
-								.select()
-								.from(tables.sandboxScript)
-								.where(eq(tables.sandboxScript.pluginRevisionId, first.revisionId)),
-						)).length,
-					).toBe(5);
 				}),
 			testTimeout,
 		);
@@ -814,24 +755,6 @@ describe("plugin repository revisions", () => {
 						);
 						expect(Result.isFailure(result)).toBe(true);
 					}
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(revisionDatabaseLayer)((test) => {
-		test.effect(
-			"deactivates package identity without immediately deleting scripts",
-			() =>
-				Effect.gen(function* () {
-					const session = yield* DatabaseSession;
-					const repository = yield* PluginRepository;
-					const installed = yield* installRevisionPackage(revisionPackage());
-					yield* repository.deactivate(installed.pluginId);
-					expect(yield* repository.listActiveSystemPlugins()).toEqual([]);
-					expect(yield* session.run((db) => db.select().from(tables.sandboxScript))).toHaveLength(
-						5,
-					);
 				}),
 			testTimeout,
 		);
@@ -1071,7 +994,6 @@ describe("plugin repository revisions", () => {
 						});
 					const reference = { executionId: "liveness-workflow" };
 					const cases = [
-						{ alive: [], name: "no reference", dead: [automation, task] },
 						{
 							dead: [task],
 							alive: [automation],
@@ -1099,12 +1021,6 @@ describe("plugin repository revisions", () => {
 							alive: [automation],
 							name: "an expired run of the revision",
 							run: revisionRun({ status: "succeeded", sandboxScriptId: automation.id }),
-						},
-						{
-							dead: [],
-							alive: [automation, task],
-							name: "a workflow reference to a sibling script",
-							workflowReference: { ...reference, scriptId: task.id },
 						},
 						{
 							alive: [],

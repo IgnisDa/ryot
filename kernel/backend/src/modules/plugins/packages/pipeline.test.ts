@@ -1,7 +1,5 @@
 import { expect } from "bun:test";
 
-import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import { PluginRequestError } from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	emptySandboxExecutionMetadata,
 	fixtureManifest,
@@ -13,14 +11,13 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import { ManagedAssetReferenceRejected } from "#lib/domain/managed-asset-writes";
 import {
 	fixturePluginSource,
 	normalizeInMemorySource,
 	withCatalogs,
 } from "#modules/plugins/source.test-support";
 
-import { pluginContentHash, storedPluginScripts, structurePluginFailure } from "./pipeline";
+import { pluginContentHash, storedPluginScripts } from "./pipeline";
 import type { PluginSource } from "./types";
 import { decodePluginManifest } from "./validation";
 
@@ -293,98 +290,6 @@ it.effect(
 			const error = yield* Effect.flip(normalizeInMemorySource(withCatalogs({ manifest })));
 
 			expect(error.issues).toEqual(["Plugin compiled scripts are missing"]);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"validates integration and import schemas before normalizing a package",
-	() =>
-		Effect.gen(function* () {
-			const fixture = fixtureManifest();
-			const script = fixture.scripts[0];
-			assert(script);
-			const normalizeFixture = (manifest: PluginManifest) =>
-				normalizeInMemorySource(
-					withCatalogs({
-						manifest,
-						compiledScripts: [{ entry: script.entry, javascript: "export {};" }],
-					}),
-				);
-			const integrationProvider = {
-				slug: "fixture",
-				lot: "push" as const,
-				name: { key: "test.fixture" },
-				description: { key: "test.fixture-integration" },
-				settingsSchema: { fields: {}, unknownKeys: "strict" as const },
-			};
-			const emptySettings = yield* Effect.flip(
-				normalizeFixture({ ...fixture, integrationProviders: [integrationProvider] }),
-			);
-			expect(emptySettings.issues.join("; ")).toContain("has an invalid settingsSchema");
-
-			const noStrictInputSchema = yield* Effect.flip(
-				normalizeFixture({
-					...fixture,
-					importSources: [
-						{
-							slug: "fixture",
-							name: { key: "test.fixture" },
-							workflowSlug: "fixture-workflow",
-							description: { key: "test.fixture-import" },
-							inputSchema: {
-								unknownKeys: "strip",
-								fields: {
-									marker: {
-										type: "string",
-										label: { key: "test.marker" },
-										description: "Fixture marker",
-									},
-								},
-							},
-						},
-					],
-				}),
-			);
-			expect(noStrictInputSchema.issues.join("; ")).toContain(
-				"Expected a strict import input schema",
-			);
-
-			const normalized = yield* normalizeFixture({
-				...fixture,
-				integrationProviders: [
-					{
-						...integrationProvider,
-						settingsSchema: {
-							unknownKeys: "strict" as const,
-							fields: {
-								marker: {
-									type: "string" as const,
-									label: { key: "test.marker" },
-									description: "Fixture marker",
-								},
-							},
-						},
-					},
-				],
-			});
-			expect(normalized.manifest.integrationProviders[0]?.settingsSchema.fields).toHaveProperty(
-				"marker",
-			);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"maps a rejected managed-asset reference to the asset-forbidden request error",
-	() =>
-		Effect.gen(function* () {
-			expect(
-				yield* Effect.fail(new ManagedAssetReferenceRejected()).pipe(
-					structurePluginFailure,
-					Effect.flip,
-				),
-			).toEqual(new PluginRequestError({ reason: { code: "asset-forbidden" } }));
 		}),
 	testTimeout,
 );

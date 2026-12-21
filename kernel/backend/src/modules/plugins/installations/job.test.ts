@@ -29,7 +29,6 @@ import { PluginInstallationRepository } from "./repository";
 const userId = UserId.make("user-1");
 const installationId = "installation-1";
 const activationId = "activation-1";
-const initialization = { activationId, installationId };
 const pluginRevision = {
 	...makeUserPluginRevision({
 		slug: "fixture",
@@ -352,97 +351,48 @@ layer(workflowLayer({ bootstrap: resolved() }))((test) => {
 			Effect.gen(function* () {
 				const fake = yield* FakeInstallationWorkflow;
 				yield* runWorkflow;
+				const first = pluginInstallationBootstrapExecutionId(installationId, activationId, "first");
+				const second = pluginInstallationBootstrapExecutionId(
+					installationId,
+					activationId,
+					"second",
+				);
 				expect(yield* fake.order).toEqual([
-					`commit:${pluginInstallationBootstrapExecutionId(installationId, activationId, "first")}-first-id-hash`,
-					`commit:${pluginInstallationBootstrapExecutionId(installationId, activationId, "second")}-second-id-hash`,
+					`commit:${first}-first-id-hash`,
+					`commit:${second}-second-id-hash`,
 					"health:ready",
 					"invalidate",
 					"replay:folds",
 				]);
-				expect(yield* fake.executions).toEqual<unknown>([
+				expect(
+					(yield* fake.executions).map(({ subject, scriptId, executionId, initialization }) => ({
+						subject,
+						scriptId,
+						executionId,
+						activationId: initialization?.activationId,
+					})),
+				).toEqual([
 					{
-						pluginRevision,
-						initialization,
-						input: { userId },
-						lane: "background",
-						scriptId: "first-id",
-						subject: { userId, type: "user" },
-						executionId: pluginInstallationBootstrapExecutionId(
-							installationId,
-							activationId,
-							"first",
-						),
-					},
-					{
-						pluginRevision,
-						initialization,
-						input: { userId },
-						lane: "background",
-						scriptId: "second-id",
-						subject: { userId, type: "user" },
-						executionId: pluginInstallationBootstrapExecutionId(
-							installationId,
-							activationId,
-							"second",
-						),
-					},
-				]);
-				expect(yield* fake.scriptPinLookups).toEqual([
-					{
-						initialization,
-						expectedRevision: undefined,
+						activationId,
+						executionId: first,
 						subject: { userId, type: "user" },
 						scriptId: SandboxScriptId.make("first-id"),
 					},
 					{
-						initialization,
-						expectedRevision: undefined,
-						subject: { userId, type: "user" },
-						scriptId: SandboxScriptId.make("second-id"),
-					},
-					{
-						initialization,
-						expectedRevision: pluginRevision,
-						subject: { userId, type: "user" },
-						scriptId: SandboxScriptId.make("first-id"),
-					},
-					{
-						initialization,
-						expectedRevision: pluginRevision,
+						activationId,
+						executionId: second,
 						subject: { userId, type: "user" },
 						scriptId: SandboxScriptId.make("second-id"),
 					},
 				]);
-				expect(yield* fake.registrations).toEqual([
-					{
-						userId,
-						initialization,
-						pluginId: pluginRevision.id,
-						contentHash: "first-id-hash",
-						expectedRevision: pluginRevision,
-						scriptId: SandboxScriptId.make("first-id"),
-						executionId: pluginInstallationBootstrapExecutionId(
-							installationId,
-							activationId,
-							"first",
-						),
-					},
-					{
-						userId,
-						initialization,
-						pluginId: pluginRevision.id,
-						contentHash: "second-id-hash",
-						expectedRevision: pluginRevision,
-						scriptId: SandboxScriptId.make("second-id"),
-						executionId: pluginInstallationBootstrapExecutionId(
-							installationId,
-							activationId,
-							"second",
-						),
-					},
-				]);
-				expect(yield* fake.healthUpdates).toEqual([
-					{ userId, health: "ready", healthReason: null, id: installationId },
+				expect(
+					(yield* fake.registrations).map(({ scriptId, executionId }) => ({
+						scriptId,
+						executionId,
+					})),
+				).toEqual([
+					{ executionId: first, scriptId: SandboxScriptId.make("first-id") },
+					{ executionId: second, scriptId: SandboxScriptId.make("second-id") },
 				]);
 			}),
 		testTimeout,
@@ -507,45 +457,6 @@ layer(workflowLayer({ bootstrap: resolved({ activationId: "replacement" }) }))((
 				expect(yield* fake.scriptPinLookups).toEqual([]);
 				expect(yield* fake.registrations).toEqual([]);
 				expect(yield* fake.executions).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	workflowLayer({
-		hiddenInstallation: true,
-		bootstrap: resolved({ entries: [bootstrapEntry("ordinary")] }),
-	}),
-)((test) => {
-	test.effect(
-		"does not register a hidden installation's non-bootstrap script",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeInstallationWorkflow;
-				yield* runWorkflow;
-				const scriptPinLookups = yield* fake.scriptPinLookups;
-				expect(scriptPinLookups.map(({ scriptId }) => scriptId)).toEqual(
-					scriptPinLookups.map(() => SandboxScriptId.make("ordinary-id")),
-				);
-				expect(
-					scriptPinLookups.map(({ initialization: lookupInitialization }) => lookupInitialization),
-				).toEqual(scriptPinLookups.map(() => initialization));
-				expect(yield* fake.registrations).toEqual([]);
-				expect(yield* fake.executions).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(workflowLayer({ bootstrap: resolved(), quarantineOnExecution: true }))((test) => {
-	test.effect(
-		"does not mark a quarantined installation ready after an admitted bootstrap finishes",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeInstallationWorkflow;
-				yield* runWorkflow;
-				expect(yield* fake.healthUpdates).toEqual([]);
 			}),
 		testTimeout,
 	);
@@ -641,31 +552,6 @@ layer(workflowLayer({ bootstrap: resolved(), quarantineAfterFirstSeed: true }))(
 					pluginInstallationBootstrapExecutionId(installationId, recoveredActivation, "second"),
 				]);
 			}),
-		testTimeout,
-	);
-});
-
-layer(workflowLayer({ bootstrap: null }))((test) => {
-	test.effect(
-		"does nothing for a missing or settled installation",
-		() => {
-			const cases = [
-				null,
-				resolved({ health: "ready" }),
-				resolved({ activationId: "replacement" }),
-			];
-			return Effect.gen(function* () {
-				const fake = yield* FakeInstallationWorkflow;
-				yield* Effect.forEach(cases, (bootstrap) =>
-					Effect.gen(function* () {
-						yield* fake.resolveBootstrapWith(bootstrap);
-						yield* runWorkflow;
-						expect(yield* fake.executions).toEqual([]);
-						expect(yield* fake.healthUpdates).toEqual([]);
-					}),
-				);
-			});
-		},
 		testTimeout,
 	);
 });

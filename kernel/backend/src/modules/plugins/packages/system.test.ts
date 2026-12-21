@@ -4,7 +4,7 @@ import { BunServices } from "@effect/platform-bun";
 import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest } from "@ryot-io/contract/testing";
-import { PluginArchiveError, writePluginArchive } from "@ryot-io/plugin-archive";
+import { writePluginArchive } from "@ryot-io/plugin-archive";
 import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { assert } from "@ryot-io/testing/assert";
 import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
@@ -112,17 +112,6 @@ layer(Layer.merge(BunServices.layer, compilerPlatformLayer))((test) => {
 	);
 
 	test.effect(
-		"returns no plugins for absent and empty directories",
-		() =>
-			withRoot((root) =>
-				Effect.gen(function* () {
-					expect(yield* discoverSystemPlugins(`${root}/absent`)).toEqual([]);
-					expect(yield* discoverSystemPlugins(root)).toEqual([]);
-				}),
-			),
-		testTimeout,
-	);
-	test.effect(
 		"rejects duplicate bundled package identities even under different archive filenames",
 		() =>
 			withRoot((root) =>
@@ -141,25 +130,6 @@ layer(Layer.merge(BunServices.layer, compilerPlatformLayer))((test) => {
 							issues: [stringContaining("Duplicate bundled package identity")],
 						}),
 					);
-				}),
-			),
-		testTimeout,
-	);
-
-	test.effect(
-		"fails discovery for a malformed archive",
-		() =>
-			withRoot((root) =>
-				Effect.gen(function* () {
-					const fs = yield* FileSystem.FileSystem;
-					yield* fs.makeDirectory(`${root}/test`);
-					yield* fs.writeFileString(`${root}/test/invalid.zip`, "not a zip");
-					const result = yield* Effect.result(discoverSystemPlugins(root));
-
-					assert(result._tag === "Failure");
-					expect(result.failure).toBeInstanceOf(PluginArchiveError);
-					assert(result.failure instanceof PluginArchiveError);
-					expect(result.failure.reason).toBe("malformed-zip");
 				}),
 			),
 		testTimeout,

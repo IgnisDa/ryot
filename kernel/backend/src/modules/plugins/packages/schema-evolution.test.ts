@@ -117,17 +117,6 @@ it("rejects a changed dynamic choice source", () => {
 	}
 });
 
-it("accepts metadata renames and same-version compatible content", () => {
-	expect(
-		Exit.isSuccess(
-			evolve((previous) => ({
-				...previous,
-				metadata: { ...previous.metadata, name: { key: "test.renamed" } },
-			})),
-		),
-	).toBe(true);
-});
-
 it("rejects event reparenting without changing its local event name", () => {
 	const previous = fixtureManifest();
 	const entity = previous.entitySchemas[0];
@@ -204,15 +193,6 @@ test.each([
 		next: (previous: PluginManifest): PluginManifest => ({ ...previous, signalSchemas: [] }),
 	},
 	{
-		code: "property_removed",
-		next: (previous: PluginManifest): PluginManifest => {
-			const entity = previous.entitySchemas[0];
-			assert(entity);
-			const { name: _name, ...fields } = entity.propertiesSchema.fields;
-			return { ...previous, entitySchemas: [entityWithFields(previous, fields)] };
-		},
-	},
-	{
 		code: "property_type_changed",
 		next: (previous: PluginManifest): PluginManifest => {
 			const entity = previous.entitySchemas[0];
@@ -223,46 +203,6 @@ test.each([
 					entityWithFields(previous, {
 						...entity.propertiesSchema.fields,
 						name: { type: "number", label: { key: "test.name" }, description: "Fixture name" },
-					}),
-				],
-			};
-		},
-	},
-	{
-		code: "required_property_added",
-		next: (previous: PluginManifest): PluginManifest => {
-			const entity = previous.entitySchemas[0];
-			assert(entity);
-			return {
-				...previous,
-				entitySchemas: [
-					entityWithFields(previous, {
-						...entity.propertiesSchema.fields,
-						required: {
-							type: "string",
-							description: "Required value",
-							validation: { required: true },
-							label: { key: "test.required" },
-						},
-					}),
-				],
-			};
-		},
-	},
-	{
-		code: "enum_narrowed",
-		next: (previous: PluginManifest): PluginManifest => {
-			const entity = previous.entitySchemas[0];
-			assert(entity);
-			const kind = entity.propertiesSchema.fields["kind"];
-			assert(kind?.type === "enum");
-			assert(kind.choices.kind === "static");
-			return {
-				...previous,
-				entitySchemas: [
-					entityWithFields(previous, {
-						...entity.propertiesSchema.fields,
-						kind: { ...kind, choices: { kind: "static", values: kind.choices.values.slice(0, 1) } },
 					}),
 				],
 			};

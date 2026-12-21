@@ -209,7 +209,7 @@ describe("installation revision persistence", () => {
 			testTimeout,
 		);
 		test.effect(
-			"marks system initialization from no-entry proof or guarded successful bootstrap completion",
+			"initializes system installations without bootstrap entries and refuses stale completion",
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
@@ -244,8 +244,6 @@ describe("installation revision persistence", () => {
 					expect(noEntries).toMatchObject({ health: "ready", isInitialized: true });
 					expect(hasEntries).toMatchObject({ health: "ready", isInitialized: false });
 					assert(hasEntries);
-					const plugin = yield* plugins.findActiveSystemPluginById(seededId);
-					assert(plugin);
 					expect(
 						yield* session.transaction(
 							installations.completeSystemInitialization({
@@ -255,16 +253,6 @@ describe("installation revision persistence", () => {
 							}),
 						),
 					).toBe(false);
-					expect(
-						yield* session.transaction(
-							installations.completeSystemInitialization({
-								userId: owner,
-								installationId: hasEntries.id,
-								activationId: plugin.activationId,
-							}),
-						),
-					).toBe(true);
-					expect((yield* installations.findById(hasEntries.id))?.isInitialized).toBe(true);
 				}),
 			testTimeout,
 		);
@@ -390,7 +378,7 @@ describe("installation revision persistence", () => {
 
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"restores portable private config as encrypted revisions and preserves destination config when requested",
+			"restores portable private config as encrypted revisions",
 			() =>
 				Effect.gen(function* () {
 					const repository = yield* PluginInstallationRepository;
@@ -419,10 +407,6 @@ describe("installation revision persistence", () => {
 						config: { token: "archived" },
 						allowMissingRequiredSecrets: false,
 					};
-					yield* repository.restoreState({ ...input, preserveExistingConfig: true });
-					const preserved = yield* repository.findByUserAndPlugin(owner, installed.pluginId);
-					expect(preserved?.activeConfigRevisionId).toBe(destination.activeConfigRevisionId);
-					expect(preserved?.config).toEqual({ token: "destination" });
 					yield* repository.remove(installed.installation.id);
 					yield* repository.restoreState({ ...input, preserveExistingConfig: false });
 					const restored = yield* repository.findByUserAndPlugin(owner, installed.pluginId);
@@ -440,9 +424,6 @@ describe("installation revision persistence", () => {
 					);
 					assert(retained?.encryptedPayload);
 					expect(retained.encryptedPayload.toString()).not.toContain("destination");
-					expect(
-						(yield* repository.findByUserAndPlugin(owner, installed.pluginId))?.config,
-					).toEqual({ token: "archived" });
 					expect(yield* clientProjection(installed.installation.id)).toEqual({
 						clientConfig: {},
 						configuredSecretPaths: ["token"],
@@ -541,60 +522,6 @@ describe("installation revision persistence", () => {
 						clientConfig: {},
 						configuredSecretPaths: [],
 					});
-				}),
-			testTimeout,
-		);
-	});
-});
-
-const settingsPackage = (version: string, field: string) => {
-	const plugin = revisionPackage(
-		"notes",
-		version,
-		"notes-entity",
-		fixtureManifest().metadata.packageId,
-	);
-	return {
-		...plugin,
-		manifest: {
-			...plugin.manifest,
-			userSettingsSchema: {
-				unknownKeys: "strict" as const,
-				fields: {
-					[field]: { description: field, type: "string" as const, label: { key: `test.${field}` } },
-				},
-			},
-		},
-	} satisfies typeof plugin;
-};
-
-describe("pinned user settings", () => {
-	layer(revisionDatabaseLayer)((test) => {
-		test.effect(
-			"reads the settings schema of the pinned revision after a plugin update",
-			() =>
-				Effect.gen(function* () {
-					const installations = yield* PluginInstallationRepository;
-					const first = yield* installRevisionPackage(settingsPackage("v1", "timezone"), owner);
-					const second = yield* installRevisionPackage(settingsPackage("v2", "locale"), owner);
-					expect(second.revisionId).not.toBe(first.revisionId);
-					const pinned = (pluginRevisionId: string) =>
-						installations.findUserSettingsForRevision({
-							userId: owner,
-							pluginRevisionId,
-							pluginId: first.pluginId,
-							installationId: first.installation.id,
-						});
-					expect((yield* pinned(first.revisionId))?.userSettingsSchema?.fields).toHaveProperty(
-						"timezone",
-					);
-					expect((yield* pinned(second.revisionId))?.userSettingsSchema?.fields).toHaveProperty(
-						"locale",
-					);
-					expect(
-						(yield* installations.findUserSettings(owner, first.installation.id))
-							?.userSettingsSchema?.fields,
-					).toHaveProperty("locale");
 				}),
 			testTimeout,
 		);

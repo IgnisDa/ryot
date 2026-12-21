@@ -21,16 +21,6 @@ export type PluginInstallationRow = StoredInstallationRow & {
 	readonly configSchema?: (typeof schema.pluginRevision.$inferSelect)["configSchema"];
 };
 
-export type PluginPrivateInstallationRow = Pick<
-	PluginInstallationRow,
-	"userId" | "health" | "healthReason" | "isInitialized" | "incompatibilityReason"
-> & {
-	readonly pluginId: PluginRow["id"];
-	readonly packageId: PluginRow["packageId"];
-	readonly installationId: PluginInstallationRow["id"];
-	readonly manifest: (typeof schema.pluginRevision.$inferSelect)["manifest"];
-};
-
 type PluginRow = typeof schema.plugin.$inferSelect;
 
 type PluginInstallationState = StoredInstallationRow & {
@@ -62,18 +52,6 @@ const provisionSystemInstallations = (
 		}
 	on conflict (user_id, plugin_id) do nothing
 `;
-
-const privateInstallation = {
-	pluginId: schema.plugin.id,
-	packageId: schema.plugin.packageId,
-	userId: schema.pluginInstallation.userId,
-	health: schema.pluginInstallation.health,
-	manifest: schema.pluginRevision.manifest,
-	installationId: schema.pluginInstallation.id,
-	healthReason: schema.pluginInstallation.healthReason,
-	isInitialized: schema.pluginInstallation.isInitialized,
-	incompatibilityReason: schema.pluginInstallation.incompatibilityReason,
-};
 
 const installationState = {
 	id: schema.pluginInstallation.id,
@@ -791,29 +769,6 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				},
 			);
 
-			const listPrivateInstallations = Effect.fn(
-				"PluginInstallationRepository.listPrivateInstallations",
-			)(function* () {
-				const rows = yield* database.run((db) =>
-					db
-						.select(privateInstallation)
-						.from(schema.pluginInstallation)
-						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginInstallation.pluginId))
-						.innerJoin(
-							schema.pluginRevision,
-							eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
-						)
-						.where(
-							and(
-								isNotNull(schema.plugin.ownerId),
-								eq(schema.plugin.status, "active"),
-								isNull(schema.pluginInstallation.uninstalledAt),
-							),
-						)
-						.orderBy(asc(schema.pluginInstallation.userId), asc(schema.plugin.packageId)),
-				);
-				return rows satisfies ReadonlyArray<PluginPrivateInstallationRow>;
-			});
 			const quarantineIncompatibleRevision = Effect.fn(
 				"PluginInstallationRepository.quarantineIncompatibleRevision",
 			)(function* (
@@ -978,7 +933,6 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				listPendingLifecycle,
 				assertIngestionActive,
 				beginIngestionRetirement,
-				listPrivateInstallations,
 				updateHealthForActivation,
 				findUserSettingsForRevision,
 				completeSystemInitialization,

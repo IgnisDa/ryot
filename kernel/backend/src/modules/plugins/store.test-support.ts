@@ -93,9 +93,6 @@ export const updateInstallationHealth = (input: Parameters<Installations["update
 export const uninstallInstallation = (id: string) =>
 	Effect.flatMap(PluginInstallationRepository, (installations) => installations.remove(id));
 
-export const findInstallation = (id: string) =>
-	Effect.flatMap(PluginInstallationRepository, (installations) => installations.findById(id));
-
 export const provisionSystemInstallations = (userId: UserId) =>
 	Effect.flatMap(PluginInstallationRepository, (installations) =>
 		installations.provisionSystemInstallationsForUser(userId),

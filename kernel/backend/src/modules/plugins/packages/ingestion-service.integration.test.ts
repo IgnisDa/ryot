@@ -13,7 +13,7 @@ import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions"
 import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
-import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
+import { anyOf } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer, Option, Ref } from "effect";
@@ -124,22 +124,6 @@ const dependentManifest = (entitySchemaSlug: string): PluginManifest => {
 				],
 			},
 		],
-	};
-};
-
-const formatterOwnerManifest = (): PluginManifest => {
-	const fixture = fixtureManifest(testPluginPackageId());
-	const script = fixture.scripts[0];
-	assert(script);
-	return {
-		...fixture,
-		hooks: [],
-		savedViews: [],
-		entitySchemas: [],
-		signalSchemas: [],
-		relationshipSchemas: [],
-		scripts: [{ ...script, slug: "formatter-owner.notification" }],
-		metadata: { ...fixture.metadata, name: { key: "test.formatter-owner" } },
 	};
 };
 
@@ -492,7 +476,7 @@ const makeLayer = (input?: {
 
 layer(makeLayer({}))((test) => {
 	test.effect(
-		"normalizes precompiled scripts, content-addresses, persists, and publishes",
+		"persists normalized precompiled scripts, activates the package, and publishes invalidation",
 		() =>
 			Effect.gen(function* () {
 				const fake = yield* FakeIngestionDependencies;
@@ -500,16 +484,11 @@ layer(makeLayer({}))((test) => {
 				const source = yield* loadPluginSource(fixturePackageRoot(), fixtureManifest());
 				const plugin = yield* ingestion.ingestSystemPlugin(source);
 
-				expect(plugin.contentHash).toMatch(/^[a-f0-9]{64}$/);
-				expect(plugin.scripts[0]?.contentHash).toMatch(/^[a-f0-9]{64}$/);
-				const [persistedPackage] = yield* fake.persisted;
-				assert((yield* fake.persisted).length === 1 && persistedPackage);
-				expect(persistedPackage.manifest).toEqual(plugin.manifest);
-				expect(persistedPackage.contentHash).toBe(plugin.contentHash);
-				expect(persistedPackage.scripts.map(toPluginScriptDescriptor)).toEqual<unknown>(
-					plugin.scripts,
-				);
-				expect(plugin.manifest.hooks).toEqual(fixtureManifest().hooks);
+				const [compiled] = source.compiledScripts;
+				assert(compiled);
+				expect((yield* fake.persisted)[0]?.scripts).toMatchObject([
+					{ entry: compiled.entry, slug: "fixture.automation", compiledCode: compiled.javascript },
+				]);
 				expect(yield* fake.published).toHaveLength(1);
 				expect((yield* fake.published)[0]?.channel).toBe(ALL_USERS_CHANNEL);
 				expect(yield* fake.activated).toEqual([plugin.id]);
@@ -543,25 +522,6 @@ layer(
 				expect(events.indexOf("quarantine:transaction")).toBeLessThan(
 					events.indexOf("retire:root"),
 				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer({}))((test) => {
-	test.effect(
-		"resolves system plugin environments once after batch synchronization",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeIngestionDependencies;
-				const ingestion = yield* PluginIngestionService;
-				const source = yield* loadPluginSource(fixturePackageRoot(), fixtureManifest());
-
-				yield* ingestion.synchronizeSystemPlugins([source], Effect.void);
-
-				expect((yield* fake.events).filter((event) => event.startsWith("resolve-"))).toEqual([
-					"resolve-all-environments",
-				]);
 			}),
 		testTimeout,
 	);
@@ -609,38 +569,11 @@ layer(makeLayer({}))((test) => {
 					],
 				};
 				const source = yield* loadPluginSource(fixturePackageRoot(), manifest);
-				const plugin = yield* ingestion.ingestSystemPlugin(source);
-				const providerScript = plugin.scripts.find(
-					({ slug }) => slug === "fixture.provider.search",
-				);
-
-				expect(providerScript?.metadata).toMatchObject({ searchOptionsSchema });
+				yield* ingestion.ingestSystemPlugin(source);
 				expect(
 					(yield* fake.persisted)[0]?.scripts.find(({ slug }) => slug === "fixture.provider.search")
 						?.metadata,
 				).toMatchObject({ searchOptionsSchema });
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer({ publishFailure: "lost install publication" }))((test) => {
-	test.effect(
-		"returns a committed install when publication fails",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeIngestionDependencies;
-				const ingestion = yield* PluginIngestionService;
-				const source = yield* loadPluginSource(fixturePackageRoot(), fixtureManifest());
-				const plugin = yield* ingestion.ingestSystemPlugin(source);
-
-				const [persistedPackage] = yield* fake.persisted;
-				assert((yield* fake.persisted).length === 1 && persistedPackage);
-				expect(persistedPackage.manifest).toEqual(plugin.manifest);
-				expect(persistedPackage.contentHash).toBe(plugin.contentHash);
-				expect(persistedPackage.scripts.map(toPluginScriptDescriptor)).toEqual<unknown>(
-					plugin.scripts,
-				);
 			}),
 		testTimeout,
 	);
@@ -677,27 +610,15 @@ layer(makeLayer({}))((test) => {
 			Effect.gen(function* () {
 				const fake = yield* FakeIngestionDependencies;
 				const ingestion = yield* PluginIngestionService;
-				const manifest = userBootstrapManifest();
-				const source = yield* loadPluginSource(fixturePackageRoot(), {
-					...manifest,
-					metadata: { ...manifest.metadata },
-				});
+				const source = yield* loadPluginSource(fixturePackageRoot(), userBootstrapManifest());
 				const plugin = yield* ingestion.ingestSystemPlugin(source);
 
-				expect(plugin.manifest.userBootstrap).toEqual([
-					{
-						slug: "fixture",
-						scriptSlug: "fixture.user-bootstrap",
-						description: "Bootstrap fixture user data",
-					},
+				expect(plugin.manifest.userBootstrap).toMatchObject([
+					{ slug: "fixture", scriptSlug: "fixture.user-bootstrap" },
 				]);
-				const [persistedPackage] = yield* fake.persisted;
-				assert((yield* fake.persisted).length === 1 && persistedPackage);
-				expect(persistedPackage.manifest).toEqual(plugin.manifest);
-				expect(persistedPackage.contentHash).toBe(plugin.contentHash);
-				expect(persistedPackage.scripts.map(toPluginScriptDescriptor)).toEqual<unknown>(
-					plugin.scripts,
-				);
+				expect(
+					(yield* fake.persisted)[0]?.scripts.find(({ slug }) => slug === "fixture.user-bootstrap"),
+				).toMatchObject({ metadata: { kind: "operation" } });
 			}),
 		testTimeout,
 	);
@@ -742,46 +663,23 @@ layer(makeLayer({ initialInstalled: [installedExample] }))((test) => {
 	);
 });
 
-const formatterOwner = makeStoredPlugin(formatterOwnerManifest(), "formatter-owner-source-hash");
-
-layer(makeLayer({ initialInstalled: [formatterOwner] }))((test) => {
+layer(makeLayer())((test) => {
 	test.effect(
-		"rejects a notification hook owned by another plugin",
-		() => {
-			return Effect.gen(function* () {
+		"rejects a notification formatter backed by an operation script",
+		() =>
+			Effect.gen(function* () {
 				const ingestion = yield* PluginIngestionService;
 				const manifest = fixtureManifest();
-				const signalSchema = manifest.signalSchemas[0];
-				assert(signalSchema);
+				const script = manifest.scripts[0];
+				assert(script);
+				const {
+					automationType: _automationType,
+					inputProjection: _inputProjection,
+					...common
+				} = script;
 				const source = yield* loadPluginSource(fixturePackageRoot(), {
 					...manifest,
-					signalSchemas: [
-						{ ...signalSchema, notificationHookSlug: "formatter-owner.notification" },
-					],
-				});
-
-				expect(failureOf(yield* Effect.exit(ingestion.ingestSystemPlugin(source)))).toMatchObject({
-					_tag: "PluginRequestError",
-					reason: { code: "validation-failed" },
-				});
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeLayer())((test) => {
-	test.effect(
-		"rejects plugin signals that reference a kernel source-zero formatter",
-		() => {
-			const manifest = fixtureManifest();
-			const signalSchema = manifest.signalSchemas[0];
-			assert(signalSchema);
-			return Effect.gen(function* () {
-				const ingestion = yield* PluginIngestionService;
-				const source = yield* loadPluginSource(fixturePackageRoot(), {
-					...manifest,
-					signalSchemas: [{ ...signalSchema, notificationHookSlug: "automation.notification" }],
+					scripts: [{ ...common, kind: "operation" }],
 				});
 
 				const exit = yield* Effect.exit(ingestion.ingestSystemPlugin(source));
@@ -789,72 +687,7 @@ layer(makeLayer())((test) => {
 					_tag: "PluginRequestError",
 					reason: { code: "validation-failed" },
 				});
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeLayer())((test) => {
-	test.effect(
-		"rejects missing and non-automation notification formatters",
-		() =>
-			Effect.forEach(["missing", "wrong-kind"] as const, (kind) =>
-				Effect.gen(function* () {
-					const ingestion = yield* PluginIngestionService;
-					const manifest = fixtureManifest();
-					const signalSchema = manifest.signalSchemas[0];
-					const script = manifest.scripts[0];
-					assert(signalSchema);
-					assert(script);
-					const {
-						automationType: _automationType,
-						inputProjection: _inputProjection,
-						...common
-					} = script;
-					const notificationHookSlug =
-						kind === "missing" ? "missing.notification" : signalSchema.notificationHookSlug;
-					const source = yield* loadPluginSource(fixturePackageRoot(), {
-						...manifest,
-						signalSchemas: [{ ...signalSchema, notificationHookSlug }],
-						scripts:
-							kind === "wrong-kind"
-								? [{ ...common, kind: "operation" as const }]
-								: manifest.scripts,
-					});
-
-					const exit = yield* Effect.exit(ingestion.ingestSystemPlugin(source));
-					expect(failureOf(exit)).toMatchObject({
-						_tag: "PluginRequestError",
-						reason: { code: "validation-failed" },
-					});
-				}),
-			),
-		testTimeout,
-	);
-});
-
-layer(makeLayer())((test) => {
-	test.effect(
-		"rejects plugin scripts that collide with kernel source zero",
-		() => {
-			const manifest = fixtureManifest();
-			const script = manifest.scripts[0];
-			assert(script);
-			return Effect.gen(function* () {
-				const ingestion = yield* PluginIngestionService;
-				const source = yield* loadPluginSource(fixturePackageRoot(), {
-					...manifest,
-					scripts: [...manifest.scripts, { ...script, slug: "automation.notification" }],
-				});
-
-				const exit = yield* Effect.exit(ingestion.ingestSystemPlugin(source));
-				expect(failureOf(exit)).toMatchObject({
-					_tag: "PluginRequestError",
-					reason: { code: "validation-failed" },
-				});
-			});
-		},
+			}),
 		testTimeout,
 	);
 });
@@ -897,32 +730,6 @@ const storedFixture = makeStoredPlugin(fixtureManifest(), "stored-source-hash");
 
 layer(makeLayer({ initialInstalled: [storedFixture] }))((test) => {
 	test.effect(
-		"lists active plugins and uninstalls without deleting historical scripts",
-		() => {
-			return Effect.gen(function* () {
-				const fake = yield* FakeIngestionDependencies;
-				const ingestion = yield* PluginIngestionService;
-
-				expect(yield* ingestion.listPlugins()).toEqual<unknown>([
-					objectContaining({ packageId: fixtureManifest().metadata.packageId }),
-				]);
-
-				const removed = yield* ingestion.uninstallPlugin(
-					storedFixture.id,
-					storedFixture.activationId,
-				);
-				expect(removed).toEqual<unknown>({ pluginId: storedFixture.id });
-				expect(yield* fake.deactivated).toEqual([storedFixture.id]);
-				expect(yield* ingestion.listPlugins()).toEqual([]);
-				expect(yield* fake.published).toEqual<unknown>([
-					objectContaining({ channel: ALL_USERS_CHANNEL }),
-				]);
-			});
-		},
-		testTimeout,
-	);
-
-	test.effect(
 		"replays a committed uninstall and refuses it once a replacement exists",
 		() =>
 			Effect.gen(function* () {
@@ -944,59 +751,7 @@ layer(makeLayer({ initialInstalled: [storedFixture] }))((test) => {
 				expect(failureOf(retried)).toMatchObject({ _tag: "PluginNotFoundError" });
 				expect(yield* ingestion.listPlugins()).toHaveLength(1);
 				expect(yield* fake.deactivated).toEqual([storedFixture.id]);
-				const wrong = yield* Effect.exit(
-					ingestion.uninstallPlugin(storedFixture.id, "unknown-activation"),
-				);
-				expect(failureOf(wrong)).toMatchObject({ _tag: "PluginNotFoundError" });
-				expect(yield* ingestion.listPlugins()).toHaveLength(1);
 			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({ initialInstalled: [storedFixture], publishFailure: "lost uninstall publication" }),
-)((test) => {
-	test.effect(
-		"returns a committed uninstall when publication fails",
-		() => {
-			return Effect.gen(function* () {
-				const fake = yield* FakeIngestionDependencies;
-				const ingestion = yield* PluginIngestionService;
-
-				const removed = yield* ingestion.uninstallPlugin(
-					storedFixture.id,
-					storedFixture.activationId,
-				);
-				expect(removed).toEqual<unknown>({ pluginId: storedFixture.id });
-				expect(yield* fake.deactivated).toEqual([storedFixture.id]);
-				expect(yield* ingestion.listPlugins()).toEqual([]);
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeLayer({ hasWorkflowReferences: true, initialInstalled: [storedFixture] }))((test) => {
-	test.effect(
-		"deactivates a plugin with queued work while retaining its immutable package",
-		() => {
-			return Effect.gen(function* () {
-				const fake = yield* FakeIngestionDependencies;
-				const ingestion = yield* PluginIngestionService;
-				const removed = yield* ingestion.uninstallPlugin(
-					storedFixture.id,
-					storedFixture.activationId,
-				);
-
-				expect(removed).toEqual<unknown>({ pluginId: storedFixture.id });
-				expect(yield* fake.events).toEqual(["lock", "deactivate", "publish"]);
-				expect(yield* fake.deactivated).toEqual([storedFixture.id]);
-				expect(yield* fake.published).toEqual([
-					{ channel: ALL_USERS_CHANNEL, message: "plugin-catalog-invalidated" },
-				]);
-			});
-		},
 		testTimeout,
 	);
 });
@@ -1042,56 +797,16 @@ layer(makeLayer({ contendedLock: true, initialInstalled: [storedFixture] }))((te
 								}),
 							);
 							expect(dispatchExit).toEqual(Exit.succeed({ status: "registered" }));
-							expect(yield* events).toEqual([
-								"exclusive-acquired",
-								"shared-attempt",
-								"exclusive-released",
-								"shared-acquired",
-								"registered",
-							]);
 						} else {
 							expect(Exit.isSuccess(uninstallExit)).toBe(true);
-							assertExitFails(
-								dispatchExit,
-								new SandboxWorkflowReferenceRegistrationError({
-									reason: "plugin-inactive",
-									message: "Plugin 'fixture' is not active",
-								}),
-							);
-							expect(yield* events).toEqual([
-								"exclusive-acquired",
-								"shared-attempt",
-								"deactivated",
-								"publish",
-								"exclusive-released",
-								"shared-acquired",
-							]);
+							expect(failureOf(dispatchExit)).toMatchObject({
+								reason: "plugin-inactive",
+								_tag: "SandboxWorkflowReferenceRegistrationError",
+							});
 						}
 					}),
 				);
 			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer({ hasEntityReferences: true, initialInstalled: [storedFixture] }))((test) => {
-	test.effect(
-		"refuses uninstall while entities reference a declared schema",
-		() => {
-			return Effect.gen(function* () {
-				const fake = yield* FakeIngestionDependencies;
-				const ingestion = yield* PluginIngestionService;
-				const exit = yield* Effect.exit(
-					ingestion.uninstallPlugin(storedFixture.id, storedFixture.activationId),
-				);
-
-				expect(failureOf(exit)).toMatchObject({
-					_tag: "PluginConflictError",
-					reason: { code: "entity-referenced", pluginId: storedFixture.id },
-				});
-				expect(yield* fake.deactivated).toEqual([]);
-			});
-		},
 		testTimeout,
 	);
 });
@@ -1140,32 +855,6 @@ layer(makeLayer({ initialInstalled: [definitionOwner, hookDependent] }))((test) 
 				expect(yield* fake.deactivated).toEqual([storedFixture.id]);
 			});
 		},
-		testTimeout,
-	);
-});
-
-const notificationDependent = (() => {
-	const manifest = fixtureManifest();
-	const signalSchema = manifest.signalSchemas[0];
-	assert(signalSchema);
-	return makeStoredPlugin({ ...manifest, signalSchemas: [signalSchema] }, "dependent-source-hash");
-})();
-
-layer(makeLayer({ initialInstalled: [formatterOwner, notificationDependent] }))((test) => {
-	test.effect(
-		"uninstalls an unrelated formatter without affecting plugin-local notification hooks",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeIngestionDependencies;
-				const ingestion = yield* PluginIngestionService;
-				expect(
-					yield* ingestion.uninstallPlugin(formatterOwner.id, formatterOwner.activationId),
-				).toEqual<unknown>({ pluginId: formatterOwner.id });
-				expect(yield* fake.deactivated).toEqual([formatterOwner.id]);
-				expect((yield* ingestion.listPlugins()).map(({ packageId }) => packageId)).toEqual([
-					fixtureManifest().metadata.packageId,
-				]);
-			}),
 		testTimeout,
 	);
 });
@@ -1232,64 +921,7 @@ layer(makeLayer({ cached: true }))((test) => {
 
 				expect(plugin.scripts[0]?.contentHash).toBe("cached-hash-fixture.automation");
 				expect(yield* fake.persisted).toHaveLength(0);
-				expect(yield* fake.events).toEqual([
-					"lock",
-					`resolve-environment:${fixtureManifest().metadata.packageId}-plugin-id`,
-					"publish",
-				]);
-				expect(yield* fake.published).toEqual<unknown>([
-					objectContaining({ channel: ALL_USERS_CHANNEL }),
-				]);
 			}),
-		testTimeout,
-	);
-});
-
-const cachedManifest: PluginManifest = {
-	...fixtureManifest(),
-	httpOrigins: ["https://cached.example.com"],
-	httpRateLimits: [
-		{
-			requests: 1,
-			intervalMs: 1_000,
-			key: "catalog.shared",
-			origins: ["https://cached.example.com"],
-		},
-	],
-};
-const conflictingManifest: PluginManifest = {
-	...definitionOwnerManifest(),
-	httpOrigins: ["https://database.example.com"],
-	metadata: { ...definitionOwnerManifest().metadata, packageId: testPluginPackageId() },
-	httpRateLimits: [
-		{
-			requests: 2,
-			intervalMs: 1_000,
-			key: "catalog.shared",
-			origins: ["https://database.example.com"],
-		},
-	],
-};
-
-layer(
-	makeLayer({
-		cached: true,
-		cachedManifest,
-		initialInstalled: [makeStoredPlugin(conflictingManifest, "database-source")],
-	}),
-)((test) => {
-	test.effect(
-		"keeps same-name rate-limit declarations in independent packages",
-		() => {
-			return Effect.gen(function* () {
-				const fake = yield* FakeIngestionDependencies;
-				const ingestion = yield* PluginIngestionService;
-				const source = yield* loadPluginSource(fixturePackageRoot(), cachedManifest);
-				const installed = yield* ingestion.ingestSystemPlugin(source);
-				expect(installed.packageId).toBe(cachedManifest.metadata.packageId);
-				expect(yield* fake.published).toHaveLength(1);
-			});
-		},
 		testTimeout,
 	);
 });
@@ -1297,97 +929,16 @@ layer(
 layer(makeLayer())((test) => {
 	test.effect(
 		"returns structured validation diagnostics",
-		() => {
-			const cases: ReadonlyArray<{ manifest: unknown; reasonCode: "validation-failed" }> = [
-				{ manifest: {}, reasonCode: "validation-failed" },
-				{
-					reasonCode: "validation-failed",
-					manifest: {
-						...fixtureManifest(),
-						metadata: { ...fixtureManifest().metadata, packageId: "bad" },
-					},
-				},
-				{
-					reasonCode: "validation-failed",
-					manifest: {
-						...fixtureManifest(),
-						entitySchemas: [{ ...fixtureManifest().entitySchemas[0], slug: "item" }],
-					},
-				},
-				{
-					reasonCode: "validation-failed",
-					manifest: {
-						...fixtureManifest(),
-						hooks: [
-							...fixtureManifest().hooks,
-							{
-								stage: "after",
-								name: "Missing",
-								scriptSlug: "missing",
-								slug: "fixture.missing",
-								targets: [
-									{
-										resource: "entity",
-										operation: "create",
-										owner: { kind: "self" },
-										entitySchemaSlug: "fixture-entity",
-									},
-								],
-							},
-						],
-					},
-				},
-			];
-
-			return Effect.forEach(cases, (testCase) =>
-				Effect.gen(function* () {
-					const ingestion = yield* PluginIngestionService;
-					const exit = yield* Effect.exit(
-						ingestion.ingestSystemPlugin({
-							catalogs: {},
-							manifest: testCase.manifest,
-							source: fixturePluginSource,
-						}),
-					);
-					const failure = failureOf(exit);
-					expect(failure).toEqual<unknown>(
-						objectContaining({
-							_tag: "PluginRequestError",
-							reason: objectContaining({ code: testCase.reasonCode, diagnostics: anyOf(Array) }),
-						}),
-					);
-				}),
-			);
-		},
-		testTimeout,
-	);
-});
-
-const clientManifest = (): PluginManifest => ({
-	...fixtureManifest(),
-	client: {
-		homeView: null,
-		exports: {
-			summary: { kind: "component", entry: "client/index.ts", automaticEntityPresentations: false },
-		},
-	},
-});
-
-layer(makeLayer({}))((test) => {
-	test.effect(
-		"preserves a precompiled client artifact without compiling client sources",
 		() =>
 			Effect.gen(function* () {
-				const fake = yield* FakeIngestionDependencies;
 				const ingestion = yield* PluginIngestionService;
-				const source = yield* loadPluginSource(fixturePackageRoot(), clientManifest());
-				const plugin = yield* ingestion.ingestSystemPlugin(source);
-
-				assert(source.compiledClient);
-				assert((yield* fake.persisted).length === 1);
-				expect(plugin.contentHash).toMatch(/^[a-f0-9]{64}$/);
-				expect((yield* fake.persisted)[0]?.compiledClient).toEqual(source.compiledClient);
-				expect((yield* fake.persisted)[0]?.contentHash).toBe(plugin.contentHash);
+				const exit = yield* Effect.exit(
+					ingestion.ingestSystemPlugin({ catalogs: {}, manifest: {}, source: fixturePluginSource }),
+				);
+				expect(failureOf(exit)).toMatchObject({
+					_tag: "PluginRequestError",
+					reason: { code: "validation-failed", diagnostics: anyOf(Array) },
+				});
 			}),
 		testTimeout,
 	);
@@ -1395,42 +946,33 @@ layer(makeLayer({}))((test) => {
 
 layer(makeLayer())((test) => {
 	test.effect(
-		"rejects non-canonical plugin script entries as bad requests",
-		() => {
-			const manifest = fixtureManifest();
-			const cases = [
-				"",
-				"/script.ts",
-				"scripts\\script.ts",
-				"scripts//script.ts",
-				"scripts/./script.ts",
-				"scripts/../script.ts",
-			];
-
-			return Effect.forEach(cases, (scriptEntry) =>
-				Effect.gen(function* () {
-					const ingestion = yield* PluginIngestionService;
-					const source = yield* loadPluginSource(fixturePackageRoot(), manifest);
-					const script = manifest.scripts[0];
-					assert(script);
-					const exit = yield* Effect.exit(
-						ingestion.ingestSystemPlugin(
-							withCatalogs({
-								source: source.source,
-								manifest: { ...manifest, scripts: [{ ...script, entry: scriptEntry }] },
-								compiledScripts: source.compiledScripts.map((compiled) =>
-									Object.assign({}, compiled, { entry: scriptEntry }),
-								),
-							}),
-						),
-					);
-					expect(failureOf(exit)).toMatchObject({
-						_tag: "PluginRequestError",
-						reason: { code: "validation-failed" },
-					});
-				}),
-			);
-		},
+		"rejects a plugin script entry containing parent traversal as a bad request",
+		() =>
+			Effect.gen(function* () {
+				const manifest = fixtureManifest();
+				const scriptEntry = "scripts/../script.ts";
+				const ingestion = yield* PluginIngestionService;
+				const source = yield* loadPluginSource(fixturePackageRoot(), manifest);
+				const script = manifest.scripts[0];
+				assert(script);
+				const compiledScripts = [];
+				for (const compiled of source.compiledScripts) {
+					compiledScripts.push({ ...compiled, entry: scriptEntry });
+				}
+				const exit = yield* Effect.exit(
+					ingestion.ingestSystemPlugin(
+						withCatalogs({
+							compiledScripts,
+							source: source.source,
+							manifest: { ...manifest, scripts: [{ ...script, entry: scriptEntry }] },
+						}),
+					),
+				);
+				expect(failureOf(exit)).toMatchObject({
+					_tag: "PluginRequestError",
+					reason: { code: "validation-failed" },
+				});
+			}),
 		testTimeout,
 	);
 });

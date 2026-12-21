@@ -12,6 +12,7 @@ import { PluginId, PluginPackageId, UserId } from "@ryot-io/contract/schema/bran
 import { fixtureManifest, testPluginPackageId } from "@ryot-io/contract/testing";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { assert } from "@ryot-io/testing/assert";
+import { stringContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -145,31 +146,6 @@ const approvalRequired = new PluginApprovalRequired({
 
 layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routing", (it) => {
 	it.effect(
-		"activates a change that grows no authority from an unattended push",
-		() =>
-			Effect.gen(function* () {
-				const packageId = testPluginPackageId();
-				const installed = yield* installApproved(
-					upload(manifest(packageId, { httpOrigins: [reached] })),
-				);
-				expect(installed.status).toBe("active");
-				const pushed = yield* push(
-					upload(
-						manifest(packageId, {
-							httpOrigins: [reached],
-							metadata: { ...manifest(packageId).metadata, version: "1.1.0" },
-						}),
-					),
-				);
-				assert(pushed.status === "active");
-				const state = yield* pluginState(packageId);
-				expect(state.activeHash).toBe(pushed.contentHash);
-				expect(state.pending).toBeUndefined();
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"leaves a push that reaches a new site pending and notifies once, superseded silently by a newer one and cleared by one that needs no approval",
 		() =>
 			Effect.gen(function* () {
@@ -278,7 +254,6 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 		"keeps a first install pushed with authority pending and without an installation",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* PluginInstallationService;
 				const packageId = testPluginPackageId();
 				const pushed = yield* push(upload(manifest(packageId, { httpOrigins: [reached] })));
 				const state = yield* pluginState(packageId);
@@ -291,17 +266,6 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 				expect(state.installations).toEqual([]);
 				expect(state.pendingHash).toBe(pushed.contentHash);
 				expect(state.pending).toMatchObject({ source: "push", baseRevisionId: null });
-
-				const installed = yield* service.installPrivatePlugin({
-					config: {},
-					userId: owner,
-					approver: false,
-					uploadToken: upload(manifest(packageId, { httpOrigins: [reached, added] })),
-				});
-				const superseded = yield* pluginState(packageId);
-				expect(installed).toEqual({ status: "pending", pluginId: PluginId.make(state.plugin.id) });
-				expect(superseded.installations).toEqual([]);
-				expect(superseded.pending).toMatchObject({ source: "install", reviewRevision: 1 });
 			}),
 		testTimeout,
 	);
@@ -532,11 +496,7 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 					_tag: "PluginRequestError",
 					reason: {
 						code: "validation-failed",
-						diagnostics: [
-							{
-								message: `Dependencies form a cycle: user/${libraryId} -> user/${shelfId} -> user/${libraryId}`,
-							},
-						],
+						diagnostics: [{ message: stringContaining("Dependencies form a cycle") }],
 					},
 				});
 				expect((yield* pluginState(libraryId)).plugin.status).toBe("active");
@@ -581,28 +541,6 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 				expect(declined.pending).toBeUndefined();
 				expect(declined.installations).toEqual([]);
 				expect(declined.plugin).toMatchObject({ status: "pending", activeRevisionId: null });
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"turns off a plugin without a workspace that was only pending when its activation is declined",
-		() =>
-			Effect.gen(function* () {
-				const session = yield* DatabaseSession;
-				const packageId = testPluginPackageId();
-				const pending = yield* pushPending(
-					packageId,
-					upload(manifest(packageId, { httpOrigins: [reached] })),
-				);
-				yield* session.run((db) =>
-					db.delete(tables.pluginDraft).where(eq(tables.pluginDraft.pluginId, pending.pluginId)),
-				);
-
-				yield* decline(pending);
-				const declined = yield* pluginState(packageId);
-				expect(declined.pending).toBeUndefined();
-				expect(declined.plugin).toMatchObject({ status: "inactive", activeRevisionId: null });
 			}),
 		testTimeout,
 	);

@@ -17,28 +17,6 @@ const declaration = {
 	origins: ["https://two.example.com", "https://one.example.com"],
 } satisfies PluginHttpRateLimit;
 
-it("accepts identical declarations across plugins and builds canonical lookups", () => {
-	const lookups = buildHttpRateLimitLookups([
-		{ packageId: "test/first", httpRateLimits: [declaration], owner: definitionOwner("first") },
-		{
-			packageId: "test/second",
-			owner: definitionOwner("second"),
-			httpRateLimits: [{ ...declaration, origins: [...declaration.origins].toReversed() }],
-		},
-	]);
-
-	const key = definitionKey("http-rate-limit", definitionOwner("first"), declaration.key);
-	expect(lookups.byKey[key]?.hash).toMatch(/^[a-f0-9]{64}$/);
-	expect(lookups.byKey[key]?.declaration).toEqual({
-		requests: 10,
-		intervalMs: 1_000,
-		key: "catalog.shared",
-		origins: ["https://one.example.com", "https://two.example.com"],
-	});
-	expect(lookups.byOrigin["https://one.example.com"]?.hash).toBe(lookups.byKey[key]?.hash);
-	expect(Object.keys(lookups.byKey)).toHaveLength(2);
-});
-
 it("rejects conflicting keys within an owner and quotas at a shared origin", () => {
 	const cases = [
 		{

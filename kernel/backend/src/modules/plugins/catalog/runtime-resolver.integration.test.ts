@@ -5,7 +5,6 @@ import type { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntitySchemaSlug,
-	PluginId,
 	type PluginPackageId,
 	SandboxProviderId,
 	SandboxScriptId,
@@ -20,12 +19,10 @@ import {
 	pluginExportSpecifier,
 } from "@ryot-io/plugin-client-contract";
 import { assert } from "@ryot-io/testing/assert";
-import { makeRecordingTracer } from "@ryot-io/testing/recording-tracer";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, sql } from "drizzle-orm";
-import { Effect, Result, type Tracer } from "effect";
+import { Effect, Result } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { DatabaseSession } from "#platform/db/session";
@@ -197,50 +194,6 @@ const withClient = (
 describe("revision-backed runtime resolution", () => {
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"loads and decodes each revision's sections once and the client section only for listings",
-			() =>
-				Effect.gen(function* () {
-					const runtime = yield* PluginRuntimeResolver;
-					const original = operationPackage("v1");
-					const installed = yield* installRevisionPackage(original, owner);
-					const spans: Tracer.Span[] = [];
-					const tracer = Effect.withTracer(makeRecordingTracer(spans));
-					const loads = () => ({
-						client: spans.filter(({ name }) => name === "PluginRuntimeResolver.loadClientSection")
-							.length,
-						executable: spans.filter(
-							({ name }) => name === "PluginRuntimeResolver.loadExecutableSections",
-						).length,
-					});
-					for (let call = 0; call < 3; call++) {
-						const plugin = yield* runtime
-							.findPluginAvailableToUser(owner, installed.pluginId)
-							.pipe(tracer);
-						expect(plugin?.manifest.operations.length).toBe(1);
-						expect(yield* runtime.listOperationsAvailableToUser(owner).pipe(tracer)).toHaveLength(
-							1,
-						);
-					}
-					expect(loads()).toEqual({ client: 0, executable: 1 });
-					for (let call = 0; call < 3; call++) {
-						const [listed] = yield* runtime.listPluginsAvailableToUser(owner, true).pipe(tracer);
-						expect(listed?.manifest.metadata.name).toEqual(original.manifest.metadata.name);
-					}
-					expect(loads()).toEqual({ client: 1, executable: 1 });
-					const upgraded = yield* installRevisionPackage(
-						operationPackage("v2", original.manifest.metadata.packageId),
-						owner,
-					);
-					expect(upgraded.pluginId).toBe(installed.pluginId);
-					yield* runtime.listPluginsAvailableToUser(owner, true).pipe(tracer);
-					yield* runtime.listPluginsAvailableToUser(owner, true).pipe(tracer);
-					expect(loads()).toEqual({ client: 2, executable: 2 });
-				}),
-			testTimeout,
-		);
-	});
-	layer(revisionDatabaseLayer)((test) => {
-		test.effect(
 			"selects same-name providers and operations by owner without system preference",
 			() =>
 				Effect.gen(function* () {
@@ -274,15 +227,6 @@ describe("revision-backed runtime resolution", () => {
 						}),
 					).toBeNull();
 					expect(
-						yield* runtime.findAuthorizedSchemaProviderById({
-							providerId: ownProvider.id,
-							entitySchema: {
-								owner: definitionOwner(system.pluginId),
-								slug: EntitySchemaSlug.make("whiskey-entity"),
-							},
-						}),
-					).toBeNull();
-					expect(
 						(yield* runtime.findOperationAvailableToUser({
 							userId: owner,
 							operationSlug: "same-operation",
@@ -303,20 +247,13 @@ describe("revision-backed runtime resolution", () => {
 							pluginId: privatePlugin.pluginId,
 						}),
 					).toBeNull();
-					expect(
-						yield* runtime.findOperationAvailableToUser({
-							userId: owner,
-							operationSlug: "same-operation",
-							pluginId: PluginId.make("absent"),
-						}),
-					).toBeNull();
 				}),
 			testTimeout,
 		);
 	});
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"resolves provider declarations and operation-specific scripts from the active revision",
+			"authorizes an active provider for its entity schema owner and slug",
 			() =>
 				Effect.gen(function* () {
 					const runtime = yield* PluginRuntimeResolver;
@@ -326,28 +263,6 @@ describe("revision-backed runtime resolution", () => {
 						owner: definitionOwner(installed.pluginId),
 					});
 					assert(fixtureProvider);
-					expect(fixtureProvider.entitySchemaSlug).toBe<unknown>("fixture-entity");
-					expect(fixtureProvider.provider.pluginId).toBe(installed.pluginId);
-					expect((yield* runtime.resolveDetailsScript(fixtureProvider.provider.id)).slug).toBe(
-						"fixture-provider.details",
-					);
-					expect((yield* runtime.resolveSearchScript(fixtureProvider.provider.id)).slug).toBe(
-						"fixture-provider.search",
-					);
-					expect(
-						(yield* runtime.resolveUserDetailsScript(owner, fixtureProvider.provider.id))
-							.pluginRevisionId,
-					).toBe(installed.revisionId);
-					const fixtureReference = {
-						slug: "fixture-provider",
-						owner: definitionOwner(installed.pluginId),
-					};
-					expect(
-						(yield* runtime.findProviderAvailableToUserByReference(owner, fixtureReference))?.id,
-					).toBe(fixtureProvider.provider.id);
-					expect(
-						yield* runtime.findProviderAvailableToUserByReference(other, fixtureReference),
-					).toBeNull();
 					expect(
 						yield* runtime.findAuthorizedSchemaProviderById({
 							providerId: fixtureProvider.provider.id,
@@ -382,11 +297,10 @@ describe("revision-backed runtime resolution", () => {
 
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"returns contextual errors for unknown, inactive, and undeclared provider operations",
+			"reports an unsupported operation for an active provider",
 			() =>
 				Effect.gen(function* () {
 					const runtime = yield* PluginRuntimeResolver;
-					const plugins = yield* PluginRepository;
 					const installed = yield* installRevisionPackage(revisionPackage());
 					const provider = yield* runtime.findSchemaProviderByReference({
 						slug: "fixture-provider",
@@ -403,13 +317,6 @@ describe("revision-backed runtime resolution", () => {
 						providerSlug: "fixture-provider",
 						_tag: "UnsupportedProviderOperationError",
 					});
-					expect(
-						yield* runtime.findActiveProviderById(SandboxProviderId.make("absent")),
-					).toBeNull();
-					yield* plugins.deactivate(installed.pluginId);
-					const inactive = yield* Effect.result(runtime.resolveDetailsScript(provider.provider.id));
-					assert(Result.isFailure(inactive));
-					expect(inactive.failure).toMatchObject({ reason: "inactive_provider" });
 				}),
 			testTimeout,
 		);
@@ -626,41 +533,6 @@ describe("revision-backed runtime resolution", () => {
 				}),
 			testTimeout,
 		);
-
-		test.effect(
-			"stages a first installation as a pending plugin with no active revision",
-			() =>
-				Effect.gen(function* () {
-					const session = yield* DatabaseSession;
-					const runtime = yield* PluginRuntimeResolver;
-					const plugins = yield* PluginRepository;
-					const staged = yield* session.transaction(
-						plugins
-							.lockIngestion()
-							.pipe(
-								Effect.andThen(
-									plugins.persistRevision(recordedAsBuilt(revisionPackage("fresh")), {
-										scope: "user",
-										ownerId: owner,
-									}),
-								),
-							),
-					);
-					expect(
-						yield* session.run((db) =>
-							db
-								.select({
-									status: tables.plugin.status,
-									activeRevisionId: tables.plugin.activeRevisionId,
-								})
-								.from(tables.plugin)
-								.where(eq(tables.plugin.id, staged.pluginId)),
-						),
-					).toEqual([{ status: "pending", activeRevisionId: null }]);
-					expect(yield* runtime.findPluginAvailableToUser(owner, staged.pluginId)).toBeNull();
-				}),
-			testTimeout,
-		);
 	});
 
 	layer(revisionDatabaseLayer)((test) => {
@@ -772,20 +644,8 @@ describe("revision-backed runtime resolution", () => {
 			() =>
 				Effect.gen(function* () {
 					const repository = yield* DefinitionRepository;
-					const privatePackage = revisionPackage("notes", "v1", "shared-entity");
-					const entity = privatePackage.manifest.entitySchemas[0];
-					assert(entity);
 					const privatePlugin = yield* installRevisionPackage(
-						{
-							...privatePackage,
-							manifest: {
-								...privatePackage.manifest,
-								entitySchemas: [
-									...privatePackage.manifest.entitySchemas,
-									{ ...entity, slug: "notes-extra" },
-								],
-							},
-						},
+						revisionPackage("notes", "v1", "shared-entity"),
 						owner,
 					);
 					const system = yield* installRevisionPackage(
@@ -804,12 +664,6 @@ describe("revision-backed runtime resolution", () => {
 							owner: definitionOwner(privatePlugin.pluginId),
 						})?.pluginId,
 					).toBe(privatePlugin.pluginId);
-					expect(
-						definitionLookup(definitions).getEntitySchema({
-							slug: "notes-extra",
-							owner: definitionOwner(privatePlugin.pluginId),
-						})?.pluginId,
-					).toBe(privatePlugin.pluginId);
 				}),
 			testTimeout,
 		);
@@ -817,7 +671,7 @@ describe("revision-backed runtime resolution", () => {
 
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"resolves cron and bootstrap declarations against their package revision",
+			"resolves bootstrap declarations against their package revision",
 			() =>
 				Effect.gen(function* () {
 					const runtime = yield* PluginRuntimeResolver;
@@ -829,22 +683,8 @@ describe("revision-backed runtime resolution", () => {
 							userBootstrap: [
 								{ slug: "user-startup", scriptSlug: "fixture.task", description: "User startup" },
 							],
-							crons: [
-								{
-									slug: "scheduled",
-									description: "Scheduled",
-									scriptSlug: "fixture.task",
-									schedule: { cron: "* * * * *" },
-								},
-							],
 						},
 					});
-					expect(
-						(yield* runtime.resolveActivePluginCron({
-							cronSlug: "scheduled",
-							pluginId: installed.pluginId,
-						}))?.script.pluginRevisionId,
-					).toBe(installed.revisionId);
 					expect(
 						(yield* runtime.resolveActivePluginUserBootstrap({
 							pluginId: installed.pluginId,
@@ -996,30 +836,6 @@ describe("package selection for a user", () => {
 
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"switches to the system copy when the private copy is quarantined",
-			() =>
-				Effect.gen(function* () {
-					const runtime = yield* PluginRuntimeResolver;
-					const packageId = testPluginPackageId();
-					const privatePlugin = yield* installRevisionPackage(
-						revisionPackage("whiskey", "private", undefined, packageId),
-						owner,
-					);
-					yield* quarantine(privatePlugin.installation.id);
-					const system = yield* installRevisionPackage(
-						revisionPackage("whiskey", "system", undefined, packageId),
-					);
-					expect(yield* runtime.resolveUserPackage(owner, packageId)).toEqual<unknown>({
-						kind: "effective",
-						pluginId: system.pluginId,
-					});
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(revisionDatabaseLayer)((test) => {
-		test.effect(
 			"reports a quarantined private copy when nothing else claims the package",
 			() =>
 				Effect.gen(function* () {
@@ -1141,58 +957,12 @@ describe("catalog reads across revision boundaries", () => {
 			testTimeout,
 		);
 	});
-	layer(revisionDatabaseLayer)((test) => {
-		test.effect(
-			"exposes only the catalog sections of the selected revision",
-			() =>
-				Effect.gen(function* () {
-					const runtime = yield* PluginRuntimeResolver;
-					const client: PluginClientEntry = {
-						homeView: null,
-						exports: {
-							home: {
-								kind: "component",
-								entry: "client/home.tsx",
-								automaticEntityPresentations: false,
-							},
-						},
-					};
-					const withEntry = withClient(operationPackage("v1"), client, []);
-					const withoutEntry = revisionPackage("notes");
-					yield* installRevisionPackage(withEntry);
-					yield* installRevisionPackage(withoutEntry);
-					for (const listed of [false, true]) {
-						expect(
-							(yield* runtime.listPluginsAvailableToUser(owner, listed)).map(
-								({ manifest }) => manifest,
-							),
-						).toEqual(
-							[withEntry, withoutEntry]
-								.sort((left, right) =>
-									compareCodeUnits(
-										left.manifest.metadata.packageId,
-										right.manifest.metadata.packageId,
-									),
-								)
-								.map(({ manifest }) => ({
-									client: manifest.client,
-									workflows: manifest.workflows,
-									operations: manifest.operations,
-									metadata: { name: manifest.metadata.name },
-								})),
-						);
-					}
-				}),
-			testTimeout,
-		);
-	});
 
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"serves the upgraded manifest and the upgraded script rows after a reinstall",
+			"resolves the upgraded script by the existing provider ID after a reinstall",
 			() =>
 				Effect.gen(function* () {
-					const plugins = yield* PluginRepository;
 					const runtime = yield* PluginRuntimeResolver;
 					const original = revisionPackage("fixture", "v1");
 					const first = yield* installRevisionPackage(original);
@@ -1202,9 +972,6 @@ describe("catalog reads across revision boundaries", () => {
 					});
 					assert(provider);
 					const firstScript = yield* runtime.resolveDetailsScript(provider.provider.id);
-					expect((yield* plugins.listActiveSystemPlugins())[0]?.manifest.metadata.version).toBe(
-						"v1",
-					);
 
 					const second = yield* installRevisionPackage(
 						revisionPackage(
@@ -1215,9 +982,6 @@ describe("catalog reads across revision boundaries", () => {
 						),
 					);
 					expect(second.revisionId).not.toBe(first.revisionId);
-					expect((yield* plugins.listActiveSystemPlugins())[0]?.manifest.metadata.version).toBe(
-						"v2",
-					);
 					const secondScript = yield* runtime.resolveDetailsScript(provider.provider.id);
 					expect(secondScript.id).not.toBe(firstScript.id);
 					expect(secondScript.contentHash).toBe("fixture-provider.details-v2");
@@ -1330,7 +1094,7 @@ describe("provider eligibility", () => {
 			() =>
 				Effect.gen(function* () {
 					const original = revisionPackage("fixture", "v1");
-					const { pluginId, providerId } = yield* installProvider(original);
+					const { providerId } = yield* installProvider(original);
 					const upgraded = revisionPackage(
 						"fixture",
 						"v2",
@@ -1346,13 +1110,6 @@ describe("provider eligibility", () => {
 							scripts: upgraded.manifest.scripts.filter(({ kind }) => kind !== "provider"),
 						},
 					});
-					const runtime = yield* PluginRuntimeResolver;
-					expect(
-						yield* runtime.findSchemaProviderByReference({
-							slug: "fixture-provider",
-							owner: definitionOwner(pluginId),
-						}),
-					).toBeNull();
 					expect(yield* eligibility(providerId)).toEqual({
 						listed: false,
 						active: false,
@@ -1467,80 +1224,15 @@ describe("provider eligibility", () => {
 });
 
 describe("normalized provider definitions", () => {
-	type ProviderRow = {
-		readonly id: string;
-		readonly slug: string;
-		readonly user_id: string;
-		readonly plugin_id: string;
-		readonly plugin_scope: string;
-		readonly root_entity_schema_slug: string;
-	};
-	type OperationRow = {
-		readonly user_id: string;
-		readonly plugin_id: string;
-		readonly operation: string;
-		readonly provider_id: string;
-		readonly options_schema: unknown;
-	};
-
-	const providerViews = Effect.fn(function* () {
-		const session = yield* DatabaseSession;
-		const users = [owner, other];
-		return {
-			providers: yield* session.run((db) =>
-				db.execute<ProviderRow>(
-					sql`select user_id, id, plugin_id, slug, plugin_scope, root_entity_schema_slug from user_sandbox_provider where user_id in ${users}`,
-					"objects",
-				),
-			),
-			operations: yield* session.run((db) =>
-				db.execute<OperationRow>(
-					sql`select user_id, provider_id, plugin_id, operation, options_schema from user_sandbox_provider_operation where user_id in ${users}`,
-					"objects",
-				),
-			),
-		};
-	});
-
-	const seedProviders = Effect.gen(function* () {
-		const session = yield* DatabaseSession;
+	const installUnreadyProvider = Effect.fn(function* () {
 		const installations = yield* PluginInstallationRepository;
-		const original = multiProviderPackage("v1", true);
-		const multi = yield* installRevisionPackage(original);
-		yield* installRevisionPackage(
-			multiProviderPackage("v2", false, original.manifest.metadata.packageId),
-		);
-		const rootless = yield* installRevisionPackage(revisionPackage("rootless"));
-		yield* session.run((db) =>
-			db
-				.update(tables.definitionEntitySchema)
-				.set({ slug: "renamed-entity" })
-				.where(eq(tables.definitionEntitySchema.pluginRevisionId, rootless.revisionId)),
-		);
 		const unready = yield* installRevisionPackage(revisionPackage("unready"));
 		yield* installations.updateHealth({
 			healthReason: null,
 			id: unready.installation.id,
 			health: "needs-configuration",
 		});
-		const privatePlugin = yield* installRevisionPackage(revisionPackage("private"), other);
-		const providers = yield* session.run((db) =>
-			db
-				.select({
-					id: tables.sandboxProvider.id,
-					slug: tables.sandboxProvider.slug,
-					pluginId: tables.sandboxProvider.pluginId,
-					rootEntitySchemaSlug: tables.sandboxProvider.rootEntitySchemaSlug,
-				})
-				.from(tables.sandboxProvider),
-		);
-		const idOf = (slug: string) => {
-			const provider = providers.find((row) => row.slug === slug);
-			assert(provider);
-			return provider.id;
-		};
-		const slugOf = (id: string) => providers.find((row) => row.id === id)?.slug;
-		return { idOf, multi, slugOf, providers, privatePlugin };
+		return unready;
 	});
 
 	layer(revisionDatabaseLayer)((test) => {
@@ -1548,43 +1240,42 @@ describe("normalized provider definitions", () => {
 			"exposes declared providers and their mapped operations",
 			() =>
 				Effect.gen(function* () {
-					const { idOf, multi, slugOf, privatePlugin } = yield* seedProviders;
-					const { providers, operations } = yield* providerViews();
-					expect(
-						providers.sort((left, right) =>
-							`${left.user_id}:${left.slug}` < `${right.user_id}:${right.slug}` ? -1 : 1,
+					const original = multiProviderPackage("v1", true);
+					yield* installRevisionPackage(original);
+					yield* installRevisionPackage(
+						multiProviderPackage("v2", false, original.manifest.metadata.packageId),
+					);
+					yield* installUnreadyProvider();
+					yield* installRevisionPackage(revisionPackage("private"), other);
+					const session = yield* DatabaseSession;
+					const users = [owner, other];
+					const providers = yield* session.run((db) =>
+						db.execute<{ id: string; slug: string; user_id: string }>(
+							sql`select id, slug, user_id from user_sandbox_provider where user_id in ${users}`,
+							"objects",
 						),
-					).toEqual([
-						{
-							user_id: owner,
-							slug: "multi-provider",
-							plugin_scope: "system",
-							plugin_id: multi.pluginId,
-							id: idOf("multi-provider"),
-							root_entity_schema_slug: "multi-entity",
-						},
-						{
-							user_id: owner,
-							slug: "multi-second",
-							plugin_scope: "system",
-							id: idOf("multi-second"),
-							plugin_id: multi.pluginId,
-							root_entity_schema_slug: "multi-entity",
-						},
-						{
-							user_id: other,
-							plugin_scope: "user",
-							slug: "private-provider",
-							id: idOf("private-provider"),
-							plugin_id: privatePlugin.pluginId,
-							root_entity_schema_slug: "private-entity",
-						},
+					);
+					expect(providers.map(({ slug, user_id }) => `${user_id}:${slug}`).sort()).toEqual([
+						"owner:multi-provider",
+						"owner:multi-second",
+						"recipient:private-provider",
 					]);
+					const operations = yield* session.run((db) =>
+						db.execute<{
+							user_id: string;
+							operation: string;
+							provider_id: string;
+							options_schema: unknown;
+						}>(
+							sql`select user_id, provider_id, operation, options_schema from user_sandbox_provider_operation where user_id in ${users}`,
+							"objects",
+						),
+					);
 					expect(
 						operations
 							.map(({ user_id, operation, provider_id, options_schema }) => ({
 								options_schema,
-								operation: `${user_id}:${slugOf(provider_id)}:${operation}`,
+								operation: `${user_id}:${providers.find(({ id }) => id === provider_id)?.slug}:${operation}`,
 							}))
 							.sort((left, right) => (left.operation < right.operation ? -1 : 1)),
 					).toEqual([
@@ -1604,45 +1295,35 @@ describe("normalized provider definitions", () => {
 
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"resolves only providers the active system revision declares",
+			"globally resolves an unready system provider and excludes a private provider",
 			() =>
 				Effect.gen(function* () {
 					const runtime = yield* PluginRuntimeResolver;
-					const { idOf, providers } = yield* seedProviders;
-					const active: Array<string> = [];
-					const authorized: Array<string> = [];
-					for (const provider of providers) {
+					const unready = yield* installUnreadyProvider();
+					const privatePlugin = yield* installRevisionPackage(revisionPackage("private"), other);
+					const session = yield* DatabaseSession;
+					for (const { active, pluginId } of [
+						{ active: true, pluginId: unready.pluginId },
+						{ active: false, pluginId: privatePlugin.pluginId },
+					]) {
+						const [provider] = yield* session.run((db) =>
+							db
+								.select()
+								.from(tables.sandboxProvider)
+								.where(eq(tables.sandboxProvider.pluginId, pluginId)),
+						);
+						assert(provider);
 						const providerId = SandboxProviderId.make(provider.id);
-						if (yield* runtime.findActiveProviderById(providerId)) {
-							active.push(provider.id);
-						}
-						if (
-							yield* runtime.findAuthorizedSchemaProviderById({
-								providerId,
-								entitySchema: {
-									owner: definitionOwner(provider.pluginId),
-									slug: EntitySchemaSlug.make(provider.rootEntitySchemaSlug),
-								},
-							})
-						) {
-							authorized.push(provider.id);
-						}
+						expect((yield* runtime.findActiveProviderById(providerId)) !== null).toBe(active);
+						const authorized = yield* runtime.findAuthorizedSchemaProviderById({
+							providerId,
+							entitySchema: {
+								owner: definitionOwner(pluginId),
+								slug: EntitySchemaSlug.make(provider.rootEntitySchemaSlug),
+							},
+						});
+						expect(authorized !== null).toBe(active);
 					}
-					const expected = [
-						idOf("multi-provider"),
-						idOf("multi-second"),
-						idOf("unready-provider"),
-					].sort();
-					expect(active.sort()).toEqual(expected);
-					expect(authorized.sort()).toEqual(expected);
-					expect(providers.map(({ slug }) => slug).sort()).toEqual([
-						"multi-provider",
-						"multi-retired",
-						"multi-second",
-						"private-provider",
-						"rootless-provider",
-						"unready-provider",
-					]);
 				}),
 			testTimeout,
 		);

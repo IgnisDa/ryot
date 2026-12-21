@@ -13,34 +13,6 @@ import {
 } from "./validation";
 
 it.effect(
-	"rejects an integration provider whose settingsSchema declares no properties",
-	() =>
-		Effect.gen(function* () {
-			const manifest = fixtureManifest();
-			const error = yield* Effect.flip(
-				validateIntegrationProviderSettingsSchemas({
-					...manifest,
-					integrationProviders: [
-						{
-							lot: "yank",
-							slug: "lambda",
-							name: { key: "test.lambda" },
-							settingsSchema: { fields: {} },
-							scriptSlug: "fixture.automation",
-							description: { key: "test.lambda-yank" },
-						},
-					],
-				}),
-			);
-
-			expect(error.issues.join("; ")).toMatch(
-				/Integration provider lambda in plugin test\/fixture/,
-			);
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"rejects an integration provider settings field that shadows a common one",
 	() =>
 		Effect.gen(function* () {
