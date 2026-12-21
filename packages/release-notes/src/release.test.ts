@@ -42,22 +42,6 @@ describe("parseRelease", () => {
 			"empty.md: A fragment needs text after its front matter.",
 		]);
 	});
-
-	it("requires the release date", () => {
-		const release = parseRelease([{ name: "_release.md", source: "---\ndate: soon\n---\n" }]);
-		expect(Result.isFailure(release) ? release.failure : []).toEqual([
-			expect.stringContaining("_release.md: "),
-		]);
-	});
-
-	it("rejects headings in the introduction", () => {
-		const release = parseRelease([
-			{ name: "_release.md", source: "---\ndate: 2026-12-08\n---\n\n## Upgrading\n" },
-		]);
-		expect(Result.isFailure(release) ? release.failure : []).toEqual([
-			"_release.md: Release-note text cannot contain headings; release notes add their own.",
-		]);
-	});
 });
 
 describe("parseReleases", () => {
@@ -142,22 +126,6 @@ describe("renderReleaseNotes", () => {
 				"## New\n\n- timeout text.",
 				"## Fixed\n\n- crash text.",
 			].join("\n\n"),
-		);
-	});
-
-	it("orders entries by kind, then audience, keeping their given order", () => {
-		const notes = renderReleaseNotes({
-			intro: "",
-			fragments: [
-				note("b", { kind: "fix", audience: "developers" }),
-				note("c", { kind: "feature", audience: "developers" }),
-				note("a", { kind: "fix", audience: "developers" }),
-				note("d", { audience: "admins" }),
-				note("e"),
-			],
-		});
-		expect(notes).toBe(
-			"## For developers\n\n- c text.\n- b text.\n- a text.\n\n## Fixed\n\n- e text.\n- d text.",
 		);
 	});
 

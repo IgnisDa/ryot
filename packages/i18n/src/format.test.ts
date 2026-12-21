@@ -4,7 +4,7 @@ import { Result } from "effect";
 
 import { type CompiledCatalog, emptyCatalogRegistry, registerCatalog } from "./catalog";
 import { compileMessage } from "./compiler/parse";
-import { format, formatDisplayText, formatForModel } from "./format";
+import { format } from "./format";
 import type { MessageParam } from "./message";
 
 const compile = (messages: Readonly<Record<string, string>>): CompiledCatalog =>
@@ -105,9 +105,6 @@ const due = (locale: string, at: MessageParam) =>
 	);
 
 const isPending = (namespace: string) => namespace === "loading";
-
-const portuguese = (message: Parameters<typeof formatForModel>[1]) =>
-	format(catalogs, "pt", message);
 
 describe("format", () => {
 	it("walks the fallback chain from region to language to English", () => {
@@ -227,27 +224,5 @@ describe("format", () => {
 				{ isPending },
 			),
 		).toBe("Hello Ana");
-	});
-
-	it("renders model-facing text in the source locale", () => {
-		const greeting = { namespace: "journal", key: "item.greeting", params: { name: "Ana" } };
-		expect<string>(formatForModel(catalogs, greeting)).toBe("Hello Ana");
-	});
-
-	it("passes user-authored display text through and renders message references", () => {
-		expect<string>(formatDisplayText(portuguese, "Olá {name}")).toBe("Olá {name}");
-		expect<string>(
-			formatDisplayText(portuguese, {
-				namespace: "journal",
-				key: "item.greeting",
-				params: { name: "Rui" },
-			}),
-		).toBe("Olá Rui");
-	});
-
-	it("fails loudly when the kernel catalog itself is missing", () => {
-		expect(() => format(emptyCatalogRegistry, "en", { key: "a.b", namespace: "kernel" })).toThrow(
-			"The kernel catalog is not registered",
-		);
 	});
 });

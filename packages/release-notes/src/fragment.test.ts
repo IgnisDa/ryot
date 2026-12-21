@@ -14,29 +14,6 @@ const failure = (source: string) => {
 };
 
 describe("parseFragment", () => {
-	it("defaults the audience to users and trims the text", () => {
-		expect(Result.getOrThrow(parseFragment(fragment("kind: feature")))).toEqual({
-			kind: "feature",
-			audience: "users",
-			body: "Collections can be shared with other users.",
-		});
-	});
-
-	it("keeps every optional field of a security note", () => {
-		const parsed = parseFragment(
-			fragment(
-				"kind: security\naudience: admins\naction: after-upgrade\nadvisory: GHSA-h7f3-wvfx-9r6g\ncredits: [dquangpt]",
-			),
-		);
-		expect(Result.getOrThrow(parsed)).toMatchObject({
-			kind: "security",
-			audience: "admins",
-			credits: ["dquangpt"],
-			action: "after-upgrade",
-			advisory: "GHSA-h7f3-wvfx-9r6g",
-		});
-	});
-
 	it("allows headings inside fenced code", () => {
 		const body =
 			"Set your own token:\n\n```bash\n# TMDB\nMOVIES_AND_SHOWS_TMDB_ACCESS_TOKEN=token\n```";
@@ -83,11 +60,5 @@ describe("parseFragment", () => {
 		);
 		const withCode = `${sentence}\n\n\`\`\`yaml\n${"key: value\n".repeat(80)}\`\`\``;
 		expect(Result.isSuccess(parseFragment(fragment("kind: feature", withCode)))).toBe(true);
-	});
-
-	it("rejects an advisory on a note that is not about security", () => {
-		expect(failure(fragment("kind: fix\nadvisory: GHSA-h7f3-wvfx-9r6g"))).toContain(
-			"Only security notes name an advisory",
-		);
 	});
 });

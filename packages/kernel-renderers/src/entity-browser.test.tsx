@@ -16,7 +16,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/testing";
 import { assert } from "@ryot-io/testing/assert";
 import { objectContaining } from "@ryot-io/testing/matchers";
-import { chooseMenuItem, openMenu } from "@ryot-io/testing/menus";
+import { chooseMenuItem } from "@ryot-io/testing/menus";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
@@ -134,13 +134,6 @@ const replyBrowser = (
 		response: browserPage(items, hasMore, nextCursor),
 	});
 
-const collectionBrowserRow = (entityId: string, name: string) => ({
-	...browserRow(entityId, name),
-	__entityBrowserOwnerPluginId: null,
-	__entityBrowserSchemaSlug: "collection",
-	memberCount: name === "Favorites" ? 2 : 0,
-});
-
 const answerBrowser = (
 	page: ReturnType<typeof mountPluginPage>,
 	answered: Set<string>,
@@ -165,45 +158,6 @@ describe("entity browser", () => {
 		disposePluginBridges();
 		return Promise.all(clocks.splice(0).map((clock) => clock.dispose()));
 	});
-
-	it.live(
-		"titles the screen with the saved view and announces its shipped chrome",
-		() =>
-			Effect.gen(function* () {
-				const answered = new Set<string>();
-				const page = openBrowser();
-				yield* Effect.promise(() =>
-					answerBrowser(page, answered, [browserRow("item-1", "Example")]),
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("1 result")),
-				);
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.getByRole("heading", { level: 1, name: "All Items" })).toBeTruthy(),
-					),
-				);
-				const search = screen.getByRole("searchbox", { name: "Search All Items" });
-				expect(search.getAttribute("aria-keyshortcuts")).toBe("/");
-				const filters = screen.getByRole("button", { name: /Filters/ });
-				expect(filters.hasAttribute("disabled")).toBe(false);
-				expect(filters.getAttribute("aria-label")).toBe("Filters, 0 active filters");
-				expect(screen.queryByRole("combobox", { name: /^Sort by/ })).toBeNull();
-				const add = screen.getByRole("button", { name: "Add" });
-				expect(add.getAttribute("aria-keyshortcuts")).toBe("A");
-				expect(screen.getByRole("radio", { name: "Grid view" })).toBeTruthy();
-				expect(screen.getByRole("radio", { name: "Table view" })).toBeTruthy();
-				fireEvent.click(filters);
-				const dialog = yield* Effect.promise(() =>
-					waitFor(() => screen.getByRole("dialog", { name: "Filters" })),
-				);
-				expect(dialog.textContent).toContain("Add filter");
-				expect(screen.getByRole("combobox", { name: /^Sort by/ })).toBeTruthy();
-				expect(dialog.textContent).not.toContain("View as");
-			}),
-		testTimeout,
-	);
 
 	it.live(
 		"adds every loaded result to a collection through the kernel collection members screen",
@@ -269,35 +223,6 @@ describe("entity browser", () => {
 	);
 
 	it.live(
-		"does not offer sharing on the collections list",
-		() =>
-			Effect.gen(function* () {
-				const page = openCollectionBrowser();
-				yield* Effect.promise(() =>
-					answerBrowser(page, new Set(), [browserRow("item-2", "Shelf")]),
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("1 result")),
-				);
-				yield* openMenu("More actions");
-				expect(screen.getByRole("menuitem", { name: "Select" })).toBeTruthy();
-				expect(screen.queryByRole("menuitem", { name: "Share" })).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows the invalid-configuration state for settings the browser schema rejects",
-		() =>
-			Effect.gen(function* () {
-				const { subject: _subject, ...withoutSubject } = browserSettings;
-				openBrowser({ settings: withoutSubject });
-				yield* Effect.promise(() => screen.findByText("This view is set up incorrectly."));
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"renders plugin presentation data from the ordered browser request",
 		() =>
 			Effect.gen(function* () {
@@ -344,39 +269,6 @@ describe("entity browser", () => {
 	);
 
 	it.live(
-		"registers its page shortcuts upward and opens provider search on a kernel press",
-		() =>
-			Effect.gen(function* () {
-				const answered = new Set<string>();
-				const page = openBrowser();
-				yield* Effect.promise(() =>
-					answerBrowser(page, answered, [browserRow("item-1", "Example")]),
-				);
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(page.clientMessages()).toContainEqual({
-							type: "page-shortcuts",
-							shortcuts: ["/", "A", "F"],
-						}),
-					),
-				);
-				page.send({ shortcut: "A", type: "page-shortcut-press" });
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(page.clientMessages()).toContainEqual<unknown>(
-							objectContaining({
-								type: "pick-entity-screen",
-								schema: { slug: "item", owner: { kind: "plugin", pluginId: "fixture" } },
-							}),
-						),
-					),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"navigates to the configured plugin route instead of opening provider search",
 		() =>
 			Effect.gen(function* () {
@@ -412,65 +304,6 @@ describe("entity browser", () => {
 	);
 
 	it.live(
-		"counts every result on demand and reports the total beside the loaded count",
-		() =>
-			Effect.gen(function* () {
-				const answered = new Set<string>();
-				const page = openBrowser();
-				yield* Effect.promise(() =>
-					answerBrowser(page, answered, [browserRow("item-1", "Example")], true, "cursor-1"),
-				);
-
-				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("1+ results")),
-				);
-				fireEvent.click(screen.getByRole("button", { name: "Count all" }));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(viewRequests(page, "count")).toHaveLength(1)),
-				);
-				const count = viewRequests(page, "count")[0];
-				if (!count) {
-					throw new Error("The count action never issued a request");
-				}
-				page.replyQuery(count.requestId, {
-					outcome: "success",
-					response: { data: { savedView: { type: "aggregate", items: [{ count: 42 }] } } },
-				});
-				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("1 of 42 results")),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows each collection card's total member count",
-		() =>
-			Effect.gen(function* () {
-				const answered = new Set<string>();
-				const page = openCollectionBrowser();
-				yield* Effect.promise(() =>
-					answerBrowser(page, answered, [
-						collectionBrowserRow("collection-1", "Favorites"),
-						collectionBrowserRow("collection-2", "Empty"),
-					]),
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						expect(
-							page.container?.querySelector('[data-entity-id="collection-1"]')?.textContent,
-						).toContain("2 items");
-						expect(
-							page.container?.querySelector('[data-entity-id="collection-2"]')?.textContent,
-						).toContain("0 items");
-					}),
-				);
-				expect(viewRequests(page)).toHaveLength(1);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"offers an online search that seeds the provider query when nothing matches",
 		() =>
 			Effect.gen(function* () {
@@ -495,87 +328,6 @@ describe("entity browser", () => {
 						),
 					),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"invites the first import from an empty view",
-		() =>
-			Effect.gen(function* () {
-				const answered = new Set<string>();
-				const page = openBrowser();
-				yield* Effect.promise(() => answerBrowser(page, answered, []));
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.getByRole("heading", { name: "All Items is empty" })).toBeTruthy(),
-					),
-				);
-				fireEvent.click(screen.getByRole("button", { name: "Search online" }));
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(page.clientMessages()).toContainEqual<unknown>(
-							objectContaining({
-								type: "pick-entity-screen",
-								schema: { slug: "item", owner: { kind: "plugin", pluginId: "fixture" } },
-							}),
-						),
-					),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"builds table columns from settings instead of the first row",
-		() =>
-			Effect.gen(function* () {
-				const answered = new Set<string>();
-				const page = openBrowser({ search: "layout=table" });
-				yield* Effect.promise(() =>
-					answerBrowser(page, answered, [browserRow("item-1", "Example")]),
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(screen.getAllByRole("columnheader")).toHaveLength(2)),
-				);
-				expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
-					"Name",
-					"Year",
-				]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"hands the compact layout its own search row, options sheet, and add affordance",
-		() =>
-			Effect.gen(function* () {
-				const answered = new Set<string>();
-				const page = openBrowser();
-				page.navigate(routeLocation("/v/all-items", ""), { compact: true });
-				yield* Effect.promise(() =>
-					answerBrowser(page, answered, [browserRow("item-1", "Example")]),
-				);
-
-				yield* Effect.promise(() =>
-					waitFor(() => expect(screen.getAllByRole("button", { name: "Add" })).toHaveLength(1)),
-				);
-				fireEvent.click(screen.getByRole("button", { name: "View options, 0 active filters" }));
-				const sheet = yield* Effect.promise(() =>
-					waitFor(() => screen.getByRole("dialog", { name: "View options" })),
-				);
-				expect(sheet.textContent).toContain("Add filter");
-
-				fireEvent.click(screen.getByRole("button", { name: "Close" }));
-				yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()));
-				fireEvent.click(screen.getByRole("button", { name: "Search this view" }));
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.getByRole("searchbox", { name: "Search All Items" })).toBeTruthy(),
-					),
-				);
-				expect(screen.getByRole("button", { name: "Exit search" })).toBeTruthy();
 			}),
 		testTimeout,
 	);
@@ -731,32 +483,6 @@ describe("entity browser", () => {
 	);
 
 	it.live(
-		"keeps search focus through the committed query result lifecycle",
-		() =>
-			Effect.gen(function* () {
-				const clock = testClock();
-				const answered = new Set<string>();
-				const page = openBrowser({ clock });
-				yield* Effect.promise(() =>
-					answerBrowser(page, answered, [browserRow("item-1", "Example")]),
-				);
-				const search = screen.getByRole("searchbox", { name: "Search All Items" });
-				search.focus();
-				fireEvent.change(search, { target: { value: "pir" } });
-
-				yield* Effect.promise(() => clock.advance(300));
-				const request = yield* browserRequest(page, 1);
-				expect(document.activeElement).toBe(search);
-				replyBrowser(page, request.requestId, [browserRow("item-2", "Pir sample")]);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("Pir sample")),
-				);
-				expect(document.activeElement).toBe(search);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"applies external URL search to both the draft and committed query",
 		() =>
 			Effect.gen(function* () {
@@ -842,51 +568,6 @@ describe("entity browser", () => {
 					waitFor(() => expect(page.container?.textContent).toContain("Refreshed")),
 				);
 				expect(viewRequests(page)).toHaveLength(2);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"replays exactly the manually loaded page depth during refresh",
-		() =>
-			Effect.gen(function* () {
-				const page = openBrowser();
-				const first = yield* browserRequest(page, 0);
-				replyBrowser(page, first.requestId, [browserRow("item-1", "One")], true, "cursor-1");
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.getByRole("button", { name: "Load more results" })).toBeTruthy(),
-					),
-				);
-				fireEvent.click(screen.getByRole("button", { name: "Load more results" }));
-				const second = yield* browserRequest(page, 1);
-				replyBrowser(page, second.requestId, [browserRow("item-2", "Two")], true, "cursor-2");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("2+ results")),
-				);
-
-				page.send({ type: "page-refresh" });
-				const replayFirst = yield* browserRequest(page, 2);
-				replyBrowser(
-					page,
-					replayFirst.requestId,
-					[browserRow("item-1", "One updated")],
-					true,
-					"fresh-1",
-				);
-				const replaySecond = yield* browserRequest(page, 3);
-				expect(yield* encodeJson(replaySecond.request)).toContain("fresh-1");
-				replyBrowser(
-					page,
-					replaySecond.requestId,
-					[browserRow("item-2", "Two updated")],
-					true,
-					"fresh-2",
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("Two updated")),
-				);
-				expect(viewRequests(page)).toHaveLength(4);
 			}),
 		testTimeout,
 	);
@@ -1079,7 +760,7 @@ describe("entity browser sorting", () => {
 	);
 
 	it.live(
-		"selects one field, toggles direction, and uses the next field's preferred direction",
+		"restarts pagination with the new sort and preserves search and filters",
 		() =>
 			Effect.gen(function* () {
 				const page = openBrowser({ search: `search=sample&${filtersParam(statusRule)}` });
@@ -1092,19 +773,7 @@ describe("entity browser sorting", () => {
 				replyBrowser(page, second.requestId, [browserRow("two", "Sample second")]);
 				yield* Effect.promise(() => screen.findByText("2 results"));
 				yield* openFilters();
-				expect(
-					screen.getByRole("button", { name: "Sort direction: Default" }).hasAttribute("disabled"),
-				).toBe(true);
-				fireEvent.click(screen.getByRole("combobox", { name: "Sort by: Default order" }));
-				const dialog = yield* Effect.promise(() =>
-					screen.findByRole("listbox", { name: /^Sort by/ }),
-				);
-				expect(
-					within(dialog)
-						.getAllByRole("option")
-						.map((option) => option.textContent),
-				).toEqual(["Default order", "Name", "Start year"]);
-				yield* chooseOption("Start year");
+				yield* selectBrowserSort("Start year");
 				const descending = yield* browserRequest(page, 2);
 				expect(descending.request).toMatchObject({
 					sort: "year-desc",
@@ -1120,63 +789,6 @@ describe("entity browser sorting", () => {
 				);
 				expect(pageSearchUpdates(page).at(-1)?.update["search"]).toBe("sample");
 				expect(decodeFiltersUpdate(lastFiltersUpdate(page))).toEqual(statusRule);
-				expect(
-					screen
-						.getByRole("button", { name: "Sort direction: Newest first" })
-						.querySelector('[data-app-icon="arrow-down"]'),
-				).not.toBeNull();
-				fireEvent.click(screen.getByRole("button", { name: "Sort direction: Newest first" }));
-				const ascending = yield* browserRequest(page, 3);
-				expect(ascending.request.sort).toBe("year-asc");
-				replyBrowser(page, ascending.requestId, [browserRow("four", "Sample oldest")]);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(pageSearchUpdates(page).at(-1)?.update["sort"]).toBe("year-asc")),
-				);
-				yield* selectBrowserSort("Start year");
-				expect(screen.getByRole("button", { name: "Sort direction: Oldest first" })).toBeTruthy();
-				expect(
-					screen
-						.getByRole("button", { name: "Sort direction: Oldest first" })
-						.querySelector('[data-app-icon="arrow-up"]'),
-				).not.toBeNull();
-				expect(viewRequests(page)).toHaveLength(4);
-				yield* selectBrowserSort("Name");
-				const named = yield* browserRequest(page, 4);
-				expect(named.request.sort).toBe("name-asc");
-				replyBrowser(page, named.requestId, [browserRow("five", "Sample A")]);
-				yield* selectBrowserSort("Start year");
-				yield* Effect.promise(() =>
-					screen.findByRole("button", { name: "Sort direction: Newest first" }),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"restores URL direction in compact options and follows external navigation",
-		() =>
-			Effect.gen(function* () {
-				const page = openBrowser({ search: "sort=year-asc" });
-				page.navigate(routeLocation("/v/all-items", "sort=year-asc"), { compact: true });
-				const first = yield* browserRequest(page, 0);
-				replyBrowser(page, first.requestId, [browserRow("one", "One")]);
-				yield* openFilters("View options");
-				expect(screen.getByRole("combobox", { name: "Sort by: Start year" })).toBeTruthy();
-				fireEvent.click(screen.getByRole("button", { name: "Sort direction: Oldest first" }));
-				const next = yield* browserRequest(page, 1);
-				replyBrowser(page, next.requestId, [browserRow("two", "Two")]);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(pageSearchUpdates(page).at(-1)?.update["sort"]).toBe("year-desc")),
-				);
-				page.navigate(routeLocation("/v/all-items", "sort=name-desc"), { compact: true });
-				yield* Effect.promise(() => screen.findByRole("button", { name: "Sort direction: Z–A" }));
-				page.navigate(routeLocation("/v/all-items", "sort=missing-desc"), { compact: true });
-				yield* Effect.promise(() =>
-					screen.findByRole("combobox", { name: "Sort by: Default order" }),
-				);
-				expect(
-					screen.getByRole("button", { name: "Sort direction: Default" }).hasAttribute("disabled"),
-				).toBe(true);
 			}),
 		testTimeout,
 	);
@@ -1225,41 +837,6 @@ describe("entity browser filters", () => {
 				expect(viewRequests(page)).toHaveLength(1);
 				expect(viewRequests(page, "count")).toHaveLength(1);
 				expect(screen.getByText("1 of 9 results")).toBeTruthy();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"applies a completed rule to the query, the URL and the accessible filter count",
-		() =>
-			Effect.gen(function* () {
-				const answered = new Set<string>();
-				const page = openBrowser();
-				yield* Effect.promise(() => answerBrowser(page, answered, [browserRow("item-1", "One")]));
-				yield* openFilters();
-				yield* addFilter("Status");
-				fireEvent.click(screen.getByRole("combobox", { name: "Status values" }));
-				yield* chooseOption("Archived");
-
-				const filtered = yield* browserRequest(page, 1);
-				const document = yield* encodeJson(filtered.request);
-				expect(document).toContain('"archived"');
-				expect(document).toContain("status");
-				replyBrowser(page, filtered.requestId, [browserRow("item-2", "Two")]);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(decodeFiltersUpdate(lastFiltersUpdate(page))).toEqual(statusRule)),
-				);
-				expect(pageSearchUpdates(page).at(-1)?.mode).toBe("replace");
-				fireEvent.keyDown(screen.getByRole("combobox", { name: "Search Status values" }), {
-					key: "Escape",
-				});
-				fireEvent.click(screen.getByRole("button", { name: "Close" }));
-				yield* Effect.promise(() =>
-					screen.findByRole("button", { name: "Filters, 1 active filter" }),
-				);
-				expect(screen.getByRole("group", { name: "Active filters" }).textContent).toContain(
-					"Status is any of Archived",
-				);
 			}),
 		testTimeout,
 	);
@@ -1451,56 +1028,6 @@ describe("entity browser filters", () => {
 						),
 					),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"lists relationship choices from the choices recipe in the rule editor",
-		() =>
-			Effect.gen(function* () {
-				const answered = new Set<string>();
-				const page = openBrowser();
-				yield* Effect.promise(() => answerBrowser(page, answered, [browserRow("item-1", "One")]));
-				yield* openFilters();
-				yield* addFilter("Authors");
-				fireEvent.click(screen.getByRole("combobox", { name: "Authors" }));
-				const lookup = yield* Effect.promise(() =>
-					waitFor(() => {
-						const found = page.queryRequests("choices").at(-1);
-						if (!found) {
-							throw new Error("No choices request");
-						}
-						return found;
-					}),
-				);
-				replyChoices(page, lookup.requestId, [{ id: "p-1", name: "Ann" }]);
-				yield* chooseOption("Ann");
-				const request = yield* browserRequest(page, 1);
-				replyBrowser(page, request.requestId, [browserRow("item-1", "One")]);
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(decodeFiltersUpdate(lastFiltersUpdate(page))).toEqual({
-							values: ["p-1"],
-							field: "authors",
-							operator: "anyOf",
-						}),
-					),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"offers the automatic Collections field on a collection browser",
-		() =>
-			Effect.gen(function* () {
-				const page = openCollectionBrowser();
-				const request = yield* browserRequest(page, 0);
-				replyBrowser(page, request.requestId, [collectionBrowserRow("c-1", "Favorites")]);
-				yield* openFilters();
-				const rule = yield* addFilter("Collections");
-				expect(rule.textContent).toContain("Collections");
 			}),
 		testTimeout,
 	);

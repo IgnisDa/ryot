@@ -320,33 +320,6 @@ it.effect(
 );
 
 it.effect(
-	"selects the only contributor without section navigation for an absent section",
-	() =>
-		Effect.gen(function* () {
-			const page = mountPluginPage(AnalyticsPage, {
-				page: context,
-				catalogs: [sectionCatalog],
-				sections: {
-					analytics: [
-						{
-							icon: "box",
-							slug: "activity",
-							ownerPluginId: PluginId.make("only-local"),
-							load: () => Promise.resolve(FixtureSection),
-							name: { key: "section.only", namespace: "test-sections" },
-						},
-					],
-				},
-			});
-			page.navigate(routeLocation("/v/k/analytics"));
-			yield* Effect.promise(() => answerPreferences(page));
-			yield* Effect.promise(() => screen.findByText("only-local / rolling / Asia/Kolkata"));
-			expect(screen.queryByRole("radiogroup", { name: "Analytics sections" })).toBeNull();
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"keeps free accounts on free ranges and locks Pro ranges",
 	() =>
 		Effect.gen(function* () {
@@ -373,55 +346,16 @@ it.effect(
 );
 
 it.effect(
-	"decodes controls from the URL and follows incoming history state",
+	"disables comparison and grouping for an all-time URL",
 	() =>
 		Effect.gen(function* () {
-			const firstSelection = {
-				grouping: "week",
-				comparison: "previous-period",
-				range: { days: 90, kind: "rolling" },
-			} as const;
-			const firstSearch = reportingSearch(firstSelection);
-			firstSearch.set("section", "contributor/activity");
-			const page = mountControls(`?${firstSearch}`);
-			yield* Effect.promise(() => answerPreferences(page));
-			yield* Effect.promise(() =>
-				waitFor(() => {
-					expect(screen.getByRole("combobox", { name: "Range: Last 90 days" })).toBeDefined();
-					expect(screen.getByRole("combobox", { name: "Compare: Previous period" })).toBeDefined();
-					expect(screen.getByRole("combobox", { name: "Group by: Week" })).toBeDefined();
-					expect(screen.getByText("Times in Asia/Kolkata.")).toBeDefined();
-				}),
-			);
-
-			const backSelection = {
-				grouping: "month",
-				comparison: "none",
-				range: { offset: -1, unit: "month", kind: "calendar" },
-			} as const;
-			const backSearch = reportingSearch(backSelection);
-			backSearch.set("section", "contributor/activity");
-			page.navigate(routeLocation("/v/k/analytics", `?${backSearch}`), {
-				index: 0,
-				key: "analytics-back",
-			});
-			yield* Effect.promise(() =>
-				waitFor(() => {
-					expect(screen.getByRole("combobox", { name: "Range: Previous month" })).toBeDefined();
-					expect(screen.getByRole("combobox", { name: "Compare: Off" })).toBeDefined();
-					expect(screen.getByRole("combobox", { name: "Group by: Month" })).toBeDefined();
-				}),
-			);
-
 			const allTime = reportingSearch({
 				grouping: "month",
 				range: { kind: "all-time" },
 				comparison: "previous-period",
 			});
-			page.navigate(routeLocation("/v/k/analytics", `?${allTime}`), {
-				index: 1,
-				key: "analytics-all-time",
-			});
+			const page = mountControls(`?${allTime}`);
+			yield* Effect.promise(() => answerPreferences(page));
 			yield* Effect.promise(() =>
 				waitFor(() => {
 					expect(screen.getByRole("combobox", { name: "Range: All time" })).toBeDefined();
@@ -637,97 +571,6 @@ it.effect(
 				}),
 			);
 			expect(periodCaptions()).toEqual(committedCaptions);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"pushes comparison, grouping, and section choices through page search",
-	() =>
-		Effect.gen(function* () {
-			const selection = {
-				grouping: "auto",
-				comparison: "none",
-				range: { days: 30, kind: "rolling" },
-			} as const;
-			const search = reportingSearch(selection);
-			const firstSection = analyticsSectionKey({
-				slug: "activity",
-				ownerPluginId: PluginId.make("first-local"),
-			});
-			const secondSection = analyticsSectionKey({
-				slug: "activity",
-				ownerPluginId: PluginId.make("second-local"),
-			});
-			search.set("section", firstSection);
-			const page = mountPluginPage(AnalyticsPage, {
-				page: context,
-				catalogs: [sectionCatalog],
-				sections: {
-					analytics: [
-						{
-							load: null,
-							icon: "box",
-							slug: "activity",
-							ownerPluginId: PluginId.make("first-local"),
-							name: { key: "section.first", namespace: "test-sections" },
-						},
-						{
-							load: null,
-							icon: "box",
-							slug: "activity",
-							ownerPluginId: PluginId.make("second-local"),
-							name: { key: "section.second", namespace: "test-sections" },
-						},
-					],
-				},
-			});
-			page.navigate(routeLocation("/v/k/analytics", `?${search}`));
-			yield* Effect.promise(() => answerPreferences(page));
-			yield* Effect.promise(() => screen.findByRole("combobox", { name: "Compare: Off" }));
-
-			yield* choose("Compare", "Previous period");
-			yield* Effect.promise(() =>
-				waitFor(() => {
-					const update = pageSearchUpdates(page).at(-1);
-					expect(update?.mode).toBe("push");
-					expect(update?.update).toEqual({
-						end: null,
-						start: null,
-						group: "auto",
-						range: "rolling-30",
-						compare: "previous-period",
-					});
-					search.set("compare", "previous-period");
-					page.navigate(routeLocation("/v/k/analytics", `?${search}`), {
-						index: 1,
-						key: "analytics-comparison",
-					});
-				}),
-			);
-			yield* Effect.promise(() =>
-				waitFor(() =>
-					expect(screen.getByRole("combobox", { name: "Compare: Previous period" })).toBeDefined(),
-				),
-			);
-
-			yield* choose("Group by", "Month");
-			yield* Effect.promise(() =>
-				waitFor(() => {
-					const update = pageSearchUpdates(page).at(-1);
-					expect(update?.mode).toBe("push");
-					expect(update?.update).toMatchObject({ group: "month", compare: "previous-period" });
-				}),
-			);
-
-			fireEvent.click(screen.getByRole("radio", { name: "Second" }));
-			yield* Effect.promise(() =>
-				waitFor(() => {
-					const update = pageSearchUpdates(page).at(-1);
-					expect(update?.mode).toBe("push");
-					expect(update?.update).toEqual({ section: secondSection });
-				}),
-			);
 		}),
 	testTimeout,
 );

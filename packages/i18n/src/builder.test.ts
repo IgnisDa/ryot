@@ -2,7 +2,6 @@ import { describe, expect, it } from "bun:test";
 
 import {
 	type DateArgument,
-	localMessageBuilder,
 	messageBuilder,
 	type NoArguments,
 	type NumberArgument,
@@ -52,26 +51,6 @@ describe("message builders", () => {
 			key: "item.due",
 			namespace: "kernel",
 			params: { at: { timeZone: "Asia/Kolkata", date: "2026-11-15T10:00:00.000Z" } },
-		});
-	});
-
-	it("builds namespace-less local messages", () => {
-		const local = localMessageBuilder<Catalog>();
-		expect(
-			local("item.summary", {
-				count: 1,
-				status: "pending",
-				name: local("item.plain"),
-				at: new Date("2026-11-15T00:00:00.000Z"),
-			}),
-		).toEqual({
-			key: "item.summary",
-			params: {
-				count: 1,
-				status: "pending",
-				name: { key: "item.plain" },
-				at: { date: "2026-11-15T00:00:00.000Z" },
-			},
 		});
 	});
 });

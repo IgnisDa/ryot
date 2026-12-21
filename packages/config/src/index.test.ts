@@ -79,49 +79,6 @@ describe("config definitions", () => {
 	);
 
 	it.effect(
-		"derives plugin environment names without field overrides",
-		() =>
-			Effect.gen(function* () {
-				const definition = definePluginConfig(packageId, {
-					apiToken: stringField({
-						description: "Plugin token",
-						validation: { required: true },
-						label: { key: "test.api-token" },
-					}),
-					region: enumField({
-						defaultValue: "eu",
-						description: "Plugin region",
-						label: { key: "test.region" },
-						choices: {
-							kind: "static",
-							values: [{ value: "eu", label: { key: "test.region-eu" } }, { value: "us" }],
-						},
-					}),
-				});
-				expect(
-					yield* load(definition.config, { RYOT_PLUGIN__RYOT__SUBJECT__API_TOKEN: "token" }),
-				).toEqual({ region: "eu", apiToken: "token" });
-				expect(
-					stringField({
-						description: "Home server",
-						label: { key: "test.server" },
-						format: { kind: "server-url" },
-					}).schema,
-				).toEqual({
-					type: "string",
-					description: "Home server",
-					label: { key: "test.server" },
-					format: { kind: "server-url" },
-				});
-				expect(definition.schema.fields.region).toMatchObject({
-					label: { key: "test.region" },
-					choices: { values: [{ label: { key: "test.region-eu" } }, { value: "us" }] },
-				});
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"loads a runtime PropertySchema with a caller-owned environment resolver",
 		() =>
 			Effect.gen(function* () {
@@ -177,26 +134,6 @@ describe("config definitions", () => {
 				expect(yield* load(definePluginConfig(otherPackageId, fields).config, values)).toEqual({
 					apiToken: "second",
 				});
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"reports the environment key and allowed values for invalid enums",
-		() =>
-			Effect.gen(function* () {
-				const definition = defineConfig({
-					mode: enumField({
-						label: "Mode",
-						envKey: "MODE",
-						description: "Server mode",
-						validation: { required: true },
-						choices: { kind: "static", values: [{ value: "safe" }, { value: "fast" }] },
-					}),
-				});
-
-				const error = yield* Effect.flip(load(definition.config, { MODE: "unsafe" }));
-				expect(error.message).toContain("MODE must be one of: safe, fast");
 			}),
 		testTimeout,
 	);

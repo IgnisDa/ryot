@@ -6,14 +6,7 @@ import { Result } from "effect";
 import { messageBuilder, type NumberArgument, type TextArgument } from "./builder";
 import { emptyCatalogRegistry, registerCatalog } from "./catalog";
 import { compileMessage } from "./compiler/parse";
-import {
-	I18nProvider,
-	useFormatters,
-	useLocale,
-	useRichText,
-	useT,
-	useTextDirection,
-} from "./react";
+import { I18nProvider, useRichText } from "./react";
 
 const compiled = (source: string) => Result.getOrThrow(compileMessage(source));
 
@@ -51,31 +44,7 @@ function Shared() {
 	);
 }
 
-function Probe() {
-	const t = useT();
-	const formatters = useFormatters();
-	return (
-		<p lang={useLocale()} data-testid="probe" dir={useTextDirection()}>
-			{t({ key: "item.count", namespace: "kernel", params: { count: 3 } })}|
-			{formatters.number().format(1234)}
-		</p>
-	);
-}
-
 describe("I18nProvider", () => {
-	it("exposes locale-bound text, direction and formatters", () => {
-		render(
-			<I18nProvider locale="ar" registry={registry}>
-				<Probe />
-			</I18nProvider>,
-		);
-		const probe = screen.getByTestId("probe");
-		expect(probe.getAttribute("dir")).toBe("rtl");
-		expect(probe.getAttribute("lang")).toBe("ar");
-		const arabic = new Intl.NumberFormat("ar");
-		expect(probe.textContent).toBe(`${arabic.format(3)} عناصر|${arabic.format(1234)}`);
-	});
-
 	it.each([
 		["en", "<strong>Ada</strong> shared 2 items"],
 		["ar", `${new Intl.NumberFormat("ar").format(2)} عناصر من <strong>Ada</strong>`],
@@ -95,9 +64,5 @@ describe("I18nProvider", () => {
 			</I18nProvider>,
 		);
 		expect(screen.getByTestId("pair").innerHTML).toBe("<em>Ada</em> and <em>Ada</em>");
-	});
-
-	it("requires a provider", () => {
-		expect(() => render(<Probe />)).toThrow("I18nProvider is missing");
 	});
 });

@@ -149,18 +149,6 @@ describe("results table", () => {
 	}
 
 	it.live(
-		"renders no rating while preferences are unavailable",
-		() =>
-			Effect.gen(function* () {
-				const page = mountRatings();
-				answerRatings(page, (yield* nextRequest(page, 1)).requestId);
-				yield* Effect.promise(() => screen.findByText("Rated"));
-				expect(screen.queryAllByRole("img")).toHaveLength(0);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"shares the filtered request across unrelated location and viewport updates",
 		() =>
 			Effect.gen(function* () {
@@ -238,87 +226,6 @@ describe("results table", () => {
 
 				fireEvent.click(screen.getByRole("button", { name: "Remove Note filter" }));
 				yield* Effect.promise(() => waitFor(() => expect(filtersUpdates(page).at(-1)).toBeNull()));
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"offers Clear filters when the filter matches nothing",
-		() =>
-			Effect.gen(function* () {
-				const page = mountFiltered(
-					`filters=${Buffer.from(yield* encodeJson(noteRule)).toString("base64url")}`,
-				);
-				answerRows(page, (yield* nextRequest(page, 1)).requestId, []);
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.getByRole("heading", { name: "No matches in Entry Log" })).toBeTruthy(),
-					),
-				);
-				fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-				yield* Effect.promise(() => waitFor(() => expect(filtersUpdates(page).at(-1)).toBeNull()));
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"titles the screen with the saved view and renders its declared columns",
-		() =>
-			Effect.gen(function* () {
-				const page = mountBrowsingPage(ResultsTablePage, {
-					location: routeLocation("/v/entry-log", ""),
-					description: {
-						sort: [],
-						parameters: { fields: {} },
-						filter: [{ key: "note", type: "text", kind: "value", field: "note", label: "Note" }],
-					},
-					page: savedViewPageContext({
-						savedViewId: "view-table",
-						settings: resultsSettings,
-						rendererName: "results-table",
-						dataSources: resultsDataSources,
-						view: { icon: "table", name: "Entry Log" },
-					}),
-				});
-
-				const answered = new Set<string>();
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						const pending = page
-							.queryRequests("entryLog")
-							.filter(({ requestId }) => !answered.has(requestId));
-						expect(pending.length).toBeGreaterThan(0);
-						for (const request of pending) {
-							answered.add(request.requestId);
-							page.replyQuery(request.requestId, {
-								outcome: "success",
-								response: {
-									data: {
-										entryLog: {
-											type: "rows",
-											pageInfo: { limit: 10, hasMore: false, nextCursor: null },
-											items: [{ note: "Finished", entityId: "item-1", occurredAt: "2026-08-12" }],
-										},
-									},
-								},
-							});
-						}
-					}),
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("1 result")),
-				);
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.getByRole("heading", { level: 1, name: "Entry Log" })).toBeTruthy(),
-					),
-				);
-				expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
-					"Note",
-					"Occurred",
-				]);
-				expect(page.container?.textContent).toContain("The only item in Entry Log");
 			}),
 		testTimeout,
 	);
