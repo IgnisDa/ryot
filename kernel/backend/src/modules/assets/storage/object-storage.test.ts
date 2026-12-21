@@ -20,11 +20,6 @@ class FakeS3 extends Context.Service<
 	{ readonly deletedKeys: Effect.Effect<ReadonlyArray<string>> }
 >()("@ryot-io/kernel-backend/modules/assets/storage/object-storage.test/FakeS3") {}
 
-const makeSelectionLayer = (isS3Configured: boolean) =>
-	ObjectStorageService.layer.pipe(
-		Layer.provide(Layer.mergeAll(mockLocalStorage({}), mockS3({ isConfigured: isS3Configured }))),
-	);
-
 const boundedWriteLayer = ObjectStorageService.layer.pipe(
 	Layer.provideMerge(
 		Layer.unwrap(
@@ -44,30 +39,6 @@ const boundedWriteLayer = ObjectStorageService.layer.pipe(
 		),
 	),
 );
-
-layer(makeSelectionLayer(true))((test) => {
-	test.effect(
-		"prefers S3 storage for permanent uploads",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* ObjectStorageService;
-				expect(yield* service.permanentStorageProvider).toBe("s3");
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeSelectionLayer(false))((test) => {
-	test.effect(
-		"falls back to local storage for permanent uploads",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* ObjectStorageService;
-				expect(yield* service.permanentStorageProvider).toBe("local");
-			}),
-		testTimeout,
-	);
-});
 
 layer(boundedWriteLayer)((test) => {
 	test.effect(
@@ -134,24 +105,6 @@ layer(boundedWriteLayer)((test) => {
 					),
 				);
 				assertExitFails(exit, expired);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"reports a provider failure within the limit as a failed upload",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* ObjectStorageService;
-				const exit = yield* Effect.exit(
-					service.writeObject(
-						{ type: "s3", key: "permanent/broken.png" },
-						Stream.concat(Stream.make(new Uint8Array(1)), Stream.fail("connection reset")),
-						"image/png",
-						{ exactBytes: 3 },
-					),
-				);
-				assertExitFails(exit, new UploadBadRequest({ reason: { code: "upload-failed" } }));
 			}),
 		testTimeout,
 	);

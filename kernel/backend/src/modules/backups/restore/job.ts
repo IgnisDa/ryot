@@ -362,7 +362,7 @@ export const RestoreBackupOperationsLive = Layer.effect(
 	}),
 );
 
-export const runRestoreBackupJob = Effect.fn("RestoreBackupJob")(
+const runRestoreBackupJob = Effect.fn("RestoreBackupJob")(
 	function* (payload: RestoreBackupPayload, job: JobContext) {
 		yield* Effect.annotateCurrentSpan({
 			jobId: job.id,

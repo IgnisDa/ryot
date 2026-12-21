@@ -108,7 +108,6 @@ import {
 import {
 	ArchiveCalendarSourceOverride,
 	ArchiveEntityDependency,
-	type ArchiveEntitySnapshot,
 	ArchiveEvent,
 	ArchiveFoldValue,
 	type ArchiveInstallation,
@@ -570,7 +569,7 @@ export const resolveBootstrapEntityMappings = Effect.fn(function* (
 	return mappings;
 });
 
-export const assertDependencySchemaOwnership = Effect.fn(function* (
+const assertDependencySchemaOwnership = Effect.fn(function* (
 	dependency: ArchiveEntityDependency,
 	schemaPluginKey: null | string,
 ) {
@@ -613,11 +612,6 @@ export const assertDependencySchemaOwnership = Effect.fn(function* (
 	}
 	return yield* Effect.void;
 });
-
-export const selectTranslationsForRestore = (
-	inserted: boolean,
-	translations: ArchiveEntitySnapshot["translations"],
-) => (inserted ? translations : []);
 
 type ArchiveEntityIdentity = {
 	readonly id: string;
@@ -2042,7 +2036,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									? null
 									: (pluginIdByKey.get(dependency.entitySchemaPluginKey) ?? null),
 						});
-						for (const translation of selectTranslationsForRestore(true, dependency.translations)) {
+						for (const translation of dependency.translations) {
 							const translationProperties =
 								translation.properties === null
 									? null

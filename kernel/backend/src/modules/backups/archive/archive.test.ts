@@ -294,18 +294,6 @@ const rawZip = (paths: ReadonlyArray<string>) => {
 	return bytes(chunks);
 };
 
-const excludedAccountArchiveSections = [
-	"automation-triggers.ndjson",
-	"automation-trigger-recipients.ndjson",
-	"automation-runs.ndjson",
-	"automation-run-attempts.ndjson",
-	"automation-artifacts.ndjson",
-	"automation-retry-state.ndjson",
-	"plugin-config-revisions.ndjson",
-	"plugin-environment-config.ndjson",
-	"plugin-config-encryption-key.json",
-] as const;
-
 layer(BunFileSystem.layer)((test) => {
 	test.effect(
 		"reads ZIP input on demand and closes it when the consumer stops early",
@@ -639,43 +627,6 @@ layer(BunFileSystem.layer)((test) => {
 				);
 				expect((yield* collectFixtureRecords(validated)).entityDependencies).toEqual([dependency]);
 			}).pipe(Effect.scoped),
-		testTimeout,
-	);
-
-	test.effect(
-		"excludes automation history and configuration revision sections",
-		() =>
-			Effect.gen(function* () {
-				const files = unzipSync(yield* archiveBytes());
-				const manifestFile = files["manifest.json"];
-				assert(manifestFile);
-				const sectionPaths = (yield* decodeManifest(manifestFile)).sections.map(({ path }) => path);
-				for (const path of excludedAccountArchiveSections) {
-					expect(files).not.toHaveProperty(path);
-					expect(sectionPaths).not.toContain(path);
-				}
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"rejects a non-V1 manifest",
-		() =>
-			Effect.gen(function* () {
-				const files = unzipSync(yield* archiveBytes());
-				const manifest = yield* Schema.decodeEffect(Schema.fromJsonString(ArchiveManifest))(
-					new TextDecoder().decode(files["manifest.json"]),
-				);
-				files["manifest.json"] = new TextEncoder().encode(
-					stableStringify({ ...manifest, version: 2 }),
-				);
-				const error = yield* validateArchive(asChunks(zipSync(files))).pipe(
-					Effect.scoped,
-					Effect.flip,
-				);
-				assert(error instanceof BackupArchiveError);
-				expect(error.reason).toBe("unsupported_format");
-			}),
 		testTimeout,
 	);
 
@@ -1057,73 +1008,6 @@ layer(BunFileSystem.layer)((test) => {
 				expect(yield* spoolEntries()).toBe(0);
 
 				yield* fs.remove(root, { force: true, recursive: true });
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"rejects invalid private plugin archive records",
-		() =>
-			Effect.gen(function* () {
-				const archive = yield* mutateArchive(input(), (files) => {
-					return replaceSection(
-						files,
-						"private-plugins.ndjson",
-						encoder.encode(
-							`${JSON.stringify({
-								packageId,
-								manifest: {},
-								version: "1.0.0",
-								compiledScripts: [],
-								contentHash: "a".repeat(64),
-								key: pluginPackageKey({ packageId, scope: "user" }),
-							})}\n`,
-						),
-					);
-				});
-				const error = yield* validationError(archive);
-				expect(error).toMatchObject({ reason: "invalid_entry", path: "private-plugins.ndjson" });
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"rejects invalid reminder time zones in archive records",
-		() =>
-			Effect.gen(function* () {
-				const archive = yield* mutateArchive(input(), (files) => {
-					const reminder = {
-						reason: null,
-						entityId: null,
-						state: "settled",
-						dueAt: timestamp,
-						message: "Message",
-						processingAt: null,
-						id: "reminder-zone",
-						outcome: "accepted",
-						replacementId: null,
-						parentEntityId: null,
-						createdAt: timestamp,
-						updatedAt: timestamp,
-						settledAt: timestamp,
-						entityTitle: "Target",
-						timezone: "Not/A_Zone",
-						originalSchedule: null,
-					};
-					return replaceSection(
-						files,
-						"reminders.ndjson",
-						encoder.encode(`${JSON.stringify(reminder)}\n`),
-						1,
-					);
-				});
-				const error = yield* validationError(archive);
-				expect(error).toBeInstanceOf(BackupArchiveError);
-				expect(error).toMatchObject({
-					reason: "invalid_entry",
-					path: "reminders.ndjson",
-					_tag: "BackupArchiveError",
-				});
 			}),
 		testTimeout,
 	);

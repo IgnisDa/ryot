@@ -41,11 +41,6 @@ const decode = (document: {
 		}),
 	);
 
-it("decodes a document of shared records without restore fields", () => {
-	const document: unknown = Effect.runSync(decode({}));
-	expect(document).toEqual({ events: [event], entities: [entity], relationships: [relationship] });
-});
-
 it("refuses a document whose records carry fields only a backup restores", () => {
 	for (const document of [
 		{

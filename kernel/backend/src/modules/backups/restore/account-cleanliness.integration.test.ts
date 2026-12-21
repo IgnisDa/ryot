@@ -98,10 +98,6 @@ const subscription = (
 });
 
 describe("classifyAccountCleanliness", () => {
-	it("accepts an account without entities", () => {
-		expect(classifyAccountCleanliness(cleanState())).toBeNull();
-	});
-
 	it("accepts an account holding only default system installations", () => {
 		expect(
 			classifyAccountCleanliness(

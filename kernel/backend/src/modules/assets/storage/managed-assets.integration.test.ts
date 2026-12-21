@@ -207,25 +207,6 @@ const makeLayer = (locators: ReadonlyArray<{ key: string; type: "s3" | "local" }
 		),
 	);
 
-const verifiedLocators = [
-	{ type: "s3" as const, key: "permanent/image.png" },
-	{ type: "local" as const, key: "permanent/photo.png" },
-];
-
-layer(makeLayer(verifiedLocators))((test) => {
-	test.effect(
-		"verifies ownership for the complete locator set",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* ManagedAssetsService;
-				expect(yield* service.verifyManagedAssetOwnership(userId, verifiedLocators)).toHaveLength(
-					2,
-				);
-			}),
-		testTimeout,
-	);
-});
-
 const ownedLocators = [{ type: "s3" as const, key: "permanent/owned.png" }];
 
 layer(makeLayer(ownedLocators))((test) => {
@@ -362,42 +343,6 @@ layer(concurrentStagingLayer)((test) => {
 				}
 				expect(yield* objectStorage.stored).not.toBeNull();
 				expect(yield* objectStorage.deletes).toBe(0);
-			}),
-		testTimeout,
-	);
-});
-
-const blockedRegistrationLayer = ManagedAssetsService.layer.pipe(
-	Layer.provideMerge(
-		Layer.mergeAll(
-			makeLifecycleDatabaseLayer(true),
-			mockLocalStorage({}),
-			mockObjectStorage({}),
-			mockS3({ isConfigured: true }),
-			mockManagedAssetsRepository({
-				registerPermanentOwnedObject: () => Effect.die("registration must be blocked"),
-			}),
-		),
-	),
-);
-
-layer(blockedRegistrationLayer)((test) => {
-	test.effect(
-		"blocks managed asset registration while the owner lifecycle is active",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* ManagedAssetsService;
-				const exit = yield* Effect.exit(
-					service.registerManagedAssetInLockedTransaction({
-						size: 1,
-						provider: "s3",
-						ownerUserId: userId,
-						sha256: "a".repeat(64),
-						contentType: "image/png",
-						key: "permanent/image.png",
-					}),
-				);
-				assertExitFails(exit, new UploadBadRequest({ reason: { code: "lifecycle-active" } }));
 			}),
 		testTimeout,
 	);

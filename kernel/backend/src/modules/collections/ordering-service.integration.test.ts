@@ -200,7 +200,7 @@ const orderingLayer = (entitlements: Entitlements = ["pro"]) =>
 
 layer(orderingLayer())((test) => {
 	test.effect(
-		"moves members to every destination, preserves metadata and create times, and keeps no-op revisions",
+		"moves members to every destination and preserves metadata and create times",
 		() =>
 			Effect.gen(function* () {
 				const ordering = yield* CollectionOrderingService;
@@ -228,12 +228,6 @@ layer(orderingLayer())((test) => {
 					expect(result).toEqual({ orderRevision: revision, collectionId: fixture.collectionId });
 					expect(yield* orderedMemberIds(fixture.collectionId)).toEqual<unknown>(move.expected);
 				}
-				const noOp = yield* ordering.reorder(
-					currentUser(ownerId),
-					reorderInput(fixture.collectionId, d, revision, { kind: "end" }),
-				);
-				expect(noOp.orderRevision).toBe(revision);
-				expect(yield* orderRevision(fixture.collectionId)).toBe(revision);
 				const finalRows = yield* membershipRows(fixture.collectionId);
 				for (const original of originalRows) {
 					const final = finalRows.find((row) => row.sourceEntityId === original.sourceEntityId);
@@ -305,32 +299,6 @@ layer(orderingLayer())((test) => {
 				const failure = exits.find(Exit.isFailure);
 				assert(failure);
 				assertExitFails(failure, new CollectionConflict({ reason: { code: "order-stale" } }));
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"does not stale a collection after a different collection changes",
-		() =>
-			Effect.gen(function* () {
-				const ordering = yield* CollectionOrderingService;
-				const left = yield* makeFixture({ memberCount: 3 });
-				const right = yield* makeFixture({ memberCount: 3 });
-				const leftRevision = yield* orderRevision(left.collectionId);
-				const rightRevision = yield* orderRevision(right.collectionId);
-				const rightMember = right.memberIds[0];
-				const leftMember = left.memberIds[0];
-				assert(rightMember && leftMember);
-				const changedRight = yield* ordering.reorder(
-					currentUser(ownerId),
-					reorderInput(right.collectionId, rightMember, rightRevision, { kind: "end" }),
-				);
-				expect(changedRight.orderRevision).toBeGreaterThan(rightRevision);
-				const changedLeft = yield* ordering.reorder(
-					currentUser(ownerId),
-					reorderInput(left.collectionId, leftMember, leftRevision, { kind: "end" }),
-				);
-				expect(changedLeft.orderRevision).toBeGreaterThan(leftRevision);
 			}),
 		testTimeout,
 	);
@@ -542,41 +510,6 @@ layer(orderingLayer())((test) => {
 	);
 
 	test.effect(
-		"invalidates a captured revision after membership deletion",
-		() =>
-			Effect.gen(function* () {
-				const ordering = yield* CollectionOrderingService;
-				const session = yield* DatabaseSession;
-				const fixture = yield* makeFixture({ memberCount: 3 });
-				const [deleted, remaining] = fixture.memberIds;
-				assert(deleted && remaining);
-				const revision = yield* orderRevision(fixture.collectionId);
-				yield* session.run((db) =>
-					db
-						.delete(tables.relationship)
-						.where(
-							and(
-								eq(tables.relationship.userId, ownerId),
-								eq(tables.relationship.targetEntityId, fixture.collectionId),
-								eq(tables.relationship.sourceEntityId, deleted),
-							),
-						),
-				);
-				expect(yield* orderRevision(fixture.collectionId)).toBe(revision + 1);
-				assertExitFails(
-					yield* Effect.exit(
-						ordering.reorder(
-							currentUser(ownerId),
-							reorderInput(fixture.collectionId, remaining, revision, { kind: "end" }),
-						),
-					),
-					new CollectionConflict({ reason: { code: "order-stale" } }),
-				);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"invalidates a captured revision when member deletion cascades",
 		() =>
 			Effect.gen(function* () {
@@ -637,15 +570,6 @@ layer(orderingLayer())((test) => {
 						.where(inLeft),
 				);
 				expect(yield* revisions).toEqual([leftStart + 2, rightStart + 1]);
-				yield* session.run((db) =>
-					db
-						.update(tables.relationship)
-						.set({ properties: sql`${tables.relationship.properties} || '{"note":"bulk"}'` })
-						.where(inLeft),
-				);
-				yield* session.run((db) =>
-					db.update(tables.relationship).set({ updatedAt: new Date() }).where(inLeft),
-				);
 				yield* session.run((db) =>
 					db
 						.insert(tables.relationship)

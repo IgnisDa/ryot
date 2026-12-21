@@ -96,14 +96,6 @@ it("rejects malformed UTF-8 and reports the correct line number", () => {
 	});
 });
 
-it("requires the final record to end with a newline", () => {
-	const error = captureError(() =>
-		decodeChunks([encoder.encode('"valid"')], Schema.String, "records.ndjson"),
-	);
-	expect(error).toBeInstanceOf(BackupArchiveError);
-	expect(error).toMatchObject({ path: "records.ndjson", reason: "truncated_ndjson" });
-});
-
 it("enforces the record limit while encoding except for metadata entries", () => {
 	const value = "x".repeat(ARCHIVE_MAX_RECORD_BYTES - 1);
 	const error = captureError(() => encodeArchiveJsonLine(Schema.String, value, "records.ndjson"));

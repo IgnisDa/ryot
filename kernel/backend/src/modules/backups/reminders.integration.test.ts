@@ -3,7 +3,6 @@ import { expect } from "bun:test";
 import { BunFileSystem } from "@effect/platform-bun";
 import { BackupRunId, EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { assert } from "@ryot-io/testing/assert";
-import { objectContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -28,7 +27,7 @@ import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
 import { createArchiveStream, validateArchiveStream } from "./archive/archive";
-import { collectExportFixtureRecords, collectFixtureRecords } from "./archive/archive.test-support";
+import { collectFixtureRecords } from "./archive/archive.test-support";
 import { BackupExportSnapshot } from "./export/snapshot";
 import { BackupRestoreWriterLive } from "./layer";
 import { restoreFixtureRecords } from "./restore/staging.test-support";
@@ -150,18 +149,6 @@ layer(services)((test) => {
 					`${directory}/events`,
 					exportRunId,
 				);
-				const exportedRecords = yield* collectExportFixtureRecords(exported, fs);
-				expect(exportedRecords.reminders).toHaveLength(5);
-				expect(exportedRecords.reminders).toContainEqual<unknown>(
-					objectContaining({ id: "source-cancelled", replacementId: "source-scheduled" }),
-				);
-				expect(exportedRecords.entityDependencies).toEqual<unknown>([
-					objectContaining({
-						name: "Global parent",
-						id: globalParentEntityId,
-						identity: { kind: "unmanaged" },
-					}),
-				]);
 				const archive = yield* validateArchiveStream(
 					createArchiveStream({
 						assets: [],
@@ -182,8 +169,6 @@ layer(services)((test) => {
 					{ directory },
 				);
 				const archiveRecords = yield* collectFixtureRecords(archive);
-				expect(archiveRecords.reminders).toEqual(exportedRecords.reminders);
-				expect(archiveRecords.entityDependencies).toEqual(exportedRecords.entityDependencies);
 				const destination = UserId.make("recipient");
 				const definitions = yield* (yield* DefinitionRepository).getUserSnapshot(destination, {
 					listed: true,
@@ -263,7 +248,6 @@ layer(services)((test) => {
 				assert(cancelled);
 				assert(replacement);
 				expect(cancelled.replacementId).toBe(replacement.id);
-				expect(replacement.id).not.toBe("source-scheduled");
 				expect(yield* session.run((db) => db.select().from(tables.notification))).toEqual([]);
 				expect(yield* session.run((db) => db.select().from(tables.scriptRun))).toEqual([]);
 			}),

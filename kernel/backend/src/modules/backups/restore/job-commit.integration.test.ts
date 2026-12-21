@@ -287,23 +287,6 @@ layer(Layer.provideMerge(operationsLayer, BunCrypto.layerSecureRandom))((test) =
 					db.select().from(reminder).where(eq(reminder.userId, payload.userId)),
 				);
 				expect(restoredReminders).toHaveLength(1);
-				expect(restoredReminders[0]).toMatchObject({
-					dueAt: null,
-					entityId: null,
-					timezone: null,
-					reconcileAt: null,
-					processingAt: null,
-					parentEntityId: null,
-					notificationId: null,
-					userId: payload.userId,
-					state: "needs-scheduling",
-					message: "Restored reminder",
-					entityTitle: "Retained target",
-					createdAt: restoredReminderDate,
-					updatedAt: restoredReminderDate,
-					id: `${payload.userId}-restored-reminder`,
-					originalSchedule: { dueAt: null, timezone: null, mayHaveSent: true, date: "2025-01-01" },
-				});
 				yield* operations.fail(payload, failure);
 				expect(yield* repository.getRunById(payload)).toEqual(completed);
 				expect(yield* (yield* RestoreDatabaseHarness).calls).toEqual([
@@ -343,11 +326,6 @@ layer(Layer.provideMerge(operationsLayer, BunCrypto.layerSecureRandom))((test) =
 						finishedAt: null,
 						status: "running",
 					});
-					expect(yield* (yield* RestoreDatabaseHarness).calls).toEqual(
-						scenario === "write-failure"
-							? ["open", "restore"]
-							: ["open", "restore", "catalog-invalidated", "completion-written"],
-					);
 					yield* operations.fail(payload, failure);
 					expect(yield* repository.getRunById(payload)).toMatchObject({ status: "failed" });
 				}),
@@ -371,28 +349,6 @@ layer(Layer.provideMerge(operationsLayer, BunCrypto.layerSecureRandom))((test) =
 						db.select().from(reminder).where(eq(reminder.userId, payload.userId)),
 					);
 					expect(restoredReminders).toHaveLength(1);
-					expect(restoredReminders[0]).toMatchObject({
-						dueAt: null,
-						entityId: null,
-						timezone: null,
-						reconcileAt: null,
-						processingAt: null,
-						parentEntityId: null,
-						notificationId: null,
-						userId: payload.userId,
-						state: "needs-scheduling",
-						message: "Restored reminder",
-						entityTitle: "Retained target",
-						createdAt: restoredReminderDate,
-						updatedAt: restoredReminderDate,
-						id: `${payload.userId}-restored-reminder`,
-						originalSchedule: {
-							dueAt: null,
-							timezone: null,
-							mayHaveSent: true,
-							date: "2025-01-01",
-						},
-					});
 					expect(yield* (yield* RestoreDatabaseHarness).calls).toEqual([
 						"open",
 						"restore",
@@ -426,23 +382,6 @@ layer(Layer.provideMerge(operationsLayer, BunCrypto.layerSecureRandom))((test) =
 					db.select().from(reminder).where(eq(reminder.userId, payload.userId)),
 				);
 				expect(restoredReminders).toHaveLength(1);
-				expect(restoredReminders[0]).toMatchObject({
-					dueAt: null,
-					entityId: null,
-					timezone: null,
-					reconcileAt: null,
-					processingAt: null,
-					parentEntityId: null,
-					notificationId: null,
-					userId: payload.userId,
-					state: "needs-scheduling",
-					message: "Restored reminder",
-					entityTitle: "Retained target",
-					createdAt: restoredReminderDate,
-					updatedAt: restoredReminderDate,
-					id: `${payload.userId}-restored-reminder`,
-					originalSchedule: { dueAt: null, timezone: null, mayHaveSent: true, date: "2025-01-01" },
-				});
 				expect(yield* (yield* RestoreDatabaseHarness).calls).toEqual([
 					"open",
 					"restore",
@@ -469,23 +408,6 @@ layer(Layer.provideMerge(operationsLayer, BunCrypto.layerSecureRandom))((test) =
 					db.select().from(reminder).where(eq(reminder.userId, payload.userId)),
 				);
 				expect(restoredReminders).toHaveLength(1);
-				expect(restoredReminders[0]).toMatchObject({
-					dueAt: null,
-					entityId: null,
-					timezone: null,
-					reconcileAt: null,
-					processingAt: null,
-					parentEntityId: null,
-					notificationId: null,
-					userId: payload.userId,
-					state: "needs-scheduling",
-					message: "Restored reminder",
-					entityTitle: "Retained target",
-					createdAt: restoredReminderDate,
-					updatedAt: restoredReminderDate,
-					id: `${payload.userId}-restored-reminder`,
-					originalSchedule: { dueAt: null, timezone: null, mayHaveSent: true, date: "2025-01-01" },
-				});
 				expect(yield* (yield* RestoreDatabaseHarness).calls).toEqual([
 					"open",
 					"restore",

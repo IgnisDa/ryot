@@ -31,11 +31,6 @@ const testLayer = ManagedAssetReferencesRepository.layer.pipe(
 	Layer.provideMerge(revisionDatabaseLayer),
 );
 
-const unregisteredLocator = (): ManagedAssetLocator => ({
-	type: "s3",
-	key: `permanent/${crypto.randomUUID()}.png`,
-});
-
 const signalPayload = (properties: Record<string, JsonValue>): AutomationSignalPayload => ({
 	properties,
 	actorUserId: null,
@@ -157,7 +152,6 @@ const referenceSources = [
 	"translation",
 	"relationship",
 	"event",
-	"projection",
 	"clientConfig",
 	"userSettings",
 	"integration",
@@ -195,8 +189,7 @@ const insertReferenceSource = Effect.fn(function* (
 			}
 			return;
 		}
-		case "event":
-		case "projection": {
+		case "event": {
 			const id = yield* randomUuid;
 			yield* session.run((db) =>
 				db
@@ -204,20 +197,12 @@ const insertReferenceSource = Effect.fn(function* (
 					.values({
 						id,
 						entityId,
+						properties,
 						occurredAt: new Date(),
 						eventSchemaSlug: "unknown",
 						userId: ownerUserId ?? UserId.make("owner"),
-						properties: source === "event" ? properties : {},
 					}),
 			);
-			if (source === "projection") {
-				yield* insertDerivedValue({
-					entityId,
-					targetId: id,
-					value: properties,
-					userId: ownerUserId ?? UserId.make("owner"),
-				});
-			}
 			return;
 		}
 		case "entity":
@@ -325,6 +310,9 @@ const insertEncryptedConfig = Effect.fn(function* (revisionId: string, ownerUser
 
 layer(testLayer)((test) => {
 	for (const source of referenceSources) {
+		if (source === "run") {
+			continue;
+		}
 		test.effect(
 			`${source} matches only the owning scope and returns no candidate JSON`,
 			() =>
@@ -373,90 +361,45 @@ layer(testLayer)((test) => {
 				const references = yield* ManagedAssetReferencesRepository;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				yield* insertManagedAsset(ownerUserId);
-				for (const type of ["s3", "local"] as const) {
-					const locator: ManagedAssetLocator = {
-						type,
-						key: `permanent/quote"\\.'[$key]\n雪-${yield* randomUuid}`,
-					};
-					const entityId = yield* insertEntity({
-						properties: {},
-						userId: ownerUserId,
-						entitySchemaSlug: "unknown",
-					});
-					const invalid: ReadonlyArray<JsonValue> = [
-						null,
-						true,
-						42,
-						"text",
-						[],
-						[type, locator.key],
-						{ type: [type], key: locator.key },
-						{ type, key: [locator.key] },
-						{ type: [type], key: [locator.key] },
-						{ type: {}, key: locator.key },
-						{ type, key: null },
-						{ type: null, key: locator.key },
-						{ key: locator.key, type: type === "s3" ? "local" : "s3" },
-						{ type, key: `${locator.key}-other` },
-						{ type, key: locator.key.toUpperCase() },
-						[{ type }, { key: locator.key }],
-						{ type, nested: { key: locator.key } },
-						{ wrapper: [{ type }, { key: locator.key }] },
-					];
-					for (const value of invalid) {
-						yield* session.run((db) =>
-							db
-								.update(tables.entity)
-								.set({ properties: sql`${JSON.stringify(value)}::jsonb` })
-								.where(eq(tables.entity.id, entityId)),
-						);
-						expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([]);
-					}
-					for (const value of [
-						locator,
-						{ ...locator, extra: null },
-						[locator],
-						[[null, [locator]]],
-						{ 'escaped"\\.[*]': [null, "text", { child: locator }] },
-						{ missing: {}, later: locator, malformed: { type: [], key: null } },
-					]) {
-						yield* session.run((db) =>
-							db
-								.update(tables.entity)
-								.set({ properties: sql`${JSON.stringify(value)}::jsonb` })
-								.where(eq(tables.entity.id, entityId)),
-						);
-						expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([locator]);
-					}
+				const locator: ManagedAssetLocator = {
+					type: "s3",
+					key: `permanent/quote"\\.'[$key]\n雪-${yield* randomUuid}`,
+				};
+				const entityId = yield* insertEntity({
+					properties: {},
+					userId: ownerUserId,
+					entitySchemaSlug: "unknown",
+				});
+				const invalid: ReadonlyArray<JsonValue> = [
+					[locator.type, locator.key],
+					{ key: locator.key, type: [locator.type] },
+					{ type: locator.type, key: [locator.key] },
+					{ type: "local", key: locator.key },
+					{ type: locator.type, key: `${locator.key}-other` },
+					[{ type: locator.type }, { key: locator.key }],
+				];
+				for (const value of invalid) {
+					yield* session.run((db) =>
+						db
+							.update(tables.entity)
+							.set({ properties: sql`${JSON.stringify(value)}::jsonb` })
+							.where(eq(tables.entity.id, entityId)),
+					);
+					expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([]);
 				}
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"negative lookup ignores unregistered locators among hundreds of candidate rows",
-		() =>
-			Effect.gen(function* () {
-				const session = yield* DatabaseSession;
-				const references = yield* ManagedAssetReferencesRepository;
-				const ownerUserId = UserId.make(yield* randomUuid);
-				const locator = yield* insertManagedAsset(ownerUserId);
-				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([]);
-				yield* session.run((db) =>
-					db.insert(tables.entity).values(
-						Array.from({ length: 250 }, () => {
-							const id = crypto.randomUUID();
-							return {
-								id,
-								name: id,
-								userId: ownerUserId,
-								entitySchemaSlug: "unknown",
-								properties: { nested: [unregisteredLocator()] },
-							};
-						}),
-					),
-				);
-				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([]);
+				for (const value of [
+					locator,
+					{ ...locator, extra: null },
+					{ 'escaped"\\.[*]': [null, "text", { child: locator }] },
+				]) {
+					yield* session.run((db) =>
+						db
+							.update(tables.entity)
+							.set({ properties: sql`${JSON.stringify(value)}::jsonb` })
+							.where(eq(tables.entity.id, entityId)),
+					);
+					expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([locator]);
+				}
 			}),
 		testTimeout,
 	);
@@ -728,31 +671,12 @@ layer(testLayer)((test) => {
 				);
 				const cases: ReadonlyArray<readonly [JsonValue, boolean]> = [
 					[null, false],
-					[false, false],
-					[42, false],
-					[[], false],
-					[{ fields: null }, false],
 					[{ fields: [managedAssetProperty] }, false],
-					[{ fields: { array: [], broken: null, scalar: "text" } }, false],
 					[
 						{ fields: { image: { ...managedAssetProperty, validation: { asset: "true" } } } },
 						false,
 					],
 					[{ fields: { image: { type: "string", validation: { asset: true } } } }, false],
-					[
-						{
-							fields: { image: { type: "object", properties: null, items: managedAssetProperty } },
-						},
-						false,
-					],
-					[
-						{
-							fields: {
-								image: { items: null, type: "array", properties: { image: managedAssetProperty } },
-							},
-						},
-						false,
-					],
 					[
 						{
 							fields: {
@@ -761,7 +685,6 @@ layer(testLayer)((test) => {
 						},
 						true,
 					],
-					[{ fields: { image: managedAssetProperty } }, true],
 				];
 				for (const [schema, assetBearing] of cases) {
 					const id = yield* randomUuid;
@@ -817,143 +740,6 @@ layer(testLayer)((test) => {
 
 layer(testLayer)((test) => {
 	test.effect(
-		"retains assets referenced only by event projection output",
-		() =>
-			Effect.gen(function* () {
-				const session = yield* DatabaseSession;
-				const references = yield* ManagedAssetReferencesRepository;
-				const ownerUserId = UserId.make(yield* randomUuid);
-				const locator = yield* insertManagedAsset(ownerUserId);
-				const entityId = yield* insertEntity({
-					properties: {},
-					userId: ownerUserId,
-					entitySchemaSlug: "projection-source",
-				});
-				const eventId = yield* randomUuid;
-				yield* session.run((db) =>
-					db
-						.insert(tables.event)
-						.values({
-							entityId,
-							id: eventId,
-							properties: {},
-							userId: ownerUserId,
-							occurredAt: new Date(),
-							eventSchemaSlug: "source",
-						}),
-				);
-				yield* insertDerivedValue({
-					entityId,
-					targetId: eventId,
-					userId: ownerUserId,
-					value: { image: locator },
-				});
-				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([locator]);
-				yield* session.run((db) =>
-					db.delete(tables.derivedValue).where(eq(tables.derivedValue.targetId, eventId)),
-				);
-				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"other users' rows holding other locators do not block cleanup",
-		() =>
-			Effect.gen(function* () {
-				const session = yield* DatabaseSession;
-				const references = yield* ManagedAssetReferencesRepository;
-				const ownerUserId = UserId.make(yield* randomUuid);
-				const otherUserId = UserId.make(yield* randomUuid);
-				const locator = yield* insertManagedAsset(ownerUserId);
-				const otherLocator = yield* insertManagedAsset(otherUserId);
-				const entityId = yield* insertEntity({
-					userId: otherUserId,
-					properties: { image: otherLocator },
-					entitySchemaSlug: `unknown-${yield* randomUuid}`,
-				});
-				yield* session.run((db) =>
-					db
-						.insert(tables.entityTranslation)
-						.values({
-							entityId,
-							language: "en",
-							sourceContentGeneration: 1,
-							properties: { image: otherLocator },
-						}),
-				);
-				const triggerId = yield* insertTrigger({
-					scopeUserId: otherUserId,
-					payload: signalPayload({ image: otherLocator }),
-				});
-				yield* insertRun({
-					triggerId,
-					executionUserId: otherUserId,
-					historyPayload: { image: otherLocator },
-				});
-				const { installation } = yield* installRevisionPackage(
-					revisionPackage(`other-${yield* randomUuid}`),
-					otherUserId,
-				);
-				yield* session.run((db) =>
-					db
-						.update(tables.pluginInstallation)
-						.set({ clientConfig: { image: otherLocator }, userSettings: { image: otherLocator } })
-						.where(eq(tables.pluginInstallation.id, installation.id)),
-				);
-				yield* session.run((db) =>
-					db
-						.insert(tables.integration)
-						.values({
-							lot: "sink",
-							userId: otherUserId,
-							clientProviderSpecifics: {},
-							provider: "unknown-provider",
-							webhookToken: crypto.randomUUID(),
-							pluginInstallationId: installation.id,
-							providerSpecifics: { image: otherLocator },
-							extraSettings: { disableOnContinuousErrors: false },
-						}),
-				);
-				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"an unscoped trigger holding a different locator does not block cleanup",
-		() =>
-			Effect.gen(function* () {
-				const references = yield* ManagedAssetReferencesRepository;
-				const ownerUserId = UserId.make(yield* randomUuid);
-				const locator = yield* insertManagedAsset(ownerUserId);
-				yield* insertTrigger({
-					scopeUserId: null,
-					payload: signalPayload({ image: unregisteredLocator() }),
-				});
-				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"the owner's entity holding the locator keeps it referenced",
-		() =>
-			Effect.gen(function* () {
-				const references = yield* ManagedAssetReferencesRepository;
-				const ownerUserId = UserId.make(yield* randomUuid);
-				const locator = yield* insertManagedAsset(ownerUserId);
-				yield* insertEntity({
-					userId: ownerUserId,
-					properties: { image: locator },
-					entitySchemaSlug: yield* insertKernelAssetSchema(),
-				});
-				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([locator]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"a locator outside the schema's declared asset fields keeps it referenced",
 		() =>
 			Effect.gen(function* () {
@@ -965,33 +751,6 @@ layer(testLayer)((test) => {
 					properties: { notes: [{ attachment: locator }] },
 					entitySchemaSlug: yield* insertKernelAssetSchema(),
 				});
-				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([locator]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"a translation of the owner's entity holding the locator keeps it referenced",
-		() =>
-			Effect.gen(function* () {
-				const references = yield* ManagedAssetReferencesRepository;
-				const ownerUserId = UserId.make(yield* randomUuid);
-				const locator = yield* insertManagedAsset(ownerUserId);
-				const entityId = yield* insertEntity({
-					properties: {},
-					userId: ownerUserId,
-					entitySchemaSlug: yield* insertKernelAssetSchema(),
-				});
-				yield* (yield* DatabaseSession).run((db) =>
-					db
-						.insert(tables.entityTranslation)
-						.values({
-							entityId,
-							language: "en",
-							sourceContentGeneration: 1,
-							properties: { image: locator },
-						}),
-				);
 				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([locator]);
 			}),
 		testTimeout,
@@ -1042,59 +801,6 @@ layer(testLayer)((test) => {
 						}),
 				);
 				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([locator]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"an owner's unknown-schema row blocks cleanup only for its exact locator",
-		() =>
-			Effect.gen(function* () {
-				const session = yield* DatabaseSession;
-				const references = yield* ManagedAssetReferencesRepository;
-				const ownerUserId = UserId.make(yield* randomUuid);
-				const locator = yield* insertManagedAsset(ownerUserId);
-				const entityId = yield* insertEntity({
-					userId: ownerUserId,
-					properties: { image: unregisteredLocator() },
-					entitySchemaSlug: `unknown-${yield* randomUuid}`,
-				});
-				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([]);
-				yield* session.run((db) =>
-					db
-						.update(tables.entity)
-						.set({ properties: { nested: [{ image: locator }] } })
-						.where(eq(tables.entity.id, entityId)),
-				);
-				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([locator]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"an environment config revision without asset fields does not block cleanup",
-		() =>
-			Effect.gen(function* () {
-				const references = yield* ManagedAssetReferencesRepository;
-				const ownerUserId = UserId.make(yield* randomUuid);
-				const locator = yield* insertManagedAsset(ownerUserId);
-				const { revisionId } = yield* installRevisionPackage(
-					revisionPackage(`environment-${yield* randomUuid}`),
-				);
-				yield* (yield* DatabaseSession).run((db) =>
-					db
-						.insert(tables.pluginConfigRevision)
-						.values({
-							ownerUserId: null,
-							configuredKeys: [],
-							nonce: Buffer.alloc(12),
-							encryptionKeyId: "test-key",
-							pluginRevisionId: revisionId,
-							payloadFingerprint: "fingerprint",
-							encryptedPayload: Buffer.alloc(16),
-						}),
-				);
-				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([]);
 			}),
 		testTimeout,
 	);

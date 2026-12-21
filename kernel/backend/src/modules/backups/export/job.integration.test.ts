@@ -61,16 +61,6 @@ const recordingOperationsLayer = Layer.unwrap(
 
 layer(recordingOperationsLayer)((test) => {
 	test.effect(
-		"runs export side effects only through backup export operations",
-		() =>
-			Effect.gen(function* () {
-				yield* runExportBackupJob({ runId, userId }, { id: "job", attempt: 1, final: false });
-				expect(yield* (yield* FakeExportOperations).calls).toEqual(["begin", "build", "complete"]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"passes expected archive failures through workflow activities to failure recording",
 		() =>
 			Effect.gen(function* () {

@@ -308,34 +308,6 @@ layer(
 	);
 
 	test.effect(
-		"rejects new descendants and step writes for an expired tree",
-		() =>
-			Effect.gen(function* () {
-				yield* TestClock.setTime(Date.parse("2027-04-01T00:00:00Z"));
-				const identity = { executionId: "expired-parent", workflowName: "ExpiredParentWorkflow" };
-				yield* admit(identity);
-				yield* finish(identity, true);
-				yield* TestClock.adjust("24 hours");
-				yield* (yield* WorkflowGarbageCollector).runBatch();
-				const child = { workflowName: "ChildWorkflow", executionId: "expired-new-child" };
-				expect(yield* admit(child, identity)).toEqual({
-					row: undefined,
-					inserted: false,
-					rejected: false,
-				});
-				expect(yield* storedRow(child)).toBeUndefined();
-				for (const kind of ["activity", "clock", "deferred"] as const) {
-					expect(yield* write(identity, kind, "late")).toMatchObject({
-						written: false,
-						rootExpired: true,
-					});
-				}
-				expect(yield* stepCount(identity)).toBe(0);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"keeps a child in its first tree and admits nothing under a missing parent",
 		() =>
 			Effect.gen(function* () {

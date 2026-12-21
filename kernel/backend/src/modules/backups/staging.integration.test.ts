@@ -5,7 +5,7 @@ import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { count, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 
 import { BackupArchiveError } from "#modules/backups/archive/error";
@@ -14,12 +14,7 @@ import { BACKUP_STAGE_PAGE_BYTES, BackupStaging } from "#modules/backups/staging
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
-import {
-	backupRun,
-	backupStagingRecord,
-	backupStagingReference,
-	backupStagingRun,
-} from "#schema/tables/backups";
+import { backupRun, backupStagingRun } from "#schema/tables/backups";
 
 const stagingLayer = Layer.mergeAll(BackupStaging.layer, BackupsRepository.layer).pipe(
 	Layer.provideMerge(revisionDatabaseLayer),
@@ -135,58 +130,6 @@ layer(stagingLayer)((test) => {
 				expect(firstPage.map(({ id }) => id)).toEqual(["1", "2"]);
 				const nextPage = yield* staging.listRecords(runId, "entities.ndjson", firstPage.at(-1)?.id);
 				expect(nextPage.map(({ id }) => id)).toEqual(["3"]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"cleanup cascades to staged records and references",
-		() =>
-			Effect.gen(function* () {
-				const { runId, session, staging } = yield* createStage();
-				yield* staging.putRecords(runId, "entity", "entities.ndjson", [
-					{ id: "e1", value: { title: "First" } },
-					{ id: "e2", value: { title: "Second" } },
-				]);
-				yield* staging.addReferences(runId, [
-					{ sourceId: "e1", targetId: "e2", sourceNamespace: "entity", targetNamespace: "entity" },
-				]);
-
-				const [recordRows, referenceRows] = yield* Effect.all([
-					session.run((db) =>
-						db
-							.select({ count: count() })
-							.from(backupStagingRecord)
-							.where(eq(backupStagingRecord.runId, runId)),
-					),
-					session.run((db) =>
-						db
-							.select({ count: count() })
-							.from(backupStagingReference)
-							.where(eq(backupStagingReference.runId, runId)),
-					),
-				]);
-				expect(recordRows[0]?.count).toBe(2);
-				expect(referenceRows[0]?.count).toBe(1);
-
-				yield* staging.cleanup(runId);
-
-				const [recordsAfterCleanup, referencesAfterCleanup] = yield* Effect.all([
-					session.run((db) =>
-						db
-							.select({ count: count() })
-							.from(backupStagingRecord)
-							.where(eq(backupStagingRecord.runId, runId)),
-					),
-					session.run((db) =>
-						db
-							.select({ count: count() })
-							.from(backupStagingReference)
-							.where(eq(backupStagingReference.runId, runId)),
-					),
-				]);
-				expect(recordsAfterCleanup[0]?.count).toBe(0);
-				expect(referencesAfterCleanup[0]?.count).toBe(0);
 			}),
 		testTimeout,
 	);

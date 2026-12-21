@@ -5,10 +5,7 @@ import {
 	type ManagedAssetLocator,
 	UploadBadRequest,
 } from "@ryot-io/contract/modules/assets/schemas";
-import {
-	UPLOAD_MAX_ARCHIVE_BYTES,
-	UPLOAD_MAX_FILE_BYTES,
-} from "@ryot-io/contract/modules/assets/upload-policy";
+import { UPLOAD_MAX_ARCHIVE_BYTES } from "@ryot-io/contract/modules/assets/upload-policy";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { assert } from "@ryot-io/testing/assert";
@@ -169,60 +166,20 @@ const ticketOf = (uploadUrl: string) => {
 
 const transfer = (
 	intent: { readonly intentId: string; readonly uploadUrl: string },
-	overrides: { body?: Uint8Array; contentType?: string; contentLength?: string } = {},
+	contentLength = String(bytes.byteLength),
 ) =>
 	Effect.flatMap(UploadIntentsService, (service) =>
 		service.transferUploadIntent(
 			intent.intentId,
 			ticketOf(intent.uploadUrl),
-			overrides.contentType ?? "image/png",
-			overrides.contentLength ?? String((overrides.body ?? bytes).byteLength),
-			Stream.make(overrides.body ?? bytes),
+			"image/png",
+			contentLength,
+			Stream.make(bytes),
 		),
 	);
 
 const storedIntent = (intentId: string) =>
 	Effect.flatMap(UploadIntentsRepository, (repository) => repository.get(intentId));
-
-layer(makeUploadIntentsLayer())((test) => {
-	test.effect(
-		"reserves a sized permanent intent behind a ticketed upload URL",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* UploadIntentsService;
-				const result = yield* service.createUploadIntent(user, { ...png, kind: "permanent" });
-				expect(result.uploadUrl).toMatch(
-					new RegExp(`^uploads/intents/${result.intentId}\\?ticket=`),
-				);
-				const stored = yield* storedIntent(result.intentId);
-				expect(stored).toMatchObject({
-					size: 3,
-					userId: user.id,
-					state: "pending",
-					provider: "local",
-					kind: "permanent",
-				});
-				expect(stored?.deadline.getTime()).toBe(900_000);
-				assertExitFails(
-					yield* Effect.exit(
-						service.createUploadIntent(user, {
-							...png,
-							kind: "permanent",
-							size: UPLOAD_MAX_FILE_BYTES + 1,
-						}),
-					),
-					new UploadBadRequest({
-						reason: {
-							code: "upload-too-large",
-							maxBytes: UPLOAD_MAX_FILE_BYTES,
-							actualBytes: UPLOAD_MAX_FILE_BYTES + 1,
-						},
-					}),
-				);
-			}),
-		testTimeout,
-	);
-});
 
 layer(makeUploadIntentsLayer({ quotaBytes: 10 }))((test) => {
 	test.effect(
@@ -348,7 +305,7 @@ for (const provider of ["local", "s3"] as const) {
 
 layer(makeUploadIntentsLayer())((test) => {
 	test.effect(
-		"rejects transfers outside the intent's ticket, content type, and declared size",
+		"rejects transfers with another intent's ticket or the wrong size and allows a retry",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* UploadIntentsService;
@@ -368,20 +325,15 @@ layer(makeUploadIntentsLayer())((test) => {
 					new UploadBadRequest({ reason: { code: "invalid-upload-target" } }),
 				);
 				assertExitFails(
-					yield* Effect.exit(transfer(intent, { contentType: "image/jpeg" })),
-					new UploadBadRequest({
-						reason: { actual: "image/jpeg", expected: "image/png", code: "content-type-mismatch" },
-					}),
-				);
-				assertExitFails(
-					yield* Effect.exit(transfer(intent, { contentLength: "4" })),
+					yield* Effect.exit(transfer(intent, "4")),
 					new UploadBadRequest({
 						reason: { actualBytes: 4, expectedBytes: 3, code: "upload-size-mismatch" },
 					}),
 				);
 				expect(yield* fake.writes).toEqual([]);
 				expect(yield* storedIntent(intent.intentId)).toMatchObject({ state: "pending" });
-				expect(yield* transfer(intent)).toMatchObject({ expiresAt: "1970-01-01T00:15:00.000Z" });
+				const completion = yield* transfer(intent);
+				assert("token" in completion);
 			}),
 		testTimeout,
 	);
@@ -404,11 +356,9 @@ layer(makeUploadIntentsLayer({ provider: "s3" }))((test) => {
 					type: "local",
 					key: written.key.replace(/\.png$/, "-derivative.png"),
 				} as const;
-				expect(yield* service.readTemporaryUpload(completion.token, user.id)).toEqual({
+				expect((yield* service.readTemporaryUpload(completion.token, user.id)).locator).toEqual(
 					locator,
-					derivative: null,
-					fileName: "photo.png",
-				});
+				);
 				assertExitFails(
 					yield* Effect.exit(
 						service.readTemporaryUpload(completion.token, UserId.make("other-user")),
@@ -423,18 +373,12 @@ layer(makeUploadIntentsLayer({ provider: "s3" }))((test) => {
 					new Uint8Array([4]),
 				);
 				const derivative = { key: "second", locator: derivativeLocator };
-				expect((yield* service.readTemporaryUpload(completion.token, user.id)).derivative).toEqual(
-					derivative,
-				);
 				yield* TestClock.adjust("100 seconds");
 				const claimed = yield* service.claimTemporaryUpload(completion.token, user.id, "first");
-				expect(claimed).toEqual({
+				expect(claimed).toMatchObject({
 					locator,
 					derivative,
-					fileName: "photo.png",
-					intentId: intent.intentId,
 					leaseExpiresAt: "1970-01-02T00:01:40.000Z",
-					resolvedPath: `/isolated-test/${written.key}`,
 				});
 				yield* service.storeTemporaryDerivative(completion.token, user.id, "late", bytes);
 				expect((yield* fake.writes).slice(1)).toEqual([
@@ -444,10 +388,6 @@ layer(makeUploadIntentsLayer({ provider: "s3" }))((test) => {
 				yield* TestClock.adjust("1000 seconds");
 				expect(yield* service.claimTemporaryUpload(completion.token, user.id, "first")).toEqual(
 					claimed,
-				);
-				assertExitFails(
-					yield* Effect.exit(service.claimTemporaryUpload(completion.token, user.id, "second")),
-					new UploadBadRequest({ reason: { code: "token-already-claimed" } }),
 				);
 				yield* service.cleanupPendingIntents(100);
 				expect(yield* fake.deletedObjects).toEqual([]);

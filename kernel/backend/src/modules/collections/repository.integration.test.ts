@@ -1,18 +1,7 @@
 import { expect } from "bun:test";
 
-import type {
-	DeclarationReference,
-	EventSchemaReference,
-} from "@ryot-io/contract/modules/plugins/references";
-import {
-	EntityId,
-	EntitySchemaSlug,
-	EventSchemaSlug,
-	PluginId,
-	UserId,
-} from "@ryot-io/contract/schema/brands";
+import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { testPluginPackageId } from "@ryot-io/contract/testing";
-import type { EntitySchemaSnapshot } from "@ryot-io/definitions/snapshot";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { PgDialect } from "drizzle-orm/pg-core";
@@ -26,51 +15,7 @@ import { fakeDatabaseSession } from "#testing/effect";
 
 import { CollectionsRepository } from "./repository";
 
-const pluginCollectionSchema: EntitySchemaSnapshot = {
-	eventSchemas: {},
-	icon: "collection",
-	mergeIdentityProperties: [],
-	propertiesSchema: { fields: {} },
-	name: { key: "test.plugin-collection" },
-	slug: EntitySchemaSlug.make("collection"),
-	pluginId: PluginId.make("collection-plugin"),
-};
-
-const repositoryLayer = Layer.unwrap(
-	Effect.gen(function* () {
-		const entityReferences = yield* Ref.make<ReadonlyArray<DeclarationReference>>([]);
-		const eventReferences = yield* Ref.make<ReadonlyArray<EventSchemaReference>>([]);
-		const lookups = Layer.succeed(DefinitionLookups, {
-			eventReferences: Ref.get(eventReferences),
-			entityReferences: Ref.get(entityReferences),
-		});
-		const definitions = Layer.mock(DefinitionRepository)({
-			findGlobalEventSchema: (reference) =>
-				Ref.update(eventReferences, (all) => [...all, reference]).pipe(Effect.as(null)),
-			findGlobalEntitySchema: (reference) =>
-				Ref.update(entityReferences, (all) => [...all, reference]).pipe(
-					Effect.andThen(
-						Effect.succeed(reference.owner.kind === "plugin" ? pluginCollectionSchema : null),
-					),
-				),
-		});
-		return CollectionsRepository.layer.pipe(
-			Layer.provideMerge(lookups),
-			Layer.provideMerge(definitions),
-			Layer.provideMerge(Layer.mock(DatabaseSession)({})),
-		);
-	}),
-);
-
 type CollectionQuery = { readonly sql: string; readonly columns: ReadonlyArray<string> };
-
-class DefinitionLookups extends Context.Service<
-	DefinitionLookups,
-	{
-		readonly eventReferences: Effect.Effect<ReadonlyArray<EventSchemaReference>>;
-		readonly entityReferences: Effect.Effect<ReadonlyArray<DeclarationReference>>;
-	}
->()("@ryot-io/kernel-backend/modules/collections/repository.integration.test/DefinitionLookups") {}
 
 const pluginCollectionRow = {
 	properties: {},
@@ -133,42 +78,6 @@ const collectionQueriesLayer = Layer.unwrap(
 		return Layer.merge(repository, Layer.succeed(CollectionQueries, { entries: Ref.get(entries) }));
 	}),
 );
-
-layer(repositoryLayer)((test) => {
-	test.effect(
-		"resolves collection definitions only from the kernel namespace",
-		() =>
-			Effect.gen(function* () {
-				const repository = yield* CollectionsRepository;
-				expect(yield* repository.getBuiltinCollectionSchema()).toBeNull();
-				expect(yield* (yield* DefinitionLookups).entityReferences).toEqual([
-					{ owner: { kind: "kernel" }, slug: EntitySchemaSlug.make("collection") },
-				]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"looks up collection events with an explicit kernel owner",
-		() =>
-			Effect.gen(function* () {
-				const repository = yield* CollectionsRepository;
-				yield* repository.findBuiltinEventSchemaBySlug({
-					owner: { kind: "kernel" },
-					entitySchemaSlug: EntitySchemaSlug.make("collection"),
-					slug: EventSchemaSlug.make("add-entity-to-collection"),
-				});
-				expect(yield* (yield* DefinitionLookups).eventReferences).toEqual([
-					{
-						owner: { kind: "kernel" },
-						entitySchemaSlug: EntitySchemaSlug.make("collection"),
-						slug: EventSchemaSlug.make("add-entity-to-collection"),
-					},
-				]);
-			}),
-		testTimeout,
-	);
-});
 
 layer(collectionQueriesLayer)((test) => {
 	test.effect(

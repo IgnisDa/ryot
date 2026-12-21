@@ -9,16 +9,16 @@ import { Effect, Schema } from "effect";
 
 import { managedAssetLocatorKey } from "#lib/domain/managed-asset-locators";
 
-export type PropertyReference = {
+type JsonObject = Record<string, JsonValue>;
+
+type ReferenceMap = ReadonlyMap<string, string>;
+
+type PropertyReference = {
 	readonly value: JsonValue;
 	readonly required: boolean;
 	readonly topLevel: boolean;
 	readonly kind: "event-id" | "entity-id" | "relationship-id";
 };
-
-type JsonObject = Record<string, JsonValue>;
-
-type ReferenceMap = ReadonlyMap<string, string>;
 
 const isManagedAssetLocator = Schema.is(ManagedAssetLocator);
 

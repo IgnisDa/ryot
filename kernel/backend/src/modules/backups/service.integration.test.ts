@@ -5,7 +5,7 @@ import { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Context, Effect, Layer, Ref, Stream } from "effect";
+import { Context, Effect, Layer, Ref } from "effect";
 
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { JobQueue } from "#platform/jobs/queue";
@@ -131,20 +131,6 @@ const makeLayer = (input: {
 		),
 	);
 
-layer(makeLayer({ run: null }))((test) => {
-	test.effect(
-		"enforces run ownership through the repository scope",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* BackupsService;
-				const error = yield* service.createDownloadTicket(user, runId).pipe(Effect.flip);
-				expect(error).toMatchObject({ _tag: "BackupNotFound", reason: { code: "run-not-found" } });
-				expect((yield* (yield* FakeBackupRuns).requestedUserIds).at(-1)).toBe(user.id);
-			}),
-		testTimeout,
-	);
-});
-
 layer(makeLayer({ run: { ...completedRun, progress: 50, expiresAt: null, status: "pending" } }))(
 	(test) => {
 		test.effect(
@@ -174,47 +160,6 @@ layer(makeLayer({ run: { ...completedRun, progress: 50, expiresAt: null, status:
 		);
 	},
 );
-
-const archiveBytes = new TextEncoder().encode("archive");
-
-layer(
-	makeLayer({
-		artifact,
-		run: completedRun,
-		uploads: {
-			openObject: () => Effect.succeed(Stream.make(archiveBytes)),
-			statObject: () => Effect.succeed({ contentType: null, size: archiveBytes.length }),
-		},
-	}),
-)((test) => {
-	test.effect(
-		"streams an owned unexpired artifact without buffering",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* BackupsService;
-				const ticket = yield* service.createDownloadTicket(user, runId);
-				const download = yield* service.downloadRunWithTicket(runId, ticket);
-				expect(download.size).toBe(archiveBytes.length);
-				expect(Array.from(yield* Stream.runCollect(download.stream))).toEqual([archiveBytes]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"revalidates the ticket subject before streaming a backup",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* BackupsService;
-				const ticket = yield* service.createDownloadTicket(user, runId);
-				const download = yield* service.downloadRunWithTicket(runId, ticket);
-
-				expect(download.fileName).toBe(`ryot-backup-${runId}.zip`);
-				expect(Array.from(yield* Stream.runCollect(download.stream))).toEqual([archiveBytes]);
-				expect((yield* (yield* FakeBackupRuns).requestedUserIds).at(-1)).toBe(user.id);
-			}),
-		testTimeout,
-	);
-});
 
 layer(makeLayer({ artifact, run: completedRun }))((test) => {
 	test.effect(

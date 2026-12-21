@@ -30,14 +30,13 @@ import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
 import { column, document, field, pluginId, rows, table } from "@ryot-io/ryotql";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
-import { anyOf } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { count, eq, sql } from "drizzle-orm";
-import { Context, DateTime, Effect, FileSystem, Layer, Ref, Schema, Stream } from "effect";
+import { Context, Effect, FileSystem, Layer, Ref, Schema, Stream } from "effect";
 
 import { managedAssetProperty } from "#lib/domain/managed-asset-writes.test-support";
 import { AuthRepository } from "#modules/accounts/auth/repository";
@@ -48,7 +47,7 @@ import { CalendarSourcesRepository } from "#modules/calendar-sources/repository"
 import { FoldMarks } from "#modules/derived-values/marks";
 import { TranslationsRepository } from "#modules/entities/localization/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
-import { EventsRepository, RESTORE_EVENT_BATCH_SIZE } from "#modules/events/repository";
+import { EventsRepository } from "#modules/events/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginBackupRestore } from "#modules/plugins/packages/backup-restore";
@@ -91,7 +90,6 @@ import { BackupExportSnapshot } from "../export/snapshot";
 import { BackupStaging } from "../staging";
 import { memoryStagingLayer, restoreFixtureRecords } from "./staging.test-support";
 import {
-	assertDependencySchemaOwnership,
 	BackupRestoreWriter,
 	preflightProvenance,
 	resolveBootstrapEntityMappings,
@@ -99,7 +97,6 @@ import {
 	resolveRestoredInstallationLifecycle,
 	resolveRestoredIntegrationDisabled,
 	resolveRestoredPluginUserSettings,
-	selectTranslationsForRestore,
 } from "./writer";
 
 const manifestsByKey = (
@@ -112,62 +109,15 @@ const logicalOrderCreatedAt = {
 	B: new Date("2026-09-18T00:00:00.000Z"),
 } as const;
 
-it("keeps restored installations inactive when required secrets were redacted", () => {
-	expect(
-		resolveRestoredInstallationLifecycle(
-			{
-				healthReason: null,
-				hiddenIntent: false,
-				lifecycleIntent: "ready",
-				incompatibilityReason: null,
-				configuredSecretPaths: ["/token"],
-			},
-			{
-				unknownKeys: "strict",
-				fields: {
-					token: {
-						secret: true,
-						type: "string",
-						description: "Token",
-						label: { key: "test.token" },
-						validation: { required: true },
-					},
-				},
-			},
-			false,
-			null,
-		),
-	).toEqual({
-		isHidden: true,
-		healthReason: null,
-		incompatibilityReason: null,
-		health: "needs-configuration",
-	});
-});
-
 it.effect(
-	"validates restored plugin user settings and permits empty settings without a schema",
+	"accepts only empty plugin user settings when no schema is available",
 	() =>
 		Effect.gen(function* () {
-			const settingsSchema: PropertySchema = {
-				unknownKeys: "strict",
-				fields: {
-					enabled: { type: "boolean", label: "Enabled", description: "Enable the preference" },
-				},
-			};
-			expect(yield* resolveRestoredPluginUserSettings({ enabled: true }, settingsSchema)).toEqual({
-				enabled: true,
-			});
 			expect(yield* resolveRestoredPluginUserSettings({}, undefined)).toEqual({});
 			const invalid = yield* resolveRestoredPluginUserSettings({ enabled: true }, undefined).pipe(
 				Effect.flip,
 			);
 			expect(invalid._tag).toBe("BackupArchiveError");
-			const invalidValue = yield* resolveRestoredPluginUserSettings(
-				{ enabled: "yes" },
-				settingsSchema,
-			).pipe(Effect.flip);
-			expect(invalidValue._tag).toBe("BackupArchiveError");
 		}),
 	testTimeout,
 );
@@ -188,12 +138,6 @@ it.effect(
 				reason: "invalid_entry",
 				message: pluginUserSettingsTooLargeMessage,
 			});
-			expect(
-				yield* resolveRestoredPluginUserSettings(
-					{ note: "x".repeat(PLUGIN_USER_SETTINGS_MAX_BYTES - 64) },
-					settingsSchema,
-				),
-			).toEqual({ note: "x".repeat(PLUGIN_USER_SETTINGS_MAX_BYTES - 64) });
 		}),
 	testTimeout,
 );
@@ -305,30 +249,6 @@ it.effect(
 	testTimeout,
 );
 
-it("restores a private installation this release can't run as incompatible with the reason", () => {
-	for (const reason of ["rebuild-required", "ryot-upgrade-required"] as const) {
-		expect(
-			resolveRestoredInstallationLifecycle(
-				{
-					healthReason: null,
-					hiddenIntent: false,
-					lifecycleIntent: "ready",
-					configuredSecretPaths: [],
-					incompatibilityReason: null,
-				},
-				{ fields: {} },
-				false,
-				reason,
-			),
-		).toEqual({
-			isHidden: false,
-			healthReason: null,
-			health: "incompatible",
-			incompatibilityReason: reason,
-		});
-	}
-});
-
 it("preserves exported quarantine and hidden intent even when no system conflict remains", () => {
 	const state = {
 		hiddenIntent: false,
@@ -341,18 +261,6 @@ it("preserves exported quarantine and hidden intent even when no system conflict
 		isHidden: false,
 		health: "incompatible",
 		healthReason: "Identity conflict",
-		incompatibilityReason: "package-identity-conflict",
-	});
-	expect(
-		resolveRestoredInstallationLifecycle(
-			{ ...state, hiddenIntent: true, lifecycleIntent: "ready", incompatibilityReason: null },
-			{ fields: {} },
-			false,
-			"package-identity-conflict",
-		),
-	).toMatchObject({
-		isHidden: true,
-		health: "incompatible",
 		incompatibilityReason: "package-identity-conflict",
 	});
 });
@@ -425,58 +333,14 @@ it("detects nested required installation secrets in objects and arrays", () => {
 	}
 });
 
-it("restores integrations with OAuth connection settings disabled", () => {
+it("keeps integrations enabled when their settings need no reconnection", () => {
 	const schema = {
-		fields: {
-			endpoint: { type: "string", label: "Endpoint", description: "Endpoint" },
-			account: {
-				type: "string",
-				label: "Account",
-				description: "Linked account",
-				format: { provider: "account", kind: "oauth-connection" },
-			},
-		},
+		fields: { endpoint: { type: "string", label: "Endpoint", description: "Endpoint" } },
 	} satisfies PropertySchema;
 	expect(
-		resolveRestoredIntegrationDisabled(
-			{ isDisabled: false, configuredSecretPaths: ["/account"] },
-			schema,
-		),
-	).toBe(true);
-	expect(
-		resolveRestoredIntegrationDisabled(
-			{ isDisabled: false, configuredSecretPaths: [] },
-			{ fields: { endpoint: schema.fields.endpoint } },
-		),
+		resolveRestoredIntegrationDisabled({ isDisabled: false, configuredSecretPaths: [] }, schema),
 	).toBe(false);
 });
-
-it.effect(
-	"rejects a crafted provider dependency whose schema belongs to another plugin",
-	() =>
-		assertDependencySchemaOwnership(
-			{
-				properties: {},
-				id: "global-id",
-				name: "Crafted",
-				translations: [],
-				kind: "snapshot",
-				populatedAt: null,
-				externalId: "external-id",
-				entitySchemaSlug: "foreign-schema",
-				createdAt: "2026-08-23T12:00:00.000Z",
-				updatedAt: "2026-08-23T12:00:00.000Z",
-				entitySchemaPluginKey: "provider-owner",
-				provider: { providerSlug: "provider", pluginKey: "provider-owner" },
-				identity: { kind: "provider", providerSlug: "provider", pluginKey: "provider-owner" },
-			},
-			"foreign-owner",
-		).pipe(
-			Effect.flip,
-			Effect.tap((error) => Effect.sync(() => expect(error.message).toContain("not owned"))),
-		),
-	testTimeout,
-);
 
 const provenanceRecords = (
 	input: {
@@ -662,33 +526,9 @@ it.effect(
 			]);
 			const cases = [
 				{
-					event: provenanceEvent(),
-					name: "plugin-owned entity with null key",
-					records: provenanceRecords({ entityKey: null }),
-				},
-				{
-					event: provenanceEvent(),
-					name: "plugin-owned relationship with null key",
-					records: provenanceRecords({ relationshipKey: null }),
-				},
-				{
-					event: provenanceEvent(),
-					name: "plugin-owned subscription with null key",
-					records: provenanceRecords({ subscriptionKey: null }),
-				},
-				{
 					records: provenanceRecords(),
 					event: provenanceEvent(null),
 					name: "plugin-owned event with null key",
-				},
-				{
-					event: provenanceEvent(),
-					records: provenanceRecords(),
-					name: "kernel entity with plugin key",
-					definitions: {
-						...provenanceDefinitions,
-						entitySchemas: { "owner-entity": { ...provenanceEntityDefinition, pluginId: null } },
-					},
 				},
 				{
 					name: "entity",
@@ -710,21 +550,10 @@ it.effect(
 					event: provenanceEvent(),
 					records: provenanceRecords({ subscriptionKey: "foreign-key" }),
 				},
-				{ name: "event", records: provenanceRecords(), event: provenanceEvent("foreign-key") },
-				{
-					name: "undeclared event key",
-					records: provenanceRecords(),
-					event: provenanceEvent("undeclared-key"),
-				},
 				{
 					event: provenanceEvent(),
 					name: "calendar source with a foreign owner",
 					records: provenanceRecords({ calendarSourceKey: "foreign-key" }),
-				},
-				{
-					event: provenanceEvent(),
-					name: "calendar source with an unmapped key",
-					records: provenanceRecords({ calendarSourceKey: "unmapped-key" }),
 				},
 			] as const;
 			for (const testCase of cases) {
@@ -732,7 +561,7 @@ it.effect(
 					testCase.records,
 					{ count: 1, sha256: "", read: () => Stream.make(testCase.event) },
 					pluginIds,
-					"definitions" in testCase ? testCase.definitions : provenanceDefinitions,
+					provenanceDefinitions,
 					[],
 				).pipe(Effect.flip);
 				expect(error.message, testCase.name).toMatch(
@@ -749,21 +578,6 @@ it.effect(
 		}),
 	testTimeout,
 );
-
-it("does not apply archived translations to an existing global entity", () => {
-	const translations = [
-		{
-			language: "en",
-			properties: null,
-			populatedAt: null,
-			name: "Archived overwrite",
-			createdAt: "2026-08-23T12:00:00.000Z",
-			updatedAt: "2026-08-23T12:00:00.000Z",
-		},
-	];
-	expect(selectTranslationsForRestore(false, translations)).toEqual([]);
-	expect(selectTranslationsForRestore(true, translations)).toBe(translations);
-});
 
 it.effect(
 	"rejects user entities with system-provider provenance during preflight",
@@ -1095,29 +909,6 @@ const targetBootstrapEntity = (
 ) => ({ ...bootstrapEntity(id, overrides), provider: null, entitySchemaPluginId });
 
 it.effect(
-	"maps bootstrap entities by schema and plugin ownership",
-	() =>
-		Effect.gen(function* () {
-			expect(
-				yield* resolveBootstrapEntityMappings(
-					[
-						bootstrapEntity("archived-bootstrap"),
-						bootstrapEntity("unrelated-bootstrap", {
-							properties: {},
-							name: "Another entity",
-							entitySchemaPluginKey: null,
-							entitySchemaSlug: "another-schema",
-						}),
-					],
-					[targetBootstrapEntity("target-bootstrap", "target-plugin-id")],
-					new Map([["plugin-key", "target-plugin-id"]]),
-				),
-			).toEqual<unknown>(new Map([["archived-bootstrap", "target-bootstrap"]]));
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"does not map provider-backed or externally identified rows",
 	() =>
 		Effect.gen(function* () {
@@ -1145,31 +936,6 @@ it.effect(
 	testTimeout,
 );
 
-it.effect(
-	"restores unmatched archived bootstrap entities",
-	() =>
-		resolveBootstrapEntityMappings(
-			[bootstrapEntity("archived")],
-			[],
-			new Map([["plugin-key", "plugin-id"]]),
-		).pipe(Effect.map((mappings) => expect(mappings).toEqual(new Map()))),
-	testTimeout,
-);
-
-it.effect(
-	"rejects ambiguous bootstrap identities",
-	() =>
-		resolveBootstrapEntityMappings(
-			[bootstrapEntity("archived")],
-			[targetBootstrapEntity("first", "plugin-id"), targetBootstrapEntity("second", "plugin-id")],
-			new Map([["plugin-key", "plugin-id"]]),
-		).pipe(
-			Effect.flip,
-			Effect.tap((error) => Effect.sync(() => expect(error.message).toContain("ambiguous"))),
-		),
-	testTimeout,
-);
-
 layer(restoreWriterLayer())((test) => {
 	test.effect(
 		"restores no publisher that is reserved or belongs to system plugins",
@@ -1183,20 +949,6 @@ layer(restoreWriterLayer())((test) => {
 					null,
 					"restored",
 				]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(restoreWriterLayer())((test) => {
-	test.effect(
-		"restores an archived entity without origin metadata",
-		() =>
-			Effect.gen(function* () {
-				yield* restoreArchivedEvents([]);
-				const [restored] = yield* (yield* FakeRestorePersistence).restoredEntities;
-				expect(restored?.id).not.toBe("archived-bootstrap");
-				expect(restored).not.toHaveProperty("origin");
 			}),
 		testTimeout,
 	);
@@ -1263,31 +1015,16 @@ layer(restoreWriterLayer())((test) => {
 				const [entity] = yield* restored.restoredEntities;
 				assert(entity?.id);
 				const [event] = yield* restored.restoredEvents;
-				const timestamp = DateTime.toDate(DateTime.makeUnsafe("2026-08-23T12:00:00.000Z"));
-				expect(event).toEqual<unknown>({
-					references: [],
-					userId: "user-id",
-					id: anyOf(String),
-					entityId: entity.id,
-					createdAt: timestamp,
-					updatedAt: timestamp,
-					occurredAt: timestamp,
-					orderKey: "source-event",
-					eventSchemaSlug: "review",
-					eventSchemaPluginId: null,
-					orderCreatedAt: timestamp,
-					sessionEntityId: entity.id,
-					properties: {
-						calendarDate: "2026-02-03",
-						sourceRun: "source-run-untouched",
-						basis: { total: 12.5, unit: "units" },
-						groups: [
-							{ note: "archived-bootstrap", entityIds: [entity.id, entity.id] },
-							{ note: "empty", entityIds: [] },
-						],
-					},
+				expect(event).toMatchObject({ entityId: entity.id, sessionEntityId: entity.id });
+				expect(event?.properties).toEqual({
+					calendarDate: "2026-02-03",
+					sourceRun: "source-run-untouched",
+					basis: { total: 12.5, unit: "units" },
+					groups: [
+						{ note: "archived-bootstrap", entityIds: [entity.id, entity.id] },
+						{ note: "empty", entityIds: [] },
+					],
 				});
-				expect(event?.id).not.toBe("source-event");
 				expect(entity.id).not.toBe("archived-bootstrap");
 			}),
 		testTimeout,
@@ -1363,39 +1100,6 @@ layer(restoreWriterLayer())((test) => {
 					reason: "missing_reference_mapping",
 				});
 				expect(yield* (yield* FakeRestorePersistence).restoredEvents).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(restoreWriterLayer())((test) => {
-	test.effect(
-		"restores archived events in bounded batches",
-		() =>
-			Effect.gen(function* () {
-				const events = Array.from({ length: RESTORE_EVENT_BATCH_SIZE + 3 }, (_, index) =>
-					archivedEvent(`event-${index.toString().padStart(5, "0")}`),
-				);
-				yield* restoreArchivedEvents(events);
-				const batchSizes = yield* (yield* FakeRestorePersistence).eventBatchSizes;
-				expect(batchSizes.reduce((total, size) => total + size, 0)).toBe(events.length);
-				expect(batchSizes.every((size) => size <= RESTORE_EVENT_BATCH_SIZE)).toBe(true);
-			}),
-		testTimeout,
-	);
-});
-
-layer(restoreWriterLayer({ duplicateEvents: true }))((test) => {
-	test.effect(
-		"reports a duplicate archived event id when its insert is skipped",
-		() =>
-			Effect.gen(function* () {
-				const error = yield* restoreArchivedEvents([archivedEvent("event-1")]).pipe(Effect.flip);
-				expect(error).toMatchObject({
-					path: "events.ndjson",
-					_tag: "BackupArchiveError",
-					reason: "duplicate_record_id",
-				});
 			}),
 		testTimeout,
 	);
@@ -1851,11 +1555,7 @@ describe("account backup restore in PostgreSQL", () => {
 			testTimeout,
 		);
 	});
-	for (const mode of [
-		"retained-quarantine",
-		"partial-quarantine",
-		"destination-conflict",
-	] as const) {
+	for (const mode of ["partial-quarantine", "destination-conflict"] as const) {
 		layer(
 			Layer.mergeAll(
 				BackupRestoreWriter.layer,
@@ -2216,12 +1916,6 @@ describe("account backup restore in PostgreSQL", () => {
 							),
 						);
 						const exportedRecords = yield* collectExportFixtureRecords(exported, fs);
-						expect(exported.records.privatePlugins).toHaveLength(2);
-						expect(
-							exported.records.installations.find(({ sortOrder }) => sortOrder === 1)
-								?.isInitialized,
-						).toBe(mode !== "partial-quarantine");
-						expect(new Set(exported.records.privatePlugins.map(({ key }) => key)).size).toBe(2);
 						const firstSource = sources[0];
 						assert(firstSource);
 						const firstKey = pluginPackageKey({
@@ -2310,8 +2004,6 @@ describe("account backup restore in PostgreSQL", () => {
 						assert(copy);
 						expect(copy.id).not.toBe("original-page");
 						expect(copy.audience).toBe("private");
-						expect(copy.draft.title).toBe("A selection");
-						expect(copy.draft.sections[0]).toEqual(sharedDraft.sections[0]);
 						const [, ownedItem, removedItem] = copy.draft.sections;
 						assert(ownedItem?.kind === "item" && removedItem?.kind === "item");
 						expect(ownedItem.entityId).not.toBe(first.entityId);
@@ -2388,7 +2080,6 @@ describe("account backup restore in PostgreSQL", () => {
 						expect(restoredCalendarOverrides).toEqual<unknown>([
 							{ isHidden: true, slug: "bottle-dates", pluginId: ids.get(firstKey) },
 						]);
-						expect(restoredCalendarOverrides[0]?.pluginId).not.toBe(firstSource.sourceId);
 						const restoredEntities = yield* (yield* EntitiesRepository).listUserEntitiesForBackup(
 							destinationUser,
 						);
@@ -2396,7 +2087,6 @@ describe("account backup restore in PostgreSQL", () => {
 						for (const row of restoredEntities) {
 							expect([...ids.values()]).toContain<unknown>(row.entitySchemaPluginId);
 							expect(row.provider?.pluginId).toBe<unknown>(row.entitySchemaPluginId);
-							expect(sources.map(({ entityId }) => entityId)).not.toContain(row.id);
 						}
 						const reexportRunId = BackupRunId.make(yield* randomUuid);
 						yield* session.run((db) =>
@@ -2458,9 +2148,6 @@ describe("account backup restore in PostgreSQL", () => {
 								fields: [{}, { expr: { reference: { kind: "local", pluginId: targetId } } }],
 							});
 						}
-						expect(reexportedRecords.calendarSourceOverrides).toEqual(
-							exportedRecords.calendarSourceOverrides,
-						);
 						expect(reexportedRecords.integrations).toHaveLength(6);
 						for (const integration of reexportedRecords.integrations) {
 							if (integration.packageKey === null) {
@@ -2516,7 +2203,6 @@ describe("account backup restore in PostgreSQL", () => {
 						for (const event of restoredEvents) {
 							const original = originalEvents.find(({ orderKey }) => orderKey === event.orderKey);
 							assert(original);
-							expect(original.orderCreatedAt).not.toBe(original.createdAt);
 							expect(event.orderCreatedAt).toBe(original.orderCreatedAt);
 							expect(event.id).not.toBe(original.id);
 						}

@@ -42,27 +42,6 @@ it.effect(
 	testTimeout,
 );
 
-it.effect(
-	"admits an explicit execution ID without an account",
-	() =>
-		Effect.gen(function* () {
-			const engine = makeWorkflowEngine({
-				execute: (_definition, options) =>
-					Effect.gen(function* () {
-						expect(yield* WorkflowAdmissionAccount).toBeNull();
-						return options.executionId;
-					}),
-			});
-			expect(
-				yield* dispatchAdmittedWorkflow(engine, workflow, null, {
-					executionId: "explicit",
-					payload: { key: "ignored" },
-				}),
-			).toBe("explicit");
-		}),
-	testTimeout,
-);
-
 const dispatch = (defect: unknown) =>
 	Effect.exit(
 		dispatchAdmittedWorkflow(

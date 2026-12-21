@@ -213,9 +213,7 @@ export const requirePluginKey = Effect.fn("BackupExportSnapshot.requirePluginKey
 	);
 });
 
-export const definitionForPlugin = <
-	Definition extends { readonly pluginId?: null | string | undefined },
->(
+const definitionForPlugin = <Definition extends { readonly pluginId?: null | string | undefined }>(
 	definition: undefined | Definition,
 	pluginId: null | string | undefined,
 	historical?: Definition,

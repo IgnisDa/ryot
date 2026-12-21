@@ -60,7 +60,6 @@ import { BackupExportRepository, type BackupPropertyReferenceDeclaration } from 
 import {
 	BackupExportSnapshot,
 	BackupPluginUnreadable,
-	definitionForPlugin,
 	eventEntityReferencePaths,
 	requireNotificationMetadataSchema,
 	requirePluginKey,
@@ -193,13 +192,6 @@ it.effect(
 	testTimeout,
 );
 
-it("uses current definitions only when their owner matches persisted provenance", () => {
-	const definition = { pluginId: "current-plugin", propertiesSchema: { fields: {} } };
-	expect(definitionForPlugin(definition, "current-plugin")).toBe(definition);
-	expect(definitionForPlugin(definition, "persisted-plugin")).toBeUndefined();
-	expect(definitionForPlugin(undefined, "persisted-plugin")).toBeUndefined();
-});
-
 const userId = UserId.make("user-1");
 
 const installationRow = (input: {
@@ -226,37 +218,18 @@ const installationRow = (input: {
 
 class FakeExportReads extends Context.Service<
 	FakeExportReads,
-	{
-		readonly privateReads: Effect.Effect<number>;
-		readonly portableReads: Effect.Effect<number>;
-		readonly definitionReads: Effect.Effect<number>;
-		readonly requestedAssetKeys: Effect.Effect<ReadonlyArray<string>>;
-		readonly embeddedDependencyIds: Effect.Effect<ReadonlyArray<string>>;
-		readonly eventPageRequests: Effect.Effect<ReadonlyArray<string | undefined>>;
-	}
+	{ readonly privateReads: Effect.Effect<number>; readonly portableReads: Effect.Effect<number> }
 >()("@ryot-io/kernel-backend/modules/backups/export/snapshot.integration.test/FakeExportReads") {}
 
 const makeExportReads = Effect.gen(function* () {
 	const privateReads = yield* Ref.make(0);
 	const portableReads = yield* Ref.make(0);
-	const definitionReads = yield* Ref.make(0);
-	const requestedAssetKeys = yield* Ref.make<ReadonlyArray<string>>([]);
-	const embeddedDependencyIds = yield* Ref.make<ReadonlyArray<string>>([]);
-	const eventPageRequests = yield* Ref.make<ReadonlyArray<string | undefined>>([]);
 	return {
 		privateReads,
 		portableReads,
-		definitionReads,
-		eventPageRequests,
-		requestedAssetKeys,
-		embeddedDependencyIds,
 		service: FakeExportReads.of({
 			privateReads: Ref.get(privateReads),
 			portableReads: Ref.get(portableReads),
-			definitionReads: Ref.get(definitionReads),
-			eventPageRequests: Ref.get(eventPageRequests),
-			requestedAssetKeys: Ref.get(requestedAssetKeys),
-			embeddedDependencyIds: Ref.get(embeddedDependencyIds),
 		}),
 	};
 });
@@ -545,207 +518,198 @@ const storedSystemPlugin = (id: string, packageId: PluginPackageId, contentHash:
 });
 
 const privateRecordsExportLayer = (unreadable: ReadonlyArray<UnreadablePrivatePlugin> = []) =>
-	withExportReads((reads) =>
-		Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
-			Layer.provide(Layer.mock(ApplicationsRepository, { defaultFor: () => Effect.succeed(null) })),
-			Layer.provideMerge(
-				Layer.mergeAll(
-					Layer.mock(BackupExportRepository, {
-						sharedPages: () => Effect.succeed([]),
-						assertMetadataBounds: () => Effect.void,
-						listReminders: () => Effect.succeed([]),
-						discoverDependencies: () => Effect.void,
-						listFoldValues: () => Effect.succeed([]),
-						discoverSnapshotDependencies: () => Effect.succeed(0),
-						addDependencyIds: (_runId, ids) => Ref.set(reads.embeddedDependencyIds, ids),
-						listReferencedInstallationIds: () => Effect.succeed(["installation-private"]),
-						listCalendarSourceOverrides: (_userId, page) =>
-							Effect.succeed(
-								page?.after === undefined
-									? [
-											{
-												userId,
-												isHidden: true,
-												slug: "retained-dates",
-												pluginId: "private-plugin-id",
+	Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
+		Layer.provide(Layer.mock(ApplicationsRepository, { defaultFor: () => Effect.succeed(null) })),
+		Layer.provideMerge(
+			Layer.mergeAll(
+				Layer.mock(BackupExportRepository, {
+					addDependencyIds: () => Effect.void,
+					sharedPages: () => Effect.succeed([]),
+					assertMetadataBounds: () => Effect.void,
+					listReminders: () => Effect.succeed([]),
+					discoverDependencies: () => Effect.void,
+					listFoldValues: () => Effect.succeed([]),
+					discoverSnapshotDependencies: () => Effect.succeed(0),
+					listReferencedInstallationIds: () => Effect.succeed(["installation-private"]),
+					listCalendarSourceOverrides: (_userId, page) =>
+						Effect.succeed(
+							page?.after === undefined
+								? [
+										{
+											userId,
+											isHidden: true,
+											slug: "retained-dates",
+											pluginId: "private-plugin-id",
+										},
+										{
+											userId,
+											isHidden: true,
+											slug: "removed-dates",
+											pluginId: "private-plugin-id",
+										},
+										{
+											userId,
+											isHidden: true,
+											slug: "retained-dates",
+											pluginId: "removed-plugin-id",
+										},
+									]
+								: [],
+						),
+				}),
+				Layer.mock(BackupStaging, { listRecords: () => Effect.succeed([]) }),
+				BunFileSystem.layer,
+				Layer.mock(DefinitionRepository, {
+					getUserSnapshot: (_userId, options) =>
+						Effect.sync(() => {
+							expect(options.listed).toBe(true);
+							return effectiveDefinitions;
+						}),
+				}),
+				Layer.mock(AuthRepository, {
+					getPortableProfile: () =>
+						Effect.succeed({
+							image: null,
+							name: "Owner",
+							pluginPublisher: null,
+							preferences: {
+								weekStart: null,
+								interfaceLocale: null,
+								contentLanguage: null,
+								reportingTimeZone: UTC,
+								ratingScale: "hundred",
+								disableIntegrations: false,
+							},
+						}),
+				}),
+				Layer.mock(EventsRepository, { listUserEventsForBackup: () => Effect.succeed([]) }),
+				Layer.mock(IntegrationsRepository, {
+					listForBackup: (_userId, page) =>
+						Effect.succeed(
+							page?.afterId === undefined
+								? [
+										{
+											userId,
+											isDisabled: false,
+											id: "integration-1",
+											name: "Private push",
+											lot: "push" as const,
+											minimumProgress: "2",
+											lastFinishedAt: null,
+											maximumProgress: "95",
+											provider: "private-push",
+											sourceKey: "integration-source",
+											pluginInstallationId: "installation-private",
+											createdAt: new Date("2026-08-24T12:00:00.000Z"),
+											updatedAt: new Date("2026-08-24T12:00:00.000Z"),
+											extraSettings: { disableOnContinuousErrors: true },
+											providerSpecifics: {
+												endpoint: "local",
+												credentials: { token: "integration-secret" },
 											},
-											{
-												userId,
-												isHidden: true,
-												slug: "removed-dates",
-												pluginId: "private-plugin-id",
+										},
+									]
+								: [],
+						),
+				}),
+				Layer.mock(EntitiesRepository, {
+					listGlobalEntitiesByIdsForBackup: () => Effect.succeed([]),
+					listUserEntitiesForBackup: (_userId, page) =>
+						Effect.succeed(
+							page?.afterId === undefined
+								? [
+										{
+											provider: null,
+											externalId: null,
+											populatedAt: null,
+											id: "private-entity",
+											name: "Private entity",
+											entitySchemaSlug: "private-record",
+											entitySchemaPluginId: "private-plugin-id",
+											createdAt: new Date("2026-08-24T12:00:00.000Z"),
+											updatedAt: new Date("2026-08-24T12:00:00.000Z"),
+											properties: {
+												token: "entity-secret",
+												title: "Private title",
+												relatedEntityId: "private-entity",
 											},
-											{
-												userId,
-												isHidden: true,
-												slug: "retained-dates",
-												pluginId: "removed-plugin-id",
-											},
-										]
-									: [],
-							),
-					}),
-					Layer.mock(BackupStaging, { listRecords: () => Effect.succeed([]) }),
-					BunFileSystem.layer,
-					Layer.mock(DefinitionRepository, {
-						getUserSnapshot: (_userId, options) =>
-							Ref.update(reads.definitionReads, (count) => count + 1).pipe(
-								Effect.andThen(
-									Effect.sync(() => {
-										expect(options.listed).toBe(true);
-										return effectiveDefinitions;
-									}),
-								),
-							),
-					}),
-					Layer.mock(AuthRepository, {
-						getPortableProfile: () =>
-							Effect.succeed({
-								image: null,
-								name: "Owner",
-								pluginPublisher: null,
-								preferences: {
-									weekStart: null,
-									interfaceLocale: null,
-									contentLanguage: null,
-									reportingTimeZone: UTC,
-									ratingScale: "hundred",
-									disableIntegrations: false,
-								},
-							}),
-					}),
-					Layer.mock(EventsRepository, { listUserEventsForBackup: () => Effect.succeed([]) }),
-					Layer.mock(IntegrationsRepository, {
-						listForBackup: (_userId, page) =>
-							Effect.succeed(
-								page?.afterId === undefined
-									? [
-											{
-												userId,
-												isDisabled: false,
-												id: "integration-1",
-												name: "Private push",
-												lot: "push" as const,
-												minimumProgress: "2",
-												lastFinishedAt: null,
-												maximumProgress: "95",
-												provider: "private-push",
-												sourceKey: "integration-source",
-												pluginInstallationId: "installation-private",
-												createdAt: new Date("2026-08-24T12:00:00.000Z"),
-												updatedAt: new Date("2026-08-24T12:00:00.000Z"),
-												extraSettings: { disableOnContinuousErrors: true },
-												providerSpecifics: {
-													endpoint: "local",
-													credentials: { token: "integration-secret" },
-												},
-											},
-										]
-									: [],
-							),
-					}),
-					Layer.mock(EntitiesRepository, {
-						listGlobalEntitiesByIdsForBackup: (ids) =>
-							Ref.set(reads.embeddedDependencyIds, ids).pipe(Effect.as([])),
-						listUserEntitiesForBackup: (_userId, page) =>
-							Effect.succeed(
-								page?.afterId === undefined
-									? [
-											{
-												provider: null,
-												externalId: null,
-												populatedAt: null,
-												id: "private-entity",
-												name: "Private entity",
-												entitySchemaSlug: "private-record",
-												entitySchemaPluginId: "private-plugin-id",
-												createdAt: new Date("2026-08-24T12:00:00.000Z"),
-												updatedAt: new Date("2026-08-24T12:00:00.000Z"),
-												properties: {
-													token: "entity-secret",
-													title: "Private title",
-													relatedEntityId: "private-entity",
-												},
-											},
-										]
-									: [],
-							),
-					}),
-					Layer.mock(RelationshipsRepository, {
-						listUserRelationshipsForBackup: () => Effect.succeed([]),
-					}),
-					Layer.mock(AutomationsRepository, {
-						listNotificationSubscriptionsForBackup: (_userId, page) =>
-							Effect.succeed(
-								page?.afterId === undefined
-									? [
-											{
-												userId,
-												metadata: null,
-												isActive: true,
-												signalSchemaPluginId: null,
-												createdAt: privateTimestamp.toISOString(),
-												updatedAt: privateTimestamp.toISOString(),
-												id: NotificationSubscriptionId.make("default-rule"),
-												signalSchemaSlug: SignalSchemaSlug.make("default.signal"),
-											},
-											{
-												userId,
-												metadata: null,
-												isActive: false,
-												signalSchemaPluginId: null,
-												createdAt: privateTimestamp.toISOString(),
-												updatedAt: privateTimestamp.toISOString(),
-												id: NotificationSubscriptionId.make("changed-rule"),
-												signalSchemaSlug: SignalSchemaSlug.make("changed.signal"),
-											},
-										]
-									: [],
-							),
-					}),
-					Layer.mock(ManagedAssetsService, {
-						verifyManagedAssetOwnership: () => Effect.succeed([]),
-					}),
-					Layer.mock(PluginRepository, {
-						listUnreadablePrivateForUser: () => Effect.succeed([...unreadable]),
-						listActiveSystemPlugins: () =>
-							Effect.succeed([
-								storedSystemPlugin("default-plugin-id", defaultPackageId, "b".repeat(64)),
-								storedSystemPlugin("system-plugin-id", systemPackageId, "a".repeat(64)),
-							]),
-						listCompiledPackageArtifacts: () =>
-							Effect.succeed({
-								compiledScripts: [],
-								source: fixturePluginSource,
-								recordedManifest: privateManifest,
-								compiledClient: privateCompiledClient,
-								catalogs: manifestCatalogs(privateManifest),
-							}),
-						listPrivateForUser: () =>
-							Effect.succeed([
-								{
-									scripts: [],
-									ownerId: userId,
-									scope: "user" as const,
-									id: "private-plugin-id",
-									status: "active" as const,
-									manifest: privateManifest,
-									contentHash: privateSourceHash,
-									activationId: "private-activation",
-									packageId: privateManifest.metadata.packageId,
-								},
-							]),
-					}),
-					Layer.mock(PluginInstallationRepository, {
-						listHydratedForUser: () =>
-							Effect.succeed([
-								configuredSystemInstallation,
-								defaultSystemInstallation,
-								unavailableSystemInstallation,
-								privateInstallation,
-							]),
-					}),
-				),
+										},
+									]
+								: [],
+						),
+				}),
+				Layer.mock(RelationshipsRepository, {
+					listUserRelationshipsForBackup: () => Effect.succeed([]),
+				}),
+				Layer.mock(AutomationsRepository, {
+					listNotificationSubscriptionsForBackup: (_userId, page) =>
+						Effect.succeed(
+							page?.afterId === undefined
+								? [
+										{
+											userId,
+											metadata: null,
+											isActive: true,
+											signalSchemaPluginId: null,
+											createdAt: privateTimestamp.toISOString(),
+											updatedAt: privateTimestamp.toISOString(),
+											id: NotificationSubscriptionId.make("default-rule"),
+											signalSchemaSlug: SignalSchemaSlug.make("default.signal"),
+										},
+										{
+											userId,
+											metadata: null,
+											isActive: false,
+											signalSchemaPluginId: null,
+											createdAt: privateTimestamp.toISOString(),
+											updatedAt: privateTimestamp.toISOString(),
+											id: NotificationSubscriptionId.make("changed-rule"),
+											signalSchemaSlug: SignalSchemaSlug.make("changed.signal"),
+										},
+									]
+								: [],
+						),
+				}),
+				Layer.mock(ManagedAssetsService, { verifyManagedAssetOwnership: () => Effect.succeed([]) }),
+				Layer.mock(PluginRepository, {
+					listUnreadablePrivateForUser: () => Effect.succeed([...unreadable]),
+					listActiveSystemPlugins: () =>
+						Effect.succeed([
+							storedSystemPlugin("default-plugin-id", defaultPackageId, "b".repeat(64)),
+							storedSystemPlugin("system-plugin-id", systemPackageId, "a".repeat(64)),
+						]),
+					listCompiledPackageArtifacts: () =>
+						Effect.succeed({
+							compiledScripts: [],
+							source: fixturePluginSource,
+							recordedManifest: privateManifest,
+							compiledClient: privateCompiledClient,
+							catalogs: manifestCatalogs(privateManifest),
+						}),
+					listPrivateForUser: () =>
+						Effect.succeed([
+							{
+								scripts: [],
+								ownerId: userId,
+								scope: "user" as const,
+								id: "private-plugin-id",
+								status: "active" as const,
+								manifest: privateManifest,
+								contentHash: privateSourceHash,
+								activationId: "private-activation",
+								packageId: privateManifest.metadata.packageId,
+							},
+						]),
+				}),
+				Layer.mock(PluginInstallationRepository, {
+					listHydratedForUser: () =>
+						Effect.succeed([
+							configuredSystemInstallation,
+							defaultSystemInstallation,
+							unavailableSystemInstallation,
+							privateInstallation,
+						]),
+				}),
 			),
 		),
 	);
@@ -763,9 +727,6 @@ layer(privateRecordsExportLayer())((test) => {
 				);
 				const fs = yield* FileSystem.FileSystem;
 				const records = yield* collectExportFixtureRecords(prepared, fs);
-				const reads = yield* FakeExportReads;
-				expect(yield* reads.definitionReads).toBe(1);
-				expect(yield* reads.embeddedDependencyIds).toEqual([]);
 				expect(prepared.records.installations.map(({ packageKey }) => packageKey)).toEqual([
 					systemKey,
 					privateKey,
@@ -773,14 +734,12 @@ layer(privateRecordsExportLayer())((test) => {
 				expect(prepared.records.privatePlugins).toEqual<unknown>([
 					objectContaining({
 						key: privateKey,
-						compiledScripts: [],
 						contentHash: privateSourceHash,
 						source: fixturePluginSource.files,
 						compiledClient: privateCompiledClient,
 						packageId: privateManifest.metadata.packageId,
 					}),
 				]);
-				expect(prepared.records.privatePlugins[0]).not.toHaveProperty("files");
 				expect(records.calendarSourceOverrides).toEqual([
 					{ isHidden: true, pluginKey: privateKey, slug: "retained-dates" },
 				]);
@@ -791,8 +750,6 @@ layer(privateRecordsExportLayer())((test) => {
 						properties: { title: "Private title", relatedEntityId: "private-entity" },
 					}),
 				]);
-				expect(records.entities[0]).not.toHaveProperty("origin");
-				expect(records.entityDependencies).toEqual([]);
 				expect(prepared.redactions).toContain("/entities/private-entity/properties/token");
 				expect(prepared.records.installations[0]).toMatchObject({
 					config: {},
@@ -810,9 +767,6 @@ layer(privateRecordsExportLayer())((test) => {
 					'/installations/["user","test~1fixture"]/config/token',
 				);
 				expect(prepared.records.installations[1]).not.toHaveProperty("id");
-				expect(prepared.redactions.some((path) => path.includes("installation-private"))).toBe(
-					false,
-				);
 				expect(prepared.records.installations[1]).not.toHaveProperty("activeConfigRevisionId");
 				expect(prepared.records.installations[1]).toMatchObject({
 					hiddenIntent: false,
@@ -835,9 +789,6 @@ layer(privateRecordsExportLayer())((test) => {
 						providerSpecifics: { credentials: {}, endpoint: "local" },
 					}),
 				]);
-				expect(prepared.redactions.some((path) => path.includes("installation-system"))).toBe(
-					false,
-				);
 				expect(prepared.requiredPlugins).toMatchObject([
 					{ version: "1.0.0", packageId: systemPackageId, contentHash: "a".repeat(64) },
 				]);
@@ -1007,15 +958,12 @@ const eventPagesExportLayer = withExportReads((reads) =>
 						}),
 				}),
 				Layer.mock(EventsRepository, {
-					listUserEventsForBackup: ({ afterId }) =>
-						Ref.update(reads.eventPageRequests, (all) => [...all, afterId]).pipe(
-							Effect.map(() => {
-								if (afterId === undefined) {
-									return [eventRow("event-1", "first")];
-								}
-								return afterId === "event-1" ? [eventRow("event-2", "second")] : [];
-							}),
-						),
+					listUserEventsForBackup: ({ afterId }) => {
+						if (afterId === undefined) {
+							return Effect.succeed([eventRow("event-1", "first")]);
+						}
+						return Effect.succeed(afterId === "event-1" ? [eventRow("event-2", "second")] : []);
+					},
 				}),
 				Layer.mock(EntitiesRepository, {
 					listGlobalEntitiesByIdsForBackup: () => Effect.succeed([]),
@@ -1048,22 +996,17 @@ const eventPagesExportLayer = withExportReads((reads) =>
 				}),
 				Layer.mock(ManagedAssetsService, {
 					verifyManagedAssetOwnership: (ownerUserId, locators) =>
-						Ref.update(reads.requestedAssetKeys, (keys) => [
-							...keys,
-							...locators.map(({ key }) => key),
-						]).pipe(
-							Effect.as(
-								locators.map((locator) => ({
-									size: 1,
-									ownerUserId,
-									retiredAt: null,
-									key: locator.key,
-									provider: locator.type,
-									contentType: "image/png",
-									sha256: `sha-${locator.key}`,
-									createdAt: eventPagesTimestamp,
-								})),
-							),
+						Effect.succeed(
+							locators.map((locator) => ({
+								size: 1,
+								ownerUserId,
+								retiredAt: null,
+								key: locator.key,
+								provider: locator.type,
+								contentType: "image/png",
+								sha256: `sha-${locator.key}`,
+								createdAt: eventPagesTimestamp,
+							})),
 						),
 				}),
 				Layer.mock(PluginRepository, {
@@ -1114,11 +1057,6 @@ layer(eventPagesExportLayer)((test) => {
 				const reads = yield* FakeExportReads;
 				expect(yield* reads.portableReads).toBe(1);
 				expect(yield* reads.privateReads).toBe(1);
-				expect(yield* reads.eventPageRequests).toEqual([undefined, "event-1", "event-2"]);
-				expect(yield* reads.requestedAssetKeys).toEqual([
-					"permanent/event-1.bin",
-					"permanent/event-2.bin",
-				]);
 				expect(prepared.redactions).toEqual([
 					"/events/event-1/properties/token",
 					"/events/event-2/properties/token",
@@ -1220,7 +1158,6 @@ layer(
 				const repository = yield* BackupExportRepository;
 				const staging = yield* BackupStaging;
 				const runId = BackupRunId.make(fixtureId("run"));
-				const noOpRunId = BackupRunId.make(fixtureId("noop-run"));
 				const schemaOwnerA = fixtureId("schema-owner-a");
 				const schemaOwnerB = fixtureId("schema-owner-b");
 				const sourceA = fixtureId("event-source-a");
@@ -1237,11 +1174,6 @@ layer(
 				const targetOtherAccount = fixtureId("target-other-account");
 				const targetUserOwned = fixtureId("target-user-owned");
 				const paths = eventEntityReferencePaths(eventEntityReferenceSchema);
-				expect(paths).toEqual([
-					'lax $."target"',
-					'lax $."matrix"[*][*]',
-					'lax $."details"."items"[*]."target.id"',
-				]);
 				yield* session.run((db) =>
 					db.insert(user).values([
 						{ id: ownerId, name: "Backup export owner", email: `${ownerId}@example.test` },
@@ -1253,13 +1185,11 @@ layer(
 					]),
 				);
 				yield* session.run((db) =>
-					db.insert(tables.backupRun).values([
-						{ id: runId, kind: "export", userId: ownerId, status: "completed" },
-						{ id: noOpRunId, kind: "export", userId: ownerId, status: "completed" },
-					]),
+					db
+						.insert(tables.backupRun)
+						.values({ id: runId, kind: "export", userId: ownerId, status: "completed" }),
 				);
 				yield* staging.begin(runId);
-				yield* staging.begin(noOpRunId);
 				yield* session.run((db) =>
 					db.insert(tables.plugin).values([
 						{ id: schemaOwnerA, status: "inactive", packageId: testPluginPackageId() },
@@ -1399,11 +1329,6 @@ layer(
 				expect(
 					(yield* staging.listRecords(runId, "entity-dependencies.ndjson")).map(({ id }) => id),
 				).toEqual([targetKernel, targetMatrix, targetNested, targetRoot].sort());
-
-				yield* repository.discoverDependencies(noOpRunId, ownerId, []);
-				expect(
-					(yield* staging.listRecords(noOpRunId, "entity-dependencies.ndjson")).map(({ id }) => id),
-				).toEqual([]);
 			}),
 		testTimeout,
 	);

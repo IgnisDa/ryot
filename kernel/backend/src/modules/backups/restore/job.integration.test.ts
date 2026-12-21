@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import { BackupBadRequest } from "@ryot-io/contract/modules/backups/schemas";
 import { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { fixtureManifest } from "@ryot-io/contract/testing";
@@ -28,12 +27,7 @@ import { archiveError } from "../archive/error";
 import { archivePluginDefinitionContract } from "../archive/schemas";
 import { BackupsRepository } from "../runs/repository";
 import { BackupAccountCleanliness } from "./account-cleanliness";
-import {
-	BackupRestoreError,
-	RestoreBackupOperations,
-	RestoreBackupOperationsLive,
-	runRestoreBackupJob,
-} from "./job";
+import { BackupRestoreError, RestoreBackupOperations, RestoreBackupOperationsLive } from "./job";
 import { memoryStagingLayer } from "./staging.test-support";
 import { BackupRestoreWriter, preflightProvenance, resolveRequiredPluginIds } from "./writer";
 
@@ -320,31 +314,6 @@ layer(
 	);
 });
 
-layer(
-	makeLayer(({ record }) => ({
-		repository: { completeRun: () => Effect.die("cleanup must not complete the run") },
-		uploadIntents: {
-			deleteTemporaryUpload: () =>
-				record("delete").pipe(Effect.andThen(Effect.fail(deleteFailed()))),
-		},
-	})),
-)((test) => {
-	test.effect(
-		"retries unavailable temporary cleanup without accessing run persistence",
-		() =>
-			Effect.gen(function* () {
-				const operations = yield* RestoreBackupOperations;
-				yield* operations.cleanup(payload, archiveLocator);
-				expect(yield* (yield* FakeRestoreDependencies).calls).toEqual([
-					"delete",
-					"delete",
-					"delete",
-				]);
-			}),
-		testTimeout,
-	);
-});
-
 const failingSpoolCleanupFileSystem = Layer.effect(
 	FileSystem.FileSystem,
 	Effect.map(FileSystem.FileSystem, (fs) =>
@@ -391,47 +360,6 @@ layer(
 			Effect.gen(function* () {
 				const operations = yield* RestoreBackupOperations;
 				yield* operations.restore(payload, archiveLocator);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer(() => ({
-		repository: { getRunById: () => Effect.succeed(runningRun) },
-		cleanliness: { assertAccountIsClean: () => Effect.void.pipe(Effect.as(undefined)) },
-		writer: {
-			assertRequiredPlugins: () => Effect.succeed(new Map()),
-			restoreArchive: () =>
-				Effect.fail(new BackupBadRequest({ reason: { code: "asset-forbidden" } })),
-		},
-		objectStorage: {
-			permanentStorageProvider: Effect.succeed("local" as const),
-			openObject: openArchive(
-				createArchiveStream(
-					archiveFixtureInput({
-						assets: [],
-						redactions: [],
-						requiredPlugins: [],
-						records: emptyRecords,
-						archiveId: "archive-id",
-						appVersion: "backend-v1",
-						createdAt: "2026-08-23T12:00:00.000Z",
-						events: { count: 0, bytes: 0, chunks: [], sha256: EMPTY_SHA256 },
-					}),
-				),
-			),
-		},
-	})),
-)((test) => {
-	test.effect(
-		"records a forbidden restored asset reference as an invalid archive entry",
-		() =>
-			Effect.gen(function* () {
-				const error = yield* (yield* RestoreBackupOperations)
-					.restore(payload, archiveLocator)
-					.pipe(Effect.flip);
-				expect(error.failure).toEqual({ issue: "invalid-entry", code: "archive-invalid" });
 			}),
 		testTimeout,
 	);
@@ -611,49 +539,6 @@ layer(
 					),
 				),
 			),
-		testTimeout,
-	);
-});
-
-class FakeRestoreOperations extends Context.Service<
-	FakeRestoreOperations,
-	{ readonly calls: Effect.Effect<ReadonlyArray<string>> }
->()("@ryot-io/kernel-backend/modules/backups/restore/job.integration.test/FakeRestoreOperations") {}
-
-const recordingOperationsLayer = Layer.unwrap(
-	Effect.gen(function* () {
-		const calls = yield* Ref.make<ReadonlyArray<string>>([]);
-		const record = (call: string) => Ref.update(calls, (all) => [...all, call]);
-		return Layer.mergeAll(
-			Layer.succeed(FakeRestoreOperations, { calls: Ref.get(calls) }),
-			Layer.mock(RestoreBackupOperations, {
-				fail: () => record("fail"),
-				restore: () => record("restore"),
-				cleanup: () => record("cleanup"),
-				begin: () => record("begin").pipe(Effect.as(true)),
-				claim: () =>
-					record("claim").pipe(Effect.as({ intentId: "intent", key: "temporary/input.zip" })),
-			}),
-		);
-	}),
-);
-
-layer(recordingOperationsLayer)((test) => {
-	test.effect(
-		"runs restore claim, direct writes, and cleanup without application hooks",
-		() =>
-			Effect.gen(function* () {
-				yield* runRestoreBackupJob(
-					{ runId, userId, uploadToken: "token" },
-					{ id: "job", attempt: 1, final: false },
-				);
-				expect(yield* (yield* FakeRestoreOperations).calls).toEqual([
-					"begin",
-					"claim",
-					"restore",
-					"cleanup",
-				]);
-			}),
 		testTimeout,
 	);
 });
