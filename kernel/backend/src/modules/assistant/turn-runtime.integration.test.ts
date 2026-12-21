@@ -206,6 +206,7 @@ const harness = Effect.fn(function* (
 		readonly api?: AssistantProviderApi;
 		readonly readStoredResult?: boolean;
 		readonly invalidArguments?: boolean;
+		readonly malformedArguments?: string;
 		readonly interruptAfterWrite?: boolean;
 		readonly failProvider?: AssistantModelError["code"];
 		readonly stream?: AssistantModel["Service"]["stream"];
@@ -403,6 +404,13 @@ const harness = Effect.fn(function* (
 						name: "read_result",
 						modelCallId: "model-read",
 						arguments: { limit: 2, offset: 2_000, outputId: firstCallId },
+					});
+				} else if (options.malformedArguments !== undefined && generated === 1) {
+					events.push({
+						name: tool.name,
+						type: "malformed-tool-call",
+						modelCallId: "model-malformed",
+						rawArguments: options.malformedArguments,
 					});
 				} else if (options.localCalls && generated === 1) {
 					for (const [index, call] of options.localCalls.entries()) {
@@ -1257,6 +1265,41 @@ layer(services, { excludeTestServices: true })((test) => {
 				message: 'The request isn\'t valid. [{"issue":"invalid-type","path":["query"]}]',
 			});
 		}),
+	);
+
+	test.effect(
+		"answers a call whose arguments are not JSON with an error the model can correct",
+		() =>
+			Effect.gen(function* () {
+				const repository = yield* makeAssistantRepository;
+				const setup = yield* harness({ malformedArguments: "{collections" });
+				const payload = yield* admit();
+				yield* AssistantTurnWorkflow.execute(payload).pipe(withEngine(engineFor(setup.runtime)));
+				const state = yield* repository.loadTurn(owner, payload.turnId);
+				assert(state);
+				expect(state.turn.status).toBe("completed");
+				expect(setup.invocations).toEqual([]);
+				const [call] = state.calls;
+				assert(call?.result && !call.result.truncated);
+				expect(call.call).toMatchObject({
+					kind: "malformed-arguments",
+					rawArguments: "{collections",
+				});
+				const failure = yield* Schema.decodeUnknownEffect(
+					Schema.Struct({ message: Schema.String, error: Schema.Literal("tool-failed") }),
+				)(call.result.value);
+				expect(failure.message).toContain("You sent: {collections");
+				const prompt = setup.requests[1]?.prompt.content ?? [];
+				expect(
+					prompt.flatMap((message) =>
+						message.role === "assistant"
+							? message.content.flatMap((part) =>
+									part.type === "tool-call" ? [{ id: part.id, params: part.params }] : [],
+								)
+							: [],
+					),
+				).toEqual([{ params: {}, id: "model-malformed" }]);
+			}),
 	);
 
 	test.effect("answers a call to an unknown tool with an error the model can correct", () =>

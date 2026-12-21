@@ -307,6 +307,9 @@ const program = Effect.gen(function* () {
 				if (item.kind === "capability") {
 					return [item.capability.id];
 				}
+				if (item.kind !== "tool") {
+					return [];
+				}
 				const code = isObjectRecord(item.arguments) ? item.arguments["code"] : undefined;
 				return item.tool === "execute" && typeof code === "string"
 					? (task.capabilities ?? []).filter((id) => code.includes(id))

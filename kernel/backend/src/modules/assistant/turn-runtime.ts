@@ -290,7 +290,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 							parts.push({ replay, text: event.text, kind: "reasoning" });
 						}
 						yield* streamed(event.text);
-					} else if (event.type === "tool-call") {
+					} else if (event.type === "tool-call" || event.type === "malformed-tool-call") {
 						if (
 							calls.some(
 								(candidate) =>
@@ -300,6 +300,19 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 							return yield* Effect.fail(failure("provider-failed"));
 						}
 						const id = AssistantToolCallId.make(`${payload.turnId}:${round}:${calls.length}`);
+						if (event.type === "malformed-tool-call") {
+							calls.push({
+								id,
+								tool: event.name,
+								requiresApproval: false,
+								kind: "malformed-arguments",
+								modelCallId: event.modelCallId,
+								rawArguments: event.rawArguments,
+							});
+							parts.push({ toolCallId: id, kind: "tool-call-slot" });
+							yield* streamed("");
+							return undefined;
+						}
 						const name = event.name;
 						// A call to an unknown tool or with invalid arguments fails when it is dispatched, as its result.
 						if (Schema.is(AssistantToolName)(name)) {
@@ -822,6 +835,10 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		} else if (call.kind === "unknown-tool") {
 			result = toolFailure({
 				message: `There is no tool named "${call.tool}". Use one of your available tools.`,
+			});
+		} else if (call.kind === "malformed-arguments") {
+			result = toolFailure({
+				message: `Your arguments for "${call.tool}" were not valid JSON, so the call did not run. Call it again with a JSON object. You sent: ${call.rawArguments.slice(0, 2_000)}`,
 			});
 		} else if (call.tool === "read_result") {
 			result = yield* readResult(payload, state.turn.conversationId, call.arguments);

@@ -135,11 +135,16 @@ requires an injected `HttpClient` for transport tests; workflow tests can instea
 `AssistantModel` service directly. `stream({ provider, prompt, tools, maxOutputTokens })` yields typed
 `AssistantModelEvent` values: text deltas, reasoning deltas carrying their block ID and, once known,
 what replaying the block needs (an OpenAI-compatible response field, an Anthropic signature or
-redacted data), complete JSON tool calls preserving `modelCallId`, and finish reasons with the
-provider's reported usage. The provider's API picks the model: `@effect/ai-openai-compat` for Chat
-Completions, or `@effect/ai-anthropic` for the Messages API with `max_tokens`, adaptive thinking
-with summarized display, non-strict tool schemas and the model's default temperature and effort.
-Both stream through one pipeline with Effect `LanguageModel`, and handle fragmented tool arguments. Tool resolution is disabled and validation deferred, leaving argument validation,
+redacted data), complete JSON tool calls preserving `modelCallId`, malformed tool calls carrying
+their raw arguments, and finish reasons with the provider's reported usage. The provider's API picks
+the model: `@effect/ai-openai-compat` for Chat Completions, or `@effect/ai-anthropic` for the
+Messages API with `max_tokens`, adaptive thinking with summarized display, non-strict tool schemas
+and the model's default temperature and effort. Both stream through one pipeline with Effect
+`LanguageModel`, and handle fragmented tool arguments. The clients fail the
+stream when a tool call's arguments are not JSON
+([Effect-TS/effect#12107](https://github.com/Effect-TS/effect/issues/12107)); the pipeline turns that
+call, rebuilt from its streamed argument text, into a malformed tool call followed by a `tool-calls`
+finish with no reported usage, so the round's usage is lost. Tool resolution is disabled and validation deferred, leaving argument validation,
 approvals, dispatch, retry and round policy to the durable workflow. Provider-executed calls fail.
 `assistantProviderPrompt(system, summary, messages, image, turnStart)` converts persisted text, reasoning, model tool
 calls and results to an Effect prompt using the original provider call IDs; UI approval and preview
@@ -180,9 +185,10 @@ restarting an unfinished model request replaces that message instead of appendin
 The completed round, including validated call arguments, enters the workflow journal before its
 immutable calls are committed or dispatched. Calls have stable turn/round/position identities and
 call-based owner replay keys. A call with invalid arguments, or to a tool name the model invented
-(stored as an `unknown-tool` call with the name it sent), is recorded like any other; dispatching it
-fails, and the error becomes its result, so the model can correct the call in the next round.
-Transcripts omit `unknown-tool` calls. Consecutive read-only calls that need no approval run concurrently;
+(stored as an `unknown-tool` call with the name it sent), or whose arguments are not JSON (stored as a
+`malformed-arguments` call with the raw text and replayed with empty arguments), is recorded like any
+other; dispatching it fails, and the error becomes its result, so the model can correct the call in
+the next round. Transcripts omit `unknown-tool` and `malformed-arguments` calls. Consecutive read-only calls that need no approval run concurrently;
 every other call runs alone, in the order the model gave. The [agent tools](../agent-tools/README.md)
 registry decides which calls require approval (`plugin_activate` when its build needs approval) and
 revalidates that requirement before dispatch; a changed requirement

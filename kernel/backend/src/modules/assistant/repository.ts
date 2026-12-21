@@ -39,7 +39,10 @@ const activeStatuses: readonly AssistantTurnStatus[] = [
 	"awaiting-approval",
 	"awaiting-input",
 ];
-const isQuestion = (call: AssistantToolCall) => call.kind === "tool" && call.tool === "question";
+const isQuestion = (
+	call: AssistantToolCall,
+): call is Extract<AssistantToolCall, { readonly kind: "tool" }> =>
+	call.kind === "tool" && call.tool === "question";
 const pendingStatus = (
 	pending: ReadonlyArray<{
 		readonly call: AssistantToolCall;

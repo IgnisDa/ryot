@@ -53,6 +53,14 @@ export const AssistantToolCall = Schema.Union([
 		requiresApproval: Schema.Literal(false),
 	}),
 	strictStruct({
+		id: AssistantToolCallId,
+		tool: Schema.NonEmptyString,
+		rawArguments: Schema.String,
+		modelCallId: Schema.NonEmptyString,
+		requiresApproval: Schema.Literal(false),
+		kind: Schema.Literal("malformed-arguments"),
+	}),
+	strictStruct({
 		arguments: JsonValue,
 		capability: Capability,
 		id: AssistantToolCallId,

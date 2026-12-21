@@ -145,7 +145,7 @@ const runsConcurrently = (call: AssistantToolCall) => {
 	if (call.kind === "capability" || call.requiresApproval) {
 		return false;
 	}
-	if (call.kind === "unknown-tool") {
+	if (call.kind === "unknown-tool" || call.kind === "malformed-arguments") {
 		return true;
 	}
 	if (call.tool === "read_result" || call.tool === "todo" || call.tool === "question") {

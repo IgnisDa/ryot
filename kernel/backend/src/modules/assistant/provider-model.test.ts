@@ -120,38 +120,62 @@ it.effect(
 		}),
 );
 
+it.effect("returns a bounded safe error for provider diagnostics", () =>
+	Effect.gen(function* () {
+		const client = HttpClient.make((incoming) =>
+			Effect.sync(() =>
+				HttpClientResponse.fromWeb(
+					incoming,
+					new Response('{"error":{"message":"secret-provider-diagnostic"}}', { status: 400 }),
+				),
+			),
+		);
+		const fiber = yield* collect(client, request).pipe(Effect.forkChild);
+		yield* TestClock.adjust("1 hour");
+		const exit = yield* Fiber.await(fiber);
+		assertExitFails(exit, new AssistantModelError({ code: "provider-failed" }));
+		expect(stableStringify(exit)).not.toContain("secret-provider-diagnostic");
+	}),
+);
+
 it.effect(
-	"returns a bounded safe error for provider diagnostics and malformed streamed arguments",
+	"turns tool arguments that are not JSON into a malformed call the round finishes with",
 	() =>
 		Effect.gen(function* () {
-			for (const reply of [
-				() => new Response('{"error":{"message":"secret-provider-diagnostic"}}', { status: 400 }),
-				() =>
-					new Response(
-						sse({
-							tool_calls: [
-								{
-									index: 0,
-									id: "bad",
-									type: "function",
-									function: { name: "search", arguments: "invalid-json" },
-								},
-							],
-						}) +
-							sse({}, "tool_calls") +
-							"data: [DONE]\n\n",
-						{ headers: { "content-type": "text/event-stream" } },
+			const client = HttpClient.make((incoming) =>
+				Effect.sync(() =>
+					HttpClientResponse.fromWeb(
+						incoming,
+						new Response(
+							sse({ reasoning_content: "Look up collections" }) +
+								sse({
+									tool_calls: [
+										{
+											index: 0,
+											id: "bad",
+											type: "function",
+											function: { name: "search", arguments: "{collections" },
+										},
+									],
+								}) +
+								sse({ tool_calls: [{ index: 0, function: { arguments: ' "x"}' } }] }) +
+								sse({}, "tool_calls") +
+								"data: [DONE]\n\n",
+							{ headers: { "content-type": "text/event-stream" } },
+						),
 					),
-			]) {
-				const client = HttpClient.make((incoming) =>
-					Effect.sync(() => HttpClientResponse.fromWeb(incoming, reply())),
-				);
-				const fiber = yield* collect(client, request).pipe(Effect.forkChild);
-				yield* TestClock.adjust("1 hour");
-				const exit = yield* Fiber.await(fiber);
-				assertExitFails(exit, new AssistantModelError({ code: "provider-failed" }));
-				expect(stableStringify(exit)).not.toContain("secret-provider-diagnostic");
-			}
+				),
+			);
+			const events = yield* collect(client, request);
+			expect(events.filter((event) => event.type !== "reasoning-delta")).toEqual([
+				{
+					name: "search",
+					modelCallId: "bad",
+					type: "malformed-tool-call",
+					rawArguments: '{collections "x"}',
+				},
+				{ type: "finish", reason: "tool-calls", usage: { inputTokens: {}, outputTokens: {} } },
+			]);
 		}),
 );
 
@@ -269,6 +293,55 @@ it.effect("sanitizes transport defects without exposing provider diagnostics", (
 		const exit = yield* Effect.exit(collect(client, request));
 		assertExitFails(exit, new AssistantModelError({ code: "provider-failed" }));
 		expect(stableStringify(exit)).not.toContain("secret-provider-diagnostic");
+	}),
+);
+
+it.effect("replays a malformed call with empty arguments beside its failure", () =>
+	Effect.gen(function* () {
+		const bodies: string[] = [];
+		const client = HttpClient.make((incoming) =>
+			Effect.sync(() => {
+				if (incoming.body._tag === "Uint8Array") {
+					bodies.push(new TextDecoder().decode(incoming.body.body));
+				}
+				return HttpClientResponse.fromWeb(incoming, response());
+			}),
+		);
+		const call = {
+			tool: "search",
+			requiresApproval: false,
+			modelCallId: "model-call-1",
+			kind: "malformed-arguments",
+			rawArguments: "{collections",
+			id: AssistantToolCallId.make("turn:1:0"),
+		} as const;
+		yield* collect(client, {
+			...request,
+			prompt: assistantProviderPrompt(
+				"system",
+				null,
+				[
+					{ role: "user", parts: [{ kind: "text", text: "Read records" }] },
+					{ role: "assistant", parts: [{ call, kind: "tool-call" }] },
+					{
+						role: "tool",
+						parts: [
+							{
+								kind: "tool-result",
+								toolCallId: call.id,
+								result: { truncated: false, value: { error: "not JSON" } },
+							},
+						],
+					},
+				],
+				null,
+				null,
+			),
+		});
+		const replayed = yield* Schema.decodeUnknownEffect(ChatRequest)(bodies[0]);
+		expect(replayed.messages.find((message) => message["role"] === "assistant")).toMatchObject({
+			tool_calls: [{ id: "model-call-1", function: { name: "search", arguments: "{}" } }],
+		});
 	}),
 );
 
@@ -971,7 +1044,11 @@ it.effect(
 					if (event.type === "finish") {
 						return [];
 					}
-					return [event.type === "tool-call" ? event.modelCallId : event.text];
+					return [
+						event.type === "tool-call" || event.type === "malformed-tool-call"
+							? event.modelCallId
+							: event.text,
+					];
 				}),
 			).toEqual(["First.", "", "check X", "toolu_1", "Second.", "", "and Y", "toolu_2"]);
 			yield* collect(client, {

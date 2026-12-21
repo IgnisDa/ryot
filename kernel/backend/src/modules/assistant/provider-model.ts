@@ -24,7 +24,7 @@ import {
 	Schema,
 	Stream,
 } from "effect";
-import { AiError, Prompt, type Response, Tool, Toolkit } from "effect/ai";
+import { AiError, Prompt, Response, Tool, Toolkit } from "effect/ai";
 import { HttpClient } from "effect/http";
 
 import { EgressHttpClientLive } from "#platform/http/egress-client";
@@ -52,6 +52,12 @@ export type AssistantModelEvent =
 			readonly type: "tool-call";
 			readonly modelCallId: string;
 			readonly arguments: JsonValue;
+	  }
+	| {
+			readonly name: string;
+			readonly modelCallId: string;
+			readonly rawArguments: string;
+			readonly type: "malformed-tool-call";
 	  }
 	| {
 			readonly id: string;
@@ -127,6 +133,34 @@ const failed = (request: AssistantModelRequest, cause: Cause.Cause<unknown>) =>
 		}),
 		Effect.andThen(Effect.fail(new AssistantModelError({ code: "provider-failed" }))),
 	);
+/**
+ * Clients fail the whole stream on tool arguments that aren't JSON, after streaming their raw text
+ * (Effect-TS/effect#12107). The last unfinished call of that tool becomes a malformed call, which the
+ * turn answers with an error so the model can correct it.
+ */
+const malformedCall = (
+	error: Option.Option<unknown>,
+	pending: ReadonlyMap<string, { readonly name: string; readonly rawArguments: string }>,
+): undefined | AssistantModelEvent => {
+	if (
+		Option.isNone(error) ||
+		!AiError.isAiError(error.value) ||
+		error.value.reason._tag !== "ToolParameterValidationError"
+	) {
+		return undefined;
+	}
+	const name = error.value.reason.toolName;
+	const call = [...pending].findLast(([, candidate]) => candidate.name === name);
+	return call === undefined
+		? undefined
+		: {
+				name,
+				modelCallId: call[0],
+				type: "malformed-tool-call",
+				rawArguments: call[1].rawArguments,
+			};
+};
+
 const retryDelay = (attempt: number, retryAfter: undefined | Duration.Duration) =>
 	Duration.max(
 		retryAfter ?? Duration.zero,
@@ -191,6 +225,7 @@ export class AssistantModel extends Context.Service<
 					let emitted = false;
 					let finished = false;
 					let reasoningField: AssistantReasoningField = "reasoning_content";
+					const pendingCalls = new Map<string, { name: string; rawArguments: string }>();
 					return model
 						.streamText({
 							toolkit,
@@ -209,6 +244,15 @@ export class AssistantModel extends Context.Service<
 									if (part.type === "text-delta") {
 										emitted = true;
 										return { text: part.delta, type: "text-delta" } satisfies AssistantModelEvent;
+									}
+									if (part.type === "tool-params-start") {
+										pendingCalls.set(part.id, { name: part.name, rawArguments: "" });
+									}
+									if (part.type === "tool-params-delta") {
+										const pending = pendingCalls.get(part.id);
+										if (pending) {
+											pending.rawArguments += part.delta;
+										}
 									}
 									if (part.type === "reasoning-start") {
 										reasoningField =
@@ -242,6 +286,7 @@ export class AssistantModel extends Context.Service<
 									}
 									if (part.type === "tool-call") {
 										emitted = true;
+										pendingCalls.delete(part.id);
 										if (part.providerExecuted) {
 											return yield* new AssistantModelError({ code: "provider-failed" });
 										}
@@ -280,6 +325,14 @@ export class AssistantModel extends Context.Service<
 								const error = Cause.findErrorOption(cause);
 								if (Option.isSome(error) && error.value instanceof AssistantModelError) {
 									return Stream.fail(error.value);
+								}
+								const malformed = malformedCall(error, pendingCalls);
+								if (malformed !== undefined) {
+									return Stream.make<AssistantModelEvent[]>(malformed, {
+										type: "finish",
+										reason: "tool-calls",
+										usage: new Response.Usage({ inputTokens: {}, outputTokens: {} }),
+									});
 								}
 								const failure = classify(cause);
 								if (!emitted && failure.overflow) {
@@ -469,7 +522,7 @@ export const assistantProviderPrompt = (
 								name: part.call.tool,
 								providerExecuted: false,
 								id: part.call.modelCallId,
-								params: part.call.arguments,
+								params: part.call.kind === "malformed-arguments" ? {} : part.call.arguments,
 							}),
 						];
 					}

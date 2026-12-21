@@ -83,6 +83,9 @@ export function AssistantApproval(props: {
 	const restoreReviseFocus = useRef(false);
 	const { call } = props;
 	const target = call.call;
+	if (target.kind === "malformed-arguments") {
+		return null;
+	}
 	const review = target.kind === "tool" ? target.review : undefined;
 	let approvalTarget: null | ApprovalTarget = null;
 	if (target.kind === "capability") {
@@ -195,7 +198,7 @@ export function AssistantApproval(props: {
 				{generic ? (
 					<JsonSchemaValues
 						schema={subject.schema}
-						value={call.call.arguments}
+						value={target.arguments}
 						className="rounded-md bg-bg p-3"
 					/>
 				) : null}
@@ -206,7 +209,7 @@ export function AssistantApproval(props: {
 								aria-label={t(kernelMessage("client.assistant.approval.raw-input"))}
 								className="max-h-72 overflow-auto rounded-md bg-surface-2 p-3 font-mono text-micro text-text-muted"
 							>
-								{JSON.stringify(call.call.arguments, null, 2)}
+								{JSON.stringify(target.arguments, null, 2)}
 							</pre>
 						</DisclosurePanel>
 					) : null}
