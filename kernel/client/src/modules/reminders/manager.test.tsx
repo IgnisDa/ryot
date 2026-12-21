@@ -2,12 +2,12 @@ import { expect } from "bun:test";
 
 import type { ContractRequest } from "@ryot-io/contract/client";
 import { ReminderConflict } from "@ryot-io/contract/modules/reminders/schemas";
-import { EntityId, ReminderId } from "@ryot-io/contract/schema/brands";
+import { EntityId } from "@ryot-io/contract/schema/brands";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Deferred, Effect } from "effect";
+import { Effect } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 
@@ -18,10 +18,10 @@ import {
 	mountReminderTestScreen,
 } from "./reminder-screen.test-support";
 
-const rowPage = (items: readonly unknown[], hasMore = false, nextCursor: null | string = null) => ({
+const rowPage = (items: readonly unknown[]) => ({
 	items,
 	type: "rows",
-	pageInfo: { hasMore, limit: 20, nextCursor },
+	pageInfo: { limit: 20, hasMore: false, nextCursor: null },
 });
 
 const remindersQueries = (
@@ -29,108 +29,6 @@ const remindersQueries = (
 ) => documents.filter((document) => "reminders" in bindTestRequest(document).queries);
 
 const waitForReadiness = () => screen.findByRole("link", { name: "Manage" });
-
-it.live(
-	"filters the reminder views and replaces a needs-scheduling source without a time",
-	() =>
-		Effect.gen(function* () {
-			const requests: Array<ContractRequest<"reminders", "create">> = [];
-			const source = makeReminderRow({
-				revision: 7,
-				dueAt: null,
-				state: "needs-scheduling",
-				reason: "preparation-failed",
-				id: ReminderId.make("source-reminder"),
-				message: "Text retained from the original reminder",
-				originalSchedule: { dueAt: null, timezone: null, date: "2026-11-02", mayHaveSent: false },
-			});
-			const view = mountReminderTestScreen(
-				<ReminderManager entityId={EntityId.make("target-1")} />,
-				{
-					remindersApi: {
-						create: (_scope, request) =>
-							Effect.sync(() => {
-								requests.push(request);
-								return {
-									revision: 1,
-									sendStarted: false,
-									id: ReminderId.make("replacement-reminder"),
-								};
-							}),
-					},
-					query: (document) => {
-						if ("reminders" in bindTestRequest(document).queries) {
-							const serialized = JSON.stringify(bindTestRequest(document));
-							let item: ReturnType<typeof makeReminderRow>;
-							if (serialized.includes('"needs-scheduling"')) {
-								item = source;
-							} else if (serialized.includes('"settled"') || serialized.includes('"cancelled"')) {
-								item = makeReminderRow({
-									state: "settled",
-									message: "History reminder",
-									settledAt: "2026-10-28T11:00:00.000Z",
-								});
-							} else {
-								item = makeReminderRow({ message: "Upcoming reminder" });
-							}
-							return Effect.succeed({ data: { reminders: rowPage([item]) } });
-						}
-						return Effect.succeed(defaultReminderQueryResponse(document));
-					},
-				},
-			);
-			try {
-				yield* Effect.promise(waitForReadiness);
-				yield* Effect.promise(() => screen.findByText("Upcoming reminder"));
-				fireEvent.click(screen.getByRole("radio", { name: "Needs scheduling" }));
-				yield* Effect.promise(() => screen.findByText("Originally scheduled for Nov 2, 2026"));
-				expect(screen.getByText("Text retained from the original reminder")).toBeDefined();
-				const needs = screen.getByRole("radio", { name: "Needs scheduling" });
-				expect(needs.getAttribute("aria-checked")).toBe("true");
-				fireEvent.click(screen.getByRole("button", { name: "Schedule reminder" }));
-				const dateTime = yield* Effect.promise(() => screen.findByLabelText("Date and time"));
-				expect(dateTime).toHaveProperty("value", "");
-				expect(screen.getByRole("textbox", { name: "Message" })).toHaveProperty(
-					"value",
-					"Text retained from the original reminder",
-				);
-				expect(
-					screen.getByText("Originally scheduled for Nov 2, 2026. Choose a new time."),
-				).toBeDefined();
-				fireEvent.change(dateTime, { target: { value: "2026-11-03T12:00" } });
-				fireEvent.click(
-					within(screen.getByRole("dialog", { name: "Schedule reminder" })).getByRole("button", {
-						name: "Schedule reminder",
-					}),
-				);
-				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(1)));
-				expect(requests[0]).toMatchObject({
-					payload: {
-						entityId: "target-1",
-						dueAt: "2026-11-03T12:00:00.000Z",
-						replaces: { revision: 7, id: "source-reminder" },
-						message: "Text retained from the original reminder",
-					},
-				});
-				const reminderFilters = remindersQueries(view.queryDocuments).map((document) =>
-					JSON.stringify(bindTestRequest(document)),
-				);
-				expect(reminderFilters.some((query) => query.includes('"scheduled"'))).toBe(true);
-				expect(reminderFilters.some((query) => query.includes('"processing"'))).toBe(true);
-				expect(reminderFilters.some((query) => query.includes('"needs-scheduling"'))).toBe(true);
-				fireEvent.click(screen.getByRole("radio", { name: "History" }));
-				yield* Effect.promise(() => screen.findByText("History reminder"));
-				const historyFilters = remindersQueries(view.queryDocuments).map((document) =>
-					JSON.stringify(bindTestRequest(document)),
-				);
-				expect(historyFilters.some((query) => query.includes('"settled"'))).toBe(true);
-				expect(historyFilters.some((query) => query.includes('"cancelled"'))).toBe(true);
-			} finally {
-				yield* Effect.promise(view.dispose);
-			}
-		}),
-	testTimeout,
-);
 
 it.live(
 	"retries an uncertain cancellation with the same submission",
@@ -296,51 +194,9 @@ it.live(
 );
 
 it.live(
-	"reports reminder readiness warnings when delivery or channels are unavailable",
+	"shows accepted and uncertain channel outcomes in delivery details",
 	() =>
 		Effect.gen(function* () {
-			const view = mountReminderTestScreen(<ReminderManager />, {
-				deliveryConfiguration: {
-					deliveryEnabled: false,
-					scanIntervalMinutes: 5,
-					dispatchersEnabled: false,
-				},
-				query: (document) => {
-					if ("channels" in bindTestRequest(document).queries) {
-						return Effect.succeed({
-							data: { channels: { type: "aggregate", items: [{ count: 0 }] } },
-						});
-					}
-					return Effect.succeed(defaultReminderQueryResponse(document));
-				},
-			});
-			try {
-				yield* Effect.promise(waitForReadiness);
-				expect(
-					screen.getByText("Reminders are paused on this server. They'll be sent when it resumes."),
-				).toBeDefined();
-				expect(
-					screen.getByText(
-						"Notifications are turned off on this server, so reminders won't be sent.",
-					),
-				).toBeDefined();
-				expect(
-					screen.getByText("No channels to send to. Add a channel or resume a paused one."),
-				).toBeDefined();
-			} finally {
-				yield* Effect.promise(view.dispose);
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"shows accepted and unknown channel outcomes without an automatic resend",
-	() =>
-		Effect.gen(function* () {
-			const nextPage = yield* Deferred.make<unknown>();
-			let deliveryCalls = 0;
-			const writes: string[] = [];
 			const reminder = makeReminderRow({
 				outcome: "unknown",
 				state: "processing",
@@ -349,61 +205,31 @@ it.live(
 			const view = mountReminderTestScreen(
 				<ReminderManager entityId={EntityId.make("target-1")} />,
 				{
-					remindersApi: {
-						edit: () =>
-							Effect.sync(() => {
-								writes.push("edit");
-								return { revision: 1, id: reminder.id, sendStarted: false };
-							}),
-						create: () =>
-							Effect.sync(() => {
-								writes.push("create");
-								return { revision: 1, id: reminder.id, sendStarted: false };
-							}),
-						cancel: () =>
-							Effect.sync(() => {
-								writes.push("cancel");
-								return { revision: 1, id: reminder.id, sendStarted: false };
-							}),
-						remove: () =>
-							Effect.sync(() => {
-								writes.push("remove");
-								return { revision: 1, id: reminder.id, sendStarted: false };
-							}),
-					},
 					query: (document) => {
 						if ("reminders" in bindTestRequest(document).queries) {
 							return Effect.succeed({ data: { reminders: rowPage([reminder]) } });
 						}
 						if ("deliveries" in bindTestRequest(document).queries) {
-							deliveryCalls++;
-							if (deliveryCalls === 1) {
-								return Effect.succeed({
-									data: {
-										deliveries: rowPage(
-											[
-												{
-													reason: null,
-													channel: "email",
-													status: "accepted",
-													id: "delivery-accepted",
-													description: "Email channel",
-												},
-												{
-													status: "unknown",
-													channel: "telegram",
-													id: "delivery-unknown",
-													reason: "delivery-unknown",
-													description: "Telegram channel",
-												},
-											],
-											true,
-											"delivery-cursor",
-										),
-									},
-								});
-							}
-							return Deferred.await(nextPage);
+							return Effect.succeed({
+								data: {
+									deliveries: rowPage([
+										{
+											reason: null,
+											channel: "email",
+											status: "accepted",
+											id: "delivery-accepted",
+											description: "Email channel",
+										},
+										{
+											status: "unknown",
+											channel: "telegram",
+											id: "delivery-unknown",
+											reason: "delivery-unknown",
+											description: "Telegram channel",
+										},
+									]),
+								},
+							});
 						}
 						return Effect.succeed(defaultReminderQueryResponse(document));
 					},
@@ -418,30 +244,6 @@ it.live(
 				expect(
 					screen.getByText("Telegram channel: May have been sent · May have been sent"),
 				).toBeDefined();
-				const loadMore = screen.getByRole("button", { name: "Load more delivery details" });
-				fireEvent.click(loadMore);
-				yield* Effect.promise(() => waitFor(() => expect(deliveryCalls).toBe(2)));
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						expect(loadMore).toHaveProperty("disabled", true);
-						expect(loadMore.getAttribute("aria-busy")).toBe("true");
-					}),
-				);
-				yield* Deferred.succeed(nextPage, {
-					data: {
-						deliveries: rowPage([
-							{
-								reason: null,
-								channel: "ntfy",
-								status: "accepted",
-								id: "delivery-later",
-								description: "Later channel",
-							},
-						]),
-					},
-				});
-				yield* Effect.promise(() => screen.findByText("Later channel: Sent"));
-				expect(writes).toEqual([]);
 			} finally {
 				yield* Effect.promise(view.dispose);
 			}

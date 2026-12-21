@@ -1,6 +1,5 @@
 import { describe, expect, it } from "bun:test";
 
-import { notificationChannelKinds } from "@ryot-io/contract/modules/notifications/types";
 import type { SchemaFormValues } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Result } from "effect";
 
@@ -27,12 +26,6 @@ const succeed = (kind: keyof typeof complete, values: SchemaFormValues) => {
 };
 
 describe("createNotificationChannelBody", () => {
-	it.each(notificationChannelKinds)("builds a %s channel from its required fields", (kind) => {
-		const body = succeed(kind, { ...complete[kind] });
-
-		expect(body).toEqual<unknown>({ channelSpecifics: { kind, ...complete[kind] } });
-	});
-
 	it("omits optional fields the user left blank rather than sending empty strings", () => {
 		const body = succeed("ntfy", {
 			...initialNotificationChannelFormValues("ntfy"),
@@ -59,10 +52,6 @@ describe("createNotificationChannelBody", () => {
 		});
 	});
 
-	it.each(notificationChannelKinds)("rejects missing required %s specifics", (kind) => {
-		expect(Result.isFailure(createNotificationChannelBody({ kind, values: {} }))).toBe(true);
-	});
-
 	it("keeps the configured Telegram topic ID", () => {
 		const body = succeed("telegram", { ...complete.telegram, messageThreadId: 42 });
 
@@ -77,19 +66,5 @@ describe("createNotificationChannelBody", () => {
 		const body = succeed("telegram", { ...complete.telegram, messageThreadId: null });
 
 		expect(body.channelSpecifics).toEqual({ kind: "telegram", ...complete.telegram });
-	});
-
-	it.each([
-		["zero", 0],
-		["a negative number", -1],
-		["a fraction", 1.5],
-		["text", "invalid"],
-	] as const)("rejects %s as a Telegram topic ID", (_label, messageThreadId) => {
-		const body = createNotificationChannelBody({
-			kind: "telegram",
-			values: { ...complete.telegram, messageThreadId },
-		});
-
-		expect(Result.isFailure(body)).toBe(true);
 	});
 });

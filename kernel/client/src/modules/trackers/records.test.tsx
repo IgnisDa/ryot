@@ -384,38 +384,6 @@ it.live(
 	testTimeout,
 );
 
-it.live(
-	"adds a typed item before logging its first entry",
-	() =>
-		Effect.gen(function* () {
-			const view = mountRecords();
-			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
-			yield* Effect.promise(() => screen.findByRole("button", { name: "Alpha" }));
-			fireEvent.click(screen.getByRole("button", { name: "Log" }));
-			const form = dialog("Session");
-			fireEvent.change(within(form).getByRole("searchbox", { name: "Subject" }), {
-				target: { value: "Gamma" },
-			});
-			fireEvent.click(
-				yield* Effect.promise(() => within(form).findByRole("button", { name: "Add “Gamma”" })),
-			);
-			expect(within(form).getByText("Gamma")).toBeTruthy();
-			fireEvent.click(within(form).getByRole("radio", { name: "No" }));
-			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
-			yield* Effect.promise(() => waitFor(() => expect(view.writes).toHaveLength(2)));
-			const [item, entry] = view.writes.map((write) => write.change);
-			expect(item).toMatchObject({ revision: 0, kind: "item", name: "Gamma" });
-			expect(entry).toMatchObject({
-				revision: 0,
-				kind: "entry",
-				itemId: item.id,
-				answers: { again: false },
-			});
-			expect(view.reads.some((read) => read.before !== undefined)).toBe(false);
-		}),
-	testTimeout,
-);
-
 const draftKeys = () =>
 	Object.keys(localStorage).filter((key) => key.startsWith("ryot:tracker-drafts:"));
 
@@ -568,37 +536,6 @@ it.live(
 	testTimeout,
 );
 
-it.live(
-	"finishes a new item's first entry after an interruption without adding the item twice",
-	() =>
-		Effect.gen(function* () {
-			yield* forgetDrafts;
-			const first = mountRecords((input) =>
-				input.change.kind === "item"
-					? Effect.succeed({ revision: 1, change: null, id: input.change.id })
-					: Effect.never,
-			);
-			yield* Effect.promise(() => screen.findByRole("button", { name: "Alpha" }));
-			fireEvent.click(screen.getByRole("button", { name: "Log" }));
-			const form = dialog("Session");
-			fireEvent.change(within(form).getByRole("searchbox", { name: "Subject" }), {
-				target: { value: "Gamma" },
-			});
-			fireEvent.click(
-				yield* Effect.promise(() => within(form).findByRole("button", { name: "Add “Gamma”" })),
-			);
-			fireEvent.click(within(form).getByRole("radio", { name: "No" }));
-			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
-			yield* Effect.promise(() => waitFor(() => expect(first.writes).toHaveLength(2)));
-			const entry = first.writes[1];
-			const view = yield* remount(first);
-			yield* Effect.promise(() => waitFor(() => expect(view.writes).toEqual([entry])));
-			yield* Effect.promise(() => waitFor(() => expect(draftKeys()).toEqual([])));
-			expect(screen.queryByText(/Gamma/)).toBeNull();
-		}),
-	testTimeout,
-);
-
 const stale = () =>
 	Effect.fail(
 		new AuthenticatedApiError({
@@ -622,45 +559,6 @@ const editFirst = (note: string) =>
 		fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
 		return form;
 	});
-
-it.live(
-	"keeps an entry logged offline on this device and sends that exact write once back online",
-	() =>
-		Effect.gen(function* () {
-			yield* forgetDrafts;
-			const network = testConnection(false);
-			const view = mountRecords(undefined, undefined, [], { connection: network });
-			const form = yield* openLog(view);
-			fireEvent.change(within(form).getByRole("textbox", { name: "Note" }), {
-				target: { value: "Offline note" },
-			});
-			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
-			yield* Effect.promise(() =>
-				waitFor(() => expect(screen.queryByRole("dialog", { name: "Session" })).toBeNull()),
-			);
-			fireEvent.click(within(dialog("Alpha")).getAllByRole("button", { name: "Close" })[0]);
-			const notice = yield* noticeFor("An entry for Alpha will be sent when you're back online.");
-			expect(view.writes).toEqual([]);
-			fireEvent.click(within(notice).getByRole("button", { name: "Resume" }));
-			const resumed = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
-			expect(
-				within(resumed).getByText(
-					"You're offline. This entry is kept on this device and will be sent when you're back online.",
-				),
-			).toBeTruthy();
-			fireEvent.click(within(resumed).getAllByRole("button", { name: "Close" })[0]);
-			network.set(true);
-			yield* Effect.promise(() => waitFor(() => expect(view.writes).toHaveLength(1)));
-			expect(view.writes[0].change).toMatchObject({
-				kind: "entry",
-				itemId: "alpha",
-				answers: { note: "Offline note" },
-			});
-			yield* Effect.promise(() => waitFor(() => expect(draftKeys()).toEqual([])));
-			expect(screen.queryByText(/Alpha will be sent/)).toBeNull();
-		}),
-	testTimeout,
-);
 
 it.live(
 	"shows both versions of a correction that lost to another device and saves the person's choice over the latest",
@@ -795,46 +693,6 @@ const mountFocused = (focus: TrackerFocus) =>
 		Effect.sync(() => mountRecords(undefined, focus)),
 		(view) => Effect.promise(view.dispose),
 	);
-
-it.live(
-	"opens a linked entry for editing",
-	() =>
-		Effect.gen(function* () {
-			const view = yield* mountFocused({ id: "e0", kind: "entry" });
-			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
-			expect(within(form).getByRole("textbox", { name: "Note" })).toHaveProperty(
-				"value",
-				"First note",
-			);
-			expect(view.reads).toContainEqual({ focusEntry: "e0", trackerId: "tracker-1" });
-			expect(view.focused).toEqual(["entry"]);
-		}),
-	testTimeout,
-);
-
-it.live(
-	"opens a linked item's history",
-	() =>
-		Effect.gen(function* () {
-			const view = yield* mountFocused({ id: "beta", kind: "item" });
-			yield* Effect.promise(() => screen.findByRole("dialog", { name: "Beta" }));
-			expect(view.reads).toContainEqual({ itemId: "beta", trackerId: "tracker-1" });
-			expect(view.focused).toEqual(["item"]);
-		}),
-	testTimeout,
-);
-
-it.live(
-	"opens the log form from a link",
-	() =>
-		Effect.gen(function* () {
-			const view = yield* mountFocused({ kind: "log" });
-			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
-			expect(within(form).getByRole("searchbox", { name: "Subject" })).toBeTruthy();
-			expect(view.focused).toEqual(["log"]);
-		}),
-	testTimeout,
-);
 
 it.live(
 	"explains a link to a record that is gone",

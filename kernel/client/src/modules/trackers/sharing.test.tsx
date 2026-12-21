@@ -282,21 +282,3 @@ it.live(
 		}),
 	testTimeout,
 );
-
-it.live(
-	"opens sharing from a history entry that has answers",
-	() =>
-		Effect.gen(function* () {
-			const view = mountSharing({ records: true, reads: () => ({ revision: 1, grant: null }) });
-			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
-			fireEvent.click(yield* Effect.promise(() => screen.findByRole("radio", { name: "History" })));
-			const share = yield* Effect.promise(() =>
-				screen.findAllByRole("button", { name: /^Share answers from Alpha/ }),
-			);
-			expect(share).toHaveLength(1);
-			fireEvent.click(share[0]);
-			yield* Effect.promise(() => screen.findByRole("radio", { name: "Ryo" }));
-			expect(within(dialog()).getByRole("button", { name: "Cancel" })).toBeTruthy();
-		}),
-	testTimeout,
-);

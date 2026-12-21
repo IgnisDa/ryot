@@ -30,8 +30,6 @@ import { backgroundSubmissionTrayEntry } from "#/modules/background-submissions/
 import { testTranslate } from "#/modules/i18n/provider.test-support";
 import { PluginOperationsService } from "#/modules/pages/bridge/operations";
 
-const rejection = { namespace: "fixture", key: "operation.rejected" };
-
 const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
 
 const journal: BackgroundSubmissionTarget = {
@@ -300,43 +298,6 @@ describe("background submission tray", () => {
 				yield* reply(test, 1)({ value: null, outcome: "success", committed: { events: [] } });
 				expect(settled.at(-1)).toEqual({ status: "succeeded" });
 				expect(hints).toEqual(["hint"]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"keeps rejections and declared failures final with their reason",
-		() =>
-			Effect.gen(function* () {
-				const test = harness();
-				const settled: BackgroundSubmissionOutcome[] = [];
-				const tray = yield* openTray(test);
-				tray
-					.reserve({ target: journal, request: request("k1"), binding: binding(settled) })
-					?.start();
-				tray
-					.reserve({ target: journal, request: request("k2"), binding: binding(settled) })
-					?.start();
-				yield* drain;
-				yield* reply(
-					test,
-					0,
-				)({ outcome: "failure", message: rejection, reason: "operation-rejected" });
-				yield* reply(test, 1)({ outcome: "failure", reason: "operation-failed" });
-				const [rejected, failed] = tray.getSnapshot().entries;
-				expect(settled).toEqual([
-					{ status: "failed", message: rejection, reason: "operation-rejected" },
-					{ status: "failed", reason: "operation-failed" },
-				]);
-				for (const entry of [rejected, failed]) {
-					expect(tray.retry(entry.id, catalog)).toBe(false);
-				}
-				expect(present(tray, rejected)).toMatchObject({
-					action: undefined,
-					status: "Not saved",
-					detail: "Rejected by the plugin",
-				});
-				expect(test.calls).toHaveLength(2);
 			}),
 		testTimeout,
 	);

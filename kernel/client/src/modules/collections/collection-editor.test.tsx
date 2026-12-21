@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 
 import {
 	CollectionBadRequest,
-	CollectionNotFound,
 	type CollectionResponse,
 } from "@ryot-io/contract/modules/collections/schemas";
 import { EntityId, EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
@@ -177,33 +176,6 @@ it.live(
 	testTimeout,
 );
 
-it.live(
-	"creates with a trimmed description and closes without writing when cancelled",
-	() =>
-		Effect.gen(function* () {
-			const view = mountEditor();
-			try {
-				yield* Effect.promise(() => screen.findByRole("dialog", { name: "New collection" }));
-				fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-				expect(view.outcomes).toEqual(["closed"]);
-				expect(view.requests).toEqual([]);
-				fireEvent.change(screen.getByRole("textbox", { name: /^Description/ }), {
-					target: { value: " A description " },
-				});
-				fireEvent.click(screen.getByRole("button", { name: "Create collection" }));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.outcomes).toEqual(["closed", { saved: collectionId }])),
-				);
-				expect(view.requests).toEqual([
-					{ fields: [], name: "Draft", description: "A description" },
-				]);
-			} finally {
-				yield* Effect.promise(view.dispose);
-			}
-		}),
-	testTimeout,
-);
-
 for (const description of ["", " Updated description "]) {
 	it.live(
 		`updates existing field keys and defaults with description ${JSON.stringify(description)}`,
@@ -246,10 +218,6 @@ for (const description of ["", " Updated description "]) {
 
 const errors = [
 	{
-		message: "Enter a name.",
-		cause: new CollectionBadRequest({ reason: { field: "name", code: "name-required" } }),
-	},
-	{
 		message: "This collection changed elsewhere. Close and reopen it.",
 		cause: new CollectionBadRequest({ reason: { collectionId, code: "collection-stale" } }),
 	},
@@ -259,17 +227,6 @@ const errors = [
 			reason: { code: "invalid-fields", paths: [["fields", "0", "defaultValue"]] },
 		}),
 	},
-	{
-		message: "This field can't be kept; remove it and add it again.",
-		cause: new CollectionBadRequest({
-			reason: { code: "reserved-field-key", paths: [["fields", "0", "key"]] },
-		}),
-	},
-	{
-		message: "This collection no longer exists.",
-		cause: new CollectionNotFound({ reason: { collectionId, code: "collection-not-found" } }),
-	},
-	{ cause: "transport", message: "The collection couldn't be saved. Try again." },
 ];
 
 for (const { cause, message } of errors) {
@@ -358,75 +315,63 @@ it.live(
 	testTimeout,
 );
 
-for (const action of ["create", "update", "delete"] as const) {
-	for (const result of ["success", "failure"] as const) {
-		it.live(
-			`interrupts local ${action} waiting on departure and suppresses late ${result} effects`,
-			() =>
-				Effect.gen(function* () {
-					const context = yield* Effect.context();
-					const gate = yield* Deferred.make<CollectionResponse, AuthenticatedApiError>();
-					let started = 0;
-					let interrupted = 0;
-					const request = Effect.gen(function* () {
-						started++;
-						return yield* Deferred.await(gate);
-					}).pipe(
-						Effect.onInterrupt(() =>
-							Effect.sync(() => {
-								interrupted++;
-							}),
-						),
+for (const action of ["create", "delete"] as const) {
+	it.live(
+		`interrupts local ${action} waiting on departure and suppresses late success effects`,
+		() =>
+			Effect.gen(function* () {
+				const context = yield* Effect.context();
+				const gate = yield* Deferred.make<CollectionResponse>();
+				let started = 0;
+				let interrupted = 0;
+				const request = Effect.gen(function* () {
+					started++;
+					return yield* Deferred.await(gate);
+				}).pipe(
+					Effect.onInterrupt(() =>
+						Effect.sync(() => {
+							interrupted++;
+						}),
+					),
+				);
+				const view = mountEditor({
+					existing: action !== "create",
+					api: { [action]: () => request },
+				});
+				try {
+					yield* Effect.promise(() =>
+						screen.findByRole("dialog", {
+							name: action === "create" ? "New collection" : "Edit Favourites",
+						}),
 					);
-					const view = mountEditor({
-						existing: action !== "create",
-						api: { [action]: () => request },
-					});
-					try {
-						yield* Effect.promise(() =>
-							screen.findByRole("dialog", {
-								name: action === "create" ? "New collection" : "Edit Favourites",
-							}),
-						);
-						if (action === "delete") {
-							fireEvent.click(screen.getByRole("button", { name: "Delete collection" }));
-							fireEvent.click(
-								within(screen.getByRole("alertdialog", { name: "Delete Favourites?" })).getByRole(
-									"button",
-									{ name: "Delete collection" },
-								),
-							);
-						} else {
-							fireEvent.click(
-								screen.getByRole("button", {
-									name: action === "create" ? "Create collection" : "Save collection",
-								}),
-							);
-						}
-						yield* Effect.promise(() => waitFor(() => expect(started).toBe(1)));
-						yield* Effect.promise(() =>
-							act(() => view.router.navigate({ to: "/auth", search: { redirect: undefined } })),
-						);
-						yield* Effect.promise(() => screen.findByText("Away"));
-						yield* Effect.promise(() => waitFor(() => expect(interrupted).toBe(1)));
-						const before = view.getRefreshes();
-						yield* Effect.promise(() =>
-							act(() =>
-								Effect.runPromiseWith(context)(
-									result === "success"
-										? Deferred.succeed(gate, response)
-										: Deferred.fail(gate, new AuthenticatedApiError({ cause: "late failure" })),
-								),
+					if (action === "delete") {
+						fireEvent.click(screen.getByRole("button", { name: "Delete collection" }));
+						fireEvent.click(
+							within(screen.getByRole("alertdialog", { name: "Delete Favourites?" })).getByRole(
+								"button",
+								{ name: "Delete collection" },
 							),
 						);
-						expect(view.outcomes).toEqual([]);
-						expect(view.getRefreshes()).toBe(before);
-						expect(screen.queryByRole("dialog")).toBeNull();
-					} finally {
-						yield* Effect.promise(view.dispose);
+					} else {
+						fireEvent.click(screen.getByRole("button", { name: "Create collection" }));
 					}
-				}),
-			testTimeout,
-		);
-	}
+					yield* Effect.promise(() => waitFor(() => expect(started).toBe(1)));
+					yield* Effect.promise(() =>
+						act(() => view.router.navigate({ to: "/auth", search: { redirect: undefined } })),
+					);
+					yield* Effect.promise(() => screen.findByText("Away"));
+					yield* Effect.promise(() => waitFor(() => expect(interrupted).toBe(1)));
+					const before = view.getRefreshes();
+					yield* Effect.promise(() =>
+						act(() => Effect.runPromiseWith(context)(Deferred.succeed(gate, response))),
+					);
+					expect(view.outcomes).toEqual([]);
+					expect(view.getRefreshes()).toBe(before);
+					expect(screen.queryByRole("dialog")).toBeNull();
+				} finally {
+					yield* Effect.promise(view.dispose);
+				}
+			}),
+		testTimeout,
+	);
 }

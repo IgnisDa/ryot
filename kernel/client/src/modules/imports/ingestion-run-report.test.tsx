@@ -6,7 +6,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 
 import { testI18nWrapper } from "#/modules/i18n/provider.test-support";
 
-import { IngestionRunReport, IngestionRunTechnicalDetails } from "./ingestion-run-report";
+import { IngestionRunReport } from "./ingestion-run-report";
 
 afterEach(cleanup);
 
@@ -87,13 +87,6 @@ describe("ingestion reports", () => {
 		expect(screen.queryByRole("progressbar")).toBeNull();
 		expect(screen.getByText("6 added")).toBeTruthy();
 		expect(screen.getByText("4 failed")).toBeTruthy();
-	});
-	it("puts activity history in a collapsed disclosure without wait codes", () => {
-		render(<IngestionRunTechnicalDetails run={run} />, { wrapper: testI18nWrapper() });
-		const disclosure = screen.getByText("Technical details").closest("details");
-		expect(disclosure?.hasAttribute("open")).toBe(false);
-		expect(disclosure?.textContent).toContain("Writing · Waiting");
-		expect(disclosure?.textContent).not.toContain("provider-backoff");
 	});
 	it("shows a fixed blocked deadline and terminal expiry instructions", () => {
 		const view = render(

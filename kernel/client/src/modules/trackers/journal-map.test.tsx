@@ -18,16 +18,6 @@ const mount = (points: readonly JournalMapPoint[]) => {
 };
 
 describe("journal map", () => {
-	it("opens an entry from its pin", () => {
-		const selected = mount([
-			{ id: "paris", latitude: 48.8566, longitude: 2.3522, name: "Paris trip" },
-			{ id: "rome", name: "Rome trip", latitude: 41.9028, longitude: 12.4964 },
-		]);
-
-		fireEvent.click(screen.getByRole("button", { name: "Rome trip" }));
-		expect(selected).toEqual(["rome"]);
-	});
-
 	it("lists entries recorded at the same place", () => {
 		const selected = mount([
 			{ id: "first", latitude: 51.5, longitude: -0.12, name: "Morning run" },

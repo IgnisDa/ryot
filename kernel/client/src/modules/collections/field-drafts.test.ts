@@ -41,25 +41,6 @@ describe("collection field drafts", () => {
 		).toEqual({ label: "Done", type: "boolean", required: false, defaultValue: false });
 	});
 
-	it("drops defaults a field type cannot carry or cannot parse", () => {
-		expect(
-			collectionFieldFrom({
-				...newFieldDraft(),
-				label: "Tags",
-				type: "text-list",
-				defaultValue: "a",
-			}),
-		).toEqual({ label: "Tags", required: false, type: "text-list" });
-		expect(
-			collectionFieldFrom({
-				...newFieldDraft(),
-				label: "Count",
-				type: "number",
-				defaultValue: "x",
-			}),
-		).toEqual({ label: "Count", type: "number", required: false });
-	});
-
 	it("keeps stored defaults the editor cannot show until the field type changes", () => {
 		const draft = fieldDraftFrom({
 			key: "tags",

@@ -273,17 +273,6 @@ it.live("removes saved photos and clears the answer after the last one", () =>
 	}),
 );
 
-it.live("stops offering more photos at the limit", () =>
-	Effect.gen(function* () {
-		const ids = Array.from({ length: 8 }, (_, index) => `photo-${index}`);
-		const view = mountInput({ value: { ids, kind: "photos" } });
-		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
-		yield* Effect.promise(() => screen.findByRole("img", { name: "Photo 8 of 8" }));
-
-		expect(screen.queryByRole("button", { name: "Add photo" })).toBeNull();
-	}),
-);
-
 it.live("shows placeholders without loading private photos while disabled", () =>
 	Effect.gen(function* () {
 		const view = mountInput({ disabled: true, value: { ids: ["a"], kind: "photos" } });

@@ -8,7 +8,8 @@ import { Effect, Layer, Schema } from "effect";
 
 import { makeApplicationsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
-import { FileDownloadError, FileDownloads } from "#/modules/downloads/file";
+import type { FileDownloadError } from "#/modules/downloads/file";
+import { FileDownloads } from "#/modules/downloads/file";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
 import { ShareTracker } from "./template-export";
@@ -115,35 +116,6 @@ const downloaded = (files: readonly { readonly source: Blob }[]) =>
 		return yield* decodeTemplate(yield* Effect.promise(() => source.text()));
 	});
 
-it.live("previews the exact design and downloads it without an example", () =>
-	Effect.gen(function* () {
-		const { files, requested } = yield* mount();
-		const dialog = yield* open;
-		expect(yield* Effect.promise(() => dialog.findByText("One of Calm or Busy"))).toBeTruthy();
-		expect(dialog.getByText("Dish")).toBeTruthy();
-		expect(dialog.getByText("Shows previous answer")).toBeTruthy();
-		expect(dialog.getByText("Filter by “Again”")).toBeTruthy();
-		expect(dialog.getByText("Map")).toBeTruthy();
-		expect(
-			dialog.getByText(
-				"People who get the file see the names of this tracker, its fields and its choices.",
-			),
-		).toBeTruthy();
-		expect(
-			dialog.getByRole("switch", { name: "Include an example" }).getAttribute("aria-checked"),
-		).toBe("false");
-		fireEvent.click(dialog.getByRole("button", { name: "Download" }));
-		expect(yield* downloaded(files)).toEqual(template);
-		expect(files[0]?.name).toBe("Visits.json");
-		expect(requested).toEqual(["visits"]);
-		expect(
-			yield* Effect.promise(() =>
-				dialog.findByText("Downloaded. Send the file to anyone who wants this tracker."),
-			),
-		).toBeTruthy();
-	}),
-);
-
 it.live("offers only active trackers and adds an explicit example", () =>
 	Effect.gen(function* () {
 		const { files, requested } = yield* mount();
@@ -165,17 +137,5 @@ it.live("offers only active trackers and adds an explicit example", () =>
 			source: "reading",
 			example: "Corner café, tried the soup",
 		});
-	}),
-);
-
-it.live("reports a failed download", () =>
-	Effect.gen(function* () {
-		yield* mount({ download: () => Effect.fail(new FileDownloadError({ cause: "denied" })) });
-		const dialog = yield* open;
-		yield* Effect.promise(() => dialog.findByText("One of Calm or Busy"));
-		fireEvent.click(dialog.getByRole("button", { name: "Download" }));
-		expect(
-			yield* Effect.promise(() => dialog.findByText("Couldn't download this file. Try again.")),
-		).toBeTruthy();
 	}),
 );

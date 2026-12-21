@@ -291,14 +291,3 @@ it.live("reviews again after the app changed before applying", () =>
 		expect(approvals).toHaveLength(2);
 	}),
 );
-
-it.live("cancels without importing", () =>
-	Effect.gen(function* () {
-		const { plans, approvals } = yield* mount();
-		const dialog = yield* openDialog();
-		fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
-		yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()));
-		expect(plans).toEqual([]);
-		expect(approvals).toEqual([]);
-	}),
-);

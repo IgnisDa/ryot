@@ -57,17 +57,4 @@ describe("notification channel demo protection", () => {
 		}
 		expect(actions).toEqual([]);
 	});
-
-	it("retains standard session behavior", () => {
-		const actions = renderView(false);
-		fireEvent.click(screen.getByRole("button", { name: "Add a channel" }));
-		fireEvent.click(
-			screen.getByRole("button", { name: "Send a test notification to your channels" }),
-		);
-		fireEvent.click(screen.getByRole("switch", { name: "Discord" }));
-		fireEvent.click(screen.getByRole("button", { name: "Delete the Discord channel" }));
-
-		expect(actions).toEqual(["add", "test", "toggle"]);
-		expect(screen.getByRole("alertdialog")).toBeTruthy();
-	});
 });

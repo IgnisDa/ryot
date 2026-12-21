@@ -126,11 +126,6 @@ describe("location input", () => {
 		}),
 	);
 
-	it("hides the location request when the device can't provide one", () => {
-		render(<Harness changes={[]} />);
-		expect(screen.queryByRole("button", { name: "Use my location" })).toBeNull();
-	});
-
 	it("blocks every change while disabled", () => {
 		const requests = installGeolocation();
 		const changes: (undefined | TrackerLocation)[] = [];

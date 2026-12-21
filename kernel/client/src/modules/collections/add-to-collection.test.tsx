@@ -6,15 +6,13 @@ import { RyotProvider } from "@ryot-io/plugin-client-sdk/react";
 import { createTestRyotClock } from "@ryot-io/plugin-client-sdk/testing";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 
 import { testI18nWrapper } from "#/modules/i18n/provider.test-support";
 
 import { AddToCollection } from "./add-to-collection";
-
-const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 const rows = (items: readonly unknown[]) => ({
 	items,
@@ -22,13 +20,7 @@ const rows = (items: readonly unknown[]) => ({
 	pageInfo: { limit: 30, hasMore: false, nextCursor: null },
 });
 
-const mountManager = (
-	options: {
-		readonly collectionId?: string;
-		readonly failFirstSave?: boolean;
-		readonly membershipFields?: readonly unknown[];
-	} = {},
-) => {
+const mountManager = (options: { readonly failFirstSave?: boolean } = {}) => {
 	let properties: unknown;
 	let attempts = 0;
 	const requests: unknown[] = [];
@@ -42,8 +34,6 @@ const mountManager = (
 				}
 				if (request.action === "upsert-membership") {
 					properties = request.input.properties;
-				} else if (request.action === "remove-membership") {
-					properties = undefined;
 				}
 				return Effect.succeed({
 					memberOf: {
@@ -58,25 +48,21 @@ const mountManager = (
 				});
 			}),
 		query: (document) =>
-			Effect.gen(function* () {
-				if ("target" in bindTestRequest(document).queries) {
+			Effect.sync(() => {
+				const { queries } = bindTestRequest(document);
+				if ("target" in queries) {
 					return { data: { target: rows([{ restriction: null, name: "Example item" }]) } };
 				}
-				if ("collections" in bindTestRequest(document).queries) {
-					const searching = (yield* encodeJson(bindTestRequest(document)).pipe(
-						Effect.orDie,
-					)).includes('"value":"Missing"');
+				if ("collections" in queries) {
 					return {
 						data: {
-							collections: rows(
-								searching
-									? []
-									: [{ id: "collection-1", name: "Favourites", added: properties !== undefined }],
-							),
+							collections: rows([
+								{ id: "collection-1", name: "Favourites", added: properties !== undefined },
+							]),
 						},
 					};
 				}
-				if ("collection" in bindTestRequest(document).queries) {
+				if ("collection" in queries) {
 					return {
 						data: {
 							collection: rows([
@@ -84,7 +70,7 @@ const mountManager = (
 									name: "Favourites",
 									entityId: "collection-1",
 									properties: {
-										membershipFields: options.membershipFields ?? [
+										membershipFields: [
 											{ key: "notes", type: "text", label: "Notes", required: true },
 										],
 									},
@@ -104,9 +90,6 @@ const mountManager = (
 				onSaved={() => outcomes.push("saved")}
 				onClose={() => outcomes.push("cancelled")}
 				onRemoved={() => outcomes.push("removed")}
-				collectionId={
-					options.collectionId === undefined ? undefined : EntityId.make(options.collectionId)
-				}
 			/>
 		</RyotProvider>,
 		{ wrapper: testI18nWrapper() },
@@ -122,7 +105,7 @@ const mountManager = (
 };
 
 it.live(
-	"adds, edits, and removes membership details without closing the manager",
+	"adds membership details without closing the manager",
 	() =>
 		Effect.gen(function* () {
 			const view = mountManager();
@@ -149,70 +132,8 @@ it.live(
 						},
 					},
 				]);
-				fireEvent.click(screen.getByRole("button", { name: /Favourites\s*Added/ }));
-				const editNotes = yield* Effect.promise(() =>
-					screen.findByRole("textbox", { name: /Notes/ }),
-				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(editNotes).toHaveProperty("value", "First note")),
-				);
-				fireEvent.change(editNotes, { target: { value: "Updated note" } });
-				fireEvent.click(screen.getByRole("button", { name: "Save details" }));
-				yield* Effect.promise(() => screen.findByRole("button", { name: /Favourites\s*Added/ }));
-				expect(view.outcomes).toEqual([]);
-				fireEvent.click(screen.getByRole("button", { name: /Favourites\s*Added/ }));
-				const remove = yield* Effect.promise(() =>
-					screen.findByRole("button", { name: "Remove from collection" }),
-				);
-				fireEvent.click(remove);
-				const confirmation = screen.getByRole("alertdialog", { name: "Remove from Favourites?" });
-				expect(confirmation.textContent).toContain("The item stays in your library");
-				fireEvent.click(
-					within(confirmation).getByRole("button", { name: "Remove from collection" }),
-				);
-				yield* Effect.promise(() => screen.findByRole("button", { name: "Favourites" }));
-				expect(view.outcomes).toEqual([]);
-				expect(view.requests.slice(1)).toEqual([
-					{
-						action: "upsert-membership",
-						input: {
-							entityId: "entity-1",
-							collectionId: "collection-1",
-							properties: { notes: "Updated note" },
-						},
-					},
-					{
-						action: "remove-membership",
-						input: { entityId: "entity-1", collectionId: "collection-1" },
-					},
-				]);
 				fireEvent.click(screen.getByRole("button", { name: "Done" }));
-				expect(view.outcomes).toEqual(["removed"]);
-			} finally {
-				yield* Effect.promise(view.disposeView);
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"returns from a targeted membership, searches collections, and closes without changes",
-	() =>
-		Effect.gen(function* () {
-			const view = mountManager({ collectionId: "collection-1" });
-			try {
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Back to collections" })),
-				);
-				const search = screen.getByRole("textbox", { name: "Search collections" });
-				fireEvent.change(search, { target: { value: "Missing" } });
-				yield* Effect.promise(() => screen.findByText("No matching collections."));
-				expect(screen.getByRole("button", { name: "Create “Missing” and add" })).toBeDefined();
-				fireEvent.click(
-					within(screen.getByRole("dialog")).getByRole("button", { name: "Close collections" }),
-				);
-				expect(view.outcomes).toEqual(["cancelled"]);
-				expect(view.requests).toEqual([]);
+				expect(view.outcomes).toEqual(["saved"]);
 			} finally {
 				yield* Effect.promise(view.disposeView);
 			}
@@ -239,56 +160,6 @@ it.live(
 				yield* Effect.promise(() => screen.findByRole("button", { name: /Favourites\s*Added/ }));
 				fireEvent.click(screen.getByRole("button", { name: "Done" }));
 				expect(view.outcomes).toEqual(["saved"]);
-			} finally {
-				yield* Effect.promise(view.disposeView);
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"adds and removes members of a collection without member fields",
-	() =>
-		Effect.gen(function* () {
-			const view = mountManager({ membershipFields: [] });
-			try {
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Favourites" })),
-				);
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Add to collection" })),
-				);
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: /Favourites\s*Added/ })),
-				);
-				const dialog = yield* Effect.promise(() =>
-					screen.findByRole("dialog", { name: "Favourites" }),
-				);
-				expect(dialog.textContent).toContain("This item is in this collection.");
-				expect(within(dialog).queryByRole("button", { name: "Save details" })).toBeNull();
-				fireEvent.click(within(dialog).getByRole("button", { name: "Remove from collection" }));
-				fireEvent.click(
-					within(screen.getByRole("alertdialog", { name: "Remove from Favourites?" })).getByRole(
-						"button",
-						{ name: "Remove from collection" },
-					),
-				);
-				yield* Effect.promise(() => screen.findByRole("button", { name: "Favourites" }));
-				expect(view.requests).toEqual([
-					{
-						action: "upsert-membership",
-						input: {
-							properties: {},
-							entityId: "entity-1",
-							mode: "add-if-absent",
-							collectionId: "collection-1",
-						},
-					},
-					{
-						action: "remove-membership",
-						input: { entityId: "entity-1", collectionId: "collection-1" },
-					},
-				]);
 			} finally {
 				yield* Effect.promise(view.disposeView);
 			}

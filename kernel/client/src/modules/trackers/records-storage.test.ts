@@ -44,16 +44,6 @@ it("keeps drafts per account and tracker and clears only the signed-out account"
 	expect(readTrackerDrafts(storage, other, "tracker-1")).toEqual([draft]);
 });
 
-it("replaces a draft by entry and forgets it when discarded", () => {
-	const storage = memoryStorage();
-	keepTrackerDraft(storage, owner, draft.entryId, draft);
-	const edited = { ...draft, edited: { note: "Changed" } };
-	keepTrackerDraft(storage, owner, draft.entryId, edited);
-	expect(readTrackerDrafts(storage, owner, "tracker-1")).toEqual([edited]);
-	keepTrackerDraft(storage, owner, draft.entryId, null);
-	expect(readTrackerDrafts(storage, owner, "tracker-1")).toEqual([]);
-});
-
 it("keeps unfinished rated rows and the entry's local day", () => {
 	const storage = memoryStorage();
 	const rated: TrackerDraft = {

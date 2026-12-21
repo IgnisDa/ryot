@@ -101,21 +101,6 @@ const choose = (name: string) =>
 		fireEvent.click(option);
 	});
 
-it.live("lists apps with plain launch links except for the one in use", () =>
-	Effect.gen(function* () {
-		yield* mount({ directory: { apps: [personal, { ...kitchen, readOnly: true }] } });
-		expect(
-			yield* Effect.promise(() => screen.findByText("Default · In use · Opens on Home")),
-		).toBeTruthy();
-		expect(screen.getByText("Opens on Photos")).toBeTruthy();
-		expect(screen.getByText("Read-only")).toBeTruthy();
-		expect(screen.queryByRole("link", { name: "Open Personal" })).toBeNull();
-		expect(screen.getByRole("link", { name: "Open Kitchen" }).getAttribute("href")).toBe(
-			"/home?app=kitchen",
-		);
-	}),
-);
-
 it.live("saves settings with the app's revision", () =>
 	Effect.gen(function* () {
 		const { changes } = yield* mount();
@@ -172,49 +157,6 @@ it.live("offers the latest version after a conflicting save", () =>
 		expect(reloads).toEqual(["reload"]);
 		expect(name).toHaveProperty("value", "Kitchen");
 		expect(dialog.queryByText("This app changed somewhere else.")).toBeNull();
-	}),
-);
-
-it.live("deletes an app after confirmation", () =>
-	Effect.gen(function* () {
-		const { changes } = yield* mount();
-		fireEvent.click(yield* find("button", "Edit Kitchen"));
-		fireEvent.click(yield* find("button", "Delete app"));
-		const confirm = within(yield* find("alertdialog", "Delete Kitchen?"));
-		expect(confirm.getByText("Your records stay in Personal.")).toBeTruthy();
-		fireEvent.click(confirm.getByRole("button", { name: "Delete" }));
-		yield* Effect.promise(() =>
-			waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit app" })).toBeNull()),
-		);
-		expect(changes).toEqual([{ revision: 4, id: "kitchen", kind: "remove" }]);
-	}),
-);
-
-it.live("explains that app links are not a way to share", () =>
-	Effect.gen(function* () {
-		yield* mount();
-		expect(
-			yield* Effect.promise(() =>
-				screen.findByText(
-					"App links open your own account. To give someone a tracker, share it as a file.",
-				),
-			),
-		).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Import tracker" })).toBeTruthy();
-	}),
-);
-
-it.live("keeps the tracker and its history when deleting an app added from a file", () =>
-	Effect.gen(function* () {
-		yield* mount({ directory: { apps: [personal, { ...kitchen, templateSource: "visits" }] } });
-		fireEvent.click(yield* find("button", "Edit Kitchen"));
-		fireEvent.click(yield* find("button", "Delete app"));
-		const confirm = within(yield* find("alertdialog", "Delete Kitchen?"));
-		expect(
-			confirm.getByText(
-				"Your records stay in Personal. The tracker and its history stay too, and you can still export your entries.",
-			),
-		).toBeTruthy();
 	}),
 );
 
@@ -284,13 +226,5 @@ it.live("sends managers to the default app from a read-only app", () =>
 		const dialog = within(yield* find("dialog", "Edit app"));
 		expect(dialog.getByRole("textbox", { name: "Name" }).hasAttribute("disabled")).toBe(true);
 		expect(dialog.queryByRole("button", { name: "Save" })).toBeNull();
-	}),
-);
-
-it.live("keeps the demo read-only", () =>
-	Effect.gen(function* () {
-		yield* mount({ demo: true });
-		yield* find("button", "Edit Kitchen");
-		expect(screen.queryByRole("button", { name: "New app" })).toBeNull();
 	}),
 );

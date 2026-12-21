@@ -28,7 +28,7 @@ const FULL_FORM = "";
 
 const pickerOption = (value: string, label: Text) => ({ value, label, content: label });
 
-export type PresetFieldsValue = {
+type PresetFieldsValue = {
 	readonly valid: boolean;
 	readonly presetId?: string;
 	readonly answers: TrackerAnswers;

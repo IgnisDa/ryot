@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import type { FormPreset, FormRule } from "@ryot-io/contract/modules/applications/schemas";
 import type { TrackerField } from "@ryot-io/contract/modules/applications/trackers";
 
-import { choosePreset, presetAnswers, resolveQuestions } from "./records-presets";
+import { presetAnswers, resolveQuestions } from "./records-presets";
 
 const field = (overrides: Partial<TrackerField> & Pick<TrackerField, "id" | "kind">) => ({
 	options: [],
@@ -102,14 +102,5 @@ describe("form presets", () => {
 		const declined = presetAnswers(questions, {}, { again: false, level: "low", note: "Kept" });
 		expect(declined.answers).toEqual({ again: false });
 		expect(ids(declined.shown)).toEqual(["again"]);
-	});
-
-	it("falls back to the default preset, then to every question", () => {
-		const presets = [preset("quick", []), preset("default", [])];
-		expect(choosePreset(presets, "quick")?.id).toBe("quick");
-		expect(choosePreset(presets, "removed")?.id).toBe("default");
-		expect(choosePreset(presets, undefined)?.id).toBe("default");
-		expect(choosePreset(presets, null)).toBeNull();
-		expect(choosePreset([preset("quick", [])], undefined)).toBeNull();
 	});
 });

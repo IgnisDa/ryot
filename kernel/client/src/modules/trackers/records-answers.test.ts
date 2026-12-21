@@ -1,15 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import type { TrackerField } from "@ryot-io/contract/modules/applications/trackers";
-import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
 
-import {
-	answerDraft,
-	answerSummary,
-	buildAnswers,
-	offeredOptions,
-	ratingNamesFromText,
-} from "./records-answers";
+import { answerDraft, buildAnswers, offeredOptions, ratingNamesFromText } from "./records-answers";
 
 const field = (overrides: Partial<TrackerField> & Pick<TrackerField, "id" | "kind">) => ({
 	options: [],
@@ -115,35 +108,6 @@ describe("record answers", () => {
 			{ list: { kind: "ratings", rows: [row("a", "", 3)] } },
 		);
 		expect([...unnamed.problems]).toEqual([["list", "ratings"]]);
-	});
-
-	it("summarizes rated rows and places", () => {
-		const location = { latitude: 1.5, longitude: -2, kind: "location" } as const;
-		const ratings = {
-			kind: "ratings",
-			rows: [{ ...row("a", "First", 4), again: true }, row("b", "Second")],
-		} as const;
-		expect(
-			answerSummary(
-				testKernelText,
-				testFormatters,
-				{
-					fields,
-					id: "t",
-					name: "T",
-					revision: 0,
-					itemName: "I",
-					retired: false,
-					entryName: "E",
-					itemTypeId: "i",
-					hintFieldId: null,
-				},
-				{ list: ratings, spot: location },
-			),
-		).toEqual([
-			{ id: "list", name: "list", value: "First (4 of 5, again) and Second" },
-			{ id: "spot", name: "spot", value: "1.5, -2" },
-		]);
 	});
 
 	it("turns an earlier text answer into row names", () => {

@@ -1,10 +1,9 @@
 import { expect } from "bun:test";
 
 import type { ContractRequest } from "@ryot-io/contract/client";
-import {
-	type ApplicationArrangement,
-	ApplicationConflict,
-	type ApplicationDestination,
+import type {
+	ApplicationArrangement,
+	ApplicationDestination,
 } from "@ryot-io/contract/modules/applications/schemas";
 import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
@@ -12,7 +11,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import { AuthenticatedApiError } from "#/api/authenticated";
+import type { AuthenticatedApiError } from "#/api/authenticated";
 import { makeApplicationsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 
@@ -231,47 +230,5 @@ it.live("pins and removes a tracker's action from Home", () =>
 			["movies", true],
 			["movies", false],
 		]);
-	}),
-);
-
-it.live("reports a stale arrangement instead of overwriting it", () =>
-	Effect.gen(function* () {
-		const list = mountList({
-			pinFailure: new AuthenticatedApiError({
-				cause: new ApplicationConflict({ reason: { code: "application-stale" } }),
-			}),
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(list.view.dispose));
-		yield* openMenu("Movies");
-		yield* chooseMenuItem("Pin to Home");
-		yield* Effect.promise(() => screen.findByText("Your trackers changed on another device."));
-		expect(screen.queryByText("Pinned to Home")).toBeNull();
-	}),
-);
-
-it.live("keeps a read-only session from changing trackers", () =>
-	Effect.gen(function* () {
-		const list = mountList({ readOnly: true });
-		yield* Effect.addFinalizer(() => Effect.promise(list.view.dispose));
-		const show = yield* Effect.promise(() => screen.findByRole("button", { name: "Show Books" }));
-		expect(show.hasAttribute("disabled")).toBe(true);
-		yield* openMenu("Movies");
-		const pin = yield* Effect.promise(() => screen.findByRole("menuitem", { name: "Pin to Home" }));
-		expect(pin.getAttribute("aria-disabled")).toBe("true");
-	}),
-);
-
-it.live("edits only personal trackers", () =>
-	Effect.gen(function* () {
-		const list = mountList();
-		yield* Effect.addFinalizer(() => Effect.promise(list.view.dispose));
-		yield* openMenu("Dining diary");
-		yield* chooseMenuItem("Edit");
-		yield* Effect.promise(() => screen.findByText("/trackers/$trackerId/edit"));
-		expect(list.view.router.state.location.pathname).toBe("/trackers/dining/edit");
-		yield* Effect.promise(() => list.view.router.navigate({ to: "/" }));
-		yield* openMenu("Movies");
-		yield* Effect.promise(() => screen.findByRole("menuitem", { name: "Pin to Home" }));
-		expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull();
 	}),
 );

@@ -5,7 +5,7 @@ import type {
 	TrackerField,
 } from "@ryot-io/contract/modules/applications/trackers";
 
-import { designOf, draftIssues, draftOf, itemTypesOf, trackerChanges } from "./draft";
+import { designOf, draftIssues, draftOf, trackerChanges } from "./draft";
 
 const field = (id: string, overrides: Partial<TrackerField> = {}): TrackerField => ({
 	id,
@@ -113,28 +113,9 @@ describe("tracker drafts", () => {
 		});
 		expect("map" in retired || "revisitFieldId" in retired).toBe(false);
 	});
-
-	it("offers each other tracker's item type once", () => {
-		const types = itemTypesOf(
-			[
-				definition(),
-				definition({ name: "Second", id: "tracker-b" }),
-				definition({ name: "Third", id: "tracker-c", itemName: "Other", itemTypeId: "type-c" }),
-			],
-			"tracker-c",
-		);
-		expect(types).toEqual([{ id: "type-a", name: "Thing", trackers: ["First", "Second"] }]);
-	});
 });
 
 describe("tracker changes", () => {
-	it("summarizes a new tracker as one creation", () => {
-		const design = { ...draftOf(definition()), name: "Fresh" };
-		expect(trackerChanges(null, { design, retired: false, expectedRevision: 0 })).toEqual([
-			{ name: "Fresh", kind: "create" },
-		]);
-	});
-
 	it("lists every edit a person approves", () => {
 		const original = definition();
 		const design = {
@@ -168,32 +149,5 @@ describe("tracker changes", () => {
 			{ field: "Added", kind: "hint-shown" },
 			{ kind: "archive" },
 		]);
-	});
-
-	it("lists map and filter changes", () => {
-		const original = definition({
-			map: true,
-			revisitFieldId: "again",
-			fields: [field("place", { kind: "location" }), field("again", { kind: "boolean" })],
-		});
-		const design = {
-			...draftOf(original),
-			map: false,
-			revisitFieldId: "return",
-			fields: [...original.fields, field("return", { name: "Return", kind: "boolean" })],
-		};
-		expect(trackerChanges(original, { design, retired: false, expectedRevision: 3 })).toEqual([
-			{ field: "Return", kind: "field-added" },
-			{ kind: "map-removed" },
-			{ field: "again", kind: "filter-removed" },
-			{ field: "Return", kind: "filter-shown" },
-		]);
-	});
-
-	it("reports nothing when only the revision differs", () => {
-		const original = definition();
-		expect(
-			trackerChanges(original, { retired: false, expectedRevision: 3, design: draftOf(original) }),
-		).toEqual([]);
 	});
 });

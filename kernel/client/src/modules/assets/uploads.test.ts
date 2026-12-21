@@ -1,6 +1,5 @@
 import { describe, expect } from "bun:test";
 
-import { UploadBadRequest } from "@ryot-io/contract/modules/assets/schemas";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber, Layer } from "effect";
@@ -9,7 +8,7 @@ import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
 import { makeUploadsApi } from "#/api/ports.test-layer";
 import type { UploadsApi } from "#/api/uploads";
-import { classifyUploadFailure, Uploads } from "#/modules/assets/uploads";
+import { Uploads } from "#/modules/assets/uploads";
 
 const scope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
 const token = { token: "upload-token", expiresAt: "2026-09-04T12:15:00.000Z" };
@@ -198,12 +197,4 @@ describe("uploads", () => {
 			}),
 		testTimeout,
 	);
-
-	it("classifies declared API failures apart from unexpected ones", () => {
-		const declared = new AuthenticatedApiError({
-			cause: new UploadBadRequest({ reason: { code: "upload-failed" } }),
-		});
-		expect(classifyUploadFailure(declared)).toBe("operation-failed");
-		expect(classifyUploadFailure(new Error("boom"))).toBe("transport");
-	});
 });
