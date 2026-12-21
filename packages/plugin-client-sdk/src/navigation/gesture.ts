@@ -1,6 +1,6 @@
 export const EDGE_SWIPE_WIDTH = 24;
 const COMMIT_VELOCITY = 0.5;
-export const ACTIVATION_DISTANCE = 6;
+const ACTIVATION_DISTANCE = 6;
 export const PARALLAX_RATIO = 0.3;
 
 export const shouldEngage = (input: { readonly dx: number; readonly dy: number }) =>

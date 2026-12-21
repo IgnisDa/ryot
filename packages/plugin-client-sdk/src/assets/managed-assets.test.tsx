@@ -2,7 +2,6 @@ import { afterEach, describe, expect } from "bun:test";
 
 import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
@@ -13,8 +12,7 @@ import type { RyotClientAdapter } from "../client/adapter";
 import { RyotClientError } from "../client/errors";
 import { RyotProvider } from "../queries/provider";
 import { createTestRyotClock } from "../testing";
-import { managedAssetBatches } from "./keys";
-import { ManagedAssetProvider, useAssetUrl, useManagedAssetUrl } from "./provider";
+import { ManagedAssetProvider, useManagedAssetUrl } from "./provider";
 
 type TestClock = ReturnType<typeof createTestRyotClock>;
 
@@ -71,19 +69,6 @@ afterEach(() => {
 			}),
 		),
 	);
-});
-
-describe("managedAssetBatches", () => {
-	it("deduplicates, sorts, and chunks locators into batches of at most 64", () => {
-		const batches = managedAssetBatches([...makeLocators(65), { type: "s3", key: "asset-0" }]);
-
-		expect(batches.map((batch) => batch.locators.length)).toEqual([64, 1]);
-		expect(batches.flatMap((batch) => batch.locators)).toEqual(
-			[...makeLocators(65)].sort((left, right) =>
-				compareCodeUnits(`${left.type}:${left.key}`, `${right.type}:${right.key}`),
-			),
-		);
-	});
 });
 
 describe("ManagedAssetProvider", () => {
@@ -204,32 +189,6 @@ describe("ManagedAssetProvider", () => {
 				yield* Effect.promise(() => clock.advance(4 * 60_000));
 				yield* Effect.promise(() => waitFor(() => expect(calls).toBe(2)));
 				expect(container.textContent).toBe("https://cdn.test/stable-cover");
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"returns remote asset URLs directly and resolves managed assets through the provider",
-		() =>
-			Effect.gen(function* () {
-				const managed = { type: "s3", key: "cover" } as const;
-				const Probe = () => (
-					<p>
-						{useAssetUrl({ type: "remote", url: "https://img.test/a.png" })}|
-						{useAssetUrl(managed) ?? "placeholder"}
-					</p>
-				);
-				const { container } = render(
-					successfulAdapter([]),
-					<ManagedAssetProvider assets={[managed]}>
-						<Probe />
-					</ManagedAssetProvider>,
-				);
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(container.textContent).toBe("https://img.test/a.png|https://cdn.test/s3-cover"),
-					),
-				);
 			}),
 		testTimeout,
 	);

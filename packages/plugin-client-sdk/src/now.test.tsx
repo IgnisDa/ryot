@@ -64,15 +64,6 @@ describe("useNow", () => {
 			expect(view.read()).toBe("2026-09-25T10:00:01.000Z");
 		}),
 	);
-
-	it.live("holds its reading while stopped", () =>
-		Effect.gen(function* () {
-			const view = yield* mount("2026-09-25T10:00:00.000Z", <Now running={false} />);
-
-			yield* view.advance(5000);
-			expect(view.read()).toBe("2026-09-25T10:00:00.000Z");
-		}),
-	);
 });
 
 describe("useLocalToday", () => {

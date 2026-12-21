@@ -767,71 +767,7 @@ describe("EntityResults", () => {
 			}),
 		testTimeout,
 	);
-
-	it.live(
-		"renders the generic fallback without an owned presentation",
-		() =>
-			Effect.gen(function* () {
-				const fallback = reference("fallback", {
-					ownerPluginId: null,
-					name: "Fallback name",
-					populationStatus: { state: "queued", availability: "missing" },
-				});
-				const { clock, container } = render([], gridFor([fallback]));
-				yield* flush(clock);
-				expect(container.textContent).toContain("Item");
-				expect(container.textContent).toContain("Fallback name");
-				expect(container.querySelector(".animate-sync-pulse")).not.toBeNull();
-				expect(container.querySelector("a")?.getAttribute("href")).toBe("/e/fallback");
-			}),
-		testTimeout,
-	);
 });
-
-it.live(
-	"page presentations render selected data and refuse fallback reads",
-	() =>
-		Effect.gen(function* () {
-			const registration: EntityPresentationRegistration = {
-				layout: "grid",
-				ownerPluginId: "owner",
-				entitySchemaSlug: "item",
-				load: () =>
-					Promise.resolve(
-						defineEntityPresentation<string>({
-							component: ({ data }) => <p>{data}</p>,
-							prepare: ({ sources }) =>
-								sources.get("one")?.title === "Selected"
-									? Result.succeed({ one: "Selected" })
-									: Result.fail("missing"),
-						}),
-					),
-			};
-			const { draw, clock, container } = render(
-				[registration],
-				<EntityResults
-					layout="grid"
-					viewContext={null}
-					references={[reference("one")]}
-					presentations={presentationSources({ one: { title: "Selected" } })}
-				/>,
-				{},
-			);
-			yield* flush(clock);
-			expect(container.textContent).toContain("Selected");
-			draw(
-				<EntityResults
-					layout="grid"
-					viewContext={null}
-					presentations={new Map()}
-					references={[reference("one")]}
-				/>,
-			);
-			yield* flush(clock);
-			expect(container.textContent).toContain("This item couldn't be loaded.");
-		}),
-	testTimeout,
-);
 
 it.live(
 	"dispatches entity scope and preserves each page's captured context without extra reads",

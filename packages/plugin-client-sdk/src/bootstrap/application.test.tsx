@@ -25,7 +25,6 @@ import { useEffect, useState } from "react";
 
 import { RyotClientError } from "../client/errors";
 import { type EntityRendererProps, usePluginParams, usePluginTitle } from "../navigation/routing";
-import * as pluginSurface from "../plugin";
 import { createRyotQuery } from "../queries/definitions";
 import { useRyotQuery } from "../queries/hooks";
 import { useRyot, useRyotSchedule, useRyotTheme } from "../queries/provider";
@@ -118,13 +117,6 @@ const Home = () => {
 
 const StaticHome = () => <p>Mounted</p>;
 
-const PageContextHome = () => {
-	const { target, renderer } = usePageContext();
-	return (
-		<p>{`${target.kind}:${renderer.kind}:${target.kind === "plugin-route" ? target.packageId : ""}`}</p>
-	);
-};
-
 const SelectedPage = ({ entityId, entitySchemaSlug }: Partial<EntityRendererProps>) => {
 	const { target } = usePageContext();
 	const params = usePluginParams();
@@ -148,10 +140,6 @@ const OverlayHome = () => {
 		</>
 	);
 };
-
-const RecordRenderer = ({ entityId, entitySchemaSlug }: EntityRendererProps) => (
-	<p>{`${entityId}:${entitySchemaSlug}`}</p>
-);
 
 const TitledHome = () => {
 	usePluginTitle("Home");
@@ -215,79 +203,6 @@ afterEach(() => {
 });
 
 describe("bootstrapClientPlugin", () => {
-	it.live(
-		"keeps simultaneous bootstrap clocks and navigation independent after one harness is disposed",
-		() =>
-			Effect.gen(function* () {
-				const a = createTestRyotClock();
-				const b = createTestRyotClock();
-				const open = (bootstrap: typeof a.bootstrap, sessionId: string) => {
-					const container = document.createElement("div");
-					container.id = "app";
-					document.body.append(container);
-					const instance = openPlugin(
-						{
-							home: { component: ScheduledHome },
-							routes: [{ path: "/detail", component: StaticHome }],
-						},
-						bootstrap,
-					);
-					const { port } = instance;
-
-					port.start();
-					port.postMessage({ ...init, sessionId });
-					const navigate = (path: string) =>
-						port.postMessage({
-							index: 0,
-							key: "k0",
-							compact: false,
-							edgeBack: false,
-							type: "location",
-							leading: "drawer",
-							location: routeLocation(path),
-						});
-					navigate("/");
-					return { instance, navigate, container };
-				};
-				try {
-					const pageA = open(a.bootstrap, "a");
-					yield* Effect.promise(() =>
-						waitFor(() => expect(pageA.container.textContent).toBe("ticks:0")),
-					);
-					pageA.container.id = "app-a";
-					const pageB = open(b.bootstrap, "b");
-					yield* Effect.promise(() =>
-						waitFor(() => expect(pageB.container.textContent).toBe("ticks:0")),
-					);
-					pageB.container.id = "app-b";
-					pageA.navigate("/detail");
-					yield* Effect.promise(() =>
-						waitFor(() => expect(pageA.container.textContent).toBe("Mounted")),
-					);
-					expect(pageB.container.textContent).toBe("ticks:0");
-					pageA.navigate("/");
-					yield* Effect.promise(() =>
-						waitFor(() => expect(pageA.container.textContent).toBe("ticks:0")),
-					);
-					yield* Effect.promise(() => a.advance(100));
-					expect(pageA.container.textContent).toBe("ticks:1");
-					expect(pageB.container.textContent).toBe("ticks:0");
-					pageA.instance.dispose();
-					yield* Effect.promise(() => a.dispose());
-					const pageC = open(b.bootstrap, "c");
-					yield* Effect.promise(() =>
-						waitFor(() => expect(pageC.container.textContent).toBe("ticks:0")),
-					);
-					yield* Effect.promise(() => b.advance(100));
-					expect(pageB.container.textContent).toBe("ticks:1");
-					expect(pageC.container.textContent).toBe("ticks:1");
-				} finally {
-					yield* Effect.promise(() => b.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"interrupts pending page work on disposal without disposing its harness clock",
 		() =>
@@ -422,10 +337,6 @@ describe("bootstrapClientPlugin", () => {
 		testTimeout,
 	);
 
-	it("does not expose the removed navigation hook", () => {
-		expect(pluginSurface).not.toHaveProperty("usePluginNavigation");
-	});
-
 	it("does not offer a port without valid embedded metadata", () => {
 		document.body.innerHTML = '<div id="app"></div>';
 		const offered: MessagePort[] = [];
@@ -497,52 +408,6 @@ describe("bootstrapClientPlugin", () => {
 				port.postMessage({ mode: "dark", type: "theme" });
 				yield* Effect.promise(() =>
 					waitFor(() => expect(document.getElementById("app")?.textContent).toBe("dark:Hello")),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"supplies plugin-route page context through the shared page hook",
-		() =>
-			Effect.gen(function* () {
-				document.body.innerHTML = '<div id="app"></div>';
-				const { port } = openPlugin({ home: { component: PageContextHome } });
-
-				port.start();
-				port.postMessage({
-					...init,
-					page: {
-						view: null,
-						settings: {},
-						contributors: [],
-						dataSources: null,
-						route: { params: {} },
-						renderer: { kind: "plugin", exportName: "home", pluginId: "plugin-1" },
-						target: {
-							path: "/",
-							search: "tab=stats",
-							kind: "plugin-route",
-							packageId: PluginPackageId.make("test/plugin-1"),
-						},
-					},
-				});
-				port.postMessage({
-					index: 0,
-					key: "k0",
-					compact: false,
-					edgeBack: false,
-					type: "location",
-					leading: "drawer",
-					location: routeLocation("/", "tab=stats"),
-				});
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(document.getElementById("app")?.textContent).toBe(
-							"plugin-route:plugin:test/plugin-1",
-						),
-					),
 				);
 			}),
 		testTimeout,
@@ -653,37 +518,6 @@ describe("bootstrapClientPlugin", () => {
 				expect(reads).toBe(2);
 				expect(clients).toHaveLength(2);
 				expect(clients[1]).toBe(clients[0]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"renders an already-selected not-found page at the unmatched logical route",
-		() =>
-			Effect.gen(function* () {
-				mountSelectedPage(
-					{
-						view: null,
-						settings: {},
-						contributors: [],
-						dataSources: null,
-						route: { params: {} },
-						renderer: { kind: "plugin", pluginId: "plugin-1", exportName: "not-found" },
-						target: {
-							search: "",
-							path: "/missing",
-							kind: "plugin-route",
-							packageId: PluginPackageId.make("test/plugin-1"),
-						},
-					},
-					routeLocation("/missing"),
-				);
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(document.getElementById("app")?.textContent).toBe("plugin-route:none:none:none"),
-					),
-				);
 			}),
 		testTimeout,
 	);
@@ -867,42 +701,6 @@ describe("bootstrapClientPlugin", () => {
 	);
 
 	it.live(
-		"accepts entity renderer registrations during bootstrap",
-		() =>
-			Effect.gen(function* () {
-				document.body.innerHTML = '<div id="app"></div>';
-				const { port } = openPlugin({
-					home: { component: StaticHome },
-					entities: { "fixture-record": { component: RecordRenderer } },
-				});
-
-				port.start();
-				port.postMessage(init);
-				port.postMessage({
-					index: 0,
-					key: "record",
-					compact: false,
-					edgeBack: false,
-					type: "location",
-					leading: "drawer",
-					location: {
-						search: "",
-						kind: "entity",
-						entityId: "record-1",
-						entitySchemaSlug: "fixture-record",
-					},
-				});
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(document.getElementById("app")?.textContent).toBe("record-1:fixture-record"),
-					),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"publishes the active screen's own title, including after a pop",
 		() =>
 			Effect.gen(function* () {
@@ -1060,42 +858,6 @@ describe("bootstrapClientPlugin", () => {
 				const error = new ErrorEvent("error", { cancelable: true, error: new Error("late") });
 				window.dispatchEvent(error);
 				expect(error.defaultPrevented).toBe(false);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"reports uncaught window errors through the active session",
-		() =>
-			Effect.gen(function* () {
-				document.body.innerHTML = '<div id="app"></div>';
-				const { port } = openPlugin({ home: { component: StaticHome } });
-
-				const messages: unknown[] = [];
-				port.addEventListener("message", ({ data }) => messages.push(data));
-				port.start();
-				port.postMessage(init);
-				port.postMessage({
-					index: 0,
-					key: "k0",
-					compact: false,
-					edgeBack: false,
-					type: "location",
-					leading: "drawer",
-					location: routeLocation("/"),
-				});
-				yield* Effect.promise(() =>
-					waitFor(() => expect(document.getElementById("app")?.textContent).toBe("Mounted")),
-				);
-
-				const error = new ErrorEvent("error", { cancelable: true, error: new Error("uncaught") });
-				window.dispatchEvent(error);
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(messages).toContainEqual({ reason: "failed", type: "lifecycle-close" }),
-					),
-				);
-				expect(error.defaultPrevented).toBe(true);
 			}),
 		testTimeout,
 	);

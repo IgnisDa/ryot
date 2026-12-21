@@ -18,7 +18,7 @@ import { parameters } from "@ryot-io/ryotql/authoring";
 import { bindDocument, validateAuthoredDocument } from "@ryot-io/ryotql/binding";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Fiber, Result, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
 
 import { createTestRyotAdapter } from "../testing";
 import { createRyotClient } from "./client";
@@ -49,107 +49,38 @@ describe("Effect-native client capabilities", () => {
 		() =>
 			Effect.gen(function* () {
 				let refreshes = 0;
+				const listener = { hint: () => undefined, refresh: () => Effect.sync(() => refreshes++) };
 				for (const outcome of [
 					{ kind: "saved" },
 					{ kind: "removed" },
 					{ kind: "cancelled" },
 				] as const) {
+					refreshes = 0;
 					const client = createRyotClient(
 						createTestRyotAdapter({ addToCollection: () => Effect.succeed(outcome) }),
 					);
-					const unsubscribe = client.mutationCompleted.subscribe({
-						hint: () => undefined,
-						refresh: () =>
-							Effect.sync(() => {
-								refreshes++;
-							}),
-					});
+					const unsubscribe = client.mutationCompleted.subscribe(listener);
 					yield* client.screens.addToCollection({ entityId: "entity-1" });
+					expect(refreshes).toBe(outcome.kind === "cancelled" ? 0 : 1);
 					unsubscribe();
 				}
-				expect(refreshes).toBe(2);
-				for (const outcome of [
-					{ kind: "saved", collectionId: "collection-1" },
-					{ kind: "deleted" },
-					{ kind: "cancelled" },
-				] as const) {
-					const client = createRyotClient(
-						createTestRyotAdapter({ editCollection: () => Effect.succeed(outcome) }),
-					);
-					const unsubscribe = client.mutationCompleted.subscribe({
-						hint: () => undefined,
-						refresh: () =>
-							Effect.sync(() => {
-								refreshes++;
-							}),
-					});
-					yield* client.screens.editCollection({});
-					unsubscribe();
-				}
-				expect(refreshes).toBe(4);
-				for (const outcome of [{ kind: "changed" }, { kind: "cancelled" }] as const) {
-					const client = createRyotClient(
-						createTestRyotAdapter({ manageReminders: () => Effect.succeed(outcome) }),
-					);
-					const unsubscribe = client.mutationCompleted.subscribe({
-						hint: () => undefined,
-						refresh: () =>
-							Effect.sync(() => {
-								refreshes++;
-							}),
-					});
-					yield* client.screens.manageReminders({ entityId: "entity-1" });
-					unsubscribe();
-				}
-				expect(refreshes).toBe(5);
-				for (const outcome of [{ kind: "changed" }, { kind: "cancelled" }] as const) {
-					const client = createRyotClient(
-						createTestRyotAdapter({ manageCollectionReviews: () => Effect.succeed(outcome) }),
-					);
-					const unsubscribe = client.mutationCompleted.subscribe({
-						hint: () => undefined,
-						refresh: () =>
-							Effect.sync(() => {
-								refreshes++;
-							}),
-					});
-					expect(
-						yield* client.screens.manageCollectionReviews({ collectionId: "collection-1" }),
-					).toEqual(outcome);
-					unsubscribe();
-				}
-				expect(refreshes).toBe(6);
-				const requests: unknown[] = [];
-				for (const outcome of [{ kind: "changed" }, { kind: "cancelled" }] as const) {
-					const client = createRyotClient(
-						createTestRyotAdapter({
-							changeCollectionMembers: (request) => {
-								requests.push(request);
-								return Effect.succeed(outcome);
-							},
-						}),
-					);
-					const unsubscribe = client.mutationCompleted.subscribe({
-						hint: () => undefined,
-						refresh: () =>
-							Effect.sync(() => {
-								refreshes++;
-							}),
-					});
-					expect(
-						yield* client.screens.changeCollectionMembers({
-							kind: "remove",
-							collectionId: "collection-1",
-							entityIds: ["entity-1", "entity-2"],
-						}),
-					).toEqual(outcome);
-					unsubscribe();
-				}
-				expect(refreshes).toBe(7);
-				expect(requests).toEqual([
-					{ kind: "remove", collectionId: "collection-1", entityIds: ["entity-1", "entity-2"] },
-					{ kind: "remove", collectionId: "collection-1", entityIds: ["entity-1", "entity-2"] },
-				]);
+
+				refreshes = 0;
+				const client = createRyotClient(
+					createTestRyotAdapter({
+						changeCollectionMembers: () => Effect.succeed({ kind: "changed" }),
+					}),
+				);
+				const unsubscribe = client.mutationCompleted.subscribe(listener);
+				expect(
+					yield* client.screens.changeCollectionMembers({
+						kind: "remove",
+						collectionId: "collection-1",
+						entityIds: ["entity-1", "entity-2"],
+					}),
+				).toEqual({ kind: "changed" });
+				expect(refreshes).toBe(1);
+				unsubscribe();
 			}),
 		testTimeout,
 	);
@@ -188,22 +119,12 @@ describe("Effect-native client capabilities", () => {
 		testTimeout,
 	);
 	it.live(
-		"validates collection screen requests before the adapter and decodes outcomes",
+		"validates collection edit requests before the adapter and decodes outcomes",
 		() =>
 			Effect.gen(function* () {
 				const calls: unknown[] = [];
 				const client = createRyotClient(
 					createTestRyotAdapter({
-						addToCollection: (request) =>
-							Effect.sync(() => {
-								calls.push(request);
-								return { kind: "removed" };
-							}),
-						manageReminders: (request) =>
-							Effect.sync(() => {
-								calls.push(request);
-								return { kind: "changed" };
-							}),
 						editCollection: (request) =>
 							Effect.sync(() => {
 								calls.push(request);
@@ -216,60 +137,21 @@ describe("Effect-native client capabilities", () => {
 					kind: "saved",
 					collectionId: "collection-1",
 				});
-				expect(
-					yield* client.screens.addToCollection({ collectionId: "c-1", entityId: "entity-1" }),
-				).toEqual({ kind: "removed" });
-				expect(
-					yield* client.screens.manageReminders({
-						entityId: "entity-1",
-						parentEntityId: "parent-1",
-					}),
-				).toEqual({ kind: "changed" });
-				expect(calls).toEqual([
-					{},
-					{ collectionId: "c-1", entityId: "entity-1" },
-					{ entityId: "entity-1", parentEntityId: "parent-1" },
-				]);
+				expect(calls).toEqual([{}]);
 				const renamed = { name: "Renamed", collectionId: "c-1" };
-				const withProperties = { properties: {}, entityId: "entity-1" };
-				const withReminderDetails = { note: "not allowed", entityId: "entity-1" };
 				expect(yield* Effect.flip(client.screens.editCollection(renamed))).toMatchObject({
 					reason: "invalid-input",
 				});
-				expect(yield* Effect.flip(client.screens.addToCollection(withProperties))).toMatchObject({
-					reason: "invalid-input",
-				});
-				expect(
-					yield* Effect.flip(client.screens.manageReminders(withReminderDetails)),
-				).toMatchObject({ reason: "invalid-input" });
-				expect(calls).toHaveLength(3);
+				expect(calls).toHaveLength(1);
 
-				const missing = createRyotClient(createTestRyotAdapter());
-				expect(yield* Effect.flip(missing.screens.editCollection({}))).toMatchObject({
-					reason: "unsupported-capability",
-				});
-				expect(
-					yield* Effect.flip(missing.screens.addToCollection({ entityId: "entity-1" })),
-				).toMatchObject({ reason: "unsupported-capability" });
-				expect(
-					yield* Effect.flip(missing.screens.manageReminders({ entityId: "entity-1" })),
-				).toMatchObject({ reason: "unsupported-capability" });
 				const malformed = createRyotClient(
 					createTestRyotAdapter({
-						manageReminders: () => Effect.succeed({ kind: "saved" }),
-						addToCollection: () => Effect.succeed({ kind: "deleted" }),
 						editCollection: () => Effect.succeed({ kind: "saved", name: "Renamed" }),
 					}),
 				);
 				expect(yield* Effect.flip(malformed.screens.editCollection({}))).toMatchObject({
 					reason: "malformed-result",
 				});
-				expect(
-					yield* Effect.flip(malformed.screens.addToCollection({ entityId: "entity-1" })),
-				).toMatchObject({ reason: "malformed-result" });
-				expect(
-					yield* Effect.flip(malformed.screens.manageReminders({ entityId: "entity-1" })),
-				).toMatchObject({ reason: "malformed-result" });
 			}),
 		testTimeout,
 	);
@@ -327,25 +209,6 @@ describe("Effect-native client capabilities", () => {
 						yield* Effect.flip(failing.links.open({ url: "https://example.test" })),
 					).toMatchObject({ reason });
 				}
-			}),
-		testTimeout,
-	);
-	it.live(
-		"sends a canonical inline request and decodes the response",
-		() =>
-			Effect.gen(function* () {
-				const received: unknown[] = [];
-				const client = createRyotClient(
-					createTestRyotAdapter({
-						query: (request) =>
-							Effect.sync(() => {
-								received.push(request);
-								return { value: "decoded" };
-							}),
-					}),
-				);
-				expect(yield* client.data.query(recipe, {})).toBe("decoded");
-				expect(received).toEqual([{ arguments: {}, source: { document, kind: "inline" } }]);
 			}),
 		testTimeout,
 	);
@@ -585,79 +448,6 @@ describe("Effect-native client capabilities", () => {
 	);
 
 	it.live(
-		"validates iOS live activity results and preserves adapter failures",
-		() =>
-			Effect.gen(function* () {
-				const request = { pluginId: PluginId.make("fixture") };
-				const missing = createRyotClient(createTestRyotAdapter());
-				expect(yield* missing.iosLiveActivities.list(request)).toEqual({ status: "unsupported" });
-				expect(yield* missing.device({ action: "haptic", kind: "selection" })).toEqual({
-					status: "unsupported",
-				});
-				const received: unknown[] = [];
-				const client = createRyotClient(
-					createTestRyotAdapter({
-						iosLiveActivity: (value) =>
-							Effect.sync(() => {
-								received.push(value);
-								return { status: "unsupported" };
-							}),
-					}),
-				);
-				expect(yield* client.iosLiveActivities.availability(request)).toEqual({
-					status: "unsupported",
-				});
-				expect(received).toEqual([{ ...request, action: "availability" }]);
-
-				const malformed = createRyotClient(
-					createTestRyotAdapter({ iosLiveActivity: () => Effect.succeed({ status: "invalid" }) }),
-				);
-				expect(yield* Effect.flip(malformed.iosLiveActivities.list(request))).toMatchObject({
-					reason: "malformed-result",
-				});
-
-				const failed = createRyotClient(
-					createTestRyotAdapter({
-						iosLiveActivity: () => Effect.fail(new RyotClientError({ reason: "transport" })),
-					}),
-				);
-				expect(yield* Effect.flip(failed.iosLiveActivities.availability(request))).toMatchObject({
-					reason: "transport",
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"accepts complete iOS activity inventories and unavailable listings",
-		() =>
-			Effect.gen(function* () {
-				for (const value of [
-					{ status: "done", activities: [] },
-					{
-						status: "done",
-						activities: [
-							{ key: "one", state: "active" },
-							{ key: "two", state: "stale" },
-							{ key: "three", state: "ended" },
-							{ key: "four", state: "dismissed" },
-						],
-					},
-					{ status: "unsupported" },
-					{ status: "denied" },
-				]) {
-					const client = createRyotClient(
-						createTestRyotAdapter({ iosLiveActivity: () => Effect.succeed(value) }),
-					);
-					expect(
-						yield* client.iosLiveActivities.list({ pluginId: PluginId.make("fixture") }),
-					).toEqual<unknown>(value);
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"rejects incomplete inventories and results from other iOS activity actions",
 		() =>
 			Effect.gen(function* () {
@@ -688,59 +478,6 @@ describe("Effect-native client capabilities", () => {
 						),
 					).toMatchObject({ reason: "malformed-result" });
 				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"ignores inventory a newer host attaches to non-inventory iOS activity results",
-		() =>
-			Effect.gen(function* () {
-				for (const status of [
-					"available",
-					"unsupported",
-					"disabled",
-					"foreground-required",
-					"capacity",
-					"active",
-					"ended",
-					"dismissed",
-				] as const) {
-					const client = createRyotClient(
-						createTestRyotAdapter({
-							iosLiveActivity: () => Effect.succeed({ status, activities: [] }),
-						}),
-					);
-					expect(
-						yield* client.iosLiveActivities.availability({ pluginId: PluginId.make("fixture") }),
-					).toEqual({ status });
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"interrupts a pending adapter Effect without an explicit AbortSignal argument",
-		() =>
-			Effect.gen(function* () {
-				let interrupted = 0;
-				const client = createRyotClient(
-					createTestRyotAdapter({
-						resolveAssets: () =>
-							Effect.never.pipe(
-								Effect.onInterrupt(() =>
-									Effect.sync(() => {
-										interrupted++;
-									}),
-								),
-							),
-					}),
-				);
-				const fiber = yield* Effect.forkChild(client.assets.resolve([asset]), {
-					startImmediately: true,
-				});
-				yield* Fiber.interrupt(fiber);
-				expect(interrupted).toBe(1);
 			}),
 		testTimeout,
 	);

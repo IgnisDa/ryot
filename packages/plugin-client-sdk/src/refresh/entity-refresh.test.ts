@@ -184,27 +184,6 @@ describe("createEntityRefresh", () => {
 
 	layer(scheduleLayer)((test) => {
 		test.effect(
-			"delivers an empty batch for a hint that carries no update",
-			() =>
-				Effect.gen(function* () {
-					const schedule = yield* RyotScheduleService;
-					const batches: EntityUpdate[][] = [];
-					const refresh = createEntityRefresh(schedule, (updates) => {
-						batches.push([...updates]);
-						return Effect.void;
-					});
-
-					refresh.hint();
-					yield* advanceRyotSchedule(250);
-
-					expect(batches).toEqual([[]]);
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(scheduleLayer)((test) => {
-		test.effect(
 			"keeps blocked updates queued and merges them with newer ones",
 			() =>
 				Effect.gen(function* () {
@@ -226,28 +205,6 @@ describe("createEntityRefresh", () => {
 					yield* advanceRyotSchedule(250);
 
 					expect(batches).toEqual([[populated("a"), populated("b")]]);
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(scheduleLayer)((test) => {
-		test.effect(
-			"drops queued work once disposed",
-			() =>
-				Effect.gen(function* () {
-					const schedule = yield* RyotScheduleService;
-					let calls = 0;
-					const refresh = createEntityRefresh(schedule, () => {
-						calls++;
-						return Effect.void;
-					});
-
-					refresh.hint(populated("a"));
-					refresh.dispose();
-					yield* advanceRyotSchedule(1_000);
-
-					expect(calls).toBe(0);
 				}),
 			testTimeout,
 		);

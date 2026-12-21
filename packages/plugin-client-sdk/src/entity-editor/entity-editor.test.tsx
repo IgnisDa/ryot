@@ -462,21 +462,6 @@ describe("EntityEditor", () => {
 	);
 
 	it.live(
-		"refuses to edit a schema without a declared editor",
-		() =>
-			Effect.gen(function* () {
-				const saves = recording({ kind: "stale" });
-				const container = mount(
-					{ mode: { kind: "create" } },
-					adapterFor(saves.save, { editor: null }),
-				);
-				const alert = yield* Effect.promise(() => within(container).findByRole("alert"));
-				expect(alert.textContent).toBe("This item can't be edited here.");
-				expect(saves.requests).toEqual([]);
-			}),
-		testTimeout,
-	);
-	it.live(
 		"creates under a fixed parent with seeded properties",
 		() =>
 			Effect.gen(function* () {

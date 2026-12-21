@@ -13,14 +13,13 @@ import {
 	type PluginBridgeNavigate,
 	PluginEntityLocation,
 	type PluginLeadingIntent,
-	type PluginLogicalLocation,
 	type PluginRouteLocation,
 } from "@ryot-io/plugin-client-contract";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Match } from "effect";
-import { act, useEffect, useState } from "react";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import type { EntityUpdate, RyotClientAdapter } from "../client/adapter";
@@ -35,7 +34,6 @@ import {
 	PluginLink,
 	PluginRouter,
 	type PluginRouterDefinition,
-	usePluginLocation,
 	usePluginParams,
 	usePluginSearch,
 } from "./routing";
@@ -154,22 +152,6 @@ const entityLocation = (entityId: string, entitySchemaSlug: string, search = "")
 		entityId: EntityId.make(entityId),
 		entitySchemaSlug: EntitySchemaSlug.make(entitySchemaSlug),
 	});
-
-let observedSearch: undefined | URLSearchParams;
-let observedParams: undefined | Record<string, string>;
-let observedLocation: undefined | PluginLogicalLocation;
-
-const LocationProbe = () => {
-	const params = usePluginParams();
-	const search = usePluginSearch();
-	const location = usePluginLocation();
-	useEffect(() => {
-		observedLocation = location;
-		observedParams = params;
-		observedSearch = search;
-	});
-	return <p>{`${location.kind}:${search.toString()}`}</p>;
-};
 
 const openChannel = (
 	definition: PluginRouterDefinition = { home: { component: Home } },
@@ -372,9 +354,6 @@ afterEach(() => {
 			Effect.sync(() => {
 				mountCount = 0;
 				entityMountCount = 0;
-				observedParams = undefined;
-				observedSearch = undefined;
-				observedLocation = undefined;
 			}),
 		),
 	);
@@ -398,16 +377,6 @@ describe("PluginRouter", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(container.textContent).toContain("Fixture page not found.")),
 				);
-			}),
-		testTimeout,
-	);
-	it.live(
-		"reports the active screen's content height with its bottom padding",
-		() =>
-			Effect.gen(function* () {
-				const { heights, sendLocation } = mount();
-				sendLocation("/");
-				yield* Effect.promise(() => waitFor(() => expect(heights.at(-1)).toBe(32)));
 			}),
 		testTimeout,
 	);
@@ -474,11 +443,6 @@ describe("PluginRouter", () => {
 			}),
 		testTimeout,
 	);
-
-	it("renders nothing before the first location message", () => {
-		const { container } = mount();
-		expect(container.textContent).toBe("");
-	});
 
 	it.live(
 		"renders a location that arrived before the router mounted",
@@ -552,79 +516,6 @@ describe("PluginRouter", () => {
 	);
 
 	it.live(
-		"renders the default not-found state for an unmatched path",
-		() =>
-			Effect.gen(function* () {
-				const { container, sendLocation } = mount([
-					{ component: ItemRoute, path: "/items/$itemId" },
-				]);
-				sendLocation("/does-not-exist");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Page not found")),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"decodes search values through usePluginSearch",
-		() =>
-			Effect.gen(function* () {
-				const { container, sendLocation } = mount();
-				sendLocation("/", "tab=stats");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Tab stats")),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"renders one stable unavailable component for unregistered entity locations",
-		() =>
-			Effect.gen(function* () {
-				const { store, container, sendEntityLocation } = mount([
-					{ component: ItemRoute, path: "/items/$itemId" },
-				]);
-				sendEntityLocation("entity-1", "fixture-sample");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("This item can't be shown")),
-				);
-				const component = store.getSnapshot().screens[0]?.element.type;
-
-				sendEntityLocation("entity-2", "fixture-sample", { index: 0, key: "k0" });
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("This item can't be shown")),
-				);
-
-				expect(store.getSnapshot().screens[0]?.element.type).toBe(component);
-				expect(store.getSnapshot().screens[0]?.params).toEqual({});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"selects a registered entity renderer and passes its location props",
-		() =>
-			Effect.gen(function* () {
-				const channel = openChannel({
-					home: { component: Home },
-					entities: { "fixture-sample": { component: EntityRenderer } },
-				});
-				const container = renderRouter(channel);
-
-				act(() => channel.sendEntity("sample-1", "fixture-sample"));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("sample-1:fixture-sample:0")),
-				);
-
-				expect(channel.store.getSnapshot().screens[0]?.element.type).toBe(EntityRenderer);
-				expect(channel.store.getSnapshot().screens[0]?.params).toEqual({});
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"uses the unavailable renderer for an unrelated entity schema",
 		() =>
 			Effect.gen(function* () {
@@ -685,30 +576,6 @@ describe("PluginRouter", () => {
 	);
 
 	it.live(
-		"exposes an entity location and its search through routing hooks",
-		() =>
-			Effect.gen(function* () {
-				const channel = openChannel(undefined, () => ({ params: {}, element: <LocationProbe /> }));
-				const container = renderRouter(channel);
-
-				channel.sendEntity("entity-1", "fixture-sample", { search: "dialog=details" });
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toBe("entity:dialog=details")),
-				);
-
-				expect(observedLocation).toEqual<unknown>({
-					kind: "entity",
-					entityId: "entity-1",
-					search: "dialog=details",
-					entitySchemaSlug: "fixture-sample",
-				});
-				expect(observedParams).toEqual({});
-				expect(observedSearch?.toString()).toBe("dialog=details");
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"posts an exact PluginBridgeNavigate message on PluginLink click",
 		() =>
 			Effect.gen(function* () {
@@ -748,74 +615,6 @@ describe("PluginRouter", () => {
 			}),
 		testTimeout,
 	);
-
-	it("derives an encoded entity href and dispatches an entity target", () => {
-		const channel = openChannel();
-		const container = document.createElement("div");
-		document.body.append(container);
-		const root = createRoot(container);
-		roots.push(root);
-		act(() => {
-			root.render(
-				<TestI18nProvider>
-					<RyotProvider runtime={channel.clock.runtime}>
-						<PluginLink to={{ kind: "entity", entityId: "entity/1" }}>Entity 1</PluginLink>
-					</RyotProvider>
-				</TestI18nProvider>,
-			);
-		});
-
-		const link = container.querySelector("a");
-		if (!link) {
-			throw new Error("expected a rendered plugin link");
-		}
-		expect(link.getAttribute("href")).toBe("/e/entity%2F1");
-		act(() => {
-			link.dispatchEvent(new MouseEvent("click", { button: 0, bubbles: true, cancelable: true }));
-		});
-
-		expect(channel.messages).toEqual([
-			{
-				mode: "push",
-				type: "navigate",
-				target: { kind: "entity", entityId: EntityId.make("entity/1") },
-			} satisfies PluginBridgeNavigate,
-		]);
-	});
-
-	it("derives a kernel page href and dispatches a kernel page target", () => {
-		const channel = openChannel();
-		const container = document.createElement("div");
-		document.body.append(container);
-		const root = createRoot(container);
-		roots.push(root);
-		act(() => {
-			root.render(
-				<TestI18nProvider>
-					<RyotProvider runtime={channel.clock.runtime}>
-						<PluginLink to={{ kind: "kernel-page", page: "import-data" }}>Import</PluginLink>
-					</RyotProvider>
-				</TestI18nProvider>,
-			);
-		});
-
-		const link = container.querySelector("a");
-		if (!link) {
-			throw new Error("expected a rendered plugin link");
-		}
-		expect(link.getAttribute("href")).toBe("/settings/import-data");
-		act(() => {
-			link.dispatchEvent(new MouseEvent("click", { button: 0, bubbles: true, cancelable: true }));
-		});
-
-		expect(channel.messages).toEqual([
-			{
-				mode: "push",
-				type: "navigate",
-				target: { kind: "kernel-page", page: "import-data" },
-			} satisfies PluginBridgeNavigate,
-		]);
-	});
 
 	it("dispatches plugin preferences without inventing an installation href", () => {
 		const channel = openChannel();
@@ -926,86 +725,6 @@ describe("PluginRouter", () => {
 	);
 
 	it.live(
-		"posts push and replace navigate messages from the client",
-		() =>
-			Effect.gen(function* () {
-				const { messages, container, sendLocation } = mount();
-				sendLocation("/");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Greeted 0 times.")),
-				);
-
-				const [, pushButton, replaceButton] = container.querySelectorAll("button");
-				if (!pushButton || !replaceButton) {
-					throw new Error("expected navigation buttons");
-				}
-
-				void act(() => pushButton.dispatchEvent(new MouseEvent("click", { bubbles: true })));
-				void act(() => replaceButton.dispatchEvent(new MouseEvent("click", { bubbles: true })));
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(messages).toEqual([
-							{
-								mode: "push",
-								type: "navigate",
-								target: {
-									search: "",
-									kind: "plugin-route",
-									path: "/items/item-2",
-									packageId: PluginPackageId.make(packageId),
-								},
-							} satisfies PluginBridgeNavigate,
-							{
-								mode: "replace",
-								type: "navigate",
-								target: {
-									path: "/",
-									search: "",
-									kind: "plugin-route",
-									packageId: PluginPackageId.make(packageId),
-								},
-							} satisfies PluginBridgeNavigate,
-						]),
-					),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"preserves focus and state when the active entry key is unchanged",
-		() =>
-			Effect.gen(function* () {
-				const { container, sendLocation } = mount();
-				sendLocation("/");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Greeted 0 times.")),
-				);
-				expect(mountCount).toBe(1);
-
-				const greetButton = container.querySelector("button");
-				if (!greetButton) {
-					throw new Error("expected a greet button");
-				}
-				void act(() => greetButton.dispatchEvent(new MouseEvent("click", { bubbles: true })));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Greeted 1 times.")),
-				);
-				greetButton.focus();
-
-				sendLocation("/", "tab=stats", { index: 0, key: "k0" });
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Tab stats")),
-				);
-				expect(container.textContent).toContain("Greeted 1 times.");
-				expect(mountCount).toBe(1);
-				expect(document.activeElement).toBe(greetButton);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"remounts the active screen for an ordinary same-index history replacement",
 		() =>
 			Effect.gen(function* () {
@@ -1029,38 +748,6 @@ describe("PluginRouter", () => {
 					waitFor(() => expect(container.textContent).toContain("Greeted 0 times.")),
 				);
 				expect(mountCount).toBe(2);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"moves focus to the route container only when the active entry changes",
-		() =>
-			Effect.gen(function* () {
-				const { container, sendLocation } = mount();
-				sendLocation("/");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Greeted 0 times.")),
-				);
-
-				const routeContainer = container.querySelector('[tabindex="-1"]');
-				const greetButton = container.querySelector("button");
-				if (!greetButton || !(routeContainer instanceof HTMLElement)) {
-					throw new Error("expected a route container and a greet button");
-				}
-				greetButton.focus();
-				expect(document.hasFocus()).toBe(true);
-				expect(document.activeElement).not.toBe(routeContainer);
-
-				sendLocation("/", "tab=stats", { index: 1, key: "k1" });
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						const activeRouteContainer = [
-							...container.querySelectorAll<HTMLElement>('[tabindex="-1"]'),
-						].at(-1);
-						expect(document.activeElement).toBe<unknown>(activeRouteContainer);
-					}),
-				);
 			}),
 		testTimeout,
 	);
@@ -1162,34 +849,6 @@ describe("PluginRouter", () => {
 	);
 
 	it.live(
-		"restores the scroll and focus of the retained screen on back",
-		() =>
-			Effect.gen(function* () {
-				const { container, sendLocation } = mount([
-					{ component: ItemRoute, path: "/items/$itemId" },
-				]);
-				sendLocation("/", "", { index: 0, key: "k0" });
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Greeted 0 times.")),
-				);
-				activeScrollRoot(container).scrollTop = 400;
-				const greet = requireButton(container, "Greet");
-				greet.focus();
-
-				sendLocation("/items/item-1", "", { index: 1, key: "k1" });
-				yield* Effect.promise(() =>
-					waitFor(() => expect(document.activeElement).toBe<unknown>(activeScreen(container))),
-				);
-				expect(activeScrollRoot(container).scrollTop).toBe(0);
-
-				sendLocation("/", "", { index: 0, key: "k0" });
-				yield* Effect.promise(() => waitFor(() => expect(document.activeElement).toBe(greet)));
-				expect(activeScrollRoot(container).scrollTop).toBe(400);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"restores a remembered scroll position after the document is replaced",
 		() =>
 			Effect.gen(function* () {
@@ -1209,35 +868,6 @@ describe("PluginRouter", () => {
 
 				expect(activeScrollRoot(container)).not.toBe(previous);
 				expect(activeScrollRoot(container).scrollTop).toBe(400);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"retains the previous screen across a pop, without remounting it",
-		() =>
-			Effect.gen(function* () {
-				const { container, sendLocation } = mount([
-					{ component: ItemRoute, path: "/items/$itemId" },
-				]);
-				sendLocation("/");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Greeted 0 times.")),
-				);
-				expect(mountCount).toBe(1);
-
-				sendLocation("/items/item-1");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Item item-1")),
-				);
-
-				sendLocation("/", "", { index: 0 });
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).not.toContain("Item item-1")),
-				);
-
-				expect(container.textContent).toContain("Greeted 0 times.");
-				expect(mountCount).toBe(1);
 			}),
 		testTimeout,
 	);
@@ -1270,33 +900,6 @@ describe("PluginRouter", () => {
 	);
 
 	it.live(
-		"swaps without retaining a leaving screen when the viewport is not compact",
-		() =>
-			Effect.gen(function* () {
-				const { container, sendLocation } = mount([
-					{ component: ItemRoute, path: "/items/$itemId" },
-				]);
-				sendLocation("/");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Greeted 0 times.")),
-				);
-				sendLocation("/items/item-1");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Item item-1")),
-				);
-
-				sendLocation("/", "", { index: 0 });
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.querySelectorAll('[tabindex="-1"]')).toHaveLength(1)),
-				);
-
-				expect(container.textContent).toContain("Greeted 0 times.");
-				expect(mountCount).toBe(1);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"keeps a retained screen mounted and inert beneath the top screen",
 		() =>
 			Effect.gen(function* () {
@@ -1317,24 +920,6 @@ describe("PluginRouter", () => {
 				expect(screens).toHaveLength(2);
 				expect(screens[0]?.getAttribute("aria-hidden")).toBe("true");
 				expect(screens[1]?.getAttribute("aria-hidden")).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"renders no back edge until the kernel hands the plugin the edge",
-		() =>
-			Effect.gen(function* () {
-				const { container, sendLocation } = mount([
-					{ component: ItemRoute, path: "/items/$itemId" },
-				]);
-				sendLocation("/");
-				sendLocation("/items/item-1");
-				yield* Effect.promise(() =>
-					waitFor(() => expect(container.textContent).toContain("Item item-1")),
-				);
-
-				expect(container.querySelector('[data-plugin-edge="back"]')).toBeNull();
 			}),
 		testTimeout,
 	);

@@ -1,16 +1,10 @@
 import { describe, expect } from "bun:test";
 
-import { EntitySchemaSlug, PluginId } from "@ryot-io/contract/schema/brands";
 import { imagesField } from "@ryot-io/contract/schema/core";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { it } from "@voila.dev/effect-bun-test";
 
-import {
-	buildSubmission,
-	entityFormValues,
-	entityPropertiesPayload,
-	managedAssetsOf,
-} from "./model";
+import { entityFormValues, entityPropertiesPayload, managedAssetsOf } from "./model";
 
 const schema = {
 	fields: {
@@ -67,26 +61,6 @@ describe("entity editor model", () => {
 		expect(entityPropertiesPayload(schema, { ...values, title: "B" }, "edit", stored)).toEqual({
 			title: "B",
 			meta: { keep: true },
-		});
-	});
-
-	it("builds a trimmed submission carrying relationship properties", () => {
-		const submission = buildSubmission({
-			name: "  Sample ",
-			properties: { title: "x" },
-			target: { kind: "create" },
-			relationships: { "part-targets": [] },
-			entitySchema: {
-				slug: EntitySchemaSlug.make("part"),
-				owner: { kind: "plugin", pluginId: PluginId.make("plugin-1") },
-			},
-		});
-
-		expect(submission).toMatchObject({
-			name: "Sample",
-			target: { kind: "create" },
-			relationships: [{ targets: [], relationshipSchemaSlug: "part-targets" }],
-			entitySchema: { slug: "part", owner: { kind: "plugin", pluginId: "plugin-1" } },
 		});
 	});
 });

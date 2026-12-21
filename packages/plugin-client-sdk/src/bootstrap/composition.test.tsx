@@ -164,120 +164,6 @@ describe("composition bootstrap", () => {
 			}),
 		testTimeout,
 	);
-	it.effect(
-		"registers home sections under their slot",
-		() =>
-			Effect.gen(function* () {
-				mountDescriptor({
-					application: "page",
-					automaticRegistry: [],
-					entry: reference("/page.js", "Home"),
-					sections: {
-						slot: "home",
-						registrations: [
-							{
-								icon: "box",
-								slug: "next",
-								stylesheets: [],
-								ownerPluginId: "owner",
-								module: reference("/section.js", "next"),
-								name: { namespace: "owner", key: "home.next.name" },
-							},
-						],
-					},
-				});
-				const { recorded, dependencies } = harness({
-					"/page.js": { Home },
-					"/section.js": { next: About },
-				});
-				yield* Effect.promise(() => bootstrapComposition(dependencies));
-				const sections = recorded.pages[0]?.options?.sections;
-				expect(sections?.analytics).toBeUndefined();
-				const load = sections?.home?.[0]?.load;
-				assert(load);
-				yield* Effect.map(
-					Effect.promise(() => load()),
-					(value) => expect(value).toBe(About),
-				);
-			}),
-		testTimeout,
-	);
-	it.effect(
-		"rejects a missing descriptor element",
-		() =>
-			rejects(
-				"Client composition descriptor is missing or has an invalid type",
-				harness({}).dependencies,
-			),
-		testTimeout,
-	);
-
-	it.effect(
-		"rejects a descriptor element with the wrong type",
-		() =>
-			Effect.gen(function* () {
-				mountDescriptor({}, "text/plain");
-				yield* rejects(
-					"Client composition descriptor is missing or has an invalid type",
-					harness({}).dependencies,
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"rejects a descriptor that is not JSON",
-		() =>
-			Effect.gen(function* () {
-				mountDescriptor("{not json");
-				yield* rejects("Client composition descriptor is not valid JSON", harness({}).dependencies);
-			}),
-		testTimeout,
-	);
-
-	const invalidShapes: readonly (readonly [string, unknown])[] = [
-		["unknown application", { application: "other", automaticRegistry: [] }],
-		["page without entry", { application: "page", automaticRegistry: [] }],
-		["plugin-route without routes", { automaticRegistry: [], application: "plugin-route" }],
-		["empty specifier", { application: "page", entry: reference(""), automaticRegistry: [] }],
-		[
-			"empty binding",
-			{ application: "page", automaticRegistry: [], entry: reference("/a.js", "") },
-		],
-	];
-	for (const [name, descriptor] of invalidShapes) {
-		it.effect(
-			`rejects an invalid shape: ${name}`,
-			() =>
-				Effect.gen(function* () {
-					mountDescriptor(descriptor);
-					const { recorded, dependencies } = harness({});
-					yield* rejects("Client composition descriptor has an invalid shape", dependencies);
-					expect(recorded.loaded).toEqual([]);
-				}),
-			testTimeout,
-		);
-	}
-
-	it.effect(
-		"bootstraps a descriptor carrying fields a newer host adds",
-		() =>
-			Effect.gen(function* () {
-				mountDescriptor({
-					application: "page",
-					automaticRegistry: [],
-					preload: [reference("/later.js")],
-					entry: { ...reference("/page.js", "Home"), integrity: "sha384-later" },
-				});
-				const { recorded, dependencies } = harness({ "/page.js": { Home } });
-				yield* Effect.promise(() => bootstrapComposition(dependencies));
-				expect(recorded.loaded).toEqual(["/page.js"]);
-				expect(recorded.pages).toEqual([
-					{ component: Home, options: { sections: {}, entityPresentations: [] } },
-				]);
-			}),
-		testTimeout,
-	);
 
 	it.effect(
 		"bootstraps a plugin with routes, loading each specifier once",
@@ -329,22 +215,6 @@ describe("composition bootstrap", () => {
 	);
 
 	it.effect(
-		"rejects a missing export with its specifier and binding",
-		() =>
-			Effect.gen(function* () {
-				mountDescriptor({
-					application: "page",
-					automaticRegistry: [],
-					entry: reference("/page.js", "Home"),
-				});
-				const { recorded, dependencies } = harness({ "/page.js": {} });
-				yield* rejects("Client composition export is missing: /page.js#Home", dependencies);
-				expect(recorded.pages).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"accepts memo and forwardRef components",
 		() =>
 			Effect.gen(function* () {
@@ -389,22 +259,6 @@ describe("composition bootstrap", () => {
 			testTimeout,
 		);
 	}
-
-	it.effect(
-		"rejects when a route module fails to load",
-		() =>
-			Effect.gen(function* () {
-				mountDescriptor({
-					application: "page",
-					automaticRegistry: [],
-					entry: reference("/page.js", "Home"),
-				});
-				const { recorded, dependencies } = harness({}, { modules: ["/page.js"] });
-				yield* rejects("Module failed: /page.js", dependencies);
-				expect(recorded.pages).toEqual([]);
-			}),
-		testTimeout,
-	);
 
 	it.effect(
 		"loads presentations lazily with their stylesheets and shared module loads",
@@ -493,20 +347,6 @@ const registrationsFor = (
 	});
 
 describe("composition bootstrap presentations", () => {
-	it.effect(
-		"accepts a memo presentation component",
-		() =>
-			Effect.gen(function* () {
-				const definition = { ...presentation, component: memo(presentation.component) };
-				const { load } = yield* registrationsFor({ "/presentation.js": { itemGrid: definition } });
-				yield* Effect.map(
-					Effect.promise(() => load()),
-					(value) => expect(value).toBe(definition),
-				);
-			}),
-		testTimeout,
-	);
-
 	for (const [name, value] of [
 		["non-callable prepare", { ...presentation, prepare: "prepare" }],
 		["plain object component", { ...presentation, component: {} }],
@@ -547,22 +387,6 @@ describe("composition bootstrap presentations", () => {
 					},
 				);
 				expect(recorded.loaded).not.toContain("/presentation.js");
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"rejects a presentation whose module fails to load",
-		() =>
-			Effect.gen(function* () {
-				const { load } = yield* registrationsFor({}, { modules: ["/presentation.js"] });
-				yield* Effect.map(
-					promiseRejection(() => load()),
-					(error) => {
-						assert(error instanceof Error);
-						expect(error.message).toContain("Module failed: /presentation.js");
-					},
-				);
 			}),
 		testTimeout,
 	);

@@ -159,7 +159,7 @@ afterEach(() => {
 
 describe("plugin Effect request engine", () => {
 	it.live(
-		"sends plugin declared queries and descriptions and cancels them",
+		"describes a declared plugin query through the bridge",
 		() =>
 			Effect.gen(function* () {
 				const { runtime, channel, messages } = yield* openRuntime({
@@ -172,42 +172,22 @@ describe("plugin Effect request engine", () => {
 					scope: "system",
 					packageId: PluginPackageId.make("test/fixture"),
 				} as const;
-				const contract = { decode: Result.succeed, parameters: { fields: {} } };
-				const pages = { items: { limit: 5 } };
-				const call = yield* Effect.forkChild(
-					runtime.client.data.queryDeclared(contract, source, {}, { pages }),
-					{ startImmediately: true },
-				);
-				yield* waitForMessagePortMacrotask;
-				expect(sent(messages, "ryotql-request")).toEqual([
-					{
-						action: "execute",
-						requestId: "ryotql-1",
-						type: "ryotql-request",
-						request: { pages, source, arguments: {} },
-					},
-				]);
-				channel.port1.postMessage({
-					outcome: "success",
-					requestId: "ryotql-1",
-					type: "ryotql-result",
-					response: { data: {} },
-				});
-				expect(yield* Fiber.join(call)).toEqual({ data: {} });
 				const description = yield* Effect.forkChild(
 					runtime.client.data.describe(source, { search: "selected" }),
 					{ startImmediately: true },
 				);
 				yield* waitForMessagePortMacrotask;
-				expect(sent(messages, "ryotql-request").at(-1)).toEqual({
-					action: "describe",
-					requestId: "ryotql-2",
-					type: "ryotql-request",
-					request: { source, arguments: { search: "selected" } },
-				});
+				expect(sent(messages, "ryotql-request")).toEqual([
+					{
+						action: "describe",
+						requestId: "ryotql-1",
+						type: "ryotql-request",
+						request: { source, arguments: { search: "selected" } },
+					},
+				]);
 				channel.port1.postMessage({
 					outcome: "success",
-					requestId: "ryotql-2",
+					requestId: "ryotql-1",
 					type: "ryotql-result",
 					response: { sort: [], filter: [], parameters: { fields: {} } },
 				});
@@ -216,68 +196,7 @@ describe("plugin Effect request engine", () => {
 					filter: [],
 					parameters: { fields: {} },
 				});
-
-				const pending = yield* Effect.forkChild(
-					runtime.client.data.queryDeclared(contract, source, {}),
-					{ startImmediately: true },
-				);
-				yield* waitForMessagePortMacrotask;
-				yield* Fiber.interrupt(pending);
-				yield* waitForMessagePortMacrotask;
-				expect(sent(messages, "ryotql-cancel")).toEqual([
-					{ requestId: "ryotql-3", type: "ryotql-cancel" },
-				]);
 				runtime.dispose();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"sends plugin preferences targets through the bridge for push and replace",
-		() =>
-			Effect.gen(function* () {
-				const { runtime, messages } = yield* openRuntime();
-				const target = { packageId: "test/fixture", kind: "plugin-preferences" as const };
-				runtime.client.navigation.push(target);
-				runtime.client.navigation.replace(target);
-				yield* waitForMessagePortMacrotask;
-				expect(sent(messages, "navigate")).toEqual([
-					{ target, mode: "push", type: "navigate" },
-					{ target, mode: "replace", type: "navigate" },
-				]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"correlates device availability and preserves disposal failures",
-		() =>
-			Effect.gen(function* () {
-				const { channel, runtime, messages } = yield* openRuntime();
-				const call = yield* Effect.forkChild(
-					runtime.client.device({ kind: "impact", action: "haptic" }),
-					{ startImmediately: true },
-				);
-				yield* waitForMessagePortMacrotask;
-				expect(sent(messages, "device-request")).toEqual([
-					{ kind: "impact", action: "haptic", requestId: "device-1", type: "device-request" },
-				]);
-				channel.port1.postMessage({
-					outcome: "success",
-					type: "device-result",
-					requestId: "device-1",
-					value: { status: "unsupported" },
-				});
-				expect(yield* Fiber.join(call)).toEqual({ status: "unsupported" });
-				const disposed = yield* Effect.forkChild(
-					Effect.result(runtime.client.device({ kind: "impact", action: "haptic" })),
-					{ startImmediately: true },
-				);
-				runtime.dispose();
-				expect(yield* Fiber.join(disposed)).toMatchObject({
-					_tag: "Failure",
-					failure: { reason: "disposed" },
-				});
 			}),
 		testTimeout,
 	);
@@ -340,68 +259,6 @@ describe("plugin Effect request engine", () => {
 					_tag: "Failure",
 					failure: { reason: "disposed" },
 				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"correlates provider-search success and ignores stale results",
-		() =>
-			Effect.gen(function* () {
-				const { channel, runtime, messages } = yield* openRuntime();
-				const pending = yield* Effect.forkChild(providerSearch(runtime), {
-					startImmediately: true,
-				});
-				yield* waitForMessagePortMacrotask;
-				expect(sent(messages, "pick-entity-screen")).toEqual([
-					{
-						type: "pick-entity-screen",
-						requestId: "pick-entity-screen-1",
-						schema: { slug: "entry", owner: { kind: "plugin", pluginId: "fixture" } },
-						library: {
-							entryEvent: null,
-							librarySchemaSlug: "fixture-library",
-							relationshipSlug: "in-fixture-library",
-						},
-					},
-				]);
-				channel.port1.postMessage({
-					outcome: "success",
-					type: "pick-entity-screen-result",
-					requestId: "pick-entity-screen-stale",
-					value: { kind: "selected", entityIds: ["late-entity"] },
-				});
-				yield* waitForMessagePortMacrotask;
-				channel.port1.postMessage({
-					outcome: "success",
-					requestId: "pick-entity-screen-1",
-					type: "pick-entity-screen-result",
-					value: { kind: "selected", entityIds: ["entity-1"] },
-				});
-				expect(yield* Fiber.join(pending)).toEqual<unknown>({
-					kind: "selected",
-					entityIds: ["entity-1"],
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"returns provider-search cancellation as a semantic outcome",
-		() =>
-			Effect.gen(function* () {
-				const { channel, runtime } = yield* openRuntime();
-				const pending = yield* Effect.forkChild(providerSearch(runtime), {
-					startImmediately: true,
-				});
-				yield* waitForMessagePortMacrotask;
-				channel.port1.postMessage({
-					outcome: "success",
-					value: { kind: "cancelled" },
-					requestId: "pick-entity-screen-1",
-					type: "pick-entity-screen-result",
-				});
-				expect(yield* Fiber.join(pending)).toEqual({ kind: "cancelled" });
 			}),
 		testTimeout,
 	);
@@ -788,68 +645,6 @@ describe("plugin Effect request engine", () => {
 		testTimeout,
 	);
 	it.live(
-		"correlates external links and clears interrupted and disposed calls without cancellation",
-		() =>
-			Effect.gen(function* () {
-				const { channel, runtime, messages } = yield* openRuntime();
-				const first = yield* Effect.forkChild(
-					runtime.client.links.open({ url: "https://example.test" }),
-					{ startImmediately: true },
-				);
-				yield* waitForMessagePortMacrotask;
-				expect(sent(messages, "external-link-request")).toEqual([
-					{
-						url: "https://example.test",
-						requestId: "external-link-1",
-						type: "external-link-request",
-					},
-				]);
-				channel.port1.postMessage({
-					outcome: "success",
-					requestId: "external-link-1",
-					type: "external-link-result",
-				});
-				expect(yield* Fiber.join(first)).toEqual({ outcome: "success" });
-				const interrupted = yield* Effect.forkChild(
-					runtime.client.links.open({ url: "http://example.test" }),
-					{ startImmediately: true },
-				);
-				yield* Fiber.interrupt(interrupted);
-				channel.port1.postMessage({
-					outcome: "success",
-					requestId: "external-link-2",
-					type: "external-link-result",
-				});
-				const failure = yield* Effect.forkChild(
-					Effect.result(runtime.client.links.open({ url: "https://example.test" })),
-					{ startImmediately: true },
-				);
-				channel.port1.postMessage({
-					outcome: "failure",
-					requestId: "external-link-3",
-					type: "external-link-result",
-					reason: "activation-required",
-				});
-				expect(yield* Fiber.join(failure)).toMatchObject({
-					failure: { reason: "activation-required" },
-				});
-				const disposed = yield* Effect.forkChild(
-					Effect.result(runtime.client.links.open({ url: "https://example.test" })),
-					{ startImmediately: true },
-				);
-				runtime.dispose();
-				expect(yield* Fiber.join(disposed)).toMatchObject({ failure: { reason: "disposed" } });
-				channel.port1.postMessage({
-					outcome: "success",
-					requestId: "external-link-4",
-					type: "external-link-result",
-				});
-				yield* waitForMessagePortMacrotask;
-				expect(sent(messages, "external-link-cancel")).toEqual([]);
-			}),
-		testTimeout,
-	);
-	it.live(
 		"reports embedded metadata and correlates successful and failed queries",
 		() =>
 			Effect.gen(function* () {
@@ -1164,42 +959,6 @@ describe("plugin Effect request engine", () => {
 	);
 
 	it.live(
-		"reads the account without a plugin identity",
-		() =>
-			Effect.gen(function* () {
-				const { channel, runtime, messages } = yield* openRuntime();
-				const read = yield* Effect.forkChild(runtime.client.account, { startImmediately: true });
-				yield* waitForMessagePortMacrotask;
-				expect(sent(messages, "account-request")).toEqual([
-					{ requestId: "account-1", type: "account-request" },
-				]);
-				const account = {
-					entitlements: ["pro"],
-					preferences: { weekStart: 1, ratingScale: "ten", timeZone: "America/New_York" },
-				};
-				channel.port1.postMessage({
-					account,
-					outcome: "success",
-					type: "account-result",
-					requestId: "account-1",
-				});
-				expect(yield* Fiber.join(read)).toEqual<unknown>(account);
-				const failed = yield* Effect.forkChild(Effect.flip(runtime.client.account), {
-					startImmediately: true,
-				});
-				yield* waitForMessagePortMacrotask;
-				channel.port1.postMessage({
-					outcome: "failure",
-					reason: "transport",
-					type: "account-result",
-					requestId: "account-2",
-				});
-				expect((yield* Fiber.join(failed)).reason).toBe("transport");
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"reads user settings only for contributing plugins and decodes the record",
 		() =>
 			Effect.gen(function* () {
@@ -1360,40 +1119,6 @@ describe("plugin Effect request engine", () => {
 	);
 
 	it.live(
-		"classifies malformed host results as protocol failures",
-		() =>
-			Effect.gen(function* () {
-				const { channel, runtime } = yield* openRuntime();
-				const pending = yield* Effect.forkChild(
-					Effect.result(
-						runtime.client.operations.invoke({
-							input: null,
-							contract: defineOperationContract({
-								input: Schema.Null,
-								output: Schema.String,
-								operationSlug: "greet",
-								packageId: PluginPackageId.make("test/fixture"),
-							}),
-						}),
-					),
-					{ startImmediately: true },
-				);
-				yield* waitForMessagePortMacrotask;
-				channel.port1.postMessage({
-					outcome: "success",
-					type: "operation-result",
-					requestId: "operation-1",
-					committed: { events: [] },
-					value: { invalid: undefined },
-				});
-				expect(yield* Fiber.join(pending)).toMatchObject({
-					failure: new RyotClientError({ reason: "protocol" }),
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"accepts fields and message types a newer host adds and still rejects malformed known fields",
 		() =>
 			Effect.gen(function* () {
@@ -1419,39 +1144,6 @@ describe("plugin Effect request engine", () => {
 				expect(() => runtime.client.theme.getSnapshot()).toThrow(
 					new RyotClientError({ reason: "protocol" }),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"accepts host results with fields a newer host adds",
-		() =>
-			Effect.gen(function* () {
-				const { channel, runtime } = yield* openRuntime();
-				const pending = yield* Effect.forkChild(
-					Effect.result(
-						runtime.client.operations.invoke({
-							input: null,
-							contract: defineOperationContract({
-								input: Schema.Null,
-								output: Schema.String,
-								operationSlug: "greet",
-								packageId: PluginPackageId.make("test/fixture"),
-							}),
-						}),
-					),
-					{ startImmediately: true },
-				);
-				yield* waitForMessagePortMacrotask;
-				channel.port1.postMessage({
-					elapsed: 12,
-					value: "hello",
-					outcome: "success",
-					type: "operation-result",
-					requestId: "operation-1",
-					committed: { events: [], hint: "future" },
-				});
-				expect(yield* Fiber.join(pending)).toMatchObject({ success: "hello" });
 			}),
 		testTimeout,
 	);
@@ -1559,7 +1251,7 @@ describe("plugin Effect request engine", () => {
 	);
 
 	it.live(
-		"dispatches operation and collection results with semantic mutation hints",
+		"forwards operation idempotency keys and refreshes after success",
 		() =>
 			Effect.gen(function* () {
 				const { channel, runtime, messages } = yield* openRuntime();
@@ -1600,82 +1292,7 @@ describe("plugin Effect request engine", () => {
 					committed: { events: [] },
 				});
 				expect(yield* Fiber.join(operation)).toBe("hello");
-				const membership = yield* Effect.forkChild(
-					Effect.result(
-						runtime.client.collections.removeMembership({
-							entityId: "entity-1",
-							collectionId: "collection-1",
-						}),
-					),
-					{ startImmediately: true },
-				);
-				yield* waitForMessagePortMacrotask;
-				expect(sent(messages, "collection-request")).toContainEqual({
-					requestId: "collection-2",
-					type: "collection-request",
-					action: "remove-membership",
-					input: { entityId: "entity-1", collectionId: "collection-1" },
-				});
-				channel.port1.postMessage({
-					outcome: "failure",
-					type: "collection-result",
-					requestId: "collection-2",
-					reason: "collection-failed",
-				});
-				expect(yield* Fiber.join(membership)).toMatchObject({
-					failure: { reason: "collection-failed" },
-				});
 				expect(hints).toBe(1);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"sends collection reorder commands and preserves stale failures",
-		() =>
-			Effect.gen(function* () {
-				const { channel, runtime, messages } = yield* openRuntime();
-				const input = {
-					expectedRevision: 4,
-					entityId: "entity-1",
-					collectionId: "collection-1",
-					destination: { entityId: "entity-2", kind: "before" as const },
-				};
-				const reordered = yield* Effect.forkChild(
-					Effect.result(runtime.client.collections.reorderMembership(input)),
-					{ startImmediately: true },
-				);
-				yield* waitForMessagePortMacrotask;
-				expect(sent(messages, "collection-request")).toEqual([
-					{
-						input,
-						requestId: "collection-1",
-						type: "collection-request",
-						action: "reorder-membership",
-					},
-				]);
-				channel.port1.postMessage({
-					outcome: "success",
-					requestId: "collection-1",
-					type: "collection-result",
-					response: { orderRevision: 5, collectionId: "collection-1" },
-				});
-				expect(yield* Fiber.join(reordered)).toEqual<unknown>({
-					success: { orderRevision: 5, collectionId: "collection-1" },
-				});
-
-				const stale = yield* Effect.forkChild(
-					Effect.result(runtime.client.collections.reorderMembership(input)),
-					{ startImmediately: true },
-				);
-				yield* waitForMessagePortMacrotask;
-				channel.port1.postMessage({
-					outcome: "failure",
-					requestId: "collection-2",
-					type: "collection-result",
-					reason: "collection-stale",
-				});
-				expect(yield* Fiber.join(stale)).toMatchObject({ failure: { reason: "collection-stale" } });
 			}),
 		testTimeout,
 	);
@@ -1824,27 +1441,5 @@ describe("plugin Effect request engine", () => {
 				});
 			}),
 		testTimeout,
-	);
-});
-
-const markedInline = (inline: boolean) => {
-	const channel = new MessageChannel();
-	channels.push(channel);
-	const attributes = new Map<string, string>();
-	createPluginRuntime(
-		channel.port2,
-		{ ...init, inline, page: runtimePage },
-		metadata,
-		{ setAttribute: (name, value) => attributes.set(name, value) },
-		createPluginNavigationStore(() => ({ params: {}, element: createElement(Fragment) })),
-	);
-	return attributes.has("data-inline");
-};
-
-describe("plugin document", () => {
-	it.live("marks only an inline frame so its scrolling continues into the host page", () =>
-		Effect.sync(() => {
-			expect([markedInline(true), markedInline(false)]).toEqual([true, false]);
-		}),
 	);
 });

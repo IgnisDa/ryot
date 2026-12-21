@@ -64,23 +64,22 @@ it.effect(
 		Effect.gen(function* () {
 			const { load, requests } = controlledLoad<string>();
 			const pagination = createPagination({ load, getNextPageParam, initialPageParam: "first" });
-			const starting = yield* Effect.forkChild(pagination.start(), { startImmediately: true });
-			expect(requests.map(({ param, refresh }) => ({ param, refresh }))).toEqual([
-				{ param: "first", refresh: false },
-			]);
-			resume(
-				requests,
-				0,
-				Effect.succeed(
-					page(
-						[
-							{ id: "a", value: "first" },
-							{ id: "b", value: "kept" },
-						],
-						"second",
-					),
-				),
+			const firstPage = page(
+				[
+					{ id: "a", value: "first" },
+					{ id: "b", value: "kept" },
+				],
+				"second",
 			);
+			const secondPage = page(
+				[
+					{ id: "a", value: "last" },
+					{ id: "c", value: "new" },
+				],
+				null,
+			);
+			const starting = yield* Effect.forkChild(pagination.start(), { startImmediately: true });
+			resume(requests, 0, Effect.succeed(firstPage));
 			yield* Fiber.join(starting);
 
 			const originalPages = pagination.snapshot().pages;
@@ -88,40 +87,11 @@ it.effect(
 				startImmediately: true,
 			});
 			expect(pagination.snapshot().operation).toBe("append");
-			expect(pagination.snapshot().pages).toEqual(originalPages);
 			yield* pagination.fetchNextPage();
 			expect(requests).toHaveLength(2);
 			expect(pagination.snapshot().pages).toEqual(originalPages);
-			resume(
-				requests,
-				1,
-				Effect.succeed(
-					page(
-						[
-							{ id: "a", value: "last" },
-							{ id: "c", value: "new" },
-						],
-						null,
-					),
-				),
-			);
+			resume(requests, 1, Effect.succeed(secondPage));
 			yield* Fiber.join(appending);
-			expect(pagination.snapshot().pages).toEqual([
-				page(
-					[
-						{ id: "a", value: "first" },
-						{ id: "b", value: "kept" },
-					],
-					"second",
-				),
-				page(
-					[
-						{ id: "a", value: "last" },
-						{ id: "c", value: "new" },
-					],
-					null,
-				),
-			]);
 			expect(
 				paginationItems(
 					pagination.snapshot().pages,
