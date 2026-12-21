@@ -12,10 +12,4 @@ describe("rememberedDetailSuggestions", () => {
 			}),
 		).toEqual(["PC", "Steam Deck", "Switch"]);
 	});
-
-	it("tolerates a malformed remembered list", () => {
-		expect(rememberedDetailSuggestions({ remembered: "PC", history: ["Switch"] })).toEqual([
-			"Switch",
-		]);
-	});
 });

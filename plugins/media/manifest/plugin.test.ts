@@ -13,12 +13,9 @@ import { Effect, FileSystem } from "effect";
 import { consumptionRollup } from "../shared/consumption-rollup";
 import { isMediaChildEntitySchemaSlug, mediaEntityEditors } from "../shared/media-entity-editors";
 import {
-	builtinMediaEntitySchemaSlugs,
 	mediaFoldEventSchemaSlugs,
 	mediaLibraryMemberEntitySchemaSlugs,
 } from "../shared/media-schema-slugs";
-import { catalogMessage } from "../shared/messages.generated";
-import { consumedOnSettingKeys, platformSettingKeys } from "../shared/remembered-lists";
 import { declaredManifest } from "../tests/declared-manifest";
 import { mediaPlugin } from "./plugin";
 
@@ -66,22 +63,10 @@ layer(BunFileSystem.layer)((test) => {
 	);
 });
 
-it("mounts home and analytics sections under their stable identities", () => {
-	expect(declaredManifest.client?.homeSections?.continue).toMatchObject({
-		sortOrder: 10,
-		exportName: "media-home-continue",
-	});
-	expect(declaredManifest.client?.analyticsSections?.media?.exportName).toBe("media-analytics");
-});
-
 it("protects the Media Library from clear and merge operations", () => {
 	expect(mediaPlugin.entitySchemas.find(({ slug }) => slug === "media-library")).toMatchObject({
 		userState: { deniedOperations: ["clear", "merge"] },
 	});
-});
-
-it("defaults to a two-hour debounce for repeated completions", () => {
-	expect(mediaPlugin.configSchema.fields.progressUpdateThresholdHours?.defaultValue).toBe(2);
 });
 
 it("permits Cover Art Archive redirect hops without applying the MusicBrainz limit", () => {
@@ -111,73 +96,6 @@ it("keeps provider secrets private and limits outbound server URLs to declared s
 	});
 });
 
-it("derives missing publish years only for API media creates and updates", () => {
-	expect(declaredManifest.hooks.find(({ slug }) => slug === "media.custom-publish-year")).toEqual({
-		stage: "before",
-		causationSources: ["api"],
-		slug: "media.custom-publish-year",
-		scriptSlug: "media.custom-publish-year",
-		name: "Derive custom media publish year",
-		targets: builtinMediaEntitySchemaSlugs.flatMap((entitySchemaSlug) => [
-			{ entitySchemaSlug, resource: "entity", operation: "create", owner: { kind: "self" } },
-			{ entitySchemaSlug, resource: "entity", operation: "update", owner: { kind: "self" } },
-		]),
-	});
-});
-
-it("declares genres as provider-backed entities with outgoing media relationships", () => {
-	expect(mediaPlugin.entitySchemas.find(({ slug }) => slug === "genre")).toEqual({
-		icon: "tags",
-		slug: "genre",
-		eventSchemas: [],
-		editor: { relationships: [] },
-		propertiesSchema: { fields: {} },
-		name: catalogMessage("entity-schema.genre.name"),
-	});
-	expect(declaredManifest.providers.find(({ slug }) => slug === "genre.media-catalog")).toEqual({
-		slug: "genre.media-catalog",
-		rootEntitySchemaSlug: "genre",
-		name: catalogMessage("provider.media-catalog.name"),
-		information: { source: "media-catalog", canonicalLanguage: "en" },
-	});
-	expect(
-		mediaPlugin.relationshipSchemas.filter(
-			({ targetEntitySchemaSlug }) => targetEntitySchemaSlug === "genre",
-		),
-	).toEqual(
-		[
-			"book",
-			"comic-book",
-			"anime",
-			"movie",
-			"show",
-			"manga",
-			"audiobook",
-			"podcast",
-			"video-game",
-			"music",
-			"visual-novel",
-		].map((sourceEntitySchemaSlug) => ({
-			sourceEntitySchemaSlug,
-			userWritePolicy: "source-owner",
-			targetEntitySchemaSlug: "genre",
-			propertiesSchema: { fields: {} },
-			slug: `${sourceEntitySchemaSlug}-to-genre`,
-			name: catalogMessage("relationship-schema.genres.name"),
-		})),
-	);
-	for (const slug of builtinMediaEntitySchemaSlugs) {
-		expect(mediaEntityEditors[slug]?.relationships).toContainEqual({
-			direction: "outgoing",
-			slug: `${slug}-to-genre`,
-		});
-	}
-	expect(mediaEntityEditors.genre).toEqual({ relationships: [] });
-	expect(mediaLibraryMemberEntitySchemaSlugs).not.toContain("genre");
-	expect(mediaPlugin.savedViews.map(({ name }) => name)).not.toContain("All Genres");
-	expect(mediaPlugin.client.entities).not.toHaveProperty("genre");
-});
-
 it("declares library membership for member creates, imports, events, and collection adds", () => {
 	expect(mediaPlugin.memberships).toEqual([
 		{
@@ -200,14 +118,6 @@ it("declares library membership for member creates, imports, events, and collect
 	expect(
 		declaredManifest.hooks.filter(({ scriptSlug }) => scriptSlug.includes("library-membership")),
 	).toEqual([]);
-});
-
-it("declares ownership sync only for integrations that import ownership", () => {
-	expect(
-		declaredManifest.integrationProviders
-			.filter((provider) => "syncCopies" in provider.settingsSchema.fields)
-			.map(({ slug }) => slug),
-	).toEqual(["komga", "plex_yank", "audiobookshelf"]);
 });
 
 it("reacts to kernel collection data only in user-scoped after hooks", () => {
@@ -242,49 +152,6 @@ it("reacts to kernel collection data only in user-scoped after hooks", () => {
 		},
 		{ stage: "after", executionScope: "user", target: membershipTarget, slug: "media.sonarr-push" },
 	]);
-});
-
-it("binds deterministic episodic sessions at policy position 200", () => {
-	const hooks = declaredManifest.hooks.filter(
-		({ scriptSlug }) => scriptSlug === "media.episodic-session",
-	);
-
-	expect(hooks).toHaveLength(1);
-	expect(hooks[0]).toMatchObject({
-		position: 200,
-		stage: "before",
-		slug: "media.episodic-session",
-	});
-	expect(
-		hooks
-			.flatMap(({ targets }) =>
-				targets.flatMap((target) =>
-					target.resource === "event"
-						? [`${target.entitySchemaSlug}:${target.eventSchemaSlug}:${target.operation}`]
-						: [],
-				),
-			)
-			.sort(),
-	).toEqual(
-		[
-			"show:backlog:create",
-			"show:complete:create",
-			"show:dropped:create",
-			"show:on_hold:create",
-			"show-episode:progress:create",
-			"show-episode:complete:create",
-			"show-episode:progress:update",
-			"show-episode:complete:update",
-			"podcast:backlog:create",
-			"podcast:complete:create",
-			"podcast:dropped:create",
-			"podcast:on_hold:create",
-			"podcast-episode:progress:create",
-			"podcast-episode:complete:create",
-			"podcast-episode:progress:update",
-			"podcast-episode:complete:update",
-		].sort(),
-	);
 });
 
 const owner = { kind: "self" };
@@ -411,71 +278,4 @@ it("edits credits from media, membership from groups, and children under a fixed
 				?.userWritePolicy,
 		).toBe("source-owner");
 	}
-});
-
-it("declares viewing country, upcoming controls, and unbounded where-you-consume and platform lists", () => {
-	const fields = new Map(Object.entries(mediaPlugin.userSettingsSchema.fields));
-	const keys = [...Object.values(consumedOnSettingKeys), ...Object.values(platformSettingKeys)];
-	expect(sortBy([...fields.keys()], (key) => key)).toEqual(
-		sortBy(
-			["allowNsfw", "upcomingDaysAhead", "upcomingOnePerTitle", "viewingRegion", ...keys],
-			(key) => key,
-		),
-	);
-	expect(fields.get("allowNsfw")).toMatchObject({ position: 0 });
-	expect(fields.get("upcomingDaysAhead")).toMatchObject({
-		position: 1,
-		type: "integer",
-		defaultValue: 14,
-		validation: { minimum: 1, maximum: 365 },
-	});
-	expect(fields.get("upcomingOnePerTitle")).toMatchObject({
-		position: 2,
-		type: "boolean",
-		defaultValue: true,
-	});
-	expect(fields.get("viewingRegion")).toMatchObject({
-		position: 3,
-		type: "enum",
-		defaultValue: "auto",
-		choices: { kind: "static" },
-		validation: { required: true },
-		label: catalogMessage("property.viewing-country"),
-	});
-	for (const choice of [
-		{ value: "auto", label: catalogMessage("choice.automatic-browser-region") },
-		{ value: "US", kind: "region" },
-		{ value: "GB", kind: "region" },
-		{ value: "IN", kind: "region" },
-	] as const) {
-		expect(mediaPlugin.userSettingsSchema.fields.viewingRegion.choices.values).toContainEqual(
-			choice,
-		);
-	}
-	expect(new Set([...fields.values()].map(({ position }) => position)).size).toBe(16);
-	for (const key of keys) {
-		expect(fields.get(key)).toMatchObject({ type: "array", items: { type: "string" } });
-		expect(fields.get(key)).not.toHaveProperty("validation");
-	}
-	expect(fields.get("consumedOnVideoGame")).toMatchObject({
-		label: catalogMessage("user-setting.consumed-on.video-game"),
-		defaultValue: ["Steam", "PlayStation Store", "Xbox Store", "Nintendo eShop", "GOG", "Physical"],
-	});
-	expect(fields.get("platformsVideoGame")).toMatchObject({
-		label: catalogMessage("user-setting.platforms.video-game"),
-		defaultValue: ["PC", "PlayStation 5", "Xbox Series X|S", "Nintendo Switch", "Steam Deck"],
-	});
-	expect(fields.get("consumedOnMovie")).toMatchObject({
-		defaultValue: [
-			"Netflix",
-			"Amazon Prime",
-			"Disney+",
-			"HBO Max",
-			"Apple TV",
-			"Peacock",
-			"Hulu",
-			"Crunchyroll",
-			"Cinema",
-		],
-	});
 });

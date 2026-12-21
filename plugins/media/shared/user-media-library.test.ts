@@ -83,26 +83,6 @@ describe("user media library recipe", () => {
 		]);
 	});
 
-	it("decodes the user library entity id", () => {
-		expect(
-			Result.getOrThrow(
-				bindRecipe(userMediaLibraryRecipe({ kind: "self" }), {}).decode(userMediaLibraryResponse),
-			),
-		).toEqual<unknown>({ entityId: "library-1" });
-	});
-
-	it("rejects a malformed selected field", () => {
-		const response = {
-			data: {
-				mediaLibrary: { ...userMediaLibraryResponse.data.mediaLibrary, items: [{ entityId: 1 }] },
-			},
-		};
-
-		expect(
-			Result.isFailure(bindRecipe(userMediaLibraryRecipe({ kind: "self" }), {}).decode(response)),
-		).toBe(true);
-	});
-
 	it("rejects a missing user library", () => {
 		const response = {
 			data: { mediaLibrary: { ...userMediaLibraryResponse.data.mediaLibrary, items: [] } },

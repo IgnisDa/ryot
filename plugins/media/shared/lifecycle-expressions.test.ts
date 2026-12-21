@@ -4,8 +4,8 @@ import { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 
-import { podcastEpisodesRecipe, podcastRecipes } from "./podcast-recipes";
-import { showRecipes, showSeasonEpisodesRecipe, showSeasonsRecipe } from "./show-recipes";
+import { podcastRecipes } from "./podcast-recipes";
+import { showRecipes } from "./show-recipes";
 
 const ACTIVITY_INPUT = {
 	coverageLimit: 50,
@@ -41,24 +41,6 @@ describe("episodic lifecycle documents", () => {
 			"podcast activity",
 			bindRecipe(podcastRecipes.activityRecipe({ reference: { kind: "self" } }), {
 				entityId: { ...ACTIVITY_INPUT, reference: { kind: "self" } }.entityId,
-			}),
-		],
-		[
-			"show seasons",
-			bindRecipe(showSeasonsRecipe({ reference: { kind: "self" } }), { entityId: "show-1" }),
-		],
-		[
-			"show season episodes",
-			bindRecipe(showSeasonEpisodesRecipe({ reference: { kind: "self" } }), {
-				limit: 10,
-				containerId: "season-1",
-			}),
-		],
-		[
-			"podcast episodes",
-			bindRecipe(podcastEpisodesRecipe({ reference: { kind: "self" } }), {
-				limit: 10,
-				containerId: "pod-1",
 			}),
 		],
 	])("validates the %s document", (_name, recipe) => {

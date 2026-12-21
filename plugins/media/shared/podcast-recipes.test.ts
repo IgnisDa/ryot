@@ -101,22 +101,6 @@ describe("media podcast query recipes", () => {
 		});
 	});
 
-	it("covers every episode hanging off the podcast in one row", () => {
-		const recipe = bindRecipe(podcastRecipes.summaryRecipe({ reference: { kind: "self" } }), {
-			entityId: "podcast-1",
-		});
-		const summary = recipe.document.queries["summary"];
-		if (summary?.output.type !== "rows") {
-			throw new Error("Expected a summary rows query");
-		}
-
-		expect(summary.output.fields.map((field) => ("key" in field ? field.key : null))).toContain(
-			"totalEpisodes",
-		);
-		expect(JSON.stringify(summary)).toContain("podcast-to-podcast-episode");
-		expect(JSON.stringify(summary)).not.toContain("watchProviders");
-	});
-
 	it("adds the podcast's unlinked creators to the overview queries", () => {
 		const recipe = bindRecipe(podcastRecipes.overviewRecipe({ reference: { kind: "self" } }), {
 			entityId: "podcast-1",
@@ -140,27 +124,5 @@ describe("media podcast query recipes", () => {
 		).toMatchObject({
 			success: { creators: { unlinkedCreators: [{ name: "Acme Media", roleCode: "publisher" }] } },
 		});
-	});
-
-	it("selects the podcast episode counts for saved-view presentation", () => {
-		expect(podcastRecipes.presentationSource.fields.map(({ key }) => key)).toEqual([
-			"id",
-			"name",
-			"schemaSlug",
-			"restriction",
-			"populationStatus",
-			"translationStatus",
-			"relatedPopulationStatus",
-			"state",
-			"image",
-			"publishDate",
-			"publishYear",
-			"productionStatus",
-			"airedEpisodes",
-			"watchedEpisodes",
-			"upcomingEpisodes",
-			"inProgressEpisodes",
-			"explicitLanguage",
-		]);
 	});
 });

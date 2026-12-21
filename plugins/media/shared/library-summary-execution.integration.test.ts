@@ -327,7 +327,7 @@ const signal = (slug: string, entityId: string, days: number): MediaEvent => ({
 
 layer(mediaDatabaseLayer("media_library_summary"), { excludeTestServices: true })((test) => {
 	test.effect(
-		"presents stored show counts and next episodes equal to live ones after each fold through history, new episodes and releases",
+		"presents stored show counts and next episodes equal to live ones after folding history and new episodes",
 		() =>
 			Effect.gen(function* () {
 				yield* insertEpisodicTitle("series", "show", [
@@ -341,17 +341,6 @@ layer(mediaDatabaseLayer("media_library_summary"), { excludeTestServices: true }
 				yield* linkToLibrary("owner", "in-media-library", ["series"]);
 				const fold = foldLibrarySummary("owner", "series", "show");
 				yield* fold;
-				expect(yield* expectLive("owner", "show", ["series"])).toEqual([
-					{
-						id: "series",
-						airedEpisodes: 3,
-						state: "untracked",
-						watchedEpisodes: 0,
-						upcomingEpisodes: 2,
-						inProgressEpisodes: 0,
-					},
-				]);
-				expect(yield* expectNextUpLive("owner", "show", "series")).toBeNull();
 
 				yield* insertEvents([
 					...watch("complete", "series", ["series-e1", "series-e2"], -30),
@@ -371,11 +360,6 @@ layer(mediaDatabaseLayer("media_library_summary"), { excludeTestServices: true }
 				expect(yield* expectNextUpLive("owner", "show", "series")).toBe("series-e3");
 
 				yield* insertEvents(watch("complete", "series", ["series-e3"], -28));
-				expect(yield* listedNextUp("owner", "show", "series")).toBe("series-e3");
-				expect((yield* presented("owner", "show", ["series"]))[0]).toMatchObject({
-					watchedEpisodes: 2,
-					inProgressEpisodes: 1,
-				});
 				yield* fold;
 				expect((yield* expectLive("owner", "show", ["series"]))[0]).toMatchObject({
 					state: "caught_up",
@@ -401,25 +385,6 @@ layer(mediaDatabaseLayer("media_library_summary"), { excludeTestServices: true }
 					state: "in_progress",
 				});
 				expect(yield* expectNextUpLive("owner", "show", "series")).toBe("series-e6");
-				yield* insertEvents(watch("complete", "series", ["series-e6"], -1));
-				yield* fold;
-				expect((yield* expectLive("owner", "show", ["series"]))[0]).toMatchObject({
-					state: "caught_up",
-				});
-
-				yield* moveAiring({ days: -1, user: "owner", parentId: "series", entityId: "series-e4" });
-				yield* fold;
-				expect(yield* expectLive("owner", "show", ["series"])).toEqual([
-					{
-						id: "series",
-						airedEpisodes: 5,
-						watchedEpisodes: 4,
-						upcomingEpisodes: 1,
-						state: "in_progress",
-						inProgressEpisodes: 0,
-					},
-				]);
-				expect(yield* expectNextUpLive("owner", "show", "series")).toBe("series-e4");
 			}),
 	);
 

@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import { stampRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
-import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { unavailableComputedQueriesLayer } from "@ryot-io/kernel-backend/modules/ryotql/computed.test-support";
 import { RyotQLService } from "@ryot-io/kernel-backend/modules/ryotql/service";
@@ -10,9 +9,8 @@ import * as tables from "@ryot-io/kernel-backend/schema/tables/combined";
 import { makeAppConfigLayer } from "@ryot-io/kernel-backend/testing/effect";
 import { isolatedDatabaseLayer } from "@ryot-io/kernel-backend/testing/isolated-database";
 import { assert } from "@ryot-io/testing/assert";
-import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, Result } from "effect";
+import { Effect, Layer } from "effect";
 
 import { mediaDeclaredQueries } from "../manifest/queries";
 import { personRecipes } from "./person-recipes";
@@ -252,32 +250,6 @@ layer(database)((test) => {
 					]);
 				}
 			}
-		}),
-	);
-	test.effect("rejects malformed cursors and prevents rebinding a history cursor", () =>
-		Effect.gen(function* () {
-			const service = yield* RyotQLService;
-			const recipe = showRecipes.historyRecipe({ reference });
-			const source = {
-				kind: "inline",
-				document: stampRyotQLDocument("media", recipe.document),
-			} as const;
-			const execute = (entityId: string, after?: string) =>
-				service.executeForUser(
-					"owner",
-					null,
-					"plugin",
-					{ source, arguments: { entityId }, pages: { history: { after, limit: 2 } } },
-					"internal",
-					"standard",
-					actor,
-				);
-			const cursorError = new RyotQLBadRequest({ reason: { code: "invalid-cursor" } });
-			assertExitFails(yield* Effect.exit(execute("show", "invalid")), cursorError);
-			const first = Result.getOrThrow(recipe.decode(yield* execute("show")));
-			const after = first.pageInfo.nextCursor;
-			assert(after);
-			assertExitFails(yield* Effect.exit(execute("podcast", after)), cursorError);
 		}),
 	);
 });

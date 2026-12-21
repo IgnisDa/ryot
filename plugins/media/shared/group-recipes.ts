@@ -55,7 +55,7 @@ import { mediaDetailLimits, mediaEntityParameters, mediaGroupParameters } from "
 
 type CreditGroupSlug = (typeof creatorGroupTargetSlugs)[number];
 
-export const withMemberCoverFallback = <
+const withMemberCoverFallback = <
 	Row extends { readonly image: null | MediaImage; readonly memberImage: null | MediaImage },
 >({
 	image,

@@ -40,7 +40,7 @@ export const syncedEntityIdentitySelection = (entity: Table) => ({
 	...entitySyncSelection(entity),
 });
 
-export type LibraryLinkSlug = "in-media-library" | "media-monitoring";
+type LibraryLinkSlug = "in-media-library" | "media-monitoring";
 
 /** `link` is one of `entity`'s own `slug` links to the user's Media library. */
 export const libraryLinkOf = (link: Table, entity: Table, slug: LibraryLinkSlug) =>

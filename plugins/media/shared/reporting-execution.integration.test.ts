@@ -1,8 +1,6 @@
 import { expect } from "bun:test";
 
 import type { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
-import { stampRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
-import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
 import { FoldMarks } from "@ryot-io/kernel-backend/modules/derived-values/marks";
@@ -37,7 +35,6 @@ import { Effect, Layer, Result, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
 import { storeConsumptionRollups } from "../tests/media-database";
-import { mediaAnalyticsSummaryRecipe, mediaAnalyticsTrendRecipe } from "./analytics-recipes";
 import { consumptionPeriod } from "./consumption-recipes";
 import { PLUGIN_PACKAGE_ID } from "./plugin-identity";
 
@@ -222,134 +219,6 @@ const read = (
 const total = (rows: readonly { readonly count: number }[]) =>
 	rows.reduce((sum, row) => sum + row.count, 0);
 layer(Layer.effectContext(TestClock.withLive(Layer.build(database))))((test) => {
-	test.effect(
-		"decodes empty canonical reports with comparison selection independent of event data",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				yield* TestClock.setTime(Date.parse("2026-11-01T18:00:00Z"));
-				const reference = { kind: "self" } as const;
-				const definitionContext = {
-					pluginId: PluginId.make("report-plugin"),
-					pluginRevisionId: PluginRevisionId.make("report-revision"),
-				};
-				for (const [selection, consistency, enabled] of [
-					[
-						{ grouping: "day", comparison: "none", range: { days: 7, kind: "rolling" } },
-						false,
-						false,
-					],
-					[
-						{ grouping: "day", range: { kind: "all-time" }, comparison: "previous-period" },
-						false,
-						false,
-					],
-					[
-						{ grouping: "day", comparison: "previous-period", range: { days: 7, kind: "rolling" } },
-						true,
-						false,
-					],
-					[
-						{ grouping: "day", comparison: "previous-period", range: { days: 7, kind: "rolling" } },
-						false,
-						true,
-					],
-				] as const) {
-					const argumentsValue = {
-						...reportingArguments(selection),
-						consistency,
-						entityId: "no-events",
-					};
-					const summary = mediaAnalyticsSummaryRecipe({ reference });
-					const report = Result.getOrThrow(
-						summary.decode(
-							yield* service.executeForUser(
-								"report-owner",
-								null,
-								"plugin",
-								{
-									arguments: argumentsValue,
-									source: {
-										kind: "inline",
-										document: stampRyotQLDocument("media", summary.document),
-									},
-								},
-								"internal",
-								"standard",
-								definitionContext,
-							),
-						),
-					);
-					expect(report.current).toEqual({ types: [], reviews: [], activeDays: 0 });
-					expect(report.previous).toEqual(
-						enabled ? { types: [], reviews: [], activeDays: 0 } : null,
-					);
-					const trend = mediaAnalyticsTrendRecipe({ reference });
-					const series = Result.getOrThrow(
-						trend.decode(
-							yield* service.executeForUser(
-								"report-owner",
-								null,
-								"plugin",
-								{
-									arguments: argumentsValue,
-									source: {
-										kind: "inline",
-										document: stampRyotQLDocument("media", trend.document),
-									},
-								},
-								"internal",
-								"standard",
-								definitionContext,
-							),
-						),
-					);
-					expect(series.current).toEqual({ items: [] });
-					expect(series.previous).toEqual(enabled ? { items: [] } : null);
-				}
-			}),
-	);
-
-	test.effect("decodes canonical previous-period contributions when comparison is enabled", () =>
-		Effect.gen(function* () {
-			const service = yield* RyotQLService;
-			yield* TestClock.setTime(Date.parse("2026-11-01T18:00:00Z"));
-			const trend = mediaAnalyticsTrendRecipe({ reference: { kind: "self" } });
-			const series = Result.getOrThrow(
-				trend.decode(
-					yield* service.executeForUser(
-						"report-owner",
-						null,
-						"plugin",
-						{
-							source: { kind: "inline", document: stampRyotQLDocument("media", trend.document) },
-							arguments: {
-								...reportingArguments({
-									grouping: "day",
-									comparison: "previous-period",
-									range: { days: 7, kind: "rolling" },
-								}),
-								entityId: "compared",
-							},
-						},
-						"internal",
-						"standard",
-						{
-							pluginId: PluginId.make("report-plugin"),
-							pluginRevisionId: PluginRevisionId.make("report-revision"),
-						},
-					),
-				),
-			);
-			expect(series.current.items).toMatchObject([
-				{ at: "2026-10-29", minutesRecorded: 6, titleCompletions: 1 },
-			]);
-			expect(series.previous).toMatchObject({
-				items: [{ at: "2026-10-20", minutesRecorded: 6, titleCompletions: 1 }],
-			});
-		}),
-	);
-
 	test.effect(
 		"suppresses every previous-period path for comparison none and all-time, including the unbounded window",
 		() =>

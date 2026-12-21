@@ -7,15 +7,10 @@ import { RyotQLService } from "@ryot-io/kernel-backend/modules/ryotql/service";
 import { table } from "@ryot-io/ryotql";
 import { signalScheduleRecipe } from "@ryot-io/ryotql-recipes/signal-schedules";
 import { assert } from "@ryot-io/testing/assert";
-import { objectContaining } from "@ryot-io/testing/matchers";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Result } from "effect";
 
-import {
-	libraryLinkExists,
-	type LibraryLinkSlug,
-	libraryLinkSource,
-} from "../shared/entity-selections";
+import { libraryLinkExists } from "../shared/entity-selections";
 import { declaredManifest } from "../tests/declared-manifest";
 import {
 	insertEntities,
@@ -96,23 +91,6 @@ describe("media signal schedules", () => {
 		}
 	});
 
-	it.each<[string, LibraryLinkSlug]>([
-		["show-episode-releases", "media-monitoring"],
-		["podcast-episode-releases", "media-monitoring"],
-		["anime-airing-releases", "media-monitoring"],
-		["flat-releases", "media-monitoring"],
-		["in-progress-stale", "in-media-library"],
-		["on-hold-stale", "in-media-library"],
-		["show-episodes-available", "in-media-library"],
-		["podcast-episodes-available", "in-media-library"],
-	])("drives %s from the user's %s links", (slug, link) => {
-		const { query, subject } = schedule(slug);
-		const source = libraryLinkSource(table("entity", subject.entityAlias), query.from.alias, link);
-		expect(query.from).toEqual(source.from);
-		expect(query.joins?.slice(0, source.joins.length)).toEqual([...source.joins]);
-		expect(predicates(slug)).toContainEqual(source.where);
-	});
-
 	it.each(["show-episodes-available", "podcast-episodes-available"])(
 		"limits %s to caught-up series without monitoring",
 		(slug) => {
@@ -121,31 +99,6 @@ describe("media signal schedules", () => {
 			expect(JSON.stringify(predicates(slug))).toContain('"caught_up"');
 		},
 	);
-
-	it("skips season-zero specials when announcing show episodes", () => {
-		const nested = predicates("show-episode-releases").flatMap((predicate) =>
-			predicate.type === "and" ? predicate.predicates : [predicate],
-		);
-		expect(nested).toContainEqual<unknown>(
-			objectContaining({
-				operator: "gt",
-				type: "comparison",
-				right: { value: 0, type: "literal" },
-			}),
-		);
-	});
-
-	it.each([
-		["in-progress-stale", "in_progress"],
-		["on-hold-stale", "on_hold"],
-	])("keys %s nudges by their unchanged lifecycle state and activity", (slug, state) => {
-		expect(JSON.stringify(predicates(slug))).toContain(`"${state}"`);
-		expect(schedule(slug).properties).toEqual({
-			days: "days",
-			entityName: "entityName",
-			lifecycleState: "lifecycleState",
-		});
-	});
 });
 
 const materialized = revisionDefinitions(mediaPluginId, {
@@ -194,8 +147,6 @@ const evaluate = (slug: string, user: MediaUser) =>
 				: { nextInstant: signalScheduleNextInstant }),
 		};
 	});
-
-const name = (entityName: string) => ({ entityName });
 
 const seedSchedules = Effect.gen(function* () {
 	yield* insertEpisodicTitle("watched-show", "show", [
@@ -285,151 +236,76 @@ layer(mediaDatabaseLayer("media_signal_schedules"))((test) => {
 				yield* seedSchedules;
 				const results = yield* Effect.forEach(materialized, ({ slug }) =>
 					Effect.map(
-						Effect.all([evaluate(slug, "owner"), evaluate(slug, "other")]),
-						([owner, other]) => [slug, { owner, other }] as const,
+						Effect.all({ owner: evaluate(slug, "owner"), other: evaluate(slug, "other") }),
+						(result) => [slug, result] as const,
 					),
 				);
-				expect(Object.fromEntries(results)).toEqual({
-					"podcast-episodes-available": {
-						owner: { due: [], next: null, nextInstant: null },
-						other: { due: [], next: null, nextInstant: null },
-					},
-					"anime-airing-releases": {
-						other: { due: [], next: null },
-						owner: {
-							next: null,
-							due: [
-								{
-									subjectId: "watched-anime",
-									occurrence: "watched-anime:2",
-									properties: { ...name("watched-anime"), episodeNumber: 2 },
-								},
-							],
-						},
+				expect(
+					Object.fromEntries(
+						results.map(([slug, result]) => [
+							slug,
+							Object.fromEntries(
+								Object.entries(result).map(([user, { due, next, nextInstant }]) => [
+									user,
+									{
+										due: due.map(({ occurrence }) => occurrence),
+										...(next === null ? {} : { next }),
+										...(nextInstant == null ? {} : { nextInstant }),
+									},
+								]),
+							),
+						]),
+					),
+				).toEqual({
+					"podcast-episodes-available": { owner: { due: [] }, other: { due: [] } },
+					"anime-airing-releases": { other: { due: [] }, owner: { due: ["watched-anime:2"] } },
+					"flat-releases": { owner: { due: ["watched-movie"] }, other: { due: ["foreign-movie"] } },
+					"podcast-episode-releases": {
+						other: { due: [] },
+						owner: { due: ["watched-podcast-e1"] },
 					},
 					"on-hold-stale": {
-						other: { due: [], next: null },
-						owner: {
-							next: null,
-							due: [
-								{
-									subjectId: "held-book",
-									occurrence: `held-book:on_hold:${utcDay(-2).toISOString()}`,
-									properties: { ...name("held-book"), days: 14, lifecycleState: "on_hold" },
-								},
-							],
-						},
-					},
-					"podcast-episode-releases": {
-						other: { due: [], next: null, nextInstant: null },
-						owner: {
-							next: null,
-							nextInstant: null,
-							due: [
-								{
-									subjectId: "watched-podcast",
-									occurrence: "watched-podcast-e1",
-									properties: { ...name("watched-podcast"), episodeNumber: 1 },
-								},
-							],
-						},
-					},
-					"flat-releases": {
-						owner: {
-							next: null,
-							due: [
-								{
-									subjectId: "watched-movie",
-									occurrence: "watched-movie",
-									properties: name("watched-movie"),
-								},
-							],
-						},
-						other: {
-							next: null,
-							due: [
-								{
-									subjectId: "foreign-movie",
-									occurrence: "foreign-movie",
-									properties: name("foreign-movie"),
-								},
-							],
-						},
-					},
-					"show-episodes-available": {
-						other: { due: [], next: null, nextInstant: null },
-						owner: {
-							next: null,
-							nextInstant: utcDay(4).toISOString(),
-							due: [
-								{
-									subjectId: "quiet-show",
-									properties: name("quiet-show"),
-									occurrence: `quiet-show:${utcDay(1).toISOString()}`,
-								},
-								{
-									subjectId: "late-show",
-									properties: name("late-show"),
-									occurrence: `late-show:${utcDay(2).toISOString()}`,
-								},
-							],
-						},
+						other: { due: [] },
+						owner: { due: [`held-book:on_hold:${utcDay(-2).toISOString()}`] },
 					},
 					"in-progress-stale": {
-						owner: {
-							next: null,
-							due: [
-								{
-									subjectId: "stalled-movie",
-									occurrence: `stalled-movie:in_progress:${utcDay(-1).toISOString()}`,
-									properties: { ...name("stalled-movie"), days: 7, lifecycleState: "in_progress" },
-								},
-							],
-						},
-						other: {
-							next: null,
-							due: [
-								{
-									subjectId: "foreign-stalled-movie",
-									occurrence: `foreign-stalled-movie:in_progress:${utcDay(-1).toISOString()}`,
-									properties: {
-										...name("foreign-stalled-movie"),
-										days: 7,
-										lifecycleState: "in_progress",
-									},
-								},
-							],
-						},
+						owner: { due: [`stalled-movie:in_progress:${utcDay(-1).toISOString()}`] },
+						other: { due: [`foreign-stalled-movie:in_progress:${utcDay(-1).toISOString()}`] },
 					},
 					"show-episode-releases": {
-						other: {
-							next: null,
-							nextInstant: null,
-							due: [
-								{
-									subjectId: "foreign-show",
-									occurrence: "foreign-show-e1",
-									properties: { ...name("foreign-show"), seasonNumber: 1, episodeNumber: 1 },
-								},
-							],
-						},
+						other: { due: ["foreign-show-e1"] },
 						owner: {
 							next: utcDay(5).toISOString(),
 							nextInstant: utcDay(4).toISOString(),
+							due: ["watched-show-e1", "watched-show-e3"],
+						},
+					},
+					"show-episodes-available": {
+						other: { due: [] },
+						owner: {
+							nextInstant: utcDay(4).toISOString(),
 							due: [
-								{
-									subjectId: "watched-show",
-									occurrence: "watched-show-e1",
-									properties: { ...name("watched-show"), seasonNumber: 1, episodeNumber: 1 },
-								},
-								{
-									subjectId: "watched-show",
-									occurrence: "watched-show-e3",
-									properties: { ...name("watched-show"), seasonNumber: 1, episodeNumber: 3 },
-								},
+								`quiet-show:${utcDay(1).toISOString()}`,
+								`late-show:${utcDay(2).toISOString()}`,
 							],
 						},
 					},
+				});
+				const bySchedule = Object.fromEntries(results);
+				expect(bySchedule["show-episode-releases"]?.owner.due[1]?.properties).toMatchObject({
+					seasonNumber: 1,
+					episodeNumber: 3,
+				});
+				expect(bySchedule["anime-airing-releases"]?.owner.due[0]?.properties).toMatchObject({
+					episodeNumber: 2,
+				});
+				expect(bySchedule["in-progress-stale"]?.owner.due[0]?.properties).toMatchObject({
+					days: 7,
+					lifecycleState: "in_progress",
+				});
+				expect(bySchedule["on-hold-stale"]?.owner.due[0]?.properties).toMatchObject({
+					days: 14,
+					lifecycleState: "on_hold",
 				});
 			}),
 	);

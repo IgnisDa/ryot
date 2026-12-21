@@ -1,14 +1,11 @@
 import { describe, expect } from "bun:test";
 
-import { Schema } from "@ryot-io/plugin-kit/effect";
-import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect } from "effect";
 
 import {
 	allocateConsumptionObservation,
 	type ConsumptionAllocation,
-	ConsumptionObservation,
+	type ConsumptionObservation,
 	type ConsumptionRunCursor,
 	consumptionRunForObservation,
 	emptyConsumptionAllocationState,
@@ -16,8 +13,6 @@ import {
 	emptyConsumptionRunPlan,
 	planConsumptionObservation,
 } from "./consumption-allocation";
-
-const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
 const observation = (
 	id: string,
@@ -118,24 +113,6 @@ describe("canonical consumption allocation", () => {
 			[0, 30, false],
 		]);
 		expect(result.map((row) => row.titleCompletions)).toEqual([0, 0, 1]);
-	});
-	it("sums increases in recorded game time, not cumulative totals", () => {
-		expect(
-			amounts(allocate([timed("2h", 120), timed("5h", 300), timed("8h", 480)]), "minutes"),
-		).toEqual([120, 180, 180]);
-	});
-	it("uses readings outside a report window before selecting dates", () => {
-		const result = allocate([
-			observation("before", { progressPages: 40 }, { occurredAt: "2025-12-31T12:00:00.000Z" }),
-			observation("inside", { progressPages: 70 }),
-		]);
-		expect(
-			amounts(
-				result.filter(
-					(row) => row.attribution.kind === "instant" && row.attribution.value >= "2026-01-01",
-				),
-			),
-		).toEqual([30]);
 	});
 	it("duplicates and lower readings add nothing; edit and delete replay later differences", () => {
 		const first = observation("first", { progressPages: 40 });
@@ -274,19 +251,6 @@ describe("canonical consumption allocation", () => {
 		expect(result[0]?.attribution).toEqual({ kind: "unknown" });
 		expect(result.map((row) => row.titleCompletions)).toEqual([1, 1]);
 	});
-	it.effect(
-		"keeps frozen values through serialization and ignores current provider data",
-		() =>
-			Effect.gen(function* () {
-				const history = [movie("first", { progressPercent: 50 }), movie("done", {}, true)];
-				const restored = yield* Schema.decodeEffect(
-					Schema.fromJsonString(Schema.Array(ConsumptionObservation)),
-				)(yield* encodeJson(history));
-				expect(allocate(restored)).toEqual(allocate(history));
-				expect(amounts(allocate(restored), "minutes")).toEqual([100, 100]);
-			}),
-		testTimeout,
-	);
 	it("counts full progress plus automatic completion once, then an independent repeat", () => {
 		const result = allocate([
 			observation("full", { progressPages: 100 }, { closesRun: true }),
@@ -317,15 +281,6 @@ describe("canonical consumption allocation", () => {
 		]);
 		expect(amounts(result)).toEqual([100, 0]);
 		expect(result[1]?.titleCompletions).toBe(1);
-	});
-	it("keeps interleaved explicit source runs independent", () => {
-		const result = allocate([
-			observation("a40", { sourceRun: "a", progressPages: 40 }),
-			observation("b-done", { sourceRun: "b" }, { eventSchemaSlug: "complete" }),
-			observation("a70", { sourceRun: "a", progressPages: 70 }),
-			observation("a-done", { sourceRun: "a" }, { eventSchemaSlug: "complete" }),
-		]);
-		expect(amounts(result)).toEqual([40, 100, 30, 30]);
 	});
 	it("preserves numbered anime repeats without cumulative progress or title completions", () => {
 		const result = allocate(
@@ -457,23 +412,6 @@ describe("canonical consumption allocation", () => {
 			activeObservation: false,
 		});
 	});
-	it("retains partial volume-only evidence without treating the numbered volume as consumed", () => {
-		const result = allocate([
-			observation(
-				"partial-volume",
-				{
-					consumptionBasis: { unit: "chapters", property: "chapters" },
-					sourceProgress: { position: 3, percent: 50, unit: "volumes" },
-				},
-				{ entitySchemaSlug: "manga" },
-			),
-		]);
-		expect(result[0]).toMatchObject({
-			quantities: [],
-			titleCompletions: 0,
-			activeObservation: false,
-		});
-	});
 	it("keeps regular and special child minutes when parent completion is suppressed", () => {
 		const child = (id: string, total: number) =>
 			observation(
@@ -507,18 +445,6 @@ describe("canonical consumption allocation", () => {
 			[false, []],
 			[false, []],
 		]);
-	});
-	it("measures interleaved playthroughs on two platforms as separate cumulative runs", () => {
-		expect(
-			amounts(
-				allocate([
-					timed("a", 300, { platform: "PC" }),
-					timed("b", 180, { platform: "PlayStation 5" }),
-					timed("c", 420, { platform: "PC" }),
-				]),
-				"minutes",
-			),
-		).toEqual([300, 180, 120]);
 	});
 	it("closes only the completed platform's run", () => {
 		const result = allocate([

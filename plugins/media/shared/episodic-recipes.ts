@@ -604,7 +604,7 @@ const episodicWatchDayScope = (input: EpisodicWatchDayInput, event: Table, episo
 	),
 });
 
-export const episodicWatchDaysQuery = <const EpisodeFields extends SelectedSelection>(
+const episodicWatchDaysQuery = <const EpisodeFields extends SelectedSelection>(
 	input: EpisodicWatchDayInput & {
 		readonly orderProperties: readonly string[];
 		readonly episodeFields: (episode: Table) => EpisodeFields;

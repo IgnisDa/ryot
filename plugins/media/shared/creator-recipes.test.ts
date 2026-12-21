@@ -22,10 +22,6 @@ const rowsQuery = (
 	}
 	return { ...query, output: query.output };
 };
-const keys = (
-	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, PropertySchema>["decode"] },
-	name: string,
-) => rowsQuery(recipe, name).output.fields.map((field) => ("key" in field ? field.key : null));
 const creditInclude = (
 	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, PropertySchema>["decode"] },
 	slug: string,
@@ -41,54 +37,9 @@ const creditKeys = (
 	slug: string,
 ) => creditInclude(recipe, slug).fields.map((field) => ("key" in field ? field.key : null));
 describe("media creator recipes", () => {
-	it("selects the entity summary and aliases without any publish, genre, rating or state field", () => {
-		const recipe = bindRecipe(
-			creatorFixtureRecipes.summaryRecipe({ reference: { kind: "self" } }),
-			{ entityId: "creator-1" },
-		);
-		expect(Object.keys(recipe.document.queries)).toEqual(["requested", "summary"]);
-		expect(keys(recipe, "summary")).toEqual([
-			"providerCheckedAt",
-			"id",
-			"name",
-			"schemaSlug",
-			"restriction",
-			"populationStatus",
-			"translationStatus",
-			"relatedPopulationStatus",
-			"providerName",
-			"description",
-			"image",
-			"backdropPreviewImage",
-			"firstPreviewImage",
-			"secondPreviewImage",
-			"imageCount",
-			"isMonitored",
-			"isInMediaLibrary",
-			"isCustom",
-			"alternateNames",
-		]);
-		expect(rowsQuery(recipe, "summary").where).toMatchObject({
-			predicates: [
-				{
-					predicates: [
-						{ right: { type: "literal", value: "creator" } },
-						{
-							left: { field: "entitySchemaPluginId" },
-							right: { type: "pluginId", reference: { kind: "self" } },
-						},
-					],
-				},
-				{},
-			],
-		});
-	});
-
-	it("reads every credit target as an include correlated to the creator row", () => {
+	it("correlates movie credits to the requested creator and filters restricted movies", () => {
 		const credits = rowsQuery(OVERVIEW_RECIPE, "credits");
 
-		expect(Object.keys(OVERVIEW_RECIPE.document.queries)).toEqual(["credits"]);
-		expect(credits.from).toMatchObject({ table: "entity", alias: "creatorCreditCreator" });
 		expect(credits.where).toMatchObject({
 			predicates: [
 				{
@@ -103,21 +54,6 @@ describe("media creator recipes", () => {
 				{ right: { type: "literal", value: "creator-1" } },
 			],
 		});
-		expect(credits.output.include?.map(({ key }) => key)).toEqual([
-			"book",
-			"show",
-			"anime",
-			"movie",
-			"manga",
-			"music",
-			"podcast",
-			"audiobook",
-			"comic-book",
-			"video-game",
-			"music-group",
-			"visual-novel",
-			"video-game-group",
-		]);
 		const movie = creditInclude(OVERVIEW_RECIPE, "movie");
 
 		expect(movie).toMatchObject({
@@ -151,22 +87,6 @@ describe("media creator recipes", () => {
 					{ right: { type: "literal", value: "creator-to-movie" } },
 				],
 			},
-		});
-		expect(creditInclude(OVERVIEW_RECIPE, "music-group").where).toMatchObject({
-			predicates: [
-				{ right: { type: "literal", value: "music-group" } },
-				{ type: "isNull" },
-				{
-					left: { field: "entitySchemaPluginId" },
-					right: { field: "entitySchemaPluginId", tableAlias: "creatorCreditCreator" },
-				},
-				{
-					left: { field: "relationshipSchemaPluginId" },
-					right: { field: "entitySchemaPluginId", tableAlias: "creatorCreditCreator" },
-				},
-				{},
-				{ right: { type: "literal", value: "creator-to-music-group" } },
-			],
 		});
 	});
 

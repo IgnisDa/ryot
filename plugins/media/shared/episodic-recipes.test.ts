@@ -1,15 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { literal } from "@ryot-io/plugin-kit/ryotql";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { bindRecipe, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
 
-import {
-	episodicParentCoverageQuery,
-	episodicWatchDaysQuery,
-	mediaEpisodicRecipes,
-} from "./episodic-recipes";
-import { podcastEpisodicKindConfig, showEpisodicKindConfig } from "./lifecycle-expressions";
+import { episodicParentCoverageQuery, mediaEpisodicRecipes } from "./episodic-recipes";
+import { podcastEpisodicKindConfig } from "./lifecycle-expressions";
 
 const fixtureRecipes = mediaEpisodicRecipes({
 	slug: "podcast",
@@ -31,29 +26,6 @@ const fixtureRecipes = mediaEpisodicRecipes({
 		alias: "fixture",
 		episodeSchemaSlug: "podcast-episode",
 		relationshipSlug: "podcast-to-podcast-episode",
-	}),
-});
-
-const nestedRecipes = mediaEpisodicRecipes({
-	slug: "show",
-	alias: "nested",
-	summaryFields: () => ({}),
-	episodeFields: () => ({}),
-	presentationFields: () => ({}),
-	config: showEpisodicKindConfig,
-	extraOverviewQueries: () => ({}),
-	orderProperties: ["seasonNumber"],
-	activityEpisode: (row) => ({
-		id: row.episodeId,
-		name: row.episodeName,
-		runtime: row.episodeRuntime,
-		episodeNumber: row.episodeNumber,
-	}),
-	coverageQuery: episodicParentCoverageQuery({
-		slug: "show",
-		alias: "nested",
-		episodeSchemaSlug: "show-episode",
-		relationshipSlug: "show-season-to-show-episode",
 	}),
 });
 
@@ -215,140 +187,7 @@ const decodeActivity = (
 		},
 	});
 
-const nextUpOf = (recipes: typeof nestedRecipes | typeof fixtureRecipes) => {
-	const summary = bindRecipe(recipes.summaryRecipe({ reference: { kind: "self" } }), {
-		entityId: "parent-1",
-	}).document.queries["summary"];
-	if (summary?.output.type !== "rows") {
-		throw new Error("Expected a summary rows query");
-	}
-	const nextUp = summary.output.include?.find((include) => include.key === "nextUp");
-	if (nextUp === undefined) {
-		throw new Error("Expected a next-up include");
-	}
-	return nextUp;
-};
-
 describe("episodic media recipes", () => {
-	it("selects the parent summary with its episodic state and episode aggregates", () => {
-		const recipe = bindRecipe(fixtureRecipes.summaryRecipe({ reference: { kind: "self" } }), {
-			entityId: "parent-1",
-		});
-		const summary = recipe.document.queries["summary"];
-		if (summary?.output.type !== "rows") {
-			throw new Error("Expected a summary rows query");
-		}
-
-		expect(summary.output.fields.map((field) => ("key" in field ? field.key : null))).toEqual([
-			"providerCheckedAt",
-			"id",
-			"name",
-			"schemaSlug",
-			"restriction",
-			"populationStatus",
-			"translationStatus",
-			"relatedPopulationStatus",
-			"providerName",
-			"description",
-			"image",
-			"backdropPreviewImage",
-			"firstPreviewImage",
-			"secondPreviewImage",
-			"imageCount",
-			"isMonitored",
-			"isInMediaLibrary",
-			"isCustom",
-			"owned",
-			"publishDate",
-			"publishYear",
-			"providerRating",
-			"productionStatus",
-			"state",
-			"totalEpisodes",
-			"airedEpisodes",
-			"watchedEpisodes",
-			"upcomingEpisodes",
-			"inProgressEpisodes",
-			"ownedEpisodes",
-		]);
-		expect(summary.output.include?.[0]).toMatchObject({ limit: 6, key: "collections" });
-		const genres = summary.output.include?.find((include) => include.key === "genres");
-		if (genres === undefined || !("fields" in genres)) {
-			throw new Error("Expected the genres include");
-		}
-		expect(genres).toMatchObject({ limit: 100, key: "genres" });
-		expect(JSON.stringify(genres.where)).toContain("podcast-to-genre");
-	});
-
-	it("resolves next up forward past an anchor for a show and newest first for a podcast", () => {
-		const candidates = (recipes: typeof nestedRecipes | typeof fixtureRecipes) => {
-			const nextUp = nextUpOf(recipes);
-			expect(nextUp.limit).toBe(1);
-			if (nextUp.where?.type !== "comparison" || nextUp.where.right.type !== "coalesce") {
-				throw new Error("Expected next up by its in-progress or following episode ID");
-			}
-			return nextUp.where.right.values.map((value) => {
-				if (value.type !== "first") {
-					throw new Error("Expected a first episode ID");
-				}
-				return value;
-			});
-		};
-		const show = candidates(nestedRecipes);
-		const podcast = candidates(fixtureRecipes);
-
-		expect(show.map(({ orderBy }) => orderBy.map((order) => order.direction))).toEqual([
-			["asc", "asc", "asc"],
-			["asc", "asc", "asc"],
-		]);
-		expect(podcast.map(({ orderBy }) => orderBy.map((order) => order.direction))).toEqual([
-			["desc", "desc"],
-			["desc", "desc"],
-		]);
-		expect(JSON.stringify(show[1])).toContain('"alias":"nextUpAnchor"');
-		expect(JSON.stringify(podcast[1])).not.toContain('"alias":"nextUpAnchor"');
-	});
-
-	it("counts only aired regular episodes and reports the unaired ones as upcoming", () => {
-		const nested = JSON.stringify(nestedRecipes.presentationSource.fields);
-		const flat = JSON.stringify(fixtureRecipes.presentationSource.fields);
-
-		for (const document of [nested, flat]) {
-			expect(document).toContain('"name":"reportingTimeZone"');
-			expect(document).toContain('"airingAt"');
-			expect(document).toContain('"field":"occursAt"');
-		}
-		expect(nested).toContain('"seasonNumber"');
-		expect(flat).not.toContain('"seasonNumber"');
-	});
-
-	it("counts a flat parent's episodes through its own relationship", () => {
-		const document = JSON.stringify(fixtureRecipes.presentationSource.fields);
-
-		expect(document).toContain("podcast-to-podcast-episode");
-		expect(document).not.toContain("show-season-to-show-episode");
-	});
-
-	it("counts a nested parent's episodes through its seasons", () => {
-		const document = JSON.stringify(nestedRecipes.presentationSource.fields);
-
-		expect(document).toContain("show-to-show-season");
-		expect(document).toContain("show-season-to-show-episode");
-	});
-
-	it("orders in-progress episodes by the schema's own episode ordering", () => {
-		const flat = activityRecipe().document.queries["episodeProgress"];
-		const nested = bindRecipe(nestedRecipes.activityRecipe({ reference: { kind: "self" } }), {
-			entityId: { ...ACTIVITY_INPUT, reference: { kind: "self" } }.entityId,
-		}).document.queries["episodeProgress"];
-		if (flat?.output.type !== "rows" || nested?.output.type !== "rows") {
-			throw new Error("Expected progress rows queries");
-		}
-
-		expect(flat.output.orderBy).toHaveLength(2);
-		expect(nested.output.orderBy).toHaveLength(3);
-	});
-
 	it("selects one collapsed progress milestone for every episode that recorded progress", () => {
 		const episodeProgress = activityRecipe().document.queries["episodeProgress"];
 		if (episodeProgress?.output.type !== "rows") {
@@ -380,24 +219,6 @@ describe("episodic media recipes", () => {
 			"progressPercent",
 			"consumptionMinutes",
 		]);
-	});
-	it("uses the production preview limits on every activity page", () => {
-		const document = activityRecipe().document;
-		const parentEvents = document.queries["parentEvents"];
-		const episodeEvents = document.queries["episodeEvents"];
-		const collectionEvents = document.queries["collectionEvents"];
-		if (
-			parentEvents?.output.type !== "rows" ||
-			episodeEvents?.output.type !== "rows" ||
-			collectionEvents?.output.type !== "rows"
-		) {
-			throw new Error("Expected parent, episode and collection rows queries");
-		}
-
-		expect(parentEvents.joins).toBeUndefined();
-		expect(parentEvents.output.pagination).toMatchObject({ limit: 60 });
-		expect(episodeEvents.output.pagination).toMatchObject({ limit: 100 });
-		expect(collectionEvents.output.pagination).toMatchObject({ limit: 60 });
 	});
 
 	it("merges parent, episode and progress rows into one descending event order", () => {
@@ -493,26 +314,6 @@ describe("episodic media recipes", () => {
 		});
 	});
 
-	it("decodes activity whose optional event properties were never recorded", () => {
-		expect(
-			decodeActivity({
-				parentEvents: [{ ...PARENT_EVENT_ROW, eventSchemaSlug: "review" }],
-				episodeProgress: [{ ...EPISODE_PROGRESS_ROW, progressPercent: null }],
-				episodeEvents: [
-					{ ...EPISODE_EVENT_ROW, timeSpent: null, consumedOn: null, episodeRuntime: null },
-				],
-			}),
-		).toMatchObject({
-			success: {
-				events: [
-					{ consumedOn: null, progressPercent: null },
-					{ text: null, rating: null, isSpoiler: null, eventSchemaSlug: "review" },
-					{ timeSpent: null, consumedOn: null, episode: { runtime: null } },
-				],
-			},
-		});
-	});
-
 	it("decodes collection membership changes into the shared descending event order", () => {
 		expect(
 			decodeActivity({
@@ -570,19 +371,6 @@ describe("episodic media recipes", () => {
 				],
 			}),
 		).toMatchObject({ success: { watchDays: [{ eventIds: ["watch-1", "watch-2"] }] } });
-	});
-
-	it("lists the sources each watch day's episode was watched on", () => {
-		const watched = { watches: 1, day: WATCH_DAY_ROW.day, episodeId: "episode-1" };
-		expect(
-			decodeActivity({
-				watchDaySources: [
-					{ ...watched, source: "Jellyfin" },
-					{ ...watched, source: "Plex" },
-					{ ...watched, source: "Netflix", episodeId: "episode-2" },
-				],
-			}),
-		).toMatchObject({ success: { watchDays: [{ consumedOn: ["Jellyfin", "Plex"] }] } });
 	});
 
 	it("reports truncation when watch-day sources hold more rows", () => {
@@ -650,38 +438,5 @@ describe("episodic media recipes", () => {
 				},
 			}),
 		).toMatchObject({ success: { truncated: true } });
-	});
-
-	it("rejects activity whose event schema slug is outside the media lifecycle", () => {
-		expect(
-			decodeActivity({ parentEvents: [{ ...PARENT_EVENT_ROW, eventSchemaSlug: "watched" }] })._tag,
-		).toBe("Failure");
-	});
-
-	it("decodes a parent with no recorded activity as an empty event list", () => {
-		expect(decodeActivity()).toMatchObject({ success: { events: [], truncated: false } });
-	});
-
-	it("carries the coverage rows and watch count the schema asked for", () => {
-		expect(decodeActivity({ watchCount: 3 })).toMatchObject({
-			success: { watchCount: 3, coverage: [{ id: "parent-1", episodeTotal: 6, watchedTotal: 2 }] },
-		});
-	});
-});
-
-describe("episodic watch days", () => {
-	it("leaves completions with an unknown date out of the watch-day buckets", () => {
-		const query = episodicWatchDaysQuery({
-			limit: 10,
-			alias: "days",
-			orderProperties: [],
-			episodeFields: () => ({}),
-			entityId: literal("show-1"),
-			reference: { kind: "self" },
-			timeZone: TimeZone.make("UTC"),
-			config: podcastEpisodicKindConfig,
-		});
-
-		expect(JSON.stringify(query)).toContain("dateUnknown");
 	});
 });

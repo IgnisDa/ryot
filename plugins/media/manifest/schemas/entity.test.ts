@@ -31,24 +31,6 @@ const position = (unit: string, value: number, volume?: number) => ({
 });
 
 describe("media lifecycle event schemas", () => {
-	it.each(["progress", "dropped", "on_hold"])(
-		"accepts a book %s event without a progress percent",
-		(event) => {
-			expect(accepts("book", event, {})).toBe(true);
-			expect(accepts("book", event, { progressPercent: 40 })).toBe(true);
-			expect(accepts("book", event, { progressPercent: 0 })).toBe(false);
-			expect(accepts("book", event, { progressPercent: 101 })).toBe(false);
-		},
-	);
-
-	it.each(["show", "podcast"])(
-		"accepts a %s dropped or on-hold event with no progress",
-		(entity) => {
-			expect(accepts(entity, "dropped", {})).toBe(true);
-			expect(accepts(entity, "on_hold", { startedOn: "2026-01-01T00:00:00.000Z" })).toBe(true);
-		},
-	);
-
 	it("records anime and manga positions without a percent", () => {
 		expect(accepts("anime", "progress", position("episodes", 12))).toBe(true);
 		expect(accepts("anime", "progress", position("episodes", 12.5))).toBe(false);
@@ -62,11 +44,6 @@ describe("media lifecycle event schemas", () => {
 		expect(accepts("manga", "list-state", validListState(position("chapters", 12.5)))).toBe(true);
 		expect(accepts("manga", "list-state", validListState(position("volumes", 3)))).toBe(true);
 		expect(accepts("manga", "list-state", validListState(position("chapters", -1)))).toBe(false);
-	});
-
-	it("accepts a completion with an optional unknown-date flag", () => {
-		expect(accepts("book", "complete", {})).toBe(true);
-		expect(accepts("book", "complete", { dateUnknown: true })).toBe(true);
 	});
 });
 

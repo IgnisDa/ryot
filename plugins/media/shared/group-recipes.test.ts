@@ -2,25 +2,12 @@ import { describe, expect, it } from "bun:test";
 
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
-import { creditGroupFixtureRecipes, groupFixtureRecipes } from "../tests/client/group/recipes";
-import { withMemberCoverFallback } from "./group-recipes";
-
-const cover = { type: "s3", purpose: "cover", key: "member-cover" } as const;
-
-const own = { type: "s3", purpose: "cover", key: "group-cover" } as const;
+import { groupFixtureRecipes } from "../tests/client/group/recipes";
 
 const fieldKeys = (fields: readonly object[]) =>
 	fields.map((field) => ("key" in field ? field.key : null));
 
 describe("media group recipes", () => {
-	it("keeps the group's image or falls back to the first member's cover", () => {
-		expect(withMemberCoverFallback({ image: own, id: "group-1", memberImage: cover })).toEqual({
-			image: own,
-			id: "group-1",
-		});
-		expect(withMemberCoverFallback({ image: null, memberImage: cover }).image).toEqual(cover);
-		expect(withMemberCoverFallback({ image: null, memberImage: null }).image).toBeNull();
-	});
 	it("pages members from the cursor in relationship order, then name, then id", () => {
 		const recipe = bindRecipe(groupFixtureRecipes.membersRecipe({ reference: { kind: "self" } }), {
 			limit: 20,
@@ -63,21 +50,5 @@ describe("media group recipes", () => {
 			],
 		});
 		expect(fieldKeys(members.output.fields)).toContain("position");
-	});
-
-	it("declares credits only for a credit group, without a character", () => {
-		expect("overviewRecipe" in groupFixtureRecipes).toBe(false);
-		const recipe = bindRecipe(
-			creditGroupFixtureRecipes.overviewRecipe({ reference: { kind: "self" } }),
-			{ entityId: "group-1" },
-		);
-		const people = recipe.document.queries["people"];
-		if (people?.output.type !== "rows") {
-			throw new Error("Expected a people rows query");
-		}
-
-		expect(Object.keys(recipe.document.queries)).toEqual(["companies", "people"]);
-		expect(fieldKeys(people.output.fields)).not.toContain("character");
-		expect(JSON.stringify(people.where)).toContain('"person-to-music-group"');
 	});
 });

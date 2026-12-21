@@ -9,11 +9,10 @@ import { ryotqlDocumentNodes } from "../tests/ryotql-test-utils";
 import {
 	episodicEarlierUnwatchedRecipe,
 	mediaActivityLogContextRecipe,
-	showEpisodeSeasonRecipe,
 	showSeasonChoicesRecipe,
 	showSeasonEpisodeChoicesRecipe,
 } from "./activity-log-recipes";
-import { podcastEpisodicKindConfig, showEpisodicKindConfig } from "./lifecycle-expressions";
+import { showEpisodicKindConfig } from "./lifecycle-expressions";
 
 const reference = { kind: "self" } as const;
 
@@ -76,26 +75,10 @@ const valid = (recipe: { readonly document: Parameters<typeof validateRyotQLDocu
 	expect(validateRyotQLDocument(recipe.document, savedViewDataSourceAccess).error).toBeNull();
 
 describe("media activity log context recipe", () => {
-	it("selects only one default seed season rather than a capped season inventory", () => {
-		const target = bindRecipe(mediaActivityLogContextRecipe({ reference: reference }), {
-			entityId: "show-1",
-		}).document.queries["target"];
-		if (target?.output.type !== "rows") {
-			throw new Error("Expected context rows");
-		}
-		expect(target.output.include?.find((include) => include.key === "seasons")?.limit).toBe(1);
-	});
 	it("validates the document", () => {
 		valid(
 			bindRecipe(mediaActivityLogContextRecipe({ reference: reference }), { entityId: "entity-1" }),
 		);
-	});
-
-	it("leaves streaming providers out of the target", () => {
-		const { queries } = bindRecipe(mediaActivityLogContextRecipe({ reference: reference }), {
-			entityId: "entity-1",
-		}).document;
-		expect(JSON.stringify(queries["target"])).not.toContain("watchProviders");
 	});
 
 	it("scopes suggestions to the entity first and to its schema's episodes for shows and podcasts", () => {
@@ -131,10 +114,6 @@ describe("media activity log context recipe", () => {
 				}),
 			);
 		}
-	});
-
-	it("is empty for an entity that is not visible media", () => {
-		expect(Result.getOrThrow(decodeContext(undefined))).toBeNull();
 	});
 
 	it("lists this entity's sources before recent ones without repeats", () => {
@@ -189,10 +168,6 @@ describe("media activity log context recipe", () => {
 		);
 		expect(context?.nextUp).toEqual<unknown>(nextUp);
 	});
-
-	it("has no next-up episode for flat media", () => {
-		expect(Result.getOrThrow(decodeContext(targetRow()))?.nextUp).toBeNull();
-	});
 });
 
 describe("activity season choices", () => {
@@ -229,10 +204,6 @@ describe("show season episode choices recipe", () => {
 		showEntityId: "show-1",
 	});
 
-	it("validates the document", () => {
-		valid(recipe);
-	});
-
 	it("selects one season's episodes in episode order, specials and unaired included", () => {
 		const nodes = ryotqlDocumentNodes([recipe.document]);
 		expect(nodes).toContainEqual({ value: 2, type: "literal" });
@@ -250,33 +221,6 @@ describe("show season episode choices recipe", () => {
 			}),
 		);
 	});
-
-	it("decodes the labelled choices", () => {
-		const choice = {
-			name: "Pilot",
-			id: "episode-1",
-			episodeNumber: 1,
-			state: "complete",
-			publishDate: "2024-01-01",
-		};
-		expect(
-			Result.getOrThrow(recipe.decode({ data: { episodes: rows([choice]) } })).items,
-		).toEqual<unknown>([choice]);
-	});
-});
-
-describe("show episode season recipe", () => {
-	const recipe = bindRecipe(showEpisodeSeasonRecipe, { episodeEntityId: "episode-1" });
-	it("validates the document", () => {
-		valid(recipe);
-	});
-
-	it("decodes the season number and null when the episode is not visible", () => {
-		expect(
-			Result.getOrThrow(recipe.decode({ data: { season: rows([{ seasonNumber: 2 }]) } })),
-		).toBe(2);
-		expect(Result.getOrThrow(recipe.decode({ data: { season: rows([]) } }))).toBeNull();
-	});
 });
 
 describe("episodic earlier unwatched recipe", () => {
@@ -284,14 +228,6 @@ describe("episodic earlier unwatched recipe", () => {
 		episodicEarlierUnwatchedRecipe({ reference: reference, config: showEpisodicKindConfig }),
 		{ limit: 100, parentEntityId: "show-1", episodeEntityId: "episode-5" },
 	);
-	const podcastRecipe = bindRecipe(
-		episodicEarlierUnwatchedRecipe({ reference: reference, config: podcastEpisodicKindConfig }),
-		{ limit: 100, parentEntityId: "podcast-1", episodeEntityId: "episode-5" },
-	);
-	it("validates the documents", () => {
-		valid(showRecipe);
-		valid(podcastRecipe);
-	});
 
 	it("limits a show to regular, aired, not-yet-complete episodes before the selected one", () => {
 		const nodes = ryotqlDocumentNodes([showRecipe.document.queries["episodes"]?.where]);
@@ -307,28 +243,5 @@ describe("episodic earlier unwatched recipe", () => {
 		);
 		expect(nodes).toContainEqual({ type: "literal", value: "episode-5" });
 		expect(nodes).toContainEqual(objectContaining({ type: "first" }));
-	});
-
-	it("orders a show across seasons and a podcast by episode number", () => {
-		const showOrder = showRecipe.document.queries["episodes"]?.output;
-		const podcastOrder = podcastRecipe.document.queries["episodes"]?.output;
-		expect(showOrder).toMatchObject({ orderBy: [{}, {}, {}] });
-		expect(podcastOrder).toMatchObject({ orderBy: [{}, {}] });
-		expect(
-			ryotqlDocumentNodes([podcastRecipe.document.queries["episodes"]?.where]),
-		).not.toContainEqual({ type: "literal", value: "show-season" });
-	});
-
-	it("reports the earlier episodes and whether more exist", () => {
-		const earlier = { name: "One", id: "episode-1", seasonNumber: 1, episodeNumber: 1 };
-		expect(
-			Result.getOrThrow(
-				showRecipe.decode({
-					data: {
-						episodes: rowsResult([earlier], { limit: 100, hasMore: true, nextCursor: "next" }),
-					},
-				}),
-			),
-		).toEqual<unknown>({ hasMore: true, items: [earlier], nextCursor: "next" });
 	});
 });

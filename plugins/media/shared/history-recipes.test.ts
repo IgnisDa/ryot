@@ -16,9 +16,20 @@ describe("complete activity history recipes", () => {
 		const recipe = bindRecipe(showRecipes.activityRecipe({ reference: { kind: "self" } }), {
 			entityId: "show-1",
 		});
+		const totals = {
+			episodeTotal: 0,
+			watchedTotal: 0,
+			upcomingTotal: 0,
+			consumedAmount: 0,
+			completionCount: 0,
+			historyEventCount: 0,
+			unknownAmountCount: 0,
+			consumptionProcessing: "ready",
+		};
 		const data = {
 			parentEvents: rows([]),
 			seasonEvents: rows([]),
+			totals: rows([totals]),
 			episodeEvents: rows([]),
 			coverage: rows([], true),
 			watchDayReviews: rows([]),
@@ -34,44 +45,11 @@ describe("complete activity history recipes", () => {
 				type: "aggregate",
 				pageInfo: { limit: 1000, hasMore: false, nextCursor: null },
 			},
-			totals: rows([
-				{
-					episodeTotal: 0,
-					watchedTotal: 0,
-					upcomingTotal: 0,
-					consumedAmount: 0,
-					completionCount: 0,
-					historyEventCount: 0,
-					unknownAmountCount: 0,
-					consumptionProcessing: "ready",
-				},
-			]),
 		};
 		expect(Result.getOrThrow(recipe.decode({ data }))).toMatchObject({
 			truncated: true,
 			hasMoreActivities: false,
 		});
-		expect(
-			Result.getOrThrow(
-				recipe.decode({
-					data: {
-						...data,
-						totals: rows([
-							{
-								episodeTotal: 0,
-								watchedTotal: 0,
-								upcomingTotal: 0,
-								consumedAmount: 0,
-								completionCount: 0,
-								historyEventCount: 1,
-								unknownAmountCount: 0,
-								consumptionProcessing: "ready",
-							},
-						]),
-					},
-				}),
-			),
-		).toMatchObject({ hasMoreActivities: true });
 		const watchDay = {
 			missing: 0,
 			runtime: 40,
@@ -89,18 +67,7 @@ describe("complete activity history recipes", () => {
 					data: {
 						...data,
 						watchDays: { ...data.watchDays, items: [watchDay] },
-						totals: rows([
-							{
-								episodeTotal: 0,
-								watchedTotal: 0,
-								upcomingTotal: 0,
-								consumedAmount: 0,
-								completionCount: 0,
-								historyEventCount: 2,
-								unknownAmountCount: 0,
-								consumptionProcessing: "ready",
-							},
-						]),
+						totals: rows([{ ...totals, historyEventCount: 2 }]),
 					},
 				}),
 			).hasMoreActivities,

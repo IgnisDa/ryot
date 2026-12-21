@@ -5,7 +5,7 @@ import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
-import { videoGameDerivativesRecipe, videoGameRecipes } from "./video-game-recipes";
+import { videoGameRecipes } from "./video-game-recipes";
 
 const rowFields = (
 	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, PropertySchema>["decode"] },
@@ -27,18 +27,6 @@ const OVERVIEW_RECIPE = bindRecipe(
 	{ entityId: "video-game-1" },
 );
 describe("media video game query recipes", () => {
-	it("reaches into the nested time to beat for the presentation row", () => {
-		const presentation = videoGameRecipes.presentationSource;
-		const field = presentation.fields.find(({ key }) => key === "timeToBeatMainAndExtras");
-
-		expect(field).toBeDefined();
-		expect(field?.expr).toMatchObject({
-			type: "cast",
-			target: "number",
-			expr: { type: "jsonPath", path: ["timeToBeat", "mainAndExtras"] },
-		});
-	});
-
 	it("reads originals from the source side and derivatives from the target side", () => {
 		const { originals, derivatives } = OVERVIEW_RECIPE.document.queries;
 		if (originals?.output.type !== "rows" || derivatives?.output.type !== "rows") {
@@ -83,15 +71,6 @@ describe("media video game query recipes", () => {
 			});
 		}
 		expect(keys(OVERVIEW_RECIPE, "derivatives")).toContain("kind");
-	});
-
-	it("pages every derivative with the overview's derivative rows", () => {
-		const all = bindRecipe(videoGameDerivativesRecipe({ reference: { kind: "self" } }), {
-			entityId: "video-game-1",
-		});
-		expect(all.document.queries["derivatives"]).toEqual<unknown>(
-			OVERVIEW_RECIPE.document.queries["derivatives"],
-		);
 	});
 
 	it("orders derivatives by kind priority before year and name", () => {

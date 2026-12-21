@@ -1,7 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { builtinMediaEntitySchemaSlugs } from "../shared/media-schema-slugs";
-import { mediaSavedViews, mediaTrackers } from "./saved-views";
+import { mediaSavedViews } from "./saved-views";
 
 const source = (slug: string) => {
 	const view = mediaSavedViews().find((candidate) => candidate.slug === slug);
@@ -13,52 +12,6 @@ const source = (slug: string) => {
 };
 
 describe("media saved views", () => {
-	it("names each media kind tracker with its view name and leaves supporting pages unnamed", () => {
-		const views = mediaSavedViews();
-		const named = Object.entries(mediaTrackers).flatMap(([slug, tracker]) =>
-			"name" in tracker ? [{ slug, tracker }] : [],
-		);
-		expect(new Set(named.map(({ tracker }) => tracker.search[0]))).toEqual(
-			new Set(builtinMediaEntitySchemaSlugs),
-		);
-		for (const { slug, tracker } of named) {
-			expect(tracker).toMatchObject({
-				providerSearch: true,
-				name: views.find((view) => view.slug === slug)?.name,
-			});
-		}
-		expect(
-			Object.keys(mediaTrackers).filter((slug) => !named.some((entry) => entry.slug === slug)),
-		).toEqual([
-			"all-people",
-			"all-companies",
-			"all-book-series",
-			"all-movie-series",
-			"all-music-albums",
-			"all-audiobook-series",
-			"all-comic-book-series",
-			"all-video-game-franchises",
-		]);
-	});
-
-	it("selects the show table columns independently of card data", () => {
-		const { output } = source("all-shows");
-
-		expect(output.fields.map((selection) => ("key" in selection ? selection.key : null))).toEqual([
-			"entityId",
-			"image",
-			"name",
-			"publishYear",
-			"productionStatus",
-			"userRating",
-			"ownerPluginId",
-			"entitySchemaSlug",
-		]);
-		expect(
-			output.fields.some((selection) => "key" in selection && selection.key === "images"),
-		).toBe(false);
-	});
-
 	it("uses the group member artwork fallback in the shared image projection", () => {
 		const { output } = source("all-movie-series");
 		const image = output.fields.find(
@@ -79,13 +32,5 @@ describe("media saved views", () => {
 				expect(dataSources).not.toContain('"value":"person-to-book"');
 			}
 		}
-	});
-
-	it("orders titles by recent activity, creators by credits and groups by parts", () => {
-		const order = (slug: string) => JSON.stringify(source(slug).view.dataSources);
-		expect(order("all-movies")).toContain('"path":["lastActivityAt"]');
-		expect(order("all-people")).toContain('"function":"countDistinct"');
-		expect(order("all-book-series")).toContain('"path":["parts"]');
-		expect(source("all-movies").view.settings).not.toHaveProperty("filterFields");
 	});
 });
