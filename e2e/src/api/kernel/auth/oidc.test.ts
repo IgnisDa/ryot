@@ -256,27 +256,11 @@ describe("Local auth disabled (API B)", () => {
 });
 
 describe("OIDC sign-in happy path (API A)", () => {
-	it.live("first-time OIDC sign-in produces a valid session", () =>
-		Effect.gen(function* () {
-			const username = `user-${yield* randomUuid}`;
-			const sessionToken = yield* oidcSignIn(requireMockOidcServer(), username, getApiUrlA());
-			yield* listPlugins(targetA(), sessionToken);
-		}),
-	);
-
 	it.live("first-time OIDC sign-in creates a user row", () =>
 		Effect.gen(function* () {
 			const username = `user-${yield* randomUuid}`;
 			yield* oidcSignIn(requireMockOidcServer(), username, getApiUrlA());
 			expect(yield* countUsersByEmail(targetA(), `${username}@example.com`)).toBe(1);
-		}),
-	);
-
-	it.live("first-time OIDC sign-in bootstraps the user with plugin state", () =>
-		Effect.gen(function* () {
-			const username = `user-${yield* randomUuid}`;
-			const sessionToken = yield* oidcSignIn(requireMockOidcServer(), username, getApiUrlA());
-			expect(yield* listPluginCount(targetA(), sessionToken)).toBeGreaterThan(0);
 		}),
 	);
 

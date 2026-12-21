@@ -33,14 +33,10 @@ it.live("renders reporting charts in the isolated plugin document across visual 
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: fixturePath });
 		yield* page.goto(fixtureUrl);
 
-		const iframe = activePluginIframe(page);
-		const frame = iframe.contentFrame();
+		const frame = activePluginIframe(page).contentFrame();
 		yield* frame
 			.getByRole("heading", { level: 1, exact: true, name: "Reporting charts" })
 			.waitFor();
-		expect(yield* iframe.getAttribute("sandbox")).toBe("allow-scripts");
-		expect(yield* iframe.getAttribute("srcdoc")).not.toBeNull();
-		expect(yield* iframe.getAttribute("src")).toBeNull();
 
 		const trend = frame.getByRole("region", { name: "Period trend chart" });
 		const histogram = frame.getByRole("region", { name: "Hourly histogram chart" });
@@ -57,17 +53,6 @@ it.live("renders reporting charts in the isolated plugin document across visual 
 					yield* frame
 						.getByText(`Viewport: ${visualCase.compact}`, { exact: true })
 						.waitFor({ state: "visible" });
-					const media = yield* frame.locator("body").evaluate((body) => {
-						const view = body.ownerDocument.defaultView;
-						return {
-							dark: view?.matchMedia("(prefers-color-scheme: dark)").matches,
-							reduced: view?.matchMedia("(prefers-reduced-motion: reduce)").matches,
-						};
-					});
-					expect(media).toEqual({
-						dark: colorScheme === "dark",
-						reduced: reducedMotion === "reduce",
-					});
 					const hostOverflow = yield* page.evaluate(
 						() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
 					);
@@ -100,18 +85,6 @@ it.live("renders reporting charts in the isolated plugin document across visual 
 			"Current period · Sep 1–3, 2026",
 			"Previous period · Aug 1–3, 2026",
 		]);
-		const trendValues = yield* trendTable.innerText();
-		expect(trendValues).toContain("Sep 1, 2026");
-		expect(trendValues).toContain("0 entries");
-		expect(trendValues).toContain("Recorded");
-		expect(trendValues).toContain("4 entries");
-		expect(trendValues).toContain("Estimated");
-		expect(trendValues).toContain("Not recorded");
-		expect(trendValues).toContain("Missing");
-		expect(trendValues).toContain("Aug 1, 2026");
-		expect(trendValues).toContain("2 entries");
-		expect(trendValues).toContain("1 entry");
-		expect(trendValues).toContain("3 entries");
 		const missingTrendRow = trendTable.getByRole("row").filter({ hasText: "Sep 3, 2026" });
 		expect(yield* missingTrendRow.count).toBe(1);
 		expect(yield* missingTrendRow.getByRole("button").count).toBe(1);

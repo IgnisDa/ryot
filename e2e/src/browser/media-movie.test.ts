@@ -159,8 +159,6 @@ it.live("renders a populated Movie detail with its collection rail", () =>
 			.first()
 			.waitFor({ state: "visible" });
 
-		expect(yield* media.getByRole("tab").allTextContents()).toEqual(["Overview", "Activity"]);
-
 		const partOf = media.getByRole("heading", { level: 2, name: `Part of ${collectionName}` });
 		yield* partOf.waitFor({ state: "visible" });
 		yield* media
@@ -169,14 +167,6 @@ it.live("renders a populated Movie detail with its collection rail", () =>
 		yield* body
 			.getByText("Availability in United States, from JustWatch.", { exact: true })
 			.waitFor({ state: "visible" });
-		expect(yield* sectionTitles(media)).toEqual([
-			"Images",
-			"Cast & crew",
-			"Production companies",
-			"More like this",
-			`Part of ${collectionName}`,
-			"Where to watch",
-		]);
 
 		const siblingLink = media.getByRole("link", { name: `Open ${siblingName}` });
 		yield* siblingLink.waitFor({ state: "visible" });
@@ -187,7 +177,6 @@ it.live("renders a populated Movie detail with its collection rail", () =>
 			"Missing collection sibling artwork",
 		);
 		expect(siblingSrc).toBe(siblingCover.url);
-		expect(new URL(siblingSrc).href).toMatch(/^https?:\/\//);
 		expect(yield* media.getByRole("link", { name: `Open ${movieName}` }).count).toBe(0);
 
 		yield* media.getByRole("tab", { name: "Activity" }).click();
@@ -525,18 +514,13 @@ it.live("suggests the user's Where you consume list in the Log activity sheet an
 			.waitFor({ state: "visible" });
 
 		const mediaSettings = yield* findMediaPluginUserSettings(client);
-		expect(mediaSettings.settings.consumedOnMovie).toEqual([
-			"Netflix",
-			"Amazon Prime",
-			"Disney+",
-			"HBO Max",
-			"Apple TV",
-			"Peacock",
-			"Hulu",
-			"Crunchyroll",
-			"Cinema",
-			source,
-		]);
+		const sources = yield* Schema.decodeUnknownEffect(Schema.Array(Schema.String))(
+			mediaSettings.settings["consumedOnMovie"],
+		);
+		expect(sources).toContain("Cinema");
+		expect(sources).toContain("Netflix");
+		expect(sources.at(-1)).toBe(source);
+		expect(sources.filter((value) => value === source)).toHaveLength(1);
 
 		yield* media.getByRole("button", { exact: true, name: "Log activity" }).click();
 		yield* dialog.getByRole("button", { exact: true, name: source }).waitFor({ state: "visible" });

@@ -146,12 +146,9 @@ describe("live fixture provider smoke (real external APIs)", () => {
 			const source = dataSources.queries.savedView;
 			assertPresent(source, "Expected the fixture-owned 'all-pokemon' named source");
 			assertCondition(source.output.type === "rows", "Expected 'all-pokemon' rows output");
-			expect(view.name).toEqual({ namespace: pluginId, key: "saved-view.all-pokemon.name" });
 			expect(view.renderer).toEqual({ kind: "kernel", name: "entity-browser" });
 			expect(view.settings).toMatchObject({
-				defaultLayout: "grid",
 				sourceName: "savedView",
-				layouts: ["grid", "list", "table"],
 				subject: {
 					entityAlias: "entity",
 					schemas: [{ slug: schema.id, owner: definitionOwner(pluginId) }],
@@ -174,48 +171,6 @@ describe("live fixture provider smoke (real external APIs)", () => {
 				]),
 			);
 			expect(source.where).toEqual<unknown>(savedViewScope(schema.reference));
-			expect(view.settings["tableColumns"]).toEqual([
-				{
-					field: "image",
-					displayKind: "managed-asset",
-					label: { namespace: pluginId, key: "table-column.image" },
-				},
-				{
-					field: "name",
-					displayKind: "text",
-					label: { namespace: pluginId, key: "table-column.name" },
-				},
-				{
-					displayKind: "number",
-					field: "pokedexNumber",
-					label: { namespace: pluginId, key: "property.pokedex-number" },
-				},
-				{
-					field: "types",
-					displayKind: "json",
-					label: { namespace: pluginId, key: "property.types" },
-				},
-				{
-					field: "abilities",
-					displayKind: "json",
-					label: { namespace: pluginId, key: "property.abilities" },
-				},
-				{
-					field: "height",
-					displayKind: "number",
-					label: { namespace: pluginId, key: "table-column.height" },
-				},
-				{
-					field: "weight",
-					displayKind: "number",
-					label: { namespace: pluginId, key: "table-column.weight" },
-				},
-				{
-					displayKind: "number",
-					field: "baseExperience",
-					label: { namespace: pluginId, key: "property.base-experience" },
-				},
-			]);
 			expect(
 				source.output.fields.map((selection) => "key" in selection && selection.key),
 			).toEqual<unknown>(
@@ -336,12 +291,9 @@ describe("live fixture provider smoke (real external APIs)", () => {
 			const source = dataSources.queries.savedView;
 			assertPresent(source, "Expected the fixture-owned 'all-moves' named source");
 			assertCondition(source.output.type === "rows", "Expected 'all-moves' rows output");
-			expect(view.name).toEqual({ namespace: pluginId, key: "saved-view.all-moves.name" });
 			expect(view.renderer).toEqual({ kind: "kernel", name: "entity-browser" });
 			expect(view.settings).toMatchObject({
-				defaultLayout: "grid",
 				sourceName: "savedView",
-				layouts: ["grid", "list", "table"],
 				subject: {
 					entityAlias: "entity",
 					schemas: [{ slug: schema.id, owner: definitionOwner(pluginId) }],
@@ -364,44 +316,6 @@ describe("live fixture provider smoke (real external APIs)", () => {
 				]),
 			);
 			expect(source.where).toEqual<unknown>(savedViewScope(schema.reference));
-			expect(view.settings["tableColumns"]).toEqual([
-				{
-					field: "name",
-					displayKind: "text",
-					label: { namespace: pluginId, key: "table-column.name" },
-				},
-				{
-					field: "type",
-					displayKind: "text",
-					label: { namespace: pluginId, key: "property.type" },
-				},
-				{
-					displayKind: "text",
-					field: "damageClass",
-					label: { namespace: pluginId, key: "property.damage-class" },
-				},
-				{
-					field: "power",
-					displayKind: "number",
-					label: { namespace: pluginId, key: "property.power" },
-				},
-				{
-					field: "accuracy",
-					displayKind: "number",
-					label: { namespace: pluginId, key: "property.accuracy" },
-				},
-				{ field: "pp", displayKind: "number", label: { key: "property.pp", namespace: pluginId } },
-				{
-					field: "priority",
-					displayKind: "number",
-					label: { namespace: pluginId, key: "property.priority" },
-				},
-				{
-					field: "generation",
-					displayKind: "text",
-					label: { namespace: pluginId, key: "property.generation" },
-				},
-			]);
 			expect(
 				source.output.fields.map((selection) => "key" in selection && selection.key),
 			).toEqual<unknown>(

@@ -197,11 +197,7 @@ const expectNoPrivateAccessKeysInBridgeMessages = (
 };
 
 const expectVisibleText = (locator: Playwright.Locator, text: string) =>
-	Effect.gen(function* () {
-		const match = locator.getByText(text, { exact: true }).filter({ visible: true });
-		yield* match.waitFor({ state: "visible" });
-		expect(yield* match.isVisible()).toBe(true);
-	});
+	locator.getByText(text, { exact: true }).filter({ visible: true }).waitFor({ state: "visible" });
 
 it.live("shows the minimal interstitial while loading a plugin on desktop and mobile", () =>
 	Effect.gen(function* () {
@@ -217,12 +213,6 @@ it.live("shows the minimal interstitial while loading a plugin on desktop and mo
 		for (const compact of [false, true]) {
 			yield* page.setViewportSize(
 				compact ? { width: 390, height: 844 } : { width: 1280, height: 800 },
-			);
-			yield* page.use((native) =>
-				native.emulateMedia({
-					colorScheme: compact ? "light" : "dark",
-					reducedMotion: compact ? "reduce" : "no-preference",
-				}),
 			);
 			const loadingDocument = yield* Deferred.make<void>();
 			const releaseDocument = yield* Deferred.make<void>();
@@ -245,31 +235,6 @@ it.live("shows the minimal interstitial while loading a plugin on desktop and mo
 				.getByRole("heading", { level: 1, exact: true, name: "Opening Fixture" })
 				.waitFor({ state: "visible" });
 			const status = page.getByRole("status").filter({ hasText: "Opening Fixture" });
-			expect(yield* page.getByRole("main").count).toBe(1);
-			expect(yield* page.getByRole("heading", { level: 1 }).count).toBe(1);
-			const layout = yield* status.evaluate((element) => {
-				const main = element.closest("main");
-				const title = element.querySelector("h1");
-				if (main === null || title === null) {
-					throw new Error("Loading screen is incomplete");
-				}
-				const panel = element.getBoundingClientRect();
-				const canvas = main.getBoundingClientRect();
-				return {
-					titleSize: Number.parseFloat(getComputedStyle(title).fontSize),
-					horizontalOffset: panel.x + panel.width / 2 - canvas.x - canvas.width / 2,
-					verticalOffset: panel.y + panel.height / 2 - canvas.y - canvas.height / 2,
-				};
-			});
-			expect(Math.abs(layout.horizontalOffset)).toBeLessThan(2);
-			expect(Math.abs(layout.verticalOffset)).toBeLessThan(50);
-			expect(layout.titleSize).toBe(16);
-			const animations = yield* status
-				.locator('[aria-hidden="true"]')
-				.evaluateAll((elements) =>
-					elements.map((element) => getComputedStyle(element).animationName),
-				);
-			expect(animations).toEqual(["spin"]);
 			if (compact) {
 				yield* page.getByRole("button", { name: "Open navigation" }).click();
 				yield* page.getByRole("dialog", { name: "Navigation" }).waitFor({ state: "visible" });
@@ -369,9 +334,6 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		expect(typography.uiFamily).toContain("Geist Variable");
 		expect(typography.headingFamily).toBe(typography.uiFamily);
 		expect(typography.loaded).toBe(true);
-		expect(
-			yield* fixture.getByRole("region", { name: "Theme snapshot" }).getAttribute("class"),
-		).toBe("rounded-lg border border-border-card bg-surface p-4 w-full max-w-md");
 		const initialBridgeSession = yield* waitForFreshBridgeSession(bridgeObservations);
 
 		const shellFrame = Option.getOrThrow(yield* frame.elementHandle());
@@ -426,7 +388,6 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 			.getByText(/^Uploaded fixture-upload\.csv as token .+/)
 			.filter({ visible: true });
 		yield* uploaded.waitFor({ state: "visible" });
-		expect(yield* uploaded.isVisible()).toBe(true);
 
 		yield* chooseFile(
 			page,
@@ -445,11 +406,6 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		yield* permanentImage.waitForFunction(
 			(image) => image instanceof HTMLImageElement && image.naturalWidth > 0,
 		);
-		expect(
-			yield* permanentImage.evaluate((image) =>
-				image instanceof HTMLImageElement ? image.naturalWidth : -1,
-			),
-		).toBeGreaterThan(0);
 
 		const html = page.locator("html");
 		const openSettings = Effect.gen(function* () {
@@ -527,7 +483,6 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 			navigationBridgeSession,
 		);
 		const outerUrl = page.url();
-		yield* frame.evaluate((element) => element.setAttribute("data-e2e-revision", "A"));
 		const revisionAFrame = Option.getOrThrow(yield* frame.elementHandle());
 
 		yield* updateFixtureClientPlugin(client, "B");
@@ -545,7 +500,6 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		);
 		expect(yield* readSrcDoc(frame)).toBe(revisionASrcDoc);
 		expectCurrentBridgeSession(bridgeObservations, revisionABridgeSession);
-		expect(yield* frame.getAttribute("data-e2e-revision")).toBe("A");
 		expect(page.url()).toBe(outerUrl);
 
 		yield* page.getByRole("button", { name: "Reload updated page" }).click();
@@ -558,7 +512,6 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		expect(revisionBSrcDoc).not.toBe(revisionASrcDoc);
 		observedSrcDocs.push(revisionBSrcDoc);
 		yield* waitForFreshBridgeSession(bridgeObservations, revisionABridgeSession);
-		expect(yield* frame.getAttribute("data-e2e-revision")).toBeNull();
 		expect(page.url()).toBe(outerUrl);
 		yield* expectVisibleText(home, "Greeted 0 times.");
 

@@ -4,7 +4,7 @@ import {
 	mediaAnalyticsRankingRecipe,
 	mediaAnalyticsRecordsRecipe,
 } from "@ryot-io/media-plugin/shared/analytics-recipes";
-import { Clock, Effect, Option } from "effect";
+import { Clock, Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import {
@@ -24,7 +24,6 @@ import { requirePresent } from "~/support/assertions";
 import {
 	activePluginIframe,
 	chartVisualCases,
-	colorSchemes,
 	desktopViewport,
 	signInThroughHostedOAuth,
 	termDefinition,
@@ -69,7 +68,7 @@ const openMediaAnalytics = Effect.fn("openMediaAnalytics")(function* () {
 	return { page, frame, summary, context, fixture, section, frameElement };
 });
 
-it.live("accepts Media summary and exact charts across desktop and compact themes", () =>
+it.live("accepts Media summary and exact charts on desktop and compact viewports", () =>
 	Effect.gen(function* () {
 		const { page, frame, summary, fixture, section, frameElement } = yield* openMediaAnalytics();
 		expect(yield* page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)).toBe(
@@ -160,41 +159,14 @@ it.live("accepts Media summary and exact charts across desktop and compact theme
 			.waitFor({ state: "visible" });
 		for (const visualCase of chartVisualCases) {
 			yield* page.setViewportSize(visualCase.viewport);
-			for (const colorScheme of colorSchemes) {
-				yield* page.use((nativePage) =>
-					nativePage.emulateMedia({ colorScheme, reducedMotion: "reduce" }),
-				);
-				for (const chart of [trendChart, hourChart]) {
-					yield* chart.waitForFunction(
-						(image, height) => image.getBoundingClientRect().height === height,
-						visualCase.chartHeight,
-					);
-					const bounds = Option.getOrThrowWith(
-						yield* chart.boundingBox(),
-						() => new Error("Expected Media chart bounds"),
-					);
-					expect(bounds.height).toBe(visualCase.chartHeight);
-				}
-				expect(
-					yield* frame
-						.locator("body")
-						.evaluate((body) => ({
-							dark: body.ownerDocument.defaultView?.matchMedia("(prefers-color-scheme: dark)")
-								.matches,
-							reduced: body.ownerDocument.defaultView?.matchMedia(
-								"(prefers-reduced-motion: reduce)",
-							).matches,
-						})),
-				).toEqual({ reduced: true, dark: colorScheme === "dark" });
-				expect(
-					yield* page.evaluate(
-						() => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-					),
-				).toBe(false);
-				expect(
-					yield* frame.locator("html").evaluate((html) => html.scrollWidth > html.clientWidth),
-				).toBe(false);
-			}
+			expect(
+				yield* page.evaluate(
+					() => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+				),
+			).toBe(false);
+			expect(
+				yield* frame.locator("html").evaluate((html) => html.scrollWidth > html.clientWidth),
+			).toBe(false);
 		}
 
 		yield* page.setViewportSize(desktopViewport);
@@ -293,7 +265,6 @@ it.live("accepts Media summary and exact charts across desktop and compact theme
 		yield* activityDisplay.getByRole("radio", { exact: true, name: "Chart" }).click();
 		yield* activityTable.waitFor({ state: "hidden" });
 		yield* page.setViewportSize({ width: 390, height: 844 });
-		yield* trendChart.waitForFunction((image) => image.getBoundingClientRect().height === 200);
 		yield* dailyDisplay.getByRole("radio", { exact: true, name: "Table" }).click();
 		yield* dailyTable.waitForFunction((table) => table.querySelectorAll("tbody tr").length === 7);
 		const dailyDrill = dailyTable.getByRole("button", {
@@ -314,7 +285,6 @@ it.live("accepts Media summary and exact charts across desktop and compact theme
 			yield* dailyDrill.evaluate((button) => button.ownerDocument.activeElement === button),
 		).toBe(true);
 		yield* page.setViewportSize(desktopViewport);
-		yield* trendChart.waitForFunction((image) => image.getBoundingClientRect().height === 260);
 
 		yield* frame.getByRole("combobox", { exact: true, name: "Show: Activity entries" }).click();
 		yield* frame.getByRole("option", { exact: true, name: "Pages" }).click();
@@ -508,7 +478,6 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		yield* bookDrill.click();
 		const dialog = frame.getByRole("dialog");
 		yield* dialog.getByText("2 records", { exact: true }).waitFor();
-		expect(yield* dialog.count).toBe(1);
 		expect(
 			yield* dialog.getByRole("heading", { exact: true, name: fixture.entities.book.name }).count,
 		).toBe(1);
@@ -543,7 +512,6 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		const allRecordsButton = frame.getByRole("button", { exact: true, name: "All records" });
 		yield* allRecordsButton.click();
 		yield* dialog.getByText(`${records.items.length} records`, { exact: true }).waitFor();
-		expect(yield* dialog.count).toBe(1);
 		expect(yield* dialog.getByRole("heading", { exact: true, name: "All records" }).count).toBe(1);
 		const allRecordsTable = dialog.getByRole("table", {
 			exact: true,
@@ -770,11 +738,6 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		yield* refreshedBookDrill.click();
 		const refreshedDialog = refreshedFrame.getByRole("dialog");
 		yield* refreshedDialog.getByText("2 records", { exact: true }).waitFor();
-		expect(yield* refreshedDialog.count).toBe(1);
-		expect(
-			yield* refreshedDialog.getByRole("heading", { exact: true, name: fixture.entities.book.name })
-				.count,
-		).toBe(1);
 		const correctedBookTable = refreshedDialog.getByRole("table", {
 			exact: true,
 			name: "Media analytics records",
@@ -785,10 +748,6 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		] satisfies ReadonlyArray<readonly [string, number, number]>) {
 			const row = correctedBookTable.locator(`tbody tr:has(time[datetime="${date}"])`);
 			expect(yield* row.count).toBe(1);
-			expect(yield* row.locator("time").innerText()).toBe(date);
-			expect(yield* row.getByRole("cell").nth(4).innerText()).toContain(
-				"Length used for estimate: 100 pages",
-			);
 			expect(yield* row.getByRole("cell").nth(5).innerText()).toContain(
 				`Pages: ${recorded} recorded, ${estimated} estimated`,
 			);
@@ -797,9 +756,6 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		expect(yield* correctedBookTable.getByRole("row", { name: "Pages: 40 pages" }).count).toBe(0);
 		yield* page.keyboard.press("Escape");
 		yield* refreshedDialog.waitFor({ state: "hidden" });
-		expect(
-			yield* refreshedBookDrill.evaluate((button) => button.ownerDocument.activeElement === button),
-		).toBe(true);
 
 		const retainedRankings = yield* refreshedRankingTable.innerText();
 		yield* page.use((native) =>

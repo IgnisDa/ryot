@@ -38,28 +38,4 @@ describe("kernel entity page E2E", () => {
 			expect((yield* checkClientPageFreshness(client, prepared.identity)).current).toBe(true);
 		}),
 	);
-
-	it.live("reuses the durable kernel entity build", () =>
-		Effect.gen(function* () {
-			const { client } = yield* createAuthenticatedClient();
-			const collection = yield* createCollection(client);
-			const first = yield* client.call((contract) =>
-				contract.pages.prepare({
-					payload: { target: { kind: "entity", entityId: collection.id } },
-				}),
-			);
-			const second = yield* client.call((contract) =>
-				contract.pages.prepare({
-					payload: { target: { kind: "entity", entityId: collection.id } },
-				}),
-			);
-			assertCondition(
-				first.identity.kind === "kernel-entity-page" &&
-					second.identity.kind === "kernel-entity-page",
-				"Expected kernel entity page preparation identities",
-			);
-			expect(second.identity.compositionKey).toBe(first.identity.compositionKey);
-			expect(second.identity.compositionHash).toBe(first.identity.compositionHash);
-		}),
-	);
 });

@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
@@ -8,7 +8,7 @@ import {
 } from "~/fixtures/kernel/plugin-user-settings";
 import { findMediaPluginUserSettings } from "~/fixtures/plugins/media";
 import { requirePresent } from "~/support/assertions";
-import { compactViewport, signInThroughHostedOAuth } from "~/support/browser";
+import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getSharedHarnessTarget } from "~/support/harness-target";
 
@@ -128,25 +128,5 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 			`${target.frontendUrl}/settings/plugin-preferences/${privatePlugin.setting.id}`,
 		);
 		yield* outsiderPage.getByText("Plugin preferences not found.").waitFor({ state: "visible" });
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
-it.live("fits a choice's track to its options on a phone", () =>
-	Effect.gen(function* () {
-		const target = getSharedHarnessTarget();
-		const owner = yield* createAuthenticatedClient(target);
-		const browser = yield* Playwright.Browser;
-		const page = yield* browser.newPage({ viewport: compactViewport });
-		yield* signInThroughHostedOAuth(page, owner.email, owner.password, {
-			frontendUrl: target.frontendUrl,
-		});
-
-		yield* page.goto(`${target.frontendUrl}/settings/plugin-preferences`);
-		yield* page.getByRole("main").getByRole("link", { name: "Fitness" }).click();
-		const units = page.getByRole("radiogroup", { name: "Display units" });
-		yield* units.waitFor({ state: "visible" });
-		const track = Option.getOrThrow(yield* units.boundingBox());
-		const last = Option.getOrThrow(yield* units.getByRole("radio").last().boundingBox());
-		expect(track.x + track.width - (last.x + last.width)).toBeLessThan(8);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

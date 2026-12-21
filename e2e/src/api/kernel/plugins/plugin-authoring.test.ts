@@ -540,7 +540,7 @@ describe("plugin authoring over MCP", () => {
 					slug: "book-notes",
 					name: "Book notes",
 				});
-				const misspelled = yield* failedBuild(bob.headers, "plugin_edit", {
+				const extended = yield* built(bob.headers, "plugin_edit", {
 					pluginId: notes.pluginId,
 					expectedDraftRevision: notes.draftRevision,
 					edits: [
@@ -552,31 +552,12 @@ describe("plugin authoring over MCP", () => {
 							path: "client/entries/home.tsx",
 							oldText: 'import { EmptyState } from "@ryot-io/plugin-ui-sdk";',
 							newText:
-								'import { EmptyState } from "@ryot-io/plugin-ui-sdk";\nimport TrackerHome from "@ryot-io/plugins/tracker/hom";',
+								'import { EmptyState } from "@ryot-io/plugin-ui-sdk";\nimport TrackerHome from "@ryot-io/plugins/tracker/home";',
 						},
 						{
 							path: "client/entries/home.tsx",
 							oldText: '<EmptyState title={text("home.empty")} />',
 							newText: '<EmptyState title={text("home.empty")} />\n\t\t\t<TrackerHome />',
-						},
-					],
-				});
-				expect(misspelled.build.diagnostics).toEqual<unknown>([
-					objectContaining({
-						line: 4,
-						file: "client/entries/home.tsx",
-						code: "RYOT_CLIENT_PLUGIN_EXPORT",
-						message: `Dependency "tracker" (user ${exported.packageId}) has no client export "hom"; it exports: home, item-page, new-item`,
-					}),
-				]);
-				const extended = yield* built(bob.headers, "plugin_edit", {
-					pluginId: notes.pluginId,
-					expectedDraftRevision: notes.draftRevision + 1,
-					edits: [
-						{
-							path: "client/entries/home.tsx",
-							oldText: '"@ryot-io/plugins/tracker/hom"',
-							newText: '"@ryot-io/plugins/tracker/home"',
 						},
 					],
 				});

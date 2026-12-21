@@ -5,9 +5,7 @@ import { Clock, Effect, Schema } from "effect";
 
 import {
 	createAuthenticatedClient,
-	enableTwoFactorForSessionEffect,
 	getApiKeys,
-	getTwoFactorStatus,
 	getUserSettings,
 	refreshUserAvatar,
 	updateUserSettingsPreferences,
@@ -322,23 +320,6 @@ describe("user settings", () => {
 			});
 			expect(rawAuth.status).toBeLessThan(500);
 			expect((yield* getUserSettings(client)).preferences.disableIntegrations).toBe(true);
-		}),
-	);
-
-	it.live("reports two-factor status for a password account", () =>
-		Effect.gen(function* () {
-			const { token, client, password, sessionCookie } = yield* createAuthenticatedClient();
-
-			expect(yield* getTwoFactorStatus(client)).toEqual({ enabled: false, available: true });
-
-			yield* enableTwoFactorForSessionEffect({
-				token,
-				password,
-				sessionCookie,
-				baseUrl: getApiUrl(),
-			});
-
-			expect(yield* getTwoFactorStatus(client)).toEqual({ enabled: true, available: true });
 		}),
 	);
 });

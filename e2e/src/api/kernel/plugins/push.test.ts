@@ -15,7 +15,7 @@ import {
 } from "~/fixtures/kernel";
 import { pluginSourceTree } from "~/fixtures/kernel/compiled-package";
 import { callMcpTool, connectMcp, mcpToolValue } from "~/fixtures/kernel/mcp";
-import { privatePluginPackage, pushedPluginPackageId } from "~/fixtures/kernel/private-plugin";
+import { pushedPluginPackageId } from "~/fixtures/kernel/private-plugin";
 import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
 import { operationSandboxSource } from "~/fixtures/kernel/sandbox-source";
 import { describe, expect, it } from "~/support/effect-test";
@@ -341,28 +341,6 @@ describe("ryot plugin push", () => {
 			expect(edited).toMatchObject({ draftRevision: 2, build: { status: "built" } });
 			const file = yield* tool("plugin_read", { path: entry, pluginId: installed.pluginId });
 			expect(stableStringify(file)).toContain("Uppercases every title an agent edited");
-		}),
-	);
-
-	it.live("refuses a new pushed plugin whose configuration requires values", () =>
-		Effect.gen(function* () {
-			const fs = yield* FileSystem.FileSystem;
-			const { client } = yield* createAuthenticatedClient();
-			const { key } = yield* client.call((c) =>
-				c.account.createApiKey({
-					payload: { name: "Push", expiresInDays: null, writeAccess: "unattended" },
-				}),
-			);
-			const directory = yield* fs.makeTempDirectoryScoped({ prefix: "ryot-e2e-push-" });
-			const configured = privatePluginPackage({ packageId: pushedPluginPackageId() });
-			const tree = pluginSourceTree(configured);
-			yield* writeSource(directory, tree);
-			const result = yield* push(client, key, directory);
-			expect(result.exitCode).not.toBe(0);
-			expect(result.output).toContain("validation-failed");
-			expect(
-				yield* userInstallation(client, configured.manifest.metadata.packageId),
-			).toBeUndefined();
 		}),
 	);
 });

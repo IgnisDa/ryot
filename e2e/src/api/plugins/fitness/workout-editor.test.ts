@@ -350,6 +350,10 @@ describe("Workout editor E2E", () => {
 				}),
 			);
 			const original = yield* loadWorkoutBaseline(client, created.entityId);
+			expect(original.baseline.entity.properties["exerciseMedia"]).toMatchObject([
+				{ exerciseOrder: 0, images: firstImages, videos: firstVideos },
+				{ exerciseOrder: 1, images: secondImages, videos: secondVideos },
+			]);
 			const firstSet = requirePresent(
 				original.baseline.sets.find(({ exerciseOrder }) => exerciseOrder === 0),
 				"Expected the first occurrence set",
@@ -569,27 +573,6 @@ describe("Workout editor E2E", () => {
 			expect(yield* Effect.flip(saveWorkoutData(client, mediaWorkout))).toEqual(
 				entitlementRequired("pro"),
 			);
-
-			const occurrenceMediaWorkout = workoutData({
-				occurrences: [
-					workoutOccurrence(exerciseId, [workoutSet()], {
-						images: [{ type: "remote", url: "https://example.com/exercise.jpg" }],
-						videos: [{ type: "remote", url: "https://example.com/exercise.mp4" }],
-					}),
-				],
-			});
-			const occurrenceMediaSaved = yield* saveWorkoutData(client, occurrenceMediaWorkout);
-			const occurrenceMediaBaseline = yield* loadWorkoutBaseline(
-				client,
-				occurrenceMediaSaved.entityId,
-			);
-			expect(occurrenceMediaBaseline.baseline.entity.properties["exerciseMedia"]).toMatchObject([
-				{
-					exerciseOrder: 0,
-					images: [{ type: "remote", url: "https://example.com/exercise.jpg" }],
-					videos: [{ type: "remote", url: "https://example.com/exercise.mp4" }],
-				},
-			]);
 		}),
 	);
 

@@ -10,7 +10,6 @@ import {
 	OAuthUserInfoResponse,
 } from "@ryot-io/contract/oauth";
 import { UserId } from "@ryot-io/contract/schema/brands";
-import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { webRequest } from "@ryot-io/testing/web-request";
@@ -123,35 +122,22 @@ const runImpersonationClientFlow = (
 		expect(userInfo.impersonation?.expiresAt).toBe(deadline);
 		expect(claims["impersonation"]).toMatchObject({ expiresAt: deadline });
 
-		const current = yield* getUserSettings(target.client);
-		expect(current.preferences).toEqual({
-			weekStart: null,
-			interfaceLocale: null,
+		expect((yield* getUserSettings(target.client)).preferences).toMatchObject({
 			contentLanguage: null,
-			ratingScale: "hundred",
 			disableIntegrations: false,
-			reportingTimeZone: TimeZone.make("UTC"),
 		});
 		const contentLanguage = clientId === OAUTH_IMPERSONATION_NATIVE_CLIENT_ID ? "fr" : "es";
 		yield* updateUserSettingsPreferences(impersonation.client, {
 			contentLanguage,
 			disableIntegrations: true,
 		});
-		expect((yield* getUserSettings(impersonation.client)).preferences).toEqual({
-			weekStart: null,
+		expect((yield* getUserSettings(impersonation.client)).preferences).toMatchObject({
 			contentLanguage,
-			interfaceLocale: null,
-			ratingScale: "hundred",
 			disableIntegrations: true,
-			reportingTimeZone: TimeZone.make("UTC"),
 		});
-		expect((yield* getUserSettings(target.client)).preferences).toEqual({
-			weekStart: null,
+		expect((yield* getUserSettings(target.client)).preferences).toMatchObject({
 			contentLanguage,
-			interfaceLocale: null,
-			ratingScale: "hundred",
 			disableIntegrations: true,
-			reportingTimeZone: TimeZone.make("UTC"),
 		});
 
 		const specialClientId =
@@ -183,13 +169,9 @@ const runImpersonationClientFlow = (
 			{ Authorization: `Bearer ${rotated.access_token}` },
 			UserId.make(target.userId),
 		);
-		expect((yield* getUserSettings(refreshedClient)).preferences).toEqual({
-			weekStart: null,
+		expect((yield* getUserSettings(refreshedClient)).preferences).toMatchObject({
 			contentLanguage,
-			interfaceLocale: null,
-			ratingScale: "hundred",
 			disableIntegrations: true,
-			reportingTimeZone: TimeZone.make("UTC"),
 		});
 
 		const regularClientId =

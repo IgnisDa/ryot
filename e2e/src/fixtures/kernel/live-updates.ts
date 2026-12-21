@@ -21,7 +21,7 @@ const decodeFrame = Schema.decodeUnknownOption(Schema.fromJsonString(LiveUpdateF
 const isMatch = (frame: EntityUpdatedFrame, entityId: string, reason?: Reason) =>
 	frame.entityId === entityId && (reason === undefined || frame.reason === reason);
 
-export const populateEntities = (
+const populateEntities = (
 	auth: { readonly client: ContractSession },
 	entityIds: ReadonlyArray<string>,
 	priority: PopulateEntitiesBody["priority"] = "background",

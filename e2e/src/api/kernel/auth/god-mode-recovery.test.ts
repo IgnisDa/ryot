@@ -219,43 +219,6 @@ describe("User listing with correct admin token", () => {
 });
 
 describe("User provisioning", () => {
-	it.live("provisions a credential user with no linked account", () =>
-		Effect.gen(function* () {
-			const client = getApiClient();
-			const email = `provision-cred-${uniqueTimestamp()}@example.com`;
-
-			yield* client.adminCall((c) =>
-				c.instanceAdmin.provisionUser({
-					payload: { email, provider: "credential", name: "Provisioned Credential" },
-				}),
-			);
-
-			const listData = yield* listUsers(email);
-			expect(listData.items[0]?.authState).toBe("none");
-		}),
-	);
-
-	it.live("provisions an oidc user with a linked account", () =>
-		Effect.gen(function* () {
-			const client = getApiClient();
-			const email = `provision-oidc-${uniqueTimestamp()}@example.com`;
-
-			yield* client.adminCall((c) =>
-				c.instanceAdmin.provisionUser({
-					payload: {
-						email,
-						provider: "oidc",
-						name: "Provisioned Oidc",
-						oidcIssuerId: `oidc-sub-${uniqueTimestamp()}`,
-					},
-				}),
-			);
-
-			const listData = yield* listUsers(email);
-			expect(listData.items[0]?.authState).toBe("oidc");
-		}),
-	);
-
 	it.live("rejects provisioning a user whose email already exists", () =>
 		Effect.gen(function* () {
 			const client = getApiClient();

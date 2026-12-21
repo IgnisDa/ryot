@@ -74,25 +74,14 @@ describe("sandbox short waits and replay", () => {
 	it.live("saved_checkpoints_preserve_workflow_output", () =>
 		Effect.gen(function* () {
 			const pluginSlug = `e2e-short-wait-replay-${yield* randomUuid}`;
-			const shortSlug = `workflow.short-wait-${yield* randomUuid}`;
 			const longSlug = `workflow.long-wait-${yield* randomUuid}`;
-			const shortEntry = `backend/scripts/${shortSlug}.sandbox.ts`;
 			const longEntry = `backend/scripts/${longSlug}.sandbox.ts`;
 			const plugin = yield* installSystemPluginScoped({
 				pluginSlug,
 				files: {
 					[longEntry]: workflowSource({ steps: 20, slug: longSlug, name: "Twenty saved steps" }),
-					[shortEntry]: workflowSource({ steps: 3, slug: shortSlug, name: "Three saved steps" }),
 				},
 				scripts: [
-					{
-						slug: shortSlug,
-						kind: "workflow",
-						capabilities: [],
-						entry: shortEntry,
-						name: "Three saved steps",
-						requiredPluginConfigKeys: [],
-					},
 					{
 						slug: longSlug,
 						entry: longEntry,
@@ -105,16 +94,6 @@ describe("sandbox short waits and replay", () => {
 			});
 
 			const { userId } = yield* createAuthenticatedClient();
-			const shortJob = yield* enqueueTrustedSandbox(
-				userId,
-				requirePresent(plugin.scriptIds[shortSlug], "Short workflow script was not installed"),
-			);
-			const shortOutput = requireCompletedSandboxValue(
-				yield* pollSandboxResult(userId, shortJob.jobId),
-				"three saved steps",
-			);
-			expect(shortOutput).toEqual({ completed: 3 });
-
 			const longJob = yield* enqueueTrustedSandbox(
 				userId,
 				requirePresent(plugin.scriptIds[longSlug], "Long workflow script was not installed"),

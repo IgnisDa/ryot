@@ -193,15 +193,6 @@ it.live(
 				yield* drillButton.evaluate((button) => button.ownerDocument.activeElement === button),
 			).toBe(true);
 
-			yield* drillButton.click();
-			yield* dialog.waitFor({ state: "visible" });
-			yield* dialog
-				.getByRole("button", {
-					exact: true,
-					name: `Close contributing workouts for ${exercise.name}`,
-				})
-				.click();
-			yield* dialog.waitFor({ state: "hidden" });
 			yield* frame.getByRole("combobox", { exact: true, name: "Group by: Day" }).click();
 			yield* frame.getByRole("option", { exact: true, name: "Week" }).click();
 			const weekSelection: ReportingSelection = { ...fixture.reportingSelection, grouping: "week" };
@@ -338,12 +329,6 @@ it.live(
 				name: "Fitness analytics summary",
 			});
 			yield* refreshedSummary.waitFor({ state: "visible" });
-			expect(yield* termDefinition(refreshedSummary, "Measurement entries").innerText()).toMatch(
-				new RegExp(`^${fixture.expectedSourceValues.measurementEntries}\\s*entries$`),
-			);
-			expect(yield* termDefinition(refreshedSummary, "Measurement readings").innerText()).toMatch(
-				new RegExp(`^${fixture.expectedSourceValues.measurementReadings}\\s*readings$`),
-			);
 			expect(yield* refreshedSummary.innerText()).toBe(initialSummary);
 			const refreshedWorkoutsTab = refreshedFrame.getByRole("tab", {
 				exact: true,

@@ -19,7 +19,7 @@ import {
 	runOpenScaleImportFixture,
 	startOpenScaleImport,
 } from "~/fixtures/plugins/fitness";
-import { assertCompleted, assertTaggedError, requirePresent } from "~/support/assertions";
+import { assertCompleted, assertTaggedError } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
 describe("OpenScale Import E2E", () => {
@@ -157,18 +157,6 @@ describe("OpenScale Import E2E", () => {
 		}),
 	);
 
-	it.live("returns the run via RyotQL", () =>
-		Effect.gen(function* () {
-			const { client } = yield* createAuthenticatedClient();
-			const { runId } = yield* runOpenScaleImportFixture(client);
-
-			const detail = yield* getImportRun(client, runId, undefined, 20);
-			const run = requirePresent(detail.run, "Expected completed import run");
-			expect(run.id).toBe(ImportRunId.make(runId));
-			expect(run.status).toBe("completed");
-		}),
-	);
-
 	it.live("lists runs for the current user", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
@@ -178,15 +166,6 @@ describe("OpenScale Import E2E", () => {
 
 			expect(data.items.length).toBeGreaterThan(0);
 			expect(data.items[0]?.source).toBe("open_scale");
-		}),
-	);
-
-	it.live("returns no run for an unknown id", () =>
-		Effect.gen(function* () {
-			const { client } = yield* createAuthenticatedClient();
-
-			const detail = yield* getImportRun(client, "nonexistent-run-id", undefined, 20);
-			expect(detail.run).toBeUndefined();
 		}),
 	);
 

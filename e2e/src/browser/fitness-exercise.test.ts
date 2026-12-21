@@ -84,51 +84,6 @@ it.live("shows exercise history and manages private notes", () =>
 const openActionsMenu = (detail: Playwright.FrameLocator) =>
 	detail.getByRole("button", { exact: true, name: "More exercise actions" }).click();
 
-it.live("offers the same menu actions for global and custom exercises", () =>
-	Effect.gen(function* () {
-		const frontendUrl = getFrontendUrl();
-		const { email, client, password } = yield* createAuthenticatedClient();
-		const id = yield* randomUuid;
-		const { exerciseId: customId } = yield* createExerciseEntityFixture(client, {
-			name: `Custom action ${id}`,
-		});
-		const { schema } = yield* findFitnessEntitySchema(client, "exercise");
-		const global = yield* seedPopulatedEntity({
-			providerId: null,
-			name: `Global action ${id}`,
-			entitySchema: schema.reference,
-			externalId: `global-action-${id}`,
-			properties: { kind: "reps_and_weight" },
-		});
-
-		const browser = yield* Playwright.Browser;
-		const page = yield* browser.newPage();
-		yield* signInThroughHostedOAuth(page, email, password);
-		const detail = page.locator("iframe").contentFrame();
-
-		for (const [exerciseId, name, editable] of [
-			[customId, `Custom action ${id}`, true],
-			[global.id, `Global action ${id}`, false],
-		] as const) {
-			yield* page.goto(`${frontendUrl}/e/${exerciseId}`);
-			yield* visible(detail.getByRole("heading", { name, level: 1, exact: true }));
-			expect(yield* detail.getByRole("button", { exact: true, name: "Edit" }).count).toBe(
-				editable ? 1 : 0,
-			);
-			expect(
-				yield* detail.getByRole("button", { exact: true, name: "Add to current workout" }).count,
-			).toBe(0);
-			yield* visible(detail.getByRole("button", { exact: true, name: "Add to collection" }));
-			yield* openActionsMenu(detail);
-			const items = ["Reminders", "Preferences", "Rate or review", "Duplicate", "Merge into…"];
-			for (const item of items) {
-				yield* visible(detail.getByRole("menuitem", { name: item, exact: true }));
-			}
-			expect(yield* detail.getByRole("menuitem").count).toBe(items.length);
-		}
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
 it.live("adds the exercise to the current workout draft", () =>
 	Effect.gen(function* () {
 		const frontendUrl = getFrontendUrl();

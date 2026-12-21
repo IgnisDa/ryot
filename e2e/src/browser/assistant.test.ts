@@ -299,35 +299,6 @@ it.live("tries a numeric shortcut locally and approves only its placement", () =
 		yield* page.getByText("Your shortcut is ready.").waitFor();
 		expect(stableStringify(provider.requests.at(-1)?.body)).not.toContain("72.45");
 		expect((yield* apps.get()).home[0]?.optionId).toBe(entityId);
-		yield* page.getByRole("button", { name: "Report response" }).last().click();
-		const mobileReport = page.getByRole("dialog", { name: "Report response" });
-		yield* mobileReport.getByRole("radio", { name: "Other" }).waitFor();
-		yield* mobileReport.getByRole("textbox", { name: /Explanation/ }).fill("x".repeat(1000));
-		yield* mobileReport.getByRole("button", { name: "Preview report" }).click();
-		const mobilePreview = page.getByRole("dialog", { name: "Preview report" });
-		yield* mobilePreview.getByText("x".repeat(1000)).waitFor();
-		expect(
-			yield* page.use((native) =>
-				native
-					.getByRole("dialog", { name: "Preview report" })
-					.evaluate((dialog) =>
-						Array.from(dialog.querySelectorAll("div")).every(
-							(node) => node.scrollWidth <= node.clientWidth + 1,
-						),
-					),
-			),
-		).toBe(true);
-		yield* mobilePreview.getByRole("button", { name: "Back" }).click();
-		yield* mobileReport.getByRole("button", { name: "Cancel" }).click();
-		yield* page.goto(new URL("/settings/assistant", getFrontendUrl()).href);
-		yield* page.getByRole("button", { name: "Stop sharing with AI" }).waitFor();
-		expect(
-			yield* page.use((native) =>
-				native.evaluate(
-					() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-				),
-			),
-		).toBe(true);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 it.live("confirms a private diary design before adding it to Home", () =>

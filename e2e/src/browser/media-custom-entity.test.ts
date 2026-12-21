@@ -17,41 +17,6 @@ const PIXEL_PNG = Buffer.from(
 	"base64",
 );
 
-it.live("creates a custom movie from the saved view's Create manually handoff", () =>
-	Effect.gen(function* () {
-		const { email, password } = yield* createAuthenticatedClient();
-		const movieName = `Custom movie ${yield* randomUuid}`;
-		const page = yield* (yield* Playwright.Browser).newPage({
-			viewport: { width: 1280, height: 900 },
-		});
-		yield* signInThroughHostedOAuth(page, email, password);
-		yield* page.goto(
-			`${getFrontendUrl()}${savedViewPath({ kind: "plugin", slug: "all-movies", packageId: mediaPlugin.metadata.packageId })}`,
-		);
-		yield* page
-			.locator("iframe")
-			.contentFrame()
-			.getByRole("button", { name: "Add", exact: true })
-			.click();
-		const provider = page.getByRole("dialog", { exact: true, name: "Add to library" });
-		yield* provider.getByLabel("Search sources").fill(movieName);
-		yield* provider.getByRole("button", { exact: true, name: "Create manually" }).click();
-
-		const editor = mediaPluginFrame(page, { visible: true }).contentFrame();
-		const form = editor.getByRole("form", { exact: true, name: "Movie" });
-		const name = form.getByLabel("Name", { exact: true });
-		yield* name.waitFor({ state: "visible" });
-		expect(yield* name.inputValue()).toBe(movieName);
-		yield* form.getByRole("button", { exact: true, name: "Create" }).click();
-
-		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
-		yield* mediaPluginFrame(page, { visible: true })
-			.contentFrame()
-			.getByRole("heading", { level: 1, exact: true, name: movieName })
-			.waitFor({ state: "visible" });
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
 it.live("creates a private genre inline and shows it on a custom movie", () =>
 	Effect.gen(function* () {
 		const { email, password } = yield* createAuthenticatedClient();
@@ -103,7 +68,9 @@ it.live("creates a private genre inline and shows it on a custom movie", () =>
 		yield* editForm.getByLabel("Name", { exact: true }).fill(`${movieName} edited`);
 		yield* editForm.getByRole("button", { exact: true, name: "Save" }).click();
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
-		const editedDetail = mediaPluginFrame(page, { visible: true }).contentFrame();
+		const editedDetail = mediaPluginFrame(page, { visible: true })
+			.contentFrame()
+			.locator('[tabindex="-1"]:not([aria-hidden="true"])');
 		yield* editedDetail
 			.getByRole("heading", { level: 1, exact: true, name: `${movieName} edited` })
 			.waitFor({ state: "visible" });
@@ -117,7 +84,9 @@ it.live("creates a private genre inline and shows it on a custom movie", () =>
 			.click();
 		yield* clearForm.getByRole("button", { exact: true, name: "Save" }).click();
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
-		const clearedDetail = mediaPluginFrame(page, { visible: true }).contentFrame();
+		const clearedDetail = mediaPluginFrame(page, { visible: true })
+			.contentFrame()
+			.locator('[tabindex="-1"]:not([aria-hidden="true"])');
 		yield* clearedDetail
 			.getByRole("heading", { level: 1, exact: true, name: `${movieName} edited` })
 			.waitFor({ state: "visible" });

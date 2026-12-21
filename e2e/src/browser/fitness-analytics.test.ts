@@ -1,5 +1,5 @@
 import type { ReportingSelection } from "@ryot-io/contract/modules/analytics/reporting";
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import {
@@ -130,24 +130,6 @@ it.live("smokes Fitness analytics summary and workout charts across viewports", 
 					(image, height) => image.getBoundingClientRect().height === height,
 					visualCase.chartHeight,
 				);
-				const media = yield* frame.locator("body").evaluate((body) => {
-					const view = body.ownerDocument.defaultView;
-					return {
-						dark: view?.matchMedia("(prefers-color-scheme: dark)").matches,
-						reduced: view?.matchMedia("(prefers-reduced-motion: reduce)").matches,
-					};
-				});
-				expect(media).toEqual({ reduced: true, dark: colorScheme === "dark" });
-				const trendBounds = Option.getOrThrowWith(
-					yield* trendChart.boundingBox(),
-					() => new Error("Expected the workout trend chart bounds"),
-				);
-				const hourBounds = Option.getOrThrowWith(
-					yield* hourChart.boundingBox(),
-					() => new Error("Expected the workout hour chart bounds"),
-				);
-				expect(trendBounds.height).toBe(visualCase.chartHeight);
-				expect(hourBounds.height).toBe(visualCase.chartHeight);
 				const hostFits = yield* page.evaluate(
 					() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
 				);

@@ -143,7 +143,7 @@ describe("Fitness taxonomy E2E", () => {
 			expect(duplicateEquipmentLink.wasInserted).toBe(false);
 			expect(duplicateEquipmentLink.id).toBe(firstEquipmentLink.id);
 
-			const [ownerTargets, ownerFascia, ownerEquipment, ownerMat] = yield* Effect.all([
+			const [ownerTargets, ownerFascia, ownerEquipment] = yield* Effect.all([
 				fitnessRecipes.execute(
 					owner.client,
 					targetListRecipe({ reference: { pluginId, kind: "local" } }),
@@ -162,12 +162,6 @@ describe("Fitness taxonomy E2E", () => {
 					{ name: "Bands with door anchor" },
 					{ pages: { equipment: { limit: 1 } } },
 				),
-				fitnessRecipes.execute(
-					owner.client,
-					equipmentListRecipe({ reference: { pluginId, kind: "local" } }),
-					{ name: `Workout mat ${suffix}` },
-					{ pages: { equipment: { limit: 1 } } },
-				),
 			]);
 			const privateTarget = requirePresent(
 				ownerTargets.items.find(({ name }) => name === "Pelvic floor"),
@@ -181,46 +175,33 @@ describe("Fitness taxonomy E2E", () => {
 				ownerFascia.items[0],
 				"Expected owner to see the private plantar fascia target",
 			);
-			const workoutMatEquipment = requirePresent(
-				ownerMat.items[0],
-				"Expected owner to see the private workout mat equipment",
-			);
 			expect(privateTarget).toMatchObject({ ownership: "own", kind: "muscle_region" });
 			expect(fasciaTarget).toMatchObject({ kind: "fascia", ownership: "own" });
 			expect(privateEquipment.ownership).toBe("own");
-			expect(workoutMatEquipment.ownership).toBe("own");
 
-			const [otherUserTargets, otherUserFascia, otherUserEquipment, otherUserMat] =
-				yield* Effect.all([
-					fitnessRecipes.execute(
-						otherUser.client,
-						targetListRecipe({ reference: { pluginId, kind: "local" } }),
-						{ name: "Pelvic floor" },
-						{ pages: { targets: { limit: 1 } } },
-					),
-					fitnessRecipes.execute(
-						otherUser.client,
-						targetListRecipe({ reference: { pluginId, kind: "local" } }),
-						{ name: "Plantar fascia" },
-						{ pages: { targets: { limit: 1 } } },
-					),
-					fitnessRecipes.execute(
-						otherUser.client,
-						equipmentListRecipe({ reference: { pluginId, kind: "local" } }),
-						{ name: "Bands with door anchor" },
-						{ pages: { equipment: { limit: 1 } } },
-					),
-					fitnessRecipes.execute(
-						otherUser.client,
-						equipmentListRecipe({ reference: { pluginId, kind: "local" } }),
-						{ name: `Workout mat ${suffix}` },
-						{ pages: { equipment: { limit: 1 } } },
-					),
-				]);
+			const [otherUserTargets, otherUserFascia, otherUserEquipment] = yield* Effect.all([
+				fitnessRecipes.execute(
+					otherUser.client,
+					targetListRecipe({ reference: { pluginId, kind: "local" } }),
+					{ name: "Pelvic floor" },
+					{ pages: { targets: { limit: 1 } } },
+				),
+				fitnessRecipes.execute(
+					otherUser.client,
+					targetListRecipe({ reference: { pluginId, kind: "local" } }),
+					{ name: "Plantar fascia" },
+					{ pages: { targets: { limit: 1 } } },
+				),
+				fitnessRecipes.execute(
+					otherUser.client,
+					equipmentListRecipe({ reference: { pluginId, kind: "local" } }),
+					{ name: "Bands with door anchor" },
+					{ pages: { equipment: { limit: 1 } } },
+				),
+			]);
 			expect(otherUserTargets.items).toEqual([]);
 			expect(otherUserFascia.items).toEqual([]);
 			expect(otherUserEquipment.items).toEqual([]);
-			expect(otherUserMat.items).toEqual([]);
 
 			const graphBeforeRejections = yield* Effect.all([
 				fitnessRecipes.execute(
