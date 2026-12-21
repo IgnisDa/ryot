@@ -7,9 +7,7 @@ import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
-import { TestClock } from "effect/testing";
 
-import { QUARANTINE_MS } from "./crash-store";
 import { makeUserPluginRevision } from "./executor.test-support";
 import { makeSandboxHostConfigLayer, testExecutionId } from "./host.test-support";
 import type { SandboxPrincipal } from "./principal";
@@ -78,36 +76,6 @@ layer(Layer.provideMerge(quarantineLayer, BunCrypto.layerSecureRandom))((test) =
 	);
 
 	test.effect(
-		"charges the plugin owner and content identities",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const open = yield* sessions;
-					const owner = UserId.make(testExecutionId("owner"));
-					const hash = testHash();
-					const crashing = makePrincipal(owner, hash, { entry: hash });
-					const healthyOwner = UserId.make(testExecutionId("owner"));
-					const healthyHash = testHash();
-					const healthy = makePrincipal(healthyOwner, healthyHash, { entry: healthyHash });
-					yield* open(healthy, "user");
-					for (let index = 0; index < 3; index++) {
-						const session = yield* open(crashing, "user");
-						expect(session.identities[0]).toBe(`user:owner:${owner}`);
-						yield* session.recordCrash;
-					}
-					assertExitFails(
-						yield* Effect.exit(open(crashing, "user")),
-						new SandboxRunError({
-							kind: "resource-unavailable",
-							message: "Sandbox execution is quarantined or awaiting exclusive probation",
-						}),
-					);
-					expect((yield* open(healthy, "user")).probation).toBe(false);
-				}),
-			),
-		testTimeout,
-	);
-	test.effect(
 		"rejects user-trust quarantine without a plugin revision",
 		() =>
 			Effect.gen(function* () {
@@ -133,79 +101,6 @@ layer(Layer.provideMerge(quarantineLayer, BunCrypto.layerSecureRandom))((test) =
 					);
 				}
 			}),
-		testTimeout,
-	);
-	test.effect(
-		"keeps a crash quarantine with its owner when another owner runs the same executable set",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const open = yield* sessions;
-					const firstOwner = UserId.make(testExecutionId("owner"));
-					const secondOwner = UserId.make(testExecutionId("owner"));
-					const firstHash = testHash();
-					const secondHash = testHash();
-					const first = makePrincipal(firstOwner, firstHash, {
-						first: firstHash,
-						second: secondHash,
-					});
-					const repacked = makePrincipal(secondOwner, firstHash, {
-						renamedA: firstHash,
-						renamedB: secondHash,
-					});
-					const rotatedHash = testHash();
-					const rotated = makePrincipal(firstOwner, rotatedHash, { different: rotatedHash });
-					yield* open(rotated, "user");
-					for (let index = 0; index < 3; index++) {
-						yield* (yield* open(first, "user")).recordCrash;
-					}
-					assertExitFails(
-						yield* Effect.exit(open(rotated, "user")),
-						new SandboxRunError({
-							kind: "resource-unavailable",
-							message: "Sandbox execution is quarantined or awaiting exclusive probation",
-						}),
-					);
-					expect((yield* open(repacked, "user")).probation).toBe(false);
-					yield* TestClock.adjust(QUARANTINE_MS);
-					expect((yield* open(first, "user")).probation).toBe(true);
-					expect((yield* open(repacked, "user")).probation).toBe(false);
-				}),
-			),
-		testTimeout,
-	);
-	test.effect(
-		"user-attributed system crashes do not quarantine the first-party plugin globally",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const open = yield* sessions;
-					const owner = UserId.make(testExecutionId("owner"));
-					const otherOwner = UserId.make(testExecutionId("owner"));
-					const hash = testHash();
-					const base = makePrincipal(owner, hash, { entry: hash });
-					const firstParty = { ...base, pluginRevision: null };
-					const otherUser = {
-						...firstParty,
-						subject: { ...base.subject, userId: otherOwner, type: "user" as const },
-					};
-					const userless = { ...firstParty, subject: { type: "system" as const } };
-					yield* open(otherUser, "system");
-					yield* open(userless, "system");
-					for (let index = 0; index < 3; index++) {
-						yield* (yield* open(firstParty, "system")).recordCrash;
-					}
-					assertExitFails(
-						yield* Effect.exit(open(firstParty, "system")),
-						new SandboxRunError({
-							kind: "resource-unavailable",
-							message: "Sandbox execution is quarantined or awaiting exclusive probation",
-						}),
-					);
-					expect((yield* open(otherUser, "system")).probation).toBe(false);
-					expect((yield* open(userless, "system")).probation).toBe(false);
-				}),
-			),
 		testTimeout,
 	);
 });

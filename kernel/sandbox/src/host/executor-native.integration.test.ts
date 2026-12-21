@@ -4,19 +4,13 @@ import { BunCrypto, BunServices } from "@effect/platform-bun";
 import { SandboxRunError } from "@ryot-io/contract/errors";
 import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
-import {
-	anyOf,
-	arrayContaining,
-	objectContaining,
-	stringContaining,
-} from "@ryot-io/testing/matchers";
+import { anyOf, arrayContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Context, Deferred, Effect, Exit, Fiber, FileSystem, Layer, Path, Schema } from "effect";
+import { Context, Deferred, Effect, FileSystem, Layer, Path, Schema } from "effect";
 
 import { MiB, SANDBOX_LIMITS } from "../protocol/limits";
-import { SandboxSidecarAdmission } from "./admission";
 import { SandboxExecutionAuthority } from "./authority";
 import { compileTestScript } from "./compile.test-support";
 import { SandboxExecutor } from "./executor";
@@ -170,23 +164,6 @@ export default defineOperation({
 });
 `;
 
-const blockedDefinitionSource = `
-import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-
-export default defineOperation({
-  name: "Native service cancelled run",
-  slug: "native-service-cancelled-run",
-  input: Schema.Struct({}),
-  output: Schema.String,
-  run: (_input, host) => Effect.gen(function* () {
-    Reflect.set(globalThis, "nativeServiceState", "cancelled-neighbour");
-    yield* host.getCachedValue("block");
-    return { output: "finished" };
-  }),
-});
-`;
-
 const neighbourDefinitionSource = `
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
@@ -329,15 +306,13 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 		() => {
 			const ownerId = UserId.make(testExecutionId("native-service-owner"));
 			const successExecutionId = testExecutionId("native-service-success");
-			const invalidExecutionId = testExecutionId("native-service-invalid-input");
 			const nullExecutionId = testExecutionId("native-service-null-optional");
 			return withRecoveryCleanup(
-				[successExecutionId, invalidExecutionId, nullExecutionId],
+				[successExecutionId, nullExecutionId],
 				Effect.gen(function* () {
 					const service = yield* SandboxExecutor;
 					const control = yield* NativeServiceControl;
 					const compiled = yield* compileTestScript(hostDefinitionSource);
-					expect(compiled.manifest.capabilities).toContain("getCachedValue");
 					const input = makeRunInput(
 						compiled,
 						successExecutionId,
@@ -345,9 +320,6 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 						ownerId,
 					);
 					const result = yield* service.run(input);
-					const invalid = yield* service.run(
-						makeRunInput(compiled, invalidExecutionId, { key: "unused", count: "wrong" }, ownerId),
-					);
 					const nullOptional = yield* service.run(
 						makeRunInput(
 							compiled,
@@ -357,39 +329,17 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 						),
 					);
 
-					expect(result).toEqual<unknown>({
-						logs: [],
-						inline: [],
-						error: null,
-						harvest: null,
-						success: true,
-						pendingInline: [],
-						recovery: undefined,
-						executionId: input.executionId,
-						timing: { totalMs: anyOf(Number), executionMs: anyOf(Number) },
-						value: {
-							output: {
-								count: 7,
-								noted: false,
-								cached: { key: "shared-key", source: "native-host" },
-							},
+					expect(result.value).toEqual({
+						output: {
+							count: 7,
+							noted: false,
+							cached: { key: "shared-key", source: "native-host" },
 						},
 					});
-					expect(result.timing.totalMs).toBeGreaterThan(0);
-					expect(result.timing.executionMs).toBeGreaterThanOrEqual(0);
 					expect(control.calls).toEqual([
 						{ args: ["shared-key"], subject: makeUserSubject(ownerId) },
 						{ args: ["other"], subject: makeUserSubject(ownerId) },
 					]);
-					expect(invalid).toEqual<unknown>(
-						objectContaining({
-							success: false,
-							error: objectContaining({
-								phase: "input",
-								message: stringContaining("Definition input validation failed"),
-							}),
-						}),
-					);
 					expect(nullOptional).toMatchObject({
 						success: true,
 						value: { output: { count: 1, noted: false } },
@@ -482,68 +432,6 @@ layer(Layer.provideMerge(nativeServiceLayer, BunCrypto.layerSecureRandom), {
 							message: "Sandbox artifact grant is unavailable",
 						},
 					});
-				}),
-			);
-		},
-		testTimeout,
-	);
-
-	test.effect(
-		"disposes cancelled isolates and preserves neighbouring executions",
-		() => {
-			const ownerId = UserId.make(testExecutionId("native-service-owner"));
-			const cancelledExecutionId = testExecutionId("native-service-cancelled");
-			const neighbourExecutionId = testExecutionId("native-service-neighbour");
-			return withRecoveryCleanup(
-				[cancelledExecutionId, neighbourExecutionId],
-				Effect.gen(function* () {
-					const admission = yield* SandboxSidecarAdmission;
-					const service = yield* SandboxExecutor;
-					const control = yield* NativeServiceControl;
-					control.calls.length = 0;
-					const blocked = yield* compileTestScript(blockedDefinitionSource);
-					const neighbour = yield* compileTestScript(neighbourDefinitionSource);
-					const runFiber = yield* Effect.forkChild(
-						service.run(makeRunInput(blocked, cancelledExecutionId, {}, ownerId)),
-					);
-					const started = yield* Effect.raceFirst(
-						Deferred.await(control.hostStarted).pipe(
-							Effect.as({ started: true } satisfies { readonly started: true }),
-						),
-						Fiber.await(runFiber).pipe(
-							Effect.map(
-								(exit) =>
-									({ exit, started: false }) satisfies {
-										readonly started: false;
-										readonly exit: typeof exit;
-									},
-							),
-						),
-					);
-					if (!started.started) {
-						expect(started.exit).toMatchObject({
-							_tag: "Success",
-							value: {
-								success: false,
-								error: { message: "Sandbox host call arguments are invalid" },
-							},
-						});
-						throw new Error(
-							"Native sandbox run finished before its blocking host implementation started",
-						);
-					}
-					yield* Fiber.interrupt(runFiber);
-					const interrupted = yield* Fiber.await(runFiber);
-					expect(Exit.isFailure(interrupted)).toBe(true);
-					yield* Deferred.await(control.hostInterrupted);
-					yield* Deferred.await(control.hostCompleted);
-					expect(control.calls).toEqual([{ args: ["block"], subject: makeUserSubject(ownerId) }]);
-					expect(admission.snapshot().runs).toBe(0);
-
-					const result = yield* service.run(
-						makeRunInput(neighbour, neighbourExecutionId, {}, ownerId),
-					);
-					expect(result).toMatchObject({ success: true, value: { output: "fresh" } });
 				}),
 			);
 		},

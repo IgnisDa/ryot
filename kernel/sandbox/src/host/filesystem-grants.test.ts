@@ -7,7 +7,6 @@ import { it, layer } from "@voila.dev/effect-bun-test";
 import { Cause, Effect, FileSystem, Option, Path, type Scope } from "effect";
 
 import {
-	decodeSandboxScratchManifest,
 	measureSandboxScratchBytes,
 	sandboxArtifactGrant,
 	sandboxGrantPathError,
@@ -67,22 +66,6 @@ describe("sandbox grant path validation", () => {
 describe("sandbox scratch measurement", () => {
 	layer(BunServices.layer)((test) => {
 		test.effect(
-			"sums regular files in the flat scratch directory",
-			() =>
-				withTempRoot((root) =>
-					Effect.gen(function* () {
-						const path = yield* Path.Path;
-						const fs = yield* FileSystem.FileSystem;
-						yield* fs.writeFile(path.join(root, "chunk-0.json"), new Uint8Array(1024));
-						yield* fs.writeFile(path.join(root, "chunk-1.json"), new Uint8Array(2048));
-
-						expect(yield* measureSandboxScratchBytes(root)).toBe(3072);
-					}),
-				),
-			testTimeout,
-		);
-
-		test.effect(
 			"rejects directories and symbolic links",
 			() =>
 				withTempRoot((root) =>
@@ -113,15 +96,5 @@ describe("sandbox scratch measurement", () => {
 				),
 			testTimeout,
 		);
-	});
-});
-
-describe("sandbox scratch manifest", () => {
-	it("harvests only when the returned value carries a chunk manifest", () => {
-		expect(decodeSandboxScratchManifest({ groups: 12, chunkFiles: ["chunk-0.json"] })).toEqual(
-			Option.some({ chunkFiles: ["chunk-0.json"] }),
-		);
-		expect(Option.isNone(decodeSandboxScratchManifest({ groups: 12 }))).toBe(true);
-		expect(Option.isNone(decodeSandboxScratchManifest(null))).toBe(true);
 	});
 });

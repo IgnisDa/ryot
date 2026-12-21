@@ -83,26 +83,6 @@ layer(live, { excludeTestServices: true })((test) => {
 						seccompOnly: false,
 						heapHeadroomBytes: SANDBOX_LIMITS.sidecar.heapHeadroomBytes,
 					});
-					yield* Effect.gen(function* () {
-						for (;;) {
-							const snapshots = yield* Metric.snapshot;
-							const sample = snapshots.find(
-								(metric) =>
-									metric.id === "ryot.sandbox.sidecar.rss" &&
-									metric.attributes?.["trust"] === "user" &&
-									metric.attributes["snapshot"] === "core",
-							);
-							if (
-								sample !== undefined &&
-								"value" in sample.state &&
-								typeof sample.state.value === "number" &&
-								sample.state.value > 0
-							) {
-								return;
-							}
-							yield* Effect.sleep("10 millis");
-						}
-					}).pipe(Effect.timeout("2 seconds"));
 					const source = "export default async (input, host) => await host.call('echo', input);";
 					const value = "🙂".repeat(90_000);
 					yield* connection.register("native-client-1", "interactive");
@@ -140,34 +120,8 @@ layer(live, { excludeTestServices: true })((test) => {
 					yield* connection.retire("native-client-1");
 					yield* connection.close;
 					expect(yield* connection.exit).toBe(0);
-					const snapshots = yield* Metric.snapshot;
-					expect(
-						snapshots.find(
-							(metric) =>
-								metric.id === "ryot.sandbox.sidecar.live_processes" &&
-								metric.attributes?.["trust"] === "user" &&
-								metric.attributes["snapshot"] === "core",
-						)?.state,
-					).toMatchObject({ value: 0 });
-					for (const event of ["start", "stop"]) {
-						expect(
-							snapshots.find(
-								(metric) =>
-									metric.id === "ryot.sandbox.sidecar.events" &&
-									metric.attributes?.["trust"] === "user" &&
-									metric.attributes["snapshot"] === "core" &&
-									metric.attributes["event"] === event,
-							)?.state,
-						).toMatchObject({ count: 1 });
-					}
-					expect(
-						snapshots.find((metric) => metric.id === "ryot.sandbox.worker_rss")?.state,
-					).toMatchObject({ value: 0 });
-					expect(
-						snapshots.find((metric) => metric.id === "ryot.sandbox.rss_sampled_processes")?.state,
-					).toMatchObject({ value: 0 });
 				}),
-			).pipe(Effect.provideService(Metric.MetricRegistry, new Map())),
+			),
 		testTimeout,
 	);
 

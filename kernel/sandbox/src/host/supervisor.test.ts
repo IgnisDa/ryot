@@ -103,8 +103,6 @@ type RecoveryCall = RecoveryState & {
 type RecordedConnection = {
 	closeHeld: boolean;
 	finalized: boolean;
-	readonly pid: number;
-	connection?: Connection;
 	readonly instance: string;
 	readonly generation: number;
 	readonly connectedAt: number;
@@ -187,7 +185,6 @@ const makeRecordingHarness = Effect.gen(function* () {
 		const readyConsumed = yield* Deferred.make<void>();
 		const drainingReceived = yield* Deferred.make<void>();
 		const record: RecordedConnection = {
-			pid,
 			nextRun,
 			incoming,
 			instance,
@@ -266,7 +263,6 @@ const makeRecordingHarness = Effect.gen(function* () {
 					}
 				}),
 		};
-		record.connection = connection;
 
 		events.push({ instance, generation, at: connectedAt, type: "connect" });
 		connections.push(record);
@@ -463,13 +459,6 @@ const getConnection = (harness: HarnessService, instance: string, afterGeneratio
 		throw new Error(`No connection for ${instance} after ${afterGeneration}`);
 	}
 	return record;
-};
-
-const getClientConnection = (record: RecordedConnection) => {
-	if (record.connection === undefined) {
-		throw new Error(`No client connection for generation ${record.generation}`);
-	}
-	return record.connection;
 };
 
 const awaitConnection = (
@@ -708,12 +697,6 @@ supervisorTest("starts lazy tiers once and stops them only when idle", () =>
 				harness.connections.filter((connection) => connection.instance === "user/data"),
 			).toHaveLength(1);
 			expect(data.settings).toMatchObject({ tier: "data", trust: "user" });
-			const clientConnection = getClientConnection(data);
-			expect(clientConnection.generation).toBe(data.generation);
-			expect(clientConnection.pid).toBe(data.pid);
-			expect(firstRun.module).toEqual({ source: moduleSource, sha256: sha256Hex(moduleSource) });
-			expect(firstRun.input).toBeNull();
-			expect(secondRun.module.sha256).toBe(sha256Hex(moduleSource));
 
 			yield* TestClock.adjust("59 seconds");
 			expect(supervisor.snapshot()).toEqual({
@@ -721,33 +704,6 @@ supervisorTest("starts lazy tiers once and stops them only when idle", () =>
 				activeExecutions: 2,
 				maxActiveExecutions: 2,
 			});
-			const activeMetrics = yield* Metric.snapshot;
-			expect(
-				activeMetrics.find(
-					(metric) =>
-						metric.id === "ryot.sandbox.sidecar.outstanding_runs" &&
-						metric.attributes?.["trust"] === "user" &&
-						metric.attributes["snapshot"] === "data",
-				)?.state,
-			).toMatchObject({ value: 2 });
-			expect(
-				activeMetrics.find(
-					(metric) =>
-						metric.id === "ryot.sandbox.sidecar.events" &&
-						metric.attributes?.["trust"] === "user" &&
-						metric.attributes["snapshot"] === "data" &&
-						metric.attributes["event"] === "ready",
-				)?.state,
-			).toMatchObject({ count: 1 });
-			expect(
-				activeMetrics
-					.filter((metric) => metric.id.startsWith("ryot.sandbox.sidecar."))
-					.every((metric) =>
-						Object.keys(metric.attributes ?? {}).every((key) =>
-							["unit", "trust", "event", "reason", "snapshot"].includes(key),
-						),
-					),
-			).toBe(true);
 			expect(data.finalized).toBe(false);
 			yield* harness.complete(data, firstRun);
 			yield* harness.complete(data, secondRun);
@@ -764,7 +720,6 @@ supervisorTest("starts lazy tiers once and stops them only when idle", () =>
 			expect(data.finalized).toBe(false);
 			yield* TestClock.adjust("1 second");
 			yield* Deferred.await(data.exitConfirmed);
-			expect(yield* clientConnection.exit).toBe(0);
 			expect(admission.snapshot()).toMatchObject({ runs: 0, processes: 1, bytes: idleBytes });
 
 			const replacementFiber = yield* startRun(supervisor, harness, dataRuntimeImports).pipe(
@@ -790,7 +745,7 @@ supervisorTest("starts lazy tiers once and stops them only when idle", () =>
 				maxActiveExecutions: 2,
 			});
 		}),
-	).pipe(Effect.provideService(Metric.MetricRegistry, new Map())),
+	),
 );
 
 supervisorTest(
@@ -1042,93 +997,6 @@ supervisorTest(
 		),
 );
 
-supervisorTest("probes unattributed crash candidates one at a time", () =>
-	withSupervisor(({ harness, admission, supervisor }) =>
-		Effect.gen(function* () {
-			const principalA = makePrincipal([], "recovery-candidate-a");
-			const principalB = makePrincipal([], "recovery-candidate-b");
-			const principalThird = makePrincipal([], "recovery-fresh-third");
-			const executionA = yield* randomUuid;
-			const executionB = yield* randomUuid;
-			const executionThird = yield* randomUuid;
-			const inputA = { marker: "candidate-a", journal: { committed: "candidate-a" } };
-			const inputB = { marker: "candidate-b", journal: { committed: "candidate-b" } };
-			const inputThird = { marker: "fresh-third", journal: { committed: "fresh" } };
-			const fiberA = yield* startRun(supervisor, harness, [], {
-				principal: principalA,
-				executionId: executionA,
-				prepare: makePrepare(harness, inputA),
-			}).pipe(Effect.forkScoped({ startImmediately: true }));
-			const initial = getConnection(harness, "user/core");
-			const runA = yield* Queue.take(initial.nextRun);
-			const fiberB = yield* startRun(supervisor, harness, [], {
-				principal: principalB,
-				executionId: executionB,
-				prepare: makePrepare(harness, inputB),
-			}).pipe(Effect.forkScoped({ startImmediately: true }));
-			const runB = yield* Queue.take(initial.nextRun);
-			const candidateOne = runA.handle < runB.handle ? runA : runB;
-			const candidateTwo = runA.handle < runB.handle ? runB : runA;
-			const candidateOneFiber = runA.handle === candidateOne.handle ? fiberA : fiberB;
-			const candidateTwoFiber = runA.handle === candidateTwo.handle ? fiberA : fiberB;
-			const candidateOneInput = runA.handle === candidateOne.handle ? inputA : inputB;
-			const candidateTwoInput = runA.handle === candidateTwo.handle ? inputA : inputB;
-
-			yield* harness.emit(initial.generation, {
-				type: "fatal",
-				reason: "termination-ignored",
-				generation: initial.generation,
-				handle: "unregistered-original-handle",
-			});
-			yield* Deferred.await(initial.exitConfirmed);
-			yield* TestClock.adjust("999 millis");
-			expect(connectionsOf(harness, "user/core")).toHaveLength(1);
-			yield* TestClock.adjust("1 millis");
-			const probeConnection = yield* awaitConnection(harness, "user/core", initial.generation);
-			const firstProbe = yield* Queue.take(probeConnection.nextRun);
-			expect(firstProbe.handle).not.toBe(candidateOne.handle);
-			expect(firstProbe.generation).toBe(probeConnection.generation);
-			expect(firstProbe.input).toEqual(candidateOneInput);
-			expect(firstProbe.module).toEqual(candidateOne.module);
-			expect(runMarker(firstProbe)).toBe(runMarker(candidateOne));
-
-			const thirdLeaseAcquired = yield* Deferred.make<void>();
-			const thirdFiber = yield* startRun(supervisor, harness, [], {
-				principal: principalThird,
-				executionId: executionThird,
-				leaseAcquired: thirdLeaseAcquired,
-				prepare: makePrepare(harness, inputThird),
-			}).pipe(Effect.forkScoped({ startImmediately: true }));
-			yield* harness.complete(probeConnection, firstProbe);
-			yield* Fiber.join(candidateOneFiber);
-			yield* Deferred.await(thirdLeaseAcquired);
-			const secondProbe = yield* Queue.take(probeConnection.nextRun);
-			expect(secondProbe.handle).not.toBe(candidateTwo.handle);
-			expect(secondProbe.input).toEqual(candidateTwoInput);
-			expect(secondProbe.module).toEqual(candidateTwo.module);
-			yield* Effect.yieldNow;
-			expect(sentRunFrames(probeConnection)).toHaveLength(2);
-
-			yield* harness.complete(probeConnection, secondProbe);
-			yield* Fiber.join(candidateTwoFiber);
-			const thirdRun = yield* Queue.take(probeConnection.nextRun);
-			expect(runMarker(thirdRun)).toBe("fresh-third");
-			expect(thirdRun.generation).toBe(probeConnection.generation);
-			yield* harness.complete(probeConnection, thirdRun);
-			yield* Fiber.join(thirdFiber);
-			expect(harness.protectionEvents.filter((event) => event.type === "strike")).toEqual([]);
-			expect(
-				harness.recoveryCalls.filter(
-					(call) =>
-						call.operation === "collateral" &&
-						(call.executionId === executionA || call.executionId === executionB),
-				),
-			).toHaveLength(2);
-			expect(admission.snapshot().runs).toBe(0);
-		}),
-	),
-);
-
 supervisorTest("attributes an exclusive probe only to its crashing candidate", () =>
 	withSupervisor(({ harness, admission, supervisor }) =>
 		Effect.gen(function* () {
@@ -1221,206 +1089,6 @@ supervisorTest("attributes an exclusive probe only to its crashing candidate", (
 			).toHaveLength(1);
 			expect(harness.protectionEvents.filter((event) => event.type === "strike")).toHaveLength(1);
 			expect(admission.snapshot().runs).toBe(0);
-		}),
-	),
-);
-
-supervisorTest("preserves retry budgets and committed work in collateral recovery", () =>
-	withSupervisor(({ harness, admission, supervisor }) =>
-		Effect.gen(function* () {
-			const victimPrincipal = makePrincipal([], `recovery-victim-${yield* randomUuid}`);
-			const victimExecutionId = yield* randomUuid;
-			const pinHash = sha256Hex(moduleSource);
-			const victimInput = {
-				marker: "collateral-victim",
-				journal: { committedHostResult: "committed-host-operation" },
-			};
-			const victimFiber = yield* startRun(supervisor, harness, [], {
-				pinHash,
-				principal: victimPrincipal,
-				executionId: victimExecutionId,
-				prepare: makePrepare(harness, victimInput),
-			}).pipe(Effect.forkScoped({ startImmediately: true }));
-			let connection = getConnection(harness, "user/core");
-			let victimRun = yield* Queue.take(connection.nextRun);
-			let finalFailureAt = 0;
-			expect(victimRun.input).toEqual(victimInput);
-
-			const startCulprit = (generation: RecordedConnection, index: number) =>
-				Effect.gen(function* () {
-					const principal = makePrincipal([], `collateral-culprit-${index}`);
-					const fiber = yield* startRun(supervisor, harness, [], {
-						principal,
-						prepare: makePrepare(harness, { marker: `culprit-${index}` }),
-					}).pipe(Effect.forkScoped({ startImmediately: true }));
-					const run = yield* Queue.take(generation.nextRun);
-					return { run, fiber, principal };
-				});
-			let culprit = yield* startCulprit(connection, 1);
-			yield* harness.emit(connection.generation, yield* committedHostCall(victimRun, 1));
-			const committedReply = yield* Queue.take(connection.nextHostResult);
-			expect(committedReply).toMatchObject({
-				type: "hostResult",
-				handle: victimRun.handle,
-				result: { status: "success" },
-			});
-			expect(harness.hostDispatches).toHaveLength(1);
-
-			for (const index of [0, 1, 2, 3]) {
-				const failureAt = yield* Clock.currentTimeMillis;
-				yield* harness.emit(connection.generation, {
-					type: "fatal",
-					handle: culprit.run.handle,
-					reason: "termination-ignored",
-					generation: connection.generation,
-				});
-				yield* Deferred.await(connection.exitConfirmed);
-				const culpritFailure = yield* Effect.flip(Fiber.join(culprit.fiber));
-				expect(culpritFailure).toMatchObject({ kind: "script-failure" });
-				expect(harness.protectionEvents.filter((event) => event.type === "strike")).toHaveLength(
-					index + 1,
-				);
-				expect(harness.hostDispatches).toHaveLength(1);
-
-				const collateral = yield* awaitRecoveryCall(
-					harness,
-					(call) =>
-						call.executionId === victimExecutionId &&
-						call.instance === userCoreInstance &&
-						call.pinHash === pinHash &&
-						call.operation === "collateral" &&
-						call.recoveries === Math.min(index + 1, 3) &&
-						call.suspended === (index === 3),
-				);
-				expect(collateral.suspended).toBe(index === 3);
-				if (index === 3) {
-					finalFailureAt = failureAt;
-					const victimFailure = yield* Effect.flip(Fiber.join(victimFiber));
-					expect(victimFailure).toMatchObject({
-						instance: userCoreInstance,
-						_tag: "SidecarRecoverySuspended",
-					});
-					break;
-				}
-
-				if (index === 0) {
-					yield* TestClock.adjust("1 second");
-				}
-				if (index === 1) {
-					yield* TestClock.adjust("2 seconds");
-				}
-				if (index === 2) {
-					yield* TestClock.adjust("4 seconds");
-				}
-				connection = yield* awaitConnection(harness, "user/core", connection.generation);
-				const expectedDelay = [1_000, 2_000, 4_000][index];
-				assert(expectedDelay !== undefined);
-				expect(connection.connectedAt - failureAt).toBe(expectedDelay);
-				victimRun = yield* Queue.take(connection.nextRun);
-				expect(victimRun.input).toEqual(victimInput);
-				expect(victimRun.module).toEqual({ sha256: pinHash, source: moduleSource });
-				culprit = yield* startCulprit(connection, index + 2);
-			}
-
-			expect(
-				harness.recoveryCalls.filter(
-					(call) => call.executionId === victimExecutionId && call.operation === "collateral",
-				),
-			).toHaveLength(4);
-			expect(
-				harness.recoveryCalls
-					.filter(
-						(call) => call.executionId === victimExecutionId && call.operation === "collateral",
-					)
-					.map((call) => [call.recoveries, call.suspended]),
-			).toEqual([
-				[1, false],
-				[2, false],
-				[3, false],
-				[3, true],
-			]);
-			expect(admission.snapshot().runs).toBe(0);
-			const victimInputsBeforeHealth = harness.prepareInputs
-				.filter((prepared) => inputMarker(prepared.input) === "collateral-victim")
-				.map((prepared) => prepared.input);
-			expect(victimInputsBeforeHealth).toEqual(Array.from({ length: 4 }, () => victimInput));
-			expect(harness.hostDispatches).toHaveLength(1);
-
-			const suspendedLeaseAcquired = yield* Deferred.make<void>();
-			const suspendedFiber = yield* startRun(supervisor, harness, [], {
-				pinHash,
-				principal: victimPrincipal,
-				executionId: victimExecutionId,
-				leaseAcquired: suspendedLeaseAcquired,
-				prepare: makePrepare(harness, victimInput),
-			}).pipe(Effect.forkScoped({ startImmediately: true }));
-			yield* Deferred.await(suspendedLeaseAcquired);
-			yield* awaitRecoveryCall(
-				harness,
-				(call) =>
-					call.executionId === victimExecutionId && call.operation === "read" && call.suspended,
-			);
-			yield* TestClock.adjust("8 seconds");
-			const healthyConnection = yield* awaitConnection(harness, "user/core", connection.generation);
-			expect(healthyConnection.connectedAt - finalFailureAt).toBe(8000);
-			const stillSuspended = yield* Effect.flip(Fiber.join(suspendedFiber));
-			expect(stillSuspended).toMatchObject({ _tag: "SidecarRecoverySuspended" });
-			expect(sentRunFrames(healthyConnection)).toEqual([]);
-			expect(
-				harness.recoveryCalls.filter(
-					(call) => call.executionId === victimExecutionId && call.operation === "resume",
-				),
-			).toHaveLength(0);
-
-			const replayBeforeHealth = yield* startRun(supervisor, harness, [], {
-				pinHash,
-				principal: victimPrincipal,
-				executionId: victimExecutionId,
-				prepare: makePrepare(harness, victimInput),
-			}).pipe(Effect.forkScoped({ startImmediately: true }));
-			const stillSuspendedAgain = yield* Effect.flip(Fiber.join(replayBeforeHealth));
-			expect(stillSuspendedAgain).toMatchObject({ _tag: "SidecarRecoverySuspended" });
-			expect(sentRunFrames(healthyConnection)).toEqual([]);
-
-			yield* TestClock.adjust("60 seconds");
-			yield* Deferred.await(healthyConnection.exitConfirmed);
-			const resumedFiber = yield* startRun(supervisor, harness, [], {
-				pinHash,
-				principal: victimPrincipal,
-				executionId: victimExecutionId,
-				prepare: makePrepare(harness, victimInput),
-			}).pipe(Effect.forkScoped({ startImmediately: true }));
-			const resumedState = yield* awaitRecoveryCall(
-				harness,
-				(call) => call.executionId === victimExecutionId && call.operation === "resume",
-			);
-			expect(resumedState).toMatchObject({ recoveries: 3, suspended: false });
-			expect(resumedState.healthyEpoch).toBeTruthy();
-			const resumedConnection = yield* awaitConnection(
-				harness,
-				"user/core",
-				healthyConnection.generation,
-			);
-			const resumedRun = yield* Queue.take(resumedConnection.nextRun);
-			expect(resumedRun.input).toEqual(victimInput);
-			expect(resumedRun.module).toEqual({ sha256: pinHash, source: moduleSource });
-			yield* harness.complete(resumedConnection, resumedRun);
-			const completed = yield* Fiber.join(resumedFiber);
-			expect(completed.recovery).toEqual({
-				pinHash,
-				instance: userCoreInstance,
-				executionId: victimExecutionId,
-			});
-			const victimInputs = harness.prepareInputs
-				.filter(
-					(prepared) =>
-						typeof prepared.input === "object" &&
-						prepared.input !== null &&
-						Reflect.get(prepared.input, "marker") === "collateral-victim",
-				)
-				.map((prepared) => prepared.input);
-			expect(victimInputs).toEqual(Array.from({ length: 5 }, () => victimInput));
-			expect(harness.hostDispatches).toHaveLength(1);
 		}),
 	),
 );

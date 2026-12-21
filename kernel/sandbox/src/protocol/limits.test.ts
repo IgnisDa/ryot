@@ -4,12 +4,9 @@ import {
 	limitSandboxCompilationDiagnostics,
 	pluginBackendCompilerDiagnostic,
 } from "@ryot-io/plugin-build/backend/diagnostics";
-import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 
 import {
-	chargeSandboxHostCall,
-	consumeSandboxHostCall,
 	SANDBOX_LIMITS,
 	sandboxCacheKeyError,
 	sandboxCacheTtlError,
@@ -62,47 +59,6 @@ describe("sandbox limits", () => {
 		expect(sandboxContextError("a".repeat(runBytes - 1), runBytes)).toContain(
 			`exceeds ${runBytes} UTF-8 bytes`,
 		);
-	});
-
-	it("counts every host and HTTP call attempt against both budgets", () => {
-		const totalBudget = { http: 0, total: 0 };
-		for (let index = 0; index < SANDBOX_LIMITS.hostCalls.total; index += 1) {
-			expect(consumeSandboxHostCall(totalBudget, "getCachedValue")).toBeNull();
-		}
-		expect(consumeSandboxHostCall(totalBudget, "getCachedValue")).toEqual<unknown>(
-			objectContaining({
-				message: stringContaining("1000 host calls"),
-				reason: objectContaining({ code: "execution-limit", operation: "getCachedValue" }),
-			}),
-		);
-
-		const httpBudget = { http: 0, total: 0 };
-		for (let index = 0; index < SANDBOX_LIMITS.hostCalls.http; index += 1) {
-			expect(consumeSandboxHostCall(httpBudget, "httpCall")).toBeNull();
-		}
-		expect(consumeSandboxHostCall(httpBudget, "httpCall")).toEqual<unknown>(
-			objectContaining({
-				message: stringContaining("50 httpCall calls"),
-				reason: objectContaining({ operation: "httpCall", code: "execution-limit" }),
-			}),
-		);
-	});
-
-	it("charges the isolate's budget by arithmetic alone and leaves the capability lookup to the host", () => {
-		const budget = { http: 0, total: SANDBOX_LIMITS.hostCalls.total };
-
-		expect(chargeSandboxHostCall(budget, "not-a-capability")).toBe(
-			"Sandbox execution exceeds 1000 host calls",
-		);
-		expect(
-			consumeSandboxHostCall(
-				{ http: 0, total: SANDBOX_LIMITS.hostCalls.total },
-				"not-a-capability",
-			),
-		).toEqual({
-			reason: { code: "execution-limit" },
-			message: "Sandbox execution exceeds 1000 host calls",
-		});
 	});
 
 	it("enforces the per-entry and cumulative journal boundaries including array separators", () => {

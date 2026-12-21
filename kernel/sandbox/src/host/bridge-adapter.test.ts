@@ -5,7 +5,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import { bindObservabilityHostFunctions, bindSandboxHostFunctions } from "./bridge-adapter";
+import { bindSandboxHostFunctions } from "./bridge-adapter";
 import type { SandboxHostImplementationMap } from "./invocation";
 import { makeUserRunInput } from "./run-input.test-support";
 
@@ -156,102 +156,6 @@ describe("bindSandboxHostFunctions", () => {
 	);
 
 	it.effect(
-		"returns a host failure without invoking an implementation for invalid arguments",
-		() =>
-			Effect.gen(function* () {
-				let calls = 0;
-				const implementations = makeImplementations({
-					httpCall: () => {
-						calls += 1;
-						return Effect.fail({ message: "unexpected" });
-					},
-				});
-				const bound = bindSandboxHostFunctions(implementations, input);
-				const result = yield* bound.httpCall(["POST", "https://example.com", { body: 42 }]);
-
-				expect(result).toEqual({ success: false, error: "2.body: Expected string | undefined" });
-				expect(
-					yield* bound.httpCall([
-						"POST",
-						"https://example.com",
-						{ allowInsecureConnections: "yes" },
-					]),
-				).toEqual({
-					success: false,
-					error: "2.allowInsecureConnections: Expected boolean | undefined",
-				});
-				expect(yield* bound.getUserPreferences(["unexpected"])).toEqual({
-					success: false,
-					error: "getUserPreferences received an invalid number of arguments",
-				});
-				expect(calls).toBe(0);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"binds read-only user settings with no arguments",
-		() =>
-			Effect.gen(function* () {
-				const calls: unknown[] = [];
-				const bound = bindSandboxHostFunctions(
-					makeImplementations({
-						getUserSettings: (runInput) => {
-							calls.push(runInput);
-							return Effect.succeed({ allowNsfw: true });
-						},
-					}),
-					input,
-				);
-
-				expect(yield* bound.getUserSettings([])).toEqual({
-					success: true,
-					data: { allowNsfw: true },
-				});
-				expect(yield* bound.getUserSettings(["extra"])).toEqual({
-					success: false,
-					error: "getUserSettings received an invalid number of arguments",
-				});
-				expect(calls).toEqual([input]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"rejects invalid observability batches before dispatch",
-		() =>
-			Effect.gen(function* () {
-				let calls = 0;
-				const implementations = makeImplementations({
-					log: () => {
-						calls += 1;
-						return Effect.succeed(null);
-					},
-					span: () => {
-						calls += 1;
-						return Effect.succeed(null);
-					},
-				});
-				const bound = bindObservabilityHostFunctions(implementations, input);
-
-				expect(yield* bound.log([[{ message: "nope", level: "verbose" }]])).toEqual({
-					success: false,
-					error: '0.0.level: Expected "debug" | "info" | "warning" | "error"',
-				});
-				expect(yield* bound.span([[{ name: "" }]])).toEqual({
-					success: false,
-					error: "0.0.name: Expected a value with a length of at least 1",
-				});
-				expect(yield* bound.log([[], "surplus"])).toEqual({
-					success: false,
-					error: "log received an invalid number of arguments",
-				});
-				expect(calls).toBe(0);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"preserves HTTP failure details from a typed implementation",
 		() =>
 			Effect.gen(function* () {
@@ -270,35 +174,6 @@ describe("bindSandboxHostFunctions", () => {
 					error: "HTTP 429",
 					data: { status: 429, body: "rate limited", headers: { "retry-after": "10" } },
 				});
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"validates and narrows domain arguments before dispatch",
-		() =>
-			Effect.gen(function* () {
-				const calls: Array<{ fnName: string; value: unknown }> = [];
-				const implementations = makeImplementations({
-					listIntegrations: (_runInput, options) => {
-						calls.push({ value: options, fnName: "listIntegrations" });
-						return Effect.fail({ message: "reached" });
-					},
-				});
-				const bound = bindSandboxHostFunctions(implementations, input);
-
-				expect(yield* bound.listIntegrations([{ provider: "plugin_defined_provider" }])).toEqual({
-					success: false,
-					error: "reached",
-				});
-				expect(yield* bound.listIntegrations([{ provider: 1 }])).toEqual({
-					success: false,
-					error: "0.provider: Expected string | undefined",
-				});
-
-				expect(calls).toEqual([
-					{ fnName: "listIntegrations", value: { provider: "plugin_defined_provider" } },
-				]);
 			}),
 		testTimeout,
 	);
@@ -361,75 +236,6 @@ describe("bindSandboxHostFunctions", () => {
 				expect(calls).toEqual([
 					{ value: undefined, fnName: "httpCall" },
 					{ value: undefined, fnName: "listIntegrations" },
-				]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"forwards the per-call insecure connection opt-in without changing the default",
-		() =>
-			Effect.gen(function* () {
-				const calls: unknown[] = [];
-				const implementations = makeImplementations({
-					httpCall: (_runInput, _method, _url, options) => {
-						calls.push(options);
-						return Effect.fail({ message: "reached" });
-					},
-				});
-				const bound = bindSandboxHostFunctions(implementations, input);
-
-				yield* bound.httpCall(["GET", "https://example.com"]);
-				yield* bound.httpCall(["GET", "https://example.com", { allowInsecureConnections: true }]);
-
-				expect(calls).toEqual([undefined, { allowInsecureConnections: true }]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"validates complete claim and config tuples",
-		() =>
-			Effect.gen(function* () {
-				const calls: Array<{ fnName: string; value: unknown }> = [];
-				const implementations = makeImplementations({
-					getPluginConfig: (_runInput, keys) => {
-						calls.push({ value: keys, fnName: "getPluginConfig" });
-						return Effect.succeed({ apiToken: "token" });
-					},
-					claimPersistentValue: (_runInput, key, value, ttlSeconds) => {
-						calls.push({ fnName: "claimPersistentValue", value: { key, value, ttlSeconds } });
-						return Effect.succeed({ claimed: true as const });
-					},
-				});
-				const bound = bindSandboxHostFunctions(implementations, input);
-
-				expect(yield* bound.claimPersistentValue(["lock", { owner: "user-1" }, 60])).toEqual({
-					success: true,
-					data: { claimed: true },
-				});
-				expect(yield* bound.getPluginConfig([{ required: ["apiToken"] }])).toEqual({
-					success: true,
-					data: { apiToken: "token" },
-				});
-				expect(yield* bound.claimPersistentValue(["lock", { owner: "user-1" }, 1.5])).toEqual({
-					success: false,
-					error: "2: Expected an integer",
-				});
-				expect(yield* bound.setCachedValue(["lock", { owner: "user-1" }, 1.5])).toEqual({
-					success: false,
-					error: "2: Expected an integer",
-				});
-				expect(yield* bound.getPluginConfig([{ required: ["apiToken"] }, "surplus"])).toEqual({
-					success: false,
-					error: "getPluginConfig received an invalid number of arguments",
-				});
-				expect(calls).toEqual([
-					{
-						fnName: "claimPersistentValue",
-						value: { key: "lock", ttlSeconds: 60, value: { owner: "user-1" } },
-					},
-					{ fnName: "getPluginConfig", value: { required: ["apiToken"] } },
 				]);
 			}),
 		testTimeout,

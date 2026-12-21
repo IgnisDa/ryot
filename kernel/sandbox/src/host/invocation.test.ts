@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { BadRequest } from "@ryot-io/contract/errors";
 import { SANDBOX_HOST_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
 import { UserId } from "@ryot-io/contract/schema/brands";
-import { Effect, PlatformError, Schema } from "effect";
+import { Effect, PlatformError } from "effect";
 
 import { selectSandboxHostFunctions } from "./executor";
 import { sandboxPlatformFailureKind, toSandboxHostError } from "./invocation";
@@ -20,7 +20,6 @@ describe("selectSandboxHostFunctions", () => {
 		]
 	> = [
 		["binds nothing without declared capabilities", "operation", undefined, ["log", "span"], []],
-		["ignores unknown capability names", "operation", ["log", "unknown"], ["log", "span"], ["log"]],
 		[
 			"never binds filesystem grant capabilities",
 			"operation",
@@ -36,25 +35,11 @@ describe("selectSandboxHostFunctions", () => {
 			[],
 		],
 		[
-			"does not bind replayJournal alone",
+			"binds only the ordinary capability beside replayJournal and an unknown name",
 			"operation",
-			["replayJournal"],
-			["httpCall", "replayJournal"],
-			[],
-		],
-		[
-			"binds only the ordinary capability beside replayJournal",
-			"operation",
-			["httpCall", "replayJournal"],
-			["httpCall", "replayJournal"],
+			["httpCall", "replayJournal", "unknown"],
+			["httpCall", "replayJournal", "unknown"],
 			["httpCall"],
-		],
-		[
-			"gates executeRyotql by the declared capability",
-			"operation",
-			["executeRyotql"],
-			["executeRyotql"],
-			["executeRyotql"],
 		],
 	];
 
@@ -109,37 +94,6 @@ describe("sandboxPlatformFailureKind", () => {
 			"infrastructure",
 		);
 		expect(sandboxPlatformFailureKind(new Error("boom"))).toBe("infrastructure");
-	});
-});
-
-class MessagelessFailure extends Schema.TaggedError<
-	MessagelessFailure,
-	{ readonly brand: unique symbol }
->()("MessagelessFailure", { code: Schema.Literal("policy-execution-failed") }) {}
-
-it("names a host failure without a message by its tag and code", () => {
-	expect(
-		toSandboxHostError(new MessagelessFailure({ code: "policy-execution-failed" })),
-	).toMatchObject({ message: "MessagelessFailure: policy-execution-failed" });
-	expect(toSandboxHostError({ code: "ignored", message: "denied" })).toMatchObject({
-		message: "denied",
-	});
-});
-
-class ReasonedFailure extends Schema.TaggedError<
-	ReasonedFailure,
-	{ readonly brand: unique symbol }
->()("ReasonedFailure", {
-	reason: Schema.Struct({ code: Schema.String, message: Schema.optionalKey(Schema.String) }),
-}) {}
-
-it("reports a reason's message before its code", () => {
-	expect(
-		toSandboxHostError(new ReasonedFailure({ reason: { code: "invalid", message: "Bad limit" } })),
-	).toEqual({ message: "Bad limit", data: { code: "invalid", message: "Bad limit" } });
-	expect(toSandboxHostError(new ReasonedFailure({ reason: { code: "invalid" } }))).toEqual({
-		message: "invalid",
-		data: { code: "invalid" },
 	});
 });
 

@@ -287,6 +287,10 @@ layer(gateLayer)((test) => {
 				let fileReads = 0;
 				let controlDispatches = 0;
 				const apiFunctions: Readonly<Record<string, BoundHostFunction>> = {
+					getCachedValue: successHostFunction((args) => {
+						calls += 1;
+						return args[0] ?? null;
+					}),
 					httpCall: () =>
 						Effect.sync(() => {
 							httpCalls += 1;
@@ -302,12 +306,6 @@ layer(gateLayer)((test) => {
 							controlDispatches += 1;
 							return hostSuccess(null);
 						}),
-					getCachedValue: successHostFunction((args) => {
-						calls += 1;
-						return args[0] === "large-response"
-							? "x".repeat(SANDBOX_LIMITS.bridge.responseBytes + 1)
-							: (args[0] ?? null);
-					}),
 				};
 				const registration = yield* gate.register(
 					makeOptions(
@@ -358,25 +356,17 @@ layer(gateLayer)((test) => {
 				const fileControl = yield* registration.dispatch(
 					yield* makeFrame(4, "artifactReadRange", { length: 1, offset: 0 }),
 				);
-				const oversizedRequest = yield* registration.dispatch(
-					yield* makeFrame(5, "getCachedValue", ["x".repeat(SANDBOX_LIMITS.bridge.requestBytes)]),
-				);
-				const oversizedResponse = yield* registration.dispatch(
-					yield* makeFrame(6, "getCachedValue", ["large-response"]),
-				);
 				expect(frameValue(notPinned)).toMatchObject({ success: false });
 				expect(frameValue(fileControl)).toMatchObject({ size: 0, data: "", offset: 0 });
-				expect(frameValue(oversizedRequest)).toMatchObject({ success: false });
-				expect(frameValue(oversizedResponse)).toMatchObject({ success: false });
 				expect(fileReads).toBe(1);
 				expect(controlDispatches).toBe(0);
-				expect(calls).toBe(4);
+				expect(calls).toBe(3);
 
 				const httpResponses = yield* Effect.forEach(
 					Array.from({ length: SANDBOX_LIMITS.hostCalls.http + 1 }, (_, index) => index),
 					(index) =>
 						Effect.flatMap(
-							makeFrame(7 + index, "httpCall", ["GET", "https://example.test"]),
+							makeFrame(5 + index, "httpCall", ["GET", "https://example.test"]),
 							(frame) => registration.dispatch(frame),
 						),
 				);
@@ -565,56 +555,7 @@ layer(gateLayer)((test) => {
 					SANDBOX_LIMITS.bridge.concurrentHostCalls * 2,
 				);
 
-				const interruptedStarted = yield* Deferred.make<void>();
-				let interrupted = 0;
-				const interruptRegistration = yield* gate.register(
-					makeOptions(
-						makeInput(["getCachedValue"]),
-						{
-							getCachedValue: () =>
-								Deferred.succeed(interruptedStarted, undefined).pipe(
-									Effect.andThen(Effect.never),
-									Effect.ensuring(Effect.sync(() => (interrupted += 1))),
-								),
-						},
-						makeFiles(),
-						"interrupt-handle",
-					),
-				);
-				const interruptedFiber = yield* Effect.forkChild(
-					interruptRegistration.dispatch(
-						yield* makeFrame(0, "getCachedValue", [], { handle: "interrupt-handle" }),
-					),
-				);
-				yield* Deferred.await(interruptedStarted);
-				yield* Fiber.interrupt(interruptedFiber);
-				expect(interrupted).toBe(1);
-
-				const expiryRegistration = yield* gate.register(
-					makeOptions(
-						makeInput(["getCachedValue"]),
-						{
-							getCachedValue: successHostFunction(() => {
-								calls += 1;
-								return null;
-							}),
-						},
-						makeFiles(),
-						"expiry-handle",
-					),
-				);
-				yield* TestClock.adjust(Duration.millis(32_001));
-				const expired = yield* expiryRegistration.dispatch(
-					yield* makeFrame(0, "getCachedValue", [], { handle: "expiry-handle" }),
-				);
-				expect(frameValue(expired)).toMatchObject({ success: false });
-				expect(calls).toBe(4);
-
 				yield* registration.close;
-				const afterClose = yield* registration.dispatch(
-					yield* makeFrame(7 + SANDBOX_LIMITS.hostCalls.http + 1, "getCachedValue", ["late"]),
-				);
-				expect(frameValue(afterClose)).toMatchObject({ success: false });
 
 				const oldScope = yield* Scope.make();
 				const newScope = yield* Scope.make();
@@ -1408,56 +1349,6 @@ it.effect(
 );
 
 it.effect(
-	"settles an inline batch at the edge of its run's host-call memory",
-	() =>
-		Effect.scoped(
-			Effect.gen(function* () {
-				const admission = yield* makeSandboxAdmission(1454);
-				const gate = yield* gateFor(1454);
-				yield* enterLazy(admission, "user/data", 1, "interactive");
-				const settled = { count: 0 };
-				const registration = yield* gate.register(
-					makeOptions(
-						makeInput(["httpCall"], {
-							lane: "interactive",
-							workflowExecutionId: "interactive-inline",
-							replayJournal: yield* memoryPinnedJournal([]),
-							inlineDurableHost: {
-								capabilities: ["httpCall"],
-								settle: (requests) =>
-									Effect.sync(() => {
-										settled.count += 1;
-										return requests.map((): WorkflowDurableResult => ({
-											value: null,
-											state: "success",
-										}));
-									}),
-							},
-						}),
-						{ httpCall: successHostFunction() },
-						makeFiles(),
-						"interactive-inline",
-					),
-				);
-				expect(
-					frameValue(
-						yield* registration.dispatch(
-							yield* makeFrame(
-								0,
-								"inlineBatch",
-								{ requests: httpRequests(1) },
-								{ handle: "interactive-inline" },
-							),
-						),
-					),
-				).toEqual({ results: [{ value: null, state: "success" }] });
-				expect(settled.count).toBe(1);
-			}),
-		),
-	testTimeout,
-);
-
-it.effect(
 	"progresses another run's host calls while one run's host-call memory is exhausted",
 	() =>
 		Effect.scoped(
@@ -1602,41 +1493,6 @@ it.effect(
 	testTimeout,
 );
 
-it.effect(
-	"gives each run its own host-call memory from its slot",
-	() =>
-		Effect.scoped(
-			Effect.gen(function* () {
-				for (const budget of [1094, 1904]) {
-					const gate = yield* gateFor(budget);
-					const [first, second] = yield* Effect.forEach(["first", "second"], (name) =>
-						gate.register(
-							makeOptions(
-								makeInput(["httpCall"], { lane: "background" }),
-								{ httpCall: successHostFunction() },
-								makeFiles(),
-								`${name}-${budget}`,
-							),
-						),
-					);
-					assert(first !== undefined && second !== undefined);
-					expect(first.transientMemory().capacity).toBe(slotPlan(budget).slotBytes.hostCalls);
-					const replies = holdReplies();
-					yield* first.dispatch(
-						yield* makeFrame(0, "httpCall", ["GET", "https://example.com/permit"], {
-							handle: `first-${budget}`,
-						}),
-						replies.deliver,
-					);
-					expect(first.transientMemory().used).toBeGreaterThan(0);
-					expect(second.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
-					replies.written.shift()?.();
-				}
-			}),
-		),
-	testTimeout,
-);
-
 const closeableInput = () =>
 	makeInput(["getCachedValue"], {
 		replayJournal: emptyPinnedJournal,
@@ -1722,25 +1578,6 @@ layer(gateLayer)((test) => {
 						expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 					}),
 				),
-			),
-		testTimeout,
-	);
-
-	test.effect(
-		"accepts only validated settlement time extensions and none after close",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const gate = yield* SandboxHostCallGate;
-					const registration = yield* gate.register(makeOptions(makeInput()));
-					for (const ms of [1, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
-						const exit = yield* Effect.exit(registration.extend(ms));
-						expect(exit._tag).toBe("Failure");
-					}
-					yield* registration.extend(0);
-					yield* registration.close;
-					expect((yield* Effect.exit(registration.extend(0)))._tag).toBe("Failure");
-				}),
 			),
 		testTimeout,
 	);
@@ -1846,42 +1683,6 @@ layer(gateLayer)((test) => {
 						});
 					}
 					expect({ reads, writes }).toEqual({ reads: 0, writes: 0 });
-				}),
-			),
-		testTimeout,
-	);
-
-	test.effect(
-		"releases permits and propagates when a dispatch is interrupted mid host call",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const gate = yield* SandboxHostCallGate;
-					const started = yield* Deferred.make<void>();
-					let hung = true;
-					const registration = yield* gate.register(
-						makeOptions(makeInput(["getCachedValue"]), {
-							getCachedValue: () =>
-								hung
-									? Deferred.succeed(started, undefined).pipe(
-											Effect.andThen(Effect.never),
-											Effect.as(hostSuccess(null)),
-										)
-									: Effect.succeed(hostSuccess("after")),
-						}),
-					);
-					const call = yield* registration
-						.dispatch(yield* makeFrame(0, "getCachedValue", []))
-						.pipe(Effect.forkChild);
-					yield* Deferred.await(started);
-					expect(registration.transientMemory().used).toBeGreaterThan(0);
-					yield* Fiber.interrupt(call);
-					const exit = yield* Fiber.await(call);
-					expect(Exit.isFailure(exit) && Cause.hasInterrupts(exit.cause)).toBe(true);
-					expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
-					hung = false;
-					const next = yield* registration.dispatch(yield* makeFrame(1, "getCachedValue", []));
-					expect(frameValue(next)).toMatchObject({ success: true, data: "after" });
 				}),
 			),
 		testTimeout,

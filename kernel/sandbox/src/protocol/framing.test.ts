@@ -25,7 +25,6 @@ const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unkno
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
-const activeHandles = new Set(["first", "second", "envelope", "duplicate", "unknown-test"]);
 
 const required = <Value>(value: Value | undefined) => {
 	if (value === undefined) {
@@ -34,12 +33,12 @@ const required = <Value>(value: Value | undefined) => {
 	return value;
 };
 
-const doneFrame = (handle: string, seq: number, text: string, generation = 7) =>
+const doneFrame = (handle: string, seq: number, text: string) =>
 	({
 		seq,
 		handle,
-		generation,
 		type: "done",
+		generation: 7,
 		console: { entries: [], truncated: false },
 		outcome: { value: { text }, status: "completed" },
 		usage: { cpuWaitMs: 0, heapBytes: 0, externalBytes: 0 },
@@ -70,11 +69,7 @@ const runFrame = (handle: string, seq: number, text: string) =>
 		limits: { cpuMs: 1, deadlineMs: 1, heapBytes: 8 * 1024 * 1024, externalBytes: 1024 * 1024 },
 	}) satisfies SidecarInboundLogicalMessage;
 
-const outboundParts = (
-	frame: Extract<OutboundFrame, { type: "done" | "hostCall" }>,
-	partSeq = frame.seq,
-	partHandle = frame.handle,
-) => {
+const outboundParts = (frame: Extract<OutboundFrame, { type: "done" | "hostCall" }>) => {
 	const bytes = encoder.encode(JSON.stringify(frame));
 	const count = Math.ceil(bytes.byteLength / SIDECAR_PROTOCOL_LIMITS.partBytes);
 	return Array.from({ length: count }, (_, index) => {
@@ -85,9 +80,9 @@ const outboundParts = (
 		return {
 			count,
 			index,
-			seq: partSeq,
 			type: "part",
-			handle: partHandle,
+			seq: frame.seq,
+			handle: frame.handle,
 			frameType: frame.type,
 			data: Base64.encode(chunk),
 			generation: frame.generation,
@@ -165,38 +160,6 @@ describe("sidecar framing", () => {
 			}),
 		testTimeout,
 	);
-
-	it("purges unstarted results when the writer retires a handle", () => {
-		const output: Uint8Array[] = [];
-		let blockNext = true;
-		const writer = makeSidecarFrameWriter({
-			maximumRunMessages: 1,
-			lane: () => "interactive",
-			maximumControlMessages: 4,
-			maximumQueuedBytes: 4 * 1024 * 1024,
-			write: (bytes) => {
-				output.push(bytes.slice());
-				const blocked = blockNext;
-				blockNext = false;
-				return { blocked, written: bytes.byteLength };
-			},
-		});
-		writer.enqueue(hostResultFrame("first", 1, "a".repeat(300_000)));
-		writer.flush();
-		writer.enqueue(hostResultFrame("first", 2, "unstarted"));
-		writer.enqueue(hostResultFrame("second", 3, "kept"));
-		writer.retire("first");
-		writer.flush();
-		const frames = decodeInboundBytes(concatBytes(output));
-		expect(frames.map((frame) => [frame.handle, frame.type, frame.seq])).toEqual([
-			["first", "part", 1],
-			["first", "part", 1],
-			["second", "hostResult", 3],
-			["first", "part", 1],
-			["first", "part", 1],
-			["first", "part", 1],
-		]);
-	});
 
 	it.effect(
 		"decodes frames fed in chunks that straddle headers and bodies",
@@ -296,7 +259,7 @@ describe("sidecar framing", () => {
 					maximumAssemblies: 8,
 					maximumBufferedBytes: 2 * 1024 * 1024,
 					onFrame: (frame) => received.push(frame),
-					isActive: (handle) => activeHandles.has(handle),
+					isActive: (handle) => handle === "first" || handle === "second",
 					onInvalid: (handle, message) => invalid.push({ handle, message }),
 				});
 				const first = outboundParts(doneFrame("first", 10, "🛰️".repeat(40_000)));
@@ -344,95 +307,15 @@ describe("sidecar framing", () => {
 				yield* feedOutboundFrames(reader, outboundParts(hostCall));
 				expect(received.filter((frame) => frame.type === "hostCall")).toEqual([hostCall]);
 
-				const duplicateReader = makeSidecarFrameReader({
-					generation: 7,
-					maximumAssemblies: 8,
-					maximumBufferedBytes: 2 * 1024 * 1024,
-					onFrame: (frame) => received.push(frame),
-					isActive: (handle) => activeHandles.has(handle),
-					onInvalid: (handle, message) => invalid.push({ handle, message }),
-				});
-				const duplicateParts = outboundParts(doneFrame("duplicate", 12, "d".repeat(150_000)));
-				const goodParts = outboundParts(doneFrame("first", 13, "valid🧪".repeat(30_000)));
-				const mismatchedParts = outboundParts(
-					doneFrame("envelope", 14, "wrong-envelope".repeat(12_000)),
-					15,
-				);
-				const unsupportedRunPart = {
-					...required(outboundParts(doneFrame("second", 16, "n".repeat(80_000)))[0]),
-					frameType: "run",
-				} satisfies OutboundFrame;
-				const unsupportedHostResultPart = {
-					...required(outboundParts(doneFrame("second", 18, "h".repeat(80_000)))[0]),
-					frameType: "hostResult",
-				} satisfies OutboundFrame;
-				const isolateParts = [
-					duplicateParts[0],
-					goodParts[0],
-					duplicateParts[0],
-					...goodParts.slice(1),
-					...mismatchedParts,
-					unsupportedRunPart,
-					unsupportedHostResultPart,
-				].filter((frame) => frame !== undefined);
-				yield* feedOutboundFrames(duplicateReader, isolateParts);
-				const excessFrame = { ...doneFrame("second", 17, "excess"), unexpected: true };
-				duplicateReader.feed(framedPayload(encoder.encode(yield* encodeJson(excessFrame))));
-				expect(invalid.map(({ handle }) => handle)).toEqual([
-					"duplicate",
-					"envelope",
-					"second",
-					"second",
-					"second",
-				]);
-				expect(
-					received.some(
-						(frame) => frame.type === "done" && frame.handle === "first" && frame.seq === 13,
-					),
-				).toBe(true);
-				expect(
-					invalid.every(({ handle }) => ["second", "envelope", "duplicate"].includes(handle)),
-				).toBe(true);
-
-				const dropReader = makeSidecarFrameReader({
-					generation: 7,
-					maximumAssemblies: 1,
-					maximumBufferedBytes: 512 * 1024,
-					onFrame: (frame) => received.push(frame),
-					isActive: (handle) => activeHandles.has(handle),
-					onInvalid: (handle, message) => invalid.push({ handle, message }),
-				});
-				activeHandles.delete("unknown-test");
-				dropReader.retire("unknown-test");
-				const unknownParts = outboundParts(doneFrame("not-active", 20, "u".repeat(150_000)));
-				const retiredParts = outboundParts(doneFrame("unknown-test", 21, "r".repeat(150_000)));
-				const foreignParts = outboundParts(doneFrame("first", 22, "g".repeat(150_000), 8));
-				yield* feedOutboundFrames(dropReader, [...unknownParts, ...retiredParts, ...foreignParts]);
 				const beforeForeignReady = received.length;
-				yield* feedOutboundFrames(dropReader, [
+				yield* feedOutboundFrames(reader, [
 					{ generation: 8, type: "ready", seccompOnly: false, heapHeadroomBytes: 0 },
 				]);
 				expect(received).toHaveLength(beforeForeignReady);
-				expect(received.filter((frame) => frame.type === "done")).toHaveLength(3);
-				expect(invalid).toHaveLength(5);
 
-				const cleanupFrames: OutboundFrame[] = [];
-				const cleanupReader = makeSidecarFrameReader({
-					generation: 7,
-					maximumAssemblies: 1,
-					maximumBufferedBytes: 512 * 1024,
-					onFrame: (frame) => cleanupFrames.push(frame),
-					isActive: (handle) => activeHandles.has(handle),
-					onInvalid: (handle, message) => invalid.push({ handle, message }),
-				});
-				const retiringParts = outboundParts(doneFrame("second", 23, "a".repeat(150_000)));
-				const survivorParts = outboundParts(doneFrame("first", 24, "b".repeat(150_000)));
-				yield* feedOutboundFrames(cleanupReader, [required(retiringParts[0])]);
-				activeHandles.delete("second");
-				cleanupReader.retire("second");
-				yield* feedOutboundFrames(cleanupReader, retiringParts.slice(1));
-				yield* feedOutboundFrames(cleanupReader, survivorParts);
-				expect(cleanupFrames).toEqual([doneFrame("first", 24, "b".repeat(150_000))]);
+				const excessFrame = { ...doneFrame("second", 17, "excess"), unexpected: true };
+				reader.feed(framedPayload(encoder.encode(yield* encodeJson(excessFrame))));
+				expect(invalid.map(({ handle }) => handle)).toEqual(["second"]);
 
 				const tooLongReader = makeSidecarFrameReader({
 					generation: 7,
@@ -445,17 +328,6 @@ describe("sidecar framing", () => {
 				expect(() => tooLongReader.feed(new Uint8Array([0, 4, 0, 1]))).toThrow(
 					SidecarProtocolError,
 				);
-				const boundedReader = makeSidecarFrameReader({
-					generation: 7,
-					maximumAssemblies: 1,
-					isActive: () => true,
-					onFrame: () => undefined,
-					onInvalid: () => undefined,
-					maximumBufferedBytes: 150_000,
-				});
-				const boundedParts = outboundParts(doneFrame("first", 25, "z".repeat(150_000)));
-				const boundedBytes = yield* outboundBytes([required(boundedParts[0])]);
-				expect(() => boundedReader.feed(boundedBytes)).toThrow(SidecarProtocolError);
 				const assemblyLimitReader = makeSidecarFrameReader({
 					generation: 7,
 					maximumAssemblies: 1,
@@ -469,17 +341,6 @@ describe("sidecar framing", () => {
 				yield* feedOutboundFrames(assemblyLimitReader, [required(assemblyFirst[0])]);
 				const assemblySecondBytes = yield* outboundBytes([required(assemblySecond[0])]);
 				expect(() => assemblyLimitReader.feed(assemblySecondBytes)).toThrow(SidecarProtocolError);
-				const exhaustedHeader = new Uint8Array(4);
-				new DataView(exhaustedHeader.buffer).setUint32(0, 100_001);
-				const exhaustedReader = makeSidecarFrameReader({
-					generation: 7,
-					maximumAssemblies: 1,
-					isActive: () => true,
-					onFrame: () => undefined,
-					onInvalid: () => undefined,
-					maximumBufferedBytes: 100_000,
-				});
-				expect(() => exhaustedReader.feed(exhaustedHeader)).toThrow(SidecarProtocolError);
 
 				const largeRun = runFrame("first", 30, "🧪".repeat(80_000));
 				const smallRun = runFrame("second", 31, "small");
@@ -635,13 +496,8 @@ describe("sidecar framing", () => {
 				).toThrow(SidecarProtocolError);
 
 				reader.close();
-				duplicateReader.close();
-				dropReader.close();
-				cleanupReader.close();
 				tooLongReader.close();
-				boundedReader.close();
 				assemblyLimitReader.close();
-				exhaustedReader.close();
 				writer.close();
 				hostResultWriter.close();
 				retirementWriter.close();

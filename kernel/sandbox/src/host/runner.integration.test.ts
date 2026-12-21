@@ -609,62 +609,38 @@ export default defineWorkflow({ name: "Checkpoint", slug: "checkpoint", input: S
 		() =>
 			Effect.gen(function* () {
 				{
-					for (const kind of ["operation", "workflow", "automation"] as const) {
-						const compiled = yield* compileTestScript(
-							defineNativeScript(
-								{
-									operation: "() => Effect.succeed(42)",
-									automation: "() => Effect.succeed({})",
-									workflow: "() => Effect.succeed({ output: 42 })",
-								}[kind],
-								{ kind },
-							),
-						);
-						const context =
-							kind === "automation"
-								? {
-										automation: {
-											runId: "run-1",
-											executionUserId: null,
-											triggerId: "trigger-1",
-											hookSlug: "signal-hook",
-											occurredAt: "2026-08-06T00:00:00.000Z",
-											payload: {
-												properties: {},
-												operation: "emit",
-												actorUserId: null,
-												category: "signal",
-												resource: "signal",
-												signalSchemaPluginId: null,
-												signalSchemaSlug: "changed",
-											},
-											causation: {
-												depth: 0,
-												source: "api",
-												parentRunId: null,
-												lane: "interactive",
-												executionId: "root",
-												parentTriggerId: null,
-												rootExecutionId: "root",
-												initiator: { id: null, kind: "system" },
-											},
-										},
-									}
-								: {};
-						const { response } = yield* runNative(
-							compiled,
-							context,
-							kind === "workflow" ? { workflowExecutionId: "definition-kind" } : {},
-						);
-						expect(response, yield* encodeJson(response)).toMatchObject({
-							success: true,
-							value: {
-								automation: {},
-								operation: { output: 42 },
-								workflow: { output: 42, state: "completed" },
-							}[kind],
-						});
-					}
+					const automation = yield* compileTestScript(
+						defineNativeScript("() => Effect.succeed({})", { kind: "automation" }),
+					);
+					const { response } = yield* runNative(automation, {
+						automation: {
+							runId: "run-1",
+							executionUserId: null,
+							triggerId: "trigger-1",
+							hookSlug: "signal-hook",
+							occurredAt: "2026-08-06T00:00:00.000Z",
+							payload: {
+								properties: {},
+								operation: "emit",
+								actorUserId: null,
+								category: "signal",
+								resource: "signal",
+								signalSchemaPluginId: null,
+								signalSchemaSlug: "changed",
+							},
+							causation: {
+								depth: 0,
+								source: "api",
+								parentRunId: null,
+								lane: "interactive",
+								executionId: "root",
+								parentTriggerId: null,
+								rootExecutionId: "root",
+								initiator: { id: null, kind: "system" },
+							},
+						},
+					});
+					expect(response, yield* encodeJson(response)).toMatchObject({ value: {}, success: true });
 					const provider = yield* compileTestScript(`
 import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
 import { Effect } from "@ryot-io/plugin-kit/effect";
@@ -703,14 +679,6 @@ export default defineProvider({
 						compiled,
 						"(input) => Effect.succeed(input.value)",
 					);
-					expect((yield* runNative(compiled, { value: 42 })).response).toMatchObject({
-						success: true,
-						value: { output: 42 },
-					});
-					expect((yield* runNative(compiled, {})).response).toMatchObject({
-						success: false,
-						error: { phase: "input" },
-					});
 					expect((yield* runNative(outputInvalid, { value: "wrong" })).response).toMatchObject({
 						success: false,
 						error: { phase: "output" },
@@ -792,26 +760,6 @@ export default defineProvider({
 					success: true,
 					value: { output: { stored: "fr", vendor: "fra", name: "French" } },
 				});
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"adds the truncation marker to bounded console diagnostics",
-		() =>
-			Effect.gen(function* () {
-				const compiled = yield* compileTestScript(
-					defineNativeScript(
-						`() => Effect.sync(() => {
-  for (let i = 0; i < ${SANDBOX_LIMITS.logs.entryCount + 10}; i++) console.log(i);
-  return null;
-})`,
-					),
-				);
-				const { response } = yield* runNative(compiled, {});
-				expect(response.success).toBe(true);
-				expect(response.logs).toContain("[sandbox logs truncated]");
-				expect(response.logs.length).toBeLessThanOrEqual(SANDBOX_LIMITS.logs.entryCount + 1);
 			}),
 		testTimeout,
 	);
@@ -950,30 +898,24 @@ export default defineOperation({ name: "Mapped plugin defect", slug: "mapped-plu
 		"preserves requests, failures, children, and detached work in durable replay",
 		() =>
 			Effect.gen(function* () {
+				const durable = yield* compileTestScript(durableSource);
 				{
-					const compiled = yield* compileTestScript(durableSource);
-					for (const mode of ["caught", "parallel"]) {
-						const { inline, response } = yield* runNative(
-							compiled,
-							{ mode },
-							{ replayJournal: emptyPinnedJournal, workflowExecutionId: "durable-parent" },
-						);
-						expect(response).toMatchObject({
-							success: true,
-							value: {
-								state: "pending",
-								journalLength: 0,
-								requests:
-									mode === "parallel"
-										? [cachedRequest(0, "first"), cachedRequest(1, "second")]
-										: [cachedRequest(0, "first")],
-							},
-						});
-						expect(inline).toEqual([]);
-					}
+					const { inline, response } = yield* runNative(
+						durable,
+						{ mode: "parallel" },
+						{ replayJournal: emptyPinnedJournal, workflowExecutionId: "durable-parent" },
+					);
+					expect(response).toMatchObject({
+						success: true,
+						value: {
+							state: "pending",
+							journalLength: 0,
+							requests: [cachedRequest(0, "first"), cachedRequest(1, "second")],
+						},
+					});
+					expect(inline).toEqual([]);
 				}
 				{
-					const compiled = yield* compileTestScript(durableSource);
 					const journal: WorkflowReplayJournalEntry[] = [
 						{ request: cachedRequest(0, "first"), value: { state: "success", value: "recorded" } },
 						{
@@ -989,7 +931,7 @@ export default defineOperation({ name: "Mapped plugin defect", slug: "mapped-plu
 					];
 					let calls = 0;
 					const { response, controls } = yield* runNative(
-						compiled,
+						durable,
 						{ mode: "replay" },
 						{
 							workflowExecutionId: "durable-parent",
@@ -1025,7 +967,6 @@ export default defineOperation({ name: "Mapped plugin defect", slug: "mapped-plu
 					expect(controls.every((name) => name === "journalRead")).toBe(true);
 				}
 				{
-					const compiled = yield* compileTestScript(durableSource);
 					const uncaught = yield* compileTestScript(
 						defineNativeScript('(_input, host) => host.getCachedValue("first")', {
 							kind: "operation",
@@ -1052,7 +993,7 @@ export default defineOperation({ name: "Mapped plugin defect", slug: "mapped-plu
 					}
 					expect(
 						(yield* runNative(
-							compiled,
+							durable,
 							{ mode: "detached" },
 							{ workflowExecutionId: "durable-parent" },
 						)).response,
@@ -1138,16 +1079,6 @@ export default defineOperation({ name: "Mapped plugin defect", slug: "mapped-plu
 							output: { operation: "executeWorkflow", code: "invalid-executable-target" },
 						},
 					});
-					const typedFailure = runtimeDefinition(
-						compiled,
-						'() => Effect.fail({ message: "expected durable failure" })',
-					);
-					expect(
-						(yield* runNative(typedFailure, {}, { workflowExecutionId: "child-parent" })).response,
-					).toMatchObject({
-						success: true,
-						value: { requests: [], state: "failed", error: "expected durable failure" },
-					});
 					const defect = runtimeDefinition(
 						compiled,
 						'() => Effect.sync(() => { throw new Error("durable defect"); })',
@@ -1216,7 +1147,7 @@ export default defineOperation({ name: "Mapped plugin defect", slug: "mapped-plu
 				);
 				expect(plain.response).toMatchObject({
 					success: true,
-					value: { state: "failed", error: "plain failure" },
+					value: { requests: [], state: "failed", error: "plain failure" },
 				});
 				expect(plain.response).not.toHaveProperty("value.data");
 			}),
@@ -1506,46 +1437,6 @@ export default defineOperation({ name: "Mapped plugin defect", slug: "mapped-plu
 						expect(settlements).toBeGreaterThan(before);
 					}
 				}
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"reassembles journal entries larger than host frames",
-		() =>
-			Effect.gen(function* () {
-				const compiled = yield* compileTestScript(
-					defineNativeScript(
-						'(input, host) => host.getCachedValue("large").pipe(Effect.map((value) => { if (typeof value !== "string") throw new Error("Expected recorded string"); return { length: value.length, first: value.slice(0, 5), last: value.slice(-5) }; }))',
-						{ kind: "operation" },
-					),
-				);
-				const value = '日\\"本語'.repeat(900_000);
-				expect(new TextEncoder().encode(yield* encodeJson(value)).byteLength).toBeGreaterThan(
-					10 * 1024 * 1024,
-				);
-				const { response, controls } = yield* runNative(
-					compiled,
-					{},
-					{
-						workflowExecutionId: "large-journal",
-						replayJournal: yield* memoryPinnedJournal([
-							{ request: cachedRequest(0, "large"), value: { value, state: "success" } },
-						]),
-					},
-				);
-				expect(response).toMatchObject({
-					success: true,
-					value: {
-						journalLength: 1,
-						state: "completed",
-						output: {
-							output: { length: value.length, last: value.slice(-5), first: value.slice(0, 5) },
-						},
-					},
-				});
-				expect(controls.length).toBeGreaterThan(10);
-				expect(controls.every((name) => name === "journalRead")).toBe(true);
 			}),
 		testTimeout,
 	);

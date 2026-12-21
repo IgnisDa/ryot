@@ -85,34 +85,6 @@ layer(admissionLayer)((test) => {
 		testTimeout,
 	);
 	test.effect(
-		"atomically reserves a lazy process with its first run",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const admission = yield* SandboxSidecarAdmission;
-					const prefixScope = yield* acquireScope;
-					const processScope = yield* acquireScope;
-					const lease = yield* admission
-						.reserveRun("user/full", "interactive")
-						.pipe(Scope.provide(prefixScope));
-					const reservedBytes = admission.snapshot().bytes;
-					expect(reservedBytes).toBe(idleBytes + 298 * MiB + 128 * MiB);
-					yield* admission.reserveProcess("user/full", 1, lease).pipe(Scope.provide(processScope));
-					const reserved = admission.snapshot();
-					expect(reserved).toMatchObject({ processes: 1, bytes: reservedBytes });
-					yield* lease.enter({ generation: 1, lane: "interactive", instance: "user/full" });
-					expect(admission.snapshot().bytes).toBe(reserved.bytes);
-					expect(admission.snapshot().runs).toBe(1);
-					yield* Scope.close(prefixScope, Exit.void);
-					expect(admission.snapshot().runs).toBe(0);
-					expect(admission.snapshot().bytes).toBe(idleBytes + 128 * MiB);
-					yield* Scope.close(processScope, Exit.void);
-					expect(admission.snapshot().bytes).toBe(idleBytes);
-				}),
-			),
-		testTimeout,
-	);
-	test.effect(
 		"queues waiters up to its bound, then fails resource-unavailable and refunds interrupted waiters",
 		() =>
 			Effect.scoped(

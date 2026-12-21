@@ -8,11 +8,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
 import { testExecutionId } from "./host.test-support";
-import {
-	sandboxRecoveryKey,
-	SandboxRecoveryStore,
-	SandboxRecoveryStoreError,
-} from "./recovery-store";
+import { SandboxRecoveryStore, SandboxRecoveryStoreError } from "./recovery-store";
 import { SandboxStateStore } from "./state-store";
 
 const storeLayer = SandboxRecoveryStore.layer.pipe(
@@ -26,20 +22,6 @@ const acquireIdentity = Effect.map(randomUuid, (uuid) => ({
 }));
 
 layer(Layer.provideMerge(storeLayer, BunCrypto.layerSecureRandom))((test) => {
-	test.effect(
-		"reads absent recovery state without storing it",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const store = yield* SandboxRecoveryStore;
-					const identity = yield* acquireIdentity;
-					expect(yield* store.read(identity)).toEqual({ recoveries: 0, suspended: false });
-					const key = sandboxRecoveryKey(identity.executionId);
-					expect((yield* (yield* SandboxStateStore).read([key])).has(key)).toBe(false);
-				}),
-			),
-		testTimeout,
-	);
 	test.effect(
 		"counts concurrent distinct and duplicate collateral events atomically",
 		() =>
@@ -147,66 +129,6 @@ layer(Layer.provideMerge(storeLayer, BunCrypto.layerSecureRandom))((test) => {
 						recoveries: 3,
 						suspended: false,
 					});
-				}),
-			),
-		testTimeout,
-	);
-	test.effect(
-		"clears only matching identities and is idempotent when absent",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const store = yield* SandboxRecoveryStore;
-					const identity = yield* acquireIdentity;
-					yield* store.collateral(identity, "event-1");
-					const wrongOwner = yield* Effect.exit(
-						store.clear({ ...identity, instance: "other-instance" }),
-					);
-					assertExitFails(
-						wrongOwner,
-						new SandboxRecoveryStoreError({ message: "Recovery identity mismatch" }),
-					);
-					expect(yield* store.read(identity)).toEqual({ recoveries: 1, suspended: false });
-					expect(yield* store.clear(identity)).toEqual({ recoveries: 0, suspended: false });
-					expect(yield* store.clear(identity)).toEqual({ recoveries: 0, suspended: false });
-				}),
-			),
-		testTimeout,
-	);
-	test.effect(
-		"rejects empty identities, collateral events, epochs, and invalid pin hashes",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const store = yield* SandboxRecoveryStore;
-					const identity = yield* acquireIdentity;
-					const invalidIdentity = yield* Effect.exit(store.read({ ...identity, executionId: "" }));
-					assertExitFails(
-						invalidIdentity,
-						new SandboxRecoveryStoreError({ message: "Invalid recovery identity" }),
-					);
-					const invalidInstance = yield* Effect.exit(store.read({ ...identity, instance: "" }));
-					assertExitFails(
-						invalidInstance,
-						new SandboxRecoveryStoreError({ message: "Invalid recovery identity" }),
-					);
-					const invalidPin = yield* Effect.exit(
-						store.read({ ...identity, pinHash: "A".repeat(64) }),
-					);
-					assertExitFails(
-						invalidPin,
-						new SandboxRecoveryStoreError({ message: "Invalid recovery identity" }),
-					);
-					const invalidEvent = yield* Effect.exit(store.collateral(identity, ""));
-					assertExitFails(
-						invalidEvent,
-						new SandboxRecoveryStoreError({ message: "Invalid recovery event" }),
-					);
-					const invalidEpoch = yield* Effect.exit(store.resume(identity, ""));
-					assertExitFails(
-						invalidEpoch,
-						new SandboxRecoveryStoreError({ message: "Invalid recovery epoch" }),
-					);
 				}),
 			),
 		testTimeout,

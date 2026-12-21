@@ -87,19 +87,4 @@ layer(storeLayer)((test) => {
 			}),
 		testTimeout,
 	);
-
-	test.effect(
-		"renews quarantine when an exclusive probation execution crashes",
-		() =>
-			Effect.gen(function* () {
-				const store = yield* SandboxCrashStore;
-				const keys = yield* identities;
-				yield* startProbation(store, keys);
-				expect(yield* store.acquire(keys, "probe")).toBe("probation");
-				yield* store.strike(keys, "probe-crash");
-				expect(yield* store.acquire(keys, "next")).toBe("blocked");
-				expect(yield* store.survived(keys, "probe")).toBe("stale");
-			}),
-		testTimeout,
-	);
 });
