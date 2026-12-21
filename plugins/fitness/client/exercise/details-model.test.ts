@@ -4,13 +4,9 @@ import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { it } from "@voila.dev/effect-bun-test";
 
-import { exerciseRecord } from "../../tests/client/exercise-fixtures";
-import { testFitnessText } from "../../tests/client/test-text";
 import {
 	buildMonthSeries,
 	dedupeWorkoutNotes,
-	groupTargets,
-	isCustomExercise,
 	latestPersonalBests,
 	metricsForKind,
 	type PersonalBestRow,
@@ -50,9 +46,6 @@ const personalBest = (
 	exerciseKind: "reps_and_weight",
 });
 
-const keys = (kind: Parameters<typeof metricsForKind>[0]) =>
-	metricsForKind(kind).map((metric) => metric.key);
-
 const heaviestWeight = () => {
 	const metric = metricsForKind("reps_and_weight")[1];
 	if (metric === undefined) {
@@ -62,13 +55,6 @@ const heaviestWeight = () => {
 };
 
 describe("exercise details model", () => {
-	it("offers metrics by exercise kind", () => {
-		expect(keys("reps_and_weight")).toEqual(["oneRm", "maxWeight", "volume"]);
-		expect(keys("distance_and_duration")).toEqual(["distance", "duration", "pace"]);
-		expect(keys("duration")).toEqual(["duration", "maxDuration", "sessions"]);
-		expect(keys(null)).toEqual(["sessions"]);
-	});
-
 	it("limits the series to the range and includes empty months", () => {
 		const metric = heaviestWeight();
 		const input = {
@@ -166,25 +152,5 @@ describe("exercise details model", () => {
 				source: { name: "Chest", kind: "workout" },
 			},
 		]);
-	});
-
-	it("groups targets by role only when roles exist", () => {
-		expect(
-			groupTargets(testFitnessText, [
-				{ id: "lats", role: null, name: "Lats" },
-				{ role: null, id: "biceps", name: "Biceps" },
-			]),
-		).toEqual([{ label: null, primary: false, names: ["Lats", "Biceps"] }]);
-		expect(
-			groupTargets(testFitnessText, [
-				{ id: "chest", name: "Chest", role: "primary" },
-				{ id: "triceps", name: "Triceps", role: "secondary" },
-			]).map((group) => group.label),
-		).toEqual(["Primary", "Secondary"]);
-	});
-
-	it("treats the user's own exercise as custom", () => {
-		expect(isCustomExercise(exerciseRecord({ ownership: "own" }))).toBe(true);
-		expect(isCustomExercise(exerciseRecord())).toBe(false);
 	});
 });

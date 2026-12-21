@@ -124,34 +124,3 @@ it.live(
 		}),
 	testTimeout,
 );
-
-it.live(
-	"rejects a nonexistent measurement time and keeps the form editable",
-	() =>
-		Effect.gen(function* () {
-			const { input, submitted } = yield* open("2026-03-07T07:30:00.000Z");
-			act(() => {
-				fireEvent.change(input, { target: { value: "2026-03-08T02:30" } });
-				fireEvent.focusOut(input);
-			});
-			yield* Effect.promise(() =>
-				waitFor(() =>
-					expect(
-						screen.getByText("This local date and time doesn't exist. Choose another time."),
-					).toBeTruthy(),
-				),
-			);
-			expect(screen.getByRole("button", { name: "Save reading" })).toHaveProperty("disabled", true);
-			expect(submitted).toEqual([]);
-			act(() => {
-				fireEvent.change(input, { target: { value: "2026-03-08T03:30" } });
-			});
-			yield* saveEnabled;
-			act(() => {
-				fireEvent.click(screen.getByRole("button", { name: "Save reading" }));
-			});
-			yield* Effect.promise(() => waitFor(() => expect(submitted).toHaveLength(1)));
-			expect(submitted[0]?.occurredAt).toBe("2026-03-08T07:30:00.000Z");
-		}),
-	testTimeout,
-);

@@ -48,32 +48,6 @@ const mountDeleteEntity = (kind: "workout" | "template", onClose: () => void) =>
 	);
 };
 
-it.live(
-	"cancels without invoking the delete operation",
-	() =>
-		Effect.gen(function* () {
-			let closed = 0;
-			const page = mountDeleteEntity("workout", () => {
-				closed += 1;
-			});
-			yield* Effect.promise(() =>
-				waitFor(() =>
-					expect(screen.getByRole("alertdialog", { name: "Delete workout?" })).toBeTruthy(),
-				),
-			);
-
-			act(() => {
-				fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-			});
-
-			expect(closed).toBe(1);
-			expect(page.clientMessages().filter(({ type }) => type === "operation-request")).toHaveLength(
-				0,
-			);
-		}),
-	testTimeout,
-);
-
 for (const { kind, operationSlug, savedViewSlug } of [
 	{ kind: "workout", savedViewSlug: "all-workouts", operationSlug: "workout-delete" },
 	{

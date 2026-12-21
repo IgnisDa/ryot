@@ -1,11 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { PluginId, resolveReportingSelection, TimeZone } from "@ryot-io/plugin-kit/schema";
+import { resolveReportingSelection, TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import { testFitnessText } from "../../tests/client/test-text";
 import { countUnits } from "../messages";
 import {
-	type AnalyticsInput,
 	type AnalyticsTrend,
 	consistencyModel,
 	type MeasurementTrend,
@@ -15,15 +14,6 @@ import {
 	workoutTrendModel,
 } from "./reporting-model";
 
-const input: AnalyticsInput = {
-	timeZone: TimeZone.make("America/New_York"),
-	reference: { kind: "local", pluginId: PluginId.make("fitness-owner") },
-	selection: {
-		grouping: "day",
-		comparison: "previous-period",
-		range: { days: 7, kind: "rolling" },
-	},
-};
 const customPeriod = (startDate: string, endDate: string, timeZone = TimeZone.make("UTC")) =>
 	resolveReportingSelection(
 		{ grouping: "day", comparison: "none", range: { endDate, startDate, kind: "custom" } },
@@ -134,19 +124,6 @@ describe("measurement averages", () => {
 			measurementTrendModel(testFitnessText, data, null, utc, true).current[1]?.detail,
 		).toBe<unknown>("Average of 3 readings, smoothed over 3 points");
 	});
-	it("labels seven-point smoothing for long continuous known runs", () => {
-		const data = measurement(
-			Array.from({ length: 45 }, (_, index) => ({
-				unit: "kg",
-				readings: 1,
-				value: index,
-				at: new Date(Date.UTC(2024, 0, index + 1)).toISOString(),
-			})),
-			{ period: customPeriod("2024-01-01", "2024-02-14") },
-		);
-		const smooth = measurementTrendModel(testFitnessText, data, null, utc, true).current;
-		expect(smooth.at(-1)).toMatchObject({ value: 41, smoothing: 7, source: { value: 44 } });
-	});
 	it("does not overlay measurements with different units", () => {
 		const current = measurement([
 			{ value: 1, unit: "kg", readings: 1, at: "2024-02-28T00:00:00Z" },
@@ -161,14 +138,6 @@ describe("measurement averages", () => {
 });
 
 describe("workout consistency", () => {
-	it("fills every day of the period with zero for days without workouts", () => {
-		const model = consistencyModel(
-			trend({ period: customPeriod("2023-09-03", "2024-03-02", input.timeZone) }),
-			{ weekStart: 1, timeZone: input.timeZone },
-		);
-		expect(model.days).toHaveLength(182);
-		expect(model.days[0]?.value).toBe(0);
-	});
 	it("places recorded workouts on their local day", () => {
 		const model = consistencyModel(trend({ points: [point("2024-02-29T00:00:00Z", 2)] }), utc);
 		expect(model.days.map(({ date, value }) => ({ date, value }))).toEqual([

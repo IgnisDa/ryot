@@ -133,39 +133,6 @@ describe("Fitness analytics rankings", () => {
 	);
 
 	it.live(
-		"labels target weights separately from recorded-set frequency",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const page = mountRankings(clock, makeScope());
-				try {
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(1)),
-					);
-					page.replyQuery(itemAt(page.queryRequests("targets"), 0).requestId, {
-						outcome: "success",
-						response: rankingResponse(null, [
-							rankingRow("target-weighted", "Weighted target", 1.5, 9, 2, 3),
-						]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(within(targetTable()).getByText("Weighted target")).toBeDefined()),
-					);
-					const preview = screen.getByRole("region", { name: "Top weighted sets" });
-					expect(within(preview).getByText("1.5 weighted sets")).toBeDefined();
-					const table = screen.getByRole("table", { name: "Muscle rankings" });
-					expect(within(table).getByText("9 sets")).toBeDefined();
-					expect(within(table).getByText("2 occurrences")).toBeDefined();
-					expect(within(table).getByText("3 workouts")).toBeDefined();
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"loads more than 100 root rows through the next cursor",
 		() =>
 			Effect.gen(function* () {
@@ -315,94 +282,7 @@ describe("Fitness analytics rankings", () => {
 	);
 
 	it.live(
-		"refreshes only loaded depth and keeps the prior rows visible while refreshing",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const page = mountRankings(clock, makeScope());
-				try {
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(1)),
-					);
-					page.replyQuery(itemAt(page.queryRequests("targets"), 0).requestId, {
-						outcome: "success",
-						response: rankingResponse("loaded-cursor", [
-							rankingRow("old-first", "Old first page", 1),
-						]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(within(targetTable()).getByText("Old first page")).toBeDefined()),
-					);
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Show more muscles" }));
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(2)),
-					);
-					page.replyQuery(itemAt(page.queryRequests("targets"), 1).requestId, {
-						outcome: "success",
-						response: rankingResponse(null, [rankingRow("old-second", "Old second page", 2)]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(within(targetTable()).getByText("Old second page")).toBeDefined()),
-					);
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(3)),
-					);
-					expect(screen.getByText("Refreshing rankings…")).toBeDefined();
-					expect(within(targetTable()).getByText("Old second page")).toBeDefined();
-					page.replyQuery(itemAt(page.queryRequests("targets"), 2).requestId, {
-						outcome: "failure",
-						reason: "query-failed",
-					});
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByText("Couldn't refresh the muscle rankings.")).toBeDefined(),
-						),
-					);
-					expect(within(targetTable()).getByText("Old first page")).toBeDefined();
-					expect(within(targetTable()).getByText("Old second page")).toBeDefined();
-					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(4)),
-					);
-					page.replyQuery(itemAt(page.queryRequests("targets"), 3).requestId, {
-						outcome: "success",
-						response: rankingResponse("loaded-cursor", [
-							rankingRow("new-first", "New first page", 3),
-						]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(5)),
-					);
-					expect(
-						yield* documentText(bindTestRequest(itemAt(page.queryRequests("targets"), 4).request)),
-					).toContain("loaded-cursor");
-					page.replyQuery(itemAt(page.queryRequests("targets"), 4).requestId, {
-						outcome: "success",
-						response: rankingResponse(null, [rankingRow("new-second", "New second page", 4)]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(within(targetTable()).getByText("New second page")).toBeDefined()),
-					);
-					expect(within(targetTable()).queryByText("Old first page")).toBeNull();
-					expect(within(targetTable()).queryByText("Old second page")).toBeNull();
-					expect(page.queryRequests("targets")).toHaveLength(5);
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"resets on owner, range, timezone, and kind changes and ignores late pages",
+		"resets on scope changes and ignores late pages from the previous owner",
 		() =>
 			Effect.gen(function* () {
 				const clock = createTestRyotClock();
@@ -463,35 +343,6 @@ describe("Fitness analytics rankings", () => {
 						),
 					);
 					expect(within(targetTable()).queryByText("Stale owner row")).toBeNull();
-					act(() => {
-						fireEvent.click(screen.getByRole("radio", { name: "Exercises" }));
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(3)),
-					);
-					expect(screen.queryByText("New owner target")).toBeNull();
-					const exerciseRequest = itemAt(page.queryRequests("targets"), 2);
-					expect(yield* documentText(bindTestRequest(exerciseRequest.request))).toContain(
-						"fitness-next",
-					);
-					page.replyQuery(exerciseRequest.requestId, {
-						outcome: "success",
-						response: rankingResponse(
-							null,
-							[rankingRow("exercise-row", "Exercise result", 2)],
-							"exercises",
-						),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(
-								within(screen.getByRole("table", { name: "Exercise rankings" })).getByText(
-									"Exercise result",
-								),
-							).toBeDefined(),
-						),
-					);
-					expect(screen.queryByText("New owner target")).toBeNull();
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());

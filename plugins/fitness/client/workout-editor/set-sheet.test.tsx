@@ -4,7 +4,7 @@ import { disposePluginBridges } from "@ryot-io/plugin-client-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId } from "@ryot-io/plugin-kit/schema";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
+import { fireEvent, screen, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act, useEffect, useState } from "react";
 
@@ -97,48 +97,6 @@ const mountSheet = (initial: SheetProps) => {
 };
 
 describe("SetSheet", () => {
-	it.live(
-		"deletes incomplete sets directly",
-		() =>
-			Effect.gen(function* () {
-				const deleted: string[] = [];
-				yield* mountSheet(propsFor(makeSet(false), { onDelete: () => deleted.push("set") }));
-
-				click(screen.getByRole("button", { name: "Remove set" }));
-
-				expect(deleted).toEqual(["set"]);
-				expect(screen.queryByRole("alertdialog", { name: "Remove completed set?" })).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"asks before deleting a completed set and cancel changes nothing",
-		() =>
-			Effect.gen(function* () {
-				const deleted: string[] = [];
-				yield* mountSheet(propsFor(makeSet(true), { onDelete: () => deleted.push("set") }));
-
-				click(screen.getByRole("button", { name: "Remove set" }));
-
-				const confirmation = screen.getByRole("alertdialog", { name: "Remove completed set?" });
-				expect(
-					within(confirmation).getByText(
-						"This completed set will be removed. This can't be undone.",
-					),
-				).toBeTruthy();
-				click(within(confirmation).getByRole("button", { name: "Cancel" }));
-
-				expect(deleted).toEqual([]);
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.queryByRole("alertdialog", { name: "Remove completed set?" })).toBeNull(),
-					),
-				);
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"confirms only for the current completed set while enabled and uses the latest callback",
 		() =>

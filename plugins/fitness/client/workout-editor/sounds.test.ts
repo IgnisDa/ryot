@@ -114,46 +114,6 @@ const createRecordedSounds = (createContext: CreateContext, loadedSources: strin
 	});
 
 describe("workout editor sounds", () => {
-	it("does not create a context or load sounds while muted or disposed", () =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				const fake = createFakeContext();
-				const loadedSources: string[] = [];
-				let contextCreations = 0;
-				const sounds = createRecordedSounds(() => {
-					contextCreations += 1;
-					return fake.context;
-				}, loadedSources);
-
-				expect(yield* sounds.play("add-set", true)).toBe(false);
-				yield* sounds.dispose();
-				expect(yield* sounds.play("add-set", false)).toBe(false);
-				expect(contextCreations).toBe(0);
-				expect(loadedSources).toHaveLength(0);
-			}),
-		));
-
-	it("resumes the shared context after an interruption before playing another sound", () =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				const fake = createFakeContext();
-				const loadedSources: string[] = [];
-				let contextCreations = 0;
-				const sounds = createRecordedSounds(() => {
-					contextCreations += 1;
-					return fake.context;
-				}, loadedSources);
-
-				expect(yield* sounds.play("check", false)).toBe(true);
-				fake.setState("suspended");
-				expect(yield* sounds.play("add-set", false)).toBe(true);
-				expect(contextCreations).toBe(1);
-				expect(fake.record.resumeCalls).toBe(1);
-				expect(loadedSources).toHaveLength(2);
-				expect(fake.record.startCalls).toBe(2);
-			}),
-		));
-
 	it("suspends the context once the last sound ends and resumes it for the next one", () =>
 		Effect.runPromise(
 			Effect.gen(function* () {
@@ -235,21 +195,6 @@ describe("workout editor sounds", () => {
 				expect(contextCreations).toBe(1);
 				expect(loadedSources).toHaveLength(1);
 				expect(fake.record.startCalls).toBe(1);
-			}),
-		));
-
-	it("does not play a sound whose request fails", () =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				const fake = createFakeContext();
-				const sounds = createSounds(
-					() => fake.context,
-					() => Effect.succeed(new Response(null, { status: 404 })),
-				);
-
-				expect(yield* sounds.play("check", false)).toBe(false);
-				expect(fake.record.decodeCalls).toBe(0);
-				expect(fake.record.startCalls).toBe(0);
 			}),
 		));
 

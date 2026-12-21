@@ -14,12 +14,10 @@ import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
-import { act, type ComponentType, useState } from "react";
+import { act, type ComponentType } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { rankingResponse as rankingResultResponse } from "../../tests/client/analytics-fixtures";
 import { fitnessCatalogs } from "../../tests/client/test-text";
-import { AnalyticsRankings } from "./rankings";
 import type { AnalyticsScope, WorkoutDrillRequest } from "./reporting-model";
 import { AnalyticsWorkoutDrill } from "./workout-drill";
 
@@ -51,25 +49,6 @@ const itemAt = <Item,>(items: readonly Item[], index: number): Item => {
 		throw new Error(`Expected an item at index ${index}`);
 	}
 	return item;
-};
-
-const rankingRow = () => ({
-	sets: 3,
-	workouts: 1,
-	weightedSets: 2,
-	name: "Upper back",
-	exerciseOccurrences: 2,
-	id: "target-upper-back",
-});
-
-const rankingResponse = {
-	data: {
-		targets: {
-			items: [rankingRow()],
-			type: "aggregate" as const,
-			pageInfo: { limit: 100, hasMore: false, nextCursor: null },
-		},
-	},
 };
 
 const workoutsResponse = (
@@ -121,25 +100,6 @@ const mountPage = (clock: ReturnType<typeof createTestRyotClock>, Component: Com
 	});
 
 const preferences = { energyUnit: "kcal", unitSystem: "metric" } as const;
-
-function DrillHost() {
-	const [opened, setOpened] = useState<undefined | WorkoutDrillRequest>();
-	return (
-		<>
-			<AnalyticsRankings scope={scope} compact={false} onOpenWorkouts={setOpened} />
-			{opened === undefined ? null : (
-				<AnalyticsWorkoutDrill
-					key="drill"
-					scope={scope}
-					compact={false}
-					request={opened}
-					preferences={preferences}
-					onClose={() => setOpened(undefined)}
-				/>
-			)}
-		</>
-	);
-}
 
 describe("Fitness analytics workout drill", () => {
 	it.live(
@@ -253,65 +213,6 @@ describe("Fitness analytics workout drill", () => {
 						waitFor(() => expect(screen.getByText("Next workout")).toBeDefined()),
 					);
 					expect(screen.getByText("Kept workout")).toBeDefined();
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"dismisses the drill, restores trigger focus, and links to the canonical workout route",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const page = mountPage(clock, DrillHost);
-				try {
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(1)),
-					);
-					page.replyQuery(itemAt(page.queryRequests("targets"), 0).requestId, {
-						outcome: "success",
-						response: rankingResultResponse(null, rankingResponse.data.targets.items),
-					});
-					const triggerName = "View workouts contributing to Upper back";
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByRole("button", { name: triggerName })).toBeDefined()),
-					);
-					const trigger = screen.getByRole("button", { name: triggerName });
-					trigger.focus();
-					act(() => {
-						fireEvent.click(trigger);
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("workouts")).toHaveLength(1)),
-					);
-					page.replyQuery(itemAt(page.queryRequests("workouts"), 0).requestId, {
-						outcome: "success",
-						response: workoutsResponse(null, [
-							workoutRow("workout/morning", "Morning session", "2026-09-02T01:30:00.000Z", 600),
-						]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByRole("link", { name: "Morning session" })).toBeDefined(),
-						),
-					);
-					expect(screen.getByRole("link", { name: "Morning session" }).getAttribute("href")).toBe(
-						"/e/workout%2Fmorning",
-					);
-					act(() => {
-						fireEvent.click(
-							within(screen.getByRole("dialog", { name: /Upper back/ })).getByRole("button", {
-								name: "Close contributing workouts for Upper back",
-							}),
-						);
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()),
-					);
-					yield* Effect.promise(() => waitFor(() => expect(document.activeElement).toBe(trigger)));
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());

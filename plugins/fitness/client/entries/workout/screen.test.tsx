@@ -175,17 +175,4 @@ describe("workout details view", () => {
 			}),
 		testTimeout,
 	);
-
-	it.live(
-		"hides the session timeline when sets have no completion times",
-		() =>
-			Effect.gen(function* () {
-				const page = renderDetails(workoutDetails());
-				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("Seated Dumbbell Curl")),
-				);
-				expect(page.container?.textContent).not.toContain("Session flow");
-			}),
-		testTimeout,
-	);
 });

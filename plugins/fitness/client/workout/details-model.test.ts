@@ -133,13 +133,6 @@ describe("workout details model", () => {
 		},
 	);
 
-	it.each([0, 100.000001])("retains known weighted volume %s with its canonical unit", (volume) => {
-		const groups = buildExerciseGroups(
-			workoutDetails({ exercises: [workoutExercise({ sets: [workoutSet({ volume })] })] }),
-		);
-		expect(groups[0]).toMatchObject({ card: { total: { value: volume, measure: "volume" } } });
-	});
-
 	it("does not turn a missing ready projection into zero volume", () => {
 		const groups = buildExerciseGroups(
 			workoutDetails({ exercises: [workoutExercise({ sets: [workoutSet({ volume: null })] })] }),

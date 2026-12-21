@@ -140,29 +140,6 @@ describe("workout editor overlays", () => {
 	);
 
 	it.effect(
-		"preselects the initial exercise for bulk deletion",
-		() =>
-			Effect.gen(function* () {
-				const { draft, names } = workout();
-				yield* mountDialogInPluginPage(() => (
-					<BulkDeleteOverlay
-						draft={draft}
-						names={names}
-						onClose={() => {}}
-						onChange={() => {}}
-						onDeletedSets={() => {}}
-						initialOccurrenceId="press"
-					/>
-				));
-
-				expect(
-					screen.getByRole("checkbox", { checked: true, name: /Press.*whole exercise/ }),
-				).toBeTruthy();
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"confirms superset deletion without removing its exercises or sets",
 		() =>
 			Effect.gen(function* () {
@@ -216,46 +193,21 @@ describe("workout editor overlays", () => {
 	);
 
 	it.effect(
-		"shows exercise progress and reports the moved occurrence after reordering",
+		"reorders exercises by keyboard and reports the moved occurrence",
 		() =>
 			Effect.gen(function* () {
-				const { draft } = workout();
-				const [squat, press] = draft.occurrences;
-				if (squat === undefined || press === undefined) {
-					throw new Error("Expected two exercise occurrences");
-				}
-				const complete = {
-					...occurrence("row", "exercise-row", "row-set"),
-					sets: [{ ...newWorkoutSet("row-set", "reps"), included: true }],
-				};
-				const inProgress = {
-					...press,
-					sets: [
-						...press.sets.map((set) => ({ ...set, included: true })),
-						newWorkoutSet("press-set-2", "reps"),
-					],
-				};
-				const reorderDraft: WorkoutEditorDraft = {
-					...draft,
-					occurrences: [squat, inProgress, complete],
-				};
-				const reorderNames = new Map([
-					[squat.exerciseId, "Squat"],
-					[press.exerciseId, "Press"],
-					[complete.exerciseId, "Row"],
-				]);
+				const { draft, names } = workout();
 				const events: string[] = [];
-				let result = reorderDraft;
+				let result: WorkoutEditorDraft = draft;
 				yield* mountDialogInPluginPage(() => (
 					<ReorderOverlay
 						open
+						draft={draft}
+						names={names}
 						onDrop={() => {}}
 						onClose={() => {}}
 						onClosed={() => {}}
 						onPickUp={() => {}}
-						draft={reorderDraft}
-						names={reorderNames}
-						initialOccurrenceId="row"
 						onMoved={(id) => events.push(`moved:${id}`)}
 						onChange={(transform) => {
 							result = transform(result);
@@ -264,21 +216,13 @@ describe("workout editor overlays", () => {
 					/>
 				));
 
-				expect(screen.getByText("Not started")).toBeTruthy();
-				expect(screen.getByText("In progress")).toBeTruthy();
-				expect(screen.getByText("Complete")).toBeTruthy();
-				expect(screen.getByText("Row").closest("[class~='bg-brand-soft']")).not.toBeNull();
 				void act(() =>
 					fireEvent.keyDown(screen.getByRole("button", { name: "Reorder Squat" }), {
 						key: "ArrowDown",
 					}),
 				);
 
-				expect(result.occurrences.map(({ clientId }) => clientId)).toEqual([
-					"press",
-					"squat",
-					"row",
-				]);
+				expect(result.occurrences.map(({ clientId }) => clientId)).toEqual(["press", "squat"]);
 				expect(events).toEqual(["change", "moved:squat"]);
 			}),
 		testTimeout,

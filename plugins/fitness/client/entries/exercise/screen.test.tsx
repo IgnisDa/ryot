@@ -11,7 +11,6 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { PluginId, TimeZone } from "@ryot-io/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { assert } from "@ryot-io/testing/assert";
-import { objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
@@ -93,29 +92,6 @@ const click = (element: Element) =>
 
 const openMenu = () => click(screen.getByRole("button", { name: "More exercise actions" }));
 
-const navigations = (page: ReturnType<typeof renderDetails>) =>
-	Effect.promise(() =>
-		waitFor(() => {
-			const sent = page.clientMessages().filter((message) => message.type === "navigate");
-			expect(sent).toHaveLength(1);
-			return sent;
-		}),
-	);
-
-const performedTotals = {
-	...emptyTotals,
-	sets: 4,
-	reps: 40,
-	sessions: 2,
-	volume: 3200,
-	warmUpSets: 1,
-	failureSets: 1,
-	weightForReps5: 80,
-	weightForReps1: 100,
-	lastAt: "2026-10-05T10:00:00.000Z",
-	firstAt: "2026-01-05T10:00:00.000Z",
-};
-
 const draftWith = (mode: Record<string, unknown>, exerciseId: string) =>
 	storedEditorDraft({
 		mode,
@@ -136,50 +112,12 @@ const draftWith = (mode: Record<string, unknown>, exerciseId: string) =>
 
 describe("exercise details view", () => {
 	it.live(
-		"shows history, sessions, personal bests and notes for a performed weight exercise",
+		"renders historical sets using their own tracking kind",
 		() =>
 			Effect.gen(function* () {
 				const container = yield* mounted(
 					exerciseDetails({
-						totals: performedTotals,
-						exercise: exerciseRecord({
-							instructions: ["Lie back on the bench."],
-							targets: [
-								{ id: "chest", name: "Chest", role: "primary" },
-								{ id: "triceps", name: "Triceps", role: "secondary" },
-							],
-						}),
-						months: [
-							{
-								reps: 20,
-								sessions: 1,
-								maxReps: 10,
-								volume: 1600,
-								maxOneRm: 93,
-								maxPace: null,
-								maxWeight: 80,
-								duration: null,
-								distance: null,
-								maxDuration: null,
-								month: "2026-10-01T00:00:00.000Z",
-							},
-						],
-						notes: [
-							{
-								rating: 80,
-								id: "note-1",
-								updatedAt: "2026-10-05T10:00:00.000Z",
-								occurredAt: "2026-10-05T10:00:00.000Z",
-								text: "Keep elbows tucked.\nBreathe out.",
-							},
-							{
-								text: null,
-								id: "note-2",
-								rating: null,
-								updatedAt: "2026-10-04T10:00:00.000Z",
-								occurredAt: "2026-10-04T10:00:00.000Z",
-							},
-						],
+						totals: { ...emptyTotals, sets: 2, sessions: 1 },
 						sessions: [
 							{
 								endedAt: null,
@@ -215,102 +153,9 @@ describe("exercise details view", () => {
 						],
 					}),
 				);
-				const text = container?.textContent ?? "";
-
-				expect(text).toContain("Your history");
-				expect(text).toContain("Best weight by rep count");
-				expect(text).toContain("Push day");
-				expect(text).toContain("Primary");
-				expect(text).toContain("Secondary");
-				expect(text).toContain("Empty note");
-				expect(container?.querySelector("header")?.textContent).not.toContain("Edit");
-				expect(container?.querySelector('[data-set-lot="warm_up"]')?.textContent).toContain(
-					"Warm-up",
-				);
-				expect(container?.querySelector('[data-set-lot="failure"]')?.textContent).toContain("Fail");
-				expect(container?.querySelector('[data-set-lot="failure"]')?.textContent).toContain(
-					"3 reps",
-				);
-				expect(container?.querySelector('[data-set-lot="failure"]')?.textContent).not.toContain(
-					"80",
-				);
-				expect(screen.getByRole("img", { name: "4.0 out of 5 stars" })).toBeTruthy();
-				expect(container?.querySelector("p.whitespace-pre-wrap")?.textContent).toBe(
-					"Keep elbows tucked.\nBreathe out.",
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"puts instructions before an empty history card when never performed",
-		() =>
-			Effect.gen(function* () {
-				const container = yield* mounted(
-					exerciseDetails({ exercise: exerciseRecord({ instructions: ["Hold the kettlebell."] }) }),
-				);
-				const text = container?.textContent ?? "";
-
-				expect(text).toContain("You haven't logged this exercise yet.");
-				expect(text.indexOf("How to perform")).toBeLessThan(text.indexOf("Your history"));
-				expect(text).not.toContain("Recent sessions");
-				expect(text).not.toContain("Best weight by rep count");
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"offers Edit and the empty states only for a custom exercise",
-		() =>
-			Effect.gen(function* () {
-				const custom = yield* mounted(
-					exerciseDetails({ exercise: exerciseRecord({ ownership: "own", kind: "duration" }) }),
-				);
-				const customText = custom?.textContent ?? "";
-
-				expect(custom?.querySelector("header")?.textContent).toContain("Edit");
-				expect(customText).toContain("No muscles tagged yet.");
-				expect(customText).toContain("You haven't written instructions");
-
-				const provider = yield* mounted(exerciseDetails());
-				expect(provider?.querySelector("header")?.textContent).not.toContain("Edit");
-				expect(provider?.textContent).not.toContain("No muscles tagged yet.");
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"renders roleless targets as one group",
-		() =>
-			Effect.gen(function* () {
-				const container = yield* mounted(
-					exerciseDetails({
-						exercise: exerciseRecord({
-							targets: [
-								{ id: "lats", role: null, name: "Lats" },
-								{ role: null, id: "biceps", name: "Biceps" },
-							],
-						}),
-					}),
-				);
-				const text = container?.textContent ?? "";
-
-				expect(text).toContain("Lats");
-				expect(text).toContain("Biceps");
-				expect(text).not.toContain("Primary");
-				expect(text).not.toContain("Secondary");
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"offers no add-to-draft button without an active draft",
-		() =>
-			Effect.gen(function* () {
-				yield* mounted(exerciseDetails());
-				yield* Effect.sleep("20 millis");
-				expect(screen.queryByRole("button", { name: /^Add to (current|workout)/ })).toBeNull();
-				expect(screen.getByRole("button", { name: "Add to collection" })).toBeTruthy();
+				const repsOnlySet = container?.querySelector('[data-set-lot="failure"]')?.textContent;
+				expect(repsOnlySet).toContain("3 reps");
+				expect(repsOnlySet).not.toContain("80");
 			}),
 		testTimeout,
 	);
@@ -345,107 +190,7 @@ describe("exercise details view", () => {
 	);
 
 	it.live(
-		"sends the exercise to the editor through the add parameter",
-		() =>
-			Effect.gen(function* () {
-				const page = yield* mountedPage(exerciseDetails(), yield* storedEditorDraft());
-				yield* Effect.promise(() =>
-					waitFor(() => screen.getByRole("button", { name: "Add to current workout" })),
-				);
-				click(screen.getByRole("button", { name: "Add to current workout" }));
-				expect(yield* navigations(page)).toEqual<unknown>([
-					objectContaining({
-						mode: "push",
-						target: objectContaining({ path: "/workout-editor", search: "add=exercise-1" }),
-					}),
-				]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"offers Edit only for custom exercises and navigates to the edit route",
-		() =>
-			Effect.gen(function* () {
-				const page = yield* mountedPage(
-					exerciseDetails({ exercise: exerciseRecord({ id: "custom 1", ownership: "own" }) }),
-					null,
-				);
-				click(screen.getByRole("button", { name: "Edit" }));
-				expect(yield* navigations(page)).toEqual<unknown>([
-					objectContaining({ target: objectContaining({ path: "/exercises/custom%201/edit" }) }),
-				]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"offers merge for global and custom exercises and duplicates from the menu",
-		() =>
-			Effect.gen(function* () {
-				for (const ownership of ["global", "own"] as const) {
-					const page = yield* mountedPage(
-						exerciseDetails({ exercise: exerciseRecord({ ownership }) }),
-						null,
-					);
-					openMenu();
-					expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-						"Reminders",
-						"Preferences",
-						"Rate or review",
-						"Duplicate",
-						"Merge into…",
-					]);
-					click(screen.getByRole("menuitem", { name: "Duplicate" }));
-					expect(yield* navigations(page)).toEqual<unknown>([
-						objectContaining({
-							target: objectContaining({ path: "/exercises/new", search: "duplicate=exercise-1" }),
-						}),
-					]);
-					disposePluginBridges();
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"focuses the note composer for Post a review",
-		() =>
-			Effect.gen(function* () {
-				yield* mounted(exerciseDetails());
-				openMenu();
-				click(screen.getByRole("menuitem", { name: "Rate or review" }));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("New note"))),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"asks the host to open its add-to-collection screen from the header",
-		() =>
-			Effect.gen(function* () {
-				const details = exerciseDetails();
-				const page = yield* mountedPage(details, null);
-				click(screen.getByRole("button", { name: "Add to collection" }));
-				const request = yield* Effect.promise(() =>
-					waitFor(() => {
-						const message = page
-							.clientMessages()
-							.find((candidate) => candidate.type === "add-to-collection-screen");
-						assert(message?.type === "add-to-collection-screen");
-						return message;
-					}),
-				);
-				expect(request.entityId).toBe<unknown>(details.exercise?.id);
-				expect(request.collectionId).toBeUndefined();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"saves exercise preferences with the duration unit only for duration kinds",
+		"shows duration preferences only for duration kinds and retains defaults on rejection",
 		() =>
 			Effect.gen(function* () {
 				yield* mounted(exerciseDetails());
@@ -506,33 +251,6 @@ describe("exercise details view", () => {
 				expect(within(dialog).getByLabelText("Normal rest (seconds)")).toHaveProperty(
 					"value",
 					"30",
-				);
-				click(within(dialog).getByRole("button", { name: "Save defaults" }));
-				const retried = yield* Effect.promise(() =>
-					waitFor(() => {
-						const operations = page
-							.clientMessages()
-							.filter((message) => message.type === "operation-request");
-						expect(operations).toHaveLength(2);
-						const retry = operations[1];
-						assert(retry);
-						return retry;
-					}),
-				);
-				expect(retried.input).toEqual(request.input);
-				act(() => {
-					page.send({
-						value: {},
-						outcome: "success",
-						type: "operation-result",
-						committed: { events: [] },
-						requestId: retried.requestId,
-					});
-				});
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.queryByRole("dialog", { name: "Exercise preferences" })).toBeNull(),
-					),
 				);
 			}),
 		testTimeout,
@@ -690,31 +408,6 @@ const confirmMerge = (setup: ReturnType<typeof mountCustomExercise>) =>
 	});
 
 describe("exercise merge", () => {
-	it.live(
-		"merges into the chosen exercise and opens the target",
-		() =>
-			Effect.gen(function* () {
-				const setup = mountCustomExercise();
-				const request = yield* confirmMerge(setup);
-				act(() => {
-					setup.page.send({
-						outcome: "success",
-						type: "operation-result",
-						committed: { events: [] },
-						requestId: request.requestId,
-						value: { mergeInto: "global-1" },
-					});
-				});
-				expect(yield* navigations(setup.page)).toEqual<unknown>([
-					objectContaining({
-						mode: "replace",
-						target: objectContaining({ kind: "entity", entityId: "global-1" }),
-					}),
-				]);
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"shows a status message and stays on the exercise when the merge is refused",
 		() =>

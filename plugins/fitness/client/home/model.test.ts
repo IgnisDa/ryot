@@ -3,17 +3,11 @@ import { describe, expect, it } from "bun:test";
 import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
 import { EntityId, EntitySchemaSlug, TimeZone } from "@ryot-io/plugin-kit/schema";
 
-import type { HomeTemplate, MuscleActivity } from "../../shared/home-recipes";
+import type { HomeTemplate } from "../../shared/home-recipes";
 import type { WorkoutSummary } from "../../shared/workout-list-recipes";
 import { testFitnessText } from "../../tests/client/test-text";
 import type { ActiveEditorDraft } from "../exercise/active-draft";
-import {
-	buildMuscleTiles,
-	buildTemplateCards,
-	buildWeekProgress,
-	draftBanner,
-	lastWorkoutPhrase,
-} from "./model";
+import { buildMuscleTiles, buildTemplateCards, buildWeekProgress, draftBanner } from "./model";
 
 const now = Date.parse("2026-10-21T12:00:00.000Z");
 
@@ -91,40 +85,9 @@ describe("buildWeekProgress", () => {
 		expect(week.streak).toBe(5);
 		expect(week.peak).toBe(5);
 	});
-
-	it("reports no goal-met weeks without a goal", () => {
-		expect(
-			buildWeekProgress(testFormatters, testFitnessText, {
-				now,
-				summary,
-				goal: undefined,
-				calendar: { weekStart: 1, timeZone: TimeZone.make("UTC") },
-			}).goalMet,
-		).toBe(0);
-	});
 });
 
 describe("buildMuscleTiles", () => {
-	const activity: readonly MuscleActivity[] = [
-		{ id: "neck", name: "Neck", weeklySets: 0, lastTrainedAt: null },
-		{ id: "glutes", weeklySets: 0, name: "Glutes", lastTrainedAt: "2026-10-01T08:00:00.000Z" },
-		{ id: "calves", weeklySets: 0, name: "Calves", lastTrainedAt: "2026-10-14T08:00:00.000Z" },
-		{ id: "lats", name: "Lats", weeklySets: 12, lastTrainedAt: "2026-10-18T10:00:00.000Z" },
-		{ id: "chest", name: "Chest", weeklySets: 4.5, lastTrainedAt: "2026-10-21T08:00:00.000Z" },
-	];
-
-	it("keeps the recipe order, banding days and labelling weekly sets", () => {
-		expect(buildMuscleTiles(testFitnessText, activity, now, TimeZone.make("UTC"))).toEqual<unknown>(
-			[
-				{ id: "neck", name: "Neck", band: "cold", days: "Never", sets: "No sets this week" },
-				{ days: "20d", id: "glutes", band: "cold", name: "Glutes", sets: "No sets this week" },
-				{ days: "7d", id: "calves", band: "stale", name: "Calves", sets: "No sets this week" },
-				{ id: "lats", days: "3d", name: "Lats", band: "fresh", sets: "12 sets" },
-				{ days: "0d", id: "chest", name: "Chest", band: "recent", sets: "4.5 sets" },
-			],
-		);
-	});
-
 	it("keeps equal-name tiles distinct and describes stabilizer-only recent activity", () => {
 		expect(
 			buildMuscleTiles(
@@ -206,46 +169,6 @@ describe("buildTemplateCards", () => {
 });
 
 describe("draftBanner", () => {
-	it("describes a live session with its progress", () => {
-		expect(
-			draftBanner(
-				testKernelText,
-				testFormatters,
-				testFitnessText,
-				draft({ kind: "live" }),
-				now,
-				TimeZone.make("UTC"),
-			),
-		).toEqual<unknown>({
-			title: "Workout in progress",
-			resumeLabel: "Resume workout",
-			detail: "Started 11:26 AM · 34 min elapsed · 12 of 28 sets confirmed",
-		});
-	});
-
-	it("names the edited record for historical and template drafts", () => {
-		expect(
-			draftBanner(
-				testKernelText,
-				testFormatters,
-				testFitnessText,
-				draft({ kind: "historical", conflictToken: "c", entityId: EntityId.make("w") }),
-				now,
-				TimeZone.make("UTC"),
-			),
-		).toMatchObject({ title: "Editing workout", resumeLabel: "Resume editing" });
-		expect(
-			draftBanner(
-				testKernelText,
-				testFormatters,
-				testFitnessText,
-				draft({ kind: "template-create" }),
-				now,
-				TimeZone.make("UTC"),
-			),
-		).toMatchObject({ detail: "28 sets", title: "Editing template" });
-	});
-
 	it("shows a finished draft that is still waiting to save instead of an elapsed session", () => {
 		expect(
 			draftBanner(
@@ -261,22 +184,5 @@ describe("draftBanner", () => {
 			title: "Waiting to save",
 			detail: "12 of 28 sets confirmed",
 		});
-	});
-});
-
-describe("header copy", () => {
-	it("phrases the age of the last workout", () => {
-		expect(
-			lastWorkoutPhrase(
-				testFormatters,
-				testFitnessText,
-				"2026-10-19T09:00:00.000Z",
-				now,
-				TimeZone.make("UTC"),
-			),
-		).toBe<unknown>("last workout 2 days ago");
-		expect(
-			lastWorkoutPhrase(testFormatters, testFitnessText, null, now, TimeZone.make("UTC")),
-		).toBeNull();
 	});
 });

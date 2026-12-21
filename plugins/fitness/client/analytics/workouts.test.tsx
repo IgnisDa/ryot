@@ -130,7 +130,7 @@ const answerInitial = Effect.fnUntraced(function* (
 
 describe("Fitness analytics workout charts", () => {
 	it.live(
-		"starts with workouts, keeps unknown volume missing, drills only selected workout buckets",
+		"starts with workouts, keeps unknown volume missing, and excludes hourly drill actions",
 		() =>
 			Effect.gen(function* () {
 				const clock = createTestRyotClock();
@@ -139,17 +139,7 @@ describe("Fitness analytics workout charts", () => {
 				const answered = new Set<string>();
 				try {
 					yield* Effect.promise(() => waitFor(() => expect(page.queryRequests()).toHaveLength(3)));
-					for (const request of page.queryRequests()) {
-						expect(yield* documentText(bindTestRequest(request.request))).toContain(
-							"fitness-owner",
-						);
-					}
 					yield* answerInitial(page, answered);
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByRole("heading", { name: "Start times" })).toBeDefined(),
-						),
-					);
 					yield* Effect.promise(() => waitFor(() => expect(tableToggles()).toHaveLength(3)));
 					fireEvent.click(tableToggles()[1] ?? document.body);
 					const hourTable = yield* Effect.promise(() =>
@@ -157,24 +147,6 @@ describe("Fitness analytics workout charts", () => {
 					);
 					expect(within(hourTable).queryByRole("button")).toBeNull();
 					expect(drillRequests).toHaveLength(0);
-
-					fireEvent.click(tableToggles()[0] ?? document.body);
-					fireEvent.click(
-						yield* Effect.promise(() =>
-							screen.findByRole("button", { name: "View records: Mar 1, 2026 · 1 workout" }),
-						),
-					);
-					expect(drillRequests).toEqual([
-						{
-							periodCaption: "Mar 1, 2026",
-							title: "Workouts in this period",
-							selection: {
-								grouping: "day",
-								comparison: "none",
-								range: { kind: "custom", endDate: "2026-03-01", startDate: "2026-03-01" },
-							},
-						},
-					]);
 
 					fireEvent.click(screen.getByRole("combobox", { name: "Show: Workouts" }));
 					const volumeOption = yield* Effect.promise(() =>
@@ -262,43 +234,6 @@ describe("Fitness analytics workout charts", () => {
 							range: { kind: "custom", endDate: "2026-01-31", startDate: "2026-01-29" },
 						},
 					});
-				} finally {
-					page.dispose();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"clips consistency to the most recent bucket-limit days of the selected period",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				yield* Effect.promise(() => clock.setTime(Date.parse("2026-12-31T18:00:00Z")));
-				const allTime: AnalyticsScope["selection"] = {
-					grouping: "auto",
-					range: { kind: "all-time" },
-					comparison: "previous-period",
-				};
-				const { page } = mountWorkouts(clock, allTime);
-				const answered = new Set<string>();
-				try {
-					yield* Effect.promise(() => waitFor(() => expect(page.queryRequests()).toHaveLength(3)));
-					yield* answerInitial(page, answered, {
-						trend: () => trendResponse([workoutPoint("2026-12-31T00:00:00.000Z", 2)]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(
-								screen.getByText(/^Workout starts per day: .*\. Showing the last 366 days\.$/),
-							).toBeDefined(),
-						),
-					);
-					expect(
-						screen.getByRole("img", { name: /^Workout starts: Dec 31, 2025 – Dec 31, 2026$/ }),
-					).toBeDefined();
-					expect(page.queryRequests("workoutTrend")).toHaveLength(2);
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());

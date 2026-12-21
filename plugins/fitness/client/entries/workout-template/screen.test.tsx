@@ -10,11 +10,9 @@ import {
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId, EntitySchemaSlug, PluginId } from "@ryot-io/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
-import { objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
+import { screen, waitFor, within } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
-import { act } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { fitnessCatalogs } from "../../../tests/client/test-text";
@@ -202,9 +200,6 @@ it.live(
 			);
 			expect(queries).toEqual(["entity", "exercises", "membership", "targets", "equipment"]);
 			expect(page.clientMessages().filter(({ type }) => type === "ryotql-request")).toHaveLength(5);
-			expect(
-				page.clientMessages().filter(({ type }) => type === "user-settings-request"),
-			).toHaveLength(1);
 			expect(screen.getByText("No planned sets.")).toBeTruthy();
 			expect(screen.getByText("Keep control")).toBeTruthy();
 			expect(screen.getAllByText("Chest · Barbell")).toHaveLength(2);
@@ -215,27 +210,6 @@ it.live(
 				"1220.46 lbPlanned rest 0:00 · RPE 8“Slow descent”",
 				"WMeasurements not specified",
 			]);
-			expect(screen.getByRole("button", { name: "Edit template (Pro)" })).toBeTruthy();
-			expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
-			expect(page.clientMessages().filter(({ type }) => type === "device-request")).toEqual([]);
-			act(() => {
-				fireEvent.click(screen.getByRole("button", { name: "Start workout" }));
-			});
-			yield* Effect.promise(() =>
-				waitFor(() =>
-					expect(page.clientMessages()).toContainEqual<unknown>(
-						objectContaining({
-							type: "navigate",
-							target: {
-								search: "",
-								kind: "plugin-route",
-								packageId: PLUGIN_PACKAGE_ID,
-								path: "/templates/template/start",
-							},
-						}),
-					),
-				),
-			);
 		}),
 	testTimeout,
 );

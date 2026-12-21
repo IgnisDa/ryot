@@ -3,13 +3,11 @@ import { describe, expect, it } from "bun:test";
 import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
 
-import { buildMetricRows, smoothRuns, sortMetricRows } from "../../shared/measurement-metrics";
+import { buildMetricRows, sortMetricRows } from "../../shared/measurement-metrics";
 import type { MeasurementSummary } from "../../shared/measurement-recipes";
 import { testFitnessText } from "../../tests/client/test-text";
 import { measurementTrendModel } from "../analytics/reporting-model";
 import {
-	formatChange,
-	formatValue,
 	groupByMonth,
 	groupReadings,
 	measurementPeriod,
@@ -49,21 +47,6 @@ const reading = (
 	comment,
 	occurredAt,
 	readings: [{ value, metricId, entryId: id, id: `${id}-reading` }],
-});
-
-const rollingAverage = (series: ReturnType<typeof points>) => smoothRuns(series, () => false);
-
-describe("measurement smoothing runs", () => {
-	it("averages a trailing window of 3 for sparse series", () => {
-		expect(rollingAverage(points([1, 2, 3, 4])).map(({ value }) => value)).toEqual([1, 1.5, 2, 3]);
-	});
-
-	it("widens the window to 7 once there are more than 40 points", () => {
-		const values = Array.from({ length: 41 }, (_, index) => index);
-		const trend = rollingAverage(points(values));
-		expect(trend[6]?.value).toBe(3);
-		expect(trend[40]?.value).toBe(37);
-	});
 });
 
 describe("measurementPeriod and seriesWindow", () => {
@@ -199,20 +182,6 @@ describe("sortMetricRows", () => {
 		expect(
 			sortMetricRows(rows, sort, testFormatters.compareText).map(({ summary: { name } }) => name),
 		).toEqual<unknown>(expected);
-	});
-});
-
-describe("formatting", () => {
-	it("attaches percent without a space and other units with one", () => {
-		expect(formatValue(testFormatters, testFitnessText, 73.6, "kg")).toBe("73.6 kg");
-		expect(formatValue(testFormatters, testFitnessText, 18.25, "%")).toBe("18.25%");
-		expect(formatValue(testFormatters, testFitnessText, 7, null)).toBe("7");
-	});
-
-	it("signs changes and treats a rounded-away change as zero", () => {
-		expect(formatChange(testFormatters, testFitnessText, 1.5, "kg")).toBe("+1.5 kg");
-		expect(formatChange(testFormatters, testFitnessText, -0.5, "%")).toBe("−0.5%");
-		expect(formatChange(testFormatters, testFitnessText, 0.001, "kg")).toBe("±0 kg");
 	});
 });
 

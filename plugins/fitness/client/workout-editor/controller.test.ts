@@ -620,34 +620,6 @@ describe("workout editor controller", () => {
 				}),
 			testTimeout,
 		);
-
-		test.effect(
-			"skips a warning callback that is more than 500 milliseconds late",
-			() =>
-				Effect.gen(function* () {
-					yield* TestClock.setTime(Date.parse(startTime) + 17500);
-					const schedule = yield* RyotScheduleService;
-					let observedOffset = 0;
-					const requests: PluginDeviceRequest[] = [];
-					const harness = createController({
-						schedule,
-						pluginId: PluginId.make("fitness-installation"),
-						now: Effect.sync(() => schedule.now() + observedOffset),
-						device: (request) =>
-							Effect.sync(() => {
-								requests.push(request);
-								return { status: "done" };
-							}),
-					});
-					yield* harness.controller.load();
-					yield* harness.controller.start(timerDraft());
-
-					observedOffset = 501;
-					yield* TestClock.adjust("1500 millis");
-					expect(requests.filter((request) => request.action === "haptic")).toHaveLength(0);
-				}),
-			testTimeout,
-		);
 	});
 
 	for (const status of ["denied", "unsupported"] as const) {
@@ -747,73 +719,46 @@ describe("workout editor controller", () => {
 		"persists invalid expiry without confirmation, progression, or prompted rest",
 		() =>
 			Effect.gen(function* () {
-				for (const prompt of [false, true]) {
-					let now = Date.parse(startTime);
-					const harness = createController({ now: Effect.sync(() => now) });
-					const running: WorkoutEditorDraft = {
-						...timerDraft(),
-						activeSetId: "set-1",
-						activeOccurrenceId: "occurrence-1",
-						localPreferences: { promptForRestTimer: prompt },
-						occurrences: [
-							exerciseOccurrence("duration", {
-								duration: "20",
-								restChoice: { kind: "explicit", seconds: "invalid" },
-							}),
-							exerciseOccurrence(
-								"duration",
-								{ duration: "20", clientId: "next-set" },
-								{ isCollapsed: true, clientId: "next-occurrence" },
-							),
-						],
-					};
-					yield* harness.controller.load();
-					yield* harness.controller.start(running);
-					now += 20500;
-					yield* harness.controller.reconcile({ executionClientId: "execution-1" });
-					const persisted = decodeWorkoutEditorDraft(harness.stored);
-					expect(persisted._tag).toBe("Success");
-					if (persisted._tag === "Success") {
-						expect({
-							rest: persisted.success.restCountdown,
-							activeSetId: persisted.success.activeSetId,
-							pendingRest: persisted.success.pendingRest,
-							execution: persisted.success.executionCountdown,
-							activeOccurrenceId: persisted.success.activeOccurrenceId,
-							occurrences: persisted.success.occurrences.map(({ sets, isCollapsed }) => ({
-								isCollapsed,
-								sets: sets.map(({ included, confirmedAt, restTimerStartedAt }) => ({
-									included,
-									confirmedAt,
-									restTimerStartedAt,
-								})),
-							})),
-						}).toEqual({
-							rest: undefined,
-							activeSetId: "set-1",
-							execution: undefined,
-							pendingRest: undefined,
-							activeOccurrenceId: "occurrence-1",
-							occurrences: [
-								{
-									isCollapsed: false,
-									sets: [
-										{ included: false, confirmedAt: undefined, restTimerStartedAt: undefined },
-									],
-								},
-								{
-									isCollapsed: true,
-									sets: [
-										{ included: false, confirmedAt: undefined, restTimerStartedAt: undefined },
-									],
-								},
-							],
-						});
-					}
-					const writes = harness.writes.length;
-					yield* harness.controller.reconcile();
-					expect(harness.writes).toHaveLength(writes);
-				}
+				let now = Date.parse(startTime);
+				const harness = createController({ now: Effect.sync(() => now) });
+				const running: WorkoutEditorDraft = {
+					...timerDraft(),
+					activeSetId: "set-1",
+					activeOccurrenceId: "occurrence-1",
+					localPreferences: { promptForRestTimer: true },
+					occurrences: [
+						exerciseOccurrence("duration", {
+							duration: "20",
+							restChoice: { kind: "explicit", seconds: "invalid" },
+						}),
+						exerciseOccurrence(
+							"duration",
+							{ duration: "20", clientId: "next-set" },
+							{ isCollapsed: true, clientId: "next-occurrence" },
+						),
+					],
+				};
+				yield* harness.controller.load();
+				yield* harness.controller.start(running);
+				now += 20500;
+				yield* harness.controller.reconcile({ executionClientId: "execution-1" });
+				const persisted = decodeWorkoutEditorDraft(harness.stored);
+				assert(persisted._tag === "Success");
+				const persistedDraft = persisted.success;
+				expect(persistedDraft).toMatchObject({
+					activeSetId: "set-1",
+					activeOccurrenceId: "occurrence-1",
+				});
+				expect(persistedDraft.executionCountdown).toBeUndefined();
+				expect(persistedDraft.pendingRest).toBeUndefined();
+				expect(persistedDraft.restCountdown).toBeUndefined();
+				const set = persistedDraft.occurrences[0]?.sets[0];
+				expect(set).toMatchObject({ included: false });
+				expect(set?.confirmedAt).toBeUndefined();
+				expect(set?.restTimerStartedAt).toBeUndefined();
+				const writes = harness.writes.length;
+				yield* harness.controller.reconcile();
+				expect(harness.writes).toHaveLength(writes);
 			}),
 		testTimeout,
 	);

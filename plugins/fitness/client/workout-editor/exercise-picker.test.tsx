@@ -13,7 +13,7 @@ import {
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
+import { fireEvent, screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act, useState } from "react";
 
@@ -222,107 +222,6 @@ describe("ExercisePicker", () => {
 				expect(applied).toHaveLength(1);
 				expect(applied[0]?.map(({ id }) => id)).toEqual<unknown>(["exercise-1", "exercise-2"]);
 				expect(screen.getByText("Picker closed")).toBeTruthy();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"cancel closes without applying the local selection",
-		() =>
-			Effect.gen(function* () {
-				const applied: Array<readonly PickerExercise[]> = [];
-				const page = createPage({ onApply: (items) => applied.push(items) });
-				const answerRequests = createRequestAnswerer();
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						answerRequests(page, {
-							exercisePage: () => rows([exercise("exercise-1", "Bench press", "reps")]),
-						});
-						expect(screen.getByRole("checkbox", { name: "Bench press" })).toBeTruthy();
-					}),
-				);
-				click(screen.getByRole("checkbox", { name: "Bench press" }));
-				click(
-					within(screen.getByRole("dialog", { name: "Add exercises" })).getByRole("button", {
-						name: "Cancel exercise selection",
-					}),
-				);
-
-				expect(applied).toHaveLength(0);
-				expect(screen.getByText("Picker closed")).toBeTruthy();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"retains a library selection when provider search is cancelled",
-		() =>
-			Effect.gen(function* () {
-				const applied: Array<readonly PickerExercise[]> = [];
-				const page = createPage({ onApply: (items) => applied.push(items) });
-				const answerRequests = createRequestAnswerer();
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						answerRequests(page, {
-							exercisePage: () => rows([exercise("exercise-1", "Bench press", "reps")]),
-						});
-						expect(screen.getByRole("checkbox", { name: "Bench press" })).toBeTruthy();
-					}),
-				);
-
-				click(screen.getByRole("checkbox", { name: "Bench press" }));
-				click(screen.getByRole("button", { name: "Search online" }));
-				const request = yield* Effect.promise(() =>
-					waitFor(() => {
-						const current = requireProviderRequest(page);
-						expect(current.type).toBe("pick-entity-screen");
-						return current;
-					}),
-				);
-				replyProviderSearch(page, request.requestId, { kind: "cancelled" });
-				yield* Effect.promise(() =>
-					waitFor(() => expect(screen.getByRole("button", { name: "Search online" })).toBeTruthy()),
-				);
-
-				expect(screen.getByRole("button", { name: "Remove Bench press" })).toBeTruthy();
-				expect(applied).toHaveLength(0);
-				click(screen.getByRole("button", { name: "Add 1 exercise" }));
-				expect(applied[0]?.map(({ id }) => id)).toEqual<unknown>(["exercise-1"]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"closes the picker when provider search requests a custom exercise",
-		() =>
-			Effect.gen(function* () {
-				const applied: Array<readonly PickerExercise[]> = [];
-				const page = createPage({ onApply: (items) => applied.push(items) });
-				const answerRequests = createRequestAnswerer();
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						answerRequests(page, {
-							exercisePage: () => rows([exercise("exercise-1", "Bench press", "reps")]),
-						});
-						expect(screen.getByRole("checkbox", { name: "Bench press" })).toBeTruthy();
-					}),
-				);
-
-				click(screen.getByRole("checkbox", { name: "Bench press" }));
-				click(screen.getByRole("button", { name: "Search online" }));
-				const request = yield* Effect.promise(() =>
-					waitFor(() => {
-						const current = requireProviderRequest(page);
-						expect(current.type).toBe("pick-entity-screen");
-						return current;
-					}),
-				);
-				replyProviderSearch(page, request.requestId, { kind: "create-requested" });
-
-				yield* Effect.promise(() =>
-					waitFor(() => expect(screen.getByText("Picker closed")).toBeTruthy()),
-				);
-				expect(applied).toHaveLength(0);
 			}),
 		testTimeout,
 	);

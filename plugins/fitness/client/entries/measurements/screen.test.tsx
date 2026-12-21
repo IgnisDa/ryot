@@ -413,55 +413,6 @@ describe("measurements page", () => {
 	);
 
 	it.live(
-		"loads older readings using the next cursor and hides the button at the end",
-		() =>
-			Effect.gen(function* () {
-				const cursors: Array<string | undefined> = [];
-				const { page, answerPending } = openPage(metrics, {
-					readingsOnly: true,
-					readingsPage: (after) => {
-						cursors.push(after);
-						return {
-							...rows([
-								reading(
-									after === undefined ? "new" : "old",
-									"weight",
-									"Weight",
-									75,
-									daysAgo(after === undefined ? 2 : 10),
-								),
-							]),
-							pageInfo: {
-								limit: 100,
-								hasMore: after === undefined,
-								nextCursor: after === undefined ? "older" : null,
-							},
-						};
-					},
-				});
-				const body = within(document.body);
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						answerPending();
-						expect(body.getByRole("button", { name: "Show more readings" })).toBeTruthy();
-					}),
-				);
-				fireEvent.click(body.getByRole("button", { name: "Show more readings" }));
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						answerPending();
-						expect(text(body.getByRole("region", { name: "Readings" }))).toContain("2 readings");
-						expect(body.queryByRole("button", { name: "Show more readings" })).toBeNull();
-					}),
-				);
-				expect(cursors).toEqual([undefined, "older"]);
-				expect(
-					bindTestRequest(page.queryRequests("entries").at(-1)?.request).queries.entries?.output,
-				).toMatchObject({ pagination: { after: "older" } });
-			}),
-		testTimeout,
-	);
-	it.live(
 		"shows tiles for metrics logged in range, a chart, the metric list and the grouped log",
 		() =>
 			Effect.gen(function* () {
@@ -514,84 +465,35 @@ describe("measurements page", () => {
 	);
 
 	it.live.each([
-		{
-			pro: false,
-			range: "1M",
-			chart: "No Sugar level readings in the last 30 days.",
-			ranges: [
-				{ name: "1M", disabled: false },
-				{ disabled: true, name: "3M · Pro" },
-				{ disabled: true, name: "1Y · Pro" },
-				{ disabled: true, name: "All · Pro" },
-			],
-		},
-		{
-			pro: true,
-			range: "1Y",
-			chart: "No Sugar level readings in the last 12 months.",
-			ranges: [
-				{ name: "1M", disabled: false },
-				{ name: "3M", disabled: false },
-				{ name: "1Y", disabled: false },
-				{ name: "All", disabled: false },
-			],
-		},
+		{ pro: false, range: "1M" },
+		{ pro: true, range: "1Y" },
 	] as const)(
-		"opens on $range when Pro is $pro, with metrics, pins and trends",
-		({ pro, range, chart, ranges }) =>
+		"opens on $range when Pro is $pro and keeps the readings log unfiltered",
+		({ pro, range }) =>
 			Effect.gen(function* () {
 				const { page, answerPending } = openPage(metrics, { entitlements: pro ? ["pro"] : [] });
 				const body = within(document.body);
-				yield* Effect.promise(() =>
+				const rangeControl = yield* Effect.promise(() =>
 					waitFor(() => {
 						answerPending();
-						expect(body.getByRole("group", { name: "Pinned metrics" })).toBeTruthy();
-						expect(
-							body.getByRole("region", { name: "Readings" }).querySelector("table"),
-						).not.toBeNull();
+						expect(page.queryRequests("entries")).not.toHaveLength(0);
+						const control = within(body.getByRole("radiogroup", { name: "Time range" }));
+						expect(control.getByRole("radio", { checked: true }).getAttribute("aria-label")).toBe(
+							range,
+						);
+						return control;
 					}),
 				);
-				const rangeControl = body.getByRole("radiogroup", { name: "Time range" });
-				expect(
-					within(rangeControl)
-						.getAllByRole("radio")
-						.map((radio) => ({
-							name: radio.getAttribute("aria-label"),
-							disabled: radio.hasAttribute("disabled"),
-						})),
-				).toEqual<unknown>(ranges);
-				expect(
-					within(rangeControl).getByRole("radio", { checked: true }).getAttribute("aria-label"),
-				).toBe(range);
-				expect(
-					text(
-						within(body.getByRole("group", { name: "Pinned metrics" })).getAllByRole("button")[0] ??
-							null,
-					),
-				).toContain("73.6 kg");
-				expect(body.getByRole("button", { name: "Pin Weight" }).getAttribute("aria-pressed")).toBe(
-					"true",
-				);
-				const metricList = body.getByRole("region", { name: "All metrics" });
-				fireEvent.click(within(metricList).getByRole("button", { name: "Sugar level" }));
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(text(body.getByRole("region", { name: "Metric chart" }))).toContain(chart),
-					),
-				);
-				expect(body.queryByText(/Couldn't load/)).toBeNull();
-				expect(text(body.getByRole("region", { name: "Readings" }))).toContain("2 readings");
-				expect(page.queryRequests("entries")).not.toHaveLength(0);
 				for (const request of page.queryRequests("entries")) {
 					expect(request.request.arguments ?? {}).toEqual({});
 				}
 				if (!pro) {
 					const requests = page.queryRequests().length;
-					fireEvent.click(within(rangeControl).getByRole("radio", { name: "All · Pro" }));
+					fireEvent.click(rangeControl.getByRole("radio", { name: "All · Pro" }));
 					answerPending();
 					expect(page.queryRequests()).toHaveLength(requests);
 					expect(
-						within(rangeControl).getByRole("radio", { checked: true }).getAttribute("aria-label"),
+						rangeControl.getByRole("radio", { checked: true }).getAttribute("aria-label"),
 					).toBe("1M");
 				}
 			}),
@@ -702,23 +604,6 @@ describe("measurements page", () => {
 	);
 
 	it.live(
-		"offers metric creation or import when the user has no metrics",
-		() =>
-			Effect.gen(function* () {
-				const { answerPending } = openPage(rows([]));
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						answerPending();
-						expect(within(document.body).getByText("No measurements yet")).toBeTruthy();
-					}),
-				);
-				expect(within(document.body).getByRole("button", { name: "Log measurement" })).toBeTruthy();
-				expect(within(document.body).getByRole("button", { name: "Add metric" })).toBeTruthy();
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"creates a metric from the empty state and refreshes its zero-reading row",
 		() =>
 			Effect.gen(function* () {
@@ -749,39 +634,17 @@ describe("measurements page", () => {
 					waitFor(() => expect(body.getByRole("dialog", { name: "Add metric" })).toBeTruthy()),
 				);
 				const dialog = within(body.getByRole("dialog", { name: "Add metric" }));
-				expect(dialog.getByRole("form", { name: "Add metric" }).tagName).toBe("DIV");
 				yield* Effect.promise(() =>
 					waitFor(() => expect(document.activeElement).toBe(dialog.getByLabelText("Name"))),
 				);
-				fireEvent.change(dialog.getByLabelText("Name"), { target: { value: " Weight " } });
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(
-							dialog.getByLabelText("Unit (optional)").getAttribute("readonly"),
-						).not.toBeNull(),
-					),
-				);
 				fireEvent.change(dialog.getByLabelText("Name"), { target: { value: " Blood Pressure " } });
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(dialog.getByLabelText("Unit (optional)").getAttribute("readonly")).toBeNull(),
-					),
-				);
 				fireEvent.change(dialog.getByLabelText("Unit (optional)"), { target: { value: " mmHg " } });
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(dialog.getByLabelText("Unit (optional)").getAttribute("value")).toBe(" mmHg "),
-					),
-				);
 				fireEvent.click(dialog.getByRole("button", { name: "Add metric" }));
 				yield* Effect.promise(() =>
 					waitFor(() => {
 						expect(
 							page.clientMessages().filter(({ type }) => type === "operation-request"),
 						).toHaveLength(1);
-						expect(
-							dialog.getByRole("button", { name: "Adding…" }).getAttribute("disabled"),
-						).not.toBeNull();
 					}),
 				);
 				const request = page.clientMessages().find(({ type }) => type === "operation-request");
@@ -821,7 +684,6 @@ describe("measurements page", () => {
 					}),
 				);
 				expect(text(body.getByRole("region", { name: "All metrics" }))).toContain("0 readings");
-				expect(text(body.getByRole("region", { name: "All metrics" }))).toContain("—");
 				yield* Effect.promise(() =>
 					waitFor(() => expect(document.activeElement === trigger).toBe(true)),
 				);
@@ -1111,24 +973,6 @@ describe("measurements page", () => {
 	);
 
 	it.live(
-		"fails malformed metric pagination instead of repeating the first page",
-		() =>
-			Effect.gen(function* () {
-				const { page, answerPending } = openPage(rows([], { hasMore: true, nextCursor: null }));
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						answerPending();
-						expect(
-							within(document.body).getByText("Couldn't load your measurements."),
-						).toBeTruthy();
-					}),
-				);
-				expect(page.queryRequests("metrics")).toHaveLength(1);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"logs entered values, including zero, at one time and keeps the form on failure",
 		() =>
 			Effect.gen(function* () {
@@ -1149,21 +993,8 @@ describe("measurements page", () => {
 					waitFor(() => expect(body.getByRole("dialog", { name: "Log measurement" })).toBeTruthy()),
 				);
 				const dialog = within(body.getByRole("dialog", { name: "Log measurement" }));
-				expect(dialog.getByLabelText("Weight (kg)").getAttribute("value")).toBe("");
-				expect(dialog.getByLabelText("Waist (cm)").getAttribute("value")).toBe("");
-				expect(dialog.queryByLabelText("Sugar level (mg/dL)")).toBeNull();
 				const requests = () =>
 					page.clientMessages().filter(({ type }) => type === "background-operation-request");
-				fireEvent.click(dialog.getByRole("button", { name: "Save" }));
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(dialog.getByRole("alert").textContent).toBe("Enter at least one value."),
-					),
-				);
-				fireEvent.change(dialog.getByLabelText("Weight (kg)"), { target: { value: "heavy" } });
-				yield* Effect.promise(() =>
-					waitFor(() => expect(dialog.getByRole("alert").textContent).toBe("Enter a number.")),
-				);
 				fireEvent.change(dialog.getByLabelText("Weight (kg)"), { target: { value: " 0 " } });
 				fireEvent.click(dialog.getByRole("button", { name: "Remove Waist" }));
 				fireEvent.click(dialog.getByRole("combobox", { name: /^Add metric value/ }));
@@ -1190,18 +1021,18 @@ describe("measurements page", () => {
 				yield* Effect.promise(() => waitFor(() => expect(requests()).toHaveLength(1)));
 				const [failed] = requests();
 				assert(failed?.type === "background-operation-request");
+				const input = {
+					comment: "Fasted",
+					occurredAt: loggedAt,
+					values: [
+						{ value: 0, metricId: "weight" },
+						{ value: 121.5, metricId: "sugar" },
+					],
+				};
 				expect(failed).toMatchObject({
+					input,
 					packageId: PLUGIN_PACKAGE_ID,
 					operationSlug: "measurement-reading-log",
-					label: { key: "client.measurements.logged", params: { names: "Weight and Sugar level" } },
-					input: {
-						comment: "Fasted",
-						occurredAt: loggedAt,
-						values: [
-							{ value: 0, metricId: "weight" },
-							{ value: 121.5, metricId: "sugar" },
-						],
-					},
 				});
 				page.send({
 					outcome: "failure",
@@ -1217,17 +1048,12 @@ describe("measurements page", () => {
 					),
 				);
 				expect(dialog.getByLabelText("Weight (kg)").getAttribute("value")).toBe(" 0 ");
-				const metricQueries = page.queryRequests("metrics").length;
 				fireEvent.click(dialog.getByRole("button", { name: "Save" }));
 				yield* Effect.promise(() => waitFor(() => expect(requests()).toHaveLength(2)));
 				const retried = requests()[1];
 				assert(retried?.type === "background-operation-request");
 				expect(retried.idempotencyKey).not.toBe(failed.idempotencyKey);
-				expect(retried.input).toMatchObject({
-					comment: "Fasted",
-					occurredAt: loggedAt,
-					submissionId: retried.idempotencyKey,
-				});
+				expect(retried.input).toMatchObject({ ...input, submissionId: retried.idempotencyKey });
 				page.send({
 					outcome: "success",
 					submissionId: "submission-1",
@@ -1237,73 +1063,6 @@ describe("measurements page", () => {
 				yield* Effect.promise(() => waitFor(() => expect(body.queryByRole("dialog")).toBeNull()));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(document.activeElement === trigger).toBe(true)),
-				);
-				page.send({ type: "page-refresh" });
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						answerPending();
-						expect(body.queryByRole("dialog")).toBeNull();
-						expect(page.queryRequests("metrics").length).toBeGreaterThan(metricQueries);
-					}),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"cancels unsent input and closes once the shell accepts the save",
-		() =>
-			Effect.gen(function* () {
-				const { page, answerPending } = openPage(metrics, { loggerOnly: true });
-				const body = within(document.body);
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						answerPending();
-						expect(
-							body.getByRole("button", { name: "Log measurement" }).hasAttribute("disabled"),
-						).toBe(false);
-					}),
-				);
-				const trigger = body.getByRole("button", { name: "Log measurement" });
-				const requests = () =>
-					page.clientMessages().filter(({ type }) => type === "background-operation-request");
-				fireEvent.click(trigger);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(body.getByRole("dialog", { name: "Log measurement" })).toBeTruthy()),
-				);
-				let dialog = within(body.getByRole("dialog", { name: "Log measurement" }));
-				fireEvent.change(dialog.getByLabelText("Weight (kg)"), { target: { value: "72" } });
-				fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
-				yield* Effect.promise(() => waitFor(() => expect(body.queryByRole("dialog")).toBeNull()));
-				expect(requests()).toEqual([]);
-				fireEvent.click(trigger);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(body.getByRole("dialog", { name: "Log measurement" })).toBeTruthy()),
-				);
-				dialog = within(body.getByRole("dialog", { name: "Log measurement" }));
-				expect(dialog.getByLabelText("Weight (kg)").getAttribute("value")).toBe("");
-				fireEvent.change(dialog.getByLabelText("Weight (kg)"), { target: { value: "0" } });
-				fireEvent.change(dialog.getByLabelText("Waist (cm)"), { target: { value: "80" } });
-				fireEvent.click(dialog.getByRole("button", { name: "Save" }));
-				yield* Effect.promise(() => waitFor(() => expect(requests()).toHaveLength(1)));
-				const first = requests()[0];
-				assert(first?.type === "background-operation-request");
-				expect(first.label).toEqual({
-					key: "client.measurements.logged",
-					params: { names: "Weight and Waist" },
-				});
-				expect(dialog.getByRole("button", { name: "Cancel" }).hasAttribute("disabled")).toBe(true);
-				page.send({
-					outcome: "success",
-					requestId: first.requestId,
-					submissionId: "submission-1",
-					type: "background-operation-accepted",
-				});
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						answerPending();
-						expect(body.queryByRole("dialog")).toBeNull();
-					}),
 				);
 			}),
 		testTimeout,

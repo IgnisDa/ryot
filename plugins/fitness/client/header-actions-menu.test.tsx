@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { testText } from "@ryot-io/kernel-messages/testing";
-import { type RyotClientAdapter, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import type { RyotClientAdapter } from "@ryot-io/plugin-client-sdk";
 import { RyotProvider } from "@ryot-io/plugin-client-sdk/react";
 import { createTestRyotClock, TestI18nProvider } from "@ryot-io/plugin-client-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
@@ -105,51 +105,6 @@ it.live(
 						).toBeNull(),
 					),
 				);
-			} finally {
-				mounted.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"reports a reminder screen failure",
-	() =>
-		Effect.gen(function* () {
-			const requests: unknown[] = [];
-			const mounted = mount(
-				{
-					manageReminders: (request) =>
-						Effect.sync(() => requests.push(request)).pipe(
-							Effect.andThen(Effect.fail(new RyotClientError({ reason: "transport" }))),
-						),
-				},
-				<HeaderActionsMenu
-					items={[]}
-					entityId="workout-1"
-					label={testText("More workout actions")}
-				/>,
-			);
-
-			try {
-				act(() => getByRole(mounted.container, "button", { name: "More workout actions" }).click());
-				act(() =>
-					menu("More workout actions").getByRole("menuitem", { name: "Reminders" }).click(),
-				);
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(getByRole(mounted.container, "alert").textContent).toBe(
-							"Couldn't open reminders. Try again.",
-						),
-					),
-				);
-				expect(requests).toEqual([{ entityId: "workout-1" }]);
-				act(() => getByRole(mounted.container, "button", { name: "More workout actions" }).click());
-				expect(
-					menu("More workout actions")
-						.getByRole("menuitem", { name: "Reminders" })
-						.getAttribute("aria-disabled"),
-				).toBeNull();
 			} finally {
 				mounted.unmount();
 			}

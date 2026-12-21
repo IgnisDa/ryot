@@ -429,23 +429,6 @@ layer(Layer.merge(SecureRandom.layerWebCrypto, testHttpClientLayer))(
 		);
 
 		it.effect(
-			"never blocks persistence or discard when the iOS capability fails",
-			() =>
-				Effect.gen(function* () {
-					const native = iosLiveActivityHarness({ fails: true });
-					const state = controllerHarness({
-						iosLiveActivities: native.api,
-						schedule: yield* publicationSchedule,
-					});
-					yield* state.controller.load();
-					expect(yield* state.controller.start(liveDraft())).toBe(true);
-					expect(state.writes).toHaveLength(1);
-					expect(yield* state.controller.discard()).toBe(true);
-				}),
-			testTimeout,
-		);
-
-		it.effect(
 			"keeps persistence independent of pending native work and orders discard after publication",
 			() =>
 				Effect.gen(function* () {

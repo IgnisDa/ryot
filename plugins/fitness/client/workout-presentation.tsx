@@ -11,7 +11,7 @@ import { fitnessEntityCardPresentation, fitnessEntityRowPresentation } from "./e
 import { buildWorkoutCards, type WorkoutCard } from "./workouts/model";
 import { WorkoutGridCard, WorkoutListRow } from "./workouts/results";
 
-export const prepareWorkoutPresentations: EntityPresentationPrepare<WorkoutCard> = ({
+const prepareWorkoutPresentations: EntityPresentationPrepare<WorkoutCard> = ({
 	sources,
 	context,
 	references,

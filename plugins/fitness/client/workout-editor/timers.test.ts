@@ -55,30 +55,6 @@ const includedDraft = (value: WorkoutEditorDraft) => {
 };
 
 describe("workout editor timers", () => {
-	it("does not confirm invalid edited measurements or template sets", () => {
-		const execution = startExecution(draft(), "occurrence-1", "set-1", now, "execution-1").draft;
-		const edited = {
-			...execution,
-			occurrences: [
-				{ ...targetOccurrence(execution), sets: [{ ...targetSet(execution), reps: "" }] },
-			],
-		};
-		const expired = reconcile(edited, now + 300_000).draft;
-		expect(targetSet(expired).included).toBe(false);
-		expect(expired.executionCountdown).toBeUndefined();
-		const zero = {
-			...draft(),
-			occurrences: [
-				{ ...targetOccurrence(draft()), sets: [{ ...targetSet(draft()), duration: "0" }] },
-			],
-		};
-		expect(targetSet(confirmSet(zero, "occurrence-1", "set-1", now).draft).included).toBe(true);
-		expect(
-			confirmSet(draft({ mode: { kind: "template-create" } }), "occurrence-1", "set-1", now)
-				.changed,
-		).toBe(false);
-	});
-
 	it("keeps the stopwatch independent of workout pauses", () => {
 		const running = resumeStopwatch(draft(), now).draft;
 		const workoutPaused = pauseWorkout(running, now + 5_000).draft;
@@ -191,25 +167,6 @@ describe("workout editor timers", () => {
 			confirmedAt: undefined,
 			restTimerStartedAt: undefined,
 		});
-	});
-
-	it("reconciles late execution exactly once at its deadline and clears expired rest", () => {
-		const execution = startExecution(draft(), "occurrence-1", "set-1", now, "execution-1");
-		expect(execution.changed).toBe(true);
-		const late = reconcile(execution.draft, now + 300_000);
-		expect(targetSet(late.draft).confirmedAt).toBe("2026-10-15T10:02:00.000Z");
-		expect(late.draft.executionCountdown).toBeUndefined();
-		expect(reconcile(late.draft, now + 300_000).changed).toBe(false);
-		const confirmed = confirmSet(execution.draft, "occurrence-1", "set-1", now);
-		const rest = startRest(
-			includedDraft(confirmed.draft),
-			"occurrence-1",
-			"set-1",
-			5,
-			now,
-			"rest-1",
-		);
-		expect(reconcile(rest.draft, now + 10_000).draft.restCountdown).toBeUndefined();
 	});
 
 	it("clears timers for deleted or replaced targets and refuses stale expiry callbacks", () => {

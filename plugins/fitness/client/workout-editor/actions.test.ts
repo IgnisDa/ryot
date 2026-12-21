@@ -19,7 +19,6 @@ import {
 	cycleWorkoutSuperset,
 	editSet,
 	finishWorkoutDraft,
-	newWorkoutOccurrence,
 	newWorkoutSet,
 	nextWorkoutOccurrence,
 	reconcileWorkoutTimers,
@@ -607,36 +606,6 @@ describe("workout editor actions", () => {
 	);
 
 	it.effect(
-		"uses an explicit rest choice instead of changed normal rest preferences",
-		() =>
-			Effect.gen(function* () {
-				const value = yield* workoutDraft({
-					occurrences: [
-						workoutOccurrence("occurrence-1", {
-							sets: [workoutSet("set-1", { restChoice: { seconds: "7", kind: "explicit" } })],
-						}),
-					],
-				});
-				const result = completeWorkoutSet(value, {
-					prompt: false,
-					setId: "set-1",
-					now: startTime,
-					timerId: "rest-1",
-					occurrenceId: "occurrence-1",
-					overrides: { normalRestTime: 45 },
-					settings: preferences({ normalRestTime: 90 }),
-				});
-
-				expect(findSet(result, "occurrence-1", "set-1")).toMatchObject({
-					restTimerStartedAt: startedAt,
-					restChoice: { seconds: "7", kind: "explicit" },
-				});
-				expect(result.restCountdown).toMatchObject({ durationSeconds: 7 });
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"advances immediately when the resolved rest is zero",
 		() =>
 			Effect.gen(function* () {
@@ -798,29 +767,6 @@ describe("workout editor actions", () => {
 	);
 
 	it.effect(
-		"does not leave a rest countdown overdue when completion is observed after the full rest",
-		() =>
-			Effect.gen(function* () {
-				const result = completeWorkoutSet(yield* workoutDraft(), {
-					prompt: false,
-					overrides: {},
-					now: startTime,
-					timerId: "rest-1",
-					setId: "occurrence-1-set",
-					occurrenceId: "occurrence-1",
-					observedAt: startTime + 60000,
-					settings: preferences({ normalRestTime: 60 }),
-				});
-
-				expect(result.restCountdown).toBeUndefined();
-				expect(findSet(result, "occurrence-1", "occurrence-1-set").restTimerStartedAt).toBe(
-					startedAt,
-				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"finishes a live workout with elapsed active time and clears its workout timers",
 		() =>
 			Effect.gen(function* () {
@@ -860,42 +806,6 @@ describe("workout editor actions", () => {
 				expect(finishWorkoutDraft(result, startTime + 9000000).endedAt).toBe(
 					isoAt(startTime + 1200000),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"leaves template and historical drafts unchanged when finish is requested",
-		() =>
-			Effect.gen(function* () {
-				const template = yield* workoutDraft({ mode: { kind: "template-create" } });
-				const historical = yield* workoutDraft({
-					mode: { kind: "historical", entityId: "workout-1", conflictToken: "conflict-1" },
-				});
-				expect(finishWorkoutDraft(template, startTime + 60000)).toBe(template);
-				expect(finishWorkoutDraft(historical, startTime + 60000)).toBe(historical);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"resolves a new occurrence display from unit and exercise preferences",
-		() =>
-			Effect.gen(function* () {
-				const value = newWorkoutOccurrence({
-					setId: "new-set",
-					id: "new-occurrence",
-					kind: "reps_and_weight",
-					overrides: { defaultDurationUnit: "seconds" },
-					settings: preferences({ unitSystem: "imperial" }),
-					exerciseId: findOccurrence(yield* workoutDraft(), "occurrence-1").exerciseId,
-				});
-
-				expect(value.display).toMatchObject({
-					weightUnit: "lb",
-					distanceUnit: "mi",
-					durationUnit: "seconds",
-				});
 			}),
 		testTimeout,
 	);

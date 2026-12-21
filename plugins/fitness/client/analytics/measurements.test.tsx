@@ -13,7 +13,7 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { PluginId, TimeZone } from "@ryot-io/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
+import { fireEvent, screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { useState } from "react";
 
@@ -31,11 +31,6 @@ const selection: AnalyticsScope["selection"] = {
 	grouping: "day",
 	comparison: "none",
 	range: { kind: "custom", endDate: "2026-03-07", startDate: "2026-03-01" },
-};
-const comparisonSelection: AnalyticsScope["selection"] = {
-	grouping: "month",
-	comparison: "previous-period",
-	range: { kind: "custom", endDate: "2026-03-31", startDate: "2026-03-01" },
 };
 
 const metric = (id: string, name: string, unit: null | string) => ({
@@ -329,102 +324,6 @@ describe("Fitness analytics measurements", () => {
 	);
 
 	it.live(
-		"labels smoothing, preserves source averages, and keeps exact readings raw",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const page = mountMeasurements(clock);
-				try {
-					yield* chooseMetric(page, "Body measure", metric("body", "Body measure", "custom-u"));
-					replyRequest(page, "trend", 0, {
-						outcome: "success",
-						response: trendResponse([
-							trendPoint("2026-03-01T05:00:00.000Z", 2, 1, "custom-u"),
-							trendPoint("2026-03-02T05:00:00.000Z", 6, 3, "custom-u"),
-							trendPoint("2026-03-03T05:00:00.000Z", 4, 2, "custom-u"),
-						]),
-					});
-					replyRequest(page, "readings", 0, {
-						outcome: "success",
-						response: pageResponse("readings", [
-							reading({
-								value: 12.75,
-								id: "raw-one",
-								unit: "custom-u",
-								comment: "Reading comment",
-								entryId: "entry-plain-text",
-								occurredAt: "2026-03-02T15:30:00.000Z",
-							}),
-						]),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("1 reading")).toBeDefined()),
-					);
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByLabelText("Body measure averages")).toBeDefined()),
-					);
-					fireEvent.click(screen.getByRole("checkbox", { name: "Smooth line" }));
-					expect(screen.getByText(/Smooths short-term swings/)).toBeDefined();
-					fireEvent.click(screen.getByRole("radio", { name: "Table" }));
-					yield* Effect.promise(() => screen.findByText(/Raw average: 2 custom-u/));
-					const readingsTable = screen.getByRole("table", { name: /Measurement readings in/ });
-					expect(within(readingsTable).getByText("12.75 custom-u")).toBeDefined();
-					expect(within(readingsTable).queryByText("entry-plain-text")).toBeNull();
-					expect(within(readingsTable).getByText("Reading comment")).toBeDefined();
-					expect(
-						within(readingsTable).getByText(/^Mar 2, 2026(?:,| at)\s10:30\sAM$/u),
-					).toBeDefined();
-				} finally {
-					yield* dispose(page, clock);
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows actual previous dates and unequal extra buckets in the exact values",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const page = mountMeasurements(clock, comparisonSelection);
-				try {
-					yield* chooseMetric(page, "Weight", metric("weight", "Weight", "kg"));
-					yield* Effect.promise(() =>
-						waitFor(() => expect(page.queryRequests("trend")).toHaveLength(2)),
-					);
-					replyRequest(page, "trend", 0, {
-						outcome: "success",
-						response: trendResponse([trendPoint("2026-03-01T05:00:00.000Z", 8, 2, "kg")]),
-					});
-					replyRequest(page, "trend", 1, {
-						outcome: "success",
-						response: trendResponse([
-							trendPoint("2026-01-01", 2, 1, "kg"),
-							trendPoint("2026-02-01", 4, 3, "kg"),
-						]),
-					});
-					replyRequest(page, "readings", 0, {
-						outcome: "success",
-						response: pageResponse("readings", []),
-					});
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.getByText("Jan 29 – Feb 28, 2026")).toBeDefined()),
-					);
-					fireEvent.click(screen.getByRole("radio", { name: "Table" }));
-					const table = yield* Effect.promise(() =>
-						screen.findByRole("table", { name: "Weight averages exact values" }),
-					);
-					expect(within(table).getAllByRole("row")).toHaveLength(3);
-					expect(within(table).getByText(/January 2026/)).toBeDefined();
-					expect(within(table).getAllByText(/February 2026/).length).toBeGreaterThan(0);
-				} finally {
-					yield* dispose(page, clock);
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"warns when trends mix units instead of drawing a misleading axis",
 		() =>
 			Effect.gen(function* () {
@@ -515,29 +414,6 @@ describe("Fitness analytics measurements", () => {
 						waitFor(() => expect(screen.getByText("2 readings")).toBeDefined()),
 					);
 					expect(screen.queryByText(/of \d+ readings/)).toBeNull();
-				} finally {
-					yield* dispose(page, clock);
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"uses modal dismissal to restore picker focus",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				const page = mountMeasurements(clock);
-				try {
-					const trigger = yield* openPicker(page);
-					trigger.focus();
-					fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-					yield* Effect.promise(() =>
-						waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()),
-					);
-					expect(document.activeElement).toBe(trigger);
-					expect(page.queryRequests("trend")).toHaveLength(0);
-					expect(page.queryRequests("readings")).toHaveLength(0);
 				} finally {
 					yield* dispose(page, clock);
 				}

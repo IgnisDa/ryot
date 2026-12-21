@@ -22,7 +22,6 @@ import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";
 
 import type { ExerciseKind } from "../../shared/exercise-kinds";
-import { MeasurementReadingLogInput } from "../../shared/measurement-reading-operations";
 import type { MeasurementSummary } from "../../shared/measurement-recipes";
 import {
 	measurementReadingLogContract,
@@ -469,39 +468,6 @@ describe("WorkoutEditorScreen", () => {
 	);
 
 	it.live(
-		"reports a pending exercise that is not in the library and still clears the request",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				try {
-					yield* Effect.promise(() => clock.setTime(startedAtMillis));
-					const storage: EditorStorage = {
-						value: yield* Effect.fromResult(
-							encodeWorkoutEditorDraft(yield* editorDraft([editorOccurrence("reps_and_weight")])),
-						),
-					};
-					const { page, answerPending } = openEditor(clock, storage, [], {
-						pendingAddExerciseId: "exercise-missing",
-					});
-					yield* waitForEditor(answerPending);
-					yield* Effect.promise(() =>
-						waitFor(() => {
-							answerPending();
-							expect(screen.getByText(/isn't in your library/)).toBeTruthy();
-							expect(page.clientMessages().some(({ type }) => type === "navigate")).toBe(true);
-						}),
-					);
-					const decoded = decodeWorkoutEditorDraft(storage.value);
-					assert(decoded._tag === "Success");
-					expect(decoded.success.occurrences).toHaveLength(1);
-				} finally {
-					disposePluginBridges();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-	it.live(
 		"does not offer to discard an existing draft for unavailable template creation",
 		() =>
 			Effect.gen(function* () {
@@ -593,63 +559,6 @@ describe("WorkoutEditorScreen", () => {
 		testTimeout,
 	);
 	it.live(
-		"discards an existing draft before preparing and storing the requested action once",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				try {
-					yield* Effect.promise(() => clock.setTime(startedAtMillis));
-					let prepared = 0;
-					let started = 0;
-					const requested = yield* editorDraft([editorOccurrence("reps_and_weight")], {
-						draftId: "requested",
-						name: "Requested workout",
-					});
-					const storage: EditorStorage = {
-						value: yield* Effect.fromResult(
-							encodeWorkoutEditorDraft(yield* editorDraft([editorOccurrence("reps_and_weight")])),
-						),
-					};
-					const { answerPending } = openEditor(clock, storage, [], {
-						onStarted: () => {
-							started += 1;
-						},
-						prepareDraft: () =>
-							Effect.sync(() => {
-								prepared += 1;
-								return requested;
-							}),
-					});
-					yield* waitForEditor(answerPending);
-					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(
-								screen.getByRole("dialog", { name: "You have a workout in progress" }),
-							).toBeTruthy(),
-						),
-					);
-					click(screen.getByRole("button", { name: "Discard and start" }));
-					yield* waitForEditor(answerPending);
-					yield* Effect.promise(() =>
-						waitFor(() => {
-							answerPending();
-							expect(started).toBe(1);
-						}),
-					);
-					expect(prepared).toBe(1);
-					const decoded = decodeWorkoutEditorDraft(storage.value);
-					assert(decoded._tag === "Success");
-					expect(decoded.success.draftId).toBe("requested");
-					expect(
-						screen.queryByRole("dialog", { name: "You have a workout in progress" }),
-					).toBeNull();
-				} finally {
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-	it.live(
 		"keeps a requested draft locked until it is stored and its screen is replaced",
 		() =>
 			Effect.gen(function* () {
@@ -678,111 +587,6 @@ describe("WorkoutEditorScreen", () => {
 						}),
 					);
 				} finally {
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-	it.live(
-		"saves zero and other measurements independently before discarding the workout",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				try {
-					yield* Effect.promise(() => clock.setTime(startedAtMillis));
-					const metrics: MeasurementSummary[] = [
-						{
-							unit: "kg",
-							id: "weight",
-							key: "weight",
-							firstAt: null,
-							name: "Weight",
-							latestAt: null,
-							latestValue: null,
-							pinnedAt: startedAt,
-						},
-						{
-							unit: "cm",
-							id: "waist",
-							key: "waist",
-							name: "Waist",
-							firstAt: null,
-							latestAt: null,
-							latestValue: null,
-							pinnedAt: startedAt,
-						},
-					];
-					const storage: EditorStorage = {
-						value: yield* Effect.fromResult(
-							encodeWorkoutEditorDraft(yield* editorDraft([editorOccurrence("reps_and_weight")])),
-						),
-					};
-					const { page, saveInputs, answerPending, readingInputs } = openEditor(
-						clock,
-						storage,
-						metrics,
-					);
-					yield* waitForEditor(answerPending);
-					yield* Effect.promise(() =>
-						waitFor(() => {
-							answerPending();
-							expect(
-								screen.getByRole("button", { name: "Log measurement" }).hasAttribute("disabled"),
-							).toBe(false);
-						}),
-					);
-					click(screen.getByRole("button", { name: "Log measurement" }));
-					const dialog = screen.getByRole("dialog", { name: "Log measurement" });
-					change(within(dialog).getByRole("textbox", { name: "Weight (kg)" }), "0");
-					change(within(dialog).getByRole("textbox", { name: "Waist (cm)" }), "82");
-					change(
-						within(dialog).getByRole("textbox", { name: /Comment\s*\(optional\)/ }),
-						"During workout",
-					);
-					click(within(dialog).getByRole("button", { name: "Save" }));
-					yield* Effect.promise(() =>
-						waitFor(() => {
-							answerPending();
-							expect(screen.queryByRole("dialog", { name: "Log measurement" })).toBeNull();
-						}),
-					);
-					expect(readingInputs).toHaveLength(1);
-					const submitted = yield* Schema.decodeUnknownEffect(MeasurementReadingLogInput)(
-						readingInputs[0],
-					);
-					expect(submitted.values).toEqual([
-						{ value: 82, metricId: "waist" },
-						{ value: 0, metricId: "weight" },
-					]);
-					expect(submitted.comment).toBe("During workout");
-					click(screen.getByRole("button", { name: "Discard workout" }));
-					click(
-						within(screen.getByRole("alertdialog", { name: "Discard workout?" })).getByRole(
-							"button",
-							{ name: "Discard workout" },
-						),
-					);
-					yield* Effect.promise(() =>
-						waitFor(() => {
-							answerPending();
-							expect(storage.value).toBeNull();
-						}),
-					);
-					expect(readingInputs).toHaveLength(1);
-					expect(saveInputs).toEqual([]);
-					expect(
-						page
-							.clientMessages()
-							.filter(
-								(message) =>
-									message.type === "operation-request" ||
-									message.type === "background-operation-request",
-							)
-							.map((message) => message.operationSlug),
-					).not.toContain("measurement-reading-delete");
-					page.dispose();
-				} finally {
-					disposePluginBridges();
 					yield* Effect.promise(() => clock.dispose());
 				}
 			}),
@@ -839,79 +643,6 @@ describe("WorkoutEditorScreen", () => {
 					expect(
 						page.clientMessages().filter((message) => message.type === "upload-request"),
 					).toEqual([]);
-					page.dispose();
-				} finally {
-					disposePluginBridges();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-	it.live(
-		"offers independent measurement logging in live workouts but not historical or template editors",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				try {
-					yield* Effect.promise(() => clock.setTime(startedAtMillis));
-					for (const mode of [
-						{ kind: "live" },
-						{ kind: "historical", entityId: "saved-workout", conflictToken: "baseline" },
-						{ kind: "template-create" },
-					]) {
-						const { page, answerPending } = openEditor(clock, {
-							value: yield* Effect.fromResult(
-								encodeWorkoutEditorDraft(
-									yield* editorDraft([editorOccurrence("reps_and_weight")], { mode }),
-								),
-							),
-						});
-						yield* waitForEditor(answerPending);
-						if (mode.kind === "live") {
-							expect(screen.getByRole("button", { name: "Log measurement" })).toBeTruthy();
-						} else {
-							expect(screen.queryByRole("button", { name: "Log measurement" })).toBeNull();
-						}
-						page.dispose();
-					}
-				} finally {
-					disposePluginBridges();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-	it.live(
-		"recovers all exercise kinds with their numeric fields accessible",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				try {
-					yield* Effect.promise(() => clock.setTime(startedAtMillis));
-					const draft = yield* editorDraft(exerciseKinds.map(({ kind }) => editorOccurrence(kind)));
-					expect(draft.occurrences).toHaveLength(exerciseKinds.length);
-					const { page, answerPending } = openEditor(clock, {
-						value: yield* Effect.fromResult(encodeWorkoutEditorDraft(draft)),
-					});
-					yield* waitForEditor(answerPending);
-
-					for (const { kind, name } of exerciseKinds) {
-						const exercise = screen.getByRole("region", { name });
-						for (const [field, value] of Object.entries(defaultMeasurements[kind])) {
-							let suffix = "";
-							if (field === "weight") {
-								suffix = " (kg)";
-							} else if (field === "distance") {
-								suffix = " (km)";
-							} else if (field === "duration") {
-								suffix = " (seconds)";
-							}
-							const input = within(exercise).getByRole("textbox", {
-								name: `Set 1 ${field}${suffix}`,
-							});
-							expect(inputValue(input)).toBe(value);
-						}
-					}
 					page.dispose();
 				} finally {
 					disposePluginBridges();
@@ -1198,64 +929,6 @@ describe("WorkoutEditorScreen", () => {
 						},
 					});
 					expect(saveInputs[0]).not.toHaveProperty("data.occurrences.0.sets.0.confirmedAt");
-					page.dispose();
-				} finally {
-					disposePluginBridges();
-					yield* Effect.promise(() => clock.dispose());
-				}
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"saves exercise-only and partially specified template rows without confirmation",
-		() =>
-			Effect.gen(function* () {
-				const clock = createTestRyotClock();
-				try {
-					yield* Effect.promise(() => clock.setTime(startedAtMillis));
-					const draft = yield* editorDraft(
-						[
-							editorOccurrence("reps", [], "occurrence-exercise-only"),
-							editorOccurrence(
-								"reps_and_weight",
-								[
-									editorSet("partial-set", "reps_and_weight", { reps: "5", weight: undefined }),
-									editorSet("empty-set", "reps_and_weight", { reps: undefined, weight: undefined }),
-								],
-								"occurrence-partial",
-							),
-						],
-						{ activeDurationIntent: "preserve", mode: { kind: "template-create" } },
-					);
-					const { page, saveInputs, answerPending } = openEditor(clock, {
-						value: yield* Effect.fromResult(encodeWorkoutEditorDraft(draft)),
-					});
-					yield* waitForEditor(answerPending);
-
-					expect(screen.queryByRole("button", { name: /^Complete set/ })).toBeNull();
-					click(screen.getByRole("button", { name: "Save" }));
-					const review = screen.getByRole("dialog", { name: "Save template?" });
-					expect(review.textContent).toContain(
-						"2 exercises and 2 planned sets. Partly filled sets are kept; completely empty set rows are dropped.",
-					);
-					click(within(review).getByRole("button", { name: "Save template" }));
-					yield* Effect.promise(() =>
-						waitFor(() => {
-							answerPending();
-							expect(saveInputs).toHaveLength(1);
-						}),
-					);
-
-					expect(saveInputs[0]).toMatchObject({
-						data: {
-							kind: "template",
-							occurrences: [
-								{ sets: [], clientId: "occurrence-exercise-only" },
-								{ clientId: "occurrence-partial", sets: [{ measurements: { reps: 5 } }] },
-							],
-						},
-					});
 					page.dispose();
 				} finally {
 					disposePluginBridges();

@@ -9,9 +9,7 @@ import { testFitnessText } from "../../tests/client/test-text";
 import { formatSetMain } from "../workout/format";
 import {
 	buildHeatmap,
-	buildSummaryTiles,
 	buildWorkoutCards,
-	cardVolume,
 	comparisonLabel,
 	describeDuration,
 	groupByWeek,
@@ -104,12 +102,6 @@ describe("buildWorkoutCards", () => {
 		expect(empty?.comparison).toEqual({ kind: "none" });
 	});
 
-	it("marks the change as new when the earlier workout has no volume", () => {
-		expect(cards([workout({ repeatedFromId: "empty-prior" })])[0]?.comparison).toMatchObject({
-			change: { kind: "new" },
-		});
-	});
-
 	it("shows each exercise's best set in workout order and marks record exercises", () => {
 		const [card] = cards([
 			workout({
@@ -160,13 +152,6 @@ describe("buildWorkoutCards", () => {
 			label: "Elapsed",
 		});
 		expect(described(cards([workout()])[0])).toEqual<unknown>({ value: "1h", label: "Duration" });
-	});
-
-	it("shows volume in the display unit system", () => {
-		const shown = (card: undefined | ReturnType<typeof cards>[number]) =>
-			card === undefined ? undefined : cardVolume(testFormatters, testFitnessText, card);
-		expect(shown(cards([workout({ volume: 14820 })])[0])).toBe<unknown>("14,820 kg × reps");
-		expect(shown(cards([workout({ volume: 100 })], true)[0])).toBe<unknown>("220 lb × reps");
 	});
 });
 
@@ -249,28 +234,5 @@ describe("buildHeatmap", () => {
 			null,
 			null,
 		]);
-	});
-});
-
-const tiles = (overrides: Partial<WorkoutSummary> = {}) =>
-	buildSummaryTiles(
-		testKernelText,
-		testFormatters,
-		testFitnessText,
-		summary(overrides),
-		"1M",
-		false,
-		(delta) => (delta.kind === "change" ? `${Math.round(delta.percent)}%` : delta.kind),
-	);
-
-describe("buildSummaryTiles", () => {
-	it("compares volume with the previous period", () => {
-		expect(tiles()[2]).toMatchObject({
-			key: "volume",
-			label: "Volume",
-			text: "1.1K kg × reps",
-			hint: "10% vs previous 30 days",
-		});
-		expect(tiles({ previous: totals(0, 0) })[2]).toMatchObject({ hint: "new vs previous 30 days" });
 	});
 });

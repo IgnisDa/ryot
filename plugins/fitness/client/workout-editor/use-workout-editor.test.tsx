@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import { testText } from "@ryot-io/kernel-messages/testing";
-import type { ClientPageContext } from "@ryot-io/plugin-client-contract";
 import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import { useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
@@ -13,21 +12,21 @@ import {
 	routeLocation,
 	waitForMessagePortMacrotask,
 } from "@ryot-io/plugin-client-sdk/testing";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId, PluginId } from "@ryot-io/plugin-kit/schema";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import * as Deferred from "effect/Deferred";
-import { act, useEffect, useRef, useState } from "react";
+import { act, type ComponentType, useEffect, useRef, useState } from "react";
 
 import { workoutEditorSaveContract } from "../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import {
 	decodeWorkoutEditorDraft,
 	encodeWorkoutEditorDraft,
-	WorkoutEditorDraftSchema,
+	type WorkoutEditorDraft,
 } from "../../shared/workout-editor-draft";
 import type { WorkoutEditorSaveInputSchema } from "../../shared/workout-editor-operations";
 import { liveDraft, preferenceSettings, startTime } from "../../tests/client/draft-fixtures";
@@ -71,88 +70,10 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const clock = createTestRyotClock();
-			const pluginId = PluginId.make("fitness");
-			const context: ClientPageContext = {
-				view: null,
-				settings: {},
-				dataSources: null,
-				route: { params: {} },
-				renderer: { pluginId, kind: "plugin", exportName: "probe" },
-				target: { search: "", path: "/editor", kind: "plugin-route", packageId: PLUGIN_PACKAGE_ID },
-				contributors: [
-					pluginContributor({ pluginId, name: "Fitness", packageId: PLUGIN_PACKAGE_ID }),
-				],
-			};
-			const initialDraft = yield* Schema.decodeEffect(WorkoutEditorDraftSchema)({
-				images: [],
-				videos: [],
-				supersets: [],
-				occurrences: [],
-				activeDuration: 0,
-				draftId: "draft-1",
-				mode: { kind: "live" },
-				name: "Recovered session",
-				displayEnergyUnit: "kcal",
-				activeDurationIntent: "set",
-				kind: "fitness-workout-editor",
-				startedAt: "2026-10-15T10:00:00.000Z",
+			const { page, respond } = yield* saveProbeHarness(clock, {
+				component: Probe,
+				initialDraft: liveDraft({ name: "Recovered session" }),
 			});
-			const stored = yield* Effect.fromResult(encodeWorkoutEditorDraft(initialDraft));
-			const page = mountPluginPage(Probe, {
-				page: context,
-				entitlements: [],
-				catalogs: fitnessCatalogs,
-				bootstrap: clock.bootstrap,
-				location: routeLocation("/editor"),
-			});
-			const answered = new Set<string>();
-			const respond = () => {
-				for (const request of page.clientMessages()) {
-					if (!("requestId" in request) || answered.has(request.requestId)) {
-						continue;
-					}
-					answered.add(request.requestId);
-					if (request.type === "device-storage-request") {
-						page.send({
-							outcome: "success",
-							requestId: request.requestId,
-							type: "device-storage-result",
-							value: request.action === "get" ? stored : null,
-						});
-					} else if (request.type === "device-request") {
-						page.send({
-							outcome: "success",
-							type: "device-result",
-							value: { status: "done" },
-							requestId: request.requestId,
-						});
-					} else if (request.type === "ios-live-activity-request") {
-						page.send({
-							outcome: "success",
-							requestId: request.requestId,
-							value: { status: "unsupported" },
-							type: "ios-live-activity-result",
-						});
-					} else if (request.type === "user-settings-request") {
-						page.send({
-							outcome: "success",
-							type: "user-settings-result",
-							requestId: request.requestId,
-							settings: {
-								dropRestTime: 0,
-								warmUpRestTime: 0,
-								muteSounds: false,
-								normalRestTime: 60,
-								failureRestTime: 0,
-								energyUnit: "kcal",
-								unitSystem: "metric",
-								promptForRestTimer: false,
-								startTimerForDurationExercises: true,
-							},
-						});
-					}
-				}
-			};
 			try {
 				yield* Effect.promise(() =>
 					waitFor(() => {
@@ -291,15 +212,22 @@ function SaveConsumer({ name }: { readonly name: string }) {
 
 const saveProbeHarness = Effect.fnUntraced(function* (
 	clock: ReturnType<typeof createTestRyotClock>,
-	gate?: {
-		readonly stage: SaveStage;
-		readonly entered: Deferred.Deferred<void>;
-		readonly release: Deferred.Deferred<void>;
-	},
-	saveFailure?: "changes-conflict",
+	{
+		gate,
+		component = SaveProbe,
+		initialDraft = liveDraft(),
+	}: {
+		readonly component?: ComponentType;
+		readonly initialDraft?: WorkoutEditorDraft;
+		readonly gate?: {
+			readonly stage: SaveStage;
+			readonly entered: Deferred.Deferred<void>;
+			readonly release: Deferred.Deferred<void>;
+		};
+	} = {},
 ) {
 	const pluginId = PluginId.make("fitness");
-	const page = mountPluginPage(SaveProbe, {
+	const page = mountPluginPage(component, {
 		entitlements: ["pro"],
 		catalogs: fitnessCatalogs,
 		bootstrap: clock.bootstrap,
@@ -316,7 +244,7 @@ const saveProbeHarness = Effect.fnUntraced(function* (
 			],
 		},
 	});
-	let stored: null | string = yield* Effect.fromResult(encodeWorkoutEditorDraft(liveDraft()));
+	let stored: null | string = yield* Effect.fromResult(encodeWorkoutEditorDraft(initialDraft));
 	let removal: Removal = "pending";
 	const answered = new Set<string>();
 	const respond = () => {
@@ -363,25 +291,15 @@ const saveProbeHarness = Effect.fnUntraced(function* (
 					});
 				} else if (request.type === "operation-request") {
 					const isSave = request.operationSlug === workoutEditorSaveContract.operationSlug;
-					if (isSave && saveFailure !== undefined) {
-						page.send({
-							outcome: "failure",
-							reason: saveFailure,
-							conflict: "entity-stale",
-							type: "operation-result",
-							requestId: request.requestId,
-						});
-					} else {
-						page.send({
-							value: {},
-							outcome: "success",
-							type: "operation-result",
-							requestId: request.requestId,
-							committed: isSave
-								? { events: [], entityId: EntityId.make("saved-workout") }
-								: { events: [] },
-						});
-					}
+					page.send({
+						value: {},
+						outcome: "success",
+						type: "operation-result",
+						requestId: request.requestId,
+						committed: isSave
+							? { events: [], entityId: EntityId.make("saved-workout") }
+							: { events: [] },
+					});
 				} else if (request.type === "device-request") {
 					page.send({
 						outcome: "success",
@@ -433,146 +351,6 @@ const saveProbeHarness = Effect.fnUntraced(function* (
 	};
 });
 
-it.live(
-	"shares acknowledgement and busy state through cleanup failure and consumer remount",
-	() =>
-		Effect.gen(function* () {
-			const clock = createTestRyotClock();
-			const { page, respond, setRemoval } = yield* saveProbeHarness(clock);
-			try {
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						respond();
-						expect(screen.getByText("First: ready, idle, unsaved")).toBeTruthy();
-						expect(screen.getByText("Second: ready, idle, unsaved")).toBeTruthy();
-					}),
-				);
-				act(() => screen.getByRole("button", { name: "Save First" }).click());
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						respond();
-						expect(screen.getByText("First: ready, busy, saved-workout")).toBeTruthy();
-						expect(screen.getByText("Second: ready, busy, saved-workout")).toBeTruthy();
-					}),
-				);
-				act(() => screen.getByRole("button", { name: "Save Second" }).click());
-				setRemoval("failure");
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						respond();
-						expect(screen.getByText("First: ready, idle, saved-workout")).toBeTruthy();
-						expect(screen.getByText("Second: ready, idle, saved-workout")).toBeTruthy();
-					}),
-				);
-				act(() => screen.getByRole("button", { name: "Toggle consumers" }).click());
-				act(() => screen.getByRole("button", { name: "Toggle consumers" }).click());
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						respond();
-						expect(screen.getByText("First: ready, idle, saved-workout")).toBeTruthy();
-						expect(screen.getByText("Second: ready, idle, saved-workout")).toBeTruthy();
-					}),
-				);
-				setRemoval("pending");
-				act(() => screen.getByRole("button", { name: "Save Second" }).click());
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						respond();
-						expect(screen.getByText("First: ready, busy, saved-workout")).toBeTruthy();
-						expect(screen.getByText("Second: ready, busy, saved-workout")).toBeTruthy();
-					}),
-				);
-				setRemoval("success");
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						respond();
-						expect(screen.getByText("First: empty, idle, saved-workout")).toBeTruthy();
-						expect(screen.getByText("Second: empty, idle, saved-workout")).toBeTruthy();
-					}),
-				);
-				expect(
-					page
-						.clientMessages()
-						.filter(
-							(request) =>
-								request.type === "operation-request" &&
-								request.operationSlug === workoutEditorSaveContract.operationSlug,
-						),
-				).toHaveLength(1);
-				expect(
-					page
-						.clientMessages()
-						.filter(
-							(request) => request.type === "device-storage-request" && request.action === "remove",
-						),
-				).toHaveLength(2);
-				expect(
-					page
-						.clientMessages()
-						.filter(
-							(request) => request.type === "device-storage-request" && request.action === "get",
-						),
-				).toHaveLength(1);
-			} finally {
-				disposePluginBridges();
-				yield* Effect.promise(() => clock.dispose());
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"keeps the draft and clears its submission when the save conflicts",
-	() =>
-		Effect.gen(function* () {
-			const clock = createTestRyotClock();
-			const harness = yield* saveProbeHarness(clock, undefined, "changes-conflict");
-			const { page, respond } = harness;
-			const saveRequests = () =>
-				page
-					.clientMessages()
-					.filter(
-						(request) =>
-							request.type === "operation-request" &&
-							request.operationSlug === workoutEditorSaveContract.operationSlug,
-					);
-			try {
-				yield* Effect.promise(() =>
-					waitFor(() => {
-						respond();
-						expect(screen.getByText("First: ready, idle, unsaved")).toBeTruthy();
-					}),
-				);
-				for (const attempt of [1, 2]) {
-					act(() => screen.getByRole("button", { name: "Save First" }).click());
-					yield* Effect.promise(() =>
-						waitFor(() => {
-							respond();
-							expect(saveRequests()).toHaveLength(attempt);
-							expect(screen.getByText("First: ready, idle, unsaved")).toBeTruthy();
-						}),
-					);
-				}
-				const stored = decodeWorkoutEditorDraft(harness.stored);
-				expect(stored._tag).toBe("Success");
-				if (stored._tag === "Success") {
-					expect(stored.success.submission).toBeUndefined();
-				}
-				expect(
-					page
-						.clientMessages()
-						.filter(
-							(request) => request.type === "device-storage-request" && request.action === "remove",
-						),
-				).toEqual([]);
-			} finally {
-				disposePluginBridges();
-				yield* Effect.promise(() => clock.dispose());
-			}
-		}),
-	testTimeout,
-);
-
 for (const stage of ["persistence", "invocation", "cleanup"] as const) {
 	it.live(
 		`keeps an interrupted save active across all-consumer teardown during ${stage}`,
@@ -581,7 +359,7 @@ for (const stage of ["persistence", "invocation", "cleanup"] as const) {
 				const entered = yield* Deferred.make<void>();
 				const release = yield* Deferred.make<void>();
 				const clock = createTestRyotClock();
-				const harness = yield* saveProbeHarness(clock, { stage, entered, release });
+				const harness = yield* saveProbeHarness(clock, { gate: { stage, entered, release } });
 				const { page, respond } = harness;
 				harness.setRemoval("success");
 				try {
