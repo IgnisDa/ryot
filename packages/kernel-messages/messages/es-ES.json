@@ -440,8 +440,6 @@
 	"client.backups.failure.archive-damaged.label": "Archivo dañado",
 	"client.backups.failure.archive-unsupported.detail": "Ryot no puede abrir este archivo zip. Sube el archivo original tal como lo exportó Ryot.",
 	"client.backups.failure.archive-unsupported.label": "Archivo no compatible",
-	"client.backups.failure.history-changes-pending.detail": "Espera a que terminen de procesarse los cambios recientes en tu historial y vuelve a crear la copia de seguridad. Si la actualización falló, pide ayuda al administrador de tu servidor.",
-	"client.backups.failure.history-changes-pending.label": "Aún se están procesando cambios en el historial",
 	"client.backups.failure.limit-reached.detail": "Esta copia de seguridad es demasiado grande para restaurarla. No se ha cambiado nada en tu cuenta.",
 	"client.backups.failure.limit-reached.label": "Copia de seguridad demasiado grande",
 	"client.backups.failure.plugin-missing.detail": "Esta copia necesita un complemento que no está instalado en este servidor. Instálalo y vuelve a restaurar.",

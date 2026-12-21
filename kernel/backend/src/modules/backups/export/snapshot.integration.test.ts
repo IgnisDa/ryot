@@ -557,7 +557,6 @@ const privateRecordsExportLayer = (unreadable: ReadonlyArray<UnreadablePrivatePl
 						discoverDependencies: () => Effect.void,
 						listFoldValues: () => Effect.succeed([]),
 						discoverSnapshotDependencies: () => Effect.succeed(0),
-						hasUnsettledCalculatedEvents: () => Effect.succeed(false),
 						addDependencyIds: (_runId, ids) => Ref.set(reads.embeddedDependencyIds, ids),
 						listReferencedInstallationIds: () => Effect.succeed(["installation-private"]),
 						listCalendarSourceOverrides: (_userId, page) =>
@@ -971,7 +970,6 @@ const eventPagesExportLayer = withExportReads((reads) =>
 					listCalendarSourceOverrides: () => Effect.succeed([]),
 					discoverSnapshotDependencies: () => Effect.succeed(0),
 					listReferencedInstallationIds: () => Effect.succeed([]),
-					hasUnsettledCalculatedEvents: () => Effect.succeed(false),
 				}),
 				Layer.mock(BackupStaging, { listRecords: () => Effect.succeed([]) }),
 				BunFileSystem.layer,

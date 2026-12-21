@@ -440,8 +440,6 @@
 	"client.backups.failure.archive-damaged.label": "Archiv beschädigt",
 	"client.backups.failure.archive-unsupported.detail": "Ryot kann diese ZIP-Datei nicht öffnen. Lade die Originaldatei genau so hoch, wie Ryot sie exportiert hat.",
 	"client.backups.failure.archive-unsupported.label": "Archiv nicht unterstützt",
-	"client.backups.failure.history-changes-pending.detail": "Warte, bis deine letzten Verlaufsänderungen verarbeitet sind, und erstelle dann eine neue Sicherung. Falls die Aktualisierung fehlgeschlagen ist, bitte deinen Serveradministrator um Hilfe.",
-	"client.backups.failure.history-changes-pending.label": "Verlauf wird noch aktualisiert",
 	"client.backups.failure.limit-reached.detail": "Dieses Backup ist zu groß zum Wiederherstellen. In deinem Konto wurde nichts geändert.",
 	"client.backups.failure.limit-reached.label": "Backup zu groß",
 	"client.backups.failure.plugin-missing.detail": "Diese Sicherung benötigt ein Plugin, das auf diesem Server nicht installiert ist. Installiere es und stelle dann erneut wieder her.",

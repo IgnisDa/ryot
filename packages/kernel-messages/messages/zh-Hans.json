@@ -440,8 +440,6 @@
 	"client.backups.failure.archive-damaged.label": "归档已损坏",
 	"client.backups.failure.archive-unsupported.detail": "Ryot 无法打开此 zip 文件。请上传 Ryot 导出的原始文件。",
 	"client.backups.failure.archive-unsupported.label": "不支持的归档",
-	"client.backups.failure.history-changes-pending.detail": "等待最近的历史记录更改处理完毕，然后重新备份。如果更新失败，请联系服务器管理员。",
-	"client.backups.failure.history-changes-pending.label": "历史记录更改仍在处理",
 	"client.backups.failure.limit-reached.detail": "此备份过大，无法恢复。你的账户未做任何更改。",
 	"client.backups.failure.limit-reached.label": "备份过大",
 	"client.backups.failure.plugin-missing.detail": "此备份需要一个尚未安装在此服务器上的插件。请先安装，再重新恢复。",

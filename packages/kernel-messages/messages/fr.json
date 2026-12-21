@@ -440,8 +440,6 @@
 	"client.backups.failure.archive-damaged.label": "Archive endommagée",
 	"client.backups.failure.archive-unsupported.detail": "Ryot ne peut pas ouvrir ce fichier zip. Téléversez le fichier d'origine tel que Ryot l'a exporté.",
 	"client.backups.failure.archive-unsupported.label": "Archive non prise en charge",
-	"client.backups.failure.history-changes-pending.detail": "Attendez que vos dernières modifications de l’historique soient traitées, puis lancez une nouvelle sauvegarde. Si la mise à jour a échoué, demandez de l’aide à votre administrateur.",
-	"client.backups.failure.history-changes-pending.label": "Modifications de l’historique en cours",
 	"client.backups.failure.limit-reached.detail": "Cette sauvegarde est trop volumineuse pour être restaurée. Rien n'a été modifié dans votre compte.",
 	"client.backups.failure.limit-reached.label": "Sauvegarde trop volumineuse",
 	"client.backups.failure.plugin-missing.detail": "Cette sauvegarde nécessite un plugin absent de ce serveur. Installez-le, puis relancez la restauration.",

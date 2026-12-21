@@ -3,17 +3,7 @@ import type { BackupRunFailure } from "@ryot-io/contract/modules/backups/schemas
 import { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { sql } from "drizzle-orm";
-import {
-	Context,
-	DateTime,
-	Effect,
-	FileSystem,
-	Layer,
-	Result,
-	Schedule,
-	Schema,
-	Stream,
-} from "effect";
+import { Context, DateTime, Effect, FileSystem, Layer, Result, Schema, Stream } from "effect";
 
 import { unexpected } from "#lib/domain/logged-rejection";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
@@ -27,22 +17,12 @@ import { ARCHIVE_LIMITS, createArchiveStream } from "../archive/archive";
 import { archiveFailure, BackupArchiveError } from "../archive/error";
 import { BackupsRepository } from "../runs/repository";
 import { BackupStaging } from "../staging";
-import {
-	BackupExportSnapshot,
-	BackupFoldChangesPending,
-	BackupPluginUnreadable,
-	spooledArchiveSections,
-} from "./snapshot";
+import { BackupExportSnapshot, BackupPluginUnreadable, spooledArchiveSections } from "./snapshot";
 
 const EXPORT_EXPIRY_MILLIS = 24 * 60 * 60 * 1_000;
 const dateFromMillis = (milliseconds: number) => new Date(milliseconds);
 const MAX_ARCHIVE_BYTES = ARCHIVE_LIMITS.maxTotalUncompressedBytes + 64 * 1024 * 1024;
-const ExportBackupError = Schema.Union([
-	InternalError,
-	BackupArchiveError,
-	BackupFoldChangesPending,
-	BackupPluginUnreadable,
-]);
+const ExportBackupError = Schema.Union([InternalError, BackupArchiveError, BackupPluginUnreadable]);
 type ExportBackupError = typeof ExportBackupError.Type;
 
 const ExportBackupPayload = Schema.Struct({ userId: UserId, runId: BackupRunId });
@@ -66,9 +46,7 @@ const asExportError = <A, E, R>(effect: Effect.Effect<A, E, R>, message: string)
 			Effect.logError(`backup export operation failed: ${message}`, error),
 		),
 		Effect.mapError((error) =>
-			error instanceof BackupArchiveError ||
-			error instanceof BackupPluginUnreadable ||
-			error instanceof BackupFoldChangesPending
+			error instanceof BackupArchiveError || error instanceof BackupPluginUnreadable
 				? error
 				: unexpected(),
 		),
@@ -85,9 +63,6 @@ const exportFailure = (error: ExportBackupError): BackupRunFailure => {
 	}
 	if (error instanceof BackupPluginUnreadable) {
 		return { code: "plugin-unreadable", packageId: error.packageId };
-	}
-	if (error instanceof BackupFoldChangesPending) {
-		return { code: "history-changes-pending" };
 	}
 	return { operation: "export", code: "unexpected-failure" };
 };
@@ -170,26 +145,18 @@ export const ExportBackupOperationsLive = Layer.effect(
 						prefix: "ryot-backup-export-",
 					});
 					const eventsPath = `${directory}/events.ndjson`;
-					const snapshot = yield* database
-						.transaction(
-							Effect.gen(function* () {
-								yield* database.run((db) =>
-									db.execute(sql`set transaction isolation level repeatable read`),
-								);
-								return yield* snapshotService.prepareExportSnapshot(
-									payload.userId,
-									eventsPath,
-									payload.runId,
-								);
-							}),
-						)
-						.pipe(
-							Effect.retry({
-								times: 8,
-								schedule: Schedule.spaced("250 millis"),
-								while: (error) => error instanceof BackupFoldChangesPending,
-							}),
-						);
+					const snapshot = yield* database.transaction(
+						Effect.gen(function* () {
+							yield* database.run((db) =>
+								db.execute(sql`set transaction isolation level repeatable read`),
+							);
+							return yield* snapshotService.prepareExportSnapshot(
+								payload.userId,
+								eventsPath,
+								payload.runId,
+							);
+						}),
+					);
 					yield* repository.updateProgress({ ...payload, progress: 45 });
 
 					const assetsBySha = new Map<string, (typeof snapshot.managedAssets)[number]>();

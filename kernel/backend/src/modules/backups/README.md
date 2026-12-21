@@ -153,14 +153,9 @@ restore does not mean completed folds. Unavailable plugins, configuration and ar
 authority or become ready through restore.
 
 `fold-values.ndjson` carries each subject's fold value, which only the plugin can read. Restore stores it
-as an `absorbed` row keyed by the destination subject, with a map of every archived entity and event ID
-it found in the value, alone or as a segment of a colon-separated string. The rebuild hands both to the
-fold, so what the plugin remembers beyond its events survives. A merge keys each absorbed value by its
-source subject.
-
-Export retries briefly before taking the snapshot if a fold still needs to record a calculated event
-correction or to replay a restored value for a plugin that declares calculated events. If processing
-is still pending, the run asks the user to start a new backup after it finishes.
+as an `absorbed` row with a map of every archived entity and event ID it found in the value, alone or
+as a segment of a colon-separated string. The rebuild hands both to the fold, so what the plugin remembers
+beyond its events survives, and a merge moves a value the same way.
 
 After the complete event stream is inserted, restore checks declared event-group consistency with
 set-based SQL. It does not load account history into memory or recapture immutable recorded properties

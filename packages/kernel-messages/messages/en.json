@@ -692,8 +692,6 @@
 	"client.backups.failure.archive-damaged.label": "Archive damaged",
 	"client.backups.failure.archive-unsupported.detail": "Ryot can't open this zip file. Upload the original file exactly as Ryot exported it.",
 	"client.backups.failure.archive-unsupported.label": "Archive unsupported",
-	"client.backups.failure.history-changes-pending.detail": "Wait for your recent history changes to finish, then start a new backup. If the update failed, ask your server administrator for help.",
-	"client.backups.failure.history-changes-pending.label": "History changes still processing",
 	"client.backups.failure.limit-reached.detail": "This backup is too large to restore. Nothing in your account was changed.",
 	"client.backups.failure.limit-reached.label": "Backup too large",
 	"client.backups.failure.plugin-missing.detail": "This backup needs a plugin that isn't installed on this server. Install it, then restore again.",

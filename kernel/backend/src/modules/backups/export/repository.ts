@@ -412,56 +412,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 				);
 			});
 
-			const hasUnsettledCalculatedEvents = Effect.fn(
-				"BackupExportRepository.hasUnsettledCalculatedEvents",
-			)(function* (userId: UserId) {
-				const [result] = yield* session.run((db) =>
-					db.execute<{ unsettled: boolean }>(
-						sql`select exists (
-							select 1
-							from derived_value v
-							join derived_change c on c.user_id = v.user_id and c.plugin_id = v.plugin_id
-								and c.subject_entity_id = v.subject_entity_id
-							join plugin p on p.id = c.plugin_id
-							join definition_entity_schema entity_schema
-								on entity_schema.plugin_revision_id = p.active_revision_id
-							join definition_event_schema event_schema on event_schema.entity_schema_id = entity_schema.id
-							left join event e on e.id = c.event_id and e.user_id = c.user_id
-							left join entity on entity.id = e.entity_id
-							where v.user_id = ${userId} and v.kind = 'subject' and v.status <> 'ready'
-								and event_schema.history->>'calculatedBy' is not null
-								and (
-									(c.before->>'entitySchemaSlug' = entity_schema.slug
-										and c.before->>'eventSchemaSlug' = event_schema.slug
-										and (c.before->'properties') ? (event_schema.history->>'calculatedBy'))
-									or (c.before is null and c.version > 0 and (
-										e.id is null
-										or (entity.entity_schema_slug = entity_schema.slug
-											and e.event_schema_slug = event_schema.slug
-											and e.properties ? (event_schema.history->>'calculatedBy'))
-									))
-								)
-						) or exists (
-							select 1
-							from derived_value v
-							join plugin p on p.id = v.plugin_id
-							join definition_entity_schema entity_schema
-								on entity_schema.plugin_revision_id = p.active_revision_id
-							join definition_event_schema event_schema on event_schema.entity_schema_id = entity_schema.id
-							where v.user_id = ${userId} and v.kind = 'absorbed'
-								and v.target_id = v.subject_entity_id and v.value->'value' <> 'null'::jsonb
-								and event_schema.history->>'calculatedBy' is not null
-								and exists (
-									select 1 from event e where e.user_id = v.user_id
-										and (e.entity_id = v.subject_entity_id or e.session_entity_id = v.subject_entity_id)
-								)
-						) as unsettled`,
-						"objects",
-					),
-				);
-				return result?.unsettled ?? false;
-			});
-
 			const listCalendarSourceOverrides = Effect.fn(
 				"BackupExportRepository.listCalendarSourceOverrides",
 			)(function* (
@@ -561,7 +511,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 				inspectRestoreTarget,
 				discoverDependencies,
 				listCalendarSourceOverrides,
-				hasUnsettledCalculatedEvents,
 				discoverSnapshotDependencies,
 				listReferencedInstallationIds,
 			};

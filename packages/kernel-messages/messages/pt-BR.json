@@ -440,8 +440,6 @@
 	"client.backups.failure.archive-damaged.label": "Arquivo danificado",
 	"client.backups.failure.archive-unsupported.detail": "O Ryot não consegue abrir este arquivo zip. Envie o arquivo original exatamente como o Ryot o exportou.",
 	"client.backups.failure.archive-unsupported.label": "Arquivo não compatível",
-	"client.backups.failure.history-changes-pending.detail": "Aguarde o processamento das alterações recentes no histórico e inicie um novo backup. Se a atualização falhou, peça ajuda ao administrador do servidor.",
-	"client.backups.failure.history-changes-pending.label": "Alterações no histórico em processamento",
 	"client.backups.failure.limit-reached.detail": "Este backup é grande demais para restaurar. Nada na sua conta foi alterado.",
 	"client.backups.failure.limit-reached.label": "Backup grande demais",
 	"client.backups.failure.plugin-missing.detail": "Este backup precisa de um plugin que não está instalado neste servidor. Instale-o e restaure novamente.",
