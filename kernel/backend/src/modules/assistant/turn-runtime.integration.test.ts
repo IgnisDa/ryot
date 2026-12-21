@@ -54,8 +54,8 @@ import {
 	type AssistantModelEvent,
 	type AssistantModelRequest,
 } from "./provider-model";
-import { AssistantProviderRepository } from "./provider-repository";
-import { AssistantRepository } from "./repository";
+import { makeAssistantProviderRepository } from "./provider-repository";
+import { makeAssistantRepository } from "./repository";
 import { makeAssistantService } from "./service";
 import { AssistantTurnRuntime, makeAssistantTurnRuntime } from "./turn-runtime";
 import { assistantCallKey, AssistantTurnWorkflow } from "./workflow";
@@ -116,9 +116,8 @@ const database = Layer.effectDiscard(
 	}),
 ).pipe(Layer.provideMerge(isolatedDatabaseLayer("assistant_loop")));
 const services = Layer.mergeAll(
-	AssistantRepository.layer,
 	IdempotencyKeys.layer,
-	AssistantProviderRepository.layer,
+
 	userLifecycleLayer,
 	entitlementsLayer(["pro"]),
 	kernelMessageRegistryLayer,
@@ -145,7 +144,7 @@ const engineFor = (runtime: AssistantTurnRuntime["Service"]) =>
 const guidance = "## Find and change data\n\nWork from the person's real data.";
 let admissions = 0;
 const admit = Effect.fn(function* () {
-	const repository = yield* AssistantRepository;
+	const repository = yield* makeAssistantRepository;
 	const session = yield* DatabaseSession;
 	const turn = yield* session.transaction(
 		repository.submit(owner, {
@@ -226,7 +225,7 @@ const harness = Effect.fn(function* (
 	let firstCallId: null | string = null;
 	let overflowed = false;
 	const requests: AssistantModelRequest[] = [];
-	const repository = yield* AssistantRepository;
+	const repository = yield* makeAssistantRepository;
 	let steer: null | { readonly text: string; readonly conversationId: string } = null;
 	let changed = false;
 	let interrupted = false;
@@ -449,7 +448,7 @@ layer(services, { excludeTestServices: true })((test) => {
 		"restarts awaiting approval, refuses stale/competing decisions, and dispatches once",
 		() =>
 			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
+				const repository = yield* makeAssistantRepository;
 				const setup = yield* harness();
 				const payload = yield* admit();
 				const engine = engineFor(setup.runtime);
@@ -511,7 +510,7 @@ layer(services, { excludeTestServices: true })((test) => {
 		"records the review an activation needs approved and passes the approved review to its call",
 		() =>
 			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
+				const repository = yield* makeAssistantRepository;
 				const setup = yield* harness({ activation: true });
 				const payload = yield* admit();
 				yield* Effect.gen(function* () {
@@ -554,7 +553,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("stop wakes a turn awaiting approval and settles it without dispatching", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const setup = yield* harness();
 			const payload = yield* admit();
 			const executionId = yield* AssistantTurnWorkflow.executionId(payload);
@@ -595,7 +594,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("waits for answers to a question, keeps the plan and stops while waiting", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const localCalls = [
 				{
 					name: "todo",
@@ -669,7 +668,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("fails the turn when its workflow crashes", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const setup = yield* harness({ callRounds: 0, readOnly: true });
 			const payload = yield* admit();
 			yield* AssistantTurnWorkflow.execute(payload).pipe(
@@ -685,7 +684,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("delivers a message sent mid-turn at the next step before completing", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const setup = yield* harness({ callRounds: 0, readOnly: true });
 			const payload = yield* admit();
 			const conversationId = (yield* repository.loadTurn(owner, payload.turnId))?.turn
@@ -716,7 +715,7 @@ layer(services, { excludeTestServices: true })((test) => {
 		"replays a queued message and turns undelivered ones into the next turn on stop",
 		() =>
 			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
+				const repository = yield* makeAssistantRepository;
 				const setup = yield* harness({ callRounds: 1 });
 				const payload = yield* admit();
 				const executionId = yield* AssistantTurnWorkflow.executionId(payload);
@@ -771,7 +770,7 @@ layer(services, { excludeTestServices: true })((test) => {
 		"records an execute write for approval, answers with the decision and stores its outcome",
 		() =>
 			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
+				const repository = yield* makeAssistantRepository;
 				const session = yield* DatabaseSession;
 				for (const decision of ["approve", "decline"] as const) {
 					const setup = yield* harness({ gatedWrite: true });
@@ -811,7 +810,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("declines an expired write for its user and keeps a decision the user made", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const session = yield* DatabaseSession;
 			const setup = yield* harness({ gatedWrite: true });
 			const payload = yield* admit();
@@ -853,7 +852,7 @@ layer(services, { excludeTestServices: true })((test) => {
 		"decline never dispatches and a changed approval requirement cannot use a prior approval",
 		() =>
 			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
+				const repository = yield* makeAssistantRepository;
 				const session = yield* DatabaseSession;
 				for (const decision of ["decline", "approve"] as const) {
 					const setup = yield* harness();
@@ -897,7 +896,7 @@ layer(services, { excludeTestServices: true })((test) => {
 		"dispatches a call that now needs an approval it wasn't asked for without approving it",
 		() =>
 			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
+				const repository = yield* makeAssistantRepository;
 				const setup = yield* harness({ readOnly: true });
 				const payload = yield* admit();
 				const round = yield* setup.runtime.generate(payload, 1);
@@ -915,7 +914,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("replays after an owner write commits without duplicating writes or text", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const setup = yield* harness({ readOnly: true, interruptAfterWrite: true });
 			const payload = yield* admit();
 			const result = yield* setup.runtime.generate(payload, 1);
@@ -941,7 +940,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("runs until the model stops calling tools and records failures without prose", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const cases: readonly (readonly [
 				NonNullable<Parameters<typeof harness>[0]>,
 				"completed" | AssistantTurnFailure["code"],
@@ -970,7 +969,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("continues a reply that reached the output limit", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const setup = yield* harness({ callRounds: 0, readOnly: true, cutFirstReply: true });
 			const payload = yield* admit();
 			yield* AssistantTurnWorkflow.execute(payload).pipe(withEngine(engineFor(setup.runtime)));
@@ -989,7 +988,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("stores oversized tool output, previews it and reads it back", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const setup = yield* harness({
 				readOnly: true,
 				resultBytes: 120_000,
@@ -1024,7 +1023,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("compacts older history and resumes the turn after provider overflow", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const session = yield* DatabaseSession;
 			const setup = yield* harness({ callRounds: 3, readOnly: true, overflowRound: 3 });
 			const payload = yield* admit();
@@ -1060,7 +1059,7 @@ layer(services, { excludeTestServices: true })((test) => {
 		"compacts through the Anthropic Messages API in the round's own request, with its tools and thinking",
 		() =>
 			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
+				const repository = yield* makeAssistantRepository;
 				const bodies: Readonly<Record<string, unknown>>[] = [];
 				const client = HttpClient.make((incoming) =>
 					Effect.gen(function* () {
@@ -1162,7 +1161,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("stores and replays a round's thinking, text and tool calls in stream order", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const requests: AssistantModelRequest[] = [];
 			const setup = yield* harness({
 				readOnly: true,
@@ -1222,7 +1221,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("streams a round's reasoning, with its replay data, before the round's text", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const setup = yield* harness({ readOnly: true, reasoning: true });
 			const payload = yield* admit();
 			const round = yield* setup.runtime.generate(payload, 1);
@@ -1241,7 +1240,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("returns invalid tool arguments to the model instead of failing the turn", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const setup = yield* harness({ invalidArguments: true });
 			const payload = yield* admit();
 			yield* AssistantTurnWorkflow.execute(payload).pipe(withEngine(engineFor(setup.runtime)));
@@ -1264,7 +1263,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("answers a call to an unknown tool with an error the model can correct", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const setup = yield* harness({
 				localCalls: [{ arguments: { page: 1 }, name: "kernel_dummy_placeholder" }],
 			});
@@ -1300,7 +1299,7 @@ layer(services, { excludeTestServices: true })((test) => {
 		"retains bounded compiler diagnostics for repair and rechecks lifecycle before dispatch",
 		() =>
 			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
+				const repository = yield* makeAssistantRepository;
 				const setup = yield* harness({ readOnly: true, failBuild: true });
 				const payload = yield* admit();
 				const result = yield* setup.runtime.generate(payload, 1);
@@ -1321,7 +1320,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("demo approval is refused before a decision is persisted", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const setup = yield* harness();
 			const payload = yield* admit();
 			const result = yield* setup.runtime.generate(payload, 1);
@@ -1355,7 +1354,7 @@ layer(services, { excludeTestServices: true })((test) => {
 
 	test.effect("recovers a committed approval without its wake", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const session = yield* DatabaseSession;
 			const setup = yield* harness();
 			const payload = yield* admit();
@@ -1394,7 +1393,7 @@ layer(services, { excludeTestServices: true })((test) => {
 		"shows the capture plugin_capture returns through the newest capture, offering the tool only to models that take images",
 		() =>
 			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
+				const repository = yield* makeAssistantRepository;
 				const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
 				const complete = (setup: Effect.Success<ReturnType<typeof harness>>) =>
 					Effect.gen(function* () {
@@ -1432,7 +1431,7 @@ layer(services, { excludeTestServices: true })((test) => {
 		"sends the newest capture as an image to a model that takes images, keeping it out of the measurement",
 		() =>
 			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
+				const repository = yield* makeAssistantRepository;
 				const session = yield* DatabaseSession;
 				const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
 				const setup = yield* harness({
@@ -1503,7 +1502,7 @@ layer(services, { excludeTestServices: true })((test) => {
 	);
 	test.effect("replays a retried capture send after a newer capture replaced its capture", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const setup = yield* harness({ callRounds: 0, readOnly: true });
 			const stored = new Set(["first"]);
 			const sent = {
@@ -1541,7 +1540,7 @@ layer(services, { excludeTestServices: true })((test) => {
 	);
 	test.effect("refuses new turns without Pro and persists nothing", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const setup = yield* harness();
 			const before = yield* repository.recoverableTurns;
 			yield* Effect.gen(function* () {
@@ -1555,8 +1554,8 @@ layer(services, { excludeTestServices: true })((test) => {
 	);
 	test.effect("account reset removes conversations, active histories and provider overrides", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
-			const providers = yield* AssistantProviderRepository;
+			const repository = yield* makeAssistantRepository;
+			const providers = yield* makeAssistantProviderRepository;
 			const session = yield* DatabaseSession;
 			const victim = UserId.make("assistant-reset-owner");
 			yield* session.run((db) =>

@@ -22,7 +22,7 @@ import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { unavailableComputedQueriesLayer } from "../ryotql/computed.test-support";
 import { RyotQLService } from "../ryotql/service";
-import { AssistantRepository } from "./repository";
+import { makeAssistantRepository } from "./repository";
 
 const owner = UserId.make("transcript-owner");
 const rounds = 30;
@@ -36,16 +36,16 @@ const database = Layer.effectDiscard(
 ).pipe(Layer.provideMerge(isolatedDatabaseLayer("assistant_transcript")));
 
 layer(
-	Layer.mergeAll(
-		AssistantRepository.layer,
-		RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
-	).pipe(Layer.provideMerge(database), Layer.provide(makeAppConfigLayer())),
+	Layer.mergeAll(RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer))).pipe(
+		Layer.provideMerge(database),
+		Layer.provide(makeAppConfigLayer()),
+	),
 )((test) => {
 	test.effect(
 		"pages a conversation whose tool results exceed the screen budget by message",
 		() =>
 			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
+				const repository = yield* makeAssistantRepository;
 				const service = yield* RyotQLService;
 				const session = yield* DatabaseSession;
 				const queued = yield* session.transaction(

@@ -62,7 +62,7 @@ import {
 	promptBinding,
 	promptSize,
 } from "./provider-model";
-import { AssistantRepository, roundMessageId } from "./repository";
+import { makeAssistantRepository, roundMessageId } from "./repository";
 import { assistantCallKey } from "./workflow";
 
 export const AssistantRound = Schema.Struct({
@@ -153,7 +153,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 	>;
 }) {
 	const systemPrompt = assistantSystemPrompt(guidance);
-	const repository = yield* AssistantRepository;
+	const repository = yield* makeAssistantRepository;
 	const session = yield* DatabaseSession;
 	const messageRegistry = yield* MessageRegistry;
 	const admission = yield* AccountAdmission.make;

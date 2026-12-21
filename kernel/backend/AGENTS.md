@@ -1,7 +1,7 @@
 # Kernel Backend
 
 - Read `README.md` for persistence, workflow, and test infrastructure conventions; feature READMEs own their protocols.
-- Routes validate and call one service handler. Services own access control and business rules. Repositories own persistence and normalization. Use Effect service classes for these owners and functions for subordinate operations that share their dependencies and lifetime.
+- Routes validate and call one service handler. Services own access control and business rules. Repositories own persistence and normalization. Use Effect service classes for runtime boundaries. Construct private repositories and transaction-aware helpers in their owners. Internal jobs can call Effect operations directly.
 - Each table has one writing repository. All entrypoints use its owning service; shared transactions and backup restore are the only cross-module persistence exceptions, and restore writes only through repository methods. Batch inserts use the repository's `insertMany` over `insertRows`.
 - Depend only on more generic modules. Invert upward effects through generic ports and durable workers, never reverse imports.
 - Reach another module only through its surface (see `README.md` Module Surfaces).

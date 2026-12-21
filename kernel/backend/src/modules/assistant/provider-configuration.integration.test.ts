@@ -22,8 +22,8 @@ import { makeAppConfigLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { AssistantProviderConfiguration } from "./provider-configuration";
-import { AssistantProviderRepository } from "./provider-repository";
-import { AssistantRepository } from "./repository";
+import { makeAssistantProviderRepository } from "./provider-repository";
+import { makeAssistantRepository } from "./repository";
 
 const owner = UserId.make("provider-owner");
 const other = UserId.make("provider-other");
@@ -64,8 +64,7 @@ const config = makeAppConfigLayer({
 const dependencies = Layer.mergeAll(database, config);
 const services = Layer.mergeAll(
 	AssistantProviderConfiguration.layer,
-	AssistantRepository.layer,
-	AssistantProviderRepository.layer,
+
 	PluginConfigEncryptionKey.layer,
 ).pipe(Layer.provideMerge(dependencies));
 
@@ -75,7 +74,7 @@ layer(services)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const providers = yield* AssistantProviderConfiguration;
-				const repository = yield* AssistantProviderRepository;
+				const repository = yield* makeAssistantProviderRepository;
 				expect(yield* providers.metadata(owner)).toMatchObject(instance);
 				yield* providers.configure(owner, "standard", {
 					baseUrl,
@@ -138,7 +137,7 @@ layer(services)((test) => {
 			Effect.gen(function* () {
 				const providers = yield* AssistantProviderConfiguration;
 				const session = yield* DatabaseSession;
-				const turns = yield* AssistantRepository;
+				const turns = yield* makeAssistantRepository;
 				const initial = yield* providers.metadata(owner);
 				assert(initial);
 				const request = { text: "private", requestId: "before-change" };
@@ -206,8 +205,8 @@ layer(services)((test) => {
 		Effect.gen(function* () {
 			const providers = yield* AssistantProviderConfiguration;
 			const session = yield* DatabaseSession;
-			const repo = yield* AssistantProviderRepository;
-			const turns = yield* AssistantRepository;
+			const repo = yield* makeAssistantProviderRepository;
+			const turns = yield* makeAssistantRepository;
 			const id = yield* session.transaction(repo.grant(owner, "old-service"));
 			const turn = yield* session.transaction(
 				turns.submit(owner, { consentId: id, text: "pending", requestId: "before-restart" }),
@@ -220,7 +219,7 @@ layer(services)((test) => {
 	test.effect("allows a keyless local override and refuses demo changes", () =>
 		Effect.gen(function* () {
 			const providers = yield* AssistantProviderConfiguration;
-			const repository = yield* AssistantProviderRepository;
+			const repository = yield* makeAssistantProviderRepository;
 			yield* providers.configure(owner, "standard", {
 				baseUrl,
 				model: "local",
@@ -260,7 +259,7 @@ layer(services)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const providers = yield* AssistantProviderConfiguration;
-				const repository = yield* AssistantProviderRepository;
+				const repository = yield* makeAssistantProviderRepository;
 				const session = yield* DatabaseSession;
 				const keys = yield* PluginConfigEncryptionKey;
 				yield* providers.configure(owner, "standard", {
@@ -295,7 +294,7 @@ layer(services)((test) => {
 	test.effect("refuses provider writes after lifecycle retirement starts", () =>
 		Effect.gen(function* () {
 			const providers = yield* AssistantProviderConfiguration;
-			const repository = yield* AssistantProviderRepository;
+			const repository = yield* makeAssistantProviderRepository;
 			const session = yield* DatabaseSession;
 			yield* session.run((db) =>
 				db

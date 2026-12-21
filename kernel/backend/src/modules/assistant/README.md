@@ -2,7 +2,7 @@
 
 ## Conversation persistence
 
-`AssistantRepository.layer` requires `DatabaseSession`. Services own transactions: every mutation
+`makeAssistantRepository` requires `DatabaseSession`. Services own transactions: every mutation
 requires an active transaction, acquires the conversation row lock first, and never holds a lock
 across model or tool execution. Account deletion cascades through conversations, turns, messages,
 calls and the provider override. Account reset assembly must delete conversations and provider

@@ -19,7 +19,7 @@ import { FoldMarks } from "#modules/derived-values/marks";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 
-import { InstanceAdminRepository } from "./repository";
+import { makeInstanceAdminRepository } from "./repository";
 
 const checkResetEligibility = (authState: ReturnType<typeof classifyAuthState>) => {
 	if (authState !== "credential" && authState !== "none") {
@@ -38,7 +38,7 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 			const folds = yield* FoldMarks;
 			const random = yield* SecureRandom.SecureRandom;
 			const config = yield* AppConfig;
-			const repository = yield* InstanceAdminRepository;
+			const repository = yield* makeInstanceAdminRepository;
 			const lifecycle = yield* UserLifecycleService;
 			const {
 				deleteUserSessions,

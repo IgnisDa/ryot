@@ -23,7 +23,6 @@ import { job } from "#schema/tables/jobs";
 import { makeAppConfigLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { InstanceAdminRepository } from "./repository";
 import { InstanceAdminService } from "./service";
 
 const catalog = Layer.succeed(
@@ -48,7 +47,6 @@ const catalog = Layer.succeed(
 const testLayer = InstanceAdminService.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
-			InstanceAdminRepository.layer,
 			Layer.effect(FoldMarks, FoldMarks.make).pipe(Layer.provide(catalog)),
 			Layer.effect(
 				AuthService,

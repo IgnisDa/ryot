@@ -9,16 +9,11 @@ import { PluginDraftServiceLive } from "#modules/plugins/layer";
 
 import { AssistantProviderConfiguration } from "./provider-configuration";
 import { AssistantModel } from "./provider-model";
-import { AssistantRepository } from "./repository";
 import { AssistantService } from "./service";
 import { AssistantTurnRuntime } from "./turn-runtime";
 import { AssistantWorkflowLive } from "./workflow-live";
 
-const AssistantPersistenceLive = Layer.mergeAll(
-	AssistantRepository.layer,
-	PluginDraftServiceLive,
-	AuthServiceLive,
-);
+const AssistantPersistenceLive = Layer.mergeAll(PluginDraftServiceLive, AuthServiceLive);
 export const AssistantServiceLive = AssistantService.layer.pipe(
 	Layer.provide(AssistantProviderConfiguration.layer),
 	Layer.provide(AssistantPersistenceLive),

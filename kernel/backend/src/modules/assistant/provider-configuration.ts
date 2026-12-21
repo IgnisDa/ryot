@@ -19,8 +19,8 @@ import { parseHttpBaseUrl } from "#platform/config/http-base-url";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 
-import { AssistantProviderRepository } from "./provider-repository";
-import { AssistantRepository } from "./repository";
+import { makeAssistantProviderRepository } from "./provider-repository";
+import { makeAssistantRepository } from "./repository";
 
 export type AssistantProvider = { readonly apiKey: undefined | Redacted.Redacted } & Omit<
 	AssistantProviderMetadata,
@@ -47,8 +47,8 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 	"@ryot-io/kernel-backend/modules/assistant/provider-configuration/AssistantProviderConfiguration",
 	{
 		make: Effect.gen(function* () {
-			const turns = yield* AssistantRepository;
-			const repository = yield* AssistantProviderRepository;
+			const turns = yield* makeAssistantRepository;
+			const repository = yield* makeAssistantProviderRepository;
 			const session = yield* DatabaseSession;
 			const admission = yield* AccountAdmission.make;
 			const keys = yield* PluginConfigEncryptionKey;
@@ -288,8 +288,6 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 	},
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(AssistantRepository.layer),
-		Layer.provide(AssistantProviderRepository.layer),
 		Layer.provide(PluginConfigEncryptionKey.layer),
 	);
 }

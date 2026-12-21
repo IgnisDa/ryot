@@ -16,7 +16,7 @@ import { assistantConversation } from "#schema/tables/assistant";
 import { user } from "#schema/tables/auth";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { AssistantRepository } from "./repository";
+import { makeAssistantRepository } from "./repository";
 
 const owner = UserId.make("assistant-owner");
 const other = UserId.make("assistant-other");
@@ -40,12 +40,12 @@ const titles = Effect.fn(function* (conversationId: string) {
 			.where(eq(assistantConversation.id, conversationId)),
 	);
 });
-layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
+layer(database)((test) => {
 	test.effect(
 		"isolates conversation owners, rejects conflicting submissions and active deletion, and queues messages",
 		() =>
 			Effect.gen(function* () {
-				const repository = yield* AssistantRepository;
+				const repository = yield* makeAssistantRepository;
 				const session = yield* DatabaseSession;
 				const first = { requestId: "first", text: "Read   my\nrecords" };
 				const turn = yield* session.transaction(repository.submit(owner, first));
@@ -97,7 +97,7 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 	);
 	test.effect("persists immutable tool pins, fences decisions and preserves ordered results", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const session = yield* DatabaseSession;
 			const queued = yield* session.transaction(
 				repository.submit(owner, { text: "Run a script", requestId: "approval" }),
@@ -173,7 +173,7 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 	);
 	test.effect("persists a tool result for a call interrupted before approval", () =>
 		Effect.gen(function* () {
-			const repository = yield* AssistantRepository;
+			const repository = yield* makeAssistantRepository;
 			const session = yield* DatabaseSession;
 			const queued = yield* session.transaction(
 				repository.submit(owner, { text: "Delete my page", requestId: "interrupt" }),

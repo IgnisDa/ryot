@@ -17,7 +17,8 @@ belong to no zone.
 
 Routes decode requests and call services. Services own access control, business rules, and transaction
 boundaries; repositories own row normalization and persistence through their captured
-`DatabaseSession`. Its `session.run` selects the active executor and maps native database failures.
+`DatabaseSession`. Owners acquire private repositories and transaction-aware helpers through factories.
+Their `session.run` selects the active executor and maps native database failures.
 Shared writes join the caller's transaction without passing raw executors between services. Owners
 that require a top-level transaction reject an already active one. State a feature keeps for one
 transaction, such as the locks it holds or a catalog reading, is keyed on the transaction's
@@ -69,7 +70,8 @@ before-stage policies before committing pinned after hooks.
 
 The [job queue](src/platform/jobs/README.md) is the only dispatcher: it claims, retries, delays and
 recovers all background work. Work that needs no replay is a job queued in the transaction that causes
-it. The frequent cron is one such job and queues its own next occurrence.
+it. The frequent cron is one such job and queues its own next occurrence. Internal jobs can call Effect
+operations directly using dependencies provided by feature or boot layers.
 
 Activities and workflows use `makeActivity` and `implementWorkflow` from
 `src/platform/workflow/scope.ts` and run on the kernel's

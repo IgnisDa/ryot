@@ -26,7 +26,7 @@ import { EntitlementService } from "#platform/entitlements";
 import { DeferredCompletions } from "#platform/jobs/completion";
 
 import { AssistantProviderConfiguration } from "./provider-configuration";
-import { AssistantRepository } from "./repository";
+import { makeAssistantRepository } from "./repository";
 import { assistantApproval, assistantCallKey, AssistantTurnWorkflow } from "./workflow";
 
 export const makeAssistantService = Effect.fn(function* (
@@ -42,7 +42,7 @@ export const makeAssistantService = Effect.fn(function* (
 	>,
 	captures: Pick<PluginDraftService["Service"], "ownedCapture">,
 ) {
-	const repository = yield* AssistantRepository;
+	const repository = yield* makeAssistantRepository;
 	const session = yield* DatabaseSession;
 	const admission = yield* AccountAdmission.make;
 	const engine = yield* WorkflowEngine;
@@ -256,7 +256,9 @@ export const makeAssistantService = Effect.fn(function* (
 				repository.renameConversation(userId, input.conversationId, input.title),
 			).pipe(Effect.as({ conversationId: input.conversationId })),
 		settleInterrupted: Effect.fn(function* (
-			waiting: Effect.Success<ReturnType<AssistantRepository["Service"]["stopSharing"]>>,
+			waiting: Effect.Success<
+				ReturnType<Effect.Success<typeof makeAssistantRepository>["stopSharing"]>
+			>,
 		) {
 			for (const item of waiting) {
 				yield* wake(item.userId, item.turnId, item.toolCallId, "decline");

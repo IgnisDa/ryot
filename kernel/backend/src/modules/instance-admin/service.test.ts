@@ -18,7 +18,6 @@ import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { fakeDatabaseSession, makeAppConfigLayer } from "#testing/effect";
 
-import { InstanceAdminRepository } from "./repository";
 import { InstanceAdminService } from "./service";
 
 type DisabledUpdate = { updatedAt: Date; disabledAt: Date | null };
@@ -124,7 +123,6 @@ const instanceAdminLayer = (options: {
 		InstanceAdminService.layer.pipe(
 			Layer.provideMerge(
 				Layer.mergeAll(
-					InstanceAdminRepository.layer,
 					makeAppConfigLayer({ users: { disableLocalAuth: options.disableLocalAuth ?? false } }),
 					fakeAuthLayer(options.errors ?? {}, options.emailExists ?? false),
 					Layer.mock(DefinitionRepository)({}),

@@ -15,7 +15,7 @@ import {
 	type usageCatalog,
 	type UsageCommand,
 } from "./metrics";
-import { UsageRepository } from "./repository";
+import { makeUsageRepository } from "./repository";
 
 const decodeReceipt = HttpClientResponse.schemaBodyJson(
 	Schema.Struct({ sessionId: Schema.String }),
@@ -31,7 +31,7 @@ export class UsageService extends Context.Service<UsageService>()(
 			const config = yield* AppConfig;
 			const version = yield* ServerRelease;
 			const catalog = yield* UsageCatalog;
-			const repository = yield* UsageRepository;
+			const repository = yield* makeUsageRepository;
 			const session = yield* DatabaseSession;
 			const http = yield* HttpClient.HttpClient;
 			const recipient = Option.getOrElse(config.umami.hostUrl, () => "")
@@ -161,5 +161,5 @@ export class UsageService extends Context.Service<UsageService>()(
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(UsageRepository.layer));
+	static readonly layer = Layer.effect(this, this.make);
 }
