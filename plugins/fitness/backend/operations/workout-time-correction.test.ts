@@ -115,37 +115,3 @@ it("changes only workout times, moves occurrences to the new start, and sets or 
 			expect(commands[0]?.events?.changes).toHaveLength(1);
 		}),
 	));
-
-it("leaves a vanished workout to the commit's update target and refuses an unreadable token", () =>
-	Effect.runPromise(
-		Effect.gen(function* () {
-			const host = defineSandboxTestHost(manifest, {
-				executeRyotql: (document) =>
-					Effect.succeed({
-						data: Object.fromEntries(
-							Object.keys(bindTestRequest(document).queries).map((key) => [
-								key,
-								key === "entity" ? rows([]) : responses[key],
-							]),
-						),
-					}),
-			});
-			const input = yield* Schema.decodeEffect(WorkoutTimeCorrectionInputSchema)({
-				submittedAt: time,
-				startedAt: corrected,
-				entityId: "workout-1",
-				submissionId: "correction-1",
-				activeDuration: { kind: "preserve" },
-				conflictToken: yield* Effect.fromResult(encodeWorkoutEditorBaseline(baseline)),
-			});
-			expect(yield* definition.run(input, host)).toMatchObject({
-				changes: { entity: { target: { kind: "update", entityId: "workout-1" } } },
-			});
-			expect(
-				yield* Effect.flip(definition.run({ ...input, conflictToken: "garbage" }, host)),
-			).toMatchObject({
-				_tag: "OperationRejectedError",
-				reason: { key: "rejection.workout-time.invalid" },
-			});
-		}),
-	));

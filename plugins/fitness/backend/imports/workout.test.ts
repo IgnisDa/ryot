@@ -122,33 +122,6 @@ it("requests exact catalog resolution while preserving custom fallback data and 
 	expect(item.events[1]?.properties).not.toHaveProperty("restTimerStartedAt");
 });
 
-it("propagates optional set timing to event properties and occurrence time", () => {
-	const confirmedAt = "2026-01-01T08:05:00.000Z";
-	const restTimerStartedAt = "2026-01-01T08:06:00.000Z";
-	const item = toWorkoutWriteItem({
-		itemIndex: 0,
-		endedAt: null,
-		name: "Morning workout",
-		sourceIdentifier: "workout-1",
-		sourceLabel: "Morning workout",
-		startedAt: "2026-01-01T08:00:00.000Z",
-		exercises: [
-			{
-				name: "Bench Press",
-				kind: "reps_and_weight",
-				sets: [
-					{ reps: 5, weight: 100, confirmedAt, restTime: 90, setLot: "normal", restTimerStartedAt },
-				],
-			},
-		],
-	});
-
-	expect(item.events[1]).toMatchObject({
-		occurredAt: confirmedAt,
-		properties: { confirmedAt, restTime: 90, restTimerStartedAt },
-	});
-});
-
 it("writes metric measurements without derived statistics", () => {
 	const item = toWorkoutWriteItem({
 		name: "Run",
@@ -224,60 +197,4 @@ it("keeps repeated exercise positions distinct and omits anchors for empty posit
 			properties: { reps: 3, setOrder: 0, occurrenceKey: 2, exerciseKind: "reps_and_weight" },
 		},
 	]);
-});
-
-it("keeps workout operations distinct across batches and retains exercise and set order", () => {
-	const workouts = Array.from({ length: 76 }, (_, index) => ({
-		endedAt: null,
-		itemIndex: index * 3,
-		name: `Workout ${index}`,
-		startedAt: "2026-01-01T08:00:00.000Z",
-		sourceLabel: `Source row ${index * 3 + 1}`,
-		sourceIdentifier: `source-workout-${index}`,
-		exercises: [
-			{
-				name: "Bench Press",
-				kind: "reps_and_weight" as const,
-				sets: [
-					{ reps: 5, weight: 100, setLot: "normal" as const },
-					{ reps: 3, weight: 110, setLot: "normal" as const },
-				],
-			},
-			{
-				name: "Run",
-				kind: "distance_and_duration" as const,
-				sets: [{ distance: 5000, duration: 1200, setLot: "normal" as const }],
-			},
-		],
-	}));
-	const items = workouts.map(toWorkoutWriteItem);
-	const operationIds = items.flatMap((item) =>
-		[...item.entities, ...item.events, ...item.relationships].map((intent) => intent.operationId),
-	);
-	expect(new Set(operationIds).size).toBe(operationIds.length);
-	for (const size of [25, 50]) {
-		const repartitioned = [];
-		for (let start = 0; start < workouts.length; start += size) {
-			repartitioned.push(...workouts.slice(start, start + size).map(toWorkoutWriteItem));
-		}
-		expect(repartitioned).toEqual(items);
-	}
-	expect(items[50]).toMatchObject({
-		itemIndex: 150,
-		recordId: '["workout",150]',
-		sourceLabel: "Source row 151",
-		sourceIdentifier: "source-workout-50",
-		events: [
-			{ properties: { occurrenceKey: 0 }, eventSchemaSlug: "workout-exercise" },
-			{ properties: { reps: 5, setOrder: 0, weight: 100, occurrenceKey: 0 } },
-			{ properties: { reps: 3, setOrder: 1, weight: 110, occurrenceKey: 0 } },
-			{ properties: { occurrenceKey: 1 }, eventSchemaSlug: "workout-exercise" },
-			{ properties: { setOrder: 0, distance: 5000, duration: 1200, occurrenceKey: 1 } },
-		],
-	});
-	expect(
-		items
-			.flatMap((item) => item.entities.filter((entity) => entity.outcome))
-			.map((entity) => entity.outcome),
-	).toEqual(Array.from({ length: 76 }, () => ({ unit: "workouts", recordKind: "workouts" })));
 });

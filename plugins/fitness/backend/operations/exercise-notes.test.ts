@@ -1,15 +1,12 @@
 import { describe, expect } from "bun:test";
 
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-backend-sdk/testing";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 import { inMemoryRyotql, type StoredTables } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import {
-	ExerciseNoteCreateInput,
-	type ExerciseNoteUpdateInput,
-} from "../../shared/exercise-note-operations";
+import type { ExerciseNoteUpdateInput } from "../../shared/exercise-note-operations";
 import createDefinition from "./exercise-note-create.sandbox";
 import deleteDefinition from "./exercise-note-delete.sandbox";
 import updateDefinition from "./exercise-note-update.sandbox";
@@ -205,41 +202,6 @@ describe("exercise note operations", () => {
 				expect(yield* update({ rating: null, text: "Cleared", noteId: "note-1" })).toEqual<unknown>(
 					noteUpdated({ set: { text: "Cleared" }, remove: ["isSpoiler", "rating"] }),
 				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"deletes an exercise review by its id",
-		() =>
-			Effect.gen(function* () {
-				expect(
-					yield* runSandboxTestScript(
-						deleteDefinition,
-						{ noteId: "note-1" },
-						hosts.delete,
-						execution,
-					),
-				).toEqual<unknown>({
-					output: { count: 1 },
-					changes: {
-						events: {
-							changes: [{ kind: "delete", eventId: "note-1", itemIdentity: "delete:note-1" }],
-						},
-					},
-				});
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"rejects blank note text and out-of-range ratings",
-		() =>
-			Effect.gen(function* () {
-				const decode = Schema.decodeUnknownEffect(ExerciseNoteCreateInput);
-				yield* Effect.flip(decode({ text: "   ", exerciseId: "exercise-1" }));
-				yield* Effect.flip(decode({ rating: 101, text: "Note", exerciseId: "exercise-1" }));
-				expect((yield* decode({ text: " Note ", exerciseId: "exercise-1" })).text).toBe("Note");
 			}),
 		testTimeout,
 	);

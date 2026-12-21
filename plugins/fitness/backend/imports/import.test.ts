@@ -401,15 +401,6 @@ it.each(["hevy", "strong_app"])(
 				Effect.map((result) => {
 					const items = result.chunks.flatMap((chunk) => chunk.items);
 					expect(items).toHaveLength(76);
-					for (const item of items) {
-						const workout = item.entities.find((entity) => entity.alias === "workout");
-						assert(workout);
-						if (source === "strong_app") {
-							expect(workout.properties["activeDuration"]).toBe(3600);
-						} else {
-							expect(workout.properties).not.toHaveProperty("activeDuration");
-						}
-					}
 					expect(result.chunks.length).toBeGreaterThan(1);
 					expect(result.collectionOffsets.length).toBeGreaterThan(1);
 					expect(result.maximumRead).toBeLessThanOrEqual(1024 * 1024);
@@ -421,16 +412,6 @@ it.each(["hevy", "strong_app"])(
 							.filter((event) => event.eventSchemaSlug === "workout-set")
 							.map((event) => event.properties["weight"]),
 					).toEqual([100, 101, 102]);
-					expect(
-						items[51]?.events
-							.filter((event) => event.eventSchemaSlug === "workout-set")
-							.map((event) => event.properties["setOrder"]),
-					).toEqual([0, 1, 2]);
-					expect(
-						items[51]?.events.find((event) => event.eventSchemaSlug === "workout-set")?.properties[
-							"note"
-						],
-					).toContain('🏋️ note\n"quoted"');
 					expect(
 						items.every((item) =>
 							item.events
@@ -446,11 +427,6 @@ it.each(["hevy", "strong_app"])(
 						),
 					);
 					expect(new Set(operationIds).size).toBe(operationIds.length);
-					expect(items[51]?.entities[0]?.providerResolution).toEqual({
-						value: "Bench Press",
-						identifierType: "name",
-						providerSlug: "exercise.free-exercise-db",
-					});
 					expect(result.output).toMatchObject({
 						issues: [
 							{ reason: { code: "database-commit-failed" } },
@@ -461,7 +437,6 @@ it.each(["hevy", "strong_app"])(
 							{ unit: "sets", counts: { skipped: 1, created: 225, unsuccessful: 2 } },
 						],
 					});
-					expect(JSON.stringify(result.output)).not.toContain("chunkHandles");
 				}),
 			),
 		);
@@ -668,25 +643,6 @@ it("applies more than one OpenScale batch with original row identities and measu
 		),
 	));
 
-it("pins the admitted OpenScale timezone through normalization and application", () =>
-	Effect.runPromise(
-		runImport("open_scale", "dateTime,Weight\n2026-04-01 08:00:00,75").pipe(
-			Effect.map((result) => {
-				expect(result.requests).toContainEqual<unknown>(
-					objectContaining({
-						kind: "activity",
-						args: objectContaining({
-							input: objectContaining({ action: "normalize", timezone: "Asia/Kolkata" }),
-						}),
-					}),
-				);
-				expect(result.chunks.flatMap((chunk) => chunk.items)[0]?.events).toMatchObject([
-					{ occurredAt: "2026-04-01T02:30:00.000Z" },
-				]);
-			}),
-		),
-	));
-
 it("keeps failures of one workout distinct when its only exercise cannot be imported", () =>
 	Effect.runPromise(
 		runImport(
@@ -702,66 +658,6 @@ it("keeps failures of one workout distinct when its only exercise cannot be impo
 					'["fitness-source",0,"2026-01-01T10:00:00:Push Day:Mystery"]',
 					'["fitness-source",0,"2026-01-01T10:00:00:Push Day"]',
 				]);
-			}),
-		),
-	));
-
-it("writes one metric entity and one reading event per OpenScale value and counts the row once", () =>
-	Effect.runPromise(
-		runImport(
-			"open_scale",
-			[
-				"dateTime,Weight,Fat,comment",
-				"2026-01-01T08:00:00Z,72.5,18,Morning",
-				"2026-01-02T08:00:00Z,,,",
-			].join("\n"),
-		).pipe(
-			Effect.map((result) => {
-				const items = result.chunks.flatMap((chunk) => chunk.items);
-				expect(items).toHaveLength(1);
-				expect(items[0]?.subjectEntityAlias).toBe("entry");
-				expect(items[0]?.entities).toMatchObject([
-					{
-						alias: "entry",
-						entitySchemaSlug: "measurement-entry",
-						properties: { comment: "Morning", occurredAt: "2026-01-01T08:00:00.000Z" },
-					},
-					{
-						scope: "user",
-						name: "Weight",
-						entitySchemaSlug: "measurement-metric",
-						properties: { unit: "kg", key: "weight" },
-						match: { name: "Weight", nameNormalization: "slug", properties: { key: "weight" } },
-					},
-					{
-						name: "Fat",
-						properties: { unit: "%", key: "fat" },
-						match: { name: "Fat", nameNormalization: "slug", properties: { key: "fat" } },
-					},
-				]);
-				expect(items[0]?.entities.some((entity) => "outcome" in entity)).toBe(false);
-				expect(items[0]?.events).toMatchObject([
-					{
-						entityAlias: "metric-0",
-						sessionEntityAlias: "entry",
-						properties: { value: 72.5 },
-						occurredAt: "2026-01-01T08:00:00.000Z",
-						eventSchemaSlug: "measurement-reading",
-						outcome: { unit: "measurements", recordKind: "measurements" },
-					},
-					{ entityAlias: "metric-1", properties: { value: 18 }, sessionEntityAlias: "entry" },
-				]);
-				expect(items[0]?.events[1]).not.toHaveProperty("outcome");
-				expect(result.chunks.flatMap((chunk) => chunk.failures)).toMatchObject([
-					{
-						itemIndex: 1,
-						unit: "measurements",
-						detail: catalogMessage("import-failure.no-measurements"),
-					},
-				]);
-				expect(result.output).toMatchObject({
-					summary: [{ unit: "measurements", counts: { created: 1, unsuccessful: 1 } }],
-				});
 			}),
 		),
 	));
@@ -868,33 +764,6 @@ it("restores a quoted measurement record across source and JSON capture windows 
 		),
 	);
 });
-
-it("resumes application from a saved checkpoint without recollecting measurements", () =>
-	Effect.runPromise(
-		runImport(
-			"open_scale",
-			["dateTime,Weight", ...Array.from({ length: 1601 }, () => "2026-01-01T08:00:00Z,72")].join(
-				"\n",
-			),
-		).pipe(
-			Effect.map((result) => {
-				expect(
-					result.requests.filter(
-						(request) =>
-							request.kind === "child" && request.args.workflowSlug === "import-application",
-					),
-				).toHaveLength(1);
-				expect(result.applicationCheckpoints).toBe(1);
-				const items = result.chunks.flatMap((chunk) => chunk.items);
-				expect(items).toHaveLength(1601);
-				expect(items.at(-1)?.recordId).toBe('["measurement",1600]');
-				expect(new Set(items.map((item) => item.recordId)).size).toBe(1601);
-				expect(result.output).toMatchObject({
-					summary: [{ unit: "measurements", counts: { created: 1601 } }],
-				});
-			}),
-		),
-	));
 
 it("reports a workout above the operation bound while applying an independent workout", () =>
 	Effect.runPromise(

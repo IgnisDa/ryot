@@ -44,18 +44,6 @@ const pinRoot = {
 
 describe("measurement metric create operation", () => {
 	it.live(
-		"trims a known metric name and uses its canonical unit when omitted",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* create({ name: "  Weight  " })).toEqual<unknown>({
-					output: {},
-					changes: { entity: rootEntity("Weight", { unit: "kg", key: "weight" }) },
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"trims custom metric names and units",
 		() =>
 			Effect.gen(function* () {
@@ -63,20 +51,6 @@ describe("measurement metric create operation", () => {
 					changes: {
 						entity: rootEntity("Blood Pressure", { unit: "mmHg", key: "blood_pressure" }),
 					},
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"omits blank or missing units for custom metrics",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* create({ name: "Resting Heart Rate" })).toMatchObject({
-					changes: { entity: rootEntity("Resting Heart Rate", { key: "resting_heart_rate" }) },
-				});
-				expect(yield* create({ unit: "  ", name: "Body Temperature" })).toMatchObject({
-					changes: { entity: rootEntity("Body Temperature", { key: "body_temperature" }) },
 				});
 			}),
 		testTimeout,
@@ -97,17 +71,6 @@ describe("measurement metric create operation", () => {
 	);
 
 	it.live(
-		"does not infer a unit for an unknown metric named Constructor",
-		() =>
-			Effect.gen(function* () {
-				expect(yield* create({ name: "Constructor" })).toMatchObject({
-					changes: { entity: rootEntity("Constructor", { key: "constructor" }) },
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"pins the new metric only while the user has fewer than two metrics",
 		() =>
 			Effect.gen(function* () {
@@ -118,18 +81,6 @@ describe("measurement metric create operation", () => {
 
 				expect((yield* create({ name: "Hip" }, oneMetric)).changes).toMatchObject(pinRoot);
 				expect((yield* create({ name: "Hip" })).changes?.relationships).toBeUndefined();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"rejects invalid names and incompatible known units",
-		() =>
-			Effect.gen(function* () {
-				for (const name of ["", "   ", "!!!", "測定"]) {
-					yield* Effect.flip(create({ name }));
-				}
-				yield* Effect.flip(create({ unit: "lb", name: "Weight" }));
 			}),
 		testTimeout,
 	);

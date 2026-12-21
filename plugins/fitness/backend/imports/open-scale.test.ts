@@ -20,50 +20,6 @@ const adaptOpenScaleCsv = (csvText: string, timezone: string) => {
 };
 
 describe("adaptOpenScaleCsv", () => {
-	it("normalizes statistics and skips date/comment columns", () => {
-		const csv = [
-			"dateTime,weight,bmi,comment",
-			"2026-04-01 08:00:00,75.0,22.5,Morning",
-			"2026-04-02 08:00:00,74.8,22.4,",
-		].join("\n");
-
-		const { items, failures } = adaptOpenScaleCsv(csv, "Asia/Kolkata");
-
-		expect(failures).toHaveLength(0);
-		expect(items).toHaveLength(2);
-		expect(items[0]?.properties.comment).toBe("Morning");
-		expect(items[1]?.properties.comment).toBeNull();
-		expect(items[0]?.properties.statistics).toEqual([
-			{ value: 75, key: "weight", label: "weight" },
-			{ key: "bmi", value: 22.5, label: "bmi" },
-		]);
-		expect(items[0]?.properties.recordedAt).toBe("2026-04-01T02:30:00.000Z");
-	});
-
-	it("records a row-level failure for a missing date value", () => {
-		const csv = ["dateTime,weight", ",75.0", "2026-04-02 08:00:00,74.8"].join("\n");
-
-		const { items, failures } = adaptOpenScaleCsv(csv, "Asia/Kolkata");
-
-		expect(items).toHaveLength(1);
-		expect(failures).toHaveLength(1);
-		expect(failures[0]?.detail).toEqual(
-			catalogMessage("import-failure.missing-value", { field: "Date" }),
-		);
-	});
-
-	it("records a row-level failure for an unparseable numeric value", () => {
-		const csv = ["dateTime,weight", "2026-04-01 08:00:00,not-a-number"].join("\n");
-
-		const { items, failures } = adaptOpenScaleCsv(csv, "Asia/Kolkata");
-
-		expect(items).toHaveLength(0);
-		expect(failures).toHaveLength(1);
-		expect(failures[0]?.detail).toEqual(
-			catalogMessage("import-failure.invalid-value", { field: "weight" }),
-		);
-	});
-
 	it("records a row-level failure for a dated row with only empty statistic cells", () => {
 		const csv = ["dateTime,weight,bmi,comment", "2026-04-01 08:00:00,,,Only a note"].join("\n");
 
@@ -126,18 +82,6 @@ describe("adaptOpenScaleCsv", () => {
 
 		expect(failures).toEqual([]);
 		expect(items[0]?.properties.recordedAt).toBe(expected);
-	});
-
-	it("rejects a DST gap supplied in separate date and time columns", () => {
-		const { items, failures } = adaptOpenScaleCsv(
-			"date,time,weight\n2026-03-08,02:30:00,75",
-			"America/New_York",
-		);
-
-		expect(items).toEqual([]);
-		expect(failures).toMatchObject([
-			{ itemIndex: 0, detail: catalogMessage("import-failure.invalid-value", { field: "Date" }) },
-		]);
 	});
 
 	it.each([

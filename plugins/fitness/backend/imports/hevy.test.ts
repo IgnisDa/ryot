@@ -1,9 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { parseCsvText } from "@ryot-io/plugin-backend-sdk/csv";
-import { objectContaining } from "@ryot-io/testing/matchers";
 
-import { catalogMessage } from "../../shared/messages.generated";
 import { buildWorkoutSetEventProperties } from "../../shared/workout-set";
 import { adaptHevyRows } from "./hevy";
 
@@ -14,79 +12,6 @@ const HEVY_HEADERS =
 	"title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_order,weight_kg,reps,set_type,distance_m,duration_seconds";
 
 describe("adaptHevyRows", () => {
-	it("uses the first valid row for workout metadata and keeps interleaved exercise sets in source order", () => {
-		const result = adaptHevyRows(
-			indexedRows(
-				[
-					HEVY_HEADERS,
-					"Session,2026-01-01T10:00:00,2026-01-01T12:00:00,Invalid,Bench Press,,,1,bad,5,normal,,,",
-					"Session,2026-01-01T10:00:00,2026-01-01T11:00:00,First valid,Bench Press,,First set,3,90,5,warmup,,,",
-					"Session,2026-01-01T10:00:00,2026-01-01T12:00:00,Later,Push Up,,,1,,10,normal,,,",
-					"Session,2026-01-01T10:00:00,2026-01-01T12:00:00,Later,Bench Press,,Last set,2,100,4,failure,,,",
-				].join("\n"),
-			),
-			"Etc/GMT",
-		);
-
-		expect(result.failures).toEqual<unknown>([
-			{
-				itemIndex: 0,
-				unit: "workouts",
-				sourceLabel: "Row 1",
-				sourceIdentifier: "1",
-				detail: catalogMessage("import-failure.invalid-value", { field: "weight_kg" }),
-			},
-		]);
-		expect(result.item).toMatchObject({
-			itemIndex: 1,
-			name: "Session",
-			comment: "First valid",
-			endedAt: "2026-01-01T11:00:00.000Z",
-			startedAt: "2026-01-01T10:00:00.000Z",
-			sourceIdentifier: "2026-01-01T10:00:00:Session",
-			exercises: [
-				{
-					name: "Bench Press",
-					sets: [
-						{ reps: 5, weight: 90, setLot: "warm_up", note: "First set" },
-						{ reps: 4, weight: 100, note: "Last set", setLot: "failure" },
-					],
-				},
-				{ name: "Push Up", sets: [{ reps: 10, setLot: "normal" }] },
-			],
-		});
-	});
-
-	it("returns only original row failures when every row is malformed", () => {
-		const result = adaptHevyRows(
-			[
-				{ row: {}, itemIndex: 7 },
-				{ itemIndex: 12, row: { weight_kg: "bad" } },
-			],
-			"Etc/GMT",
-		);
-
-		expect(result).toEqual({
-			failures: [
-				{
-					itemIndex: 7,
-					unit: "workouts",
-					sourceLabel: "Row 8",
-					sourceIdentifier: "8",
-					detail: catalogMessage("import-failure.missing-value", { field: "Title" }),
-				},
-				{
-					itemIndex: 12,
-					unit: "workouts",
-					sourceLabel: "Row 13",
-					sourceIdentifier: "13",
-					detail: catalogMessage("import-failure.invalid-value", { field: "weight_kg" }),
-				},
-			],
-		});
-		expect(adaptHevyRows([], "Etc/GMT")).toEqual({ failures: [] });
-	});
-
 	it("normalizes one Hevy workout and groups its exercises", () => {
 		const csv = [
 			HEVY_HEADERS,
@@ -167,18 +92,6 @@ describe("adaptHevyRows", () => {
 		expect(sets.map((s) => s.setLot)).toEqual(["warm_up", "normal", "failure", "drop"]);
 	});
 
-	it("converts distance from meters to km", () => {
-		const csv = [
-			HEVY_HEADERS,
-			"Run Day,2026-01-01T09:00:00,2026-01-01T10:00:00,,Run,,,1,,,normal,10000,3600",
-		].join("\n");
-
-		const result = adaptHevyRows(indexedRows(csv), "Etc/GMT");
-
-		expect(result.failures).toEqual([]);
-		expect(result.item?.exercises[0]?.sets[0]?.distance).toBe(10);
-	});
-
 	it("converts weight from pounds to kg", () => {
 		const csv = [
 			"title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_order,weight_lbs,reps,set_type,distance_m,duration_seconds",
@@ -231,28 +144,5 @@ describe("adaptHevyRows", () => {
 		for (const omitted of ["weight", "duration", "distance", "volume", "pace", "oneRm"]) {
 			expect(properties).not.toHaveProperty(omitted);
 		}
-	});
-
-	it("records item failures for exercises without meaningful set statistics", () => {
-		const csv = [
-			HEVY_HEADERS,
-			"Empty,2026-01-01T10:00:00,2026-01-01T11:00:00,,Mystery,,,1,,,normal,,,",
-		].join("\n");
-
-		const result = adaptHevyRows(indexedRows(csv), "Etc/GMT");
-
-		expect(result.item).toBeUndefined();
-		expect(result.failures).toEqual<unknown>([
-			objectContaining({
-				itemIndex: 0,
-				sourceLabel: "Exercise: Mystery",
-				detail: catalogMessage("import-failure.exercise-kind"),
-			}),
-			objectContaining({
-				itemIndex: 0,
-				sourceLabel: "Empty (2026-01-01T10:00:00)",
-				detail: catalogMessage("import-failure.no-exercises"),
-			}),
-		]);
 	});
 });

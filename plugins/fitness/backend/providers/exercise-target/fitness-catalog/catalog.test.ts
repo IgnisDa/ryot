@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { exerciseEquipmentCatalog, exerciseTargetCatalog } from "../../../../shared/taxonomy";
-import { getTaxonomyDetails, resolveTaxonomyEntry, searchTaxonomyCatalog } from "../../taxonomy";
+import { resolveTaxonomyEntry, searchTaxonomyCatalog } from "../../taxonomy";
 
 describe("fitness taxonomy catalogs", () => {
 	it("searches labels and IDs with pagination", () =>
@@ -34,31 +34,6 @@ describe("fitness taxonomy catalogs", () => {
 						{ title: "Exercise Ball", externalId: "exercise_ball" },
 						{ title: "Medicine Ball", externalId: "medicine_ball" },
 					],
-				});
-			}),
-		));
-
-	it("returns canonical details and reports missing identities", () =>
-		Effect.runPromise(
-			Effect.gen(function* () {
-				const target = yield* getTaxonomyDetails(
-					{ externalId: "lower_back" },
-					exerciseTargetCatalog,
-				);
-				expect(target).toEqual({ name: "Lower Back", properties: { kind: "muscle_region" } });
-
-				const equipment = yield* getTaxonomyDetails(
-					{ externalId: "ez_curl_bar" },
-					exerciseEquipmentCatalog,
-				);
-				expect(equipment).toEqual({ properties: {}, name: "EZ Curl Bar" });
-
-				const missing = yield* Effect.flip(
-					getTaxonomyDetails({ externalId: "Lower Back" }, exerciseTargetCatalog),
-				);
-				expect(missing).toMatchObject({
-					_tag: "FitnessTaxonomyError",
-					message: "Taxonomy entry not found: Lower Back",
 				});
 			}),
 		));

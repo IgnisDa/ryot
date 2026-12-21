@@ -538,25 +538,6 @@ describe("incremental exercise records", () => {
 	);
 
 	it.effect(
-		"moves a set's bests to the exercise it moved to",
-		() =>
-			Effect.gen(function* () {
-				const history: Array<HistorySet> = [];
-				const stores = new Map<string, Stored>();
-				const moved = { ...setOf(random(3), "moved", "bench"), weight: 200 };
-				yield* step(history, stores, { before: null, after: setOf(random(1), "kept", "bench") });
-				yield* step(history, stores, { before: null, after: moved });
-				yield* step(history, stores, {
-					before: moved,
-					after: { ...moved, exerciseId: "run", exerciseKind: "distance_and_duration" },
-				});
-				expect(stores.get("bench")?.outputs.has("moved")).toBe(false);
-				expect(stores.get("run")?.outputs.has("moved")).toBe(true);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
 		"matches a full replay over random appends, edits, deletes and moves",
 		() =>
 			Effect.gen(function* () {

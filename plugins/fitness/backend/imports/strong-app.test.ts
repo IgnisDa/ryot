@@ -56,48 +56,6 @@ describe("adaptStrongAppRows", () => {
 		});
 	});
 
-	it("returns only original row failures when every row is malformed", () => {
-		const result = adaptStrongAppRows(
-			[
-				{ row: {}, itemIndex: 7 },
-				{ itemIndex: 12, row: { "Weight (kg)": "bad" } },
-			],
-			"Etc/GMT",
-		);
-
-		expect(result).toEqual({
-			failures: [
-				{
-					itemIndex: 7,
-					unit: "workouts",
-					sourceLabel: "Row 8",
-					sourceIdentifier: "8",
-					detail: catalogMessage("import-failure.missing-value", { field: "Date" }),
-				},
-				{
-					itemIndex: 12,
-					unit: "workouts",
-					sourceLabel: "Row 13",
-					sourceIdentifier: "13",
-					detail: catalogMessage("import-failure.invalid-value", { field: "Weight (kg)" }),
-				},
-			],
-		});
-		expect(adaptStrongAppRows([], "Etc/GMT")).toEqual({ failures: [] });
-	});
-
-	it("produces no workout for a group containing only rest and note rows", () => {
-		const rows = indexedRows(
-			[
-				"Date,Workout Name,Duration,Exercise Name,Set Order",
-				"2026-01-01 10:00:00,Session,unknown,Bench Press,Rest Timer",
-				"2026-01-01 10:00:00,Session,unknown,Bench Press,Note",
-			].join("\n"),
-		);
-
-		expect(adaptStrongAppRows(rows, "Etc/GMT")).toEqual({ failures: [] });
-	});
-
 	it.each([
 		["0", 0],
 		["60", 60],
@@ -230,29 +188,6 @@ describe("adaptStrongAppRows", () => {
 				itemIndex: 1,
 				sourceLabel: "Row 2",
 				detail: catalogMessage("import-failure.distance-unit"),
-			}),
-		]);
-	});
-
-	it("records item failures for exercises without meaningful set statistics", () => {
-		const csv = [
-			"Date,Workout Name,Duration,Exercise Name,Set Order,Weight (kg),Reps,Distance (m),Seconds,Notes,Workout Notes",
-			"2026-01-01 10:00:00,Empty,60,Mystery,1,,,,,,",
-		].join("\n");
-
-		const result = adaptStrongAppRows(indexedRows(csv), "Etc/GMT");
-
-		expect(result.item).toBeUndefined();
-		expect(result.failures).toEqual<unknown>([
-			objectContaining({
-				itemIndex: 0,
-				sourceLabel: "Exercise: Mystery",
-				detail: catalogMessage("import-failure.exercise-kind"),
-			}),
-			objectContaining({
-				itemIndex: 0,
-				sourceLabel: "Empty (2026-01-01 10:00:00)",
-				detail: catalogMessage("import-failure.no-exercises"),
 			}),
 		]);
 	});

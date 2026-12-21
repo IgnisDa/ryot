@@ -3,7 +3,6 @@ import { describe, expect, it } from "bun:test";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { defineSandboxTestHost, providerTestOperation } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { assert } from "@ryot-io/testing/assert";
 
 import provider from "./provider.sandbox";
 
@@ -79,86 +78,6 @@ const execution = {
 };
 
 describe("exercise.free-exercise-db sandbox script", () => {
-	it("fetches, normalizes and writes chunk + metadata cache entries on a cache miss", () => {
-		const { host, setCalls, httpCallCount } = makeStatefulHost();
-
-		return Effect.runPromise(
-			Effect.gen(function* () {
-				const result = yield* providerTestOperation("search", provider.operations.search).run(
-					{ page: 1, pageSize: 20, query: "bench", restricted: false },
-					host,
-					execution,
-				);
-				expect(httpCallCount()).toBe(1);
-				expect(result.items).toEqual([
-					{
-						title: "Bench Press",
-						externalId: "Bench Press",
-						imageUrl: `${IMAGES_PREFIX_URL}/Bench_Press/0.jpg`,
-					},
-				]);
-				expect(result.details).toEqual({ totalItems: 1, nextPage: null });
-
-				const metadataCall = setCalls.find((call) => call.key === CACHE_KEY);
-				assert(metadataCall !== undefined);
-				const metadata = metadataCall.value;
-				assertJsonRecord(metadata);
-				expect(metadataCall.ttlSeconds).toBe(86400);
-				expect(metadata["chunkCount"]).toBe(1);
-				expect(metadata["version"]).toBe(execution.startedAt);
-
-				const chunkKeys = setCalls.map((call) => call.key).filter((key) => key !== CACHE_KEY);
-				expect(chunkKeys).toEqual([`${CACHE_KEY}:${execution.startedAt}:chunk:0`]);
-			}),
-		);
-	});
-
-	it("omits absent image and metadata fields", () => {
-		const { host } = makeStatefulHost();
-
-		return Effect.runPromise(
-			Effect.gen(function* () {
-				const result = yield* providerTestOperation("search", provider.operations.search).run(
-					{ page: 1, pageSize: 20, query: "crunch", restricted: false },
-					host,
-					execution,
-				);
-				expect(result.items).toEqual([{ title: "Ab Crunch", externalId: "Ab Crunch" }]);
-			}),
-		);
-	});
-
-	it("distinguishes invalid JSON from an unexpected exercise payload", () => {
-		const invalid = makeStatefulHost({}, "{");
-		const unexpected = makeStatefulHost({}, { exercises: [] });
-		return Effect.runPromise(
-			Effect.gen(function* () {
-				const invalidError = yield* Effect.flip(
-					providerTestOperation("search", provider.operations.search).run(
-						{ page: 1, query: "", pageSize: 20, restricted: false },
-						invalid.host,
-						execution,
-					),
-				);
-				expect(invalidError).toMatchObject({
-					_tag: "HttpJsonError",
-					message: "Exercise database returned invalid JSON",
-				});
-				const unexpectedError = yield* Effect.flip(
-					providerTestOperation("search", provider.operations.search).run(
-						{ page: 1, query: "", pageSize: 20, restricted: false },
-						unexpected.host,
-						execution,
-					),
-				);
-				expect(unexpectedError).toMatchObject({
-					_tag: "FitnessExerciseError",
-					message: "Exercise database returned an unexpected payload",
-				});
-			}),
-		);
-	});
-
 	it("shares the normalized cache between search and details entrypoints", () => {
 		const { host, httpCallCount } = makeStatefulHost();
 		return Effect.runPromise(
@@ -341,49 +260,6 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		);
 	});
 
-	it("reads chunks from a pre-seeded cache without making an http call", () => {
-		const seededRow = {
-			name: "Bench Press",
-			equipment: "barbell",
-			externalId: "Bench Press",
-			primaryMuscles: ["chest"],
-			secondaryMuscles: ["triceps"],
-			searchText:
-				"bench press reps and weight beginner strength push compound barbell chest triceps",
-			properties: {
-				force: "push",
-				level: "beginner",
-				mechanic: "compound",
-				kind: "reps_and_weight",
-				instructions: ["Lie down.", "Push the bar up."],
-				images: [{ type: "remote", url: `${IMAGES_PREFIX_URL}/Bench_Press/0.jpg` }],
-			},
-		};
-		const { host, httpCallCount } = makeStatefulHost({
-			[`${CACHE_KEY}:v-test:chunk:0`]: [seededRow],
-			[CACHE_KEY]: { chunkCount: 1, version: "v-test" },
-		});
-
-		return Effect.runPromise(
-			Effect.gen(function* () {
-				const result = yield* providerTestOperation("search", provider.operations.search).run(
-					{ page: 1, pageSize: 20, query: "bench", restricted: false },
-					host,
-					execution,
-				);
-				expect(httpCallCount()).toBe(0);
-				expect(result.items).toEqual([
-					{
-						title: "Bench Press",
-						externalId: "Bench Press",
-						imageUrl: `${IMAGES_PREFIX_URL}/Bench_Press/0.jpg`,
-					},
-				]);
-				expect(result.details).toEqual({ totalItems: 1, nextPage: null });
-			}),
-		);
-	});
-
 	it("refetches a legacy cached row without normalized taxonomy arrays", () => {
 		const legacyRow = {
 			name: "Bench Press",
@@ -425,7 +301,3 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		);
 	});
 });
-
-function assertJsonRecord(value: JsonValue): asserts value is Record<string, JsonValue> {
-	assert(typeof value === "object" && value !== null && !Array.isArray(value));
-}

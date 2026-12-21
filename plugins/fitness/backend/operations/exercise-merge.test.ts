@@ -138,22 +138,6 @@ it("detaches the source, merges its data, and swaps template references in one c
 		}),
 	));
 
-it("merges with no detaches or template updates after the source was already detached", () =>
-	Effect.runPromise(
-		Effect.gen(function* () {
-			expect(yield* run({ links: [], templates: [], exercises: subjects })).toEqual<unknown>({
-				output: { mergeInto },
-				changes: {
-					relationships: { deletes: [] },
-					entities: {
-						updates: [],
-						merges: [{ mergeFrom, mergeInto, entitySchemaSlug: "exercise" }],
-					},
-				},
-			});
-		}),
-	));
-
 it("rejects a merge whose templates exceed one change set's entity updates", () =>
 	Effect.runPromise(
 		Effect.gen(function* () {

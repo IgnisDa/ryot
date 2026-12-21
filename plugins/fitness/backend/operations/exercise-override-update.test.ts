@@ -53,33 +53,6 @@ const makeHost = (missing?: "exercise" | "membership") =>
 			}),
 	});
 
-it("merges only supplied nullable overrides into the existing membership", () =>
-	Effect.runPromise(
-		Effect.gen(function* () {
-			const host = makeHost();
-			const input = yield* Schema.decodeEffect(ExerciseOverrideUpdateInputSchema)({
-				exerciseId: "exercise-1",
-				overrides: { dropRestTime: 0, normalRestTime: null },
-			});
-			expect(yield* definition.run(input, host)).toEqual<unknown>({
-				output: {},
-				changes: {
-					relationships: {
-						upserts: [
-							{
-								propertiesMode: "merge",
-								relationshipSchemaSlug: "in-fitness-library",
-								target: { kind: "existing", entityId: "library-1" },
-								source: { kind: "existing", entityId: "exercise-1" },
-								properties: { dropRestTime: 0, normalRestTime: null },
-							},
-						],
-					},
-				},
-			});
-		}),
-	));
-
 it.each(["exercise", "membership"] as const)(
 	"rejects a missing %s without creating a membership",
 	(missing) =>

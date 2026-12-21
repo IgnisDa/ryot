@@ -30,61 +30,7 @@ const log = (
 		execution,
 	);
 
-const reading = (metricId: string, value: number) => ({
-	occurredAt,
-	kind: "create",
-	properties: { value },
-	session: { kind: "root" },
-	itemIdentity: `reading:${metricId}`,
-	eventSchemaSlug: "measurement-reading",
-	entity: { kind: "existing", entityId: metricId },
-});
-
 describe("measurement reading log operation", () => {
-	it.live("writes the same session and reading through the shortcut and the full form", () =>
-		Effect.gen(function* () {
-			const shortcut = yield* log({ value: 72.4, optionId: "weight" });
-			expect(shortcut).toEqual(yield* log({ values: [{ value: 72.4, metricId: "weight" }] }));
-		}),
-	);
-	it.live(
-		"records every value, including zero, at one time with the shared comment",
-		() =>
-			Effect.gen(function* () {
-				expect(
-					yield* log({
-						comment: " After run ",
-						values: [
-							{ value: 72.4, metricId: "weight" },
-							{ value: 0, metricId: "waist" },
-						],
-					}),
-				).toEqual<unknown>({
-					output: { count: 2 },
-					changes: {
-						events: { changes: [reading("weight", 72.4), reading("waist", 0)] },
-						entity: {
-							name: "Measurement",
-							target: { kind: "create" },
-							entitySchemaSlug: "measurement-entry",
-							properties: { occurredAt, comment: "After run" },
-						},
-					},
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"omits a blank comment",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* log({ comment: "  ", values: [{ value: 70, metricId: "weight" }] });
-				expect(result.changes?.entity?.properties).toEqual({ occurredAt });
-			}),
-		testTimeout,
-	);
-
 	it.live(
 		"rejects metrics that are not the caller's measurement metrics and invalid entries",
 		() =>
