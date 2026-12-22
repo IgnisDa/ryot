@@ -30,8 +30,10 @@ import {
 	type SidecarHostResultFrame,
 } from "../protocol/messages";
 import { catchNonInterrupt } from "./catch-non-interrupt";
+import type { HostResultProgress } from "./client";
 import { SandboxHostConfig } from "./config";
 import type { SandboxFileAccess } from "./file-access";
+import { type HostCallPermit, makeHostCallMemory } from "./host-call-memory";
 import { sandboxHostResultBytes, sandboxHostResultWireBytes } from "./host-execution-policy";
 import { SandboxInlineProgress } from "./inline-progress";
 import type { BoundHostFunction, SandboxRunInput } from "./invocation";
@@ -39,7 +41,11 @@ import { encodedJsonBytes } from "./json-bytes";
 import { recordSandboxHostCall, sandboxMetricHostFunction } from "./metrics";
 import { SANDBOX_JOURNAL_CHUNK_BYTES } from "./pinned-journal";
 import { makeSandboxShortWait } from "./short-wait";
-import { SANDBOX_TRANSIENT_MEMORY, sandboxTransientPermitBytes } from "./transient-memory";
+import {
+	SANDBOX_TRANSIENT_MEMORY,
+	sandboxInlineSettlementBytes,
+	sandboxTransientPermitBytes,
+} from "./transient-memory";
 
 const initialExpiryMs = SANDBOX_LIMITS.execution.timeoutMs + SANDBOX_LIMITS.sidecar.disposalMs;
 // The sidecar times settlement from sending the batch and ends the isolate at its limit, so the gate
@@ -77,100 +83,8 @@ const decodeArgsJson = Schema.decodeUnknownOption(
 	Schema.fromJsonString(Schema.Json),
 	strictOptions,
 );
-type TransientPermit = { readonly release: () => void; readonly shrink: (bytes: number) => void };
-
-const makeTransientPool = (capacity: number) => {
-	let used = 0;
-	const waiters: Array<{ readonly bytes: number; readonly granted: Deferred.Deferred<void> }> = [];
-	const grant = () => {
-		for (let head = waiters[0]; head !== undefined && used + head.bytes <= capacity;) {
-			waiters.shift();
-			used += head.bytes;
-			Deferred.doneUnsafe(head.granted, Effect.void);
-			head = waiters[0];
-		}
-	};
-	const permit = (bytes: number): TransientPermit => {
-		let held = bytes;
-		const shrink = (next: number) => {
-			if (next < held) {
-				used -= held - next;
-				held = next;
-				grant();
-			}
-		};
-		return { shrink, release: () => shrink(0) };
-	};
-	const tryAcquire = (bytes: number) => {
-		if (waiters.length > 0 || used + bytes > capacity) {
-			return undefined;
-		}
-		used += bytes;
-		return permit(bytes);
-	};
-	const abandon = (waiter: (typeof waiters)[number]) =>
-		Effect.sync(() => {
-			const index = waiters.indexOf(waiter);
-			if (index === -1) {
-				used -= waiter.bytes;
-			} else {
-				waiters.splice(index, 1);
-			}
-			grant();
-		});
-	// Runs uninterruptibly except for the wait, so the caller owns the permit as soon as it returns.
-	const acquire = (
-		bytes: number,
-		restore: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>,
-	) =>
-		Effect.gen(function* () {
-			if (bytes > capacity) {
-				return undefined;
-			}
-			const immediate = tryAcquire(bytes);
-			if (immediate) {
-				return immediate;
-			}
-			const waiter = { bytes, granted: yield* Deferred.make<void>() };
-			waiters.push(waiter);
-			yield* restore(Deferred.await(waiter.granted)).pipe(
-				Effect.onInterrupt(() => abandon(waiter)),
-			);
-			return permit(bytes);
-		});
-	// Being granted decides the result, not which side of the race finished: a permit granted as the
-	// patience ran out still belongs to this caller, and dropping it would shrink the pool for good.
-	const acquireWithin = (
-		bytes: number,
-		patience: Effect.Effect<unknown>,
-		restore: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>,
-	) =>
-		Effect.gen(function* () {
-			const immediate = tryAcquire(bytes);
-			if (immediate || bytes > capacity) {
-				return immediate;
-			}
-			const waiter = { bytes, granted: yield* Deferred.make<void>() };
-			waiters.push(waiter);
-			yield* restore(Effect.raceFirst(Deferred.await(waiter.granted), patience)).pipe(
-				Effect.onInterrupt(() => abandon(waiter)),
-			);
-			if (!waiters.includes(waiter)) {
-				return permit(bytes);
-			}
-			yield* abandon(waiter);
-			return undefined;
-		});
-	return {
-		acquire,
-		tryAcquire,
-		acquireWithin,
-		snapshot: () => ({ used, capacity, waiting: waiters.length }),
-	};
-};
-
-// A run holds few inline batches at once, each usually for milliseconds. Waiting out the holder is far
-// cheaper than deferring, but waits stay short: a caller may hold database locks while it waits.
+// Inline batches usually hold their memory for milliseconds. Waiting out the holder is far cheaper
+// than deferring, but waits stay short: a caller may hold database locks while it waits.
 const INLINE_PERMIT_WAIT_MS = 500;
 
 const encoder = new TextEncoder();
@@ -189,10 +103,10 @@ export const decodeFrameArgs = (encoded: string) => {
 	}
 };
 
-// Takes ownership of `released`, which must run once the reply is written or will never be.
+// Takes ownership of `progress`, whose `taken` must run once the reply is held by neither side.
 export type SandboxHostResultDelivery = (
 	reply: SidecarHostResultFrameType,
-	released: () => void,
+	progress: HostResultProgress,
 ) => Effect.Effect<void>;
 export type SandboxHostCallGateOptions = {
 	readonly handle: string;
@@ -213,6 +127,7 @@ export type SandboxHostCallGateRegistration = {
 		readonly settledMs: number;
 		readonly remainingMs: number;
 	}>;
+	/** This run's part of the memory all host calls share. */
 	readonly transientMemory: () => {
 		readonly used: number;
 		readonly waiting: number;
@@ -320,7 +235,10 @@ type GateAction = (
 	options: SandboxHostCallGateOptions,
 	frame: SidecarHostCallFrameType,
 	frameArgs: unknown,
-	retain: (bytes: number) => void,
+	memory: {
+		readonly retain: (evidenceBytes: number) => void;
+		readonly grow: (bytes: number, evidenceBytes: number) => Effect.Effect<boolean>;
+	},
 ) => Effect.Effect<SidecarHostResultFrameType, GateError>;
 
 type RunState = {
@@ -336,7 +254,7 @@ type RunState = {
 	totalJournalJsonBytes: number;
 	readonly scriptStartedAt: number;
 	readonly seenSequences: Set<number>;
-	readonly evidence: TransientPermit[];
+	readonly evidence: HostCallPermit[];
 	gateInput: undefined | SandboxRunInput;
 	readonly semaphore: Semaphore.Semaphore;
 	settlementStartedAt: number | undefined;
@@ -355,7 +273,7 @@ type RunState = {
 const closeResult = (frame: SidecarHostCallFrameType) =>
 	frameFailure(frame, "Sandbox execution is no longer active");
 
-const releaseOnReturn: SandboxHostResultDelivery = (_reply, released) => Effect.sync(released);
+const releaseOnReturn: SandboxHostResultDelivery = (_reply, { taken }) => Effect.sync(taken);
 
 const makeRunState = Effect.fnUntraced(function* (
 	options: SandboxHostCallGateOptions,
@@ -562,7 +480,7 @@ const journalRead: GateAction = (state, options, frame, frameArgs) =>
 		Effect.withParentSpan(options.parentSpan),
 	);
 
-const dispatchInlineBatch: GateAction = (state, options, frame, frameArgs, retain) =>
+const dispatchInlineBatch: GateAction = (state, options, frame, frameArgs, { grow, retain }) =>
 	Effect.gen(function* () {
 		const receivedAt = yield* Clock.currentTimeMillis;
 		const decoded = decodeInlineBatch(frameArgs);
@@ -605,10 +523,11 @@ const dispatchInlineBatch: GateAction = (state, options, frame, frameArgs, retai
 			return hostResultFrame(frame, { defer: true });
 		}
 		const { valueBytes, progressBoundBytes } = bounds;
+		const evidenceBytes = progressBoundBytes * SANDBOX_TRANSIENT_MEMORY.evidenceCopies;
 		if (
 			valueBytes > SANDBOX_TRANSIENT_MEMORY.inlineValueBytes ||
-			progressBoundBytes * SANDBOX_TRANSIENT_MEMORY.evidenceCopies >
-				SANDBOX_TRANSIENT_MEMORY.inlineEvidenceBytes
+			evidenceBytes > SANDBOX_TRANSIENT_MEMORY.inlineEvidenceBytes ||
+			!(yield* grow(sandboxInlineSettlementBytes(valueBytes, progressBoundBytes), evidenceBytes))
 		) {
 			return hostResultFrame(frame, { defer: true });
 		}
@@ -791,12 +710,13 @@ export class SandboxHostCallGate extends Context.Service<SandboxHostCallGate>()(
 	{
 		make: Effect.gen(function* () {
 			const { plan } = yield* SandboxHostConfig;
+			const memory = makeHostCallMemory(plan.hostCalls);
 			const registrations = new Map<string, Effect.Effect<void>>();
 
 			const register = Effect.fn("SandboxHostCallGate.register")(function* (
 				options: SandboxHostCallGateOptions,
 			): Effect.fn.Return<SandboxHostCallGateRegistration, GateError, Scope.Scope> {
-				const pool = makeTransientPool(plan.slotBytes.hostCalls);
+				const pool = memory.open(options.input.lane);
 				const journalSource = options.input.replayJournal;
 				const journal = journalSource === undefined ? undefined : pinJournal(journalSource);
 				if (journalSource !== undefined && journal === undefined) {
@@ -845,24 +765,50 @@ export class SandboxHostCallGate extends Context.Service<SandboxHostCallGate>()(
 						return undefined;
 					});
 
-				const track = (permit: TransientPermit) => {
+				// A permit outlives a closed race until the host work and the reply both end. Between them
+				// only the evidence and the bytes the sidecar still holds stay charged.
+				const track = (permit: HostCallPermit) => {
 					state.outstanding += 1;
-					let held = true;
-					return (retainedBytes = 0) => {
-						if (!held) {
+					let working = true;
+					let evidenceBytes = 0;
+					let replyBytes: number | undefined;
+					const settle = () => {
+						if (working || replyBytes === undefined) {
 							return;
 						}
-						held = false;
-						if (retainedBytes > 0 && !state.isClosed) {
-							permit.shrink(retainedBytes);
+						const evidence = state.isClosed ? 0 : evidenceBytes;
+						permit.shrink(evidence + replyBytes, evidence);
+						if (replyBytes > 0) {
+							return;
+						}
+						if (evidence > 0) {
 							state.evidence.push(permit);
-						} else {
-							permit.release();
 						}
 						state.outstanding -= 1;
 						if (state.outstanding === 0 && state.isClosed) {
 							Deferred.doneUnsafe(state.drained, Effect.void);
 						}
+					};
+					return {
+						retain: (bytes: number) => {
+							evidenceBytes = bytes;
+						},
+						written: (bytes: number) => {
+							replyBytes ??= bytes;
+							settle();
+						},
+						worked: () => {
+							if (working) {
+								working = false;
+								settle();
+							}
+						},
+						taken: () => {
+							if (replyBytes !== 0) {
+								replyBytes = 0;
+								settle();
+							}
+						},
 					};
 				};
 
@@ -908,41 +854,26 @@ export class SandboxHostCallGate extends Context.Service<SandboxHostCallGate>()(
 							permits,
 							Effect.uninterruptibleMask((restore) =>
 								Effect.gen(function* () {
-									const permit =
+									const patience = Effect.suspend(() =>
 										frame.name === "inlineBatch"
-											? yield* pool.acquireWithin(
-													bytes,
-													state.shortWait.wait(INLINE_PERMIT_WAIT_MS),
-													restore,
-												)
-											: yield* pool.acquire(bytes, restore);
+											? state.shortWait.wait(INLINE_PERMIT_WAIT_MS)
+											: Effect.never,
+									);
+									const permit = yield* pool.acquire(bytes, patience, restore);
 									if (permit === undefined) {
-										const reply =
-											frame.name === "inlineBatch"
-												? hostResultFrame(frame, { defer: true })
-												: frameFailure(
-														frame,
-														"Sandbox host call exceeds its run's transient memory",
-													);
-										yield* deliver(reply, () => undefined);
+										const reply = hostResultFrame(frame, { defer: true });
+										yield* deliver(reply, { taken: () => undefined, written: () => undefined });
 										return reply;
 									}
-									const release = track(permit);
-									let retainedBytes = 0;
-									// The permit outlives a closed race until the host work and the reply write both end.
-									let obligations = 2;
-									const settle = () => {
-										obligations -= 1;
-										if (obligations === 0) {
-											release(retainedBytes);
-										}
-									};
+									const { taken, retain, worked, written } = track(permit);
+									const grow = (growth: number, evidence: number) =>
+										Effect.uninterruptibleMask((restoreWait) =>
+											permit.grow({ evidence, bytes: growth }, patience, restoreWait),
+										);
 									let workState: "pending" | "running" | "settled" = "pending";
 									const settleWork = () => {
-										if (workState !== "settled") {
-											workState = "settled";
-											settle();
-										}
+										workState = "settled";
+										worked();
 									};
 									const body = Effect.gen(function* () {
 										const invalidAfterQueue = yield* checkFrame(frame);
@@ -953,9 +884,7 @@ export class SandboxHostCallGate extends Context.Service<SandboxHostCallGate>()(
 										if (Option.isNone(args)) {
 											return frameFailure(frame, "Sandbox host call arguments are invalid");
 										}
-										return yield* action(state, options, frame, args.value, (retained) => {
-											retainedBytes = retained;
-										});
+										return yield* action(state, options, frame, args.value, { grow, retain });
 									});
 									const work = Effect.suspend(() => {
 										if (workState === "settled") {
@@ -972,9 +901,9 @@ export class SandboxHostCallGate extends Context.Service<SandboxHostCallGate>()(
 												}
 											}),
 										),
-										Effect.onError(() => Effect.sync(settle)),
+										Effect.onError(() => Effect.sync(taken)),
 									);
-									yield* deliver(reply, settle);
+									yield* deliver(reply, { taken, written });
 									return reply;
 								}),
 							),

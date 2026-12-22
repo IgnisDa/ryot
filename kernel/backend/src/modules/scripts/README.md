@@ -131,10 +131,10 @@ Drain or reset retained executions when replacing this private continuation shap
 Inline admission waits share a 1,000 ms allowance per replay and a 1,000 ms per-wait threshold.
 Allowance is reserved before waiting and unused cancelled time is refunded by monotonic clock.
 Longer/exhausted waits defer. A batch also defers when journal indexes diverge, bytes/results or
-continuations cannot fit, its lane cannot reserve the whole batch within 500 ms, or dispatch fails. Declared result
+continuations cannot fit, host-call memory cannot take it within 500 ms, or dispatch fails. Declared result
 bounds cannot exceed 80 MiB. Settled evidence stays charged at three times encoded size until run
 end; deferred calls may already have executed and must tolerate replay. A batch keeps its run's lease and
-its lane's pool until its host calls settle, so it offers only activity capabilities, which run no
+its host-call memory until its host calls settle, so it offers only activity capabilities, which run no
 script. A replay's changes commit in the workflow body after the replay has released both, so the
 policies and folds of that commit take admission like any other phase, in every budget.
 

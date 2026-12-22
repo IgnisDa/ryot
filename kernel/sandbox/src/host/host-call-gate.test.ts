@@ -33,6 +33,7 @@ import { MiB, SANDBOX_LIMITS } from "../protocol/limits";
 import type { SidecarHostResultFrame, SidecarLane } from "../protocol/messages";
 import { base64DecodedLength, SidecarHostCallFrame } from "../protocol/messages";
 import type { SandboxSidecarAdmission } from "./admission";
+import type { HostResultProgress } from "./client";
 import { SandboxHostConfig } from "./config";
 import type { SandboxFileAccess } from "./file-access";
 import { makeFiles, makeSandboxAdmission, sandboxGateLayer } from "./gate.test-support";
@@ -138,9 +139,9 @@ const permitBytes = (frame: HostCallFrame, resultBytes: number) =>
 
 const holdReplies = () => {
 	const written: Array<() => void> = [];
-	const deliver: SandboxHostResultDelivery = (_reply, released) =>
+	const deliver: SandboxHostResultDelivery = (_reply, { taken }) =>
 		Effect.sync(() => {
-			written.push(released);
+			written.push(taken);
 		});
 	return { written, deliver };
 };
@@ -794,7 +795,7 @@ layer(gateLayer)((test) => {
 
 layer(gateLayer)((test) => {
 	test.effect(
-		"holds permits for the maximum result size until the reply is written",
+		"holds permits for the maximum result size until the sidecar has taken the reply",
 		() =>
 			Effect.scoped(
 				Effect.gen(function* () {
@@ -839,6 +840,35 @@ layer(gateLayer)((test) => {
 						released();
 					}
 					expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
+				}),
+			),
+		testTimeout,
+	);
+
+	test.effect(
+		"keeps only what the sidecar holds of a written reply until it was taken",
+		() =>
+			Effect.scoped(
+				Effect.gen(function* () {
+					const gate = yield* SandboxHostCallGate;
+					const registration = yield* gate.register(
+						makeOptions(
+							makeInput(["httpCall"]),
+							{ httpCall: successHostFunction() },
+							makeFiles(),
+							"permits",
+						),
+					);
+					const progress: HostResultProgress[] = [];
+					yield* registration.dispatch(yield* permitFrame(0), (_reply, reported) =>
+						Effect.sync(() => {
+							progress.push(reported);
+						}),
+					);
+					progress[0]?.written(100);
+					expect(registration.transientMemory().used).toBe(100);
+					progress[0]?.taken();
+					expect(registration.transientMemory().used).toBe(0);
 				}),
 			),
 		testTimeout,
@@ -992,7 +1022,7 @@ layer(gateLayer)((test) => {
 						),
 					);
 					const replies = holdReplies();
-					for (const seq of [0, 1]) {
+					for (const seq of [0, 1, 2]) {
 						yield* registration.dispatch(
 							yield* makeFrame(seq, "httpCall", ["GET", "https://example.com/held"], {
 								handle: "reserve",
@@ -1002,7 +1032,7 @@ layer(gateLayer)((test) => {
 					}
 					const before = registration.transientMemory().used;
 					const impatient = yield* registration
-						.dispatch(yield* reserveBatch(2))
+						.dispatch(yield* reserveBatch(3))
 						.pipe(Effect.forkScoped);
 					yield* Effect.yieldNow;
 					expect(registration.transientMemory().waiting).toBe(1);
@@ -1012,7 +1042,7 @@ layer(gateLayer)((test) => {
 					expect(registration.transientMemory()).toMatchObject({ waiting: 0, used: before });
 
 					const patient = yield* registration
-						.dispatch(yield* reserveBatch(3))
+						.dispatch(yield* reserveBatch(4))
 						.pipe(Effect.forkScoped);
 					yield* Effect.yieldNow;
 					expect(registration.transientMemory().waiting).toBe(1);
@@ -1048,7 +1078,7 @@ layer(gateLayer)((test) => {
 						),
 					);
 					const replies = holdReplies();
-					for (const seq of [0, 1]) {
+					for (const seq of [0, 1, 2]) {
 						yield* registration.dispatch(
 							yield* makeFrame(seq, "httpCall", ["GET", "https://example.com/held"], {
 								handle: "reserve",
@@ -1057,7 +1087,7 @@ layer(gateLayer)((test) => {
 						);
 					}
 					const racing = yield* registration
-						.dispatch(yield* reserveBatch(2))
+						.dispatch(yield* reserveBatch(3))
 						.pipe(Effect.forkScoped);
 					yield* Effect.yieldNow;
 					for (const released of replies.written.splice(0)) {
@@ -1145,7 +1175,7 @@ layer(gateLayer)((test) => {
 						),
 						(frame) => registration.dispatch(frame),
 					);
-				for (const index of [0, 1]) {
+				for (const index of [0, 1, 2, 3, 4]) {
 					expect(frameValue(yield* batch(index))).toMatchObject({ results: [{ value }] });
 				}
 				const evidence = (yield* Effect.forEach(yield* registration.inlineEntries, (entry) =>
@@ -1156,11 +1186,11 @@ layer(gateLayer)((test) => {
 					used: SANDBOX_TRANSIENT_MEMORY.evidenceCopies * evidence,
 				});
 
-				const exhausted = yield* batch(2).pipe(Effect.forkChild);
+				const exhausted = yield* batch(5).pipe(Effect.forkChild);
 				yield* Effect.yieldNow;
 				yield* TestClock.adjust("500 millis");
 				expect(frameValue(yield* Fiber.join(exhausted))).toEqual({ defer: true });
-				expect(settled.count).toBe(2);
+				expect(settled.count).toBe(5);
 				yield* Scope.close(scope, Exit.void);
 				expect(registration.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 			}),
@@ -1279,9 +1309,9 @@ it.effect(
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				const admission = yield* makeSandboxAdmission(1454);
-				const gate = yield* gateFor(1454);
-				yield* enterLazy(admission, "user/data", 1, "background");
+				const admission = yield* makeSandboxAdmission(1024);
+				const gate = yield* gateFor(1024);
+				yield* enterLazy(admission, "system/data", 1, "background");
 				const background = yield* gate.register(
 					makeOptions(
 						makeInput(["httpCall"], {
@@ -1316,7 +1346,7 @@ it.effect(
 				yield* Effect.yieldNow;
 				expect(admission.snapshot().waiting).toBe(1);
 
-				yield* enterLazy(admission, "user/full", 2, "interactive");
+				yield* enterLazy(admission, "system/core", 2, "interactive");
 				const interactive = yield* gate.register(
 					makeOptions(
 						makeInput(["httpCall"], { lane: "interactive" }),
@@ -1333,11 +1363,11 @@ it.effect(
 				expect(frameValue(reply)).toEqual(hostSuccess("GET"));
 				expect(interactive.transientMemory()).toMatchObject({ used: 0, waiting: 0 });
 				expect(background.transientMemory()).toEqual(backgroundMemory);
-				const plan = slotPlan(1454);
+				const plan = slotPlan(1024);
 				expect(admission.snapshot()).toMatchObject({
 					runs: 2,
 					waiting: 1,
-					bytes: plan.residentBytes + 2 * (plan.slotBytes.run + plan.slotBytes.process),
+					bytes: plan.residentBytes + plan.slotBytes.process + 2 * plan.slotBytes.run,
 				});
 				expect(yield* Deferred.isDone(secondAdmitted)).toBe(false);
 				for (const released of replies.written.splice(0)) {
@@ -1353,7 +1383,7 @@ it.effect(
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				const gate = yield* gateFor(1904);
+				const gate = yield* gateFor(1024);
 				const lanes = new Map<string, SidecarLane>([
 					["results", "background"],
 					["interactive", "interactive"],
@@ -1374,8 +1404,8 @@ it.effect(
 						return { blocked: writable <= 0, written: bytes.byteLength };
 					},
 				});
-				const deliver: SandboxHostResultDelivery = (reply, released) =>
-					Effect.sync(() => writer.enqueue(reply, released));
+				const deliver: SandboxHostResultDelivery = (reply, { taken }) =>
+					Effect.sync(() => writer.enqueue(reply, taken));
 				const maximum = "x".repeat(SANDBOX_LIMITS.bridge.responseBytes - 1024);
 				const results = yield* gate.register(
 					makeOptions(
@@ -1451,7 +1481,7 @@ it.effect(
 	() =>
 		Effect.scoped(
 			Effect.gen(function* () {
-				const gate = yield* gateFor(1904);
+				const gate = yield* gateFor(1024);
 				const limit = SANDBOX_LIMITS.bridge.responseBytes;
 				let body = "";
 				const registration = yield* gate.register(

@@ -47,20 +47,24 @@ Capacity is counted in slots. `planSlots` in `memory-plan.ts` plans them once, a
 decided. It takes a slot when one is free; otherwise the run waits in its lane's FIFO queue. An
 interactive waiter is served before a requested one, and a requested one before a background one,
 until the oldest waiter of a later lane has waited 30 seconds with no run of its lane admitted
-meanwhile; it then takes the next free slot. Under continuous load each later lane so gets a slot at
-least every 30 seconds, and the lanes ahead of it still run in between. At most `max(1, slots - 1)`
-slots hold requested and background runs together, overdue or not, so with two or more slots they
-never take the last free slot. With one slot an action can still wait for one of them. The job queue
-orders the jobs of a kind by the same lanes, and the sidecar only orders CPU, between interactive runs
-and all others.
+meanwhile; it then takes the next slot open to its lane. Requested and background runs, overdue or
+not, together hold at most `max(1, slots - 1)` slots, so with two or more slots they never take the
+last free slot. With one slot an action can still wait for one of them. The job queue orders the jobs
+of a kind by the same lanes, and the sidecar only orders CPU, between interactive runs and all others.
 
 - A slot is reserved together with the bytes of its run and, when its process is not running, of that
   process, so admission never overcommits the planned memory. Waiters hold no partial reservation.
   A run whose bytes do not fit because idle lazy processes hold them asks the supervisor to close the
   least-recently-active idle lazy process, never one with runs, waiting attempts, recovery, or an
   admission lease.
-- Each run's host calls draw only from that run's host-call memory, a FIFO pool of 173 MiB: one
-  maximum inline batch. There is no pool shared between runs.
+  Lazy processes beyond the reserved one take the bytes of slots that hold no run, so runs in
+  different lazy processes may wait for each other before every slot is used.
+- Host-call memory (`host-call-memory.ts`) is granted by lane, then in order. With more than one slot,
+  one run holds at most the pool minus the largest single call, and so do all requested and
+  background runs together, so an interactive run always finds room for a call. A request its share
+  cannot fit yet is passed over; one that waits for the whole pool is not. Inline batches keep their
+  evidence until the run ends, and evidence always leaves room for the largest single call, so runs
+  holding evidence cannot block each other.
 - A run keeps its lease while its host calls settle, so no host call may start a run: live runs bind
   and inline batches settle only activity and diagnostic capabilities, which start none, and service
   capabilities are dispatched by the workflow body.
@@ -136,7 +140,7 @@ Runtime and compiler limits are set by their owners, not environment settings. T
 | Isolate heap / external memory / CPU                                |               64 MiB / 16 MiB / 30 seconds |
 | Sandbox `executeRyotql` result                                      |                                      1 MiB |
 
-Compiler memory is sampled proportional set size in the Linux production image, not a cgroup hard ceiling. Non-Linux development keeps process, timeout, and concurrency bounds without claiming portable memory enforcement. Calls beyond per-session concurrency wait; cumulative budgets still apply. Each host call takes a FIFO permit from its run's host-call memory covering its decoded arguments and its result before decoding arguments, and holds it until the host work ends and the reply is written or purged. Every host capability declares its result bound, and the backend enforces an owner's limit where the value is produced. Sandbox `executeRyotql` results are cut to pages within the RyotQL `sandbox` page budget (`PAGE_BUDGET_BYTES` in `@ryot-io/ryotql/paging`), which also bounds that capability's result. Session registration and removal are identity-aware so replacement, expiry, interruption, or a late finalizer cannot evict a newer session.
+Compiler memory is sampled proportional set size in the Linux production image, not a cgroup hard ceiling. Non-Linux development keeps process, timeout, and concurrency bounds without claiming portable memory enforcement. Calls beyond per-session concurrency wait; cumulative budgets still apply. Each host call takes a permit from host-call memory covering its decoded arguments and its result before decoding arguments. An inline batch takes its arguments first and its results once it is known to settle here, and defers when either wait passes 500 ms. When the reply is written, the permit shrinks to the size of its frame; it ends when the sidecar reports in a `hostResultTaken` frame that the isolate took the result, or when the reply is purged. The sidecar encodes one message of a run at a time, which bounds what arrives before a permit is granted. Every host capability declares its result bound, and the backend enforces an owner's limit where the value is produced. Sandbox `executeRyotql` results are cut to pages within the RyotQL `sandbox` page budget (`PAGE_BUDGET_BYTES` in `@ryot-io/ryotql/paging`), which also bounds that capability's result. Session registration and removal are identity-aware so replacement, expiry, interruption, or a late finalizer cannot evict a newer session.
 
 ## Daemon
 
