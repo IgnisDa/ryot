@@ -20,7 +20,7 @@ import {
 } from "better-auth/api";
 import { Option, Schema } from "effect";
 
-import { oauthPolicy, oauthProviderOptions, oauthResourcePolicies } from "./oauth-policy";
+import { consentPolicy, oauthProviderOptions, requiredScopesForResource } from "./oauth-policy";
 
 const invalidRequest = () => new APIError("BAD_REQUEST", { error: "invalid_request" });
 
@@ -106,16 +106,17 @@ export const mcpOAuthPlugin = (origin: string): BetterAuthPlugin => ({
 				const scopes = Schema.decodeUnknownOption(Schema.NonEmptyArray(OAuthScope))([
 					...new Set(query.get("scope")?.split(/\s+/).filter(Boolean) ?? []),
 				]);
+				if (!clientId || !redirectUri || Option.isNone(scopes)) {
+					throw invalidRequest();
+				}
+				const { resource, allowedScopes } = consentPolicy(origin, clientId);
 				if (
-					!clientId ||
-					!redirectUri ||
-					Option.isNone(scopes) ||
-					!oauthPolicy.requiredScopes.every((scope) => scopes.value.includes(scope)) ||
-					scopes.value.some((scope) => !oauthPolicy.thirdPartyScopes.includes(scope)) ||
+					!requiredScopesForResource(origin, resource).every((scope) =>
+						scopes.value.includes(scope),
+					) ||
+					scopes.value.some((scope) => !allowedScopes.includes(scope)) ||
 					query.get("claims") ||
-					query
-						.getAll("resource")
-						.some((value) => value !== oauthResourcePolicies(origin).mcp.identifier)
+					query.getAll("resource").some((value) => value !== resource)
 				) {
 					throw invalidRequest();
 				}

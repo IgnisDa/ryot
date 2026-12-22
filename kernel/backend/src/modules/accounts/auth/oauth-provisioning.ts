@@ -2,6 +2,9 @@ import {
 	getOAuthIssuer,
 	getWebOAuthLogoutRedirectUris,
 	getWebOAuthRedirectUris,
+	OAUTH_BROWSER_EXTENSION_CLIENT_ID,
+	OAUTH_BROWSER_EXTENSION_REDIRECT_URIS,
+	OAUTH_BROWSER_EXTENSION_SCOPES,
 	OAUTH_DEMO_WEB_CLIENT_ID,
 	OAUTH_IMPERSONATION_NATIVE_CLIENT_ID,
 	OAUTH_IMPERSONATION_WEB_CLIENT_ID,
@@ -38,6 +41,7 @@ export const internalOAuthRecords = (frontendOrigin: string, now: Date, demoEnab
 			| typeof OAUTH_NATIVE_CLIENT_ID
 			| typeof OAUTH_DEMO_WEB_CLIENT_ID
 			| typeof OAUTH_IMPERSONATION_WEB_CLIENT_ID
+			| typeof OAUTH_BROWSER_EXTENSION_CLIENT_ID
 			| typeof OAUTH_IMPERSONATION_NATIVE_CLIENT_ID,
 		applicationType: "web" | "native",
 		redirectUris: readonly string[],
@@ -88,7 +92,14 @@ export const internalOAuthRecords = (frontendOrigin: string, now: Date, demoEnab
 		OAUTH_NATIVE_CALLBACK_URIS,
 		OAUTH_NATIVE_LOGOUT_CALLBACK_URIS,
 	);
-	const clients = [
+	const browserExtensionClient: InternalOAuthClient = {
+		...client(OAUTH_BROWSER_EXTENSION_CLIENT_ID, "web", OAUTH_BROWSER_EXTENSION_REDIRECT_URIS, []),
+		skipConsent: false,
+		enableEndSession: false,
+		name: "Ryot browser extension",
+		scopes: [...OAUTH_BROWSER_EXTENSION_SCOPES],
+	};
+	const firstPartyClients = [
 		webClient,
 		nativeClient,
 		demoWebClient,
@@ -103,19 +114,34 @@ export const internalOAuthRecords = (frontendOrigin: string, now: Date, demoEnab
 		id: INTERNAL_OAUTH_RESOURCE_ID,
 		...resources.api,
 	} satisfies InternalOAuthResource;
-	const links = clients.map(({ clientId }): InternalOAuthClientResource => ({
-		clientId,
-		createdAt: now,
-		resourceId: resource.identifier,
-		id: `internal-oauth-client-resource:${clientId}`,
-	}));
 	const mcpResource = {
 		...resource,
 		id: "ryot-mcp",
 		name: "Ryot MCP",
 		...resources.mcp,
 	} satisfies InternalOAuthResource;
-	return { links, clients, resource, mcpResource };
+	const browserResource = {
+		...resource,
+		id: "ryot-browser",
+		name: "Ryot browser extension",
+		...resources.browser,
+	} satisfies InternalOAuthResource;
+	const link = ({ clientId }: InternalOAuthClient, resourceId: string) => ({
+		clientId,
+		resourceId,
+		createdAt: now,
+		id: `internal-oauth-client-resource:${clientId}`,
+	});
+	const links: InternalOAuthClientResource[] = [
+		...firstPartyClients.map((firstParty) => link(firstParty, resource.identifier)),
+		link(browserExtensionClient, browserResource.identifier),
+	];
+	return {
+		links,
+		resource,
+		resources: [resource, mcpResource, browserResource],
+		clients: [...firstPartyClients, browserExtensionClient] as const,
+	};
 };
 
 export class OAuthProvisioningService extends Context.Service<OAuthProvisioningService>()(
@@ -140,8 +166,9 @@ export class OAuthProvisioningService extends Context.Service<OAuthProvisioningS
 						yield* repository.deleteInternalOAuthClientResources(
 							records.clients.map(({ clientId }) => clientId),
 						);
-						yield* repository.upsertInternalOAuthResource(records.resource);
-						yield* repository.upsertInternalOAuthResource(records.mcpResource);
+						for (const resource of records.resources) {
+							yield* repository.upsertInternalOAuthResource(resource);
+						}
 						for (const link of records.links) {
 							yield* repository.upsertInternalOAuthClientResource(link);
 						}

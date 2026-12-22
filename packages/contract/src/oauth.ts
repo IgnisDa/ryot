@@ -11,6 +11,12 @@ export const OAUTH_IMPERSONATION_CLIENT_IDS = [
 	OAUTH_IMPERSONATION_WEB_CLIENT_ID,
 	OAUTH_IMPERSONATION_NATIVE_CLIENT_ID,
 ] as const;
+export const OAUTH_BROWSER_EXTENSION_CLIENT_ID = "ryot-browser-extension";
+/** Browsers derive these from the identity in the extension's manifest. */
+export const OAUTH_BROWSER_EXTENSION_REDIRECT_URIS = [
+	"https://fbcoomocnbbknmefmblinpiienfmbcgo.chromiumapp.org/",
+	"https://0648802726f5a4a9cbecb42a5812f015e046c697.extensions.allizom.org/",
+] as const;
 export const OAUTH_NATIVE_APPLICATION_IDS = ["io.ryot.app", "io.ryot.app.dev"] as const;
 export const OAUTH_WEB_CLIENT_IDS = [
 	OAUTH_WEB_CLIENT_ID,
@@ -58,6 +64,12 @@ export const OAUTH_SCOPES = [
 	...OAUTH_ACCESS_SCOPES,
 ] as const;
 
+export const OAUTH_BROWSER_SCOPE = "ryot:browser";
+export const OAUTH_BROWSER_EXTENSION_SCOPES = [
+	OAUTH_OFFLINE_ACCESS_SCOPE,
+	OAUTH_BROWSER_SCOPE,
+] as const;
+
 export const OAuthAccessScope = Schema.Literals(OAUTH_ACCESS_SCOPES);
 export type OAuthAccessScope = typeof OAuthAccessScope.Type;
 export const isOAuthAccessScope = Schema.is(OAuthAccessScope);
@@ -77,7 +89,7 @@ export const writeAccessFromScopes = (scopes: readonly string[]): WriteAccess =>
 	}
 	return scopes.includes(OAUTH_WRITE_SCOPE) ? "confirm" : "none";
 };
-export const OAuthScope = Schema.Literals(OAUTH_SCOPES);
+export const OAuthScope = Schema.Literals([...OAUTH_SCOPES, OAUTH_BROWSER_SCOPE]);
 export type OAuthScope = typeof OAuthScope.Type;
 export const OAUTH_SCOPE = OAUTH_SCOPES.join(" ");
 
@@ -143,6 +155,7 @@ export const isLoopbackOrigin = (origin: string) => {
 const fromOrigin = (origin: string, path: string) => new URL(path, origin).toString();
 
 export const getMcpOAuthResource = (origin: string) => fromOrigin(origin, "/api/mcp");
+export const getBrowserOAuthResource = (origin: string) => fromOrigin(origin, "/api/browser");
 export const getMcpResourceMetadataUrl = (origin: string) =>
 	fromOrigin(origin, "/.well-known/oauth-protected-resource/api/mcp");
 

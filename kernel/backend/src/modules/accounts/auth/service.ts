@@ -83,7 +83,7 @@ import { impersonationPlugin } from "./impersonation-plugin";
 import { ImpersonationSessions } from "./impersonation-sessions";
 import { LifecycleWriteGuard } from "./lifecycle-write-guard";
 import { mcpOAuthPlugin } from "./mcp-oauth-plugin";
-import { oauthPolicy, oauthProviderOptions } from "./oauth-policy";
+import { oauthProviderOptions, requiredScopesForResource } from "./oauth-policy";
 import { allowFrontendHttpRedirectUri } from "./oauth-provisioning";
 import { passkeyManagementPaths, passkeyPolicyPlugin } from "./passkey-policy-plugin";
 import { AuthRepository, PASSWORD_RESET_IDENTIFIER_PREFIX } from "./repository";
@@ -685,7 +685,7 @@ export const getOAuthVerificationOptions = (
 ) => ({
 	jwksFetch: jwks,
 	jwksCacheKey: jwks,
-	requiredScopes: [...oauthPolicy.requiredScopes],
+	requiredScopes: [...requiredScopesForResource(frontendUrl, resource)],
 	verifyOptions: { audience: resource, issuer: getOAuthIssuer(frontendUrl) },
 });
 
