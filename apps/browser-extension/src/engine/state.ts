@@ -94,6 +94,7 @@ const item = <A>(
 export const items = {
 	batches: item("local", "batches", Schema.Array(Batch), []),
 	visit: item("session", "visit", Schema.NullOr(Visit), null),
+	refreshedAt: item("local", "refreshed-at", Schema.Finite, 0),
 	paused: item<boolean>("local", "paused", Schema.Boolean, false),
 	problem: item("session", "problem", Schema.NullOr(Problem), null),
 	queue: item("local", "queue", Schema.Array(QueuedObservation), []),

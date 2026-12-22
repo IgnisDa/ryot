@@ -34,6 +34,7 @@ export type PageStatus = typeof PageStatus.Type;
 
 export const ExtensionStatus = Schema.Struct({
 	paused: Schema.Boolean,
+	grants: items.grants.schema,
 	pages: Schema.Array(PageStatus),
 	problem: Schema.NullOr(Problem),
 	compatibility: ClientCompatibility,
@@ -145,6 +146,8 @@ export class Controls extends Context.Service<Controls>()(
 					return {
 						configuration,
 						origin: connection?.origin ?? null,
+						grants: yield* store.read(items.grants),
+
 						paused: yield* store.read(items.paused),
 						catalogs: yield* store.read(items.catalogs),
 						compatibility: yield* store.read(items.compatibility),

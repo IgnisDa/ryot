@@ -4,15 +4,16 @@ import type { StoredItem } from "./state";
 
 export type StorageArea = {
 	readonly clear: () => Promise<void>;
-	readonly get: (key: string) => Promise<unknown>;
 	readonly set: (key: string, value: unknown) => Promise<void>;
+	/** Answers an object holding the value at `key`, if there is one. */
+	readonly get: (key: string) => Promise<Readonly<Record<string, unknown>>>;
 };
 
 type StorageAreas = Record<StoredItem<unknown>["area"], StorageArea>;
 
 const readItem = <A>(areas: StorageAreas, item: StoredItem<A>) =>
 	Effect.promise(() => areas[item.area].get(item.key)).pipe(
-		Effect.map(Schema.decodeUnknownOption(item.schema)),
+		Effect.map((stored) => Schema.decodeUnknownOption(item.schema)(stored[item.key])),
 		Effect.map(Option.getOrElse(() => item.initial)),
 	);
 

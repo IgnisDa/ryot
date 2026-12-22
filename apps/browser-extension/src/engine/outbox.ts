@@ -53,6 +53,7 @@ export class Outbox extends Context.Service<Outbox>()("@ryot-io/browser-extensio
 			}
 			const compatibility = yield* server.compatibility(connection.origin);
 			yield* store.write(items.compatibility, compatibility);
+			yield* store.write(items.refreshedAt, yield* Clock.currentTimeMillis);
 			if (compatibility.code !== "compatible") {
 				return;
 			}
