@@ -32,7 +32,7 @@ const PodcastEpisodeTitleRef = Schema.Struct({
 	kind: Schema.Literal("podcast-title"),
 });
 
-export const ResolveEpisodesRef = Schema.Union([
+const ResolveEpisodesRef = Schema.Union([
 	ShowEpisodeRef,
 	ShowSeasonRef,
 	PodcastEpisodeRef,
@@ -43,15 +43,11 @@ export type ResolveEpisodesRef = Schema.Schema.Type<typeof ResolveEpisodesRef>;
 
 export const ResolveEpisodesInput = Schema.Struct({ refs: Schema.Array(ResolveEpisodesRef) });
 
-export type ResolveEpisodesInput = Schema.Schema.Type<typeof ResolveEpisodesInput>;
-
 export const ResolveEpisodesOutput = Schema.Struct({
 	results: Schema.Array(
 		Schema.Struct({ index: Schema.Int, entityId: Schema.NullOr(Schema.String) }),
 	),
 });
-
-export type ResolveEpisodesOutput = Schema.Schema.Type<typeof ResolveEpisodesOutput>;
 
 export const resolveEpisodeParameters = parameters({
 	fields: {

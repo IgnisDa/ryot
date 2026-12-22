@@ -57,6 +57,7 @@
 				"patterns": ["plugins/*/**/*.test.{ts,tsx}", "plugins/*/**/*test-support.{ts,tsx}"]
 			},
 			{ "name": "sandbox", "patterns": ["kernel/sandbox/**"] },
+			{ "name": "browser-extension", "patterns": ["apps/browser-extension/**"] },
 			{ "name": "backend-platform", "patterns": ["kernel/backend/src/platform/**"] },
 			{
 				"name": "backend-imports",
@@ -436,6 +437,7 @@
 		],
 		"rules": [
 			{ "from": "sandbox", "allow": [] },
+			{ "from": "browser-extension", "allow": [] },
 			{ "from": "backend-platform", "allow": ["backend", "sandbox"] },
 			{ "from": "client-imports", "allow": ["client-pages", "client-shell"] },
 			{ "from": "client-shell", "allow": ["client-imports", "client-integrations"] },

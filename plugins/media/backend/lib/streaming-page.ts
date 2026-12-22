@@ -3,15 +3,15 @@ import { asArray, asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire
 
 import { extractMetadataLookupSeasonEpisode } from "./title-parsing";
 
-export type StreamingTitle = {
+type Work = Readonly<Record<string, unknown>>;
+
+type Episode = { readonly season: number; readonly episode: number };
+
+type StreamingTitle = {
 	readonly title: string;
 	readonly episode?: Episode | undefined;
 	readonly entitySchemaSlug?: "show" | "movie" | undefined;
 };
-
-type Work = Readonly<Record<string, unknown>>;
-
-type Episode = { readonly season: number; readonly episode: number };
 
 const typesOf = (work: Work) =>
 	[work["@type"], ...asArray(work["@type"])].flatMap((type) =>

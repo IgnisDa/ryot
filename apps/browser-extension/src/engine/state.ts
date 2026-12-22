@@ -14,7 +14,7 @@ import { ClientCompatibility } from "@ryot-io/contract/modules/system/client-com
 import { IntegrationId } from "@ryot-io/contract/schema/brands";
 import { Schema } from "effect";
 
-export const Tokens = Schema.Struct({
+const Tokens = Schema.Struct({
 	expiresAt: Schema.Finite,
 	accessToken: Schema.String,
 	refreshToken: Schema.String,
@@ -26,7 +26,7 @@ export const Connection = Schema.Struct({ origin: Schema.String, tokens: Schema.
 export type Connection = typeof Connection.Type;
 
 /** What a person allowed one integration to receive from this browser. */
-export const Grant = Schema.Struct({
+const Grant = Schema.Struct({
 	url: BrowserUrlDetail,
 	kind: BrowserObserverKind,
 	page: Schema.Array(BrowserPageFact),
@@ -36,7 +36,7 @@ export type Grant = typeof Grant.Type;
 export const Problem = Schema.Literals(["signed-out", "unreachable"]);
 export type Problem = typeof Problem.Type;
 
-export const QueuedObservation = Schema.Struct({
+const QueuedObservation = Schema.Struct({
 	queuedAt: Schema.Finite,
 	integrationId: IntegrationId,
 	observation: BrowserObservation,
@@ -44,7 +44,7 @@ export const QueuedObservation = Schema.Struct({
 export type QueuedObservation = typeof QueuedObservation.Type;
 
 /** A delivery that may already have reached the server, so it is only ever repeated unchanged. */
-export const Batch = Schema.Struct({
+const Batch = Schema.Struct({
 	key: Schema.String,
 	createdAt: Schema.Finite,
 	integrationId: IntegrationId,
@@ -53,7 +53,7 @@ export const Batch = Schema.Struct({
 export type Batch = typeof Batch.Type;
 
 /** A video some integration observes. `page` stays the page it started on. */
-export const Playback = Schema.Struct({
+const Playback = Schema.Struct({
 	id: Schema.String,
 	page: BrowserPage,
 	key: Schema.String,
@@ -65,7 +65,7 @@ export const Playback = Schema.Struct({
 export type Playback = typeof Playback.Type;
 
 /** The page that has the person's attention. */
-export const Visit = Schema.Struct({
+const Visit = Schema.Struct({
 	id: Schema.String,
 	page: BrowserPage,
 	tabId: Schema.Finite,
@@ -74,7 +74,7 @@ export const Visit = Schema.Struct({
 });
 export type Visit = typeof Visit.Type;
 
-export const Recognition = Schema.Struct({ key: Schema.String, result: RecognizedPage });
+const Recognition = Schema.Struct({ key: Schema.String, result: RecognizedPage });
 
 export type StoredItem<A> = {
 	readonly initial: A;

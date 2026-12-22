@@ -16,13 +16,13 @@ export const control = (message: ControlMessage) =>
 		Effect.orElseSucceed(() => failedAnswer),
 	);
 
-export type OpenTab = { readonly id: number; readonly url: string };
-
 export type ExtensionView = {
 	readonly permitted: boolean;
 	readonly tab: null | OpenTab;
 	readonly status: ExtensionStatus;
 };
+
+type OpenTab = { readonly id: number; readonly url: string };
 
 const loadView = Effect.gen(function* () {
 	const [active] = yield* Effect.promise(() =>
