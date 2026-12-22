@@ -154,6 +154,7 @@ export const activationReviewRows = (text: {
 			"entity-type": ({ name }) => typeRow(candidate(name), "entity"),
 			capability: ({ capability }) => row(render(capabilities[capability])),
 			"relationship-type": ({ name }) => typeRow(candidate(name), "relationship"),
+			operation: ({ title }) => row(title, kernelMessage("plugin-review.operation")),
 			provider: ({ name }) => row(candidate(name), kernelMessage("plugin-review.provider")),
 			"membership-join": ({ join, target }) => row(candidate(target), membershipJoins[join]),
 			schedule: ({ description }) => row(description, kernelMessage("plugin-review.schedule")),
@@ -169,8 +170,6 @@ export const activationReviewRows = (text: {
 				row(candidate(name), kernelMessage("plugin-review.integration", { lot })),
 			"plugin-export": ({ reference }) =>
 				row(pluginName(reference), kernelMessage("plugin-review.plugin-export")),
-			operation: ({ auth, title, reason }) =>
-				row(title, kernelMessage("plugin-review.operation", { auth, reason })),
 			reaction: (reaction) => ({
 				details: [reactionDetail(reaction)],
 				title: reactionTitle(reaction.target),

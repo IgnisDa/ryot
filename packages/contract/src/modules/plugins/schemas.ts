@@ -146,11 +146,6 @@ const PluginRequestFailureReason = Schema.Union([
 		code: Schema.Literal("schema-evolution-failed"),
 		issues: Schema.Array(PluginSchemaEvolutionIssue),
 	}),
-	Schema.Struct({
-		packageId: PluginPackageId,
-		operationSlug: Schema.String,
-		code: Schema.Literal("invalid-operation-scope"),
-	}),
 ]);
 
 const PluginConflictReason = Schema.Union([
@@ -199,11 +194,6 @@ const PluginNotFoundReason = Schema.Union([
 		packageId: PluginPackageId,
 		operationSlug: Schema.String,
 		code: Schema.Literal("operation-not-found"),
-	}),
-	Schema.Struct({
-		packageId: PluginPackageId,
-		operationSlug: Schema.String,
-		code: Schema.Literal("operation-scope-not-found"),
 	}),
 	Schema.Struct({ code: Schema.Literal("pending-activation-not-found") }),
 	Schema.Struct({ captureId: PluginCaptureId, code: Schema.Literal("capture-not-found") }),

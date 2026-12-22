@@ -1050,10 +1050,6 @@ export const PluginMembership = strictStruct({
 
 export type PluginMembership = Schema.Schema.Type<typeof PluginMembership>;
 
-export const PluginOperationAuth = Schema.Literals(["user", "integration"]);
-
-export type PluginOperationAuth = Schema.Schema.Type<typeof PluginOperationAuth>;
-
 export const PluginOperationJsonSchema = Schema.Record(Schema.String, JsonValue);
 
 export type PluginOperationJsonSchema = Schema.Schema.Type<typeof PluginOperationJsonSchema>;
@@ -1065,48 +1061,27 @@ export const PluginOperationHints = strictStruct({
 
 export type PluginOperationHints = Schema.Schema.Type<typeof PluginOperationHints>;
 
-const PluginOperationPublicFields = {
+/** What an operation definition declares to be callable by clients and the assistant. */
+export const PluginOperationPublic = strictStruct({
 	hints: PluginOperationHints,
 	title: sandboxManifestString,
 	description: sandboxManifestString,
 	entitlement: Schema.optional(Entitlement),
-};
-
-const PluginOperationAccess = {
-	integration: { auth: Schema.Literal("integration") },
-	user: {
-		auth: Schema.Literal("user"),
-		demoAccess: Schema.Literals(["allowed", "protected"]),
-		numericAction: Schema.optional(
-			strictStruct({
-				title: ManifestText,
-				query: sandboxManifestSlug,
-				rows: Schema.NonEmptyString,
-			}),
-		),
-	},
-};
-
-/** What an operation definition declares to be callable by clients and the assistant. */
-export const PluginOperationPublic = Schema.Union([
-	strictStruct({ ...PluginOperationPublicFields, ...PluginOperationAccess.user }),
-	strictStruct({ ...PluginOperationPublicFields, ...PluginOperationAccess.integration }),
-]);
+	demoAccess: Schema.Literals(["allowed", "protected"]),
+	numericAction: Schema.optional(
+		strictStruct({ title: ManifestText, query: sandboxManifestSlug, rows: Schema.NonEmptyString }),
+	),
+});
 
 export type PluginOperationPublic = Schema.Schema.Type<typeof PluginOperationPublic>;
 
-const PluginOperationFields = {
-	...PluginOperationPublicFields,
+export const PluginOperation = strictStruct({
+	...PluginOperationPublic.fields,
 	slug: sandboxManifestSlug,
 	scriptSlug: sandboxManifestSlug,
 	input: PluginOperationJsonSchema,
 	output: PluginOperationJsonSchema,
-};
-
-export const PluginOperation = Schema.Union([
-	strictStruct({ ...PluginOperationFields, ...PluginOperationAccess.user }),
-	strictStruct({ ...PluginOperationFields, ...PluginOperationAccess.integration }),
-]);
+});
 
 export type PluginOperation = Schema.Schema.Type<typeof PluginOperation>;
 
@@ -2087,9 +2062,7 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 	for (const tracker of Object.values(manifest.client?.trackers ?? {})) {
 		if (
 			tracker.action &&
-			!manifest.operations.some(
-				(op) => op.slug === tracker.action && op.auth === "user" && op.numericAction,
-			)
+			!manifest.operations.some((op) => op.slug === tracker.action && op.numericAction)
 		) {
 			return false;
 		}
@@ -2100,7 +2073,7 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 		!hasValidFoldSubjects(manifest) ||
 		!hasValidIntegrationProviderConnections(manifest) ||
 		manifest.operations.some((operation) => {
-			if (operation.auth !== "user" || !operation.numericAction) {
+			if (!operation.numericAction) {
 				return false;
 			}
 			const { rows, query } = operation.numericAction;
@@ -2539,7 +2512,7 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 	...publishedQueryTexts(manifest.queries),
 	...startingPointTexts(manifest.startingPoints),
 	...(manifest.operations ?? []).flatMap((operation) =>
-		operation.auth === "user" && operation.numericAction
+		operation.numericAction
 			? [
 					{
 						text: operation.numericAction.title,

@@ -4,7 +4,7 @@ import { strictStruct } from "../../schema/utils";
 import { BrowserObserverKind, BrowserPageFact, BrowserUrlDetail } from "../browser-sources/schemas";
 import { integrationLots } from "../integrations/types";
 import { SANDBOX_HOST_CAPABILITIES } from "../scripts/wire";
-import { PluginClientCapability, PluginOperationAuth } from "./manifest";
+import { PluginClientCapability } from "./manifest";
 import { AuthoredSchemaText, ManifestText } from "./manifest-text";
 import { PluginPackageReference } from "./references";
 
@@ -77,11 +77,7 @@ export const PluginAuthorityChange = Schema.Union([
 			strictStruct({ dependency: PluginPackageReference }),
 		]),
 	}),
-	change("operation", {
-		title: Schema.String,
-		auth: PluginOperationAuth,
-		reason: Schema.Literals(["added", "access"]),
-	}),
+	change("operation", { title: Schema.String }),
 	change("membership-join", {
 		target: ManifestText,
 		join: Schema.Literals(["events", "provider-import", "collection-add"]),

@@ -256,7 +256,6 @@ const scripts = [
 
 const operations = [
 	{
-		auth: "user",
 		slug: "resolve.test",
 		demoAccess: "allowed",
 		input: { type: "object" },
