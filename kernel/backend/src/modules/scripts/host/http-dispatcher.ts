@@ -29,9 +29,11 @@ import type { ScriptExecutionWorkflowPayload } from "#modules/scripts/executions
 import {
 	dispatchSandboxHttpHop,
 	durableHostFailure,
+	failedHttpCall,
 	hostCallScopeOf,
 	prepareSandboxDurableHttpHop,
 	sandboxHttpRedirectClassifier,
+	settleHttpPreparation,
 } from "#modules/scripts/host/durable-dispatcher";
 import {
 	PROVIDER_HTTP_RETRY_AFTER_LIMIT_MS,
@@ -644,23 +646,12 @@ const makeHttpCalls = Effect.gen(function* () {
 		index: 0,
 		lane: input.lane,
 		executionId: input.executionId,
-		prepare: prepareSandboxHttpRequest(method, url, options).pipe(
-			Effect.match({
-				onSuccess: (current) => ({ current, _tag: "prepared" as const }),
-				onFailure: (error) => ({
-					_tag: "completed" as const,
-					result: durableHostFailure(error.message, error.data),
-				}),
-			}),
-		),
+		prepare: settleHttpPreparation(prepareSandboxHttpRequest(method, url, options)),
 		send: (current) =>
 			executeSandboxHttp(current, classify, origins.permit, input).pipe(
 				Effect.provideService(HttpClient.HttpClient, httpClient),
 				Effect.match({
-					onFailure: (error) => ({
-						_tag: "completed" as const,
-						result: durableHostFailure(error.message, error.data),
-					}),
+					onFailure: failedHttpCall,
 					onSuccess: (hop) =>
 						hop._tag === "completed"
 							? {

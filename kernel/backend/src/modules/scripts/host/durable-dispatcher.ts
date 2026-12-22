@@ -56,6 +56,16 @@ export const durableHostFailure = (message: string, data?: JsonValue): WorkflowD
 	error: data === undefined ? { message } : { data, message },
 });
 
+export const failedHttpCall = (error: SandboxHostError) => ({
+	_tag: "completed" as const,
+	result: durableHostFailure(error.message, error.data),
+});
+
+export const settleHttpPreparation = Effect.match({
+	onFailure: failedHttpCall,
+	onSuccess: (current: SandboxHttpHop) => ({ current, _tag: "prepared" as const }),
+});
+
 export const sandboxHttpRedirectClassifier =
 	(resolve: PluginHttpRateLimitAuthority["Service"]["resolve"]): SandboxHttpClassify =>
 	(url) =>
@@ -163,15 +173,7 @@ export const prepareSandboxDurableHttpHop = Effect.fn("prepareSandboxDurableHttp
 			Effect.mapError((error): SandboxHostError => error),
 		);
 		return yield* prepareSandboxHttpRequest(method, url, options);
-	}).pipe(
-		Effect.match({
-			onSuccess: (current) => ({ current, _tag: "prepared" as const }),
-			onFailure: (error) => ({
-				_tag: "completed" as const,
-				result: durableHostFailure(error.message, error.data),
-			}),
-		}),
-	);
+	}).pipe(settleHttpPreparation);
 });
 
 export const dispatchSandboxHttpHop = Effect.fn("dispatchSandboxHttpHop")(function* (
