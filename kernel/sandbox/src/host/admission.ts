@@ -51,10 +51,15 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 		make: Effect.gen(function* () {
 			const { plan } = yield* SandboxHostConfig;
 			const clock = yield* Clock.Clock;
-			const { slots, backgroundLimit } = plan;
+			const { slots } = plan;
 			const capacity = plan.capacityBytes;
 			yield* Effect.logInfo("Sandbox slots planned").pipe(
-				Effect.annotateLogs({ slots, backgroundLimit, capacityBytes: capacity }),
+				Effect.annotateLogs({
+					slots,
+					capacityBytes: capacity,
+					backgroundLimit: plan.backgroundLimit,
+					hostCallBytes: plan.hostCalls.capacityBytes,
+				}),
 			);
 			const changed = new Set<Deferred.Deferred<void>>();
 			const queues: Record<ExecutionLane, Array<Waiter>> = {
@@ -83,7 +88,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 			const admit = (lease: LeaseState) => {
 				if (
 					state.reservations >= slots ||
-					(lease.lane !== "interactive" && state.background >= backgroundLimit)
+					(lease.lane !== "interactive" && state.background >= plan.backgroundLimit)
 				) {
 					return false;
 				}
@@ -107,7 +112,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 			const overdueIn = (lane: "requested" | "background") => {
 				const waiter = queues[lane][0];
 				return waiter !== undefined &&
-					state.background < backgroundLimit &&
+					state.background < plan.backgroundLimit &&
 					clock.currentTimeMillisUnsafe() - Math.max(waiter.queuedAt, admittedAt[lane]) >=
 						SANDBOX_LIMITS.admission.overdueMs
 					? waiter

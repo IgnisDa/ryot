@@ -326,7 +326,7 @@ const makeRecordingHarness = Effect.gen(function* () {
 	} satisfies HarnessService;
 });
 
-const configLayer = makeSandboxHostConfigLayer({ plan: slotPlan(1904) });
+const configLayer = makeSandboxHostConfigLayer({ plan: slotPlan(1280) });
 const harnessLayer = Layer.effect(SupervisorTestHarness, makeRecordingHarness);
 const clientLayer = Layer.effect(
 	SandboxSidecarClient,
@@ -1157,7 +1157,7 @@ supervisorTest("bounds all tiers, grants, and recovery with global admission", (
 			yield* finish(probeConnection, probe);
 			yield* Fiber.join(grantedFiber);
 			yield* Deferred.await(userCoreAdmitted);
-			const userCore = getConnection(harness, "user/core");
+			const userCore = yield* awaitConnection(harness, "user/core");
 			const userCoreRun = yield* Queue.take(userCore.nextRun);
 			expect(outstanding()).toBe(2);
 			expect(yield* Deferred.isDone(systemCoreAdmitted)).toBe(false);
@@ -1621,7 +1621,7 @@ supervisorTest(
 	"keeps a suspended owner's process until it proves healthy under memory pressure",
 	() =>
 		Effect.gen(function* () {
-			const config = { ...(yield* SandboxHostConfig), plan: slotPlan(1100) };
+			const config = { ...(yield* SandboxHostConfig), plan: slotPlan(1024) };
 			const admission = yield* SandboxSidecarAdmission.make.pipe(
 				Effect.provideService(SandboxHostConfig, config),
 			);
@@ -1681,7 +1681,7 @@ supervisorTest(
 	"reclaims the least recently active idle process when a slot's bytes do not fit",
 	() =>
 		Effect.gen(function* () {
-			const config = { ...(yield* SandboxHostConfig), plan: slotPlan(1100) };
+			const config = { ...(yield* SandboxHostConfig), plan: slotPlan(1024) };
 			const admission = yield* SandboxSidecarAdmission.make.pipe(
 				Effect.provideService(SandboxHostConfig, config),
 			);

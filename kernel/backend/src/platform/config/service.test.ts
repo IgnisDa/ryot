@@ -34,7 +34,7 @@ const otlpEndpointLayer = (endpoint: string) =>
 	makeRequiredConfigLayer({ OTEL_EXPORTER_OTLP_ENDPOINT: endpoint });
 
 describe("system log config", () => {
-	layer(makeRequiredConfigLayer({ SANDBOX_MEMORY_BUDGET_MIB: 1454 }))((test) => {
+	layer(makeRequiredConfigLayer({ SANDBOX_MEMORY_BUDGET_MIB: 1024 }))((test) => {
 		test.effect(
 			"plans sandbox slots from the memory budget",
 			() =>
@@ -68,7 +68,7 @@ describe("system log config", () => {
 });
 
 describe("validateSystemConfig sandbox capacity", () => {
-	for (const value of [0, -1, 1.5, Number.NaN, 854]) {
+	for (const value of [0, -1, 1.5, Number.NaN, 651]) {
 		layer(makeRequiredConfigLayer({ SANDBOX_MEMORY_BUDGET_MIB: value }))((test) => {
 			test.effect(
 				`rejects SANDBOX_MEMORY_BUDGET_MIB ${value}`,

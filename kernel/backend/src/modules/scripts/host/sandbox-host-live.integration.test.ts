@@ -155,7 +155,7 @@ const exhaustedApplicationPoolLayer = SandboxStateStoreLive.pipe(
 		Layer.unwrap(
 			Effect.map(IsolatedDatabase, ({ url }) =>
 				makeAppConfigLayer({
-					sandbox: { plan: slotPlan(1094) },
+					sandbox: { plan: slotPlan(900) },
 					database: { url: Redacted.make(url) },
 				}),
 			),

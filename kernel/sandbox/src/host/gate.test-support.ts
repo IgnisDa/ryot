@@ -20,7 +20,7 @@ export const makeSandboxAdmission = (memoryBudgetMiB: number) =>
 		Effect.flatMap((context) => SandboxSidecarAdmission.make.pipe(Effect.provideContext(context))),
 	);
 
-export const sandboxGateLayer = (memoryBudgetMiB = 1904) =>
+export const sandboxGateLayer = (memoryBudgetMiB = 1024) =>
 	SandboxHostCallGate.layer.pipe(
 		Layer.provideMerge(SandboxSidecarAdmission.layer),
 		Layer.provide(admissionConfig(memoryBudgetMiB)),

@@ -509,12 +509,12 @@ describe("sidecar framing", () => {
 	);
 });
 
-it("keeps Rust assemblies within the connection bound through per-run host-call memory", () => {
+it("keeps Rust assemblies within the connection bound through the shared host-call memory", () => {
 	const maximumText = "x".repeat(SIDECAR_PROTOCOL_LIMITS.messageBytes.hostResult - 1024);
 	const sliceText = "x".repeat(Math.ceil((4 * MiB) / 3));
 	const runText = "x".repeat(SIDECAR_PROTOCOL_LIMITS.messageBytes.run - 4096);
 	let largestQueue = 0;
-	for (const budget of [855, 1454, 2053, 3264]) {
+	for (const budget of [652, 956, 1536, 3264]) {
 		const plan = slotPlan(budget);
 		const runs = Array.from({ length: plan.slots }, (_, index): readonly [string, SidecarLane] => [
 			`run-${index}`,
@@ -525,19 +525,17 @@ it("keeps Rust assemblies within the connection bound through per-run host-call 
 			runFrame(handle, 0, runText),
 		);
 		let queuedBytes = runs.length * runText.length;
-		for (const [run, lane] of runs) {
-			const pool = plan.slotBytes.hostCalls;
-			const ordinary = sandboxTransientPermitBytes("httpCall", 0);
-			const maximum = Math.floor(pool / ordinary);
-			const slices = Math.floor(
-				(pool - maximum * ordinary) / sandboxTransientPermitBytes("journalRead", 0),
-			);
-			for (let seq = 0; seq < maximum + slices; seq += 1) {
-				const text = seq < maximum ? maximumText : sliceText;
-				lanes.set(`${run}-${seq}`, lane);
-				frames.push(hostResultFrame(`${run}-${seq}`, seq, text));
-				queuedBytes += text.length;
-			}
+		const pool = plan.hostCalls.capacityBytes;
+		const ordinary = sandboxTransientPermitBytes("httpCall", 0);
+		const maximum = Math.floor(pool / ordinary);
+		const slices = Math.floor(
+			(pool - maximum * ordinary) / sandboxTransientPermitBytes("journalRead", 0),
+		);
+		for (let seq = 0; seq < maximum + slices; seq += 1) {
+			const text = seq < maximum ? maximumText : sliceText;
+			lanes.set(`result-${seq}`, seq % plan.slots === 0 ? "interactive" : "background");
+			frames.push(hostResultFrame(`result-${seq}`, seq, text));
+			queuedBytes += text.length;
 		}
 		let reserved = 0;
 		let peak = 0;

@@ -33,12 +33,13 @@ Capacity is counted in slots. `planSlots` in `memory-plan.ts` plans them once, a
 
 - The budget cannot exceed half of effective memory. Without it, the budget is the smaller of 1536 MiB
   and that half; unknown effective memory fails startup.
-- The resident system core sidecar and one lazy process beyond the slots take 256 MiB; the extra
-  process lets an idle owner's process stay warm while every slot runs. Each slot then holds one run
-  (298 MiB: isolate headroom, stacks and staging, protocol frames, and Rust delivery and disposal
-  overhead), the 128 MiB of a lazy process for it, and the run's own 173 MiB of host-call memory:
-  599 MiB. A budget that cannot hold one slot fails startup. With the default budget, 2 and 2.5 GiB
-  of memory give one slot and 3 GiB or more give two.
+- The resident system core sidecar and one lazy process take 256 MiB. Each slot holds one run:
+  208 MiB of isolate headroom, stacks and staging, the run frame, arriving host calls and the final
+  result.
+- Everything left is host-call memory, one pool that all runs share. It must fit the largest inline
+  batch (188 MiB), with more than one slot also the largest single call (96 MiB) beside it, and
+  68 MiB per slot. A budget that cannot hold one slot with that pool fails startup. With the default
+  budget, 1.5 GiB of memory gives one slot, 2 GiB two, 2.5 GiB three and 3 GiB or more four.
 - Everything else follows the slot count: job kinds whose handlers run sandbox scripts take one job
   per slot, each sidecar lane has one worker thread per slot, and the backend's database pools are
   sized from it.

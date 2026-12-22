@@ -140,7 +140,7 @@ const makeHeadroomLayer = Layer.provideMerge(
 				fourCallbacksStarted: yield* Deferred.make<void>(),
 			};
 			const appConfig = makeAppConfigLayer({
-				sandbox: { plan: slotPlan(1536) },
+				sandbox: { plan: slotPlan(1024) },
 				fileStorage: { localTempDir: root },
 				database: { url: Redacted.make(applicationUrl.toString()) },
 			});

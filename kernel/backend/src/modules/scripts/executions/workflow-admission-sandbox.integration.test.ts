@@ -121,8 +121,8 @@ const runStep = Effect.gen(function* () {
 });
 
 for (const [name, memoryBudgetMiB] of [
-	["one slot", 1094],
-	["two slots", 1904],
+	["one slot", 900],
+	["two slots", 1024],
 ] as const) {
 	layer(admissionLayer(memoryBudgetMiB))((test) => {
 		test.effect(
