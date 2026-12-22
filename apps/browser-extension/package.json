@@ -5,10 +5,11 @@
 	"type": "module",
 	"scripts": {
 		"fix": "ryot-fix",
-		"generate": "wxt prepare && bun run tooling/build-messages.ts",
-		"build": "wxt zip -b chrome && wxt zip -b firefox",
 		"test": "ryot-test",
-		"check": "ryot-check"
+		"check": "ryot-check",
+		"build:e2e": "wxt build -b chrome --mode e2e",
+		"build": "wxt zip -b chrome && wxt zip -b firefox",
+		"generate": "wxt prepare && bun run tooling/build-messages.ts"
 	},
 	"dependencies": {
 		"@ryot-io/brand": "workspace:*",

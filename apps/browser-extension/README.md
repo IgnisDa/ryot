@@ -27,6 +27,11 @@ documents the declaration.
 `src/browser-layer.ts` gives the engine its browser storage, page reader and HTTP client. Tests give
 it in-memory ones, and run it again over the same storage to restart it.
 
+`build:e2e` builds the Chrome extension the [browser tests](../../e2e/README.md) install. Nobody is
+there to answer the browser's permission prompt or to touch the computer, so that build is granted
+websites by its manifest and takes the person to be present. The prompt and Firefox are checked by
+hand.
+
 ## Permission
 
 Three things have to agree before anything on a page is observed:

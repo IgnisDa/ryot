@@ -146,7 +146,6 @@ export class Controls extends Context.Service<Controls>()(
 						configuration,
 						origin: connection?.origin ?? null,
 						grants: yield* store.read(items.grants),
-
 						paused: yield* store.read(items.paused),
 						catalogs: yield* store.read(items.catalogs),
 						compatibility: yield* store.read(items.compatibility),

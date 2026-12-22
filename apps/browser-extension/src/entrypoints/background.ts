@@ -8,13 +8,13 @@ import { Observers, type TabPage } from "../engine/observers";
 import { Outbox } from "../engine/outbox";
 import { items } from "../engine/state";
 import { Store } from "../engine/store";
+import { inputState, watchInput } from "../input";
 import { type ControlAnswer, ControlMessage, PageMessage } from "../messages";
-import { canObserve, observedOrigins } from "../permissions";
+import { canObserve, forgetWebsites, observedOrigins } from "../permissions";
 
 const TICK = "tick";
 const OBSERVER = "observer";
 const OBSERVER_FILE = "/content-scripts/observer.js";
-const IDLE_SECONDS = 60;
 const REFRESH_MS = 15 * 60 * 1000;
 
 type BrowserTab = Browser.tabs.Tab;
@@ -28,7 +28,7 @@ const tabPage = (tab: undefined | BrowserTab): null | TabPage =>
 const attendedPage = Effect.gen(function* () {
 	const window = yield* Effect.tryPromise(() => browser.windows.getLastFocused({ populate: true }));
 	const tab = window.focused ? window.tabs?.find(({ active }) => active) : undefined;
-	const input = yield* Effect.tryPromise(() => browser.idle.queryState(IDLE_SECONDS));
+	const input = yield* inputState;
 	return input === "active" || (input === "idle" && tab?.audible === true) ? tabPage(tab) : null;
 }).pipe(
 	// No window is left while the browser closes.
@@ -150,7 +150,7 @@ const control = Effect.fnUntraced(function* (message: ControlMessage) {
 		case "disconnect":
 			yield* controls.disconnect;
 			yield* syncRegistration;
-			yield* Effect.promise(() => browser.permissions.remove(observedOrigins));
+			yield* forgetWebsites;
 			break;
 		case "set-allowed":
 			yield* controls.setAllowed(message.integrationId, message.allowed);
@@ -204,8 +204,7 @@ export default defineBackground(() => {
 	});
 	browser.tabs.onActivated.addListener(attention);
 	browser.windows.onFocusChanged.addListener(attention);
-	browser.idle.setDetectionInterval(IDLE_SECONDS);
-	browser.idle.onStateChanged.addListener(attention);
+	watchInput(attention);
 	browser.tabs.onUpdated.addListener((_tabId, { url, title, status }) => {
 		if (url !== undefined || title !== undefined || status === "complete") {
 			attention();
