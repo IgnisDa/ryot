@@ -1501,6 +1501,7 @@ describe("definePlugin", () => {
 					integrationProviders: [{ ...browser, recognize: recognition.slug }, push],
 				});
 				for (const invalid of [
+					{ entitlement: "pro" },
 					{ page: ["cookies"] },
 					{ page: ["title", "title"] },
 					{ recognize: operation.slug },

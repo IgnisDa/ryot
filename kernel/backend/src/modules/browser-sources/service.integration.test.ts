@@ -3,6 +3,7 @@ import { expect } from "bun:test";
 import { BunCrypto } from "@effect/platform-bun";
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
+import { entitlementRequired, type Entitlements } from "@ryot-io/contract/schema/entitlement";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -141,32 +142,33 @@ const recordingLayer = Layer.unwrap(
 	),
 );
 
-const testLayer = Layer.fresh(
-	BrowserSourcesService.layer.pipe(
-		Layer.provideMerge(IntegrationsService.layer),
-		Layer.provideMerge(
-			Layer.mergeAll(
-				SandboxRepository.layer,
-				SourceCatalog.layer,
-				PluginRuntimeResolver.layer,
-				IntegrationsRepository.layer,
-				Layer.mock(ImportsService)({}),
-				Layer.mock(DataImportAdmission)({}),
-				Layer.mock(IngestionRetirement)({}),
-				Layer.mock(OAuthConnectionsService)({}),
-				Layer.mock(IngestionReadinessService)({}),
-				Layer.mock(JobQueue)({}),
-				entitlementsLayer(["pro"]),
-				Layer.succeed(WorkflowEngine, makeWorkflowEngine()),
+const testLayer = (entitlements: Entitlements) =>
+	Layer.fresh(
+		BrowserSourcesService.layer.pipe(
+			Layer.provideMerge(IntegrationsService.layer),
+			Layer.provideMerge(
+				Layer.mergeAll(
+					SandboxRepository.layer,
+					SourceCatalog.layer,
+					PluginRuntimeResolver.layer,
+					IntegrationsRepository.layer,
+					Layer.mock(ImportsService)({}),
+					Layer.mock(DataImportAdmission)({}),
+					Layer.mock(IngestionRetirement)({}),
+					Layer.mock(OAuthConnectionsService)({}),
+					Layer.mock(IngestionReadinessService)({}),
+					Layer.mock(JobQueue)({}),
+					entitlementsLayer(entitlements),
+					Layer.succeed(WorkflowEngine, makeWorkflowEngine()),
+				),
 			),
+			Layer.provideMerge(recordingLayer),
+			Layer.provideMerge(recordedLayer),
+			Layer.provideMerge(BunCrypto.layerSecureRandom),
+			Layer.provide(makeAppConfigLayer()),
+			Layer.provideMerge(revisionDatabaseLayer),
 		),
-		Layer.provideMerge(recordingLayer),
-		Layer.provideMerge(recordedLayer),
-		Layer.provideMerge(BunCrypto.layerSecureRandom),
-		Layer.provide(makeAppConfigLayer()),
-		Layer.provideMerge(revisionDatabaseLayer),
-	),
-);
+	);
 
 const install = Effect.fn(function* (slug: string) {
 	const installed = yield* installRevisionPackage(browserPackage(slug), owner.id);
@@ -198,7 +200,25 @@ const page = {
 };
 const declaredPage = { title: "An article", url: "https://reading.example/articles/1" };
 
-layer(testLayer)("browser integrations", (test) => {
+layer(testLayer([]))("browser integrations without Pro", (test) => {
+	test.effect(
+		"takes nothing for a provider that declares no entitlement",
+		() =>
+			Effect.gen(function* () {
+				const { browser } = yield* install("unpaid");
+				const service = yield* BrowserSourcesService;
+				expect((yield* service.configuration(owner)).integrations).toMatchObject([
+					{ id: browser, blocked: "entitlement-required" },
+				]);
+				expect(yield* Effect.flip(service.recognize(owner.id, browser, page))).toEqual(
+					entitlementRequired("pro"),
+				);
+			}),
+		testTimeout,
+	);
+});
+
+layer(testLayer(["pro"]))("browser integrations", (test) => {
 	test.effect(
 		"tells a browser what each integration observes and why one takes nothing",
 		() =>
