@@ -33,14 +33,6 @@ export const SANDBOX_LIMITS = {
 		contextBytes: 64 * KiB,
 		declarationResultBytes: 5 * MiB,
 	},
-	http: {
-		timeoutMs: 8_000,
-		requestBytes: MiB,
-		transientRetries: 3,
-		responseBytes: 10 * MiB,
-		transientBackoffMs: 30_000,
-		coordinationBackoffMs: 30_000,
-	},
 	bridge: {
 		requestBytes: MiB,
 		responseBytes: 10 * MiB,
@@ -48,6 +40,16 @@ export const SANDBOX_LIMITS = {
 		concurrentHostCalls: CONCURRENT_HOST_CALLS,
 		// Four slotted calls plus one blocking inline batch.
 		outstandingHostCalls: CONCURRENT_HOST_CALLS + 1,
+	},
+	http: {
+		timeoutMs: 8_000,
+		requestBytes: MiB,
+		transientRetries: 3,
+		/** What one call of a run outside a workflow may wait, because it keeps its sandbox slot meanwhile. */
+		directWaitMs: 10_000,
+		responseBytes: 10 * MiB,
+		transientBackoffMs: 30_000,
+		coordinationBackoffMs: 30_000,
 	},
 	sidecar: {
 		idleMs: 60_000,
