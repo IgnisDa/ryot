@@ -287,8 +287,11 @@ anyone with the `SERVER_ADMIN_ACCESS_TOKEN` can open.
 ### 6. Check your integrations
 
 Your integrations and notification settings are carried over, including their passwords and API
-keys. Webhook URLs for integrations that send data to Ryot (Plex, Jellyfin, Emby, Kodi and the
-browser extension) keep working, so you do not need to change anything in those apps.
+keys. Webhook URLs for integrations that send data to Ryot (Plex, Jellyfin, Emby and Kodi) keep
+working, so you do not need to change anything in those apps.
+
+Browser extension integrations are not carried over. Install the new extension and set up
+[Streaming websites](/integrations/streaming-websites) instead.
 
 Legacy Generic JSON integrations are not carried over. Recreate them as **Data webhook**
 integrations. Manual data imports and Data webhooks use the `v11`

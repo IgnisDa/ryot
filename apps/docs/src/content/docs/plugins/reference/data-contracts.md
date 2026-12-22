@@ -251,8 +251,7 @@ reads the slug from the contract and generates both JSON Schema documents from i
 backend-only operation, declare `slug`, `input` and `output` directly on the definition.
 
 Keep the contract in the owning plugin’s `shared/` directory so its handlers and screens import
-the same value. An npm consumer such as a browser extension can import a published contract
-subpath. Other plugins can import only [declared client exports](/plugins/reference/package-layout#dependencies)
+the same value. An npm consumer can import a published contract subpath. Other plugins can import only [declared client exports](/plugins/reference/package-layout#dependencies)
 through a dependency alias. Publishing an npm subpath does not expose it to their screens.
 
 - The helper rejects opaque declarations and non-JSON types, retains referenced definitions, and
