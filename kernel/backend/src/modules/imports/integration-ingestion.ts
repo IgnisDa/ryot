@@ -2,6 +2,7 @@ import { INGESTION_CAPTURE_MAX_BYTES } from "@ryot-io/contract/modules/imports/i
 import type {
 	IngestionActivity,
 	IngestionBatch,
+	IngestionCapture,
 	IngestionIssue,
 	IngestionScope,
 } from "@ryot-io/contract/modules/imports/ingestion";
@@ -10,6 +11,7 @@ import {
 	type ImportRunFailureReason,
 } from "@ryot-io/contract/modules/imports/schemas";
 import type { IntegrationSnapshot } from "@ryot-io/contract/modules/integrations/schemas";
+import type { IntegrationLot } from "@ryot-io/contract/modules/integrations/types";
 import { resolveStoredPluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
 import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
@@ -48,6 +50,17 @@ export type IntegrationIngestionSource = {
 	"id" | "lot" | "provider" | "minimumProgress" | "maximumProgress" | "providerSpecifics"
 >;
 
+const hasSealedDelivery = ({
+	lot,
+	envelope,
+}: {
+	readonly lot: null | IntegrationLot;
+	readonly envelope: null | IngestionCapture;
+}) =>
+	(lot === "sink" || lot === "browser") &&
+	envelope?.state === "sealed" &&
+	envelope.payload !== null;
+
 /** Rolls back a delivery's run when its submission key already names another run. */
 class SubmissionClaimed extends Schema.TaggedError<
 	SubmissionClaimed,
@@ -77,12 +90,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 				scope: IngestionScope,
 			) {
 				const input = yield* repository.getIntegrationInput(scope);
-				return (
-					input?.lot === "yank" ||
-					(input?.lot === "sink" &&
-						input.envelope?.state === "sealed" &&
-						input.envelope.payload !== null)
-				);
+				return input !== null && (input.lot === "yank" || hasSealedDelivery(input));
 			});
 			const admittedContext = Effect.fn("IntegrationIngestion.admittedContext")(function* (
 				scope: IngestionScope,
@@ -91,11 +99,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 				if (input?.lot === "yank") {
 					return {};
 				}
-				if (
-					input?.lot !== "sink" ||
-					input.envelope?.state !== "sealed" ||
-					input.envelope.payload === null
-				) {
+				if (input === null || !hasSealedDelivery(input)) {
 					return yield* new ImportRunError({
 						message: "Integration admitted envelope is not sealed",
 					});
@@ -389,9 +393,9 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 			 * still blocked, the repeat captures its envelope if the first delivery did not. `release`
 			 * says whether the caller still releases the run.
 			 */
-			const admitWebhook = Effect.fn("IntegrationIngestion.admitWebhook")(function* (
+			const admitDelivery = Effect.fn("IntegrationIngestion.admitDelivery")(function* (
 				integration: IntegrationIngestionSource,
-				webhook: {
+				delivery: {
 					readonly rawBody: string;
 					readonly contentType: string;
 					readonly submissionKey?: string | undefined;
@@ -412,7 +416,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 								})
 								.pipe(Effect.catchTag("IngestionReadinessError", () => Effect.succeed(null)))
 						: null;
-				const digest = sha256Base64Url(stableStringify([webhook.contentType, webhook.rawBody]));
+				const digest = sha256Base64Url(stableStringify([delivery.contentType, delivery.rawBody]));
 				const admitted = yield* database
 					.transaction(
 						Effect.gen(function* () {
@@ -422,6 +426,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 								userId: integration.userId,
 								source: integration.provider,
 								integrationId: integration.id,
+								integrationLot: integration.lot,
 								blockReasons: evaluated?.readiness.blockReasons ?? [],
 								pluginInstallationId: integration.pluginInstallationId,
 								inputSummary: {
@@ -430,13 +435,13 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 									provider: integration.provider,
 								},
 							});
-							if (webhook.submissionKey !== undefined) {
+							if (delivery.submissionKey !== undefined) {
 								const claimed = yield* repository.claimSubmission({
 									digest,
 									runId: createdRunId,
 									uploadTokenHash: null,
 									userId: integration.userId,
-									key: webhook.submissionKey,
+									key: delivery.submissionKey,
 									integrationId: integration.id,
 								});
 								if (claimed !== null) {
@@ -473,8 +478,8 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					(yield* repository.getIngestionRunControl(scope))?.status === "blocked";
 				if (blocked && (admitted.created || !(yield* inputReady(scope)))) {
 					yield* states.storeEnvelope(scope, {
-						rawBody: webhook.rawBody,
-						contentType: webhook.contentType,
+						rawBody: delivery.rawBody,
+						contentType: delivery.contentType,
 					});
 				}
 				return { ...scope, release: blocked };
@@ -560,7 +565,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 				inputReady,
 				recoverable,
 				recoverInput,
-				admitWebhook,
+				admitDelivery,
 				confirmBatches,
 				recordSourceIssue,
 				cleanup: execution.cleanup,

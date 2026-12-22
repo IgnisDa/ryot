@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "d6aaeaed-d2d8-4d4d-9475-1cf87c8ccc38",
+	"id": "3aa190da-3415-47b4-8dff-63d456392de0",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -34370,7 +34370,7 @@
 			"schema": "public",
 			"table": "import_run",
 			"name": "import_run_block_check",
-			"value": "\"status\" <> 'blocked' or (\"integration_lot\" = 'sink' and \"block_deadline\" = \"created_at\" + interval '168 hours')",
+			"value": "\"status\" <> 'blocked' or (\"integration_lot\" in ('sink', 'browser') and \"block_deadline\" = \"created_at\" + interval '168 hours')",
 			"entityType": "checks"
 		},
 		{

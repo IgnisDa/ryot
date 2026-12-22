@@ -15,7 +15,7 @@ export const integrationCrudIngestionLayer = Layer.effect(
 		return partialFake<IntegrationIngestion["Service"]>({
 			expire: () => Effect.die("Unexpected delivery expiry in CRUD fixture"),
 			recoverInput: () => Effect.die("Unexpected delivery recovery in CRUD fixture"),
-			admitWebhook: () => Effect.die("Unexpected webhook admission in CRUD fixture"),
+			admitDelivery: () => Effect.die("Unexpected webhook admission in CRUD fixture"),
 			recoverable: () => Effect.die("Unexpected integration recovery in CRUD fixture"),
 			release: () => Effect.die("Unexpected integration execution release in CRUD fixture"),
 			inputReady: () => Effect.die("Unexpected integration input readiness in CRUD fixture"),

@@ -168,7 +168,7 @@ export const importRun = snakeCase.table(
 			.where(sql`${table.status} = 'blocked'`),
 		check(
 			"import_run_block_check",
-			sql`${table.status} <> 'blocked' or (${table.integrationLot} = 'sink' and ${table.blockDeadline} = ${table.createdAt} + interval '168 hours')`,
+			sql`${table.status} <> 'blocked' or (${table.integrationLot} in ('sink', 'browser') and ${table.blockDeadline} = ${table.createdAt} + interval '168 hours')`,
 		),
 		check(
 			"import_run_expiry_check",

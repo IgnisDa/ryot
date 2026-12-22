@@ -78,6 +78,7 @@ const blockedRun = Effect.fn(function* () {
 			inputSummary: {},
 			source: "data-json",
 			blockReasons: reasons,
+			integrationLot: "sink",
 			pluginInstallationId: null,
 		}),
 	);
@@ -245,6 +246,7 @@ layer(
 							source: "data-json",
 							blockReasons: reasons,
 							acceptedAt: receivedAt,
+							integrationLot: "sink",
 							pluginInstallationId: null,
 						});
 					}),
@@ -551,6 +553,7 @@ layer(
 					integrationId: id,
 					source: "data-json",
 					blockReasons: reasons,
+					integrationLot: "sink",
 					pluginInstallationId: null,
 				});
 				const accepted = yield* database.transaction(admit);

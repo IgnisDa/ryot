@@ -46,9 +46,9 @@ const runCase = (
 		ready?: boolean;
 		expired?: boolean;
 		released?: boolean;
-		lot?: "sink" | "yank";
 		interruptPreparation?: boolean;
 		status?: IngestionRun["status"];
+		lot?: "sink" | "yank" | "browser";
 		selection?: Readonly<Record<string, string>>;
 		writeEnvelope?: (envelope: IntegrationWebhookDelivery) => Effect.Effect<void>;
 	} = {},
@@ -299,16 +299,16 @@ it.effect(
 				contentType: "application/json",
 			};
 			const blocked = { ...ingestionTestScope, release: true };
-			expect(yield* service.admitWebhook(integration, delivery)).toEqual(blocked);
-			expect(yield* service.admitWebhook(integration, delivery)).toEqual(blocked);
+			expect(yield* service.admitDelivery(integration, delivery)).toEqual(blocked);
+			expect(yield* service.admitDelivery(integration, delivery)).toEqual(blocked);
 			expect(test.calls.filter((call) => call.method === "envelope")).toHaveLength(1);
 			expect(yield* service.release(ingestionTestScope, integration)).toBe(true);
-			expect(yield* service.admitWebhook(integration, delivery)).toEqual({
+			expect(yield* service.admitDelivery(integration, delivery)).toEqual({
 				...ingestionTestScope,
 				release: false,
 			});
 			assertExitFails(
-				yield* Effect.exit(service.admitWebhook(integration, { ...delivery, rawBody: "[]" })),
+				yield* Effect.exit(service.admitDelivery(integration, { ...delivery, rawBody: "[]" })),
 				new ImportConflictError({
 					reason: { runId: ingestionTestScope.runId, code: "submission-key-conflict" },
 				}),
@@ -317,14 +317,14 @@ it.effect(
 	testTimeout,
 );
 
-it.effect(
-	"does not release or recover a sink while its admitted envelope write is deferred, then recovers the exact transport",
-	() =>
+it.effect.each(["sink", "browser"] as const)(
+	"does not release or recover a %s delivery while its admitted envelope write is deferred, then recovers the exact transport",
+	(lot) =>
 		Effect.gen(function* () {
 			const entered = yield* Deferred.make<void>();
 			const durable = yield* Deferred.make<void>();
 			const test = yield* runCase({
-				lot: "sink",
+				lot,
 				writeEnvelope: () =>
 					Deferred.succeed(entered, undefined).pipe(Effect.andThen(Deferred.await(durable))),
 			});
@@ -334,7 +334,7 @@ it.effect(
 			};
 			const service = yield* Effect.provideContext(IntegrationIngestion, test.context);
 			const admission = yield* service
-				.admitWebhook({ ...integration, lot: "sink" }, envelope)
+				.admitDelivery({ ...integration, lot }, envelope)
 				.pipe(Effect.forkChild);
 			yield* Deferred.await(entered);
 			expect(yield* service.release(ingestionTestScope, integration)).toBe(false);
@@ -362,7 +362,7 @@ it.effect(
 				contentType: "multipart/form-data; boundary=boundary",
 			};
 			yield* Effect.flatMap(IntegrationIngestion, (service) =>
-				service.admitWebhook(integration, envelope),
+				service.admitDelivery(integration, envelope),
 			).pipe(Effect.provideContext(test.context));
 			expect(test.calls.map((call) => call.method)).toEqual(["evaluate", "admit", "envelope"]);
 			expect(test.calls[1]?.input).toEqual<unknown>(

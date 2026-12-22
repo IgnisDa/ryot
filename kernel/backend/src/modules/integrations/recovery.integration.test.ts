@@ -80,7 +80,7 @@ layer(
 					{ code: "integrations-disabled" },
 					{ entitlement: "pro", code: "entitlement-required" },
 				] satisfies ImportRunFailureReason[]) {
-					const scope = yield* ingestion.admitWebhook(
+					const scope = yield* ingestion.admitDelivery(
 						integration,
 						{ rawBody: "{}", contentType: "application/json" },
 						failureReason,
@@ -136,6 +136,7 @@ layer(
 							acceptedAt: date,
 							inputSummary: {},
 							source: "data-json",
+							integrationLot: "sink",
 							pluginInstallationId: null,
 							blockReasons: [{ key: "endpoint", code: "configuration-required" }],
 						}),
@@ -247,6 +248,7 @@ layer(
 							inputSummary: {},
 							acceptedAt: before,
 							source: "data-json",
+							integrationLot: "sink",
 							pluginInstallationId: null,
 							blockReasons: [{ key: "endpoint", code: "configuration-required" }],
 						}),

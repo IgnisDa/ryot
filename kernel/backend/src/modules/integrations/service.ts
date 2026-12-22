@@ -441,6 +441,103 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				return { id: integrationId };
 			});
 
+			/** Creates a delivery's run and starts it; a disabled integration's run is recorded as failed. */
+			const deliver = Effect.fn("IntegrationsService.deliver")(function* (
+				integration: IntegrationRecord & { readonly pluginInstallationId: string },
+				delivery: {
+					readonly rawBody: string;
+					readonly contentType: string;
+					readonly submissionKey?: string | undefined;
+				},
+			) {
+				const registered =
+					(yield* sources.resolveOwnedIntegration(
+						integration.userId,
+						integration.provider,
+						integration.pluginInstallationId,
+					))?.source ?? null;
+				let failureReason: undefined | ImportRunFailureReason;
+				if (integration.isDisabled) {
+					failureReason = { code: "integration-disabled" };
+				} else if (yield* repository.getUserDisableIntegrations({ userId: integration.userId })) {
+					failureReason = { code: "integrations-disabled" };
+				} else if (registered?.entitlement && !(yield* entitlements.has(registered.entitlement))) {
+					failureReason = entitlementRequiredReason(registered.entitlement);
+				}
+				const admitted = yield* ingestion
+					.admitDelivery(
+						integration,
+						{
+							rawBody: delivery.rawBody,
+							contentType: delivery.contentType,
+							submissionKey: delivery.submissionKey?.trim() ? delivery.submissionKey : undefined,
+						},
+						failureReason,
+					)
+					.pipe(
+						Effect.catchIf(
+							(error) => !(error instanceof ImportConflictError),
+							(error) =>
+								Effect.logError("Integration delivery admission failed", {
+									integrationId: integration.id,
+									...(error instanceof DbError
+										? { code: error.code, constraint: error.constraint }
+										: {}),
+								}).pipe(
+									Effect.andThen(
+										Effect.fail(
+											new IntegrationRequestError({
+												reason: {
+													code: "queue-unavailable",
+													operation: "integration-delivery-admission",
+												},
+											}),
+										),
+									),
+								),
+						),
+					);
+				const scope = { runId: admitted.runId, userId: admitted.userId };
+				const run = { id: scope.runId };
+
+				if (!admitted.release || failureReason || !registered) {
+					return { runId: run.id };
+				}
+
+				const released = yield* ingestion
+					.release(scope, integration)
+					.pipe(
+						Effect.catchCause((cause) =>
+							Effect.logError("integration release deferred", cause).pipe(Effect.as(false)),
+						),
+					);
+				if (!released) {
+					return { runId: run.id };
+				}
+				const accountUserId = integration.userId;
+				const started = yield* dispatchAdmittedWorkflow(
+					engine,
+					ProcessIntegrationRunWorkflow,
+					accountUserId,
+					{
+						discard: true,
+						executionId: run.id,
+						payload: {
+							runId: run.id,
+							accountUserId,
+							userId: integration.userId,
+							integrationId: integration.id,
+						},
+					},
+				).pipe(Effect.result);
+
+				if (Result.isFailure(started)) {
+					yield* Effect.logError("integration workflow enqueue failed", started.failure);
+				}
+
+				return { runId: run.id };
+			});
+
 			const handleWebhook = Effect.fn("IntegrationsService.handleWebhook")(function* (input: {
 				rawBody: string;
 				contentType: string;
@@ -454,7 +551,8 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					});
 				}
 				const integrationId = integration.id;
-				if (integration.pluginInstallationId === null) {
+				const { pluginInstallationId } = integration;
+				if (pluginInstallationId === null) {
 					if (
 						!input.submissionKey?.trim() ||
 						input.contentType.split(";")[0]?.trim() !== "application/json"
@@ -512,12 +610,6 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					);
 					return { runId: admitted.runId };
 				}
-				const registered =
-					(yield* sources.resolveOwnedIntegration(
-						integration.userId,
-						integration.provider,
-						integration.pluginInstallationId,
-					))?.source ?? null;
 				if (integration.lot !== "sink") {
 					return yield* new IntegrationRequestError({
 						reason: {
@@ -529,86 +621,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					});
 				}
 
-				let failureReason: undefined | ImportRunFailureReason;
-				if (integration.isDisabled) {
-					failureReason = { code: "integration-disabled" };
-				} else if (yield* repository.getUserDisableIntegrations({ userId: integration.userId })) {
-					failureReason = { code: "integrations-disabled" };
-				} else if (registered?.entitlement && !(yield* entitlements.has(registered.entitlement))) {
-					failureReason = entitlementRequiredReason(registered.entitlement);
-				}
-				const admitted = yield* ingestion
-					.admitWebhook(
-						integration,
-						{
-							rawBody: input.rawBody,
-							contentType: input.contentType,
-							submissionKey: input.submissionKey?.trim() ? input.submissionKey : undefined,
-						},
-						failureReason,
-					)
-					.pipe(
-						Effect.catchIf(
-							(error) => !(error instanceof ImportConflictError),
-							(error) =>
-								Effect.logError("Integration webhook admission failed", {
-									integrationId,
-									...(error instanceof DbError
-										? { code: error.code, constraint: error.constraint }
-										: {}),
-								}).pipe(
-									Effect.andThen(
-										Effect.fail(
-											new IntegrationRequestError({
-												reason: {
-													code: "queue-unavailable",
-													operation: "integration-webhook-admission",
-												},
-											}),
-										),
-									),
-								),
-						),
-					);
-				const scope = { runId: admitted.runId, userId: admitted.userId };
-				const run = { id: scope.runId };
-
-				if (!admitted.release || failureReason || !registered) {
-					return { runId: run.id };
-				}
-
-				const released = yield* ingestion
-					.release(scope, integration)
-					.pipe(
-						Effect.catchCause((cause) =>
-							Effect.logError("integration release deferred", cause).pipe(Effect.as(false)),
-						),
-					);
-				if (!released) {
-					return { runId: run.id };
-				}
-				const accountUserId = integration.userId;
-				const started = yield* dispatchAdmittedWorkflow(
-					engine,
-					ProcessIntegrationRunWorkflow,
-					accountUserId,
-					{
-						discard: true,
-						executionId: run.id,
-						payload: {
-							runId: run.id,
-							accountUserId,
-							userId: integration.userId,
-							integrationId: integration.id,
-						},
-					},
-				).pipe(Effect.result);
-
-				if (Result.isFailure(started)) {
-					yield* Effect.logError("integration workflow enqueue failed", started.failure);
-				}
-
-				return { runId: run.id };
+				return yield* deliver({ ...integration, pluginInstallationId }, input);
 			});
 
 			const prepareYankRuns = Effect.fn("IntegrationsService.prepareYankRuns")(function* (

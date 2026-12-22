@@ -1,9 +1,9 @@
 # Integrations
 
-This module owns integration CRUD, sink webhook ingress, yank admission, and integration run
-orchestration. Every webhook delivery creates one run, and a delivery's `Idempotency-Key` is that
-run's submission key for every source: a repeat with the same key and body answers the first run. Only
-yank admission is idle-gated.
+This module owns integration CRUD, webhook and browser delivery ingress, yank admission, and
+integration run orchestration. Every delivery creates one run, and a delivery's `Idempotency-Key` is
+that run's submission key for every source: a repeat with the same key and body answers the first run.
+Only yank admission is idle-gated.
 
 ## Sync Worklist
 
@@ -20,7 +20,7 @@ settlement to release retained inputs and pins.
 Admission itself still reads the enabled yank integrations as one collection. The worklist does not
 make that read bounded. Deliveries created after the cutoff wait for a later sync.
 
-## Webhook Admission
+## Delivery Admission
 
 The contract accepts one text payload per declared content type. Plugin sink ingress captures
 `{ rawBody, contentType }` unchanged through the imports owner before acknowledging delivery.
