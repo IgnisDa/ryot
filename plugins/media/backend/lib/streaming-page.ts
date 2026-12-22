@@ -1,7 +1,7 @@
 import type { BrowserPage } from "@ryot-io/plugin-backend-sdk/browser";
 import { asArray, asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 
-import { extractMetadataLookupSeasonEpisode } from "./title-parsing";
+import { episodeInTitle } from "./title-parsing";
 
 type Work = Readonly<Record<string, unknown>>;
 
@@ -83,7 +83,7 @@ const publishedTitle = (structuredData: unknown): undefined | StreamingTitle => 
 /** The titles a page may be playing, most reliable first. */
 export const streamingTitles = (page: BrowserPage): readonly StreamingTitle[] => {
 	const texts = [page.headings?.[0], page.title].filter((text) => text !== undefined);
-	const episode = texts.map(extractMetadataLookupSeasonEpisode).find((found) => found);
+	const episode = texts.map(episodeInTitle).find((found) => found);
 	const published = publishedTitle(page.structuredData);
 	return [...(published ? [published] : []), ...texts.map((title) => ({ title }))].map(
 		(candidate: StreamingTitle) =>
