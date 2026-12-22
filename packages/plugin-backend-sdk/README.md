@@ -4,7 +4,7 @@ This package exports only backend-only code; Effect, Schema, RyotQL, recipes and
 environment-neutral code come from `@ryot-io/plugin-kit`. Each
 sandbox entrypoint's default export is one definition: `defineOperation` (`/operation`),
 `defineQuery` (`/query`), `defineWorkflow` (`/workflow`), `defineAutomation` or
-`defineAutomationPolicy` (`/automation`), `defineProvider` (`/provider`), or `defineFold` (`/folds`). Every definition declares its `slug` and
+`defineAutomationPolicy` (`/automation`), `defineProvider` (`/provider`), `definePageRecognition` (`/browser`), or `defineFold` (`/folds`). Every definition declares its `slug` and
 `name` itself. `defineAutomation` and `defineAutomationPolicy` take a `trigger` holding their hook's
 targets, options and `inputProjection`, from which `ryot plugin build` derives the hook. A provider's
 `operations` map each supported operation to a `run` typed by that operation's contract in
@@ -170,6 +170,9 @@ emitted. Normalizing canonical output again gives the same result.
 whitespace, preserves blank-line paragraphs, and represents line breaks explicitly. This helper is
 compiler-bundled; rich conversion uses the `markdown` runtime in the data and full snapshot tiers.
 Both helpers require no host capabilities.
+
+`@ryot-io/plugin-backend-sdk/browser` exports `definePageRecognition` for a `browser` integration
+provider's `recognize` script, and the page, observation and delivery schemas its scripts decode.
 
 ## Host Surface
 

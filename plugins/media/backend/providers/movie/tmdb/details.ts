@@ -19,6 +19,7 @@ import {
 	collectSuggestions,
 	collectWatchProviders,
 	primaryTmdbArtwork,
+	type TmdbAccess,
 	tmdbGet,
 	type TmdbHost,
 } from "../../../lib/vendors/tmdb";
@@ -121,7 +122,7 @@ export const getTmdbMovieDetails = (
 	input: ProviderDetailsInput,
 	host: TmdbHost,
 	language: string,
-	token: string,
+	access: TmdbAccess,
 ) => {
 	const appended =
 		input.level === "base" ? "watch/providers" : "watch/providers,credits,recommendations";
@@ -131,7 +132,7 @@ export const getTmdbMovieDetails = (
 				host,
 				`/movie/${input.externalId}`,
 				{ language, append_to_response: appended },
-				token,
+				access,
 			),
 		),
 		Effect.flatMap((movieData) =>

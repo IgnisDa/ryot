@@ -60,7 +60,6 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
      name: "Water a plant",
      contract: waterPlantContract,
      public: {
-       auth: "user",
        title: "Water plant",
        demoAccess: "protected",
        hints: { idempotent: false, destructive: false },
@@ -149,9 +148,8 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
   another service, so the review before installing or updating lists each new one, and Ryo and AI
   tools ask before running it. Reads belong in a [computed query](#computed-queries). `hints` say
   whether repeating a call is harmless (`idempotent`) and whether it deletes or overwrites data
-  (`destructive`). `auth: "user"` means a signed-in person runs it. `demoAccess` (`allowed` or `protected`) decides
-  whether a server's demo account may run it from a screen; Ryo and AI tools never offer operations
-  to a demo account. An operation without `public` is internal: only
+  (`destructive`). `demoAccess` (`allowed` or `protected`) decides whether a server's demo account
+  may run it from a screen; Ryo and AI tools never offer operations to a demo account. An operation without `public` is internal: only
   workflows, crons and user bootstrap run it.
 
 Changes can create, update and delete entities, events and relationships, write the user's plugin
@@ -233,15 +231,16 @@ Each `.sandbox.ts` file default-exports one definition. Group them in folders by
 `operations/`, `queries/`, `automations/`, `workflows/`, `imports/`, `integrations/`, `providers/`
 and `bootstrap/`, with shared helpers in `backend/lib/`.
 
-| Definition               | Use it for                                                                                                                                          | Learn more                                                    |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `defineOperation`        | Actions that screens, Ryo and other clients call (with `public`), and internal steps that workflows, crons and per-user setup (`userBootstrap`) run | [Data contracts](/plugins/reference/data-contracts)           |
-| `defineQuery`            | Reads that screens, Ryo and other clients run like declared queries, computed in code                                                               | [Queries and recipes](/plugins/reference/queries)             |
-| `defineAutomation`       | Reacting after something changes, with a `trigger` naming what it reacts to                                                                         | [Lifecycle hooks](/plugins/reference/lifecycle-hooks)         |
-| `defineAutomationPolicy` | Checking a change before it is saved, and allowing or rejecting it                                                                                  | [Lifecycle hooks](/plugins/reference/lifecycle-hooks)         |
-| `defineWorkflow`         | Long jobs split into saved steps, such as imports                                                                                                   | [Execution](/plugins/reference/execution)                     |
-| `defineFold`             | State derived from an entity's events, such as totals and progress, kept current as events change                                                   | [Execution](/plugins/reference/execution)                     |
-| `defineProvider`         | Searching an online source and fetching item details, with one `run` per operation                                                                  | [Package layout](/plugins/reference/package-layout#providers) |
+| Definition               | Use it for                                                                                                                                          | Learn more                                                                             |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `defineOperation`        | Actions that screens, Ryo and other clients call (with `public`), and internal steps that workflows, crons and per-user setup (`userBootstrap`) run | [Data contracts](/plugins/reference/data-contracts)                                    |
+| `defineQuery`            | Reads that screens, Ryo and other clients run like declared queries, computed in code                                                               | [Queries and recipes](/plugins/reference/queries)                                      |
+| `defineAutomation`       | Reacting after something changes, with a `trigger` naming what it reacts to                                                                         | [Lifecycle hooks](/plugins/reference/lifecycle-hooks)                                  |
+| `defineAutomationPolicy` | Checking a change before it is saved, and allowing or rejecting it                                                                                  | [Lifecycle hooks](/plugins/reference/lifecycle-hooks)                                  |
+| `defineWorkflow`         | Long jobs split into saved steps, such as imports                                                                                                   | [Execution](/plugins/reference/execution)                                              |
+| `defineFold`             | State derived from an entity's events, such as totals and progress, kept current as events change                                                   | [Execution](/plugins/reference/execution)                                              |
+| `defineProvider`         | Searching an online source and fetching item details, with one `run` per operation                                                                  | [Package layout](/plugins/reference/package-layout#providers)                          |
+| `definePageRecognition`  | Telling the browser extension what a web page shows                                                                                                 | [Imports and ingestion](/plugins/reference/imports-and-ingestion#browser-integrations) |
 
 Imports and integrations are built from these pieces: a workflow's `importSources` start it with
 the uploaded file, and its `integrationProviders` connect services such as media servers. See [Imports and ingestion](/plugins/reference/imports-and-ingestion).

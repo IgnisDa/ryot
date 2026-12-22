@@ -8,6 +8,13 @@ export const concatBytes = (left: Uint8Array, right: Uint8Array) => {
 	return joined;
 };
 
+/** Bytes as unpadded base64url. Pass small values: every byte is an argument of one call. */
+export const encodeBase64Url = (bytes: Uint8Array) =>
+	btoa(String.fromCharCode(...bytes))
+		.replaceAll("+", "-")
+		.replaceAll("/", "_")
+		.replace(/=+$/, "");
+
 const utf8 = new TextEncoder();
 
 export const utf8ByteLength = (value: string) => utf8.encode(value).byteLength;

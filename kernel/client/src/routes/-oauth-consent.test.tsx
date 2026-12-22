@@ -165,6 +165,30 @@ describe("Hosted OAuth consent", () => {
 	);
 
 	it.live(
+		"asks only for browser access when the browser extension connects",
+		() =>
+			Effect.gen(function* () {
+				const mounted = mountConsent({
+					consentDetails: () =>
+						Effect.succeed({ ...details, scopes: ["offline_access", "ryot:browser"] }),
+				});
+				const approve = yield* Effect.promise(() =>
+					screen.findByRole("button", { name: "Approve" }),
+				);
+				expect(screen.queryByRole("combobox")).toBeNull();
+				yield* Effect.promise(() => userEvent.click(approve));
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(mounted.decisions).toEqual([
+							{ accept: true, query: signedOAuthQuery, scopes: ["offline_access", "ryot:browser"] },
+						]),
+					),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"retains the raw signed query when consent details are reloaded",
 		() =>
 			Effect.gen(function* () {

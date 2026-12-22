@@ -1,11 +1,10 @@
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import { asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
-import { MediaSandboxError } from "../../lib/failures";
 import { isNotFound } from "../../lib/host";
 import { recordsValue } from "../../lib/records";
-import { tmdbGet } from "../../lib/vendors/tmdb";
+import { tmdbAccess, tmdbGet } from "../../lib/vendors/tmdb";
 import { firstPathText, nestedNumber, textValue } from "../shared";
 import { searchTmdbShow, tmdbEpisodeExternalIds } from "./tmdb-episode";
 
@@ -75,12 +74,10 @@ export const findEmbyShow = Effect.fnUntraced(function* (payload: unknown, host:
 	if (cachedShowId) {
 		return cachedShowId;
 	}
-	const config = yield* host.getPluginConfig({ optional: ["tmdbAccessToken"] });
-	const token = stringValue(config.tmdbAccessToken);
-	if (!token) {
-		return yield* new MediaSandboxError({ message: "TMDB access token is not configured" });
-	}
-	let showId = yield* searchTmdbShow(host, token, {
+	const access = yield* host
+		.getPluginConfig({ optional: ["tmdbAccessToken", "tmdbUrl"] })
+		.pipe(Effect.flatMap(tmdbAccess));
+	let showId = yield* searchTmdbShow(host, access, {
 		seriesName,
 		seasonNumber,
 		episodeId: tmdbId,
@@ -94,7 +91,7 @@ export const findEmbyShow = Effect.fnUntraced(function* (payload: unknown, host:
 		seasonNumber !== undefined &&
 		episodeNumber !== undefined
 	) {
-		const search = yield* tmdbGet(host, "/search/tv", { query: seriesName }, token);
+		const search = yield* tmdbGet(host, "/search/tv", { query: seriesName }, access);
 		if (typeof search["total_pages"] === "number" && search["total_pages"] > 1) {
 			return undefined;
 		}
@@ -113,7 +110,7 @@ export const findEmbyShow = Effect.fnUntraced(function* (payload: unknown, host:
 				host,
 				`/tv/${encodeURIComponent(id)}/season/${seasonNumber}`,
 				{},
-				token,
+				access,
 			).pipe(Effect.catchIf(isNotFound, () => Effect.succeed(null)));
 			if (
 				recordsValue(season?.["episodes"]).some(

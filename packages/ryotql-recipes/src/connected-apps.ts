@@ -1,3 +1,4 @@
+import { OAUTH_BROWSER_SCOPE } from "@ryot-io/contract/oauth";
 import { ConnectedAppId } from "@ryot-io/contract/schema/brands";
 import {
 	column,
@@ -16,7 +17,14 @@ import { withWriteAccess } from "./write-access";
 const app = table("connectedApp", "app");
 
 export const connectedAppsRecipe = defineRecipe({
-	map: ({ apps }) => Result.succeed({ ...apps, items: apps.items.map(withWriteAccess) }),
+	map: ({ apps }) =>
+		Result.succeed({
+			...apps,
+			items: apps.items.map((item) => ({
+				...withWriteAccess(item),
+				observesBrowser: item.scopes.includes(OAUTH_BROWSER_SCOPE),
+			})),
+		}),
 	queries: {
 		apps: selectedRows(app, {
 			limit: 50,

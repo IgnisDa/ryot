@@ -85,7 +85,7 @@ const inspection: PluginInspection = {
 			{ kind: "site", origin: "http://media.lan:8096" },
 			{ kind: "site", origin: "https://*.cdn.example.com" },
 			{ kind: "entered-server", source: { kind: "config" } },
-			{ auth: "user", reason: "added", kind: "operation", title: "Log tasting" },
+			{ kind: "operation", title: "Log tasting" },
 		],
 	},
 };

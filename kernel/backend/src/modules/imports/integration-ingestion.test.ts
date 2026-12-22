@@ -13,7 +13,6 @@ import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-su
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
-import { SandboxPluginScriptResolver } from "#modules/scripts/registry/plugin-script-resolver";
 
 import { IngestionCaptures } from "./capture-service";
 import { IngestionExecution } from "./execution-service";
@@ -45,13 +44,12 @@ const integration: IntegrationIngestionSource = {
 const runCase = (
 	options: {
 		ready?: boolean;
-		adapter?: string;
 		expired?: boolean;
 		released?: boolean;
-		workflowId?: string;
-		lot?: "sink" | "yank";
 		interruptPreparation?: boolean;
 		status?: IngestionRun["status"];
+		lot?: "sink" | "yank" | "browser";
+		selection?: Readonly<Record<string, string>>;
 		writeEnvelope?: (envelope: IntegrationWebhookDelivery) => Effect.Effect<void>;
 	} = {},
 ) =>
@@ -196,12 +194,6 @@ const runCase = (
 						}),
 					),
 			}),
-			Layer.mock(SandboxPluginScriptResolver)({
-				findWorkflowScriptAvailableToUser: (...input) =>
-					record("workflow", input).pipe(
-						Effect.as({ id: SandboxScriptId.make(options.workflowId ?? "script-1") }),
-					),
-			}),
 			Layer.mock(IngestionReadinessService)({
 				evaluateIntegration: (input) =>
 					record("evaluate", input).pipe(
@@ -219,7 +211,7 @@ const runCase = (
 										: [],
 								plan: {
 									operation: "workflow.example-integration",
-									selection: { "integration-adapter": options.adapter ?? "integration.fixture" },
+									selection: options.selection ?? { "integration-adapter": "integration.fixture" },
 								},
 							},
 							script: {
@@ -307,16 +299,16 @@ it.effect(
 				contentType: "application/json",
 			};
 			const blocked = { ...ingestionTestScope, release: true };
-			expect(yield* service.admitWebhook(integration, delivery)).toEqual(blocked);
-			expect(yield* service.admitWebhook(integration, delivery)).toEqual(blocked);
+			expect(yield* service.admitDelivery(integration, delivery)).toEqual(blocked);
+			expect(yield* service.admitDelivery(integration, delivery)).toEqual(blocked);
 			expect(test.calls.filter((call) => call.method === "envelope")).toHaveLength(1);
 			expect(yield* service.release(ingestionTestScope, integration)).toBe(true);
-			expect(yield* service.admitWebhook(integration, delivery)).toEqual({
+			expect(yield* service.admitDelivery(integration, delivery)).toEqual({
 				...ingestionTestScope,
 				release: false,
 			});
 			assertExitFails(
-				yield* Effect.exit(service.admitWebhook(integration, { ...delivery, rawBody: "[]" })),
+				yield* Effect.exit(service.admitDelivery(integration, { ...delivery, rawBody: "[]" })),
 				new ImportConflictError({
 					reason: { runId: ingestionTestScope.runId, code: "submission-key-conflict" },
 				}),
@@ -325,14 +317,14 @@ it.effect(
 	testTimeout,
 );
 
-it.effect(
-	"does not release or recover a sink while its admitted envelope write is deferred, then recovers the exact transport",
-	() =>
+it.effect.each(["sink", "browser"] as const)(
+	"does not release or recover a %s delivery while its admitted envelope write is deferred, then recovers the exact transport",
+	(lot) =>
 		Effect.gen(function* () {
 			const entered = yield* Deferred.make<void>();
 			const durable = yield* Deferred.make<void>();
 			const test = yield* runCase({
-				lot: "sink",
+				lot,
 				writeEnvelope: () =>
 					Deferred.succeed(entered, undefined).pipe(Effect.andThen(Deferred.await(durable))),
 			});
@@ -342,7 +334,7 @@ it.effect(
 			};
 			const service = yield* Effect.provideContext(IntegrationIngestion, test.context);
 			const admission = yield* service
-				.admitWebhook({ ...integration, lot: "sink" }, envelope)
+				.admitDelivery({ ...integration, lot }, envelope)
 				.pipe(Effect.forkChild);
 			yield* Deferred.await(entered);
 			expect(yield* service.release(ingestionTestScope, integration)).toBe(false);
@@ -370,7 +362,7 @@ it.effect(
 				contentType: "multipart/form-data; boundary=boundary",
 			};
 			yield* Effect.flatMap(IntegrationIngestion, (service) =>
-				service.admitWebhook(integration, envelope),
+				service.admitDelivery(integration, envelope),
 			).pipe(Effect.provideContext(test.context));
 			expect(test.calls.map((call) => call.method)).toEqual(["evaluate", "admit", "envelope"]);
 			expect(test.calls[1]?.input).toEqual<unknown>(
@@ -396,7 +388,6 @@ it.effect(
 			expect(yield* release).toBe(true);
 			expect(test.calls.map((call) => call.method)).toEqual([
 				"evaluate",
-				"workflow",
 				"pin",
 				"state",
 				"state",
@@ -426,33 +417,19 @@ it.effect(
 );
 
 it.effect(
-	"does not pin a different integration root than the evaluated provider",
+	"releases a workflow whose plan selects nothing",
 	() =>
 		Effect.gen(function* () {
-			const test = yield* runCase({ workflowId: "different-root" });
+			const test = yield* runCase({ selection: {} });
 			expect(
 				yield* Effect.flatMap(IntegrationIngestion, (service) =>
 					service.release(ingestionTestScope, integration),
 				).pipe(Effect.provideContext(test.context)),
-			).toBe(false);
-			expect(test.calls.map((call) => call.method)).toEqual(["evaluate", "workflow"]);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"rejects an integration plan without an adapter before pinning",
-	() =>
-		Effect.gen(function* () {
-			const test = yield* runCase({ adapter: "" });
-			const result = yield* Effect.flatMap(IntegrationIngestion, (service) =>
-				service.release(ingestionTestScope, integration),
-			).pipe(Effect.provideContext(test.context), Effect.exit);
-			assertExitFails(
-				result,
-				new ImportRunError({ message: "Integration execution plan does not select its adapter" }),
-			);
-			expect(test.calls.map((call) => call.method)).toEqual(["evaluate"]);
+			).toBe(true);
+			expect(test.getRun().plan).toEqual({
+				selection: {},
+				operation: "workflow.example-integration",
+			});
 		}),
 	testTimeout,
 );
@@ -469,32 +446,19 @@ it.effect(
 			expect(yield* release).toBe(true);
 			expect(test.calls.map((call) => call.method)).toEqual([
 				"evaluate",
-				"workflow",
 				"pin",
 				"state",
 				"release",
 			]);
-			expect(test.calls[1]?.input).toEqual([
-				ingestionTestScope.userId,
-				"plugin-1",
-				"integration",
-				"installation-1",
-			]);
-			expect(test.calls[2]?.input).toMatchObject({
+			expect(test.calls[1]?.input).toMatchObject({
+				preparedRelease: {
+					state: { workflowScriptId: "script-1", sourcePayload: { integrationId: integration.id } },
+				},
 				expectedPins: {
 					scriptId: "script-1",
 					executionId: "run-1-import",
 					pluginRevisionId: "revision-1",
 					pluginConfigRevisionId: "config-1",
-				},
-				preparedRelease: {
-					state: {
-						workflowScriptId: "script-1",
-						sourcePayload: {
-							integrationId: integration.id,
-							integrationScriptSlug: "integration.fixture",
-						},
-					},
 				},
 			});
 			expect(test.getRun().plan).toEqual({
@@ -552,7 +516,6 @@ it.effect(
 			).toBe(false);
 			expect(losing.calls.map((call) => call.method)).toEqual([
 				"evaluate",
-				"workflow",
 				"pin",
 				"state",
 				"release",

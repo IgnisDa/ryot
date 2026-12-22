@@ -19,7 +19,6 @@ export default defineOperation({
 	name: "Correct workout times",
 	contract: workoutTimeCorrectionContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Correct workout time",
 		hints: { destructive: true, idempotent: false },

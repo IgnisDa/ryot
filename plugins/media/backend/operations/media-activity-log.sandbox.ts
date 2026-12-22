@@ -369,7 +369,6 @@ export default defineOperation({
 	name: "Log media activity",
 	contract: mediaActivityLogContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Log media activity",
 		hints: { idempotent: false, destructive: false },

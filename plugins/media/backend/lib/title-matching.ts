@@ -1,10 +1,6 @@
-import {
-	extractMetadataLookupBaseTitle,
-	extractMetadataLookupYearFromTitle,
-	hasMetadataLookupShowIndicators,
-} from "./title-parsing";
+import { baseTitleOf, titleNamesShow, yearInTitle } from "./title-parsing";
 
-export type MetadataLookupTitleMatchCandidate = {
+export type TitleCandidate = {
 	title: string;
 	externalId: string;
 	publishYear: null | number;
@@ -56,9 +52,9 @@ const calculateSimilarity = (left: string, right: string): number => {
 const calculateMatchScore = (input: {
 	originalTitle: string;
 	resultPosition: number;
+	result: TitleCandidate;
 	hasShowIndicators: boolean;
 	publishYear?: number | undefined;
-	result: MetadataLookupTitleMatchCandidate;
 }): number => {
 	let score = calculateSimilarity(input.originalTitle, input.result.title);
 	if (input.originalTitle.toLowerCase() === input.result.title.toLowerCase()) {
@@ -99,23 +95,15 @@ const calculateMatchScore = (input: {
 	return score;
 };
 
-export const chooseBestMetadataLookupTitleMatch = (input: {
+export const bestTitleMatch = (input: {
 	title: string;
-	results: MetadataLookupTitleMatchCandidate[];
-	preferredEntitySchemaSlug?: "show" | "movie" | undefined;
-}): undefined | MetadataLookupTitleMatchCandidate => {
-	const filteredResults = input.preferredEntitySchemaSlug
-		? input.results.filter((result) => result.entitySchemaSlug === input.preferredEntitySchemaSlug)
-		: input.results;
-	if (filteredResults.length === 0) {
-		return undefined;
-	}
-
-	const cleanedOriginal = extractMetadataLookupBaseTitle(input.title);
-	const publishYear = extractMetadataLookupYearFromTitle(input.title);
-	const hasShowIndicators = hasMetadataLookupShowIndicators(input.title);
-	let bestMatch: undefined | { score: number; result: MetadataLookupTitleMatchCandidate };
-	filteredResults.forEach((result, index) => {
+	results: TitleCandidate[];
+}): undefined | TitleCandidate => {
+	const cleanedOriginal = baseTitleOf(input.title);
+	const publishYear = yearInTitle(input.title);
+	const hasShowIndicators = titleNamesShow(input.title);
+	let bestMatch: undefined | { score: number; result: TitleCandidate };
+	input.results.forEach((result, index) => {
 		const score = calculateMatchScore({
 			result,
 			publishYear,

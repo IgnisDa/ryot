@@ -77,6 +77,10 @@ const definitionHelpers = {
 	defineAutomationPolicy: { kind: "automation", module: SANDBOX_SDK_AUTOMATION_IMPORT },
 	defineOperation: { kind: "operation", module: "@ryot-io/plugin-backend-sdk/operation" },
 	defineAssistantProgram: { kind: "assistant-program", module: SANDBOX_ASSISTANT_PROGRAM_IMPORT },
+	definePageRecognition: {
+		kind: "page-recognition",
+		module: "@ryot-io/plugin-backend-sdk/browser",
+	},
 } as const satisfies Record<
 	string,
 	{ readonly module: string; readonly kind: SandboxManifest["kind"] }
@@ -418,6 +422,7 @@ const inspectImports = (
 };
 
 const requiredDefinitionProperties: Record<SandboxManifest["kind"], ReadonlyArray<string>> = {
+	"page-recognition": ["slug", "name", "run"],
 	automation: ["slug", "name", "trigger", "run"],
 	workflow: ["slug", "name", "input", "output", "run"],
 	operation: ["slug", "name", "input", "output", "run"],
@@ -497,7 +502,7 @@ const inspectScriptDefinition = (
 	) {
 		return failedInspection(
 			assignment,
-			"The default export must be a direct operation, query, workflow, automation, automation policy, provider, or fold definition call",
+			"The default export must be a direct operation, query, workflow, automation, automation policy, provider, page recognition, or fold definition call",
 		);
 	}
 	const definition = call.arguments[0];

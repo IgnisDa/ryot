@@ -1,7 +1,7 @@
 import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import { getTmdbAccessToken, resolveTmdbImdbId, searchTmdbTitles } from "../../../lib/vendors/tmdb";
+import { getTmdbAccess, resolveTmdbImdbId, searchTmdbTitles } from "../../../lib/vendors/tmdb";
 import { getTmdbShowDetails } from "./details";
 import { getTmdbEpisodeCredits } from "./episode-credits";
 import { translateTmdbShow } from "./translation";
@@ -13,14 +13,14 @@ export const search = defineProviderOperation("search", (input, host) =>
 );
 
 export const details = defineProviderOperation("details", (input, host) =>
-	Effect.flatMap(getTmdbAccessToken(host), (token) =>
-		getTmdbShowDetails(input, host, canonicalLanguage, token),
+	Effect.flatMap(getTmdbAccess(host), (access) =>
+		getTmdbShowDetails(input, host, canonicalLanguage, access),
 	),
 );
 
 export const related = defineProviderOperation("related", (input, host) =>
-	Effect.flatMap(getTmdbAccessToken(host), (token) =>
-		getTmdbEpisodeCredits(input, host, canonicalLanguage, token),
+	Effect.flatMap(getTmdbAccess(host), (access) =>
+		getTmdbEpisodeCredits(input, host, canonicalLanguage, access),
 	),
 );
 
@@ -29,5 +29,5 @@ export const resolve = defineProviderOperation("resolve", (input, host) =>
 );
 
 export const translate = defineProviderOperation("translate", (input, host) =>
-	Effect.flatMap(getTmdbAccessToken(host), (token) => translateTmdbShow(input, host, token)),
+	Effect.flatMap(getTmdbAccess(host), (access) => translateTmdbShow(input, host, access)),
 );

@@ -245,6 +245,7 @@ const integration = (packageKey: null | string): ArchiveRecords["integrations"][
 	name: null,
 	lot: "sink",
 	isDisabled: false,
+	excludedSites: [],
 	id: "integration-1",
 	minimumProgress: "0",
 	createdAt: timestamp,

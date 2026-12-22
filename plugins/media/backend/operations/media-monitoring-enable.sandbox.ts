@@ -14,7 +14,6 @@ export default defineOperation({
 	name: "Enable media monitoring",
 	contract: mediaMonitoringEnableContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Monitor titles",
 		hints: { idempotent: true, destructive: false },

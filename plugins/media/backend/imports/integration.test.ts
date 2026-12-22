@@ -49,16 +49,8 @@ const runIntegration = (integrationScriptSlug: string, application: JsonValue) =
 			assert(request);
 			requests.push(request);
 			if (request.kind === "activity") {
-				if (request.args.scriptSlug === "import.control") {
-					record(request, {
-						next: null,
-						entries: [],
-						settings: { integrationScriptSlug, integrationContext: { marker: "admitted" } },
-					});
-				} else {
-					expect(request.args.scriptSlug).toBe("integration.reconcile-inventory");
-					record(request, { done: true });
-				}
+				expect(request.args.scriptSlug).toBe("integration.reconcile-inventory");
+				record(request, { done: true });
 			} else {
 				assert(request.kind === "child");
 				if (request.name === "seal") {
@@ -68,7 +60,7 @@ const runIntegration = (integrationScriptSlug: string, application: JsonValue) =
 						page: 0,
 						carry: null,
 						integrationScriptSlug,
-						integrationContext: { marker: "admitted" },
+						sourcePayloadHandle: "settings",
 					});
 					record(request, {
 						page: 1,
@@ -80,7 +72,6 @@ const runIntegration = (integrationScriptSlug: string, application: JsonValue) =
 				} else if (request.name.startsWith("application:")) {
 					expect(request.args.input).toMatchObject({
 						integrationScriptSlug,
-						integrationContext: { marker: "admitted" },
 						run: { pages: 1, prefix: "integration-source-0" },
 					});
 					record(request, application);
@@ -145,52 +136,6 @@ it.live.each([
 );
 
 it.live(
-	"rejects a collector that differs from the accepted plan before collection",
-	() =>
-		Effect.gen(function* () {
-			const input = {
-				runId: "run",
-				source: "spotify",
-				sourcePayloadHandle: "settings",
-				command: mediaImportTestCommand("provider"),
-				plan: {
-					operation: "integration",
-					selection: { "integration-adapter": "integration.spotify" },
-				},
-			};
-			const initial = yield* workflow.run(input, makeWorkflowReplayHost([]), {
-				metadata: {},
-				sandboxScriptId: "media-integration",
-			});
-			assert(initial.state === "pending");
-			const request = initial.requests[0];
-			assert(request);
-			const envelope = yield* workflow.run(
-				input,
-				makeWorkflowReplayHost([
-					{
-						request,
-						value: {
-							next: null,
-							entries: [],
-							settings: {
-								integrationContext: {},
-								integrationScriptSlug: "integration.youtube-music",
-							},
-						},
-					},
-				]),
-				{ metadata: {}, sandboxScriptId: "media-integration" },
-			);
-			assert(envelope.state === "failed");
-			expect(envelope.error).toContain(
-				"Media integration plan does not match its admitted collector",
-			);
-		}),
-	testTimeout,
-);
-
-it.live(
 	"reports a collector-wide parse failure without assigning it to a record",
 	() =>
 		Effect.gen(function* () {
@@ -205,11 +150,6 @@ it.live(
 				},
 			};
 			const values: JsonValue[] = [
-				{
-					next: null,
-					entries: [],
-					settings: { integrationContext: {}, integrationScriptSlug: "integration.kodi" },
-				},
 				{
 					page: 1,
 					run: null,

@@ -13,7 +13,6 @@ export default defineOperation({
 	name: "Pin measurement metric",
 	contract: measurementMetricPinContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Pin measurement metric",
 		hints: { idempotent: true, destructive: false },

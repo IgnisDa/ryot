@@ -25,30 +25,35 @@ import { canonicalTmdbLanguageCode, tmdbLanguageCode } from "./tmdb-language";
 export type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
 type TmdbTrendingHost = TmdbHost & Pick<ScriptHost, "log">;
 
-const TMDB_BASE_URL = "https://api.themoviedb.org/3";
+const TMDB_URL = "https://api.themoviedb.org";
 
-export const getTmdbAccessToken = (host: TmdbHost) =>
-	host.getPluginConfig({ required: ["tmdbAccessToken"] }).pipe(
-		Effect.map(({ tmdbAccessToken }) => tmdbAccessToken),
-		Effect.flatMap((value) => {
-			const token = stringValue(value);
-			if (!token) {
-				return Effect.fail(
-					new MediaSandboxError({
-						message:
-							"TMDB access token is not configured. Set tmdbAccessToken in the plugin configuration.",
-					}),
-				);
-			}
-			return Effect.succeed(token);
-		}),
-	);
+export type TmdbAccess = { readonly url: string; readonly token: string };
+
+export const tmdbAccess = (config: Readonly<Record<string, unknown>>) => {
+	const token = stringValue(config["tmdbAccessToken"]);
+	return token
+		? Effect.succeed<TmdbAccess>({
+				token,
+				url: (stringValue(config["tmdbUrl"]) ?? TMDB_URL).replace(/\/+$/, ""),
+			})
+		: Effect.fail(
+				new MediaSandboxError({
+					message:
+						"TMDB access token is not configured. Set tmdbAccessToken in the plugin configuration.",
+				}),
+			);
+};
+
+export const getTmdbAccess = (host: TmdbHost) =>
+	host
+		.getPluginConfig({ optional: ["tmdbUrl"], required: ["tmdbAccessToken"] })
+		.pipe(Effect.flatMap(tmdbAccess));
 
 export const tmdbGet = (
 	host: TmdbHost,
 	path: string,
 	params: Readonly<Record<string, string>>,
-	token: string,
+	{ url, token }: TmdbAccess,
 ) => {
 	const query = new URLSearchParams(params);
 	return fetchVendorJson(
@@ -56,7 +61,7 @@ export const tmdbGet = (
 		"TMDB",
 		`TMDB request failed: ${path}`,
 		"GET",
-		`${TMDB_BASE_URL}${path}?${query.toString()}`,
+		`${url}/3${path}?${query.toString()}`,
 		{ headers: { Authorization: `Bearer ${token}` } },
 	).pipe(
 		Effect.flatMap((response) => {
@@ -101,8 +106,8 @@ export const tmdbArtworkInventory = Effect.fnUntraced(function* (
 	path: string,
 	sections: ReadonlyArray<readonly [string, TmdbImagePurpose]>,
 ) {
-	const token = yield* getTmdbAccessToken(host);
-	const resource = yield* tmdbGet(host, `${path}/images`, {}, token);
+	const access = yield* getTmdbAccess(host);
+	const resource = yield* tmdbGet(host, `${path}/images`, {}, access);
 	const assets = [];
 	for (const [section, purpose] of sections) {
 		const values = resource[section];
@@ -137,8 +142,8 @@ export const tmdbLocalizedImages = (
 	host: TmdbHost,
 	path: string,
 	langCode: string,
-	token: string,
-) => tmdbGet(host, path, { include_image_language: tmdbLanguageCode(langCode) }, token);
+	access: TmdbAccess,
+) => tmdbGet(host, path, { include_image_language: tmdbLanguageCode(langCode) }, access);
 
 type TmdbWatchProvider = { name: string; image: null | string; offers: WatchProviderOffer[] };
 type TmdbWatchProviderCountry = {
@@ -366,13 +371,13 @@ const fetchTrendingItems = (
 	host: TmdbHost,
 	path: string,
 	language: string,
-	token: string,
+	access: TmdbAccess,
 	options: { readonly providerSlug: string; readonly nameKeys: readonly string[] },
 ) =>
 	Effect.gen(function* () {
 		const results: unknown[] = [];
 		for (const page of [1, 2, 3]) {
-			const data = yield* tmdbGet(host, path, { language, page: String(page) }, token);
+			const data = yield* tmdbGet(host, path, { language, page: String(page) }, access);
 			results.push(...asArray(data["results"]));
 		}
 		return collectSuggestions(results, options).map(({ name, externalId }) => ({
@@ -392,9 +397,9 @@ export const runTmdbTrending = (
 	},
 ) =>
 	Effect.gen(function* () {
-		const items = yield* getTmdbAccessToken(host).pipe(
-			Effect.flatMap((token) =>
-				fetchTrendingItems(host, options.path, options.language, token, {
+		const items = yield* getTmdbAccess(host).pipe(
+			Effect.flatMap((access) =>
+				fetchTrendingItems(host, options.path, options.language, access, {
 					nameKeys: options.nameKeys,
 					providerSlug: options.providerSlug,
 				}),
@@ -503,7 +508,7 @@ export const searchTmdbTitles = (
 	keys: { readonly date: string; readonly title: string },
 ) =>
 	Effect.gen(function* () {
-		const token = yield* getTmdbAccessToken(host);
+		const access = yield* getTmdbAccess(host);
 		const allowNsfw = yield* searchesAdultTitles(host, input);
 		const data = yield* tmdbGet(
 			host,
@@ -514,7 +519,7 @@ export const searchTmdbTitles = (
 				page: String(input.page),
 				include_adult: allowNsfw ? "true" : "false",
 			},
-			token,
+			access,
 		);
 		const results = recordsValue(data["results"]);
 		const items = results
@@ -551,12 +556,12 @@ export const resolveTmdbImdbId = (
 				message: `TMDB ${kind} resolve supports only imdb identifiers`,
 			});
 		}
-		const token = yield* getTmdbAccessToken(host);
+		const access = yield* getTmdbAccess(host);
 		const payload = yield* tmdbGet(
 			host,
 			`/find/${encodeURIComponent(input.value)}`,
 			{ external_source: "imdb_id" },
-			token,
+			access,
 		);
 		const [firstResult] = recordsValue(payload[results]);
 		const id = numberValue(firstResult?.["id"]);

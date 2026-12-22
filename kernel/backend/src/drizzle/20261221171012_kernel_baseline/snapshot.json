@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "f375da7c-e0be-48de-b0f6-40a3ad97c9d2",
+	"id": "cb1acbca-88c5-4b0a-a0bf-96f66df2e506",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -12967,6 +12967,19 @@
 		{
 			"schema": "public",
 			"table": "definition_integration_provider",
+			"name": "browser",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "definition_integration_provider",
 			"name": "description",
 			"type": "jsonb",
 			"typeSchema": null,
@@ -16691,6 +16704,19 @@
 			"notNull": true,
 			"dimensions": 0,
 			"default": "'95'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "integration",
+			"name": "excluded_sites",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'[]'",
 			"generated": null,
 			"identity": null,
 			"entityType": "columns"
@@ -34250,6 +34276,13 @@
 		},
 		{
 			"schema": "public",
+			"table": "definition_integration_provider",
+			"name": "definition_integration_provider_browser_check",
+			"value": "(\"lot\" = 'browser') = (\"browser\" is not null)",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
 			"table": "derived_rebuild",
 			"name": "derived_rebuild_status_check",
 			"value": "\"status\" in ('pending', 'failed')",
@@ -34350,7 +34383,7 @@
 			"schema": "public",
 			"table": "import_run",
 			"name": "import_run_block_check",
-			"value": "\"status\" <> 'blocked' or (\"integration_lot\" = 'sink' and \"block_deadline\" = \"created_at\" + interval '168 hours')",
+			"value": "\"status\" <> 'blocked' or (\"integration_lot\" in ('sink', 'browser') and \"block_deadline\" = \"created_at\" + interval '168 hours')",
 			"entityType": "checks"
 		},
 		{
@@ -34386,6 +34419,13 @@
 			"table": "integration",
 			"name": "integration_webhook_token_lot_check",
 			"value": "(\"lot\" = 'sink') = (\"webhook_token\" is not null)",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "integration",
+			"name": "integration_excluded_sites_lot_check",
+			"value": "\"lot\" = 'browser' or \"excluded_sites\" = '[]'::jsonb",
 			"entityType": "checks"
 		},
 		{

@@ -21,14 +21,13 @@ Ingestion assigns plugin scope (`system` or `user`); manifests do not.
 
 The subject follows the dispatch path:
 
-| Dispatch                                                   | Subject                                        |
-| ---------------------------------------------------------- | ---------------------------------------------- |
-| Cron                                                       | System                                         |
-| User bootstrap                                             | The user being initialized                     |
-| User operations, imports and user-triggered provider calls | The caller                                     |
-| Integration operations                                     | The caller, plus validated integration context |
-| Automations                                                | A trusted automation-run subject               |
-| Durable descendants                                        | Inherited from their parent                    |
+| Dispatch                                              | Subject                          |
+| ----------------------------------------------------- | -------------------------------- |
+| Cron                                                  | System                           |
+| User bootstrap                                        | The user being initialized       |
+| Operations, imports and user-triggered provider calls | The caller                       |
+| Automations                                           | A trusted automation-run subject |
+| Durable descendants                                   | Inherited from their parent      |
 
 ### Capabilities and hosts
 

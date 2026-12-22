@@ -20,7 +20,6 @@ import { ImportWorkflowPinning } from "#modules/imports/workflow-pinning";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
-import { SandboxPluginScriptResolver } from "#modules/scripts/registry/plugin-script-resolver";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
@@ -37,7 +36,6 @@ layer(
 				Layer.mock(ImportWorkflowPinning)({}),
 				Layer.mock(IngestionReadinessService)({}),
 				Layer.mock(PluginUserSettingsReader)({}),
-				Layer.mock(SandboxPluginScriptResolver)({}),
 				Layer.mock(ScriptExecutionService)({}),
 				ImportsRepository.layer,
 			),
@@ -82,7 +80,7 @@ layer(
 					{ code: "integrations-disabled" },
 					{ entitlement: "pro", code: "entitlement-required" },
 				] satisfies ImportRunFailureReason[]) {
-					const scope = yield* ingestion.admitWebhook(
+					const scope = yield* ingestion.admitDelivery(
 						integration,
 						{ rawBody: "{}", contentType: "application/json" },
 						failureReason,
@@ -138,6 +136,7 @@ layer(
 							acceptedAt: date,
 							inputSummary: {},
 							source: "data-json",
+							integrationLot: "sink",
 							pluginInstallationId: null,
 							blockReasons: [{ key: "endpoint", code: "configuration-required" }],
 						}),
@@ -249,6 +248,7 @@ layer(
 							inputSummary: {},
 							acceptedAt: before,
 							source: "data-json",
+							integrationLot: "sink",
 							pluginInstallationId: null,
 							blockReasons: [{ key: "endpoint", code: "configuration-required" }],
 						}),

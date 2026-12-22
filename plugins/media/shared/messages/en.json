@@ -1147,17 +1147,14 @@
 		"message": "Radarr",
 		"description": "Name of the Radarr service; usually not translated."
 	},
-	"integration-provider.ryot-browser-extension.description": "Records what you play in your browser",
-	"integration-provider.ryot-browser-extension.name": {
-		"message": "Ryot browser extension",
-		"description": "Name of the Ryot browser extension; Ryot is the product name."
-	},
 	"integration-provider.sonarr.description": "Push collection shows to Sonarr",
 	"integration-provider.sonarr.name": {
 		"message": "Sonarr",
 		"description": "Name of the Sonarr service; usually not translated."
 	},
 	"integration-provider.spotify.description": "Import listening history from Spotify",
+	"integration-provider.streaming-websites.description": "Records the movies and shows you play in your browser",
+	"integration-provider.streaming-websites.name": "Streaming websites",
 	"integration-provider.youtube-music.description": "Import listening history from YouTube Music",
 	"library.in-library": "In your library",
 	"log.backfill-detail": {
@@ -1714,8 +1711,6 @@
 	"property.department": "Department",
 	"property.departments": "Departments",
 	"property.description": "Description",
-	"property.disabled-sites": "Disabled sites",
-	"property.disabled-sites-hint": "Sites ignored by the browser extension",
 	"property.discovered-count": "Discovered count",
 	"property.duration": "Duration",
 	"property.entity-id": "Item ID",
@@ -1866,7 +1861,6 @@
 	"property.show-adult-titles": "Show adult titles",
 	"property.show-adult-titles-hint": "Include sexually explicit titles when searching. The mobile apps never show them.",
 	"property.silent-history-correction": "History correction",
-	"property.site": "Site",
 	"property.source": "Source",
 	"property.source-account-id": "Source account ID",
 	"property.source-entry-id": "Source entry ID",
@@ -1904,6 +1898,8 @@
 	"property.timezone-hint": "Time zone the export's dates were recorded in",
 	"property.title-completions": "Title completions",
 	"property.tmdb-access-token": "TMDB access token",
+	"property.tmdb-url": "TMDB address",
+	"property.tmdb-url-hint": "Only needed if your server reaches TMDB through a proxy",
 	"property.token": "Token",
 	"property.total": "Total",
 	"property.total-episodes": "Total episodes",
@@ -2547,6 +2543,10 @@
 	"source.provider-page": {
 		"message": "{provider} page",
 		"description": "Link to a title's page at its data provider. {provider} is the provider name."
+	},
+	"streaming.episode": {
+		"message": "{title} S{season, number} · E{episode, number}",
+		"description": "The episode recognized on a streaming website. {title} is the show, {season} the season number and {episode} the episode number."
 	},
 	"source.details-from": {
 		"message": "Details from {provider}",

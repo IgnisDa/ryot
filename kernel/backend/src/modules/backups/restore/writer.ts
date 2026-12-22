@@ -2493,6 +2493,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									provider: integration.provider,
 									sourceKey: integration.sourceKey,
 									extraSettings: integration.extraSettings,
+									excludedSites: integration.excludedSites,
 									createdAt: parseDate(integration.createdAt),
 									updatedAt: parseDate(integration.updatedAt),
 									minimumProgress: integration.minimumProgress,

@@ -1,3 +1,4 @@
+import { browserSiteFromText } from "@ryot-io/contract/modules/browser-sources/sites";
 import type {
 	CreateIntegrationBody,
 	UpdateIntegrationBody,
@@ -30,6 +31,20 @@ const booleanField = (payload: Record<string, JsonValue>, key: string) => {
 	return typeof value === "boolean" ? value : undefined;
 };
 
+/** Text that names no site is kept, so saving reports it instead of dropping it. */
+const sitesField = (payload: Record<string, JsonValue>, key: string) => {
+	const value = payload[key];
+	return Array.isArray(value)
+		? [
+				...new Set(
+					value
+						.filter((item): item is string => typeof item === "string" && item.trim() !== "")
+						.map((item) => browserSiteFromText(item.trim()) ?? item),
+				),
+			]
+		: undefined;
+};
+
 /**
  * `commonSchema` decides which of these controls a provider renders, but the request body itself is
  * a fixed typed shape, so the known keys are read back out rather than spread blindly. Anything the
@@ -39,12 +54,14 @@ const integrationCommonBody = (commonSchema: PropertySchema, values: SchemaFormV
 	const payload = toSchemaFormPayload(commonSchema, values);
 	const name = stringField(payload, "name");
 	const isDisabled = booleanField(payload, "isDisabled");
+	const excludedSites = sitesField(payload, "excludedSites");
 	const minimumProgress = numberField(payload, "minimumProgress");
 	const maximumProgress = numberField(payload, "maximumProgress");
 	const disableOnContinuousErrors = booleanField(payload, "disableOnContinuousErrors");
 	return {
 		...(name === undefined ? {} : { name }),
 		...(isDisabled === undefined ? {} : { isDisabled }),
+		...(excludedSites === undefined ? {} : { excludedSites }),
 		...(minimumProgress === undefined ? {} : { minimumProgress }),
 		...(maximumProgress === undefined ? {} : { maximumProgress }),
 		...(disableOnContinuousErrors === undefined
@@ -100,6 +117,7 @@ export const storedIntegrationFormValues = (input: {
 		),
 		name: input.integration.name ?? "",
 		isDisabled: input.integration.isDisabled,
+		excludedSites: input.integration.excludedSites,
 		minimumProgress: input.integration.minimumProgress,
 		maximumProgress: input.integration.maximumProgress,
 		disableOnContinuousErrors: input.integration.extraSettings.disableOnContinuousErrors,

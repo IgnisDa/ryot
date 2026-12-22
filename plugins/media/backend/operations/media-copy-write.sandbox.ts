@@ -71,7 +71,6 @@ export default defineOperation({
 	name: "Manage owned copies",
 	contract: mediaCopyWriteContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Manage an owned copy",
 		hints: { idempotent: true, destructive: true },

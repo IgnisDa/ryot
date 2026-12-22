@@ -8,7 +8,6 @@ export default defineOperation({
 	name: "Save workout or template",
 	contract: workoutEditorSaveContract,
 	public: {
-		auth: "user",
 		title: "Save workout",
 		demoAccess: "protected",
 		hints: { idempotent: false, destructive: true },

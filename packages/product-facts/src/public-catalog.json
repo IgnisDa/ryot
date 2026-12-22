@@ -206,20 +206,20 @@
 			"pro": true
 		},
 		{
+			"docsPath": "/integrations/streaming-websites",
+			"description": "Records what you watch on streaming sites.",
+			"name": "Streaming websites",
+			"lot": "browser",
+			"service": "Streaming websites",
+			"pro": true
+		},
+		{
 			"service": "Emby",
 			"docsPath": "/integrations/emby-playback",
 			"description": "Records what you play in Emby as you watch it.",
 			"name": "Emby playback",
 			"lot": "sink",
 			"pro": false
-		},
-		{
-			"docsPath": "/integrations/ryot-browser-extension",
-			"description": "Records what you watch on streaming sites.",
-			"name": "Ryot browser extension",
-			"lot": "sink",
-			"service": "Ryot browser extension",
-			"pro": true
 		},
 		{
 			"service": "Plex",

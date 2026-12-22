@@ -43,7 +43,10 @@ const DAY_MS = 86_400_000;
 const nowMs = Date.now();
 
 type KeyRow = Omit<ApiKeyItem, "writeAccess"> & { readonly scopes: readonly string[] };
-type AppRow = Omit<ConnectedAppItem, "writeAccess"> & { readonly scopes: readonly string[] };
+type AppRow = { readonly scopes: readonly string[] } & Omit<
+	ConnectedAppItem,
+	"writeAccess" | "observesBrowser"
+>;
 
 const makeKey = (overrides: Partial<KeyRow> = {}): KeyRow => ({
 	start: "abc123",

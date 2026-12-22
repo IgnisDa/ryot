@@ -1,13 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import {
-	chooseBestMetadataLookupTitleMatch,
-	type MetadataLookupTitleMatchCandidate,
-} from "./title-matching";
+import { bestTitleMatch, type TitleCandidate } from "./title-matching";
 
-const candidate = (
-	overrides: Partial<MetadataLookupTitleMatchCandidate>,
-): MetadataLookupTitleMatchCandidate => ({
+const candidate = (overrides: Partial<TitleCandidate>): TitleCandidate => ({
 	externalId: "1",
 	publishYear: 2005,
 	title: "The Office",
@@ -16,10 +11,10 @@ const candidate = (
 	...overrides,
 });
 
-describe("chooseBestMetadataLookupTitleMatch", () => {
+describe("bestTitleMatch", () => {
 	it("rejects unrelated candidates", () => {
 		expect(
-			chooseBestMetadataLookupTitleMatch({
+			bestTitleMatch({
 				title: "Completely Unknown Export Row",
 				results: [candidate({ title: "The Office" })],
 			}),
@@ -27,7 +22,7 @@ describe("chooseBestMetadataLookupTitleMatch", () => {
 	});
 
 	it("prefers an exact token match over a longer partial match", () => {
-		const match = chooseBestMetadataLookupTitleMatch({
+		const match = bestTitleMatch({
 			title: "Dune (2021)",
 			results: [
 				candidate({
@@ -51,7 +46,7 @@ describe("chooseBestMetadataLookupTitleMatch", () => {
 	});
 
 	it("prefers show matches when the title carries episode indicators", () => {
-		const match = chooseBestMetadataLookupTitleMatch({
+		const match = bestTitleMatch({
 			title: "The Gentlemen: Season 1: The Gospel According to Bobby Glass",
 			results: [
 				candidate({

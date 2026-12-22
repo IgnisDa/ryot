@@ -256,7 +256,6 @@ const scripts = [
 
 const operations = [
 	{
-		auth: "user",
 		slug: "resolve.test",
 		demoAccess: "allowed",
 		input: { type: "object" },
@@ -1486,6 +1485,35 @@ describe("definePlugin", () => {
 						integrationProviders: [{ ...yank, webhookPath: "/hook" }, push],
 					}),
 				);
+				const browser = {
+					...yank,
+					url: "path",
+					lot: "browser",
+					page: ["title"],
+					observe: { kind: "activity", minimumSeconds: 5 },
+				};
+				const operation = manifest.scripts.find(({ kind }) => kind === "operation");
+				assert(operation);
+				const recognition = { ...operation, slug: "recognize-page", kind: "page-recognition" };
+				const recognizing = { ...manifest, scripts: [...manifest.scripts, recognition] };
+				yield* Schema.decodeUnknownEffect(PluginManifest)({
+					...recognizing,
+					integrationProviders: [{ ...browser, recognize: recognition.slug }, push],
+				});
+				for (const invalid of [
+					{ entitlement: "pro" },
+					{ page: ["cookies"] },
+					{ page: ["title", "title"] },
+					{ recognize: operation.slug },
+					{ observe: { minimumSeconds: 5, kind: "keystrokes" } },
+				]) {
+					yield* Effect.flip(
+						Schema.decodeUnknownEffect(PluginManifest)({
+							...recognizing,
+							integrationProviders: [{ ...browser, ...invalid }, push],
+						}),
+					);
+				}
 			}),
 		testTimeout,
 	);

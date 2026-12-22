@@ -50,7 +50,6 @@ export default defineOperation({
 	name: "Echo",
 	contract: echoContract,
 	public: {
-		auth: "user",
 		title: "Echo",
 		description: "Returns the configured name.",
 		demoAccess: "allowed",

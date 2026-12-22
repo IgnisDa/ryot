@@ -3,12 +3,13 @@ import { Schema } from "@ryot-io/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import type { UnresolvedEpisodeRef } from "../../shared/media-history";
-import type { ImportEntityRef, MediaIntegrationAdapterResult } from "../imports/schemas";
+import type { MediaIntegrationAdapterResult } from "../imports/schemas";
+import { resolvedMediaRef } from "../imports/source-helpers";
 import { IntegrationConfirmationInput } from "./schemas";
 
 export const SinkInput = Schema.Union([
 	IntegrationConfirmationInput,
-	Schema.Struct({ rawBody: Schema.String, contentType: Schema.String }),
+	Schema.Struct({ artifactHandle: Schema.String }),
 ]);
 
 export const emptyResult = (): MediaIntegrationAdapterResult => ({
@@ -25,26 +26,35 @@ export const failureResult = (
 	sourceFailure: stage === "source_fetch" ? "source-fetch-failed" : "input-transformation-failed",
 });
 
+/** Progress a service reported through a movie, or through an episode of a show. */
 export const progressResult = (input: {
+	externalId: string;
 	occurredAt: string;
+	consumedOn: string;
+	lot: "show" | "movie";
 	progressPercent: number;
-	entityRef: ImportEntityRef;
-	consumedOn: readonly string[];
-	unresolvedEpisode?: UnresolvedEpisodeRef;
+	label?: string | undefined;
+	database?: "tmdb" | "tvdb";
+	episode?: undefined | UnresolvedEpisodeRef;
 }): MediaIntegrationAdapterResult => ({
 	failures: [],
 	entityGroups: [
 		{
 			itemIndex: 0,
 			collectionMemberships: [],
-			entityRef: input.entityRef,
+			entityRef: resolvedMediaRef(
+				input.lot,
+				input.database ?? "tmdb",
+				input.externalId,
+				input.label ?? input.externalId,
+			),
 			events: [
 				{
 					continuousProgress: true,
 					eventSchemaSlug: "progress",
 					occurredAt: input.occurredAt,
-					...(input.unresolvedEpisode ? { unresolvedEpisode: input.unresolvedEpisode } : {}),
-					properties: { consumedOn: input.consumedOn, progressPercent: input.progressPercent },
+					...(input.episode ? { unresolvedEpisode: input.episode } : {}),
+					properties: { consumedOn: [input.consumedOn], progressPercent: input.progressPercent },
 				},
 			],
 		},

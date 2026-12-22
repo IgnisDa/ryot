@@ -7,10 +7,7 @@ export const userOperationAccessFailure = (input: {
 	readonly accessClass: AccessClass;
 	readonly entitlements: Entitlements;
 	readonly pluginScope: "user" | "system";
-	readonly operation: Pick<
-		Extract<PluginOperation, { readonly auth: "user" }>,
-		"demoAccess" | "entitlement"
-	>;
+	readonly operation: Pick<PluginOperation, "demoAccess" | "entitlement">;
 }) => {
 	if (
 		input.accessClass === "demo" &&

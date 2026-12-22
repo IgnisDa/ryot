@@ -591,6 +591,7 @@ const privateRecordsExportLayer = (unreadable: ReadonlyArray<UnreadablePrivatePl
 										{
 											userId,
 											isDisabled: false,
+											excludedSites: [],
 											id: "integration-1",
 											name: "Private push",
 											lot: "push" as const,

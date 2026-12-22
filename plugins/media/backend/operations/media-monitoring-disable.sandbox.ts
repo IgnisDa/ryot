@@ -13,7 +13,6 @@ export default defineOperation({
 	name: "Disable media monitoring",
 	contract: mediaMonitoringDisableContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Stop monitoring titles",
 		hints: { idempotent: true, destructive: true },

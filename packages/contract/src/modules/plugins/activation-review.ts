@@ -51,6 +51,15 @@ const capabilities: Record<SandboxHostCapability, Message> = {
 	),
 };
 
+const browserPageFacts: Record<
+	Extract<PluginAuthorityChange, { readonly kind: "browser-source" }>["page"][number],
+	Message
+> = {
+	title: kernelMessage("plugin-review.browser-page.title"),
+	headings: kernelMessage("plugin-review.browser-page.headings"),
+	"structured-data": kernelMessage("plugin-review.browser-page.structured-data"),
+};
+
 const membershipJoins: Record<
 	Extract<PluginAuthorityChange, { readonly kind: "membership-join" }>["join"],
 	Message
@@ -145,6 +154,7 @@ export const activationReviewRows = (text: {
 			"entity-type": ({ name }) => typeRow(candidate(name), "entity"),
 			capability: ({ capability }) => row(render(capabilities[capability])),
 			"relationship-type": ({ name }) => typeRow(candidate(name), "relationship"),
+			operation: ({ title }) => row(title, kernelMessage("plugin-review.operation")),
 			provider: ({ name }) => row(candidate(name), kernelMessage("plugin-review.provider")),
 			"membership-join": ({ join, target }) => row(candidate(target), membershipJoins[join]),
 			schedule: ({ description }) => row(description, kernelMessage("plugin-review.schedule")),
@@ -160,8 +170,6 @@ export const activationReviewRows = (text: {
 				row(candidate(name), kernelMessage("plugin-review.integration", { lot })),
 			"plugin-export": ({ reference }) =>
 				row(pluginName(reference), kernelMessage("plugin-review.plugin-export")),
-			operation: ({ auth, title, reason }) =>
-				row(title, kernelMessage("plugin-review.operation", { auth, reason })),
 			reaction: (reaction) => ({
 				details: [reactionDetail(reaction)],
 				title: reactionTitle(reaction.target),
@@ -192,6 +200,13 @@ export const activationReviewRows = (text: {
 					...oauthDetails(sites, scopes),
 				],
 			}),
+			"browser-source": ({ url, name, page, observes }) =>
+				row(
+					candidate(name),
+					kernelMessage("plugin-review.browser-observes", { observes }),
+					kernelMessage("plugin-review.browser-url", { detail: url }),
+					...page.map((fact) => browserPageFacts[fact]),
+				),
 			"entered-server": ({ source }) =>
 				source.kind === "config"
 					? row(

@@ -150,7 +150,7 @@ export class PluginSources extends Context.Service<PluginSources>()(
 				return {
 					dependencies: resolved,
 					entityTypes: manifest.entitySchemas.map(({ slug }) => slug),
-					operations: manifest.operations.map(({ slug, auth, title }) => ({ slug, auth, title })),
+					operations: manifest.operations.map(({ slug, title }) => ({ slug, title })),
 					queries: Object.entries(manifest.queries ?? {}).map(([name, { title }]) => ({
 						name,
 						title,

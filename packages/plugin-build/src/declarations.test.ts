@@ -51,7 +51,6 @@ const operation = defineOperation({
 	name: "Record count",
 	run: () => Effect.succeed({ output: "" }),
 	public: {
-		auth: "user",
 		demoAccess: "allowed",
 		title: "Count records",
 		description: "Counts records",
@@ -272,7 +271,6 @@ describe("assembleDeclaredManifest", () => {
 			const declared = yield* assemble(authored);
 			expect(declared.operations).toMatchObject([
 				{
-					auth: "user",
 					slug: "record-count",
 					title: "Count records",
 					scriptSlug: "record-count",

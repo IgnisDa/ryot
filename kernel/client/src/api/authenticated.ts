@@ -10,7 +10,7 @@ import {
 } from "@ryot-io/contract/modules/pages/read-only-frame";
 import { BROWSER_SESSION_HEADER } from "@ryot-io/contract/oauth";
 import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
-import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { isAuthenticationRequired } from "@ryot-io/instance-contract/admin-auth";
 import { Context, Effect, Layer, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
@@ -124,11 +124,7 @@ export const makeAuthenticatedApi = (
 			);
 		return attempt(false).pipe(
 			Effect.catchTag("AuthenticatedApiError", (error) =>
-				!tokens.web &&
-				error.cause instanceof AuthUnauthorized &&
-				error.cause.reason.code === "authentication-required"
-					? attempt(true)
-					: Effect.fail(error),
+				!tokens.web && isAuthenticationRequired(error.cause) ? attempt(true) : Effect.fail(error),
 			),
 		);
 	},

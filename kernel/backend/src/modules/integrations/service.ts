@@ -1,5 +1,11 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { DbError } from "@ryot-io/contract/errors";
+import { ExcludedSitesFull } from "@ryot-io/contract/modules/browser-sources/connection";
+import { observedBrowserPage } from "@ryot-io/contract/modules/browser-sources/pages";
+import {
+	BROWSER_SOURCE_LIMITS,
+	BrowserDelivery,
+} from "@ryot-io/contract/modules/browser-sources/schemas";
 import {
 	dataJsonIntegrationSettingsSchema,
 	dataJsonSource,
@@ -29,8 +35,9 @@ import { entitlementRequiredReason, isEntitled } from "@ryot-io/contract/schema/
 import { retainPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
 import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { generateId } from "better-auth";
-import { Context, Effect, Layer, Result } from "effect";
+import { Context, Effect, Layer, Result, Schema } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import {
@@ -90,6 +97,11 @@ const validateRegisteredSettings = (
 				Effect.asVoid,
 			)
 		: new IntegrationRequestError({ reason: { provider, code: "provider-not-found" } });
+
+const encodeBrowserDelivery = Schema.encodeEffect(Schema.fromJsonString(BrowserDelivery));
+
+const integrationNotFound = (integrationId: IntegrationId) =>
+	new IntegrationNotFoundError({ reason: { integrationId, code: "integration-not-found" } });
 
 const requireSettingsWithinLimit = (
 	integration: Parameters<typeof isIntegrationSettingsTooLarge>[0],
@@ -193,9 +205,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 			) {
 				const integration = yield* repository.getForUser({ userId, integrationId });
 				if (!integration) {
-					return yield* new IntegrationNotFoundError({
-						reason: { integrationId, code: "integration-not-found" },
-					});
+					return yield* integrationNotFound(integrationId);
 				}
 				return integration;
 			});
@@ -243,6 +253,12 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 						reason: { code: "provider-not-found", provider: body.provider.slug },
 					});
 				}
+				const lot = integrationLot[registered.capability];
+				if (body.excludedSites !== undefined && lot !== "browser") {
+					return yield* new IntegrationRequestError({
+						reason: { provider: body.provider.slug, code: "invalid-provider-settings" },
+					});
+				}
 				yield* validateRegisteredSettings(body.provider.slug, registered, body.providerSpecifics);
 				yield* requireSettingsWithinLimit({
 					name: body.name ?? null,
@@ -250,7 +266,6 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					providerSpecifics: body.providerSpecifics,
 				});
 				yield* entitlements.require(registered.entitlement);
-				const lot = integrationLot[registered.capability];
 
 				const minimumProgress = body.minimumProgress ?? 2;
 				const maximumProgress = body.maximumProgress ?? 95;
@@ -271,6 +286,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 							userId: user.id,
 							name: body.name ?? null,
 							provider: body.provider.slug,
+							excludedSites: body.excludedSites,
 							isDisabled: body.isDisabled ?? false,
 							minimumProgress: String(minimumProgress),
 							maximumProgress: String(maximumProgress),
@@ -307,6 +323,17 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 							))?.source ?? null);
 				if (registered) {
 					yield* entitlements.require(registered.entitlement);
+				}
+
+				if (body.excludedSites !== undefined && existing.lot !== "browser") {
+					return yield* new IntegrationRequestError({
+						reason: {
+							integrationId,
+							expected: "browser",
+							actual: existing.lot,
+							code: "wrong-integration-lot",
+						},
+					});
 				}
 
 				let providerSpecifics: undefined | IntegrationProviderSettings;
@@ -380,6 +407,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 							name: body.name,
 							providerSpecifics,
 							isDisabled: body.isDisabled,
+							excludedSites: body.excludedSites,
 							extraSettings: body.extraSettings,
 							lastFinishedAt: body.lastFinishedAt,
 							minimumProgress:
@@ -400,9 +428,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				);
 
 				if (!updated) {
-					return yield* new IntegrationNotFoundError({
-						reason: { integrationId, code: "integration-not-found" },
-					});
+					return yield* integrationNotFound(integrationId);
 				}
 
 				return updated;
@@ -441,6 +467,111 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				return { id: integrationId };
 			});
 
+			const blockedReason = Effect.fn("IntegrationsService.blockedReason")(function* (
+				integration: IntegrationRecord,
+				registered: null | IntegrationSource,
+			) {
+				if (integration.isDisabled) {
+					return { code: "integration-disabled" } satisfies ImportRunFailureReason;
+				}
+				if (yield* repository.getUserDisableIntegrations({ userId: integration.userId })) {
+					return { code: "integrations-disabled" } satisfies ImportRunFailureReason;
+				}
+				return registered?.entitlement && !(yield* entitlements.has(registered.entitlement))
+					? entitlementRequiredReason(registered.entitlement)
+					: undefined;
+			});
+
+			/** Creates a delivery's run and starts it; a disabled integration's run is recorded as failed. */
+			const deliver = Effect.fn("IntegrationsService.deliver")(function* (
+				integration: IntegrationRecord & { readonly pluginInstallationId: string },
+				delivery: {
+					readonly rawBody: string;
+					readonly contentType: string;
+					readonly submissionKey?: string | undefined;
+				},
+			) {
+				const registered =
+					(yield* sources.resolveOwnedIntegration(
+						integration.userId,
+						integration.provider,
+						integration.pluginInstallationId,
+					))?.source ?? null;
+				const failureReason = yield* blockedReason(integration, registered);
+				const admitted = yield* ingestion
+					.admitDelivery(
+						integration,
+						{
+							rawBody: delivery.rawBody,
+							contentType: delivery.contentType,
+							submissionKey: delivery.submissionKey?.trim() ? delivery.submissionKey : undefined,
+						},
+						failureReason,
+					)
+					.pipe(
+						Effect.catchIf(
+							(error) => !(error instanceof ImportConflictError),
+							(error) =>
+								Effect.logError("Integration delivery admission failed", {
+									integrationId: integration.id,
+									...(error instanceof DbError
+										? { code: error.code, constraint: error.constraint }
+										: {}),
+								}).pipe(
+									Effect.andThen(
+										Effect.fail(
+											new IntegrationRequestError({
+												reason: {
+													code: "queue-unavailable",
+													operation: "integration-delivery-admission",
+												},
+											}),
+										),
+									),
+								),
+						),
+					);
+				const scope = { runId: admitted.runId, userId: admitted.userId };
+				const run = { id: scope.runId };
+
+				if (!admitted.release || failureReason || !registered) {
+					return { runId: run.id };
+				}
+
+				const released = yield* ingestion
+					.release(scope, integration)
+					.pipe(
+						Effect.catchCause((cause) =>
+							Effect.logError("integration release deferred", cause).pipe(Effect.as(false)),
+						),
+					);
+				if (!released) {
+					return { runId: run.id };
+				}
+				const accountUserId = integration.userId;
+				const started = yield* dispatchAdmittedWorkflow(
+					engine,
+					ProcessIntegrationRunWorkflow,
+					accountUserId,
+					{
+						discard: true,
+						executionId: run.id,
+						payload: {
+							runId: run.id,
+							accountUserId,
+							userId: integration.userId,
+							integrationId: integration.id,
+						},
+					},
+				).pipe(Effect.result);
+
+				if (Result.isFailure(started)) {
+					yield* Effect.logError("integration workflow enqueue failed", started.failure);
+				}
+
+				return { runId: run.id };
+			});
+
 			const handleWebhook = Effect.fn("IntegrationsService.handleWebhook")(function* (input: {
 				rawBody: string;
 				contentType: string;
@@ -454,7 +585,8 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					});
 				}
 				const integrationId = integration.id;
-				if (integration.pluginInstallationId === null) {
+				const { pluginInstallationId } = integration;
+				if (pluginInstallationId === null) {
 					if (
 						!input.submissionKey?.trim() ||
 						input.contentType.split(";")[0]?.trim() !== "application/json"
@@ -512,12 +644,6 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					);
 					return { runId: admitted.runId };
 				}
-				const registered =
-					(yield* sources.resolveOwnedIntegration(
-						integration.userId,
-						integration.provider,
-						integration.pluginInstallationId,
-					))?.source ?? null;
 				if (integration.lot !== "sink") {
 					return yield* new IntegrationRequestError({
 						reason: {
@@ -529,87 +655,102 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					});
 				}
 
-				let failureReason: undefined | ImportRunFailureReason;
-				if (integration.isDisabled) {
-					failureReason = { code: "integration-disabled" };
-				} else if (yield* repository.getUserDisableIntegrations({ userId: integration.userId })) {
-					failureReason = { code: "integrations-disabled" };
-				} else if (registered?.entitlement && !(yield* entitlements.has(registered.entitlement))) {
-					failureReason = entitlementRequiredReason(registered.entitlement);
-				}
-				const admitted = yield* ingestion
-					.admitWebhook(
-						integration,
-						{
-							rawBody: input.rawBody,
-							contentType: input.contentType,
-							submissionKey: input.submissionKey?.trim() ? input.submissionKey : undefined,
-						},
-						failureReason,
-					)
-					.pipe(
-						Effect.catchIf(
-							(error) => !(error instanceof ImportConflictError),
-							(error) =>
-								Effect.logError("Integration webhook admission failed", {
-									integrationId,
-									...(error instanceof DbError
-										? { code: error.code, constraint: error.constraint }
-										: {}),
-								}).pipe(
-									Effect.andThen(
-										Effect.fail(
-											new IntegrationRequestError({
-												reason: {
-													code: "queue-unavailable",
-													operation: "integration-webhook-admission",
-												},
-											}),
-										),
-									),
-								),
-						),
-					);
-				const scope = { runId: admitted.runId, userId: admitted.userId };
-				const run = { id: scope.runId };
-
-				if (!admitted.release || failureReason || !registered) {
-					return { runId: run.id };
-				}
-
-				const released = yield* ingestion
-					.release(scope, integration)
-					.pipe(
-						Effect.catchCause((cause) =>
-							Effect.logError("integration release deferred", cause).pipe(Effect.as(false)),
-						),
-					);
-				if (!released) {
-					return { runId: run.id };
-				}
-				const accountUserId = integration.userId;
-				const started = yield* dispatchAdmittedWorkflow(
-					engine,
-					ProcessIntegrationRunWorkflow,
-					accountUserId,
-					{
-						discard: true,
-						executionId: run.id,
-						payload: {
-							runId: run.id,
-							accountUserId,
-							userId: integration.userId,
-							integrationId: integration.id,
-						},
-					},
-				).pipe(Effect.result);
-
-				if (Result.isFailure(started)) {
-					yield* Effect.logError("integration workflow enqueue failed", started.failure);
-				}
-
-				return { runId: run.id };
+				return yield* deliver({ ...integration, pluginInstallationId }, input);
 			});
+
+			/** The integrations browsers observe for, leaving out those whose provider is unavailable. */
+			const listBrowserIntegrations = Effect.fn("IntegrationsService.listBrowserIntegrations")(
+				function* (userId: UserId) {
+					const stored = yield* repository.listBrowserForUser(userId);
+					if (stored.length === 0) {
+						return [];
+					}
+					const providers = yield* sources.listIntegrations(userId);
+					const integrations = yield* Effect.forEach(stored, ({ integration, excludedSites }) =>
+						Effect.gen(function* () {
+							const source = providers.find(
+								(provider) =>
+									provider.source.slug === integration.provider &&
+									provider.source.installationId === integration.pluginInstallationId,
+							)?.source;
+							if (!source?.browser) {
+								return [];
+							}
+							const blocked = yield* blockedReason(integration, source);
+							return [{ source, blocked, integration, excludedSites, browser: source.browser }];
+						}),
+					);
+					return integrations.flat();
+				},
+			);
+
+			const requireBrowserIntegration = Effect.fn("IntegrationsService.requireBrowserIntegration")(
+				function* (userId: UserId, integrationId: IntegrationId) {
+					const [stored] = yield* repository.listBrowserForUser(userId, integrationId);
+					const installationId = stored?.integration.pluginInstallationId;
+					if (!stored || !installationId) {
+						return yield* integrationNotFound(integrationId);
+					}
+					const { integration } = stored;
+					const source = (yield* sources.resolveOwnedIntegration(
+						userId,
+						integration.provider,
+						installationId,
+					))?.source;
+					return source?.browser
+						? {
+								source,
+								browser: source.browser,
+								integration: { ...integration, pluginInstallationId: installationId },
+							}
+						: yield* integrationNotFound(integrationId);
+				},
+			);
+
+			const deliverFromBrowser = Effect.fn("IntegrationsService.deliverFromBrowser")(function* (
+				userId: UserId,
+				integrationId: IntegrationId,
+				delivery: { readonly body: BrowserDelivery; readonly submissionKey: string },
+			) {
+				const { browser, integration } = yield* requireBrowserIntegration(userId, integrationId);
+				const declared = { ...browser, recognizes: browser.recognize !== undefined };
+				const observations = delivery.body.observations.map((observation) => ({
+					...observation,
+					page: observedBrowserPage(observation.page, declared),
+				}));
+				return yield* deliver(integration, {
+					contentType: "application/json",
+					submissionKey: delivery.submissionKey,
+					rawBody: yield* encodeBrowserDelivery({ observations }).pipe(Effect.orDie),
+				});
+			});
+
+			const setBrowserSiteExcluded = Effect.fn("IntegrationsService.setBrowserSiteExcluded")(
+				function* (input: {
+					readonly site: string;
+					readonly userId: UserId;
+					readonly excluded: boolean;
+					readonly integrationId: IntegrationId;
+				}) {
+					return yield* database.transaction(
+						Effect.gen(function* () {
+							const excludedSites = yield* repository.changeExcludedSites(input, (sites) => {
+								const others = sites.filter((site) => site !== input.site);
+								return input.excluded ? [...others, input.site] : others;
+							});
+							if (!excludedSites) {
+								return yield* integrationNotFound(input.integrationId);
+							}
+							if (excludedSites.length > BROWSER_SOURCE_LIMITS.excludedSites) {
+								return yield* new ExcludedSitesFull({
+									reason: kernelMessage("error.browser-sources.excluded-sites-full"),
+								});
+							}
+							return excludedSites;
+						}),
+					);
+				},
+			);
 
 			const prepareYankRuns = Effect.fn("IntegrationsService.prepareYankRuns")(function* (
 				userId: null | UserId,
@@ -693,6 +834,10 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				handleWebhook,
 				prepareYankRuns,
 				disableIfEnabled,
+				deliverFromBrowser,
+				setBrowserSiteExcluded,
+				listBrowserIntegrations,
+				requireBrowserIntegration,
 				delete: deleteIntegration,
 				prepareRecoveryRuns: ingestion.recoverable,
 				recordRunFinished: repository.recordRunFinished,

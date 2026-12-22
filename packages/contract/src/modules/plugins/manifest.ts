@@ -20,6 +20,7 @@ import {
 	AutomationRetryPolicy,
 	AutomationSource,
 } from "../automations/lifecycle";
+import { browserSourceFields } from "../browser-sources/schemas";
 import { AuthoredProviderLibraryMembership } from "../entity-providers/schemas";
 import { FOLD_LIMITS } from "../events/folds";
 import { authoredBrowseFieldTexts, AuthoredEntitySchemaBrowse } from "../filters/browse";
@@ -956,6 +957,7 @@ export const PluginScript = Schema.Union([
 		providerSlug: Schema.optional(sandboxManifestSlug),
 	}),
 	strictStruct({ ...PluginScriptFields, kind: Schema.Literal("fold") }),
+	strictStruct({ ...PluginScriptFields, kind: Schema.Literal("page-recognition") }),
 	strictStruct({
 		...PluginScriptFields,
 		kind: Schema.Literal("query"),
@@ -1049,10 +1051,6 @@ export const PluginMembership = strictStruct({
 
 export type PluginMembership = Schema.Schema.Type<typeof PluginMembership>;
 
-export const PluginOperationAuth = Schema.Literals(["user", "integration"]);
-
-export type PluginOperationAuth = Schema.Schema.Type<typeof PluginOperationAuth>;
-
 export const PluginOperationJsonSchema = Schema.Record(Schema.String, JsonValue);
 
 export type PluginOperationJsonSchema = Schema.Schema.Type<typeof PluginOperationJsonSchema>;
@@ -1064,48 +1062,27 @@ export const PluginOperationHints = strictStruct({
 
 export type PluginOperationHints = Schema.Schema.Type<typeof PluginOperationHints>;
 
-const PluginOperationPublicFields = {
+/** What an operation definition declares to be callable by clients and the assistant. */
+export const PluginOperationPublic = strictStruct({
 	hints: PluginOperationHints,
 	title: sandboxManifestString,
 	description: sandboxManifestString,
 	entitlement: Schema.optional(Entitlement),
-};
-
-const PluginOperationAccess = {
-	integration: { auth: Schema.Literal("integration") },
-	user: {
-		auth: Schema.Literal("user"),
-		demoAccess: Schema.Literals(["allowed", "protected"]),
-		numericAction: Schema.optional(
-			strictStruct({
-				title: ManifestText,
-				query: sandboxManifestSlug,
-				rows: Schema.NonEmptyString,
-			}),
-		),
-	},
-};
-
-/** What an operation definition declares to be callable by clients and the assistant. */
-export const PluginOperationPublic = Schema.Union([
-	strictStruct({ ...PluginOperationPublicFields, ...PluginOperationAccess.user }),
-	strictStruct({ ...PluginOperationPublicFields, ...PluginOperationAccess.integration }),
-]);
+	demoAccess: Schema.Literals(["allowed", "protected"]),
+	numericAction: Schema.optional(
+		strictStruct({ title: ManifestText, query: sandboxManifestSlug, rows: Schema.NonEmptyString }),
+	),
+});
 
 export type PluginOperationPublic = Schema.Schema.Type<typeof PluginOperationPublic>;
 
-const PluginOperationFields = {
-	...PluginOperationPublicFields,
+export const PluginOperation = strictStruct({
+	...PluginOperationPublic.fields,
 	slug: sandboxManifestSlug,
 	scriptSlug: sandboxManifestSlug,
 	input: PluginOperationJsonSchema,
 	output: PluginOperationJsonSchema,
-};
-
-export const PluginOperation = Schema.Union([
-	strictStruct({ ...PluginOperationFields, ...PluginOperationAccess.user }),
-	strictStruct({ ...PluginOperationFields, ...PluginOperationAccess.integration }),
-]);
+});
 
 export type PluginOperation = Schema.Schema.Type<typeof PluginOperation>;
 
@@ -1121,8 +1098,18 @@ const PluginIntegrationProviderFields = {
 	slug: sandboxManifestSlug,
 	description: ManifestText,
 	settingsSchema: IntegrationSettingsSchema,
-	entitlement: Schema.optional(Entitlement),
 };
+
+const PluginBrowserSourceFields = {
+	...browserSourceFields,
+	/** The page recognition that says what a page shows. */
+	recognize: Schema.optional(sandboxManifestSlug),
+};
+
+/** What a browser provider receives from the browsers a person connects. */
+export const PluginBrowserSource = strictStruct(PluginBrowserSourceFields);
+
+export type PluginBrowserSource = Schema.Schema.Type<typeof PluginBrowserSource>;
 
 export const PluginIntegrationProvider = Schema.Union([
 	strictStruct({
@@ -1130,11 +1117,29 @@ export const PluginIntegrationProvider = Schema.Union([
 		scriptSlug: sandboxManifestSlug,
 		plan: Schema.optional(SourcePlan),
 		lot: Schema.Literals(["yank", "sink"]),
+		entitlement: Schema.optional(Entitlement),
 	}),
-	strictStruct({ ...PluginIntegrationProviderFields, lot: Schema.Literal("push") }),
+	strictStruct({
+		...PluginIntegrationProviderFields,
+		...PluginBrowserSourceFields,
+		lot: Schema.Literal("browser"),
+		scriptSlug: sandboxManifestSlug,
+		plan: Schema.optional(SourcePlan),
+	}),
+	strictStruct({
+		...PluginIntegrationProviderFields,
+		lot: Schema.Literal("push"),
+		entitlement: Schema.optional(Entitlement),
+	}),
 ]);
 
 export type PluginIntegrationProvider = Schema.Schema.Type<typeof PluginIntegrationProvider>;
+
+/** What an instance needs to run a provider. Every browser provider needs Pro. */
+export const integrationProviderEntitlement = (provider: {
+	readonly entitlement?: undefined | Entitlement;
+	readonly lot: PluginIntegrationProvider["lot"];
+}): undefined | Entitlement => (provider.lot === "browser" ? "pro" : provider.entitlement);
 
 const reservedOAuthAuthorizeParameters = [
 	"scope",
@@ -2068,9 +2073,7 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 	for (const tracker of Object.values(manifest.client?.trackers ?? {})) {
 		if (
 			tracker.action &&
-			!manifest.operations.some(
-				(op) => op.slug === tracker.action && op.auth === "user" && op.numericAction,
-			)
+			!manifest.operations.some((op) => op.slug === tracker.action && op.numericAction)
 		) {
 			return false;
 		}
@@ -2081,7 +2084,7 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 		!hasValidFoldSubjects(manifest) ||
 		!hasValidIntegrationProviderConnections(manifest) ||
 		manifest.operations.some((operation) => {
-			if (operation.auth !== "user" || !operation.numericAction) {
+			if (!operation.numericAction) {
 				return false;
 			}
 			const { rows, query } = operation.numericAction;
@@ -2274,8 +2277,24 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 	);
 };
 
+const declaresPageRecognition = Schema.makeFilter((manifest: typeof PluginManifestFields.Type) => {
+	const invalid = manifest.integrationProviders.find(
+		(provider) =>
+			provider.lot === "browser" &&
+			provider.recognize !== undefined &&
+			!manifest.scripts.some(
+				({ slug, kind }) => slug === provider.recognize && kind === "page-recognition",
+			),
+	);
+	return (
+		invalid === undefined ||
+		`Integration provider ${invalid.slug} must recognize pages with a page recognition of this plugin`
+	);
+});
+
 export const PluginManifest = PluginManifestFields.pipe(
 	Schema.check(declaredDependencies),
+	Schema.check(declaresPageRecognition),
 	Schema.check(declaresHttpOrigins),
 	Schema.check(
 		Schema.makeFilter(
@@ -2502,7 +2521,7 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 	...publishedQueryTexts(manifest.queries),
 	...startingPointTexts(manifest.startingPoints),
 	...(manifest.operations ?? []).flatMap((operation) =>
-		operation.auth === "user" && operation.numericAction
+		operation.numericAction
 			? [
 					{
 						text: operation.numericAction.title,

@@ -6,6 +6,7 @@ import { UploadsGroup, UploadTransfersGroup } from "./modules/assets/contract";
 import { AssistantGroup } from "./modules/assistant/contract";
 import { AutomationsGroup } from "./modules/automations/contract";
 import { BackupDownloadsGroup, BackupsGroup } from "./modules/backups/contract";
+import { BrowserSourcesGroup } from "./modules/browser-sources/contract";
 import { CalendarSourcesGroup } from "./modules/calendar-sources/contract";
 import { CollectionsGroup } from "./modules/collections/contract";
 import { ContentReportsAdminGroup, ContentReportsGroup } from "./modules/content-reports/contract";
@@ -62,6 +63,7 @@ export type RyotHttpApiGroups =
 	| typeof NotificationsGroup
 	| typeof ContentReportsGroup
 	| typeof EntityUserDataGroup
+	| typeof BrowserSourcesGroup
 	| typeof AccountDeletionGroup
 	| typeof UploadTransfersGroup
 	| typeof BackupDownloadsGroup
@@ -106,6 +108,7 @@ export const RyotHttpApi: HttpApi.HttpApi<"ryot", RyotHttpApiGroups> = HttpApi.m
 	.add(ImportsGroup)
 	.add(ImportDownloadsGroup)
 	.add(IntegrationsGroup)
+	.add(BrowserSourcesGroup)
 	.add(OAuthConnectionsGroup)
 	.add(RyotQLGroup)
 	.add(AdminRyotQLGroup)

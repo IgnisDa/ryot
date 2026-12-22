@@ -4,7 +4,6 @@ import {
 	importActivityOperation,
 } from "@ryot-io/plugin-backend-sdk/imports";
 import { selectExecutable, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
-import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import type {
 	MediaIntegrationCollectionInput,
@@ -21,9 +20,6 @@ export function* collectMediaIntegrationWindows(
 	typeof MediaIntegrationCollectionOutput.Type,
 	unknown
 > {
-	const context = yield* Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown))(
-		input.integrationContext,
-	);
 	const source = selectExecutable(mediaIntegrations, input.integrationScriptSlug);
 	const attribution = { runId: input.runId, command: input.command };
 	const state = { runs: [], ordinal: input.ordinal };
@@ -32,10 +28,13 @@ export function* collectMediaIntegrationWindows(
 	let done = false;
 	let sourceFailure: typeof MediaIntegrationCollectionOutput.Type.sourceFailure;
 	for (let boundary = 0; boundary < 64; boundary++) {
-		const collected = yield* step.activity(`integration-collector:${page}`, source, {
-			...context,
-			...(carry ? { ingestionArtifacts: { runId: input.runId, captures: { carry } } } : {}),
-		});
+		const collected = yield* step.activity(
+			`integration-collector:${page}`,
+			source,
+			carry
+				? { ingestionArtifacts: { runId: input.runId, captures: { carry } } }
+				: { artifactHandle: input.sourcePayloadHandle },
+		);
 		const prefix = `integration-source-${page}`;
 		sourceFailure = collected.sourceFailure;
 		const handle = collected.chunkHandles[0];

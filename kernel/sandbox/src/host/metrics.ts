@@ -27,6 +27,7 @@ const SANDBOX_METRIC_KINDS = [
 	"automation",
 	"provider",
 	"fold",
+	"page-recognition",
 	"assistant-program",
 	"declaration",
 	"unknown",

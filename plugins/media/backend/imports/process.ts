@@ -44,7 +44,7 @@ export const MediaIntegrationCollectionInput = Schema.Struct({
 	ordinal: count,
 	runId: Schema.String,
 	command: LifecycleCommand,
-	integrationContext: Schema.Unknown,
+	sourcePayloadHandle: Schema.String,
 	carry: Schema.NullOr(Schema.String),
 	integrationScriptSlug: Schema.String,
 });
@@ -67,7 +67,6 @@ export const MediaApplicationInput = Schema.Struct({
 	runId: Schema.String,
 	command: LifecycleCommand,
 	run: importSortedRunSchema,
-	integrationContext: Schema.Unknown,
 	dedupKey: Schema.NullOr(Schema.String),
 	integrationScriptSlug: Schema.NullOr(Schema.String),
 });

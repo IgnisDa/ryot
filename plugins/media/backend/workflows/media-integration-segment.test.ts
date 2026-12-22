@@ -49,7 +49,6 @@ it.live.each([
 				run: { pages: 2, prefix: "source" },
 				command: mediaImportTestCommand("provider"),
 				integrationScriptSlug: "integration.spotify",
-				integrationContext: { marker: "original-context" },
 			};
 			const confirmations = [
 				[
@@ -106,7 +105,6 @@ it.live.each([
 					} else {
 						expect(request.args.scriptSlug).toBe("integration.spotify");
 						expect(request.args.input).toEqual<unknown>({
-							marker: "original-context",
 							ingestionConfirmation: {
 								part: 0,
 								final: true,

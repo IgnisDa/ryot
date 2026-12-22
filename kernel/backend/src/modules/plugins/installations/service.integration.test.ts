@@ -1706,7 +1706,6 @@ const upgradedOperationManifest: PluginManifest = {
 	operations: [
 		{
 			input: {},
-			auth: "user",
 			slug: "run.fixture",
 			demoAccess: "allowed",
 			output: { type: "null" },

@@ -150,9 +150,9 @@ layer(reprovisioningLayer)((test) => {
 				yield* second.provision();
 				const clients = yield* repository.clients;
 				const resources = yield* repository.resources;
-				expect(clients).toHaveLength(5);
-				expect(resources).toHaveLength(2);
-				expect(yield* repository.links).toHaveLength(5);
+				expect(clients).toHaveLength(6);
+				expect(resources).toHaveLength(3);
+				expect(yield* repository.links).toHaveLength(6);
 				expect(clients.get(OAUTH_WEB_CLIENT_ID)?.redirectUris).toEqual([
 					"https://second.example/auth/callback",
 				]);

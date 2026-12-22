@@ -18,6 +18,7 @@ import {
 	AdminMiddlewareLive,
 	AuthMiddlewareLive,
 	AuthService,
+	BrowserAccessLive,
 } from "#modules/accounts/auth/service";
 import {
 	AccountDeletionRoutesLive,
@@ -29,6 +30,7 @@ import { UploadsRoutesLive, UploadTransfersRoutesLive } from "#modules/assets/ro
 import { AssistantRoutesLive } from "#modules/assistant/routes";
 import { AutomationsRoutesLive } from "#modules/automations/routes";
 import { BackupDownloadsRoutesLive, BackupsRoutesLive } from "#modules/backups/routes";
+import { BrowserSourcesRoutesLive } from "#modules/browser-sources/routes";
 import { CalendarSourcesRoutesLive } from "#modules/calendar-sources/routes";
 import { CollectionsRoutesLive } from "#modules/collections/routes";
 import {
@@ -175,10 +177,15 @@ const ApiLive = HttpApiBuilder.layer(RyotHttpApi).pipe(
 	Layer.provide(ImportsRoutesLive),
 	Layer.provide(ImportDownloadsRoutesLive),
 	Layer.provide(
-		Layer.mergeAll(IntegrationsRoutesLive, NotificationsRoutesLive, OAuthConnectionsRoutesLive),
+		Layer.mergeAll(
+			IntegrationsRoutesLive,
+			BrowserSourcesRoutesLive,
+			NotificationsRoutesLive,
+			OAuthConnectionsRoutesLive,
+		),
 	),
 	Layer.provide(Layer.mergeAll(RyotQLRoutesLive, LiveUpdatesRoutesLive)),
-	Layer.provide(Layer.mergeAll(AuthMiddlewareLive, AdminMiddlewareLive)),
+	Layer.provide(Layer.mergeAll(AuthMiddlewareLive, AdminMiddlewareLive, BrowserAccessLive)),
 );
 
 const ScalarLive = HttpApiScalar.layer(RyotHttpApi, { path: "/docs" });

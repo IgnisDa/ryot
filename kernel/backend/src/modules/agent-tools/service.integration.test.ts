@@ -281,10 +281,10 @@ const draftRecentFile = "backend/recent.sandbox.ts";
 const draftOperationsDirectory = "backend/operations/";
 const draftOperationFile = (slug: string) => `${draftOperationsDirectory}${slug}.sandbox.ts`;
 
-const draftOperation = (slug: string): PluginOperation =>
-	slug.startsWith("integration-")
-		? { ...operationFields(slug), scriptSlug: slug, auth: "integration" }
-		: { ...operation(slug), scriptSlug: slug };
+const draftOperation = (slug: string): PluginOperation => ({
+	...operation(slug),
+	scriptSlug: slug,
+});
 
 const draftOperationScript = (slug: string): PluginManifest["scripts"][number] => ({
 	...emptySandboxExecutionMetadata,
@@ -297,9 +297,9 @@ const draftOperationScript = (slug: string): PluginManifest["scripts"][number] =
 /**
  * Builds a plugin draft into a fixture package under the package ID its template identity names, or
  * fails with a compile diagnostic while the draft has a broken file. Each file under
- * `backend/operations/` declares an operation of its name, which people run unless the name starts
- * with `integration-`; `shared/search.ts` declares the `search` document query and
- * `backend/recent.sandbox.ts` the `recent` computed query. Each script compiles to its file's text.
+ * `backend/operations/` declares an operation of its name; `shared/search.ts` declares the `search`
+ * document query and `backend/recent.sandbox.ts` the `recent` computed query. Each script compiles to
+ * its file's text.
  */
 const draftBuilderLayer = Layer.mergeAll(
 	pluginSourceBuilderLayer(({ tree }) => {
@@ -410,20 +410,15 @@ const registryLayer = AgentToolsService.layer.pipe(
 	Layer.provide(makeAppConfigLayer()),
 );
 
-const operationFields = (slug: string) => ({
+const operation = (slug: string): PluginOperation => ({
 	slug,
 	scriptSlug: "run",
+	demoAccess: "allowed",
 	output: { type: "object" },
 	title: "Fixture operation",
 	description: `Perform ${slug}`,
 	hints: { idempotent: false, destructive: true },
 	input: { type: "object", properties: { value: { type: "string" } } },
-});
-
-const operation = (slug: string): PluginOperation => ({
-	...operationFields(slug),
-	auth: "user",
-	demoAccess: "allowed",
 });
 
 const item = table("entity", "item");
@@ -1366,7 +1361,6 @@ layer(registryLayer)("agent tools", (test) => {
 					[draftSearchFile]: "search",
 					[draftRecentFile]: "recent",
 					[draftOperationFile("log")]: "log",
-					[draftOperationFile("integration-sync")]: "sync",
 				});
 				const edit = (
 					from: { readonly pluginId: string; readonly draftRevision: number },

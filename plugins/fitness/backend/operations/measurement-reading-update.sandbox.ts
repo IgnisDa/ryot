@@ -27,7 +27,6 @@ export default defineOperation({
 	name: "Update measurement readings",
 	contract: measurementReadingUpdateContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Update measurement",
 		hints: { destructive: true, idempotent: false },

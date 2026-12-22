@@ -492,7 +492,11 @@ explicit year is preserved even when the date changes. Year-only metadata remain
 or invalid date strings do not produce a year. Provider population and historical import sources
 are outside this policy.
 
-`metadata-lookup` is restricted to `ryot_browser_extension` and searches TMDB movies before shows.
+The `recognize-streaming-page` page recognition tells the `streaming_websites` browser integration what a page plays. It
+prefers the one episode, series or movie the page publishes as structured data, then the first
+heading, then the page title, and matches it against TMDB. A show counts only with a season and
+episode. Observations carry the TMDB identifier it answered with, and
+`integration.streaming-websites` turns them into progress.
 IGDB dynamic search options come from its provider and are backend-cached.
 
 The `media-monitoring-status` computed query and the enable/disable operations accept at most 50
@@ -548,7 +552,7 @@ copies missing from the scan: the `integration.reconcile-inventory` activity ret
 deletes per change set. Items the scan cannot identify or match do not prevent this. A scan that
 misses a source page or fails to save a copy preserves previously recorded copies. Komga and Audiobookshelf
 upsert the copies they identify. Hardcover and Trakt imports use the same copy model for their
-explicit ownership records. Integration metadata lookup uses integration auth.
+explicit ownership records.
 
 Imports populate media at the `base` level, without credits or other relationship groups. Monitoring
 association notifications for imported media therefore arrive when the media is first opened in the
@@ -937,7 +941,7 @@ nothing even if source `updatedAt` changes, preserving later local actions. Miss
 do not delete local history; ratings, notes, and custom lists are outside the integration.
 
 Integration progress consumption sources are display names: Jellyfin, Emby, Plex, Kodi, Komga,
-Audiobookshelf, YouTube Music, and Spotify, written as one-item arrays; the browser extension keeps the page hostname as its single item.
+Audiobookshelf, YouTube Music, and Spotify, written as one-item arrays; streaming websites keep the website's name as their single item.
 
 Integration progress admission runs after population/episode resolution in `import.write-chunks`.
 It accepts a percent or, for Anime/Manga, a position; an event with neither is rejected. Minimum

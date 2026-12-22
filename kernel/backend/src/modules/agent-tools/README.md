@@ -44,8 +44,7 @@ image block.
   input as `search` and ranks the same way (`discovery.ts`) over the plugin-readable RyotQL tables
   (`kernel:tables/<name>`) and the user's entity and relationship schemas
   (`<owner>:entities/<slug>`, `<owner>:relationships/<slug>`).
-- Plugin `auth: "user"` operations with an available operation script, from one executable catalog
-  snapshot.
+- Plugin operations with an available operation script, from one executable catalog snapshot.
 - Declared queries of effective, ready, executable installations, from persisted revision sections.
 
 Capability IDs are `<owner>:<name>` and never rewritten: `kernel:<slug>`,

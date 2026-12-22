@@ -50,7 +50,6 @@ const component = (entry: string) =>
 
 const operation = (slug: string): PluginOperation => ({
 	slug,
-	auth: "user",
 	title: "Save",
 	scriptSlug: slug,
 	demoAccess: "allowed",

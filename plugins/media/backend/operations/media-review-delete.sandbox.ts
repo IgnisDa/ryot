@@ -9,7 +9,6 @@ export default defineOperation({
 	name: "Delete media review",
 	contract: mediaReviewDeleteContract,
 	public: {
-		auth: "user",
 		title: "Delete review",
 		demoAccess: "protected",
 		hints: { destructive: true, idempotent: false },

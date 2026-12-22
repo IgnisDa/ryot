@@ -22,6 +22,7 @@
 	],
 	"dynamicallyLoaded": [
 		"apps/server/dev.ts",
+		"apps/browser-extension/e2e/*.ts",
 		"apps/server/tooling/*.ts",
 		"kernel/sandbox/src/guest/{bootstrap,invocation}.ts",
 		"tooling/testing/src/dom.ts"
@@ -36,6 +37,7 @@
 		"@capacitor/android",
 		"@capacitor/ios",
 		"@ryot-io/brand",
+		"@ryot-io/browser-extension",
 		"@ryot-io/fixture-plugin",
 		"@ryot-io/kernel-client",
 		"@ryot-io/plugin-client-sdk",
@@ -57,6 +59,7 @@
 				"patterns": ["plugins/*/**/*.test.{ts,tsx}", "plugins/*/**/*test-support.{ts,tsx}"]
 			},
 			{ "name": "sandbox", "patterns": ["kernel/sandbox/**"] },
+			{ "name": "browser-extension", "patterns": ["apps/browser-extension/**"] },
 			{ "name": "backend-platform", "patterns": ["kernel/backend/src/platform/**"] },
 			{
 				"name": "backend-imports",
@@ -118,6 +121,14 @@
 					"kernel/backend/src/modules/automations/{kernel-signals,notification-subscriptions-service,signal-service}.ts",
 					"kernel/backend/src/modules/automations/lifecycle/{api-command,batch,command,planning,policies}.ts",
 					"kernel/backend/src/modules/automations/**/*test-support.ts"
+				]
+			},
+			{
+				"name": "backend-browser-sources",
+				"patterns": ["kernel/backend/src/modules/browser-sources/**"],
+				"publicFiles": [
+					"kernel/backend/src/modules/browser-sources/{layer,service}.ts",
+					"kernel/backend/src/modules/browser-sources/**/*test-support.ts"
 				]
 			},
 			{
@@ -237,7 +248,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/integrations/{layer,service}.ts",
 					"kernel/backend/src/modules/integrations/*/{layer,service}.ts",
-					"kernel/backend/src/modules/integrations/{operation-scope-resolver-live,repository}.ts",
+					"kernel/backend/src/modules/integrations/repository.ts",
 					"kernel/backend/src/modules/integrations/**/*test-support.ts"
 				]
 			},
@@ -428,6 +439,7 @@
 		],
 		"rules": [
 			{ "from": "sandbox", "allow": [] },
+			{ "from": "browser-extension", "allow": [] },
 			{ "from": "backend-platform", "allow": ["backend", "sandbox"] },
 			{ "from": "client-imports", "allow": ["client-pages", "client-shell"] },
 			{ "from": "client-shell", "allow": ["client-imports", "client-integrations"] },

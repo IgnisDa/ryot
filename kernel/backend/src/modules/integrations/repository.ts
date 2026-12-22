@@ -32,7 +32,7 @@ export type IntegrationRecord = IntegrationSnapshot & {
 
 type IntegrationRow = Omit<
 	typeof schema.integration.$inferSelect,
-	"retiring" | "clientProviderSpecifics"
+	"retiring" | "excludedSites" | "clientProviderSpecifics"
 >;
 
 const integrationSelection = {
@@ -54,7 +54,12 @@ const integrationSelection = {
 	pluginInstallationId: schema.integration.pluginInstallationId,
 };
 
-const { webhookToken: _webhookToken, ...integrationBackupSelection } = integrationSelection;
+const { webhookToken: _webhookToken, ...integrationBackupFields } = integrationSelection;
+
+const integrationBackupSelection = {
+	...integrationBackupFields,
+	excludedSites: schema.integration.excludedSites,
+};
 
 const clientIntegrationSelection = {
 	...integrationSelection,
@@ -260,6 +265,7 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				provider: IntegrationProvider;
 				pluginInstallationId: null | string;
 				extraSettings: IntegrationExtraSettings;
+				excludedSites?: undefined | readonly string[];
 				providerSpecifics: IntegrationProviderSettings;
 			}) {
 				yield* lockInstallationPlugin(input.pluginInstallationId);
@@ -290,6 +296,7 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 						provider: input.provider,
 						isDisabled: input.isDisabled,
 						extraSettings: input.extraSettings,
+						excludedSites: input.excludedSites,
 						minimumProgress: input.minimumProgress,
 						maximumProgress: input.maximumProgress,
 						providerSpecifics: input.providerSpecifics,
@@ -301,20 +308,6 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 					return yield* Effect.die("Integration row missing after insert");
 				}
 				return { id: IntegrationId.make(row.id) };
-			});
-
-			const getByIdAnyUser = Effect.fn("IntegrationsRepository.getByIdAnyUser")(function* (input: {
-				integrationId: IntegrationId;
-			}) {
-				const [row] = yield* database.run((db) =>
-					db
-						.select(integrationSelection)
-						.from(schema.integration)
-						.where(eq(schema.integration.id, input.integrationId))
-						.limit(1),
-				);
-
-				return row ? normalizeIntegration(row) : null;
 			});
 
 			const getByWebhookToken = Effect.fn("IntegrationsRepository.getByWebhookToken")(function* (
@@ -401,6 +394,60 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 
 				return rows.map((row) => normalizeIntegration(row));
 			});
+
+			const listBrowserForUser = Effect.fn("IntegrationsRepository.listBrowserForUser")(function* (
+				userId: UserId,
+				integrationId?: IntegrationId,
+			) {
+				const rows = yield* database.run((db) =>
+					db
+						.select({ ...integrationSelection, excludedSites: schema.integration.excludedSites })
+						.from(schema.integration)
+						.where(
+							and(
+								eq(schema.integration.userId, userId),
+								eq(schema.integration.lot, "browser"),
+								eq(schema.integration.retiring, false),
+								integrationId === undefined ? undefined : eq(schema.integration.id, integrationId),
+							),
+						)
+						.orderBy(asc(schema.integration.id)),
+				);
+				return rows.map(({ excludedSites, ...row }) => ({
+					excludedSites,
+					integration: normalizeIntegration(row),
+				}));
+			});
+
+			/** Applies `change` to an integration's current sites, so two browsers never undo each other. */
+			const changeExcludedSites = Effect.fn("IntegrationsRepository.changeExcludedSites")(
+				function* (
+					input: { readonly userId: UserId; readonly integrationId: IntegrationId },
+					change: (sites: ReadonlyArray<string>) => ReadonlyArray<string>,
+				) {
+					yield* database.requireTransaction;
+					const owned = and(
+						ownedIntegrationWhere(input),
+						eq(schema.integration.lot, "browser"),
+						eq(schema.integration.retiring, false),
+					);
+					const [row] = yield* database.run((db) =>
+						db
+							.select({ excludedSites: schema.integration.excludedSites })
+							.from(schema.integration)
+							.where(owned)
+							.for("update"),
+					);
+					if (!row) {
+						return null;
+					}
+					const excludedSites = change(row.excludedSites);
+					yield* database.run((db) =>
+						db.update(schema.integration).set({ excludedSites }).where(owned),
+					);
+					return excludedSites;
+				},
+			);
 
 			const listPageForUser = Effect.fn("IntegrationsRepository.listPageForUser")(
 				function* (input: {
@@ -492,6 +539,7 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				minimumProgress?: string | undefined;
 				maximumProgress?: string | undefined;
 				lastFinishedAt?: Date | null | undefined;
+				excludedSites?: undefined | ReadonlyArray<string>;
 				extraSettings?: undefined | IntegrationExtraSettings;
 				providerSpecifics?: undefined | IntegrationProviderSettings;
 			}) {
@@ -515,6 +563,9 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				}
 				if (input.extraSettings !== undefined) {
 					updates.extraSettings = input.extraSettings;
+				}
+				if (input.excludedSites !== undefined) {
+					updates.excludedSites = input.excludedSites;
 				}
 				if (input.providerSpecifics !== undefined) {
 					const [existing] = yield* database.run((db) =>
@@ -692,13 +743,14 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				hasAnyForUser,
 				updateForUser,
 				deleteForUser,
-				getByIdAnyUser,
 				isUserDisabled,
 				listPageForUser,
 				beginRetirement,
 				getClientForUser,
 				getByWebhookToken,
 				recordRunFinished,
+				listBrowserForUser,
+				changeExcludedSites,
 				hasAutoDisableClaim,
 				insertAutoDisableClaim,
 				disableForUserIfEnabled,

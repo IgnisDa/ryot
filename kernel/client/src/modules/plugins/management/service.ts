@@ -168,12 +168,10 @@ const failureDetails: Record<
 	"installation-not-ready": kernelMessage("client.plugins.error.installation-not-ready"),
 	"activation-review-stale": kernelMessage("client.plugins.error.activation-review-stale"),
 	"package-archive-invalid": kernelMessage("client.plugins.error.package-archive-invalid"),
-	"invalid-operation-scope": kernelMessage("client.plugins.error.invalid-operation-scope"),
 	"schema-evolution-failed": kernelMessage("client.plugins.error.schema-evolution-failed"),
 	"reserved-system-identity": kernelMessage("client.plugins.error.reserved-system-identity"),
 	"first-party-app-required": kernelMessage("client.plugins.error.first-party-app-required"),
 	"approval-in-ryot-required": kernelMessage("client.plugins.error.approval-in-ryot-required"),
-	"operation-scope-not-found": kernelMessage("client.plugins.error.operation-scope-not-found"),
 	"package-identity-conflict": kernelMessage("client.plugins.error.package-identity-conflict"),
 	"activation-review-too-large": kernelMessage("client.plugins.error.activation-review-too-large"),
 	"pending-activation-not-found": kernelMessage(

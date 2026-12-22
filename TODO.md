@@ -1,6 +1,6 @@
 # TODO
 
-Open work for mobile releases and upstream dependencies. Remove an entry once it is done.
+Open work for mobile releases, the browser extension and upstream dependencies. Remove an entry once it is done.
 
 ## Mobile releases
 
@@ -64,6 +64,13 @@ Open work for mobile releases and upstream dependencies. Remove an entry once it
   report resolution and whether blocked titles stay hidden.
 - [ ] **Write reviewer instructions.** Verify each flow without developer tools. Record the release
   tag, build numbers, devices, OS versions, results, unavailable features and outstanding blockers.
+
+## Browser extension
+
+- [ ] **Switch to the Chrome Web Store's key after the first upload.** The store rejects a manifest
+  `key` on a first upload and assigns its own, which changes the sign-in redirect address. Replace the
+  key in [`identity.ts`](apps/browser-extension/src/identity.ts) and the address in
+  [`oauth.ts`](packages/contract/src/oauth.ts) with the store's.
 
 ## Waiting on upstream
 

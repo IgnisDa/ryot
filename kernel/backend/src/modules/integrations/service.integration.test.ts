@@ -153,10 +153,10 @@ const makeServiceLayer = (options: {
 							mockDataAdmission(dependencies.dataAdmission ?? {}),
 							mockIngestion({
 								release: () => Effect.succeed(true),
-								admitWebhook: (integration, webhook, failureReason) =>
+								admitDelivery: (integration, webhook, failureReason) =>
 									Ref.update(calls, (all) => [
 										...all,
-										{ method: "admitWebhook", input: { webhook, integration, failureReason } },
+										{ method: "admitDelivery", input: { webhook, integration, failureReason } },
 									]).pipe(
 										Effect.as({
 											release: true,
@@ -755,7 +755,7 @@ describe("handleWebhook", () => {
 					getByWebhookToken: () => Effect.succeed(admissionIntegration),
 				},
 				ingestion: {
-					admitWebhook: () =>
+					admitDelivery: () =>
 						Effect.fail(
 							new DbError({
 								code: "23514",
@@ -802,11 +802,11 @@ describe("handleWebhook", () => {
 
 					expect(error).toMatchObject({
 						_tag: "IntegrationRequestError",
-						reason: { code: "queue-unavailable", operation: "integration-webhook-admission" },
+						reason: { code: "queue-unavailable", operation: "integration-delivery-admission" },
 					});
 					expect(messages).toEqual([
 						[
-							"Integration webhook admission failed",
+							"Integration delivery admission failed",
 							{
 								code: "23514",
 								constraint: "import_run_block_check",
@@ -900,7 +900,7 @@ describe("handleWebhook", () => {
 							contentType: "application/json",
 						});
 						expect((yield* (yield* FakeIntegrationDependencies).calls).at(-1)).toMatchObject({
-							method: "admitWebhook",
+							method: "admitDelivery",
 							input: { failureReason },
 						});
 					}),
@@ -953,7 +953,7 @@ describe("handleWebhook", () => {
 					const service = yield* IntegrationsService;
 					yield* service.handleWebhook({ rawBody, contentType, webhookToken: testWebhookToken });
 					const calls = yield* (yield* FakeIntegrationDependencies).calls;
-					expect(calls.find((call) => call.method === "admitWebhook")?.input).toMatchObject({
+					expect(calls.find((call) => call.method === "admitDelivery")?.input).toMatchObject({
 						webhook: { rawBody, contentType },
 					});
 					expect(calls.at(-1)?.input).toMatchObject({

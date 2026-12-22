@@ -153,6 +153,7 @@ export default () => [directInitialization, helperInitialization];
 					"artifact.sandbox.ts",
 					"scratch.sandbox.ts",
 					"youtubei.sandbox.ts",
+					"browser.sandbox.ts",
 					"type-only.sandbox.ts",
 					"unrelated.sandbox.ts",
 				];
@@ -192,6 +193,15 @@ import { createYoutubeMusicClient as makeYoutubeiClient } from "@ryot-io/plugin-
 
 export default (host: Pick<ScriptHost, "httpCall">) => makeYoutubeiClient(host);
 `,
+						"browser.sandbox.ts": `
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { readBrowserDelivery } from "@ryot-io/plugin-backend-sdk/browser";
+
+export default Effect.gen(function* () {
+  const { observations } = yield* readBrowserDelivery;
+  return observations.length;
+});
+`,
 					},
 					entries,
 					(project) => analyzeEntries(project, entries),
@@ -201,10 +211,11 @@ export default (host: Pick<ScriptHost, "httpCall">) => makeYoutubeiClient(host);
 					["artifact-read"],
 					["scratch"],
 					["httpCall"],
+					["artifact-read"],
 					[],
 					[],
 				]);
-				expect(results.map(({ diagnostics }) => diagnostics)).toEqual([[], [], [], [], []]);
+				expect(results.map(({ diagnostics }) => diagnostics)).toEqual([[], [], [], [], [], []]);
 			}),
 		testTimeout,
 	);

@@ -36,6 +36,7 @@ export type InternalOAuthResource = Pick<
 export type InternalOAuthClient = Pick<
 	typeof schema.oauthClient.$inferInsert,
 	| "id"
+	| "name"
 	| "scopes"
 	| "clientId"
 	| "disabled"
@@ -122,6 +123,7 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 							.onConflictDoUpdate({
 								target: schema.oauthClient.clientId,
 								set: {
+									name: client.name,
 									scopes: client.scopes,
 									disabled: client.disabled,
 									updatedAt: client.updatedAt,

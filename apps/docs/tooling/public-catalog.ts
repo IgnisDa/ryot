@@ -1,4 +1,7 @@
-import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import {
+	integrationProviderEntitlement,
+	type PluginManifest,
+} from "@ryot-io/contract/modules/plugins/manifest";
 import { Effect, Schema } from "effect";
 
 const imports: Readonly<
@@ -125,14 +128,14 @@ const integrations: Readonly<
 		docsPath: "/integrations/youtube-music",
 		description: "Records songs from your YouTube Music history.",
 	},
+	"ryot/media:streaming_websites": {
+		docsPath: "/integrations/streaming-websites",
+		description: "Records what you watch on streaming sites.",
+	},
 	"ryot/media:emby": {
 		service: "Emby",
 		docsPath: "/integrations/emby-playback",
 		description: "Records what you play in Emby as you watch it.",
-	},
-	"ryot/media:ryot_browser_extension": {
-		docsPath: "/integrations/ryot-browser-extension",
-		description: "Records what you watch on streaming sites.",
 	},
 	"ryot/media:plex_sink": {
 		service: "Plex",
@@ -238,7 +241,7 @@ export const generatePublicCatalog = Effect.fnUntraced(function* (
 				name,
 				lot: entry.lot,
 				service: info.service ?? name,
-				pro: entry.entitlement === "pro",
+				pro: integrationProviderEntitlement(entry) === "pro",
 			};
 		},
 	);

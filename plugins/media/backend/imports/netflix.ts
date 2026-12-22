@@ -2,11 +2,7 @@ import { parseCsvText } from "@ryot-io/plugin-backend-sdk/csv";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import {
-	extractMetadataLookupBaseTitle,
-	extractMetadataLookupSeasonEpisode,
-	hasMetadataLookupShowIndicators,
-} from "../lib/title-parsing";
+import { baseTitleOf, episodeInTitle, titleNamesShow } from "../lib/title-parsing";
 import { parseDateTime } from "./dates";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import {
@@ -52,13 +48,11 @@ export const netflixViewingContext = (input: {
 	if (!row || skipViewing(row) || !matchesProfile(row["Profile Name"], input.profileName)) {
 		return null;
 	}
-	const title = extractMetadataLookupBaseTitle(row["Title"] ?? "");
+	const title = baseTitleOf(row["Title"] ?? "");
 	return title && new TextEncoder().encode(title).length <= 1024
 		? {
 				title,
-				preferred: hasMetadataLookupShowIndicators(row["Title"] ?? "")
-					? ("show" as const)
-					: ("movie" as const),
+				preferred: titleNamesShow(row["Title"] ?? "") ? ("show" as const) : ("movie" as const),
 			}
 		: null;
 };
@@ -89,7 +83,7 @@ export const adaptNetflixCsv = (input: {
 			if (!title) {
 				return catalogMessage("import-failure.missing-value", { field: "Title" });
 			}
-			const baseTitle = extractMetadataLookupBaseTitle(title);
+			const baseTitle = baseTitleOf(title);
 			if (!baseTitle) {
 				return catalogMessage("import-failure.invalid-value", { field: "Title" });
 			}
@@ -111,12 +105,12 @@ export const adaptNetflixCsv = (input: {
 					sourceLabel: title,
 					identifierValue: baseTitle,
 					identifierType: "netflix-title",
-					entitySchemaSlug: hasMetadataLookupShowIndicators(title) ? "show" : "movie-or-show",
+					entitySchemaSlug: titleNamesShow(title) ? "show" : "movie-or-show",
 				},
 				itemIndex,
 			);
 			if (viewing && date) {
-				const episode = extractMetadataLookupSeasonEpisode(title);
+				const episode = episodeInTitle(title);
 				group.events.push(
 					episode
 						? {

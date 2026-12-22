@@ -95,7 +95,6 @@ export const privatePluginPackage = (
 		transform: input.transform,
 		packageId: manifest.metadata.packageId,
 		public: {
-			auth: "user",
 			demoAccess: "allowed",
 			title: "Fixture operation",
 			hints: { idempotent: true, destructive: false },
@@ -254,7 +253,6 @@ export const installEchoOperationPlugin = (client: Client) => {
 								name: "E2E Echo Operation",
 								packageId: manifest.metadata.packageId,
 								public: {
-									auth: "user",
 									demoAccess: "allowed",
 									title: "Fixture operation",
 									description: "Uppercases every requested title",

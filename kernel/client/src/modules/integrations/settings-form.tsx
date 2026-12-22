@@ -27,21 +27,23 @@ export function IntegrationSettingsForm(props: {
 	const t = useT();
 	return (
 		<div className="flex flex-col gap-5">
-			<SchemaForm
-				mode={props.mode}
-				form={props.form}
-				onChange={() => undefined}
-				uploadFile={props.uploadFile}
-				title={t(props.provider.name)}
-				uploadAsset={props.uploadAsset}
-				renderAsset={renderSchemaAsset}
-				connectOAuth={props.connectOAuth}
-				onReorder={schemaFormReorderFeedback}
-				schema={props.provider.settingsSchema}
-				{...(props.oauthDisabledReason === undefined
-					? {}
-					: { oauthDisabledReason: props.oauthDisabledReason })}
-			/>
+			{Object.keys(props.provider.settingsSchema.fields).length > 0 && (
+				<SchemaForm
+					mode={props.mode}
+					form={props.form}
+					onChange={() => undefined}
+					uploadFile={props.uploadFile}
+					title={t(props.provider.name)}
+					uploadAsset={props.uploadAsset}
+					renderAsset={renderSchemaAsset}
+					connectOAuth={props.connectOAuth}
+					onReorder={schemaFormReorderFeedback}
+					schema={props.provider.settingsSchema}
+					{...(props.oauthDisabledReason === undefined
+						? {}
+						: { oauthDisabledReason: props.oauthDisabledReason })}
+				/>
+			)}
 			<div className="flex flex-col gap-2">
 				<SchemaForm
 					mode={props.mode}
@@ -54,9 +56,11 @@ export function IntegrationSettingsForm(props: {
 					onReorder={schemaFormReorderFeedback}
 					title={t(kernelMessage("client.integrations.sync-title"))}
 				/>
-				<p className="text-label leading-5 text-text-muted">
-					{t(integrationLotDetail(props.provider.lot))}
-				</p>
+				{props.mode === "create" && (
+					<p className="text-label leading-5 text-text-muted">
+						{t(integrationLotDetail(props.provider.lot))}
+					</p>
+				)}
 			</div>
 		</div>
 	);

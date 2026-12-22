@@ -15,7 +15,7 @@ const disallowedSandboxImport = (specifier: string) =>
 const disallowedSharedImport = (specifier: string) =>
 	`Import "${specifier}" is not allowed; plugin shared sources may only import an approved @ryot-io/plugin-kit entry point or another shared source`;
 const definitionCallMessage =
-	"The default export must be a direct operation, query, workflow, automation, automation policy, provider, or fold definition call";
+	"The default export must be a direct operation, query, workflow, automation, automation policy, provider, page recognition, or fold definition call";
 const workflowEffectMessage =
 	"Workflow code must use the deterministic Effect from @ryot-io/plugin-backend-sdk/workflow, not Effect, Clock, Semaphore or SecureRandom from @ryot-io/plugin-kit/effect";
 

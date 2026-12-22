@@ -1,8 +1,9 @@
 import { describe, expect } from "bun:test";
 
-import type {
-	CreateIntegrationBody,
-	UpdateIntegrationBody,
+import {
+	type CreateIntegrationBody,
+	integrationCommonSchema,
+	type UpdateIntegrationBody,
 } from "@ryot-io/contract/modules/integrations/schemas";
 import {
 	ImportRunId,
@@ -98,6 +99,7 @@ const libraryProvider: IntegrationProviderItem = {
 	plan: null,
 	lot: "yank",
 	commonSchema,
+	browser: null,
 	hasScript: true,
 	isCreatable: true,
 	entitlement: null,
@@ -133,6 +135,7 @@ const sinkProvider: IntegrationProviderItem = {
 	plan: null,
 	lot: "sink",
 	commonSchema,
+	browser: null,
 	hasScript: true,
 	isCreatable: true,
 	entitlement: null,
@@ -194,6 +197,7 @@ type IntegrationDetailRow = IntegrationDetail extends Option.Option<infer A> ? A
 
 const makeDetail = (overrides: Partial<IntegrationDetailRow> = {}): IntegrationDetailRow => ({
 	...makeSummary(),
+	excludedSites: [],
 	webhookToken: null,
 	providerSpecifics: { baseUrl: "https://sample-library.example" },
 	...overrides,
@@ -871,6 +875,60 @@ describe("integration detail", () => {
 				expect(
 					screen.getByText("logged events: 12 added, 0 updated, 0 unchanged, 0 skipped, 0 failed"),
 				).not.toBeNull();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"shows a browser integration's server address and saves the sites typed in any form",
+		() =>
+			Effect.gen(function* () {
+				const saved: UpdateIntegrationBody[] = [];
+				mountView(
+					"/settings/integrations/int_1",
+					{
+						update: (_scope, request) => {
+							saved.push(request.payload);
+							return Effect.succeed({ id: IntegrationId.make("int_1") });
+						},
+					},
+					makeIntegrationQueries({
+						providers: () =>
+							Effect.succeed([
+								{
+									...sinkProvider,
+									lot: "browser",
+									commonSchema: integrationCommonSchema("browser"),
+								},
+							]),
+						detail: () =>
+							Effect.succeed(
+								makeDetail({
+									lot: "browser",
+									providerSpecifics: {},
+									provider: "sample-sink",
+									excludedSites: ["example.com"],
+								}),
+							),
+					}),
+				);
+
+				yield* Effect.promise(() => screen.findByRole("textbox", { name: "Server address" }));
+				expect(screen.getByRole("textbox", { name: "Server address" })).toHaveProperty(
+					"value",
+					window.location.origin,
+				);
+				fireEvent.click(
+					yield* Effect.promise(() =>
+						screen.findByRole("button", { name: "Add Excluded sites item" }),
+					),
+				);
+				fireEvent.change(screen.getByRole("textbox", { name: "Excluded sites item 2" }), {
+					target: { value: "https://www.bank.example/login" },
+				});
+				fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+				yield* Effect.promise(() => waitFor(() => expect(saved).toHaveLength(1)));
+				expect(saved[0]?.excludedSites).toEqual(["example.com", "bank.example"]);
 			}),
 		testTimeout,
 	);

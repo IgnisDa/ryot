@@ -6,12 +6,12 @@ import {
 	OAUTH_WEB_CLIENT_ID,
 	type StoredTokenSet,
 } from "@ryot-io/contract/oauth";
+import type { OAuthFetch } from "@ryot-io/oauth-client/endpoint";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Effect, Fiber, Layer, Ref, Schema } from "effect";
 
 import { ServerOrigin } from "#/api/origin";
-import type { OAuthFetch } from "#/modules/auth/oauth-endpoint";
 import {
 	oauthPendingKey,
 	OAuthStorage,

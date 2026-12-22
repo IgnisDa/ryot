@@ -43,6 +43,7 @@ const DefinitionFragment = Schema.Union([
 		entitlement: Schema.optional(JsonValue),
 		result: Schema.Record(Schema.String, PluginOperationJsonSchema),
 	}),
+	Schema.Struct({ ...Identity, kind: Schema.Literal("page-recognition") }),
 	Schema.Struct({ ...Identity, ...PluginFoldDeclaration.fields, kind: Schema.Literal("fold") }),
 	Schema.Struct({
 		...Identity,

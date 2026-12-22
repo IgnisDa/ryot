@@ -491,7 +491,7 @@ describe("plugin authoring over MCP", () => {
 			expect(review.changes).toEqual<unknown>(
 				arrayContaining([
 					objectContaining({ kind: "entity-type" }),
-					objectContaining({ reason: "added", kind: "operation", title: "Log item" }),
+					objectContaining({ kind: "operation", title: "Log item" }),
 				]),
 			);
 			expect(installation).toMatchObject({ health: "ready", packageId: exported.packageId });

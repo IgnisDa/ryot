@@ -32,7 +32,7 @@ export const startIsolatedApiServer = Effect.fn("startIsolatedApiServer")(functi
 		frontendUrl: `http://${input.frontendHost ?? "127.0.0.1"}:${input.frontendPort ?? port}`,
 	});
 	const apiProcess = yield* startApiProcess(env, input.label);
-	return { target: apiProcess.target };
+	return { env, apiProcess, target: apiProcess.target };
 }, acquireInChildScope);
 
 export const startIsolatedHarness = (

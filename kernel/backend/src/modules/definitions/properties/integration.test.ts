@@ -5,7 +5,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import { parseLabeledPropertySchemaInput } from "./runtime";
+import { parsePropertySchemaInput } from "./runtime";
 
 describe("property schema DSL", () => {
 	it.effect(
@@ -13,22 +13,19 @@ describe("property schema DSL", () => {
 		() =>
 			Effect.gen(function* () {
 				const error = yield* Effect.flip(
-					parseLabeledPropertySchemaInput(
-						{
-							fields: {
-								status: { type: "string", description: "Status", label: { key: "test.status" } },
-							},
-							rules: [
-								{
-									kind: "validation",
-									path: ["progressPercent"],
-									validation: { required: true },
-									when: { operator: "eq", path: ["status"], value: "completed" },
-								},
-							],
+					parsePropertySchemaInput({
+						fields: {
+							status: { type: "string", description: "Status", label: { key: "test.status" } },
 						},
-						"Event schema properties",
-					),
+						rules: [
+							{
+								kind: "validation",
+								path: ["progressPercent"],
+								validation: { required: true },
+								when: { operator: "eq", path: ["status"], value: "completed" },
+							},
+						],
+					}),
 				);
 
 				expect(error.issues).toContainEqual({
@@ -43,36 +40,33 @@ describe("property schema DSL", () => {
 		"respects object unknown-key policies during payload validation",
 		() =>
 			Effect.gen(function* () {
-				const schema = yield* parseLabeledPropertySchemaInput(
-					{
-						fields: {
-							looseMeta: {
-								type: "object",
-								description: "Loose Meta",
-								unknownKeys: "passthrough",
-								label: { key: "test.loose-meta" },
-								properties: {
-									name: { type: "string", description: "Name", label: { key: "test.name" } },
-								},
+				const schema = yield* parsePropertySchemaInput({
+					fields: {
+						looseMeta: {
+							type: "object",
+							description: "Loose Meta",
+							unknownKeys: "passthrough",
+							label: { key: "test.loose-meta" },
+							properties: {
+								name: { type: "string", description: "Name", label: { key: "test.name" } },
 							},
-							strictMeta: {
-								type: "object",
-								unknownKeys: "strict",
-								description: "Strict Meta",
-								label: { key: "test.strict-meta" },
-								properties: {
-									name: {
-										type: "string",
-										description: "Name",
-										label: { key: "test.name" },
-										validation: { required: true },
-									},
+						},
+						strictMeta: {
+							type: "object",
+							unknownKeys: "strict",
+							description: "Strict Meta",
+							label: { key: "test.strict-meta" },
+							properties: {
+								name: {
+									type: "string",
+									description: "Name",
+									label: { key: "test.name" },
+									validation: { required: true },
 								},
 							},
 						},
 					},
-					"Entity properties",
-				);
+				});
 
 				const strictResult = parsePropertyValuesSafe({
 					propertiesSchema: schema,

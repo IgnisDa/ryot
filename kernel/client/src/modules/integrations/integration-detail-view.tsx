@@ -47,18 +47,31 @@ export function IntegrationDetailView(props: {
 	const t = useT();
 	const uploadAsset = useSchemaAssetUpload();
 	const shareAction = useShareAction();
+	const { webhookUrl, serverAddress } = props.integration;
+	const address = webhookUrl ?? serverAddress;
 	return (
 		<div className="flex flex-col gap-6 pb-4">
-			{props.integration.webhookUrl === undefined ? (
+			{address === undefined ? (
 				<p className="text-body leading-6 text-text-muted">
 					{props.provider === undefined ? "" : t(integrationLotDetail(props.provider.lot))}
 				</p>
 			) : (
 				<CopyField
-					value={props.integration.webhookUrl}
-					action={shareAction({ url: props.integration.webhookUrl })}
-					label={t(kernelMessage("client.integrations.detail.webhook-url"))}
+					value={address}
+					action={shareAction({ url: address })}
+					label={t(
+						kernelMessage(
+							webhookUrl === undefined
+								? "client.integrations.detail.server-address"
+								: "client.integrations.detail.webhook-url",
+						),
+					)}
 				/>
+			)}
+			{serverAddress === undefined ? null : (
+				<p className="text-body leading-6 text-text-muted">
+					{t(kernelMessage("client.integrations.detail.browser-help"))}
+				</p>
 			)}
 			{props.integration.pluginId === null ? (
 				<p className="text-body leading-6 text-text-muted">

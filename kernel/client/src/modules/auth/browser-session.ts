@@ -4,12 +4,11 @@ import {
 	type BrowserSessionExchange,
 	BrowserSessionProfile,
 } from "@ryot-io/contract/oauth";
+import { type OAuthFetch, OAuthTransportError, readJson } from "@ryot-io/oauth-client/endpoint";
+import { generateOAuthRandomValue } from "@ryot-io/oauth-client/pkce";
 import { Effect, Schema } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
-
-import { type OAuthFetch, OAuthTransportError } from "./oauth-endpoint";
-import { generateOAuthRandomValue } from "./pkce";
 
 export const browserSessionChangeKey = "ryot:browser-session-change";
 
@@ -17,11 +16,6 @@ const signalBrowserSessionChange = Effect.sync(() =>
 	localStorage.setItem(browserSessionChangeKey, generateOAuthRandomValue()),
 ).pipe(Effect.ignoreCause);
 
-const readJson = (response: Response) =>
-	Effect.tryPromise({
-		try: (): Promise<unknown> => response.json(),
-		catch: (cause) => new OAuthTransportError({ cause }),
-	});
 const assertOk = (response: Response) =>
 	response.ok
 		? Effect.void

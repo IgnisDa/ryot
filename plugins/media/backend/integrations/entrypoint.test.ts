@@ -29,7 +29,6 @@ import {
 	httpSuccess,
 	integrationRecord,
 } from "../../tests/backend/automations/automation-test-utils";
-import control from "../imports/control.sandbox";
 import {
 	mediaFilesystem,
 	mediaImportTestCommand,
@@ -60,11 +59,7 @@ it.effect(
 	() =>
 		Effect.gen(function* () {
 			yield* TestClock.setTime(Date.parse(execution.startedAt));
-			const fs = mediaFilesystem({
-				"": new TextEncoder().encode(
-					'{"integrationContext":{},"integrationScriptSlug":"integration.spotify"}',
-				),
-			});
+			const fs = mediaFilesystem({});
 			const artifacts = new Map<string, Uint8Array>();
 			const captures = new Map<string, Uint8Array>();
 			const saved = new Set<string>();
@@ -133,11 +128,7 @@ it.effect(
 					assert(request);
 					let result: unknown;
 					if (request.kind === "activity") {
-						if (request.args.scriptSlug === "import.control") {
-							result = (yield* control.run(
-								yield* Schema.decodeUnknownEffect(control.input)(request.args.input),
-							)).output;
-						} else if (request.args.scriptSlug === "integration.spotify") {
+						if (request.args.scriptSlug === "integration.spotify") {
 							const input = yield* Schema.decodeUnknownEffect(spotify.input)(request.args.input);
 							if (input.ingestionConfirmation) {
 								confirms++;

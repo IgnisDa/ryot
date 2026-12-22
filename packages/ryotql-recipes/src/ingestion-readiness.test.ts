@@ -128,6 +128,7 @@ it("matches selected OAuth connections to their settings field, provider and int
 					packageId,
 					plan: null,
 					lot: "yank",
+					browser: null,
 					id: "provider",
 					hasScript: true,
 					slug: "provider",
@@ -202,6 +203,7 @@ it("uses the provider plan to select settings-dependent executable requirements"
 				{
 					packageId,
 					lot: "sink",
+					browser: null,
 					hasScript: true,
 					id: "conditional",
 					entitlement: null,

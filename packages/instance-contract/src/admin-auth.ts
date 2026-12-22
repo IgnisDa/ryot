@@ -16,6 +16,10 @@ export class AuthUnauthorized extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("AuthUnauthorized", { reason: AuthUnauthorizedReason }) {}
 
+/** Whether the server refused the credential itself, so a client may renew it and ask again. */
+export const isAuthenticationRequired = (error: unknown) =>
+	error instanceof AuthUnauthorized && error.reason.code === "authentication-required";
+
 export const ADMIN_ACCESS_TOKEN_HEADER = "Admin-Access-Token";
 
 export class AdminMiddleware extends HttpApiMiddleware.Service<

@@ -1,3 +1,4 @@
+import { isWithinBrowserAccess } from "@ryot-io/contract/modules/browser-sources/schemas";
 import type { PluginAuthorityChange } from "@ryot-io/contract/modules/plugins/authority";
 import {
 	ANY_HTTPS_ORIGIN,
@@ -56,17 +57,16 @@ export const authorityGrowth = (
 		}),
 		...newItems(base?.schedules ?? [], candidate.schedules),
 		...newItems(base?.reactions ?? [], candidate.reactions),
-		...candidate.operations.flatMap((operation): ReadonlyArray<PluginAuthorityChange> => {
-			const { auth, title } = operation;
-			const approved = base?.operations.find(({ slug }) => slug === operation.slug);
-			if (approved === undefined) {
-				return [{ auth, title, reason: "added", kind: "operation" }];
-			}
-			return approved.auth === auth ? [] : [{ auth, title, reason: "access", kind: "operation" }];
-		}),
+		...newItems(base?.operations ?? [], candidate.operations),
 		...newItems(base?.memberships ?? [], candidate.memberships),
 		...newItems(base?.dataShape ?? [], candidate.dataShape),
 		...newItems(base?.ingestion ?? [], candidate.ingestion),
+		...candidate.browserSources.flatMap(
+			({ slug, change }): ReadonlyArray<PluginAuthorityChange> => {
+				const approved = base?.browserSources.find((source) => source.slug === slug)?.change;
+				return approved !== undefined && isWithinBrowserAccess(change, approved) ? [] : [change];
+			},
+		),
 		...newItems(base?.reach ?? [], candidate.reach),
 		...newItems(base?.capabilities ?? [], candidate.capabilities),
 	];

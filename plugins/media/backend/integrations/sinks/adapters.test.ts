@@ -15,19 +15,36 @@ import {
 	httpSuccess,
 	integrationRecord,
 } from "../../../tests/backend/automations/automation-test-utils";
-import { runIntegrationTestScript } from "../artifacts.test-support";
-import browserDefinition from "./browser-extension.sandbox";
+import { type IntegrationTestScript, runIntegrationTestScript } from "../artifacts.test-support";
+import type { SinkInput } from "../shared";
 import jellyfinDefinition from "./jellyfin.sandbox";
 import { parseKodi } from "./kodi.sandbox";
 import plexDefinition from "./plex.sandbox";
+import streamingDefinition from "./streaming-websites.sandbox";
 
-const browserManifest = browserDefinition.manifest;
 const jellyfinManifest = jellyfinDefinition.manifest;
 const plexManifest = plexDefinition.manifest;
 
-const json = "application/json";
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
-const sinkInput = (rawBody: string, contentType = json) => ({ rawBody, contentType });
+const delivered = (rawBody: string, contentType = "application/json") => ({ rawBody, contentType });
+
+const runSink = <Host, Failure>(
+	script: IntegrationTestScript<typeof SinkInput, Host, Failure>,
+	delivery: ReturnType<typeof delivered>,
+	host: NoInfer<Host>,
+) =>
+	encodeJson({ integrationContext: delivery }).pipe(
+		Effect.flatMap((stored) =>
+			runIntegrationTestScript(
+				script,
+				{ artifactHandle: "delivery" },
+				host,
+				execution,
+				new TextEncoder().encode(stored),
+			),
+		),
+	);
+
 const multipart = (payload: unknown) =>
 	Effect.map(
 		encodeJson(payload),
@@ -88,9 +105,9 @@ const runJellyfin = (
 ) =>
 	encodeJson(payload).pipe(
 		Effect.flatMap((body) =>
-			runIntegrationTestScript(
+			runSink(
 				jellyfinDefinition,
-				sinkInput(body),
+				delivered(body),
 				defineSandboxTestHost(jellyfinManifest, {
 					getPluginConfig: ({ required: keys = [] }) =>
 						hostSuccess(Object.fromEntries(keys.map((key) => [key, "token"]))),
@@ -103,7 +120,6 @@ const runJellyfin = (
 							}),
 						),
 				}),
-				execution,
 			),
 		),
 	);
@@ -546,9 +562,9 @@ const runPlex = (
 	const cache = options.cache ?? new Map<string, JsonValue>();
 	return multipart(payload).pipe(
 		Effect.flatMap((body) =>
-			runIntegrationTestScript(
+			runSink(
 				plexDefinition,
-				sinkInput(body, options.contentType ?? "multipart/form-data; boundary=abc"),
+				delivered(body, options.contentType ?? "multipart/form-data; boundary=abc"),
 				defineSandboxTestHost(plexManifest, {
 					httpCall: tmdbRoutes(options.routes ?? {}),
 					getCachedValue: (key) => hostSuccess(cache.get(key) ?? null),
@@ -567,7 +583,6 @@ const runPlex = (
 							}),
 						),
 				}),
-				execution,
 			),
 		),
 	);
@@ -642,9 +657,9 @@ describe("Plex sink", () => {
 		"accepts a JSON webhook without multipart framing",
 		() =>
 			Effect.gen(function* () {
-				const result = yield* runIntegrationTestScript(
+				const result = yield* runSink(
 					plexDefinition,
-					sinkInput(
+					delivered(
 						yield* encodeJson({
 							event: "media.pause",
 							Metadata: {
@@ -658,7 +673,6 @@ describe("Plex sink", () => {
 					defineSandboxTestHost(plexManifest, {
 						getCurrentIntegration: () => hostSuccess(integrationRecord({ provider: "plex_sink" })),
 					}),
-					execution,
 				);
 				expect(result.failures).toEqual([]);
 				expect(result.entityGroups[0]?.events[0]?.properties).toEqual({
@@ -673,16 +687,15 @@ describe("Plex sink", () => {
 		"reports multipart bodies without a payload field",
 		() =>
 			Effect.gen(function* () {
-				const result = yield* runIntegrationTestScript(
+				const result = yield* runSink(
 					plexDefinition,
-					sinkInput(
+					delivered(
 						'--abc\r\nContent-Disposition: form-data; name="thumb"\r\n\r\nimage\r\n--abc--',
 						"multipart/form-data; boundary=abc",
 					),
 					defineSandboxTestHost(plexManifest, {
 						getCurrentIntegration: () => hostSuccess(integrationRecord({ provider: "plex_sink" })),
 					}),
-					execution,
 				);
 				expect(result.entityGroups).toEqual([]);
 				expect(result.failures[0]?.stage).toBe("input_transformation");
@@ -825,61 +838,59 @@ describe("Plex sink", () => {
 	);
 });
 
-const runBrowser = (rawBody: string, disabledSites: string[] = []) =>
-	runIntegrationTestScript(
-		browserDefinition,
-		sinkInput(rawBody),
-		defineSandboxTestHost(browserManifest, {
-			getCurrentIntegration: () =>
-				hostSuccess(integrationRecord({ providerSpecifics: { disabledSites } })),
-		}),
-		execution,
-	);
-
-describe("browser extension sink", () => {
+describe("streaming websites sink", () => {
 	it.live(
-		"ignores browser extension events from disabled sites",
+		"records progress for each playback with a length on the site it was watched on",
 		() =>
 			Effect.gen(function* () {
-				const result = yield* runBrowser(
-					yield* encodeJson({
-						lot: "movie",
-						progress: 80,
-						identifier: "12345",
-						url: "https://www.youtube.com/watch?v=1",
-					}),
-					["youtube.com"],
+				const observation = {
+					state: "playing",
+					kind: "playback",
+					positionSeconds: 1800,
+					durationSeconds: 3600,
+					page: { url: "https://www.max.com/" },
+					startedAt: "2026-01-01T00:00:00.000Z",
+					observedAt: "2026-01-01T00:30:00.000Z",
+					id: "0f8fad5b-d9cb-469f-a165-70867728950e",
+					subject: { season: 1, episode: 6, lot: "show", identifier: "94997" },
+				};
+				const result = yield* runSink(
+					streamingDefinition,
+					delivered(
+						yield* encodeJson({
+							observations: [
+								observation,
+								{ ...observation, durationSeconds: null },
+								{
+									...observation,
+									state: "ended",
+									positionSeconds: 3600,
+									page: { url: "https://play.example.co.uk/" },
+									subject: { lot: "movie", identifier: "603" },
+								},
+							],
+						}),
+					),
+					defineSandboxTestHost(streamingDefinition.manifest, {}),
 				);
-				expect(result.entityGroups).toEqual([]);
 				expect(result.failures).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"maps a browser extension show webhook to a TMDB show ref with an episode locator",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* runBrowser(
-					yield* encodeJson({
-						lot: "show",
-						progress: 80,
-						identifier: "94997",
-						show_season_number: 1,
-						show_episode_number: 6,
-						url: "https://www.max.com/watch/1",
-					}),
-				);
-				expect(result.failures).toEqual([]);
-				expect(result.entityGroups[0]).toMatchObject({
-					entityRef: { externalId: "94997", entitySchemaSlug: "show", providerSlug: "show.tmdb" },
-					events: [
-						{
-							properties: { consumedOn: ["max"], progressPercent: 80 },
-							unresolvedEpisode: { type: "show", seasonNumber: 1, episodeNumber: 6 },
-						},
-					],
-				});
+				expect(result.entityGroups).toHaveLength(2);
+				expect(result.entityGroups).toMatchObject([
+					{
+						entityRef: { externalId: "94997", entitySchemaSlug: "show", providerSlug: "show.tmdb" },
+						events: [
+							{
+								occurredAt: "2026-01-01T00:30:00.000Z",
+								properties: { progressPercent: 50, consumedOn: ["HBO Max"] },
+								unresolvedEpisode: { type: "show", seasonNumber: 1, episodeNumber: 6 },
+							},
+						],
+					},
+					{
+						events: [{ properties: { progressPercent: 100, consumedOn: ["play.example.co.uk"] } }],
+						entityRef: { externalId: "603", entitySchemaSlug: "movie", providerSlug: "movie.tmdb" },
+					},
+				]);
 			}),
 		testTimeout,
 	);

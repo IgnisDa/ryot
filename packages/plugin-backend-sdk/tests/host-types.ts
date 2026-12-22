@@ -107,7 +107,7 @@ defineOperation({
 				field: "account",
 				accessToken: token.accessToken,
 			})) satisfies null;
-			integration.lot satisfies "push" | "sink" | "yank";
+			integration.lot satisfies "push" | "sink" | "yank" | "browser";
 			integration.provider satisfies string;
 			integration.providerSpecifics["customSetting"] satisfies JsonValue | undefined;
 			const page = yield* host.listIntegrations({ provider: "plugin_defined_provider" });

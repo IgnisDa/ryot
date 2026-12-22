@@ -416,12 +416,14 @@ CREATE TABLE "definition_integration_provider" (
 	"script_slug" text,
 	"plan" jsonb,
 	"entitlement" text,
+	"browser" jsonb,
 	"description" jsonb NOT NULL,
 	"settings_schema" jsonb NOT NULL,
 	"lot" text NOT NULL,
 	"plugin_revision_id" text NOT NULL,
 	CONSTRAINT "definition_integration_provider_revision_slug_unique" UNIQUE("plugin_revision_id","slug"),
-	CONSTRAINT "definition_integration_provider_script_check" CHECK (("lot" = 'push') = ("script_slug" is null))
+	CONSTRAINT "definition_integration_provider_script_check" CHECK (("lot" = 'push') = ("script_slug" is null)),
+	CONSTRAINT "definition_integration_provider_browser_check" CHECK (("lot" = 'browser') = ("browser" is not null))
 );
 --> statement-breakpoint
 CREATE TABLE "definition_provider" (
@@ -806,7 +808,7 @@ CREATE TABLE "import_run" (
 	"plugin_installation_id" text,
 	CONSTRAINT "import_run_owner_unique" UNIQUE("id","user_id"),
 	CONSTRAINT "import_run_prepared_release_check" CHECK ("prepared_release" is null or ("pins" is not null and ("plan" is null or "plan" = "prepared_release"->'plan'))),
-	CONSTRAINT "import_run_block_check" CHECK ("status" <> 'blocked' or ("integration_lot" = 'sink' and "block_deadline" = "created_at" + interval '168 hours')),
+	CONSTRAINT "import_run_block_check" CHECK ("status" <> 'blocked' or ("integration_lot" in ('sink', 'browser') and "block_deadline" = "created_at" + interval '168 hours')),
 	CONSTRAINT "import_run_expiry_check" CHECK (("status" = 'expired') = ("expiry_reason" is not null)),
 	CONSTRAINT "import_run_status_check" CHECK ("status" in ('pending', 'blocked', 'expired', 'running', 'cancelling', 'completed', 'failed', 'cancelled')),
 	CONSTRAINT "import_run_integration_lot_check" CHECK (("integration_id" is null) = ("integration_lot" is null))
@@ -824,6 +826,7 @@ CREATE TABLE "integration" (
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"minimum_progress" numeric DEFAULT '2' NOT NULL,
 	"maximum_progress" numeric DEFAULT '95' NOT NULL,
+	"excluded_sites" jsonb DEFAULT '[]' NOT NULL,
 	"provider" text NOT NULL,
 	"extra_settings" jsonb NOT NULL,
 	"source_key" text DEFAULT gen_random_uuid() NOT NULL,
@@ -835,7 +838,8 @@ CREATE TABLE "integration" (
 	CONSTRAINT "integration_source_key_owner_unique" UNIQUE("user_id","source_key"),
 	CONSTRAINT "integration_run_owner_unique" UNIQUE("id","user_id"),
 	CONSTRAINT "integration_owner_check" CHECK (("plugin_installation_id" is null and "provider" = 'data-json' and "lot" = 'sink') or ("plugin_installation_id" is not null and "provider" <> 'data-json')),
-	CONSTRAINT "integration_webhook_token_lot_check" CHECK (("lot" = 'sink') = ("webhook_token" is not null))
+	CONSTRAINT "integration_webhook_token_lot_check" CHECK (("lot" = 'sink') = ("webhook_token" is not null)),
+	CONSTRAINT "integration_excluded_sites_lot_check" CHECK ("lot" = 'browser' or "excluded_sites" = '[]'::jsonb)
 );
 --> statement-breakpoint
 CREATE TABLE "integration_event_stream" (

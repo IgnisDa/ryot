@@ -13,6 +13,7 @@ import {
 	OAuthTokenResponse,
 } from "@ryot-io/contract/oauth";
 import { UserId } from "@ryot-io/contract/schema/brands";
+import { exchangeOAuthCode } from "@ryot-io/oauth-client/tokens";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { Clock, Effect, Schema } from "effect";
 
@@ -147,26 +148,14 @@ export const createImpersonationSession = (
 			callback.searchParams.get("code"),
 			"Impersonation authorization did not return an authorization code",
 		);
-		const tokenResponse = yield* webRequest(
-			getOAuthEndpoint(pending.serverOrigin, OAUTH_TOKEN_PATH),
+		const tokens = yield* exchangeOAuthCode(
+			fetch,
 			{
-				method: "POST",
-				headers: { "content-type": "application/x-www-form-urlencoded" },
-				body: new URLSearchParams({
-					code,
-					client_id: clientId,
-					grant_type: "authorization_code",
-					code_verifier: pending.codeVerifier,
-					redirect_uri: authorization.redirectUri,
-					resource: getOAuthResource(pending.frontendOrigin),
-				}),
+				clientId,
+				origin: pending.serverOrigin,
+				resource: getOAuthResource(pending.frontendOrigin),
 			},
-		);
-		if (!tokenResponse.ok) {
-			throw new Error(`Impersonation token exchange failed: ${tokenResponse.status}`);
-		}
-		const tokens = yield* Schema.decodeUnknownEffect(OAuthTokenResponse)(
-			yield* Effect.promise(() => tokenResponse.json()),
+			{ code, codeVerifier: pending.codeVerifier, redirectUri: authorization.redirectUri },
 		);
 		const client = makeSession(
 			target,

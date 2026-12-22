@@ -356,9 +356,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 					Effect.fnUntraced(function* (plugin) {
 						const trackers =
 							includeTrackers &&
-							plugin.manifest.operations.some(
-								(operation) => operation.auth === "user" && operation.numericAction,
-							)
+							plugin.manifest.operations.some((operation) => operation.numericAction)
 								? (yield* Cache.get(clientSections, plugin.pluginRevisionId)).section.client
 										?.trackers
 								: undefined;

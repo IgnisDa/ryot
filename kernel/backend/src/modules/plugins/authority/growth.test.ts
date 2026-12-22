@@ -1,6 +1,9 @@
 import { expect, it } from "bun:test";
 
-import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type {
+	PluginIntegrationProvider,
+	PluginManifest,
+} from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
 import type { PluginClientImport } from "@ryot-io/plugin-client-contract";
@@ -24,23 +27,16 @@ const manifest = (overrides: Partial<PluginManifest> = {}): PluginManifest => ({
 	...overrides,
 });
 
-const operation = (
-	slug: string,
-	overrides: { readonly auth?: "user" | "integration" } = {},
-): PluginManifest["operations"][number] => {
-	const fields = {
-		slug,
-		input: {},
-		output: {},
-		title: `Operation ${slug}`,
-		description: `Runs ${slug}`,
-		scriptSlug: `script.${slug}`,
-		hints: { idempotent: false, destructive: false },
-	};
-	return overrides.auth === "integration"
-		? { ...fields, auth: "integration" }
-		: { ...fields, auth: "user", demoAccess: "allowed" };
-};
+const operation = (slug: string): PluginManifest["operations"][number] => ({
+	slug,
+	input: {},
+	output: {},
+	demoAccess: "allowed",
+	title: `Operation ${slug}`,
+	description: `Runs ${slug}`,
+	scriptSlug: `script.${slug}`,
+	hints: { idempotent: false, destructive: false },
+});
 
 const serverUrlField = {
 	type: "string",
@@ -122,7 +118,7 @@ it("lists everything a first installation may do", () => {
 			kind: "reaction",
 			target: { resource: "signal", signal: { key: "test.fixture-signal" } },
 		},
-		{ auth: "user", reason: "added", kind: "operation", title: "Operation write" },
+		{ kind: "operation", title: "Operation write" },
 		{ name: entityName, kind: "entity-type" },
 		{ kind: "event-type", entity: entityName, name: { key: "test.changed" } },
 		{ kind: "relationship-type", name: { key: "test.fixture-link" } },
@@ -238,22 +234,13 @@ it("counts entered servers and new OAuth providers, origins or scopes", () => {
 	]);
 });
 
-it("counts added operations and an access change", () => {
+it("counts added operations", () => {
 	expect(
 		growth(
-			manifest({ operations: [operation("sync"), operation("save")] }),
-			manifest({
-				operations: [
-					operation("sync"),
-					operation("save", { auth: "integration" }),
-					operation("delete"),
-				],
-			}),
+			manifest({ operations: [operation("sync")] }),
+			manifest({ operations: [operation("sync"), operation("delete")] }),
 		),
-	).toEqual([
-		{ auth: "user", reason: "added", kind: "operation", title: "Operation delete" },
-		{ reason: "access", kind: "operation", auth: "integration", title: "Operation save" },
-	]);
+	).toEqual([{ kind: "operation", title: "Operation delete" }]);
 });
 
 it("counts new schedule values, reaction targets and fold inputs", () => {
@@ -434,6 +421,36 @@ it("counts new membership joins, data types, ingestion and capabilities", () => 
 		{ kind: "bootstrap", description: "Welcome" },
 		{ lot: "sink", kind: "integration", name: { key: "test.sync" } },
 		{ kind: "capability", capability: "httpCall" },
+	]);
+});
+
+it("reviews a browser source again only when it sees more than was approved", () => {
+	const source = {
+		...integration("sink"),
+		url: "path" as const,
+		lot: "browser" as const,
+		page: ["title" as const],
+		observe: { minimumSeconds: 60, kind: "playback" as const },
+	};
+	const base = manifest({ integrationProviders: [source] });
+	const seen = (changes: Partial<Extract<PluginIntegrationProvider, { lot: "browser" }>>) =>
+		growth(base, { ...base, integrationProviders: [{ ...source, ...changes }] });
+	const change = {
+		url: "path" as const,
+		page: ["title" as const],
+		name: { key: "test.sync" },
+		observes: "playback" as const,
+		kind: "browser-source" as const,
+	};
+
+	expect(authorityGrowth(null, authority(base))).toContainEqual(change);
+	expect(seen({ page: [], url: "host" })).toEqual([]);
+	expect(seen({ url: "full" })).toEqual([{ ...change, url: "full" }]);
+	expect(seen({ page: ["headings", "title"] })).toEqual([
+		{ ...change, page: ["title", "headings"] },
+	]);
+	expect(seen({ observe: { kind: "activity", minimumSeconds: 60 } })).toEqual([
+		{ ...change, observes: "activity" },
 	]);
 });
 

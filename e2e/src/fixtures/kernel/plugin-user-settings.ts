@@ -57,7 +57,6 @@ export default defineOperation({
     output: Schema.Record(Schema.String, Schema.Unknown),
   }),
   public: {
-    auth: "user",
     demoAccess: "allowed",
     title: "Fixture operation",
     hints: { idempotent: false, destructive: false },

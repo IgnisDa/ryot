@@ -192,10 +192,6 @@ it.effect.each(["spotify", "youtube-music"] as const)(
 			let cleaned = false;
 			let projections = 0;
 			const executions: string[] = [];
-			const envelope = {
-				rawBody: "--boundary\r\nß original transport\r\n",
-				contentType: "multipart/form-data; boundary=boundary",
-			};
 			const dependencies = Layer.mergeAll(
 				ingestionTestDatabase(() => [receipt]),
 				Layer.succeed(AdmittedWorkflowCatalogue, []),
@@ -206,7 +202,6 @@ it.effect.each(["spotify", "youtube-music"] as const)(
 				Layer.mock(SandboxPluginScriptResolver)({}),
 				Layer.mock(ImportWorkflowPinning)({ release: () => Effect.void }),
 				Layer.mock(ImportSourceStateStore)({
-					loadEnvelope: () => Effect.succeed(envelope),
 					materialize: () => Effect.succeed(ingestionTestSource),
 				}),
 				Layer.mock(IngestionCaptures)({
@@ -288,13 +283,11 @@ it.effect.each(["spotify", "youtube-music"] as const)(
 							}
 							const decoded = yield* Schema.decodeUnknownEffect(root.input)(input.input);
 							assert("ingestionConfirmation" in decoded);
-							expect(decoded.integrationContext).toEqual(envelope);
 							const first = yield* root.run(decoded, makeWorkflowReplayHost([]), execution);
 							assert(first.state === "pending");
 							const request = first.requests[0];
 							assert(request?.kind === "activity");
 							expect(request.args.scriptSlug).toBe(`integration.${provider}`);
-							expect(request.args.input).toMatchObject(envelope);
 							yield* invoke(yield* Schema.decodeUnknownEffect(YankInput)(request.args.input));
 							const done = yield* root.run(
 								decoded,

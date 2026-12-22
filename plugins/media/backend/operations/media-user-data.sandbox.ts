@@ -8,7 +8,6 @@ export default defineOperation({
 	name: "Manage media user data",
 	contract: mediaUserDataContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Remove or merge title history",
 		hints: { destructive: true, idempotent: false },

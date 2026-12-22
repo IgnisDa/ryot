@@ -1,3 +1,4 @@
+import { integrationLots } from "@ryot-io/contract/modules/integrations/types";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
 import { Schema } from "@ryot-io/plugin-kit/effect";
@@ -5,7 +6,7 @@ import { Schema } from "@ryot-io/plugin-kit/effect";
 import { hostResultSchema } from "../wire";
 import { nonEmptyString } from "./primitives";
 
-export const integrationLotSchema = Schema.Literals(["push", "sink", "yank"]);
+export const integrationLotSchema = Schema.Literals(integrationLots);
 export const integrationProviderSchema = Schema.String;
 export const integrationProviderSettingsSchema = Schema.Record(Schema.String, JsonValue);
 export const integrationRecordSchema = strictStruct({

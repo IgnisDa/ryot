@@ -308,7 +308,6 @@ export default defineWorkflow({
 						dedupKey: null,
 						issueLimit: 1000,
 						ordinal: state.ordinal,
-						integrationContext: {},
 						integrationScriptSlug: null,
 					})
 				: null;

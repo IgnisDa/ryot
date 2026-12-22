@@ -234,6 +234,17 @@ const packageWithProviders = (slug: string, version = "v1", packageId = testPlug
 			settingsSchema: { fields: {} },
 			description: { key: "test.yank" },
 		},
+		{
+			url: "path",
+			lot: "browser",
+			page: ["title"],
+			slug: `${slug}-browser`,
+			scriptSlug: `${slug}.task`,
+			name: { key: "test.browser" },
+			settingsSchema: { fields: {} },
+			description: { key: "test.browser" },
+			observe: { kind: "activity", minimumSeconds: 5 },
+		},
 	];
 	return { ...plugin, manifest: { ...plugin.manifest, integrationProviders } };
 };
@@ -264,6 +275,32 @@ describe("revision-backed integration providers", () => {
 					expect(
 						rows.find(({ source }) => source.slug === "example-sink")?.script?.pluginRevisionId,
 					).toBe(installed.revisionId);
+				}),
+			testTimeout,
+		);
+	});
+	layer(revisionDatabaseLayer)((test) => {
+		test.effect(
+			"returns what only a browser provider observes",
+			() =>
+				Effect.gen(function* () {
+					yield* installRevisionPackage(packageWithProviders("example"));
+					const catalog = yield* SourceCatalog.make;
+					const rows = yield* catalog.listIntegrations(owner);
+					expect(
+						rows.flatMap(({ source }) =>
+							source.browser === undefined ? [] : [{ slug: source.slug, browser: source.browser }],
+						),
+					).toEqual([
+						{
+							slug: "example-browser",
+							browser: {
+								url: "path",
+								page: ["title"],
+								observe: { kind: "activity", minimumSeconds: 5 },
+							},
+						},
+					]);
 				}),
 			testTimeout,
 		);

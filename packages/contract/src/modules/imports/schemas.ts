@@ -111,7 +111,6 @@ export type ImportRunFailureReason = typeof ImportRunFailureReason.Type;
 export const importInternalPropertyNames: ReadonlySet<string> = new Set([
 	"integrationId",
 	"integrationContext",
-	"integrationScriptSlug",
 ]);
 
 export const isImportUploadTokenField = (field: string) =>

@@ -21,7 +21,6 @@ const operationManifest = () => {
 		],
 		operations: [
 			{
-				auth: "user" as const,
 				slug: "resolve.fixture",
 				input: { type: "object" },
 				output: { type: "object" },

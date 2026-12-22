@@ -1,6 +1,6 @@
 ---
 title: Integrations
-description: Keep Ryot in step with the apps and servers you already use, automatically, with webhook, scheduled and push integrations.
+description: Keep Ryot in step with the apps and servers you already use, automatically, with webhook, scheduled, push and browser integrations.
 sidebar:
   order: 1
   label: Overview
@@ -18,11 +18,12 @@ Komga or play on Spotify is recorded for you.
 To bring over your past history in one go, use an [import](/importing/overview) instead. Many people
 do both: import their history once, then add an integration for everything after that.
 
-Integrations work in one of three ways, shown next to each one in Ryot:
+Integrations work in one of four ways, shown next to each one in Ryot:
 
 - [Webhook](#webhook): the other app tells Ryot about each play as it happens.
 - [Scheduled](#scheduled): Ryot checks the other app every few minutes for anything new.
 - [Push](#push): Ryot sends changes out to the other app.
+- [Browser](#browser): the Ryot browser extension reports what you do on websites.
 
 ## Connect a service
 
@@ -35,7 +36,7 @@ Integrations work in one of three ways, shown next to each one in Ryot:
    Below that, **How Ryot syncs it** has the [common settings](#common-settings).
 4. Select **Continue**, check the summary under **Review and connect**, then select **Connect**.
 5. For a webhook integration, open it under **Connected** and copy its **Webhook URL** into the
-   other app.
+   other app. For a browser integration, follow the steps shown there in each browser.
 
 </Steps>
 
@@ -121,6 +122,18 @@ app can't be reached, Ryot doesn't try again.
 <CatalogTable
   descriptionHeading="What it does"
   rows={integrations.filter(({ lot }) => lot === "push")}
+/>
+
+## Browser
+
+The Ryot browser extension watches for what these integrations need, only after you allow each one
+in your browser. It needs [Ryot Pro](/self-hosting/pro-key).
+[Streaming websites](/integrations/streaming-websites) shows how to install and connect it.
+**Excluded sites** on the integration lists the websites it leaves out.
+
+<CatalogTable
+  descriptionHeading="What it does"
+  rows={integrations.filter(({ lot }) => lot === "browser")}
 />
 
 ## If something goes wrong

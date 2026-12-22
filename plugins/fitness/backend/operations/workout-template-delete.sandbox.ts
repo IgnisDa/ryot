@@ -14,7 +14,6 @@ export default defineOperation({
 			},
 		}),
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Delete workout template",
 		hints: { destructive: true, idempotent: false },

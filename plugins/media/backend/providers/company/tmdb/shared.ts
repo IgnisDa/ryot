@@ -10,7 +10,8 @@ import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { recordsValue, type UnknownRecord } from "../../../lib/records";
 import {
-	getTmdbAccessToken,
+	getTmdbAccess,
+	type TmdbAccess,
 	tmdbGet,
 	type TmdbHost,
 	tmdbSearchDetails,
@@ -18,9 +19,9 @@ import {
 import { getImageUrl, tmdbArtwork } from "../../../lib/vendors/tmdb-artwork";
 
 export const search = defineProviderOperation("search", (input, host) =>
-	getTmdbAccessToken(host).pipe(
-		Effect.flatMap((token) =>
-			tmdbGet(host, "/search/company", { query: input.query, page: String(input.page) }, token),
+	getTmdbAccess(host).pipe(
+		Effect.flatMap((access) =>
+			tmdbGet(host, "/search/company", { query: input.query, page: String(input.page) }, access),
 		),
 		Effect.map((data) => {
 			const results = recordsValue(data["results"]);
@@ -60,9 +61,14 @@ const discoverPage = (
 	path: string,
 	externalId: string,
 	page: number,
-	token: string,
+	access: TmdbAccess,
 ) =>
-	tmdbGet(host, path, { language: "en-US", page: String(page), with_companies: externalId }, token);
+	tmdbGet(
+		host,
+		path,
+		{ language: "en-US", page: String(page), with_companies: externalId },
+		access,
+	);
 
 const lastDiscoverPage = (page: UnknownRecord) => {
 	const totalPages = numberValue(page["total_pages"]);
@@ -105,13 +111,19 @@ const productionGroup = (slug: keyof typeof productionGroups, firstPage: Unknown
 
 export const details = defineProviderOperation("details", (input, host) => {
 	return numericExternalId(input.externalId, "TMDB company").pipe(
-		Effect.andThen(getTmdbAccessToken(host)),
-		Effect.flatMap((token) =>
+		Effect.andThen(getTmdbAccess(host)),
+		Effect.flatMap((access) =>
 			Effect.all(
 				[
-					tmdbGet(host, `/company/${input.externalId}`, { language: "en-US" }, token),
-					discoverPage(host, productionGroups["company-to-movie"].path, input.externalId, 1, token),
-					discoverPage(host, productionGroups["company-to-show"].path, input.externalId, 1, token),
+					tmdbGet(host, `/company/${input.externalId}`, { language: "en-US" }, access),
+					discoverPage(
+						host,
+						productionGroups["company-to-movie"].path,
+						input.externalId,
+						1,
+						access,
+					),
+					discoverPage(host, productionGroups["company-to-show"].path, input.externalId, 1, access),
 				],
 				{ concurrency: "unbounded" },
 			),
@@ -165,8 +177,8 @@ export const related = defineProviderOperation("related", (input, host) => {
 		);
 	}
 	return numericExternalId(input.externalId, "TMDB company").pipe(
-		Effect.andThen(Effect.all([getTmdbAccessToken(host), decodeContinuation(input.continuation)])),
-		Effect.flatMap(([token, { page, totalPages }]) => {
+		Effect.andThen(Effect.all([getTmdbAccess(host), decodeContinuation(input.continuation)])),
+		Effect.flatMap(([access, { page, totalPages }]) => {
 			const lastPage = Math.min(
 				page + RELATED_PAGES_PER_RUN - 1,
 				totalPages,
@@ -181,7 +193,7 @@ export const related = defineProviderOperation("related", (input, host) => {
 			}
 			return Effect.forEach(
 				pageNumbers,
-				(number) => discoverPage(host, config.path, input.externalId, number, token),
+				(number) => discoverPage(host, config.path, input.externalId, number, access),
 				{ concurrency: RELATED_PAGE_CONCURRENCY },
 			).pipe(
 				Effect.map((pages) => ({

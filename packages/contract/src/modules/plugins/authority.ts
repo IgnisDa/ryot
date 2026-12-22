@@ -1,8 +1,10 @@
 import { Schema } from "effect";
 
 import { strictStruct } from "../../schema/utils";
+import { BrowserAccess } from "../browser-sources/schemas";
+import { integrationLots } from "../integrations/types";
 import { SANDBOX_HOST_CAPABILITIES } from "../scripts/wire";
-import { PluginClientCapability, PluginOperationAuth } from "./manifest";
+import { PluginClientCapability } from "./manifest";
 import { AuthoredSchemaText, ManifestText } from "./manifest-text";
 import { PluginPackageReference } from "./references";
 
@@ -75,11 +77,7 @@ export const PluginAuthorityChange = Schema.Union([
 			strictStruct({ dependency: PluginPackageReference }),
 		]),
 	}),
-	change("operation", {
-		title: Schema.String,
-		auth: PluginOperationAuth,
-		reason: Schema.Literals(["added", "access"]),
-	}),
+	change("operation", { title: Schema.String }),
 	change("membership-join", {
 		target: ManifestText,
 		join: Schema.Literals(["events", "provider-import", "collection-add"]),
@@ -91,7 +89,8 @@ export const PluginAuthorityChange = Schema.Union([
 	change("signal-type", { name: ManifestText }),
 	change("provider", { name: ManifestText }),
 	change("import-source", { name: ManifestText }),
-	change("integration", { name: ManifestText, lot: Schema.Literals(["yank", "sink", "push"]) }),
+	change("integration", { name: ManifestText, lot: Schema.Literals(integrationLots) }),
+	change("browser-source", { ...BrowserAccess.fields, name: ManifestText }),
 	change("bootstrap", { description: Schema.String }),
 	change("plugin-dependency", { reference: PluginPackageReference }),
 	change("plugin-export", { reference: PluginPackageReference }),

@@ -21,6 +21,7 @@ import {
 	collectSuggestions,
 	collectWatchProviders,
 	primaryTmdbArtwork,
+	type TmdbAccess,
 	tmdbGet,
 	type TmdbHost,
 } from "../../../lib/vendors/tmdb";
@@ -264,7 +265,7 @@ export const getTmdbShowDetails = (
 	input: ProviderDetailsInput,
 	host: TmdbHost & Parameters<typeof enrichShowAirtimes>[0],
 	language: string,
-	token: string,
+	access: TmdbAccess,
 ) => {
 	return Effect.gen(function* () {
 		yield* numericExternalId(input.externalId, "TMDB show");
@@ -276,7 +277,7 @@ export const getTmdbShowDetails = (
 			host,
 			`/tv/${input.externalId}`,
 			{ language, append_to_response: appended },
-			token,
+			access,
 		);
 		const episodeOrderListData = asRecord(showData["episode_groups"]) ?? {};
 		const listedSeasons = recordsValue(showData["seasons"]).flatMap((season) => {
@@ -289,7 +290,7 @@ export const getTmdbShowDetails = (
 				host,
 				`/tv/${input.externalId}`,
 				{ language, append_to_response: seasons.map(({ number }) => `season/${number}`).join(",") },
-				token,
+				access,
 			).pipe(
 				Effect.flatMap((chunkData) =>
 					Effect.forEach(seasons, ({ id, number }) => {
@@ -321,7 +322,7 @@ export const getTmdbShowDetails = (
 				host,
 				`/tv/episode_group/${encodeURIComponent(header.externalId)}`,
 				{ language },
-				token,
+				access,
 			).pipe(Effect.map((orderData) => ({ ...header, groups: episodeOrderGroups(orderData) }))),
 		);
 		const genres = yield* collectGenreNames("TMDB genres", showData["genres"], genreName);

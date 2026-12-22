@@ -10,6 +10,7 @@ import {
 	getLocalizedTmdbArtwork,
 	orderedTranslationCandidates,
 	parseTranslationLanguage,
+	type TmdbAccess,
 	tmdbGet,
 	type TmdbHost,
 	tmdbLocalizedImages,
@@ -28,13 +29,17 @@ const getTranslationRequest = Effect.fnUntraced(function* (input: ProviderTransl
 	};
 });
 
-export const translateTmdbShow = (input: ProviderTranslateInput, host: TmdbHost, token: string) => {
+export const translateTmdbShow = (
+	input: ProviderTranslateInput,
+	host: TmdbHost,
+	access: TmdbAccess,
+) => {
 	return Effect.gen(function* () {
 		const request = yield* getTranslationRequest(input);
 		const { region, script, langCode } = parseTranslationLanguage(input.language);
 		const [translationsData, imagesData] = yield* Effect.all([
-			tmdbGet(host, request.translationsPath, {}, token),
-			tmdbLocalizedImages(host, request.imagesPath, langCode, token).pipe(
+			tmdbGet(host, request.translationsPath, {}, access),
+			tmdbLocalizedImages(host, request.imagesPath, langCode, access).pipe(
 				Effect.orElseSucceed(() => ({})),
 			),
 		]);

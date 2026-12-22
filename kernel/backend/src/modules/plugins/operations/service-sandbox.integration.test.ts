@@ -17,7 +17,6 @@ import { Effect, Layer } from "effect";
 import { Headers } from "effect/http";
 
 import { AuthService } from "#modules/accounts/auth/service";
-import { IntegrationOperationScopeResolverLive } from "#modules/integrations/operation-scope-resolver-live";
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { ScriptCalls } from "#modules/scripts/executions/calls";
 import {
@@ -72,7 +71,6 @@ const fakeLayer = Layer.unwrap(
 		const resolved = {
 			operation: {
 				slug: OPERATION_SLUG,
-				auth: "user" as const,
 				input: { type: "object" },
 				output: { type: "string" },
 				title: "Fixture operation",
@@ -165,7 +163,6 @@ const invoke = (mode: "read" | "crash" | "reject" | "entitlement") =>
 layer(
 	Layer.provideMerge(
 		OperationsService.layer.pipe(
-			Layer.provide(IntegrationOperationScopeResolverLive),
 			Layer.provide(PluginDraftRepository.layer),
 			Layer.provide(
 				Layer.succeed(

@@ -64,7 +64,6 @@ export default defineOperation({
 	name: "Create media review",
 	contract: mediaReviewCreateContract,
 	public: {
-		auth: "user",
 		title: "Write review",
 		demoAccess: "protected",
 		hints: { idempotent: false, destructive: false },

@@ -4,7 +4,7 @@ Ryot is an OAuth 2.1 authorization server built with Better Auth's OAuth Provide
 
 ## First-Party Clients
 
-Startup provisions five public clients:
+Startup provisions five public clients for the kernel client:
 
 | Client                      | Redirects                                                                    |
 | --------------------------- | ---------------------------------------------------------------------------- |
@@ -75,6 +75,15 @@ revoked exactly when the operation exists. Requesting an operation that is alrea
 without revoking again. The job first clears the user's API-key caches, which a retry repeats
 harmlessly.
 
+## Browser Extension Client
+
+Startup also provisions `ryot-browser-extension`, a public PKCE client whose redirects are the
+identity URLs Chromium and Firefox derive from the extension's manifest. It targets only
+`<FRONTEND_URL>/api/browser` and may request only `offline_access ryot:browser`, so its tokens fail
+audience and scope verification at every other API, and dynamically registered clients can request
+neither the scope nor the resource. It never skips consent: each browser asks once, all of them share
+one entry in Connected apps, and revoking that entry signs every browser out.
+
 ## Impersonation
 
 Instance Admin authorizes a one-use, 60-second handoff to a hosted browser. Redemption creates a standard-access Better Auth session with an immutable one-hour deadline and continues the initiating client's OAuth/PKCE request. The PKCE verifier stays in that client's storage. Impersonation clients require marked sessions. A marked session that reaches authorization for any other client is deleted, which revokes its credentials, and authorization continues to the login page.
@@ -121,10 +130,11 @@ Proxies must forward `/api/auth/*`, preserve `Authorization`, and never cache au
 `oauth-policy.ts` owns client eligibility, resource scope allowances, registration defaults, the
 required data scope and the MCP challenge scopes. Provider configuration, startup provisioning,
 consent, token verification, and MCP metadata derive from this policy. Identity scopes never satisfy
-the required `ryot:read` data permission. Both resources allow the advertised identity and refresh
+the required `ryot:read` data permission. The API and MCP resources allow the advertised identity and refresh
 scopes, preserving them through code exchange and refresh. Better Auth owns ID tokens and
 scope-limited UserInfo claims, including the stored email verification state. First-party clients
-target only the API resource; registered clients target only MCP. Registration eligibility does not
+target only the API resource; registered clients target only MCP; the browser extension targets only
+the browser resource. Registration eligibility does not
 grant permissions: consent and token issuance retain only the approved scopes.
 
 ## Write access

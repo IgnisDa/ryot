@@ -167,7 +167,7 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 				const available = yield* runtime.listOperationsAvailableToUser(account.user.id);
 				const active = yield* entitlements.current;
 				return available.flatMap(({ plugin, operation }): CatalogEntry[] => {
-					if (operation.auth !== "user" || plugin.pluginConfigRevisionId === null) {
+					if (plugin.pluginConfigRevisionId === null) {
 						return [];
 					}
 					const accessClass = account.authorization.accessClass;

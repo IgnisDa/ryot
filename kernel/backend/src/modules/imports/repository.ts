@@ -921,6 +921,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				acceptedAt: Date;
 				source: ImportRunSource;
 				integrationId: IntegrationId;
+				integrationLot: IntegrationLot;
 				pluginInstallationId: null | string;
 				inputSummary: Record<string, unknown>;
 				blockReasons: ReadonlyArray<IngestionBlockReason>;
@@ -949,7 +950,6 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 							...input,
 							blockReasons,
 							status: "blocked",
-							integrationLot: "sink",
 							createdAt: input.acceptedAt,
 							blockDeadline: DateTime.toDateUtc(
 								DateTime.addDuration(

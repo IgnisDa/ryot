@@ -14,7 +14,6 @@ export default defineOperation({
 	name: "Update exercise preferences",
 	contract: exerciseOverrideUpdateContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Update exercise preferences",
 		hints: { idempotent: true, destructive: true },

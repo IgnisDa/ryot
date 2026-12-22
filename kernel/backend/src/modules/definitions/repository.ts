@@ -1,4 +1,8 @@
 import type { DbError } from "@ryot-io/contract/errors";
+import {
+	integrationProviderEntitlement,
+	type PluginBrowserSource,
+} from "@ryot-io/contract/modules/plugins/manifest";
 import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	type DeclarationReference,
@@ -46,6 +50,18 @@ import {
 	isOwnDraftRevision,
 } from "./read-context";
 import { definitionText, storedManifestText } from "./text";
+
+const browserSource = ({
+	url,
+	page,
+	observe,
+	recognize,
+}: PluginBrowserSource): PluginBrowserSource => ({
+	url,
+	page,
+	observe,
+	...(recognize === undefined ? {} : { recognize }),
+});
 
 type Placement = "isEffective" | "pluginScope";
 type ListedOption = { readonly listed: boolean };
@@ -491,9 +507,10 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 										name: text(definition.name),
 										description: text(definition.description),
 										settingsSchema: definition.settingsSchema,
-										entitlement: definition.entitlement ?? null,
+										entitlement: integrationProviderEntitlement(definition) ?? null,
 										plan: definition.lot === "push" ? null : (definition.plan ?? null),
 										scriptSlug: definition.lot === "push" ? null : definition.scriptSlug,
+										browser: definition.lot === "browser" ? browserSource(definition) : null,
 									})),
 								),
 						);

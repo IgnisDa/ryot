@@ -1,6 +1,5 @@
 import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
 
-import { MetadataLookupInput, MetadataLookupOutput } from "./integration-operations";
 import {
 	MediaActivityDeleteInput,
 	MediaActivityEditOutput,
@@ -42,13 +41,6 @@ export const mediaMonitoringDisableContract = defineOperationContract({
 	output: MediaMonitoringOutput,
 	input: MediaMonitoringDisableInput,
 	operationSlug: "media-monitoring-disable",
-});
-
-export const metadataLookupContract = defineOperationContract({
-	input: MetadataLookupInput,
-	packageId: PLUGIN_PACKAGE_ID,
-	output: MetadataLookupOutput,
-	operationSlug: "metadata-lookup",
 });
 
 export const mediaReviewCreateContract = defineOperationContract({

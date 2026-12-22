@@ -3,7 +3,7 @@ import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { isNotFound } from "../../lib/host";
-import { getTmdbAccessToken } from "../../lib/vendors/tmdb";
+import { getTmdbAccess } from "../../lib/vendors/tmdb";
 import { tvdbGet } from "../../lib/vendors/tvdb";
 import { nestedNumber, pathValue, textValue } from "../shared";
 import { searchTmdbShow, tmdbEpisodeExternalIds } from "./tmdb-episode";
@@ -52,9 +52,9 @@ export const findJellyfinShow = Effect.fnUntraced(function* (
 		);
 		showId = textValue(asRecord(response?.["data"])?.["seriesId"]);
 	} else {
-		const token = yield* getTmdbAccessToken(host);
+		const access = yield* getTmdbAccess(host);
 		showId =
-			(yield* searchTmdbShow(host, token, {
+			(yield* searchTmdbShow(host, access, {
 				episodeId,
 				externalIds: tmdbEpisodeExternalIds(imdbId, tvdbId),
 				seriesName:

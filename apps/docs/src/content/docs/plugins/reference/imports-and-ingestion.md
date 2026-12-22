@@ -75,7 +75,7 @@ importSources: [
 
 ### Plans
 
-An import source (or a yank or sink integration provider) can declare `plan.selections`.
+An import source (or a yank, sink or browser integration provider) can declare `plan.selections`.
 
 - Each selection has a fixed `value`, or a top-level settings `field` and finite `cases` mapping
   setting values to alternative keys.
@@ -185,8 +185,8 @@ provider, its integration).
 - Refresh the catalog after OAuth success or configuration changes.
 - Presence does not validate remote credentials.
 
-Integration providers have a `lot` of `push`, `sink` or `yank`. A workflow declares the sink and
-yank providers it runs in its definition's `integrationProviders`, and they may declare a
+Integration providers have a `lot` of `push`, `sink`, `yank` or `browser`. A workflow declares the
+sink, yank and [browser](#browser-integrations) providers it runs in its definition's `integrationProviders`, and they may declare a
 [plan](#plans). An after hook declares the push providers it pushes to in its own
 `integrationProviders`, without a `lot`. `ryot plugin build` derives the manifest's
 `integrationProviders` from both.
@@ -195,6 +195,60 @@ Each webhook delivery to a sink creates one run. A delivery may send an `Idempot
 repeat with the same key and body answers the first delivery's run without importing again, and a
 different body under the same key is refused with `submission-key-conflict`. A delivery without the
 header always creates a run.
+
+A workflow never holds the delivery itself. An operation it calls with its `sourcePayloadHandle` as
+the operation's `artifactHandle` reads the unchanged `{ rawBody, contentType }` with
+`readWebhookDelivery` from `@ryot-io/plugin-backend-sdk/imports`.
+
+## Browser integrations
+
+A `browser` provider declares what the Ryot browser extension reports to it. The extension runs no
+plugin code: it watches pages with its own observers, and the plugin interprets what they report on
+the server.
+
+```ts title="A workflow's browser integration provider"
+integrationProviders: [
+  {
+    lot: "browser",
+    slug: "browser-playback",
+    settingsSchema: { fields: {} },
+    observe: { kind: "playback", minimumSeconds: 600 },
+    url: "path",
+    page: ["title", "headings"],
+    recognize: "recognize-page",
+    name: catalogMessage("integration-provider.browser-playback.name"),
+    description: catalogMessage("integration-provider.browser-playback.description"),
+  },
+],
+```
+
+| Field       | Required | Purpose                                                                                                                                                                |
+| ----------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `observe`   | Yes      | `playback` reports videos that last at least `minimumSeconds`; `activity` reports visits with at least `minimumSeconds` of active time. `minimumSeconds` is 0 to 3,600 |
+| `url`       | Yes      | How much of a page's address the plugin gets: `host`, `path` (no query) or `full`. Credentials and fragments are never included                                        |
+| `page`      | Yes      | The page facts the plugin gets, any of `title`, `headings` and `structured-data` (the page's JSON-LD)                                                                  |
+| `recognize` | No       | The slug of one of the plugin's page recognitions, which says what a page shows                                                                                        |
+
+- Every browser provider needs Ryot Pro, so it has no `entitlement` field. Without Pro, the extension
+  says so and records nothing for it.
+- Ask for the least the plugin needs. Activation review lists the observer, address detail and page
+  facts. A new observer, more of the address or another page fact needs approval again; a different
+  `minimumSeconds` doesn't.
+- A page recognition is a script whose default export is `definePageRecognition({ slug, name, run })`.
+  Its `run` gets `{ page }` and returns `null`, or a `label` for the person and a `subject`,
+  plugin-owned JSON of at most 8 KiB.
+- A plugin that recognizes pages gets their facts only then: nothing is reported from a page it
+  answers `null` for, and its observations carry the page's address and the `subject`. Put what your
+  workflow needs in the `subject`.
+- `BrowserObservation` describes one stretch of time on a page. Its `id` stays the same while it
+  lasts, so a later observation replaces an earlier one. A video reports its `state`,
+  `positionSeconds` and `durationSeconds` (`null` for a live stream); a visit reports
+  `activeSeconds` once, after it ends.
+
+`@ryot-io/plugin-backend-sdk/browser` exports `definePageRecognition` and the `BrowserPage`,
+`BrowserObservation` and `BrowserDelivery` schemas, a delivery being the observations one run receives. In an
+operation called with the workflow's `sourcePayloadHandle` as its `artifactHandle`,
+`readBrowserDelivery` reads them.
 
 ## Run reports
 

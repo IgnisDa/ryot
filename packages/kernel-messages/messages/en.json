@@ -12,7 +12,8 @@
 	"client.access.apps.load-failed": "Couldn't load connected apps",
 	"client.access.apps.load-more": "Load more apps",
 	"client.access.apps.loading": "Loading connected apps",
-	"client.access.apps.pro-required": "Connecting assistants over MCP requires Ryot Pro.",
+	"client.access.apps.observes-browser": "Sends browser activity",
+	"client.access.apps.pro-required": "Assistants connected over MCP and the browser extension require Ryot Pro.",
 	"client.access.apps.revoke-action": "Revoke access",
 	"client.access.apps.revoke-detail": "The app can no longer renew its access, and access it already holds ends within 15 minutes. Connect it again to restore access.",
 	"client.access.apps.revoke-failed": "Access couldn't be revoked. Try again.",
@@ -1452,11 +1453,13 @@
 		"message": "{title} will stop syncing and its settings will be removed. Anything it already brought into your library stays.",
 		"description": "{title} is the integration's name."
 	},
+	"client.integrations.detail.browser-help": "In each browser you want to use, install the Ryot extension, connect it to this address, then allow this integration.",
 	"client.integrations.detail.loading-older": "Loading older runs…",
 	"client.integrations.detail.no-runs": "This integration hasn't run yet.",
 	"client.integrations.detail.older-runs": "Show older runs",
 	"client.integrations.detail.provider-gone": "This service is no longer available on your server, so its settings can't be edited.",
 	"client.integrations.detail.recent-runs": "Recent runs",
+	"client.integrations.detail.server-address": "Server address",
 	"client.integrations.detail.webhook-help": "Send a JSON data document with Content-Type: application/json and an Idempotency-Key header. Reuse the key only when retrying the same submission. A new key appends new records.",
 	"client.integrations.detail.webhook-url": "Webhook URL",
 	"client.integrations.list.connected": "Connected",
@@ -1478,12 +1481,12 @@
 	"client.integrations.list.sync-all-label": "Sync all integrations",
 	"client.integrations.list.syncing": "Syncing…",
 	"client.integrations.lot.detail": {
-		"message": "{lot, select, sink {This service posts to a webhook URL that Ryot gives you once the integration exists.} yank {Ryot checks this service on a schedule and brings across what it finds.} push {Ryot pushes changes out to this service as your library changes.} other {Ryot pushes changes out to this service as your library changes.}}",
-		"description": "Explains how an integration exchanges data. {lot} is push, sink or yank."
+		"message": "{lot, select, sink {This service posts to a webhook URL that Ryot gives you once the integration exists.} yank {Ryot checks this service on a schedule and brings across what it finds.} push {Ryot pushes changes out to this service as your library changes.} browser {The Ryot browser extension sends what this integration needs from your browser.} other {Ryot pushes changes out to this service as your library changes.}}",
+		"description": "Explains how an integration exchanges data. {lot} is push, sink, yank or browser."
 	},
 	"client.integrations.lot.label": {
-		"message": "{lot, select, push {Push} sink {Webhook} yank {Scheduled} other {Scheduled}}",
-		"description": "How an integration exchanges data. {lot} is push, sink or yank."
+		"message": "{lot, select, push {Push} sink {Webhook} yank {Scheduled} browser {Browser} other {Scheduled}}",
+		"description": "How an integration exchanges data. {lot} is push, sink, yank or browser."
 	},
 	"client.integrations.oauth.browser": "Couldn't open the browser. Try again.",
 	"client.integrations.oauth.busy": "Too many connections are in progress. Try again later.",
@@ -1784,10 +1787,8 @@
 	"client.plugins.error.installation-not-found": "This plugin is no longer installed.",
 	"client.plugins.error.installation-not-ready": "This plugin isn't ready for that change yet.",
 	"client.plugins.error.integration-referenced": "Your integrations still use this plugin.",
-	"client.plugins.error.invalid-operation-scope": "The plugin declares an operation with an invalid scope.",
 	"client.plugins.error.load-failed": "Couldn't load plugins. Try again.",
 	"client.plugins.error.operation-not-found": "The plugin operation doesn't exist.",
-	"client.plugins.error.operation-scope-not-found": "The plugin operation scope doesn't exist.",
 	"client.plugins.error.package-archive-invalid": "This file isn't a valid plugin archive.",
 	"client.plugins.error.package-id-mismatch": "The archive's package ID doesn't match this installation.",
 	"client.plugins.error.package-identity-conflict": "Another plugin already uses this package ID.",
@@ -2652,6 +2653,17 @@
 	"client.upgrade-report.status.transferred": "Transferred",
 	"client.upgrade-report.view-details": "View all details",
 	"plugin-review.bootstrap": "Runs once to set up your account",
+	"plugin-review.browser-observes": {
+		"message": "{observes, select, playback {Sees the videos you play in browsers you connect} activity {Sees the pages you visit and how long you use them, in browsers you connect} other {Sees the pages you visit and how long you use them, in browsers you connect}}",
+		"description": "What a browser integration watches, shown under its name. {observes} is playback or activity."
+	},
+	"plugin-review.browser-page.headings": "Gets page headings",
+	"plugin-review.browser-page.structured-data": "Gets the descriptions pages publish for search engines",
+	"plugin-review.browser-page.title": "Gets page titles",
+	"plugin-review.browser-url": {
+		"message": "{detail, select, full {Gets each page''s full address} path {Gets each page''s address, without anything after a question mark} host {Gets only the site of each page} other {Gets only the site of each page}}",
+		"description": "How much of a page's address a browser integration receives. {detail} is full, path or host."
+	},
 	"plugin-review.capability.artifact-read": "Reads files you share with it",
 	"plugin-review.capability.claim-persistent-value": "Saves data for later",
 	"plugin-review.capability.execute-ryotql": "Reads your data in Ryot",
@@ -2686,8 +2698,8 @@
 	"plugin-review.import-source": "New import",
 	"plugin-review.infrequent-schedule": "Runs on a schedule your server sets",
 	"plugin-review.integration": {
-		"message": "{lot, select, push {New push integration} sink {New webhook integration} yank {New scheduled integration} other {New scheduled integration}}",
-		"description": "An integration a plugin adds, shown under its name. {lot} is push, sink or yank."
+		"message": "{lot, select, push {New push integration} sink {New webhook integration} yank {New scheduled integration} browser {New browser integration} other {New scheduled integration}}",
+		"description": "An integration a plugin adds, shown under its name. {lot} is push, sink, yank or browser."
 	},
 	"plugin-review.membership-create": "Adds each new one to it",
 	"plugin-review.membership-join.collection-add": "Adds items when you add them to a collection",
@@ -2707,10 +2719,7 @@
 		"message": "Sites: {sites}",
 		"description": "The sites a plugin connects to for an account. {sites} is a formatted list of host names."
 	},
-	"plugin-review.operation": {
-		"message": "{reason, select, added {New action that can change your data} access {{auth, select, integration {Apps you connect can now run it} user {You can now run it from Ryot} other {You can now run it from Ryot}}} other {{auth, select, integration {Apps you connect can now run it} user {You can now run it from Ryot} other {You can now run it from Ryot}}}}",
-		"description": "Explains what changed about a plugin action shown as the row's title. {reason} is added or access; {auth} is user or integration."
-	},
+	"plugin-review.operation": "New action that can change your data",
 	"plugin-review.other-plugin": "Another plugin",
 	"plugin-review.plugin-dependency": "Uses its data",
 	"plugin-review.plugin-export": "Uses parts of its screens",
@@ -3104,6 +3113,7 @@
 	"client.route.oauth-consent.load-failed-title": "Couldn't load access request",
 	"client.route.oauth-consent.login-detail": "Your sign-in session has ended. Sign in again to review this app's access request.",
 	"client.route.oauth-consent.login-title": "Sign in to continue",
+	"client.route.oauth-consent.permission.browser": "See your browser integrations and send them the activity you allow.",
 	"client.route.oauth-consent.permission.email": "Read your email address and whether it's verified.",
 	"client.route.oauth-consent.permission.offline-access": "Stay connected until you revoke access.",
 	"client.route.oauth-consent.permission.openid": "Identify your account.",
@@ -3614,6 +3624,9 @@
 	"definition.property.images": "Images",
 	"definition.property.integration-disable-on-errors": "Pause after repeated errors",
 	"definition.property.integration-disabled": "Paused",
+	"definition.property.integration-excluded-site": "Site",
+	"definition.property.integration-excluded-sites": "Excluded sites",
+	"definition.property.integration-excluded-sites-hint": "Your browsers record nothing on these sites, such as example.com, or on anything under them.",
 	"definition.property.integration-id": "Integration ID",
 	"definition.property.integration-maximum-progress": "Maximum progress",
 	"definition.property.integration-maximum-progress-hint": "Progress above this percentage counts as finished.",
@@ -3704,6 +3717,8 @@
 	"error.automations.signal-owner-mismatch": "This signal belongs to a different plugin than the running script.",
 	"error.automations.signal-schema-not-found": "This signal type wasn't found.",
 	"error.automations.signal-subject-owner-mismatch": "The signal's subject belongs to a different plugin than the running script.",
+	"error.browser-sources.excluded-sites-full": "You can't exclude any more sites. Remove one in Ryot first.",
+	"error.browser-sources.recognition-failed": "Couldn't recognize this page. Try again.",
 	"error.entities.command-identity-reused": "Couldn't save this change. Reload and try again.",
 	"error.entities.not-found": "This item wasn't found.",
 	"error.entity-editor.baseline-mismatch": "This item changed. Reload and try again.",
@@ -3743,8 +3758,6 @@
 	"error.entity-user-data.required-field": "Required item details are missing.",
 	"error.entity-user-data.same-entity-merge": "Choose a different item to merge into.",
 	"error.entity-user-data.schema-mismatch": "Choose two items of the same kind.",
-	"error.integrations.identifier-required": "An integration ID or webhook token is required.",
-	"error.integrations.not-found": "This integration wasn't found.",
 	"error.internal.unexpected": {
 		"message": "Something went wrong. Try again.",
 		"description": "Fallback for unexpected failures whose details are only logged."

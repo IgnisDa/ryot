@@ -13,12 +13,10 @@ import {
 	PluginConflictError,
 	PluginNotFoundError,
 	PluginOperationRejected,
-	PluginRequestError,
 } from "@ryot-io/contract/modules/plugins/schemas";
 import type { AccessClass, WriteAccess } from "@ryot-io/contract/oauth";
 import {
 	EventId,
-	IntegrationId,
 	PluginConfigRevisionId,
 	PluginId,
 	PluginPackageId,
@@ -46,10 +44,6 @@ import { fakeCommit } from "#modules/changes/change-sets.test-support";
 import { emptyCommitResult } from "#modules/changes/receipts";
 import { ScriptChangesLayer } from "#modules/changes/script-changes";
 import { type ChangeSetFailure, ChangeSets } from "#modules/changes/service";
-import { IntegrationOperationScopeResolverLive } from "#modules/integrations/operation-scope-resolver-live";
-import type { IntegrationRecord } from "#modules/integrations/repository";
-import { IntegrationsRepository } from "#modules/integrations/repository";
-import { makeIntegration as integrationRecord } from "#modules/integrations/test-support";
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
 import { scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
@@ -96,10 +90,7 @@ const privateInstallation = (
 	...overrides,
 });
 
-type AvailableOperation = (
-	| Pick<Extract<PluginOperation, { auth: "integration" }>, "auth">
-	| Pick<Extract<PluginOperation, { auth: "user" }>, "auth" | "demoAccess" | "entitlement">
-) & {
+type AvailableOperation = Pick<PluginOperation, "demoAccess" | "entitlement"> & {
 	readonly ownerId: UserId;
 	readonly scriptId?: string;
 	readonly pluginId: PluginId;
@@ -133,6 +124,17 @@ const makeActiveScript = (id: string, capabilities: ReadonlyArray<string>) => ({
 
 const resolvedOperation = (available: AvailableOperation) => ({
 	script: makeActiveScript(available.scriptId ?? `${available.installationId}-script`, []),
+	operation: {
+		slug: OPERATION_SLUG,
+		scriptSlug: DRIVER_REF,
+		input: { type: "object" },
+		output: { type: "string" },
+		title: "Fixture operation",
+		demoAccess: available.demoAccess,
+		...(available.entitlement === undefined ? {} : { entitlement: available.entitlement }),
+		description: "Fixture operation",
+		hints: { idempotent: true, destructive: false },
+	},
 	plugin: {
 		isHidden: false,
 		clientImports: [],
@@ -150,45 +152,7 @@ const resolvedOperation = (available: AvailableOperation) => ({
 		manifest: fixtureManifest(availablePackageId(available)),
 		ownerUserId: available.scope === "user" ? available.ownerId : null,
 	},
-	operation:
-		available.auth === "user"
-			? {
-					auth: available.auth,
-					slug: OPERATION_SLUG,
-					scriptSlug: DRIVER_REF,
-					input: { type: "object" },
-					output: { type: "string" },
-					title: "Fixture operation",
-					demoAccess: available.demoAccess,
-					...(available.entitlement === undefined ? {} : { entitlement: available.entitlement }),
-					description: "Fixture operation",
-					hints: { idempotent: true, destructive: false },
-				}
-			: {
-					auth: available.auth,
-					slug: OPERATION_SLUG,
-					scriptSlug: DRIVER_REF,
-					input: { type: "object" },
-					output: { type: "string" },
-					title: "Fixture operation",
-					description: "Fixture operation",
-					hints: { idempotent: true, destructive: false },
-				},
 });
-
-const makeIntegration = (input: {
-	userId: UserId;
-	isDisabled?: boolean;
-	pluginInstallationId: string;
-	lot?: IntegrationRecord["lot"];
-}) =>
-	integrationRecord({
-		userId: input.userId,
-		lot: input.lot ?? "push",
-		id: IntegrationId.make("int-1"),
-		isDisabled: input.isDisabled ?? false,
-		pluginInstallationId: input.pluginInstallationId,
-	});
 
 class OperationFakeState extends Context.Service<
 	OperationFakeState,
@@ -197,7 +161,6 @@ class OperationFakeState extends Context.Service<
 		readonly events: Ref.Ref<ReadonlyArray<string>>;
 		readonly commits: Ref.Ref<ReadonlyArray<unknown>>;
 		readonly captured: Ref.Ref<ReadonlyArray<unknown>>;
-		readonly integration: Ref.Ref<null | IntegrationRecord>;
 		readonly packageLookups: Ref.Ref<ReadonlyArray<string>>;
 		readonly available: Ref.Ref<ReadonlyArray<AvailableOperation>>;
 		readonly privateInstallation: Ref.Ref<null | PluginInstallationHydratedState>;
@@ -214,7 +177,6 @@ class FakeOperationDependencies extends Context.Service<
 		readonly commits: Effect.Effect<ReadonlyArray<unknown>>;
 		readonly captured: Effect.Effect<ReadonlyArray<unknown>>;
 		readonly packageLookups: Effect.Effect<ReadonlyArray<string>>;
-		readonly useIntegration: (integration: null | IntegrationRecord) => Effect.Effect<void>;
 		readonly offerOperations: (available: ReadonlyArray<AvailableOperation>) => Effect.Effect<void>;
 	}
 >()(
@@ -229,7 +191,6 @@ const makeLayer = (input: {
 	writeAccess?: WriteAccess;
 	activeSourceHash?: string;
 	entitlements?: Entitlements;
-	integration?: null | IntegrationRecord;
 	commitFailure?: typeof ChangeSetFailure.Type;
 	available?: ReadonlyArray<AvailableOperation>;
 	privateInstallation?: null | PluginInstallationHydratedState;
@@ -251,7 +212,6 @@ const makeLayer = (input: {
 				events: yield* Ref.make<ReadonlyArray<string>>([]),
 				commits: yield* Ref.make<ReadonlyArray<unknown>>([]),
 				captured: yield* Ref.make<ReadonlyArray<unknown>>([]),
-				integration: yield* Ref.make(input.integration ?? null),
 				packageLookups: yield* Ref.make<ReadonlyArray<string>>([]),
 				privateInstallation: yield* Ref.make(input.privateInstallation ?? null),
 			};
@@ -268,11 +228,6 @@ const makeLayer = (input: {
 					packageLookups: Ref.get(state.packageLookups),
 					availableLookups: Ref.get(state.availableLookups),
 					offerOperations: (available) => Ref.set(state.available, available),
-					useIntegration: (integration) => Ref.set(state.integration, integration),
-				}),
-				Layer.mock(IntegrationsRepository)({
-					getByIdAnyUser: () => Ref.get(state.integration),
-					getByWebhookToken: () => Ref.get(state.integration),
 				}),
 				Layer.mock(PluginRepository)({
 					isActiveRevision: ({ contentHash }) =>
@@ -465,7 +420,6 @@ const makeLayer = (input: {
 		}),
 	);
 	return OperationsService.layer.pipe(
-		Layer.provide(IntegrationOperationScopeResolverLive),
 		Layer.provide(PluginDraftRepository.layer),
 		Layer.provide(entitlementsLayer(input.entitlements ?? ["pro"])),
 		Layer.provideMerge(fakesLayer),
@@ -475,28 +429,11 @@ const makeLayer = (input: {
 };
 
 const systemUserOperation = {
-	auth: "user",
 	scope: "system",
 	ownerId: USER_ONE,
 	pluginId: SYSTEM_ID,
 	demoAccess: "allowed",
 	installationId: "install-fixture-user-1",
-} satisfies AvailableOperation;
-
-const systemIntegrationOperation = {
-	scope: "system",
-	ownerId: USER_ONE,
-	auth: "integration",
-	pluginId: SYSTEM_ID,
-	installationId: "install-fixture-user-1",
-} satisfies AvailableOperation;
-
-const privateIntegrationOperation = {
-	scope: "user",
-	ownerId: USER_ONE,
-	auth: "integration",
-	pluginId: PRIVATE_ID,
-	installationId: "install-private-user-1",
 } satisfies AvailableOperation;
 
 const expectError = (
@@ -653,7 +590,6 @@ layer(
 		privateInstallation: privateInstallation(),
 		available: [
 			{
-				auth: "user",
 				scope: "user",
 				ownerId: USER_ONE,
 				pluginId: PRIVATE_ID,
@@ -795,7 +731,6 @@ layer(makeLayer({ accessClass: "demo", currentUserId: USER_ONE }))((test) => {
 				const fake = yield* FakeOperationDependencies;
 				yield* fake.offerOperations([
 					{
-						auth: "user",
 						scope: "user",
 						ownerId: USER_ONE,
 						pluginId: PRIVATE_ID,
@@ -813,214 +748,9 @@ layer(makeLayer({ accessClass: "demo", currentUserId: USER_ONE }))((test) => {
 	);
 });
 
-layer(
-	makeLayer({
-		accessClass: "demo",
-		currentUserId: USER_ONE,
-		available: [systemIntegrationOperation],
-		integration: makeIntegration({
-			userId: USER_ONE,
-			pluginInstallationId: "install-fixture-user-1",
-		}),
-	}),
-)((test) => {
+layer(makeLayer({ available: [systemUserOperation] }))((test) => {
 	test.effect(
-		"preserves integration operation access for demo credentials",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeOperationDependencies;
-				expect(
-					yield* invoke({ packageId: SYSTEM_PACKAGE_ID, payload: { integrationId: "int-1" } }),
-				).toBe("ok");
-				expect(yield* fake.events).toEqual(["lock", "dispatch"]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		available: [systemIntegrationOperation],
-		integration: makeIntegration({
-			userId: USER_ONE,
-			pluginInstallationId: "install-fixture-user-1",
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"dispatches an integration operation declared by the integration's own installation",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeOperationDependencies;
-				expect(
-					yield* invoke({ packageId: SYSTEM_PACKAGE_ID, payload: { integrationId: "int-1" } }),
-				).toBe("ok");
-				expect(yield* fake.captured).toMatchObject([
-					{ principal: { subject: { type: "user", userId: USER_ONE, integrationId: "int-1" } } },
-				]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		available: [systemIntegrationOperation],
-		integration: makeIntegration({
-			lot: "sink",
-			userId: USER_ONE,
-			pluginInstallationId: "install-fixture-user-1",
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"requires the webhook capability for a sink integration operation",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeOperationDependencies;
-				expectError(
-					yield* Effect.exit(
-						invoke({ packageId: SYSTEM_PACKAGE_ID, payload: { integrationId: "int-1" } }),
-					),
-					PluginNotFoundError,
-				);
-				expect(
-					yield* invoke({
-						packageId: SYSTEM_PACKAGE_ID,
-						payload: { webhookToken: "webhook-token-1" },
-					}),
-				).toBe("ok");
-				expect(yield* fake.events).toEqual(["lock", "dispatch"]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		available: [systemIntegrationOperation],
-		integration: makeIntegration({
-			userId: USER_ONE,
-			pluginInstallationId: "install-other-user-1",
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"rejects an integration from another installation owned by the same user",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeOperationDependencies;
-				expectError(
-					yield* Effect.exit(
-						invoke({ packageId: SYSTEM_PACKAGE_ID, payload: { integrationId: "int-1" } }),
-					),
-					PluginNotFoundError,
-				);
-				expect(yield* fake.captured).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		currentUserId: USER_ONE,
-		available: [systemIntegrationOperation],
-		integration: makeIntegration({
-			userId: USER_ONE,
-			pluginInstallationId: "install-other-user-1",
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"rejects an integration from another installation owned by the same authenticated user",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeOperationDependencies;
-				expectError(
-					yield* Effect.exit(
-						invoke({ packageId: SYSTEM_PACKAGE_ID, payload: { integrationId: "int-1" } }),
-					),
-					PluginNotFoundError,
-				);
-				expect(yield* fake.captured).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		available: [privateIntegrationOperation],
-		integration: makeIntegration({
-			userId: USER_ONE,
-			pluginInstallationId: "install-private-user-1",
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"dispatches a private integration operation for its owner's integration",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeOperationDependencies;
-				expect(
-					yield* invoke({ packageId: PRIVATE_PACKAGE_ID, payload: { integrationId: "int-1" } }),
-				).toBe("ok");
-				expect(yield* fake.captured).toMatchObject([
-					{
-						principal: {
-							scriptId: "install-private-user-1-script",
-							subject: { type: "user", userId: USER_ONE, integrationId: "int-1" },
-						},
-					},
-				]);
-				expect(yield* fake.packageLookups).toEqual([`${USER_ONE}:${PRIVATE_PACKAGE_ID}`]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer({ currentUserId: USER_ONE, available: [systemIntegrationOperation] }))((test) => {
-	test.effect(
-		"rejects an authenticated integration operation without a scope payload",
-		() =>
-			Effect.gen(function* () {
-				expectError(
-					yield* Effect.exit(invoke({ packageId: SYSTEM_PACKAGE_ID })),
-					PluginRequestError,
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer({ currentUserId: USER_ONE, available: [systemIntegrationOperation] }))((test) => {
-	test.effect(
-		"rejects integration operations for a disabled integration",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeOperationDependencies;
-				yield* fake.useIntegration(
-					makeIntegration({
-						userId: USER_ONE,
-						isDisabled: true,
-						pluginInstallationId: "install-fixture-user-1",
-					}),
-				);
-				expectError(
-					yield* Effect.exit(
-						invoke({ packageId: SYSTEM_PACKAGE_ID, payload: { integrationId: "int-1" } }),
-					),
-					PluginNotFoundError,
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeLayer({ available: [systemIntegrationOperation] }))((test) => {
-	test.effect(
-		"rejects an unauthenticated call that carries no integration scope",
+		"rejects an unauthenticated call",
 		() =>
 			Effect.gen(function* () {
 				expectError(yield* Effect.exit(invoke({ packageId: SYSTEM_PACKAGE_ID })), AuthUnauthorized);

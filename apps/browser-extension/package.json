@@ -5,34 +5,38 @@
 	"type": "module",
 	"scripts": {
 		"fix": "ryot-fix",
-		"generate": "wxt prepare && bun run tooling/build-messages.ts",
+		"test": "ryot-test",
+		"check": "ryot-check",
+		"build:e2e": "wxt build -b chrome --mode e2e -c e2e/wxt.config.ts",
 		"build": "wxt zip -b chrome && wxt zip -b firefox",
-		"check": "ryot-check"
+		"generate": "wxt prepare && bun run tooling/build-messages.ts"
 	},
 	"dependencies": {
 		"@ryot-io/brand": "workspace:*",
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/instance-contract": "workspace:*",
 		"@ryot-io/kernel-messages": "workspace:*",
-		"@ryot-io/media-plugin": "workspace:*",
-		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/oauth-client": "workspace:*",
 		"@ryot-io/plugin-ui-sdk": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
 		"@tailwindcss/vite": "catalog:",
 		"effect": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:",
-		"tailwindcss": "catalog:",
-		"ts-pattern": "catalog:"
+		"tailwindcss": "catalog:"
 	},
 	"devDependencies": {
-		"@ryot-io/development": "workspace:*",
 		"@effect/platform-bun": "catalog:",
+		"@ryot-io/development": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
+		"@voila.dev/effect-bun-test": "catalog:",
 		"@wxt-dev/auto-icons": "2.0.0",
 		"@wxt-dev/module-react": "1.2.2",
 		"bun-types": "catalog:",
+		"jsdom": "catalog:",
 		"vite-tsconfig-paths": "6.1.1",
 		"wxt": "0.21.5"
 	}

@@ -109,6 +109,10 @@ export const integrationRecipe = (() => {
 				where: eq(column(integration, "id"), recipeParameters.value("id")),
 				selection: {
 					...selection,
+					excludedSites: selectedField(
+						column(integration, "excludedSites"),
+						Schema.Array(Schema.String),
+					),
 					webhookToken: selectedField(
 						column(integration, "webhookToken"),
 						Schema.NullOr(IntegrationWebhookToken),

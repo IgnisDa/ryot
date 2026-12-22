@@ -1,6 +1,7 @@
 import type { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
 import type { IngestionReadinessMetadata } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
 import type {
+	PluginBrowserSource,
 	PluginConfigSchema,
 	PluginIntegrationProvider,
 } from "@ryot-io/contract/modules/plugins/manifest";
@@ -36,12 +37,16 @@ export type ResolvedSource<Source extends CatalogSource> = {
 	readonly script: null | CatalogScript;
 };
 
-/** A plugin integration provider: a webhook receives deliveries, a sync fetches, a push sends. */
+/**
+ * A plugin integration provider: a webhook receives deliveries, a sync fetches, a push
+ * sends, and a browser reports what a person does on the pages they open.
+ */
 export type IntegrationSource = SourceFields & {
 	readonly scriptSlug: null | string;
+	readonly browser?: PluginBrowserSource;
 	readonly settingsSchema: PropertySchema;
 	readonly entitlement: null | Entitlement;
-	readonly capability: "push" | "sync" | "webhook";
+	readonly capability: "push" | "sync" | "browser" | "webhook";
 };
 
 /** A plugin import source a user uploads files or payloads to. */
@@ -72,16 +77,19 @@ type SourceFields = {
 	readonly configContext: ReturnType<typeof pluginConfigContextFor>;
 };
 
-const capabilityByLot = { push: "push", yank: "sync", sink: "webhook" } as const satisfies Record<
-	PluginIntegrationProvider["lot"],
-	IntegrationSource["capability"]
->;
+const capabilityByLot = {
+	push: "push",
+	yank: "sync",
+	sink: "webhook",
+	browser: "browser",
+} as const satisfies Record<PluginIntegrationProvider["lot"], IntegrationSource["capability"]>;
 
 /** The integration lot a provider with `capability` runs as. */
 export const integrationLot = {
 	push: "push",
 	sync: "yank",
 	webhook: "sink",
+	browser: "browser",
 } as const satisfies Record<IntegrationSource["capability"], PluginIntegrationProvider["lot"]>;
 
 type SourceView = typeof userImportSource | typeof userIntegrationProvider;
@@ -245,6 +253,7 @@ export class SourceCatalog extends Context.Service<SourceCatalog>()(
 							plan: view.plan,
 							slug: view.slug,
 							name: view.name,
+							browser: view.browser,
 							pluginId: view.pluginId,
 							packageId: view.packageId,
 							script: catalogScriptFields,
@@ -274,6 +283,7 @@ export class SourceCatalog extends Context.Service<SourceCatalog>()(
 					entitlement: row.entitlement,
 					settingsSchema: row.settingsSchema,
 					capability: capabilityByLot[row.lot],
+					...(row.browser ? { browser: row.browser } : {}),
 				}));
 			});
 			const listUploads = Effect.fn("SourceCatalog.listUploads")((userId: UserId) =>

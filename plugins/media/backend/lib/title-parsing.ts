@@ -1,4 +1,4 @@
-type MetadataLookupEpisodeInfo = { season: number; episode: number };
+type TitleEpisode = { season: number; episode: number };
 
 const CLEANING_PATTERNS = [
 	/\([12]\d{3}\)/g,
@@ -120,7 +120,7 @@ const interpretNumeric = (token: string): number | undefined => {
 };
 
 const parseNumberToken = (token: string): number | undefined => {
-	const trimmed = token.replaceAll(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g, "").trim();
+	const trimmed = token.match(/[a-z0-9](?:.*[a-z0-9])?/is)?.[0];
 	if (!trimmed) {
 		return undefined;
 	}
@@ -296,7 +296,7 @@ const resolveSeasonEpisode = (input: {
 	episode?: number | undefined;
 	episodeSource?: undefined | EpisodeSource;
 	generalPair?: undefined | { season: number; episode: number; source: GeneralSource };
-}): undefined | MetadataLookupEpisodeInfo => {
+}): undefined | TitleEpisode => {
 	let resolvedSeason = input.season;
 	let resolvedEpisode = input.episode;
 	if (input.generalPair) {
@@ -321,9 +321,9 @@ const resolveSeasonEpisode = (input: {
 		: undefined;
 };
 
-const parseNetflixTitle = (
+const parseTitle = (
 	title: string,
-): { baseTitle: string; episodeInfo?: undefined | MetadataLookupEpisodeInfo } => {
+): { baseTitle: string; episodeInfo?: undefined | TitleEpisode } => {
 	const trimmed = title.trim();
 	const segments = splitSegments(trimmed);
 	if (segments.length === 0) {
@@ -385,17 +385,15 @@ const parseNetflixTitle = (
 	};
 };
 
-export const extractMetadataLookupBaseTitle = (title: string): string =>
-	parseNetflixTitle(title).baseTitle;
+export const baseTitleOf = (title: string): string => parseTitle(title).baseTitle;
 
-export const extractMetadataLookupSeasonEpisode = (
-	title: string,
-): undefined | MetadataLookupEpisodeInfo => parseNetflixTitle(title).episodeInfo;
+export const episodeInTitle = (title: string): undefined | TitleEpisode =>
+	parseTitle(title).episodeInfo;
 
-export const hasMetadataLookupShowIndicators = (title: string): boolean =>
+export const titleNamesShow = (title: string): boolean =>
 	SHOW_INDICATOR_PATTERNS.some((pattern) => pattern.test(title));
 
-export const extractMetadataLookupYearFromTitle = (title: string): number | undefined => {
+export const yearInTitle = (title: string): number | undefined => {
 	for (const pattern of YEAR_PATTERNS) {
 		const matched = title.match(pattern)?.[1];
 		const parsed = matched ? Number.parseInt(matched, 10) : Number.NaN;

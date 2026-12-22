@@ -218,21 +218,19 @@ operation in the archive manifest's `operations`, under the definition's `slug`,
 documents derived from its `input` and `output`. `operations` is never authored. Ryo and AI tools
 never list operations for a demo account.
 
-| `public` field | Required         | Meaning                                                                                             |
-| -------------- | ---------------- | --------------------------------------------------------------------------------------------------- |
-| `auth`         | Yes              | `user` or `integration`                                                                             |
-| `title`        | Yes              | A short imperative phrase, such as "Log entry", that Ryo shows when a person approves the operation |
-| `description`  | Yes              | Behavior, including writes, deletes, conflicts and per-item misses                                  |
-| `hints`        | Yes              | `{ destructive, idempotent }`                                                                       |
-| `demoAccess`   | `user` auth only | `allowed` or `protected`: whether a demo account may call it from a screen                          |
-| `entitlement`  | No               | Entitlement required to invoke it                                                                   |
+| `public` field | Required | Meaning                                                                                             |
+| -------------- | -------- | --------------------------------------------------------------------------------------------------- |
+| `title`        | Yes      | A short imperative phrase, such as "Log entry", that Ryo shows when a person approves the operation |
+| `description`  | Yes      | Behavior, including writes, deletes, conflicts and per-item misses                                  |
+| `hints`        | Yes      | `{ destructive, idempotent }`                                                                       |
+| `demoAccess`   | Yes      | `allowed` or `protected`: whether a demo account may call it from a screen                          |
+| `entitlement`  | No       | Entitlement required to invoke it                                                                   |
 
 ```ts title="backend/operations/exercise-note-delete.sandbox.ts"
 export default defineOperation({
   name: "Delete exercise note",
   contract: exerciseNoteDeleteContract,
   public: {
-    auth: "user",
     demoAccess: "protected",
     title: "Delete exercise note",
     hints: { destructive: true, idempotent: false },
@@ -251,8 +249,7 @@ reads the slug from the contract and generates both JSON Schema documents from i
 backend-only operation, declare `slug`, `input` and `output` directly on the definition.
 
 Keep the contract in the owning plugin’s `shared/` directory so its handlers and screens import
-the same value. An npm consumer such as a browser extension can import a published contract
-subpath. Other plugins can import only [declared client exports](/plugins/reference/package-layout#dependencies)
+the same value. An npm consumer can import a published contract subpath. Other plugins can import only [declared client exports](/plugins/reference/package-layout#dependencies)
 through a dependency alias. Publishing an npm subpath does not expose it to their screens.
 
 - The helper rejects opaque declarations and non-JSON types, retains referenced definitions, and

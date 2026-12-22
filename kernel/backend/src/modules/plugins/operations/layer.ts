@@ -3,7 +3,6 @@ import { Layer } from "effect";
 import { AuthServiceLive } from "#modules/accounts/auth/layer";
 import { ScriptChangesLive } from "#modules/changes/layer";
 import { FoldMarks } from "#modules/derived-values/marks";
-import { IntegrationOperationScopeResolverProvidedLive } from "#modules/integrations/layer";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 
@@ -22,7 +21,6 @@ export const OperationsServiceLive = OperationsService.layer.pipe(
 			PluginRepository.layer,
 			PluginRuntimeResolverLive,
 			SandboxRepository.layer,
-			IntegrationOperationScopeResolverProvidedLive,
 			ScriptChangesLive,
 			PluginDraftRepository.layer,
 		),

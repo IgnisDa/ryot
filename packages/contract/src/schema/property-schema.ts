@@ -16,9 +16,6 @@ const nonNegativeInteger = Schema.Number.pipe(
 
 const positiveNumber = Schema.Finite.pipe(Schema.check(Schema.isGreaterThan(0)));
 
-export const createPropertySchemaMessage = (label: string) =>
-	`${label} must contain at least one property`;
-
 export type PropertySchemaRulePath = ReadonlyArray<string>;
 
 export type PropertySchemaRuleValue = null | number | string | boolean;

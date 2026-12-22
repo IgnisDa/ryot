@@ -1,9 +1,9 @@
+import { BrowserPageFact } from "@ryot-io/contract/modules/browser-sources/schemas";
 import type { PluginAuthorityChange } from "@ryot-io/contract/modules/plugins/authority";
 import { httpRequestOrigin } from "@ryot-io/contract/modules/plugins/http-origins";
 import {
 	type PluginManifest,
 	pluginNetworkAccess,
-	type PluginOperationAuth,
 } from "@ryot-io/contract/modules/plugins/manifest";
 import type {
 	AuthoredSchemaText,
@@ -27,21 +27,21 @@ export type PluginAuthority = {
 	readonly reactions: ReadonlyArray<PluginAuthorityItem>;
 	readonly dataShape: ReadonlyArray<PluginAuthorityItem>;
 	readonly ingestion: ReadonlyArray<PluginAuthorityItem>;
+	readonly operations: ReadonlyArray<PluginAuthorityItem>;
 	readonly memberships: ReadonlyArray<PluginAuthorityItem>;
 	readonly capabilities: ReadonlyArray<PluginAuthorityItem>;
 	readonly enteredServers: ReadonlyArray<PluginAuthorityItem>;
 	readonly oauthProviders: ReadonlyArray<PluginOAuthAuthority>;
-	readonly operations: ReadonlyArray<PluginOperationAuthority>;
+	readonly browserSources: ReadonlyArray<PluginBrowserSourceAuthority>;
 };
 
 type ScriptAuthority = {
 	readonly metadata: { readonly capabilities: ReadonlyArray<SandboxHostCapability> };
 };
 
-type PluginOperationAuthority = {
+type PluginBrowserSourceAuthority = {
 	readonly slug: string;
-	readonly title: string;
-	readonly auth: PluginOperationAuth;
+	readonly change: Extract<PluginAuthorityChange, { readonly kind: "browser-source" }>;
 };
 
 type PluginOAuthAuthority = {
@@ -116,7 +116,9 @@ export const pluginAuthority = (
 
 	return {
 		origins: sortedUnique([...origins, ...Object.values(scriptOrigins).flat()]),
-		operations: bySlug(manifest.operations.map(({ slug, auth, title }) => ({ slug, auth, title }))),
+		operations: canonicalItems(
+			manifest.operations.map(({ slug, title }) => item([slug], { title, kind: "operation" })),
+		),
 		oauthProviders: bySlug(
 			(manifest.oauthProviders ?? []).map(({ slug, name, scopes, tokenUrl, authorizeUrl }) => ({
 				slug,
@@ -164,6 +166,26 @@ export const pluginAuthority = (
 				}),
 			),
 		]),
+		browserSources: bySlug(
+			manifest.integrationProviders.flatMap((provider) => {
+				if (provider.lot !== "browser") {
+					return [];
+				}
+				const { url, name, page, slug, observe } = provider;
+				return [
+					{
+						slug,
+						change: {
+							url,
+							name,
+							observes: observe.kind,
+							kind: "browser-source" as const,
+							page: BrowserPageFact.literals.filter((fact) => page.includes(fact)),
+						},
+					},
+				];
+			}),
+		),
 		ingestion: canonicalItems([
 			...manifest.providers.map(({ slug, name }) =>
 				item(["provider", slug], { name, kind: "provider" }),

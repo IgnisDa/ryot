@@ -62,7 +62,7 @@ export default definePlugin({
 | `importSources`        | Derived  | Payload, single-file or named-file workflow inputs                          | [Import sources](/plugins/reference/imports-and-ingestion#import-sources)      |
 | `httpOrigins`          | No       | HTTP(S) origins the plugin's scripts call                                   | [Network access](#network-access)                                              |
 | `httpRateLimits`       | Yes      | Deployment-global limits by normalized HTTP(S) origin                       | [HTTP rate limits](/plugins/reference/execution#http-rate-limits)              |
-| `integrationProviders` | Derived  | Push, sink or yank integrations                                             | [Ingestion setup](/plugins/reference/imports-and-ingestion#ingestion-setup)    |
+| `integrationProviders` | Derived  | Push, sink, yank or browser integrations                                    | [Ingestion setup](/plugins/reference/imports-and-ingestion#ingestion-setup)    |
 | `oauthProviders`       | No       | Kernel-managed OAuth clients for integration settings (system plugins only) | [OAuth providers](#oauth-providers)                                            |
 | `entitySchemas`        | Yes      | Entities, events, editors, browse fields, user-data policy, merge identity  | [Data contracts](/plugins/reference/data-contracts#entity-schema-contracts)    |
 | `relationshipSchemas`  | Yes      | Relationship endpoints, user-write ownership, retention and projections     | [Relationship schemas](#relationship-schemas)                                  |

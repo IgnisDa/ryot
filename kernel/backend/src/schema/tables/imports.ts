@@ -62,6 +62,7 @@ export const integration = snakeCase.table(
 			.notNull()
 			.default(sql`gen_random_uuid()::text`),
 		providerSpecifics: jsonb().$type<IntegrationProviderSettings>().notNull(),
+		excludedSites: jsonb().$type<ReadonlyArray<string>>().notNull().default([]),
 		clientProviderSpecifics: jsonb().$type<IntegrationProviderSettings>().notNull(),
 		userId: text()
 			.notNull()
@@ -93,6 +94,10 @@ export const integration = snakeCase.table(
 		check(
 			"integration_webhook_token_lot_check",
 			sql`(${table.lot} = 'sink') = (${table.webhookToken} is not null)`,
+		),
+		check(
+			"integration_excluded_sites_lot_check",
+			sql`${table.lot} = 'browser' or ${table.excludedSites} = '[]'::jsonb`,
 		),
 		foreignKey({
 			columns: [table.pluginInstallationId, table.userId],
@@ -168,7 +173,7 @@ export const importRun = snakeCase.table(
 			.where(sql`${table.status} = 'blocked'`),
 		check(
 			"import_run_block_check",
-			sql`${table.status} <> 'blocked' or (${table.integrationLot} = 'sink' and ${table.blockDeadline} = ${table.createdAt} + interval '168 hours')`,
+			sql`${table.status} <> 'blocked' or (${table.integrationLot} in ('sink', 'browser') and ${table.blockDeadline} = ${table.createdAt} + interval '168 hours')`,
 		),
 		check(
 			"import_run_expiry_check",
