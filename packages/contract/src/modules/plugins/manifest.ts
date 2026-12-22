@@ -1146,6 +1146,12 @@ export const PluginIntegrationProvider = Schema.Union([
 
 export type PluginIntegrationProvider = Schema.Schema.Type<typeof PluginIntegrationProvider>;
 
+/** What a browser provider receives from the browsers a person connects. */
+export type PluginBrowserSource = Pick<
+	Extract<PluginIntegrationProvider, { readonly lot: "browser" }>,
+	"url" | "page" | "observe" | "recognize"
+>;
+
 const reservedOAuthAuthorizeParameters = [
 	"scope",
 	"state",

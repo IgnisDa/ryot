@@ -1,6 +1,7 @@
 import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
 import type { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
 import type {
+	PluginBrowserSource,
 	PluginImportSource,
 	PluginIntegrationProvider,
 } from "@ryot-io/contract/modules/plugins/manifest";
@@ -54,6 +55,7 @@ export const userIntegrationProvider = snakeCase
 		scriptSlug: text(),
 		plan: jsonb().$type<SourcePlan>(),
 		entitlement: text().$type<Entitlement>(),
+		browser: jsonb().$type<PluginBrowserSource>(),
 		settingsSchema: jsonb().$type<PropertySchema>().notNull(),
 		lot: text().$type<PluginIntegrationProvider["lot"]>().notNull(),
 	})

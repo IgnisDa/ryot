@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "f375da7c-e0be-48de-b0f6-40a3ad97c9d2",
+	"id": "d6aaeaed-d2d8-4d4d-9475-1cf87c8ccc38",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -12956,6 +12956,19 @@
 			"table": "definition_integration_provider",
 			"name": "entitlement",
 			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "definition_integration_provider",
+			"name": "browser",
+			"type": "jsonb",
 			"typeSchema": null,
 			"notNull": false,
 			"dimensions": 0,
@@ -34246,6 +34259,13 @@
 			"table": "definition_integration_provider",
 			"name": "definition_integration_provider_script_check",
 			"value": "(\"lot\" = 'push') = (\"script_slug\" is null)",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "definition_integration_provider",
+			"name": "definition_integration_provider_browser_check",
+			"value": "(\"lot\" = 'browser') = (\"browser\" is not null)",
 			"entityType": "checks"
 		},
 		{

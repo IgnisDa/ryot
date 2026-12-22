@@ -416,12 +416,14 @@ CREATE TABLE "definition_integration_provider" (
 	"script_slug" text,
 	"plan" jsonb,
 	"entitlement" text,
+	"browser" jsonb,
 	"description" jsonb NOT NULL,
 	"settings_schema" jsonb NOT NULL,
 	"lot" text NOT NULL,
 	"plugin_revision_id" text NOT NULL,
 	CONSTRAINT "definition_integration_provider_revision_slug_unique" UNIQUE("plugin_revision_id","slug"),
-	CONSTRAINT "definition_integration_provider_script_check" CHECK (("lot" = 'push') = ("script_slug" is null))
+	CONSTRAINT "definition_integration_provider_script_check" CHECK (("lot" = 'push') = ("script_slug" is null)),
+	CONSTRAINT "definition_integration_provider_browser_check" CHECK (("lot" = 'browser') = ("browser" is not null))
 );
 --> statement-breakpoint
 CREATE TABLE "definition_provider" (

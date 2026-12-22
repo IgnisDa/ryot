@@ -1,6 +1,7 @@
 import type { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
 import type { IngestionReadinessMetadata } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
 import type {
+	PluginBrowserSource,
 	PluginConfigSchema,
 	PluginIntegrationProvider,
 } from "@ryot-io/contract/modules/plugins/manifest";
@@ -42,6 +43,7 @@ export type ResolvedSource<Source extends CatalogSource> = {
  */
 export type IntegrationSource = SourceFields & {
 	readonly scriptSlug: null | string;
+	readonly browser?: PluginBrowserSource;
 	readonly settingsSchema: PropertySchema;
 	readonly entitlement: null | Entitlement;
 	readonly capability: "push" | "sync" | "browser" | "webhook";
@@ -251,6 +253,7 @@ export class SourceCatalog extends Context.Service<SourceCatalog>()(
 							plan: view.plan,
 							slug: view.slug,
 							name: view.name,
+							browser: view.browser,
 							pluginId: view.pluginId,
 							packageId: view.packageId,
 							script: catalogScriptFields,
@@ -280,6 +283,7 @@ export class SourceCatalog extends Context.Service<SourceCatalog>()(
 					entitlement: row.entitlement,
 					settingsSchema: row.settingsSchema,
 					capability: capabilityByLot[row.lot],
+					...(row.browser ? { browser: row.browser } : {}),
 				}));
 			});
 			const listUploads = Effect.fn("SourceCatalog.listUploads")((userId: UserId) =>

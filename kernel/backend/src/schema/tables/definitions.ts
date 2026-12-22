@@ -6,6 +6,7 @@ import type { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
 import type {
 	EntityRestriction,
 	EventHistory,
+	PluginBrowserSource,
 	PluginEntityEditor,
 	PluginEntityUserStatePolicy,
 	PluginImportSource,
@@ -264,6 +265,7 @@ export const definitionIntegrationProvider = snakeCase.table(
 		scriptSlug: text(),
 		plan: jsonb().$type<SourcePlan>(),
 		entitlement: text().$type<Entitlement>(),
+		browser: jsonb().$type<PluginBrowserSource>(),
 		description: jsonb().$type<Message>().notNull(),
 		settingsSchema: jsonb().$type<PropertySchema>().notNull(),
 		lot: text().$type<PluginIntegrationProvider["lot"]>().notNull(),
@@ -275,6 +277,10 @@ export const definitionIntegrationProvider = snakeCase.table(
 		check(
 			"definition_integration_provider_script_check",
 			sql`(${table.lot} = 'push') = (${table.scriptSlug} is null)`,
+		),
+		check(
+			"definition_integration_provider_browser_check",
+			sql`(${table.lot} = 'browser') = (${table.browser} is not null)`,
 		),
 		unique("definition_integration_provider_revision_slug_unique").on(
 			table.pluginRevisionId,

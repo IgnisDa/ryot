@@ -185,19 +185,6 @@ const catalogViews = new Map([
 	})}`,
 	],
 	[
-		"user_integration_provider",
-		`select ${executableColumns}, script.id as script_id, d.script_slug, d.lot, d.plan, d.entitlement, d.settings_schema
-	from user_plugin p join definition_integration_provider d on d.plugin_revision_id = p.active_revision_id
-	left join sandbox_script script on script.plugin_revision_id = d.plugin_revision_id and script.slug = d.script_slug
-	where p.is_executable
-	union all
-	select ${dataJsonColumns(
-		kernelMessage("definition.integration-provider.data-json.name"),
-		kernelMessage("definition.integration-provider.data-json.description"),
-	)}, null, null, 'sink', null, null, ${jsonb(dataJsonIntegrationSettingsSchema)}
-	from "user" u`,
-	],
-	[
 		"user_import_source",
 		`select ${executableColumns}, d.workflow_slug, d.plan, script.id as workflow_script_id, d.export_help,
 		d.input_schema, d.required_plugin_config_keys
@@ -209,6 +196,19 @@ const catalogViews = new Map([
 		kernelMessage("definition.import-source.data-json.name"),
 		kernelMessage("definition.import-source.data-json.description"),
 	)}, 'data-json', null, null, null, ${jsonb(dataJsonImportInputSchema)}, '{}'
+	from "user" u`,
+	],
+	[
+		"user_integration_provider",
+		`select ${executableColumns}, script.id as script_id, d.script_slug, d.lot, d.plan, d.browser, d.entitlement, d.settings_schema
+	from user_plugin p join definition_integration_provider d on d.plugin_revision_id = p.active_revision_id
+	left join sandbox_script script on script.plugin_revision_id = d.plugin_revision_id and script.slug = d.script_slug
+	where p.is_executable
+	union all
+	select ${dataJsonColumns(
+		kernelMessage("definition.integration-provider.data-json.name"),
+		kernelMessage("definition.integration-provider.data-json.description"),
+	)}, null, null, 'sink', null, null, null, ${jsonb(dataJsonIntegrationSettingsSchema)}
 	from "user" u`,
 	],
 ]);
