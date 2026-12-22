@@ -2,7 +2,7 @@
 	"type": "diff",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "76459d5c-eded-455b-8cd5-fc7aea4eae2a",
+	"id": "c29c018b-2c0d-429a-a247-832611af3589",
 	"prevIds": ["f0d8375d-319d-4597-81f6-92316bcd55ed"],
 	"footprints": [
 		{
@@ -54,6 +54,16 @@
 				"n|rel|public.response_report_total_pkey"
 			],
 			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "billing_event", "provisioning_request_id"],
+			"writes": [
+				"s|col|public.billing_event.provisioning_request_id",
+				"n|col|public.billing_event.provisioning_request_id",
+				"e|col|public.billing_event.provisioning_request_id"
+			],
+			"reads": ["n|tbl|public.billing_event", "n|sch|public"]
 		},
 		{
 			"statementType": "add_column",
@@ -145,6 +155,18 @@
 			],
 			"sharedWrites": [],
 			"sqlHash": "6ea1c40bd1d2c518"
+		},
+		{
+			"statementType": "add_unique",
+			"statementTarget": ["table", "public", "customer"],
+			"writes": [
+				"s|uq|public.customer.customer_ryot_user_id_key",
+				"n|uq|public.customer.customer_ryot_user_id_key",
+				"e|uq|public.customer.customer_ryot_user_id_key",
+				"n|con|public.customer.customer_ryot_user_id_key",
+				"n|rel|public.customer_ryot_user_id_key"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public", "n|col|public.customer.ryot_user_id"]
 		},
 		{
 			"statementType": "add_check",
@@ -240,6 +262,22 @@
 				"name": "ticket_product",
 				"values": ["cloud", "self_hosted", "general"],
 				"entityType": "enums"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "provisioning_request_id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
 			}
 		},
 		{
@@ -545,6 +583,18 @@
 				"columns": ["id"],
 				"nameExplicit": false,
 				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "customer_ryot_user_id_key",
+				"nameExplicit": false,
+				"columns": ["ryot_user_id"],
+				"nullsNotDistinct": false,
+				"entityType": "uniques"
 			}
 		},
 		{

@@ -21,6 +21,7 @@ CREATE TABLE "response_report_total" (
 	CONSTRAINT "response_report_total_pkey" PRIMARY KEY("reason","outcome")
 );
 --> statement-breakpoint
+ALTER TABLE "billing_event" ADD COLUMN "provisioning_request_id" uuid;--> statement-breakpoint
 ALTER TABLE "customer" ADD COLUMN "deleting_user_id" text;--> statement-breakpoint
 ALTER TABLE "customer" ADD COLUMN "deletion_operation" text;--> statement-breakpoint
 ALTER TABLE "customer" ADD COLUMN "deletion_cancelled" boolean DEFAULT false NOT NULL;--> statement-breakpoint
@@ -30,6 +31,7 @@ DROP INDEX "billing_event_pending_customer_idx";--> statement-breakpoint
 CREATE UNIQUE INDEX "billing_event_pending_customer_idx" ON "billing_event" ("customer_id","product_type") WHERE ("completed_on" is null);--> statement-breakpoint
 DROP INDEX "customer_purchase_active_product";--> statement-breakpoint
 CREATE UNIQUE INDEX "customer_purchase_active_product" ON "customer_purchase" ("customer_id","product_type") WHERE ("cancelled_on" is null);--> statement-breakpoint
+ALTER TABLE "customer" ADD CONSTRAINT "customer_ryot_user_id_key" UNIQUE("ryot_user_id");--> statement-breakpoint
 ALTER TABLE "customer_purchase" ADD CONSTRAINT "customer_purchase_open_reference" CHECK ("cancelled_on" is not null or "is_grant"
 				or "provider_subscription_id" is not null or "provider_order_id" is not null);--> statement-breakpoint
 ALTER TABLE "customer_purchase" DROP CONSTRAINT "customer_purchase_reference", ADD CONSTRAINT "customer_purchase_reference" CHECK ((
