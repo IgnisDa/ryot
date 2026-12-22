@@ -102,11 +102,14 @@ upgrade needs a few extra steps. Read this whole section before you start.
    If you currently use the `latest` tag, switch to `v10.6.8` now so that you do not move to `v11`
    before you are ready.
 
-2. Back up your database. Follow the
+2. Wait for running imports to finish. `v11` does not continue an import that was still running
+   when you stopped `v10`, so you would have to start it again after the upgrade.
+
+3. Back up your database. Follow the
    [whole-server backup guide](/self-hosting/backups#whole-server-backups). If you use S3 for file
    storage, back up your bucket too.
 
-3. Have your metadata provider credentials ready, such as your TMDB access token. You will add
+4. Have your metadata provider credentials ready, such as your TMDB access token. You will add
    them under their new names in step 3 below.
 
 </Steps>
@@ -330,6 +333,10 @@ they're reviewed.
 **Ratings.** Your review scale carries over as the **Rating scale** in **Settings**, under
 **Preferences**: out of 100, out of 10, 5 stars, or a 3-point smiley. Changing it only changes how
 ratings are shown and entered; your saved ratings stay the same.
+
+**Reminders.** Your reminders keep their message and date, but `v11` does not send them until each
+person picks a time. Open **Settings**, then **Reminders**, and choose **Schedule reminder** for each
+one under **Needs scheduling**.
 
 **Background processing.** After the upgrade, Ryot works through your media history and workouts
 in the background to calculate analytics, progress and personal bests. This takes a while: a

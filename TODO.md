@@ -67,10 +67,11 @@ Open work for mobile releases, the browser extension and upstream dependencies. 
 
 ## Browser extension
 
-- [ ] **Switch to the Chrome Web Store's key after the first upload.** The store rejects a manifest
-  `key` on a first upload and assigns its own, which changes the sign-in redirect address. Replace the
-  key in [`identity.ts`](apps/browser-extension/src/identity.ts) and the address in
-  [`oauth.ts`](packages/contract/src/oauth.ts) with the store's.
+- [ ] **Publish to the Chrome Web Store.** The store rejects a manifest `key` on a first upload and
+  assigns its own, which changes the sign-in redirect address. After that upload, replace the key in
+  [`identity.ts`](apps/browser-extension/src/identity.ts) and the address in
+  [`oauth.ts`](packages/contract/src/oauth.ts) with the store's. Servers accept only the addresses they
+  were built with, so release one with the new address before announcing the listing.
 
 ## Waiting on upstream
 
