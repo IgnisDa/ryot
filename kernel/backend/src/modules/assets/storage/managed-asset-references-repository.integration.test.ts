@@ -120,29 +120,6 @@ const insertTrigger = Effect.fn(function* (input: {
 	return id;
 });
 
-const insertRun = Effect.fn(function* (input: {
-	readonly triggerId: string;
-	readonly executionUserId: UserId;
-	readonly historyPayload: JsonValue;
-}) {
-	const id = yield* randomUuid;
-	yield* (yield* DatabaseSession).run((db) =>
-		db
-			.insert(tables.scriptRun)
-			.values({
-				...input,
-				id,
-				hookSlug: id,
-				hookName: id,
-				kind: "after-hook",
-				status: "succeeded",
-				scriptContentHash: "hash",
-				scriptSlug: "kernel.fixture",
-				artifactsExpireAt: new Date(),
-			}),
-	);
-});
-
 const referenceSources = [
 	"entity",
 	"translation",
@@ -154,7 +131,6 @@ const referenceSources = [
 	"subscription",
 	"trigger",
 	"savedViewDefinition",
-	"run",
 ] as const;
 
 const insertReferenceSource = Effect.fn(function* (
@@ -170,21 +146,6 @@ const insertReferenceSource = Effect.fn(function* (
 		properties: source === "entity" ? properties : {},
 	});
 	switch (source) {
-		case "run":
-		case "trigger": {
-			const triggerId = yield* insertTrigger({
-				scopeUserId: ownerUserId,
-				payload: signalPayload(source === "trigger" ? properties : {}),
-			});
-			if (source === "run") {
-				yield* insertRun({
-					triggerId,
-					historyPayload: properties,
-					executionUserId: UserId.make("owner"),
-				});
-			}
-			return;
-		}
 		case "event": {
 			const id = yield* randomUuid;
 			yield* session.run((db) =>
@@ -202,6 +163,9 @@ const insertReferenceSource = Effect.fn(function* (
 			return;
 		}
 		case "entity":
+			return;
+		case "trigger":
+			yield* insertTrigger({ scopeUserId: ownerUserId, payload: signalPayload(properties) });
 			return;
 		case "translation":
 			yield* session.run((db) =>
@@ -306,9 +270,6 @@ const insertEncryptedConfig = Effect.fn(function* (revisionId: string, ownerUser
 
 layer(revisionDatabaseLayer)((test) => {
 	for (const source of referenceSources) {
-		if (source === "run") {
-			continue;
-		}
 		test.effect(
 			`${source} matches only the owning scope and returns no candidate JSON`,
 			() =>
@@ -332,7 +293,6 @@ layer(revisionDatabaseLayer)((test) => {
 		"translation",
 		"relationship",
 		"trigger",
-		"run",
 		"savedViewDefinition",
 	] as const) {
 		test.effect(
@@ -417,29 +377,6 @@ layer(revisionDatabaseLayer)((test) => {
 						otherProvider,
 					]),
 				).toEqual([referenced]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"run history belongs to its trigger scope, not its execution user",
-		() =>
-			Effect.gen(function* () {
-				const references = yield* makeManagedAssetReferencesRepository;
-				const ownerUserId = UserId.make(yield* randomUuid);
-				const otherUserId = UserId.make(yield* randomUuid);
-				const locator = yield* insertManagedAsset(ownerUserId);
-				yield* insertManagedAsset(otherUserId);
-				const triggerId = yield* insertTrigger({
-					scopeUserId: otherUserId,
-					payload: signalPayload({}),
-				});
-				yield* insertRun({
-					triggerId,
-					executionUserId: ownerUserId,
-					historyPayload: { image: locator },
-				});
-				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([]);
 			}),
 		testTimeout,
 	);
@@ -746,29 +683,6 @@ layer(revisionDatabaseLayer)((test) => {
 					userId: ownerUserId,
 					properties: { notes: [{ attachment: locator }] },
 					entitySchemaSlug: yield* insertKernelAssetSchema(),
-				});
-				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([locator]);
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"another user's run from the owner's trigger keeps the locator referenced",
-		() =>
-			Effect.gen(function* () {
-				const references = yield* makeManagedAssetReferencesRepository;
-				const ownerUserId = UserId.make(yield* randomUuid);
-				const otherUserId = UserId.make(yield* randomUuid);
-				const locator = yield* insertManagedAsset(ownerUserId);
-				yield* insertManagedAsset(otherUserId);
-				const triggerId = yield* insertTrigger({
-					scopeUserId: ownerUserId,
-					payload: signalPayload({}),
-				});
-				yield* insertRun({
-					triggerId,
-					executionUserId: otherUserId,
-					historyPayload: { image: locator },
 				});
 				expect(yield* references.referencedLocators(ownerUserId, [locator])).toEqual([locator]);
 			}),

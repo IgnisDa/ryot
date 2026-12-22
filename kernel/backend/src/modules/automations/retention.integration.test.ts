@@ -42,7 +42,6 @@ const run = (input: {
 	...input,
 	hookSlug: input.id,
 	hookName: input.id,
-	historyPayload: payload,
 	scriptContentHash: "hash",
 	kind: "after-hook" as const,
 	scriptSlug: "kernel.fixture",
@@ -196,16 +195,12 @@ describe("AutomationRetention", () => {
 							]);
 							expect(
 								(yield* db.select().from(tables.scriptRun).orderBy(asc(tables.scriptRun.id))).map(
-									({ id, historyPayload, sandboxScriptId }) => ({
-										id,
-										historyPayload,
-										sandboxScriptId,
-									}),
+									({ id, sandboxScriptId }) => ({ id, sandboxScriptId }),
 								),
 							).toEqual([
-								{ id: "queued-run", historyPayload: payload, sandboxScriptId: "kernel-script" },
-								{ id: "recent-run", sandboxScriptId: null, historyPayload: payload },
-								{ id: "unexpired-run", historyPayload: payload, sandboxScriptId: "kernel-script" },
+								{ id: "queued-run", sandboxScriptId: "kernel-script" },
+								{ id: "recent-run", sandboxScriptId: null },
+								{ id: "unexpired-run", sandboxScriptId: "kernel-script" },
 							]);
 							expect(yield* db.select().from(tables.automationTriggerRecipient)).toEqual([
 								{ userId: "owner", triggerId: "shared" },

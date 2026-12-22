@@ -178,11 +178,6 @@ export const makeManagedAssetReferencesRepository = Effect.gen(function* () {
 					tables.definitionSavedView.settings,
 					ownedOrUnowned(tables.plugin.ownerId),
 				),
-				scan(
-					sql`${tables.scriptRun} inner join ${tables.automationTrigger} on ${tables.automationTrigger.id} = ${tables.scriptRun.triggerId}`,
-					tables.scriptRun.historyPayload,
-					ownedOrUnowned(tables.automationTrigger.scopeUserId),
-				),
 			];
 			return yield* matchingLocators(scans, locators);
 		},

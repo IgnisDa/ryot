@@ -4,7 +4,6 @@ import { Context, DateTime, Duration, Effect, Layer } from "effect";
 import { ScriptGarbageCollector } from "#modules/plugins/packages/script-garbage-collector";
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { AppConfig } from "#platform/config/service";
-import { DatabaseSession } from "#platform/db/session";
 
 import { AutomationTriggerRepository } from "./trigger-repository";
 
@@ -12,7 +11,6 @@ export class AutomationRetention extends Context.Service<AutomationRetention>()(
 	"@ryot-io/kernel-backend/modules/automations/retention/AutomationRetention",
 	{
 		make: Effect.gen(function* () {
-			const session = yield* DatabaseSession;
 			const config = yield* AppConfig;
 			const runs = yield* ScriptRunRepository;
 			const triggers = yield* AutomationTriggerRepository;
@@ -33,17 +31,11 @@ export class AutomationRetention extends Context.Service<AutomationRetention>()(
 						Duration.days(config.automations.historyRetentionDays),
 					),
 				);
-				const prunedTriggers = yield* session.transaction(
-					Effect.gen(function* () {
-						const pruned = yield* triggers.prunePayloads({
-							limit,
-							prunedAt: now,
-							before: historyBefore,
-						});
-						yield* runs.clearHistoryPayloads(pruned.map(({ id }) => id));
-						return pruned;
-					}),
-				);
+				const prunedTriggers = yield* triggers.prunePayloads({
+					limit,
+					prunedAt: now,
+					before: historyBefore,
+				});
 				const failedOrphans = yield* runs.failOrphaned({ now, limit });
 				const clearedScriptPins = yield* runs.clearExpiredScriptPins({ now, limit });
 				const deletedRuns = yield* runs.deleteExpired({ now, limit, before: historyBefore });
