@@ -341,8 +341,7 @@ candidate has that the base lacks. A reaction on kernel schemas is named by the 
 text; one on a dependency's schemas names that dependency, its schema kind and operation, so one
 change covers every schema of that kind. A base wildcard origin covers the concrete origins it allows.
 A browser integration counts again when its observer changes, or it receives another page fact or more
-of the address; its `minimumSeconds` never counts. Every added operation counts, as does an operation
-whose `auth` changes; a schema property, a hook slug, or screens, queries and saved views never count. The base is recomputed from the active revision with the current code. A first installation has no base.
+of the address; its `minimumSeconds` never counts. Every added operation counts; a schema property, a hook slug, or screens, queries and saved views never count. The base is recomputed from the active revision with the current code. A first installation has no base.
 
 `validateAdditiveSchemaEvolution` checks private updates, system ingestion and restores. It
 allows new schemas, optional properties and additional static choices. It rejects removals, narrowed
@@ -593,8 +592,7 @@ usable by a dry run or preview already running. Readers that must see a draft's 
 
 ### Dry runs
 
-`OperationsService.tryDraft` runs one `user`-auth operation of a workspace's build with commit
-disabled. It refuses a draft revision that is not the workspace's build as `draft-revision-stale`
+`OperationsService.tryDraft` runs one operation of a workspace's build with commit disabled. It refuses a draft revision that is not the workspace's build as `draft-revision-stale`
 and an operation the build does not declare as `operation-not-found`. The run uses a `dryRun` user
 principal pinned to the build, its operation script and a `draft` configuration revision owned by
 the user with no installation, resolved from the installation's stored configuration (or `{}`)
@@ -624,11 +622,10 @@ tried, and the collector never waits on them; they cascade with the workspace an
 up. Compiled scripts bundle the backend SDK, so a Ryot upgrade that rebuilds them changes their
 content hashes and resets their trials.
 
-`PluginDraftService.activationUntried` lists the build's `user`-auth operations and declared
-queries whose signature differs from the active revision's (or that it lacks) and from every trial's.
-Integration operations can't be dry-run, so they never count. Once `answerUntried` records that an
-activation of the build at a draft revision answered that list (`plugin_draft.untried_draft_revision`),
-an activation of that draft revision acknowledging them gets none; an acknowledgement before that
+`PluginDraftService.activationUntried` lists the build's operations and declared queries whose
+signature differs from the active revision's (or that it lacks) and from every trial's. Once
+`answerUntried` records that an activation of the build at a draft revision answered that list
+(`plugin_draft.untried_draft_revision`), an activation of that draft revision acknowledging them gets none; an acknowledgement before that
 answer gets the list. Draft reviews, and the review of a draft build left pending, carry the count
 as `untried`.
 
@@ -806,5 +803,5 @@ entry points. Seed through the exported `platform/db/session` and
 `OperationsService.invokeTrusted({ userId, ...command })` is an internal user-operation entrypoint
 for persisted server work. It reloads account authorization through `AuthService.resolveTrustedAccount`
 and shares HTTP invocation's admission, runtime pins, validation, lifecycle hooks and replay. It
-cannot dispatch integration-auth operations or carry the read-only frame flag. Registry source pins
-add installation, revision and configuration constraints checked under the ingestion fence.
+cannot carry the read-only frame flag. Registry source pins add installation, revision and
+configuration constraints checked under the ingestion fence.

@@ -245,7 +245,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/integrations/{layer,service}.ts",
 					"kernel/backend/src/modules/integrations/*/{layer,service}.ts",
-					"kernel/backend/src/modules/integrations/{operation-scope-resolver-live,repository}.ts",
+					"kernel/backend/src/modules/integrations/repository.ts",
 					"kernel/backend/src/modules/integrations/**/*test-support.ts"
 				]
 			},

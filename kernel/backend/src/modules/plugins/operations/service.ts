@@ -1,5 +1,4 @@
 import { WriteAccessDenied } from "@ryot-io/contract/auth-middleware";
-import type { BadRequest, NotFound } from "@ryot-io/contract/errors";
 import { DbError } from "@ryot-io/contract/errors";
 import {
 	type CommittedChanges,
@@ -19,12 +18,10 @@ import {
 } from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	AutomationExecutionId,
-	type IntegrationId,
 	PluginConfigRevisionId,
 	PluginId,
 	type PluginPackageId,
 	PluginRevisionId,
-	type SandboxScriptId,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
 import { entitlementRequired } from "@ryot-io/contract/schema/entitlement";
@@ -32,7 +29,7 @@ import { JsonValue } from "@ryot-io/contract/schema/json";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { generateId } from "better-auth";
-import { Context, Effect, Layer, Option, Result, Schema } from "effect";
+import { Context, Effect, Layer, Result, Schema } from "effect";
 import type { Headers as PlatformHeaders } from "effect/http";
 
 import { AuthService } from "#modules/accounts/auth/service";
@@ -65,26 +62,13 @@ import { validationDiagnostics } from "../packages/pipeline";
 import { PluginRepository } from "../packages/repository";
 import { userOperationAccessFailure } from "./access";
 
-type IntegrationOperationScope = {
-	readonly userId: UserId;
-	readonly integrationId: IntegrationId;
-	readonly pluginInstallationId: string;
-};
-type AdmittedDispatch = DispatchInput & {
+type AdmittedDispatch = {
+	readonly payload: JsonValue;
+	readonly executionId: string;
 	readonly principal: ScriptExecutionPrincipal;
 	readonly resultIdentity: null | IdempotencyIdentity;
 };
 
-type DispatchInput = {
-	readonly userId: UserId;
-	readonly payload: JsonValue;
-	readonly pluginId: PluginId;
-	readonly executionId: string;
-	readonly operationSlug: string;
-	readonly accountUserId: UserId;
-	readonly scriptId: SandboxScriptId;
-	readonly integrationId?: IntegrationId;
-};
 const OperationRunResult = OutputWithChanges(JsonValue);
 
 const invalidOutput = (message: string) =>
@@ -137,17 +121,6 @@ const runFailure = (error: StampedSandboxExecutionError) => {
 	});
 };
 
-export class IntegrationOperationScopeResolver extends Context.Service<
-	IntegrationOperationScopeResolver,
-	{
-		resolve: (
-			payload: unknown,
-		) => Effect.Effect<IntegrationOperationScope, DbError | NotFound | BadRequest>;
-	}
->()(
-	"@ryot-io/kernel-backend/modules/plugins/operations/service/IntegrationOperationScopeResolver",
-) {}
-
 export class OperationsService extends Context.Service<OperationsService>()(
 	"@ryot-io/kernel-backend/modules/plugins/operations/service/OperationsService",
 	{
@@ -156,7 +129,6 @@ export class OperationsService extends Context.Service<OperationsService>()(
 			const database = yield* DatabaseSession;
 			const repository = yield* PluginRepository;
 			const runtime = yield* PluginRuntimeResolver;
-			const integrationScopeResolver = yield* IntegrationOperationScopeResolver;
 			const keys = yield* makeIdempotencyKeys;
 			const admission = yield* makeAccountAdmission;
 			const scripts = yield* SandboxRepository;
@@ -244,11 +216,20 @@ export class OperationsService extends Context.Service<OperationsService>()(
 				const operationNotFound = new PluginNotFoundError({
 					reason: { code: "operation-not-found", ...operation },
 				});
-				const scopeNotFound = new PluginNotFoundError({
-					reason: { code: "operation-scope-not-found", ...operation },
-				});
 				const contentHash = input.contentHash;
-				const resolveOperation = Effect.fn(function* (userId: UserId) {
+				const credential: Effect.Effect<
+					Effect.Success<ReturnType<typeof auth.resolveTrustedAccount>>,
+					| Effect.Error<ReturnType<typeof auth.resolveTrustedAccount>>
+					| Effect.Error<ReturnType<typeof auth.resolveRequestCredential>>
+				> = "userId" in input.identity
+					? auth.resolveTrustedAccount(input.identity.userId)
+					: auth.resolveRequestCredential(
+							new Headers(input.identity.headers),
+							input.identity.credentialTarget,
+						);
+				const { user, authorization } = yield* credential;
+				const userId = user.id;
+				const resolveOperation = Effect.fn(function* () {
 					yield* runtime.lockCatalog([userId]);
 					const selected = yield* runtime.resolveUserPackage(userId, input.packageId);
 					if (selected.kind === "absent") {
@@ -295,56 +276,32 @@ export class OperationsService extends Context.Service<OperationsService>()(
 					}
 					return resolved;
 				});
-				const resolveIntegrationScope = integrationScopeResolver
-					.resolve(input.payload)
-					.pipe(Effect.catchTag("NotFound", () => scopeNotFound));
-
-				const credential: Effect.Effect<
-					Effect.Success<ReturnType<typeof auth.resolveTrustedAccount>>,
-					| Effect.Error<ReturnType<typeof auth.resolveTrustedAccount>>
-					| Effect.Error<ReturnType<typeof auth.resolveRequestCredential>>
-				> = "userId" in input.identity
-					? auth.resolveTrustedAccount(input.identity.userId)
-					: auth.resolveRequestCredential(
-							new Headers(input.identity.headers),
-							input.identity.credentialTarget,
-						);
-				const authenticated = yield* credential.pipe(
-					Effect.map(Result.succeed),
-					Effect.catchTag("AuthUnauthorized", (error) => Effect.succeed(Result.fail(error))),
-				);
 				const pinDispatch = Effect.fn("OperationsService.pinDispatch")(function* (
-					dispatchInput: Omit<DispatchInput, "executionId">,
 					resolved: NonNullable<Effect.Success<ReturnType<typeof resolveOperation>>>,
 				) {
+					const pluginId = PluginId.make(resolved.plugin.id);
 					const executionId = AutomationExecutionId.make(
 						`plugin-operation-${sha256Base64Url(
 							stableStringify([
-								dispatchInput.accountUserId,
-								dispatchInput.pluginId,
+								userId,
+								pluginId,
 								resolved.plugin.installationId,
 								input.operationSlug,
-								dispatchInput.integrationId ?? null,
 								input.idempotencyKey ?? generateId(),
 							]),
 						)}`,
 					);
-					const request = {
-						payload: input.payload,
-						pluginId: dispatchInput.pluginId,
-						operationSlug: input.operationSlug,
-						integrationId: dispatchInput.integrationId ?? null,
-					};
+					const request = { pluginId, payload: input.payload, operationSlug: input.operationSlug };
 					const admissionIdentity = idempotencyIdentity({
+						userId,
 						request,
 						key: executionId,
-						userId: dispatchInput.userId,
 						kind: "plugin-operation:admit",
 					});
 					const resultIdentity = idempotencyIdentity({
+						userId,
 						request,
 						key: executionId,
-						userId: dispatchInput.userId,
 						kind: "plugin-operation:result",
 					});
 					const admissionSchema = Schema.Struct({
@@ -378,29 +335,23 @@ export class OperationsService extends Context.Service<OperationsService>()(
 									);
 					if (existing) {
 						return {
-							...dispatchInput,
 							resultIdentity,
+							payload: input.payload,
 							principal: existing.response.principal,
 							executionId: existing.response.executionId,
 						} satisfies AdmittedDispatch;
 					}
 					const principal = yield* scripts
-						.pinnedPrincipal(dispatchInput.scriptId, {
-							type: "user",
-							userId: dispatchInput.userId,
-							...(dispatchInput.integrationId
-								? { integrationId: dispatchInput.integrationId }
-								: {}),
-						})
+						.pinnedPrincipal(resolved.script.id, { userId, type: "user" })
 						.pipe(
 							Effect.catchTag("SandboxRunError", (error) =>
 								Effect.fail(
 									error.data?.code === "package-identity-conflict"
 										? new PluginConflictError({
 												reason: {
+													pluginId,
 													packageId: input.packageId,
 													code: "package-identity-conflict",
-													pluginId: PluginId.make(resolved.plugin.id),
 												},
 											})
 										: operationNotFound,
@@ -418,121 +369,40 @@ export class OperationsService extends Context.Service<OperationsService>()(
 					) {
 						return yield* operationNotFound;
 					}
-					yield* admission.admitAccount(dispatchInput.accountUserId);
+					yield* admission.admitAccount(userId);
 					if (input.idempotencyKey !== undefined) {
 						yield* keys.record(admissionIdentity, admissionSchema, { principal, executionId });
 					}
 					return {
-						...dispatchInput,
 						principal,
 						executionId,
+						payload: input.payload,
 						resultIdentity: input.idempotencyKey === undefined ? null : resultIdentity,
 					} satisfies AdmittedDispatch;
 				});
 
-				const resolveAuthorized = () =>
-					Effect.gen(function* () {
-						if (Result.isSuccess(authenticated)) {
-							const { user, authorization } = authenticated.success;
-							const userId = user.id;
-							const resolved = yield* resolveOperation(userId);
-							if (resolved?.operation.auth === "user") {
-								const accessFailure = userOperationAccessFailure({
-									operation: resolved.operation,
-									pluginScope: resolved.plugin.scope,
-									accessClass: authorization.accessClass,
-									entitlements: yield* entitlements.current,
-								});
-								if (accessFailure) {
-									return yield* accessFailure;
-								}
-								if (input.writeConfirmed !== true && authorization.writeAccess !== "unattended") {
-									return yield* new WriteAccessDenied({
-										reason: { code: "write-access-denied", writeAccess: authorization.writeAccess },
-									});
-								}
-								return yield* pinDispatch(
-									{
-										userId,
-										payload: input.payload,
-										accountUserId: user.id,
-										scriptId: resolved.script.id,
-										operationSlug: input.operationSlug,
-										pluginId: PluginId.make(resolved.plugin.id),
-									},
-									resolved,
-								);
-							}
-							if ("userId" in input.identity) {
-								return yield* operationNotFound;
-							}
-							if (resolved) {
-								const scope = yield* resolveIntegrationScope.pipe(
-									Effect.catchTag("BadRequest", () =>
-										Effect.fail(
-											new PluginRequestError({
-												reason: { code: "invalid-operation-scope", ...operation },
-											}),
-										),
-									),
-								);
-								if (scope.pluginInstallationId !== resolved.plugin.installationId) {
-									return yield* operationNotFound;
-								}
-								return yield* pinDispatch(
-									{
-										userId: scope.userId,
-										payload: input.payload,
-										scriptId: resolved.script.id,
-										integrationId: scope.integrationId,
-										operationSlug: input.operationSlug,
-										pluginId: PluginId.make(resolved.plugin.id),
-										accountUserId:
-											user.id === scope.userId
-												? user.id
-												: yield* admission.currentAccount(scope.userId),
-									},
-									resolved,
-								);
-							}
-						}
-
-						if ("userId" in input.identity) {
-							return yield* Result.isFailure(authenticated)
-								? authenticated.failure
-								: operationNotFound;
-						}
-						const scope = yield* resolveIntegrationScope.pipe(
-							Effect.asSome,
-							Effect.catchTag("BadRequest", () => Effect.succeedNone),
-						);
-						if (Option.isNone(scope)) {
-							return yield* Result.isFailure(authenticated)
-								? authenticated.failure
-								: operationNotFound;
-						}
-						const owner = scope.value;
-						const resolved = yield* resolveOperation(owner.userId);
-						if (
-							resolved?.operation.auth !== "integration" ||
-							resolved.plugin.installationId !== owner.pluginInstallationId
-						) {
-							return yield* operationNotFound;
-						}
-						return yield* pinDispatch(
-							{
-								userId: owner.userId,
-								payload: input.payload,
-								scriptId: resolved.script.id,
-								integrationId: owner.integrationId,
-								operationSlug: input.operationSlug,
-								pluginId: PluginId.make(resolved.plugin.id),
-								accountUserId: yield* admission.currentAccount(owner.userId),
-							},
-							resolved,
-						);
+				const resolveAuthorized = Effect.gen(function* () {
+					const resolved = yield* resolveOperation();
+					if (!resolved) {
+						return yield* operationNotFound;
+					}
+					const accessFailure = userOperationAccessFailure({
+						operation: resolved.operation,
+						pluginScope: resolved.plugin.scope,
+						accessClass: authorization.accessClass,
+						entitlements: yield* entitlements.current,
 					});
-				const authorized = yield* mapDatabaseErrors(database.transaction(resolveAuthorized()));
+					if (accessFailure) {
+						return yield* accessFailure;
+					}
+					if (input.writeConfirmed !== true && authorization.writeAccess !== "unattended") {
+						return yield* new WriteAccessDenied({
+							reason: { code: "write-access-denied", writeAccess: authorization.writeAccess },
+						});
+					}
+					return yield* pinDispatch(resolved);
+				});
+				const authorized = yield* mapDatabaseErrors(database.transaction(resolveAuthorized));
 				const { resultIdentity } = authorized;
 				if (resultIdentity) {
 					const completed = yield* keys
@@ -593,7 +463,7 @@ export class OperationsService extends Context.Service<OperationsService>()(
 								revisionId,
 								operationSlug: input.operationSlug,
 							});
-							if (resolved?.operation.auth !== "user") {
+							if (!resolved) {
 								return yield* operationNotFound;
 							}
 							const principal = yield* scripts

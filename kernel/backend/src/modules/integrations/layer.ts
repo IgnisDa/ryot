@@ -10,7 +10,6 @@ import { OAuthConnectionsServiceLive } from "#modules/oauth-connections/layer";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { SourceCatalog } from "#modules/plugins/catalog/sources";
 
-import { IntegrationOperationScopeResolverLive } from "./operation-scope-resolver-live";
 import { IntegrationsRepository } from "./repository";
 import { IntegrationsService } from "./service";
 import { IntegrationSyncJobLive } from "./sync-job-live";
@@ -29,9 +28,6 @@ export const IntegrationsServiceLive = IntegrationsService.layer.pipe(
 		),
 	),
 );
-
-export const IntegrationOperationScopeResolverProvidedLive =
-	IntegrationOperationScopeResolverLive.pipe(Layer.provide(IntegrationsRepository.layer));
 
 export const IntegrationSyncJobProvidedLive = IntegrationSyncJobLive.pipe(
 	Layer.provide(IntegrationsServiceLive),

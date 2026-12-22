@@ -926,7 +926,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					current?.selection != null,
 				);
 				const actions = available.flatMap(({ plugin, trackers, operation }) => {
-					if (operation.auth !== "user" || !operation.numericAction) {
+					if (!operation.numericAction) {
 						return [];
 					}
 					const selection = current?.selection;
@@ -976,8 +976,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					operationSlug: action.operationSlug,
 				});
 				if (
-					resolved?.operation.auth !== "user" ||
-					!resolved.operation.numericAction ||
+					!resolved?.operation.numericAction ||
 					resolved.plugin.installationId !== action.installationId
 				) {
 					return yield* unavailable();

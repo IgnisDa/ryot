@@ -156,9 +156,9 @@ const trialEntries = (
 		),
 	});
 	return [
-		...revision.operations
-			.filter(({ auth }) => auth === "user")
-			.map((operation) => signed("operation", operation.slug, operation, operation.scriptSlug)),
+		...revision.operations.map((operation) =>
+			signed("operation", operation.slug, operation, operation.scriptSlug),
+		),
 		...Object.entries(revision.queries ?? {}).map(([name, query]) =>
 			signed("query", name, query, query.kind === "script" ? query.scriptSlug : undefined),
 		),

@@ -9,7 +9,6 @@ export default defineOperation({
 	name: "Log an item",
 	contract: logItemContract,
 	public: {
-		auth: "user",
 		title: "Log item",
 		demoAccess: "protected",
 		hints: { idempotent: false, destructive: false },

@@ -310,20 +310,6 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				return { id: IntegrationId.make(row.id) };
 			});
 
-			const getByIdAnyUser = Effect.fn("IntegrationsRepository.getByIdAnyUser")(function* (input: {
-				integrationId: IntegrationId;
-			}) {
-				const [row] = yield* database.run((db) =>
-					db
-						.select(integrationSelection)
-						.from(schema.integration)
-						.where(eq(schema.integration.id, input.integrationId))
-						.limit(1),
-				);
-
-				return row ? normalizeIntegration(row) : null;
-			});
-
 			const getByWebhookToken = Effect.fn("IntegrationsRepository.getByWebhookToken")(function* (
 				webhookToken: IntegrationWebhookToken,
 			) {
@@ -757,7 +743,6 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				hasAnyForUser,
 				updateForUser,
 				deleteForUser,
-				getByIdAnyUser,
 				isUserDisabled,
 				listPageForUser,
 				beginRetirement,
