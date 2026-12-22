@@ -3,7 +3,7 @@ import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, Card, EmptyState, Field, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
-import { Effect, Result } from "effect";
+import { Effect, ManagedRuntime, Result } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { useState } from "react";
 import { browser } from "wxt/browser";
@@ -16,6 +16,8 @@ import { extensionMessage } from "./messages";
 import { blockedMessage, Logo, Problems, useIntegrationTitle } from "./shared";
 
 const CLOUD_ORIGIN = "https://app.ryot.io";
+
+const runtime = ManagedRuntime.make(FetchHttpClient.layer);
 
 const serverOrigin = (address: string) => {
 	const trimmed = address.trim();
@@ -31,11 +33,7 @@ const connect = (origin: string) =>
 			Effect.tryPromise(() => browser.identity.launchWebAuthFlow({ url, interactive: true })).pipe(
 				Effect.orElseSucceed(() => undefined),
 			),
-	}).pipe(
-		// @effect-diagnostics-next-line strictEffectProvide:off -- Signing in is this page's entrypoint
-		Effect.provide(FetchHttpClient.layer),
-		Effect.result,
-	);
+	}).pipe(Effect.result);
 
 const Connect = (props: { readonly signedOut: boolean; readonly origin: null | string }) => {
 	const t = useT();
@@ -50,7 +48,7 @@ const Connect = (props: { readonly signedOut: boolean; readonly origin: null | s
 		}
 		setFailure(null);
 		setConnecting(true);
-		void Effect.runPromise(
+		void runtime.runPromise(
 			Effect.gen(function* () {
 				const connection = yield* connect(origin);
 				if (Result.isSuccess(connection)) {
