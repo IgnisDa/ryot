@@ -28,7 +28,6 @@ import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-se
 import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { samePluginPin } from "#modules/scripts/authorization/principal";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
-import { SandboxPluginScriptResolver } from "#modules/scripts/registry/plugin-script-resolver";
 import { DatabaseSession } from "#platform/db/session";
 
 import { genericIngestionBatchResult, reconcileGenericIngestionBatch } from "./batch-results";
@@ -69,7 +68,6 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 			const admission = yield* makeAccountAdmission;
 			const readiness = yield* IngestionReadinessService;
 			const pluginSettings = yield* PluginUserSettingsReader;
-			const scripts = yield* SandboxPluginScriptResolver;
 			const pinning = yield* ImportWorkflowPinning;
 			const states = yield* ImportSourceStateStore;
 			const execution = yield* IngestionExecution;
@@ -313,30 +311,13 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 						return false;
 					}
 					const plan = evaluated.readiness.plan;
-					const integrationScriptSlug = plan.selection["integration-adapter"];
-					if (
-						plan.operation !== evaluated.script.slug ||
-						typeof integrationScriptSlug !== "string" ||
-						!integrationScriptSlug
-					) {
+					const { script } = evaluated;
+					if (plan.operation !== script.slug) {
 						return yield* new ImportRunError({
-							message: "Integration execution plan does not select its adapter",
+							message: "Integration execution plan does not name its workflow",
 						});
 					}
-					const script = yield* scripts.findWorkflowScriptAvailableToUser(
-						scope.userId,
-						evaluated.source.pluginId,
-						"integration",
-						integration.pluginInstallationId,
-					);
-					if (!script || script.id !== evaluated.script.id) {
-						return false;
-					}
-					const pins = {
-						...evaluated.pins,
-						scriptId: script.id,
-						executionId: `${scope.runId}-import`,
-					};
+					const pins = { ...evaluated.pins, executionId: `${scope.runId}-import` };
 					const installation = yield* pluginSettings.forRevision({
 						userId: scope.userId,
 						pluginId: evaluated.source.pluginId,
@@ -373,9 +354,9 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 								workflowScriptId: script.id,
 								source: integration.provider,
 								pluginId: evaluated.source.pluginId,
+								sourcePayload: { integrationId: integration.id },
 								pluginInstallationId: integration.pluginInstallationId,
 								executionSettings: { userSettings, integration: integrationSettings },
-								sourcePayload: { integrationScriptSlug, integrationId: integration.id },
 							},
 						},
 					});

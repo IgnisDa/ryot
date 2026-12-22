@@ -30,12 +30,7 @@ it.effect(
 	"rejects import fields reserved by the runtime",
 	() =>
 		Effect.gen(function* () {
-			for (const field of [
-				"source",
-				"integrationId",
-				"integrationContext",
-				"integrationScriptSlug",
-			]) {
+			for (const field of ["source", "integrationId", "integrationContext"]) {
 				const manifest = fixtureManifest();
 				const error = yield* Effect.flip(
 					validateImportSourceInputSchemas({

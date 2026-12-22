@@ -60,11 +60,7 @@ it.effect(
 	() =>
 		Effect.gen(function* () {
 			yield* TestClock.setTime(Date.parse(execution.startedAt));
-			const fs = mediaFilesystem({
-				"": new TextEncoder().encode(
-					'{"integrationContext":{},"integrationScriptSlug":"integration.spotify"}',
-				),
-			});
+			const fs = mediaFilesystem({ "": new TextEncoder().encode('{"integrationContext":{}}') });
 			const artifacts = new Map<string, Uint8Array>();
 			const captures = new Map<string, Uint8Array>();
 			const saved = new Set<string>();

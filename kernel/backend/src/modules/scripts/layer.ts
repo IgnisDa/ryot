@@ -8,7 +8,7 @@ import { SandboxWorkflowPinning } from "./executions/workflow";
 import { SandboxRepository } from "./registry/repository";
 import { SandboxWorkflowReferenceRepository } from "./registry/workflow-references";
 
-export const SandboxPluginScriptResolverLive = Layer.provideMerge(
+const SandboxPluginScriptResolverLive = Layer.provideMerge(
 	PluginSandboxScriptResolverLive,
 	PluginRuntimeResolverLive,
 );

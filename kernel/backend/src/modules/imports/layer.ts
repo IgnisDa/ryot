@@ -13,10 +13,7 @@ import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { samePluginPin } from "#modules/scripts/authorization/principal";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
-import {
-	SandboxPluginScriptResolverLive,
-	ScriptExecutionServiceLive,
-} from "#modules/scripts/layer";
+import { ScriptExecutionServiceLive } from "#modules/scripts/layer";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 
 import { IngestionArtifactStagingLive } from "./artifact-staging";
@@ -110,7 +107,6 @@ export const IntegrationIngestionLive = IntegrationIngestion.layer.pipe(
 			IngestionReadinessService.layer,
 			PluginUserSettingsReader.layer,
 			ScriptExecutionServiceLive,
-			SandboxPluginScriptResolverLive,
 		),
 	),
 );

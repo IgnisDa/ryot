@@ -53,7 +53,7 @@ const runIntegration = (integrationScriptSlug: string, application: JsonValue) =
 					record(request, {
 						next: null,
 						entries: [],
-						settings: { integrationScriptSlug, integrationContext: { marker: "admitted" } },
+						settings: { integrationContext: { marker: "admitted" } },
 					});
 				} else {
 					expect(request.args.scriptSlug).toBe("integration.reconcile-inventory");
@@ -145,52 +145,6 @@ it.live.each([
 );
 
 it.live(
-	"rejects a collector that differs from the accepted plan before collection",
-	() =>
-		Effect.gen(function* () {
-			const input = {
-				runId: "run",
-				source: "spotify",
-				sourcePayloadHandle: "settings",
-				command: mediaImportTestCommand("provider"),
-				plan: {
-					operation: "integration",
-					selection: { "integration-adapter": "integration.spotify" },
-				},
-			};
-			const initial = yield* workflow.run(input, makeWorkflowReplayHost([]), {
-				metadata: {},
-				sandboxScriptId: "media-integration",
-			});
-			assert(initial.state === "pending");
-			const request = initial.requests[0];
-			assert(request);
-			const envelope = yield* workflow.run(
-				input,
-				makeWorkflowReplayHost([
-					{
-						request,
-						value: {
-							next: null,
-							entries: [],
-							settings: {
-								integrationContext: {},
-								integrationScriptSlug: "integration.youtube-music",
-							},
-						},
-					},
-				]),
-				{ metadata: {}, sandboxScriptId: "media-integration" },
-			);
-			assert(envelope.state === "failed");
-			expect(envelope.error).toContain(
-				"Media integration plan does not match its admitted collector",
-			);
-		}),
-	testTimeout,
-);
-
-it.live(
 	"reports a collector-wide parse failure without assigning it to a record",
 	() =>
 		Effect.gen(function* () {
@@ -205,11 +159,7 @@ it.live(
 				},
 			};
 			const values: JsonValue[] = [
-				{
-					next: null,
-					entries: [],
-					settings: { integrationContext: {}, integrationScriptSlug: "integration.kodi" },
-				},
+				{ next: null, entries: [], settings: { integrationContext: {} } },
 				{
 					page: 1,
 					run: null,

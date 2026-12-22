@@ -101,20 +101,19 @@ export default defineWorkflow({
 			const saved =
 				checkpoint ??
 				(yield* Effect.gen(function* () {
+					const integrationScriptSlug = input.plan.selection["integration-adapter"];
+					if (
+						input.plan.operation !== definitionSlug ||
+						typeof integrationScriptSlug !== "string"
+					) {
+						return yield* new MediaWorkflowError({
+							message: "Media integration plan does not select its collector",
+						});
+					}
 					const admitted = yield* step.activity("settings", mediaControl, {
 						action: "settings",
 						artifactHandle: input.sourcePayloadHandle,
 					});
-					const integrationScriptSlug = admitted.settings["integrationScriptSlug"];
-					if (
-						input.plan.operation !== "integration" ||
-						typeof integrationScriptSlug !== "string" ||
-						input.plan.selection["integration-adapter"] !== integrationScriptSlug
-					) {
-						return yield* new MediaWorkflowError({
-							message: "Media integration plan does not match its admitted collector",
-						});
-					}
 					const initial: typeof checkpointSchema.Type = {
 						runs: [],
 						run: null,

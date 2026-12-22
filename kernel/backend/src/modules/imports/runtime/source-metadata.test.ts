@@ -142,11 +142,11 @@ it.effect(
 		Effect.gen(function* () {
 			const error = yield* Effect.flip(
 				parseRegistryImportSourceInput(registeredSource(), {
+					integrationId: "spoofed",
 					source: registeredSource().reference,
-					integrationScriptSlug: "integration.spoofed",
 				}),
 			);
-			expect(error).toBe("Import source payload field is reserved: integrationScriptSlug");
+			expect(error).toBe("Import source payload field is reserved: integrationId");
 		}),
 	testTimeout,
 );
