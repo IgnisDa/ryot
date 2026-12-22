@@ -708,7 +708,7 @@ const recordingFolds = (calls: Array<string>) =>
 				calls.push(`fold ${input.lane}`);
 				return true;
 			}),
-		queue: (_transaction, eager) =>
+		queue: (_transaction, { eager }) =>
 			Effect.sync(() => {
 				calls.push(eager ? "queue eagerly" : "queue");
 				return [{ userId, entityId, pluginId: PluginId.make("folding") }];

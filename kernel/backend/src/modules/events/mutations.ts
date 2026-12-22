@@ -1006,7 +1006,7 @@ export class EventMutations extends Context.Service<EventMutations>()(
 			 */
 			const commit = <A, E, R>(
 				work: (transaction: WriteTransaction) => Effect.Effect<A, E, R>,
-				eager: boolean,
+				mode: FoldMode,
 				preparation: null | WritePreparation,
 			) =>
 				runRootTransaction(
@@ -1015,21 +1015,21 @@ export class EventMutations extends Context.Service<EventMutations>()(
 						const state = new WriteTransaction(preparation);
 						const value = yield* work(state);
 						yield* clearPendingReferences(state);
-						const queued = yield* folds.queue(state, eager);
+						const queued = yield* folds.queue(state, mode);
 						yield* groups.validateCaptured(state);
 						return { value, queued };
 					}),
 				);
-			const writer: FoldWriter = {
-				apply: applyFoldChanges,
-				commit: (work) =>
-					commit(work, true, null).pipe(
-						Effect.mapError((error) =>
-							error instanceof DbError ? error : unknownToDbError(error),
+			const fold = (input: Parameters<Folds["Service"]["fold"]>[0]) =>
+				folds.fold(input, {
+					apply: applyFoldChanges,
+					commit: (work) =>
+						commit(work, { eager: true, lane: input.lane }, null).pipe(
+							Effect.mapError((error) =>
+								error instanceof DbError ? error : unknownToDbError(error),
+							),
 						),
-					),
-			};
-			const fold = (input: Parameters<Folds["Service"]["fold"]>[0]) => folds.fold(input, writer);
+				} satisfies FoldWriter);
 			/**
 			 * Commits event writes. An `eager` commit then folds the subjects it queued on the interactive
 			 * lane before returning; a fold that fails leaves its subjects pending for their jobs.
@@ -1040,8 +1040,8 @@ export class EventMutations extends Context.Service<EventMutations>()(
 				preparation: null | WritePreparation = null,
 			) =>
 				Effect.gen(function* () {
-					const { value, queued } = yield* commit(work, mode === "eager", preparation);
-					if (mode === "eager") {
+					const { value, queued } = yield* commit(work, mode, preparation);
+					if (mode.eager) {
 						yield* Effect.forEach(
 							Object.values(
 								Arr.groupBy(queued, ({ userId, pluginId }): string => `${userId}:${pluginId}`),

@@ -340,7 +340,7 @@ const setup = Effect.fn(function* (
 
 const write = <A, E, R>(
 	work: (transaction: WriteTransaction) => Effect.Effect<A, E, R>,
-	mode: FoldMode = "eager",
+	mode: FoldMode = { eager: true, lane: "interactive" },
 ) => Effect.flatMap(EventMutations, (mutations) => mutations.transaction(work, mode));
 
 const writer = (apply: ApplyFoldChanges) =>
@@ -354,7 +354,10 @@ const writer = (apply: ApplyFoldChanges) =>
 					Effect.gen(function* () {
 						const transaction = new WriteTransaction();
 						const value = yield* work(transaction);
-						return { value, queued: yield* folds.queue(transaction, true) };
+						return {
+							value,
+							queued: yield* folds.queue(transaction, { eager: true, lane: "interactive" }),
+						};
 					}),
 				),
 		} satisfies FoldWriter;
@@ -549,7 +552,7 @@ const createValues = (
 	});
 
 const background = <A, E, R>(work: (transaction: WriteTransaction) => Effect.Effect<A, E, R>) =>
-	write(work, "queue");
+	write(work, { eager: false, lane: "background" });
 
 const subjectState = (entityId: EntityId) =>
 	Effect.flatMap(DatabaseSession, (session) =>
@@ -1478,7 +1481,7 @@ layer(testLayer)((test) => {
 
 layer(testLayer)((test) => {
 	test.effect(
-		"queues the folds of subjects whose refresh time passed ahead of other fold jobs, with no change",
+		"queues the folds of subjects whose refresh time passed ahead of the backlog, with no change",
 		() =>
 			Effect.gen(function* () {
 				const refreshed = new Set<string>();
@@ -1509,9 +1512,10 @@ layer(testLayer)((test) => {
 				expect(yield* queue).toBe(0);
 				expect(yield* refreshOf(first)).toEqual([{ on: null, at: null }]);
 				expect(yield* subjectState(first)).toEqual([{ replay: false, status: "pending" }]);
-				const [refresh, ...queued] = yield* claimOrder;
-				expect(refresh?.key).toBe(`${userId}:${installed.pluginId}:${first}`);
-				expect(queued.map(({ key }) => key)).toContain(`${userId}:${installed.pluginId}:${second}`);
+				const jobs = [first, second].map((id) => `${userId}:${installed.pluginId}:${id}`);
+				expect((yield* claimOrder).flatMap(({ key }) => (jobs.includes(key) ? [key] : []))).toEqual(
+					jobs,
+				);
 
 				recorded.length = 0;
 				yield* runFoldJob(installed.pluginId, [first]);
@@ -1534,7 +1538,12 @@ layer(testLayer)((test) => {
 				recorded.length = 0;
 				yield* session.transaction(
 					marks.request(
-						{ userId: null, entityIds: [first], pluginId: PluginId.make(installed.pluginId) },
+						{
+							userId: null,
+							entityIds: [first],
+							lane: "background",
+							pluginId: PluginId.make(installed.pluginId),
+						},
 						new WriteTransaction(),
 					),
 				);
@@ -1714,7 +1723,12 @@ layer(testLayer)((test) => {
 				const marks = yield* FoldMarks;
 				yield* session.transaction(
 					marks.request(
-						{ userId, entityIds: [requested], pluginId: PluginId.make(installed.pluginId) },
+						{
+							userId,
+							lane: "background",
+							entityIds: [requested],
+							pluginId: PluginId.make(installed.pluginId),
+						},
 						new WriteTransaction(),
 					),
 				);

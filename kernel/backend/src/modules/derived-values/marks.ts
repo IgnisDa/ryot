@@ -1,5 +1,6 @@
 import { DbError, unknownToMessage } from "@ryot-io/contract/errors";
 import { dueFrom } from "@ryot-io/contract/modules/analytics/calendar";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	FOLD_LIMITS,
 	type FoldEventImage,
@@ -34,7 +35,7 @@ import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
 import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import { writeState, type WriteTransaction } from "#platform/db/write-transaction";
-import { JobQueue, makeJobKind } from "#platform/jobs/queue";
+import { JobQueue, LANE_PRIORITY, makeJobKind } from "#platform/jobs/queue";
 import { derivedValue } from "#schema/tables/derived-values";
 
 /** An event as it was before the transaction first changed it, with the fields that route it to a subject. */
@@ -150,9 +151,6 @@ export const FoldJob = makeJobKind("fold", {
 });
 
 const EAGER_FOLD_GRACE = Duration.seconds(10);
-
-/** Fold jobs claim in priority order, so refreshes that came due run ahead of what writes and rebuilds queue. */
-const FOLD_PRIORITY = { queued: 1, refresh: 0 };
 
 /**
  * When a subject refolds on its own: `at`, and the date it was resolved from, kept so that a change of
@@ -494,12 +492,12 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 			});
 
 			/**
-			 * Queues fold jobs of up to `size` subjects of one fold, to run no earlier than `runAt`; a
-			 * `refresh` runs ahead of the others.
+			 * Queues fold jobs of up to `size` subjects of one fold, to run in `lane` and no earlier than
+			 * `runAt`.
 			 */
 			const enqueue = Effect.fn("FoldMarks.enqueue")(function* (
 				resolved: ReadonlyArray<ResolvedFold>,
-				options: { readonly runAt?: Date; readonly size?: number; readonly refresh?: true } = {},
+				options: { readonly runAt?: Date; readonly size?: number; readonly lane: ExecutionLane },
 			) {
 				let queued = 0;
 				for (const payload of Object.values(Arr.groupBy(resolved, foldRunKey)).flatMap((entries) =>
@@ -515,7 +513,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 					const inserted = yield* jobs
 						.enqueue(FoldJob, payload, {
 							userId: payload.userId,
-							priority: options.refresh ? FOLD_PRIORITY.refresh : FOLD_PRIORITY.queued,
+							priority: LANE_PRIORITY[options.lane],
 							key: `${payload.userId}:${payload.pluginId}:${payload.entityIds.join(",")}`,
 							...(options.runAt === undefined ? {} : { runAt: options.runAt }),
 						})
@@ -529,7 +527,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				resolved: ReadonlyArray<ResolvedFold>,
 			) {
 				yield* pend(resolved.map((entry) => ({ ...entry, replay: true, changes: new Map() })));
-				return yield* enqueue(resolved);
+				return yield* enqueue(resolved, { lane: "background" });
 			});
 
 			/**
@@ -539,6 +537,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 			const request = Effect.fn("FoldMarks.request")(function* (
 				input: {
 					readonly pluginId: PluginId;
+					readonly lane: ExecutionLane;
 					readonly userId: null | UserId;
 					readonly entityIds: ReadonlyArray<EntityId>;
 				},
@@ -566,12 +565,12 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 					transaction,
 				)).filter(({ declaration }) => declaration.pluginId === input.pluginId);
 				yield* pend(resolved.map((entry) => ({ ...entry, replay: false, changes: new Map() })));
-				return yield* enqueue(resolved);
+				return yield* enqueue(resolved, { lane: input.lane });
 			});
 
 			/**
 			 * Queues a fold with no change of each subject whose refresh time has passed, earliest first and
-			 * at most `limit`, ahead of other fold jobs. Queuing a refresh clears it, and the fold sets the
+			 * at most `limit`, ahead of the backlog. Queuing a refresh clears it, and the fold sets the
 			 * next one; a subject whose fold then fails keeps its value until a write folds it again.
 			 */
 			const queueRefreshes = Effect.fn("FoldMarks.queueRefreshes")(function* (limit: number) {
@@ -601,7 +600,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 					})),
 				})).filter((entry) => dueKeys.has(foldJobKey(entry)));
 				yield* pend(resolved.map((entry) => ({ ...entry, replay: false, changes: new Map() })));
-				yield* enqueue(resolved, { refresh: true });
+				yield* enqueue(resolved, { lane: "requested" });
 				return resolved.length;
 			});
 
@@ -653,7 +652,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 			 */
 			const queuePending = Effect.fn("FoldMarks.queuePending")(function* (
 				transaction: WriteTransaction,
-				eager: boolean,
+				{ lane, eager }: { readonly eager: boolean; readonly lane: ExecutionLane },
 			) {
 				const pending = pendingFolds(transaction);
 				const marks = [...pending.events.values()];
@@ -746,9 +745,13 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				const folded = eager ? queued.filter(({ declaration }) => ownsSubject(declaration)) : [];
 				yield* pend(queued);
 				yield* enqueue(folded, {
+					lane,
 					runAt: DateTime.toDate(DateTime.addDuration(yield* DateTime.now, EAGER_FOLD_GRACE)),
 				});
-				yield* enqueue(queued.filter((entry) => !folded.includes(entry)));
+				yield* enqueue(
+					queued.filter((entry) => !folded.includes(entry)),
+					{ lane },
+				);
 				return folded.map(
 					({ declaration: { pluginId }, subject: { userId, entityId } }): QueuedFold => ({
 						userId,

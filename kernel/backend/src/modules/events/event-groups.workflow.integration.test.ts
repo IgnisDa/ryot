@@ -107,7 +107,7 @@ layer(Layer.provideMerge(eventGroupWorkflowLayer, BunCrypto.layerSecureRandom))(
 							session.run((db) =>
 								db.execute(sql`update entity set name = ${name} where id = ${fixture.subjectId}`),
 							),
-						"eager",
+						{ eager: true, lane: "interactive" },
 					);
 				const subjectName = session.run((db) =>
 					db

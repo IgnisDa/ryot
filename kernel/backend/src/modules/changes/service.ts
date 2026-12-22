@@ -1942,12 +1942,13 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					Effect.map(settledByReceipt(receipt, writes, precondition), (stopped) =>
 						stopped === null || "refused" in stopped ? stopped : settled(stopped.value),
 					);
+				const { lane } = command.causation;
 				const transaction = <X, E, R>(
 					work: (transaction: WriteTransaction) => Effect.Effect<X, E, R>,
 				) =>
 					eventMutations.transaction(
 						work,
-						command.causation.lane === "background" || options.queueFolds ? "queue" : "eager",
+						{ lane, eager: lane === "interactive" && options.queueFolds !== true },
 						preparation,
 					);
 				// Every catalog read and write check of a commit transaction follows its catalog lock, so they

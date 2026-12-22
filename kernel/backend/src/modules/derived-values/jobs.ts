@@ -8,7 +8,7 @@ import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
 import { lockPluginIngestionShared } from "#modules/plugins/packages/ingestion-fence";
 import { registerSandboxJobHandler } from "#modules/scripts/executions/calls";
 import { DatabaseSession } from "#platform/db/session";
-import { registerJobHandler } from "#platform/jobs/worker";
+import { CurrentJobLane, registerJobHandler } from "#platform/jobs/worker";
 
 import { FoldJob, FoldMarks, FoldRebuildJob, FoldRevisionReplayJob } from "./marks";
 import { Folds } from "./service";
@@ -23,7 +23,9 @@ const FoldJobLive = registerSandboxJobHandler(FoldJob, ({ userId, pluginId, enti
 		const marks = yield* FoldMarks.make;
 		const folds = yield* Folds;
 		const mutations = yield* EventMutations;
-		const fold = mutations.fold({ userId, pluginId, entityIds, lane: "background" });
+		// Nobody waits for a fold job, however its write was started.
+		const lane = (yield* CurrentJobLane) === "background" ? "background" : "requested";
+		const fold = mutations.fold({ lane, userId, pluginId, entityIds });
 		const subjects = entityIds.map((entityId) => ({ userId, entityId }));
 		const written = yield* entityIds.length > 1
 			? fold.pipe(
@@ -33,7 +35,7 @@ const FoldJobLive = registerSandboxJobHandler(FoldJob, ({ userId, pluginId, enti
 								Effect.flatMap(marks.route({ subjects, sources: [] }), (resolved) =>
 									marks.enqueue(
 										resolved.filter(({ declaration }) => declaration.pluginId === pluginId),
-										{ size: 1 },
+										{ lane, size: 1 },
 									),
 								),
 							)

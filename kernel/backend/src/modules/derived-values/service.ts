@@ -70,8 +70,11 @@ const isFoldInputSql = (event: SQL, inputs: ReadonlyArray<FoldInput>) =>
 				sql` or `,
 			)})`;
 
-/** Whether a write folds the subjects it queued right after its commit or leaves them to their jobs. */
-export type FoldMode = "eager" | "queue";
+/**
+ * How a write folds the subjects it changed: an `eager` one right after its commit, any other through
+ * jobs that run in the write's `lane`.
+ */
+export type FoldMode = { readonly eager: boolean; readonly lane: ExecutionLane };
 
 export type ApplyFoldChanges = (
 	transaction: WriteTransaction,

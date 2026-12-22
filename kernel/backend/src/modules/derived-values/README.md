@@ -87,7 +87,7 @@ event's old and new images to their subjects, one per plugin that folds the even
 interactive lane, and respond once that fold has written, so a save normally returns its derived
 state. Their jobs wait ten seconds and usually find nothing left. A fold that fails leaves the write
 committed and the subject `pending` for its job. Dependent folds never run in the writer: their jobs
-are queued to run at once. **Background-lane writes** (imports, integrations, async hooks) and
+are queued to run at once. **Other writes** (imports, integrations, async hooks) and
 provider population only queue.
 
 A fold, from a commit or a job:

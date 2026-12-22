@@ -294,7 +294,7 @@ layer(Layer.provideMerge(eventGroupWorkflowLayer, BunCrypto.layerSecureRandom))(
 								},
 							],
 						}),
-					"queue",
+					{ eager: false, lane: "background" },
 				);
 				expect((yield* fixture.stored(note))?.properties).toEqual({ text: "Edited" });
 				expect(yield* fixture.references([note])).toEqual([]);
