@@ -445,16 +445,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 						expect(new Set(planned.runs.map(({ queuedAt }) => queuedAt))).toEqual(
 							new Set([plannedAt]),
 						);
-						const rows = yield* session.run((db) =>
-							db.select().from(tables.scriptRun).where(eq(tables.scriptRun.triggerId, trigger.id)),
-						);
-						for (const row of rows) {
-							expect(row.historyPayload).toEqual<unknown>({
-								...trigger.payload,
-								properties: { visible: "kept" },
-							});
-							expect(row.historyPayloadTruncated).toBe(false);
-						}
 					}),
 				testTimeout,
 			);

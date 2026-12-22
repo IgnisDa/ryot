@@ -141,7 +141,6 @@ export const LifecyclePlannerLive = Layer.effect(
 					message: "Planning requires a fresh trigger payload and signal-only recipients",
 				});
 			}
-			const payload = trigger.payload;
 			if (!input.pinnedBatchCandidates) {
 				yield* resolver.lockCatalog(signal ? recipients : [trigger.scopeUserId], input.transaction);
 			}
@@ -277,7 +276,7 @@ export const LifecyclePlannerLive = Layer.effect(
 			if (blocked) {
 				return { runs: [], wasCreated: true, trigger: persistedTrigger };
 			}
-			const recorded = yield* recordQueuedRuns(ordered, payload).pipe(
+			const recorded = yield* recordQueuedRuns(ordered).pipe(
 				Effect.provideService(DatabaseSession, session),
 				Effect.provideService(ScriptRunRepository, scriptRuns),
 			);

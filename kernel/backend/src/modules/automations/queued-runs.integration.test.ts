@@ -2,15 +2,9 @@ import { describe, expect } from "bun:test";
 
 import { DbError } from "@ryot-io/contract/errors";
 import type { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
-import {
-	AutomationRun,
-	AutomationSignalPayload,
-	AutomationTriggerPayload,
-} from "@ryot-io/contract/modules/automations/lifecycle";
-import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { AutomationRun } from "@ryot-io/contract/modules/automations/lifecycle";
 import { AutomationHookSlug, PluginId, UserId } from "@ryot-io/contract/schema/brands";
-import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
+import { emptySandboxExecutionMetadata } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import {
@@ -19,7 +13,7 @@ import {
 	recordedStatements,
 } from "@ryot-io/testing/recording-tracer";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { it, layer } from "@voila.dev/effect-bun-test";
+import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect, Layer, Schema, type Tracer } from "effect";
 
@@ -38,146 +32,14 @@ import { sandboxScript } from "#schema/tables/core";
 import { scriptRun } from "#schema/tables/script-runs";
 
 import { triggerFixture } from "./lifecycle.test-support";
-import { recordQueuedRuns, redactAutomationHistoryPayload } from "./queued-runs";
+import { recordQueuedRuns } from "./queued-runs";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
-const encodeJson = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
-
-const fixture = fixtureManifest();
-const queueRun = Effect.fn(function* (
-	run: AutomationRun,
-	triggerPayload: AutomationTriggerPayload,
-) {
-	const [stored] = yield* recordQueuedRuns([run], triggerPayload);
+const queueRun = Effect.fn(function* (run: AutomationRun) {
+	const [stored] = yield* recordQueuedRuns([run]);
 	assert(stored);
 	return stored;
 });
-const signalManifest: PluginManifest = {
-	...fixture,
-	signalSchemas: fixture.signalSchemas.map((signal) => ({
-		...signal,
-		propertiesSchema: {
-			fields: {
-				public: { type: "string", description: "Public field", label: { key: "test.public" } },
-				password: {
-					secret: true,
-					type: "string",
-					description: "Secret field",
-					label: { key: "test.password" },
-				},
-			},
-		},
-	})),
-};
-
-it.effect(
-	"redacts secret fields from the retained revision, including nested objects and array items",
-	() =>
-		Effect.gen(function* () {
-			const payload = yield* Schema.decodeEffect(AutomationSignalPayload)({
-				operation: "emit",
-				category: "signal",
-				resource: "signal",
-				actorUserId: "owner",
-				signalSchemaPluginId: "plugin-1",
-				signalSchemaSlug: "fixture.signal",
-				properties: { public: "visible", password: "hidden" },
-			});
-			expect(
-				yield* redactAutomationHistoryPayload(
-					payload,
-					signalManifest,
-					payload.signalSchemaPluginId,
-				),
-			).toEqual<unknown>({ ...payload, properties: { public: "visible" } });
-			expect(
-				yield* redactAutomationHistoryPayload(payload, null, payload.signalSchemaPluginId),
-			).toEqual<unknown>({ ...payload, properties: {} });
-			expect(yield* redactAutomationHistoryPayload(payload, signalManifest, null)).toEqual<unknown>(
-				{ ...payload, properties: {} },
-			);
-			expect(payload.properties).toMatchObject({ password: "hidden" });
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"redacts mutation snapshots and parent population properties with their own schemas",
-	() =>
-		Effect.gen(function* () {
-			const pinned: PluginManifest = {
-				...fixture,
-				entitySchemas: fixture.entitySchemas.map((entity) =>
-					Object.assign({}, entity, {
-						propertiesSchema: {
-							fields: {
-								count: { type: "number", description: "Counter", label: { key: "test.count" } },
-								token: {
-									secret: true,
-									type: "string",
-									description: "Secret token",
-									label: { key: "test.token" },
-								},
-							},
-						} satisfies AuthoredPropertySchema,
-					}),
-				),
-			};
-			const snapshot = {
-				id: "entity",
-				name: "Item",
-				externalId: null,
-				providerId: null,
-				populatedAt: null,
-				entitySchemaPluginId: null,
-				entitySchemaSlug: "fixture-entity",
-				createdAt: "2026-09-15T00:00:00.000Z",
-				updatedAt: "2026-09-15T00:00:00.000Z",
-				properties: { count: 2, token: "hidden" },
-			};
-			const item = {
-				after: snapshot,
-				before: snapshot,
-				category: "change",
-				resource: "entity",
-				operation: "update",
-			} as const;
-			const population = {
-				rootPreviouslyPopulated: true,
-				scopeEntity: {
-					id: "entity",
-					name: "Item",
-					entitySchemaPluginId: null,
-					entitySchemaSlug: "fixture-entity",
-				},
-				parentEntity: {
-					name: "Parent",
-					entitySchemaPluginId: null,
-					entitySchemaSlug: "fixture-entity",
-					properties: { count: 1, token: "hidden" },
-				},
-			};
-			const batch = yield* Schema.decodeEffect(AutomationTriggerPayload)({
-				category: "change",
-				resource: "entity",
-				operation: "batch",
-				items: [{ ...item, population }],
-			});
-			expect(yield* redactAutomationHistoryPayload(batch, pinned, null)).toMatchObject({
-				items: [
-					{
-						after: { properties: { count: 2 } },
-						before: { properties: { count: 2 } },
-						population: { parentEntity: { properties: { count: 1 } } },
-					},
-				],
-			});
-			expect(
-				yield* encodeJson(yield* redactAutomationHistoryPayload(batch, pinned, null)),
-			).not.toContain("hidden");
-		}),
-	testTimeout,
-);
 
 describe("recordQueuedRuns", () => {
 	layer(
@@ -268,12 +130,11 @@ describe("recordQueuedRuns", () => {
 					const boundaryTrigger = yield* triggers.insert(
 						triggerFixture("bulk-boundary-plus-one", PluginId.make(installed.pluginId)),
 					);
-					assert(boundaryTrigger.payload);
 					const boundaryRuns = runsFor(boundaryTrigger, boundary + 1);
 					const boundarySpans: Tracer.Span[] = [];
 					expect(
 						yield* session
-							.transaction(recordQueuedRuns(boundaryRuns, boundaryTrigger.payload))
+							.transaction(recordQueuedRuns(boundaryRuns))
 							.pipe(Effect.withTracer(makeRecordingTracer(boundarySpans))),
 					).toEqual(boundaryRuns);
 					const inserts = recordedStatements(boundarySpans).filter((text) =>
@@ -286,13 +147,11 @@ describe("recordQueuedRuns", () => {
 					const trigger = yield* triggers.insert(
 						triggerFixture("bulk-conflict", PluginId.make(installed.pluginId)),
 					);
-					const triggerPayload = trigger.payload;
-					assert(triggerPayload);
 					const runs = runsFor(trigger, 4000);
 					const first = runs[0];
 					const last = runs.at(-1);
 					assert(first && last);
-					yield* session.transaction(recordQueuedRuns([first, last], triggerPayload));
+					yield* session.transaction(recordQueuedRuns([first, last]));
 					const before = yield* repo.listByTrigger(trigger.id);
 					const spans: Tracer.Span[] = [];
 					const failed = yield* session
@@ -307,7 +166,6 @@ describe("recordQueuedRuns", () => {
 											? Object.assign({}, run, { hookName: "Conflicting hook" })
 											: run,
 									),
-									triggerPayload,
 								);
 							}),
 						)
@@ -344,8 +202,6 @@ describe("recordQueuedRuns", () => {
 					yield* (yield* DatabaseSession).run((db) =>
 						Effect.gen(function* () {
 							const trigger = yield* triggers.insert(triggerFixture());
-							const payload = trigger.payload;
-							assert(payload);
 							yield* db
 								.insert(sandboxScript)
 								.values({
@@ -384,17 +240,15 @@ describe("recordQueuedRuns", () => {
 								artifactsExpireAt: "2026-10-15T00:00:00.000Z",
 							});
 							const pinned = { ...run, id: lifecycleRunId(run) };
-							expect(yield* queueRun(pinned, payload)).toEqual(pinned);
+							expect(yield* queueRun(pinned)).toEqual(pinned);
 							expect(yield* repo.listByTrigger(trigger.id)).toMatchObject([pinned]);
 							yield* db
 								.update(scriptRun)
 								.set({ startedAt: now, finishedAt: now, status: "succeeded" })
 								.where(eq(scriptRun.id, pinned.id));
-							expect(yield* queueRun(pinned, payload)).toMatchObject({ status: "succeeded" });
+							expect(yield* queueRun(pinned)).toMatchObject({ status: "succeeded" });
 							expect(
-								yield* queueRun({ ...pinned, scriptContentHash: "changed" }, payload).pipe(
-									Effect.flip,
-								),
+								yield* queueRun({ ...pinned, scriptContentHash: "changed" }).pipe(Effect.flip),
 							).toMatchObject({ _tag: "DbError" });
 							expect(yield* repo.findById(pinned.id)).toMatchObject({ status: "succeeded" });
 							const identity = {
@@ -418,7 +272,7 @@ describe("recordQueuedRuns", () => {
 									now: DateTime.toDate(DateTime.makeUnsafe("2026-10-16T00:00:00.000Z")),
 								}),
 							).toEqual([{ id: pinned.id }]);
-							expect(yield* recordQueuedRuns([pinned], payload)).toEqual([
+							expect(yield* recordQueuedRuns([pinned])).toEqual([
 								{
 									...pinned,
 									status: "succeeded",

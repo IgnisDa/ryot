@@ -4,7 +4,6 @@ import {
 	ScriptRun,
 } from "@ryot-io/contract/modules/automations/lifecycle";
 import { decodeStoredSchema } from "@ryot-io/contract/schema/core";
-import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { and, asc, eq, inArray, isNotNull, lte, notInArray, or, sql } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer } from "effect";
@@ -18,10 +17,7 @@ import { workflowExecution } from "#schema/tables/workflow-executions";
 import { boundScriptRunOutcome, type ScriptRunOutcome } from "./outcome";
 
 /** A run as its owner records it before it executes. */
-type NewScriptRun = {
-	readonly historyPayload: null | JsonValue;
-	readonly historyPayloadTruncated: boolean;
-} & Pick<
+type NewScriptRun = Pick<
 	ScriptRun,
 	| "id"
 	| "kind"
@@ -42,11 +38,7 @@ type NewScriptRun = {
 
 const terminal = ["succeeded", "failed", "skipped"] as const;
 
-const decodeRow = ({
-	historyPayload: _historyPayload,
-	historyPayloadTruncated: _historyPayloadTruncated,
-	...row
-}: typeof table.$inferSelect) =>
+const decodeRow = (row: typeof table.$inferSelect) =>
 	decodeStoredSchema(
 		{
 			...row,
@@ -59,9 +51,7 @@ const decodeRow = ({
 		`Invalid script run ${row.id}`,
 	);
 
-const immutableFields = (
-	run: Omit<NewScriptRun, "historyPayload" | "historyPayloadTruncated">,
-) => ({
+const immutableFields = (run: NewScriptRun) => ({
 	id: run.id,
 	kind: run.kind,
 	pluginId: run.pluginId,
@@ -286,19 +276,6 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 					});
 				},
 			);
-			const clearHistoryPayloads = Effect.fn("ScriptRunRepository.clearHistoryPayloads")(function* (
-				triggerIds: ReadonlyArray<string>,
-			) {
-				if (triggerIds.length === 0) {
-					return;
-				}
-				yield* session.run((db) =>
-					db
-						.update(table)
-						.set({ historyPayload: null, historyPayloadTruncated: false })
-						.where(inArray(table.triggerId, [...triggerIds])),
-				);
-			});
 			/**
 			 * Deletes runs queued before the history cutoff once they are settled. A run whose job or active
 			 * workflow execution is gone is settled too: a crash can leave it running.
@@ -382,7 +359,6 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 				deleteExpired,
 				finishWorkflow,
 				isAssistantRunning,
-				clearHistoryPayloads,
 				clearExpiredScriptPins,
 			};
 		}),
