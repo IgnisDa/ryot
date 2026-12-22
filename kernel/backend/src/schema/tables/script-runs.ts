@@ -1,16 +1,7 @@
 import type { ScriptRun } from "@ryot-io/contract/modules/automations/lifecycle";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { sql } from "drizzle-orm";
-import {
-	boolean,
-	check,
-	foreignKey,
-	index,
-	json,
-	jsonb,
-	snakeCase,
-	text,
-} from "drizzle-orm/pg-core";
+import { check, foreignKey, index, json, jsonb, snakeCase, text } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
 import { automationTrigger } from "./automations";
@@ -29,7 +20,6 @@ export const scriptRun = snakeCase.table(
 		output: json().$type<JsonValue>(),
 		scriptContentHash: text().notNull(),
 		logs: jsonb().$type<ScriptRun["logs"]>(),
-		historyPayload: jsonb().$type<JsonValue>(),
 		artifactsExpireAt: timestamptz().notNull(),
 		error: jsonb().$type<ScriptRun["error"]>(),
 		timing: jsonb().$type<ScriptRun["timing"]>(),
@@ -38,7 +28,6 @@ export const scriptRun = snakeCase.table(
 		skipReason: jsonb().$type<ScriptRun["skipReason"]>(),
 		failureKind: text().$type<ScriptRun["failureKind"]>(),
 		sandboxScriptId: text().references(() => sandboxScript.id),
-		historyPayloadTruncated: boolean().notNull().default(false),
 		pluginId: text().references(() => plugin.id, { onDelete: "cascade" }),
 		status: text().$type<ScriptRun["status"]>().notNull().default("queued"),
 		executionUserId: text().references(() => user.id, { onDelete: "cascade" }),

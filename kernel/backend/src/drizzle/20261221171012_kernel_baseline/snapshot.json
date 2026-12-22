@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "cb1acbca-88c5-4b0a-a0bf-96f66df2e506",
+	"id": "35b24bc4-a170-406b-805f-963a047ec5b0",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -22613,19 +22613,6 @@
 		{
 			"schema": "public",
 			"table": "script_run",
-			"name": "history_payload",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "script_run",
 			"name": "artifacts_expire_at",
 			"type": "timestamp(3) with time zone",
 			"typeSchema": null,
@@ -22723,19 +22710,6 @@
 			"notNull": false,
 			"dimensions": 0,
 			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "script_run",
-			"name": "history_payload_truncated",
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "false",
 			"generated": null,
 			"identity": null,
 			"entityType": "columns"
