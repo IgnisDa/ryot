@@ -178,12 +178,14 @@ export const Setup = ({ status, permitted }: ExtensionView) => {
 					<Problems {...status} />
 					<div className="flex items-center justify-between gap-4">
 						<p className="min-w-0 text-label text-text-muted">
-							{t(
-								extensionMessage("setup.connected", {
-									server: new URL(origin).host,
-									account: configuration?.account.name ?? "",
-								}),
-							)}
+							{configuration === null
+								? new URL(origin).host
+								: t(
+										extensionMessage("setup.connected", {
+											server: new URL(origin).host,
+											account: configuration.account.name,
+										}),
+									)}
 						</p>
 						<Button
 							size="sm"
