@@ -9,26 +9,46 @@ export const TestName = Context.Reference<string>("ryot/e2e/TestName", {
 	defaultValue: () => "unnamed",
 });
 
+type RecordTrace = (
+	context: Playwright.BrowserContext,
+) => Effect.Effect<void, Playwright.PlaywrightError, Scope.Scope>;
+
+/** With E2E_TRACE_DIRECTORY set, records a trace of a context, kept only when its test fails. */
+export class ContextTracing extends Context.Service<
+	ContextTracing,
+	{ readonly record: null | RecordTrace }
+>()("@ryot-io/e2e/support/e2e-runtime/ContextTracing") {
+	static readonly layer = Layer.effect(
+		this,
+		Effect.gen(function* () {
+			const random = yield* SecureRandom.SecureRandom;
+			const directory = yield* Config.option(Config.String("E2E_TRACE_DIRECTORY"));
+			if (Option.isNone(directory)) {
+				return { record: null };
+			}
+			const record: RecordTrace = Effect.fnUntraced(function* (context) {
+				const name = yield* TestName;
+				const suffix = (yield* random.uuidV4()).slice(0, 8);
+				const path = `${directory.value}/${name.replaceAll(/[^\w-]+/g, "-").slice(0, 120)}-${suffix}.zip`;
+				yield* context.tracing.start({ title: name, snapshots: true, screenshots: true });
+				yield* Effect.addFinalizer((exit) =>
+					context.tracing
+						.stop(Exit.isFailure(exit) ? { path } : undefined)
+						.pipe(Effect.ignore({ log: true })),
+				);
+			});
+			return { record };
+		}),
+	).pipe(Layer.provide(BunCrypto.layerSecureRandom));
+}
+
 const traceContexts = (
-	directory: string,
-	random: SecureRandom.SecureRandom["Service"],
+	record: RecordTrace,
 	scope: Scope.Scope,
 	browser: Playwright.Browser,
 ): Playwright.Browser => {
 	const newContext = (options?: Playwright.NewContextOptions) =>
-		Effect.gen(function* () {
-			const context = yield* browser.newContext(options);
-			const name = yield* TestName;
-			const suffix = (yield* random.uuidV4()).slice(0, 8);
-			const path = `${directory}/${name.replaceAll(/[^\w-]+/g, "-").slice(0, 120)}-${suffix}.zip`;
-			yield* context.tracing.start({ title: name, snapshots: true, screenshots: true });
-			yield* Effect.addFinalizer((exit) =>
-				context.tracing
-					.stop(Exit.isFailure(exit) ? { path } : undefined)
-					.pipe(Effect.ignore({ log: true })),
-			);
-			return context;
-		});
+		browser.newContext(options).pipe(Effect.tap(record));
 	return {
 		...browser,
 		newContext,
@@ -41,26 +61,25 @@ const traceContexts = (
 	};
 };
 
-// With E2E_TRACE_DIRECTORY set, every browser context records a trace, kept only when its test fails.
 const spawnerLayer = Layer.effect(
 	PlaywrightSpawner.PlaywrightSpawner,
 	Effect.gen(function* () {
 		const spawner = yield* PlaywrightSpawner.PlaywrightSpawner;
-		const random = yield* SecureRandom.SecureRandom;
-		const directory = yield* Config.option(Config.String("E2E_TRACE_DIRECTORY"));
-		return Option.isNone(directory)
+		const { record } = yield* ContextTracing;
+		return record === null
 			? spawner
 			: PlaywrightSpawner.PlaywrightSpawner.of({
 					browser: Effect.zipWith(spawner.browser, Effect.scope, (browser, scope) =>
-						traceContexts(directory.value, random, scope, browser),
+						traceContexts(record, scope, browser),
 					),
 				});
 	}),
-).pipe(Layer.provide(Layer.merge(PlaywrightSpawner.layer(chromium), BunCrypto.layerSecureRandom)));
+).pipe(Layer.provide(PlaywrightSpawner.layer(chromium)), Layer.provideMerge(ContextTracing.layer));
 
 const e2eLayer = Layer.mergeAll(
 	BunPath.layer,
 	BunCrypto.layerSecureRandom,
+	Playwright.layer,
 	FetchHttpClient.layer,
 	spawnerLayer,
 	compilerPlatformLayer,
