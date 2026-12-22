@@ -92,20 +92,6 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 				const input = yield* repository.getIntegrationInput(scope);
 				return input !== null && (input.lot === "yank" || hasSealedDelivery(input));
 			});
-			const admittedContext = Effect.fn("IntegrationIngestion.admittedContext")(function* (
-				scope: IngestionScope,
-			) {
-				const input = yield* repository.getIntegrationInput(scope);
-				if (input?.lot === "yank") {
-					return {};
-				}
-				if (input === null || !hasSealedDelivery(input)) {
-					return yield* new ImportRunError({
-						message: "Integration admitted envelope is not sealed",
-					});
-				}
-				return yield* states.loadEnvelope(scope);
-			});
 			const confirm = Effect.fn("IntegrationIngestion.confirm")(function* (
 				scope: IngestionScope,
 				batch: IngestionBatch,
@@ -127,7 +113,6 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					return yield* Effect.void;
 				}
 				const state = yield* states.materialize(scope);
-				const integrationContext = yield* admittedContext(scope);
 				if (
 					state.workflowScriptId !== run.pins.scriptId ||
 					!samePluginPin(state.pluginRevision, run.pins)
@@ -180,7 +165,6 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					yield* database.transaction(repository.putSettlementActivity(scope, activity));
 					const input = yield* Schema.encodeEffect(integrationConfirmationWorkflowInputSchema)({
 						plan: run.plan,
-						integrationContext,
 						ingestionConfirmation: {
 							part,
 							batchId: batch.id,
@@ -495,8 +479,10 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 				scope: IngestionScope,
 			) {
 				const run = yield* repository.getIngestionRunControl(scope);
-				const kernel = run?.pluginInstallationId === null;
-				if (!kernel && !(yield* inputReady(scope))) {
+				const input =
+					run?.pluginInstallationId === null ? null : yield* repository.getIntegrationInput(scope);
+				const delivered = input !== null && hasSealedDelivery(input);
+				if (run?.pluginInstallationId !== null && !delivered && input?.lot !== "yank") {
 					return yield* new ImportRunError({
 						message: "Integration admitted envelope is not sealed",
 					});
@@ -519,7 +505,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					...state,
 					sourcePayload: {
 						...state.sourcePayload,
-						integrationContext: kernel ? {} : yield* admittedContext(scope),
+						integrationContext: delivered ? yield* states.loadEnvelope(scope) : {},
 					},
 				};
 			});

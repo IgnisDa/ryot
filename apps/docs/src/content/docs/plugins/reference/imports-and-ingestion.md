@@ -196,6 +196,10 @@ repeat with the same key and body answers the first delivery's run without impor
 different body under the same key is refused with `submission-key-conflict`. A delivery without the
 header always creates a run.
 
+A workflow never holds the delivery itself. An operation it calls with its `sourcePayloadHandle` as
+the operation's `artifactHandle` reads the unchanged `{ rawBody, contentType }` with
+`readWebhookDelivery` from `@ryot-io/plugin-backend-sdk/imports`.
+
 ## Browser integrations
 
 A `browser` provider declares what the Ryot browser extension reports to it. The extension runs no
