@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "35b24bc4-a170-406b-805f-963a047ec5b0",
+	"id": "1f4f910d-69e5-475e-a0c1-e4c2b60eab10",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -16711,19 +16711,6 @@
 		{
 			"schema": "public",
 			"table": "integration",
-			"name": "excluded_sites",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "'[]'",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "integration",
 			"name": "provider",
 			"type": "text",
 			"typeSchema": null,
@@ -16769,6 +16756,19 @@
 			"notNull": true,
 			"dimensions": 0,
 			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "integration",
+			"name": "excluded_sites",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'[]'",
 			"generated": null,
 			"identity": null,
 			"entityType": "columns"
@@ -34175,7 +34175,7 @@
 			"schema": "public",
 			"table": "automation_trigger",
 			"name": "automation_trigger_causation_check",
-			"value": "\"depth\" >= 0 and \"lane\" in ('interactive', 'background') and \"initiator_kind\" in ('user', 'integration', 'system') and \"source\" in ('api', 'import', 'integration', 'bootstrap', 'provider-refresh', 'scheduler', 'automation') and (\"source\" <> 'automation' or (\"parent_run_id\" is not null and \"parent_trigger_id\" is not null and \"depth\" > 0))",
+			"value": "\"depth\" >= 0 and \"lane\" in ('interactive', 'requested', 'background') and \"initiator_kind\" in ('user', 'integration', 'system') and \"source\" in ('api', 'import', 'integration', 'bootstrap', 'provider-refresh', 'scheduler', 'automation') and (\"source\" <> 'automation' or (\"parent_run_id\" is not null and \"parent_trigger_id\" is not null and \"depth\" > 0))",
 			"entityType": "checks"
 		},
 		{

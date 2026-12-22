@@ -2078,15 +2078,16 @@ describe("after hook queueing", () => {
 		"planner harness",
 		(test) => {
 			test.effect(
-				"queues each after hook of a write as a script run job in the write's transaction",
+				"queues each after hook of a write as a script run job in the write's transaction and lane",
 				() =>
 					Effect.gen(function* () {
 						const installed = yield* installRevisionPackage(hookPackage());
+						const trigger = yield* entityTrigger(installed.pluginId, "committed-write");
 						const planned = yield* nested(
 							nested(
 								(yield* LifecyclePlanner).plan({
 									transaction: new WriteTransaction(),
-									trigger: yield* entityTrigger(installed.pluginId, "committed-write"),
+									trigger: { ...trigger, causation: { ...trigger.causation, lane: "requested" } },
 								}),
 							),
 						);
@@ -2111,7 +2112,7 @@ describe("after hook queueing", () => {
 							{
 								id: run.id,
 								key: run.id,
-								priority: 0,
+								priority: 1,
 								kind: "script-run",
 								maxAttempts: DEFAULT_AUTOMATION_RETRY_POLICY.maxAttempts,
 								maxBackoffMs: DEFAULT_AUTOMATION_RETRY_POLICY.maxDelayMs,
