@@ -12,7 +12,7 @@ import { TestClock } from "effect/testing";
 
 import { Connections } from "./connection";
 import { Controls } from "./controls";
-import { grantFor } from "./gate";
+import { accessOf } from "./gate";
 import { Observers, PageReader, type PlaybackSample } from "./observers";
 import { Outbox } from "./outbox";
 import type { PageFacts } from "./page";
@@ -204,7 +204,7 @@ it.effect("observes nothing a person has not allowed, excluded or paused", () =>
 		yield* controls.setAllowed(IntegrationId.make("never-allowed"), false);
 		yield* store.update(items.grants, (grants) => ({
 			...grants,
-			widened: grantFor(integration("widened")),
+			widened: accessOf(integration("widened")),
 		}));
 		const tab = show(state, 1, "https://www.video.example/watch/1", "A film");
 		yield* watch(tab, 0, sample());

@@ -62,6 +62,20 @@ export const browserSourceFields = {
 	page: Schema.Array(BrowserPageFact).check(Schema.isUnique()),
 };
 
+/** What a person allows an integration provider to learn. A shorter minimum time asks for no more. */
+export const BrowserAccess = Schema.Struct({
+	url: BrowserUrlDetail,
+	observes: BrowserObserverKind,
+	page: Schema.Array(BrowserPageFact),
+});
+export type BrowserAccess = typeof BrowserAccess.Type;
+
+export const isWithinBrowserAccess = (requested: BrowserAccess, allowed: BrowserAccess) =>
+	requested.observes === allowed.observes &&
+	requested.page.every((fact) => allowed.page.includes(fact)) &&
+	BrowserUrlDetail.literals.indexOf(requested.url) <=
+		BrowserUrlDetail.literals.indexOf(allowed.url);
+
 /** A page as a plugin sees it: only the declared address detail and page facts. */
 export const BrowserPage = strictStruct({
 	title: Schema.optional(PageText),

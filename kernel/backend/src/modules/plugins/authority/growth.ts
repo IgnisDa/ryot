@@ -1,4 +1,4 @@
-import { BrowserUrlDetail } from "@ryot-io/contract/modules/browser-sources/schemas";
+import { isWithinBrowserAccess } from "@ryot-io/contract/modules/browser-sources/schemas";
 import type { PluginAuthorityChange } from "@ryot-io/contract/modules/plugins/authority";
 import {
 	ANY_HTTPS_ORIGIN,
@@ -64,13 +64,7 @@ export const authorityGrowth = (
 		...candidate.browserSources.flatMap(
 			({ slug, change }): ReadonlyArray<PluginAuthorityChange> => {
 				const approved = base?.browserSources.find((source) => source.slug === slug)?.change;
-				return approved !== undefined &&
-					approved.observes === change.observes &&
-					missing(approved.page, change.page).length === 0 &&
-					BrowserUrlDetail.literals.indexOf(change.url) <=
-						BrowserUrlDetail.literals.indexOf(approved.url)
-					? []
-					: [change];
+				return approved !== undefined && isWithinBrowserAccess(change, approved) ? [] : [change];
 			},
 		),
 		...newItems(base?.reach ?? [], candidate.reach),

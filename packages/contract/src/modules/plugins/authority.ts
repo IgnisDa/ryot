@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 
 import { strictStruct } from "../../schema/utils";
-import { BrowserObserverKind, BrowserPageFact, BrowserUrlDetail } from "../browser-sources/schemas";
+import { BrowserAccess } from "../browser-sources/schemas";
 import { integrationLots } from "../integrations/types";
 import { SANDBOX_HOST_CAPABILITIES } from "../scripts/wire";
 import { PluginClientCapability } from "./manifest";
@@ -90,12 +90,7 @@ export const PluginAuthorityChange = Schema.Union([
 	change("provider", { name: ManifestText }),
 	change("import-source", { name: ManifestText }),
 	change("integration", { name: ManifestText, lot: Schema.Literals(integrationLots) }),
-	change("browser-source", {
-		name: ManifestText,
-		url: BrowserUrlDetail,
-		observes: BrowserObserverKind,
-		page: Schema.Array(BrowserPageFact),
-	}),
+	change("browser-source", { ...BrowserAccess.fields, name: ManifestText }),
 	change("bootstrap", { description: Schema.String }),
 	change("plugin-dependency", { reference: PluginPackageReference }),
 	change("plugin-export", { reference: PluginPackageReference }),

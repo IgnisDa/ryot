@@ -2,29 +2,24 @@ import type {
 	BrowserConfiguration,
 	BrowserIntegration,
 } from "@ryot-io/contract/modules/browser-sources/connection";
+import {
+	type BrowserAccess,
+	isWithinBrowserAccess,
+} from "@ryot-io/contract/modules/browser-sources/schemas";
 import { isExcludedBrowserSite } from "@ryot-io/contract/modules/browser-sources/sites";
 
-import type { Grant } from "./state";
+type Grants = Readonly<Record<string, BrowserAccess>>;
 
-type Grants = Readonly<Record<string, Grant>>;
-
-const urlDetails: ReadonlyArray<Grant["url"]> = ["host", "path", "full"];
-
-export const grantFor = (integration: BrowserIntegration): Grant => ({
+export const accessOf = (integration: BrowserIntegration): BrowserAccess => ({
 	url: integration.url,
 	page: integration.page,
-	kind: integration.observe.kind,
+	observes: integration.observe.kind,
 });
 
 /** Whether a person allowed everything the integration asks for now. */
 export const isAllowed = (integration: BrowserIntegration, grants: Grants) => {
 	const grant = grants[integration.id];
-	return (
-		grant !== undefined &&
-		grant.kind === integration.observe.kind &&
-		urlDetails.indexOf(integration.url) <= urlDetails.indexOf(grant.url) &&
-		integration.page.every((fact) => grant.page.includes(fact))
-	);
+	return grant !== undefined && isWithinBrowserAccess(accessOf(integration), grant);
 };
 
 /** The integrations that may receive something from a page, whatever they observe. */

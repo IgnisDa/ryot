@@ -10,7 +10,7 @@ import { DisplayText } from "@ryot-io/i18n/message";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { Connections } from "./connection";
-import { grantFor, isAllowed } from "./gate";
+import { accessOf, isAllowed } from "./gate";
 import { Outbox, recognitionKey } from "./outbox";
 import { RyotServer } from "./server";
 import { type Connection, items, Problem } from "./state";
@@ -117,7 +117,7 @@ export class Controls extends Context.Service<Controls>()(
 						({ id }) => id === integrationId,
 					);
 					yield* store.update(items.grants, ({ [integrationId]: _previous, ...grants }) =>
-						allowed && integration ? { ...grants, [integrationId]: grantFor(integration) } : grants,
+						allowed && integration ? { ...grants, [integrationId]: accessOf(integration) } : grants,
 					);
 				}),
 				setExcluded: Effect.fn("Controls.setExcluded")(function* (

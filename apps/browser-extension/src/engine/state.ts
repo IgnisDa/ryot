@@ -3,11 +3,9 @@ import {
 	RecognizedPage,
 } from "@ryot-io/contract/modules/browser-sources/connection";
 import {
+	BrowserAccess,
 	BrowserObservation,
-	BrowserObserverKind,
 	BrowserPage,
-	BrowserPageFact,
-	BrowserUrlDetail,
 } from "@ryot-io/contract/modules/browser-sources/schemas";
 import { PluginLocaleCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
 import { ClientCompatibility } from "@ryot-io/contract/modules/system/client-compatibility";
@@ -24,14 +22,6 @@ export type Tokens = typeof Tokens.Type;
 /** The connected server. `tokens` is null once the server ended this browser's access. */
 export const Connection = Schema.Struct({ origin: Schema.String, tokens: Schema.NullOr(Tokens) });
 export type Connection = typeof Connection.Type;
-
-/** What a person allowed one integration to receive from this browser. */
-const Grant = Schema.Struct({
-	url: BrowserUrlDetail,
-	kind: BrowserObserverKind,
-	page: Schema.Array(BrowserPageFact),
-});
-export type Grant = typeof Grant.Type;
 
 export const Problem = Schema.Literals(["signed-out", "unreachable"]);
 export type Problem = typeof Problem.Type;
@@ -100,8 +90,8 @@ export const items = {
 	queue: item("local", "queue", Schema.Array(QueuedObservation), []),
 	playbacks: item("session", "playbacks", Schema.Array(Playback), []),
 	connection: item("local", "connection", Schema.NullOr(Connection), null),
-	grants: item("local", "grants", Schema.Record(Schema.String, Grant), {}),
 	recognitions: item("session", "recognitions", Schema.Array(Recognition), []),
+	grants: item("local", "grants", Schema.Record(Schema.String, BrowserAccess), {}),
 	configuration: item("local", "configuration", Schema.NullOr(BrowserConfiguration), null),
 	compatibility: item("local", "compatibility", ClientCompatibility, { code: "compatible" }),
 	catalogs: item<PluginLocaleCatalogs["catalogs"]>(
