@@ -480,7 +480,7 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 							run.pending--;
 						}
 					});
-					const deliver: SandboxHostResultDelivery = (reply, released) =>
+					const deliver: SandboxHostResultDelivery = (reply, progress) =>
 						run.writes
 							.withPermits(1)(
 								Effect.gen(function* () {
@@ -492,14 +492,14 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 									}
 									yield* settle;
 									if (generation.closing || (yield* Deferred.isDone(run.result))) {
-										released();
+										progress.taken();
 										return;
 									}
-									yield* generation.connection.send(reply, released);
+									yield* generation.connection.send(reply, progress);
 								}),
 							)
 							.pipe(
-								Effect.onError(() => Effect.sync(released)),
+								Effect.onError(() => Effect.sync(progress.taken)),
 								Effect.catchCause(() =>
 									generation.closing
 										? Effect.void

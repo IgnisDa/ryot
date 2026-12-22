@@ -383,9 +383,9 @@ type QueuedMessage = {
 	readonly handle: string;
 	readonly payload: Uint8Array;
 	readonly lane: undefined | SidecarLane;
-	readonly released: undefined | (() => void);
 	readonly frame: SidecarInboundLogicalMessage;
 	readonly queue: "run" | "control" | SidecarLane;
+	readonly released: undefined | ((writtenBytes: number) => void);
 };
 
 const partCount = (frame: SidecarInboundLogicalMessage, payload: Uint8Array) =>
@@ -433,7 +433,7 @@ export const makeSidecarFrameWriter = ({
 	let current: undefined | CurrentFrame;
 	let closed = false;
 
-	const dropMessage = (message: QueuedMessage) => {
+	const dropMessage = (message: QueuedMessage, writtenBytes = 0) => {
 		if (message.assembling) {
 			assemblingBytes -= message.payload.byteLength;
 			message.assembling = false;
@@ -446,7 +446,7 @@ export const makeSidecarFrameWriter = ({
 				controlMessages -= 1;
 			}
 			message.counted = false;
-			message.released?.();
+			message.released?.(writtenBytes);
 		}
 	};
 
@@ -573,7 +573,7 @@ export const makeSidecarFrameWriter = ({
 					message.next += 1;
 					current = undefined;
 					if (message.retired || message.next === message.count) {
-						dropMessage(message);
+						dropMessage(message, message.next === message.count ? message.payload.byteLength : 0);
 					} else {
 						queues[message.queue].push(message);
 					}
@@ -583,7 +583,8 @@ export const makeSidecarFrameWriter = ({
 				}
 			}
 		},
-		enqueue(frame: SidecarInboundLogicalMessage, released?: () => void) {
+		/** `released` runs once, with the message's bytes when it was written whole and zero otherwise. */
+		enqueue(frame: SidecarInboundLogicalMessage, released?: (writtenBytes: number) => void) {
 			if (closed) {
 				throw protocolError("framing", "writer is closed");
 			}
@@ -610,7 +611,7 @@ export const makeSidecarFrameWriter = ({
 			const handleLane = lane(frame.handle);
 			if (frame.type === "hostResult") {
 				if (handleLane === undefined) {
-					released?.();
+					released?.(0);
 					return;
 				}
 				queue = handleLane;

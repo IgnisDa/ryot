@@ -16,7 +16,7 @@ import {
 	sidecarLane,
 } from "../protocol/messages";
 import { SandboxSidecarAdmission } from "./admission";
-import { SandboxSidecarClient } from "./client";
+import { type HostResultProgress, SandboxSidecarClient } from "./client";
 import type { compileTestScript } from "./compile.test-support";
 import { makeUserPluginRevision } from "./executor.test-support";
 import { encodeJson } from "./host-call-args.test-support";
@@ -113,12 +113,12 @@ export const recordingSidecarClient = <R>(makeRecorder: Effect.Effect<SidecarRec
 						next: connection.next.pipe(
 							Effect.tap((frame) => recorder.received?.(frame, settings) ?? Effect.void),
 						),
-						send: (frame: SidecarInboundLogicalMessage, released?: () => void) =>
-							connection.send(recorder.sent?.(frame, settings) ?? frame, released),
 						retire: (handle: string) =>
 							connection
 								.retire(handle)
 								.pipe(Effect.tap(() => Effect.sync(() => recorder.retired?.(handle)))),
+						send: (frame: SidecarInboundLogicalMessage, progress?: HostResultProgress) =>
+							connection.send(recorder.sent?.(frame, settings) ?? frame, progress),
 					};
 				}),
 			};

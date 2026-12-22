@@ -32,7 +32,7 @@ import {
 	SidecarHostCallFrame,
 	SidecarHostResultFrame,
 	type SidecarInboundFrame,
-	type SidecarOutboundFrame as OutboundFrame,
+	type SidecarOutboundFrame,
 	type SidecarRunFrame,
 } from "../protocol/messages";
 import { SandboxSidecarAdmission } from "./admission";
@@ -60,6 +60,7 @@ type RecoveryState = { recoveries: number; suspended: boolean };
 type RecoveryOperation = "read" | "clear" | "resume" | "collateral";
 type ConnectSettings = Parameters<SandboxSidecarClient["Service"]["connect"]>[0];
 type HostResultFrame = Extract<SidecarInboundFrame, { readonly type: "hostResult" }>;
+type OutboundFrame = Exclude<SidecarOutboundFrame, { readonly type: "hostResultTaken" }>;
 type Connection = Effect.Success<ReturnType<SandboxSidecarClient["Service"]["connect"]>>;
 type MutableRecoveryState = RecoveryState & {
 	readonly eventIds: Set<string>;
@@ -247,9 +248,9 @@ const makeRecordingHarness = Effect.gen(function* () {
 				}
 				return frame;
 			}),
-			send: (frame, released) =>
+			send: (frame, progress) =>
 				Effect.gen(function* () {
-					released?.();
+					progress?.taken();
 					record.sent.push(frame);
 					events.push({ frame, instance, generation, type: "send", handle: frame.handle });
 					if (frame.type === "run") {
@@ -571,7 +572,7 @@ const makePrepare =
 							result: { status: "success", value: { data: null, success: true } },
 						}).pipe(Effect.orDie);
 						if (deliver !== undefined) {
-							yield* deliver(reply, () => undefined);
+							yield* deliver(reply, { taken: () => undefined, written: () => undefined });
 						}
 						return reply;
 					}),

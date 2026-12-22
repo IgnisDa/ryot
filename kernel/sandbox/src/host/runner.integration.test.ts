@@ -12,7 +12,7 @@ import { Base64 } from "effect/encoding";
 
 import { SANDBOX_LIMITS } from "../protocol/limits";
 import { SandboxInvocationResponseSchema, SandboxInvocationSchema } from "../protocol/messages";
-import { SandboxSidecarClient } from "./client";
+import { type HostResultProgress, SandboxSidecarClient } from "./client";
 import { compileTestScript } from "./compile.test-support";
 import { decodedHostCallArgs, encodeJson } from "./host-call-args.test-support";
 import type { SandboxInlineDurableHost } from "./invocation";
@@ -129,10 +129,10 @@ export default defineWorkflow({
 								...connection,
 								send: Effect.fnUntraced(function* (
 									frame: Parameters<typeof connection.send>[0],
-									released?: () => void,
+									progress?: HostResultProgress,
 								) {
 									if (frame.type !== "run") {
-										return yield* connection.send(frame, released);
+										return yield* connection.send(frame, progress);
 									}
 									const invocation = yield* Schema.decodeUnknownEffect(SandboxInvocationSchema)(
 										frame.input,

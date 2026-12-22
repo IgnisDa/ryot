@@ -106,8 +106,15 @@ const runProcess = Effect.fnUntraced(function* (command: ReadonlyArray<string>) 
 
 const queueFailure = () =>
 	new SidecarClientError({ reason: "transport", message: "Could not queue sidecar frame" });
+/** Follows a host result until neither side holds it. `taken` runs once, whether or not it was written. */
+export type HostResultProgress = {
+	readonly taken: () => void;
+	/** Only the sidecar holds the result now, in this many bytes. */
+	readonly written: (bytes: number) => void;
+};
+
 type SidecarClientEvent =
-	| SidecarOutboundFrame
+	| Exclude<SidecarOutboundFrame, { readonly type: "hostResultTaken" }>
 	| { readonly handle: string; readonly message: string; readonly type: "invalid" };
 export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>()(
 	"@ryot-io/sandbox/host/client/SandboxSidecarClient",
@@ -208,7 +215,10 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 				];
 				const frames = yield* Queue.bounded<SidecarClientEvent>(settings.threads * 8 + 8);
 				const failed = yield* Deferred.make<never, SidecarClientError>();
-				const handles = new Map<string, SidecarLane>();
+				const handles = new Map<
+					string,
+					{ readonly lane: SidecarLane; readonly untaken: Map<number, () => void> }
+				>();
 				let closed = false;
 				let ready = false;
 				let socket: undefined | Bun.Socket;
@@ -223,21 +233,28 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 					maximumAssemblies: settings.threads * 5,
 					isActive: (handle) => handles.has(handle),
 					maximumBufferedBytes: settings.threads * SANDBOX_LIMITS.sidecar.bufferedBytesPerThread,
-					onFrame: (frame) => {
-						ready ||= frame.type === "ready";
-						if (!Queue.offerUnsafe(frames, frame)) {
+					onInvalid: (handle, message) => {
+						if (!Queue.offerUnsafe(frames, { handle, message, type: "invalid" })) {
 							fail("Sidecar receive queue overflow");
 						}
 					},
-					onInvalid: (handle, message) => {
-						if (!Queue.offerUnsafe(frames, { handle, message, type: "invalid" })) {
+					onFrame: (frame) => {
+						if (frame.type === "hostResultTaken") {
+							const untaken = handles.get(frame.handle)?.untaken;
+							const taken = untaken?.get(frame.seq);
+							untaken?.delete(frame.seq);
+							taken?.();
+							return;
+						}
+						ready ||= frame.type === "ready";
+						if (!Queue.offerUnsafe(frames, frame)) {
 							fail("Sidecar receive queue overflow");
 						}
 					},
 				});
 				const writer = makeSidecarFrameWriter({
 					maximumRunMessages: settings.threads,
-					lane: (handle) => handles.get(handle),
+					lane: (handle) => handles.get(handle)?.lane,
 					maximumControlMessages: settings.threads * 5 + 1,
 					maximumQueuedBytes: settings.threads * SANDBOX_LIMITS.sidecar.queuedBytesPerThread,
 					write: (bytes) => {
@@ -271,7 +288,6 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 						closed = true;
 						writer.close();
 						reader.close();
-						handles.clear();
 						socket?.shutdown();
 						const stopped = yield* processExit(child).pipe(
 							Effect.as(true),
@@ -454,22 +470,13 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 					next: Effect.raceFirst(Queue.take(frames), Deferred.await(failed)),
 					retire: (handle: string) =>
 						Effect.sync(() => {
+							for (const taken of handles.get(handle)?.untaken.values() ?? []) {
+								taken();
+							}
 							handles.delete(handle);
 							reader.retire(handle);
 							writer.retire(handle);
 						}),
-					send: (frame: SidecarInboundLogicalMessage, released?: () => void) =>
-						Effect.suspend(() =>
-							closed
-								? Effect.fail(queueFailure())
-								: Effect.try({
-										catch: queueFailure,
-										try: () => {
-											writer.enqueue(frame, released);
-											writer.flush();
-										},
-									}),
-						),
 					register: Effect.fnUntraced(function* (handle: string, lane: SidecarLane) {
 						if (closed || handles.has(handle) || handles.size >= settings.threads * 2) {
 							return yield* new SidecarClientError({
@@ -477,9 +484,32 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 								message: "Sidecar handle registration rejected",
 							});
 						}
-						handles.set(handle, lane);
+						handles.set(handle, { lane, untaken: new Map() });
 						return undefined;
 					}),
+					send: (frame: SidecarInboundLogicalMessage, progress?: HostResultProgress) =>
+						Effect.suspend(() =>
+							closed
+								? Effect.fail(queueFailure())
+								: Effect.try({
+										catch: queueFailure,
+										try: () => {
+											writer.enqueue(frame, (bytes) => {
+												const untaken = handles.get(frame.handle)?.untaken;
+												if (progress === undefined) {
+													return;
+												}
+												if (bytes === 0 || untaken === undefined) {
+													progress.taken();
+													return;
+												}
+												untaken.set(frame.seq, progress.taken);
+												progress.written(bytes);
+											});
+											writer.flush();
+										},
+									}),
+						),
 				};
 			});
 			return { connect };
