@@ -2409,6 +2409,8 @@
 	"error.automations.signal-owner-mismatch": "Esta señal pertenece a un complemento distinto del script en ejecución.",
 	"error.automations.signal-schema-not-found": "No se ha encontrado este tipo de señal.",
 	"error.automations.signal-subject-owner-mismatch": "El sujeto de la señal pertenece a un complemento distinto del script en ejecución.",
+	"error.browser-sources.excluded-sites-full": "No puedes excluir más sitios. Elimina uno en Ryot primero.",
+	"error.browser-sources.recognition-failed": "No se ha podido reconocer esta página. Vuelve a intentarlo.",
 	"error.entities.command-identity-reused": "No se ha podido guardar este cambio. Vuelve a cargar e inténtalo de nuevo.",
 	"error.entities.not-found": "No se ha encontrado este elemento.",
 	"error.entity-editor.baseline-mismatch": "Este elemento ha cambiado. Vuelve a cargar e inténtalo de nuevo.",

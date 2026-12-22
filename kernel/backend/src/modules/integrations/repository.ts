@@ -407,6 +407,60 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				return rows.map((row) => normalizeIntegration(row));
 			});
 
+			const listBrowserForUser = Effect.fn("IntegrationsRepository.listBrowserForUser")(function* (
+				userId: UserId,
+				integrationId?: IntegrationId,
+			) {
+				const rows = yield* database.run((db) =>
+					db
+						.select({ ...integrationSelection, excludedSites: schema.integration.excludedSites })
+						.from(schema.integration)
+						.where(
+							and(
+								eq(schema.integration.userId, userId),
+								eq(schema.integration.lot, "browser"),
+								eq(schema.integration.retiring, false),
+								integrationId === undefined ? undefined : eq(schema.integration.id, integrationId),
+							),
+						)
+						.orderBy(asc(schema.integration.id)),
+				);
+				return rows.map(({ excludedSites, ...row }) => ({
+					excludedSites,
+					integration: normalizeIntegration(row),
+				}));
+			});
+
+			/** Applies `change` to an integration's current sites, so two browsers never undo each other. */
+			const changeExcludedSites = Effect.fn("IntegrationsRepository.changeExcludedSites")(
+				function* (
+					input: { readonly userId: UserId; readonly integrationId: IntegrationId },
+					change: (sites: ReadonlyArray<string>) => ReadonlyArray<string>,
+				) {
+					yield* database.requireTransaction;
+					const owned = and(
+						ownedIntegrationWhere(input),
+						eq(schema.integration.lot, "browser"),
+						eq(schema.integration.retiring, false),
+					);
+					const [row] = yield* database.run((db) =>
+						db
+							.select({ excludedSites: schema.integration.excludedSites })
+							.from(schema.integration)
+							.where(owned)
+							.for("update"),
+					);
+					if (!row) {
+						return null;
+					}
+					const excludedSites = change(row.excludedSites);
+					yield* database.run((db) =>
+						db.update(schema.integration).set({ excludedSites }).where(owned),
+					);
+					return excludedSites;
+				},
+			);
+
 			const listPageForUser = Effect.fn("IntegrationsRepository.listPageForUser")(
 				function* (input: {
 					limit: number;
@@ -708,6 +762,8 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				getClientForUser,
 				getByWebhookToken,
 				recordRunFinished,
+				listBrowserForUser,
+				changeExcludedSites,
 				hasAutoDisableClaim,
 				insertAutoDisableClaim,
 				disableForUserIfEnabled,

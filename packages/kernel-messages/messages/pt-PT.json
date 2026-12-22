@@ -2429,6 +2429,8 @@
 	"error.automations.signal-owner-mismatch": "Este sinal pertence a um plugin diferente do script em execução.",
 	"error.automations.signal-schema-not-found": "Este tipo de sinal não foi encontrado.",
 	"error.automations.signal-subject-owner-mismatch": "O item de referência do sinal pertence a um plugin diferente do script em execução.",
+	"error.browser-sources.excluded-sites-full": "Não pode excluir mais sites. Remova primeiro um no Ryot.",
+	"error.browser-sources.recognition-failed": "Não foi possível reconhecer esta página. Tente novamente.",
 	"error.entities.command-identity-reused": "Não foi possível guardar esta alteração. Recarregue e tente novamente.",
 	"error.entities.not-found": "Este item não foi encontrado.",
 	"error.entity-editor.baseline-mismatch": "Este item mudou. Recarregue e tente novamente.",

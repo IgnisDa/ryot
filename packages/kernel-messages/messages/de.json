@@ -2409,6 +2409,8 @@
 	"error.automations.signal-owner-mismatch": "Dieses Signal gehört zu einem anderen Plugin als das laufende Skript.",
 	"error.automations.signal-schema-not-found": "Dieser Signaltyp wurde nicht gefunden.",
 	"error.automations.signal-subject-owner-mismatch": "Der Gegenstand des Signals gehört zu einem anderen Plugin als das laufende Skript.",
+	"error.browser-sources.excluded-sites-full": "Du kannst keine weiteren Websites ausschließen. Entferne zuerst eine in Ryot.",
+	"error.browser-sources.recognition-failed": "Diese Seite konnte nicht erkannt werden. Versuche es erneut.",
 	"error.entities.command-identity-reused": "Diese Änderung konnte nicht gespeichert werden. Lade neu und versuche es noch einmal.",
 	"error.entities.not-found": "Dieser Eintrag wurde nicht gefunden.",
 	"error.entity-editor.baseline-mismatch": "Dieser Eintrag wurde geändert. Lade neu und versuche es noch einmal.",

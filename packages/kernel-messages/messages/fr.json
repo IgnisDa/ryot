@@ -2409,6 +2409,8 @@
 	"error.automations.signal-owner-mismatch": "Ce signal appartient à un autre plugin que le script en cours.",
 	"error.automations.signal-schema-not-found": "Ce type de signal est introuvable.",
 	"error.automations.signal-subject-owner-mismatch": "Le sujet du signal appartient à un autre plugin que le script en cours.",
+	"error.browser-sources.excluded-sites-full": "Vous ne pouvez plus exclure de sites. Retirez-en d’abord un dans Ryot.",
+	"error.browser-sources.recognition-failed": "Impossible de reconnaître cette page. Réessayez.",
 	"error.entities.command-identity-reused": "Impossible d’enregistrer cette modification. Rechargez et réessayez.",
 	"error.entities.not-found": "Cet élément est introuvable.",
 	"error.entity-editor.baseline-mismatch": "Cet élément a changé. Rechargez et réessayez.",

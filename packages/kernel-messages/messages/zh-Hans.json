@@ -2436,6 +2436,8 @@
 	"error.automations.signal-owner-mismatch": "此信号所属插件与运行脚本的插件不同。",
 	"error.automations.signal-schema-not-found": "找不到此信号类型。",
 	"error.automations.signal-subject-owner-mismatch": "此信号主体所属插件与运行脚本的插件不同。",
+	"error.browser-sources.excluded-sites-full": "无法再排除更多网站。请先在 Ryot 中移除一个。",
+	"error.browser-sources.recognition-failed": "无法识别此页面。请重试。",
 	"error.entities.command-identity-reused": "无法保存此更改。请重新加载后再试。",
 	"error.entities.not-found": "找不到此条目。",
 	"error.entity-editor.baseline-mismatch": "此条目已更改。请重新加载后再试。",

@@ -3717,6 +3717,8 @@
 	"error.automations.signal-owner-mismatch": "This signal belongs to a different plugin than the running script.",
 	"error.automations.signal-schema-not-found": "This signal type wasn't found.",
 	"error.automations.signal-subject-owner-mismatch": "The signal's subject belongs to a different plugin than the running script.",
+	"error.browser-sources.excluded-sites-full": "You can't exclude any more sites. Remove one in Ryot first.",
+	"error.browser-sources.recognition-failed": "Couldn't recognize this page. Try again.",
 	"error.entities.command-identity-reused": "Couldn't save this change. Reload and try again.",
 	"error.entities.not-found": "This item wasn't found.",
 	"error.entity-editor.baseline-mismatch": "This item changed. Reload and try again.",
