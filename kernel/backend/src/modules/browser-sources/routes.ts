@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { IntegrationsService } from "#modules/integrations/service";
-import { PluginMessageCatalogs } from "#modules/plugins/catalog/messages";
+import { currentUserPluginMessages } from "#modules/plugins/catalog/messages";
 
 import { BrowserSourcesService } from "./service";
 
@@ -21,13 +21,7 @@ export const BrowserSourcesRoutesLive = HttpApiBuilder.group(
 					return yield* service.configuration(user).pipe(dieOnDbError);
 				}),
 			)
-			.handle("messages", ({ params }) =>
-				Effect.gen(function* () {
-					const user = yield* CurrentUser;
-					const catalogs = yield* PluginMessageCatalogs;
-					return yield* catalogs.forUser(user.id, params.locale).pipe(dieOnDbError);
-				}),
-			)
+			.handle("messages", ({ params }) => currentUserPluginMessages(params.locale))
 			.handle("recognize", ({ params, payload }) =>
 				Effect.gen(function* () {
 					const user = yield* CurrentUser;

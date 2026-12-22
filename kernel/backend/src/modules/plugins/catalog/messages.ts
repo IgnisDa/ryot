@@ -1,3 +1,5 @@
+import { CurrentUser } from "@ryot-io/contract/auth-middleware";
+import { dieOnDbError } from "@ryot-io/contract/errors";
 import type { PluginLocaleCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import { and, eq, inArray } from "drizzle-orm";
@@ -64,6 +66,13 @@ export class PluginMessageCatalogs extends Context.Service<PluginMessageCatalogs
 		Layer.provide(PluginMessageCatalogSourceLive),
 	);
 }
+
+/** The message catalogs of the plugins the requesting person has, for the APIs that serve them. */
+export const currentUserPluginMessages = Effect.fnUntraced(function* (locale: string) {
+	const user = yield* CurrentUser;
+	const catalogs = yield* PluginMessageCatalogs;
+	return yield* catalogs.forUser(user.id, locale).pipe(dieOnDbError);
+});
 
 export const PluginMessageRegistryLive = MessageRegistry.layer.pipe(
 	Layer.provide(PluginMessageCatalogSourceLive),

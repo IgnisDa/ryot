@@ -10,7 +10,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { streamDownloadResponse } from "#platform/http/download-response";
 
 import { PluginCatalogHub } from "./catalog/events";
-import { PluginMessageCatalogs } from "./catalog/messages";
+import { currentUserPluginMessages } from "./catalog/messages";
 import { PluginRevisionClients } from "./catalog/revision-client";
 import { PluginDraftService } from "./drafts/service";
 import { PluginInstallationService } from "./installations/service";
@@ -43,13 +43,7 @@ export const PluginsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "plugins", (h
 				});
 			}),
 		)
-		.handle("messages", ({ params }) =>
-			Effect.gen(function* () {
-				const user = yield* CurrentUser;
-				const catalogs = yield* PluginMessageCatalogs;
-				return yield* catalogs.forUser(user.id, params.locale).pipe(dieOnDbError);
-			}),
-		)
+		.handle("messages", ({ params }) => currentUserPluginMessages(params.locale))
 		.handleRaw("revisionClient", ({ params }) =>
 			Effect.flatMap(CurrentUser, (user) =>
 				servePluginRevisionClient({
