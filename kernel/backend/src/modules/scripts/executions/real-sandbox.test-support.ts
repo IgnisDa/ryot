@@ -14,7 +14,10 @@ import {
 	emptySchemaScope,
 	makeUserPluginRevision,
 } from "#modules/scripts/authorization/principal.test-support";
-import { ScriptHostImplementations } from "#modules/scripts/host/host-implementations";
+import {
+	type ScriptHostImplementationMaps,
+	ScriptHostImplementations,
+} from "#modules/scripts/host/host-implementations";
 import { unusedSandboxHostImplementations } from "#modules/scripts/host/host-implementations.test-support";
 import {
 	SandboxHostCallScopeLive,
@@ -73,6 +76,7 @@ export const realSandboxLayer = (
 	options: {
 		readonly memoryBudgetMiB?: number;
 		readonly hostResult?: WorkflowDurableResult;
+		readonly host?: ScriptHostImplementationMaps;
 		readonly scriptChanges?: Layer.Layer<ScriptChanges, never, ScriptCalls | RealSandboxScripts>;
 	} = {},
 ) =>
@@ -100,7 +104,10 @@ export const realSandboxLayer = (
 				}),
 				SandboxHostFunctionsLive.pipe(
 					Layer.provideMerge(
-						Layer.succeed(ScriptHostImplementations, unusedSandboxHostImplementations()),
+						Layer.succeed(
+							ScriptHostImplementations,
+							options.host ?? unusedSandboxHostImplementations(),
+						),
 					),
 				),
 			).pipe(

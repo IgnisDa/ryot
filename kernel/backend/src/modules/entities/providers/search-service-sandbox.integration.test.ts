@@ -10,12 +10,13 @@ import { Effect, Layer } from "effect";
 
 import { ContentReportsRepository } from "#modules/content-reports/repository";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
+import { ScriptCalls } from "#modules/scripts/executions/calls";
 import {
 	realSandboxLayer,
 	RealSandboxScripts,
 	realSandboxUserId,
 } from "#modules/scripts/executions/real-sandbox.test-support";
-import { durableHostFailure } from "#modules/scripts/host/durable-dispatcher";
+import { unusedSandboxHostImplementations } from "#modules/scripts/host/host-implementations.test-support";
 
 import { ProviderEntitySearchService } from "./search-service";
 
@@ -58,6 +59,7 @@ const searchLayer = (source: string) =>
 				const scripts = yield* RealSandboxScripts;
 				const installed = yield* scripts.install(source);
 				return ProviderEntitySearchService.layer.pipe(
+					Layer.provide(ScriptCalls.layer),
 					Layer.provide(
 						Layer.mock(ContentReportsRepository)({
 							hiddenExternalIds: () => Effect.succeed(new Set()),
@@ -103,8 +105,7 @@ const searchLayer = (source: string) =>
 		BunCrypto.layerSecureRandom,
 	);
 
-const failingHost = (hostResult: ReturnType<typeof durableHostFailure>) =>
-	realSandboxLayer({ hostResult });
+const unusedHost = unusedSandboxHostImplementations();
 
 const search = Effect.gen(function* () {
 	const service = yield* ProviderEntitySearchService;
@@ -117,13 +118,15 @@ layer(
 	Layer.provideMerge(
 		searchLayer(providerSource('host.httpCall("GET", "https://example.test/search")')).pipe(
 			Layer.provideMerge(
-				failingHost(
-					durableHostFailure("Request failed with status 403", {
-						status: 403,
-						headers: {},
-						body: "forbidden",
+				realSandboxLayer({
+					host: unusedSandboxHostImplementations({
+						httpCall: () =>
+							Effect.fail({
+								message: "Request failed with status 403",
+								data: { status: 403, headers: {}, body: "forbidden" },
+							}),
 					}),
-				),
+				}),
 			),
 		),
 		BunCrypto.layerSecureRandom,
@@ -148,12 +151,19 @@ layer(
 	Layer.provideMerge(
 		searchLayer(providerSource('host.getPluginConfig({ required: ["apiKey"] })')).pipe(
 			Layer.provideMerge(
-				failingHost(
-					durableHostFailure('Plugin config key "apiKey" is not configured for this execution', {
-						keys: ["apiKey"],
-						code: "missing-required-config",
-					}),
-				),
+				realSandboxLayer({
+					host: {
+						...unusedHost,
+						additional: {
+							...unusedHost.additional,
+							getPluginConfig: () =>
+								Effect.fail({
+									data: { keys: ["apiKey"], code: "missing-required-config" },
+									message: 'Plugin config key "apiKey" is not configured for this execution',
+								}),
+						},
+					},
+				}),
 			),
 		),
 		BunCrypto.layerSecureRandom,

@@ -85,7 +85,7 @@ idempotent dispatch: durable ownership is not a single-flight guarantee.
 ### Script calls
 
 `ScriptCalls` is the one executor for scripts that run once: operations, policies, folds, after-hook
-runs, and bootstrap scripts. It runs a pinned script on the plain host, with no workflow, journal,
+runs, provider searches and their options, provider artwork, and bootstrap scripts. It runs a pinned script on the plain host, with no workflow, journal,
 durable host, or workflow reference, and never inside a database transaction.
 `ScriptExecutionWorkflow` remains only for plugin workflows with steps, HTTP parking, and workflow
 children. Every host read declares a result bound that its producer enforces (see the

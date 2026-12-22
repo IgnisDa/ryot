@@ -1,4 +1,5 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { SandboxRunError } from "@ryot-io/contract/errors";
 import type {
 	SearchProviderEntitiesBody,
 	SearchProviderEntitiesResponse,
@@ -7,7 +8,7 @@ import {
 	ProviderEntityBadRequest,
 	ProviderEntityNotFound,
 } from "@ryot-io/contract/modules/entity-providers/schemas";
-import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { EntitySchemaSlug, type SandboxScriptId } from "@ryot-io/contract/schema/brands";
 import {
 	materializePropertySchemaChoices,
 	type PropertySchema,
@@ -25,7 +26,9 @@ import {
 	PluginRuntimeResolver,
 	UnsupportedProviderOperationError,
 } from "#modules/plugins/catalog/runtime-resolver";
-import { ScriptExecutionService } from "#modules/scripts/executions/service";
+import { ScriptCalls } from "#modules/scripts/executions/calls";
+import { sandboxExecutionFailure } from "#modules/scripts/executions/result";
+import { SandboxRepository } from "#modules/scripts/registry/repository";
 
 const SEARCH_OPTIONS_CACHE_TTL = Duration.hours(24);
 const SEARCH_OPTIONS_CACHE_ENTRIES = 256;
@@ -51,9 +54,40 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 				string,
 				{ readonly value: string; readonly expiresAt: number }
 			>();
-			const sandbox = yield* ScriptExecutionService;
+			const calls = yield* ScriptCalls;
+			const scripts = yield* SandboxRepository;
 			const contentReports = yield* ContentReportsRepository;
 			const pluginRuntime = yield* PluginRuntimeResolver;
+
+			const runProvider = Effect.fn("ProviderEntitySearchService.runProvider")(function* (
+				userId: CurrentUserValue["id"],
+				scriptId: SandboxScriptId,
+				input: { readonly input: unknown; readonly operation: "search" | "search-options" },
+			) {
+				const principal = yield* scripts
+					.pinnedPrincipal(scriptId, { userId, type: "user" })
+					.pipe(Effect.catchTag("SandboxRunError", () => Effect.succeed(null)));
+				if (principal === null) {
+					return {
+						...sandboxExecutionFailure(
+							new SandboxRunError({
+								kind: "missing-artifact",
+								message: "Provider script is unavailable",
+							}),
+						),
+						output: undefined,
+					};
+				}
+				return yield* calls.run(
+					{
+						input,
+						principal,
+						lane: "interactive",
+						executionId: `provider-${input.operation}-${generateId()}`,
+					},
+					Schema.Unknown,
+				);
+			});
 
 			const resolveSearch = Effect.fn("ProviderEntitySearchService.resolveSearch")(function* (
 				userId: CurrentUserValue["id"],
@@ -121,12 +155,9 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 					);
 				}
 
-				const execution = yield* sandbox.executeScript({
-					lane: "interactive",
-					scriptId: searchOptionsScript.id,
-					subject: { type: "user", userId: user.id },
-					input: { input: {}, operation: "search-options" },
-					executionId: `provider-search-options-${generateId()}`,
+				const execution = yield* runProvider(user.id, searchOptionsScript.id, {
+					input: {},
+					operation: "search-options",
 				});
 				if (execution.error) {
 					yield* Effect.logError("provider search options execution failed", execution.error);
@@ -136,7 +167,7 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 				}
 
 				const decoded = Schema.decodeUnknownResult(providerSearchOptionsResultSchema)(
-					execution.value,
+					execution.output,
 				);
 				if (Result.isFailure(decoded)) {
 					yield* Effect.logError(
@@ -227,20 +258,14 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 						),
 					);
 				}
-				const execution = yield* sandbox.executeScript({
-					lane: "interactive",
-					scriptId: resolved.id,
-					subject: { type: "user", userId: user.id },
-					executionId: `provider-search-${generateId()}`,
+				const execution = yield* runProvider(user.id, resolved.id, {
+					operation: "search",
 					input: {
-						operation: "search",
-						input: {
-							restricted,
-							page: input.page,
-							query: input.query,
-							pageSize: input.pageSize,
-							...(options === undefined ? {} : { options }),
-						},
+						restricted,
+						page: input.page,
+						query: input.query,
+						pageSize: input.pageSize,
+						...(options === undefined ? {} : { options }),
 					},
 				});
 				if (execution.error) {
@@ -259,7 +284,7 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 						reason: { code: "search-failed", cause: { code: "provider-error" } },
 					});
 				}
-				const result = yield* decodeProviderSearchResult(execution.value).pipe(
+				const result = yield* decodeProviderSearchResult(execution.output).pipe(
 					Effect.tapError((error) => Effect.logError("invalid provider search result", error)),
 					Effect.mapError(
 						() => new ProviderEntityBadRequest({ reason: { code: "invalid-search-result" } }),

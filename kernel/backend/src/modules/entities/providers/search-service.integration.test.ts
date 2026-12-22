@@ -19,7 +19,11 @@ import {
 	PluginRuntimeResolver,
 	UnsupportedProviderOperationError,
 } from "#modules/plugins/catalog/runtime-resolver";
-import { ScriptExecutionService } from "#modules/scripts/executions/service";
+import { makeUserPrincipal } from "#modules/scripts/authorization/principal.test-support";
+import type { ScriptCall } from "#modules/scripts/executions/calls";
+import { scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
+import type { SandboxExecutionResult } from "#modules/scripts/executions/result";
+import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { databaseLayer } from "#testing/effect";
 
 import { ProviderEntitySearchService } from "./search-service";
@@ -99,19 +103,18 @@ const searchScript = {
 
 const searchOptionsScript = { ...searchScript, optionsSchema: null };
 
-type ExecuteInput = Parameters<Execute>[0];
+type Execute = (call: ScriptCall) => Effect.Effect<SandboxExecutionResult>;
 
-const runsSearchOptions = (input: ExecuteInput) =>
+const runsSearchOptions = (input: ScriptCall) =>
 	Predicate.hasProperty(input.input, "operation") && input.input.operation === "search-options";
 
-type Execute = ScriptExecutionService["Service"]["executeScript"];
 type ResolutionCounts = { search: number; provider: number; searchOptions: number };
 
 class FakeProviderSearch extends Context.Service<
 	FakeProviderSearch,
 	{
 		readonly resolutions: Effect.Effect<ResolutionCounts>;
-		readonly executions: Effect.Effect<ReadonlyArray<ExecuteInput>>;
+		readonly executions: Effect.Effect<ReadonlyArray<ScriptCall>>;
 		readonly respondWith: (execute: Execute) => Effect.Effect<void>;
 	}
 >()(
@@ -123,7 +126,7 @@ const defaultExecute: Execute = (run) =>
 		logs: [],
 		error: null,
 		status: "completed" as const,
-		value: { items: [{ title: "Record", externalId: `${run.scriptId}-external` }] },
+		value: { items: [{ title: "Record", externalId: `${run.principal.scriptId}-external` }] },
 	});
 
 const makeLayer = (input?: {
@@ -138,7 +141,7 @@ const makeLayer = (input?: {
 }) =>
 	Layer.unwrap(
 		Effect.gen(function* () {
-			const executions = yield* Ref.make<ReadonlyArray<ExecuteInput>>([]);
+			const executions = yield* Ref.make<ReadonlyArray<ScriptCall>>([]);
 			const resolutions = yield* Ref.make<ResolutionCounts>({
 				search: 0,
 				provider: 0,
@@ -195,13 +198,16 @@ const makeLayer = (input?: {
 									),
 								),
 						}),
-						Layer.mock(ScriptExecutionService)({
-							executeScript: (run) =>
-								Ref.update(executions, (all) => [...all, run]).pipe(
-									Effect.andThen(Ref.get(execute)),
-									Effect.flatMap((respond) => respond(run)),
-								),
+						Layer.mock(SandboxRepository)({
+							pinnedPrincipal: (scriptId, subject) =>
+								Effect.succeed(makeUserPrincipal({ subject, scriptId })),
 						}),
+						scriptCallsLayer((run) =>
+							Ref.update(executions, (all) => [...all, run]).pipe(
+								Effect.andThen(Ref.get(execute)),
+								Effect.flatMap((respond) => respond(run)),
+							),
+						),
 						Layer.succeed(FakeProviderSearch, {
 							executions: Ref.get(executions),
 							resolutions: Ref.get(resolutions),
@@ -257,7 +263,7 @@ layer(
 					"search-script-id-external",
 				]);
 				expect(executions).toHaveLength(1);
-				expect(executions[0]?.subject).toEqual({ type: "user", userId: user.id });
+				expect(executions[0]?.principal.subject).toEqual({ type: "user", userId: user.id });
 			}),
 		testTimeout,
 	);
@@ -356,7 +362,7 @@ layer(
 				const executions = yield* (yield* FakeProviderSearch).executions;
 				expect(executions).toHaveLength(1);
 				expect(executions[0]).toMatchObject({
-					scriptId: searchScript.id,
+					principal: { scriptId: searchScript.id },
 					input: { operation: "search", input: { query: "record" } },
 				});
 				expect(executions[0]?.input).not.toHaveProperty("input.options");

@@ -26,7 +26,7 @@ import { EntityImportService } from "./service";
 export const ProviderEntitySearchServiceLive = ProviderEntitySearchService.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
-			ScriptExecutionServiceLive,
+			SandboxRepository.layer,
 			PluginRuntimeResolverLive,
 			ContentReportsRepository.layer,
 		),
@@ -83,12 +83,7 @@ export const EntityImportWorkflowOperationsProvidedLive = EntityImportWorkflowOp
 
 export const ProviderAssetJobProvidedLive = ProviderAssetJobLive.pipe(
 	Layer.provide(
-		Layer.mergeAll(
-			EntitiesRepositoryLive,
-			ScriptExecutionServiceLive,
-			PluginRuntimeResolverLive,
-			SandboxRepository.layer,
-		),
+		Layer.mergeAll(EntitiesRepositoryLive, PluginRuntimeResolverLive, SandboxRepository.layer),
 	),
 );
 
