@@ -865,7 +865,7 @@ describe("streaming websites sink", () => {
 									...observation,
 									state: "ended",
 									positionSeconds: 3600,
-									page: { url: "https://play.example.com/" },
+									page: { url: "https://play.example.co.uk/" },
 									subject: { lot: "movie", identifier: "603" },
 								},
 							],
@@ -881,13 +881,13 @@ describe("streaming websites sink", () => {
 						events: [
 							{
 								occurredAt: "2026-01-01T00:30:00.000Z",
-								properties: { progressPercent: 50, consumedOn: ["max"] },
+								properties: { progressPercent: 50, consumedOn: ["HBO Max"] },
 								unresolvedEpisode: { type: "show", seasonNumber: 1, episodeNumber: 6 },
 							},
 						],
 					},
 					{
-						events: [{ properties: { progressPercent: 100, consumedOn: ["example"] } }],
+						events: [{ properties: { progressPercent: 100, consumedOn: ["play.example.co.uk"] } }],
 						entityRef: { externalId: "603", entitySchemaSlug: "movie", providerSlug: "movie.tmdb" },
 					},
 				]);

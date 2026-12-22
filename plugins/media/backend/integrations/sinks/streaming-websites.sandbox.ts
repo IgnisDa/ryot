@@ -1,4 +1,8 @@
-import { type BrowserObservation, readBrowserDelivery } from "@ryot-io/plugin-backend-sdk/browser";
+import {
+	type BrowserObservation,
+	browserSiteOf,
+	readBrowserDelivery,
+} from "@ryot-io/plugin-backend-sdk/browser";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
@@ -9,16 +13,28 @@ import { progressPercent, progressResult, showEpisodeRef, SinkInput } from "../s
 
 const definitionSlug = "integration.streaming-websites";
 
-const siteNames = new Map([
-	["hbo.com", "hbo"],
-	["max.com", "max"],
-	["youtu.be", "youtube"],
-	["youtube.com", "youtube"],
-]);
+const services = [
+	["hulu.com", "Hulu"],
+	["mubi.com", "MUBI"],
+	["max.com", "HBO Max"],
+	["hbomax.com", "HBO Max"],
+	["netflix.com", "Netflix"],
+	["youtube.com", "YouTube"],
+	["bbc.co.uk", "BBC iPlayer"],
+	["peacocktv.com", "Peacock"],
+	["disneyplus.com", "Disney+"],
+	["tv.apple.com", "Apple TV+"],
+	["crunchyroll.com", "Crunchyroll"],
+	["primevideo.com", "Prime Video"],
+	["paramountplus.com", "Paramount+"],
+] as const;
 
-const siteName = (url: string) => {
-	const domain = new URL(url).hostname.split(".").slice(-2);
-	return siteNames.get(domain.join(".")) ?? domain[0] ?? "browser";
+/** The name of a known service, or the site itself. */
+const watchedOn = (url: string) => {
+	const site = browserSiteOf(url) ?? url;
+	return (
+		services.find(([address]) => site === address || site.endsWith(`.${address}`))?.[1] ?? site
+	);
 };
 
 const decodeSubject = Schema.decodeUnknownEffect(StreamingSubject);
@@ -40,7 +56,7 @@ const watched = Effect.fnUntraced(function* (observation: BrowserObservation) {
 		progressPercent: percent,
 		externalId: subject.identifier,
 		occurredAt: observation.observedAt,
-		consumedOn: siteName(observation.page.url),
+		consumedOn: watchedOn(observation.page.url),
 		episode: subject.lot === "show" ? showEpisodeRef(subject.season, subject.episode) : undefined,
 	}).entityGroups;
 });
