@@ -752,6 +752,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 								provider: integration.provider,
 								sourceKey: integration.sourceKey,
 								isDisabled: integration.isDisabled,
+								excludedSites: integration.excludedSites,
 								extraSettings: integration.extraSettings,
 								minimumProgress: integration.minimumProgress,
 								maximumProgress: integration.maximumProgress,

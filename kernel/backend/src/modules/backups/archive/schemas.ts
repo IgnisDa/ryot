@@ -13,6 +13,7 @@ import {
 	TrackerEntry,
 	TrackerItem,
 } from "@ryot-io/contract/modules/applications/trackers";
+import { ExcludedBrowserSites } from "@ryot-io/contract/modules/browser-sources/sites";
 import {
 	type DataEntityRecord,
 	DataRecordProperties,
@@ -529,6 +530,7 @@ const ArchiveIntegration = strictStruct({
 	maximumProgress: Schema.String,
 	sourceKey: Schema.NonEmptyString,
 	name: Schema.NullOr(Schema.String),
+	excludedSites: ExcludedBrowserSites,
 	providerSpecifics: DataRecordProperties,
 	packageKey: Schema.NullOr(Schema.String),
 	lastFinishedAt: Schema.NullOr(DataRecordTimestamp),

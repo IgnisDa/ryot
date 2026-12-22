@@ -1673,26 +1673,18 @@ describe("account backup restore in PostgreSQL", () => {
 									],
 								}),
 							});
+							const noteSettings = {
+								fields: {
+									note: {
+										type: "string" as const,
+										description: "Opaque note",
+										label: { key: "test.note" },
+									},
+								},
+							};
 							const manifest: PluginManifest = {
 								...base.manifest,
 								metadata: { ...base.manifest.metadata, name: { key: "test.whiskey" } },
-								integrationProviders: [
-									{
-										lot: "push",
-										slug: "import",
-										name: { key: "test.import" },
-										description: { key: "test.owned-integration" },
-										settingsSchema: {
-											fields: {
-												note: {
-													type: "string",
-													description: "Opaque note",
-													label: { key: "test.note" },
-												},
-											},
-										},
-									},
-								],
 								savedViews: [
 									{
 										icon: "box",
@@ -1731,6 +1723,26 @@ describe("account backup restore in PostgreSQL", () => {
 												fields: [field("startAt", column(authoredEntity, "createdAt"))],
 											},
 										},
+									},
+								],
+								integrationProviders: [
+									{
+										lot: "push",
+										slug: "import",
+										name: { key: "test.import" },
+										settingsSchema: noteSettings,
+										description: { key: "test.owned-integration" },
+									},
+									{
+										page: [],
+										url: "host",
+										slug: "visits",
+										lot: "browser",
+										name: { key: "test.visits" },
+										settingsSchema: noteSettings,
+										scriptSlug: "whiskey.workflow",
+										description: { key: "test.owned-integration" },
+										observe: { kind: "activity", minimumSeconds: 0 },
 									},
 								],
 							};
@@ -1847,6 +1859,7 @@ describe("account backup restore in PostgreSQL", () => {
 									for (const suffix of ["", "-extra", "-unassociated"]) {
 										const pluginInstallationId =
 											suffix === "-unassociated" ? null : installation.id;
+										const pluginLot = suffix === "-extra" ? "browser" : "push";
 										yield* integrations.insertMany([
 											{
 												name: label,
@@ -1861,13 +1874,17 @@ describe("account backup restore in PostgreSQL", () => {
 												maximumProgress: "100",
 												sourceKey: yield* randomUuid,
 												extraSettings: { disableOnContinuousErrors: false },
-												lot: pluginInstallationId === null ? "sink" : "push",
-												provider: pluginInstallationId === null ? dataJsonSource : "import",
+												lot: pluginInstallationId === null ? "sink" : pluginLot,
+												excludedSites: suffix === "-extra" ? ["example.com"] : [],
 												providerSpecifics: pluginInstallationId === null ? {} : { note: sourceId },
 												webhookToken:
 													pluginInstallationId === null
 														? IntegrationWebhookToken.make(yield* randomUuid)
 														: null,
+												provider:
+													pluginInstallationId === null
+														? dataJsonSource
+														: { push: "import", browser: "visits" }[pluginLot],
 											},
 										]);
 									}
@@ -2222,6 +2239,9 @@ describe("account backup restore in PostgreSQL", () => {
 							const source = sources[integration.name === "A" ? 0 : 1];
 							assert(source);
 							expect(integration.providerSpecifics).toEqual({ note: source.sourceId });
+							expect(integration.excludedSites).toEqual(
+								integration.lot === "browser" ? ["example.com"] : [],
+							);
 							expect(integration.packageKey).toBe(
 								pluginPackageKey({
 									scope: "user",
