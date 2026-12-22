@@ -7,6 +7,7 @@
 		"fix": "ryot-fix",
 		"generate": "wxt prepare && bun run tooling/build-messages.ts",
 		"build": "wxt zip -b chrome && wxt zip -b firefox",
+		"test": "ryot-test",
 		"check": "ryot-check"
 	},
 	"dependencies": {
@@ -34,6 +35,9 @@
 		"@wxt-dev/module-react": "1.2.2",
 		"bun-types": "catalog:",
 		"vite-tsconfig-paths": "6.1.1",
-		"wxt": "0.21.5"
+		"wxt": "0.21.5",
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "catalog:",
+		"jsdom": "catalog:"
 	}
 }
