@@ -129,6 +129,7 @@ const fixtureSources: ReadonlyArray<Effect.Effect<Fixture>> = [
 		name: "😀".repeat(64),
 		args: encodedArgs(null),
 	}),
+	outbound("host-result-taken", { ...envelope, seq: 1, type: "hostResultTaken" }),
 	outbound("done-completed", {
 		...envelope,
 		usage,

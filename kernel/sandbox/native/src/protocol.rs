@@ -108,6 +108,7 @@ enum FrameType {
     Part,
     Ready,
     HostCall,
+    HostResultTaken,
     Done,
     Draining,
     Fatal,
@@ -428,6 +429,12 @@ pub enum Outbound {
         name: String,
         args: Box<RawValue>,
     },
+    /// Rust no longer holds the bytes of this call's result.
+    HostResultTaken {
+        generation: u32,
+        handle: String,
+        seq: u64,
+    },
     Done {
         generation: u32,
         handle: String,
@@ -681,6 +688,15 @@ pub fn decode_outbound(payload: &[u8]) -> Result<Outbound, PayloadError> {
             }
             _ => Err(invalid("fatal requires a handle and a known reason")),
         },
+        FrameType::HostResultTaken => {
+            let frame: EnvelopeFrame = parse(payload)?;
+            check_envelope(&frame.handle, frame.seq)?;
+            Ok(Outbound::HostResultTaken {
+                generation: frame.generation,
+                handle: frame.handle,
+                seq: frame.seq,
+            })
+        }
         FrameType::HostCall => {
             let frame: HostCallFrame = parse(payload)?;
             check_envelope(&frame.handle, frame.seq)?;
@@ -841,6 +857,16 @@ pub fn encode_outbound(frame: &Outbound) -> Vec<u8> {
             seq: *seq,
             name: name.clone(),
             args: BASE64.encode(args.get()),
+        }),
+        Outbound::HostResultTaken {
+            generation,
+            handle,
+            seq,
+        } => to_json(&EnvelopeFrame {
+            kind: FrameType::HostResultTaken,
+            generation: *generation,
+            handle: handle.clone(),
+            seq: *seq,
         }),
         Outbound::Done {
             generation,

@@ -21,7 +21,7 @@ use crate::admission::{Admitted, CpuLease, LaneSlots};
 use crate::code_cache::CodeCache;
 use crate::console::{ConsoleCollector, MESSAGE_BYTES, truncate_utf8};
 use crate::os::ThreadClock;
-use crate::outbox::Outbox;
+use crate::outbox::{Outbox, ResultReceipt};
 use crate::protocol::{
     ChunkedType, Finished, HostOutcome, LimitKind, NAME_LENGTH, Outbound, Outcome, Phase, Run,
     Usage,
@@ -30,7 +30,8 @@ use crate::registry::{Entry, Meter, StopCause};
 use crate::sha256;
 use crate::snapshots::Snapshot;
 use crate::surface::{
-    Bridge, ConsoleSinkHandle, ExecutionClock, HostBridge, HostFuture, ResolutionRejection, ryot,
+    Bridge, ConsoleSinkHandle, ExecutionClock, HostBridge, HostFuture, HostText,
+    ResolutionRejection, ryot,
 };
 
 const RESULT_BYTES: usize = ChunkedType::Done.message_bytes();
@@ -341,9 +342,15 @@ async fn send_host_call(
         .await;
 }
 
-fn settle(outcome: Result<HostOutcome, oneshot::error::RecvError>) -> Result<String, String> {
+fn settle(
+    outcome: Result<HostOutcome, oneshot::error::RecvError>,
+    receipt: ResultReceipt,
+) -> Result<HostText, String> {
     match outcome {
-        Ok(HostOutcome::Success(value)) => Ok(value.into_string()),
+        Ok(HostOutcome::Success(value)) => Ok(HostText {
+            text: value.into_string(),
+            receipt: Box::new(receipt),
+        }),
         Ok(HostOutcome::Failure(message)) => Err(message),
         Err(_) => Err("Host call was abandoned".to_owned()),
     }
@@ -378,11 +385,20 @@ impl HostBridge for HostLink {
                 .await_result(seq)
                 .ok_or_else(|| "Sandbox execution is stopping".to_owned())?;
             send_host_call(&outbox, generation, &entry, seq, name, args).await;
-            settle(receiver.await)
+            let outcome = receiver.await;
+            settle(
+                outcome,
+                ResultReceipt {
+                    outbox,
+                    generation,
+                    handle: entry.handle.clone(),
+                    seq,
+                },
+            )
         }))
     }
 
-    fn inline_batch(&self, args: String) -> Result<String, String> {
+    fn inline_batch(&self, args: String) -> Result<HostText, String> {
         let args = host_arguments(args)?;
         let seq = self.next_seq();
         let receiver = self
@@ -404,7 +420,15 @@ impl HostBridge for HostLink {
         if !self.lease.resume_after_inline() {
             return Err("Sandbox execution is stopping".to_owned());
         }
-        settle(outcome)
+        settle(
+            outcome,
+            ResultReceipt {
+                outbox: self.outbox.clone(),
+                generation: self.generation,
+                handle: self.entry.handle.clone(),
+                seq,
+            },
+        )
     }
 }
 

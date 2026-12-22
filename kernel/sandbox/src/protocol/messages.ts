@@ -297,6 +297,12 @@ export const SidecarHostCallFrame = Schema.Struct({
 	),
 });
 
+/** Says that the sidecar no longer holds the bytes of a call's result. */
+const SidecarHostResultTakenFrame = Schema.Struct({
+	...envelope,
+	type: Schema.Literal("hostResultTaken"),
+});
+
 const SidecarOutcome = Schema.Union([
 	Schema.Struct({ value: Schema.Json, status: Schema.Literal("completed") }),
 	Schema.Struct({ status: Schema.Literal("cancelled") }),
@@ -365,6 +371,7 @@ export type SidecarInboundLogicalMessage = Exclude<SidecarInboundFrame, { readon
 export const SidecarOutboundFrame = Schema.Union([
 	SidecarReadyFrame,
 	SidecarHostCallFrame,
+	SidecarHostResultTakenFrame,
 	SidecarDoneFrame,
 	SidecarDrainingFrame,
 	SidecarFatalFrame,

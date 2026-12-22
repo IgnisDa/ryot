@@ -757,6 +757,7 @@ fn parked_results_and_inline_reply_fit_delivery_term() {
         sidecar.recv_within(Duration::from_millis(300)).is_none(),
         "a fifth host call was sent while four results were parked"
     );
+    assert!(sidecar.taken.is_empty());
     sidecar.reply("parked", inline, value.clone());
     let done = sidecar.finish("parked", |name, _| {
         assert_eq!(name, "echo");
@@ -766,6 +767,9 @@ fn parked_results_and_inline_reply_fit_delivery_term() {
         done.value(),
         json!({ "inline": maximum, "lengths": vec![maximum; 6] })
     );
+    let mut taken = std::mem::take(&mut sidecar.taken);
+    taken.sort_unstable();
+    assert_eq!(taken, (1..=7).collect::<Vec<u64>>());
 }
 
 #[test]

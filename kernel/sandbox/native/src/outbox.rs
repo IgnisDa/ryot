@@ -49,6 +49,24 @@ impl Default for Outbox {
     }
 }
 
+/// Reports a host result as taken when dropped, which is when Rust stops holding its bytes.
+pub struct ResultReceipt {
+    pub outbox: Outbox,
+    pub generation: u32,
+    pub handle: String,
+    pub seq: u64,
+}
+
+impl Drop for ResultReceipt {
+    fn drop(&mut self) {
+        self.outbox.control(&Outbound::HostResultTaken {
+            generation: self.generation,
+            handle: std::mem::take(&mut self.handle),
+            seq: self.seq,
+        });
+    }
+}
+
 impl Outbox {
     fn slots(&self, handle: &str) -> Arc<Semaphore> {
         self.0

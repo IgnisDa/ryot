@@ -1,10 +1,11 @@
+use std::any::Any;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::LazyLock;
 use std::time::Instant;
 
-use deno_core::{OpDecl, OpState, op2, v8};
+use deno_core::{OpDecl, OpState, ToV8, op2, v8};
 use deno_error::JsErrorBox;
 use sha2::Digest;
 
@@ -48,11 +49,33 @@ pub struct ConsoleSinkHandle(pub Rc<RefCell<dyn ConsoleSink>>);
 
 pub struct ExecutionClock(pub Instant);
 
-pub type HostFuture = std::pin::Pin<Box<dyn Future<Output = Result<String, String>>>>;
+/// A host result on its way into the isolate, and the receipt dropped once Rust no longer holds it.
+pub struct HostText {
+    pub text: String,
+    pub receipt: Box<dyn Any>,
+}
+
+impl<'a> ToV8<'a> for HostText {
+    type Error = JsErrorBox;
+
+    fn to_v8<'i>(
+        self,
+        scope: &mut v8::PinScope<'a, 'i>,
+    ) -> Result<v8::Local<'a, v8::Value>, Self::Error> {
+        let value = v8::String::new(scope, &self.text);
+        drop(self.text);
+        drop(self.receipt);
+        value
+            .map(Into::into)
+            .ok_or_else(|| JsErrorBox::generic("Host result is too large"))
+    }
+}
+
+pub type HostFuture = std::pin::Pin<Box<dyn Future<Output = Result<HostText, String>>>>;
 
 pub trait HostBridge {
     fn call(&self, name: String, args: String) -> Result<HostFuture, String>;
-    fn inline_batch(&self, args: String) -> Result<String, String>;
+    fn inline_batch(&self, args: String) -> Result<HostText, String>;
 }
 
 pub struct Bridge(pub Rc<dyn HostBridge>);
@@ -179,12 +202,11 @@ fn op_ryot_digest(
 }
 
 #[op2]
-#[string]
 async fn op_ryot_host_call(
     state: Rc<RefCell<OpState>>,
     #[string] name: String,
     #[string] args: String,
-) -> Result<String, JsErrorBox> {
+) -> Result<HostText, JsErrorBox> {
     let call = bridge(&state)?
         .call(name, args)
         .map_err(JsErrorBox::type_error)?;
@@ -192,11 +214,10 @@ async fn op_ryot_host_call(
 }
 
 #[op2]
-#[string]
 fn op_ryot_inline_batch(
     state: Rc<RefCell<OpState>>,
     #[string] args: String,
-) -> Result<String, JsErrorBox> {
+) -> Result<HostText, JsErrorBox> {
     bridge(&state)?
         .inline_batch(args)
         .map_err(JsErrorBox::generic)

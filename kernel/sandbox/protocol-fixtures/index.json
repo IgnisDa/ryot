@@ -55,6 +55,11 @@
 		"direction": "outbound"
 	},
 	{
+		"name": "host-result-taken",
+		"expect": "valid",
+		"direction": "outbound"
+	},
+	{
 		"name": "done-completed",
 		"expect": "valid",
 		"direction": "outbound"

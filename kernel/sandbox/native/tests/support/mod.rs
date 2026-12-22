@@ -78,6 +78,8 @@ pub struct Sidecar {
     pub seccomp_only: bool,
     pub child: Child,
     pub drained: Option<ryot_sandboxd::protocol::DrainReason>,
+    /// Calls whose result the sidecar reported as no longer held.
+    pub taken: Vec<u64>,
     socket: UnixStream,
     assemblies: HashMap<(String, u64, ChunkedType), Assembly>,
 }
@@ -149,6 +151,7 @@ pub fn attach(mut command: Command) -> Sidecar {
         seccomp_only: false,
         child,
         drained: None,
+        taken: Vec::new(),
         socket: ours,
         assemblies: HashMap::new(),
     };
@@ -218,6 +221,7 @@ impl Sidecar {
                         return Some(decode_outbound(&bytes).expect("assembled frame"));
                     }
                 }
+                Outbound::HostResultTaken { seq, .. } => self.taken.push(seq),
                 frame_value => return Some(frame_value),
             }
         }
