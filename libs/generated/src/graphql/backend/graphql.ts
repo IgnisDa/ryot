@@ -1804,7 +1804,7 @@ export type MutationRoot = {
   disassociateMetadata: Scalars['Boolean']['output'];
   /** Expire a cache key by its ID */
   expireCacheKey: Scalars['Boolean']['output'];
-  /** Generate an auth token without any expiry. */
+  /** Generate an auth token from the current session. */
   generateAuthToken: Scalars['String']['output'];
   /** Generate a one-time URL for downloading application logs. Admin only. */
   generateLogDownloadUrl: Scalars['String']['output'];

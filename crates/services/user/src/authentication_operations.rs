@@ -14,13 +14,17 @@ use media_models::{UserDetailsError, UserDetailsErrorVariant};
 use sea_orm::{
     ActiveModelTrait, ActiveValue, ColumnTrait, EntityTrait, IntoActiveModel, QueryFilter,
 };
+use session_service::{SessionSource, create_session};
 use supporting_service::SupportingService;
 
 use crate::two_factor_operations::issue_two_factor_login_challenge;
 
-pub async fn generate_auth_token(ss: &Arc<SupportingService>, user_id: String) -> Result<String> {
-    let session_id = session_service::create_session(ss, user_id, None, None).await?;
-    Ok(session_id)
+pub async fn generate_auth_token(
+    ss: &Arc<SupportingService>,
+    user_id: String,
+    session_id: String,
+) -> Result<String> {
+    create_session(ss, user_id, SessionSource::ExistingSession(session_id)).await
 }
 
 pub async fn revoke_access_link(
@@ -125,7 +129,7 @@ pub(crate) async fn login_authenticated_user(
             challenge_token,
         }));
     }
-    let session_id = generate_auth_token(ss, user.id.clone()).await?;
+    let session_id = create_session(ss, user.id.clone(), SessionSource::Login).await?;
     let mut user = user.into_active_model();
     user.last_login_on = ActiveValue::Set(Some(Utc::now()));
     user.update(&ss.db).await?;

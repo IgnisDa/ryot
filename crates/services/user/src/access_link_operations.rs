@@ -90,8 +90,7 @@ pub async fn process_access_link(
     let api_key = session_service::create_session(
         ss,
         link.user_id.clone(),
-        Some(link.id.clone()),
-        link.expires_on.map(|s| s - Utc::now()),
+        session_service::SessionSource::AccessLink(link.id.clone()),
     )
     .await?;
     let mut issued_tokens = link.issued_tokens.clone();

@@ -81,10 +81,11 @@ impl UserAuthenticationMutationResolver {
         Ok(authentication_operations::logout_user(service, session_id).await?)
     }
 
-    /// Generate an auth token without any expiry.
+    /// Generate an auth token from the current session.
     async fn generate_auth_token(&self, gql_ctx: &Context<'_>) -> Result<String> {
         let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
-        Ok(authentication_operations::generate_auth_token(service, user_id).await?)
+        let session_id = self.user_session_id_from_ctx(gql_ctx)?;
+        Ok(authentication_operations::generate_auth_token(service, user_id, session_id).await?)
     }
 
     /// Verify a two-factor authentication code (TOTP or backup code).

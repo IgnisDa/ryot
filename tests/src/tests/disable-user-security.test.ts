@@ -120,4 +120,39 @@ describe("Disabled account security", () => {
 		expect(countUnexpiredSessions(user.userId)).toBe(0);
 		await expectInvalidSession(user.apiKey);
 	});
+
+	it("rejects a token request authenticated before disablement even if the account is active again", async () => {
+		const user = await registerPasswordUser(client);
+		await expect(
+			disableDuringTokenIssuance(
+				user.userId,
+				() => issueToken(user.apiKey),
+				"reactivated",
+			),
+		).rejects.toThrow("SESSION_EXPIRED");
+		expect(countUnexpiredSessions(user.userId)).toBe(0);
+		await expectInvalidSession(user.apiKey);
+		const { loginUser } = await client.request(LoginUserDocument, {
+			input: { password: { username: user.username, password: user.password } },
+		});
+		if (loginUser.__typename !== "ApiKeyResponse")
+			throw new Error("Expected a fresh login after reactivation");
+		const { generateAuthToken } = await issueToken(loginUser.apiKey);
+		expect((await details(generateAuthToken)).userDetails).toMatchObject({
+			id: user.userId,
+		});
+	});
+
+	it("rejects access-link redemption across disablement and reactivation", async () => {
+		const user = await registerPasswordUser(client);
+		const id = createTestAccessLink(user.userId);
+		await expect(
+			disableDuringTokenIssuance(
+				user.userId,
+				() => client.request(ProcessAccessLinkDocument, { input: { id } }),
+				"reactivated",
+			),
+		).rejects.toThrow("SESSION_EXPIRED");
+		expect(countUnexpiredSessions(user.userId)).toBe(0);
+	});
 });

@@ -111,6 +111,7 @@ function waitForBlockedSession(blocker: number) {
 export async function disableDuringTokenIssuance(
 	userId: string,
 	issueToken: () => Promise<unknown>,
+	finalState: "disabled" | "reactivated" = "disabled",
 ) {
 	const session = spawn("docker", ["exec", "-i", ...psqlArgs(), "-qAt"]);
 	const closed = once(session, "close");
@@ -129,6 +130,13 @@ export async function disableDuringTokenIssuance(
 				throw new Error("Issued a token while the account was being disabled");
 			}),
 		]);
+		if (finalState === "reactivated") {
+			session.stdin.write(`
+				UPDATE access_link SET is_revoked = true WHERE user_id = ${sqlString(userId)};
+				UPDATE application_cache SET expires_at = clock_timestamp()
+				 WHERE value -> 'UserSession' ->> 'user_id' = ${sqlString(userId)};
+				UPDATE "user" SET is_disabled = false WHERE id = ${sqlString(userId)};\n`);
+		}
 		session.stdin.write("COMMIT;\n");
 		return await issuance;
 	} finally {
