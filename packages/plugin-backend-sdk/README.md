@@ -171,6 +171,9 @@ whitespace, preserves blank-line paragraphs, and represents line breaks explicit
 compiler-bundled; rich conversion uses the `markdown` runtime in the data and full snapshot tiers.
 Both helpers require no host capabilities.
 
+`@ryot-io/plugin-backend-sdk/browser` exports the schemas a `browser` integration provider's scripts
+decode: observations and deliveries, and the input and output of its `recognize` operation.
+
 ## Host Surface
 
 Ordinary scripts use `ScriptHost`; before-stage policies and query scripts use `PolicyHost`, which

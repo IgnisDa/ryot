@@ -53,6 +53,7 @@ export const SANDBOX_SDK_IMPORTS = [
 	SANDBOX_SDK_WORKFLOW_IMPORT,
 	SANDBOX_SDK_FILESYSTEM_IMPORT,
 	SANDBOX_SDK_IMPORT_WIRE_IMPORT,
+	"@ryot-io/plugin-backend-sdk/browser",
 	"@ryot-io/plugin-backend-sdk/csv",
 	"@ryot-io/plugin-backend-sdk/http",
 	"@ryot-io/plugin-backend-sdk/graphql",

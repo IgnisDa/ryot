@@ -1486,6 +1486,32 @@ describe("definePlugin", () => {
 						integrationProviders: [{ ...yank, webhookPath: "/hook" }, push],
 					}),
 				);
+				const browser = {
+					...yank,
+					url: "path",
+					lot: "browser",
+					page: ["title"],
+					observe: { kind: "activity", minimumSeconds: 5 },
+				};
+				const operation = manifest.scripts.find(({ kind }) => kind === "operation");
+				assert(operation);
+				yield* Schema.decodeUnknownEffect(PluginManifest)({
+					...manifest,
+					integrationProviders: [{ ...browser, recognize: operation.slug }, push],
+				});
+				for (const invalid of [
+					{ page: ["cookies"] },
+					{ page: ["title", "title"] },
+					{ recognize: yank.scriptSlug },
+					{ observe: { minimumSeconds: 5, kind: "keystrokes" } },
+				]) {
+					yield* Effect.flip(
+						Schema.decodeUnknownEffect(PluginManifest)({
+							...manifest,
+							integrationProviders: [{ ...browser, ...invalid }, push],
+						}),
+					);
+				}
 			}),
 		testTimeout,
 	);

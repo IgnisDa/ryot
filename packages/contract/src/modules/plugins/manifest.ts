@@ -20,6 +20,7 @@ import {
 	AutomationRetryPolicy,
 	AutomationSource,
 } from "../automations/lifecycle";
+import { browserSourceFields } from "../browser-sources/schemas";
 import { AuthoredProviderLibraryMembership } from "../entity-providers/schemas";
 import { FOLD_LIMITS } from "../events/folds";
 import { authoredBrowseFieldTexts, AuthoredEntitySchemaBrowse } from "../filters/browse";
@@ -1130,6 +1131,15 @@ export const PluginIntegrationProvider = Schema.Union([
 		scriptSlug: sandboxManifestSlug,
 		plan: Schema.optional(SourcePlan),
 		lot: Schema.Literals(["yank", "sink"]),
+	}),
+	strictStruct({
+		...PluginIntegrationProviderFields,
+		...browserSourceFields,
+		lot: Schema.Literal("browser"),
+		scriptSlug: sandboxManifestSlug,
+		plan: Schema.optional(SourcePlan),
+		/** The operation that says what a page shows, called with `BrowserRecognitionInput`. */
+		recognize: Schema.optional(sandboxManifestSlug),
 	}),
 	strictStruct({ ...PluginIntegrationProviderFields, lot: Schema.Literal("push") }),
 ]);
@@ -2274,8 +2284,26 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 	);
 };
 
+const recognizesPagesWithOperations = Schema.makeFilter(
+	(manifest: typeof PluginManifestFields.Type) => {
+		const invalid = manifest.integrationProviders.find(
+			(provider) =>
+				provider.lot === "browser" &&
+				provider.recognize !== undefined &&
+				!manifest.scripts.some(
+					({ slug, kind }) => slug === provider.recognize && kind === "operation",
+				),
+		);
+		return (
+			invalid === undefined ||
+			`Integration provider ${invalid.slug} must recognize pages with an operation of this plugin`
+		);
+	},
+);
+
 export const PluginManifest = PluginManifestFields.pipe(
 	Schema.check(declaredDependencies),
+	Schema.check(recognizesPagesWithOperations),
 	Schema.check(declaresHttpOrigins),
 	Schema.check(
 		Schema.makeFilter(

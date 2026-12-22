@@ -29,10 +29,9 @@ export type WorkflowImportSource = Omit<PluginImportSource, "workflowSlug">;
 export type WorkflowStepFailure =
 	typeof pending | SandboxHostError | Schema.SchemaError | WorkflowJournalMismatchError;
 
-/** A yank or sink integration provider whose runs this workflow executes. */
-export type WorkflowIntegrationProvider = Omit<
-	Extract<PluginIntegrationProvider, { readonly lot: "yank" | "sink" }>,
-	"scriptSlug"
+/** A yank, sink or browser integration provider whose runs this workflow executes. */
+export type WorkflowIntegrationProvider = WithoutScriptSlug<
+	Exclude<PluginIntegrationProvider, { readonly lot: "push" }>
 >;
 
 export type WorkflowDefinition<Input extends Schema.Codec<unknown, unknown>> = DefinitionIdentity &
@@ -68,6 +67,8 @@ export type WorkflowStep = {
 };
 
 type WorkflowManifest = Extract<SandboxManifest, { readonly kind: "workflow" }>;
+
+type WithoutScriptSlug<Provider> = Provider extends unknown ? Omit<Provider, "scriptSlug"> : never;
 
 type WorkflowSources = {
 	readonly importSources?: ReadonlyArray<WorkflowImportSource>;
