@@ -265,8 +265,17 @@ its declaration: the row's time advances by the declared spacing (`intervalMs / 
 caller waits until its slot. Waits stay in memory, so waiting adds no journal or replay entries. A
 reservation is checkpointed with the inline wait, so a hand-off to the workflow keeps its slot
 instead of taking a later one; an admission re-executed without its checkpoint only takes a later
-slot. Unmatched hops take no slot. There is no lane or tenant ordering: callers are served in the
-order they reserve.
+slot. Unmatched hops take no slot. Interactive calls take the next free slot however far off it is;
+every other lane takes one only when it is within one spacing, and otherwise sleeps and asks again, so
+a backlog keeps at most about one slot ahead of a request someone waits for. There is no tenant
+ordering.
+
+`httpCall` follows the same admission, redirect and retry rules on the plain host and in a workflow;
+both run the loop in `host/http-dispatcher.ts`. A run on the plain host keeps its sandbox lease while
+it waits, so the last request of each call starts within 10 seconds, and a transient failure is
+retried only when another whole request also fits in them. A call that needs longer fails with the
+response it wanted to retry, or with a rate-limit message when it never got to send, and takes no slot
+it could not use.
 
 Matched HTTP 429s retry automatically: delta/date `Retry-After`, or the policy interval when it
 is absent or invalid, pushes the provider's row forward (capped at one hour and never shortening a

@@ -377,8 +377,12 @@ httpRateLimits: [
 - Identical declarations can coexist. Conflicting declarations sharing a key or origin reject the
   prospective active snapshot.
 - Matched traffic uses an evenly spaced global schedule with no burst reservation.
-- A generic HTTP 429 retries durably after a valid `Retry-After`, otherwise after the declaration
-  interval.
+- A generic HTTP 429 retries after a valid `Retry-After`, otherwise after the declaration interval.
+- In workflows and in provider operations other than `search`, `search-options` and `assets`, a call
+  waits as long as it must. In every other script, including operations and hooks, it waits at most 10
+  seconds and then fails. [Retries](#http-retries) in those scripts must also finish within the 10
+  seconds.
+- Requests a person is waiting for go ahead of background ones.
 - Unmatched origins are not constrained by this limiter.
 - Every origin must also be listed in [`httpOrigins`](/plugins/reference/manifest#network-access).
 - Private plugins can't declare `httpRateLimits`.
