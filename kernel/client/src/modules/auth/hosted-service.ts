@@ -12,6 +12,7 @@ import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
 import { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { OAuthFetch } from "@ryot-io/oauth-client/endpoint";
 import { WebAuthnAbortService } from "@simplewebauthn/browser";
 import { createAuthClient } from "better-auth/client";
 import { twoFactorClient } from "better-auth/client/plugins";
@@ -21,7 +22,6 @@ import type { ServerOrigin } from "#/api/origin";
 import type { TwoFactorMethod } from "#/modules/auth/flow";
 import { availableTwoFactorMethods, isTwoFactorRedirect } from "#/modules/auth/flow";
 import { type CredentialsValues, registrationName } from "#/modules/auth/form-values";
-import type { OAuthFetch } from "#/modules/auth/oauth-endpoint";
 import { resolveDeviceLocale } from "#/modules/i18n/device-locale";
 
 type AuthResponse<A> = {

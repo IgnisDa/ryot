@@ -4,11 +4,10 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import { ServerOrigin } from "#/api/origin";
-import { type OAuthFetch, postOAuthFormRequest } from "#/modules/auth/oauth-endpoint";
+import { type OAuthFetch, postOAuthForm } from "./endpoint";
 
-const origin = ServerOrigin.make("https://ryot.example");
-const body = new URLSearchParams({ grant_type: "refresh_token" });
+const origin = "https://ryot.example";
+const body = { grant_type: "refresh_token" };
 
 const respondWith =
 	(value: unknown, status: number): OAuthFetch =>
@@ -26,7 +25,7 @@ describe("OAuth endpoint", () => {
 		() =>
 			Effect.gen(function* () {
 				const failure = yield* Effect.flip(
-					postOAuthFormRequest(respondWith("<html>gateway</html>", 502), origin, "/token", body),
+					postOAuthForm(respondWith("<html>gateway</html>", 502), origin, "/token", body),
 				);
 
 				expect(failure).toMatchObject({ status: 502, code: "server_error" });

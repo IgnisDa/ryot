@@ -1,8 +1,6 @@
 import { getOAuthEndpoint } from "@ryot-io/contract/oauth";
 import { Effect, Schema } from "effect";
 
-import type { ServerOrigin } from "#/api/origin";
-
 const OAuthErrorResponse = Schema.Struct({
 	error: Schema.String,
 	error_description: Schema.optional(Schema.String),
@@ -10,7 +8,12 @@ const OAuthErrorResponse = Schema.Struct({
 
 export type OAuthFetch = (...args: Parameters<typeof fetch>) => ReturnType<typeof fetch>;
 
-class OAuthEndpointError extends Schema.TaggedError<
+export class OAuthTransportError extends Schema.TaggedError<
+	OAuthTransportError,
+	{ readonly brand: unique symbol }
+>()("OAuthTransportError", { cause: Schema.Unknown }) {}
+
+export class OAuthEndpointError extends Schema.TaggedError<
 	OAuthEndpointError,
 	{ readonly brand: unique symbol }
 >()("OAuthEndpointError", {
@@ -19,14 +22,9 @@ class OAuthEndpointError extends Schema.TaggedError<
 	description: Schema.optionalKey(Schema.String),
 }) {}
 
-export class OAuthTransportError extends Schema.TaggedError<
-	OAuthTransportError,
-	{ readonly brand: unique symbol }
->()("OAuthTransportError", { cause: Schema.Unknown }) {}
-
-const readJson = (response: Response) =>
+export const readJson = (response: Response) =>
 	Effect.tryPromise({
-		try: () => response.json() as Promise<unknown>,
+		try: (): Promise<unknown> => response.json(),
 		catch: (cause) => new OAuthTransportError({ cause }),
 	});
 
@@ -41,21 +39,21 @@ const endpointError = (status: number, payload: unknown) => {
 	});
 };
 
-export const postOAuthFormRequest = (
+export const postOAuthForm = (
 	fetcher: OAuthFetch,
-	origin: ServerOrigin,
+	origin: string,
 	path: string,
-	body: URLSearchParams,
+	body: Readonly<Record<string, string>>,
 ) =>
 	Effect.gen(function* () {
 		const response = yield* Effect.tryPromise({
 			catch: (cause) => new OAuthTransportError({ cause }),
 			try: () =>
 				fetcher(getOAuthEndpoint(origin, path), {
-					body,
 					method: "POST",
 					cache: "no-store",
 					credentials: "omit",
+					body: new URLSearchParams(body),
 					headers: { "content-type": "application/x-www-form-urlencoded" },
 				}),
 		});
@@ -64,17 +62,4 @@ export const postOAuthFormRequest = (
 		}
 		const payload = yield* readJson(response).pipe(Effect.orElseSucceed(() => undefined));
 		return yield* endpointError(response.status, payload);
-	});
-
-export const postOAuthForm = <A>(
-	fetcher: OAuthFetch,
-	origin: ServerOrigin,
-	path: string,
-	body: URLSearchParams,
-	schema: Schema.Codec<A, unknown>,
-) =>
-	Effect.gen(function* () {
-		const response = yield* postOAuthFormRequest(fetcher, origin, path, body);
-		const payload = yield* readJson(response);
-		return yield* Schema.decodeUnknownEffect(schema)(payload);
 	});

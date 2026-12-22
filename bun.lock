@@ -21,7 +21,9 @@
         "@ryot-io/brand": "workspace:*",
         "@ryot-io/contract": "workspace:*",
         "@ryot-io/i18n": "workspace:*",
+        "@ryot-io/instance-contract": "workspace:*",
         "@ryot-io/kernel-messages": "workspace:*",
+        "@ryot-io/oauth-client": "workspace:*",
         "@ryot-io/plugin-ui-sdk": "workspace:*",
         "@ryot-io/ts-utils": "workspace:*",
         "@tailwindcss/vite": "catalog:",
@@ -210,6 +212,7 @@
         "@ryot-io/i18n": "workspace:*",
         "@ryot-io/kernel-client": "workspace:*",
         "@ryot-io/media-plugin": "workspace:*",
+        "@ryot-io/oauth-client": "workspace:*",
         "@ryot-io/plugin-archive": "workspace:*",
         "@ryot-io/plugin-backend-sdk": "workspace:*",
         "@ryot-io/plugin-build": "workspace:*",
@@ -318,6 +321,7 @@
         "@ryot-io/i18n": "workspace:*",
         "@ryot-io/instance-contract": "workspace:*",
         "@ryot-io/kernel-messages": "workspace:*",
+        "@ryot-io/oauth-client": "workspace:*",
         "@ryot-io/plugin-client-contract": "workspace:*",
         "@ryot-io/plugin-client-sdk": "workspace:*",
         "@ryot-io/plugin-ui-sdk": "workspace:*",
@@ -555,6 +559,21 @@
       },
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
+        "bun-types": "catalog:",
+      },
+    },
+    "packages/oauth-client": {
+      "name": "@ryot-io/oauth-client",
+      "version": "0.0.0",
+      "dependencies": {
+        "@noble/hashes": "2.5.0",
+        "@ryot-io/contract": "workspace:*",
+        "@ryot-io/ts-utils": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@ryot-io/testing": "workspace:*",
+        "@voila.dev/effect-bun-test": "catalog:",
         "bun-types": "catalog:",
       },
     },
@@ -1789,6 +1808,8 @@
     "@ryot-io/languages": ["@ryot-io/languages@workspace:packages/languages"],
 
     "@ryot-io/media-plugin": ["@ryot-io/media-plugin@workspace:plugins/media"],
+
+    "@ryot-io/oauth-client": ["@ryot-io/oauth-client@workspace:packages/oauth-client"],
 
     "@ryot-io/plugin-archive": ["@ryot-io/plugin-archive@workspace:packages/plugin-archive"],
 

@@ -6,32 +6,32 @@ import {
 	OAUTH_DEMO_WEB_CLIENT_ID,
 	OAUTH_END_SESSION_PATH,
 	OAUTH_IMPERSONATION_CLIENT_IDS,
-	OAUTH_REVOKE_PATH,
-	OAUTH_TOKEN_PATH,
 	OAUTH_USERINFO_PATH,
 	type OAuthClientId,
-	OAuthTokenResponse,
+	type OAuthTokenResponse,
 	type OAuthUserInfoResponse as OAuthUserInfo,
 	OAuthUserInfoResponse,
 	type PendingAuthorization,
 	type StoredTokenSet,
 	WebOAuthClientId,
 } from "@ryot-io/contract/oauth";
+import type { OAuthFetch } from "@ryot-io/oauth-client/endpoint";
+import {
+	exchangeOAuthCode,
+	isOAuthTokenCurrent,
+	isRefusedGrant,
+	refreshOAuthTokens,
+	revokeOAuthToken,
+} from "@ryot-io/oauth-client/tokens";
 import { Context, Effect, Layer, Option, Result, Schema } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
 import { type Authorization, makeAuthorizationState } from "#/modules/auth/authorization";
 import { makeBrowserSessionTransport } from "#/modules/auth/browser-session";
-import {
-	type OAuthFetch,
-	postOAuthForm,
-	postOAuthFormRequest,
-} from "#/modules/auth/oauth-endpoint";
 import { OAuthStorage, type OAuthStorageError } from "#/modules/auth/oauth-storage";
 import { decodeOAuthTokenClaims } from "#/modules/auth/token-claims";
 import { isNativePlatform } from "#/modules/navigation/native-navigation";
 
-const REFRESH_WINDOW_MS = 60_000;
 const IdTokenClaims = Schema.Struct({ nonce: Schema.String });
 
 const storedTokenSet = (
@@ -131,23 +131,16 @@ const makeTokenService = (
 		if (!current) {
 			return yield* new OAuthTokenError({ reason: "missing-authorization" });
 		}
-		const response = yield* postOAuthForm(
+		const response = yield* refreshOAuthTokens(
 			fetcher,
-			canonical,
-			OAUTH_TOKEN_PATH,
-			new URLSearchParams({
-				client_id: current.clientId,
-				grant_type: "refresh_token",
-				refresh_token: current.refreshToken,
-				resource: getOAuthResource(canonical),
-			}),
-			OAuthTokenResponse,
+			{ origin: canonical, clientId: current.clientId, resource: getOAuthResource(canonical) },
+			current.refreshToken,
 		).pipe(
 			Effect.catchTags({
 				SchemaError: (cause) => Effect.fail(requestFailed(cause)),
 				OAuthTransportError: (cause) => Effect.fail(requestFailed(cause)),
 				OAuthEndpointError: (cause) =>
-					cause.code === "invalid_grant"
+					isRefusedGrant(cause)
 						? Effect.gen(function* () {
 								if (record.isCurrent(originating)) {
 									yield* removeTokens(canonical, clearFromRefresh(canonical, originating));
@@ -196,7 +189,7 @@ const makeTokenService = (
 		if (!current.tokens || !authorization.forServer(origin).isCurrent(current)) {
 			return null;
 		}
-		if (!forceRefresh && current.tokens.accessTokenExpiresAt - now() > REFRESH_WINDOW_MS) {
+		if (!forceRefresh && isOAuthTokenCurrent(current.tokens.accessTokenExpiresAt, now())) {
 			return current.tokens.accessToken;
 		}
 		const refreshed = yield* current.refresh(rotate(origin, current));
@@ -334,19 +327,10 @@ const makeTokenService = (
 			return pending;
 		}
 		const originating = yield* load(origin);
-		const response = yield* postOAuthForm(
+		const response = yield* exchangeOAuthCode(
 			fetcher,
-			origin,
-			OAUTH_TOKEN_PATH,
-			new URLSearchParams({
-				code,
-				client_id: pending.clientId,
-				grant_type: "authorization_code",
-				redirect_uri: pending.redirectUri,
-				resource: getOAuthResource(origin),
-				code_verifier: pending.codeVerifier,
-			}),
-			OAuthTokenResponse,
+			{ origin, clientId: pending.clientId, resource: getOAuthResource(origin) },
+			{ code, redirectUri: pending.redirectUri, codeVerifier: pending.codeVerifier },
 		).pipe(
 			Effect.catchTags({
 				SchemaError: (cause) => terminalFailure(requestFailed(cause)),
@@ -442,20 +426,13 @@ const makeTokenService = (
 			yield* Effect.all(
 				(
 					[
-						[current.refreshToken, "refresh_token"],
-						[current.accessToken, "access_token"],
+						{ kind: "refresh_token", value: current.refreshToken },
+						{ kind: "access_token", value: current.accessToken },
 					] as const
-				).map(([token, tokenTypeHint]) =>
-					postOAuthFormRequest(
-						fetcher,
-						origin,
-						OAUTH_REVOKE_PATH,
-						new URLSearchParams({
-							token,
-							client_id: current.clientId,
-							token_type_hint: tokenTypeHint,
-						}),
-					).pipe(Effect.catch(() => Effect.void)),
+				).map((token) =>
+					revokeOAuthToken(fetcher, { origin, clientId: current.clientId }, token).pipe(
+						Effect.ignore,
+					),
 				),
 				{ discard: true },
 			);

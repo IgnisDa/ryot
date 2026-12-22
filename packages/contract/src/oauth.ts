@@ -165,20 +165,27 @@ export const getOAuthEndpoint = (origin: string, path: string) => fromOrigin(ori
 
 export const buildOAuthAuthorizationUrl = (
 	origin: string,
-	authorization: Pick<ImpersonationAuthorization, "codeChallenge"> &
-		Pick<PendingAuthorization, "state" | "nonce" | "clientId" | "redirectUri">,
+	authorization: {
+		readonly state: string;
+		readonly nonce?: string;
+		readonly scope?: string;
+		readonly clientId: string;
+		readonly resource?: string;
+		readonly redirectUri: string;
+		readonly codeChallenge: string;
+	},
 ) => {
 	const url = new URL(getOAuthEndpoint(origin, OAUTH_AUTHORIZE_PATH));
 	url.search = new URLSearchParams({
-		scope: OAUTH_SCOPE,
 		response_type: "code",
-		nonce: authorization.nonce,
 		state: authorization.state,
 		client_id: authorization.clientId,
-		resource: getOAuthResource(origin),
 		redirect_uri: authorization.redirectUri,
 		code_challenge_method: OAUTH_PKCE_METHOD,
+		scope: authorization.scope ?? OAUTH_SCOPE,
 		code_challenge: authorization.codeChallenge,
+		resource: authorization.resource ?? getOAuthResource(origin),
+		...(authorization.nonce === undefined ? {} : { nonce: authorization.nonce }),
 	}).toString();
 	return url.toString();
 };

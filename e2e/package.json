@@ -22,6 +22,7 @@
 		"@ryot-io/i18n": "workspace:*",
 		"@ryot-io/kernel-client": "workspace:*",
 		"@ryot-io/media-plugin": "workspace:*",
+		"@ryot-io/oauth-client": "workspace:*",
 		"@ryot-io/plugin-archive": "workspace:*",
 		"@ryot-io/plugin-backend-sdk": "workspace:*",
 		"@ryot-io/plugin-build": "workspace:*",

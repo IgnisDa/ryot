@@ -1,12 +1,12 @@
 import { Browser } from "@capacitor/browser";
 import { buildOAuthAuthorizationUrl, type PendingAuthorization } from "@ryot-io/contract/oauth";
+import { deriveCodeChallenge, generateOAuthRandomValue } from "@ryot-io/oauth-client/pkce";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 
 import { browserServerOrigin, type ServerOrigin } from "#/api/origin";
 import { PublicApi } from "#/api/public";
 import { authDestination } from "#/modules/auth/flow";
 import { OAuthStorage } from "#/modules/auth/oauth-storage";
-import { deriveCodeChallenge, generateOAuthRandomValue } from "#/modules/auth/pkce";
 import {
 	type RuntimeOAuthClientDescriptor,
 	RuntimeOAuthClientService,
