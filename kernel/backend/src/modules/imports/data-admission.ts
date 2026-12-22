@@ -170,7 +170,7 @@ export class DataImportAdmission extends Context.Service<DataImportAdmission>()(
 				if (run?.status === "pending") {
 					const command = rootLifecycleCommand({
 						source: "import",
-						lane: "background",
+						lane: "requested",
 						importRunId: runId,
 						accountUserId: user.id,
 						initiator: { id: user.id, kind: "user" },

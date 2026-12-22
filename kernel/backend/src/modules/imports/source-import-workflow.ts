@@ -99,7 +99,7 @@ export const runSourceImportWorkflow = Effect.fn("runSourceImportWorkflow")(func
 		yield* sandbox.executeWorkflow({
 			input,
 			grants,
-			lane: "background",
+			lane: "requested",
 			executionId: owner,
 			scriptId: state.workflowScriptId,
 			...(state.pluginRevision ? { pluginRevision: state.pluginRevision } : {}),

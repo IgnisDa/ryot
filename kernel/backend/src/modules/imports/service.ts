@@ -133,7 +133,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 				const sandboxExecutionId = `${runId}-import`;
 				const command = rootLifecycleCommand({
 					source: "import",
-					lane: "background",
+					lane: "requested",
 					importRunId: runId,
 					accountUserId: user.id,
 					initiator: { id: user.id, kind: "user" },
@@ -576,7 +576,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 					}
 					const command = rootLifecycleCommand({
 						source: "import",
-						lane: "background",
+						lane: "requested",
 						importRunId: runId,
 						accountUserId: scope.userId,
 						initiator: { kind: "user", id: scope.userId },
