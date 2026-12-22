@@ -22,7 +22,7 @@ import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { Array as Arr, Context, DateTime, Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 
@@ -57,8 +57,18 @@ import {
 
 type FoldInput = { readonly slug: string; readonly pluginId: null | string };
 
-const foldInputsSql = (inputs: ReadonlyArray<FoldInput>) =>
-	sql`select * from jsonb_to_recordset(${JSON.stringify(inputs)}::jsonb) as i("pluginId" text, slug text)`;
+/** Whether `event` is one of the inputs, each named by its own parameters so the planner knows how many match. */
+const isFoldInputSql = (event: SQL, inputs: ReadonlyArray<FoldInput>) =>
+	inputs.length === 0
+		? sql`false`
+		: sql`(${sql.join(
+				inputs.map(({ slug, pluginId }) =>
+					pluginId === null
+						? sql`(${event}.event_schema_slug = ${slug} and ${event}.event_schema_plugin_id is null)`
+						: sql`(${event}.event_schema_slug = ${slug} and ${event}.event_schema_plugin_id = ${pluginId})`,
+				),
+				sql` or `,
+			)})`;
 
 /** Whether a write folds the subjects it queued right after its commit or leaves them to their jobs. */
 export type FoldMode = "eager" | "queue";
@@ -1015,6 +1025,20 @@ export class Folds extends Context.Service<Folds>()(
 				inputs: ReadonlyArray<FoldInput>;
 				projectedRelationships: ReadonlyArray<string>;
 			}) {
+				const { after } = input;
+				const past = (id: SQL) => (after === null ? sql`` : sql`and ${id} > ${after}`);
+				const projected = sql`r.user_id = ${input.userId} and r.relationship_schema_plugin_id = ${input.pluginId}
+					and ${
+						input.projectedRelationships.length === 0
+							? sql`false`
+							: sql`r.relationship_schema_slug in (${sql.join(
+									input.projectedRelationships.map((slug) => sql`${slug}`),
+									sql`, `,
+								)})`
+					}`;
+				const stored = sql`s.user_id = ${input.userId} and s.plugin_id = ${input.pluginId} and s.kind = 'subject'`;
+				// Each source reads its own page in index order: a page over their union rereads the
+				// person's whole library.
 				const rows = yield* session.run((db) =>
 					db.execute<{
 						entityId: string;
@@ -1024,33 +1048,28 @@ export class Folds extends Context.Service<Folds>()(
 						hasProjectedRelationship: boolean;
 						eventSchemaPluginId: null | string;
 					}>(
-						sql`with relationship_subjects as (
-							select distinct source_entity_id as entity_id from relationship
-							where user_id = ${input.userId} and relationship_schema_plugin_id = ${input.pluginId}
-								and relationship_schema_slug in (${foldValuesSql(input.projectedRelationships)})
-						), subject_rows as (
-							select target_id as entity_id from derived_value
-							where user_id = ${input.userId} and plugin_id = ${input.pluginId} and kind = 'subject'
-						), folded_events as (
-							select e.entity_id, e.session_entity_id, e.event_schema_slug, e.event_schema_plugin_id
-							from event e join (${foldInputsSql(input.inputs)}) i on e.event_schema_slug = i.slug
-								and e.event_schema_plugin_id is not distinct from i."pluginId"
-							where e.user_id = ${input.userId}
-						), page as (
+						sql`with page as (
 							select entity_id from (
-								select entity_id from folded_events
-								union select entity_id from relationship_subjects
-								union select entity_id from subject_rows
+								(select distinct e.entity_id from event e
+									where e.user_id = ${input.userId} and ${isFoldInputSql(sql`e`, input.inputs)} ${past(sql`e.entity_id`)}
+									order by e.entity_id limit ${REBUILD_PAGE})
+								union (select distinct r.source_entity_id from relationship r
+									where ${projected} ${past(sql`r.source_entity_id`)}
+									order by r.source_entity_id limit ${REBUILD_PAGE})
+								union (select s.target_id from derived_value s
+									where ${stored} ${past(sql`s.target_id`)}
+									order by s.target_id limit ${REBUILD_PAGE})
 							) subjects
-							where ${input.after}::text is null or entity_id > ${input.after}
 							order by entity_id limit ${REBUILD_PAGE}
 						)
 						select distinct page.entity_id as "entityId", v.session_entity_id as "sessionEntityId",
 							v.event_schema_slug as "eventSchemaSlug", v.event_schema_plugin_id as "eventSchemaPluginId",
-							r.entity_id is not null as "hasProjectedRelationship", s.entity_id is not null as "hasSubjectRow"
-						from page left join relationship_subjects r on r.entity_id = page.entity_id
-						left join subject_rows s on s.entity_id = page.entity_id
-						left join folded_events v on v.entity_id = page.entity_id
+							exists (select 1 from relationship r
+								where ${projected} and r.source_entity_id = page.entity_id) as "hasProjectedRelationship",
+							exists (select 1 from derived_value s
+								where ${stored} and s.target_id = page.entity_id) as "hasSubjectRow"
+						from page left join event v on v.entity_id = page.entity_id
+							and v.user_id = ${input.userId} and ${isFoldInputSql(sql`v`, input.inputs)}
 						order by 1`,
 						"objects",
 					),

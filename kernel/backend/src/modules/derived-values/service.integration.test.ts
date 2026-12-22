@@ -38,7 +38,7 @@ import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Exit, Layer, Option, Ref, Schema } from "effect";
 import type { SecureRandom } from "effect/crypto";
 import { TestClock } from "effect/testing";
@@ -1728,6 +1728,50 @@ layer(testLayer)((test) => {
 				for (const entityId of [requested, absorbed]) {
 					expect(yield* subjectState(entityId)).toEqual([{ replay: true, status: "pending" }]);
 				}
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"pages a rebuild through its events and stored subjects together, past one page of either",
+		() =>
+			Effect.gen(function* () {
+				const { ids, installed } = yield* setup(undefined, 3);
+				const pluginId = PluginId.make(installed.pluginId);
+				yield* createEvents(
+					installed.pluginId,
+					ids.map((entityId) => ({ entityId, value: "one" })),
+				);
+				const session = yield* DatabaseSession;
+				// These IDs sort around the UUIDs of the subjects that have events.
+				yield* session.run((db) =>
+					db.execute(sql`insert into entity (id, name, user_id, entity_schema_slug)
+						select prefix || n, 'Unfolded', ${userId}, 'unfolded'
+						from unnest(array['0000-', 'z']) prefix, generate_series(1000, 1600) n`),
+				);
+				yield* session.run((db) =>
+					db.execute(sql`insert into derived_value (user_id, plugin_id, kind, status, value, target_id, subject_entity_id)
+						select user_id, ${pluginId}, 'subject', 'pending', '{}', id, id
+						from entity where entity_schema_slug = 'unfolded'`),
+				);
+				yield* (yield* Folds.make).rebuild({ userId, pluginId });
+				const subjects = yield* session.run((db) =>
+					db
+						.select({ status: tables.derivedValue.status, targetId: tables.derivedValue.targetId })
+						.from(tables.derivedValue)
+						.where(
+							and(
+								eq(tables.derivedValue.pluginId, pluginId),
+								eq(tables.derivedValue.kind, "subject"),
+							),
+						),
+				);
+				expect(subjects).toHaveLength(1205);
+				expect(
+					subjects
+						.flatMap(({ status, targetId }) => (status === "pending" ? [targetId] : []))
+						.sort(),
+				).toEqual([...ids].sort());
 			}),
 		testTimeout,
 	);
