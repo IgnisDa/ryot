@@ -1,3 +1,4 @@
+import { BrowserPageFact } from "@ryot-io/contract/modules/browser-sources/schemas";
 import type { PluginAuthorityChange } from "@ryot-io/contract/modules/plugins/authority";
 import { httpRequestOrigin } from "@ryot-io/contract/modules/plugins/http-origins";
 import {
@@ -32,6 +33,7 @@ export type PluginAuthority = {
 	readonly enteredServers: ReadonlyArray<PluginAuthorityItem>;
 	readonly oauthProviders: ReadonlyArray<PluginOAuthAuthority>;
 	readonly operations: ReadonlyArray<PluginOperationAuthority>;
+	readonly browserSources: ReadonlyArray<PluginBrowserSourceAuthority>;
 };
 
 type ScriptAuthority = {
@@ -42,6 +44,11 @@ type PluginOperationAuthority = {
 	readonly slug: string;
 	readonly title: string;
 	readonly auth: PluginOperationAuth;
+};
+
+type PluginBrowserSourceAuthority = {
+	readonly slug: string;
+	readonly change: Extract<PluginAuthorityChange, { readonly kind: "browser-source" }>;
 };
 
 type PluginOAuthAuthority = {
@@ -164,6 +171,26 @@ export const pluginAuthority = (
 				}),
 			),
 		]),
+		browserSources: bySlug(
+			manifest.integrationProviders.flatMap((provider) => {
+				if (provider.lot !== "browser") {
+					return [];
+				}
+				const { url, name, page, slug, observe } = provider;
+				return [
+					{
+						slug,
+						change: {
+							url,
+							name,
+							observes: observe.kind,
+							kind: "browser-source" as const,
+							page: BrowserPageFact.literals.filter((fact) => page.includes(fact)),
+						},
+					},
+				];
+			}),
+		),
 		ingestion: canonicalItems([
 			...manifest.providers.map(({ slug, name }) =>
 				item(["provider", slug], { name, kind: "provider" }),

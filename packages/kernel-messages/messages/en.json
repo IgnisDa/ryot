@@ -1478,12 +1478,12 @@
 	"client.integrations.list.sync-all-label": "Sync all integrations",
 	"client.integrations.list.syncing": "Syncing…",
 	"client.integrations.lot.detail": {
-		"message": "{lot, select, sink {This service posts to a webhook URL that Ryot gives you once the integration exists.} yank {Ryot checks this service on a schedule and brings across what it finds.} push {Ryot pushes changes out to this service as your library changes.} other {Ryot pushes changes out to this service as your library changes.}}",
-		"description": "Explains how an integration exchanges data. {lot} is push, sink or yank."
+		"message": "{lot, select, sink {This service posts to a webhook URL that Ryot gives you once the integration exists.} yank {Ryot checks this service on a schedule and brings across what it finds.} push {Ryot pushes changes out to this service as your library changes.} browser {The Ryot browser extension reports what you do on the pages you open.} other {Ryot pushes changes out to this service as your library changes.}}",
+		"description": "Explains how an integration exchanges data. {lot} is push, sink, yank or browser."
 	},
 	"client.integrations.lot.label": {
-		"message": "{lot, select, push {Push} sink {Webhook} yank {Scheduled} other {Scheduled}}",
-		"description": "How an integration exchanges data. {lot} is push, sink or yank."
+		"message": "{lot, select, push {Push} sink {Webhook} yank {Scheduled} browser {Browser} other {Scheduled}}",
+		"description": "How an integration exchanges data. {lot} is push, sink, yank or browser."
 	},
 	"client.integrations.oauth.browser": "Couldn't open the browser. Try again.",
 	"client.integrations.oauth.busy": "Too many connections are in progress. Try again later.",
@@ -2652,6 +2652,17 @@
 	"client.upgrade-report.status.transferred": "Transferred",
 	"client.upgrade-report.view-details": "View all details",
 	"plugin-review.bootstrap": "Runs once to set up your account",
+	"plugin-review.browser-observes": {
+		"message": "{observes, select, playback {Sees the videos you play in browsers you connect} activity {Sees the pages you visit and how long you use them, in browsers you connect} other {Sees the pages you visit and how long you use them, in browsers you connect}}",
+		"description": "What a browser integration watches, shown under its name. {observes} is playback or activity."
+	},
+	"plugin-review.browser-page.headings": "Gets page headings",
+	"plugin-review.browser-page.structured-data": "Gets the descriptions pages publish for search engines",
+	"plugin-review.browser-page.title": "Gets page titles",
+	"plugin-review.browser-url": {
+		"message": "{detail, select, full {Gets each page''s full address} path {Gets each page''s address, without anything after a question mark} host {Gets only the site of each page} other {Gets only the site of each page}}",
+		"description": "How much of a page's address a browser integration receives. {detail} is full, path or host."
+	},
 	"plugin-review.capability.artifact-read": "Reads files you share with it",
 	"plugin-review.capability.claim-persistent-value": "Saves data for later",
 	"plugin-review.capability.execute-ryotql": "Reads your data in Ryot",
@@ -2686,8 +2697,8 @@
 	"plugin-review.import-source": "New import",
 	"plugin-review.infrequent-schedule": "Runs on a schedule your server sets",
 	"plugin-review.integration": {
-		"message": "{lot, select, push {New push integration} sink {New webhook integration} yank {New scheduled integration} other {New scheduled integration}}",
-		"description": "An integration a plugin adds, shown under its name. {lot} is push, sink or yank."
+		"message": "{lot, select, push {New push integration} sink {New webhook integration} yank {New scheduled integration} browser {New browser integration} other {New scheduled integration}}",
+		"description": "An integration a plugin adds, shown under its name. {lot} is push, sink, yank or browser."
 	},
 	"plugin-review.membership-create": "Adds each new one to it",
 	"plugin-review.membership-join.collection-add": "Adds items when you add them to a collection",

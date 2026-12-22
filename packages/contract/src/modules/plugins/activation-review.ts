@@ -51,6 +51,15 @@ const capabilities: Record<SandboxHostCapability, Message> = {
 	),
 };
 
+const browserPageFacts: Record<
+	Extract<PluginAuthorityChange, { readonly kind: "browser-source" }>["page"][number],
+	Message
+> = {
+	title: kernelMessage("plugin-review.browser-page.title"),
+	headings: kernelMessage("plugin-review.browser-page.headings"),
+	"structured-data": kernelMessage("plugin-review.browser-page.structured-data"),
+};
+
 const membershipJoins: Record<
 	Extract<PluginAuthorityChange, { readonly kind: "membership-join" }>["join"],
 	Message
@@ -192,6 +201,13 @@ export const activationReviewRows = (text: {
 					...oauthDetails(sites, scopes),
 				],
 			}),
+			"browser-source": ({ url, name, page, observes }) =>
+				row(
+					candidate(name),
+					kernelMessage("plugin-review.browser-observes", { observes }),
+					kernelMessage("plugin-review.browser-url", { detail: url }),
+					...page.map((fact) => browserPageFacts[fact]),
+				),
 			"entered-server": ({ source }) =>
 				source.kind === "config"
 					? row(

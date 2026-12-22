@@ -1,6 +1,9 @@
 import { expect, it } from "bun:test";
 
-import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type {
+	PluginIntegrationProvider,
+	PluginManifest,
+} from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
 import type { PluginClientImport } from "@ryot-io/plugin-client-contract";
@@ -434,6 +437,36 @@ it("counts new membership joins, data types, ingestion and capabilities", () => 
 		{ kind: "bootstrap", description: "Welcome" },
 		{ lot: "sink", kind: "integration", name: { key: "test.sync" } },
 		{ kind: "capability", capability: "httpCall" },
+	]);
+});
+
+it("reviews a browser source again only when it sees more than was approved", () => {
+	const source = {
+		...integration("sink"),
+		url: "path" as const,
+		lot: "browser" as const,
+		page: ["title" as const],
+		observe: { minimumSeconds: 60, kind: "playback" as const },
+	};
+	const base = manifest({ integrationProviders: [source] });
+	const seen = (changes: Partial<Extract<PluginIntegrationProvider, { lot: "browser" }>>) =>
+		growth(base, { ...base, integrationProviders: [{ ...source, ...changes }] });
+	const change = {
+		url: "path" as const,
+		page: ["title" as const],
+		name: { key: "test.sync" },
+		observes: "playback" as const,
+		kind: "browser-source" as const,
+	};
+
+	expect(authorityGrowth(null, authority(base))).toContainEqual(change);
+	expect(seen({ page: [], url: "host" })).toEqual([]);
+	expect(seen({ url: "full" })).toEqual([{ ...change, url: "full" }]);
+	expect(seen({ page: ["headings", "title"] })).toEqual([
+		{ ...change, page: ["title", "headings"] },
+	]);
+	expect(seen({ observe: { kind: "activity", minimumSeconds: 60 } })).toEqual([
+		{ ...change, observes: "activity" },
 	]);
 });
 

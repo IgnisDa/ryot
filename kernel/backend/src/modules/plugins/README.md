@@ -138,7 +138,8 @@ TypeScript readers; `definitions/catalog.test.ts` keeps the two equal. Import so
 providers, and sandbox providers have no in-memory rule, and only the view computes built-in saved-view
 identities and revisions: readers of those query the views. `SourceCatalog` (`catalog/sources.ts`)
 reads both ingestion views into one entry type, a source with the capability it declares: `upload`
-for an import source, `webhook`, `sync` or `push` for a sink, yank or push integration provider.
+for an import source, `webhook`, `sync`, `push` or `browser` for a sink, yank, push or browser
+integration provider.
 
 ## Server builds
 
@@ -333,14 +334,15 @@ publishers are the ones above plus the publishers of every system plugin row, qu
 artifact's imports into canonical sorted sets: outbound origins, entered-server fields and OAuth
 providers; schedules; reactions (hook stages and targets, fold inputs); operations and membership
 joins with their target entity schema; entity, event, relationship and signal schema slugs; providers, import sources, integration
-providers with their lot, and bootstrap entries; dependencies and imported exports; and host
-and client capabilities. A client declaration lets the plugin request access. Activation never
+providers with their lot, and bootstrap entries; what each browser integration observes and
+receives; dependencies and imported exports; and host and client capabilities. A client declaration lets the plugin request access. Activation never
 grants access on a device. `authorityGrowth` lists, as `PluginAuthorityChange`s named by manifest text, what a
 candidate has that the base lacks. A reaction on kernel schemas is named by the kernel's definition
 text; one on a dependency's schemas names that dependency, its schema kind and operation, so one
 change covers every schema of that kind. A base wildcard origin covers the concrete origins it allows.
-Every added operation counts, as does an operation whose `auth` changes; a schema property, a hook
-slug, or screens, queries and saved views never count. The base is recomputed from the active revision with the current code. A first installation has no base.
+A browser integration counts again when its observer changes, or it receives another page fact or more
+of the address; its `minimumSeconds` never counts. Every added operation counts, as does an operation
+whose `auth` changes; a schema property, a hook slug, or screens, queries and saved views never count. The base is recomputed from the active revision with the current code. A first installation has no base.
 
 `validateAdditiveSchemaEvolution` checks private updates, system ingestion and restores. It
 allows new schemas, optional properties and additional static choices. It rejects removals, narrowed
