@@ -103,7 +103,11 @@ export const AutomationSource = Schema.Literals([
 	"scheduler",
 ]);
 export type AutomationSource = typeof AutomationSource.Type;
-export const ExecutionLane = Schema.Literals(["interactive", "background"]);
+/**
+ * How soon work runs: a person is waiting for `interactive` work, a person asked for `requested` work
+ * without waiting for it, such as an import, and nobody asked for `background` work.
+ */
+export const ExecutionLane = Schema.Literals(["interactive", "requested", "background"]);
 export type ExecutionLane = typeof ExecutionLane.Type;
 export const AutomationInitiator = Schema.Union([
 	strictStruct({ id: UserId, kind: Schema.Literal("user") }),
