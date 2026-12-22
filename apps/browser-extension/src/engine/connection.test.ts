@@ -1,0 +1,114 @@
+import { expect } from "bun:test";
+
+import { it } from "@voila.dev/effect-bun-test";
+import { Effect, Layer, Option } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
+
+import { Connections, signIn } from "./connection";
+import { items } from "./state";
+import { Store } from "./store";
+import { memoryArea, runningIn } from "./store.test-support";
+
+const origin = "https://ryot.example";
+
+const tokenServer = (answer: () => Response) => {
+	const requests: URLSearchParams[] = [];
+	const http = Layer.succeed(
+		HttpClient.HttpClient,
+		HttpClient.make((request) =>
+			Effect.sync(() => {
+				const body = request.body._tag === "Uint8Array" ? request.body.body : new Uint8Array();
+				requests.push(new URLSearchParams(new TextDecoder().decode(body)));
+				return HttpClientResponse.fromWeb(request, answer());
+			}),
+		),
+	);
+	return { http, requests };
+};
+
+const tokens = (name: string) =>
+	Response.json({
+		expires_in: 900,
+		expires_at: 900,
+		token_type: "Bearer",
+		access_token: `${name}-access`,
+		refresh_token: `${name}-refresh`,
+		scope: "offline_access ryot:browser",
+	});
+
+const connections = (http: Layer.Layer<HttpClient.HttpClient>) =>
+	Connections.layer.pipe(
+		Layer.provideMerge(http),
+		Layer.provideMerge(Store.layer({ local: memoryArea(), session: memoryArea() })),
+	);
+
+const expired = {
+	origin,
+	tokens: { expiresAt: 0, accessToken: "old-access", refreshToken: "old-refresh" },
+};
+
+it.effect("refreshes once for requests that need a new token at the same time", () => {
+	const { http, requests } = tokenServer(() => tokens("new"));
+	return Effect.gen(function* () {
+		const store = yield* Store;
+		yield* store.write(items.connection, expired);
+		const { authorization } = yield* Connections;
+		const answers = yield* Effect.all([authorization(), authorization(), authorization()], {
+			concurrency: "unbounded",
+		});
+		expect(answers.map(({ token }) => token)).toEqual(["new-access", "new-access", "new-access"]);
+		expect(requests.map((body) => body.get("refresh_token"))).toEqual(["old-refresh"]);
+
+		expect((yield* authorization("new-access")).token).toBe("new-access");
+		expect(requests.map((body) => body.get("refresh_token"))).toEqual([
+			"old-refresh",
+			"new-refresh",
+		]);
+	}).pipe(runningIn(connections(http)));
+});
+
+it.effect("signs out only when the server refuses the refresh token", () => {
+	let status = 503;
+	const { http } = tokenServer(() => Response.json({ error: "invalid_grant" }, { status }));
+	return Effect.gen(function* () {
+		const store = yield* Store;
+		yield* store.write(items.connection, expired);
+		const { authorization } = yield* Connections;
+		expect((yield* Effect.flip(authorization())).reason).toBe("unreachable");
+		expect(yield* store.read(items.connection)).toEqual(expired);
+
+		status = 400;
+		expect((yield* Effect.flip(authorization())).reason).toBe("signed-out");
+		expect(yield* store.read(items.connection)).toEqual({ origin, tokens: null });
+	}).pipe(runningIn(connections(http)));
+});
+
+const attempt = (answer: (state: string) => string | undefined) =>
+	signIn({
+		origin,
+		redirectUri: "https://extension.example/",
+		authorize: (url) => Effect.succeed(answer(new URL(url).searchParams.get("state") ?? "missing")),
+	}).pipe(Effect.option);
+
+it.effect("signs in only with the answer to its own request", () => {
+	const { http, requests } = tokenServer(() => tokens("first"));
+	return Effect.gen(function* () {
+		for (const answer of [
+			() => undefined,
+			() => "https://extension.example/?code=stolen&state=other",
+			(state: string) => `https://extension.example/?error=access_denied&state=${state}`,
+		]) {
+			expect(Option.isNone(yield* attempt(answer))).toBe(true);
+		}
+		expect(requests).toEqual([]);
+
+		const connection = yield* attempt(
+			(state) => `https://extension.example/?code=code&state=${state}`,
+		);
+		expect(Option.getOrNull(connection)).toEqual({
+			origin,
+			tokens: { expiresAt: 900_000, accessToken: "first-access", refreshToken: "first-refresh" },
+		});
+		expect(requests[0]?.get("resource")).toBe("https://ryot.example/api/browser");
+	}).pipe(runningIn(http));
+});
