@@ -334,7 +334,7 @@ layer(testLayer)((test) => {
 	);
 
 	test.effect(
-		"deletes a user's sessions after revoking its impersonation sessions' tokens, sparing other users",
+		"revokes a user's sessions and tokens, reporting its impersonations and sparing other users",
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
@@ -388,7 +388,7 @@ layer(testLayer)((test) => {
 				yield* session.run((db) => db.insert(oauthRefreshToken).values(tokenRows("refresh")));
 				yield* session.run((db) => db.insert(oauthAccessToken).values(tokenRows("access")));
 
-				expect(yield* repository.deleteUserSessions(owner)).toEqual(["owner-impersonated"]);
+				expect(yield* repository.revokeUserAccess(owner)).toEqual(["owner-impersonated"]);
 				expect(
 					yield* session.run((db) =>
 						db
@@ -413,7 +413,7 @@ layer(testLayer)((test) => {
 					).toEqual([
 						{ revoked: false, id: "other-impersonated", sessionId: "other-impersonated" },
 						{ revoked: true, sessionId: null, id: "owner-impersonated" },
-						{ revoked: false, sessionId: null, id: "owner-standard" },
+						{ revoked: true, sessionId: null, id: "owner-standard" },
 					]);
 				}
 			}),

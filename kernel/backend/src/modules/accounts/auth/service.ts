@@ -961,10 +961,10 @@ export class AuthService extends Context.Service<AuthService>()(
 					yield* repository.deleteUserPasskeys(userId);
 				},
 			);
-			const deleteUserSessions = Effect.fn("AuthService.deleteUserSessions")(function* (
+			const revokeUserAccess = Effect.fn("AuthService.revokeUserAccess")(function* (
 				userId: UserId,
 			) {
-				for (const sessionId of yield* repository.deleteUserSessions(userId)) {
+				for (const sessionId of yield* repository.revokeUserAccess(userId)) {
 					yield* publishImpersonationEnded(sessionId).pipe(
 						Effect.provideService(DatabaseSession, session),
 					);
@@ -1020,7 +1020,7 @@ export class AuthService extends Context.Service<AuthService>()(
 				browserUser,
 				revokeUserApiKey,
 				createUserApiKey,
-				deleteUserSessions,
+				revokeUserAccess,
 				revokeUserConnectedApp,
 				requestPasswordResetLink,
 				resolveRequestCredential,
@@ -1028,10 +1028,8 @@ export class AuthService extends Context.Service<AuthService>()(
 				startUserImpersonation: handoffs.create,
 				releaseNotesState: repository.releaseNotesState,
 				updateAuthUserDisabled: repository.updateUserDisabled,
-				revokeUserOAuthTokens: repository.revokeUserOAuthTokens,
 				initializeInterfaceLocale: repository.initializeInterfaceLocale,
 				setReleaseNotesSeenVersion: repository.setReleaseNotesSeenVersion,
-				revokePasswordResetLinks: repository.revokeUserPasswordResetLinks,
 				apiKeyUser: (key: string) => authenticate({ key, kind: "api-key" }),
 				oauthUser: (token: string) => authenticate({ token, kind: "oauth" }),
 				updateUserPreferences: (userId: UserId, patch: UserPreferencesPatch) =>

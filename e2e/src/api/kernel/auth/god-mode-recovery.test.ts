@@ -238,12 +238,13 @@ describe("User provisioning", () => {
 });
 
 describe("God-mode disable set", () => {
-	it.live("disables a user, revokes sessions, blocks API keys, and then enables the user", () =>
+	it.live("revokes sign-ins and reset links on disable, and restores only API keys", () =>
 		Effect.gen(function* () {
 			const client = getApiClient();
-			const { token, email, password, sessionCookie } = yield* createTestUser();
+			const { token, email, password, refreshToken, sessionCookie } = yield* createTestUser();
 			const userId = yield* getUserIdByEmail(email);
 			const apiKey = yield* createApiKey(sessionCookie);
+			const resetToken = yield* issueResetToken(userId);
 
 			yield* listPluginsWithHeaders({ Authorization: `Bearer ${token}` });
 
@@ -275,6 +276,14 @@ describe("God-mode disable set", () => {
 
 			const enabledUsers = yield* listUsers(email);
 			expect(enabledUsers.items[0]?.disabledAt).toBeNull();
+
+			const refreshed = yield* refreshOAuthTokens(getApiUrl(), refreshToken);
+			expect(refreshed.status).toBe(400);
+			expect(yield* Effect.promise(() => refreshed.json())).toMatchObject({
+				error: "invalid_grant",
+			});
+			expect((yield* resetPasswordWith(resetToken, "disabled-link-pw-123!")).error).not.toBeNull();
+			yield* listPluginsWithHeaders({ "X-Api-Key": apiKey });
 
 			const restoredSignIn = yield* signInWithPassword(email, password);
 			expect(restoredSignIn.error).toBeNull();

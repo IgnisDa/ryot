@@ -41,7 +41,7 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 			const repository = yield* makeInstanceAdminRepository;
 			const lifecycle = yield* UserLifecycleService;
 			const {
-				deleteUserSessions,
+				revokeUserAccess,
 				createProvisionedUser,
 				updateAuthUserDisabled,
 				startUserImpersonation,
@@ -153,12 +153,10 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 							updatedAt,
 							disabledAt: user.disabledAt ?? updatedAt,
 						});
+						yield* revokeUserAccess(id);
 						return id;
 					}),
 				);
-				if (userId) {
-					yield* deleteUserSessions(userId);
-				}
 				return { userId };
 			});
 
@@ -180,7 +178,9 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 						const disabledAt = disabled ? (user.disabledAt ?? updatedAt) : null;
 
 						yield* updateAuthUserDisabled(userId, { updatedAt, disabledAt });
-						if (!disabled && user.disabledAt !== null) {
+						if (disabled) {
+							yield* revokeUserAccess(userId);
+						} else if (user.disabledAt !== null) {
 							yield* folds
 								.queueUserRebuilds(userId)
 								.pipe(Effect.catchTag("SchemaError", Effect.die));
@@ -188,10 +188,6 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 						return yield* Effect.void;
 					}),
 				);
-
-				if (disabled) {
-					yield* deleteUserSessions(userId);
-				}
 
 				return { id: userId };
 			});

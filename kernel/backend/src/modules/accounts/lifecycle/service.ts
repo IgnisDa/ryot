@@ -57,9 +57,7 @@ export class UserLifecycleService extends Context.Service<UserLifecycleService>(
 					disabledAt:
 						disabledAt === null ? updatedAt : DateTime.toDate(DateTime.makeUnsafe(disabledAt)),
 				});
-				yield* auth.deleteUserSessions(userId);
-				yield* auth.revokeUserOAuthTokens(userId);
-				yield* auth.revokePasswordResetLinks(userId);
+				yield* auth.revokeUserAccess(userId);
 			});
 
 			const open = Effect.fnUntraced(function* (

@@ -40,9 +40,7 @@ const authLayer = Layer.unwrap(
 		return Layer.mock(AuthService)({
 			handler: () => Promise.reject(new Error("unused")),
 			updateAuthUserDisabled: repository.updateUserDisabled,
-			revokeUserOAuthTokens: repository.revokeUserOAuthTokens,
-			revokePasswordResetLinks: repository.revokeUserPasswordResetLinks,
-			deleteUserSessions: (userId) => Effect.asVoid(repository.deleteUserSessions(userId)),
+			revokeUserAccess: (userId) => Effect.asVoid(repository.revokeUserAccess(userId)),
 		});
 	}),
 ).pipe(Layer.provide(AuthRepository.layer));

@@ -50,7 +50,7 @@ it changes.
 
 Preference-only consumers capture `AuthRepository` at construction and call `getUserPreferences`, which returns decoded preferences or `null` for a missing user. Its Layer requires only `DatabaseSession`; it does not load the auth runtime. Consumers retain their own missing-user behavior. Reads that already need user columns decode preferences from that same row.
 
-Disable deletes the user's sessions. Reset and deletion also revoke its OAuth token records and password reset links and clear its API-key caches. Password reset ends its sessions, revokes its OAuth token records and remaining reset links, and deletes its API keys and passkeys. Ordinary issued access tokens remain valid until expiry because verification does not read token records.
+Disable deletes the user's sessions and revokes its OAuth token records and password reset links, so enabling the user again requires a new sign-in. API keys are rejected while the user is disabled and work again once it is enabled; to remove a compromised account's keys, reset its password. Reset and deletion revoke the same access and clear its API-key caches. Password reset ends its sessions, revokes its OAuth token records and remaining reset links, and deletes its API keys and passkeys. Ordinary issued access tokens remain valid until expiry because verification does not read token records.
 
 ## Account Bootstrap
 
@@ -63,7 +63,7 @@ user does not bootstrap it a second time.
 Instance Admin re-enablement locks the user row and queues one rebuild per effective plugin that
 declares entity folds in the same transaction as clearing `disabled_at`. Repeating enablement on an
 already enabled account queues no additional rebuilds. The status write uses `AuthRepository` so it
-participates in that transaction; session revocation on disable still uses the auth service.
+participates in that transaction. Disable revokes access in the transaction that sets `disabled_at`.
 
 Reset and deletion lock the user row, mark it retiring, and delete the account's jobs and workflow
 executions in the transaction that holds the lock. Account writes take a shared lock on the same row,

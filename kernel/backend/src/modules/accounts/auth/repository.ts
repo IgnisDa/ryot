@@ -4,7 +4,7 @@ import {
 	UserPreferences,
 	type UserPreferencesPatch,
 } from "@ryot-io/contract/schema/user-preferences";
-import { and, asc, eq, inArray, isNotNull, isNull, like, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, like, type SQL, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
@@ -352,31 +352,6 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				yield* revokeOAuthTokens((token) => eq(token.userId, userId));
 			});
 
-			const deleteUserSessions = Effect.fn("AuthRepository.deleteUserSessions")(function* (
-				userId: UserId,
-			) {
-				const impersonations = yield* database.run((db) =>
-					db
-						.select({ id: schema.session.id })
-						.from(schema.session)
-						.where(
-							and(
-								eq(schema.session.userId, userId),
-								isNotNull(schema.session.impersonationExpiresAt),
-							),
-						),
-				);
-				const impersonationSessionIds = impersonations.map(({ id }) => id);
-				// Deleting a session clears its tokens' session ID, so an impersonation's tokens are revoked first.
-				if (impersonationSessionIds.length > 0) {
-					yield* revokeOAuthTokens((token) => inArray(token.sessionId, impersonationSessionIds));
-				}
-				yield* database.run((db) =>
-					db.delete(schema.session).where(eq(schema.session.userId, userId)),
-				);
-				return impersonationSessionIds;
-			});
-
 			const revokeUserPasswordResetLinks = Effect.fn("AuthRepository.revokeUserPasswordResetLinks")(
 				function* (userId: UserId) {
 					yield* database.run((db) =>
@@ -391,6 +366,25 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 					);
 				},
 			);
+
+			const revokeUserAccess = Effect.fn("AuthRepository.revokeUserAccess")(function* (
+				userId: UserId,
+			) {
+				yield* revokeUserOAuthTokens(userId);
+				yield* revokeUserPasswordResetLinks(userId);
+				const sessions = yield* database.run((db) =>
+					db
+						.delete(schema.session)
+						.where(eq(schema.session.userId, userId))
+						.returning({
+							id: schema.session.id,
+							impersonationExpiresAt: schema.session.impersonationExpiresAt,
+						}),
+				);
+				return sessions
+					.filter(({ impersonationExpiresAt }) => impersonationExpiresAt !== null)
+					.map(({ id }) => id);
+			});
 
 			const revokeUserOAuthConsent = Effect.fn("AuthRepository.revokeUserOAuthConsent")(function* (
 				userId: UserId,
@@ -558,10 +552,10 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				findUserById,
 				listUserApiKeys,
 				deleteUserApiKey,
+				revokeUserAccess,
 				deleteUserApiKeys,
 				releaseNotesState,
 				deleteUserPasskeys,
-				deleteUserSessions,
 				updateUserDisabled,
 				getUserPreferences,
 				getPortableProfile,

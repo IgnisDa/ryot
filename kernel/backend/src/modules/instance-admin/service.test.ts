@@ -25,7 +25,7 @@ type DisabledUpdate = { updatedAt: Date; disabledAt: Date | null };
 class FakeInstanceAdminAuth extends Context.Service<
 	FakeInstanceAdminAuth,
 	{
-		readonly sessionsDeleted: Effect.Effect<boolean>;
+		readonly accessRevoked: Effect.Effect<boolean>;
 		readonly rebuilds: Effect.Effect<readonly UserId[]>;
 		readonly createdUser: Effect.Effect<null | Record<string, unknown>>;
 		readonly lastDisabledUpdate: Effect.Effect<undefined | DisabledUpdate>;
@@ -46,7 +46,7 @@ const fakeAuthLayer = (
 ) =>
 	Layer.effectContext(
 		Effect.gen(function* () {
-			const sessionsDeleted = yield* Ref.make(false);
+			const accessRevoked = yield* Ref.make(false);
 			const rebuilds = yield* Ref.make<readonly UserId[]>([]);
 			const lastDisabledUpdate = yield* Ref.make<undefined | DisabledUpdate>(undefined);
 			const createdUser = yield* Ref.make<null | Record<string, unknown>>(null);
@@ -55,7 +55,7 @@ const fakeAuthLayer = (
 				AuthService,
 				partialFake<AuthService["Service"]>({
 					currentUser: () => Effect.die("unused"),
-					deleteUserSessions: () => Ref.set(sessionsDeleted, true),
+					revokeUserAccess: () => Ref.set(accessRevoked, true),
 					auth: { api: { requestPasswordReset: () => Promise.resolve(undefined) } },
 					updateAuthUserDisabled: (_userId: UserId, input: DisabledUpdate) =>
 						Ref.set(lastDisabledUpdate, input).pipe(
@@ -87,8 +87,8 @@ const fakeAuthLayer = (
 				Context.add(FakeInstanceAdminAuth, {
 					rebuilds: Ref.get(rebuilds),
 					createdUser: Ref.get(createdUser),
+					accessRevoked: Ref.get(accessRevoked),
 					createdAccount: Ref.get(createdAccount),
-					sessionsDeleted: Ref.get(sessionsDeleted),
 					lastDisabledUpdate: Ref.get(lastDisabledUpdate),
 				}),
 			);
@@ -153,7 +153,7 @@ layer(instanceAdminLayer({ rows: [], disableLocalAuth: true }))((test) => {
 
 layer(instanceAdminLayer({ rows: [{ id: "user_1", disabledAt: null }] }))((test) => {
 	test.effect(
-		"disables an enabled user and deletes sessions",
+		"disables an enabled user and revokes access",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* InstanceAdminService;
@@ -162,7 +162,7 @@ layer(instanceAdminLayer({ rows: [{ id: "user_1", disabledAt: null }] }))((test)
 				const auth = yield* FakeInstanceAdminAuth;
 				const updateInput = yield* auth.lastDisabledUpdate;
 				expect(result).toEqual({ id: UserId.make("user_1") });
-				expect(yield* auth.sessionsDeleted).toBe(true);
+				expect(yield* auth.accessRevoked).toBe(true);
 				expect(updateInput?.disabledAt).toBeInstanceOf(Date);
 				expect(updateInput?.updatedAt).toEqual<unknown>(updateInput?.disabledAt);
 			}),
@@ -182,7 +182,7 @@ layer(instanceAdminLayer({ rows: [{ id: "user_1", disabledAt: existingDisabledAt
 
 				const auth = yield* FakeInstanceAdminAuth;
 				expect(result).toEqual({ id: UserId.make("user_1") });
-				expect(yield* auth.sessionsDeleted).toBe(true);
+				expect(yield* auth.accessRevoked).toBe(true);
 				expect((yield* auth.lastDisabledUpdate)?.disabledAt).toBe(existingDisabledAt);
 			}),
 		testTimeout,
@@ -191,14 +191,14 @@ layer(instanceAdminLayer({ rows: [{ id: "user_1", disabledAt: existingDisabledAt
 
 layer(instanceAdminLayer({ rows: [{ id: "user_1", disabledAt: null }] }))((test) => {
 	test.effect(
-		"enabling an already-enabled user does not delete sessions",
+		"enabling an already-enabled user does not revoke access",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* InstanceAdminService;
 				const result = yield* service.setUserDisabled(UserId.make("user_1"), false);
 
 				expect(result).toEqual({ id: UserId.make("user_1") });
-				expect(yield* (yield* FakeInstanceAdminAuth).sessionsDeleted).toBe(false);
+				expect(yield* (yield* FakeInstanceAdminAuth).accessRevoked).toBe(false);
 				expect(yield* (yield* FakeInstanceAdminAuth).rebuilds).toEqual([]);
 			}),
 		testTimeout,
