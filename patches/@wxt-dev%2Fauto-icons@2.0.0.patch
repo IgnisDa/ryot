@@ -1,0 +1,13 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+index fd146b390c3fb1358e2b042ae9a7db7f06bb8434..321ce5f7907b4860ed75c01ef236d0b12aa3586d 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -52,7 +52,7 @@ var src_default = defineWxtModule({
+ 						}]);
+ 					}
+ 				}
+-				mkdir(resolve(outputFolder, "icons"), { recursive: true });
++				await mkdir(resolve(outputFolder, "icons"), { recursive: true });
+ 				await resizedImage.toFile(resolve(outputFolder, `icons/${size}.png`));
+ 				output.publicAssets.push({
+ 					type: "asset",

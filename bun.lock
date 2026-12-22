@@ -998,6 +998,7 @@
     },
   },
   "patchedDependencies": {
+    "@wxt-dev/auto-icons@2.0.0": "patches/@wxt-dev%2Fauto-icons@2.0.0.patch",
     "bun-types@1.5.0": "patches/bun-types@1.5.0.patch",
   },
   "catalog": {
