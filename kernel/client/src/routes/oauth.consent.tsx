@@ -1,5 +1,6 @@
 import {
 	isOAuthAccessScope,
+	OAUTH_BROWSER_SCOPE,
 	type OAuthAccessScope,
 	type OAuthConsentDetails,
 	type OAuthScope,
@@ -101,6 +102,7 @@ function ConsentForm(props: {
 	const controller = useRef(new AbortController());
 	useEffect(() => () => controller.current.abort(), []);
 
+	const observesBrowser = props.details.scopes.includes(OAUTH_BROWSER_SCOPE);
 	const maximum = writeAccessFromScopes(props.details.scopes);
 	const [writeAccess, setWriteAccess] = useState<WriteAccess>(
 		maximum === "unattended" ? "confirm" : maximum,
@@ -114,7 +116,7 @@ function ConsentForm(props: {
 		setError(undefined);
 		const scopes = [
 			...props.details.scopes.filter((scope) => !isOAuthAccessScope(scope)),
-			...writeAccessScopes[writeAccess],
+			...(observesBrowser ? [] : writeAccessScopes[writeAccess]),
 		];
 		runtime.runFork(
 			auth.submitConsent(props.oauthQuery, accept, scopes).pipe(
@@ -142,6 +144,7 @@ function ConsentForm(props: {
 			maximum={maximum}
 			details={props.details}
 			writeAccess={writeAccess}
+			observesBrowser={observesBrowser}
 			onWriteAccessChange={setWriteAccess}
 		/>
 	);
@@ -151,6 +154,7 @@ const permissionDescriptions: Record<Exclude<OAuthScope, OAuthAccessScope>, Mess
 	email: kernelMessage("client.route.oauth-consent.permission.email"),
 	openid: kernelMessage("client.route.oauth-consent.permission.openid"),
 	profile: kernelMessage("client.route.oauth-consent.permission.profile"),
+	[OAUTH_BROWSER_SCOPE]: kernelMessage("client.route.oauth-consent.permission.browser"),
 	offline_access: kernelMessage("client.route.oauth-consent.permission.offline-access"),
 };
 
@@ -159,6 +163,7 @@ function ConsentRequest(props: {
 	readonly pending: boolean;
 	readonly maximum: WriteAccess;
 	readonly writeAccess: WriteAccess;
+	readonly observesBrowser: boolean;
 	readonly details: OAuthConsentDetails;
 	readonly decide: (accept: boolean) => void;
 	readonly onWriteAccessChange: (access: WriteAccess) => void;
@@ -184,12 +189,14 @@ function ConsentRequest(props: {
 						origin: <strong className="break-all">{props.details.redirectOrigin}</strong>,
 					})}
 				</p>
-				<WriteAccessField
-					maximum={props.maximum}
-					disabled={props.pending}
-					value={props.writeAccess}
-					onChange={props.onWriteAccessChange}
-				/>
+				{props.observesBrowser ? null : (
+					<WriteAccessField
+						maximum={props.maximum}
+						disabled={props.pending}
+						value={props.writeAccess}
+						onChange={props.onWriteAccessChange}
+					/>
+				)}
 				<div>
 					<h2 className="font-medium">
 						{t(kernelMessage("client.route.oauth-consent.permissions-title"))}
@@ -202,9 +209,11 @@ function ConsentRequest(props: {
 						)}
 					</ul>
 				</div>
-				<p className="text-body text-text-muted">
-					{t(kernelMessage("client.route.oauth-consent.publisher-warning"))}
-				</p>
+				{props.observesBrowser ? null : (
+					<p className="text-body text-text-muted">
+						{t(kernelMessage("client.route.oauth-consent.publisher-warning"))}
+					</p>
+				)}
 				{props.error && <FieldMessage>{t(props.error)}</FieldMessage>}
 				{props.pending && (
 					<StatusMessage tone="pending">

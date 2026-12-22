@@ -184,7 +184,9 @@ function ConnectedAppsList() {
 				id: app.id,
 				icon: "link",
 				name: app.name,
-				access: writeAccessLabel(t, app.writeAccess),
+				access: app.observesBrowser
+					? t(kernelMessage("client.access.apps.observes-browser"))
+					: writeAccessLabel(t, app.writeAccess),
 				detail: t(
 					kernelMessage("client.access.apps.detail", {
 						lastUsed: lastUsed(formatters, t, app.lastUsedAt, now),
