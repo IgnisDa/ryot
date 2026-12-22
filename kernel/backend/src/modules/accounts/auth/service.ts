@@ -14,6 +14,7 @@ import { DbError, unknownToDbError } from "@ryot-io/contract/errors";
 import { mutationPolicy } from "@ryot-io/contract/http-annotations";
 import type { CreateApiKeyBody } from "@ryot-io/contract/modules/account/schemas";
 import { APPLICATION_HEADER } from "@ryot-io/contract/modules/applications/profiles";
+import { BrowserAccess } from "@ryot-io/contract/modules/browser-sources/contract";
 import {
 	READ_ONLY_FRAME_HEADER,
 	ReadOnlyFrame,
@@ -22,10 +23,12 @@ import {
 	type AccessClass,
 	type AuthorizationContext as AuthorizationContextValue,
 	BROWSER_SESSION_HEADER,
+	getBrowserOAuthResource,
 	getOAuthEndpoint,
 	getOAuthIssuer,
 	getOAuthResource,
 	INTERFACE_LOCALE_HEADER,
+	OAUTH_BROWSER_EXTENSION_CLIENT_ID,
 	OAUTH_DEMO_WEB_CLIENT_ID,
 	OAUTH_LOGIN_PATH,
 	OAUTH_NATIVE_CLIENT_ID,
@@ -1070,6 +1073,16 @@ export class AuthService extends Context.Service<AuthService>()(
 							{ method: "admin" },
 						),
 					),
+				browserExtensionUser: (token: string) =>
+					authenticate({ token, kind: "oauth" }, getBrowserOAuthResource(config.frontendUrl)).pipe(
+						Effect.filterOrFail(
+							({ authorization: { credential } }) =>
+								credential.kind === "oauth" &&
+								credential.clientId === OAUTH_BROWSER_EXTENSION_CLIENT_ID,
+							authenticationRequired,
+						),
+						Effect.catchTag("AuthRateLimited", Effect.die),
+					),
 				createProvisionedUser: Effect.fn("AuthService.createProvisionedUser")(function* (
 					user: Parameters<typeof repository.createProvisionedUser>[0],
 					oidc: Parameters<typeof repository.createProvisionedUser>[1],
@@ -1197,6 +1210,35 @@ export const AuthMiddlewareLive = Layer.effect(
 		const auth = yield* AuthService;
 		const lifecycle = yield* LifecycleWriteGuard;
 		return makeAuthMiddleware(auth, lifecycle, auth.browserUser, auth.writableApp);
+	}),
+);
+
+export const makeBrowserAccess = (
+	auth: Pick<AuthService["Service"], "browserExtensionUser">,
+	lifecycle: Pick<LifecycleWriteGuard["Service"], "isActive">,
+) =>
+	({
+		oauth: (httpEffect, { credential }: { readonly credential: Redacted.Redacted }) =>
+			Effect.gen(function* () {
+				const { user, authorization } = yield* auth.browserExtensionUser(
+					Redacted.value(credential),
+				);
+				if (authorization.accessClass === "demo") {
+					return yield* new DemoOperationProtected({
+						reason: { code: "demo-operation-protected" },
+					});
+				}
+				if (yield* lifecycle.isActive(user.id).pipe(Effect.orDie)) {
+					return yield* new AuthUnauthorized({ reason: { code: "write-blocked" } });
+				}
+				return yield* Effect.provideService(httpEffect, CurrentUser, user);
+			}),
+	}) satisfies BrowserAccess["Service"];
+
+export const BrowserAccessLive = Layer.effect(
+	BrowserAccess,
+	Effect.gen(function* () {
+		return makeBrowserAccess(yield* AuthService, yield* LifecycleWriteGuard);
 	}),
 );
 

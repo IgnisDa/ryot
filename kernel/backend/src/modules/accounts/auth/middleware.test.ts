@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 
 import {
 	AuthRateLimited,
+	CurrentUser,
 	DemoOperationProtected,
 	UserInitializing,
 	WriteAccessDenied,
@@ -33,6 +34,7 @@ import {
 	isDemoProtectedAuthRequest,
 	isLifecycleProtectedAuthPath,
 	makeAuthMiddleware,
+	makeBrowserAccess,
 	resolveCredential,
 } from "./service";
 
@@ -481,6 +483,36 @@ it.effect(
 			expect(yield* scopedWriteAccess("ryot:read ryot:write")).toBe("confirm");
 			expect(yield* scopedWriteAccess("ryot:read ryot:write:unattended")).toBe("none");
 			expect(yield* scopedWriteAccess(fullScope)).toBe("unattended");
+		}),
+	testTimeout,
+);
+
+const admitBrowser = (accessClass: "demo" | "standard", isActive: boolean) =>
+	makeBrowserAccess(
+		{
+			browserExtensionUser: () =>
+				Effect.succeed({
+					...resolvedOAuth,
+					authorization: { ...resolvedOAuth.authorization, accessClass },
+				}),
+		},
+		{ isActive: () => Effect.succeed(isActive) },
+	).oauth(
+		Effect.map(CurrentUser, ({ id }) => HttpServerResponse.text(id)),
+		{ credential: Redacted.make("token") },
+	);
+
+it.effect(
+	"admits a browser only for a standard account without a lifecycle operation",
+	() =>
+		Effect.gen(function* () {
+			expect((yield* admitBrowser("standard", false)).status).toBe(200);
+			expect(yield* Effect.flip(admitBrowser("demo", false))).toBeInstanceOf(
+				DemoOperationProtected,
+			);
+			expect(yield* Effect.flip(admitBrowser("standard", true))).toEqual(
+				new AuthUnauthorized({ reason: { code: "write-blocked" } }),
+			);
 		}),
 	testTimeout,
 );
