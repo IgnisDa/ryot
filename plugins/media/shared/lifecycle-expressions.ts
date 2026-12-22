@@ -554,7 +554,6 @@ export const episodicEpisodeQuery = (
 		const relationship = table("relationship", `${alias}Relationship`);
 		return {
 			season: null,
-			links: [relationship],
 			position: [episodeNumber] as const,
 			parentId: column(relationship, "sourceEntityId"),
 			joins: [
@@ -592,7 +591,6 @@ export const episodicEpisodeQuery = (
 	const seasonNumber = seasonNumberOf(season);
 	return {
 		season,
-		links: [showSeason, seasonEpisode],
 		parentId: column(showSeason, "sourceEntityId"),
 		position: [seasonNumber, episodeNumber] as const,
 		joins: [
@@ -867,59 +865,45 @@ export const episodicNextRelease = (
 };
 
 /**
- * The highest completed regular episode of a show by season and episode number, joined through its
- * season link, and whether a position is after it; nothing is after a missing anchor.
+ * Whether a position is after a show's highest completed regular episode by season and episode number;
+ * nothing is after a missing one. The two numbers are read as values: joining the episode's rows
+ * instead passes PostgreSQL's join_collapse_limit, and it then scans every entity once per show.
  */
-const showAnchor = (
+const isAfterShowAnchor = (
 	config: EpisodicKindConfig,
 	parent: TableReference,
 	alias: string,
+	[seasonNumber, episodeNumber]: readonly ScalarExpression[],
 	newCycle?: Predicate,
 ) => {
 	const anchor = table("entity", `${alias}Anchor`);
 	const anchorQuery = episodicEpisodeQuery(config, parent, anchor, `${alias}Anchor`);
 	const [anchorSeasonNumber, anchorEpisodeNumber] = anchorQuery.position;
-	const [, anchorLink] = anchorQuery.links;
-	if (!anchorEpisodeNumber || !anchorLink) {
+	if (!seasonNumber || !episodeNumber || !anchorEpisodeNumber) {
 		throw new Error("Show episodes are positioned by season and episode number");
 	}
-	const link = table("relationship", `${alias}AnchorLink`);
-	const season = table("entity", `${alias}AnchorSeason`);
-	const episode = table("entity", `${alias}AnchorEpisode`);
-	const anchorLinkId = first(anchor, {
-		joins: anchorQuery.joins,
-		select: column(anchorLink, "id"),
-		orderBy: [
-			descending(anchorSeasonNumber),
-			descending(anchorEpisodeNumber),
-			descending(column(anchor, "id")),
-		],
-		where: and(
-			anchorQuery.where,
-			eq(
-				episodeDisplayStateExpression(anchor, parent, `${alias}AnchorState`, newCycle),
-				literal("complete"),
+	const read = (select: ScalarExpression) =>
+		first(anchor, {
+			select,
+			joins: anchorQuery.joins,
+			orderBy: [
+				descending(anchorSeasonNumber),
+				descending(anchorEpisodeNumber),
+				descending(column(anchor, "id")),
+			],
+			where: and(
+				anchorQuery.where,
+				eq(
+					episodeDisplayStateExpression(anchor, parent, `${alias}AnchorState`, newCycle),
+					literal("complete"),
+				),
 			),
-		),
-	});
-	return {
-		joins: [
-			join("left", link, eq(column(link, "id"), anchorLinkId)),
-			join("left", season, eq(column(season, "id"), column(link, "sourceEntityId"))),
-			join("left", episode, eq(column(episode, "id"), column(link, "targetEntityId"))),
-		],
-		isAfter: (position: readonly ScalarExpression[]) => {
-			const [seasonNumber, episodeNumber] = position;
-			if (!seasonNumber || !episodeNumber) {
-				throw new Error("Show episodes are positioned by season and episode number");
-			}
-			const anchorSeason = seasonNumberOf(season);
-			return or(
-				gt(seasonNumber, anchorSeason),
-				and(eq(seasonNumber, anchorSeason), gt(episodeNumber, episodeNumberOf(episode))),
-			);
-		},
-	};
+		});
+	const season = read(anchorSeasonNumber);
+	return or(
+		gt(seasonNumber, season),
+		and(eq(seasonNumber, season), gt(episodeNumber, read(anchorEpisodeNumber))),
+	);
 };
 
 /**
@@ -930,20 +914,16 @@ const nextEpisodeId = (
 	config: EpisodicKindConfig,
 	parent: TableReference,
 	alias: string,
-	narrow: (
-		episode: TableReference,
-		position: readonly ScalarExpression[],
-	) => { readonly where: Predicate; readonly joins?: readonly ReturnType<typeof join>[] },
+	narrow: (episode: TableReference, position: readonly ScalarExpression[]) => Predicate,
 ) => {
 	const episode = table("entity", `${alias}Episode`);
 	const scope = episodicEpisodeQuery(config, parent, episode, alias);
-	const narrowed = narrow(episode, scope.position);
 	const direction = config.kind === "show" ? ascending : descending;
 	const [leading, ...trailing] = scope.position;
 	return first(episode, {
+		joins: scope.joins,
 		select: column(episode, "id"),
-		where: and(scope.where, narrowed.where),
-		joins: [...scope.joins, ...(narrowed.joins ?? [])],
+		where: and(scope.where, narrow(episode, scope.position)),
 		orderBy: [
 			direction(leading),
 			...[...trailing, column(episode, "id")].map((expression) => direction(expression)),
@@ -965,8 +945,8 @@ export const episodicNextUpId = (
 ) => {
 	const progress = table("event", `${alias}Progress`);
 	return coalesce(
-		nextEpisodeId(config, parent, `${alias}InProgress`, (episode) => ({
-			where: and(
+		nextEpisodeId(config, parent, `${alias}InProgress`, (episode) =>
+			and(
 				exists(progress, {
 					where: and(
 						eq(column(progress, "entityId"), column(episode, "id")),
@@ -979,18 +959,17 @@ export const episodicNextUpId = (
 					literal("in_progress"),
 				),
 			),
-		})),
+		),
 		config.kind === "show"
-			? nextEpisodeId(config, parent, `${alias}AfterAnchor`, (_, position) => {
-					const anchor = showAnchor(config, parent, alias, newCycle);
-					return { joins: anchor.joins, where: anchor.isAfter(position) };
-				})
-			: nextEpisodeId(config, parent, `${alias}Untracked`, (episode) => ({
-					where: eq(
+			? nextEpisodeId(config, parent, `${alias}AfterAnchor`, (_, position) =>
+					isAfterShowAnchor(config, parent, alias, position, newCycle),
+				)
+			: nextEpisodeId(config, parent, `${alias}Untracked`, (episode) =>
+					eq(
 						episodeDisplayStateExpression(episode, parent, `${alias}UntrackedState`, newCycle),
 						literal("untracked"),
 					),
-				})),
+				),
 	);
 };
 
