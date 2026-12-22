@@ -94,7 +94,6 @@ export const mediaSourceIntegrationProviders = (
 		{
 			url: "host",
 			lot: "browser",
-			entitlement: "pro",
 			slug: "streaming_websites",
 			settingsSchema: { fields: {} },
 			recognize: "recognize-streaming-page",

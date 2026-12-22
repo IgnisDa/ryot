@@ -1,4 +1,7 @@
-import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import {
+	integrationProviderEntitlement,
+	type PluginManifest,
+} from "@ryot-io/contract/modules/plugins/manifest";
 import { Effect, Schema } from "effect";
 
 const imports: Readonly<
@@ -238,7 +241,7 @@ export const generatePublicCatalog = Effect.fnUntraced(function* (
 				name,
 				lot: entry.lot,
 				service: info.service ?? name,
-				pro: entry.entitlement === "pro",
+				pro: integrationProviderEntitlement(entry) === "pro",
 			};
 		},
 	);

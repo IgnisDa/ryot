@@ -1098,7 +1098,6 @@ const PluginIntegrationProviderFields = {
 	slug: sandboxManifestSlug,
 	description: ManifestText,
 	settingsSchema: IntegrationSettingsSchema,
-	entitlement: Schema.optional(Entitlement),
 };
 
 const PluginBrowserSourceFields = {
@@ -1118,6 +1117,7 @@ export const PluginIntegrationProvider = Schema.Union([
 		scriptSlug: sandboxManifestSlug,
 		plan: Schema.optional(SourcePlan),
 		lot: Schema.Literals(["yank", "sink"]),
+		entitlement: Schema.optional(Entitlement),
 	}),
 	strictStruct({
 		...PluginIntegrationProviderFields,
@@ -1126,10 +1126,20 @@ export const PluginIntegrationProvider = Schema.Union([
 		scriptSlug: sandboxManifestSlug,
 		plan: Schema.optional(SourcePlan),
 	}),
-	strictStruct({ ...PluginIntegrationProviderFields, lot: Schema.Literal("push") }),
+	strictStruct({
+		...PluginIntegrationProviderFields,
+		lot: Schema.Literal("push"),
+		entitlement: Schema.optional(Entitlement),
+	}),
 ]);
 
 export type PluginIntegrationProvider = Schema.Schema.Type<typeof PluginIntegrationProvider>;
+
+/** What an instance needs to run a provider. Every browser provider needs Pro. */
+export const integrationProviderEntitlement = (provider: {
+	readonly entitlement?: undefined | Entitlement;
+	readonly lot: PluginIntegrationProvider["lot"];
+}): undefined | Entitlement => (provider.lot === "browser" ? "pro" : provider.entitlement);
 
 const reservedOAuthAuthorizeParameters = [
 	"scope",
