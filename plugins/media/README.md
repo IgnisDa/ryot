@@ -552,7 +552,7 @@ copies missing from the scan: the `integration.reconcile-inventory` activity ret
 deletes per change set. Items the scan cannot identify or match do not prevent this. A scan that
 misses a source page or fails to save a copy preserves previously recorded copies. Komga and Audiobookshelf
 upsert the copies they identify. Hardcover and Trakt imports use the same copy model for their
-explicit ownership records. Integration metadata lookup uses integration auth.
+explicit ownership records.
 
 Imports populate media at the `base` level, without credits or other relationship groups. Monitoring
 association notifications for imported media therefore arrive when the media is first opened in the

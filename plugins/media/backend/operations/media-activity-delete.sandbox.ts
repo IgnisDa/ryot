@@ -9,7 +9,6 @@ export default defineOperation({
 	name: "Delete media activity",
 	contract: mediaActivityDeleteContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Delete media activity",
 		hints: { destructive: true, idempotent: false },

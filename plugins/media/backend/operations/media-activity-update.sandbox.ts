@@ -205,7 +205,6 @@ export default defineOperation({
 	name: "Update media activity",
 	contract: mediaActivityUpdateContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Update media activity",
 		hints: { destructive: true, idempotent: false },

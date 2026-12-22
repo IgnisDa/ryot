@@ -18,7 +18,6 @@ export default defineOperation({
 	name: "Update media review",
 	contract: mediaReviewUpdateContract,
 	public: {
-		auth: "user",
 		title: "Update review",
 		demoAccess: "protected",
 		hints: { destructive: true, idempotent: false },
