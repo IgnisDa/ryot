@@ -22,8 +22,6 @@
         "@ryot-io/contract": "workspace:*",
         "@ryot-io/i18n": "workspace:*",
         "@ryot-io/kernel-messages": "workspace:*",
-        "@ryot-io/media-plugin": "workspace:*",
-        "@ryot-io/plugin-kit": "workspace:*",
         "@ryot-io/plugin-ui-sdk": "workspace:*",
         "@ryot-io/ts-utils": "workspace:*",
         "@tailwindcss/vite": "catalog:",
@@ -31,7 +29,6 @@
         "react": "catalog:",
         "react-dom": "catalog:",
         "tailwindcss": "catalog:",
-        "ts-pattern": "catalog:",
       },
       "devDependencies": {
         "@effect/platform-bun": "catalog:",

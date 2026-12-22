@@ -15,29 +15,26 @@
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/i18n": "workspace:*",
 		"@ryot-io/kernel-messages": "workspace:*",
-		"@ryot-io/media-plugin": "workspace:*",
-		"@ryot-io/plugin-kit": "workspace:*",
 		"@ryot-io/plugin-ui-sdk": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
 		"@tailwindcss/vite": "catalog:",
 		"effect": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:",
-		"tailwindcss": "catalog:",
-		"ts-pattern": "catalog:"
+		"tailwindcss": "catalog:"
 	},
 	"devDependencies": {
-		"@ryot-io/development": "workspace:*",
 		"@effect/platform-bun": "catalog:",
+		"@ryot-io/development": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
+		"@voila.dev/effect-bun-test": "catalog:",
 		"@wxt-dev/auto-icons": "2.0.0",
 		"@wxt-dev/module-react": "1.2.2",
 		"bun-types": "catalog:",
+		"jsdom": "catalog:",
 		"vite-tsconfig-paths": "6.1.1",
-		"wxt": "0.21.5",
-		"@ryot-io/testing": "workspace:*",
-		"@voila.dev/effect-bun-test": "catalog:",
-		"jsdom": "catalog:"
+		"wxt": "0.21.5"
 	}
 }
