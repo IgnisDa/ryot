@@ -34,7 +34,7 @@ import * as tables from "#schema/tables/combined";
 import { fakeDatabaseSession } from "#testing/effect";
 
 import { type TranslationOverlayInput, TranslationsRepository } from "./repository";
-import { TranslationsService } from "./service";
+import { type RequestFillInput, TranslationsService } from "./service";
 import {
 	explicitTranslationExecutionId,
 	translateEntityExecutionId,
@@ -45,6 +45,7 @@ import {
 	translationPayload as payload,
 } from "./translation.test-support";
 
+const request = { ...payload, lane: "interactive" } satisfies RequestFillInput;
 const overlay = {
 	name: "Libro",
 	language: payload.language,
@@ -499,6 +500,7 @@ const makeServiceLayer = (
 						runtime,
 						sandbox,
 						Layer.mock(JobQueue)({
+							expedite: () => Effect.void,
 							enqueue: (_kind, _payload, enqueued) =>
 								Ref.update(executions, (all) => [
 									...all,
@@ -543,7 +545,7 @@ layer(makeServiceLayer())((test) => {
 		() =>
 			Effect.gen(function* () {
 				const service = yield* TranslationsService;
-				yield* service.requestFill(payload);
+				yield* service.requestFill(request);
 				expect(yield* (yield* TranslationEffects).executions).toEqual([
 					{ priority: 0, executionId: translateEntityExecutionId(payload) },
 				]);
@@ -688,7 +690,7 @@ layer(makeServiceLayer({ registrationFailure: true }))((test) => {
 			Effect.gen(function* () {
 				const service = yield* TranslationsService;
 				const requests = yield* EnrichmentRequests;
-				const input = { ...payload, refreshKey: "failed-admission" };
+				const input = { ...request, refreshKey: "failed-admission" };
 				expect(yield* service.requestFill(input)).toBe(false);
 				const id = explicitTranslationExecutionId(
 					payload.entityId,
@@ -782,9 +784,9 @@ layer(makeServiceLayer())((test) => {
 			Effect.gen(function* () {
 				const service = yield* TranslationsService;
 				const effects = yield* TranslationEffects;
-				expect(yield* service.requestFill(payload)).toBe(true);
+				expect(yield* service.requestFill(request)).toBe(true);
 				yield* effects.changeContent;
-				expect(yield* service.requestFill(payload)).toBe(true);
+				expect(yield* service.requestFill(request)).toBe(true);
 				const ids = (yield* effects.executions).map(({ executionId }) => executionId);
 				expect(new Set(ids).size).toBe(2);
 				expect(
@@ -799,7 +801,7 @@ layer(makeServiceLayer())((test) => {
 		() =>
 			Effect.gen(function* () {
 				const accepted = yield* (yield* TranslationsService).requestFill({
-					...payload,
+					...request,
 					retryOf: "failed-request",
 				});
 				expect(accepted).toBe(true);
@@ -820,14 +822,14 @@ layer(makeServiceLayer())((test) => {
 			Effect.gen(function* () {
 				const service = yield* TranslationsService;
 				const effects = yield* TranslationEffects;
-				yield* service.requestFill(payload);
+				yield* service.requestFill(request);
 				const [admission] = yield* effects.admissions;
 				assert(admission);
 				const queued = yield* Schema.decodeUnknownEffect(TranslationRequestPayload)(
 					admission.payload,
 				);
 				yield* effects.upgrade;
-				expect(yield* service.requestFill(payload)).toBe(false);
+				expect(yield* service.requestFill(request)).toBe(false);
 				const recovered = yield* service.admitExecution(queued);
 				const retried = yield* service.admitExecution(queued);
 				expect(recovered).toEqual(execution);
@@ -839,7 +841,7 @@ layer(makeServiceLayer())((test) => {
 				expect(yield* effects.registrations).toEqual([queued.executionId]);
 				expect(yield* effects.released).toEqual([]);
 				yield* effects.changeContent;
-				yield* service.requestFill(payload);
+				yield* service.requestFill(request);
 				expect((yield* effects.admissions).at(-1)?.payload).toMatchObject({
 					principal: {
 						scriptId: "upgraded-translation-script",
@@ -862,7 +864,7 @@ for (const options of [{ requestState: "succeeded" as const }, { reusedRetry: tr
 				Effect.gen(function* () {
 					expect(
 						yield* (yield* TranslationsService).requestFill({
-							...payload,
+							...request,
 							retryOf: "failed-request",
 						}),
 					).toBe(false);
@@ -881,7 +883,7 @@ layer(makeServiceLayer({ storedProperties: {} }))((test) => {
 		"fails closed when a selected canonical field is missing",
 		() =>
 			Effect.gen(function* () {
-				expect(yield* (yield* TranslationsService).requestFill(payload)).toBe(true);
+				expect(yield* (yield* TranslationsService).requestFill(request)).toBe(true);
 				assertExitFails(
 					yield* Effect.exit((yield* TranslationsService).admitExecution(yield* pinnedPayload)),
 					new SandboxRunError({
@@ -900,7 +902,7 @@ layer(makeServiceLayer({ storedProperties: { title: "x".repeat(65_450) } }))((te
 		"bounds the full translation context before capturing execution",
 		() =>
 			Effect.gen(function* () {
-				expect(yield* (yield* TranslationsService).requestFill(payload)).toBe(true);
+				expect(yield* (yield* TranslationsService).requestFill(request)).toBe(true);
 				const failure = yield* (yield* TranslationsService)
 					.admitExecution(yield* pinnedPayload)
 					.pipe(Effect.flip);

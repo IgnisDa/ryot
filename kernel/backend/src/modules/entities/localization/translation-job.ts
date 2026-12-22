@@ -5,7 +5,7 @@ import { DateTime, Effect, Result, Schema } from "effect";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { publishEntityUpdated } from "#modules/live-updates/publish";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
-import { type JobContext, registerJobHandler } from "#platform/jobs/worker";
+import { CurrentJobLane, type JobContext, registerJobHandler } from "#platform/jobs/worker";
 
 import { TranslationsService } from "./service";
 import { EntityTranslationJob, TranslationRequestPayload } from "./translation-request";
@@ -29,7 +29,7 @@ const translate = Effect.fn("translateEntity")(function* (
 	const result = yield* sandbox
 		.executeScript({
 			pluginRevision,
-			lane: payload.lane,
+			lane: yield* CurrentJobLane,
 			subject: execution.principal.subject,
 			scriptId: execution.principal.scriptId,
 			executionId: `${requestId}-sandbox-translate`,

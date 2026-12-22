@@ -1,4 +1,3 @@
-import { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import { EntityId, SandboxProviderId, UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
@@ -12,7 +11,6 @@ import { makeJobKind } from "#platform/jobs/queue";
 export const TranslationRequestPayload = Schema.Struct({
 	userId: UserId,
 	entityId: EntityId,
-	lane: ExecutionLane,
 	language: Schema.String,
 	externalId: Schema.String,
 	executionId: Schema.String,

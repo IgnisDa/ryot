@@ -72,7 +72,9 @@ const populateLayer = Layer.unwrap(
 
 const seedPendingEntity = Effect.fnUntraced(function* (
 	id: string,
-	requests: ReadonlyArray<{ readonly id: string; readonly level: "base" | "full" }>,
+	requests: ReadonlyArray<
+		Pick<typeof entityEnrichmentRequest.$inferInsert, "id" | "level" | "state">
+	>,
 ) {
 	const fixture = yield* PopulateFixture;
 	const session = yield* DatabaseSession;
@@ -98,7 +100,6 @@ const seedPendingEntity = Effect.fnUntraced(function* (
 					payload: {},
 					entityId: id,
 					externalId: id,
-					state: "queued",
 					requesterUserId: owner,
 					operation: "population",
 					entitySchemaSlug: "record",
@@ -112,34 +113,34 @@ const seedPendingEntity = Effect.fnUntraced(function* (
 
 layer(populateLayer)((test) => {
 	test.effect(
-		"lets an interactive ask outrank base-only work in flight, once",
+		"lets an interactive ask outrank base-only work and raise a queued full request",
 		() =>
 			Effect.gen(function* () {
 				const population = yield* EntityPopulation;
 				const { requested } = yield* PopulateFixture;
 				const baseOnly = yield* seedPendingEntity("base-only", [
-					{ level: "base", id: "base-only-base" },
+					{ level: "base", state: "queued", id: "base-only-base" },
 				]);
-				const withFull = yield* seedPendingEntity("with-full", [
-					{ level: "base", id: "with-full-base" },
-					{ level: "full", id: "with-full-full" },
+				const queuedFull = yield* seedPendingEntity("queued-full", [
+					{ level: "full", state: "queued", id: "queued-full-full" },
 				]);
-				yield* population.request(principal, {
-					priority: "background",
-					entityIds: [baseOnly, withFull],
-				});
+				const runningFull = yield* seedPendingEntity("running-full", [
+					{ level: "full", state: "running", id: "running-full-full" },
+				]);
+				const entityIds = [baseOnly, queuedFull, runningFull];
+				yield* population.request(principal, { entityIds, priority: "background" });
 				expect(requested).toEqual([]);
-				yield* population.request(principal, {
-					priority: "interactive",
-					entityIds: [baseOnly, withFull],
-				});
+				yield* population.request(principal, { entityIds, priority: "interactive" });
 				expect(
 					requested.map((request) => ({
 						entityId: request.entityId,
 						level: request.execution.level,
 						lane: request.command.causation.lane,
 					})),
-				).toEqual([{ level: "full", entityId: baseOnly, lane: "interactive" }]);
+				).toEqual([
+					{ level: "full", entityId: baseOnly, lane: "interactive" },
+					{ level: "full", lane: "interactive", entityId: queuedFull },
+				]);
 			}),
 		testTimeout,
 	);

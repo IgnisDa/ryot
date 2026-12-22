@@ -39,11 +39,11 @@ const active = (status: WatchedEntity["populationStatus"]) =>
 const missingData = (status: WatchedEntity["populationStatus"]) =>
 	incomplete(status) && status.state === "idle";
 
-/** Related state follows only full requests, so active population without it is base-only work an interactive ask outranks. */
-const awaitingBaseOnly = (row: WatchedEntity) =>
+/** Related state follows only full requests. An interactive ask outranks base-only work and raises a full request that is still queued. */
+const awaitingFull = (row: WatchedEntity) =>
 	incomplete(row.populationStatus) &&
 	active(row.populationStatus) &&
-	!active(row.relatedPopulationStatus);
+	(row.relatedPopulationStatus.state === "queued" || !active(row.relatedPopulationStatus));
 
 /** A stale entity gets one refresh try per day, so a provider that keeps failing is not asked on every page view. */
 const refreshAttempt = (populatedAt: string, now: DateTime.Utc) =>
@@ -135,7 +135,7 @@ export class EntityPopulation extends Context.Service<EntityPopulation>()(
 								if (missingData(row.populationStatus)) {
 									return yield* populate(provided, { level: interactive ? "full" : "base" });
 								}
-								if (interactive && awaitingBaseOnly(row)) {
+								if (interactive && awaitingFull(row)) {
 									return yield* populate(provided, { level: "full" });
 								}
 								if (populatedAt !== null && row.populationStatus.state === "idle") {
@@ -158,7 +158,8 @@ export class EntityPopulation extends Context.Service<EntityPopulation>()(
 								row.externalId !== null &&
 								row.providerId !== null &&
 								row.translationStatus.availability === "missing" &&
-								row.translationStatus.state === "idle"
+								(row.translationStatus.state === "idle" ||
+									(interactive && row.translationStatus.state === "queued"))
 							) {
 								return yield* translations
 									.requestFill({

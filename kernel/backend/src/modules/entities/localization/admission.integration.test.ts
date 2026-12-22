@@ -146,10 +146,10 @@ const harness = Effect.fnUntraced(function* (
 	const translations = yield* TranslationsService.make.pipe(
 		Effect.provideService(ScriptExecutionService, sandbox),
 	);
-	const dispatches = session
+	const queued = session
 		.run((db) =>
 			db
-				.select({ key: tables.job.key })
+				.select({ key: tables.job.key, priority: tables.job.priority })
 				.from(tables.job)
 				.innerJoin(
 					tables.entityEnrichmentRequest,
@@ -162,7 +162,7 @@ const harness = Effect.fnUntraced(function* (
 					),
 				),
 		)
-		.pipe(Effect.map((rows) => rows.map((row) => row.key)));
+		.pipe(Effect.orDie);
 	const input = {
 		userId,
 		entityId,
@@ -178,10 +178,11 @@ const harness = Effect.fnUntraced(function* (
 		resume,
 		entered,
 		requests,
-		dispatches,
 		translations,
 		registrationCalls,
 		references: references.listReferences(installed.pluginId),
+		dispatches: Effect.map(queued, (rows) => rows.map((row) => row.key)),
+		priorities: Effect.map(queued, (rows) => rows.map((row) => row.priority)),
 	};
 });
 
@@ -220,6 +221,19 @@ layer(dependencies)((test) => {
 			testTimeout,
 		);
 	}
+
+	test.effect(
+		"raises a queued translation to the lane of a later request",
+		() =>
+			Effect.gen(function* () {
+				const h = yield* harness();
+				expect(yield* h.translations.requestFill({ ...h.input, lane: "background" })).toBe(true);
+				expect(yield* h.priorities).toEqual([2]);
+				expect(yield* h.translations.requestFill(h.input)).toBe(false);
+				expect(yield* h.priorities).toEqual([0]);
+			}),
+		testTimeout,
+	);
 
 	test.effect(
 		"rolls back the immutable request and registration owner when admission fails after retention",

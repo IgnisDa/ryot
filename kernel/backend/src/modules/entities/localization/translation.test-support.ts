@@ -34,7 +34,6 @@ export const translationPayload = {
 	userId,
 	providerId,
 	language: "es",
-	lane: "interactive",
 	externalId: "ext-1",
 	contentGeneration: 1,
 	executionId: "exec-1",

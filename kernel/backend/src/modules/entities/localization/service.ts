@@ -1,4 +1,5 @@
 import { SandboxRunError, toSandboxRunError } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { AutomationExecutionId, UserId } from "@ryot-io/contract/schema/brands";
 import { IsoUtcString } from "@ryot-io/contract/schema/utils";
@@ -28,14 +29,15 @@ import {
 	type TranslationRequestPayload,
 } from "./translation-request";
 
-export type RequestFillInput = {
-	readonly retryOf?: string;
-	readonly inputHash?: string;
-	readonly refreshKey?: string;
-} & Omit<
+export type RequestFillInput = Omit<
 	TranslationRequestPayload,
 	"command" | "principal" | "executionId" | "contentGeneration" | "entityScopeUserId"
->;
+> & {
+	readonly retryOf?: string;
+	readonly inputHash?: string;
+	readonly lane: ExecutionLane;
+	readonly refreshKey?: string;
+};
 
 const entityMatchesPayload = (
 	entity: Pick<
@@ -96,6 +98,9 @@ export class TranslationsService extends Context.Service<TranslationsService>()(
 					.get(executionId)
 					.pipe(Effect.mapError((error) => toSandboxRunError(error, "infrastructure")));
 				if (existing !== null) {
+					yield* jobs
+						.expedite(EntityTranslationJob, executionId, LANE_PRIORITY[input.lane])
+						.pipe(Effect.mapError((error) => toSandboxRunError(error, "infrastructure")));
 					return false;
 				}
 				const requestInput: Omit<EnrichmentRequestInput, "payload"> = {
@@ -188,7 +193,6 @@ export class TranslationsService extends Context.Service<TranslationsService>()(
 									command,
 									principal,
 									executionId,
-									lane: input.lane,
 									userId: input.userId,
 									entityId: input.entityId,
 									language: input.language,
