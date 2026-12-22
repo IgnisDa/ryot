@@ -360,7 +360,6 @@ export const migrateLegacyTables = Effect.gen(function* () {
 		"emby",
 		"plex_sink",
 		"jellyfin_sink",
-		"ryot_browser_extension",
 		"radarr",
 		"sonarr",
 		"jellyfin_push",

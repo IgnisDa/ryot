@@ -26,7 +26,8 @@ layer(legacyDatabaseLayer("legacy_integrations"))((test) => {
 						('valid','komga','{"komga_base_url":"https://example.org","komga_api_key":"key"}',false),
 						('invalid','komga','{"komga_base_url":"private","komga_api_key":"key"}',false),
 						('missing','komga','{"komga_api_key":"key"}',true),
-						('removed','generic_json','{}',false);
+						('removed','generic_json','{}',false),
+						('replaced','ryot_browser_extension','{}',false);
 					END $$;`,
 					[],
 				);
@@ -50,6 +51,7 @@ layer(legacyDatabaseLayer("legacy_integrations"))((test) => {
 					{ status: "omitted", source_id: "invalid", reason: "invalid-url" },
 					{ status: "omitted", source_id: "missing", reason: "invalid-url" },
 					{ status: "omitted", source_id: "removed", reason: "unsupported" },
+					{ status: "omitted", source_id: "replaced", reason: "unsupported" },
 					{ reason: null, source_id: "valid", status: "transferred" },
 				]);
 				expect(

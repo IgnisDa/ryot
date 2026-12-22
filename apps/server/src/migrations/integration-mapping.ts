@@ -18,11 +18,15 @@ const legacyProviderSpecificsSql = (alias: string) => `CASE ${alias}.provider
 	WHEN 'emby' THEN jsonb_build_object('kind', 'emby')
 	WHEN 'plex_sink' THEN jsonb_build_object('kind', 'plex_sink') || (CASE WHEN ${alias}.provider_specifics->>'plex_sink_username' IS NOT NULL THEN jsonb_build_object('username', ${alias}.provider_specifics->>'plex_sink_username') ELSE '{}'::jsonb END)
 	WHEN 'jellyfin_sink' THEN jsonb_build_object('kind', 'jellyfin_sink') || (CASE WHEN ${alias}.provider_specifics->>'jellyfin_sink_username' IS NOT NULL THEN jsonb_build_object('username', ${alias}.provider_specifics->>'jellyfin_sink_username') ELSE '{}'::jsonb END) || (CASE WHEN ${alias}.provider_specifics->>'jellyfin_sink_metadata_provider' IS NOT NULL THEN jsonb_build_object('metadataProvider', lower(${alias}.provider_specifics->>'jellyfin_sink_metadata_provider')) ELSE '{}'::jsonb END)
-	WHEN 'ryot_browser_extension' THEN jsonb_build_object('kind', 'ryot_browser_extension') || (CASE WHEN jsonb_typeof(${alias}.provider_specifics->'ryot_browser_extension_disabled_sites') = 'array' THEN jsonb_build_object('disabledSites', ${alias}.provider_specifics->'ryot_browser_extension_disabled_sites') ELSE '{}'::jsonb END)
 	WHEN 'radarr' THEN jsonb_build_object('kind', 'radarr', 'baseUrl', ${alias}.provider_specifics->>'radarr_base_url', 'apiKey', ${alias}.provider_specifics->>'radarr_api_key', 'profileId', ${alias}.provider_specifics->>'radarr_profile_id', 'rootFolderPath', ${alias}.provider_specifics->>'radarr_root_folder_path', 'syncCollectionIds', ${alias}.provider_specifics->'radarr_sync_collection_ids') || (CASE WHEN jsonb_typeof(${alias}.provider_specifics->'radarr_tag_ids') = 'array' THEN jsonb_build_object('tagIds', ${alias}.provider_specifics->'radarr_tag_ids') ELSE '{}'::jsonb END)
 	WHEN 'sonarr' THEN jsonb_build_object('kind', 'sonarr', 'baseUrl', ${alias}.provider_specifics->>'sonarr_base_url', 'apiKey', ${alias}.provider_specifics->>'sonarr_api_key', 'profileId', ${alias}.provider_specifics->>'sonarr_profile_id', 'rootFolderPath', ${alias}.provider_specifics->>'sonarr_root_folder_path', 'syncCollectionIds', ${alias}.provider_specifics->'sonarr_sync_collection_ids') || (CASE WHEN jsonb_typeof(${alias}.provider_specifics->'sonarr_tag_ids') = 'number' THEN jsonb_build_object('tagIds', jsonb_build_array(${alias}.provider_specifics->'sonarr_tag_ids')) ELSE '{}'::jsonb END)
 	WHEN 'jellyfin_push' THEN jsonb_build_object('kind', 'jellyfin_push', 'baseUrl', ${alias}.provider_specifics->>'jellyfin_push_base_url', 'username', ${alias}.provider_specifics->>'jellyfin_push_username') || (CASE WHEN ${alias}.provider_specifics->>'jellyfin_push_password' IS NOT NULL THEN jsonb_build_object('password', ${alias}.provider_specifics->>'jellyfin_push_password') ELSE '{}'::jsonb END)
 END`;
+
+/** V1 providers with no V2 equivalent. Their integrations are reported to their owners as omitted. */
+const removedProvidersSql = ["generic_json", "ryot_browser_extension"]
+	.map(quoteSqlString)
+	.join(", ");
 
 const LegacyIntegrationSettings = Schema.Struct({
 	id: Schema.String,
@@ -36,7 +40,7 @@ export const readLegacyIntegrationSettings = Effect.fn("readLegacyIntegrationSet
 	connection: SqlConnection.Connection,
 ) {
 	const rows: ReadonlyArray<unknown> = yield* connection.execute(
-		`SELECT oi.id, oi.lot, oi.user_id AS "userId", oi.provider, ${legacyProviderSpecificsSql("oi")} AS settings FROM "old_integration" oi WHERE oi.provider <> 'generic_json' ORDER BY oi.id`,
+		`SELECT oi.id, oi.lot, oi.user_id AS "userId", oi.provider, ${legacyProviderSpecificsSql("oi")} AS settings FROM "old_integration" oi WHERE oi.provider NOT IN (${removedProvidersSql}) ORDER BY oi.id`,
 		[],
 		undefined,
 	);
@@ -68,7 +72,7 @@ DO $$
 DECLARE
 	anomaly_count int;
 	anomaly_seq int;
-	generic_json_rows int;
+	removed_rows int;
 	rows_inserted int;
 	started_at timestamptz := clock_timestamp();
 	unknown_providers text;
@@ -81,7 +85,7 @@ BEGIN
 	SELECT string_agg(DISTINCT provider, ', ' ORDER BY provider)
 	INTO unknown_providers
 	FROM "old_integration"
-	WHERE provider NOT IN (${[...input.providerSlugs, "generic_json"].map(quoteSqlString).join(", ")});
+	WHERE provider NOT IN (${removedProvidersSql}, ${input.providerSlugs.map(quoteSqlString).join(", ")});
 	IF unknown_providers IS NOT NULL THEN
 		RAISE EXCEPTION 'old_integration -> integration: these legacy integration providers do not exist in this build''s media plugin, so the integrations using them would silently stop working: %. Delete those integrations in the V1 database, or use a build whose media plugin provides them, then start the server again.', unknown_providers;
 	END IF;
@@ -114,7 +118,7 @@ BEGIN
 	SELECT string_agg(oi.id, ', ' ORDER BY oi.id)
 	INTO unresolved_installation_ids
 	FROM "old_integration" oi
-	WHERE oi.provider <> 'generic_json'
+	WHERE oi.provider NOT IN (${removedProvidersSql})
 		AND NOT EXISTS (
 			SELECT 1
 			FROM (VALUES ${installationValuesSql}) installations(user_id, installation_id)
@@ -130,7 +134,7 @@ BEGIN
 	INNER JOIN "integration" existing ON existing.id = oi.id
 	INNER JOIN (VALUES ${installationValuesSql}) installations(user_id, installation_id)
 		ON installations.user_id = oi.user_id
-	WHERE oi.provider <> 'generic_json'
+	WHERE oi.provider NOT IN (${removedProvidersSql})
 		AND (
 			existing.user_id IS DISTINCT FROM oi.user_id
 			OR existing.lot IS DISTINCT FROM oi.lot
@@ -182,25 +186,25 @@ BEGIN
 	FROM "old_integration" oi
 	INNER JOIN (VALUES ${installationValuesSql}) installations(user_id, installation_id)
 		ON installations.user_id = oi.user_id
-	WHERE oi.provider <> 'generic_json'
+	WHERE oi.provider NOT IN (${removedProvidersSql})
 	AND oi.id NOT IN (SELECT id FROM _invalid_integration_urls)
 	ON CONFLICT ("id") DO NOTHING;
 
 	GET DIAGNOSTICS rows_inserted = ROW_COUNT;
 	SELECT count(*)
-	INTO generic_json_rows
+	INTO removed_rows
 	FROM "old_integration"
-	WHERE provider = 'generic_json';
+	WHERE provider IN (${removedProvidersSql});
 	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
 	SELECT oi.user_id, 'integration', oi.id, 'integration', coalesce(oi.name, oi.provider::text),
 		CASE WHEN dest.id IS NULL THEN 'omitted' ELSE 'transferred' END,
-		CASE WHEN dest.id IS NOT NULL THEN NULL WHEN oi.provider = 'generic_json' THEN 'unsupported' ELSE 'invalid-url' END, NULL
+		CASE WHEN dest.id IS NOT NULL THEN NULL WHEN oi.provider IN (${removedProvidersSql}) THEN 'unsupported' ELSE 'invalid-url' END, NULL
 	FROM "old_integration" oi
 	LEFT JOIN "integration" dest ON dest.id = oi.id AND dest.user_id = oi.user_id
 	ON CONFLICT DO NOTHING;
 
 	${buildReportSql("old_integration -> integration", [{ count: "rows_inserted", message: "row(s) migrated" }])}
-	${buildReportSql("old_integration -> integration", [{ count: "generic_json_rows", message: "generic_json integration row(s) skipped because the provider was removed in V2" }])}
+	${buildReportSql("old_integration -> integration", [{ count: "removed_rows", message: "integration row(s) skipped because their provider was removed in V2" }])}
 ${buildAnomalyReportSql({
 	seqVariable: "anomaly_seq",
 	countVariable: "anomaly_count",
