@@ -60,7 +60,6 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
      name: "Water a plant",
      contract: waterPlantContract,
      public: {
-       auth: "user",
        title: "Water plant",
        demoAccess: "protected",
        hints: { idempotent: false, destructive: false },
@@ -149,9 +148,8 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
   another service, so the review before installing or updating lists each new one, and Ryo and AI
   tools ask before running it. Reads belong in a [computed query](#computed-queries). `hints` say
   whether repeating a call is harmless (`idempotent`) and whether it deletes or overwrites data
-  (`destructive`). `auth: "user"` means a signed-in person runs it. `demoAccess` (`allowed` or `protected`) decides
-  whether a server's demo account may run it from a screen; Ryo and AI tools never offer operations
-  to a demo account. An operation without `public` is internal: only
+  (`destructive`). `demoAccess` (`allowed` or `protected`) decides whether a server's demo account
+  may run it from a screen; Ryo and AI tools never offer operations to a demo account. An operation without `public` is internal: only
   workflows, crons and user bootstrap run it.
 
 Changes can create, update and delete entities, events and relationships, write the user's plugin

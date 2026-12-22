@@ -147,8 +147,7 @@ draft has changed since. Ryo has `plugin_capture` only when its model accepts im
 `plugin_try` runs one action or one declared query of the build at `draftRevision`, as the person
 would run it. Give exactly one of them:
 
-- `operation`, the action's slug, with its `input` (`{}` when omitted). Only `auth: "user"` actions
-  can be tried.
+- `operation`, the action's slug, with its `input` (`{}` when omitted).
 - `query`, the name of one of the draft's own declared queries, document or computed, with its
   `arguments` and `pages`, as `client.data.queryDeclared` sends them.
 
@@ -189,8 +188,7 @@ with `untried`, each as `{ kind, name }` with `kind` `operation` or `query`, and
 Try them, then call again. An agent that can't try one, such as an action whose input only the
 person knows, calls again with `acknowledgeUntried: true` after that answer; acknowledging before it
 still returns `untried`. Any review the person approves, in the chat or later in Ryot, then says how
-many went untried, without naming them. `auth: "integration"` actions can't be tried, so they
-never count.
+many went untried, without naming them.
 
 It takes effect straight away when the build's `changes` are empty and activating it changes none
 of the person's stored data. Otherwise the person approves the full review first: everything the
