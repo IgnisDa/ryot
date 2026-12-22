@@ -48,7 +48,6 @@
 			"types": "./shared/media-history.ts",
 			"default": "./shared/media-history.ts"
 		},
-		"./shared/playback-payload": "./shared/playback-payload.ts",
 		"./backend/lib/anilist-description": {
 			"types": "./backend/lib/anilist-description.ts",
 			"default": "./backend/lib/anilist-description.ts"
@@ -124,10 +123,6 @@
 		"./contracts/workflows": {
 			"types": "./backend/contracts/workflows.ts",
 			"default": "./backend/contracts/workflows.ts"
-		},
-		"./contracts/operations": {
-			"types": "./shared/integration-operations.ts",
-			"default": "./shared/integration-operations.ts"
 		},
 		"./contracts/operation-contracts": {
 			"types": "./shared/operation-contracts.ts",
