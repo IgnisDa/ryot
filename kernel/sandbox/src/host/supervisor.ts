@@ -887,7 +887,9 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 				if (protection.probation) {
 					yield* recordSandboxSidecarEvent({ ...key, reason: "opened", event: "probation" });
 				}
-				const reservation = admission.reserveRun(key.instance, lane);
+				// Open pages refetch computed queries whenever background work changes their data.
+				const attended = lane === "interactive" && principal.metadata.kind !== "query";
+				const reservation = admission.reserveRun(key.instance, lane, attended);
 				const lease = yield* protection.probation
 					? reservation.pipe(
 							Effect.timeoutOrElse({

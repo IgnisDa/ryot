@@ -318,6 +318,36 @@ it.effect(
 );
 
 it.effect(
+	"keeps background work to one slot until 30 seconds after a person's last run",
+	() =>
+		Effect.scoped(
+			Effect.gen(function* () {
+				const admission = yield* makeSandboxAdmission(1536);
+				const background = admitted(admission, "system/core", "background");
+				const [first, second, third] = [yield* background, yield* background, yield* background];
+				yield* background;
+				expect(admission.snapshot()).toMatchObject({ waiting: 1, background: 3 });
+				yield* Effect.scoped(admission.reserveRun("system/core", "interactive", false));
+				yield* first.release;
+				expect(admission.snapshot()).toMatchObject({ waiting: 0, background: 3 });
+
+				const person = yield* admitted(admission, "system/core", "interactive");
+				const next = yield* admitted(admission, "system/core", "background");
+				yield* TestClock.adjust("1 minute");
+				yield* second.release;
+				yield* third.release;
+				expect(yield* next.done).toBe(false);
+				yield* person.release;
+				yield* TestClock.adjust("29 seconds");
+				expect(yield* next.done).toBe(false);
+				yield* TestClock.adjust("1 second");
+				expect(yield* next.done).toBe(true);
+			}),
+		),
+	testTimeout,
+);
+
+it.effect(
 	"admits background work on one slot and queues an action behind it",
 	() =>
 		Effect.scoped(

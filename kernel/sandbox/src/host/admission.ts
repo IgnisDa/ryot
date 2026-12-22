@@ -79,6 +79,17 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 				requested: Number.NEGATIVE_INFINITY,
 				background: Number.NEGATIVE_INFINITY,
 			};
+			// While a person uses the server, runs nobody waits for keep to one slot: more of them would
+			// slow the person's runs, which share the processor.
+			const people = {
+				runs: 0,
+				quietAt: Number.NEGATIVE_INFINITY,
+				left: Deferred.makeUnsafe<void>(),
+			};
+			const backgroundLimit = () =>
+				people.runs > 0 || clock.currentTimeMillisUnsafe() < people.quietAt
+					? 1
+					: plan.backgroundLimit;
 			const fits = (amount: number) => state.bytes + amount <= capacity;
 			const startupBytes = (instance: string) =>
 				isResidentInstance(instance) || (instances.get(instance)?.bytes ?? 0) > 0
@@ -88,7 +99,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 			const admit = (lease: LeaseState) => {
 				if (
 					state.reservations >= slots ||
-					(lease.lane !== "interactive" && state.background >= plan.backgroundLimit)
+					(lease.lane !== "interactive" && state.background >= backgroundLimit())
 				) {
 					return false;
 				}
@@ -112,7 +123,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 			const overdueIn = (lane: "requested" | "background") => {
 				const waiter = queues[lane][0];
 				return waiter !== undefined &&
-					state.background < plan.backgroundLimit &&
+					state.background < backgroundLimit() &&
 					clock.currentTimeMillisUnsafe() - Math.max(waiter.queuedAt, admittedAt[lane]) >=
 						SANDBOX_LIMITS.admission.overdueMs
 					? waiter
@@ -127,6 +138,16 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 					Deferred.doneUnsafe(next.granted, Effect.void);
 				}
 			};
+			yield* Effect.forever(
+				Effect.gen(function* () {
+					yield* Deferred.await(people.left);
+					people.left = Deferred.makeUnsafe<void>();
+					while (clock.currentTimeMillisUnsafe() < people.quietAt) {
+						yield* Effect.sleep(people.quietAt - clock.currentTimeMillisUnsafe());
+					}
+					grant();
+				}),
+			).pipe(Effect.forkScoped);
 			const withdraw = (lease: LeaseState) => {
 				const queue = queues[lease.lane];
 				const index = queue.findIndex((waiter) => waiter.lease === lease);
@@ -244,9 +265,11 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 				);
 				return undefined;
 			});
+			/** `attended` says that a person asked for this run, so the server is in use. */
 			const reserveRun = Effect.fn("SandboxSidecarAdmission.reserveRun")(function* (
 				runInstance: string,
 				lane: ExecutionLane,
+				attended = lane === "interactive",
 			) {
 				const waitingAt = yield* Clock.currentTimeMillis;
 				const lease: LeaseState = {
@@ -262,8 +285,17 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 				yield* Effect.uninterruptibleMask((restore) =>
 					Effect.gen(function* () {
 						open.add(lease);
+						if (attended) {
+							people.runs++;
+						}
 						yield* Effect.addFinalizer(() =>
 							Effect.sync(() => {
+								if (attended) {
+									people.runs--;
+									people.quietAt =
+										clock.currentTimeMillisUnsafe() + SANDBOX_LIMITS.admission.quietMs;
+									Deferred.doneUnsafe(people.left, Effect.void);
+								}
 								lease.closed = true;
 								open.delete(lease);
 								const waiter = withdraw(lease);

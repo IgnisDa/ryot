@@ -50,8 +50,11 @@ interactive waiter is served before a requested one, and a requested one before 
 until the oldest waiter of a later lane has waited 30 seconds with no run of its lane admitted
 meanwhile; it then takes the next slot open to its lane. Requested and background runs, overdue or
 not, together hold at most `max(1, slots - 1)` slots, so with two or more slots they never take the
-last free slot. With one slot an action can still wait for one of them. The job queue orders the jobs
-of a kind by the same lanes, and the sidecar only orders CPU, between interactive runs and all others.
+last free slot. With one slot an action can still wait for one of them. While a person uses the
+server they start only on one slot: from the first interactive run until 30 seconds after the last
+one ends. Runs already holding other slots finish. Computed queries, which open pages repeat on their
+own, run as interactive but do not count as use. The job queue orders the jobs of a kind by the same
+lanes, and the sidecar only orders CPU, between interactive runs and all others.
 
 - A slot is reserved together with the bytes of its run and, when its process is not running, of that
   process, so admission never overcommits the planned memory. Waiters hold no partial reservation.
@@ -129,6 +132,7 @@ Runtime and compiler limits are set by their owners, not environment settings. T
 | Local replay timeout / default context / final result / declaration |        30 seconds / 64 KiB / 4 MiB / 5 MiB |
 | Runner request                                                      |                                      2 MiB |
 | Admission waiters / background wait before it precedes interactive  |                            64 / 30 seconds |
+| Quiet time before background work uses more than one slot           |                                 30 seconds |
 | Host calls / HTTP subset / in-flight calls                          |                             1,000 / 50 / 4 |
 | Journal / entry / chunk / maximum reads / fetched data              | 100 MiB / 12 MiB / 1 MiB / 2,048 / 200 MiB |
 | Host-call request / response / durable response                     |                    1 MiB / 10 MiB / 12 MiB |
