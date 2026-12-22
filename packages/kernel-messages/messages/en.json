@@ -13,7 +13,7 @@
 	"client.access.apps.load-more": "Load more apps",
 	"client.access.apps.loading": "Loading connected apps",
 	"client.access.apps.observes-browser": "Sends browser activity",
-	"client.access.apps.pro-required": "Connecting assistants over MCP requires Ryot Pro.",
+	"client.access.apps.pro-required": "Assistants connected over MCP and the browser extension require Ryot Pro.",
 	"client.access.apps.revoke-action": "Revoke access",
 	"client.access.apps.revoke-detail": "The app can no longer renew its access, and access it already holds ends within 15 minutes. Connect it again to restore access.",
 	"client.access.apps.revoke-failed": "Access couldn't be revoked. Try again.",

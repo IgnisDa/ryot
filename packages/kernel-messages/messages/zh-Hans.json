@@ -7,7 +7,7 @@
 	"client.access.apps.load-more": "加载更多应用",
 	"client.access.apps.loading": "正在加载已连接的应用",
 	"client.access.apps.observes-browser": "发送浏览器活动",
-	"client.access.apps.pro-required": "通过 MCP 连接助手需要 Ryot Pro。",
+	"client.access.apps.pro-required": "通过 MCP 连接的助手和浏览器扩展需要 Ryot Pro。",
 	"client.access.apps.revoke-action": "撤销访问权限",
 	"client.access.apps.revoke-detail": "此应用将无法续期访问权限，已有权限将在 15 分钟内失效。重新连接即可恢复访问。",
 	"client.access.apps.revoke-failed": "无法撤销访问权限。请重试。",

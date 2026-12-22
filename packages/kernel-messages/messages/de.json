@@ -7,7 +7,7 @@
 	"client.access.apps.load-more": "Mehr Apps laden",
 	"client.access.apps.loading": "Verbundene Apps werden geladen",
 	"client.access.apps.observes-browser": "Sendet Browseraktivität",
-	"client.access.apps.pro-required": "Für die Verbindung von Assistenten über MCP ist Ryot Pro erforderlich.",
+	"client.access.apps.pro-required": "Für über MCP verbundene Assistenten und die Browsererweiterung ist Ryot Pro erforderlich.",
 	"client.access.apps.revoke-action": "Zugriff widerrufen",
 	"client.access.apps.revoke-detail": "Die App kann ihren Zugriff nicht mehr erneuern, und bereits bestehender Zugriff endet innerhalb von 15 Minuten. Verbinde sie erneut, um den Zugriff wiederherzustellen.",
 	"client.access.apps.revoke-failed": "Der Zugriff konnte nicht widerrufen werden. Versuche es erneut.",
