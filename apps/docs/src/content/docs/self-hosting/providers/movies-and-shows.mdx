@@ -28,6 +28,16 @@ much of Ryot relies on it.
 
 </Steps>
 
+### Use another address
+
+If your server can't reach TMDB directly, point Ryot at a proxy that forwards to
+`https://api.themoviedb.org`. Posters and other images still load from TMDB.
+
+```yaml title="docker-compose.yml"
+environment:
+  - RYOT_PLUGIN__RYOT__MEDIA__TMDB_URL=https://tmdb.example.com
+```
+
 ### Without TMDB
 
 - Movies, shows, movie series, people and companies can't be searched on TMDB.

@@ -992,6 +992,8 @@
 	"property.timezone-hint": "导出数据中日期所用的时区",
 	"property.title-completions": "作品完成次数",
 	"property.tmdb-access-token": "TMDB 访问令牌",
+	"property.tmdb-url": "TMDB 地址",
+	"property.tmdb-url-hint": "仅当你的服务器通过代理访问 TMDB 时才需要",
 	"property.token": "令牌",
 	"property.total": "总计",
 	"property.total-episodes": "总集数",

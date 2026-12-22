@@ -1898,6 +1898,8 @@
 	"property.timezone-hint": "Time zone the export's dates were recorded in",
 	"property.title-completions": "Title completions",
 	"property.tmdb-access-token": "TMDB access token",
+	"property.tmdb-url": "TMDB address",
+	"property.tmdb-url-hint": "Only needed if your server reaches TMDB through a proxy",
 	"property.token": "Token",
 	"property.total": "Total",
 	"property.total-episodes": "Total episodes",

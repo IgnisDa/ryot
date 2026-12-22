@@ -90,7 +90,7 @@ it("keeps provider secrets private and limits outbound server URLs to declared s
 	expect(mediaPlugin.configSchema.fields.tmdbAccessToken?.secret).toBe(true);
 	expect(mediaPlugin.configSchema.fields.anilistClientSecret?.secret).toBe(true);
 	expect(pluginNetworkAccess({ ...declaredManifest, scripts: [] }).serverUrlFields).toMatchObject({
-		config: [],
+		config: ["tmdbUrl"],
 		importSources: { plex: ["apiUrl"] },
 		integrationProviders: { radarr: ["baseUrl"] },
 	});

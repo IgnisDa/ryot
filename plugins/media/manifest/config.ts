@@ -83,6 +83,12 @@ const mediaConfigDefinition = definePluginConfig(PLUGIN_PACKAGE_ID, {
 		description: "Client secret used to access IGDB metadata",
 		hint: catalogMessage("property.twitch-client-secret-hint"),
 	}),
+	tmdbUrl: stringField({
+		format: { kind: "server-url" },
+		label: catalogMessage("property.tmdb-url"),
+		hint: catalogMessage("property.tmdb-url-hint"),
+		description: "Address used instead of api.themoviedb.org, such as a proxy's",
+	}),
 	progressUpdateThresholdHours: integerField({
 		defaultValue: 2,
 		validation: nonNegativeValidation,
