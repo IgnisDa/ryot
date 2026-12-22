@@ -2,6 +2,7 @@ import {
 	definePlugin,
 	integerField,
 	managedAssetItemSchema,
+	numberField,
 	publishingFields,
 	stringArrayField,
 	stringField,
@@ -234,6 +235,35 @@ export const fixturePlugin = definePlugin({
 			},
 		},
 		{ ...allFieldControlsSchema, library },
+		{
+			library,
+			icon: "globe",
+			slug: "web-page",
+			name: catalogMessage("entity-schema.web-page.name"),
+			propertiesSchema: {
+				fields: {
+					address: stringField(catalogMessage("property.address"), "Address of this web page"),
+				},
+			},
+			eventSchemas: [
+				{
+					slug: "observed",
+					name: catalogMessage("event-schema.web-page.observed.name"),
+					propertiesSchema: {
+						fields: {
+							interval: stringField(
+								catalogMessage("property.interval"),
+								"Stretch of time this observation belongs to",
+							),
+							seconds: numberField(
+								catalogMessage("property.seconds"),
+								"Playback position, or active time of a visit, in seconds",
+							),
+						},
+					},
+				},
+			],
+		},
 	],
 });
 
