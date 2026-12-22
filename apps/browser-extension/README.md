@@ -72,9 +72,7 @@ week, and pages whose plugin keeps failing to recognize them after an hour.
 The setup page signs in through `identity.launchWebAuthFlow` as the `ryot-browser-extension` OAuth
 client, in a tab because a popup closes when the browser opens a window. Its tokens reach only
 `/api/browser`. `src/identity.ts` holds the manifest key and add-on ID that browsers derive the
-redirect address from, and servers accept only those addresses. The Chrome Web Store rejects a
-manifest `key` on a first upload and assigns its own: publishing there means replacing the key here
-and the address in `@ryot-io/contract/oauth` with the store's.
+redirect address from, and servers accept only those addresses.
 
 ## Server Compatibility
 
