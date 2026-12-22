@@ -125,14 +125,14 @@ const integrations: Readonly<
 		docsPath: "/integrations/youtube-music",
 		description: "Records songs from your YouTube Music history.",
 	},
+	"ryot/media:streaming_websites": {
+		docsPath: "/integrations/streaming-websites",
+		description: "Records what you watch on streaming sites.",
+	},
 	"ryot/media:emby": {
 		service: "Emby",
 		docsPath: "/integrations/emby-playback",
 		description: "Records what you play in Emby as you watch it.",
-	},
-	"ryot/media:ryot_browser_extension": {
-		docsPath: "/integrations/ryot-browser-extension",
-		description: "Records what you watch on streaming sites.",
 	},
 	"ryot/media:plex_sink": {
 		service: "Plex",
