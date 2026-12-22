@@ -15,7 +15,8 @@ import {
 	httpSuccess,
 	integrationRecord,
 } from "../../../tests/backend/automations/automation-test-utils";
-import { runIntegrationTestScript } from "../artifacts.test-support";
+import { type IntegrationTestScript, runIntegrationTestScript } from "../artifacts.test-support";
+import type { SinkInput } from "../shared";
 import jellyfinDefinition from "./jellyfin.sandbox";
 import { parseKodi } from "./kodi.sandbox";
 import plexDefinition from "./plex.sandbox";
@@ -24,9 +25,26 @@ import streamingDefinition from "./streaming-websites.sandbox";
 const jellyfinManifest = jellyfinDefinition.manifest;
 const plexManifest = plexDefinition.manifest;
 
-const json = "application/json";
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
-const sinkInput = (rawBody: string, contentType = json) => ({ rawBody, contentType });
+const delivered = (rawBody: string, contentType = "application/json") => ({ rawBody, contentType });
+
+const runSink = <Host, Failure>(
+	script: IntegrationTestScript<typeof SinkInput, Host, Failure>,
+	delivery: ReturnType<typeof delivered>,
+	host: NoInfer<Host>,
+) =>
+	encodeJson({ integrationContext: delivery }).pipe(
+		Effect.flatMap((stored) =>
+			runIntegrationTestScript(
+				script,
+				{ artifactHandle: "delivery" },
+				host,
+				execution,
+				new TextEncoder().encode(stored),
+			),
+		),
+	);
+
 const multipart = (payload: unknown) =>
 	Effect.map(
 		encodeJson(payload),
@@ -87,9 +105,9 @@ const runJellyfin = (
 ) =>
 	encodeJson(payload).pipe(
 		Effect.flatMap((body) =>
-			runIntegrationTestScript(
+			runSink(
 				jellyfinDefinition,
-				sinkInput(body),
+				delivered(body),
 				defineSandboxTestHost(jellyfinManifest, {
 					getPluginConfig: ({ required: keys = [] }) =>
 						hostSuccess(Object.fromEntries(keys.map((key) => [key, "token"]))),
@@ -102,7 +120,6 @@ const runJellyfin = (
 							}),
 						),
 				}),
-				execution,
 			),
 		),
 	);
@@ -545,9 +562,9 @@ const runPlex = (
 	const cache = options.cache ?? new Map<string, JsonValue>();
 	return multipart(payload).pipe(
 		Effect.flatMap((body) =>
-			runIntegrationTestScript(
+			runSink(
 				plexDefinition,
-				sinkInput(body, options.contentType ?? "multipart/form-data; boundary=abc"),
+				delivered(body, options.contentType ?? "multipart/form-data; boundary=abc"),
 				defineSandboxTestHost(plexManifest, {
 					httpCall: tmdbRoutes(options.routes ?? {}),
 					getCachedValue: (key) => hostSuccess(cache.get(key) ?? null),
@@ -566,7 +583,6 @@ const runPlex = (
 							}),
 						),
 				}),
-				execution,
 			),
 		),
 	);
@@ -641,9 +657,9 @@ describe("Plex sink", () => {
 		"accepts a JSON webhook without multipart framing",
 		() =>
 			Effect.gen(function* () {
-				const result = yield* runIntegrationTestScript(
+				const result = yield* runSink(
 					plexDefinition,
-					sinkInput(
+					delivered(
 						yield* encodeJson({
 							event: "media.pause",
 							Metadata: {
@@ -657,7 +673,6 @@ describe("Plex sink", () => {
 					defineSandboxTestHost(plexManifest, {
 						getCurrentIntegration: () => hostSuccess(integrationRecord({ provider: "plex_sink" })),
 					}),
-					execution,
 				);
 				expect(result.failures).toEqual([]);
 				expect(result.entityGroups[0]?.events[0]?.properties).toEqual({
@@ -672,16 +687,15 @@ describe("Plex sink", () => {
 		"reports multipart bodies without a payload field",
 		() =>
 			Effect.gen(function* () {
-				const result = yield* runIntegrationTestScript(
+				const result = yield* runSink(
 					plexDefinition,
-					sinkInput(
+					delivered(
 						'--abc\r\nContent-Disposition: form-data; name="thumb"\r\n\r\nimage\r\n--abc--',
 						"multipart/form-data; boundary=abc",
 					),
 					defineSandboxTestHost(plexManifest, {
 						getCurrentIntegration: () => hostSuccess(integrationRecord({ provider: "plex_sink" })),
 					}),
-					execution,
 				);
 				expect(result.entityGroups).toEqual([]);
 				expect(result.failures[0]?.stage).toBe("input_transformation");
@@ -840,9 +854,9 @@ describe("streaming websites sink", () => {
 					id: "0f8fad5b-d9cb-469f-a165-70867728950e",
 					subject: { season: 1, episode: 6, lot: "show", identifier: "94997" },
 				};
-				const result = yield* runIntegrationTestScript(
+				const result = yield* runSink(
 					streamingDefinition,
-					sinkInput(
+					delivered(
 						yield* encodeJson({
 							observations: [
 								observation,
@@ -858,7 +872,6 @@ describe("streaming websites sink", () => {
 						}),
 					),
 					defineSandboxTestHost(streamingDefinition.manifest, {}),
-					execution,
 				);
 				expect(result.failures).toEqual([]);
 				expect(result.entityGroups).toHaveLength(2);

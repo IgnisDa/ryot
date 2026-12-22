@@ -6,26 +6,29 @@ import type { MediaSourceRecord } from "../imports/collection-schemas";
 import { mediaFilesystem } from "../imports/ingestion.test-support";
 import type { MediaImportFailure, MediaIntegrationAdapterResult } from "../imports/schemas";
 
+export type IntegrationTestScript<Input extends Schema.Codec<unknown, unknown>, Host, Failure> = {
+	readonly input: Input;
+	readonly output: Schema.ConstraintDecoder<{ readonly output: SandboxScratchManifest }>;
+	readonly run: (
+		input: Input["Type"],
+		host: Host,
+		execution: ExecutionMetadata,
+	) => Effect.Effect<{ readonly output: SandboxScratchManifest }, Failure>;
+};
+
 export const runIntegrationTestScript = <
 	Input extends Schema.Codec<unknown, unknown>,
 	Host,
 	Failure,
 >(
-	script: {
-		readonly input: Input;
-		readonly output: Schema.ConstraintDecoder<{ readonly output: SandboxScratchManifest }>;
-		readonly run: (
-			input: Input["Type"],
-			host: Host,
-			execution: ExecutionMetadata,
-		) => Effect.Effect<{ readonly output: SandboxScratchManifest }, Failure>;
-	},
+	script: IntegrationTestScript<Input, Host, Failure>,
 	input: Schema.Codec.Encoded<Input>,
 	host: NoInfer<Host>,
 	execution: ExecutionMetadata,
+	artifact?: Uint8Array,
 ) =>
 	Effect.gen(function* () {
-		const fs = mediaFilesystem({});
+		const fs = mediaFilesystem({}, artifact);
 		const records: MediaSourceRecord[] = [];
 		let value: unknown = input;
 		for (;;) {

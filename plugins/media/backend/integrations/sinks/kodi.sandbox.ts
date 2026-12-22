@@ -1,12 +1,13 @@
 import { executionStartedAt } from "@ryot-io/plugin-backend-sdk/core";
+import { readWebhookDelivery } from "@ryot-io/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../../shared/messages.generated";
 import { resolvedMediaRef } from "../../imports/source-helpers";
-import { captureIntegrationRecords } from "../artifacts";
+import { captureSinkRecords } from "../artifacts";
 import { IntegrationArtifactOutput } from "../schemas";
-import { emptyResult, failureResult, progressResult, showEpisodeRef, SinkInput } from "../shared";
+import { failureResult, progressResult, showEpisodeRef, SinkInput } from "../shared";
 
 const definitionSlug = "integration.kodi";
 
@@ -62,15 +63,14 @@ export default defineOperation({
 	slug: definitionSlug,
 	output: IntegrationArtifactOutput,
 	run: (input, host, execution) =>
-		Effect.gen(function* () {
-			if ("ingestionConfirmation" in input) {
-				return emptyResult();
-			}
-			const occurredAt = yield* executionStartedAt(execution);
-			yield* host.getCurrentIntegration();
-			return yield* parseKodi(input.rawBody, occurredAt);
-		}).pipe(
-			Effect.flatMap((result) => captureIntegrationRecords(definitionSlug, result)),
-			Effect.map((output) => ({ output })),
+		captureSinkRecords(
+			definitionSlug,
+			input,
+			Effect.gen(function* () {
+				const delivery = yield* readWebhookDelivery;
+				const occurredAt = yield* executionStartedAt(execution);
+				yield* host.getCurrentIntegration();
+				return yield* parseKodi(delivery.rawBody, occurredAt);
+			}),
 		),
 });

@@ -8,7 +8,7 @@ import { IntegrationConfirmationInput } from "./schemas";
 
 export const SinkInput = Schema.Union([
 	IntegrationConfirmationInput,
-	Schema.Struct({ rawBody: Schema.String, contentType: Schema.String }),
+	Schema.Struct({ artifactHandle: Schema.String }),
 ]);
 
 export const emptyResult = (): MediaIntegrationAdapterResult => ({

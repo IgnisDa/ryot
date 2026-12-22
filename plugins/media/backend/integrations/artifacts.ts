@@ -4,6 +4,7 @@ import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 
 import { normalizeMediaRecords, serializeMediaRecords } from "../imports/collection";
 import type { MediaIntegrationAdapterResult } from "../imports/schemas";
+import { emptyResult, type SinkInput } from "./shared";
 
 export const captureIntegrationRecords = Effect.fn(function* (
 	source: string,
@@ -24,6 +25,16 @@ export const captureIntegrationRecords = Effect.fn(function* (
 		advancedAt: DateTime.formatIso(yield* DateTime.now),
 	};
 });
+/** Runs a sink's adapter on its delivery. Deliveries need no confirmation of what was applied. */
+export const captureSinkRecords = <Failure, Requirements>(
+	source: string,
+	input: typeof SinkInput.Type,
+	collect: Effect.Effect<MediaIntegrationAdapterResult, Failure, Requirements>,
+) =>
+	("ingestionConfirmation" in input ? Effect.succeed(emptyResult()) : collect).pipe(
+		Effect.flatMap((result) => captureIntegrationRecords(source, result)),
+		Effect.map((output) => ({ output })),
+	);
 export const captureIntegrationWindow = Effect.fn(function* (
 	source: string,
 	result: MediaIntegrationAdapterResult,
