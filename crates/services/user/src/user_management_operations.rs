@@ -16,7 +16,7 @@ use media_models::{
 use nanoid::nanoid;
 use sea_orm::{
     ActiveModelTrait, ActiveValue, ColumnTrait, ConnectionTrait, DbBackend, EntityTrait,
-    ModelTrait, PaginatorTrait, QueryFilter, Statement, TransactionTrait,
+    ModelTrait, PaginatorTrait, QueryFilter, QuerySelect, Statement, TransactionTrait,
 };
 use sea_orm::{IntoActiveModel, Iterable};
 use supporting_service::SupportingService;
@@ -45,10 +45,13 @@ pub async fn update_user(
     {
         bail!("Administrator authorization required");
     }
+    let txn = ss.db.begin().await?;
     let db_user = User::find_by_id(input.user_id)
-        .one(&ss.db)
+        .lock_exclusive()
+        .one(&txn)
         .await?
         .ok_or_else(|| anyhow!("User not found"))?;
+    let was_disabled = db_user.is_disabled.unwrap_or_default();
     let mut extra_information = db_user.extra_information.clone().unwrap_or_default();
     let mut user_obj = db_user.into_active_model();
     if let Some(l) = input.lot {
@@ -61,7 +64,11 @@ pub async fn update_user(
         extra_information.is_onboarding_tour_completed = p;
         user_obj.extra_information = ActiveValue::Set(Some(extra_information));
     }
-    let user_obj = user_obj.update(&ss.db).await?;
+    let user_obj = user_obj.update(&txn).await?;
+    if input.is_disabled == Some(true) || (was_disabled && input.is_disabled == Some(false)) {
+        revoke_user_credentials(&txn, &user_obj.id).await?;
+    }
+    txn.commit().await?;
     ryot_log!(debug, "Updated user with id {:?}", user_obj.id);
     Ok(StringIdObject { id: user_obj.id })
 }

@@ -7251,8 +7251,11 @@ dependencies = [
  "anyhow",
  "cache-service",
  "chrono",
+ "common-models",
  "common-utils",
+ "database-models",
  "dependent-models",
+ "sea-orm",
  "supporting-service",
 ]
 

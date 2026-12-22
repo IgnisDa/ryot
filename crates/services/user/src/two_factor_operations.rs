@@ -19,16 +19,13 @@ use sea_orm::{
     ActiveModelTrait, ActiveValue, EntityTrait, IntoActiveModel, ModelTrait, QuerySelect,
     TransactionTrait,
 };
+use session_service::{SessionSource, create_session};
 use supporting_service::SupportingService;
 use user_models::UserTwoFactorInformation;
 
-use crate::{
-    authentication_operations::generate_auth_token,
-    two_factor_codes::{
-        decrypt_totp_secret, encrypt_totp_secret, find_unused_backup_code,
-        generate_hashed_backup_codes, generate_totp_secret, verify_totp_code,
-        verify_with_minimum_time,
-    },
+use crate::two_factor_codes::{
+    decrypt_totp_secret, encrypt_totp_secret, find_unused_backup_code,
+    generate_hashed_backup_codes, generate_totp_secret, verify_totp_code, verify_with_minimum_time,
 };
 
 const TOTP_VERIFICATION_MIN_MS: u64 = 500;
@@ -193,7 +190,7 @@ pub async fn verify_two_factor(
     user.update(&txn).await?;
     txn.commit().await?;
 
-    let session_id = generate_auth_token(ss, challenge.user_id).await?;
+    let session_id = create_session(ss, challenge.user_id, SessionSource::Login).await?;
 
     Ok(VerifyTwoFactorResult::Ok(ApiKeyResponse {
         api_key: session_id,

@@ -12,7 +12,7 @@ use dependent_models::{
 use itertools::Itertools;
 use sea_orm::{
     ActiveModelTrait, ActiveValue, ColumnTrait, ConnectionTrait, EntityTrait, IntoActiveModel,
-    ModelTrait, QueryFilter, QuerySelect, TransactionTrait, sea_query::OnConflict,
+    ModelTrait, QueryFilter, QuerySelect, Select, TransactionTrait, sea_query::OnConflict,
 };
 use serde::de::DeserializeOwned;
 use supporting_service::SupportingService;
@@ -104,8 +104,9 @@ fn should_respect_version(key: &ApplicationCacheKey) -> bool {
     )
 }
 
-async fn set_keys_with_custom_expiry(
+async fn set_keys_with_custom_expiry<C: ConnectionTrait>(
     ss: &Arc<SupportingService>,
+    db: &C,
     items: Vec<(ApplicationCacheKey, ApplicationCacheValue)>,
     custom_expiry: Option<Duration>,
 ) -> Result<HashMap<ApplicationCacheKey, Uuid>> {
@@ -154,7 +155,7 @@ async fn set_keys_with_custom_expiry(
                     ])
                     .to_owned(),
             )
-            .exec(&ss.db)
+            .exec(db)
             .await?;
         let insert_id = inserted.last_insert_id;
         ryot_log!(
@@ -170,7 +171,7 @@ pub async fn set_keys(
     ss: &Arc<SupportingService>,
     items: Vec<(ApplicationCacheKey, ApplicationCacheValue)>,
 ) -> Result<HashMap<ApplicationCacheKey, Uuid>> {
-    set_keys_with_custom_expiry(ss, items, None).await
+    set_keys_with_custom_expiry(ss, &ss.db, items, None).await
 }
 
 pub async fn set_key(
@@ -183,33 +184,28 @@ pub async fn set_key(
     Ok(uuid)
 }
 
-pub async fn set_key_with_expiry(
+pub async fn set_key_with_connection<C: ConnectionTrait>(
     ss: &Arc<SupportingService>,
+    db: &C,
     key: ApplicationCacheKey,
     value: ApplicationCacheValue,
-    duration: Duration,
+    duration: Option<Duration>,
 ) -> Result<Uuid> {
     let response =
-        set_keys_with_custom_expiry(ss, vec![(key.clone(), value)], Some(duration)).await?;
+        set_keys_with_custom_expiry(ss, db, vec![(key.clone(), value)], duration).await?;
     let uuid = response.get(&key).unwrap().to_owned();
     Ok(uuid)
 }
 
-pub async fn get_values(
+pub fn valid_cache_query(
     ss: &Arc<SupportingService>,
-    keys: Vec<ApplicationCacheKey>,
-) -> Result<HashMap<ApplicationCacheKey, GetCacheKeyResponse>> {
+    keys: &[ApplicationCacheKey],
+) -> Select<ApplicationCache> {
     let string_keys = keys
         .iter()
         .map(|k| serde_json::to_string(k).unwrap())
         .collect_vec();
-    let caches = ApplicationCache::find()
-        .select_only()
-        .columns([
-            application_cache::Column::Id,
-            application_cache::Column::Key,
-            application_cache::Column::Value,
-        ])
+    ApplicationCache::find()
         .filter(application_cache::Column::Key.is_in(string_keys))
         .filter(application_cache::Column::ExpiresAt.gt(Utc::now()))
         .filter(
@@ -217,6 +213,19 @@ pub async fn get_values(
                 .is_null()
                 .or(application_cache::Column::Version.eq(ss.server_start_time.to_string())),
         )
+}
+
+pub async fn get_values(
+    ss: &Arc<SupportingService>,
+    keys: Vec<ApplicationCacheKey>,
+) -> Result<HashMap<ApplicationCacheKey, GetCacheKeyResponse>> {
+    let caches = valid_cache_query(ss, &keys)
+        .select_only()
+        .columns([
+            application_cache::Column::Id,
+            application_cache::Column::Key,
+            application_cache::Column::Value,
+        ])
         .into_tuple::<(Uuid, String, serde_json::Value)>()
         .all(&ss.db)
         .await?;
