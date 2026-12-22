@@ -961,7 +961,7 @@
 	"client.integrations.list.sync-all": "Alle synchronisieren",
 	"client.integrations.list.sync-all-label": "Alle Integrationen synchronisieren",
 	"client.integrations.list.syncing": "Wird synchronisiert…",
-	"client.integrations.lot.detail": "{lot, select, sink {Dieser Dienst sendet an eine Webhook-URL, die Ryot dir nennt, sobald die Integration existiert.} yank {Ryot prüft diesen Dienst nach Zeitplan und übernimmt, was er findet.} push {Ryot sendet Änderungen an diesen Dienst, sobald sich deine Bibliothek ändert.} browser {Die Ryot-Browsererweiterung meldet, was du auf den Seiten tust, die du öffnest.} other {Ryot sendet Änderungen an diesen Dienst, sobald sich deine Bibliothek ändert.}}",
+	"client.integrations.lot.detail": "{lot, select, sink {Dieser Dienst sendet an eine Webhook-URL, die Ryot dir nennt, sobald die Integration existiert.} yank {Ryot prüft diesen Dienst nach Zeitplan und übernimmt, was er findet.} push {Ryot sendet Änderungen an diesen Dienst, sobald sich deine Bibliothek ändert.} browser {Die Ryot-Browsererweiterung sendet aus deinem Browser, was diese Integration braucht.} other {Ryot sendet Änderungen an diesen Dienst, sobald sich deine Bibliothek ändert.}}",
 	"client.integrations.lot.label": "{lot, select, push {Push} sink {Webhook} yank {Geplant} browser {Browser} other {Geplant}}",
 	"client.integrations.oauth.browser": "Der Browser konnte nicht geöffnet werden. Versuche es erneut.",
 	"client.integrations.oauth.busy": "Zu viele Verbindungen laufen gerade. Versuche es später erneut.",

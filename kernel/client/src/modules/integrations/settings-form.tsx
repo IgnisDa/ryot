@@ -56,9 +56,11 @@ export function IntegrationSettingsForm(props: {
 					onReorder={schemaFormReorderFeedback}
 					title={t(kernelMessage("client.integrations.sync-title"))}
 				/>
-				<p className="text-label leading-5 text-text-muted">
-					{t(integrationLotDetail(props.provider.lot))}
-				</p>
+				{props.mode === "create" && (
+					<p className="text-label leading-5 text-text-muted">
+						{t(integrationLotDetail(props.provider.lot))}
+					</p>
+				)}
 			</div>
 		</div>
 	);

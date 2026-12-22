@@ -1481,7 +1481,7 @@
 	"client.integrations.list.sync-all-label": "Sync all integrations",
 	"client.integrations.list.syncing": "Syncing…",
 	"client.integrations.lot.detail": {
-		"message": "{lot, select, sink {This service posts to a webhook URL that Ryot gives you once the integration exists.} yank {Ryot checks this service on a schedule and brings across what it finds.} push {Ryot pushes changes out to this service as your library changes.} browser {The Ryot browser extension reports what you do on the pages you open.} other {Ryot pushes changes out to this service as your library changes.}}",
+		"message": "{lot, select, sink {This service posts to a webhook URL that Ryot gives you once the integration exists.} yank {Ryot checks this service on a schedule and brings across what it finds.} push {Ryot pushes changes out to this service as your library changes.} browser {The Ryot browser extension sends what this integration needs from your browser.} other {Ryot pushes changes out to this service as your library changes.}}",
 		"description": "Explains how an integration exchanges data. {lot} is push, sink, yank or browser."
 	},
 	"client.integrations.lot.label": {

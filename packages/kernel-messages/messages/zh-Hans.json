@@ -1536,7 +1536,7 @@
 	"client.integrations.list.sync-all": "同步全部",
 	"client.integrations.list.sync-all-label": "同步所有集成",
 	"client.integrations.list.syncing": "正在同步…",
-	"client.integrations.lot.detail": "{lot, select, sink {创建集成后，Ryot 会为你提供 Webhook URL，此服务会向其发送数据。} yank {Ryot 会定时检查此服务并导入发现的内容。} push {资料库更改时，Ryot 会将更改推送到此服务。} browser {Ryot 浏览器扩展会报告你在打开的网页上的操作。} other {资料库更改时，Ryot 会将更改推送到此服务。}}",
+	"client.integrations.lot.detail": "{lot, select, sink {创建集成后，Ryot 会为你提供 Webhook URL，此服务会向其发送数据。} yank {Ryot 会定时检查此服务并导入发现的内容。} push {资料库更改时，Ryot 会将更改推送到此服务。} browser {Ryot 浏览器扩展会从你的浏览器发送此集成所需的内容。} other {资料库更改时，Ryot 会将更改推送到此服务。}}",
 	"client.integrations.lot.label": "{lot, select, push {推送} sink {Webhook} yank {定时} browser {浏览器} other {定时}}",
 	"client.integrations.oauth.browser": "无法打开浏览器。请重试。",
 	"client.integrations.oauth.busy": "正在进行的连接过多。请稍后重试。",
