@@ -7,8 +7,8 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::protocol::{ChunkedType, Outbound, PART_BYTES, encode_outbound, frame, split};
 
-/// Frames an execution may have queued but not yet written before its sender waits.
-const EXECUTION_QUEUE: usize = 8;
+/// Messages an execution may have encoded but not yet written. The backend's memory plan counts one.
+const EXECUTION_QUEUE: usize = 1;
 
 struct Chunk {
     bytes: Vec<u8>,
