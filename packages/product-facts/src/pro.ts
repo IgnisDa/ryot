@@ -30,6 +30,10 @@ export const proFeatureGroups: readonly ProFeatureGroup[] = [
 				" you already use, such as Claude or ChatGPT",
 			],
 			[
+				"Recording what you watch on websites with the ",
+				{ name: "browser extension", docsPath: "/integrations/overview#browser" },
+			],
+			[
 				"Asking your own questions of your data from scripts, using ",
 				{ name: "API keys", docsPath: "/self-hosting/authentication#api-keys" },
 			],

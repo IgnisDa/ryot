@@ -5,7 +5,7 @@ sidebar:
   label: Account and security
 ---
 
-import { Aside, Steps } from "@astrojs/starlight/components";
+import { Aside, Badge, Steps } from "@astrojs/starlight/components";
 
 Open **Settings**, then **Account**, for your profile, sign-in and session. Open **Settings**, then
 **Access**, to see the apps that can reach your data.
@@ -85,13 +85,14 @@ disconnects the apps you approved, so set those up again afterwards.
 
 **Access** lists everything besides you that can reach your account.
 
-### Connected apps
+### Connected apps <Badge text="Pro" />
 
 AI assistants, the Ryot browser extension and other apps you approved appear here, with when they
 connected and when they were last used. Select **Revoke access** to disconnect one. It loses access
 within 15 minutes. All your browsers share one entry, so revoking the extension signs out every one.
 
-Connecting an assistant needs [Ryot Pro](/self-hosting/pro-key); see [MCP](/concepts/mcp).
+Assistants and the browser extension need [Ryot Pro](/self-hosting/pro-key) to work. To connect them,
+see [MCP](/concepts/mcp) and [browser integrations](/integrations/overview#browser).
 
 ### API keys
 
