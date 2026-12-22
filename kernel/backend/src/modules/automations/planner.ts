@@ -29,7 +29,7 @@ import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { writeState, type WriteTransaction } from "#platform/db/write-transaction";
-import { JobQueue } from "#platform/jobs/queue";
+import { JobQueue, LANE_PRIORITY } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
 
 import type { BatchHookPin } from "./batch-hook-pin";
@@ -294,9 +294,9 @@ export const LifecyclePlannerLive = Layer.effect(
 						{
 							id: run.id,
 							key: run.id,
-							priority: 1,
 							maxAttempts: policy.maxAttempts,
 							maxBackoff: Duration.millis(policy.maxDelayMs),
+							priority: LANE_PRIORITY[trigger.causation.lane],
 							backoff: Duration.millis(policy.initialDelayMs),
 							retryUntil: DateTime.toDate(DateTime.makeUnsafe(run.artifactsExpireAt)),
 							...(run.executionUserId === null ? {} : { userId: run.executionUserId }),

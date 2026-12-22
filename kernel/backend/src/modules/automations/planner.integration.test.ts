@@ -2111,7 +2111,7 @@ describe("after hook queueing", () => {
 							{
 								id: run.id,
 								key: run.id,
-								priority: 1,
+								priority: 0,
 								kind: "script-run",
 								maxAttempts: DEFAULT_AUTOMATION_RETRY_POLICY.maxAttempts,
 								maxBackoffMs: DEFAULT_AUTOMATION_RETRY_POLICY.maxDelayMs,
