@@ -120,7 +120,7 @@ const interpretNumeric = (token: string): number | undefined => {
 };
 
 const parseNumberToken = (token: string): number | undefined => {
-	const trimmed = token.replaceAll(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g, "").trim();
+	const trimmed = token.match(/[a-z0-9](?:.*[a-z0-9])?/is)?.[0];
 	if (!trimmed) {
 		return undefined;
 	}
