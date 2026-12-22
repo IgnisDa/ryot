@@ -80,6 +80,14 @@ export function createTestAccessLink(userId: string, isAccountDefault = false) {
 	return id;
 }
 
+export function countUnexpiredSessions(userId: string) {
+	return queryTestDatabaseJson<number>(
+		`SELECT count(*) FROM application_cache
+		 WHERE value -> 'UserSession' ->> 'user_id' = ${sqlString(userId)}
+		 AND expires_at > now()`,
+	);
+}
+
 export function orderedExerciseIds(ids: string[]) {
 	return queryTestDatabaseJson<string[]>(
 		`SELECT json_agg(id ORDER BY id) FROM exercise WHERE id IN (${ids.map(sqlString).join(",")})`,
@@ -93,11 +101,40 @@ function waitForBlockedSession(blocker: number) {
 				`SELECT coalesce(min(pid)::text, 'null') FROM pg_stat_activity WHERE ${blocker} = ANY(pg_blocking_pids(pid))`,
 			);
 			if (!pid)
-				throw new Error(`No save blocked by PostgreSQL session ${blocker}`);
+				throw new Error(`No query blocked by PostgreSQL session ${blocker}`);
 			return pid;
 		},
 		{ timeout: 5000 },
 	);
+}
+
+export async function disableDuringTokenIssuance(
+	userId: string,
+	issueToken: () => Promise<unknown>,
+) {
+	const session = spawn("docker", ["exec", "-i", ...psqlArgs(), "-qAt"]);
+	const closed = once(session, "close");
+	const lines = createInterface({ input: session.stdout });
+	try {
+		session.stdin.write(`BEGIN;
+			SET LOCAL idle_in_transaction_session_timeout = '20s';
+			UPDATE "user" SET is_disabled = true WHERE id = ${sqlString(userId)};
+			SELECT pg_backend_pid();\n`);
+		const { value } = await lines[Symbol.asyncIterator]().next();
+		if (!Number(value)) throw new Error("Could not lock the user");
+		const issuance = issueToken();
+		await Promise.race([
+			waitForBlockedSession(Number(value)),
+			issuance.then(() => {
+				throw new Error("Issued a token while the account was being disabled");
+			}),
+		]);
+		session.stdin.write("COMMIT;\n");
+		return await issuance;
+	} finally {
+		session.stdin.end();
+		await closed;
+	}
 }
 
 export async function overlapWorkoutSaves(

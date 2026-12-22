@@ -206,7 +206,7 @@ describe("Two-factor authentication security regressions", () => {
 		);
 	});
 
-	it("refuses to finish a pending login for an account disabled after the password step", async () => {
+	it("expires pending login challenges when an account is disabled", async () => {
 		const user = await registerUserWithTwoFactor();
 		const challengeToken = await loginForChallenge(
 			user.username,
@@ -226,7 +226,7 @@ describe("Two-factor authentication security regressions", () => {
 				challengeToken,
 				totpForStep(user.secret, user.setupStep + 1),
 			),
-			VerifyTwoFactorErrorVariant.AccountDisabled,
+			VerifyTwoFactorErrorVariant.SessionExpired,
 		);
 	});
 
