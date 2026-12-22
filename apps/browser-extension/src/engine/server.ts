@@ -15,6 +15,7 @@ import {
 } from "@ryot-io/contract/modules/system/client-compatibility";
 import type { IntegrationId } from "@ryot-io/contract/schema/brands";
 import type { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
+import { isAuthenticationRequired } from "@ryot-io/instance-contract/admin-auth";
 import { Context, Effect, Layer, Predicate, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
@@ -42,7 +43,6 @@ export class ServerError extends Schema.TaggedError<
 
 const reasons: Readonly<Record<string, ServerError["reason"]>> = {
 	ExcludedSitesFull: "rejected",
-	AuthUnauthorized: "signed-out",
 	EntitlementRequired: "blocked",
 	ImportConflictError: "rejected",
 	IntegrationRequestError: "rejected",
@@ -51,13 +51,17 @@ const reasons: Readonly<Record<string, ServerError["reason"]>> = {
 	IntegrationNotFoundError: "unknown-integration",
 };
 
-const serverError = (error: unknown) =>
-	new ServerError({
+const serverError = (error: unknown) => {
+	if (isAuthenticationRequired(error)) {
+		return new ServerError({ reason: "signed-out" });
+	}
+	return new ServerError({
 		reason:
 			Predicate.hasProperty(error, "_tag") && typeof error._tag === "string"
 				? (reasons[error._tag] ?? "unreachable")
 				: "unreachable",
 	});
+};
 
 const connectionError = (error: ConnectionError) =>
 	new ServerError({ reason: error.reason === "signed-out" ? "signed-out" : "unreachable" });

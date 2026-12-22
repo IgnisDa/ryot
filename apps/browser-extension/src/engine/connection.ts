@@ -1,23 +1,25 @@
 import {
+	buildOAuthAuthorizationUrl,
 	getBrowserOAuthResource,
-	getOAuthEndpoint,
-	OAUTH_AUTHORIZE_PATH,
 	OAUTH_BROWSER_EXTENSION_CLIENT_ID,
 	OAUTH_BROWSER_EXTENSION_SCOPES,
-	OAUTH_PKCE_METHOD,
-	OAUTH_REVOKE_PATH,
-	OAUTH_TOKEN_PATH,
 	OAuthCallbackQuery,
-	OAuthTokenResponse,
+	type OAuthTokenResponse,
 } from "@ryot-io/contract/oauth";
-import { encodeBase64Url } from "@ryot-io/ts-utils/bytes";
+import { deriveCodeChallenge, generateOAuthRandomValue } from "@ryot-io/oauth-client/pkce";
+import {
+	exchangeOAuthCode,
+	isOAuthTokenCurrent,
+	isRefusedGrant,
+	type OAuthGrantTarget,
+	refreshOAuthTokens,
+	revokeOAuthToken,
+} from "@ryot-io/oauth-client/tokens";
 import { Clock, Context, Effect, Layer, Schema, Semaphore } from "effect";
-import { HttpBody, HttpClient, HttpClientResponse } from "effect/http";
+import { FetchHttpClient } from "effect/http";
 
 import { type Connection, items, type Tokens } from "./state";
 import { Store } from "./store";
-
-const REFRESH_WINDOW_MS = 60_000;
 
 export class ConnectionError extends Schema.TaggedError<
 	ConnectionError,
@@ -26,41 +28,25 @@ export class ConnectionError extends Schema.TaggedError<
 	reason: Schema.Literals(["signed-out", "unreachable", "sign-in-failed"]),
 }) {}
 
-const unreachable = () => new ConnectionError({ reason: "unreachable" });
-
-const randomValue = () => encodeBase64Url(crypto.getRandomValues(new Uint8Array(32)));
-
-const codeChallenge = (verifier: string) =>
-	Effect.promise(() => crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))).pipe(
-		Effect.map((digest) => encodeBase64Url(new Uint8Array(digest))),
-	);
-
-/** Asks for tokens. A `4xx` answer means the server refused the grant, not that it is unreachable. */
-const requestTokens = Effect.fnUntraced(function* (
-	origin: string,
-	grant: Readonly<Record<string, string>>,
-	previous?: Tokens,
-) {
-	const response = yield* HttpClient.post(getOAuthEndpoint(origin, OAUTH_TOKEN_PATH), {
-		body: HttpBody.urlParams([
-			["client_id", OAUTH_BROWSER_EXTENSION_CLIENT_ID],
-			["resource", getBrowserOAuthResource(origin)],
-			...Object.entries(grant),
-		]),
-	}).pipe(Effect.mapError(unreachable));
-	if (response.status >= 400) {
-		return yield* response.status < 500 && response.status !== 429
-			? new ConnectionError({ reason: "signed-out" })
-			: unreachable();
-	}
-	const tokens = yield* HttpClientResponse.schemaBodyJson(OAuthTokenResponse)(response).pipe(
-		Effect.mapError(unreachable),
-	);
-	const refreshToken = tokens.refresh_token ?? previous?.refreshToken;
-	return refreshToken === undefined
-		? yield* new ConnectionError({ reason: "sign-in-failed" })
-		: { refreshToken, accessToken: tokens.access_token, expiresAt: tokens.expires_at * 1000 };
+const grantTarget = (origin: string): OAuthGrantTarget => ({
+	origin,
+	resource: getBrowserOAuthResource(origin),
+	clientId: OAUTH_BROWSER_EXTENSION_CLIENT_ID,
 });
+
+const received = (
+	response: OAuthTokenResponse,
+	previous?: Tokens,
+): Effect.Effect<Tokens, ConnectionError> => {
+	const refreshToken = response.refresh_token ?? previous?.refreshToken;
+	return refreshToken === undefined
+		? Effect.fail(new ConnectionError({ reason: "sign-in-failed" }))
+		: Effect.succeed({
+				refreshToken,
+				accessToken: response.access_token,
+				expiresAt: response.expires_at * 1000,
+			});
+};
 
 /** Signs in through the page `authorize` opens, which answers the address it was sent back to. */
 export const signIn = Effect.fn("signIn")(function* (input: {
@@ -69,20 +55,19 @@ export const signIn = Effect.fn("signIn")(function* (input: {
 	readonly authorize: (url: string) => Effect.Effect<string | undefined>;
 }) {
 	const failed = new ConnectionError({ reason: "sign-in-failed" });
-	const verifier = randomValue();
-	const state = randomValue();
-	const url = new URL(getOAuthEndpoint(input.origin, OAUTH_AUTHORIZE_PATH));
-	url.search = new URLSearchParams({
-		state,
-		response_type: "code",
-		redirect_uri: input.redirectUri,
-		code_challenge_method: OAUTH_PKCE_METHOD,
-		client_id: OAUTH_BROWSER_EXTENSION_CLIENT_ID,
-		code_challenge: yield* codeChallenge(verifier),
-		scope: OAUTH_BROWSER_EXTENSION_SCOPES.join(" "),
-		resource: getBrowserOAuthResource(input.origin),
-	}).toString();
-	const answer = yield* input.authorize(url.toString());
+	const target = grantTarget(input.origin);
+	const state = generateOAuthRandomValue();
+	const codeVerifier = generateOAuthRandomValue();
+	const answer = yield* input.authorize(
+		buildOAuthAuthorizationUrl(input.origin, {
+			state,
+			clientId: target.clientId,
+			resource: target.resource,
+			redirectUri: input.redirectUri,
+			scope: OAUTH_BROWSER_EXTENSION_SCOPES.join(" "),
+			codeChallenge: yield* deriveCodeChallenge(codeVerifier),
+		}),
+	);
 	const parameters = answer === undefined ? null : URL.parse(answer)?.searchParams;
 	const callback = yield* Schema.decodeEffect(
 		Schema.Struct({ code: OAuthCallbackQuery.fields.code, state: OAuthCallbackQuery.fields.state }),
@@ -90,12 +75,18 @@ export const signIn = Effect.fn("signIn")(function* (input: {
 	if (callback.code === undefined || callback.state !== state) {
 		return yield* failed;
 	}
-	const tokens = yield* requestTokens(input.origin, {
+	const response = yield* exchangeOAuthCode(yield* FetchHttpClient.Fetch, target, {
+		codeVerifier,
 		code: callback.code,
-		code_verifier: verifier,
-		redirect_uri: input.redirectUri,
-		grant_type: "authorization_code",
-	}).pipe(Effect.mapError((error) => (error.reason === "signed-out" ? failed : error)));
+		redirectUri: input.redirectUri,
+	}).pipe(
+		Effect.mapError((error) =>
+			error._tag === "OAuthEndpointError" && error.status < 500
+				? failed
+				: new ConnectionError({ reason: "unreachable" }),
+		),
+	);
+	const tokens = yield* received(response);
 	const connection: Connection = { tokens, origin: input.origin };
 	return connection;
 });
@@ -106,7 +97,7 @@ export class Connections extends Context.Service<Connections>()(
 	{
 		make: Effect.gen(function* () {
 			const store = yield* Store;
-			const http = yield* HttpClient.HttpClient;
+			const fetcher = yield* FetchHttpClient.Fetch;
 			const lock = Semaphore.makeUnsafe(1);
 			/** A current access token, or a new one when the server refused `rejected`. */
 			const authorization = (rejected?: string) =>
@@ -118,20 +109,24 @@ export class Connections extends Context.Service<Connections>()(
 						}
 						const { origin, tokens } = connection;
 						const now = yield* Clock.currentTimeMillis;
-						if (tokens.accessToken !== rejected && tokens.expiresAt - REFRESH_WINDOW_MS > now) {
+						if (tokens.accessToken !== rejected && isOAuthTokenCurrent(tokens.expiresAt, now)) {
 							return { origin, token: tokens.accessToken };
 						}
-						const refreshed = yield* requestTokens(
-							origin,
-							{ grant_type: "refresh_token", refresh_token: tokens.refreshToken },
-							tokens,
+						const refreshed = yield* refreshOAuthTokens(
+							fetcher,
+							grantTarget(origin),
+							tokens.refreshToken,
 						).pipe(
-							Effect.provideService(HttpClient.HttpClient, http),
-							Effect.tapError((error) =>
-								error.reason === "signed-out"
-									? store.write(items.connection, { origin, tokens: null })
-									: Effect.void,
+							Effect.catch((error) =>
+								Effect.gen(function* () {
+									if (!isRefusedGrant(error)) {
+										return yield* new ConnectionError({ reason: "unreachable" });
+									}
+									yield* store.write(items.connection, { origin, tokens: null });
+									return yield* new ConnectionError({ reason: "signed-out" });
+								}),
 							),
+							Effect.flatMap((response) => received(response, tokens)),
 						);
 						yield* store.write(items.connection, { origin, tokens: refreshed });
 						return { origin, token: refreshed.accessToken };
@@ -142,15 +137,10 @@ export class Connections extends Context.Service<Connections>()(
 				Effect.gen(function* () {
 					const connection = yield* store.read(items.connection);
 					if (connection?.tokens) {
-						yield* http
-							.post(getOAuthEndpoint(connection.origin, OAUTH_REVOKE_PATH), {
-								body: HttpBody.urlParams({
-									token_type_hint: "refresh_token",
-									token: connection.tokens.refreshToken,
-									client_id: OAUTH_BROWSER_EXTENSION_CLIENT_ID,
-								}),
-							})
-							.pipe(Effect.timeout("10 seconds"), Effect.ignore);
+						yield* revokeOAuthToken(fetcher, grantTarget(connection.origin), {
+							kind: "refresh_token",
+							value: connection.tokens.refreshToken,
+						}).pipe(Effect.timeout("10 seconds"), Effect.ignore);
 					}
 				}),
 			);

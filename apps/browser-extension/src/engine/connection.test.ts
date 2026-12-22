@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Option } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import { FetchHttpClient } from "effect/http";
 
 import { Connections, signIn } from "./connection";
 import { items } from "./state";
@@ -13,15 +13,13 @@ const origin = "https://ryot.example";
 
 const tokenServer = (answer: () => Response) => {
 	const requests: URLSearchParams[] = [];
+	const respond = (_input: unknown, init?: RequestInit) => {
+		requests.push(new URLSearchParams(init?.body instanceof URLSearchParams ? init.body : ""));
+		return Promise.resolve(answer());
+	};
 	const http = Layer.succeed(
-		HttpClient.HttpClient,
-		HttpClient.make((request) =>
-			Effect.sync(() => {
-				const body = request.body._tag === "Uint8Array" ? request.body.body : new Uint8Array();
-				requests.push(new URLSearchParams(new TextDecoder().decode(body)));
-				return HttpClientResponse.fromWeb(request, answer());
-			}),
-		),
+		FetchHttpClient.Fetch,
+		Object.assign(respond, { preconnect: globalThis.fetch.preconnect }),
 	);
 	return { http, requests };
 };
@@ -36,7 +34,7 @@ const tokens = (name: string) =>
 		scope: "offline_access ryot:browser",
 	});
 
-const connections = (http: Layer.Layer<HttpClient.HttpClient>) =>
+const connections = (http: Layer.Layer<never>) =>
 	Connections.layer.pipe(
 		Layer.provideMerge(http),
 		Layer.provideMerge(Store.layer({ local: memoryArea(), session: memoryArea() })),
@@ -68,8 +66,10 @@ it.effect("refreshes once for requests that need a new token at the same time", 
 });
 
 it.effect("signs out only when the server refuses the refresh token", () => {
-	let status = 503;
-	const { http } = tokenServer(() => Response.json({ error: "invalid_grant" }, { status }));
+	let answer = { status: 400, error: "invalid_request" };
+	const { http } = tokenServer(() =>
+		Response.json({ error: answer.error }, { status: answer.status }),
+	);
 	return Effect.gen(function* () {
 		const store = yield* Store;
 		yield* store.write(items.connection, expired);
@@ -77,7 +77,7 @@ it.effect("signs out only when the server refuses the refresh token", () => {
 		expect((yield* Effect.flip(authorization())).reason).toBe("unreachable");
 		expect(yield* store.read(items.connection)).toEqual(expired);
 
-		status = 400;
+		answer = { status: 400, error: "invalid_grant" };
 		expect((yield* Effect.flip(authorization())).reason).toBe("signed-out");
 		expect(yield* store.read(items.connection)).toEqual({ origin, tokens: null });
 	}).pipe(runningIn(connections(http)));

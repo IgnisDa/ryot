@@ -3,8 +3,7 @@ import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, Card, EmptyState, Field, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
-import { Effect, ManagedRuntime, Result } from "effect";
-import { FetchHttpClient } from "effect/http";
+import { Effect, Result } from "effect";
 import { useState } from "react";
 import { browser } from "wxt/browser";
 
@@ -16,8 +15,6 @@ import { extensionMessage } from "./messages";
 import { blockedMessage, Logo, Problems, useIntegrationTitle } from "./shared";
 
 const CLOUD_ORIGIN = "https://app.ryot.io";
-
-const runtime = ManagedRuntime.make(FetchHttpClient.layer);
 
 const serverOrigin = (address: string) => {
 	const trimmed = address.trim();
@@ -48,7 +45,7 @@ const Connect = (props: { readonly signedOut: boolean; readonly origin: null | s
 		}
 		setFailure(null);
 		setConnecting(true);
-		void runtime.runPromise(
+		void Effect.runPromise(
 			Effect.gen(function* () {
 				const connection = yield* connect(origin);
 				if (Result.isSuccess(connection)) {
