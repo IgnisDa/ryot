@@ -2465,7 +2465,6 @@
 	"error.entity-user-data.required-field": "缺少条目的必填信息。",
 	"error.entity-user-data.same-entity-merge": "请选择另一个条目作为合并目标。",
 	"error.entity-user-data.schema-mismatch": "请选择两个同类条目。",
-	"error.integrations.not-found": "找不到此集成。",
 	"error.internal.unexpected": "出了点问题。请重试。",
 	"error.mutations.submission-expired": "此更改提交时间过久。请重试。",
 	"error.pages.read-only-frame": "预览无法进行更改。",

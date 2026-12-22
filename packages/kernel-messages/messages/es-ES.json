@@ -2438,7 +2438,6 @@
 	"error.entity-user-data.required-field": "Faltan datos obligatorios del elemento.",
 	"error.entity-user-data.same-entity-merge": "Elige otro elemento como destino de la fusión.",
 	"error.entity-user-data.schema-mismatch": "Elige dos elementos del mismo tipo.",
-	"error.integrations.not-found": "No se ha encontrado esta integración.",
 	"error.internal.unexpected": "Algo ha salido mal. Vuelve a intentarlo.",
 	"error.mutations.submission-expired": "Este cambio se envió hace demasiado tiempo. Vuelve a intentarlo.",
 	"error.pages.read-only-frame": "Las vistas previas no pueden hacer cambios.",

@@ -2458,7 +2458,6 @@
 	"error.entity-user-data.required-field": "Faltam dados obrigatórios do item.",
 	"error.entity-user-data.same-entity-merge": "Escolha outro item como destino da mesclagem.",
 	"error.entity-user-data.schema-mismatch": "Escolha dois itens do mesmo tipo.",
-	"error.integrations.not-found": "Esta integração não foi encontrada.",
 	"error.internal.unexpected": "Algo deu errado. Tente novamente.",
 	"error.mutations.submission-expired": "Esta alteração foi enviada há tempo demais. Tente novamente.",
 	"error.pages.read-only-frame": "Prévias não podem fazer alterações.",

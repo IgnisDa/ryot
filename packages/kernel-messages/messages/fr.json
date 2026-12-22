@@ -2438,7 +2438,6 @@
 	"error.entity-user-data.required-field": "Des informations obligatoires sur l’élément sont manquantes.",
 	"error.entity-user-data.same-entity-merge": "Choisissez un autre élément comme destination de la fusion.",
 	"error.entity-user-data.schema-mismatch": "Choisissez deux éléments du même type.",
-	"error.integrations.not-found": "Cette intégration est introuvable.",
 	"error.internal.unexpected": "Un problème est survenu. Réessayez.",
 	"error.mutations.submission-expired": "Cette modification a été envoyée il y a trop longtemps. Réessayez.",
 	"error.pages.read-only-frame": "Les aperçus ne peuvent pas effectuer de modifications.",

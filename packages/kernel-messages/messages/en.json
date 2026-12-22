@@ -3758,7 +3758,6 @@
 	"error.entity-user-data.required-field": "Required item details are missing.",
 	"error.entity-user-data.same-entity-merge": "Choose a different item to merge into.",
 	"error.entity-user-data.schema-mismatch": "Choose two items of the same kind.",
-	"error.integrations.not-found": "This integration wasn't found.",
 	"error.internal.unexpected": {
 		"message": "Something went wrong. Try again.",
 		"description": "Fallback for unexpected failures whose details are only logged."

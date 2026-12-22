@@ -2438,7 +2438,6 @@
 	"error.entity-user-data.required-field": "Erforderliche Angaben zum Eintrag fehlen.",
 	"error.entity-user-data.same-entity-merge": "Wähle einen anderen Eintrag als Ziel der Zusammenführung.",
 	"error.entity-user-data.schema-mismatch": "Wähle zwei Einträge derselben Art.",
-	"error.integrations.not-found": "Diese Integration wurde nicht gefunden.",
 	"error.internal.unexpected": "Etwas ist schiefgelaufen. Versuche es erneut.",
 	"error.mutations.submission-expired": "Diese Änderung wurde vor zu langer Zeit übermittelt. Versuche es erneut.",
 	"error.pages.read-only-frame": "Vorschauen können keine Änderungen vornehmen.",
