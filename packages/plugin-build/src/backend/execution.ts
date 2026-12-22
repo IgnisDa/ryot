@@ -764,7 +764,7 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 				fail(node, "Asynchronous module initialization is unsupported");
 				return;
 			}
-			if (ts.isCallExpression(node) && isInsideFunction(node)) {
+			if ((ts.isCallExpression(node) || ts.isYieldExpression(node)) && isInsideFunction(node)) {
 				yield* visit(node);
 				return;
 			}

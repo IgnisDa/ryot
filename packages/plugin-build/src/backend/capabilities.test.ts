@@ -170,12 +170,6 @@ import type { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
 type ArtifactEffect = typeof readArtifact;
 export const unusedType: ArtifactEffect | undefined = undefined;
 `,
-						"browser.sandbox.ts": `
-import { Effect } from "@ryot-io/plugin-kit/effect";
-import { readBrowserDelivery } from "@ryot-io/plugin-backend-sdk/browser";
-
-export default readBrowserDelivery.pipe(Effect.as(null));
-`,
 						"artifact.sandbox.ts": `
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { readArtifact as loadArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
@@ -198,6 +192,15 @@ import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { createYoutubeMusicClient as makeYoutubeiClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 
 export default (host: Pick<ScriptHost, "httpCall">) => makeYoutubeiClient(host);
+`,
+						"browser.sandbox.ts": `
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { readBrowserDelivery } from "@ryot-io/plugin-backend-sdk/browser";
+
+export default Effect.gen(function* () {
+  const { observations } = yield* readBrowserDelivery;
+  return observations.length;
+});
 `,
 					},
 					entries,
