@@ -230,6 +230,10 @@ integrationProviders: [
   `minimumSeconds` doesn't.
 - `recognize` takes `BrowserRecognitionInput` and returns `BrowserRecognition`: `null`, or a `label`
   for the person and a `subject`, plugin-owned JSON of at most 8 KiB. It needs no `public` entry.
+  Its changes are ignored.
+- A plugin that recognizes pages gets their facts only then: nothing is reported from a page it
+  answers `null` for, and its observations carry the page's address and the `subject`. Put what your
+  workflow needs in the `subject`.
 - `BrowserObservation` describes one stretch of time on a page. Its `id` stays the same while it
   lasts, so a later observation replaces an earlier one. A video reports its `state`,
   `positionSeconds` and `durationSeconds` (`null` for a live stream); a visit reports
