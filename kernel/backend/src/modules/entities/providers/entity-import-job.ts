@@ -11,7 +11,7 @@ import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { registerSandboxJobHandler } from "#modules/scripts/executions/calls";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
-import { makeJobKind } from "#platform/jobs/queue";
+import { LANE_PRIORITY, makeJobKind } from "#platform/jobs/queue";
 import type { JobContext } from "#platform/jobs/worker";
 import {
 	type ProviderImportPhase,
@@ -247,7 +247,7 @@ export const runEntityImportJob = Effect.fn("EntityImportJob")(function* (
 
 export const EntityImportJobLive = registerSandboxJobHandler(EntityImportJob, runEntityImportJob);
 
-/** Queues behind any import a person asked for, because a bulk import is not waiting on a screen. */
+/** Queues behind any single import a person asked for, because a bulk import is not waiting on a screen. */
 const WORKFLOW_IMPORT_PRIORITY = 1_000;
 
 /** A workflow's durable wait for an import: it queues the job once and wakes when the job settles. */
@@ -260,9 +260,9 @@ export const awaitEntityImport = Effect.fn("awaitEntityImport")(function* (
 	const executionId = payload.executionId;
 	yield* awaitJob(EntityImportJob, payload, {
 		id: executionId,
-		priority: WORKFLOW_IMPORT_PRIORITY,
 		userId: payload.entityScope.userId,
 		admit: admission.admitAccount(payload.entityScope.userId),
+		priority: WORKFLOW_IMPORT_PRIORITY + LANE_PRIORITY[payload.command.causation.lane],
 	}).pipe(Effect.mapError(failure));
 	const outcome = yield* makeActivity({
 		error: EntityImportError,
