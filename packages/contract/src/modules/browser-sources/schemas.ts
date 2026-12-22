@@ -53,6 +53,7 @@ export const BrowserUrlDetail = Schema.Literals(["host", "path", "full"]);
 export type BrowserUrlDetail = typeof BrowserUrlDetail.Type;
 
 export const BrowserPageFact = Schema.Literals(["title", "headings", "structured-data"]);
+export type BrowserPageFact = typeof BrowserPageFact.Type;
 
 /** What an integration provider receives from the browsers a person connects. */
 export const browserSourceFields = {
@@ -72,6 +73,8 @@ export const BrowserPage = strictStruct({
 		Schema.Array(JsonValue).check(jsonWithin(BROWSER_SOURCE_LIMITS.structuredDataBytes)),
 	),
 });
+
+export type BrowserPage = typeof BrowserPage.Type;
 
 const intervalFields = {
 	page: BrowserPage,
