@@ -3,7 +3,7 @@ import {
 	BrowserRecognition,
 	BrowserRecognitionInput,
 } from "@ryot-io/contract/modules/browser-sources/schemas";
-import { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
+import { readWebhookDelivery } from "@ryot-io/plugin-backend-sdk/imports";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import type { SandboxManifest } from "./core/script-manifest";
@@ -51,19 +51,12 @@ export const definePageRecognition = <
 	manifest: { slug: definition.slug, name: definition.name, kind: "page-recognition" },
 });
 
-const decodeAdmittedDelivery = Schema.decodeEffect(
-	Schema.fromJsonString(
-		Schema.Struct({
-			integrationContext: Schema.Struct({ rawBody: Schema.fromJsonString(BrowserDelivery) }),
-		}),
-	),
-);
+const decodeDelivery = Schema.decodeEffect(Schema.fromJsonString(BrowserDelivery));
 
 /**
  * The delivery a browser integration's run received. The script needs the workflow input's
  * `sourcePayloadHandle` as its `artifactHandle`.
  */
-export const readBrowserDelivery = readArtifact.pipe(
-	Effect.flatMap((bytes) => decodeAdmittedDelivery(new TextDecoder().decode(bytes))),
-	Effect.map(({ integrationContext }) => integrationContext.rawBody),
+export const readBrowserDelivery = readWebhookDelivery.pipe(
+	Effect.flatMap(({ rawBody }) => decodeDelivery(rawBody)),
 );

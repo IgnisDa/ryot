@@ -17,6 +17,7 @@ import { JsonValue } from "@ryot-io/contract/schema/json";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
 import { LocalMessage } from "@ryot-io/i18n/message";
 import {
+	readArtifact,
 	readArtifactRange,
 	type SandboxScratchChunk,
 	writeScratchChunks,
@@ -314,7 +315,6 @@ export const integrationConfirmationSchema = strictStruct({
 });
 export const integrationConfirmationWorkflowInputSchema = strictStruct({
 	plan: IngestionPlan,
-	integrationContext: JsonValue,
 	ingestionConfirmation: integrationConfirmationSchema,
 });
 export const integrationConfirmationWorkflowResultSchema = strictStruct({
@@ -449,6 +449,23 @@ export const writeImportCapture = Effect.fnUntraced(function* (
 	}
 	return yield* writeScratchChunks(chunks);
 });
+
+const decodeAdmittedDelivery = Schema.decodeEffect(
+	Schema.fromJsonString(
+		Schema.Struct({
+			integrationContext: Schema.Struct({ rawBody: Schema.String, contentType: Schema.String }),
+		}),
+	),
+);
+
+/**
+ * The delivery a webhook integration's run received, unchanged. The script needs the workflow
+ * input's `sourcePayloadHandle` as its `artifactHandle`.
+ */
+export const readWebhookDelivery = readArtifact.pipe(
+	Effect.flatMap((bytes) => decodeAdmittedDelivery(new TextDecoder().decode(bytes))),
+	Effect.map(({ integrationContext }) => integrationContext),
+);
 
 export const readImportCapture = Effect.fnUntraced(function* (key: string) {
 	let bytes = new Uint8Array();

@@ -41,5 +41,6 @@ export const SANDBOX_SDK_INTRINSICS = {
 		readImportCapture: "artifact-read",
 		importRecordReader: "artifact-read",
 		mergeImportRecords: "artifact-read",
+		readWebhookDelivery: "artifact-read",
 	},
 } as const satisfies SandboxSdkIntrinsicMapping;
