@@ -1787,10 +1787,8 @@
 	"client.plugins.error.installation-not-found": "This plugin is no longer installed.",
 	"client.plugins.error.installation-not-ready": "This plugin isn't ready for that change yet.",
 	"client.plugins.error.integration-referenced": "Your integrations still use this plugin.",
-	"client.plugins.error.invalid-operation-scope": "The plugin declares an operation with an invalid scope.",
 	"client.plugins.error.load-failed": "Couldn't load plugins. Try again.",
 	"client.plugins.error.operation-not-found": "The plugin operation doesn't exist.",
-	"client.plugins.error.operation-scope-not-found": "The plugin operation scope doesn't exist.",
 	"client.plugins.error.package-archive-invalid": "This file isn't a valid plugin archive.",
 	"client.plugins.error.package-id-mismatch": "The archive's package ID doesn't match this installation.",
 	"client.plugins.error.package-identity-conflict": "Another plugin already uses this package ID.",
@@ -2721,10 +2719,7 @@
 		"message": "Sites: {sites}",
 		"description": "The sites a plugin connects to for an account. {sites} is a formatted list of host names."
 	},
-	"plugin-review.operation": {
-		"message": "{reason, select, added {New action that can change your data} access {{auth, select, integration {Apps you connect can now run it} user {You can now run it from Ryot} other {You can now run it from Ryot}}} other {{auth, select, integration {Apps you connect can now run it} user {You can now run it from Ryot} other {You can now run it from Ryot}}}}",
-		"description": "Explains what changed about a plugin action shown as the row's title. {reason} is added or access; {auth} is user or integration."
-	},
+	"plugin-review.operation": "New action that can change your data",
 	"plugin-review.other-plugin": "Another plugin",
 	"plugin-review.plugin-dependency": "Uses its data",
 	"plugin-review.plugin-export": "Uses parts of its screens",
@@ -3763,7 +3758,6 @@
 	"error.entity-user-data.required-field": "Required item details are missing.",
 	"error.entity-user-data.same-entity-merge": "Choose a different item to merge into.",
 	"error.entity-user-data.schema-mismatch": "Choose two items of the same kind.",
-	"error.integrations.identifier-required": "An integration ID or webhook token is required.",
 	"error.integrations.not-found": "This integration wasn't found.",
 	"error.internal.unexpected": {
 		"message": "Something went wrong. Try again.",
