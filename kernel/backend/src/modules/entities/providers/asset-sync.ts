@@ -1,4 +1,4 @@
-import { DbError, SandboxRunError, toSandboxRunError } from "@ryot-io/contract/errors";
+import { DbError, SandboxRunError } from "@ryot-io/contract/errors";
 import type { ProviderAsset } from "@ryot-io/contract/modules/assets/schemas";
 import type { SandboxExecutionSubject } from "@ryot-io/contract/modules/scripts/schemas";
 import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
@@ -13,8 +13,7 @@ import { EntitiesRepository } from "#modules/entities/repository";
 import { publishEntityUpdated } from "#modules/live-updates/publish";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import type { CronTask } from "#modules/scheduler/types";
-import { registerSandboxJobHandler } from "#modules/scripts/executions/calls";
-import { ScriptExecutionService } from "#modules/scripts/executions/service";
+import { registerSandboxJobHandler, ScriptCalls } from "#modules/scripts/executions/calls";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -36,8 +35,6 @@ const ProviderAssetJob = makeJobKind("provider-asset-sync", {
 		preferred: Schema.Array(Schema.String),
 	}),
 });
-
-const decodePage = Schema.decodeUnknownEffect(providerAssetsResultSchema);
 
 export class ProviderAssetAdmission extends Context.Service<ProviderAssetAdmission>()(
 	"@ryot-io/kernel-backend/modules/entities/providers/asset-sync/ProviderAssetAdmission",
@@ -144,7 +141,7 @@ const synchronizeAssets = Effect.fnUntraced(function* (
 	const repository = yield* ProviderAssetRepository;
 	const entities = yield* EntitiesRepository;
 	const session = yield* DatabaseSession;
-	const scripts = yield* ScriptExecutionService;
+	const calls = yield* ScriptCalls;
 	const registry = yield* SandboxRepository;
 	const runtime = yield* PluginRuntimeResolver;
 	const { entityId, requestId } = job;
@@ -175,9 +172,8 @@ const synchronizeAssets = Effect.fnUntraced(function* (
 	}
 	const subject: SandboxExecutionSubject =
 		job.ownerId === null ? { type: "system" } : { type: "user", userId: job.ownerId };
-	const principal = yield* registry.getScriptPin(script.id, undefined, subject);
-	const pluginRevision = principal?.pluginRevision;
-	if (!pluginRevision) {
+	const principal = yield* registry.pinnedPrincipal(script.id, subject);
+	if (!principal?.pluginRevision) {
 		return yield* new SandboxRunError({
 			kind: "missing-artifact",
 			message: "Provider asset script is unavailable",
@@ -190,23 +186,19 @@ const synchronizeAssets = Effect.fnUntraced(function* (
 	const properties = yield* selectProviderInputProperties("Provider assets", canonical, keys);
 	const fetchPage = (continuation: JsonValue, index: number) =>
 		Effect.gen(function* () {
-			const result = yield* scripts.executeScript({
-				subject,
-				pluginRevision,
-				lane: "background",
-				scriptId: script.id,
-				executionId: `provider-assets-${requestId}-${attempt}-${index}`,
-				input: {
-					operation: "assets",
-					input: { properties, externalId, continuation, entitySchemaSlug },
+			const result = yield* calls.run(
+				{
+					principal,
+					lane: "background",
+					executionId: `provider-assets-${requestId}-${attempt}-${index}`,
+					input: {
+						operation: "assets",
+						input: { properties, externalId, continuation, entitySchemaSlug },
+					},
 				},
-			});
-			if (result.error) {
-				return yield* new SandboxRunError(result.error);
-			}
-			return yield* decodePage(result.value).pipe(
-				Effect.mapError((error) => toSandboxRunError(error, "invalid-output")),
+				providerAssetsResultSchema,
 			);
+			return result.error ? yield* new SandboxRunError(result.error) : result.output;
 		});
 
 	let position = 0;

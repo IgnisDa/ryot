@@ -19,7 +19,7 @@ import {
 	revisionPackage,
 	revisionScripts,
 } from "#modules/plugins/packages/revision.test-support";
-import { ScriptExecutionService } from "#modules/scripts/executions/service";
+import { scriptCallResult, scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import { JobHandlers } from "#platform/jobs/worker";
@@ -58,36 +58,32 @@ const sandbox = Layer.unwrap(
 		const calls = yield* Ref.make(0);
 		const complete = { status: "complete" as const };
 		const next = { continuation: 1, status: "more" as const };
-		return Layer.mock(ScriptExecutionService)({
-			executeScript: () =>
-				Ref.getAndUpdate(calls, (count) => count + 1).pipe(
-					Effect.map((call) => {
-						const responses = [
-							{
-								coverage: next,
-								assets: [fixtureArtwork("one", "de"), fixtureArtwork("two", "ja")],
-							},
-							{
-								coverage: complete,
-								assets: [
-									fixtureArtwork("three", "fr"),
-									fixtureArtwork("two", "ja"),
-									fixtureArtwork("four", "en"),
-								],
-							},
-							{ coverage: next, assets: [fixtureArtwork("discard", "de")] },
-							{
-								assets: [fixtureArtwork("limited", "fr")],
-								coverage: { reason: "Incomplete fixture", status: "source-limited" as const },
-							},
-							{ coverage: next, assets: [fixtureArtwork("failed", "de")] },
-							{ assets: [], coverage: next },
-							{ coverage: complete, assets: [fixtureArtwork("four", "en")] },
-						];
-						return { logs: [], error: null, value: responses[call], status: "completed" as const };
-					}),
-				),
-		});
+		return scriptCallsLayer(() =>
+			Ref.getAndUpdate(calls, (count) => count + 1).pipe(
+				Effect.map((call) => {
+					const responses = [
+						{ coverage: next, assets: [fixtureArtwork("one", "de"), fixtureArtwork("two", "ja")] },
+						{
+							coverage: complete,
+							assets: [
+								fixtureArtwork("three", "fr"),
+								fixtureArtwork("two", "ja"),
+								fixtureArtwork("four", "en"),
+							],
+						},
+						{ coverage: next, assets: [fixtureArtwork("discard", "de")] },
+						{
+							assets: [fixtureArtwork("limited", "fr")],
+							coverage: { reason: "Incomplete fixture", status: "source-limited" as const },
+						},
+						{ coverage: next, assets: [fixtureArtwork("failed", "de")] },
+						{ assets: [], coverage: next },
+						{ coverage: complete, assets: [fixtureArtwork("four", "en")] },
+					];
+					return scriptCallResult(responses[call]);
+				}),
+			),
+		);
 	}),
 );
 
