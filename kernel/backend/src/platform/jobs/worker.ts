@@ -1,4 +1,5 @@
 import type { DbError } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { sql } from "drizzle-orm";
 import {
@@ -19,7 +20,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { job } from "#schema/tables/jobs";
 
 import { type DeferredCompletion, DeferredCompletions } from "./completion";
-import { type JobKind, type JobPayloadSchema, jobWakeTopic } from "./queue";
+import { type JobKind, type JobPayloadSchema, jobWakeTopic, LANE_PRIORITY } from "./queue";
 
 /** `final`: a failure of this attempt fails the job for good instead of queueing another. */
 export type JobContext = { readonly id: string; readonly final: boolean; readonly attempt: number };
@@ -34,6 +35,22 @@ type JobHandler = {
 export const CurrentJobId = Context.Reference<null | string>(
 	"@ryot-io/kernel-backend/platform/jobs/worker/CurrentJobId",
 	{ defaultValue: () => null },
+);
+
+const laneOfPriority = (priority: number): ExecutionLane => {
+	if (priority <= LANE_PRIORITY.interactive) {
+		return "interactive";
+	}
+	return priority <= LANE_PRIORITY.requested ? "requested" : "background";
+};
+
+/**
+ * The lane of a job whose kind claims in `LANE_PRIORITY` order. It can be ahead of the lane the job was
+ * queued in, because a later request for the same work brings it forward.
+ */
+export const CurrentJobLane = Context.Reference<ExecutionLane>(
+	"@ryot-io/kernel-backend/platform/jobs/worker/CurrentJobLane",
+	{ defaultValue: () => "background" },
 );
 
 export class JobHandlers extends Context.Service<JobHandlers>()(
@@ -107,6 +124,7 @@ type ClaimedJob = {
 	readonly id: string;
 	readonly final: boolean;
 	readonly attempts: number;
+	readonly priority: number;
 	readonly payload: JsonValue;
 	readonly max_attempts: number;
 	readonly completes: null | DeferredCompletion;
@@ -208,7 +226,7 @@ export const JobWorkerLive = Layer.effectDiscard(
 					update ${job} set status = 'running', attempts = ${job.attempts} + 1, error = null,
 						updated_at = now()
 					from next where ${job.id} = next.id
-					returning ${job.id}, ${job.attempts}, ${job.payload}, ${job.maxAttempts} as max_attempts,
+					returning ${job.id}, ${job.attempts}, ${job.priority}, ${job.payload}, ${job.maxAttempts} as max_attempts,
 						${job.completes}, not (${retries}) as final`,
 					"objects",
 				),
@@ -287,7 +305,10 @@ export const JobWorkerLive = Layer.effectDiscard(
 						? Effect.fail(new JobAttemptsExhausted({}))
 						: handler
 								.run(row.payload, { id: row.id, final: row.final, attempt: row.attempts })
-								.pipe(Effect.provideService(CurrentJobId, row.id))
+								.pipe(
+									Effect.provideService(CurrentJobId, row.id),
+									Effect.provideService(CurrentJobLane, laneOfPriority(row.priority)),
+								)
 				).pipe(Effect.exit);
 				if (Exit.isFailure(exit) && !Cause.hasInterruptsOnly(exit.cause)) {
 					yield* Effect.logWarning("job failed", exit.cause).pipe(

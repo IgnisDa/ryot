@@ -25,6 +25,7 @@ const schedulerLayer = (
 			Layer.succeed(
 				JobQueue,
 				JobQueue.of({
+					expedite: () => Effect.void,
 					pruneFailed: () => Effect.void,
 					enqueue: (kind, _payload, options = {}) =>
 						Effect.sync(() => {

@@ -179,6 +179,7 @@ const makeServiceLayer = (options: {
 							Layer.succeed(
 								JobQueue,
 								JobQueue.of({
+									expedite: () => Effect.void,
 									pruneFailed: () => Effect.void,
 									enqueue: (kind, payload, enqueueOptions) =>
 										Ref.update(calls, (all) => [

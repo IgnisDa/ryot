@@ -15,7 +15,8 @@ defaults, and the row keeps the values it was queued with.
 
 A job may carry a key. At most one queued job exists per kind and key, so a second enqueue with the same
 key returns `false` and keeps the queued payload. If the queued job has not run yet and the second enqueue
-asks for an earlier time, the queued job moves to that time. A running job does not block a new queued
+asks for an earlier time, the queued job moves to that time. A second enqueue with a higher priority
+raises the queued job to it, and `JobQueue.expedite` does only that. A running job does not block a new queued
 one, because the running one may have read its input before the change that queued the next; the queued
 one is claimed only once the running one settles, so at most one job per kind and key runs.
 
@@ -30,7 +31,8 @@ execution's activation. `awaitJob` in `platform/workflow` is the way a workflow 
 Features register a handler per kind with `registerJobHandler`; the worker needs every handler layer
 built before it starts. The worker listens on `ryot_broadcast` and checks, per kind, whether a job is due and
 when the next one will be. It claims due jobs of each kind up to that kind's concurrency, with
-`FOR UPDATE SKIP LOCKED` in priority, `run_at`, ID order. One backend owns the database; the server
+`FOR UPDATE SKIP LOCKED` in priority, `run_at`, ID order. Kinds whose work has an execution lane queue at
+its `LANE_PRIORITY`, and `CurrentJobLane` tells their handler the lane the claimed job reached. One backend owns the database; the server
 acquires `DatabaseOwner` before starting workers. Without notifications the worker rechecks when
 the next delayed job falls due, and at least once a minute.
 

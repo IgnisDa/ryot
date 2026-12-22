@@ -11,8 +11,14 @@ import { job } from "#schema/tables/jobs";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { type DeferredCompletion, DeferredCompletions } from "./completion";
-import { type JobKind, JobQueue, makeJobKind } from "./queue";
-import { type JobContext, JobHandlers, JobWorkerLive, registerJobHandler } from "./worker";
+import { type JobKind, JobQueue, LANE_PRIORITY, makeJobKind } from "./queue";
+import {
+	CurrentJobLane,
+	type JobContext,
+	JobHandlers,
+	JobWorkerLive,
+	registerJobHandler,
+} from "./worker";
 
 const Payload = Schema.Struct({ value: Schema.String });
 
@@ -118,6 +124,37 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 			expect(yield* queue.enqueue(kind, { value: "again" }, { id: "explicit" })).toBe(false);
 
 			expect((yield* rowsOf(kind)).map((row) => row.payload)).toEqual([{ value: "first" }]);
+		}),
+	);
+
+	test.effect("raises a queued job to the lane of a later request and runs it in that lane", () =>
+		Effect.gen(function* () {
+			const kind = makeJobKind("raised", { payload: Payload });
+			const queue = yield* JobQueue;
+			const lanes = yield* Queue.unbounded<string>();
+			const priority = LANE_PRIORITY.background;
+			yield* queue.enqueue(kind, { value: "first" }, { priority, key: "first" });
+			yield* queue.enqueue(kind, { value: "asked" }, { priority, key: "asked" });
+			yield* queue.enqueue(kind, { value: "opened" }, { priority, key: "opened" });
+
+			yield* queue.enqueue(
+				kind,
+				{ value: "again" },
+				{ key: "asked", priority: LANE_PRIORITY.requested },
+			);
+			yield* queue.expedite(kind, "opened", LANE_PRIORITY.interactive);
+			yield* queue.expedite(kind, "opened", LANE_PRIORITY.background);
+			yield* queue.expedite(kind, "gone", LANE_PRIORITY.interactive);
+			yield* startWorker(kind, ({ value }) =>
+				Effect.flatMap(CurrentJobLane, (lane) => Queue.offer(lanes, `${value} ${lane}`)),
+			);
+
+			expect(
+				yield* Effect.replicateEffect(
+					Queue.take(lanes).pipe(Effect.timeout(Duration.seconds(10))),
+					3,
+				),
+			).toEqual(["opened interactive", "asked requested", "first background"]);
 		}),
 	);
 

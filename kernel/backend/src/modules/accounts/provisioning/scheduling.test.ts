@@ -29,6 +29,7 @@ const recordingJobQueue = (fail: (payload: unknown) => boolean = () => false) =>
 				Layer.succeed(
 					JobQueue,
 					JobQueue.of({
+						expedite: () => Effect.void,
 						pruneFailed: () => Effect.void,
 						enqueue: (_kind, payload, options) =>
 							Ref.update(enqueued, (all) => [...all, { payload, options }]).pipe(

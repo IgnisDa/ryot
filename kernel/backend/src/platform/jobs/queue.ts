@@ -1,5 +1,6 @@
 import type { DbError } from "@ryot-io/contract/errors";
-import { and, eq, gt, sql } from "drizzle-orm";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import { and, eq, gt, or, type SQL, sql } from "drizzle-orm";
 import { Context, Duration, Effect, Layer, Schema } from "effect";
 
 import { broadcastStatement } from "#platform/broadcast";
@@ -55,6 +56,12 @@ type EnqueueBaseOptions = {
 	readonly maxBackoff?: Duration.Input;
 };
 
+/** The priority of a job that a lane's work queued, for kinds that claim in lane order. */
+export const LANE_PRIORITY = { requested: 1, background: 2, interactive: 0 } satisfies Record<
+	ExecutionLane,
+	number
+>;
+
 const DEFAULT_MAX_BACKOFF = Duration.hours(1);
 
 export class JobQueue extends Context.Service<JobQueue>()(
@@ -62,6 +69,38 @@ export class JobQueue extends Context.Service<JobQueue>()(
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
+			const bringForward = (
+				kind: string,
+				key: string,
+				to: { readonly priority: number; readonly runAt?: SQL | Date },
+			) =>
+				session.run((db) => {
+					const { runAt } = to;
+					const waits =
+						runAt === undefined ? sql`false` : and(eq(job.attempts, 0), gt(job.runAt, runAt));
+					return db
+						.update(job)
+						.set({
+							priority: sql`least(${job.priority}, ${to.priority}::int)`,
+							...(runAt === undefined
+								? {}
+								: { runAt: sql`case when ${waits} then ${runAt} else ${job.runAt} end` }),
+						})
+						.where(
+							and(
+								eq(job.kind, kind),
+								eq(job.key, key),
+								eq(job.status, "queued"),
+								or(waits, gt(job.priority, to.priority)),
+							),
+						)
+						.returning({ id: job.id });
+				});
+			/** Raises the job queued under the key, if one still is, to at least this priority. */
+			const expedite = Effect.fn("JobQueue.expedite")(
+				(kind: JobKind, key: string, priority: number) =>
+					bringForward(kind.name, key, { priority }).pipe(Effect.asVoid),
+			);
 			// Joins the caller's transaction, so the job exists exactly when the write that queued it
 			// commits, and the notification is delivered at that commit.
 			const enqueue = Effect.fn("JobQueue.enqueue")(function* <Payload extends JobPayloadSchema>(
@@ -101,26 +140,15 @@ export class JobQueue extends Context.Service<JobQueue>()(
 						.onConflictDoNothing()
 						.returning({ id: job.id }),
 				);
-				// A queued job under the same key that has not run yet comes forward to the earlier time.
+				// A queued job under the same key comes forward to the higher priority and, if it has not run
+				// yet, to the earlier time.
 				const { key } = options;
-				const runAt = options.runAt ?? sql`now()`;
 				const moved =
 					inserted.length === 0 && key !== undefined
-						? yield* session.run((db) =>
-								db
-									.update(job)
-									.set({ runAt })
-									.where(
-										and(
-											eq(job.kind, kind.name),
-											eq(job.key, key),
-											eq(job.status, "queued"),
-											eq(job.attempts, 0),
-											gt(job.runAt, runAt),
-										),
-									)
-									.returning({ id: job.id }),
-							)
+						? yield* bringForward(kind.name, key, {
+								priority: options.priority ?? 0,
+								runAt: options.runAt ?? sql`now()`,
+							})
 						: [];
 				if (inserted.length === 0 && moved.length === 0) {
 					return false;
@@ -139,7 +167,7 @@ export class JobQueue extends Context.Service<JobQueue>()(
 					),
 				);
 			});
-			return { enqueue, pruneFailed };
+			return { enqueue, expedite, pruneFailed };
 		}),
 	},
 ) {
