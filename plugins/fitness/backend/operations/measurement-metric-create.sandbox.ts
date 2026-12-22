@@ -13,7 +13,6 @@ export default defineOperation({
 	name: "Create measurement metric",
 	contract: measurementMetricCreateContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Create measurement metric",
 		hints: { idempotent: false, destructive: false },

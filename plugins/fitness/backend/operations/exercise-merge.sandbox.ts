@@ -46,7 +46,6 @@ export default defineOperation({
 	name: "Merge exercise",
 	contract: exerciseMergeContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Merge exercises",
 		hints: { destructive: true, idempotent: false },

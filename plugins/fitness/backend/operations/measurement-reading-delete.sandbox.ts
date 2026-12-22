@@ -9,7 +9,6 @@ export default defineOperation({
 	name: "Delete measurement readings",
 	contract: measurementReadingDeleteContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Delete measurement",
 		hints: { destructive: true, idempotent: false },

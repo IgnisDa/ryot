@@ -10,7 +10,6 @@ export default defineOperation({
 	name: "Create exercise note",
 	contract: exerciseNoteCreateContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Add exercise note",
 		hints: { idempotent: false, destructive: false },

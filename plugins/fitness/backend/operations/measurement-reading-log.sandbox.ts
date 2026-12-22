@@ -15,7 +15,6 @@ export default defineOperation({
 	name: "Log measurement readings",
 	contract: measurementReadingLogContract,
 	public: {
-		auth: "user",
 		demoAccess: "protected",
 		title: "Log measurement",
 		hints: { idempotent: false, destructive: false },
