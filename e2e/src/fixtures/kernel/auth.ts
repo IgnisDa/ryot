@@ -1,17 +1,16 @@
 import { apiKeyClient } from "@better-auth/api-key/client";
 import {
+	buildOAuthAuthorizationUrl,
 	getOAuthEndpoint,
 	getOAuthResource,
 	getWebOAuthCallbackUri,
-	OAUTH_AUTHORIZE_PATH,
-	OAUTH_PKCE_METHOD,
-	OAUTH_SCOPE,
 	OAUTH_TOKEN_PATH,
 	OAUTH_WEB_CLIENT_ID,
-	OAuthTokenResponse,
 	REPORTING_TIME_ZONE_HEADER,
 } from "@ryot-io/contract/oauth";
 import { UserId } from "@ryot-io/contract/schema/brands";
+import { deriveCodeChallenge, generateOAuthRandomValue } from "@ryot-io/oauth-client/pkce";
+import { exchangeOAuthCode } from "@ryot-io/oauth-client/tokens";
 import { randomUuid } from "@ryot-io/testing/random";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
@@ -48,9 +47,6 @@ const pendingTwoFactor = new Map<string, PendingOAuth>();
 const InitializationStatus = Schema.Struct({ status: Schema.Literals(["initializing", "ready"]) });
 const OAuthContinuation = Schema.Struct({ url: Schema.String });
 
-const randomValue = () =>
-	Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
-
 export const responseCookie = (response: Response) =>
 	response.headers
 		.getSetCookie()
@@ -85,24 +81,17 @@ export const prepareOAuth = (baseUrl: string) =>
 		const serverOrigin = new URL(baseUrl).origin;
 		const frontendOrigin = yield* getServerFrontendOrigin(baseUrl);
 		const redirectUri = getWebOAuthCallbackUri(frontendOrigin);
-		const nonce = randomValue();
-		const state = randomValue();
-		const codeVerifier = randomValue();
-		const digest = yield* Effect.promise(() =>
-			crypto.subtle.digest("SHA-256", new TextEncoder().encode(codeVerifier)),
-		);
-		const authorizationUrl = new URL(getOAuthEndpoint(serverOrigin, OAUTH_AUTHORIZE_PATH));
-		authorizationUrl.search = new URLSearchParams({
+		const nonce = generateOAuthRandomValue();
+		const state = generateOAuthRandomValue();
+		const codeVerifier = generateOAuthRandomValue();
+		const authorizationUrl = buildOAuthAuthorizationUrl(serverOrigin, {
 			nonce,
 			state,
-			scope: OAUTH_SCOPE,
-			response_type: "code",
-			redirect_uri: redirectUri,
-			client_id: OAUTH_WEB_CLIENT_ID,
-			code_challenge_method: OAUTH_PKCE_METHOD,
+			redirectUri,
+			clientId: OAUTH_WEB_CLIENT_ID,
 			resource: getOAuthResource(frontendOrigin),
-			code_challenge: Buffer.from(digest).toString("base64url"),
-		}).toString();
+			codeChallenge: yield* deriveCodeChallenge(codeVerifier),
+		});
 		const response = yield* webRequest(authorizationUrl, { redirect: "manual" });
 		requirePresent(
 			response.headers.get("location"),
@@ -115,7 +104,7 @@ export const prepareOAuth = (baseUrl: string) =>
 			serverOrigin,
 			codeVerifier,
 			frontendOrigin,
-			authorizationUrl: authorizationUrl.toString(),
+			authorizationUrl,
 		} satisfies PendingOAuth;
 	});
 
@@ -189,28 +178,14 @@ export const exchangeOAuthTokens = (response: Response, pending: PendingOAuth) =
 			callback.searchParams.get("code"),
 			`OAuth continuation returned no code: ${location}`,
 		);
-		const tokenResponse = yield* webRequest(
-			getOAuthEndpoint(pending.serverOrigin, OAUTH_TOKEN_PATH),
+		return yield* exchangeOAuthCode(
+			fetch,
 			{
-				method: "POST",
-				headers: { "content-type": "application/x-www-form-urlencoded" },
-				body: new URLSearchParams({
-					code,
-					client_id: OAUTH_WEB_CLIENT_ID,
-					grant_type: "authorization_code",
-					redirect_uri: pending.redirectUri,
-					code_verifier: pending.codeVerifier,
-					resource: getOAuthResource(new URL(pending.redirectUri).origin),
-				}),
+				origin: pending.serverOrigin,
+				clientId: OAUTH_WEB_CLIENT_ID,
+				resource: getOAuthResource(new URL(pending.redirectUri).origin),
 			},
-		);
-		if (!tokenResponse.ok) {
-			throw new Error(
-				`OAuth token exchange failed: ${tokenResponse.status} ${yield* Effect.promise(() => tokenResponse.text())}`,
-			);
-		}
-		return yield* Schema.decodeUnknownEffect(OAuthTokenResponse)(
-			yield* Effect.promise(() => tokenResponse.json()),
+			{ code, redirectUri: pending.redirectUri, codeVerifier: pending.codeVerifier },
 		);
 	});
 
