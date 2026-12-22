@@ -31,6 +31,7 @@
 		"message": "Recording “{label}”",
 		"description": "{label} is what the integration recognized on the open page, such as a film's title."
 	},
+	"page.paused": "Paused",
 	"page.recognizing": "Finding out what this page shows…",
 	"page.review": "Review",
 	"page.unrecognized": "Couldn't tell what this page shows, so nothing is recorded",
@@ -54,6 +55,7 @@
 		"message": "{account} on {server}",
 		"description": "The connected account. {account} is the person's name and {server} the Ryot server's host name."
 	},
+	"setup.connected-title": "Ryot in this browser",
 	"setup.integrations": "Integrations",
 	"setup.no-integrations": "Add a browser integration in Ryot, then allow it here.",
 	"setup.sign-out": "Sign out",

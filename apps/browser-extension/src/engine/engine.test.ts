@@ -214,6 +214,14 @@ it.effect("observes nothing a person has not allowed, excluded or paused", () =>
 		yield* controls.setPaused(true);
 		yield* watch(tab, 0, sample());
 		expect(state.deliveries).toEqual([]);
+		const { pages } = yield* controls.status({ id: 1, url: "https://www.video.example/watch/1" });
+		expect(pages.map(({ state: page }) => page)).toEqual([
+			"excluded",
+			"blocked",
+			"paused",
+			"not-allowed",
+			"paused",
+		]);
 
 		yield* controls.setPaused(false);
 		yield* watch(tab, 0, sample());

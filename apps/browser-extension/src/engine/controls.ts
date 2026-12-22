@@ -21,6 +21,7 @@ const PageStatus = Schema.Struct({
 	label: Schema.NullOr(DisplayText),
 	state: Schema.Literals([
 		"idle",
+		"paused",
 		"blocked",
 		"excluded",
 		"observing",
@@ -68,11 +69,14 @@ export class Controls extends Context.Service<Controls>()(
 				if (!isAllowed(integration, yield* store.read(items.grants))) {
 					return status("not-allowed");
 				}
-				if (tab === null || (yield* store.read(items.paused))) {
-					return status("idle");
-				}
-				if (isExcludedBrowserSite(tab.url, integration.excludedSites)) {
+				if (tab !== null && isExcludedBrowserSite(tab.url, integration.excludedSites)) {
 					return status("excluded");
+				}
+				if (yield* store.read(items.paused)) {
+					return status("paused");
+				}
+				if (tab === null) {
+					return status("idle");
 				}
 				const observed =
 					integration.observe.kind === "playback"

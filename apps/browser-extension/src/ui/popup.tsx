@@ -25,6 +25,7 @@ const openSetup = () => {
 };
 
 const waiting = {
+	paused: extensionMessage("page.paused"),
 	excluded: extensionMessage("page.excluded"),
 	recognizing: extensionMessage("page.recognizing"),
 	"not-allowed": extensionMessage("page.not-allowed"),
