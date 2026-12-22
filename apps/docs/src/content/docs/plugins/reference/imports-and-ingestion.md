@@ -240,7 +240,9 @@ integrationProviders: [
   `activeSeconds` once, after it ends.
 
 `@ryot-io/plugin-backend-sdk/browser` exports `BrowserRecognitionInput`, `BrowserRecognition`,
-`BrowserPage`, `BrowserObservation` and `BrowserDelivery`, the observations one run receives.
+`BrowserPage`, `BrowserObservation` and `BrowserDelivery`, the observations one run receives. In an
+operation called with the workflow's `sourcePayloadHandle` as its `artifactHandle`,
+`readBrowserDelivery` reads them.
 
 ## Run reports
 
