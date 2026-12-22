@@ -229,6 +229,8 @@ integrationProviders: [
 | `page`      | Yes      | The page facts the plugin gets, any of `title`, `headings` and `structured-data` (the page's JSON-LD)                                                                  |
 | `recognize` | No       | The slug of one of the plugin's page recognitions, which says what a page shows                                                                                        |
 
+- Every browser provider needs Ryot Pro, so it has no `entitlement` field. Without Pro, the extension
+  says so and records nothing for it.
 - Ask for the least the plugin needs. Activation review lists the observer, address detail and page
   facts. A new observer, more of the address or another page fact needs approval again; a different
   `minimumSeconds` doesn't.

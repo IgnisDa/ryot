@@ -21,6 +21,10 @@ browser sessions, demo accounts, and accounts with an active lifecycle operation
 found only for its owner, and only while it is a browser integration that is not being removed; a
 `404` tells a browser to load its configuration again.
 
+Every browser provider needs Pro (`integrationProviderEntitlement` in `@ryot-io/contract`), whichever
+plugin declares it. Signing in does not: without Pro the configuration answers each integration as
+blocked with `entitlement-required`, and recognition is refused.
+
 ## Privacy
 
 Browsers cut a page down to the declared address detail and page facts before storing it. The server
