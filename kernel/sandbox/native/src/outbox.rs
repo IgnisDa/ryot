@@ -3,23 +3,35 @@ use std::io::Write;
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use tokio::sync::{OwnedSemaphorePermit, Semaphore};
-
 use crate::protocol::{ChunkedType, Outbound, PART_BYTES, encode_outbound, frame, split};
 
-/// Messages an execution may have encoded but not yet written. The backend's memory plan counts one.
-const EXECUTION_QUEUE: usize = 1;
+struct Message {
+    generation: u32,
+    seq: u64,
+    frame_type: ChunkedType,
+    body: Outbound,
+}
 
-struct Chunk {
-    bytes: Vec<u8>,
-    permit: Option<OwnedSemaphorePermit>,
+/// What an execution still has to send. The writer encodes a message only once the one before it is
+/// written, because the backend's memory plan counts one encoded message per execution.
+#[derive(Default)]
+struct Queue {
+    messages: VecDeque<Message>,
+    frames: VecDeque<Vec<u8>>,
+}
+
+enum Next {
+    Control(Vec<u8>),
+    Frame(String, Vec<u8>),
+    Message(String, Message),
 }
 
 #[derive(Default)]
 struct State {
     control: VecDeque<Vec<u8>>,
     order: VecDeque<String>,
-    queues: HashMap<String, VecDeque<Chunk>>,
+    /// Holds an execution until its last frame is written.
+    queues: HashMap<String, Queue>,
     written_control: u64,
     queued_control: u64,
     writing: bool,
@@ -30,11 +42,10 @@ struct Inner {
     state: Mutex<State>,
     ready: Condvar,
     flushed: Condvar,
-    slots: Mutex<HashMap<String, Arc<Semaphore>>>,
 }
 
-/// Outbound frame scheduler. Each execution has its own bounded queue; the writer takes one
-/// part at a time round-robin, so a large chunked frame never holds the connection.
+/// Outbound frame scheduler. Each execution has its own queue; the writer takes one part at a time
+/// round-robin, so a large chunked frame never holds the connection. Senders never wait.
 #[derive(Clone)]
 pub struct Outbox(Arc<Inner>);
 
@@ -44,7 +55,6 @@ impl Default for Outbox {
             state: Mutex::default(),
             ready: Condvar::new(),
             flushed: Condvar::new(),
-            slots: Mutex::default(),
         }))
     }
 }
@@ -68,20 +78,6 @@ impl Drop for ResultReceipt {
 }
 
 impl Outbox {
-    fn slots(&self, handle: &str) -> Arc<Semaphore> {
-        self.0
-            .slots
-            .lock()
-            .expect("outbox slots")
-            .entry(handle.to_owned())
-            .or_insert_with(|| Arc::new(Semaphore::new(EXECUTION_QUEUE)))
-            .clone()
-    }
-
-    pub fn release(&self, handle: &str) {
-        self.0.slots.lock().expect("outbox slots").remove(handle);
-    }
-
     pub fn control(&self, message: &Outbound) -> u64 {
         let mut state = self.0.state.lock().expect("outbox");
         state.control.push_back(frame(&encode_outbound(message)));
@@ -125,87 +121,72 @@ impl Outbox {
         }
     }
 
-    pub async fn send(
+    pub fn send(
         &self,
         generation: u32,
         handle: &str,
         seq: u64,
         frame_type: ChunkedType,
-        message: &Outbound,
+        body: Outbound,
     ) {
-        let permit = self
-            .slots(handle)
-            .acquire_owned()
-            .await
-            .expect("outbox slots stay open");
-        self.enqueue(generation, handle, seq, frame_type, message, permit);
-    }
-
-    fn enqueue(
-        &self,
-        generation: u32,
-        handle: &str,
-        seq: u64,
-        frame_type: ChunkedType,
-        message: &Outbound,
-        permit: OwnedSemaphorePermit,
-    ) {
-        let payload = encode_outbound(message);
-        let mut chunks: Vec<Chunk> = if payload.len() <= PART_BYTES {
-            vec![Chunk {
-                bytes: frame(&payload),
-                permit: None,
-            }]
-        } else {
-            split(generation, handle, seq, frame_type, &payload)
-                .iter()
-                .map(|part| Chunk {
-                    bytes: frame(&encode_outbound(&Outbound::Part(part.clone()))),
-                    permit: None,
-                })
-                .collect()
-        };
-        if let Some(last) = chunks.last_mut() {
-            last.permit = Some(permit);
-        }
         let mut state = self.0.state.lock().expect("outbox");
-        let queue = state.queues.entry(handle.to_owned()).or_default();
-        let was_empty = queue.is_empty();
-        queue.extend(chunks);
-        if was_empty {
+        if !state.queues.contains_key(handle) {
             state.order.push_back(handle.to_owned());
         }
+        let queue = state.queues.entry(handle.to_owned()).or_default();
+        queue.messages.push_back(Message {
+            generation,
+            seq,
+            frame_type,
+            body,
+        });
         self.0.ready.notify_one();
+    }
+
+    fn next(&self) -> Next {
+        let mut state = self.0.state.lock().expect("outbox");
+        loop {
+            if let Some(bytes) = state.control.pop_front() {
+                state.writing = true;
+                return Next::Control(bytes);
+            }
+            if let Some(handle) = state.order.pop_front() {
+                state.writing = true;
+                let queue = state.queues.get_mut(&handle).expect("queued execution");
+                if let Some(bytes) = queue.frames.pop_front() {
+                    return Next::Frame(handle, bytes);
+                }
+                let message = queue.messages.pop_front().expect("non-empty queue");
+                return Next::Message(handle, message);
+            }
+            state = self.0.ready.wait(state).expect("outbox");
+        }
     }
 
     pub fn run_writer(&self, mut socket: impl Write) {
         loop {
-            let (bytes, permit, control) = {
-                let mut state = self.0.state.lock().expect("outbox");
-                loop {
-                    if let Some(bytes) = state.control.pop_front() {
-                        state.writing = true;
-                        break (bytes, None, true);
-                    }
-                    if let Some(handle) = state.order.pop_front() {
-                        let queue = state.queues.get_mut(&handle).expect("queued execution");
-                        let chunk = queue.pop_front().expect("non-empty queue");
-                        if queue.is_empty() {
-                            state.queues.remove(&handle);
-                        } else {
-                            state.order.push_back(handle);
-                        }
-                        state.writing = true;
-                        break (chunk.bytes, chunk.permit, false);
-                    }
-                    state = self.0.ready.wait(state).expect("outbox");
+            let (handle, bytes, later) = match self.next() {
+                Next::Control(bytes) => (None, bytes, VecDeque::new()),
+                Next::Frame(handle, bytes) => (Some(handle), bytes, VecDeque::new()),
+                Next::Message(handle, message) => {
+                    let mut frames = encode_frames(&handle, message);
+                    let first = frames.pop_front().expect("message frame");
+                    (Some(handle), first, frames)
                 }
             };
             let written = socket.write_all(&bytes).and_then(|()| socket.flush());
-            drop(permit);
+            drop(bytes);
             let mut state = self.0.state.lock().expect("outbox");
             state.writing = false;
-            if control {
+            if let Some(handle) = handle {
+                let queue = state.queues.get_mut(&handle).expect("queued execution");
+                queue.frames.extend(later);
+                if queue.frames.is_empty() && queue.messages.is_empty() {
+                    state.queues.remove(&handle);
+                } else {
+                    state.order.push_back(handle);
+                }
+            } else {
                 state.written_control += 1;
             }
             if written.is_err() {
@@ -216,4 +197,21 @@ impl Outbox {
             self.0.flushed.notify_all();
         }
     }
+}
+
+fn encode_frames(handle: &str, message: Message) -> VecDeque<Vec<u8>> {
+    let payload = encode_outbound(&message.body);
+    if payload.len() <= PART_BYTES {
+        return VecDeque::from([frame(&payload)]);
+    }
+    split(
+        message.generation,
+        handle,
+        message.seq,
+        message.frame_type,
+        &payload,
+    )
+    .into_iter()
+    .map(|part| frame(&encode_outbound(&Outbound::Part(part))))
+    .collect()
 }

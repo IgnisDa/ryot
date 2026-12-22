@@ -6,8 +6,6 @@ use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use deno_core::futures::executor::block_on;
-
 use crate::admission::{LaneSlots, MemoryBudget};
 use crate::code_cache::{CODE_CACHE_BYTES, CodeCache};
 use crate::config::Config;
@@ -55,19 +53,18 @@ impl Shared {
             console,
             usage,
         };
-        block_on(self.outbox.send(
+        self.outbox.send(
             self.config.generation,
             handle,
             0,
             ChunkedType::Done,
-            &message,
-        ));
+            message,
+        );
     }
 
     fn finish(&self, handle: &str, finished: Finished) {
         self.registry.retire(handle);
         self.send_done(handle, finished);
-        self.outbox.release(handle);
         let completed = self.completed.fetch_add(1, Ordering::SeqCst) + 1;
         if completed >= self.config.max_executions {
             self.drain(DrainReason::Executions);

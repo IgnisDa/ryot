@@ -322,7 +322,7 @@ fn host_arguments(args: String) -> Result<Box<RawValue>, String> {
     RawValue::from_string(args).map_err(|error| error.to_string())
 }
 
-async fn send_host_call(
+fn send_host_call(
     outbox: &Outbox,
     generation: u32,
     entry: &Entry,
@@ -337,9 +337,7 @@ async fn send_host_call(
         name,
         args,
     };
-    outbox
-        .send(generation, &entry.handle, seq, ChunkedType::HostCall, &call)
-        .await;
+    outbox.send(generation, &entry.handle, seq, ChunkedType::HostCall, call);
 }
 
 fn settle(
@@ -384,7 +382,7 @@ impl HostBridge for HostLink {
             let receiver = entry
                 .await_result(seq)
                 .ok_or_else(|| "Sandbox execution is stopping".to_owned())?;
-            send_host_call(&outbox, generation, &entry, seq, name, args).await;
+            send_host_call(&outbox, generation, &entry, seq, name, args);
             let outcome = receiver.await;
             settle(
                 outcome,
@@ -406,15 +404,15 @@ impl HostBridge for HostLink {
             .await_result(seq)
             .ok_or_else(|| "Sandbox execution is stopping".to_owned())?;
         self.lease.park_for_inline();
-        // This synchronous bridge cannot yield back to the enclosing Tokio task to renew its budget.
-        block_on(tokio::task::unconstrained(send_host_call(
+        send_host_call(
             &self.outbox,
             self.generation,
             &self.entry,
             seq,
             "inlineBatch".to_owned(),
             args,
-        )));
+        );
+        // This synchronous bridge cannot yield back to the enclosing Tokio task to renew its budget.
         let outcome = block_on(tokio::task::unconstrained(receiver));
         self.entry.inline_settlement_finished();
         if !self.lease.resume_after_inline() {

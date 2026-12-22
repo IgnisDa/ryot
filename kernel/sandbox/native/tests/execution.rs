@@ -721,6 +721,34 @@ fn runs_for_any_other_tier_are_rejected() {
 }
 
 #[test]
+fn inline_batch_is_sent_behind_calls_still_being_written() {
+    let mut sidecar = support::spawn(Tier::Core, &[]);
+    let source = r#"
+        export default async (_input, host) => {
+            const large = "x".repeat(900_000);
+            const calls = Array.from({ length: 3 }, () => host.call("echo", large));
+            const inline = host.inlineBatch({ requests: [] });
+            return [inline, ...(await Promise.all(calls))];
+        };
+    "#;
+    sidecar.start("behind", source);
+    // Left unread, the first call fills the socket and is still being written when the batch starts.
+    std::thread::sleep(Duration::from_millis(300));
+    let names: Vec<String> = (0..4)
+        .map(|_| match sidecar.recv() {
+            Outbound::HostCall { seq, name, .. } => {
+                sidecar.reply("behind", seq, json!(name));
+                name
+            }
+            other => panic!("expected a host call, got {other:?}"),
+        })
+        .collect();
+    assert_eq!(names, ["echo", "echo", "echo", "inlineBatch"]);
+    let done = sidecar.finish("behind", |name, _| panic!("unexpected call {name}"));
+    assert_eq!(done.value(), json!(["inlineBatch", "echo", "echo", "echo"]));
+}
+
+#[test]
 fn parked_results_and_inline_reply_fit_delivery_term() {
     let mut sidecar = support::spawn(Tier::Core, &[]);
     let limits = support::large_heap_limits();
