@@ -5,14 +5,14 @@ import type {
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
-import { collectPeople, tmdbGet, type TmdbHost } from "../../../lib/vendors/tmdb";
+import { collectPeople, type TmdbAccess, tmdbGet, type TmdbHost } from "../../../lib/vendors/tmdb";
 import { tmdbShowChildPath } from "./child-path";
 
 export const getTmdbEpisodeCredits = (
 	input: ProviderRelatedInput,
 	host: TmdbHost,
 	language: string,
-	token: string,
+	access: TmdbAccess,
 ) =>
 	Effect.gen(function* () {
 		if (
@@ -24,7 +24,7 @@ export const getTmdbEpisodeCredits = (
 			});
 		}
 		const path = yield* tmdbShowChildPath(input);
-		const credits = yield* tmdbGet(host, `${path}/credits`, { language }, token);
+		const credits = yield* tmdbGet(host, `${path}/credits`, { language }, access);
 		if (
 			!Array.isArray(credits["cast"]) ||
 			!Array.isArray(credits["crew"]) ||

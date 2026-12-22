@@ -3,7 +3,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { isNotFound } from "../../lib/host";
 import { recordsValue } from "../../lib/records";
-import { tmdbGet, type TmdbHost } from "../../lib/vendors/tmdb";
+import { type TmdbAccess, tmdbGet, type TmdbHost } from "../../lib/vendors/tmdb";
 
 export type TmdbEpisode = {
 	episodeId: string | undefined;
@@ -27,7 +27,7 @@ const tmdbId = (value: unknown) => {
 
 export const searchTmdbShow = Effect.fnUntraced(function* (
 	host: TmdbHost,
-	token: string,
+	access: TmdbAccess,
 	episode: TmdbEpisode,
 ) {
 	for (const [externalId, source] of episode.externalIds) {
@@ -35,7 +35,7 @@ export const searchTmdbShow = Effect.fnUntraced(function* (
 			host,
 			`/find/${encodeURIComponent(externalId)}`,
 			{ external_source: source },
-			token,
+			access,
 		);
 		const showId = tmdbId(recordsValue(found["tv_episode_results"])[0]?.["show_id"]);
 		if (showId) {
@@ -45,14 +45,14 @@ export const searchTmdbShow = Effect.fnUntraced(function* (
 	if (!episode.seriesName || !episode.episodeId || episode.seasonNumber === undefined) {
 		return null;
 	}
-	const search = yield* tmdbGet(host, "/search/tv", { query: episode.seriesName }, token);
+	const search = yield* tmdbGet(host, "/search/tv", { query: episode.seriesName }, access);
 	for (const show of recordsValue(search["results"]).slice(0, 5)) {
 		const showId = tmdbId(show["id"]);
 		if (!showId) {
 			continue;
 		}
 		const season = yield* Effect.catchIf(
-			tmdbGet(host, `/tv/${showId}/season/${episode.seasonNumber}`, {}, token),
+			tmdbGet(host, `/tv/${showId}/season/${episode.seasonNumber}`, {}, access),
 			isNotFound,
 			() => Effect.succeed(null),
 		);

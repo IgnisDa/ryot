@@ -7,7 +7,7 @@ import { normalizePlainDescription } from "../../../lib/plain-description";
 import { mediaTranslationResult } from "../../../lib/translation-result";
 import {
 	getLocalizedTmdbArtwork,
-	getTmdbAccessToken,
+	getTmdbAccess,
 	orderedTranslationCandidates,
 	parseTranslationLanguage,
 	resolveTmdbImdbId,
@@ -24,8 +24,8 @@ export const search = defineProviderOperation("search", (input, host) =>
 );
 
 export const details = defineProviderOperation("details", (input, host) =>
-	Effect.flatMap(getTmdbAccessToken(host), (token) =>
-		getTmdbMovieDetails(input, host, canonicalLanguage, token),
+	Effect.flatMap(getTmdbAccess(host), (access) =>
+		getTmdbMovieDetails(input, host, canonicalLanguage, access),
 	),
 );
 
@@ -37,10 +37,10 @@ export const translate = defineProviderOperation("translate", (input, host) =>
 	Effect.gen(function* () {
 		yield* numericExternalId(input.externalId, "TMDB movie");
 		const { region, script, langCode } = parseTranslationLanguage(input.language);
-		const token = yield* getTmdbAccessToken(host);
+		const access = yield* getTmdbAccess(host);
 		const [translationsData, imagesData] = yield* Effect.all([
-			tmdbGet(host, `/movie/${input.externalId}/translations`, {}, token),
-			tmdbLocalizedImages(host, `/movie/${input.externalId}/images`, langCode, token),
+			tmdbGet(host, `/movie/${input.externalId}/translations`, {}, access),
+			tmdbLocalizedImages(host, `/movie/${input.externalId}/images`, langCode, access),
 		]);
 		const [candidate] = orderedTranslationCandidates(translationsData, langCode, region, script);
 		const translation = asRecord(candidate?.["data"]);

@@ -5,7 +5,7 @@ import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../../shared/messages.generated";
-import { getTmdbAccessToken } from "../../lib/vendors/tmdb";
+import { getTmdbAccess } from "../../lib/vendors/tmdb";
 import { captureSinkRecords } from "../artifacts";
 import { IntegrationArtifactOutput } from "../schemas";
 import {
@@ -61,8 +61,8 @@ const findTmdbShow = Effect.fnUntraced(function* (
 	if (cached) {
 		return typeof cached["showId"] === "string" ? cached["showId"] : null;
 	}
-	const token = yield* getTmdbAccessToken(host);
-	const showId = yield* searchTmdbShow(host, token, episode);
+	const access = yield* getTmdbAccess(host);
+	const showId = yield* searchTmdbShow(host, access, episode);
 	yield* host.setCachedValue(cacheKey, { showId }, showLookupCacheTtlSeconds).pipe(Effect.ignore);
 	return showId;
 });

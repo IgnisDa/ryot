@@ -15,7 +15,7 @@ import { mediaTranslationResult } from "../../../lib/translation-result";
 import {
 	firstTranslationValue,
 	getLocalizedTmdbArtwork,
-	getTmdbAccessToken,
+	getTmdbAccess,
 	orderedTranslationCandidates,
 	parseTranslationLanguage,
 	tmdbGet,
@@ -24,8 +24,8 @@ import {
 import { getImageUrl, tmdbArtwork } from "../../../lib/vendors/tmdb-artwork";
 
 export const search = defineProviderOperation("search", (input, host) =>
-	getTmdbAccessToken(host).pipe(
-		Effect.flatMap((token) =>
+	getTmdbAccess(host).pipe(
+		Effect.flatMap((access) =>
 			searchesAdultTitles(host, input).pipe(
 				Effect.flatMap((allowNsfw) =>
 					tmdbGet(
@@ -37,7 +37,7 @@ export const search = defineProviderOperation("search", (input, host) =>
 							page: String(input.page),
 							include_adult: allowNsfw ? "true" : "false",
 						},
-						token,
+						access,
 					),
 				),
 			),
@@ -124,12 +124,12 @@ const collectCredits = (combinedCredits: UnknownRecord) => {
 
 export const details = defineProviderOperation("details", (input, host) =>
 	numericExternalId(input.externalId, "TMDB person").pipe(
-		Effect.andThen(getTmdbAccessToken(host)),
-		Effect.flatMap((token) =>
+		Effect.andThen(getTmdbAccess(host)),
+		Effect.flatMap((access) =>
 			Effect.all(
 				[
-					tmdbGet(host, `/person/${input.externalId}`, { language: "en" }, token),
-					tmdbGet(host, `/person/${input.externalId}/combined_credits`, { language: "en" }, token),
+					tmdbGet(host, `/person/${input.externalId}`, { language: "en" }, access),
+					tmdbGet(host, `/person/${input.externalId}/combined_credits`, { language: "en" }, access),
 				],
 				{ concurrency: "unbounded" },
 			),
@@ -187,12 +187,12 @@ export const details = defineProviderOperation("details", (input, host) =>
 export const translate = defineProviderOperation("translate", (input, host) => {
 	const { region, script, langCode } = parseTranslationLanguage(input.language);
 	return numericExternalId(input.externalId, "TMDB person").pipe(
-		Effect.andThen(getTmdbAccessToken(host)),
-		Effect.flatMap((token) =>
+		Effect.andThen(getTmdbAccess(host)),
+		Effect.flatMap((access) =>
 			Effect.all(
 				[
-					tmdbGet(host, `/person/${input.externalId}/translations`, {}, token),
-					tmdbGet(host, `/person/${input.externalId}/images`, {}, token).pipe(
+					tmdbGet(host, `/person/${input.externalId}/translations`, {}, access),
+					tmdbGet(host, `/person/${input.externalId}/images`, {}, access).pipe(
 						Effect.orElseSucceed(() => ({})),
 					),
 				],

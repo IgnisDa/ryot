@@ -10,7 +10,7 @@ import { mediaTranslationResult } from "../../../lib/translation-result";
 import {
 	firstTranslationValue,
 	getLocalizedTmdbArtwork,
-	getTmdbAccessToken,
+	getTmdbAccess,
 	orderedTranslationCandidates,
 	parseTranslationLanguage,
 	primaryTmdbArtwork,
@@ -25,12 +25,12 @@ const stripCollectionSuffix = (name: string) =>
 
 export const search = defineProviderOperation("search", (input, host) =>
 	Effect.gen(function* () {
-		const token = yield* getTmdbAccessToken(host);
+		const access = yield* getTmdbAccess(host);
 		const data = yield* tmdbGet(
 			host,
 			"/search/collection",
 			{ language: "en-US", query: input.query, page: String(input.page) },
-			token,
+			access,
 		);
 		const results = recordsValue(data["results"]);
 		const items = results
@@ -57,12 +57,12 @@ export const search = defineProviderOperation("search", (input, host) =>
 export const details = defineProviderOperation("details", (input, host) =>
 	Effect.gen(function* () {
 		yield* numericExternalId(input.externalId, "TMDB collection");
-		const token = yield* getTmdbAccessToken(host);
+		const access = yield* getTmdbAccess(host);
 		const collectionData = yield* tmdbGet(
 			host,
 			`/collection/${input.externalId}`,
 			{ language: "en" },
-			token,
+			access,
 		);
 		const rawName = stringValue(collectionData["name"]);
 		if (!rawName) {
@@ -109,11 +109,11 @@ export const translate = defineProviderOperation("translate", (input, host) =>
 	Effect.gen(function* () {
 		yield* numericExternalId(input.externalId, "TMDB collection");
 		const { region, script, langCode } = parseTranslationLanguage(input.language);
-		const token = yield* getTmdbAccessToken(host);
+		const access = yield* getTmdbAccess(host);
 		const [translationsData, imagesData] = yield* Effect.all(
 			[
-				tmdbGet(host, `/collection/${input.externalId}/translations`, {}, token),
-				tmdbLocalizedImages(host, `/collection/${input.externalId}/images`, langCode, token).pipe(
+				tmdbGet(host, `/collection/${input.externalId}/translations`, {}, access),
+				tmdbLocalizedImages(host, `/collection/${input.externalId}/images`, langCode, access).pipe(
 					Effect.orElseSucceed(() => ({})),
 				),
 			],

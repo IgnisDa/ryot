@@ -50,6 +50,30 @@ const makeMovieHost = (fixtures: MovieFixtures, requests: URL[] = []) =>
 const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
 describe("movie.tmdb sandbox script", () => {
+	it("asks the configured address instead of TMDB's own", () => {
+		const requests: string[] = [];
+		const host = defineSandboxTestHost(provider.manifest, {
+			getUserSettings: () => Effect.succeed({ allowNsfw: false }),
+			getPluginConfig: () =>
+				Effect.succeed({ tmdbAccessToken: "token", tmdbUrl: "http://proxy.example/tmdb/" }),
+			httpCall: (_method, url) => {
+				const { origin, pathname } = new URL(url);
+				requests.push(`${origin}${pathname}`);
+				return httpSuccess({ results: [] });
+			},
+		});
+		return Effect.runPromise(
+			runSandboxTestScript(
+				providerTestOperation("search", provider.operations.search),
+				{ page: 1, pageSize: 20, query: "Dune", restricted: false },
+				host,
+				execution,
+			).pipe(
+				Effect.map(() => expect(requests).toEqual(["http://proxy.example/tmdb/3/search/movie"])),
+			),
+		);
+	});
+
 	it("keeps TMDB recommendations as related entities", () => {
 		const host = makeMovieHost({
 			movie: { id: 1, title: "Source" },
