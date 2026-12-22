@@ -42,7 +42,7 @@ const schedule = Effect.fnUntraced(function* (policy: ProviderHttpAdmissionDecla
 const reserve = Effect.fnUntraced(function* (policy: ProviderHttpAdmissionDeclaration) {
 	const admission = yield* ProviderHttpAdmissionService;
 	const before = yield* schedule(policy);
-	const wait = yield* admission.reserve(policy);
+	const { waitMs: wait } = yield* admission.reserve(policy);
 	const after = yield* schedule(policy);
 	assert(after.next !== null);
 	return { wait, before, after: { ...after, next: after.next } };
@@ -109,6 +109,24 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 		}),
 	);
 
+	test.effect("leaves a slot further off than the caller asked for to others", () =>
+		Effect.gen(function* () {
+			const admission = yield* ProviderHttpAdmissionService;
+			const policy = yield* declaration({ intervalMs: 100_000 });
+			expect(yield* admission.reserve(policy, 0)).toMatchObject({ granted: true });
+
+			const before = yield* schedule(policy);
+			const refused = yield* admission.reserve(policy, 5_000);
+			expect(refused.granted).toBe(false);
+			expect(refused.waitMs).toBeGreaterThan(5_000);
+			expect(refused.waitMs).toBeLessThanOrEqual(10_000);
+			expect((yield* schedule(policy)).next).toBe(before.next);
+
+			expect(yield* admission.reserve(policy, 10_000)).toMatchObject({ granted: true });
+			expect((yield* schedule(policy)).next).toBeGreaterThan(before.next ?? 0);
+		}),
+	);
+
 	test.effect("keeps each provider's schedule separate", () =>
 		Effect.gen(function* () {
 			const admission = yield* ProviderHttpAdmissionService;
@@ -118,7 +136,7 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 			yield* admission.reserve(first);
 			yield* admission.reserve(first);
 
-			expect(yield* admission.reserve(second)).toBeLessThanOrEqual(1);
+			expect((yield* admission.reserve(second)).waitMs).toBeLessThanOrEqual(1);
 		}),
 	);
 
@@ -130,7 +148,7 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 			yield* admission.block(policy, 60_000);
 			yield* admission.block(policy, 5_000);
 
-			const wait = yield* admission.reserve(policy);
+			const { waitMs: wait } = yield* admission.reserve(policy);
 			expect(wait).toBeGreaterThan(59_000);
 			expect(wait).toBeLessThanOrEqual(60_000);
 		}),

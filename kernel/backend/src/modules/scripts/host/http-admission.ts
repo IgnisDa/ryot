@@ -25,7 +25,7 @@ export class ProviderHttpAdmissionUnavailable extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("ProviderHttpAdmissionUnavailable", { message: Schema.String }) {}
 
-const spacingMs = ({ requests, intervalMs }: ProviderHttpAdmissionDeclaration) =>
+export const providerHttpSpacingMs = ({ requests, intervalMs }: ProviderHttpAdmissionDeclaration) =>
 	Math.ceil(intervalMs / requests);
 
 /** Spaces requests to one provider across every process with one row, whose time is the next free slot. */
@@ -46,7 +46,7 @@ export class ProviderHttpAdmissionService extends Context.Service<ProviderHttpAd
 							session.run((db) =>
 								db.execute(
 									sql`update ${table} set next_allowed_at =
-										greatest(${table.nextAllowedAt}, now() + ${spacingMs(declaration)} * interval '1 millisecond')
+										greatest(${table.nextAllowedAt}, now() + ${providerHttpSpacingMs(declaration)} * interval '1 millisecond')
 									where key = ${declaration.key}`,
 								),
 							),
@@ -65,22 +65,39 @@ export class ProviderHttpAdmissionService extends Context.Service<ProviderHttpAd
 							),
 						)
 						.pipe(Effect.asVoid, unavailable),
-				reserve: (declaration: ProviderHttpAdmissionDeclaration) =>
+				/**
+				 * Takes the provider's next free slot. With `aheadMs`, a slot further off than that is left to
+				 * others, and `waitMs` is how far off it is.
+				 */
+				reserve: (declaration: ProviderHttpAdmissionDeclaration, aheadMs?: number) =>
 					session
 						.detached(
 							session.run((db) =>
-								db.execute<{ wait_ms: number }>(
-									sql`insert into ${table} (key, next_allowed_at)
-									values (${declaration.key}, now() + ${spacingMs(declaration)} * interval '1 millisecond')
-									on conflict (key) do update set next_allowed_at =
-										greatest(${table.nextAllowedAt}, now()) + ${spacingMs(declaration)} * interval '1 millisecond'
-									returning greatest(0, extract(epoch from next_allowed_at - now()) * 1000 - ${spacingMs(declaration)})::float8 as wait_ms`,
+								db.execute<{ wait_ms: number; granted: boolean }>(
+									sql`with reserved as (
+										insert into ${table} (key, next_allowed_at)
+										values (${declaration.key}, now() + ${providerHttpSpacingMs(declaration)} * interval '1 millisecond')
+										on conflict (key) do update set next_allowed_at =
+											greatest(${table.nextAllowedAt}, now()) + ${providerHttpSpacingMs(declaration)} * interval '1 millisecond'
+										${aheadMs === undefined ? sql`` : sql`where ${table.nextAllowedAt} <= now() + ${aheadMs} * interval '1 millisecond'`}
+										returning next_allowed_at - ${providerHttpSpacingMs(declaration)} * interval '1 millisecond' as slot
+									)
+									select true as granted,
+										greatest(0, extract(epoch from slot - now()) * 1000)::float8 as wait_ms
+									from reserved
+									union all
+									select false, greatest(0, extract(epoch from ${table.nextAllowedAt} - now()) * 1000)::float8
+									from ${table}
+									where key = ${declaration.key} and not exists (select from reserved)`,
 									"objects",
 								),
 							),
 						)
 						.pipe(
-							Effect.map(([row]) => Math.ceil(row?.wait_ms ?? 0)),
+							Effect.map(([row]) => ({
+								granted: row?.granted ?? false,
+								waitMs: Math.ceil(row?.wait_ms ?? 0),
+							})),
 							unavailable,
 						),
 			};
