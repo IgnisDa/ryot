@@ -41,6 +41,7 @@ import {
 } from "#modules/automations/layer";
 import { ScriptRunJobLive } from "#modules/automations/run-job-live";
 import { BackupJobsLive, BackupServicesLive } from "#modules/backups/layer";
+import { BrowserSourcesServiceLive } from "#modules/browser-sources/layer";
 import { CalendarSourcesServiceLive } from "#modules/calendar-sources/layer";
 import {
 	ChangeSetsLive,
@@ -276,6 +277,7 @@ const ServicesLive = Layer.mergeAll(
 	ImportsServiceLive,
 	ImportRunCancellationService.layer.pipe(Layer.provide(ImportsRepository.layer)),
 	IntegrationsServiceLive,
+	BrowserSourcesServiceLive,
 	LiveUpdates.layer,
 	NotificationDeliveryServiceLive,
 	NotificationAdmissionsLive,

@@ -17,7 +17,7 @@ import { HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
 import { HttpApiMiddleware, HttpApiTest } from "effect/http-api";
 
 import { makeAuthMiddleware } from "#modules/accounts/auth/service";
-import { rejectingAdminMiddleware } from "#testing/route-middleware";
+import { rejectingOtherMiddleware } from "#testing/route-middleware";
 
 import { PagesRoutesLive } from "./routes";
 import { PagesService } from "./service";
@@ -128,7 +128,7 @@ const routesLayer = Layer.unwrap(
 		return Layer.mergeAll(
 			PagesRoutesLive,
 			HttpServer.layerServices,
-			rejectingAdminMiddleware,
+			rejectingOtherMiddleware,
 			HttpApiMiddleware.layerClient(AuthMiddleware, ({ next, request }) =>
 				Effect.flatMap(Ref.get(token), (sent) =>
 					next(HttpClientRequest.bearerToken(request, sent)),

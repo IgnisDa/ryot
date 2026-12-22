@@ -121,6 +121,14 @@
 				]
 			},
 			{
+				"name": "backend-browser-sources",
+				"patterns": ["kernel/backend/src/modules/browser-sources/**"],
+				"publicFiles": [
+					"kernel/backend/src/modules/browser-sources/{layer,service}.ts",
+					"kernel/backend/src/modules/browser-sources/**/*test-support.ts"
+				]
+			},
+			{
 				"name": "backend-calendar-sources",
 				"patterns": ["kernel/backend/src/modules/calendar-sources/**"],
 				"publicFiles": [

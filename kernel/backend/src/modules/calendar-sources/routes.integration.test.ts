@@ -21,7 +21,7 @@ import {
 import { uninstallInstallation } from "#modules/plugins/store.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
-import { rejectingAdminMiddleware } from "#testing/route-middleware";
+import { rejectingOtherMiddleware } from "#testing/route-middleware";
 
 import { CalendarSourcesServiceLive } from "./layer";
 import { CalendarSourcesRoutesLive } from "./routes";
@@ -84,7 +84,7 @@ const routesLayer = Layer.unwrap(
 		return Layer.mergeAll(
 			CalendarSourcesRoutesLive,
 			HttpServer.layerServices,
-			rejectingAdminMiddleware,
+			rejectingOtherMiddleware,
 			HttpApiMiddleware.layerClient(AuthMiddleware, ({ next, request }) =>
 				Effect.flatMap(Ref.get(caller), ({ userId, accessClass }) =>
 					next(HttpClientRequest.bearerToken(request, `${userId}|${accessClass}`)),
