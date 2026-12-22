@@ -5,6 +5,7 @@ import {
 	evaluateIngestionReadiness,
 	IngestionReadinessMetadata,
 } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
+import { PluginBrowserSource } from "@ryot-io/contract/modules/plugins/manifest";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { Entitlement } from "@ryot-io/contract/schema/entitlement";
@@ -43,6 +44,7 @@ const providerSelection = {
 	pluginId: selectedField(column(provider, "pluginId"), Schema.NullOr(PluginId)),
 	settingsSchema: selectedField(column(provider, "settingsSchema"), PropertySchema),
 	lot: selectedField(column(provider, "lot"), Schema.Literals([...integrationLots])),
+	browser: selectedField(column(provider, "browser"), Schema.NullOr(PluginBrowserSource)),
 	entitlement: selectedField(column(provider, "entitlement"), Schema.NullOr(Entitlement)),
 	packageId: selectedField(column(provider, "packageId"), Schema.NullOr(PluginPackageId)),
 	scriptSlug: selectedField(column(provider, "scriptSlug"), Schema.NullOr(Schema.String)),
@@ -113,7 +115,10 @@ export const integrationProvidersRecipe = defineRecipe({
 				reference: { slug: item.slug, owner: definitionOwner(item.pluginId) },
 				...item,
 				readiness: evaluateIntegrationProviderReadiness(item),
-				commonSchema: integrationCommonSchema(item.lot, item.pluginId !== null),
+				commonSchema: integrationCommonSchema(
+					item.lot,
+					item.pluginId !== null && item.browser?.observe.kind !== "activity",
+				),
 			})),
 		})),
 });

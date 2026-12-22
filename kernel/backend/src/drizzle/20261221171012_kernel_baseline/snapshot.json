@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "3aa190da-3415-47b4-8dff-63d456392de0",
+	"id": "cb1acbca-88c5-4b0a-a0bf-96f66df2e506",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -16704,6 +16704,19 @@
 			"notNull": true,
 			"dimensions": 0,
 			"default": "'95'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "integration",
+			"name": "excluded_sites",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'[]'",
 			"generated": null,
 			"identity": null,
 			"entityType": "columns"
@@ -34406,6 +34419,13 @@
 			"table": "integration",
 			"name": "integration_webhook_token_lot_check",
 			"value": "(\"lot\" = 'sink') = (\"webhook_token\" is not null)",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "integration",
+			"name": "integration_excluded_sites_lot_check",
+			"value": "\"lot\" = 'browser' or \"excluded_sites\" = '[]'::jsonb",
 			"entityType": "checks"
 		},
 		{

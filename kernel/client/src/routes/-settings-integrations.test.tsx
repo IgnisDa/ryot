@@ -98,6 +98,7 @@ const libraryProvider: IntegrationProviderItem = {
 	plan: null,
 	lot: "yank",
 	commonSchema,
+	browser: null,
 	hasScript: true,
 	isCreatable: true,
 	entitlement: null,
@@ -133,6 +134,7 @@ const sinkProvider: IntegrationProviderItem = {
 	plan: null,
 	lot: "sink",
 	commonSchema,
+	browser: null,
 	hasScript: true,
 	isCreatable: true,
 	entitlement: null,
@@ -194,6 +196,7 @@ type IntegrationDetailRow = IntegrationDetail extends Option.Option<infer A> ? A
 
 const makeDetail = (overrides: Partial<IntegrationDetailRow> = {}): IntegrationDetailRow => ({
 	...makeSummary(),
+	excludedSites: [],
 	webhookToken: null,
 	providerSpecifics: { baseUrl: "https://sample-library.example" },
 	...overrides,

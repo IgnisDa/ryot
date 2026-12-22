@@ -826,6 +826,7 @@ CREATE TABLE "integration" (
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"minimum_progress" numeric DEFAULT '2' NOT NULL,
 	"maximum_progress" numeric DEFAULT '95' NOT NULL,
+	"excluded_sites" jsonb DEFAULT '[]' NOT NULL,
 	"provider" text NOT NULL,
 	"extra_settings" jsonb NOT NULL,
 	"source_key" text DEFAULT gen_random_uuid() NOT NULL,
@@ -837,7 +838,8 @@ CREATE TABLE "integration" (
 	CONSTRAINT "integration_source_key_owner_unique" UNIQUE("user_id","source_key"),
 	CONSTRAINT "integration_run_owner_unique" UNIQUE("id","user_id"),
 	CONSTRAINT "integration_owner_check" CHECK (("plugin_installation_id" is null and "provider" = 'data-json' and "lot" = 'sink') or ("plugin_installation_id" is not null and "provider" <> 'data-json')),
-	CONSTRAINT "integration_webhook_token_lot_check" CHECK (("lot" = 'sink') = ("webhook_token" is not null))
+	CONSTRAINT "integration_webhook_token_lot_check" CHECK (("lot" = 'sink') = ("webhook_token" is not null)),
+	CONSTRAINT "integration_excluded_sites_lot_check" CHECK ("lot" = 'browser' or "excluded_sites" = '[]'::jsonb)
 );
 --> statement-breakpoint
 CREATE TABLE "integration_event_stream" (

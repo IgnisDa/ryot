@@ -32,7 +32,7 @@ export type IntegrationRecord = IntegrationSnapshot & {
 
 type IntegrationRow = Omit<
 	typeof schema.integration.$inferSelect,
-	"retiring" | "clientProviderSpecifics"
+	"retiring" | "excludedSites" | "clientProviderSpecifics"
 >;
 
 const integrationSelection = {
@@ -54,7 +54,12 @@ const integrationSelection = {
 	pluginInstallationId: schema.integration.pluginInstallationId,
 };
 
-const { webhookToken: _webhookToken, ...integrationBackupSelection } = integrationSelection;
+const { webhookToken: _webhookToken, ...integrationBackupFields } = integrationSelection;
+
+const integrationBackupSelection = {
+	...integrationBackupFields,
+	excludedSites: schema.integration.excludedSites,
+};
 
 const clientIntegrationSelection = {
 	...integrationSelection,
@@ -492,6 +497,7 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				minimumProgress?: string | undefined;
 				maximumProgress?: string | undefined;
 				lastFinishedAt?: Date | null | undefined;
+				excludedSites?: undefined | ReadonlyArray<string>;
 				extraSettings?: undefined | IntegrationExtraSettings;
 				providerSpecifics?: undefined | IntegrationProviderSettings;
 			}) {
@@ -515,6 +521,9 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				}
 				if (input.extraSettings !== undefined) {
 					updates.extraSettings = input.extraSettings;
+				}
+				if (input.excludedSites !== undefined) {
+					updates.excludedSites = input.excludedSites;
 				}
 				if (input.providerSpecifics !== undefined) {
 					const [existing] = yield* database.run((db) =>

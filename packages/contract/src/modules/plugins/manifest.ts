@@ -1125,6 +1125,17 @@ const PluginIntegrationProviderFields = {
 	entitlement: Schema.optional(Entitlement),
 };
 
+const PluginBrowserSourceFields = {
+	...browserSourceFields,
+	/** The operation that says what a page shows, called with `BrowserRecognitionInput`. */
+	recognize: Schema.optional(sandboxManifestSlug),
+};
+
+/** What a browser provider receives from the browsers a person connects. */
+export const PluginBrowserSource = strictStruct(PluginBrowserSourceFields);
+
+export type PluginBrowserSource = Schema.Schema.Type<typeof PluginBrowserSource>;
+
 export const PluginIntegrationProvider = Schema.Union([
 	strictStruct({
 		...PluginIntegrationProviderFields,
@@ -1134,23 +1145,15 @@ export const PluginIntegrationProvider = Schema.Union([
 	}),
 	strictStruct({
 		...PluginIntegrationProviderFields,
-		...browserSourceFields,
+		...PluginBrowserSourceFields,
 		lot: Schema.Literal("browser"),
 		scriptSlug: sandboxManifestSlug,
 		plan: Schema.optional(SourcePlan),
-		/** The operation that says what a page shows, called with `BrowserRecognitionInput`. */
-		recognize: Schema.optional(sandboxManifestSlug),
 	}),
 	strictStruct({ ...PluginIntegrationProviderFields, lot: Schema.Literal("push") }),
 ]);
 
 export type PluginIntegrationProvider = Schema.Schema.Type<typeof PluginIntegrationProvider>;
-
-/** What a browser provider receives from the browsers a person connects. */
-export type PluginBrowserSource = Pick<
-	Extract<PluginIntegrationProvider, { readonly lot: "browser" }>,
-	"url" | "page" | "observe" | "recognize"
->;
 
 const reservedOAuthAuthorizeParameters = [
 	"scope",

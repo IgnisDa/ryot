@@ -3,6 +3,7 @@ import { Schema } from "effect";
 
 import { IntegrationId } from "../../schema/brands";
 import type { PropertySchema } from "../../schema/property-schema";
+import { ExcludedBrowserSites } from "../browser-sources/sites";
 import { DeclarationReference } from "../plugins/references";
 import { integrationLots } from "./types";
 
@@ -155,6 +156,7 @@ export const UpdateIntegrationBody = Schema.Struct({
 	isDisabled: Schema.optional(Schema.Boolean),
 	minimumProgress: Schema.optional(Schema.Finite),
 	maximumProgress: Schema.optional(Schema.Finite),
+	excludedSites: Schema.optional(ExcludedBrowserSites),
 	extraSettings: Schema.optional(IntegrationExtraSettings),
 	providerSpecifics: Schema.optional(IntegrationProviderSettings),
 });

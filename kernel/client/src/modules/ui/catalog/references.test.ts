@@ -40,6 +40,7 @@ const provider = (pluginId: string, packageId: PluginPackageId): IntegrationProv
 	packageId,
 	plan: null,
 	lot: "yank",
+	browser: null,
 	slug: "common",
 	hasScript: true,
 	isCreatable: true,

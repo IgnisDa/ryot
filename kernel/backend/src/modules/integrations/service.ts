@@ -309,6 +309,17 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					yield* entitlements.require(registered.entitlement);
 				}
 
+				if (body.excludedSites !== undefined && existing.lot !== "browser") {
+					return yield* new IntegrationRequestError({
+						reason: {
+							integrationId,
+							expected: "browser",
+							actual: existing.lot,
+							code: "wrong-integration-lot",
+						},
+					});
+				}
+
 				let providerSpecifics: undefined | IntegrationProviderSettings;
 				if (body.providerSpecifics !== undefined) {
 					const merged = {
@@ -380,6 +391,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 							name: body.name,
 							providerSpecifics,
 							isDisabled: body.isDisabled,
+							excludedSites: body.excludedSites,
 							extraSettings: body.extraSettings,
 							lastFinishedAt: body.lastFinishedAt,
 							minimumProgress:
