@@ -1,23 +1,78 @@
 {
+	"connect.action": "Connect",
+	"connect.failed": {
+		"message": "{reason, select, unreachable {Couldn't reach this server. Check its address and try again.} refused {Couldn't sign in. Try again.} other {Couldn't sign in. Try again.}}",
+		"description": "Shown when connecting to a Ryot server failed. {reason} is unreachable or refused."
+	},
+	"connect.server.hint": "Keep this address for Ryot Cloud, or enter your own server's.",
+	"connect.server.invalid": "Enter a web address, such as https://ryot.example.com.",
+	"connect.server.label": "Server address",
+	"connect.signed-out": "This browser was signed out of Ryot.",
+	"integration.allow": "Allow",
+	"integration.permission-refused": "The browser didn't allow Ryot to see websites, so nothing changed.",
+	"integration.stop": "Stop allowing",
+	"page.blocked": {
+		"message": "{reason, select, integration {Turned off in Ryot} account {Integrations are paused in Ryot} pro {Needs Ryot Pro} other {Unavailable}}",
+		"description": "Why an integration takes nothing from this browser. {reason} is integration, account or pro."
+	},
+	"page.exclude-site": "Exclude site",
+	"page.excluded": "This site is excluded",
+	"page.idle": {
+		"message": "{kind, select, playback {No video playing on this page} activity {Not recording this page} other {Not recording this page}}",
+		"description": "Shown when an integration has nothing to record on the open page. {kind} is playback or activity."
+	},
+	"page.include-site": "Include site",
+	"page.not-allowed": "Waiting for you to allow it",
+	"page.observing": {
+		"message": "{kind, select, playback {Recording this video} activity {Recording this page} other {Recording this page}}",
+		"description": "Shown when an integration records the open page. {kind} is playback or activity."
+	},
+	"page.observing-label": {
+		"message": "Recording “{label}”",
+		"description": "{label} is what the integration recognized on the open page, such as a film's title."
+	},
+	"page.recognizing": "Finding out what this page shows…",
+	"page.review": "Review",
+	"page.unrecognized": "Couldn't tell what this page shows, so nothing is recorded",
 	"popup.back": "Back",
+	"popup.change-failed": "Couldn't save that. Try again.",
+	"popup.connect.action": "Set up",
+	"popup.connect.description": "Connect this browser to your Ryot account to record what you allow.",
+	"popup.connect.title": "Not connected",
+	"popup.manage": "Manage",
+	"popup.no-integrations": "Your Ryot account has no browser integrations yet.",
+	"popup.not-permitted": "Allow an integration first.",
+	"popup.pause.title": "Pause in this browser",
 	"popup.settings": "Settings",
+	"popup.signed-out.title": "Signed out",
 	"popup.title": {
 		"message": "Ryot",
 		"description": "The product name, shown as the popup's heading."
 	},
-	"setup.save": "Save",
-	"setup.url.hint": "Find it on the Ryot browser extension integration, under Integrations in your Ryot settings.",
-	"setup.url.invalid": "Enter a valid URL.",
-	"setup.url.label": "Webhook URL",
-	"setup.url.unsupported-protocol": "Enter a URL that starts with http:// or https://.",
+	"problem.unreachable.description": "What this browser records waits here for up to a week.",
+	"problem.unreachable.title": "Can't reach your server",
 	"settings.debug.description": "Writes details to the browser console.",
 	"settings.debug.title": "Debug logging",
 	"settings.reset.action": "Reset",
 	"settings.reset.description": "Removes your webhook URL and settings from this browser.",
 	"settings.reset.title": "Reset extension",
+	"setup.add-integration": "Add an integration",
+	"setup.connected": {
+		"message": "{account} on {server}",
+		"description": "The connected account. {account} is the person's name and {server} the Ryot server's host name."
+	},
+	"setup.integrations": "Integrations",
+	"setup.no-integrations": "Add a browser integration in Ryot, then allow it here.",
+	"setup.save": "Save",
+	"setup.sign-out": "Sign out",
+	"setup.title": "Connect this browser",
+	"setup.url.hint": "Find it on the Ryot browser extension integration, under Integrations in your Ryot settings.",
+	"setup.url.invalid": "Enter a valid URL.",
+	"setup.url.label": "Webhook URL",
+	"setup.url.unsupported-protocol": "Enter a URL that starts with http:// or https://.",
 	"status.idle": "Play a video on a streaming site to track it.",
-	"status.lookup-failed": "Couldn't find this video in Ryot, so it isn't being tracked.",
 	"status.looking-up": "Finding this video in Ryot…",
+	"status.lookup-failed": "Couldn't find this video in Ryot, so it isn't being tracked.",
 	"status.tracking": "Tracking this video",
 	"status.tracking-title": {
 		"message": "Tracking “{title}”",
