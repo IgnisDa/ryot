@@ -521,7 +521,14 @@ layer(testLayer(false, false, true))((test) => {
 							.where(eq(tables.job.kind, "entity-population-requests")),
 					),
 				).toEqual([
-					{ payload: { userId, pluginId: input.pluginId, entityIds: [target.entityId] } },
+					{
+						payload: {
+							userId,
+							lane: "requested",
+							pluginId: input.pluginId,
+							entityIds: [target.entityId],
+						},
+					},
 				]);
 			}),
 		testTimeout,

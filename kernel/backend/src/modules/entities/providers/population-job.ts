@@ -35,7 +35,7 @@ import { type DomainLifecycleCommand, DomainWriteChecks } from "#modules/entitie
 import { publishEntityUpdated } from "#modules/live-updates/publish";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { makeJobKind } from "#platform/jobs/queue";
-import { type JobContext, registerJobHandler } from "#platform/jobs/worker";
+import { CurrentJobLane, type JobContext, registerJobHandler } from "#platform/jobs/worker";
 
 import { consumeProviderInventory } from "./inventory";
 import { EntityImportWorkflowOperations } from "./operations-workflow";
@@ -872,7 +872,12 @@ export const runEntityPopulationJob = Effect.fn("EntityPopulationJob")(function*
 		yield* requests.update(requestId, { state: "failed", failureKind: "invalid-input" });
 		return yield* release;
 	}
-	const payload = decoded.success;
+	const { command } = decoded.success;
+	const lane = yield* CurrentJobLane;
+	const payload = {
+		...decoded.success,
+		command: { ...command, causation: { ...command.causation, lane } },
+	};
 	const attempt = job.attempt;
 	yield* requests.update(requestId, { attempt, state: "running", failureKind: null });
 	const startedAt = yield* DateTime.nowAsDate;
@@ -905,11 +910,11 @@ export const runEntityPopulationJob = Effect.fn("EntityPopulationJob")(function*
 		if (payload.translationLanguage && account !== null) {
 			const translations = yield* TranslationsService;
 			yield* translations.requestFill({
+				lane,
 				userId: account,
 				entityId: result.success.id,
 				providerId: payload.providerId,
 				externalId: payload.externalId,
-				lane: payload.command.causation.lane,
 				language: payload.translationLanguage,
 				entitySchemaPluginId: payload.pluginId,
 				entitySchemaSlug: payload.entitySchemaSlug,

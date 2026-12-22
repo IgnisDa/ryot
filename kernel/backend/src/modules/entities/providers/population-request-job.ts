@@ -1,3 +1,4 @@
+import { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import { EntityId, PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { Effect, Schema } from "effect";
 
@@ -13,11 +14,16 @@ import { registerJobHandler } from "#platform/jobs/worker";
 /** A change set's `populationRequests`, queued in its transaction and asked for once it commits. */
 export const PopulationRequestJob = makeJobKind("entity-population-requests", {
 	maxAttempts: 3,
-	payload: Schema.Struct({ userId: UserId, pluginId: PluginId, entityIds: Schema.Array(EntityId) }),
+	payload: Schema.Struct({
+		userId: UserId,
+		pluginId: PluginId,
+		lane: ExecutionLane,
+		entityIds: Schema.Array(EntityId),
+	}),
 });
 
 /**
- * Requests a background full population of each listed entity of the plugin that has a provider and
+ * Requests a full population of each listed entity of the plugin that has a provider and
  * whose related data was never populated.
  */
 const runPopulationRequestJob = Effect.fn("PopulationRequestJob")(function* (
@@ -38,7 +44,7 @@ const runPopulationRequestJob = Effect.fn("PopulationRequestJob")(function* (
 				? Effect.void
 				: userPopulationRequest({
 						accountUserId,
-						lane: "background",
+						lane: payload.lane,
 						entityId: entity.id,
 						initiator: payload.userId,
 						execution: { level: "full" },

@@ -604,6 +604,53 @@ layer(triggerLayer("user"))((test) => {
 
 layer(triggerLayer("system"))((test) => {
 	test.effect(
+		"brings a queued population forward when a person opens its entity, asking again or joining it",
+		() =>
+			Effect.gen(function* () {
+				const fixture = yield* PopulationFixture;
+				const trigger = yield* EntityPopulationTrigger;
+				const session = yield* DatabaseSession;
+				const request = (
+					index: number,
+					lane: "background" | "interactive",
+					execution: PopulationExecution,
+				) =>
+					Effect.flatMap(
+						userPopulationRequest({
+							lane,
+							execution,
+							initiator: userId,
+							accountUserId: userId,
+							externalId: `record-${index}`,
+							userId: fixture.request.userId,
+							providerId: fixture.request.providerId,
+							entityId: EntityId.make(`entity-${index}`),
+							entitySchemaSlug: fixture.request.entitySchemaSlug,
+							entitySchemaPluginId: fixture.request.entitySchemaPluginId,
+						}),
+						trigger.request,
+					);
+				const priorities = session.run((db) =>
+					db
+						.select({ priority: tables.job.priority })
+						.from(tables.job)
+						.where(eq(tables.job.kind, EntityPopulationJob.name))
+						.orderBy(asc(tables.job.createdAt)),
+				);
+				for (const index of [0, 1, 2]) {
+					yield* request(index, "background", { level: "full" });
+				}
+				expect(yield* priorities).toEqual([{ priority: 2 }, { priority: 2 }, { priority: 2 }]);
+				yield* request(1, "interactive", { level: "full" });
+				yield* request(2, "interactive", { level: "full", attempt: "opened" });
+				expect(yield* priorities).toEqual([{ priority: 2 }, { priority: 0 }, { priority: 0 }]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(triggerLayer("system"))((test) => {
+	test.effect(
 		"dispatches the requested level under the shared execution ID used by the request command",
 		() =>
 			Effect.gen(function* () {

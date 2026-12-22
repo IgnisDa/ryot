@@ -1906,6 +1906,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						yield* folds.request(
 							{
 								pluginId,
+								lane: command.causation.lane,
 								entityIds: input.folds.entityIds,
 								userId: input.folds.scope === "user" ? writer.scopeUserId : null,
 							},
@@ -1919,6 +1920,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 								pluginId,
 								entityIds: requested,
 								userId: writer.scopeUserId,
+								lane: command.causation.lane === "background" ? "background" : "requested",
 							})
 							.pipe(Effect.catchTag("SchemaError", Effect.die));
 					}

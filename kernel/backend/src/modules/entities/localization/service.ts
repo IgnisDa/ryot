@@ -16,7 +16,7 @@ import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
-import { JobQueue } from "#platform/jobs/queue";
+import { JobQueue, LANE_PRIORITY } from "#platform/jobs/queue";
 import type * as schema from "#schema/tables/combined";
 
 import { type TranslationOverlayInput, TranslationsRepository } from "./repository";
@@ -208,11 +208,7 @@ export class TranslationsService extends Context.Service<TranslationsService>()(
 									.enqueue(
 										EntityTranslationJob,
 										{ requestId: executionId },
-										{
-											key: executionId,
-											userId: input.userId,
-											priority: input.lane === "interactive" ? 0 : 1,
-										},
+										{ key: executionId, userId: input.userId, priority: LANE_PRIORITY[input.lane] },
 									)
 									.pipe(Effect.asVoid);
 							}).pipe(Effect.mapError((error) => toSandboxRunError(error, "infrastructure"))),

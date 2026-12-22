@@ -94,6 +94,7 @@ export const EntityPopulationTriggerLive = Layer.effect(
 							);
 							return yield* admitPopulation(payload, {
 								entityId: input.entityId,
+								lane: input.command.causation.lane,
 								...(input.execution.retryOf ? { retryOf: input.execution.retryOf } : {}),
 								...(input.execution.inputHash ? { inputHash: input.execution.inputHash } : {}),
 							}).pipe(

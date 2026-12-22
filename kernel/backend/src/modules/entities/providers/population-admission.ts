@@ -1,21 +1,24 @@
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import { Effect } from "effect";
 
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { populationRequestPin } from "#modules/entities/population-trigger";
 import type { DeferredCompletion } from "#platform/jobs/completion";
-import { JobQueue } from "#platform/jobs/queue";
+import { JobQueue, LANE_PRIORITY } from "#platform/jobs/queue";
 
 import { EntityPopulationJob, type ProviderEntityPopulationPayload } from "./population-job";
 
 /**
  * Records a population request and queues its job in the caller's transaction. A request that joins a compatible active
- * one needs no job, because that one's outcome settles it.
+ * one needs no job, because that one's outcome settles it, but raises that one's job to its own lane.
  */
 export const admitPopulation = Effect.fn("admitPopulation")(function* (
 	payload: ProviderEntityPopulationPayload,
 	options: {
 		readonly retryOf?: string;
 		readonly inputHash?: string;
+		/** The lane of this request, when it repeats one admitted with another. */
+		readonly lane?: ExecutionLane;
 		readonly completes?: DeferredCompletion;
 		readonly entityId?: null | Parameters<EnrichmentRequests["Service"]["ensure"]>[0]["entityId"];
 	} = {},
@@ -43,15 +46,14 @@ export const admitPopulation = Effect.fn("admitPopulation")(function* (
 		...(options.retryOf === undefined ? {} : { retryOf: options.retryOf }),
 		...(options.completes === undefined ? {} : { completes: options.completes }),
 	});
-	if (row.joinedTo === null && row.state === "queued" && row.id === payload.executionId) {
+	const priority = LANE_PRIORITY[options.lane ?? payload.command.causation.lane];
+	if (row.joinedTo !== null) {
+		yield* jobs.expedite(EntityPopulationJob, row.joinedTo, priority);
+	} else if (row.state === "queued" && row.id === payload.executionId) {
 		yield* jobs.enqueue(
 			EntityPopulationJob,
 			{ requestId: row.id },
-			{
-				key: row.id,
-				...(requester === null ? {} : { userId: requester }),
-				priority: payload.command.causation.lane === "interactive" ? 0 : 1,
-			},
+			{ priority, key: row.id, ...(requester === null ? {} : { userId: requester }) },
 		);
 	}
 	return row;
