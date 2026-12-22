@@ -11,7 +11,6 @@ import {
 import { mediaIntegrations } from "../imports/references";
 import { collectMediaIntegrationWindows } from "../integrations/collection";
 
-const contextSchema = Schema.Record(Schema.String, Schema.Unknown);
 export default defineWorkflow({
 	slug: "media-integration-segment",
 	name: "Collect and apply bounded media integration windows",
@@ -27,15 +26,12 @@ export default defineWorkflow({
 						throw new Error("Media integration application is missing its admitted adapter");
 					}
 					const adapter = selectExecutable(mediaIntegrations, input.integrationScriptSlug);
-					const context = yield* Schema.decodeUnknownEffect(contextSchema)(
-						input.integrationContext,
-					);
 					return {
 						output: yield* applyMediaSegment(input, step, function* (ingestionConfirmation, batch) {
 							return yield* step.activity(
 								`confirm:${batch}:${ingestionConfirmation.part}`,
 								adapter,
-								{ ...context, ingestionConfirmation },
+								{ ingestionConfirmation },
 							);
 						}),
 					};

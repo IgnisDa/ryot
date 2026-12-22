@@ -50,13 +50,16 @@ export const mediaStageInput = (fields: Partial<MediaSourceInput> = {}): MediaSo
 	importedAt: "2026-01-01T00:00:00.000Z",
 	...fields,
 });
-export const mediaFilesystem = (sources: Record<string, Uint8Array>) => {
+export const mediaFilesystem = (sources: Record<string, Uint8Array>, artifact?: Uint8Array) => {
 	const files = new Map(Object.entries(sources));
 	const scratch = new Map<string, Uint8Array>();
 	const reads: Array<{ key: string; offset: number; length: number }> = [];
 	installSandboxTestFilesystem({
-		readArtifact: () => Promise.reject(new Error("Whole artifact reads are forbidden")),
 		readNamedArtifact: () => Promise.reject(new Error("Whole named artifact reads are forbidden")),
+		readArtifact: () =>
+			artifact
+				? Promise.resolve(artifact)
+				: Promise.reject(new Error("Whole artifact reads are forbidden")),
 		writeScratchChunks: (chunks: ReadonlyArray<{ name: string; contents: Uint8Array }>) => {
 			if (chunks.reduce((sum, chunk) => sum + chunk.contents.length, 0) > 5 * 1024 * 1024) {
 				return Promise.reject(new Error("Scratch limit exceeded"));

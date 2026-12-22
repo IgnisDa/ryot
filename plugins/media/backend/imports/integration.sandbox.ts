@@ -30,7 +30,7 @@ import {
 	MediaIntegrationCollectionInput,
 	MediaIntegrationCollectionOutput,
 } from "./process";
-import { mediaControl, mediaIntegrations } from "./references";
+import { mediaIntegrations } from "./references";
 import { appendMediaIssues } from "./reports";
 import { mediaSortedRuns } from "./sorted-runs";
 
@@ -57,7 +57,6 @@ const checkpointSchema = Schema.Struct({
 	segment: Schema.Int,
 	collectionPage: Schema.Int,
 	incomplete: Schema.Boolean,
-	integrationContext: Schema.Unknown,
 	carry: Schema.NullOr(Schema.String),
 	integrationScriptSlug: Schema.String,
 	run: Schema.NullOr(importSortedRunSchema),
@@ -88,13 +87,10 @@ export default defineWorkflow({
 						message: "Media confirmation plan does not select its admitted adapter",
 					});
 				}
-				const context = yield* Schema.decodeUnknownEffect(
-					Schema.Record(Schema.String, Schema.Unknown),
-				)(input.integrationContext);
 				yield* step.activity(
 					`confirm:${input.ingestionConfirmation.batchId}:${input.ingestionConfirmation.part}`,
 					selectExecutable(mediaIntegrations, slug),
-					{ ...context, ingestionConfirmation: input.ingestionConfirmation },
+					{ ingestionConfirmation: input.ingestionConfirmation },
 				);
 				return { output: { confirmed: true as const } };
 			}
@@ -110,10 +106,6 @@ export default defineWorkflow({
 							message: "Media integration plan does not select its collector",
 						});
 					}
-					const admitted = yield* step.activity("settings", mediaControl, {
-						action: "settings",
-						artifactHandle: input.sourcePayloadHandle,
-					});
 					const initial: typeof checkpointSchema.Type = {
 						runs: [],
 						run: null,
@@ -126,7 +118,6 @@ export default defineWorkflow({
 						application: null,
 						phase: "collection",
 						integrationScriptSlug,
-						integrationContext: admitted.settings["integrationContext"] ?? {},
 					};
 					return initial;
 				}));
@@ -139,7 +130,7 @@ export default defineWorkflow({
 					carry: state.carry,
 					ordinal: state.ordinal,
 					page: state.collectionPage,
-					integrationContext: state.integrationContext,
+					sourcePayloadHandle: input.sourcePayloadHandle,
 					integrationScriptSlug: state.integrationScriptSlug,
 				});
 				state.ordinal = collected.ordinal;
@@ -185,7 +176,6 @@ export default defineWorkflow({
 					itemIndex: previous?.itemIndex ?? 0,
 					dedupKey: previous?.dedupKey ?? null,
 					issueLimit: 1000 - state.issues.length,
-					integrationContext: state.integrationContext,
 					integrationScriptSlug: state.integrationScriptSlug,
 				});
 				state.ordinal = result.ordinal;

@@ -49,16 +49,8 @@ const runIntegration = (integrationScriptSlug: string, application: JsonValue) =
 			assert(request);
 			requests.push(request);
 			if (request.kind === "activity") {
-				if (request.args.scriptSlug === "import.control") {
-					record(request, {
-						next: null,
-						entries: [],
-						settings: { integrationContext: { marker: "admitted" } },
-					});
-				} else {
-					expect(request.args.scriptSlug).toBe("integration.reconcile-inventory");
-					record(request, { done: true });
-				}
+				expect(request.args.scriptSlug).toBe("integration.reconcile-inventory");
+				record(request, { done: true });
 			} else {
 				assert(request.kind === "child");
 				if (request.name === "seal") {
@@ -68,7 +60,7 @@ const runIntegration = (integrationScriptSlug: string, application: JsonValue) =
 						page: 0,
 						carry: null,
 						integrationScriptSlug,
-						integrationContext: { marker: "admitted" },
+						sourcePayloadHandle: "settings",
 					});
 					record(request, {
 						page: 1,
@@ -80,7 +72,6 @@ const runIntegration = (integrationScriptSlug: string, application: JsonValue) =
 				} else if (request.name.startsWith("application:")) {
 					expect(request.args.input).toMatchObject({
 						integrationScriptSlug,
-						integrationContext: { marker: "admitted" },
 						run: { pages: 1, prefix: "integration-source-0" },
 					});
 					record(request, application);
@@ -159,7 +150,6 @@ it.live(
 				},
 			};
 			const values: JsonValue[] = [
-				{ next: null, entries: [], settings: { integrationContext: {} } },
 				{
 					page: 1,
 					run: null,
