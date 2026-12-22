@@ -6,7 +6,11 @@ users, administrators and plugin developers read. A pull request that changes no
 notice, such as a refactor, test or documentation change, carries the `no-release-note` label
 instead. The `Release Note` workflow enforces one or the other; run
 `bun tooling/repository/release/release-note.ts origin/main`, naming the pull request's base branch, to check
-before opening it. `bun run check` validates every fragment. [Releasing](../tooling/repository/release/README.md) describes how fragments become release notes.
+before opening it. `bun run check` validates every fragment and introduction. [Releasing](../tooling/repository/release/README.md) describes how fragments become release notes.
+
+To draft a release introduction, write Markdown in `.changes/introductions/<version>.md`, such as
+`.changes/introductions/11.0.0.md`. Omit front matter and headings, and use full URLs for links.
+Release preparation adds the date and moves the matching introduction into `_release.md`.
 
 Name the file after the change in kebab case, for example `.changes/share-collections.md`:
 

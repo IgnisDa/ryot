@@ -19,7 +19,7 @@ description: Prepares a Ryot release - moves the release-note fragments into rel
    - Every step a reader must take has `action`, names the exact setting or command, and links the documentation page with its full URL.
    - The wording follows [`.changes/README.md`](../../../.changes/README.md).
    - For each `advisory`, `gh api repos/IgnisDa/ryot/security-advisories/<id>` exists and is a draft, not in triage. Report an affected range the advisory should narrow rather than editing it.
-4. Write an introduction in `_release.md` only when the release needs one: the upgrade guide for a major release, a known issue, or a short summary of a large release. It has no headings and links with full URLs.
+4. Review the introduction that preparation brought into `_release.md` from `.changes/introductions/<version>.md`. If none was drafted, add one only when needed for an upgrade guide, a known issue, or a short summary of a large release. Use no headings and link with full URLs.
 5. Run `bun tooling/repository/release/check.ts` and `bun tooling/repository/release/notes.ts v<version>`; fix the fragments until both succeed.
 6. Commit as `release: v<version>`, open the pull request with the rendered notes as its body, and hand it to the maintainer.
 7. For a release from a maintenance branch, after the maintainer reports it is out, open a pull request that adds its `releases/<version>/` directory to `main`.

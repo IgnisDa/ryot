@@ -12,9 +12,10 @@ release with its own notes. Agents cut releases with the
    fragments (`breaking` needs a major release, `feature` a minor one, anything else a patch), or
    takes the version as its argument, which a release with only an introduction, such as a
    rewrite's major release, needs. It moves every fragment into `releases/<version>/`, writes
-   `_release.md` with today's date, and stages both folders.
-2. Write an introduction under the front matter of `_release.md` if the release needs one, such as a
-   pointer to the upgrade guide for a major release, a known issue, or a summary. Edit the fragments
+   `_release.md` with today's date and the text of `.changes/introductions/<version>.md` if present,
+   and stages both folders. It removes only the matching draft. Drafts don't affect the version bump.
+2. Review the introduction in `_release.md` or add one if needed, such as a pointer to the upgrade
+   guide for a major release, a known issue, or a summary. Edit the fragments
    in place to polish their wording. Preview the notes with `bun tooling/repository/release/notes.ts v<version>`.
 3. Commit and open a pull request. The `Release Tag` workflow checks the notes on the pull request;
    merging it is the approval. On the merged commit, the workflow tags `v<version>`, which starts
@@ -63,7 +64,7 @@ moves them backwards:
 
 The Helm chart is published for every release at its version.
 
-`bun run check` validates every fragment in `.changes/` and every release in `releases/`.
+`bun run check` validates every fragment and introduction in `.changes/` and every release in `releases/`.
 
 The server image bundles `releases/` when it is built (see `apps/server/README.md`), so each user
 sees the notes for the releases since they last looked in the app's "What's new" dialog, limited to

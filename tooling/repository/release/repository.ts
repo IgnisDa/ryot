@@ -1,6 +1,23 @@
+import { formatVersion, parseVersion } from "@ryot-io/contract/modules/system/version";
+import { releaseTextProblem } from "@ryot-io/release-notes/fragment";
 import type { SourceFile } from "@ryot-io/release-notes/release";
 
 export const root = new URL("../../..", import.meta.url).pathname;
+
+export const introductionPath = (version: string) => `.changes/introductions/${version}.md`;
+
+export const introductionProblem = (path: string, source: string) => {
+	const version = parseVersion(path.slice(path.lastIndexOf("/") + 1, -".md".length));
+	if (
+		version === undefined ||
+		version.prerelease !== undefined ||
+		introductionPath(formatVersion(version)) !== path
+	) {
+		return "Name introductions <major>.<minor>.<patch>.md.";
+	}
+	const text = source.trim();
+	return text.length === 0 ? "An introduction needs text." : releaseTextProblem(text);
+};
 
 export const git = (...args: Array<string>) => {
 	const result = Bun.spawnSync(["git", ...args], { cwd: root, stderr: "inherit" });

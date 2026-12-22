@@ -8,7 +8,14 @@ import {
 import { releaseBumpProblem, requiredBump } from "@ryot-io/release-notes/version";
 import { Result } from "effect";
 
-import { previousTag, readTexts, sourceFiles, sourcePaths, tagExists } from "./repository.js";
+import {
+	introductionPath,
+	previousTag,
+	readTexts,
+	sourceFiles,
+	sourcePaths,
+	tagExists,
+} from "./repository.js";
 
 const [tag = ""] = Bun.argv.slice(2);
 const version = parseVersion(tag);
@@ -25,21 +32,22 @@ if (Result.isFailure(pending)) {
 	throw new Error(pending.failure.join("\n"));
 }
 
-const releasePaths = sourcePaths(`releases/${formatVersion(version)}/*`);
+const released = formatVersion(version);
+const releasePaths = sourcePaths(`releases/${released}/*`);
 const releaseFiles = sourceFiles(releasePaths, await readTexts(releasePaths));
 
 const notes = () => {
 	if (version.prerelease !== undefined) {
 		return { intro: "", fragments: pending.success };
 	}
-	if (pending.success.length > 0) {
+	if (pending.success.length > 0 || sourcePaths(introductionPath(released)).length > 0) {
 		throw new Error(
-			`.changes has unreleased fragments; run bun tooling/repository/release/prepare.ts ${formatVersion(version)} first.`,
+			`.changes has unreleased notes for ${tag}. Run bun tooling/repository/release/prepare.ts ${released} first.`,
 		);
 	}
 	if (releaseFiles.length === 0) {
 		throw new Error(
-			`releases/${formatVersion(version)} does not exist; run bun tooling/repository/release/prepare.ts ${formatVersion(version)} first.`,
+			`releases/${released} does not exist; run bun tooling/repository/release/prepare.ts ${released} first.`,
 		);
 	}
 	const release = parseRelease(releaseFiles);
