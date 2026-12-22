@@ -153,6 +153,7 @@ export default () => [directInitialization, helperInitialization];
 					"artifact.sandbox.ts",
 					"scratch.sandbox.ts",
 					"youtubei.sandbox.ts",
+					"browser.sandbox.ts",
 					"type-only.sandbox.ts",
 					"unrelated.sandbox.ts",
 				];
@@ -168,6 +169,12 @@ import type { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
 
 type ArtifactEffect = typeof readArtifact;
 export const unusedType: ArtifactEffect | undefined = undefined;
+`,
+						"browser.sandbox.ts": `
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { readBrowserDelivery } from "@ryot-io/plugin-backend-sdk/browser";
+
+export default readBrowserDelivery.pipe(Effect.as(null));
 `,
 						"artifact.sandbox.ts": `
 import { Effect } from "@ryot-io/plugin-kit/effect";
@@ -201,10 +208,11 @@ export default (host: Pick<ScriptHost, "httpCall">) => makeYoutubeiClient(host);
 					["artifact-read"],
 					["scratch"],
 					["httpCall"],
+					["artifact-read"],
 					[],
 					[],
 				]);
-				expect(results.map(({ diagnostics }) => diagnostics)).toEqual([[], [], [], [], []]);
+				expect(results.map(({ diagnostics }) => diagnostics)).toEqual([[], [], [], [], [], []]);
 			}),
 		testTimeout,
 	);
