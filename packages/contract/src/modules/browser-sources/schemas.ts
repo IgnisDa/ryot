@@ -12,6 +12,7 @@ export const BROWSER_SOURCE_LIMITS = {
 	urlLength: 4_096,
 	labelLength: 200,
 	observations: 20,
+	excludedSites: 500,
 	minimumSeconds: 3_600,
 	subjectBytes: 8 * 1024,
 	structuredDataBytes: 32 * 1024,
