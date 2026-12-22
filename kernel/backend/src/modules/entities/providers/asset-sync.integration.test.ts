@@ -9,7 +9,7 @@ import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, asc, eq, sql } from "drizzle-orm";
-import { Effect, Layer, Ref } from "effect";
+import { Deferred, Effect, Fiber, Layer, Ref } from "effect";
 
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
@@ -96,35 +96,43 @@ const services = Layer.mergeAll(
 	Layer.provideMerge(revisionDatabaseLayer),
 );
 
+const owner = UserId.make("owner");
+
+const insertArtworkEntities = Effect.fnUntraced(function* (ids: readonly string[]) {
+	const runtime = yield* PluginRuntimeResolver;
+	const session = yield* DatabaseSession;
+	const installed = yield* installRevisionPackage(fixturePackage());
+	const provider = yield* runtime.findProviderAvailableToUserByReference(owner, {
+		slug: "artwork-provider",
+		owner: definitionOwner(installed.pluginId),
+	});
+	assert(provider);
+	yield* session.run((db) =>
+		db
+			.insert(entity)
+			.values(
+				ids.map((id) => ({
+					id,
+					externalId: id,
+					name: "Fixture",
+					providerId: provider.id,
+					entitySchemaSlug: "artwork-entity",
+					entitySchemaPluginId: installed.pluginId,
+				})),
+			),
+	);
+});
+
 layer(services)((test) => {
 	test.effect(
 		"publishes all pages together and replaces only a complete inventory",
 		() =>
 			Effect.gen(function* () {
-				const owner = UserId.make("owner");
-				const runtime = yield* PluginRuntimeResolver;
-				const installed = yield* installRevisionPackage(fixturePackage());
-				const provider = yield* runtime.findProviderAvailableToUserByReference(owner, {
-					slug: "artwork-provider",
-					owner: definitionOwner(installed.pluginId),
-				});
-				assert(provider);
 				const session = yield* DatabaseSession;
 				const admission = yield* ProviderAssetAdmission;
 				const handlers = yield* JobHandlers;
 				const entityId = EntityId.make("provider-artwork-fixture");
-				yield* session.run((db) =>
-					db
-						.insert(entity)
-						.values({
-							id: entityId,
-							name: "Fixture",
-							externalId: "fixture",
-							providerId: provider.id,
-							entitySchemaSlug: "artwork-entity",
-							entitySchemaPluginId: installed.pluginId,
-						}),
-				);
+				yield* insertArtworkEntities([entityId]);
 				const storedIds = (published: boolean) =>
 					session
 						.run((db) =>
@@ -193,6 +201,57 @@ layer(services)((test) => {
 				yield* run();
 				expect(yield* storedIds(true)).toEqual(["four"]);
 			}),
+		testTimeout,
+	);
+});
+
+layer(services)((test) => {
+	test.effect(
+		"asks for artwork in the order other writers lock entities",
+		() =>
+			Effect.scoped(
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const admission = yield* ProviderAssetAdmission;
+					const [first, second] = [EntityId.make("artwork-a"), EntityId.make("artwork-b")];
+					yield* insertArtworkEntities([first, second]);
+					const lock = (id: EntityId) =>
+						session.run((db) =>
+							db.select({ id: entity.id }).from(entity).where(eq(entity.id, id)).for("update"),
+						);
+					const firstLocked = yield* Deferred.make<void>();
+					const requested = yield* Deferred.await(firstLocked).pipe(
+						Effect.andThen(
+							session.transaction(
+								admission.saveDetails({
+									ownerId: null,
+									cause: "import",
+									requester: null,
+									items: [second, first].map((entityId) => ({ entityId, assets: undefined })),
+								}),
+							),
+						),
+						Effect.forkScoped,
+					);
+					yield* session.transaction(
+						Effect.gen(function* () {
+							yield* lock(first);
+							yield* Deferred.succeed(firstLocked, undefined);
+							yield* session
+								.run((db) =>
+									db.execute<{ blocking: boolean }>(
+										sql`select exists(select 1 from pg_locks
+											where not granted and pg_backend_pid() = any(pg_blocking_pids(pid))) as blocking`,
+										"objects",
+									),
+								)
+								.pipe(Effect.repeat({ until: ([row]) => row?.blocking === true }));
+							yield* lock(second);
+						}),
+					);
+					yield* Fiber.join(requested);
+				}),
+			),
 		testTimeout,
 	);
 });

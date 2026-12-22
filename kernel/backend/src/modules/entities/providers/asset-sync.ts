@@ -6,6 +6,7 @@ import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { providerAssetsResultSchema } from "@ryot-io/plugin-backend-sdk/provider";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { selectProviderInputProperties } from "#modules/entities/provider-inputs";
@@ -78,7 +79,11 @@ export class ProviderAssetAdmission extends Context.Service<ProviderAssetAdmissi
 						({ id }) => id,
 					),
 				);
-				for (const { assets, entityId } of input.items) {
+				// Requesting assets locks the entity, and every writer locks entities in this order.
+				const items = [...input.items].sort((left, right) =>
+					compareCodeUnits(left.entityId, right.entityId),
+				);
+				for (const { assets, entityId } of items) {
 					const supplemented = declared.has(entityId);
 					if (supplemented) {
 						yield* request(
