@@ -37,10 +37,10 @@ export type IntegrationProviderItem = { readonly isCreatable: boolean } & Omit<
 	"id"
 >;
 
-export type IntegrationClientDetail = { readonly webhookUrl?: string } & Omit<
-	IntegrationDetail extends Option.Option<infer Row> ? Row : never,
-	"webhookToken"
->;
+export type IntegrationClientDetail = {
+	readonly webhookUrl?: string;
+	readonly serverAddress?: string;
+} & Omit<IntegrationDetail extends Option.Option<infer Row> ? Row : never, "webhookToken">;
 
 type IntegrationsClient = Pick<KernelRyotClient, "data">;
 
@@ -107,10 +107,13 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					return Option.none();
 				}
 				const { webhookToken, ...integration } = result.value;
-				if (webhookToken === null) {
+				if (webhookToken === null && integration.lot !== "browser") {
 					return Option.some(integration);
 				}
 				const config = yield* publicApi.getSystemConfig(serverUrl);
+				if (webhookToken === null) {
+					return Option.some({ ...integration, serverAddress: config.frontendOrigin });
+				}
 				return Option.some({
 					...integration,
 					webhookUrl: integrationWebhookUrl(config.frontendOrigin, webhookToken),
