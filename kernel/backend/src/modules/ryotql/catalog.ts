@@ -1522,7 +1522,8 @@ const connectedApp: TableBinding<"connectedApp"> = {
 		lastUsedAt: {
 			resolve: ({ sqlAlias }) =>
 				sql.raw(
-					`(SELECT max(token.created_at) FROM oauth_access_token token WHERE token.user_id = ${sqlAlias}.user_id AND token.client_id = ${sqlAlias}.client_id)`,
+					// Signed access tokens are not stored, so renewing one is what leaves a trace.
+					`(SELECT max(token.created_at) FROM oauth_refresh_token token WHERE token.user_id = ${sqlAlias}.user_id AND token.client_id = ${sqlAlias}.client_id)`,
 				),
 		},
 	},

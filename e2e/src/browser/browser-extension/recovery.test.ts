@@ -76,6 +76,7 @@ it.live("asks to sign in again after its access was removed and keeps what was a
 
 		const { items } = yield* getConnectedApps(user.client);
 		const app = requirePresent(items[0], "Expected the extension among the connected apps");
+		expect(app.lastUsedAt).not.toBeNull();
 		yield* user.client.call((api) =>
 			api.account.revokeConnectedApp({ params: { connectedAppId: app.id } }),
 		);
