@@ -1,13 +1,8 @@
 import { sha256 } from "@noble/hashes/sha2.js";
+import { encodeBase64Url } from "@ryot-io/ts-utils/bytes";
 import { Effect } from "effect";
 
 const randomBytes = (length: number) => crypto.getRandomValues(new Uint8Array(length));
-
-export const encodeBase64Url = (bytes: Uint8Array) =>
-	btoa(String.fromCharCode(...bytes))
-		.replaceAll("+", "-")
-		.replaceAll("/", "_")
-		.replace(/=+$/, "");
 
 export const generateOAuthRandomValue = () => encodeBase64Url(randomBytes(32));
 

@@ -1,12 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
+import { encodeBase64Url } from "@ryot-io/ts-utils/bytes";
 import { Effect } from "effect";
 
-import {
-	deriveCodeChallenge,
-	encodeBase64Url,
-	generateOAuthRandomValue,
-} from "#/modules/auth/pkce";
+import { deriveCodeChallenge, generateOAuthRandomValue } from "#/modules/auth/pkce";
 
 describe("OAuth PKCE", () => {
 	it("uses unpadded URL-safe base64", () => {

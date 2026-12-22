@@ -10,6 +10,7 @@ import {
 	OAuthCallbackQuery,
 	OAuthTokenResponse,
 } from "@ryot-io/contract/oauth";
+import { encodeBase64Url } from "@ryot-io/ts-utils/bytes";
 import { Clock, Context, Effect, Layer, Schema, Semaphore } from "effect";
 import { HttpBody, HttpClient, HttpClientResponse } from "effect/http";
 
@@ -27,17 +28,11 @@ export class ConnectionError extends Schema.TaggedError<
 
 const unreachable = () => new ConnectionError({ reason: "unreachable" });
 
-const base64Url = (bytes: Uint8Array) =>
-	btoa(String.fromCharCode(...bytes))
-		.replaceAll("+", "-")
-		.replaceAll("/", "_")
-		.replace(/=+$/, "");
-
-const randomValue = () => base64Url(crypto.getRandomValues(new Uint8Array(32)));
+const randomValue = () => encodeBase64Url(crypto.getRandomValues(new Uint8Array(32)));
 
 const codeChallenge = (verifier: string) =>
 	Effect.promise(() => crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))).pipe(
-		Effect.map((digest) => base64Url(new Uint8Array(digest))),
+		Effect.map((digest) => encodeBase64Url(new Uint8Array(digest))),
 	);
 
 /** Asks for tokens. A `4xx` answer means the server refused the grant, not that it is unreachable. */
