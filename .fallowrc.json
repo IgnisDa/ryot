@@ -36,6 +36,7 @@
 		"@capacitor/android",
 		"@capacitor/ios",
 		"@ryot-io/brand",
+		"@ryot-io/browser-extension",
 		"@ryot-io/fixture-plugin",
 		"@ryot-io/kernel-client",
 		"@ryot-io/plugin-client-sdk",

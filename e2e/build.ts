@@ -12,6 +12,7 @@ export const buildE2eArtifacts = (options: { readonly website: boolean }) =>
 				"bun",
 				"turbo",
 				"build",
+				"@ryot-io/browser-extension#build:e2e",
 				"--filter=@ryot-io/media-plugin",
 				"--filter=@ryot-io/kernel-client",
 				"--filter=@ryot-io/fitness-plugin",

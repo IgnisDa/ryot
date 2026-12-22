@@ -15,6 +15,7 @@
 		"@aws-sdk/client-s3": "3.1188.0",
 		"@better-auth/api-key": "catalog:",
 		"@effect/platform-bun": "catalog:",
+		"@ryot-io/browser-extension": "workspace:*",
 		"@ryot-io/cli": "workspace:*",
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/fitness-plugin": "workspace:*",
