@@ -1,4 +1,4 @@
-import { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	SandboxExecutionError,
 	SandboxScriptMetadata,
@@ -238,11 +238,17 @@ export const SIDECAR_INTERNAL_HOST_CALLS = [
 ] as const;
 const SidecarChunkedFrameType = Schema.Literals(["run", "done", "hostCall", "hostResult"]);
 
+/** The lanes a sandbox process orders CPU between; only work a person waits for goes first. */
+export const SidecarLane = Schema.Literals(["interactive", "background"]);
+export type SidecarLane = typeof SidecarLane.Type;
+export const sidecarLane = (lane: ExecutionLane): SidecarLane =>
+	lane === "interactive" ? "interactive" : "background";
+
 export const SidecarRunFrame = Schema.Struct({
 	...envelope,
 	tier: SidecarTier,
+	lane: SidecarLane,
 	input: Schema.Json,
-	lane: ExecutionLane,
 	type: Schema.Literal("run"),
 	module: Schema.Struct({ sha256: Sha256, source: Schema.String }),
 	limits: Schema.Struct({

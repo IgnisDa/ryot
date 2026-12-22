@@ -1,4 +1,3 @@
-import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import { Context, Deferred, Effect, FileSystem, Layer, Path, Queue, Schema } from "effect";
 
 import { makeSidecarFrameReader, makeSidecarFrameWriter } from "../protocol/framing";
@@ -6,6 +5,7 @@ import { SANDBOX_LIMITS } from "../protocol/limits";
 import {
 	SIDECAR_GENERATION_MAX,
 	type SidecarInboundLogicalMessage,
+	type SidecarLane,
 	type SidecarOutboundFrame,
 	type SidecarTier,
 } from "../protocol/messages";
@@ -208,7 +208,7 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 				];
 				const frames = yield* Queue.bounded<SidecarClientEvent>(settings.threads * 8 + 8);
 				const failed = yield* Deferred.make<never, SidecarClientError>();
-				const handles = new Map<string, ExecutionLane>();
+				const handles = new Map<string, SidecarLane>();
 				let closed = false;
 				let ready = false;
 				let socket: undefined | Bun.Socket;
@@ -470,7 +470,7 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 										},
 									}),
 						),
-					register: Effect.fnUntraced(function* (handle: string, lane: ExecutionLane) {
+					register: Effect.fnUntraced(function* (handle: string, lane: SidecarLane) {
 						if (closed || handles.has(handle) || handles.size >= settings.threads * 2) {
 							return yield* new SidecarClientError({
 								reason: "transport",

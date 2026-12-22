@@ -13,6 +13,7 @@ import {
 	type SidecarHostCallFrame,
 	type SidecarHostResultFrame,
 	type SidecarInboundLogicalMessage,
+	sidecarLane,
 } from "../protocol/messages";
 import { SandboxSidecarAdmission } from "./admission";
 import { SandboxSidecarClient } from "./client";
@@ -211,7 +212,7 @@ export const runNativeOutcome = Effect.fnUntraced(function* (
 					artifactReadRange: () => Effect.die("Unexpected runner artifact read"),
 				},
 			});
-			yield* connection.register(handle, input.lane);
+			yield* connection.register(handle, sidecarLane(input.lane));
 			yield* Effect.addFinalizer(() => connection.close.pipe(Effect.orDie));
 			const invocation = yield* Schema.decodeUnknownEffect(SandboxInvocationSchema)({
 				context,
@@ -238,7 +239,7 @@ export const runNativeOutcome = Effect.fnUntraced(function* (
 				generation,
 				type: "run",
 				input: jsonInput,
-				lane: input.lane,
+				lane: sidecarLane(input.lane),
 				module: { source: compiled.javascript, sha256: input.principal.contentHash },
 				limits: { ...SANDBOX_LIMITS.isolate, deadlineMs: SANDBOX_LIMITS.execution.timeoutMs },
 			});

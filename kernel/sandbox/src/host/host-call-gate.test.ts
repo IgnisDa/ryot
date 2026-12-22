@@ -30,7 +30,7 @@ import { TestClock } from "effect/testing";
 
 import { makeSidecarFrameWriter } from "../protocol/framing";
 import { MiB, SANDBOX_LIMITS } from "../protocol/limits";
-import type { SidecarHostResultFrame } from "../protocol/messages";
+import type { SidecarHostResultFrame, SidecarLane } from "../protocol/messages";
 import { base64DecodedLength, SidecarHostCallFrame } from "../protocol/messages";
 import type { SandboxSidecarAdmission } from "./admission";
 import { SandboxHostConfig } from "./config";
@@ -1354,7 +1354,7 @@ it.effect(
 		Effect.scoped(
 			Effect.gen(function* () {
 				const gate = yield* gateFor(1904);
-				const lanes = new Map<string, ExecutionLane>([
+				const lanes = new Map<string, SidecarLane>([
 					["results", "background"],
 					["interactive", "interactive"],
 				]);

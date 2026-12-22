@@ -1,6 +1,5 @@
 import { describe, expect } from "bun:test";
 
-import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Result, Schema } from "effect";
@@ -17,6 +16,7 @@ import {
 	type SidecarInboundFrame as InboundFrame,
 	SidecarInboundFrame,
 	type SidecarInboundLogicalMessage,
+	type SidecarLane,
 	type SidecarOutboundFrame as OutboundFrame,
 	SidecarProtocolError,
 } from "./messages";
@@ -516,14 +516,11 @@ it("keeps Rust assemblies within the connection bound through per-run host-call 
 	let largestQueue = 0;
 	for (const budget of [855, 1454, 2053, 3264]) {
 		const plan = slotPlan(budget);
-		const runs = Array.from(
-			{ length: plan.slots },
-			(_, index): readonly [string, ExecutionLane] => [
-				`run-${index}`,
-				index === 0 ? "interactive" : "background",
-			],
-		);
-		const lanes = new Map<string, ExecutionLane>(runs);
+		const runs = Array.from({ length: plan.slots }, (_, index): readonly [string, SidecarLane] => [
+			`run-${index}`,
+			index === 0 ? "interactive" : "background",
+		]);
+		const lanes = new Map<string, SidecarLane>(runs);
 		const frames: SidecarInboundLogicalMessage[] = runs.map(([handle]) =>
 			runFrame(handle, 0, runText),
 		);

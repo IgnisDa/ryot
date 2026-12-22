@@ -1,4 +1,3 @@
-import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Base64 } from "effect/encoding";
 
@@ -12,6 +11,7 @@ import {
 	SIDECAR_PROTOCOL_LIMITS,
 	type SidecarInboundFrame,
 	type SidecarInboundLogicalMessage,
+	type SidecarLane,
 	type SidecarOutboundFrame,
 	SidecarProtocolError,
 } from "./messages";
@@ -34,6 +34,14 @@ type Assembly = {
 	readonly frameType: "done" | "hostCall";
 };
 
+type SidecarFrameWriterOptions = {
+	readonly maximumRunMessages: number;
+	readonly maximumQueuedBytes: number;
+	readonly maximumControlMessages: number;
+	readonly lane: (handle: string) => undefined | SidecarLane;
+	readonly write: (bytes: Uint8Array) => { readonly written: number; readonly blocked: boolean };
+};
+
 type SidecarFrameReaderOptions = {
 	readonly generation: number;
 	readonly maximumAssemblies: number;
@@ -41,14 +49,6 @@ type SidecarFrameReaderOptions = {
 	readonly isActive: (handle: string) => boolean;
 	readonly onFrame: (frame: SidecarOutboundFrame) => void;
 	readonly onInvalid: (handle: string, message: string) => void;
-};
-
-type SidecarFrameWriterOptions = {
-	readonly maximumRunMessages: number;
-	readonly maximumQueuedBytes: number;
-	readonly maximumControlMessages: number;
-	readonly lane: (handle: string) => undefined | ExecutionLane;
-	readonly write: (bytes: Uint8Array) => { readonly written: number; readonly blocked: boolean };
 };
 
 const protocolError = (reason: "framing" | "payload", message: string) =>
@@ -382,10 +382,10 @@ type QueuedMessage = {
 	readonly count: number;
 	readonly handle: string;
 	readonly payload: Uint8Array;
-	readonly lane: undefined | ExecutionLane;
+	readonly lane: undefined | SidecarLane;
 	readonly released: undefined | (() => void);
 	readonly frame: SidecarInboundLogicalMessage;
-	readonly queue: "run" | "control" | ExecutionLane;
+	readonly queue: "run" | "control" | SidecarLane;
 };
 
 const partCount = (frame: SidecarInboundLogicalMessage, payload: Uint8Array) =>

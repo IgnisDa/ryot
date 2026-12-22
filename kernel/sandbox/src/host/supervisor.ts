@@ -26,6 +26,7 @@ import {
 	SIDECAR_GENERATION_MAX,
 	SIDECAR_PROTOCOL_LIMITS,
 	type SidecarDoneFrame,
+	sidecarLane,
 	type SidecarRunFrame,
 	SidecarTier,
 } from "../protocol/messages";
@@ -698,6 +699,7 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 						});
 						const handle = (yield* random.uuidV4()).replaceAll("-", "");
 						logical.handle = handle;
+						const lane = sidecarLane(options.lane);
 						logical.ticket ??= handle;
 						const prepared = yield* options.prepare({
 							handle,
@@ -777,7 +779,7 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 									return yield* startupError();
 								}
 								yield* generation.connection
-									.register(handle, options.lane)
+									.register(handle, lane)
 									.pipe(Effect.mapError(startupError));
 								generation.runs.set(handle, active);
 								const budget = yield* prepared.gate.scriptBudget;
@@ -790,11 +792,11 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 								);
 								yield* generation.connection
 									.send({
+										lane,
 										handle,
 										seq: 0,
 										type: "run",
 										tier: key.tier,
-										lane: options.lane,
 										input: prepared.input,
 										module: prepared.module,
 										generation: generation.connection.generation,
