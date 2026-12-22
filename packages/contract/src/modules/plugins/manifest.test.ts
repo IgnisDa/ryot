@@ -1494,19 +1494,21 @@ describe("definePlugin", () => {
 				};
 				const operation = manifest.scripts.find(({ kind }) => kind === "operation");
 				assert(operation);
+				const recognition = { ...operation, slug: "recognize-page", kind: "page-recognition" };
+				const recognizing = { ...manifest, scripts: [...manifest.scripts, recognition] };
 				yield* Schema.decodeUnknownEffect(PluginManifest)({
-					...manifest,
-					integrationProviders: [{ ...browser, recognize: operation.slug }, push],
+					...recognizing,
+					integrationProviders: [{ ...browser, recognize: recognition.slug }, push],
 				});
 				for (const invalid of [
 					{ page: ["cookies"] },
 					{ page: ["title", "title"] },
-					{ recognize: yank.scriptSlug },
+					{ recognize: operation.slug },
 					{ observe: { minimumSeconds: 5, kind: "keystrokes" } },
 				]) {
 					yield* Effect.flip(
 						Schema.decodeUnknownEffect(PluginManifest)({
-							...manifest,
+							...recognizing,
 							integrationProviders: [{ ...browser, ...invalid }, push],
 						}),
 					);

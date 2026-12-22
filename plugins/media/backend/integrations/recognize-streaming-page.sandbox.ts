@@ -1,5 +1,4 @@
-import { BrowserRecognition, BrowserRecognitionInput } from "@ryot-io/plugin-backend-sdk/browser";
-import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { definePageRecognition } from "@ryot-io/plugin-backend-sdk/browser";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
@@ -18,14 +17,7 @@ const searchProviders = [
 	{ search: showTmdbSearch, entitySchemaSlug: "show", providerSlug: "show.tmdb" },
 ] as const;
 
-const recognized = (
-	label: NonNullable<typeof BrowserRecognition.Type>["label"],
-	subject: StreamingSubject,
-) => ({ output: { label, subject } });
-
-export default defineOperation({
-	output: BrowserRecognition,
-	input: BrowserRecognitionInput,
+export default definePageRecognition({
 	slug: "recognize-streaming-page",
 	name: "Recognize the movie or episode on a streaming page",
 	run: ({ page }, host, execution) =>
@@ -60,15 +52,21 @@ export default defineOperation({
 				);
 				const match = chooseBestMetadataLookupTitleMatch({ title, results: searched.flat() });
 				if (match?.entitySchemaSlug === "movie") {
-					return recognized(match.title, { lot: "movie", identifier: match.externalId });
+					const subject: StreamingSubject = { lot: "movie", identifier: match.externalId };
+					return { subject, label: match.title };
 				}
 				if (match && episode) {
-					return recognized(
-						catalogMessage("streaming.episode", { ...episode, title: match.title }),
-						{ ...episode, lot: "show", identifier: match.externalId },
-					);
+					const subject: StreamingSubject = {
+						...episode,
+						lot: "show",
+						identifier: match.externalId,
+					};
+					return {
+						subject,
+						label: catalogMessage("streaming.episode", { ...episode, title: match.title }),
+					};
 				}
 			}
-			return { output: null };
+			return null;
 		}),
 });

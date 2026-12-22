@@ -37,7 +37,7 @@ const recognize = (page: Omit<BrowserPage, "url">) => {
 			},
 		}),
 		execution,
-	).pipe(Effect.map(({ output }) => ({ output, queries })));
+	).pipe(Effect.map((output) => ({ output, queries })));
 };
 
 const breakingBad = (season: number, episode: number) => ({

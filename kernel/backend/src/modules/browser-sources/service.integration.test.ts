@@ -26,6 +26,7 @@ import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
+	revisionScripts,
 } from "#modules/plugins/packages/revision.test-support";
 import type { ScriptCall } from "#modules/scripts/executions/calls";
 import { scriptCallResult, scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
@@ -57,24 +58,42 @@ const owner: CurrentUserValue = {
 
 const browserPackage = (slug: string) => {
 	const plugin = revisionPackage(slug);
+	const recognition = {
+		capabilities: [],
+		runtimeImports: [],
+		name: "Page recognition",
+		oauthConnectionFields: [],
+		executableDependencies: [],
+		slug: `${slug}.recognition`,
+		requiredPluginConfigKeys: [],
+		optionalPluginConfigKeys: [],
+		kind: "page-recognition" as const,
+		entry: "backend/recognition.sandbox.ts",
+	};
 	const manifest = {
 		...plugin.manifest,
+		scripts: [...plugin.manifest.scripts, recognition],
 		integrationProviders: [
 			{
 				url: "path" as const,
 				slug: `${slug}-pages`,
 				lot: "browser" as const,
 				page: ["title" as const],
-				recognize: `${slug}.task`,
 				scriptSlug: `${slug}.workflow`,
 				settingsSchema: { fields: {} },
+				recognize: `${slug}.recognition`,
 				name: { key: "test.integration" },
 				description: { key: "test.integration" },
 				observe: { minimumSeconds: 30, kind: "activity" as const },
 			},
 		],
 	};
-	return { ...plugin, manifest, recordedManifest: manifest };
+	return {
+		...plugin,
+		manifest,
+		recordedManifest: manifest,
+		scripts: revisionScripts(manifest, "v1"),
+	};
 };
 
 type Delivery = Parameters<IntegrationIngestion["Service"]["admitDelivery"]>[1];
@@ -229,10 +248,8 @@ layer(testLayer)("browser integrations", (test) => {
 				const recorded = yield* Recorded;
 				const service = yield* BrowserSourcesService;
 				yield* Ref.set(recorded.output, {
-					output: {
-						subject: { article: 1 },
-						label: { key: "test.article", params: { title: "An article" } },
-					},
+					subject: { article: 1 },
+					label: { key: "test.article", params: { title: "An article" } },
 				});
 				expect(yield* service.recognize(owner.id, browser, page)).toEqual({
 					subject: { article: 1 },
@@ -242,12 +259,12 @@ layer(testLayer)("browser integrations", (test) => {
 				assert(call);
 				expect(call.input).toEqual({ page: declaredPage });
 				expect(call.principal).toMatchObject({
-					scriptSlug: "reader.task",
 					pluginRevision: { revisionId },
+					scriptSlug: "reader.recognition",
 					subject: { type: "user", userId: owner.id, integrationId: browser },
 				});
 
-				yield* Ref.set(recorded.output, { output: { label: "x", unexpected: true } });
+				yield* Ref.set(recorded.output, { label: "x", unexpected: true });
 				expect(yield* Effect.flip(service.recognize(owner.id, browser, page))).toMatchObject({
 					_tag: "PageRecognitionFailed",
 				});

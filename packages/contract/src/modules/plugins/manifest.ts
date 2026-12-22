@@ -957,6 +957,7 @@ export const PluginScript = Schema.Union([
 		providerSlug: Schema.optional(sandboxManifestSlug),
 	}),
 	strictStruct({ ...PluginScriptFields, kind: Schema.Literal("fold") }),
+	strictStruct({ ...PluginScriptFields, kind: Schema.Literal("page-recognition") }),
 	strictStruct({
 		...PluginScriptFields,
 		kind: Schema.Literal("query"),
@@ -1102,7 +1103,7 @@ const PluginIntegrationProviderFields = {
 
 const PluginBrowserSourceFields = {
 	...browserSourceFields,
-	/** The operation that says what a page shows, called with `BrowserRecognitionInput`. */
+	/** The page recognition that says what a page shows. */
 	recognize: Schema.optional(sandboxManifestSlug),
 };
 
@@ -2266,26 +2267,24 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 	);
 };
 
-const recognizesPagesWithOperations = Schema.makeFilter(
-	(manifest: typeof PluginManifestFields.Type) => {
-		const invalid = manifest.integrationProviders.find(
-			(provider) =>
-				provider.lot === "browser" &&
-				provider.recognize !== undefined &&
-				!manifest.scripts.some(
-					({ slug, kind }) => slug === provider.recognize && kind === "operation",
-				),
-		);
-		return (
-			invalid === undefined ||
-			`Integration provider ${invalid.slug} must recognize pages with an operation of this plugin`
-		);
-	},
-);
+const declaresPageRecognition = Schema.makeFilter((manifest: typeof PluginManifestFields.Type) => {
+	const invalid = manifest.integrationProviders.find(
+		(provider) =>
+			provider.lot === "browser" &&
+			provider.recognize !== undefined &&
+			!manifest.scripts.some(
+				({ slug, kind }) => slug === provider.recognize && kind === "page-recognition",
+			),
+	);
+	return (
+		invalid === undefined ||
+		`Integration provider ${invalid.slug} must recognize pages with a page recognition of this plugin`
+	);
+});
 
 export const PluginManifest = PluginManifestFields.pipe(
 	Schema.check(declaredDependencies),
-	Schema.check(recognizesPagesWithOperations),
+	Schema.check(declaresPageRecognition),
 	Schema.check(declaresHttpOrigins),
 	Schema.check(
 		Schema.makeFilter(

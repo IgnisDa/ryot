@@ -41,6 +41,7 @@ export const SandboxScriptKind = Schema.Literals([
 	"automation",
 	"fold",
 	"query",
+	"page-recognition",
 	"assistant-program",
 ]);
 
@@ -78,6 +79,7 @@ const SandboxScriptManifestFields = {
 export const SandboxScriptManifest = Schema.Union([
 	Schema.Struct({ ...SandboxScriptManifestFields, kind: Schema.Literal("operation") }),
 	Schema.Struct({ ...SandboxScriptManifestFields, kind: Schema.Literal("fold") }),
+	Schema.Struct({ ...SandboxScriptManifestFields, kind: Schema.Literal("page-recognition") }),
 	Schema.Struct({
 		...SandboxScriptManifestFields,
 		kind: Schema.Literal("query"),

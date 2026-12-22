@@ -10,7 +10,6 @@ import {
 	BrowserRecognition,
 	type BrowserRecognitionInput,
 } from "@ryot-io/contract/modules/browser-sources/schemas";
-import { OutputWithChanges } from "@ryot-io/contract/modules/changes/change-set";
 import type { IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
 import { stampNamespace } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -23,8 +22,6 @@ import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver
 import { ScriptCalls } from "#modules/scripts/executions/calls";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { EntitlementService } from "#platform/entitlements";
-
-const RecognitionOutput = OutputWithChanges(BrowserRecognition);
 
 const recognitionFailed = () =>
 	new PageRecognitionFailed({ reason: kernelMessage("error.browser-sources.recognition-failed") });
@@ -106,13 +103,13 @@ export class BrowserSourcesService extends Context.Service<BrowserSourcesService
 							page: declaredBrowserPage(page, browser),
 						} satisfies typeof BrowserRecognitionInput.Type,
 					},
-					RecognitionOutput,
+					BrowserRecognition,
 				);
 				if (result.error) {
 					yield* Effect.logWarning("Page recognition script failed", result.error);
 					return yield* recognitionFailed();
 				}
-				const recognized = result.output.output;
+				const recognized = result.output;
 				return (recognized && {
 					subject: recognized.subject,
 					label:

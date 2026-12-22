@@ -51,6 +51,7 @@ export const sandboxManifestSchema = Schema.Union([
 	}),
 	strictStruct({ ...sandboxManifestBaseFields, kind: Schema.Literal("fold") }),
 	strictStruct({ ...sandboxManifestBaseFields, kind: Schema.Literal("query") }),
+	strictStruct({ ...sandboxManifestBaseFields, kind: Schema.Literal("page-recognition") }),
 	strictStruct({ ...sandboxManifestBaseFields, kind: Schema.Literal("assistant-program") }),
 ]);
 export type SandboxManifest = Schema.Schema.Type<typeof sandboxManifestSchema>;

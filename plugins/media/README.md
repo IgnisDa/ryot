@@ -492,7 +492,7 @@ explicit year is preserved even when the date changes. Year-only metadata remain
 or invalid date strings do not produce a year. Provider population and historical import sources
 are outside this policy.
 
-`recognize-streaming-page` tells the `streaming_websites` browser integration what a page plays. It
+The `recognize-streaming-page` page recognition tells the `streaming_websites` browser integration what a page plays. It
 prefers the one episode, series or movie the page publishes as structured data, then the first
 heading, then the page title, and matches it against TMDB. A show counts only with a season and
 episode. Observations carry the TMDB identifier it answered with, and
