@@ -265,6 +265,7 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				provider: IntegrationProvider;
 				pluginInstallationId: null | string;
 				extraSettings: IntegrationExtraSettings;
+				excludedSites?: undefined | readonly string[];
 				providerSpecifics: IntegrationProviderSettings;
 			}) {
 				yield* lockInstallationPlugin(input.pluginInstallationId);
@@ -295,6 +296,7 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 						provider: input.provider,
 						isDisabled: input.isDisabled,
 						extraSettings: input.extraSettings,
+						excludedSites: input.excludedSites,
 						minimumProgress: input.minimumProgress,
 						maximumProgress: input.maximumProgress,
 						providerSpecifics: input.providerSpecifics,

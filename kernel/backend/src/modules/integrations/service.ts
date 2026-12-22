@@ -253,6 +253,12 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 						reason: { code: "provider-not-found", provider: body.provider.slug },
 					});
 				}
+				const lot = integrationLot[registered.capability];
+				if (body.excludedSites !== undefined && lot !== "browser") {
+					return yield* new IntegrationRequestError({
+						reason: { provider: body.provider.slug, code: "invalid-provider-settings" },
+					});
+				}
 				yield* validateRegisteredSettings(body.provider.slug, registered, body.providerSpecifics);
 				yield* requireSettingsWithinLimit({
 					name: body.name ?? null,
@@ -260,7 +266,6 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 					providerSpecifics: body.providerSpecifics,
 				});
 				yield* entitlements.require(registered.entitlement);
-				const lot = integrationLot[registered.capability];
 
 				const minimumProgress = body.minimumProgress ?? 2;
 				const maximumProgress = body.maximumProgress ?? 95;
@@ -281,6 +286,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 							userId: user.id,
 							name: body.name ?? null,
 							provider: body.provider.slug,
+							excludedSites: body.excludedSites,
 							isDisabled: body.isDisabled ?? false,
 							minimumProgress: String(minimumProgress),
 							maximumProgress: String(maximumProgress),

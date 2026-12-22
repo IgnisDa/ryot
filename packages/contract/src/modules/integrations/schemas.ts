@@ -103,6 +103,20 @@ const progressCommonFields = {
 	},
 } satisfies PropertySchema["fields"];
 
+const browserCommonFields = {
+	excludedSites: {
+		type: "array",
+		description: "Sites connected browsers never report",
+		label: kernelMessage("definition.property.integration-excluded-sites"),
+		hint: kernelMessage("definition.property.integration-excluded-sites-hint"),
+		items: {
+			type: "string",
+			description: "Site such as example.com",
+			label: kernelMessage("definition.property.integration-excluded-site"),
+		},
+	},
+} satisfies PropertySchema["fields"];
+
 export const integrationCommonSchema = (
 	lot: (typeof integrationLots)[number],
 	supportsProgress = true,
@@ -110,6 +124,7 @@ export const integrationCommonSchema = (
 	fields: {
 		...baseCommonFields,
 		...(lot === "push" || !supportsProgress ? {} : progressCommonFields),
+		...(lot === "browser" ? browserCommonFields : {}),
 	},
 });
 
@@ -119,7 +134,7 @@ export const integrationCommonSchema = (
  * validation rejects those names.
  */
 export const integrationCommonPropertyNames: ReadonlySet<string> = new Set(
-	Object.keys(integrationCommonSchema("yank", true).fields),
+	Object.keys(integrationCommonSchema("browser", true).fields),
 );
 
 export const IntegrationSnapshot = Schema.Struct({
@@ -146,6 +161,7 @@ export const CreateIntegrationBody = Schema.Struct({
 	providerSpecifics: IntegrationProviderSettings,
 	minimumProgress: Schema.optional(Schema.Finite),
 	maximumProgress: Schema.optional(Schema.Finite),
+	excludedSites: Schema.optional(ExcludedBrowserSites),
 	extraSettings: Schema.optional(IntegrationExtraSettings),
 });
 
