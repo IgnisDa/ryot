@@ -7,9 +7,9 @@ import {
 	BrowserObservation,
 	BrowserPage,
 } from "@ryot-io/contract/modules/browser-sources/schemas";
-import { PluginLocaleCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
 import { ClientCompatibility } from "@ryot-io/contract/modules/system/client-compatibility";
 import { IntegrationId } from "@ryot-io/contract/schema/brands";
+import { NamespaceCatalog } from "@ryot-io/i18n/catalog";
 import { Schema } from "effect";
 
 const Tokens = Schema.Struct({
@@ -22,6 +22,12 @@ export type Tokens = typeof Tokens.Type;
 /** The connected server. `tokens` is null once the server ended this browser's access. */
 export const Connection = Schema.Struct({ origin: Schema.String, tokens: Schema.NullOr(Tokens) });
 export type Connection = typeof Connection.Type;
+
+/** The texts of the plugins whose integrations this browser reports to. */
+export const LocaleCatalogs = Schema.Array(
+	Schema.Struct({ ...NamespaceCatalog.fields, locale: Schema.String }),
+);
+export type LocaleCatalogs = typeof LocaleCatalogs.Type;
 
 export const Problem = Schema.Literals(["signed-out", "unreachable"]);
 export type Problem = typeof Problem.Type;
@@ -89,15 +95,10 @@ export const items = {
 	problem: item("session", "problem", Schema.NullOr(Problem), null),
 	queue: item("local", "queue", Schema.Array(QueuedObservation), []),
 	playbacks: item("session", "playbacks", Schema.Array(Playback), []),
+	catalogs: item<LocaleCatalogs>("local", "catalogs", LocaleCatalogs, []),
 	connection: item("local", "connection", Schema.NullOr(Connection), null),
 	recognitions: item("session", "recognitions", Schema.Array(Recognition), []),
 	grants: item("local", "grants", Schema.Record(Schema.String, BrowserAccess), {}),
 	configuration: item("local", "configuration", Schema.NullOr(BrowserConfiguration), null),
 	compatibility: item("local", "compatibility", ClientCompatibility, { code: "compatible" }),
-	catalogs: item<PluginLocaleCatalogs["catalogs"]>(
-		"local",
-		"catalogs",
-		PluginLocaleCatalogs.fields.catalogs,
-		[],
-	),
 } as const;

@@ -9,6 +9,7 @@ import { Outbox } from "./engine/outbox";
 import { PageFacts } from "./engine/page";
 import { RyotServer } from "./engine/server";
 import { type StorageArea, Store } from "./engine/store";
+import { catalogLocalesFor, extensionLocale } from "./locale";
 import { READ_PAGE } from "./messages";
 
 const area = (name: "local" | "session"): StorageArea => ({
@@ -32,7 +33,9 @@ const PageReaderLive = Layer.succeed(PageReader, {
 export const ExtensionLive = Observers.layer.pipe(
 	Layer.provideMerge(Controls.layer),
 	Layer.provideMerge(Outbox.layer),
-	Layer.provideMerge(RyotServer.layer(import.meta.env.RYOT_VERSION)),
+	Layer.provideMerge(
+		RyotServer.layer(import.meta.env.RYOT_VERSION, () => catalogLocalesFor(extensionLocale())),
+	),
 	Layer.provideMerge(Connections.layer),
 	Layer.provideMerge(
 		Layer.mergeAll(

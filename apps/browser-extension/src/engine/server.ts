@@ -7,19 +7,18 @@ import type {
 	BrowserObservation,
 	BrowserPage,
 } from "@ryot-io/contract/modules/browser-sources/schemas";
-import type { PluginLocaleCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	type ClientCompatibility,
 	clientCompatibility,
 	readServerCompatibility,
 } from "@ryot-io/contract/modules/system/client-compatibility";
 import type { IntegrationId } from "@ryot-io/contract/schema/brands";
-import type { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import { isAuthenticationRequired } from "@ryot-io/instance-contract/admin-auth";
 import { Context, Effect, Layer, Predicate, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
 import { type ConnectionError, Connections } from "./connection";
+import type { LocaleCatalogs } from "./state";
 
 const REQUEST_TIMEOUT = "30 seconds";
 
@@ -69,11 +68,9 @@ const connectionError = (error: ConnectionError) =>
 export class RyotServer extends Context.Service<
 	RyotServer,
 	{
+		readonly catalogs: Effect.Effect<LocaleCatalogs, ServerError>;
 		readonly configuration: Effect.Effect<BrowserConfiguration, ServerError>;
 		readonly compatibility: (origin: string) => Effect.Effect<ClientCompatibility, ServerError>;
-		readonly catalogs: (
-			locale: typeof SOURCE_LOCALE,
-		) => Effect.Effect<PluginLocaleCatalogs["catalogs"], ServerError>;
 		readonly recognize: (
 			integrationId: IntegrationId,
 			page: BrowserPage,
@@ -89,7 +86,7 @@ export class RyotServer extends Context.Service<
 		) => Effect.Effect<ReadonlyArray<string>, ServerError>;
 	}
 >()("@ryot-io/browser-extension/engine/server/RyotServer") {
-	static readonly layer = (release: string) =>
+	static readonly layer = (release: string, locales: () => ReadonlyArray<string>) =>
 		Layer.effect(
 			RyotServer,
 			Effect.gen(function* () {
@@ -126,10 +123,6 @@ export class RyotServer extends Context.Service<
 						run((client) =>
 							client.browserSources.recognize({ payload: { page }, params: { integrationId } }),
 						),
-					catalogs: (locale) =>
-						run((client) => client.browserSources.messages({ params: { locale } })).pipe(
-							Effect.map(({ catalogs }) => catalogs),
-						),
 					excludeSite: (integrationId, payload) =>
 						run((client) =>
 							client.browserSources.excludeSite({ payload, params: { integrationId } }),
@@ -151,6 +144,16 @@ export class RyotServer extends Context.Service<
 								onSuccess: (server) => clientCompatibility(release, server),
 							}),
 						),
+					catalogs: Effect.suspend(() =>
+						Effect.forEach(
+							locales(),
+							(locale) =>
+								run((client) => client.browserSources.messages({ params: { locale } })).pipe(
+									Effect.map(({ catalogs }) => catalogs.map((entry) => ({ ...entry, locale }))),
+								),
+							{ concurrency: "unbounded" },
+						),
+					).pipe(Effect.map((catalogs) => catalogs.flat())),
 				};
 			}),
 		);

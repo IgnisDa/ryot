@@ -3,7 +3,6 @@ import {
 	type BrowserIntegration,
 } from "@ryot-io/contract/modules/browser-sources/connection";
 import { isExcludedBrowserSite } from "@ryot-io/contract/modules/browser-sources/sites";
-import { PluginLocaleCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
 import { ClientCompatibility } from "@ryot-io/contract/modules/system/client-compatibility";
 import { IntegrationId } from "@ryot-io/contract/schema/brands";
 import { DisplayText } from "@ryot-io/i18n/message";
@@ -13,7 +12,7 @@ import { Connections } from "./connection";
 import { accessOf, isAllowed } from "./gate";
 import { Outbox, recognitionKey } from "./outbox";
 import { RyotServer } from "./server";
-import { type Connection, items, Problem } from "./state";
+import { type Connection, items, LocaleCatalogs, Problem } from "./state";
 import { Store } from "./store";
 
 /** What an integration is doing on the page a person is looking at. */
@@ -34,12 +33,12 @@ export type PageStatus = typeof PageStatus.Type;
 
 export const ExtensionStatus = Schema.Struct({
 	paused: Schema.Boolean,
+	catalogs: LocaleCatalogs,
 	grants: items.grants.schema,
 	pages: Schema.Array(PageStatus),
 	problem: Schema.NullOr(Problem),
 	compatibility: ClientCompatibility,
 	origin: Schema.NullOr(Schema.String),
-	catalogs: PluginLocaleCatalogs.fields.catalogs,
 	configuration: Schema.NullOr(BrowserConfiguration),
 });
 export type ExtensionStatus = typeof ExtensionStatus.Type;

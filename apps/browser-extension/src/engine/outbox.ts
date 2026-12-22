@@ -9,7 +9,6 @@ import {
 	type BrowserPage,
 } from "@ryot-io/contract/modules/browser-sources/schemas";
 import type { IntegrationId } from "@ryot-io/contract/schema/brands";
-import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Clock, Context, Effect, Layer, Semaphore } from "effect";
@@ -58,7 +57,7 @@ export class Outbox extends Context.Service<Outbox>()("@ryot-io/browser-extensio
 				return;
 			}
 			yield* store.write(items.configuration, yield* server.configuration);
-			yield* store.write(items.catalogs, yield* server.catalogs(SOURCE_LOCALE));
+			yield* store.write(items.catalogs, yield* server.catalogs);
 		});
 
 		/** Queues what one integration receives of an observation, replacing its earlier version. */

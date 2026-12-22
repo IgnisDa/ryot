@@ -76,7 +76,7 @@ const reachable = <A>(state: World, answer: () => A) =>
 /** One start of the extension. Another one over the same world is the extension restarted. */
 const extension = (state: World) => {
 	const server = Layer.succeed(RyotServer, {
-		catalogs: () => reachable(state, () => []),
+		catalogs: reachable(state, () => []),
 		excludeSite: (_id, { site }) => reachable(state, () => [site]),
 		compatibility: () => reachable(state, () => ({ code: "compatible" as const })),
 		configuration: reachable(state, () => ({
