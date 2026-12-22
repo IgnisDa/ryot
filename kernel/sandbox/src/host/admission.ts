@@ -57,14 +57,23 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 				Effect.annotateLogs({ slots, backgroundLimit, capacityBytes: capacity }),
 			);
 			const changed = new Set<Deferred.Deferred<void>>();
-			const queues: Record<ExecutionLane, Array<Waiter>> = { background: [], interactive: [] };
+			const queues: Record<ExecutionLane, Array<Waiter>> = {
+				requested: [],
+				background: [],
+				interactive: [],
+			};
+			const waiting = () =>
+				queues.interactive.length + queues.requested.length + queues.background.length;
 			const instances = new Map<string, { bytes: number; generation: number }>();
 			const leases = new WeakMap<SandboxAdmissionLease["Service"], LeaseState>();
 			const open = new Set<LeaseState>();
 			const lanes = new Map<string, number>();
 			const state = { runs: 0, background: 0, reservations: 0, bytes: plan.residentBytes };
 			let pressure = Deferred.makeUnsafe<void>();
-			let backgroundAdmittedAt = Number.NEGATIVE_INFINITY;
+			const admittedAt = {
+				requested: Number.NEGATIVE_INFINITY,
+				background: Number.NEGATIVE_INFINITY,
+			};
 			const fits = (amount: number) => state.bytes + amount <= capacity;
 			const startupBytes = (instance: string) =>
 				isResidentInstance(instance) || (instances.get(instance)?.bytes ?? 0) > 0
@@ -74,7 +83,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 			const admit = (lease: LeaseState) => {
 				if (
 					state.reservations >= slots ||
-					(lease.lane === "background" && state.background >= backgroundLimit)
+					(lease.lane !== "interactive" && state.background >= backgroundLimit)
 				) {
 					return false;
 				}
@@ -85,26 +94,28 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 					return false;
 				}
 				state.reservations++;
-				if (lease.lane === "background") {
+				if (lease.lane !== "interactive") {
 					state.background++;
-					backgroundAdmittedAt = clock.currentTimeMillisUnsafe();
+					admittedAt[lease.lane] = clock.currentTimeMillisUnsafe();
 				}
 				state.bytes += amount;
 				lease.bytes = amount;
 				lease.startupBytes = startup;
 				return true;
 			};
-			// Background work precedes interactive waiters once none was admitted while its oldest waiter waited.
-			const overdue = () => {
-				const waiter = queues.background[0];
+			// A lane precedes the lanes ahead of it once none of its runs was admitted while its oldest waiter waited.
+			const overdueIn = (lane: "requested" | "background") => {
+				const waiter = queues[lane][0];
 				return waiter !== undefined &&
 					state.background < backgroundLimit &&
-					clock.currentTimeMillisUnsafe() - Math.max(waiter.queuedAt, backgroundAdmittedAt) >=
-						SANDBOX_LIMITS.admission.backgroundOverdueMs
+					clock.currentTimeMillisUnsafe() - Math.max(waiter.queuedAt, admittedAt[lane]) >=
+						SANDBOX_LIMITS.admission.overdueMs
 					? waiter
 					: undefined;
 			};
-			const head = () => overdue() ?? queues.interactive[0] ?? queues.background[0];
+			const overdue = () => overdueIn("background") ?? overdueIn("requested");
+			const head = () =>
+				overdue() ?? queues.interactive[0] ?? queues.requested[0] ?? queues.background[0];
 			const grant = () => {
 				for (let next = head(); next !== undefined && admit(next.lease); next = head()) {
 					queues[next.lease.lane].shift();
@@ -117,9 +128,9 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 				return index === -1 ? undefined : queue.splice(index, 1)[0];
 			};
 			const notify = () => {
-				const waiting = [...changed];
+				const changes = [...changed];
 				changed.clear();
-				for (const waiter of waiting) {
+				for (const waiter of changes) {
 					Deferred.doneUnsafe(waiter, Effect.void);
 				}
 				grant();
@@ -260,7 +271,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 								releaseRun(lease);
 								if (lease.bytes > 0) {
 									state.reservations--;
-									if (lease.lane === "background") {
+									if (lease.lane !== "interactive") {
 										state.background--;
 									}
 									state.bytes -= lease.bytes;
@@ -270,16 +281,16 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 							}),
 						);
 						const ahead =
-							lane === "background"
-								? head() !== undefined
-								: queues.interactive.length > 0 || overdue() !== undefined;
+							lane === "interactive"
+								? queues.interactive.length > 0 || overdue() !== undefined
+								: queues.interactive.length > 0 ||
+									queues.requested.length > 0 ||
+									(lane === "background" && queues.background.length > 0) ||
+									overdue() !== undefined;
 						if (!ahead && admit(lease)) {
 							return undefined;
 						}
-						if (
-							queues.interactive.length + queues.background.length >=
-							SANDBOX_LIMITS.admission.waitingRuns
-						) {
+						if (waiting() >= SANDBOX_LIMITS.admission.waitingRuns) {
 							return yield* limitError("Sandbox admission queue is full");
 						}
 						const waiter: Waiter = {
@@ -348,7 +359,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 					...state,
 					capacity,
 					processes: instances.size,
-					waiting: queues.interactive.length + queues.background.length + changed.size,
+					waiting: waiting() + changed.size,
 				}),
 				pressure: Effect.suspend(() => Deferred.await(pressure)).pipe(
 					Effect.andThen(

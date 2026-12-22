@@ -45,13 +45,14 @@ Capacity is counted in slots. `planSlots` in `memory-plan.ts` plans them once, a
 
 `SandboxSidecarAdmission.reserveRun` is the only admission gate and the only place priority is
 decided. It takes a slot when one is free; otherwise the run waits in its lane's FIFO queue. An
-interactive waiter is served before any background waiter until the oldest background waiter has
-waited 30 seconds with no background run admitted meanwhile; it then takes the next free slot, ahead
-of interactive waiters. Under continuous interactive load background work so gets a slot at least
-every 30 seconds, and interactive work still runs in between. At most `max(1, slots - 1)` slots hold
-background runs, overdue or not, so with two or more slots background work never takes the last free
-slot. With one slot an action can still wait for a running background run. The job queue adds no
-priority of its own, and the sidecar only orders CPU.
+interactive waiter is served before a requested one, and a requested one before a background one,
+until the oldest waiter of a later lane has waited 30 seconds with no run of its lane admitted
+meanwhile; it then takes the next free slot. Under continuous load each later lane so gets a slot at
+least every 30 seconds, and the lanes ahead of it still run in between. At most `max(1, slots - 1)`
+slots hold requested and background runs together, overdue or not, so with two or more slots they
+never take the last free slot. With one slot an action can still wait for one of them. The job queue
+orders the jobs of a kind by the same lanes, and the sidecar only orders CPU, between interactive runs
+and all others.
 
 - A slot is reserved together with the bytes of its run and, when its process is not running, of that
   process, so admission never overcommits the planned memory. Waiters hold no partial reservation.
@@ -71,7 +72,7 @@ priority of its own, and the sidecar only orders CPU.
   ten seconds, idle lifetime to 60 seconds; recycling occurs at 10,000 executions or the assigned RSS
   limit.
 
-Every execution carries a lane, `interactive` or `background`, chosen by its initiating backend path and never by script kind, context, archive data or host-call arguments. Provider search, plugin operations, HTTP writes and imports, and population or translation for an entity a live session is viewing are interactive; imports, integrations, cron, user bootstrap, plugin installation and fold jobs are background. A plugin build declares on the lane its caller passes to `PluginSourceBuilder`. Child and kernel-child workflows, durable host calls and lifecycle writes inherit their parent's lane; before-stage and required after-stage automation runs use the lane of the command that created their trigger, and async after-stage runs are background. The lane is part of every lifecycle command's causation (persisted on automation triggers) and of the sandbox workflow, queue and translation payloads, so replay, recovery and restart keep it. A missing lane fails decoding. The admission lease and the Rust run frame use the lane the run was reserved with; Rust runs background workers at lower thread priority. The backend frame writer sends control frames first, then alternates host-result frames between lanes, interactive first. Because the sidecar preallocates each chunked message at its first part, the writer starts a chunked message only while those still in flight fit the sidecar's 64 MiB per-connection cap. Non-interactive messages leave 12 MiB of that free for one maximum interactive host result.
+Every execution carries a lane, `interactive`, `requested` or `background`, chosen by its initiating backend path and never by script kind, context, archive data or host-call arguments. Provider search, plugin operations, HTTP writes and imports, and population or translation for an entity a live session is viewing are interactive; imports a person starts, and the populations and folds they queue, are requested; integrations, cron, user bootstrap and plugin installation are background. Fold jobs run in the lane of the write that queued them, but never as interactive. A repeated request for queued work raises it to the later request's lane. A plugin build declares on the lane its caller passes to `PluginSourceBuilder`. Child and kernel-child workflows, durable host calls and lifecycle writes inherit their parent's lane; before-stage and required after-stage automation runs use the lane of the command that created their trigger, and async after-stage runs are background. The lane is part of every lifecycle command's causation (persisted on automation triggers) and of the sandbox workflow, queue and translation payloads, so replay, recovery and restart keep it. A missing lane fails decoding. The admission lease uses the lane the run was reserved with, and the Rust run frame carries every other lane than interactive as background; Rust runs background workers at lower thread priority. The backend frame writer sends control frames first, then alternates host-result frames between lanes, interactive first. Because the sidecar preallocates each chunked message at its first part, the writer starts a chunked message only while those still in flight fit the sidecar's 64 MiB per-connection cap. Non-interactive messages leave 12 MiB of that free for one maximum interactive host result.
 
 On Linux, the launcher path is fixed at `/usr/local/libexec/ryot-sandbox-launcher`. The launcher, executable, and snapshots are fixed and root-owned; runtime UIDs are 1001/1002, with isolates running as UID 1002. Isolates are non-dumpable, have core dumps disabled and no environment, and inherit only the socket. Seccomp is mandatory. The daemon uses Landlock when supported. The launcher verifies pidfd identity and attestation before terminating a child; failure of a required control stops startup. On non-Linux systems, the sidecar runs from `dist/` and execution is explicitly unconfined.
 

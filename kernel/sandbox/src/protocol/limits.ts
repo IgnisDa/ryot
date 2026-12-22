@@ -19,7 +19,7 @@ export const SANDBOX_LIMITS = {
 	compiler: SANDBOX_COMPILER_LIMITS,
 	hostCalls: { http: 50, total: 1_000 },
 	diagnostics: { messageBytes: 64 * KiB },
-	admission: { waitingRuns: 64, backgroundOverdueMs: 30_000 },
+	admission: { waitingRuns: 64, overdueMs: 30_000 },
 	logs: { entryCount: 500, entryBytes: 8 * KiB, totalBytes: 256 * KiB },
 	journalReads: { count: 2_048, sliceBytes: MiB, totalBytes: 200 * MiB },
 	isolate: { cpuMs: 30_000, heapBytes: 64 * MiB, externalBytes: 16 * MiB },

@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 
 import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Exit, Fiber, Option, Result, Scope } from "effect";
@@ -25,7 +26,7 @@ const idleSnapshot = {
 const admitted = (
 	admission: SandboxSidecarAdmission["Service"],
 	instance: string,
-	lane: "background" | "interactive",
+	lane: ExecutionLane,
 ) =>
 	Effect.gen(function* () {
 		const done = yield* Deferred.make<void>();
@@ -375,6 +376,38 @@ it.effect(
 				expect(yield* last.done).toBe(false);
 				yield* next.release;
 				yield* last.release;
+				expect(admission.snapshot()).toMatchObject(idleSnapshot);
+			}),
+		),
+	testTimeout,
+);
+
+it.effect(
+	"serves requested waiters between the other lanes, inside the background limit, while the backlog still gets its turn",
+	() =>
+		Effect.scoped(
+			Effect.gen(function* () {
+				const admission = yield* makeSandboxAdmission(1454);
+				const running = yield* admitted(admission, "user/core", "background");
+				const background = yield* admitted(admission, "user/core", "background");
+				const requested = yield* admitted(admission, "user/core", "requested");
+				expect(admission.snapshot()).toMatchObject({ waiting: 2, background: 1, reservations: 1 });
+				yield* running.release;
+				expect(yield* requested.done).toBe(true);
+				expect(yield* background.done).toBe(false);
+
+				const action = yield* admitted(admission, "system/core", "interactive");
+				expect(yield* action.done).toBe(true);
+				yield* action.release;
+
+				const next = yield* admitted(admission, "user/core", "requested");
+				yield* TestClock.adjust("30 seconds");
+				yield* requested.release;
+				expect(yield* background.done).toBe(true);
+				expect(yield* next.done).toBe(false);
+				yield* background.release;
+				expect(yield* next.done).toBe(true);
+				yield* next.release;
 				expect(admission.snapshot()).toMatchObject(idleSnapshot);
 			}),
 		),
