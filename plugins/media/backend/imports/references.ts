@@ -81,7 +81,7 @@ export const mediaIntegrations = defineExecutableAlternatives({
 		"integration.youtube-music": integration("integration.youtube-music"),
 		"integration.emby-inventory": integration("integration.emby-inventory"),
 		"integration.audiobookshelf": integration("integration.audiobookshelf"),
-		"integration.browser-extension": integration("integration.browser-extension"),
+		"integration.streaming-websites": integration("integration.streaming-websites"),
 		"integration.jellyfin-inventory": integration("integration.jellyfin-inventory"),
 	},
 });

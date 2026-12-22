@@ -16,12 +16,11 @@ import {
 	integrationRecord,
 } from "../../../tests/backend/automations/automation-test-utils";
 import { runIntegrationTestScript } from "../artifacts.test-support";
-import browserDefinition from "./browser-extension.sandbox";
 import jellyfinDefinition from "./jellyfin.sandbox";
 import { parseKodi } from "./kodi.sandbox";
 import plexDefinition from "./plex.sandbox";
+import streamingDefinition from "./streaming-websites.sandbox";
 
-const browserManifest = browserDefinition.manifest;
 const jellyfinManifest = jellyfinDefinition.manifest;
 const plexManifest = plexDefinition.manifest;
 
@@ -825,61 +824,60 @@ describe("Plex sink", () => {
 	);
 });
 
-const runBrowser = (rawBody: string, disabledSites: string[] = []) =>
-	runIntegrationTestScript(
-		browserDefinition,
-		sinkInput(rawBody),
-		defineSandboxTestHost(browserManifest, {
-			getCurrentIntegration: () =>
-				hostSuccess(integrationRecord({ providerSpecifics: { disabledSites } })),
-		}),
-		execution,
-	);
-
-describe("browser extension sink", () => {
+describe("streaming websites sink", () => {
 	it.live(
-		"ignores browser extension events from disabled sites",
+		"records progress for each playback with a length on the site it was watched on",
 		() =>
 			Effect.gen(function* () {
-				const result = yield* runBrowser(
-					yield* encodeJson({
-						lot: "movie",
-						progress: 80,
-						identifier: "12345",
-						url: "https://www.youtube.com/watch?v=1",
-					}),
-					["youtube.com"],
+				const observation = {
+					state: "playing",
+					kind: "playback",
+					positionSeconds: 1800,
+					durationSeconds: 3600,
+					page: { url: "https://www.max.com/" },
+					startedAt: "2026-01-01T00:00:00.000Z",
+					observedAt: "2026-01-01T00:30:00.000Z",
+					id: "0f8fad5b-d9cb-469f-a165-70867728950e",
+					subject: { season: 1, episode: 6, lot: "show", identifier: "94997" },
+				};
+				const result = yield* runIntegrationTestScript(
+					streamingDefinition,
+					sinkInput(
+						yield* encodeJson({
+							observations: [
+								observation,
+								{ ...observation, durationSeconds: null },
+								{
+									...observation,
+									state: "ended",
+									positionSeconds: 3600,
+									page: { url: "https://play.example.com/" },
+									subject: { lot: "movie", identifier: "603" },
+								},
+							],
+						}),
+					),
+					defineSandboxTestHost(streamingDefinition.manifest, {}),
+					execution,
 				);
-				expect(result.entityGroups).toEqual([]);
 				expect(result.failures).toEqual([]);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"maps a browser extension show webhook to a TMDB show ref with an episode locator",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* runBrowser(
-					yield* encodeJson({
-						lot: "show",
-						progress: 80,
-						identifier: "94997",
-						show_season_number: 1,
-						show_episode_number: 6,
-						url: "https://www.max.com/watch/1",
-					}),
-				);
-				expect(result.failures).toEqual([]);
-				expect(result.entityGroups[0]).toMatchObject({
-					entityRef: { externalId: "94997", entitySchemaSlug: "show", providerSlug: "show.tmdb" },
-					events: [
-						{
-							properties: { consumedOn: ["max"], progressPercent: 80 },
-							unresolvedEpisode: { type: "show", seasonNumber: 1, episodeNumber: 6 },
-						},
-					],
-				});
+				expect(result.entityGroups).toHaveLength(2);
+				expect(result.entityGroups).toMatchObject([
+					{
+						entityRef: { externalId: "94997", entitySchemaSlug: "show", providerSlug: "show.tmdb" },
+						events: [
+							{
+								occurredAt: "2026-01-01T00:30:00.000Z",
+								properties: { progressPercent: 50, consumedOn: ["max"] },
+								unresolvedEpisode: { type: "show", seasonNumber: 1, episodeNumber: 6 },
+							},
+						],
+					},
+					{
+						events: [{ properties: { progressPercent: 100, consumedOn: ["example"] } }],
+						entityRef: { externalId: "603", entitySchemaSlug: "movie", providerSlug: "movie.tmdb" },
+					},
+				]);
 			}),
 		testTimeout,
 	);

@@ -14,7 +14,7 @@ const mediaServerInventoryFields = {
 	apiKey: stringSetting(catalogMessage("property.api-key"), "Media server API key", true, true),
 };
 
-/** Yank and sink integration providers, each run by the media integration workflow with its adapter. */
+/** Yank, sink and browser integration providers, each run by the media integration workflow with its adapter. */
 export const mediaSourceIntegrationProviders = (
 	[
 		{
@@ -92,21 +92,17 @@ export const mediaSourceIntegrationProviders = (
 			description: catalogMessage("integration-provider.kodi.description"),
 		},
 		{
-			lot: "sink",
+			url: "host",
+			lot: "browser",
 			entitlement: "pro",
-			slug: "ryot_browser_extension",
-			adapter: "integration.browser-extension",
-			name: catalogMessage("integration-provider.ryot-browser-extension.name"),
-			description: catalogMessage("integration-provider.ryot-browser-extension.description"),
-			settingsSchema: providerSettings("ryot_browser_extension", {
-				disabledSites: {
-					type: "array",
-					label: catalogMessage("property.disabled-sites"),
-					hint: catalogMessage("property.disabled-sites-hint"),
-					description: "Sites ignored by the browser extension",
-					items: stringSetting(catalogMessage("property.site"), "Hostname to ignore", false),
-				},
-			}),
+			slug: "streaming_websites",
+			settingsSchema: { fields: {} },
+			recognize: "recognize-streaming-page",
+			adapter: "integration.streaming-websites",
+			page: ["title", "headings", "structured-data"],
+			observe: { kind: "playback", minimumSeconds: 600 },
+			name: catalogMessage("integration-provider.streaming-websites.name"),
+			description: catalogMessage("integration-provider.streaming-websites.description"),
 		},
 		{
 			lot: "yank",
