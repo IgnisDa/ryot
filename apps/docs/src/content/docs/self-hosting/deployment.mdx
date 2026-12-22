@@ -337,6 +337,18 @@ backups. Its installation steps were written for Ryot 10.5.8, so use the current
 settings from these docs.
 
 </TabItem>
+<TabItem label="NoctHost">
+
+[NoctHost's one-click recipe](https://nocthost.com/apps/ryot) installs Ryot 10.6.0 and PostgreSQL 17
+with Docker Compose on a self-managed Ubuntu 24.04 VPS. For Ryot 11, use the current image and
+settings from the [Docker Compose guide](/getting-started/installation).
+
+The recipe generates `SERVER_ADMIN_ACCESS_TOKEN` and saves it in `/root/ryot-admin.txt`.
+PostgreSQL runs on a private Docker network. Ryot listens only on `127.0.0.1:8000`, so use an
+SSH tunnel to sign in. Then set `FRONTEND_URL` to your public HTTPS address and
+[configure a reverse proxy](#reverse-proxies).
+
+</TabItem>
 <TabItem label="Weeny Cloud">
 
 [Deploy Ryot on Weeny Cloud](https://weeny.cloud/deploy/ryot). The deployment starts Ryot and
