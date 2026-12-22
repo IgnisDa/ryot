@@ -89,8 +89,10 @@ Main CI supplies the release tag when building release ZIPs.
 ## Interface
 
 The pages are built from `@ryot-io/plugin-ui-sdk` components on the `@ryot-io/brand` tokens and
-fonts. Their copy lives in `messages/en.json` under the `browser-extension` namespace and renders in
-English with the English kernel catalog, which the UI SDK and the shared permission texts need, and
-the English catalogs of the person's plugins, which name the integrations. `bun run generate`
-validates the catalog, fails on unknown or unused keys in `src/`, and generates `dist/messages/` with
-the `ExtensionCatalog` type behind `extensionMessage`.
+fonts. Their copy lives in `messages/` under the `browser-extension` namespace. `src/locale.ts`
+picks the first language the browser prefers that Ryot is translated to, and falls back to English.
+The pages load only the catalogs of that language: their own, the kernel's, which the UI SDK and the
+shared permission texts need, and those of the person's plugins, which name the integrations.
+`bun run generate` validates the catalogs, fails on unknown or unused keys in `src/`, and generates
+`dist/messages/` with the `ExtensionCatalog` type behind `extensionMessage`. The description in the
+browser's own list of extensions comes from `public/_locales`.
