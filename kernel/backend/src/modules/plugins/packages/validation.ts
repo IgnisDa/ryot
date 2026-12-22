@@ -31,7 +31,7 @@ import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
 import { Cron, Effect, Result, Schema } from "effect";
 import { getDomain } from "tldts";
 
-import { parseLabeledPropertySchemaInput } from "#modules/definitions/properties/runtime";
+import { parsePropertySchemaInput } from "#modules/definitions/properties/runtime";
 import { ServerRelease } from "#platform/build-info";
 
 export class PluginValidationError extends Schema.TaggedError<
@@ -693,10 +693,7 @@ export const validateIntegrationProviderSettingsSchemas = (manifest: PluginManif
 					),
 				);
 			}
-			return parseLabeledPropertySchemaInput(
-				provider.settingsSchema,
-				`Integration provider ${provider.slug} settings`,
-			).pipe(
+			return parsePropertySchemaInput(provider.settingsSchema).pipe(
 				Effect.mapError((error) =>
 					fail(
 						`Integration provider ${provider.slug} in plugin ${manifest.metadata.packageId} has an invalid settingsSchema: ${formatPropertyIssues(error.issues)}`,
