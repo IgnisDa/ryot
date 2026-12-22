@@ -2,7 +2,6 @@ import { type BrowserObservation, readBrowserDelivery } from "@ryot-io/plugin-ba
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
-import { resolvedMediaRef } from "../../imports/source-helpers";
 import { StreamingSubject } from "../../lib/streaming-subject";
 import { captureSinkRecords } from "../artifacts";
 import { IntegrationArtifactOutput } from "../schemas";
@@ -36,14 +35,13 @@ const watched = Effect.fnUntraced(function* (observation: BrowserObservation) {
 		return [];
 	}
 	const subject = yield* decodeSubject(observation.subject);
-	const unresolvedEpisode =
-		subject.lot === "show" ? showEpisodeRef(subject.season, subject.episode) : undefined;
 	return progressResult({
+		lot: subject.lot,
 		progressPercent: percent,
+		externalId: subject.identifier,
 		occurredAt: observation.observedAt,
-		consumedOn: [siteName(observation.page.url)],
-		...(unresolvedEpisode ? { unresolvedEpisode } : {}),
-		entityRef: resolvedMediaRef(subject.lot, "tmdb", subject.identifier, subject.identifier),
+		consumedOn: siteName(observation.page.url),
+		episode: subject.lot === "show" ? showEpisodeRef(subject.season, subject.episode) : undefined,
 	}).entityGroups;
 });
 

@@ -2,7 +2,6 @@ import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../../shared/messages.generated";
-import { resolvedMediaRef } from "../../imports/source-helpers";
 import {
 	emptyResult,
 	failureResult,
@@ -158,11 +157,14 @@ export const parseMediaServer = (
 					return failureResult(catalogMessage("integration.webhook.missing-episode", { provider }));
 				}
 				return progressResult({
+					label,
 					occurredAt,
-					consumedOn: [provider],
+					externalId: id,
+					episode: locator,
+					consumedOn: provider,
+					lot: entitySchemaSlug,
 					progressPercent: percent,
-					...(locator ? { unresolvedEpisode: locator } : {}),
-					entityRef: resolvedMediaRef(entitySchemaSlug, metadataProvider, id, label),
+					database: metadataProvider,
 				});
 			}),
 		),

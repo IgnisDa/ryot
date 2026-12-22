@@ -5,7 +5,6 @@ import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../../shared/messages.generated";
-import { resolvedMediaRef } from "../../imports/source-helpers";
 import { getTmdbAccessToken } from "../../lib/vendors/tmdb";
 import { captureSinkRecords } from "../artifacts";
 import { IntegrationArtifactOutput } from "../schemas";
@@ -216,9 +215,11 @@ export default defineOperation({
 				if (parsed.lot === "movie") {
 					return progressResult({
 						occurredAt,
-						consumedOn: ["Plex"],
+						lot: "movie",
+						consumedOn: "Plex",
+						label: parsed.label,
+						externalId: parsed.id,
 						progressPercent: parsed.percent,
-						entityRef: resolvedMediaRef("movie", "tmdb", parsed.id, parsed.label),
 					});
 				}
 				const { label, episode, locator, percent } = parsed;
@@ -226,11 +227,13 @@ export default defineOperation({
 					Effect.map((showId) =>
 						showId
 							? progressResult({
+									label,
 									occurredAt,
-									consumedOn: ["Plex"],
+									lot: "show",
+									episode: locator,
+									externalId: showId,
+									consumedOn: "Plex",
 									progressPercent: percent,
-									unresolvedEpisode: locator,
-									entityRef: resolvedMediaRef("show", "tmdb", showId, label),
 								})
 							: failureResult(
 									catalogMessage("integration.webhook.lookup-failed", {

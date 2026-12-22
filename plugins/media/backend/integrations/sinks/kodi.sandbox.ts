@@ -4,7 +4,6 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../../shared/messages.generated";
-import { resolvedMediaRef } from "../../imports/source-helpers";
 import { captureSinkRecords } from "../artifacts";
 import { IntegrationArtifactOutput } from "../schemas";
 import { failureResult, progressResult, showEpisodeRef, SinkInput } from "../shared";
@@ -46,10 +45,11 @@ export const parseKodi = (rawBody: string, occurredAt: string) =>
 			}
 			return progressResult({
 				occurredAt,
-				consumedOn: [provider],
+				externalId: id,
+				episode: locator,
+				lot: payload.lot,
+				consumedOn: provider,
 				progressPercent: payload.progress,
-				entityRef: resolvedMediaRef(payload.lot, "tmdb", id, id),
-				...(locator ? { unresolvedEpisode: locator } : {}),
 			});
 		}),
 		Effect.orElseSucceed(() =>
