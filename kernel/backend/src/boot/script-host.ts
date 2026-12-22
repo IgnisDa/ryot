@@ -22,10 +22,10 @@ import { makeRyotQLScriptHost } from "#modules/ryotql/script-host";
 import { SandboxExecutionAuthorityLive } from "#modules/scripts/authorization/authority";
 import type { AdditionalScriptHostImplementationMap } from "#modules/scripts/authorization/capabilities";
 import { makeEntitlementScriptHost } from "#modules/scripts/entitlement-script-host";
-import { sandboxHttpRedirectClassifier } from "#modules/scripts/host/durable-dispatcher";
 import { SandboxDurableHostDispatcherLive } from "#modules/scripts/host/durable-dispatcher-live";
 import { ScriptHostImplementations } from "#modules/scripts/host/host-implementations";
 import { ProviderHttpAdmissionService } from "#modules/scripts/host/http-admission";
+import { makeDirectHttpCall } from "#modules/scripts/host/http-dispatcher";
 import { ScriptHttpOrigins } from "#modules/scripts/host/http-origins";
 import { makeRuntimeSandboxApiFunctions } from "#modules/scripts/host/runtime-host-functions";
 import {
@@ -60,20 +60,13 @@ const ScriptHostImplementationsLive = Layer.effect(
 	ScriptHostImplementations,
 	Effect.all({
 		additional: makeAdditionalScriptHostFunctions,
-		runtime: Effect.gen(function* () {
-			const authority = yield* PluginHttpRateLimitAuthority;
-			const origins = yield* ScriptHttpOrigins;
-			return yield* makeRuntimeSandboxApiFunctions(
-				sandboxHttpRedirectClassifier(authority.resolve),
-				origins.permit,
-			);
-		}),
+		runtime: Effect.flatMap(makeDirectHttpCall, makeRuntimeSandboxApiFunctions),
 	}),
 ).pipe(
 	Layer.provide(
 		Layer.mergeAll(ManagedAssetsServiceLive, RyotQLEngine.layer, OAuthConnectionsServiceLive),
 	),
-	Layer.provide(ScriptHttpOriginsLive),
+	Layer.provide(Layer.merge(ScriptHttpOriginsLive, ProviderHttpAdmissionService.layer)),
 	Layer.provide(DefinitionCatalog.layer),
 	Layer.provide(PluginRuntimeResolverLive),
 	Layer.provide(PluginHttpRateLimitAuthority.layer),

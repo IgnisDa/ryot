@@ -1,6 +1,7 @@
 import { describe, expect } from "bun:test";
 
 import { DbError, SandboxRunError } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	AutomationExecutionId,
 	AutomationRunId,
@@ -17,6 +18,7 @@ import { fixtureManifest } from "@ryot-io/contract/testing";
 import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
 import type { SandboxInlineProgress } from "@ryot-io/sandbox/host/inline-progress";
 import { makeSandboxShortWait } from "@ryot-io/sandbox/host/short-wait";
+import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
 import { assert } from "@ryot-io/testing/assert";
 import { arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -48,7 +50,10 @@ import {
 	PluginHttpRateLimitAuthority,
 } from "#modules/plugins/catalog/http-rate-limit-authority";
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
-import { emptyScriptsDigest } from "#modules/scripts/authorization/principal.test-support";
+import {
+	emptyScriptsDigest,
+	makeUserRunInput,
+} from "#modules/scripts/authorization/principal.test-support";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { SandboxDurableHostDispatcher } from "#modules/scripts/host/durable-dispatcher";
 import { ScriptHostImplementations } from "#modules/scripts/host/host-implementations";
@@ -65,6 +70,7 @@ import { makeWorkflowActivityEngine } from "#testing/effect";
 
 import { AgentCapabilityCalls } from "./agent-capabilities";
 import { SandboxDurableHostDispatcherLive } from "./durable-dispatcher-live";
+import { makeDirectHttpCall } from "./http-dispatcher";
 import { SandboxHttpProgress } from "./http-progress";
 
 const publicEgressPolicy: EgressPolicy = {
@@ -490,6 +496,7 @@ const httpDispatchLayer = (options: {
 	readonly uncertainPermits?: number;
 	readonly outcomes: ReadonlyArray<HttpOutcome>;
 	readonly undeclaredOrigins?: ReadonlyArray<string>;
+	/** What each reservation waits for; a slot further off than the call may take is refused. */
 	readonly reserves?: ReadonlyArray<"fail" | number>;
 	readonly resolutions?: Readonly<Record<string, ReadonlyArray<ScriptedResolution>>>;
 }) =>
@@ -615,12 +622,6 @@ const httpDispatchLayer = (options: {
 					},
 					admission: {
 						sending: () => Effect.void,
-						reserve: () =>
-							Effect.gen(function* () {
-								const next = options.reserves?.[yield* nextIndex(reserveIndex)] ?? 0;
-								yield* record(`reserve:${next}`);
-								return next === "fail" ? yield* unavailable : next;
-							}),
 						block: (_declaration, delayMs) =>
 							Effect.gen(function* () {
 								yield* record(`block:${delayMs}`);
@@ -628,6 +629,14 @@ const httpDispatchLayer = (options: {
 									return yield* unavailable;
 								}
 								return undefined;
+							}),
+						reserve: (_declaration, aheadMs) =>
+							Effect.gen(function* () {
+								const next = options.reserves?.[yield* nextIndex(reserveIndex)] ?? 0;
+								yield* record(`reserve:${next}`);
+								return next === "fail"
+									? yield* unavailable
+									: { waitMs: next, granted: aheadMs === undefined || next <= aheadMs };
 							}),
 					},
 				}),
@@ -740,8 +749,8 @@ describe("live HTTP settlement admits each matched hop", () => {
 describe("live HTTP settlement preserves redirect and retry semantics", () => {
 	const nextOrigin = "https://next-provider.test";
 	const resolutions = {
-		[providerOrigin]: [httpPolicy("first", 100)],
-		[nextOrigin]: [httpPolicy("next", 100, nextOrigin)],
+		[providerOrigin]: [httpPolicy("first", 600)],
+		[nextOrigin]: [httpPolicy("next", 600, nextOrigin)],
 	};
 	httpCase(
 		"admits a matched redirect and short retry in the same live call",
@@ -867,6 +876,114 @@ describe("live HTTP settlement preserves redirect and retry semantics", () => {
 					),
 				).toMatchObject({ state: "success" });
 				expect(httpEvents(yield* harness.events)).toHaveLength(2);
+			}),
+	);
+});
+
+describe("a run outside a workflow keeps its slot while its call waits", () => {
+	const runDirectHttp = (lane: ExecutionLane, method = "GET") =>
+		Effect.gen(function* () {
+			const call = yield* makeDirectHttpCall;
+			return yield* call(makeUserRunInput({ lane }), method, `${providerOrigin}/search`);
+		}).pipe(Effect.result);
+	const limitMs = SANDBOX_LIMITS.http.directWaitMs;
+
+	httpCase(
+		"waits for the provider's slot before it sends, then retries a 429",
+		{
+			reserves: [1_000, 2_000],
+			resolutions: matchedOnly,
+			outcomes: [{ status: 429, headers: { "Retry-After": "2" } }, { status: 200 }],
+		},
+		() =>
+			Effect.gen(function* () {
+				const harness = yield* HttpDispatchHarness;
+				const fiber = yield* Effect.forkChild(runDirectHttp("interactive"));
+				yield* TestClock.adjust("999 millis");
+				expect(httpEvents(yield* harness.events)).toEqual([]);
+				yield* TestClock.adjust("1 milli");
+				expect(httpEvents(yield* harness.events)).toHaveLength(1);
+				yield* TestClock.adjust("2 seconds");
+				expect(yield* Fiber.join(fiber)).toMatchObject({ success: { status: 200 } });
+				expect(withPrefix(yield* harness.events, "block:")).toEqual(["block:2000"]);
+				expect(yield* harness.activityNames).toEqual([]);
+			}),
+	);
+	httpCase(
+		"fails without sending when the next slot is further off than it may wait",
+		{ reserves: [limitMs + 1], resolutions: matchedOnly, outcomes: [{ status: 200 }] },
+		() =>
+			Effect.gen(function* () {
+				const harness = yield* HttpDispatchHarness;
+				expect(yield* runDirectHttp("interactive")).toMatchObject({
+					failure: {
+						message: "httpCall could not be sent in time: the service's rate limit is used up",
+					},
+				});
+				expect(withPrefix(yield* harness.events, "reserve:")).toHaveLength(1);
+				expect(httpEvents(yield* harness.events)).toEqual([]);
+			}),
+	);
+	httpCase(
+		"returns the provider's own failure when the retry would wait too long",
+		{
+			resolutions: matchedOnly,
+			reserves: [0, limitMs + 1],
+			outcomes: [{ status: 429, headers: { "Retry-After": "60" } }],
+		},
+		() =>
+			Effect.gen(function* () {
+				const harness = yield* HttpDispatchHarness;
+				expect(yield* runDirectHttp("interactive")).toMatchObject({
+					failure: { message: "HTTP 429", data: { status: 429 } },
+				});
+				expect(withPrefix(yield* harness.events, "block:")).toEqual(["block:60000"]);
+			}),
+	);
+	httpCase(
+		"retries a failed request only while another whole one still fits",
+		{ outcomes: [{ status: 503 }] },
+		() =>
+			Effect.gen(function* () {
+				const harness = yield* HttpDispatchHarness;
+				const fiber = yield* Effect.forkChild(runDirectHttp("interactive"));
+				yield* TestClock.adjust(limitMs);
+				expect(yield* Fiber.join(fiber)).toMatchObject({ failure: { message: "HTTP 503" } });
+				expect(httpEvents(yield* harness.events)).toHaveLength(2);
+			}),
+	);
+	httpCase(
+		"sends nothing to a redirect target whose limits cannot be read",
+		{
+			resolutions: { [providerOrigin]: [unmatched(), "fail"] },
+			outcomes: [{ status: 302, headers: { Location: `${providerOrigin}/moved` } }],
+		},
+		() =>
+			Effect.gen(function* () {
+				const harness = yield* HttpDispatchHarness;
+				const fiber = yield* Effect.forkChild(runDirectHttp("interactive"));
+				yield* TestClock.adjust(limitMs);
+				expect(yield* Fiber.join(fiber)).toMatchObject({ failure: {} });
+				expect(httpEvents(yield* harness.events)).toEqual([`http:GET ${providerOrigin}/search`]);
+			}),
+	);
+});
+
+describe("requests nobody waits for leave the provider's later slots free", () => {
+	httpCase(
+		"takes a slot only once it is within one spacing",
+		{ resolutions: matchedOnly, reserves: [25_000, 10_000], outcomes: [{ status: 200 }] },
+		() =>
+			Effect.gen(function* () {
+				const harness = yield* HttpDispatchHarness;
+				const fiber = yield* Effect.forkChild(runHttpDispatch());
+				yield* TestClock.adjust("14999 millis");
+				expect(withPrefix(yield* harness.events, "reserve:")).toHaveLength(1);
+				yield* TestClock.adjust("1 milli");
+				expect(withPrefix(yield* harness.events, "reserve:")).toHaveLength(2);
+				expect(httpEvents(yield* harness.events)).toEqual([]);
+				yield* TestClock.adjust("10 seconds");
+				expect(yield* Fiber.join(fiber)).toMatchObject({ state: "success" });
 			}),
 	);
 });

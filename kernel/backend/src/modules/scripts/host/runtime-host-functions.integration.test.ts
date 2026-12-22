@@ -1,6 +1,5 @@
 import { describe, expect } from "bun:test";
 
-import { DbError } from "@ryot-io/contract/errors";
 import {
 	PluginConfigRevisionId,
 	PluginId,
@@ -20,44 +19,48 @@ import { Duration, Effect, Fiber, Layer, Ref, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { TestClock } from "effect/testing";
 
+import { PluginHttpRateLimitAuthority } from "#modules/plugins/catalog/http-rate-limit-authority";
 import { ScriptPluginRevision } from "#modules/scripts/authorization/principal";
 import {
 	emptyScriptsDigest,
 	makeUserRunInput,
 } from "#modules/scripts/authorization/principal.test-support";
-import { sandboxHttpRedirectClassifier } from "#modules/scripts/host/durable-dispatcher";
 import { type EgressPolicy, withEgressPolicy } from "#platform/egress/http-client";
 import { ServerRun } from "#platform/server-run";
 import { TransientValues } from "#platform/transient-values";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import {
-	makeRuntimeSandboxApiFunctions,
-	SANDBOX_HTTP_REDIRECT_STOPPED_MESSAGE,
-	type SandboxHttpClassify,
-	type SandboxHttpPermit,
-} from "./runtime-host-functions";
+import { ProviderHttpAdmissionService } from "./http-admission";
+import { makeDirectHttpCall } from "./http-dispatcher";
+import { ScriptHttpOrigins } from "./http-origins";
+import { makeRuntimeSandboxApiFunctions, type SandboxHttpPermit } from "./runtime-host-functions";
 
 const publicEgressPolicy: EgressPolicy = {
 	allowedNetworks: [],
 	resolver: { resolve: () => Effect.succeed(["93.184.215.14"]) },
 };
 
-const followAll: SandboxHttpClassify = () => Effect.succeed("follow");
-
-const permitAll = () => Effect.void;
-
 const redirect = (status: number, location: string) =>
 	new Response(null, { status, headers: { location } });
 
 const hostWith = (
 	client: HttpClient.HttpClient,
-	classify: SandboxHttpClassify = followAll,
-	permit: SandboxHttpPermit = permitAll,
+	options: { readonly permit?: SandboxHttpPermit } = {},
 ) =>
-	makeRuntimeSandboxApiFunctions(classify, permit).pipe(
+	Effect.flatMap(makeDirectHttpCall, makeRuntimeSandboxApiFunctions).pipe(
 		Effect.provideService(HttpClient.HttpClient, client),
+		Effect.provideService(ProviderHttpAdmissionService, {
+			block: () => Effect.die("unused"),
+			reserve: () => Effect.die("unused"),
+			sending: () => Effect.die("unused"),
+		}),
+		Effect.provideService(ScriptHttpOrigins, { permit: options.permit ?? (() => Effect.void) }),
+		Effect.provideService(PluginHttpRateLimitAuthority, {
+			resolve: () => Effect.succeed({ matched: false, reason: "undeclared-origin" }),
+		}),
 	);
+
+const storedValuesHost = makeRuntimeSandboxApiFunctions(() => Effect.die("unused"));
 
 const input = makeUserRunInput();
 const pluginInput = makeUserRunInput({
@@ -89,7 +92,7 @@ describe("runtime sandbox host functions", () => {
 			"isolates disposable values by exact pins and keeps persistent keys across updates",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
+					const host = yield* storedValuesHost;
 					const revision = pluginInput.principal.pluginRevision;
 					assert(revision);
 					yield* host.setCachedValue(pluginInput, " value ", "original", 60);
@@ -129,7 +132,7 @@ describe("runtime sandbox host functions", () => {
 			"isolates equal local names, credential users, and tagged provider/script identities",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
+					const host = yield* storedValuesHost;
 					const revision = pluginInput.principal.pluginRevision;
 					assert(revision);
 					yield* host.setCachedValue(pluginInput, "name:with:separators", "owned", 60);
@@ -172,12 +175,12 @@ describe("runtime sandbox host functions", () => {
 			"reads persistent completion without claiming and retains its namespace across server runs",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
+					const host = yield* storedValuesHost;
 					expect(yield* host.getPersistentValue(input, "completion")).toBeNull();
 					expect(yield* host.claimPersistentValue(input, "completion", true, 60)).toEqual({
 						claimed: true,
 					});
-					const restarted = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll).pipe(
+					const restarted = yield* storedValuesHost.pipe(
 						Effect.provideService(ServerRun, { id: "run-2" }),
 					);
 					expect(yield* restarted.getPersistentValue(input, "completion")).toBe(true);
@@ -201,7 +204,7 @@ describe("runtime sandbox host functions", () => {
 			"replays a durable persistent claim as the original successful claim",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
+					const host = yield* storedValuesHost;
 					const durableInput = {
 						...input,
 						executionId: "workflow-1-host-0",
@@ -237,7 +240,7 @@ describe("runtime sandbox host functions", () => {
 			"marks a failed HTTP request as an uncertain external outcome",
 			() =>
 				Effect.gen(function* () {
-					const host = yield* makeRuntimeSandboxApiFunctions(followAll, permitAll);
+					const host = yield* Effect.flatMap(HttpClient.HttpClient, hostWith);
 					const error = yield* host
 						.httpCall(input, "POST", "http://127.0.0.1:1/")
 						.pipe(Effect.flip);
@@ -255,7 +258,7 @@ describe("runtime sandbox host functions", () => {
 				Effect.gen(function* () {
 					const host = yield* hostWith(HttpClient.make(() => Effect.never));
 					const request = yield* host
-						.httpCall(input, "GET", "https://provider.test/library/sections")
+						.httpCall(input, "POST", "https://provider.test/library/sections")
 						.pipe(Effect.flip, Effect.forkChild);
 
 					yield* TestClock.adjust(Duration.millis(SANDBOX_LIMITS.http.timeoutMs));
@@ -348,12 +351,14 @@ describe("runtime sandbox host functions", () => {
 							"https://open.test/moved": redirect(302, "https://cdn.test/data?token=t"),
 						});
 						const permitted: Array<string> = [];
-						const host = yield* hostWith(client, followAll, (runInput, url) => {
-							permitted.push(url);
-							expect(runInput).toBe(input);
-							return new URL(url).origin === "https://open.test"
-								? Effect.void
-								: Effect.fail({ message: "refused" });
+						const host = yield* hostWith(client, {
+							permit: (runInput, url) => {
+								permitted.push(url);
+								expect(runInput).toBe(input);
+								return new URL(url).origin === "https://open.test"
+									? Effect.void
+									: Effect.fail({ message: "refused" });
+							},
 						});
 
 						const error = yield* host
@@ -381,9 +386,9 @@ describe("runtime sandbox host functions", () => {
 				() =>
 					Effect.gen(function* () {
 						const { client } = yield* redirecting({});
-						const host = yield* hostWith(client, followAll, () =>
-							Effect.sleep(Duration.millis(SANDBOX_LIMITS.http.timeoutMs * 2)),
-						);
+						const host = yield* hostWith(client, {
+							permit: () => Effect.sleep(Duration.millis(SANDBOX_LIMITS.http.timeoutMs * 2)),
+						});
 						const request = yield* host
 							.httpCall(input, "GET", "https://open.test/slow-permit")
 							.pipe(Effect.forkChild);
@@ -410,31 +415,6 @@ describe("runtime sandbox host functions", () => {
 							.pipe(Effect.flip);
 
 						expect(error).toEqual({ message: "httpCall redirect location is not an HTTP(S) URL" });
-						expect((yield* sent).map(({ url }) => url)).toEqual(["https://open.test/start"]);
-					}),
-				testTimeout,
-			);
-		});
-
-		layer(runtimeHostLayer)((test) => {
-			test.effect(
-				"sends nothing to an inline redirect target whose policy lookup fails",
-				() =>
-					Effect.gen(function* () {
-						const { sent, client } = yield* redirecting({
-							"https://open.test/start": redirect(301, "https://provider.test./data"),
-						});
-						const host = yield* hostWith(
-							client,
-							sandboxHttpRedirectClassifier(() =>
-								Effect.fail(new DbError({ message: "database unavailable" })),
-							),
-						);
-						const error = yield* host
-							.httpCall(input, "GET", "https://open.test/start")
-							.pipe(Effect.flip);
-
-						expect(error).toEqual({ message: SANDBOX_HTTP_REDIRECT_STOPPED_MESSAGE });
 						expect((yield* sent).map(({ url }) => url)).toEqual(["https://open.test/start"]);
 					}),
 				testTimeout,

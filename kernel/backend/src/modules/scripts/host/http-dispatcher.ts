@@ -1,27 +1,34 @@
 import { SandboxRunError } from "@ryot-io/contract/errors";
+import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import { httpCallResponseSchema } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	type WorkflowDurableCallRequest,
 	type WorkflowDurableResult,
 	workflowDurableResultSchema,
 } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
 import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
+import { toSandboxHostError } from "@ryot-io/sandbox/host/invocation";
 import type { SandboxShortWait } from "@ryot-io/sandbox/host/short-wait";
 import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
 import { exponentialBackoffMs } from "@ryot-io/ts-utils/backoff";
-import { Clock, Context, Duration, Effect, Exit, Layer, Schema, Scope } from "effect";
+import { Clock, Context, Duration, Effect, Layer, Schema } from "effect";
 import { HttpClient } from "effect/http";
 import { DurableClock } from "effect/workflow";
-import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
+import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import {
 	type HttpRateLimitAuthorityResolution,
 	PluginHttpRateLimitAuthority,
 } from "#modules/plugins/catalog/http-rate-limit-authority";
+import type {
+	ScriptHostImplementationMap,
+	ScriptRunInput,
+} from "#modules/scripts/authorization/capabilities";
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
-import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import type { ScriptExecutionWorkflowPayload } from "#modules/scripts/executions/workflow-payload";
 import {
 	dispatchSandboxHttpHop,
+	durableHostFailure,
 	hostCallScopeOf,
 	prepareSandboxDurableHttpHop,
 	sandboxHttpRedirectClassifier,
@@ -30,9 +37,12 @@ import {
 	PROVIDER_HTTP_RETRY_AFTER_LIMIT_MS,
 	type ProviderHttpAdmissionDeclaration,
 	ProviderHttpAdmissionService,
+	providerHttpSpacingMs,
 } from "#modules/scripts/host/http-admission";
 import { ScriptHttpOrigins } from "#modules/scripts/host/http-origins";
 import {
+	executeSandboxHttp,
+	prepareSandboxHttpRequest,
 	type SandboxHttpHop,
 	SandboxHttpRedirect,
 } from "#modules/scripts/host/runtime-host-functions";
@@ -88,20 +98,74 @@ const HttpNetworkAttempt = Schema.Struct({
 	]),
 });
 
-type InlineHttpSettlement = {
-	readonly wait: SandboxShortWait;
-	readonly checkpoint: (progress: SandboxHttpProgress) => Effect.Effect<void>;
+/** The call would wait longer than its run may; `failure` is the response it wanted to retry. */
+class SandboxHttpWaitRefused extends Schema.TaggedError<
+	SandboxHttpWaitRefused,
+	{ readonly brand: unique symbol }
+>()("SandboxHttpWaitRefused", { failure: Schema.NullOr(workflowDurableResultSchema) }) {}
+
+const waitRefused = new SandboxHttpWaitRefused({ failure: null });
+
+type HttpCall = {
+	/** Tells the call's steps apart from those of other calls of its execution. */
+	readonly index: number;
+	readonly lane: ExecutionLane;
+	readonly executionId: string;
+	readonly prepare: ReturnType<typeof prepareSandboxDurableHttpHop>;
+	readonly send: (
+		current: SandboxHttpHop,
+	) => Effect.Effect<(typeof HttpNetworkAttempt.Type)["outcome"], SandboxRunError>;
 };
 
-class SandboxHttpInlineDeferred extends Schema.TaggedError<
-	SandboxHttpInlineDeferred,
-	{ readonly brand: unique symbol }
->()("SandboxHttpInlineDeferred", {}) {}
+/** How a call waits and records its steps: as workflow activities, or live inside a sandbox run. */
+type HttpSettlement<R> = {
+	/** How far off a slot the call may take, when it could not wait for a later one. */
+	readonly reserveAheadMs: () => number | undefined;
+	/** Whether there is time for another whole request after this delay. */
+	readonly retriesAfter: (delayMs: number) => boolean;
+	/** Runs before every request. */
+	readonly authorize: Effect.Effect<void, SandboxRunError>;
+	readonly checkpoint: (progress: SandboxHttpProgress) => Effect.Effect<void>;
+	readonly pause: (durationMs: number) => Effect.Effect<void, SandboxHttpWaitRefused>;
+	readonly sleep: (backoff: {
+		readonly name: string;
+		/** Whether a workflow leaves memory for the wait, however short. */
+		readonly suspends: boolean;
+		readonly durationMs: number;
+	}) => Effect.Effect<void, SandboxHttpWaitRefused, R>;
+	readonly step: <
+		Success extends Schema.Codec<unknown, unknown>,
+		Failure extends Schema.Codec<unknown, unknown>,
+	>(operation: {
+		readonly name: string;
+		readonly error: Failure;
+		readonly success: Success;
+		readonly execute: Effect.Effect<Success["Type"], Failure["Type"] | SandboxHttpWaitRefused>;
+	}) => Effect.Effect<Success["Type"], Failure["Type"] | SandboxHttpWaitRefused, R>;
+};
+
+const liveSettlement = (
+	{ wait }: Pick<SandboxShortWait, "wait">,
+	options: Pick<HttpSettlement<never>, "checkpoint" | "retriesAfter" | "reserveAheadMs">,
+): HttpSettlement<never> => {
+	const pause = (durationMs: number) =>
+		Effect.flatMap(wait(durationMs), (waited) => (waited ? Effect.void : waitRefused));
+	return {
+		...options,
+		pause,
+		authorize: Effect.void,
+		step: ({ execute }) => execute,
+		sleep: ({ durationMs }) => pause(durationMs),
+	};
+};
 
 class HttpAdmissionCoordinationError extends Schema.TaggedError<
 	HttpAdmissionCoordinationError,
 	{ readonly brand: unique symbol }
 >()("HttpAdmissionCoordinationError", { stage: Schema.String }) {}
+
+const SANDBOX_HTTP_RATE_LIMITED_MESSAGE =
+	"httpCall could not be sent in time: the service's rate limit is used up";
 
 const bounded = (value: string, length: number) => value.slice(0, length);
 
@@ -137,7 +201,7 @@ const coordinator = <PauseE, PauseR>(
 	let failureActive = false;
 	return <A, R>(
 		stage: string,
-		run: () => Effect.Effect<A, SandboxHttpInlineDeferred | HttpAdmissionCoordinationError, R>,
+		run: () => Effect.Effect<A, SandboxHttpWaitRefused | HttpAdmissionCoordinationError, R>,
 	) =>
 		Effect.gen(function* () {
 			for (;;) {
@@ -244,9 +308,7 @@ const transientDelayMs = (
 const retriesTransientFailures = (hop: SandboxHttpHop) =>
 	hop.idempotent ?? IDEMPOTENT_HTTP_METHODS.has(hop.method);
 
-const makeSandboxHttpDispatcher = Effect.gen(function* () {
-	const executionAuthority = yield* SandboxExecutionAuthority;
-	const engine = yield* WorkflowEngine;
+const makeHttpCalls = Effect.gen(function* () {
 	const httpClient = yield* HttpClient.HttpClient;
 	const admission = yield* ProviderHttpAdmissionService;
 	const rateLimitAuthority = yield* PluginHttpRateLimitAuthority;
@@ -278,22 +340,18 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 			),
 		);
 
-	const run = Effect.fnUntraced(function* (
-		request: HostRequest,
-		payload: ScriptExecutionWorkflowPayload,
-		principal: ScriptExecutionPrincipal,
-		executionId: string,
-		startedAt: string,
+	const settle = Effect.fnUntraced(function* <R>(
+		call: HttpCall,
+		settlement: HttpSettlement<R>,
 		progress?: SandboxHttpProgress,
-		inline?: InlineHttpSettlement,
 	) {
+		const { index, executionId } = call;
 		let rateLimitCount = 0;
-		const scope = hostCallScopeOf(payload, principal, executionId, startedAt);
 		let state: SandboxHttpProgress;
 		if (progress) {
 			state = progress;
 		} else {
-			const prepared = yield* prepareSandboxDurableHttpHop(request, scope);
+			const prepared = yield* call.prepare;
 			if (prepared._tag === "completed") {
 				return prepared.result;
 			}
@@ -308,6 +366,10 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 				phase: { rateLimit: null, _tag: "Admitting" },
 			};
 		}
+		let failure: null | WorkflowDurableResult = null;
+		const refused = Effect.mapError((error: SandboxHttpWaitRefused) =>
+			failure === null ? error : new SandboxHttpWaitRefused({ failure }),
+		);
 		const next = (
 			counter: "admissionAttempt" | "coordinationAttempt" | "coordinationBackoffAttempt",
 		) => {
@@ -315,47 +377,30 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 			state = { ...state, [counter]: value + 1 };
 			return value;
 		};
-		const save = () => inline?.checkpoint(state) ?? Effect.void;
-		const pause = Effect.fnUntraced(function* (durationMs: number) {
-			yield* save();
-			if (inline) {
-				if (!(yield* inline.wait.wait(Math.max(0, durationMs)))) {
-					return yield* new SandboxHttpInlineDeferred();
-				}
-			} else {
-				yield* Effect.sleep(Duration.millis(Math.max(0, durationMs)));
-			}
-			return undefined;
-		});
+		const save = () => settlement.checkpoint(state);
+		const pause = (durationMs: number) =>
+			Effect.andThen(save(), refused(settlement.pause(Math.max(0, durationMs))));
+		const sleep = (name: string, durationMs: number, suspends: boolean) =>
+			Effect.andThen(
+				save(),
+				refused(settlement.sleep({ suspends, durationMs, name: `sandbox-http-${index}-${name}` })),
+			);
 
 		const coordinateDurably = coordinator(executionId, (backoffMs) =>
-			inline
-				? pause(backoffMs)
-				: DurableClock.sleep({
-						duration: Duration.millis(backoffMs),
-						inMemoryThreshold: Duration.millis(1),
-						name: `sandbox-http-${request.index}-coordination-backoff-${next("coordinationBackoffAttempt")}`,
-					}),
+			sleep(`coordination-backoff-${next("coordinationBackoffAttempt")}`, backoffMs, true),
 		);
 
-		const step = <Success extends Schema.Top, Failure extends Schema.Top>(operation: {
-			readonly name: string;
-			readonly error: Failure;
-			readonly success: Success;
-			readonly execute: Effect.Effect<Success["Type"], Failure["Type"]>;
-		}) => (inline ? operation.execute : makeActivity(operation));
-
-		const coordinate = <Success extends Schema.Top>(
+		const coordinate = <Success extends Schema.Codec<unknown, unknown>>(
 			stage: string,
 			success: Success,
 			execute: () => Effect.Effect<Success["Type"], HttpAdmissionCoordinationError>,
 		) =>
 			coordinateDurably(stage, () =>
-				step({
+				settlement.step({
 					success,
 					execute: execute(),
 					error: HttpAdmissionCoordinationError,
-					name: `sandbox-http-${request.index}-${stage}-${next("coordinationAttempt")}`,
+					name: `sandbox-http-${index}-${stage}-${next("coordinationAttempt")}`,
 				}),
 			);
 
@@ -374,6 +419,24 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 			};
 		});
 
+		// A request nobody waits for takes a slot only once it is next, so a backlog never puts one a
+		// person waits for behind it.
+		const takeSlot = Effect.fnUntraced(function* (policy: MatchedHttpRateLimit) {
+			const declaration = admissionDeclaration(policy);
+			const spacingMs = providerHttpSpacingMs(declaration);
+			for (;;) {
+				const limitMs = settlement.reserveAheadMs();
+				const queues = call.lane !== "interactive" && spacingMs <= (limitMs ?? spacingMs);
+				const slot = yield* admission
+					.reserve(declaration, queues ? spacingMs : limitMs)
+					.pipe(Effect.catchTags(admissionFailure("reserve")));
+				if (slot.granted) {
+					return slot.waitMs;
+				}
+				yield* pause(Math.max(1, queues ? slot.waitMs - spacingMs : slot.waitMs));
+			}
+		});
+
 		// Waits stay in memory: a suspended workflow replays its journal on every wake. An admission
 		// re-executed without its checkpoint only takes a later slot.
 		const admit = (current: SandboxHttpHop) =>
@@ -386,14 +449,11 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 					const now = yield* Clock.currentTimeMillis;
 					const held = state.phase._tag === "Admitting" ? state.phase.slotAtMs : undefined;
 					const waitMs =
-						held !== undefined && held > now
-							? held - now
-							: yield* admission
-									.reserve(admissionDeclaration(resolution))
-									.pipe(Effect.catchTags(admissionFailure("reserve")));
+						held !== undefined && held > now ? held - now : yield* takeSlot(resolution);
 					if (waitMs > 0) {
 						if (state.phase._tag === "Admitting") {
-							state = { ...state, phase: { ...state.phase, slotAtMs: now + waitMs } };
+							const slotAtMs = (yield* Clock.currentTimeMillis) + waitMs;
+							state = { ...state, phase: { ...state.phase, slotAtMs } };
 						}
 						yield* Effect.logDebug("sandbox HTTP admission waiting").pipe(
 							Effect.annotateLogs({
@@ -408,27 +468,23 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 					}
 					return resolution;
 				});
-				return inline
-					? execute
-					: makeActivity({
-							success: HttpRateLimitResolution,
-							error: HttpAdmissionCoordinationError,
-							name: `sandbox-http-${request.index}-admission-${next("admissionAttempt")}`,
-							execute: execute.pipe(Effect.catchTag("SandboxHttpInlineDeferred", Effect.die)),
-						});
+				return settlement.step({
+					execute,
+					success: HttpRateLimitResolution,
+					error: HttpAdmissionCoordinationError,
+					name: `sandbox-http-${index}-admission-${next("admissionAttempt")}`,
+				});
 			});
 
 		const runNetworkAttempt = (policy: null | MatchedHttpRateLimit, current: SandboxHttpHop) => {
 			state = { ...state, networkAttempt: state.networkAttempt + 1 };
 			const attempt = state.networkAttempt;
-			return step({
+			return settlement.step({
 				error: SandboxRunError,
 				success: HttpNetworkAttempt,
-				name: `sandbox-http-${request.index}-network-${attempt}`,
+				name: `sandbox-http-${index}-network-${attempt}`,
 				execute: Effect.gen(function* () {
-					if (!inline) {
-						yield* executionAuthority.resolve(principal);
-					}
+					yield* settlement.authorize;
 					if (policy) {
 						yield* admission
 							.sending(admissionDeclaration(policy))
@@ -439,13 +495,7 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 							);
 					}
 					const startedAtMs = yield* Clock.currentTimeMillis;
-					const outcome = yield* dispatchSandboxHttpHop(
-						request,
-						scope,
-						current,
-						classify,
-						origins.permit,
-					).pipe(Effect.provideService(HttpClient.HttpClient, httpClient));
+					const outcome = yield* call.send(current);
 					const responseTimeMs = yield* Clock.currentTimeMillis;
 					const durationMs = Math.max(0, responseTimeMs - startedAtMs);
 					yield* Effect.logWithLevel(
@@ -483,12 +533,7 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 				continue;
 			}
 			if (phase._tag === "BackingOffTransientFailure") {
-				yield* inline
-					? pause(phase.delayMs)
-					: DurableClock.sleep({
-							duration: Duration.millis(phase.delayMs),
-							name: `sandbox-http-${request.index}-transient-backoff-${state.transientRetry}`,
-						});
+				yield* sleep(`transient-backoff-${state.transientRetry}`, phase.delayMs, false);
 				state = { ...state, phase: { rateLimit: null, _tag: "Admitting" } };
 				continue;
 			}
@@ -512,13 +557,17 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 				continue;
 			}
 			const result = attempted.outcome.result;
+			const retry = state.transientRetry + 1;
 			if (
 				Schema.is(SandboxHttpTransientResult)(result) &&
-				state.transientRetry < SANDBOX_LIMITS.http.transientRetries &&
+				retry <= SANDBOX_LIMITS.http.transientRetries &&
 				retriesTransientFailures(current)
 			) {
-				const retry = state.transientRetry + 1;
 				const delayMs = transientDelayMs(result, attempted.responseTimeMs, retry);
+				if (!settlement.retriesAfter(delayMs)) {
+					return result;
+				}
+				failure = result;
 				yield* Effect.logWarning("sandbox HTTP request failed transiently").pipe(
 					Effect.annotateLogs({
 						attempt: retry,
@@ -539,6 +588,7 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 			if (policy === null || !Schema.is(SandboxHttpRateLimitResult)(result)) {
 				return result;
 			}
+			failure = result;
 			const delayMs = rateLimitDelayMs(
 				result,
 				attempted.responseTimeMs,
@@ -567,29 +617,147 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 		}
 	});
 
-	return {
-		dispatch: (...args: Parameters<SandboxHttpDispatcherValue["dispatch"]>) =>
-			run(...args).pipe(Effect.catchTag("SandboxHttpInlineDeferred", Effect.die)),
-		inline: (request, payload, principal, executionId, startedAt, wait, checkpoint) =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const scope = yield* Effect.acquireRelease(Scope.make(), (resource) =>
-						Scope.close(resource, Exit.void),
-					);
-					// This view supplies only the persisted parent interrupt lookup; live calls do not run workflow activities.
-					const identity = WorkflowInstance.initial(ScriptExecutionWorkflow, executionId, {
-						scope,
-					});
-					return yield* run(request, payload, principal, executionId, startedAt, undefined, {
-						wait,
-						checkpoint,
-					}).pipe(
-						Effect.catchTag("SandboxHttpInlineDeferred", () => Effect.succeed(null)),
-						Effect.provideService(WorkflowInstance, identity),
-						Effect.provideService(WorkflowEngine, engine),
-					);
+	const durableCall = (
+		request: HostRequest,
+		payload: ScriptExecutionWorkflowPayload,
+		principal: ScriptExecutionPrincipal,
+		executionId: string,
+		startedAt: string,
+	): HttpCall => {
+		const scope = hostCallScopeOf(payload, principal, executionId, startedAt);
+		return {
+			executionId,
+			lane: payload.lane,
+			index: request.index,
+			prepare: prepareSandboxDurableHttpHop(request, scope),
+			send: (current) =>
+				dispatchSandboxHttpHop(request, scope, current, classify, origins.permit).pipe(
+					Effect.provideService(HttpClient.HttpClient, httpClient),
+				),
+		};
+	};
+
+	const directCall = (
+		input: ScriptRunInput,
+		...[method, url, options]: Parameters<typeof prepareSandboxHttpRequest>
+	): HttpCall => ({
+		index: 0,
+		lane: input.lane,
+		executionId: input.executionId,
+		prepare: prepareSandboxHttpRequest(method, url, options).pipe(
+			Effect.match({
+				onSuccess: (current) => ({ current, _tag: "prepared" as const }),
+				onFailure: (error) => ({
+					_tag: "completed" as const,
+					result: durableHostFailure(error.message, error.data),
+				}),
+			}),
+		),
+		send: (current) =>
+			executeSandboxHttp(current, classify, origins.permit, input).pipe(
+				Effect.provideService(HttpClient.HttpClient, httpClient),
+				Effect.match({
+					onFailure: (error) => ({
+						_tag: "completed" as const,
+						result: durableHostFailure(error.message, error.data),
+					}),
+					onSuccess: (hop) =>
+						hop._tag === "completed"
+							? {
+									_tag: "completed" as const,
+									result: { value: hop.result, state: "success" as const },
+								}
+							: hop,
 				}),
 			),
+	});
+
+	return { settle, directCall, durableCall };
+});
+
+const makeDirectWait = Effect.map(Clock.Clock, (clock) => {
+	const endsAt = clock.currentTimeMillisUnsafe() + SANDBOX_LIMITS.http.directWaitMs;
+	const remaining = () => Math.max(0, endsAt - clock.currentTimeMillisUnsafe());
+	return {
+		remaining,
+		wait: (durationMs: number) =>
+			durationMs > remaining()
+				? Effect.succeed(false)
+				: Effect.as(Effect.sleep(Duration.millis(durationMs)), true),
+	};
+});
+
+/**
+ * Sends `httpCall` for runs outside a workflow. Such a run keeps its sandbox slot and its deadline
+ * runs on while it waits, so the call fails when its next request could not start within
+ * `SANDBOX_LIMITS.http.directWaitMs`, or when a retry could not also finish within it.
+ */
+export const makeDirectHttpCall = Effect.gen(function* () {
+	const { settle, directCall } = yield* makeHttpCalls;
+	const call: ScriptHostImplementationMap["httpCall"] = (input, method, url, options) =>
+		Effect.flatMap(makeDirectWait, (direct) =>
+			settle(
+				directCall(input, method, url, options),
+				liveSettlement(direct, {
+					checkpoint: () => Effect.void,
+					reserveAheadMs: direct.remaining,
+					retriesAfter: (delayMs) => delayMs + SANDBOX_LIMITS.http.timeoutMs <= direct.remaining(),
+				}),
+			),
+		).pipe(
+			Effect.catchTag("SandboxHttpWaitRefused", ({ failure }) =>
+				Effect.succeed(failure ?? durableHostFailure(SANDBOX_HTTP_RATE_LIMITED_MESSAGE)),
+			),
+			Effect.mapError(toSandboxHostError),
+			Effect.flatMap((result) =>
+				result.state === "success"
+					? Schema.decodeUnknownEffect(httpCallResponseSchema)(result.value).pipe(Effect.orDie)
+					: Effect.fail(result.error),
+			),
+		);
+	return call;
+});
+
+const makeSandboxHttpDispatcher = Effect.gen(function* () {
+	const { settle, durableCall } = yield* makeHttpCalls;
+	const executionAuthority = yield* SandboxExecutionAuthority;
+	return {
+		inline: (request, payload, principal, executionId, startedAt, wait, checkpoint) =>
+			settle(
+				durableCall(request, payload, principal, executionId, startedAt),
+				liveSettlement(wait, {
+					checkpoint,
+					retriesAfter: () => true,
+					reserveAheadMs: () => undefined,
+				}),
+			).pipe(Effect.catchTag("SandboxHttpWaitRefused", () => Effect.succeed(null))),
+		dispatch: (request, payload, principal, executionId, startedAt, progress) => {
+			const settlement: HttpSettlement<WorkflowEngine | WorkflowInstance> = {
+				retriesAfter: () => true,
+				checkpoint: () => Effect.void,
+				reserveAheadMs: () => undefined,
+				authorize: Effect.asVoid(executionAuthority.resolve(principal)),
+				pause: (durationMs) => Effect.sleep(Duration.millis(durationMs)),
+				sleep: ({ name, suspends, durationMs }) =>
+					DurableClock.sleep({
+						name,
+						duration: Duration.millis(durationMs),
+						...(suspends ? { inMemoryThreshold: Duration.millis(1) } : {}),
+					}),
+				step: ({ execute, ...operation }) =>
+					makeActivity({
+						...operation,
+						execute: execute.pipe(
+							Effect.catchIf((error) => error instanceof SandboxHttpWaitRefused, Effect.die),
+						),
+					}),
+			};
+			return settle(
+				durableCall(request, payload, principal, executionId, startedAt),
+				settlement,
+				progress,
+			).pipe(Effect.catchTag("SandboxHttpWaitRefused", Effect.die));
+		},
 	} satisfies SandboxHttpDispatcherValue;
 });
 

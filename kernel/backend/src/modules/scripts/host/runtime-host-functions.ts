@@ -144,9 +144,6 @@ const REQUEST_BODY_HEADERS: ReadonlySet<string> = new Set([
 	"content-language",
 ]);
 
-export const SANDBOX_HTTP_REDIRECT_STOPPED_MESSAGE =
-	"httpCall redirect target requires durable rate-limit admission";
-
 export const SandboxHttpHop = Schema.Struct({
 	url: Schema.String,
 	method: Schema.String,
@@ -367,17 +364,11 @@ const persistentKey = (input: ScriptRunInput, key: string) =>
 	sandboxPersistentCacheKey(...cacheScope(input), key);
 
 export const makeRuntimeSandboxApiFunctions = (
-	classify: SandboxHttpClassify,
-	permit: SandboxHttpPermit,
-): Effect.Effect<
-	RuntimeSandboxHostImplementationMap,
-	never,
-	ServerRun | TransientValues | HttpClient.HttpClient
-> =>
+	httpCall: RuntimeSandboxHostImplementationMap["httpCall"],
+): Effect.Effect<RuntimeSandboxHostImplementationMap, never, ServerRun | TransientValues> =>
 	Effect.gen(function* () {
 		const values = yield* TransientValues;
 		const serverRun = yield* ServerRun;
-		const httpClient = yield* HttpClient.HttpClient;
 		const runKey = (input: ScriptRunInput, key: string) =>
 			`sandbox:cache:run:${serverRun.id}:${identityTupleKey(
 				...cacheScope(input),
@@ -387,17 +378,7 @@ export const makeRuntimeSandboxApiFunctions = (
 			)}`;
 
 		return {
-			// Inline and live calls cannot wait for admission, so a stopped redirect fails the call.
-			httpCall: (input, method, url, options) =>
-				prepareSandboxHttpRequest(method, url, options).pipe(
-					Effect.flatMap((request) => executeSandboxHttp(request, classify, permit, input)),
-					Effect.provideService(HttpClient.HttpClient, httpClient),
-					Effect.flatMap((outcome) =>
-						outcome._tag === "completed"
-							? Effect.succeed(outcome.result)
-							: sandboxHostFailure(SANDBOX_HTTP_REDIRECT_STOPPED_MESSAGE),
-					),
-				),
+			httpCall,
 			setCachedValue: (input, key, value, expiry) =>
 				sandboxCacheInputGuard(
 					"setCachedValue",
