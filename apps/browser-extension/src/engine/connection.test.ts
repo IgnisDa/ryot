@@ -13,7 +13,10 @@ const origin = "https://ryot.example";
 
 const tokenServer = (answer: () => Response) => {
 	const requests: URLSearchParams[] = [];
-	const respond = (_input: unknown, init?: RequestInit) => {
+	const respond = (input: URL | string | Request, init?: RequestInit) => {
+		if (new Request(input).url.endsWith("/api/system/config")) {
+			return Promise.resolve(Response.json({ version: "develop" }));
+		}
 		requests.push(new URLSearchParams(init?.body instanceof URLSearchParams ? init.body : ""));
 		return Promise.resolve(answer());
 	};
@@ -90,6 +93,29 @@ const attempt = (answer: (state: string) => string | undefined) =>
 		authorize: (url) => Effect.succeed(answer(new URL(url).searchParams.get("state") ?? "missing")),
 	}).pipe(Effect.option);
 
+it.effect("opens no sign-in page for a server that does not answer", () => {
+	const http = Layer.succeed(
+		FetchHttpClient.Fetch,
+		Object.assign(() => Promise.reject(new TypeError("Failed to fetch")), {
+			preconnect: globalThis.fetch.preconnect,
+		}),
+	);
+	let opened = 0;
+	return Effect.gen(function* () {
+		const refusal = yield* signIn({
+			origin,
+			redirectUri: "https://extension.example/",
+			authorize: () =>
+				Effect.sync(() => {
+					opened += 1;
+					return undefined;
+				}),
+		}).pipe(Effect.flip);
+		expect(refusal.reason).toBe("unreachable");
+		expect(opened).toBe(0);
+	}).pipe(runningIn(FetchHttpClient.layer.pipe(Layer.provideMerge(http))));
+});
+
 it.effect("signs in only with the answer to its own request", () => {
 	const { http, requests } = tokenServer(() => tokens("first"));
 	return Effect.gen(function* () {
@@ -110,5 +136,5 @@ it.effect("signs in only with the answer to its own request", () => {
 			tokens: { expiresAt: 900_000, accessToken: "first-access", refreshToken: "first-refresh" },
 		});
 		expect(requests[0]?.get("resource")).toBe("https://ryot.example/api/browser");
-	}).pipe(runningIn(http));
+	}).pipe(runningIn(FetchHttpClient.layer.pipe(Layer.provideMerge(http))));
 });

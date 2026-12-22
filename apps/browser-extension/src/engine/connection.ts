@@ -1,3 +1,4 @@
+import { readServerCompatibility } from "@ryot-io/contract/modules/system/client-compatibility";
 import {
 	buildOAuthAuthorizationUrl,
 	getBrowserOAuthResource,
@@ -55,6 +56,11 @@ export const signIn = Effect.fn("signIn")(function* (input: {
 	readonly authorize: (url: string) => Effect.Effect<string | undefined>;
 }) {
 	const failed = new ConnectionError({ reason: "sign-in-failed" });
+	const unreachable = new ConnectionError({ reason: "unreachable" });
+	yield* readServerCompatibility(`${input.origin}/api`).pipe(
+		Effect.timeout("10 seconds"),
+		Effect.mapError(() => unreachable),
+	);
 	const target = grantTarget(input.origin);
 	const state = generateOAuthRandomValue();
 	const codeVerifier = generateOAuthRandomValue();
@@ -81,9 +87,7 @@ export const signIn = Effect.fn("signIn")(function* (input: {
 		redirectUri: input.redirectUri,
 	}).pipe(
 		Effect.mapError((error) =>
-			error._tag === "OAuthEndpointError" && error.status < 500
-				? failed
-				: new ConnectionError({ reason: "unreachable" }),
+			error._tag === "OAuthEndpointError" && error.status < 500 ? failed : unreachable,
 		),
 	);
 	const tokens = yield* received(response);

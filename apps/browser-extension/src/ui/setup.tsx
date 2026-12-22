@@ -2,8 +2,17 @@ import type { BrowserIntegration } from "@ryot-io/contract/modules/browser-sourc
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, Card, EmptyState, Field, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
-import { Effect, Result } from "effect";
+import {
+	Button,
+	Card,
+	EmptyState,
+	Field,
+	Notice,
+	StatusMessage,
+	TextField,
+} from "@ryot-io/plugin-ui-sdk";
+import { Effect, ManagedRuntime, Result } from "effect";
+import { FetchHttpClient } from "effect/http";
 import { useState } from "react";
 import { browser } from "wxt/browser";
 
@@ -13,6 +22,8 @@ import { observedOrigins } from "../permissions";
 import { control, type ExtensionView } from "./control";
 import { extensionMessage } from "./messages";
 import { blockedMessage, Logo, Problems, useIntegrationTitle } from "./shared";
+
+const runtime = ManagedRuntime.make(FetchHttpClient.layer);
 
 const CLOUD_ORIGIN = "https://app.ryot.io";
 
@@ -45,7 +56,7 @@ const Connect = (props: { readonly signedOut: boolean; readonly origin: null | s
 		}
 		setFailure(null);
 		setConnecting(true);
-		void Effect.runPromise(
+		void runtime.runPromise(
 			Effect.gen(function* () {
 				const connection = yield* connect(origin);
 				if (Result.isSuccess(connection)) {
@@ -135,20 +146,22 @@ const IntegrationCard = (props: {
 				))}
 			</ul>
 			{integration.blocked !== null && (
-				<StatusMessage tone="pending">{t(blockedMessage(integration.blocked))}</StatusMessage>
+				<Notice tone="info">{t(blockedMessage(integration.blocked))}</Notice>
 			)}
 			{refused && (
 				<StatusMessage tone="error">
 					{t(extensionMessage("integration.permission-refused"))}
 				</StatusMessage>
 			)}
-			<Button
-				className="justify-self-start"
-				onClick={() => setAllowed(!allowed)}
-				variant={allowed ? "secondary" : "primary"}
-			>
-				{t(extensionMessage(allowed ? "integration.stop" : "integration.allow"))}
-			</Button>
+			{(allowed || integration.blocked === null) && (
+				<Button
+					className="justify-self-start"
+					onClick={() => setAllowed(!allowed)}
+					variant={allowed ? "secondary" : "primary"}
+				>
+					{t(extensionMessage(allowed ? "integration.stop" : "integration.allow"))}
+				</Button>
+			)}
 		</Card>
 	);
 };
@@ -165,7 +178,9 @@ export const Setup = ({ status, permitted }: ExtensionView) => {
 		<main className="mx-auto grid max-w-xl gap-6 px-4 py-10">
 			<header className="flex items-center gap-2">
 				<Logo />
-				<h1 className="text-heading font-semibold">{t(extensionMessage("setup.title"))}</h1>
+				<h1 className="text-heading font-semibold">
+					{t(extensionMessage(connected ? "setup.connected-title" : "setup.title"))}
+				</h1>
 			</header>
 			{!connected && <Connect origin={origin} signedOut={origin !== null} />}
 			{connected && (
