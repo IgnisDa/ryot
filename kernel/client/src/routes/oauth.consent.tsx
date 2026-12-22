@@ -184,18 +184,20 @@ function ConsentRequest(props: {
 						})}
 					</p>
 				</div>
-				<p>
-					{richText("client.route.oauth-consent.return-origin", {
-						origin: <strong className="break-all">{props.details.redirectOrigin}</strong>,
-					})}
-				</p>
 				{props.observesBrowser ? null : (
-					<WriteAccessField
-						maximum={props.maximum}
-						disabled={props.pending}
-						value={props.writeAccess}
-						onChange={props.onWriteAccessChange}
-					/>
+					<>
+						<p>
+							{richText("client.route.oauth-consent.return-origin", {
+								origin: <strong className="break-all">{props.details.redirectOrigin}</strong>,
+							})}
+						</p>
+						<WriteAccessField
+							maximum={props.maximum}
+							disabled={props.pending}
+							value={props.writeAccess}
+							onChange={props.onWriteAccessChange}
+						/>
+					</>
 				)}
 				<div>
 					<h2 className="font-medium">
