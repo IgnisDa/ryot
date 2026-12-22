@@ -223,14 +223,14 @@ integrationProviders: [
 | `observe`   | Yes      | `playback` reports videos that last at least `minimumSeconds`; `activity` reports visits with at least `minimumSeconds` of active time. `minimumSeconds` is 0 to 3,600 |
 | `url`       | Yes      | How much of a page's address the plugin gets: `host`, `path` (no query) or `full`. Credentials and fragments are never included                                        |
 | `page`      | Yes      | The page facts the plugin gets, any of `title`, `headings` and `structured-data` (the page's JSON-LD)                                                                  |
-| `recognize` | No       | The slug of one of the plugin's operations, which says what a page shows                                                                                               |
+| `recognize` | No       | The slug of one of the plugin's page recognitions, which says what a page shows                                                                                        |
 
 - Ask for the least the plugin needs. Activation review lists the observer, address detail and page
   facts. A new observer, more of the address or another page fact needs approval again; a different
   `minimumSeconds` doesn't.
-- `recognize` takes `BrowserRecognitionInput` and returns `BrowserRecognition`: `null`, or a `label`
-  for the person and a `subject`, plugin-owned JSON of at most 8 KiB. It needs no `public` entry.
-  Its changes are ignored.
+- A page recognition is a script whose default export is `definePageRecognition({ slug, name, run })`.
+  Its `run` gets `{ page }` and returns `null`, or a `label` for the person and a `subject`,
+  plugin-owned JSON of at most 8 KiB.
 - A plugin that recognizes pages gets their facts only then: nothing is reported from a page it
   answers `null` for, and its observations carry the page's address and the `subject`. Put what your
   workflow needs in the `subject`.
@@ -239,8 +239,8 @@ integrationProviders: [
   `positionSeconds` and `durationSeconds` (`null` for a live stream); a visit reports
   `activeSeconds` once, after it ends.
 
-`@ryot-io/plugin-backend-sdk/browser` exports `BrowserRecognitionInput`, `BrowserRecognition`,
-`BrowserPage`, `BrowserObservation` and `BrowserDelivery`, the observations one run receives. In an
+`@ryot-io/plugin-backend-sdk/browser` exports `definePageRecognition` and the `BrowserPage`,
+`BrowserObservation` and `BrowserDelivery` schemas, a delivery being the observations one run receives. In an
 operation called with the workflow's `sourcePayloadHandle` as its `artifactHandle`,
 `readBrowserDelivery` reads them.
 

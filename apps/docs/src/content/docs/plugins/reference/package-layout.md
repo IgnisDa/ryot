@@ -375,14 +375,15 @@ Script slugs (and other sandbox slugs) use lowercase letters and numbers separat
 
 ### Script kinds
 
-| Kind         | Helper                   | Use                                                                                                |
-| ------------ | ------------------------ | -------------------------------------------------------------------------------------------------- |
-| `operation`  | `defineOperation`        | Public `plugins.invoke` entrypoint with `public`; otherwise a workflow activity, cron or bootstrap |
-| `workflow`   | `defineWorkflow`         | Bounded orchestration with explicit saved checkpoints; no local host capabilities                  |
-| `automation` | `defineAutomation`       | After hook (`automationType: "automation"`)                                                        |
-| `automation` | `defineAutomationPolicy` | Before hook (`automationType: "policy"`)                                                           |
-| `provider`   | `defineProvider`         | One provider and the operations it supports                                                        |
-| `fold`       | `defineFold`             | Values derived from its subjects' events                                                           |
+| Kind               | Helper                   | Use                                                                                                |
+| ------------------ | ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `operation`        | `defineOperation`        | Public `plugins.invoke` entrypoint with `public`; otherwise a workflow activity, cron or bootstrap |
+| `workflow`         | `defineWorkflow`         | Bounded orchestration with explicit saved checkpoints; no local host capabilities                  |
+| `automation`       | `defineAutomation`       | After hook (`automationType: "automation"`)                                                        |
+| `automation`       | `defineAutomationPolicy` | Before hook (`automationType: "policy"`)                                                           |
+| `provider`         | `defineProvider`         | One provider and the operations it supports                                                        |
+| `fold`             | `defineFold`             | Values derived from its subjects' events                                                           |
+| `page-recognition` | `definePageRecognition`  | What a web page shows, for a browser integration                                                   |
 
 Activities and workflows are covered in
 [Checkpoint workflows](/plugins/reference/execution#checkpoint-workflows); hook scripts in
