@@ -119,6 +119,10 @@
 		"description": "Status after a temporary upload. {fileName} is the uploaded file's name. {token} is the temporary upload token."
 	},
 	"home.upload.title": "Temporary upload",
+	"integration-provider.browser-activity.description": "Pages you visit in connected browsers.",
+	"integration-provider.browser-activity.name": "Browser activity",
+	"integration-provider.browser-playback.description": "Videos you play in connected browsers.",
+	"integration-provider.browser-playback.name": "Browser playback",
 	"not-found.title": "Page not found",
 	"plugin.description": "A client plugin fixture used by the web client tracer.",
 	"plugin.name": "Fixture",
