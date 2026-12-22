@@ -7,7 +7,7 @@
 		"fix": "ryot-fix",
 		"test": "ryot-test",
 		"check": "ryot-check",
-		"build:e2e": "wxt build -b chrome --mode e2e",
+		"build:e2e": "wxt build -b chrome --mode e2e -c e2e/wxt.config.ts",
 		"build": "wxt zip -b chrome && wxt zip -b firefox",
 		"generate": "wxt prepare && bun run tooling/build-messages.ts"
 	},

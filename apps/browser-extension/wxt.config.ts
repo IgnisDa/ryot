@@ -23,14 +23,13 @@ export default defineConfig({
 			],
 		},
 	}),
-	manifest: ({ mode, browser }) => ({
+	manifest: ({ browser }) => ({
 		default_locale: "en",
 		incognito: "not_allowed",
 		name: "Ryot Browser Extension",
 		description: "__MSG_description__",
+		optional_host_permissions: ["*://*/*"],
 		permissions: ["alarms", "identity", "idle", "scripting", "storage"],
-		// Browser tests cannot answer the browser's permission prompt, so their build needs none.
-		[mode === "e2e" ? "host_permissions" : "optional_host_permissions"]: ["*://*/*"],
 		// Firefox's default policy upgrades requests to HTTPS, which self-hosted servers may not have.
 		content_security_policy: { extension_pages: "script-src 'self'; object-src 'self'" },
 		...(browser === "firefox"

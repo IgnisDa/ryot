@@ -22,6 +22,7 @@
 	],
 	"dynamicallyLoaded": [
 		"apps/server/dev.ts",
+		"apps/browser-extension/e2e/*.ts",
 		"apps/server/tooling/*.ts",
 		"kernel/sandbox/src/guest/{bootstrap,invocation}.ts",
 		"tooling/testing/src/dom.ts"

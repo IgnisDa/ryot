@@ -28,9 +28,9 @@ documents the declaration.
 it in-memory ones, and run it again over the same storage to restart it.
 
 `build:e2e` builds the Chrome extension the [browser tests](../../e2e/README.md) install. Nobody is
-there to answer the browser's permission prompt or to touch the computer, so that build is granted
-websites by its manifest and takes the person to be present. The prompt and Firefox are checked by
-hand.
+there to answer the browser's permission prompt or to touch the computer, so `e2e/wxt.config.ts`
+grants that build websites by its manifest and replaces `src/input.ts` with `e2e/input.ts`, which
+takes the person to be present. The prompt, idle detection and Firefox are checked by hand.
 
 ## Permission
 

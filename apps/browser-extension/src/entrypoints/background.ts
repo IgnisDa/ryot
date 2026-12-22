@@ -2,13 +2,14 @@ import { Clock, Effect, ManagedRuntime, Option, Schema, Semaphore } from "effect
 import { type Browser, browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 
+import { input } from "~/input";
+
 import { ExtensionLive } from "../browser-layer";
 import { Controls } from "../engine/controls";
 import { Observers, type TabPage } from "../engine/observers";
 import { Outbox } from "../engine/outbox";
 import { items } from "../engine/state";
 import { Store } from "../engine/store";
-import { inputState, watchInput } from "../input";
 import { type ControlAnswer, ControlMessage, PageMessage } from "../messages";
 import { canObserve, forgetWebsites, observedOrigins } from "../permissions";
 
@@ -28,8 +29,8 @@ const tabPage = (tab: undefined | BrowserTab): null | TabPage =>
 const attendedPage = Effect.gen(function* () {
 	const window = yield* Effect.tryPromise(() => browser.windows.getLastFocused({ populate: true }));
 	const tab = window.focused ? window.tabs?.find(({ active }) => active) : undefined;
-	const input = yield* inputState;
-	return input === "active" || (input === "idle" && tab?.audible === true) ? tabPage(tab) : null;
+	const state = yield* input.state;
+	return state === "active" || (state === "idle" && tab?.audible === true) ? tabPage(tab) : null;
 }).pipe(
 	// No window is left while the browser closes.
 	Effect.orElseSucceed(() => null),
@@ -204,7 +205,7 @@ export default defineBackground(() => {
 	});
 	browser.tabs.onActivated.addListener(attention);
 	browser.windows.onFocusChanged.addListener(attention);
-	watchInput(attention);
+	input.watch(attention);
 	browser.tabs.onUpdated.addListener((_tabId, { url, title, status }) => {
 		if (url !== undefined || title !== undefined || status === "complete") {
 			attention();
