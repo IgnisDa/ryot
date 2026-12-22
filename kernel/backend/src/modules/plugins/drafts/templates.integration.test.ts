@@ -109,7 +109,7 @@ layer(
 		{
 			template: "tracker",
 			changes: [
-				{ auth: "user", reason: "added", kind: "operation", title: "Log item" },
+				{ kind: "operation", title: "Log item" },
 				{ kind: "entity-type" },
 				{ kind: "event-type" },
 			],

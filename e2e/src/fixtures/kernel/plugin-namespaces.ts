@@ -148,7 +148,7 @@ const changesFor = (input: typeof inspectContract.input.Type): ChangeSet | undef
 export default defineOperation({
   name: "Whiskey operation",
   contract: inspectContract,
-  public: { auth: "user", demoAccess: "allowed", title: "Fixture operation", description: "Inspect exact namespace", hints: { idempotent: false, destructive: false } },
+  public: { demoAccess: "allowed", title: "Fixture operation", description: "Inspect exact namespace", hints: { idempotent: false, destructive: false } },
   run: (input, host) => Effect.gen(function* () {
     if (input.action === "kernel-child" && input.kernelInput) {
       const kernelInput = yield* Schema.decodeUnknownEffect(genericImportSealReference.input)(input.kernelInput);
@@ -238,18 +238,6 @@ export default defineOperation({ name: "Whiskey checkpoint", slug: "checkpoint",
 }) });
 `;
 
-const integrationSource = (label: string, packageId: PluginPackageId) => `
-import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { PluginPackageId } from "@ryot-io/plugin-kit/schema";
-import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-export default defineOperation({ name: "Whiskey integration", contract: defineOperationContract({
-  operationSlug: "inspect-integration", packageId: PluginPackageId.make(${JSON.stringify(packageId)}),
-  input: Schema.Struct({ integrationId: Schema.String }),
-  output: Schema.Struct({ integrationId: Schema.String, label: Schema.String }),
-}), public: { auth: "integration", title: "Fixture operation", description: "Inspect an exact integration installation", hints: { idempotent: true, destructive: false } }, run: (input) => Effect.succeed({ output: { integrationId: input.integrationId, label: ${JSON.stringify(label)} } }) });
-`;
-
 const kernelWriteChunksSource = (label: string, strength: string | number) => `
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { readArtifact, sandboxScratchManifestSchema, writeScratchChunks } from "@ryot-io/plugin-backend-sdk/filesystem";
@@ -325,7 +313,7 @@ export default defineOperation({
     operationSlug: "retained-writer", packageId: PluginPackageId.make(${JSON.stringify(packageId)}),
     input: Schema.Struct({ gateUrl: Schema.String }), output: Schema.Unknown,
   }),
-  public: { auth: "user", demoAccess: "protected", title: "Retained writer", description: "Write a bottle once its gate opens", hints: { idempotent: false, destructive: false } },
+  public: { demoAccess: "protected", title: "Retained writer", description: "Write a bottle once its gate opens", hints: { idempotent: false, destructive: false } },
   run: (input, host, execution) => Effect.gen(function* () {
     yield* host.httpCall("GET", input.gateUrl);
     const config = yield* host.getPluginConfig({ optional: ["writerMarker"] });
@@ -691,28 +679,7 @@ const namespacePackage = (input: {
 		],
 		operations: [
 			{
-				auth: "integration",
-				title: "Fixture operation",
-				slug: "inspect-integration",
-				scriptSlug: "inspect-integration",
-				hints: { idempotent: true, destructive: false },
-				description: "Inspect an exact integration installation",
-				input: {
-					type: "object",
-					additionalProperties: false,
-					required: ["integrationId"],
-					properties: { integrationId: { type: "string" } },
-				},
-				output: {
-					type: "object",
-					additionalProperties: false,
-					required: ["integrationId", "label"],
-					properties: { label: { type: "string" }, integrationId: { type: "string" } },
-				},
-			},
-			{
 				output: {},
-				auth: "user",
 				slug: "retained-writer",
 				demoAccess: "protected",
 				title: "Retained writer",
@@ -728,7 +695,6 @@ const namespacePackage = (input: {
 			},
 			{
 				output: {},
-				auth: "user",
 				slug: "inspect",
 				scriptSlug: "inspect",
 				demoAccess: "allowed",
@@ -840,14 +806,6 @@ const namespacePackage = (input: {
 			{
 				capabilities: [],
 				kind: "operation",
-				name: "Whiskey integration",
-				slug: "inspect-integration",
-				requiredPluginConfigKeys: [],
-				entry: "backend/scripts/integration.sandbox.ts",
-			},
-			{
-				capabilities: [],
-				kind: "operation",
 				slug: "checkpoint",
 				name: "Whiskey checkpoint",
 				requiredPluginConfigKeys: [],
@@ -953,7 +911,6 @@ const namespacePackage = (input: {
 			"shared/operation-contracts.ts": sharedOperationSource(input.packageId),
 			"client/entries/home.tsx": 'export { Home as default } from "./catalog";',
 			"backend/scripts/kernel-write-workflow.sandbox.ts": kernelWriteWorkflowSource,
-			"backend/scripts/integration.sandbox.ts": integrationSource(input.label, input.packageId),
 			"backend/scripts/kernel-write-chunks.sandbox.ts": kernelWriteChunksSource(
 				input.label,
 				input.strength,

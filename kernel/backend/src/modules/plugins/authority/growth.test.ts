@@ -27,23 +27,16 @@ const manifest = (overrides: Partial<PluginManifest> = {}): PluginManifest => ({
 	...overrides,
 });
 
-const operation = (
-	slug: string,
-	overrides: { readonly auth?: "user" | "integration" } = {},
-): PluginManifest["operations"][number] => {
-	const fields = {
-		slug,
-		input: {},
-		output: {},
-		title: `Operation ${slug}`,
-		description: `Runs ${slug}`,
-		scriptSlug: `script.${slug}`,
-		hints: { idempotent: false, destructive: false },
-	};
-	return overrides.auth === "integration"
-		? { ...fields, auth: "integration" }
-		: { ...fields, auth: "user", demoAccess: "allowed" };
-};
+const operation = (slug: string): PluginManifest["operations"][number] => ({
+	slug,
+	input: {},
+	output: {},
+	demoAccess: "allowed",
+	title: `Operation ${slug}`,
+	description: `Runs ${slug}`,
+	scriptSlug: `script.${slug}`,
+	hints: { idempotent: false, destructive: false },
+});
 
 const serverUrlField = {
 	type: "string",
@@ -125,7 +118,7 @@ it("lists everything a first installation may do", () => {
 			kind: "reaction",
 			target: { resource: "signal", signal: { key: "test.fixture-signal" } },
 		},
-		{ auth: "user", reason: "added", kind: "operation", title: "Operation write" },
+		{ kind: "operation", title: "Operation write" },
 		{ name: entityName, kind: "entity-type" },
 		{ kind: "event-type", entity: entityName, name: { key: "test.changed" } },
 		{ kind: "relationship-type", name: { key: "test.fixture-link" } },
@@ -241,22 +234,13 @@ it("counts entered servers and new OAuth providers, origins or scopes", () => {
 	]);
 });
 
-it("counts added operations and an access change", () => {
+it("counts added operations", () => {
 	expect(
 		growth(
-			manifest({ operations: [operation("sync"), operation("save")] }),
-			manifest({
-				operations: [
-					operation("sync"),
-					operation("save", { auth: "integration" }),
-					operation("delete"),
-				],
-			}),
+			manifest({ operations: [operation("sync")] }),
+			manifest({ operations: [operation("sync"), operation("delete")] }),
 		),
-	).toEqual([
-		{ auth: "user", reason: "added", kind: "operation", title: "Operation delete" },
-		{ reason: "access", kind: "operation", auth: "integration", title: "Operation save" },
-	]);
+	).toEqual([{ kind: "operation", title: "Operation delete" }]);
 });
 
 it("counts new schedule values, reaction targets and fold inputs", () => {

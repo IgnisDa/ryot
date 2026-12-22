@@ -57,7 +57,6 @@ const echoSource = (
 					packageId: manifest.metadata.packageId,
 					public: {
 						description,
-						auth: "user",
 						demoAccess: "allowed",
 						title: "Fixture operation",
 						hints: { idempotent: true, destructive: false },
@@ -125,9 +124,7 @@ const pushApproved = Effect.fn("pushApproved")(function* (
 	expect(pushed.output).toContain("waiting for approval in Ryot");
 	const [pending] = (yield* executeRyotQLRecipe(client, pluginPendingActivationsRecipe, {})).items;
 	assert(pending);
-	expect(pending.review.changes).toEqual([
-		{ auth: "user", reason: "added", kind: "operation", title: "Fixture operation" },
-	]);
+	expect(pending.review.changes).toEqual([{ kind: "operation", title: "Fixture operation" }]);
 	return yield* client.call((c) =>
 		c.plugins.approveActivation({
 			params: { pendingActivationId: pending.id },

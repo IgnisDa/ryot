@@ -39,7 +39,7 @@ import { PluginInstallationService } from "../installations/service";
 import { privatePluginChangeSetsLayer } from "../installations/service.test-support";
 import { revisionCompiledScripts } from "../packages/revision.test-support";
 import { recordedAsBuilt } from "../source.test-support";
-import { IntegrationOperationScopeResolver, OperationsService } from "./service";
+import { OperationsService } from "./service";
 
 const other = UserId.make("try-draft-other");
 const manifestEntry = "manifest/plugin.ts";
@@ -102,7 +102,6 @@ const trackerManifest = (
 		operations: [
 			{
 				slug: "task",
-				auth: "user",
 				title: "Task",
 				scriptSlug: "task",
 				demoAccess: "allowed",
@@ -214,7 +213,6 @@ const testLayer = Layer.mergeAll(
 	Layer.provideMerge(
 		Layer.mergeAll(
 			runtimeLayer,
-			Layer.mock(IntegrationOperationScopeResolver)({}),
 			Layer.mock(AuthService)({ handler: () => Promise.reject(new Error("unused")) }),
 		),
 	),

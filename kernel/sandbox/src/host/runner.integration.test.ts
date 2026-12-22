@@ -79,7 +79,7 @@ export default defineOperation({
   contract,
   name: "Increment",
   public: {
-    auth: "user", demoAccess: "allowed", title: "Increment", description: "Increment a count",
+    demoAccess: "allowed", title: "Increment", description: "Increment a count",
     hints: { idempotent: true, destructive: false },
   },
   run: (input) => Effect.succeed({ output: input + 1, changes: {} }),

@@ -51,7 +51,6 @@ const operationPackage = (version: string, packageId?: PluginPackageId) => {
 			...value.manifest,
 			operations: [
 				{
-					auth: "user" as const,
 					slug: "same-operation",
 					description: "Operation",
 					input: { type: "object" },
