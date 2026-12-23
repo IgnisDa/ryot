@@ -70,6 +70,11 @@ const cases = [
 	],
 	["media.released", { entityName: "Dune" }, "Dune has been released today"],
 	[
+		"media.video-published",
+		{ creatorName: "jawed", entityName: "Me at the zoo" },
+		"New video from jawed: Me at the zoo",
+	],
+	[
 		"media.released",
 		{ seasonNumber: 2, episodeNumber: 5, entityName: "Severance" },
 		"S2 · E5 of Severance has been released today",

@@ -1509,6 +1509,10 @@
 		"message": "Review posted for {entityName}",
 		"description": "{entityName} is the title of the reviewed media."
 	},
+	"notification.video-published": {
+		"message": "New video from {creatorName}: {entityName}",
+		"description": "{creatorName} is the person or channel who made the video and {entityName} is its title."
+	},
 	"notification.season-count-changed": {
 		"message": "Number of seasons changed from {oldCount, number} to {newCount, number} for {entityName}",
 		"description": "{oldCount} and {newCount} are the previous and current season counts and {entityName} is the show title."
@@ -2548,6 +2552,10 @@
 	},
 	"signal-schema.person-media-group-associated.name": {
 		"message": "Person credited on a series",
+		"description": "Name of a notification type; describes what happened."
+	},
+	"signal-schema.video-published.name": {
+		"message": "New video",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.review-created.name": {
