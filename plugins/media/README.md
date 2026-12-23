@@ -166,7 +166,7 @@ future dates. Person art is portrait; company logos are square and contain-fit. 
 are rendered.
 
 All People lists explicitly saved people and people credited on the current user's saved media or
-credit-bearing groups. Credit-based inclusion does not save the person or change their library badge.
+credit-bearing groups. A video credit does not list its creator. Credit-based inclusion does not save the person or change their library badge.
 Credits on another user's library alone do not include a person. Other saved views retain their
 explicit library-membership scope.
 
@@ -245,6 +245,10 @@ the user's linked titles and their episodes:
   emit `media.released` for monitored library media once the release instant or date is due. Season-0
   specials are skipped. Delivery requires a check within 72 hours, using TVmaze's schedule
   confirmation for enriched episodes and the root's `providerCheckedAt` for other releases.
+- `video-releases` emits `media.video-published` when a video credited to a monitored person comes out,
+  within the same 72 hours of the person's `providerCheckedAt`. Videos already in the user's library
+  and those from before the day the user started monitoring are left out. Video credits never emit
+  `person.media.associated`.
 - `in-progress-stale` and `on-hold-stale` emit `media.progress-stale` once when the stored lifecycle
   state has had no activity for 7 or 14 days. The occurrence includes the latest activity, so new
   activity starts a new period. Both require a validated Pro key.
@@ -397,6 +401,9 @@ video even when it cannot be played; only a missing video fails. Its chapters ar
 description, by the rule YouTube itself applies, so they cost no request; chapters YouTube generates
 are left out. Related videos need a second request, made only at `full`. Video search resolves a
 pasted video link to that video.
+A channel is a `person`. At `full` its details add its latest hundred uploads, read from the playlist
+YouTube keeps of them without Shorts and live streams. That list gives only rounded ages, such as "2
+weeks ago", so an upload's date is approximate until its own details are read.
 YouTube and YouTube Music search follow continuation pages through bounded numeric-page replay. Sources without
 an exact search total omit it; exceeding the forty-page replay budget fails explicitly.
 Hardcover and AniList queries live in `backend/lib/vendors/{hardcover,anilist}.ts`, defined with
