@@ -38,11 +38,15 @@ const apiKeyInputSchema = (name: string, apiKeyDescription = `${name} API token`
 	},
 });
 
-/** The import sources the media import workflow runs, each selecting its parser. */
+/**
+ * The import sources the media import workflow runs, each selecting its parser. A source names the
+ * providers that every title in it comes from, and none when its titles come from different ones.
+ */
 export const mediaImportSources = (
 	[
 		{
 			slug: "spotify",
+			providers: ["music.spotify"],
 			exportHelp: importDocs("spotify"),
 			name: catalogMessage("provider.spotify.name"),
 			description: catalogMessage("import-source.spotify.description"),
@@ -55,6 +59,7 @@ export const mediaImportSources = (
 		},
 		{
 			slug: "youtube",
+			providers: ["video.youtube"],
 			exportHelp: importDocs("youtube"),
 			name: catalogMessage("provider.youtube.name"),
 			description: catalogMessage("import-source.youtube.description"),
@@ -106,6 +111,7 @@ export const mediaImportSources = (
 		{
 			slug: "netflix",
 			exportHelp: importDocs("netflix"),
+			providers: ["movie.tmdb", "show.tmdb"],
 			name: catalogMessage("import-source.netflix.name"),
 			description: catalogMessage("import-source.netflix.description"),
 			inputSchema: {
@@ -128,6 +134,7 @@ export const mediaImportSources = (
 			},
 		},
 		{
+			providers: [],
 			slug: "goodreads",
 			exportHelp: importDocs("goodreads"),
 			name: catalogMessage("import-source.goodreads.name"),
@@ -140,6 +147,7 @@ export const mediaImportSources = (
 			}),
 		},
 		{
+			providers: [],
 			slug: "storygraph",
 			exportHelp: importDocs("storygraph"),
 			name: catalogMessage("import-source.storygraph.name"),
@@ -153,6 +161,7 @@ export const mediaImportSources = (
 		},
 		{
 			slug: "hardcover",
+			providers: ["book.hardcover"],
 			exportHelp: importDocs("hardcover"),
 			name: catalogMessage("provider.hardcover.name"),
 			description: catalogMessage("import-source.hardcover.description"),
@@ -166,6 +175,7 @@ export const mediaImportSources = (
 		{
 			slug: "anilist",
 			exportHelp: importDocs("anilist"),
+			providers: ["anime.anilist", "manga.anilist"],
 			name: catalogMessage("provider.anilist.name"),
 			description: catalogMessage("import-source.anilist.description"),
 			inputSchema: timezoneUploadInputSchema(
@@ -181,6 +191,7 @@ export const mediaImportSources = (
 		{
 			slug: "trakt",
 			exportHelp: importDocs("trakt"),
+			providers: ["movie.tmdb", "show.tmdb"],
 			name: catalogMessage("import-source.trakt.name"),
 			description: catalogMessage("import-source.trakt.description"),
 			inputSchema: {
@@ -267,6 +278,7 @@ export const mediaImportSources = (
 		{
 			slug: "imdb",
 			exportHelp: importDocs("imdb"),
+			providers: ["movie.tmdb", "show.tmdb"],
 			name: catalogMessage("import-source.imdb.name"),
 			description: catalogMessage("import-source.imdb.description"),
 			inputSchema: uploadInputSchema({
@@ -278,6 +290,7 @@ export const mediaImportSources = (
 		},
 		{
 			slug: "igdb",
+			providers: ["video-game.igdb"],
 			exportHelp: importDocs("igdb"),
 			name: catalogMessage("provider.igdb.name"),
 			description: catalogMessage("import-source.igdb.description"),
@@ -304,6 +317,7 @@ export const mediaImportSources = (
 		{
 			slug: "grouvee",
 			exportHelp: importDocs("grouvee"),
+			providers: ["video-game.giant-bomb"],
 			name: catalogMessage("import-source.grouvee.name"),
 			description: catalogMessage("import-source.grouvee.description"),
 			inputSchema: uploadInputSchema({
@@ -316,6 +330,7 @@ export const mediaImportSources = (
 		{
 			slug: "watcharr",
 			exportHelp: importDocs("watcharr"),
+			providers: ["movie.tmdb", "show.tmdb"],
 			name: catalogMessage("import-source.watcharr.name"),
 			description: catalogMessage("import-source.watcharr.description"),
 			inputSchema: uploadInputSchema({
@@ -326,6 +341,7 @@ export const mediaImportSources = (
 			}),
 		},
 		{
+			providers: [],
 			slug: "media-history",
 			exportHelp: importDocs("media-history"),
 			name: catalogMessage("import-source.media-history.name"),
@@ -339,6 +355,7 @@ export const mediaImportSources = (
 		},
 		{
 			slug: "movary",
+			providers: ["movie.tmdb"],
 			exportHelp: importDocs("movary"),
 			name: catalogMessage("import-source.movary.name"),
 			description: catalogMessage("import-source.movary.description"),
@@ -379,6 +396,7 @@ export const mediaImportSources = (
 			slug: "myanimelist",
 			exportHelp: importDocs("myanimelist"),
 			name: catalogMessage("provider.myanimelist.name"),
+			providers: ["anime.myanimelist", "manga.myanimelist"],
 			description: catalogMessage("import-source.myanimelist.description"),
 			inputSchema: {
 				unknownKeys: "strict",
@@ -419,6 +437,7 @@ export const mediaImportSources = (
 		{
 			slug: "jellyfin",
 			exportHelp: importDocs("jellyfin"),
+			providers: ["movie.tmdb", "show.tmdb"],
 			name: catalogMessage("import-source.jellyfin.name"),
 			description: catalogMessage("import-source.jellyfin.description"),
 			inputSchema: {
@@ -460,11 +479,13 @@ export const mediaImportSources = (
 		{
 			slug: "plex",
 			exportHelp: importDocs("plex"),
+			providers: ["movie.tmdb", "show.tmdb"],
 			name: catalogMessage("import-source.plex.name"),
 			description: catalogMessage("import-source.plex.description"),
 			inputSchema: apiKeyInputSchema("Plex", "Plex authentication token"),
 		},
 		{
+			providers: [],
 			slug: "audiobookshelf",
 			exportHelp: importDocs("audiobookshelf"),
 			inputSchema: apiKeyInputSchema("Audiobookshelf"),
@@ -472,6 +493,7 @@ export const mediaImportSources = (
 			description: catalogMessage("import-source.audiobookshelf.description"),
 		},
 		{
+			providers: [],
 			slug: "media_tracker",
 			exportHelp: importDocs("mediatracker"),
 			inputSchema: apiKeyInputSchema("MediaTracker"),
@@ -479,9 +501,10 @@ export const mediaImportSources = (
 			description: catalogMessage("import-source.media-tracker.description"),
 		},
 	] as const
-).map((source) =>
+).map(({ providers, ...source }) =>
 	Object.assign(source, {
 		plan: {
+			providers,
 			selections: {
 				"source-parser":
 					source.slug === "trakt"
