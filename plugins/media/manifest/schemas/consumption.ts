@@ -37,7 +37,7 @@ const consumptionBasisField = {
 	},
 };
 
-const calendarDateField = {
+export const calendarDateField = {
 	type: "date" as const,
 	label: catalogMessage("property.calendar-date"),
 	description: "Recorded YYYY-MM-DD date without time-of-day evidence",

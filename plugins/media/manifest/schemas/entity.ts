@@ -12,7 +12,8 @@ import {
 import type { MediaGroupSlug } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../shared/schema-aspects";
-import { mediaPositionField, withConsumptionFacts } from "./consumption";
+import { shortVideosEventSchemaSlug } from "../../shared/short-videos";
+import { calendarDateField, mediaPositionField, withConsumptionFacts } from "./consumption";
 import {
 	animePropertiesSchema,
 	audiobookPropertiesSchema,
@@ -386,12 +387,43 @@ const buildMediaGroupEntitySchema = (slug: MediaGroupSlug, name: ManifestText, i
 	),
 });
 
+/** How many short videos one app showed on one day; the records of a day and app add up. */
+const shortVideosEventSchema = {
+	slug: shortVideosEventSchemaSlug,
+	name: catalogMessage("event-schema.short-videos.name"),
+	propertiesSchema: {
+		unknownKeys: "strict" as const,
+		fields: {
+			calendarDate: {
+				...calendarDateField,
+				position: 2,
+				validation: { required: true as const },
+				description: "Day the videos were watched on",
+			},
+			app: {
+				position: 0,
+				type: "string" as const,
+				label: catalogMessage("property.app"),
+				description: "App the videos were watched in",
+				validation: { maxLength: 100, required: true as const },
+			},
+			count: {
+				position: 1,
+				type: "integer" as const,
+				description: "Videos this record adds to the day",
+				label: catalogMessage("property.short-video-count"),
+				validation: { minimum: 1, required: true as const },
+			},
+		},
+	},
+};
+
 export const mediaEntitySchemas = () => [
 	{
 		icon: "library",
-		eventSchemas: [],
 		slug: "media-library",
 		propertiesSchema: { fields: {} },
+		eventSchemas: [shortVideosEventSchema],
 		name: catalogMessage("entity-schema.media-library.name"),
 		userState: { deniedOperations: ["clear", "merge"] as const },
 	},
