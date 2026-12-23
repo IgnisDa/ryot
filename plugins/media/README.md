@@ -792,7 +792,8 @@ rejected at ingress, not retained as recoverable source work.
   emitting progress. Finished history belongs to the manual import, not this integration.
 - **YouTube:** one cookie reads the YouTube Music and YouTube histories. Songs, videos and the count
   of Shorts each have their own switch.
-  When only one can be read, its records are kept and the run reports a source failure.
+  When only one can be read, the run reports a source failure and keeps the songs or the Shorts. Videos
+  wait for a later sync, because without the YouTube Music history its songs would pass for videos.
   - Songs: the first confirmed local-day observation records 35% progress, the next records 100%, and
     the day's final ten minutes record 100% directly. Only created outcomes advance `:seen` and
     `:completed` claims; both expire at local midnight.

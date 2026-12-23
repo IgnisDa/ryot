@@ -125,7 +125,8 @@ const collect = Effect.fn(function* (
 		incomplete: failure !== undefined || !watched.complete,
 		entries: [
 			...songs.map(({ title, videoId }) => ({ title, videoId, kind: "song" as const })),
-			...(syncVideos ? watched.videos : [])
+			// Without the YouTube Music history, its songs would pass for videos.
+			...(syncVideos && songsFailure === undefined ? watched.videos : [])
 				.filter(
 					({ videoId, watchedPercent }) =>
 						!playedIds.has(videoId) &&

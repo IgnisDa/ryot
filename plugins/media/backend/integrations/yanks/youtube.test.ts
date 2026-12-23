@@ -370,6 +370,30 @@ describe("YouTube yank", () => {
 	);
 
 	it.effect(
+		"leaves videos to a later sync when the songs among them cannot be told apart",
+		() =>
+			Effect.gen(function* () {
+				const { collect, history } = setup({});
+				history.music = signedOut;
+				history.videos = videoHistoryResponse([
+					videoHistoryDay("Today", [
+						{ percent: 100, title: "Song", videoId: "song" },
+						{ percent: 40, title: "Half", videoId: "half" },
+					]),
+				]);
+				const result = yield* collect("2026-01-01T06:00:00Z");
+				expect(progress(result)).toEqual([]);
+				expect(result.sourceFailure).toBe("source-fetch-failed");
+				history.music = musicHistoryResponse("Today", [{ title: "Song", videoId: "song" }]);
+				expect(progress(yield* collect("2026-01-01T06:05:00Z"))).toEqual([
+					["music:song", 35],
+					["video:half", 40],
+				]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
 		"fails when neither history can be read",
 		() =>
 			Effect.gen(function* () {
