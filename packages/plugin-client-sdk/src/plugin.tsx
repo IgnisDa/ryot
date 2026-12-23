@@ -8,16 +8,22 @@ export { usePageContext } from "./bootstrap/page-context";
 export * as HttpClientError from "effect/http/HttpClientError";
 export { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
 export * as HttpClientResponse from "effect/http/HttpClientResponse";
+export { useEntitledRange, useEntitlementRecheck } from "./analytics/entitled-range";
 export { HomeSection, useHomeSections, type HomeSectionProps } from "./home/sections";
 export type { EntityBrowserLayout } from "@ryot-io/contract/modules/saved-views/schemas";
 export { EntityPresentationPayload } from "@ryot-io/contract/modules/entities/presentation";
-export { periodCaption, usePeriodCaption, reportingRangeOptions } from "./analytics/reporting";
 export { IosLiveActivityValue, IosLiveActivityContent } from "@ryot-io/plugin-client-contract";
 export {
 	bootstrapClientPage,
 	bootstrapClientPlugin,
 	createClientBootstrap,
 } from "./bootstrap/application";
+export {
+	periodCaption,
+	usePeriodCaption,
+	reportingRangeLabel,
+	reportingRangeOptions,
+} from "./analytics/reporting";
 export {
 	useDrillRequest,
 	AnalyticsSection,

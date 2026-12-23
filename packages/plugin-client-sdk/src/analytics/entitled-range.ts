@@ -1,13 +1,21 @@
-import { isEntitlementRequired } from "@ryot-io/plugin-client-sdk";
-import { reportingRangeOptions } from "@ryot-io/plugin-client-sdk/plugin";
-import { type Text, useEntitlement, useT } from "@ryot-io/plugin-client-sdk/react";
-import { isEntitled, type ReportingRange, reportingRangeValue } from "@ryot-io/plugin-kit/schema";
+import {
+	type ReportingRange,
+	reportingRangeEntitlement,
+	reportingRangeValue,
+} from "@ryot-io/contract/modules/analytics/reporting";
+import { isEntitled } from "@ryot-io/contract/schema/entitlement";
+import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
 import { entitlementActionLabel } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useState } from "react";
 
-const rangeEntitlement = (range: ReportingRange) =>
-	reportingRangeOptions.find(({ value }) => value === reportingRangeValue(range))?.entitlement;
+import { isEntitlementRequired } from "../client/errors";
+import { useEntitlement } from "../queries/account";
 
+const rangeEntitlement = (range: ReportingRange) =>
+	reportingRangeEntitlement(reportingRangeValue(range));
+
+/** The time range a page shows, with the ranges the person's plan does not include turned off. */
 export const useEntitledRange = <Key extends string>(input: {
 	readonly free: Key;
 	readonly preferred: Key;
@@ -35,6 +43,7 @@ export const useEntitledRange = <Key extends string>(input: {
 	};
 };
 
+/** Reads the plan again when a query was refused because it changed. */
 export const useEntitlementRecheck = (error: null | Error) => {
 	const { refetch } = useEntitlement("pro");
 	const lost = isEntitlementRequired(error);

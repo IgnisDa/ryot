@@ -1,4 +1,9 @@
-import { usePageContext, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import {
+	useEntitledRange,
+	useEntitlementRecheck,
+	usePageContext,
+	useRyotViewport,
+} from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	PreferencesGate,
 	type RyotQueryResult,
@@ -19,7 +24,6 @@ import {
 	sortMetricRows,
 } from "../../../shared/measurement-metrics";
 import type { MeasurementSeries, MeasurementSummary } from "../../../shared/measurement-recipes";
-import { useEntitledRange, useEntitlementRecheck } from "../../entitled-range";
 import {
 	MeasurementDialogs,
 	type MeasurementDialogState,

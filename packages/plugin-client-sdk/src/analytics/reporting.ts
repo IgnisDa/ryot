@@ -75,13 +75,21 @@ export const consistencySelection = (
 	};
 };
 
-const rangeLabel = (range: (typeof reportingRangePresets)[number]) =>
-	range.kind === "rolling"
+export const reportingRangeLabel = (
+	range: { readonly kind: "all-time" } | (typeof reportingRangePresets)[number],
+) => {
+	if (range.kind === "all-time") {
+		return kernelMessage("sdk.reporting.all-time");
+	}
+	return range.kind === "rolling"
 		? kernelMessage("sdk.reporting.range-last-days", { days: range.days })
 		: kernelMessage("sdk.reporting.range-calendar", {
 				unit: range.unit,
 				position: range.offset === 0 ? "current" : "previous",
 			});
+};
+
+const allTime = { kind: "all-time" } as const;
 
 export const reportingRangeOptions: ReadonlyArray<{
 	readonly value: string;
@@ -89,9 +97,9 @@ export const reportingRangeOptions: ReadonlyArray<{
 	readonly range: null | ReportingRange;
 	readonly entitlement: undefined | Entitlement;
 }> = [
-	...reportingRangePresets.map((range) => ({ range, label: rangeLabel(range) })),
+	...reportingRangePresets.map((range) => ({ range, label: reportingRangeLabel(range) })),
 	{ range: null, label: kernelMessage("sdk.reporting.range-custom") },
-	{ range: { kind: "all-time" } as const, label: kernelMessage("sdk.reporting.all-time") },
+	{ range: allTime, label: reportingRangeLabel(allTime) },
 ].map((option) => {
 	const value = option.range === null ? "custom" : reportingRangeValue(option.range);
 	return Object.assign({}, option, { value, entitlement: reportingRangeEntitlement(value) });
