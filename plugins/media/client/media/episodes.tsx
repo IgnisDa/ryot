@@ -5,7 +5,7 @@ import {
 	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
-import { UTC } from "@ryot-io/plugin-kit/schema";
+import { type EntityArtworkShape, UTC } from "@ryot-io/plugin-kit/schema";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
@@ -13,7 +13,6 @@ import clsx from "clsx";
 import { useRef, useState } from "react";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { useMediaCopy } from "../messages";
 import { useActivityLogSubmission } from "./activity-log/queries";
 import { MediaActivityLogSheet } from "./activity-log/sheet";
@@ -56,7 +55,7 @@ export type MediaEpisodeRender<Episode extends MediaEpisode> = {
 	readonly activityEpisode: (episode: Episode) => ActivityEpisode;
 };
 
-type MediaEpisodeArtworkAspect = Extract<MediaArtworkAspect, "wide" | "square">;
+type MediaEpisodeArtworkAspect = Extract<EntityArtworkShape, "wide" | "square">;
 
 type MediaEpisodePageQuery<Episode, Scope extends object> = RyotQuery<
 	MediaEpisodePageInput<Scope>,

@@ -1,8 +1,8 @@
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
+
 import type { MediaArtworkSchemaSlug } from "./media-schema-slugs";
 
-export type MediaArtworkAspect = "wide" | "square" | "portrait";
-
-export const mediaSchemaAspects: Record<MediaArtworkSchemaSlug, MediaArtworkAspect> = {
+export const mediaSchemaAspects: Record<MediaArtworkSchemaSlug, EntityArtworkShape> = {
 	video: "wide",
 	music: "square",
 	person: "square",
@@ -28,5 +28,5 @@ export const mediaSchemaAspects: Record<MediaArtworkSchemaSlug, MediaArtworkAspe
 const isMediaArtworkSchemaSlug = (slug: string): slug is MediaArtworkSchemaSlug =>
 	Object.hasOwn(mediaSchemaAspects, slug);
 
-export const mediaAspectOf = (slug: string): MediaArtworkAspect =>
+export const mediaAspectOf = (slug: string): EntityArtworkShape =>
 	isMediaArtworkSchemaSlug(slug) ? mediaSchemaAspects[slug] : "portrait";

@@ -6,13 +6,13 @@ import {
 	useEntityName,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { Button, Shelf, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { Children, type ReactNode } from "react";
 
 import type { MediaImageAsset } from "../../shared/media-image";
-import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { useMediaCopy, useMediaMessages } from "../messages";
 import {
 	mediaArtworkClass,
@@ -103,7 +103,7 @@ export function MediaEntityRailSection<
 	readonly action?: ReactNode;
 	readonly items: readonly Item[];
 	readonly title: string | LocalMessage;
-	readonly aspect: (item: Item) => MediaArtworkAspect;
+	readonly aspect: (item: Item) => EntityArtworkShape;
 	readonly lines?: undefined | ((item: Item) => readonly (string | undefined)[]);
 }) {
 	const { local } = useMediaCopy();
@@ -136,7 +136,7 @@ export function MediaEntityRailSection<
 export function MediaEntityTile(props: {
 	readonly compact: boolean;
 	readonly overlay?: ReactNode;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly art?: undefined | MediaImageAsset;
 	readonly isInMediaLibrary?: boolean | undefined;
 	readonly item: MediaSavedViewPresentationSubject;

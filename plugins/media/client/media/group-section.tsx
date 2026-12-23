@@ -2,10 +2,10 @@ import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import { collectManagedAssetLocators } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { SelectedQuery } from "@ryot-io/plugin-kit/ryotql";
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 
 import type { mediaGroupsQuery, MediaOverviewRows } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
-import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { useMediaCopy } from "../messages";
 import { MediaEntityRailSection } from "./entity-rail";
 import {
@@ -39,7 +39,7 @@ export const mediaGroupOverviewIsEmpty = (
 export function MediaPartOfSections(props: {
 	readonly compact: boolean;
 	readonly actionLabel: LocalMessage;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly groups: readonly MediaGroup[];
 }) {
 	const { local } = useMediaCopy();

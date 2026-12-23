@@ -1,8 +1,8 @@
 import { collectManagedAssetLocators, type RyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 
 import type { MediaCreatorCredit } from "../../shared/creator-recipes";
-import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { useMediaCopy } from "../messages";
 import { type MediaCreditLines, mediaCreditLines, MediaCreditsButton } from "./credits";
 import type { MediaCursorPage } from "./cursor-page-state";
@@ -18,7 +18,7 @@ export type MediaCreditRailsOverview<Slug extends string> = {
 export type MediaCreditSection<Slug extends string> = {
 	readonly slug: Slug;
 	readonly title: LocalMessage;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly lines?: undefined | MediaCreditLines;
 };
 

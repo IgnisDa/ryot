@@ -2,6 +2,7 @@ import type { Formatters, RyotQueryResult } from "@ryot-io/plugin-client-sdk/rea
 import { assetKey } from "@ryot-io/plugin-client-sdk/react";
 import type { DisplayText } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRow } from "@ryot-io/plugin-kit/ryotql";
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { formatClock, formatDuration } from "@ryot-io/plugin-ui-sdk";
 
 import type {
@@ -13,7 +14,6 @@ import type {
 	MediaGenresList,
 	MediaSummarySelection,
 } from "../../shared/media-recipes";
-import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import type { CountKind, MediaCopy, MediaText } from "../messages";
 import type { MediaActivityLogger } from "./activity-log/state";
 import { classifyRyotQueryResult, type MappedRyotQueryState } from "./query-state";
@@ -29,7 +29,7 @@ export type MediaEntitySummaryValue = MediaEntitySummaryFields & {
 };
 
 export type MediaSummaryArtwork = {
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly fit?: "cover" | "contain" | undefined;
 };
 

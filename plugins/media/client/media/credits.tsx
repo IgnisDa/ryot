@@ -7,14 +7,17 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
-import type { AuthoredPropertySchema, PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
+import type {
+	AuthoredPropertySchema,
+	EntityArtworkShape,
+	PluginIdentityReference,
+} from "@ryot-io/plugin-kit/schema";
 import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { ComponentProps } from "react";
 
 import type { MediaCreatorCredit } from "../../shared/creator-recipes";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { type MediaCopy, useMediaCopy } from "../messages";
 import { type MediaCursorPage, mediaCursorPageError } from "./cursor-page-state";
 import { MediaCursorPages } from "./cursor-pages";
@@ -80,7 +83,7 @@ export function MediaCreditsButton<Scope extends object>(props: {
 	readonly title: LocalMessage;
 	readonly safeAreaTop: number;
 	readonly label?: LocalMessage;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly lines?: undefined | MediaCreditLines;
 	readonly kind?: "all" | "people" | "companies";
 	readonly input: Scope & { readonly entityId: string };
@@ -141,7 +144,7 @@ export function MediaCreditsButton<Scope extends object>(props: {
 
 function CreditRow(props: {
 	readonly credit: MediaCreatorCredit;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly lines?: undefined | MediaCreditLines;
 	readonly fit?: ComponentProps<typeof AssetArtWell>["fit"];
 }) {

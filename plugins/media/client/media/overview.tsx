@@ -10,6 +10,7 @@ import {
 	usePluginUserSettings,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { Button, EmptyState, Shelf } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState, isEnrichmentActive } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
@@ -18,7 +19,6 @@ import { type ReactNode, useRef, useState } from "react";
 import type { MediaOverviewRows } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { useMediaCopy, useMediaMessages } from "../messages";
 import type { MediaStatusCopy } from "./detail-screen";
 import { MediaEnrichmentError, useMediaEnrichment } from "./enrichment";
@@ -211,7 +211,7 @@ export function MediaOverviewRelations(props: {
 	readonly trailing?: ReactNode;
 	readonly copy: MediaCreditCopy;
 	readonly peopleAction: ReactNode;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly companiesAction?: ReactNode;
 	readonly overview: MediaOverviewRows;
 	readonly unlinked?: undefined | readonly MediaUnlinkedCreator[];
@@ -469,7 +469,7 @@ export function MediaPeopleSection(props: {
 
 function MediaRecommendationsSection(props: {
 	readonly compact: boolean;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly recommendations: readonly MediaRecommendation[];
 }) {
 	return (
