@@ -390,6 +390,153 @@ export const seedGlobalShowEpisodeTree = (
 		return { tmdbId, showId: show.id, seasonId: season.id, episodeId: episode.id };
 	});
 
+const seedGlobalMediaWithGroup = Effect.fnUntraced(function* (
+	client: Client,
+	options: {
+		readonly name: string;
+		readonly groupName: string;
+		readonly personName: string;
+		readonly personRole: string;
+		readonly siblingName: string;
+		readonly companyName: string;
+		readonly companyRole: string;
+		readonly providerSlug: string;
+		readonly providerName: string;
+		readonly suggestedName: string;
+		readonly withCredits?: boolean;
+		readonly secondGroupName?: string;
+		readonly kind: "book" | "movie" | "music";
+		readonly properties: Record<string, unknown>;
+		readonly siblingProperties?: Record<string, unknown>;
+	},
+) {
+	const { kind } = options;
+	const { schema } = yield* findMediaEntitySchema(client, kind);
+	const provider = schema.providers.find((item) => item.providerSlug === options.providerSlug);
+	assertPresent(provider, `Missing ${options.providerName} provider for built-in ${kind} schema`);
+
+	const { owner } = schema.reference;
+	const groupSlug = `${kind}-group`;
+	const membershipSlug = `${groupSlug}-to-${kind}`;
+	const personSlug = `person-to-${kind}`;
+	const companySlug = `company-to-${kind}`;
+	const [groupSchemaId, personSchemaId, companySchemaId, schemas] = yield* Effect.all([
+		getBuiltinEntitySchemaSlug(client, groupSlug, owner),
+		getBuiltinEntitySchemaSlug(client, "person", owner),
+		getBuiltinEntitySchemaSlug(client, "company", owner),
+		listRelationshipSchemas(client, {
+			slugs: [membershipSlug, personSlug, companySlug, "media-suggestion"],
+		}),
+	]);
+	const relationship = (slug: string) =>
+		requireRelationshipSchemaBySlug(schemas, slug, owner).reference;
+	const membership = relationship(membershipSlug);
+	const personCredit = relationship(personSlug);
+	const companyCredit = relationship(companySlug);
+	const suggestion = relationship("media-suggestion");
+
+	const externalId = yield* randomNumericExternalId;
+	const populatedAt = DateTime.formatIso(DateTime.nowUnsafe());
+	const api = getApiClient(client.target);
+	const createGlobalEntity = (
+		entitySchemaSlug: string,
+		name: string,
+		id: string,
+		properties: Record<string, unknown> = {},
+	) =>
+		api.adminCall((c) =>
+			c.testSupport.createGlobalEntity({
+				payload: {
+					name,
+					properties,
+					populatedAt,
+					externalId: id,
+					providerId: SandboxProviderId.make(provider.providerId),
+					entitySchema: { owner, slug: EntitySchemaSlug.make(entitySchemaSlug) },
+				},
+			}),
+		);
+
+	const item = yield* createGlobalEntity(schema.id, options.name, externalId, options.properties);
+	const group = yield* createGlobalEntity(
+		groupSchemaId,
+		options.groupName,
+		`${groupSlug}-${externalId}`,
+	);
+	const sibling = yield* createGlobalEntity(
+		schema.id,
+		options.siblingName,
+		`${kind}-sibling-${externalId}`,
+		options.siblingProperties ?? {},
+	);
+	const addMembers = Effect.fnUntraced(function* (source: typeof group) {
+		for (const [order, member] of [item, sibling].entries()) {
+			yield* insertGlobalRelationship({
+				target: client.target,
+				sourceEntityId: source.id,
+				targetEntityId: member.id,
+				relationshipSchema: membership,
+				properties: { order: order + 1 },
+			});
+		}
+	});
+	yield* addMembers(group);
+	if (options.secondGroupName !== undefined) {
+		const secondGroup = yield* createGlobalEntity(
+			groupSchemaId,
+			options.secondGroupName,
+			`${groupSlug}-second-${externalId}`,
+		);
+		yield* addMembers(secondGroup);
+	}
+
+	if (options.withCredits !== true) {
+		return { item, group, sibling, credits: null };
+	}
+
+	const person = yield* createGlobalEntity(
+		personSchemaId,
+		`Credited ${options.personName} ${externalId}`,
+		`${kind}-person-${externalId}`,
+	);
+	const company = yield* createGlobalEntity(
+		companySchemaId,
+		`Credited ${options.companyName} ${externalId}`,
+		`${kind}-company-${externalId}`,
+	);
+	const suggested = yield* createGlobalEntity(
+		schema.id,
+		`Suggested ${options.suggestedName} ${externalId}`,
+		`${kind}-suggested-${externalId}`,
+	);
+	yield* insertGlobalRelationship({
+		target: client.target,
+		targetEntityId: item.id,
+		sourceEntityId: person.id,
+		relationshipSchema: personCredit,
+		properties: {
+			order: 1,
+			roles: [options.personRole],
+			...(kind === "movie" ? { character: "The Lead" } : {}),
+		},
+	});
+	yield* insertGlobalRelationship({
+		target: client.target,
+		targetEntityId: item.id,
+		sourceEntityId: company.id,
+		relationshipSchema: companyCredit,
+		properties: { order: 1, roles: [options.companyRole] },
+	});
+	yield* insertGlobalRelationship({
+		properties: {},
+		target: client.target,
+		sourceEntityId: item.id,
+		targetEntityId: suggested.id,
+		relationshipSchema: suggestion,
+	});
+	return { item, group, sibling, credits: { person, company, suggested } };
+});
+
 export const seedGlobalMovieWithCollection = (
 	client: Client,
 	options: {
@@ -401,152 +548,22 @@ export const seedGlobalMovieWithCollection = (
 		readonly siblingProperties?: Record<string, unknown>;
 	},
 ) =>
-	Effect.gen(function* () {
-		const { schema: movieSchema } = yield* findMediaEntitySchema(client, "movie");
-		const tmdbProvider = movieSchema.providers.find(
-			(provider) => provider.providerSlug === "movie.tmdb",
-		);
-		assertPresent(tmdbProvider, "Missing TMDB provider for built-in movie schema");
-
-		const [groupSchemaId, personSchemaId, companySchemaId, relationshipSchemas] = yield* Effect.all(
-			[
-				getBuiltinEntitySchemaSlug(client, "movie-group", movieSchema.reference.owner),
-				getBuiltinEntitySchemaSlug(client, "person", movieSchema.reference.owner),
-				getBuiltinEntitySchemaSlug(client, "company", movieSchema.reference.owner),
-				listRelationshipSchemas(client, {
-					slugs: [
-						"movie-group-to-movie",
-						"person-to-movie",
-						"company-to-movie",
-						"media-suggestion",
-					],
-				}),
-			],
-		);
-		const groupToMovie = requireRelationshipSchemaBySlug(
-			relationshipSchemas,
-			"movie-group-to-movie",
-			movieSchema.reference.owner,
-		);
-		const personToMovie = requireRelationshipSchemaBySlug(
-			relationshipSchemas,
-			"person-to-movie",
-			movieSchema.reference.owner,
-		);
-		const companyToMovie = requireRelationshipSchemaBySlug(
-			relationshipSchemas,
-			"company-to-movie",
-			movieSchema.reference.owner,
-		);
-		const suggestion = requireRelationshipSchemaBySlug(
-			relationshipSchemas,
-			"media-suggestion",
-			movieSchema.reference.owner,
-		);
-
-		const tmdbId = yield* randomNumericExternalId;
-		const populatedAt = DateTime.formatIso(DateTime.nowUnsafe());
-		const api = getApiClient(client.target);
-		const createGlobalEntity = (input: {
-			name: string;
-			externalId: string;
-			entitySchemaSlug: string;
-			properties: Record<string, unknown>;
-		}) =>
-			api.adminCall((c) =>
-				c.testSupport.createGlobalEntity({
-					payload: {
-						populatedAt,
-						name: input.name,
-						externalId: input.externalId,
-						properties: input.properties,
-						providerId: SandboxProviderId.make(tmdbProvider.providerId),
-						entitySchema: {
-							owner: movieSchema.reference.owner,
-							slug: EntitySchemaSlug.make(input.entitySchemaSlug),
-						},
-					},
-				}),
-			);
-
-		const movie = yield* createGlobalEntity({
-			externalId: tmdbId,
-			name: options.movieName,
-			entitySchemaSlug: movieSchema.id,
-			properties: options.movieProperties ?? {},
-		});
-		const group = yield* createGlobalEntity({
-			properties: {},
-			name: options.collectionName,
-			entitySchemaSlug: groupSchemaId,
-			externalId: `movie-group-${tmdbId}`,
-		});
-		const sibling = yield* createGlobalEntity({
-			name: options.siblingName,
-			entitySchemaSlug: movieSchema.id,
-			externalId: `movie-sibling-${tmdbId}`,
-			properties: options.siblingProperties ?? {},
-		});
-		yield* insertGlobalRelationship({
-			target: client.target,
-			properties: { order: 1 },
-			targetEntityId: movie.id,
-			sourceEntityId: group.id,
-			relationshipSchema: groupToMovie.reference,
-		});
-		yield* insertGlobalRelationship({
-			target: client.target,
-			properties: { order: 2 },
-			sourceEntityId: group.id,
-			targetEntityId: sibling.id,
-			relationshipSchema: groupToMovie.reference,
-		});
-
-		if (options.withCredits !== true) {
-			return { movie, group, sibling, credits: null };
-		}
-
-		const person = yield* createGlobalEntity({
-			properties: {},
-			entitySchemaSlug: personSchemaId,
-			name: `Credited Person ${tmdbId}`,
-			externalId: `movie-person-${tmdbId}`,
-		});
-		const company = yield* createGlobalEntity({
-			properties: {},
-			entitySchemaSlug: companySchemaId,
-			name: `Credited Company ${tmdbId}`,
-			externalId: `movie-company-${tmdbId}`,
-		});
-		const suggested = yield* createGlobalEntity({
-			properties: {},
-			entitySchemaSlug: movieSchema.id,
-			name: `Suggested Movie ${tmdbId}`,
-			externalId: `movie-suggested-${tmdbId}`,
-		});
-		yield* insertGlobalRelationship({
-			target: client.target,
-			targetEntityId: movie.id,
-			sourceEntityId: person.id,
-			relationshipSchema: personToMovie.reference,
-			properties: { order: 1, roles: ["Actor"], character: "The Lead" },
-		});
-		yield* insertGlobalRelationship({
-			target: client.target,
-			targetEntityId: movie.id,
-			sourceEntityId: company.id,
-			relationshipSchema: companyToMovie.reference,
-			properties: { order: 1, roles: ["Production Company"] },
-		});
-		yield* insertGlobalRelationship({
-			properties: {},
-			target: client.target,
-			sourceEntityId: movie.id,
-			targetEntityId: suggested.id,
-			relationshipSchema: suggestion.reference,
-		});
-		return { movie, group, sibling, credits: { person, company, suggested } };
-	});
+	seedGlobalMediaWithGroup(client, {
+		...options,
+		kind: "movie",
+		personRole: "Actor",
+		providerName: "TMDB",
+		personName: "Person",
+		companyName: "Company",
+		suggestedName: "Movie",
+		name: options.movieName,
+		providerSlug: "movie.tmdb",
+		groupName: options.collectionName,
+		companyRole: "Production Company",
+		properties: options.movieProperties ?? {},
+	}).pipe(
+		Effect.map(({ group, sibling, credits, item: movie }) => ({ movie, group, sibling, credits })),
+	);
 
 export const seedGlobalMusicWithAlbum = (
 	client: Client,
@@ -559,152 +576,27 @@ export const seedGlobalMusicWithAlbum = (
 		readonly siblingProperties?: Record<string, unknown>;
 	},
 ) =>
-	Effect.gen(function* () {
-		const { schema: musicSchema } = yield* findMediaEntitySchema(client, "music");
-		const musicBrainz = musicSchema.providers.find(
-			(provider) => provider.providerSlug === "music.music-brainz",
-		);
-		assertPresent(musicBrainz, "Missing MusicBrainz provider for built-in music schema");
-
-		const [albumSchemaId, personSchemaId, companySchemaId, relationshipSchemas] = yield* Effect.all(
-			[
-				getBuiltinEntitySchemaSlug(client, "music-group", musicSchema.reference.owner),
-				getBuiltinEntitySchemaSlug(client, "person", musicSchema.reference.owner),
-				getBuiltinEntitySchemaSlug(client, "company", musicSchema.reference.owner),
-				listRelationshipSchemas(client, {
-					slugs: [
-						"music-group-to-music",
-						"person-to-music",
-						"company-to-music",
-						"media-suggestion",
-					],
-				}),
-			],
-		);
-		const albumToMusic = requireRelationshipSchemaBySlug(
-			relationshipSchemas,
-			"music-group-to-music",
-			musicSchema.reference.owner,
-		);
-		const personToMusic = requireRelationshipSchemaBySlug(
-			relationshipSchemas,
-			"person-to-music",
-			musicSchema.reference.owner,
-		);
-		const companyToMusic = requireRelationshipSchemaBySlug(
-			relationshipSchemas,
-			"company-to-music",
-			musicSchema.reference.owner,
-		);
-		const suggestion = requireRelationshipSchemaBySlug(
-			relationshipSchemas,
-			"media-suggestion",
-			musicSchema.reference.owner,
-		);
-
-		const externalId = yield* randomNumericExternalId;
-		const populatedAt = DateTime.formatIso(DateTime.nowUnsafe());
-		const api = getApiClient(client.target);
-		const createGlobalEntity = (input: {
-			name: string;
-			externalId: string;
-			entitySchemaSlug: string;
-			properties: Record<string, unknown>;
-		}) =>
-			api.adminCall((c) =>
-				c.testSupport.createGlobalEntity({
-					payload: {
-						populatedAt,
-						name: input.name,
-						externalId: input.externalId,
-						properties: input.properties,
-						providerId: SandboxProviderId.make(musicBrainz.providerId),
-						entitySchema: {
-							owner: musicSchema.reference.owner,
-							slug: EntitySchemaSlug.make(input.entitySchemaSlug),
-						},
-					},
-				}),
-			);
-
-		const track = yield* createGlobalEntity({
-			externalId,
-			name: options.trackName,
-			entitySchemaSlug: musicSchema.id,
-			properties: options.trackProperties ?? {},
-		});
-		const album = yield* createGlobalEntity({
-			properties: {},
-			name: options.albumName,
-			entitySchemaSlug: albumSchemaId,
-			externalId: `music-group-${externalId}`,
-		});
-		const sibling = yield* createGlobalEntity({
-			name: options.siblingName,
-			entitySchemaSlug: musicSchema.id,
-			externalId: `music-sibling-${externalId}`,
-			properties: options.siblingProperties ?? {},
-		});
-		yield* insertGlobalRelationship({
-			target: client.target,
-			properties: { order: 1 },
-			targetEntityId: track.id,
-			sourceEntityId: album.id,
-			relationshipSchema: albumToMusic.reference,
-		});
-		yield* insertGlobalRelationship({
-			target: client.target,
-			properties: { order: 2 },
-			sourceEntityId: album.id,
-			targetEntityId: sibling.id,
-			relationshipSchema: albumToMusic.reference,
-		});
-
-		if (options.withCredits !== true) {
-			return { track, album, sibling, credits: null };
-		}
-
-		const person = yield* createGlobalEntity({
-			properties: {},
-			entitySchemaSlug: personSchemaId,
-			name: `Credited Artist ${externalId}`,
-			externalId: `music-person-${externalId}`,
-		});
-		const company = yield* createGlobalEntity({
-			properties: {},
-			entitySchemaSlug: companySchemaId,
-			name: `Credited Label ${externalId}`,
-			externalId: `music-company-${externalId}`,
-		});
-		const suggested = yield* createGlobalEntity({
-			properties: {},
-			entitySchemaSlug: musicSchema.id,
-			name: `Suggested Track ${externalId}`,
-			externalId: `music-suggested-${externalId}`,
-		});
-		yield* insertGlobalRelationship({
-			target: client.target,
-			targetEntityId: track.id,
-			sourceEntityId: person.id,
-			relationshipSchema: personToMusic.reference,
-			properties: { order: 1, roles: ["Artist"] },
-		});
-		yield* insertGlobalRelationship({
-			target: client.target,
-			targetEntityId: track.id,
-			sourceEntityId: company.id,
-			properties: { order: 1, roles: ["Label"] },
-			relationshipSchema: companyToMusic.reference,
-		});
-		yield* insertGlobalRelationship({
-			properties: {},
-			target: client.target,
-			sourceEntityId: track.id,
-			targetEntityId: suggested.id,
-			relationshipSchema: suggestion.reference,
-		});
-		return { track, album, sibling, credits: { person, company, suggested } };
-	});
+	seedGlobalMediaWithGroup(client, {
+		...options,
+		kind: "music",
+		personName: "Artist",
+		personRole: "Artist",
+		companyName: "Label",
+		companyRole: "Label",
+		suggestedName: "Track",
+		name: options.trackName,
+		providerName: "MusicBrainz",
+		groupName: options.albumName,
+		providerSlug: "music.music-brainz",
+		properties: options.trackProperties ?? {},
+	}).pipe(
+		Effect.map(({ sibling, credits, item: track, group: album }) => ({
+			track,
+			album,
+			sibling,
+			credits,
+		})),
+	);
 
 export const seedGlobalBookWithSeries = (
 	client: Client,
@@ -718,163 +610,30 @@ export const seedGlobalBookWithSeries = (
 		readonly siblingProperties?: Record<string, unknown>;
 	},
 ) =>
-	Effect.gen(function* () {
-		const { schema: bookSchema } = yield* findMediaEntitySchema(client, "book");
-		const hardcover = bookSchema.providers.find(
-			(provider) => provider.providerSlug === "book.hardcover",
-		);
-		assertPresent(hardcover, "Missing Hardcover provider for built-in book schema");
-
-		const [seriesSchemaId, personSchemaId, companySchemaId, relationshipSchemas] =
-			yield* Effect.all([
-				getBuiltinEntitySchemaSlug(client, "book-group", bookSchema.reference.owner),
-				getBuiltinEntitySchemaSlug(client, "person", bookSchema.reference.owner),
-				getBuiltinEntitySchemaSlug(client, "company", bookSchema.reference.owner),
-				listRelationshipSchemas(client, {
-					slugs: ["book-group-to-book", "person-to-book", "company-to-book", "media-suggestion"],
-				}),
-			]);
-		const seriesToBook = requireRelationshipSchemaBySlug(
-			relationshipSchemas,
-			"book-group-to-book",
-			bookSchema.reference.owner,
-		);
-		const personToBook = requireRelationshipSchemaBySlug(
-			relationshipSchemas,
-			"person-to-book",
-			bookSchema.reference.owner,
-		);
-		const companyToBook = requireRelationshipSchemaBySlug(
-			relationshipSchemas,
-			"company-to-book",
-			bookSchema.reference.owner,
-		);
-		const suggestion = requireRelationshipSchemaBySlug(
-			relationshipSchemas,
-			"media-suggestion",
-			bookSchema.reference.owner,
-		);
-
-		const externalId = yield* randomNumericExternalId;
-		const populatedAt = DateTime.formatIso(DateTime.nowUnsafe());
-		const api = getApiClient(client.target);
-		const createGlobalEntity = (input: {
-			name: string;
-			externalId: string;
-			entitySchemaSlug: string;
-			properties: Record<string, unknown>;
-		}) =>
-			api.adminCall((c) =>
-				c.testSupport.createGlobalEntity({
-					payload: {
-						populatedAt,
-						name: input.name,
-						externalId: input.externalId,
-						properties: input.properties,
-						providerId: SandboxProviderId.make(hardcover.providerId),
-						entitySchema: {
-							owner: bookSchema.reference.owner,
-							slug: EntitySchemaSlug.make(input.entitySchemaSlug),
-						},
-					},
-				}),
-			);
-
-		const book = yield* createGlobalEntity({
-			externalId,
-			name: options.bookName,
-			entitySchemaSlug: bookSchema.id,
-			properties: options.bookProperties ?? {},
-		});
-		const series = yield* createGlobalEntity({
-			properties: {},
-			name: options.seriesName,
-			entitySchemaSlug: seriesSchemaId,
-			externalId: `book-group-${externalId}`,
-		});
-		const sibling = yield* createGlobalEntity({
-			name: options.siblingName,
-			entitySchemaSlug: bookSchema.id,
-			externalId: `book-sibling-${externalId}`,
-			properties: options.siblingProperties ?? {},
-		});
-		yield* insertGlobalRelationship({
-			target: client.target,
-			targetEntityId: book.id,
-			properties: { order: 1 },
-			sourceEntityId: series.id,
-			relationshipSchema: seriesToBook.reference,
-		});
-		yield* insertGlobalRelationship({
-			target: client.target,
-			properties: { order: 2 },
-			sourceEntityId: series.id,
-			targetEntityId: sibling.id,
-			relationshipSchema: seriesToBook.reference,
-		});
-		if (options.secondSeriesName !== undefined) {
-			const secondSeries = yield* createGlobalEntity({
-				properties: {},
-				name: options.secondSeriesName,
-				entitySchemaSlug: seriesSchemaId,
-				externalId: `book-group-second-${externalId}`,
-			});
-			for (const [order, member] of [book, sibling].entries()) {
-				yield* insertGlobalRelationship({
-					target: client.target,
-					targetEntityId: member.id,
-					sourceEntityId: secondSeries.id,
-					properties: { order: order + 1 },
-					relationshipSchema: seriesToBook.reference,
-				});
-			}
-		}
-
-		if (options.withCredits !== true) {
-			return { book, series, sibling, credits: null };
-		}
-
-		const person = yield* createGlobalEntity({
-			properties: {},
-			entitySchemaSlug: personSchemaId,
-			name: `Credited Author ${externalId}`,
-			externalId: `book-person-${externalId}`,
-		});
-		const company = yield* createGlobalEntity({
-			properties: {},
-			entitySchemaSlug: companySchemaId,
-			name: `Credited Publisher ${externalId}`,
-			externalId: `book-company-${externalId}`,
-		});
-		const suggested = yield* createGlobalEntity({
-			properties: {},
-			entitySchemaSlug: bookSchema.id,
-			name: `Suggested Book ${externalId}`,
-			externalId: `book-suggested-${externalId}`,
-		});
-		yield* insertGlobalRelationship({
-			target: client.target,
-			targetEntityId: book.id,
-			sourceEntityId: person.id,
-			relationshipSchema: personToBook.reference,
-			properties: { order: 1, roles: ["Author"] },
-		});
-		yield* insertGlobalRelationship({
-			target: client.target,
-			targetEntityId: book.id,
-			sourceEntityId: company.id,
-			relationshipSchema: companyToBook.reference,
-			properties: { order: 1, roles: ["Publisher"] },
-		});
-		yield* insertGlobalRelationship({
-			properties: {},
-			target: client.target,
-			sourceEntityId: book.id,
-			targetEntityId: suggested.id,
-			relationshipSchema: suggestion.reference,
-		});
-		return { book, series, sibling, credits: { person, company, suggested } };
-	});
+	seedGlobalMediaWithGroup(client, {
+		...options,
+		kind: "book",
+		personName: "Author",
+		personRole: "Author",
+		suggestedName: "Book",
+		name: options.bookName,
+		companyName: "Publisher",
+		companyRole: "Publisher",
+		providerName: "Hardcover",
+		groupName: options.seriesName,
+		providerSlug: "book.hardcover",
+		properties: options.bookProperties ?? {},
+		...(options.secondSeriesName !== undefined
+			? { secondGroupName: options.secondSeriesName }
+			: {}),
+	}).pipe(
+		Effect.map(({ sibling, credits, item: book, group: series }) => ({
+			book,
+			series,
+			sibling,
+			credits,
+		})),
+	);
 
 export const insertLibraryMembership = (
 	client: Client,
