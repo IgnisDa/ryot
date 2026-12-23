@@ -9,6 +9,8 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Button,
 	type ItemSelection,
+	resultCardClass,
+	resultFrameClass,
 	resultsLayoutClasses,
 	SelectableItem,
 	StatusMessage,
@@ -251,7 +253,7 @@ export const EntityCard = ({
 			data-layout={layout}
 			data-entity-id={reference.entityId}
 			className={
-				layout === "grid" ? "grid min-w-0 content-start gap-2" : "flex min-w-0 items-center gap-3.5"
+				layout === "grid" ? `${resultCardClass} gap-2` : "flex min-w-0 items-center gap-3.5"
 			}
 		>
 			<PluginLink
@@ -440,8 +442,10 @@ const ObservedEntity = ({
 	children,
 	entityId,
 	register,
+	className,
 }: {
 	readonly entityId: string;
+	readonly className: string;
 	readonly children: ReactNode;
 	readonly register: (entityId: string, element: HTMLDivElement) => () => void;
 }) => {
@@ -450,7 +454,11 @@ const ObservedEntity = ({
 		const element = ref.current;
 		return element ? register(entityId, element) : undefined;
 	}, [entityId, register]);
-	return <div ref={ref}>{children}</div>;
+	return (
+		<div ref={ref} className={className}>
+			{children}
+		</div>
+	);
 };
 
 const PendingPresentation = ({
@@ -472,7 +480,9 @@ const PendingPresentation = ({
 	) : (
 		<article
 			data-layout={layout}
-			className={layout === "grid" ? "grid min-w-0 gap-2" : "flex min-w-0 items-center gap-3.5"}
+			className={
+				layout === "grid" ? `${resultCardClass} gap-2` : "flex min-w-0 items-center gap-3.5"
+			}
 		>
 			<div
 				aria-hidden="true"
@@ -705,19 +715,25 @@ export const EntityResults = ({
 			};
 		});
 	}, [layout, presentations, references, slots, formatters]);
+	const frameClass = layout === "grid" ? resultFrameClass : "min-w-0";
 	return (
 		<NavigationEnabledContext.Provider value={navigationEnabled}>
 			<div className="@container">
 				<div className={resultsLayoutClasses[layout]}>
 					{items.map((item) => (
 						<SettleHighlight
-							className="rounded-lg"
 							key={item.reference.entityId}
+							className={`rounded-lg ${frameClass}`}
 							reason={settled.get(item.reference.entityId)}
 						>
-							<ObservedEntity register={register} entityId={item.reference.entityId}>
+							<ObservedEntity
+								register={register}
+								className={frameClass}
+								entityId={item.reference.entityId}
+							>
 								<SelectableItem
 									selection={selection}
+									className={frameClass}
 									id={item.reference.entityId}
 									label={
 										item.reference.name === null
@@ -730,10 +746,12 @@ export const EntityResults = ({
 									) : (
 										<div
 											className={
-												layout === "grid" ? "relative min-w-0" : "flex min-w-0 items-center gap-2"
+												layout === "grid"
+													? `relative ${frameClass}`
+													: "flex min-w-0 items-center gap-2"
 											}
 										>
-											<div className="min-w-0 flex-1">
+											<div className={`flex-1 ${frameClass}`}>
 												<EntityResultItem item={item} layout={layout} viewContext={viewContext} />
 											</div>
 											<div
