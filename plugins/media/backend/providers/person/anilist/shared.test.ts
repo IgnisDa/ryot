@@ -1,22 +1,17 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	graphqlTestRequest,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
+import { graphqlTestRequest } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { objectContaining } from "@ryot-io/testing/matchers";
 
+import {
+	makeProviderTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import { anilistMediaReference, anilistStaff } from "../../../lib/vendors/anilist.test-support";
 import provider from "./provider.sandbox";
 
-const makeHost = (httpCall: ScriptHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, { httpCall });
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest);
 
 const relatedInput = (relationshipSchemaSlug: string, page = 2) => ({
 	properties: {},
@@ -31,11 +26,11 @@ describe("person.anilist sandbox script", () => {
 	it("completes an empty resumed terminal staff page", () => {
 		const host = makeHost(() => anilistStaff({}));
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
+			runProviderTest(
+				"related",
+				provider.operations.related,
 				relatedInput("person-to-anime"),
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({ entities: [], coverage: { status: "complete" } });
@@ -53,11 +48,11 @@ describe("person.anilist sandbox script", () => {
 			);
 			return expect(
 				Effect.runPromise(
-					runSandboxTestScript(
-						providerTestOperation("related", provider.operations.related),
+					runProviderTest(
+						"related",
+						provider.operations.related,
 						relatedInput("person-to-anime"),
 						host,
-						execution,
 					),
 				),
 			).rejects.toThrow(kind === "failure" ? "Staff page unavailable" : "connection is malformed");
@@ -91,12 +86,7 @@ describe("person.anilist sandbox script", () => {
 			}),
 		);
 
-		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
-			{ externalId: "1" },
-			host,
-			execution,
-		).pipe(
+		return runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 			Effect.map((result) => {
 				expect(result.relatedEntityGroups).toEqual([
 					{
@@ -168,12 +158,7 @@ describe("person.anilist sandbox script", () => {
 			});
 		});
 
-		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
-			{ externalId: "1" },
-			host,
-			execution,
-		).pipe(
+		return runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 			Effect.flatMap((result) => {
 				expect(requestedPages).toEqual([1]);
 				expect(result.relatedEntityGroups?.[0]).toEqual<unknown>(
@@ -182,11 +167,11 @@ describe("person.anilist sandbox script", () => {
 						coverage: { status: "more", continuation: { page: 2 } },
 					}),
 				);
-				return runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
+				return runProviderTest(
+					"related",
+					provider.operations.related,
 					relatedInput("person-to-manga", 2),
 					host,
-					execution,
 				);
 			}),
 			Effect.flatMap((result) => {
@@ -196,11 +181,11 @@ describe("person.anilist sandbox script", () => {
 						objectContaining({ externalId: "3", relationshipProperties: { roles: ["Writer"] } }),
 					],
 				});
-				return runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
+				return runProviderTest(
+					"related",
+					provider.operations.related,
 					relatedInput("person-to-manga", 3),
 					host,
-					execution,
 				);
 			}),
 			Effect.map((result) => {
@@ -223,12 +208,7 @@ describe("person.anilist sandbox script", () => {
 			}),
 		);
 
-		return runSandboxTestScript(
-			providerTestOperation("details", provider.operations.details),
-			{ externalId: "9" },
-			host,
-			execution,
-		).pipe(
+		return runProviderTest("details", provider.operations.details, { externalId: "9" }, host).pipe(
 			Effect.map((result) => {
 				expect(result.name).toBe("Creator");
 				expect(result.properties).toEqual({

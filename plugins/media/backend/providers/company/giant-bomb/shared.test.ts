@@ -1,29 +1,19 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	providerConfig,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 import { details } from "./shared";
 
-type GiantBombHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-
-const makeHost = (httpCall: GiantBombHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, {
-		httpCall,
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "api-key"]))),
-	});
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest, {
+	getPluginConfig: providerConfig("api-key"),
+});
 
 describe("company.giant-bomb sandbox script", () => {
 	it("merges developer and publisher roles for the same game", () => {
@@ -50,12 +40,7 @@ describe("company.giant-bomb sandbox script", () => {
 			}),
 		);
 
-		return runSandboxTestScript(
-			providerTestOperation("details", details),
-			{ externalId: "4010-1" },
-			host,
-			execution,
-		).pipe(
+		return runProviderTest("details", details, { externalId: "4010-1" }, host).pipe(
 			Effect.map((result) => {
 				expect(result.name).toBe("Studio X");
 				expect(result.relatedEntityGroups).toEqual([

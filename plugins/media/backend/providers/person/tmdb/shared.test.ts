@@ -1,30 +1,20 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	providerConfig,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 import { details } from "./shared";
 
-type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-
-const makeHost = (httpCall: TmdbHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, {
-		httpCall,
-		getUserSettings: () => Effect.succeed({ allowNsfw: false }),
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "token"]))),
-	});
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest, {
+	getPluginConfig: providerConfig("token"),
+	getUserSettings: () => Effect.succeed({ allowNsfw: false }),
+});
 
 describe("person.tmdb sandbox script", () => {
 	it("emits separate movie and show credit groups with roles", () => {
@@ -46,12 +36,7 @@ describe("person.tmdb sandbox script", () => {
 			return httpSuccess({ name: "Creator" });
 		});
 
-		return runSandboxTestScript(
-			providerTestOperation("details", details),
-			{ externalId: "1" },
-			host,
-			execution,
-		).pipe(
+		return runProviderTest("details", details, { externalId: "1" }, host).pipe(
 			Effect.map((result) => {
 				expect(result.relatedEntityGroups).toMatchObject([
 					{
@@ -108,8 +93,9 @@ describe("person.tmdb sandbox script", () => {
 		);
 
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("translate", provider.operations.translate),
+			runProviderTest(
+				"translate",
+				provider.operations.translate,
 				{
 					name: "Person",
 					language: "fr",
@@ -118,7 +104,6 @@ describe("person.tmdb sandbox script", () => {
 					entitySchemaSlug: "person",
 				},
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({

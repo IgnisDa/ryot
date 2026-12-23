@@ -1,40 +1,20 @@
 import { describe, expect } from "bun:test";
 
-import { CACHE_SANDBOX_LIMITS, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
+import { CACHE_SANDBOX_LIMITS } from "@ryot-io/plugin-backend-sdk/core";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 import { it } from "@voila.dev/effect-bun-test";
 
+import {
+	httpSuccess,
+	makeIgdbTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 
-type IgdbVideoGameHost = Pick<
-	ScriptHost,
-	"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
->;
-const httpSuccess = (body: unknown, headers: Record<string, string> = {}) =>
-	Effect.succeed({ headers, status: 200, body: JSON.stringify(body) });
 const tokenResponse = (expiresIn = 3600) =>
 	httpSuccess({ token_type: "bearer", expires_in: expiresIn, access_token: "token" });
-const makeHost = (overrides: Partial<IgdbVideoGameHost>) =>
-	defineSandboxTestHost(provider.manifest, {
-		getCachedValue: () => Effect.succeed(null),
-		setCachedValue: () => Effect.succeed(null),
-		httpCall: () => Effect.fail({ message: "no route" }),
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(
-				Object.fromEntries(
-					keys.map((key) => [key, key === "twitchClientId" ? "client-id" : "client-secret"]),
-				),
-			),
-		...overrides,
-	});
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeIgdbTestHost(provider.manifest);
 
 describe("video-game.igdb sandbox script", () => {
 	it("loads, normalizes, and deduplicates search choices in the order IGDB returns them", () => {
@@ -68,12 +48,7 @@ describe("video-game.igdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search-options", provider.operations["search-options"]),
-				{},
-				host,
-				execution,
-			).pipe(
+			runProviderTest("search-options", provider.operations["search-options"], {}, host).pipe(
 				Effect.map((result) => {
 					expect(tokenPosts).toBe(1);
 					expect(result.sources).toMatchObject({
@@ -116,12 +91,7 @@ describe("video-game.igdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search-options", provider.operations["search-options"]),
-				{},
-				host,
-				execution,
-			).pipe(
+			runProviderTest("search-options", provider.operations["search-options"], {}, host).pipe(
 				Effect.map((result) => {
 					expect(themesOffsets).toEqual([0, 500]);
 					expect(result.sources.themes).toContainEqual({ value: "501", label: "Theme 501" });
@@ -157,11 +127,11 @@ describe("video-game.igdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, pageSize: 20, query: "game" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
@@ -192,8 +162,9 @@ describe("video-game.igdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{
 					page: 1,
 					pageSize: 20,
@@ -208,7 +179,6 @@ describe("video-game.igdb sandbox script", () => {
 					},
 				},
 				host,
-				execution,
 			),
 		);
 	});
@@ -224,11 +194,11 @@ describe("video-game.igdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, pageSize: 20, query: "game", options: { allowGamesWithParent: true } },
 				host,
-				execution,
 			),
 		);
 	});
@@ -245,11 +215,11 @@ describe("video-game.igdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, pageSize: 20, query: "game", options: { themeIds: [] } },
 				host,
-				execution,
 			),
 		);
 	});
@@ -276,11 +246,11 @@ describe("video-game.igdb sandbox script", () => {
 				},
 			});
 			return Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("search", provider.operations.search),
+				runProviderTest(
+					"search",
+					provider.operations.search,
 					{ page: 1, pageSize: 20, query: "game" },
 					host,
-					execution,
 				).pipe(
 					Effect.map((result) => {
 						expect(tokenPosts).toBe(1);
@@ -311,12 +281,7 @@ describe("video-game.igdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(
 						result.relatedEntityGroups?.find(
@@ -350,12 +315,7 @@ describe("video-game.igdb sandbox script", () => {
 
 		return Effect.runPromise(
 			Effect.flip(
-				runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
-					{ externalId: "1" },
-					host,
-					execution,
-				),
+				runProviderTest("details", provider.operations.details, { externalId: "1" }, host),
 			).pipe(
 				Effect.map((error) =>
 					expect(error).toMatchObject({ message: "IGDB involved companies list is malformed" }),
@@ -388,12 +348,7 @@ describe("video-game.igdb sandbox script", () => {
 
 		return Effect.runPromise(
 			Effect.flip(
-				runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
-					{ externalId: "1" },
-					host,
-					execution,
-				),
+				runProviderTest("details", provider.operations.details, { externalId: "1" }, host),
 			).pipe(
 				Effect.map((error) =>
 					expect(error).toMatchObject({ message: "IGDB involved company identity is malformed" }),
@@ -424,12 +379,7 @@ describe("video-game.igdb sandbox script", () => {
 		});
 
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups?.[0]?.entities).toEqual([
 						{
@@ -462,11 +412,11 @@ describe("video-game.igdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, pageSize: 20, query: "game" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result.items.map((item) => [item.externalId, item.metadata])).toEqual([
@@ -528,12 +478,9 @@ const runDetails = (
 			return httpSuccess([]);
 		},
 	});
-	return runSandboxTestScript(
-		providerTestOperation("details", provider.operations.details),
-		{ externalId },
-		host,
-		execution,
-	).pipe(Effect.map((result) => ({ result, childBodies })));
+	return runProviderTest("details", provider.operations.details, { externalId }, host).pipe(
+		Effect.map((result) => ({ result, childBodies })),
+	);
 };
 
 const runRelated = (
@@ -552,8 +499,9 @@ const runRelated = (
 			return httpSuccess(page, headers);
 		},
 	});
-	return runSandboxTestScript(
-		providerTestOperation("related", provider.operations.related),
+	return runProviderTest(
+		"related",
+		provider.operations.related,
 		{
 			externalId,
 			continuation,
@@ -563,7 +511,6 @@ const runRelated = (
 			relationshipSchemaSlug: "video-game-to-video-game",
 		},
 		host,
-		execution,
 	).pipe(Effect.map((result) => ({ result, childBodies })));
 };
 
@@ -765,8 +712,9 @@ describe("video-game.igdb game relationships", () => {
 						: Effect.fail({ message: "IGDB unavailable" }),
 			});
 			const error = yield* Effect.flip(
-				runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
+				runProviderTest(
+					"related",
+					provider.operations.related,
 					{
 						properties: {},
 						externalId: "472",
@@ -776,7 +724,6 @@ describe("video-game.igdb game relationships", () => {
 						continuation: { offset: 500, parentType: "Main Game" },
 					},
 					host,
-					execution,
 				),
 			);
 			expect(error).toMatchObject({ message: "IGDB unavailable" });

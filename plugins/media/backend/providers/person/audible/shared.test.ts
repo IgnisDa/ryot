@@ -1,24 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 
-type AudiblePersonHost = Pick<ScriptHost, "httpCall">;
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-
-const makeHost = (httpCall: AudiblePersonHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, { httpCall });
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest);
 
 describe("person.audible sandbox script", () => {
 	it("paginates the author list and drops entries without an asin or name", () => {
@@ -31,11 +22,11 @@ describe("person.audible sandbox script", () => {
 			]),
 		);
 
-		return runSandboxTestScript(
-			providerTestOperation("search", provider.operations.search),
+		return runProviderTest(
+			"search",
+			provider.operations.search,
 			{ page: 1, pageSize: 2, query: "author" },
 			host,
-			execution,
 		).pipe(
 			Effect.map((result) => {
 				expect(result.items).toEqual([{ externalId: "a1", title: "First Author" }]);

@@ -1,25 +1,17 @@
 import { describe, expect, it } from "bun:test";
 
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
+import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { assert } from "@ryot-io/testing/assert";
 
+import { httpSuccess, runProviderTest } from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 import { details } from "./shared";
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
 
 const makeHost = (route: (url: string) => unknown) =>
 	defineSandboxTestHost(provider.manifest, {
 		httpCall: (_method: string, url: string) => httpSuccess(route(url)),
 	});
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
 describe("person.music-brainz sandbox script", () => {
 	it("builds recordings and release-group relations from complete browse inventories", () => {
@@ -33,12 +25,7 @@ describe("person.music-brainz sandbox script", () => {
 			return { name: "Artist One" };
 		});
 
-		return runSandboxTestScript(
-			providerTestOperation("details", details),
-			{ externalId: "a1" },
-			host,
-			execution,
-		).pipe(
+		return runProviderTest("details", details, { externalId: "a1" }, host).pipe(
 			Effect.map((result) => {
 				expect(result.relatedEntityGroups).toMatchObject([
 					{
@@ -79,12 +66,7 @@ describe("person.music-brainz sandbox script", () => {
 			return { name: "Artist", "release-groups": [{ id: "embedded", title: "Truncated lookup" }] };
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", details),
-				{ externalId: "a1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", details, { externalId: "a1" }, host).pipe(
 				Effect.map((result) => {
 					expect(
 						result.relatedEntityGroups?.map((group) => [
@@ -127,8 +109,9 @@ describe("person.music-brainz sandbox script", () => {
 			});
 			return Effect.runPromise(
 				Effect.gen(function* () {
-					const result = yield* runSandboxTestScript(
-						providerTestOperation("related", provider.operations.related),
+					const result = yield* runProviderTest(
+						"related",
+						provider.operations.related,
 						{
 							properties: {},
 							externalId: "a1",
@@ -138,7 +121,6 @@ describe("person.music-brainz sandbox script", () => {
 							continuation: { total: 5, offset: 1 },
 						},
 						host,
-						execution,
 					);
 					expect(offsets).toEqual([1, 3, 4]);
 					expect(result.coverage).toEqual({ status: "complete" });
@@ -159,8 +141,9 @@ describe("person.music-brainz sandbox script", () => {
 		});
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const first = yield* runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
+				const first = yield* runProviderTest(
+					"related",
+					provider.operations.related,
 					{
 						properties: {},
 						externalId: "a1",
@@ -170,7 +153,6 @@ describe("person.music-brainz sandbox script", () => {
 						relationshipSchemaSlug: "person-to-music",
 					},
 					host,
-					execution,
 				);
 				assert(first.coverage.status === "more");
 				expect(first.entities).toHaveLength(10);
@@ -182,8 +164,9 @@ describe("person.music-brainz sandbox script", () => {
 						),
 					).byteLength,
 				).toBeLessThan(4096);
-				const second = yield* runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
+				const second = yield* runProviderTest(
+					"related",
+					provider.operations.related,
 					{
 						properties: {},
 						externalId: "a1",
@@ -193,13 +176,13 @@ describe("person.music-brainz sandbox script", () => {
 						continuation: first.coverage.continuation,
 					},
 					host,
-					execution,
 				);
 				assert(second.coverage.status === "more");
 				expect(second.entities).toHaveLength(10);
 				expect(second.coverage.continuation).toEqual({ total: 23, offset: 20 });
-				const last = yield* runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
+				const last = yield* runProviderTest(
+					"related",
+					provider.operations.related,
 					{
 						properties: {},
 						externalId: "a1",
@@ -209,7 +192,6 @@ describe("person.music-brainz sandbox script", () => {
 						continuation: second.coverage.continuation,
 					},
 					host,
-					execution,
 				);
 				expect(last.entities.map((item) => item.externalId)).toEqual(["r20", "r21", "r22"]);
 				expect(last.coverage).toEqual({ status: "complete" });
@@ -227,8 +209,9 @@ describe("person.music-brainz sandbox script", () => {
 		{ "recording-count": 8, recordings: [{ id: "r1" }] },
 	])("does not accept an incomplete or inconsistent page", (page) => {
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
+			runProviderTest(
+				"related",
+				provider.operations.related,
 				{
 					properties: {},
 					externalId: "a1",
@@ -238,7 +221,6 @@ describe("person.music-brainz sandbox script", () => {
 					relationshipSchemaSlug: "person-to-music",
 				},
 				makeHost(() => page),
-				execution,
 			).pipe(
 				Effect.flip,
 				Effect.map((error) => {
@@ -260,8 +242,9 @@ describe("person.music-brainz sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
+			runProviderTest(
+				"related",
+				provider.operations.related,
 				{
 					properties: {},
 					externalId: "a1",
@@ -271,7 +254,6 @@ describe("person.music-brainz sandbox script", () => {
 					relationshipSchemaSlug: "person-to-music",
 				},
 				host,
-				execution,
 			).pipe(
 				Effect.flip,
 				Effect.map((error) => {

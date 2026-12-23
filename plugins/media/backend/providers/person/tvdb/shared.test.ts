@@ -1,32 +1,21 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	providerCache,
+	providerConfig,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 import { details } from "./shared";
 
-type TvdbHost = Pick<
-	ScriptHost,
-	"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
->;
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-
-const makeHost = (httpCall: TvdbHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, {
-		httpCall,
-		setCachedValue: () => Effect.succeed(null),
-		getCachedValue: () => Effect.succeed("Bearer test-token"),
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "test-api-key"]))),
-	});
+const makeHost = makeProviderTestHost(provider.manifest, {
+	...providerCache("Bearer test-token"),
+	getPluginConfig: providerConfig("test-api-key"),
+});
 
 const detailsHost = (person: unknown, translation: unknown = { data: {} }) =>
 	makeHost((_method, url) =>
@@ -34,8 +23,6 @@ const detailsHost = (person: unknown, translation: unknown = { data: {} }) =>
 			? httpSuccess(translation)
 			: httpSuccess({ data: person }),
 	);
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
 describe("person.tvdb sandbox script", () => {
 	it("splits person-side characters into additive movie and show groups", () => {
@@ -52,12 +39,7 @@ describe("person.tvdb sandbox script", () => {
 			],
 		});
 
-		return runSandboxTestScript(
-			providerTestOperation("details", details),
-			{ externalId: "1" },
-			host,
-			execution,
-		).pipe(
+		return runProviderTest("details", details, { externalId: "1" }, host).pipe(
 			Effect.map((result) => {
 				expect(result.relatedEntityGroups).toMatchObject([
 					{
@@ -114,12 +96,7 @@ describe("person.tvdb sandbox script", () => {
 			biographies: [{ biography: "Bio text" }],
 		});
 
-		return runSandboxTestScript(
-			providerTestOperation("details", details),
-			{ externalId: "5" },
-			host,
-			execution,
-		).pipe(
+		return runProviderTest("details", details, { externalId: "5" }, host).pipe(
 			Effect.map((result) => {
 				expect(result.name).toBe("P");
 				expect(result.properties).toEqual({
@@ -144,12 +121,7 @@ describe("person.tvdb sandbox script", () => {
 			{ data: { name: "Trans Name", overview: "Trans desc" } },
 		);
 
-		return runSandboxTestScript(
-			providerTestOperation("details", details),
-			{ externalId: "5" },
-			host,
-			execution,
-		).pipe(
+		return runProviderTest("details", details, { externalId: "5" }, host).pipe(
 			Effect.map((result) => {
 				expect(result.name).toBe("Trans Name");
 				expect(result.properties).toMatchObject({

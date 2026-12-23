@@ -1,21 +1,17 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	graphqlTestResponse,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
+import { graphqlTestResponse } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	makeProviderTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import { hardcoverQueries } from "../../../lib/vendors/hardcover";
 import { hardcoverTestConfig } from "../../../lib/vendors/hardcover.test-support";
 import provider from "./provider.sandbox";
 
-const makeHost = (httpCall: ScriptHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, { httpCall, getPluginConfig: hardcoverTestConfig });
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest, { getPluginConfig: hardcoverTestConfig });
 
 describe("company.hardcover sandbox script", () => {
 	it("emits each published book once, however many editions it has", () => {
@@ -33,12 +29,7 @@ describe("company.hardcover sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "200" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "200" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Pub House");
 					expect(result.properties).toEqual({

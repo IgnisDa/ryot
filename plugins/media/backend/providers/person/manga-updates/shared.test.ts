@@ -1,25 +1,16 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 import { details } from "./shared";
 
-type MangaUpdatesPersonHost = Pick<ScriptHost, "httpCall">;
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-
-const makeHost = (httpCall: MangaUpdatesPersonHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, { httpCall });
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest);
 
 describe("person.manga-updates sandbox script", () => {
 	it("formats valid birthdays and emits authored series relationships", () => {
@@ -44,12 +35,7 @@ describe("person.manga-updates sandbox script", () => {
 			});
 		});
 
-		return runSandboxTestScript(
-			providerTestOperation("details", details),
-			{ externalId: "4" },
-			host,
-			execution,
-		).pipe(
+		return runProviderTest("details", details, { externalId: "4" }, host).pipe(
 			Effect.map((result) => {
 				expect(result.name).toBe("Author Name");
 				expect(result.relatedEntityGroups).toEqual([

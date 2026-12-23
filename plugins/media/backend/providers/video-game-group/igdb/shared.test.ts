@@ -1,39 +1,16 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeIgdbTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 import { details } from "./shared";
 
-type IgdbGroupHost = Pick<
-	ScriptHost,
-	"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
->;
-
-const httpSuccess = (body: unknown, headers: Record<string, string> = {}) =>
-	Effect.succeed({ headers, status: 200, body: JSON.stringify(body) });
-
-const makeHost = (overrides: Partial<IgdbGroupHost>) =>
-	defineSandboxTestHost(provider.manifest, {
-		getCachedValue: () => Effect.succeed(null),
-		setCachedValue: () => Effect.succeed(null),
-		httpCall: () => Effect.fail({ message: "no route" }),
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(
-				Object.fromEntries(
-					keys.map((key) => [key, key === "twitchClientId" ? "client-id" : "client-secret"]),
-				),
-			),
-		...overrides,
-	});
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeIgdbTestHost(provider.manifest);
 
 describe("video-game-group.igdb sandbox script", () => {
 	it("requests a fresh token on a cache miss and maps collection search hits", () => {
@@ -61,11 +38,11 @@ describe("video-game-group.igdb sandbox script", () => {
 		});
 
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, pageSize: 20, query: "saga" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(tokenPosts).toBe(1);
@@ -104,12 +81,7 @@ describe("video-game-group.igdb sandbox script", () => {
 		});
 
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", details),
-				{ externalId: "3" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", details, { externalId: "3" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("The Saga");
 					expect(result.properties).toEqual({

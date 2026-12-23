@@ -1,32 +1,22 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
 
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	providerConfig,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 import { details } from "./shared";
 
-type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-
-const makeHost = (httpCall: TmdbHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, {
-		httpCall,
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "token"]))),
-	});
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest, {
+	getPluginConfig: providerConfig("token"),
+});
 
 describe("company.tmdb sandbox script", () => {
 	it("emits separate movie and show company groups", () => {
@@ -41,12 +31,7 @@ describe("company.tmdb sandbox script", () => {
 			return httpSuccess({ name: "Studio", origin_country: "US", logo_path: "/logo.png" });
 		});
 
-		return runSandboxTestScript(
-			providerTestOperation("details", details),
-			{ externalId: "1" },
-			host,
-			execution,
-		).pipe(
+		return runProviderTest("details", details, { externalId: "1" }, host).pipe(
 			Effect.map((result) => {
 				expect(result).toMatchObject({
 					properties: {
@@ -108,12 +93,7 @@ describe("company.tmdb sandbox script", () => {
 				: httpSuccess({ total_pages: 1, results: [{ id: 3, name: "Show" }] });
 		});
 
-		return runSandboxTestScript(
-			providerTestOperation("details", details),
-			{ externalId: "1" },
-			host,
-			execution,
-		).pipe(
+		return runProviderTest("details", details, { externalId: "1" }, host).pipe(
 			Effect.map((result) => {
 				expect(requests).toEqual([
 					{ page: "1", company: "1", path: "/3/discover/movie" },
@@ -170,11 +150,11 @@ describe("company.tmdb related script", () => {
 			);
 		});
 
-		return runSandboxTestScript(
-			providerTestOperation("related", provider.operations.related),
+		return runProviderTest(
+			"related",
+			provider.operations.related,
 			input("company-to-show", { page: 2, totalPages: 100 }),
 			host,
-			execution,
 		).pipe(
 			Effect.map((result) => {
 				expect(sortBy(pages)).toEqual(Array.from({ length: 40 }, (_, index) => index + 2));
@@ -205,11 +185,11 @@ describe("company.tmdb related script", () => {
 			return httpSuccess({ results: [] });
 		});
 
-		return runSandboxTestScript(
-			providerTestOperation("related", provider.operations.related),
+		return runProviderTest(
+			"related",
+			provider.operations.related,
 			input("company-to-movie", { page: 490, totalPages: 900 }),
 			host,
-			execution,
 		).pipe(
 			Effect.map((result) => {
 				expect(Math.max(...pages)).toBe(500);
