@@ -3,13 +3,13 @@ import { Schema } from "effect";
 import { command, output, required } from "../github/actions";
 
 const imagePaths =
-	/^(Dockerfile|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json)$|^(apps\/compiler|patches|infrastructure\/images|\.github\/actions)\/|^ci\/((validation|github)\/|benchmarks\/image)|^\.github\/workflows\/(main|pr-ci|validate|image-validation|operational|image-candidate)\.yml$/;
+	/^(Dockerfile|bun\.lock|bunfig\.toml|package\.json|tsconfig[^/]*\.json|turbo\.json)$|^(apps\/compiler|patches|infrastructure\/images|\.github\/actions)\/|^tooling\/repository\/ci\/((validation|github)\/|benchmarks\/image)|^\.github\/workflows\/(main|pr-ci|validate|image-validation|operational|image-candidate)\.yml$/;
 const sharedCheckPaths =
 	/^(bunfig\.toml|tsconfig[^/]*\.json|turbo\.json|tooling\/workspace\/(check|run|ryot-plugin)\.ts)$/;
 const kubernetesPaths = /^infrastructure\/helm\/|^\.github\/workflows\/helm-(ci|release)\.yml$/;
 const previewPaths = /^\.github\/workflows\/preview\.yml$/;
 const packagePaths =
-	/^tooling\/repository\/|^apps\/docs\/src\/content\/docs\/plugins\/authoring\/(quick-start\.mdx|backend\.mdx|screens\.md|testing\.md)$/;
+	/^tooling\/repository\/(?!(ci|development)\/)|^apps\/docs\/src\/content\/docs\/plugins\/authoring\/(quick-start\.mdx|backend\.mdx|screens\.md|testing\.md)$/;
 const agentDocsPaths = /^apps\/docs\/src\/content\/docs\/(agents|plugins\/(authoring|reference))\//;
 
 type Workspace = { name: string; published: boolean; integration: boolean };
@@ -53,8 +53,17 @@ export function planValidation({
 	if (changed(sharedCheckPaths)) {
 		filter = "*";
 	}
-	const filters =
-		filter !== "*" && changed(agentDocsPaths) ? [filter, "@ryot-io/kernel-backend"] : [filter];
+	const filters = [filter];
+	if (filter !== "*" && changed(agentDocsPaths)) {
+		filters.push("@ryot-io/kernel-backend");
+	}
+	if (filter !== "*" && changed(/^tooling\/repository\/development\//)) {
+		filters.push(
+			"...@ryot-io/server",
+			"...@ryot-io/kernel-client",
+			"...@ryot-io/browser-extension",
+		);
+	}
 	const affectedWorkspaces = [
 		...new Map(
 			filters.flatMap((value) => affected(value)).map((workspace) => [workspace.name, workspace]),
@@ -132,7 +141,7 @@ if (import.meta.main) {
 				throw new Error("Invalid Turbo workspace list");
 			}
 			return data.packages.items.map(({ name, path }) => {
-				const manifest: unknown = import.meta.require("../../" + path + "/package.json");
+				const manifest: unknown = import.meta.require("../../../../" + path + "/package.json");
 				if (
 					!Schema.is(
 						Schema.Struct({

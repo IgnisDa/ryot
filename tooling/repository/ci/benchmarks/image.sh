@@ -43,7 +43,7 @@ restart_peak="$(docker exec "$server" cat /sys/fs/cgroup/memory.peak)"
 sleep 3
 idle="$(docker exec "$server" cat /sys/fs/cgroup/memory.current)"
 before="$(cpu_usec)"
-load="$(docker run --rm -i --network "container:$database" --entrypoint bun "$image" - <ci/benchmarks/image-load.ts)"
+load="$(docker run --rm -i --network "container:$database" --entrypoint bun "$image" - <tooling/repository/ci/benchmarks/image-load.ts)"
 after="$(cpu_usec)"
 peak="$(docker exec "$server" cat /sys/fs/cgroup/memory.peak)"
 jq -cn --argjson load "$load" --argjson cold "$cold" --argjson warm "$warm" \

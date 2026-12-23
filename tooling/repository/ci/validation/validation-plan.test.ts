@@ -62,7 +62,7 @@ test("a pull request limited to the docs builds only the docs", () => {
 
 for (const path of [
 	"Dockerfile",
-	"ci/benchmarks/image.sh",
+	"tooling/repository/ci/benchmarks/image.sh",
 	"apps/compiler/stage.sh",
 	".github/actions/ci-image/action.yml",
 	".github/workflows/operational.yml",
@@ -87,6 +87,21 @@ for (const path of [
 		assert.equal(outputs["affected-filters"], "--filter=*");
 	});
 }
+
+test("development changes keep the application builds and their dependents in scope", () => {
+	const { outputs } = plan({ paths: ["tooling/repository/development/build.ts"] });
+	assert.equal(
+		outputs["affected-filters"],
+		"--filter=...[HEAD^1] --filter=...@ryot-io/server --filter=...@ryot-io/kernel-client --filter=...@ryot-io/browser-extension",
+	);
+	assert.equal(outputs["run-packages"], false);
+});
+
+test("performance reporting changes skip package and image validation", () => {
+	const { outputs } = plan({ paths: ["tooling/repository/ci/benchmarks/benchmarks.ts"] });
+	assert.equal(outputs["run-packages"], false);
+	assert.equal(outputs["run-e2e"], false);
+});
 
 test("an affected workspace with integration tests runs only its own in the image", () => {
 	const { outputs } = plan({

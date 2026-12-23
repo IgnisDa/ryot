@@ -50,7 +50,7 @@ compiler workspace in one layer. Only this complete image is published. The imag
 
 Before upload, each runner loads the exported OCI archive. It mounts the compiler smoke program
 read-only, checks the workers and linter without network access and runs the sandbox checks.
-`bash ci/benchmarks/image.sh ryot-image` starts the default command with disposable PostgreSQL
+`bash tooling/repository/ci/benchmarks/image.sh ryot-image` starts the default command with disposable PostgreSQL
 and waits for a healthy response from `/api/system/health` on first boot and restart over loopback. The workflow uploads
 `server-debug-<sha>-<arch>` separately for 30 days. For a `compiled.js:line:column` stack frame,
 use the matching `main.aot.map` with Node's `module.SourceMap.findEntry(line - 1, column - 1)`.
@@ -80,7 +80,7 @@ and peak memory across both boots and the load test. The server has two CPUs and
 generator run in separate containers outside that limit.
 
 From the repository root on Linux with Docker and cgroup v2, run
-`bash ci/benchmarks/image.sh ryot-image results.ndjson` once per trial. Four clients exercise
+`bash tooling/repository/ci/benchmarks/image.sh ryot-image results.ndjson` once per trial. Four clients exercise
 health, configuration and authenticated log listing for five seconds each after a warm-up request.
 The report compares median throughput, p50/p95/p99 latency and resource measurements with the last
 successful scheduled run for that architecture. A 20% drop in throughput or a 20% increase in other

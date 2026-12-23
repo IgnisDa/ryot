@@ -3,7 +3,6 @@
 	"license": "Elastic-2.0",
 	"workspaces": [
 		"apps/*",
-		"ci",
 		"kernel/*",
 		"packages/*",
 		"plugins/*",

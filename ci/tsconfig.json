@@ -1,9 +1,0 @@
-{
-	"extends": "../tsconfig.options.json",
-	"compilerOptions": {
-		"types": ["bun-types"],
-		"moduleDetection": "force",
-		"noUncheckedIndexedAccess": true
-	},
-	"include": ["**/*.ts"]
-}

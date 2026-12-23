@@ -188,15 +188,6 @@
         "vite": "catalog:",
       },
     },
-    "ci": {
-      "name": "@ryot-io/ci",
-      "devDependencies": {
-        "@ryot-io/testing": "workspace:*",
-        "@ryot-io/ts-utils": "workspace:*",
-        "bun-types": "catalog:",
-        "effect": "catalog:",
-      },
-    },
     "e2e": {
       "name": "@ryot-io/e2e",
       "devDependencies": {
@@ -1758,8 +1749,6 @@
     "@ryot-io/brand": ["@ryot-io/brand@workspace:packages/brand"],
 
     "@ryot-io/browser-extension": ["@ryot-io/browser-extension@workspace:apps/browser-extension"],
-
-    "@ryot-io/ci": ["@ryot-io/ci@workspace:ci"],
 
     "@ryot-io/cli": ["@ryot-io/cli@workspace:packages/cli"],
 

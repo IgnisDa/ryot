@@ -42,7 +42,7 @@ jobs:
         id: plan
         env:
           FULL_VALIDATION: ${{ inputs.full-validation }}
-        run: bun ci/validation/validation-plan.ts >> "$GITHUB_OUTPUT"
+        run: bun tooling/repository/ci/validation/validation-plan.ts >> "$GITHUB_OUTPUT"
 
   check-workspaces:
     needs: plan

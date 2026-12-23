@@ -42,7 +42,7 @@ jobs:
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bun ci/github/preview-source.ts >> "$GITHUB_OUTPUT"
+        run: bun tooling/repository/ci/github/preview-source.ts >> "$GITHUB_OUTPUT"
       - name: Download the two validated OCI archives
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -64,7 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_REVISION: ${{ steps.source.outputs.revision }}
-        run: bun ci/github/preview-source.ts verify
+        run: bun tooling/repository/ci/github/preview-source.ts verify
       - name: Log in to the preview registry
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
