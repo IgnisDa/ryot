@@ -2,20 +2,20 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { matchTmdbTitle } from "../lib/tmdb-title-match";
-import { NetflixResolutionInput, NetflixResolutionOutput } from "./schemas";
+import { TitleResolutionInput, TitleResolutionOutput } from "./schemas";
 
 export default defineOperation({
-	input: NetflixResolutionInput,
+	input: TitleResolutionInput,
+	output: TitleResolutionOutput,
 	name: "Resolve Netflix titles",
-	output: NetflixResolutionOutput,
 	slug: "import.netflix-resolution",
 	run: (input, host, execution) =>
 		Effect.gen(function* () {
-			const results: Array<(typeof NetflixResolutionOutput.Type)["results"][number]> = [];
+			const results: Array<(typeof TitleResolutionOutput.Type)["results"][number]> = [];
 			for (const item of input.items) {
 				const lookup = yield* matchTmdbTitle(
 					{
-						title: item.title,
+						title: item.identifier,
 						entitySchemaSlug:
 							item.entitySchemaSlug === "show" || item.entitySchemaSlug === "movie"
 								? item.entitySchemaSlug

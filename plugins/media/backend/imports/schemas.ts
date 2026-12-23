@@ -30,16 +30,33 @@ export const ImportEntityRef = Schema.Union([ResolvedEntityRef, UnresolvedEntity
 
 export type ImportEntityRef = typeof ImportEntityRef.Type;
 
-export const NetflixResolutionInput = Schema.Struct({
+export const TitleResolutionInput = Schema.Struct({
 	items: Schema.Array(
-		Schema.Struct({ index: Schema.Int, title: Schema.String, entitySchemaSlug: Schema.String }),
+		Schema.Struct({
+			index: Schema.Int,
+			identifier: Schema.String,
+			entitySchemaSlug: Schema.String,
+		}),
 	),
 });
-export const NetflixResolutionOutput = Schema.Struct({
+export const TitleResolutionOutput = Schema.Struct({
 	results: Schema.Array(
-		Schema.Struct({ index: Schema.Int, entityRef: Schema.NullOr(ResolvedEntityRef) }),
+		Schema.Struct({
+			index: Schema.Int,
+			entityRef: Schema.NullOr(ResolvedEntityRef),
+			/** Set when the person chose not to import this kind of title. */
+			leftOut: Schema.optional(Schema.Literal(true)),
+		}),
 	),
 });
+
+const openFor = Schema.NullOr(Schema.Finite);
+export const UnfinishedPlaysInput = Schema.Struct({
+	items: Schema.Array(
+		Schema.Struct({ seconds: openFor, externalId: Schema.String, operationId: Schema.String }),
+	),
+});
+export const UnfinishedPlaysOutput = Schema.Struct({ unfinished: Schema.Array(Schema.String) });
 
 const mediaEventFields = {
 	occurredAt: Schema.String,
@@ -55,7 +72,16 @@ const mediaEventFields = {
 
 const ImportMediaEvent = Schema.Struct({
 	...mediaEventFields,
+	/**
+	 * The seconds until the next title was opened, for a source that lists only openings; null when
+	 * nothing followed. The play is left out when the title is longer.
+	 */
+	openFor: Schema.optional(openFor),
 	unresolvedEpisode: Schema.optional(UnresolvedEpisodeRef),
+	/** Leaves the play out when the title was already played in this span, such as that day. */
+	unlessPlayedIn: Schema.optional(
+		Schema.Struct({ endsAt: Schema.Finite, startsAt: Schema.Finite }),
+	),
 });
 
 export type ImportMediaEvent = typeof ImportMediaEvent.Type;
@@ -85,6 +111,8 @@ export type MediaImportRecordedCopy = typeof MediaImportRecordedCopy.Type;
 const mediaEntityGroupFields = {
 	itemIndex: Schema.Finite,
 	entityRef: ImportEntityRef,
+	/** Also follows the title, for news about it. */
+	monitored: Schema.optional(Schema.Literal(true)),
 	collectionMemberships: Schema.Array(Schema.Struct({ collectionName: Schema.String })),
 };
 
