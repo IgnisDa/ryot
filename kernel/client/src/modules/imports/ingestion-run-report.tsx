@@ -13,9 +13,9 @@ import {
 	importRunFailureNotice,
 	ingestionActivityProgressText,
 	ingestionBlockReasonMessage,
+	ingestionOutcomes,
+	recordedIngestionSummary,
 } from "./run-presentation";
-
-const outcomes = ["created", "updated", "unchanged", "skipped", "unsuccessful"] as const;
 
 export function IngestionRunTechnicalDetails(props: { readonly run: ImportRunSummary }) {
 	const t = useT();
@@ -83,16 +83,17 @@ export function IngestionRunReport(props: {
 				)
 			: undefined;
 	const working = activity?.state === "running";
-	const progress = activity === undefined ? undefined : ingestionActivityProgressText(t, activity);
+	const progress =
+		activity === undefined || activity.kind === "finishing"
+			? undefined
+			: ingestionActivityProgressText(t, activity);
 	const total = activity?.exactTotal ?? 0;
 	const showBar = working && total > 0 && progress !== undefined;
 	const statusMessage = completedWithIssues
 		? kernelMessage("client.imports.report.completed-with-issues")
 		: kernelMessage("client.ui.run.status", { status });
 	let title = statusMessage;
-	if (status === "blocked") {
-		title = kernelMessage("client.imports.waiting-for-setup");
-	} else if (activity?.state === "running") {
+	if (activity?.state === "running") {
 		title = kernelMessage("client.imports.report.current-step", { kind: activity.kind });
 	} else if (activity?.state === "waiting") {
 		title = kernelMessage("client.imports.report.waiting-title");
@@ -101,9 +102,7 @@ export function IngestionRunReport(props: {
 	const failed = status === "failed";
 	const showSpinner = status === "running" && activity?.state !== "waiting" && !showBar;
 	const saved = run.summary.some(({ counts }) => counts.created > 0 || counts.updated > 0);
-	const results = run.summary.filter(({ counts }) =>
-		outcomes.some((outcome) => counts[outcome] > 0),
-	);
+	const results = recordedIngestionSummary(run.summary);
 	return (
 		<section className="grid gap-4">
 			<div role="status" className="grid gap-2">
@@ -183,7 +182,7 @@ export function IngestionRunReport(props: {
 						<div key={`${recordKind}:${unit}`} className="flex flex-col gap-1">
 							<dt className="text-label font-medium text-text-muted">{unit}</dt>
 							<dd className="flex flex-wrap gap-x-4 gap-y-1 text-body tabular-nums text-text">
-								{outcomes
+								{ingestionOutcomes
 									.filter((outcome) => counts[outcome] > 0)
 									.map((outcome) => (
 										<span

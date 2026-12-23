@@ -391,7 +391,7 @@ describe("import data list", () => {
 					fireEvent.change(username, { target: { value } });
 				}
 				fireEvent.click(screen.getByLabelText("Use remote"));
-				expect(screen.getByText("Set TOKEN on your server.")).not.toBeNull();
+				expect(screen.getByText("Your server administrator needs to set TOKEN.")).not.toBeNull();
 				expect(requests).toEqual([undefined, "next"]);
 				fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 				const start = yield* Effect.promise(() =>
@@ -428,7 +428,9 @@ describe("import data list", () => {
 				);
 				current = catalogSources;
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-				yield* Effect.promise(() => screen.findByText("Set TOKEN on your server."));
+				yield* Effect.promise(() =>
+					screen.findByText("Your server administrator needs to set TOKEN."),
+				);
 				expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Username" }).value).toBe(
 					"someone",
 				);
@@ -586,7 +588,9 @@ describe("import data list", () => {
 					yield* Effect.promise(() => screen.findByRole("button", { name: "Start import" })),
 				);
 				yield* Effect.promise(() =>
-					screen.findByText("Set CLIENT_ID for this source. One more setup step is also required."),
+					screen.findByText(
+						"CLIENT_ID needs to be set first. One more setup step is also required.",
+					),
 				);
 				expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Username" }).value).toBe(
 					"someone",
@@ -765,7 +769,7 @@ describe("import run detail", () => {
 							),
 					}),
 				);
-				yield* Effect.promise(() => screen.findByText("Set CLIENT_ID for this source."));
+				yield* Effect.promise(() => screen.findByText("CLIENT_ID needs to be set first."));
 				expect(screen.getByText(/^Finish setup by /)).not.toBeNull();
 				fireEvent.click(screen.getByRole("button", { name: "Import actions" }));
 				fireEvent.click(

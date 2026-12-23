@@ -1108,21 +1108,18 @@
 		"message": "{completed, number} of {total, number} {unit}",
 		"description": "{completed} is how many items finished, {total} is the expected total and {unit} names what is counted."
 	},
+	"client.imports.block.account-required": "Connect your account to continue.",
 	"client.imports.block.connection-required": {
-		"message": "Connect {key} for this account.",
-		"description": "{key} is the name of the connection."
-	},
-	"client.imports.block.oauth-client-required": {
-		"message": "{location, select, installation {Configure the OAuth client {key} in this plugin installation.} server {Configure the OAuth client {key} on your server.} source {Configure the OAuth client {key} for this source.} other {Configure the OAuth client {key} for this source.}}",
-		"description": "{location} is where the setting lives and {key} is the setting's name."
+		"message": "Connect your {label} to continue.",
+		"description": "{label} is the name of the settings field that holds the connection, such as \"AniList account\"."
 	},
 	"client.imports.block.reasons": {
 		"message": "{first}{remaining, plural, =0 {} one { One more setup step is also required.} other { # more setup steps are also required.}}",
 		"description": "{first} is the first setup step that blocks the source, a full sentence. {remaining} counts the other blocking steps."
 	},
 	"client.imports.block.setting-required": {
-		"message": "{location, select, installation {Set {key} in this plugin installation.} server {Set {key} on your server.} source {Set {key} for this source.} other {Set {key} for this source.}}",
-		"description": "{location} is where the setting lives and {key} is the setting's name."
+		"message": "{scope, select, user {Add {key} in this plugin's configuration.} system {Your server administrator needs to set {key}.} none {{key} needs to be set first.} other {{key} needs to be set first.}}",
+		"description": "{scope} says whether the person's own plugin or the server holds the setting, and {key} is the setting's name."
 	},
 	"client.imports.cancel-confirmation": {
 		"message": "This stops future work. Items already added stay in your library. Type \"{phrase}\" to continue.",
@@ -1141,7 +1138,7 @@
 	"client.imports.failure.captured-input.detail": "The data for this import couldn't be read. Start a new import.",
 	"client.imports.failure.captured-input-corrupt.label": "Import data damaged",
 	"client.imports.failure.captured-input-unavailable.label": "Import data missing",
-	"client.imports.failure.input-transformation-failed.detail": "Some source data wasn't in the expected shape. Correct it, then try again.",
+	"client.imports.failure.input-transformation-failed.detail": "Some of the data couldn't be read. Check it, then try again.",
 	"client.imports.failure.input-transformation-failed.label": "Data unreadable",
 	"client.imports.failure.installation-unavailable.detail": "This plugin isn't available. Check it in plugin settings, then try again.",
 	"client.imports.failure.integration-disabled.detail": "Resume it, then try again.",
@@ -1258,11 +1255,10 @@
 	"client.imports.start-failure.unsupported-file": "That file isn't a format this service can read. Choose a different file.",
 	"client.imports.start-failure.upload-unavailable": "The selected file is no longer available. Choose it again.",
 	"client.imports.summary-unit": {
-		"message": "{unit}: {created, number} added, {updated, number} updated, {unchanged, number} unchanged, {skipped, number} skipped, {unsuccessful, number} failed",
-		"description": "{unit} names what is counted and the other arguments are how many records had each outcome."
+		"message": "{unit}: {outcomes}",
+		"description": "{unit} names what is counted and {outcomes} lists how many records had each outcome, such as \"12 added, 1 failed\"."
 	},
 	"client.imports.unknown-source": "Unknown source",
-	"client.imports.waiting-for-setup": "Waiting for setup",
 	"client.imports.wizard.close": "Close the import wizard",
 	"client.imports.wizard.empty-detail": "Services appear here when a plugin on this server adds them.",
 	"client.imports.wizard.loading-detail": "Loading services…",
@@ -3506,7 +3502,7 @@
 		"description": "{when} is a relative time such as 2 minutes ago."
 	},
 	"client.ui.run.status": {
-		"message": "{status, select, pending {Waiting} blocked {Setup required} expired {Expired} running {Running} cancelling {Cancelling} completed {Completed} failed {Failed} cancelled {Cancelled} other {Running}}",
+		"message": "{status, select, pending {Waiting} blocked {Waiting for setup} expired {Expired} running {Running} cancelling {Cancelling} completed {Completed} failed {Failed} cancelled {Cancelled} other {Running}}",
 		"description": "{status} is the status of an import or backup run."
 	},
 	"client.ui.schema-form-upload.failed": "Couldn't upload this file. Try again.",
@@ -4457,7 +4453,6 @@
 		"message": "Accepts {extensions} files. You can also drop a file here.",
 		"description": "{extensions} lists the accepted file extensions."
 	},
-	"ui.file-field.ready-to-import": "Ready to import",
 	"ui.file-field.remove": {
 		"message": "Remove {label} file",
 		"description": "{label} is the file field's label."

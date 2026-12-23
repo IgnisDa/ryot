@@ -3,6 +3,7 @@ import {
 	type DeclarationReference,
 	sameDeclaration,
 } from "@ryot-io/contract/modules/plugins/references";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -31,6 +32,7 @@ export function SelectedImportReadiness(props: SelectedReadinessProps) {
 		<SelectedReadiness
 			query={query}
 			scope={source?.pluginScope}
+			settingsSchema={source?.inputSchema}
 			readiness={Result.getOrUndefined(evaluation)}
 			evaluationFailed={Result.isFailure(evaluation)}
 			missingLabel={kernelMessage("client.imports.source-missing")}
@@ -45,13 +47,15 @@ export function SelectedReadiness(props: {
 	readonly evaluationFailed: boolean;
 	readonly children: (ready: boolean) => ReactNode;
 	readonly readiness: undefined | IngestionReadiness;
+	readonly settingsSchema: undefined | PropertySchema;
 	readonly scope: null | "user" | "system" | undefined;
 	readonly query: Pick<RyotQueryResult<unknown>, "status" | "refetch" | "isFetching">;
 }) {
 	const t = useT();
 	const { query, readiness } = props;
+	const failed = query.status === "error" || props.evaluationFailed;
 	let notice: ReactNode;
-	if (query.status === "error" || props.evaluationFailed) {
+	if (failed) {
 		notice = (
 			<StatusMessage
 				tone="error"
@@ -72,12 +76,18 @@ export function SelectedReadiness(props: {
 			</StatusMessage>
 		);
 	} else {
-		notice = <IngestionReadinessNotice readiness={readiness} scope={props.scope ?? null} />;
+		notice = (
+			<IngestionReadinessNotice
+				readiness={readiness}
+				scope={props.scope ?? null}
+				settingsSchema={props.settingsSchema}
+			/>
+		);
 	}
 	return (
 		<>
 			{notice}
-			{query.status === "error" ? null : (
+			{failed || readiness?.ready === true ? null : (
 				<Button variant="secondary" onClick={query.refetch} disabled={query.isFetching}>
 					{t(kernelMessage("client.imports.check-setup-again"))}
 				</Button>

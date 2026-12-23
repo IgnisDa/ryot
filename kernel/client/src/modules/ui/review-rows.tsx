@@ -64,7 +64,7 @@ const reviewPropertyRows = (
 		return [{ label, value: t(kernelMessage("client.ui.review-rows.hidden")) }];
 	}
 	if (property.type === "string" && property.format?.kind === "upload") {
-		return [{ label, value: t(kernelMessage("ui.file-field.ready-to-import")) }];
+		return [{ label, value: t(kernelMessage("client.ui.review-rows.attached")) }];
 	}
 	if (property.type === "string" && property.format?.kind === "oauth-connection") {
 		return [

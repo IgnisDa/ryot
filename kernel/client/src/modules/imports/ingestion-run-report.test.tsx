@@ -88,6 +88,21 @@ describe("ingestion reports", () => {
 		expect(screen.getByText("6 added")).toBeTruthy();
 		expect(screen.getByText("4 failed")).toBeTruthy();
 	});
+	it("leaves out the count of the finishing step", () => {
+		render(
+			<IngestionRunReport
+				run={{
+					...run,
+					activities: run.activities
+						.slice(0, 1)
+						.map((activity) => Object.assign({}, activity, { kind: "finishing" as const })),
+				}}
+			/>,
+			{ wrapper: testI18nWrapper() },
+		);
+		expect(screen.getByRole("heading", { name: "Finishing up" })).toBeTruthy();
+		expect(screen.queryByText("2 files")).toBeNull();
+	});
 	it("shows a fixed blocked deadline and terminal expiry instructions", () => {
 		const view = render(
 			<IngestionRunReport
@@ -103,8 +118,8 @@ describe("ingestion reports", () => {
 			/>,
 			{ wrapper: testI18nWrapper() },
 		);
-		expect(screen.getByText("Set CLIENT_ID for this source.")).toBeTruthy();
-		expect(screen.getByText("Connect account for this account.")).toBeTruthy();
+		expect(screen.getByText("CLIENT_ID needs to be set first.")).toBeTruthy();
+		expect(screen.getByText("Connect your account to continue.")).toBeTruthy();
 		expect(screen.getByText(/^Finish setup by /)).toBeTruthy();
 		view.rerender(
 			<IngestionRunReport

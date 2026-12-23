@@ -9,7 +9,7 @@ import type {
 } from "@ryot-io/contract/modules/imports/schemas";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import type { Formatters } from "@ryot-io/i18n/formatters";
-import type { Message } from "@ryot-io/i18n/message";
+import type { DisplayText, Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { entitlementRequiredMessage } from "@ryot-io/plugin-ui-sdk";
@@ -38,6 +38,17 @@ export const canCancelImportRun = (status: ImportRunStatus) =>
 export const importRunCancelConfirmation = (phrase: string) =>
 	kernelMessage("client.imports.cancel-confirmation", { phrase });
 
+export const ingestionOutcomes = [
+	"created",
+	"updated",
+	"unchanged",
+	"skipped",
+	"unsuccessful",
+] as const;
+
+export const recordedIngestionSummary = (summary: IngestionSummary) =>
+	summary.filter(({ counts }) => ingestionOutcomes.some((outcome) => counts[outcome] > 0));
+
 const wholeCount = (value: number) => Math.max(Math.round(value), 0);
 
 export const ingestionActivityProgressText = (t: Translate, activity: IngestionActivity) =>
@@ -62,11 +73,20 @@ const ingestionSummaryLabel = (t: Translate, formatters: Formatters, summary: In
 				t(
 					kernelMessage("client.imports.summary-unit", {
 						unit,
-						created: wholeCount(counts.created),
-						updated: wholeCount(counts.updated),
-						skipped: wholeCount(counts.skipped),
-						unchanged: wholeCount(counts.unchanged),
-						unsuccessful: wholeCount(counts.unsuccessful),
+						outcomes: formatters
+							.list({ type: "unit" })
+							.format(
+								ingestionOutcomes
+									.filter((outcome) => counts[outcome] > 0)
+									.map((outcome) =>
+										t(
+											kernelMessage("client.imports.report.outcome", {
+												outcome,
+												count: counts[outcome],
+											}),
+										),
+									),
+							),
 					}),
 				),
 			),
@@ -77,8 +97,9 @@ const importRunCountsLabel = (
 	formatters: Formatters,
 	run: RunCounts & Pick<ImportRunSummary, "status">,
 ) => {
-	if (run.summary.length > 0) {
-		return ingestionSummaryLabel(t, formatters, run.summary);
+	const recorded = recordedIngestionSummary(run.summary);
+	if (recorded.length > 0) {
+		return ingestionSummaryLabel(t, formatters, recorded);
 	}
 	return t(
 		kernelMessage(
@@ -92,22 +113,17 @@ const importRunCountsLabel = (
 export const ingestionBlockReasonMessage = (
 	reason: IngestionBlockReason,
 	scope?: null | "user" | "system",
+	connectionLabel?: DisplayText,
 ): Message => {
 	if (reason.code === "connection-required") {
-		return kernelMessage("client.imports.block.connection-required", { key: reason.key });
+		return connectionLabel === undefined
+			? kernelMessage("client.imports.block.account-required")
+			: kernelMessage("client.imports.block.connection-required", { label: connectionLabel });
 	}
-	let location: "source" | "server" | "installation" = "source";
-	if (scope === "user") {
-		location = "installation";
-	} else if (scope === "system") {
-		location = "server";
-	}
-	return kernelMessage(
-		reason.code === "oauth-client-required"
-			? "client.imports.block.oauth-client-required"
-			: "client.imports.block.setting-required",
-		{ location, key: reason.key },
-	);
+	return kernelMessage("client.imports.block.setting-required", {
+		key: reason.key,
+		scope: scope ?? "none",
+	});
 };
 
 /** The first block reason and how many more remain, or `fallback` when none are known. */
@@ -203,7 +219,7 @@ export const importRunOutcomeLabel = (
 		);
 	}
 	if (run.status === "blocked") {
-		return t(kernelMessage("client.imports.waiting-for-setup"));
+		return t(kernelMessage("client.ui.run.status", { status: run.status }));
 	}
 	if (run.status === "expired") {
 		return t(kernelMessage("client.imports.outcome.setup-expired"));

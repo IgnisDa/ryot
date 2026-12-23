@@ -1,4 +1,5 @@
 import type { IngestionReadiness } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
@@ -24,6 +25,7 @@ export const ingestionReadinessRequirement = (
 export function IngestionReadinessNotice(props: {
 	readonly readiness: IngestionReadiness;
 	readonly scope: null | "user" | "system";
+	readonly settingsSchema: undefined | PropertySchema;
 }) {
 	const t = useT();
 	return props.readiness.ready ? null : (
@@ -35,7 +37,13 @@ export function IngestionReadinessNotice(props: {
 			<ul>
 				{props.readiness.blockReasons.map((reason) => (
 					<li key={`${reason.code}:${reason.key}`}>
-						{t(ingestionBlockReasonMessage(reason, props.scope))}
+						{t(
+							ingestionBlockReasonMessage(
+								reason,
+								props.scope,
+								props.settingsSchema?.fields[reason.key]?.label,
+							),
+						)}
 					</li>
 				))}
 			</ul>

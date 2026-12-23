@@ -48,7 +48,7 @@ describe("schema review rows", () => {
 			{ value: "Primary", label: "Accounts 1 / Name" },
 			{ value: "Kept hidden", label: "Accounts 1 / Token" },
 			{ value: "Read and write", label: "Accounts 1 / Access" },
-			{ label: "File", value: "Ready to import" },
+			{ label: "File", value: "Attached" },
 		]);
 	});
 });

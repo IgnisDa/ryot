@@ -45,7 +45,7 @@ const settingsSidebar = (page: Playwright.Page) => page.getByTestId("settings-si
 const wizard = (page: Playwright.Page) => page.getByRole("dialog", { name: "Start an import" });
 
 const importRow = (page: Playwright.Page) =>
-	page.getByRole("link", { name: new RegExp(`Open the ${SOURCE_NAME} import from`) });
+	page.getByRole("link", { name: new RegExp(`Open the ${SOURCE_NAME} import (from|in progress)`) });
 
 const openImportData = (page: Playwright.Page) =>
 	Effect.gen(function* () {
@@ -74,7 +74,8 @@ const attachExport = (page: Playwright.Page) =>
 			name: "openscale-export.csv",
 			buffer: Buffer.from(OPENSCALE_SAMPLE_CSV, "utf8"),
 		});
-		yield* wizard(page).getByText("Ready to import").waitFor({ state: "visible" });
+		yield* wizard(page).getByText("openscale-export.csv").waitFor({ state: "visible" });
+		yield* wizard(page).getByLabel(`Uploading ${UPLOAD_LABEL}`).waitFor({ state: "hidden" });
 	});
 
 const startOpenScaleImport = (page: Playwright.Page) =>
@@ -188,7 +189,7 @@ it.live("downloads failures beyond the first page from an import detail", () =>
 			yield* startImportFromSource(page, "E2E harvest handle import");
 
 			const row = page.getByRole("link", {
-				name: /Open the E2E harvest handle import import from just now/,
+				name: /Open the E2E harvest handle import import (from just now|in progress)/,
 			});
 			yield* row.waitFor({ state: "visible" });
 			yield* row.click();

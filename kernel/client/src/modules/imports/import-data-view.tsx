@@ -64,6 +64,7 @@ export function ImportDataView(props: ImportDataViewProps) {
 	const ready = props.state.status === "ready" ? props.state : undefined;
 	const runs = ready?.runs ?? [];
 	const live = liveImportRun(runs);
+	const historyRuns = runs.filter((run) => run.id !== live?.id);
 	return (
 		<div className="flex flex-col gap-6 pb-4">
 			{ready === undefined ? null : (
@@ -100,9 +101,10 @@ export function ImportDataView(props: ImportDataViewProps) {
 						</Button>
 					}
 				/>
-			) : (
+			) : null}
+			{ready === undefined || (historyRuns.length === 0 && !ready.hasMore) ? null : (
 				<ImportHistory
-					runs={runs}
+					runs={historyRuns}
 					nowMs={props.nowMs}
 					hasMore={ready.hasMore}
 					sourceNames={props.sourceNames}
@@ -126,33 +128,6 @@ export function ImportDataView(props: ImportDataViewProps) {
 				<AppIcon size="sm" name="arrow-right" className="text-accent-text" />
 			</Link>
 		</div>
-	);
-}
-
-function LiveImportRunCard(props: {
-	readonly nowMs: number;
-	readonly sourceName: string;
-	readonly run: ImportRunSummary;
-}) {
-	const t = useT();
-	const formatters = useFormatters();
-	return (
-		<Link
-			className="block"
-			params={{ runId: props.run.id }}
-			to="/settings/import-data/$runId"
-			aria-label={t(kernelMessage("client.imports.open-live", { source: props.sourceName }))}
-		>
-			<LiveRunCard title={props.sourceName} status={props.run.status}>
-				<IngestionRunReport run={props.run} />
-				<span className="text-label text-text-muted">
-					{runStartedLabel(formatters, t, props.run, props.nowMs)}
-				</span>
-				<span className="text-label text-text-muted">
-					{t(kernelMessage("client.imports.keeps-running"))}
-				</span>
-			</LiveRunCard>
-		</Link>
 	);
 }
 
@@ -180,6 +155,35 @@ function ImportHistoryRow(props: {
 				caption={runHistoryCaption(formatters, t, props.run, props.nowMs)}
 			/>
 			<AppIcon name="chevron-right" className="shrink-0 text-text-muted" />
+		</Link>
+	);
+}
+
+function LiveImportRunCard(props: {
+	readonly nowMs: number;
+	readonly sourceName: string;
+	readonly run: ImportRunSummary;
+}) {
+	const t = useT();
+	const formatters = useFormatters();
+	return (
+		<Link
+			className="block"
+			params={{ runId: props.run.id }}
+			to="/settings/import-data/$runId"
+			aria-label={t(kernelMessage("client.imports.open-live", { source: props.sourceName }))}
+		>
+			<LiveRunCard title={props.sourceName} status={props.run.status}>
+				<IngestionRunReport run={props.run} />
+				<span className="text-label text-text-muted">
+					{runStartedLabel(formatters, t, props.run, props.nowMs)}
+				</span>
+				{props.run.status === "blocked" ? null : (
+					<span className="text-label text-text-muted">
+						{t(kernelMessage("client.imports.keeps-running"))}
+					</span>
+				)}
+			</LiveRunCard>
 		</Link>
 	);
 }
