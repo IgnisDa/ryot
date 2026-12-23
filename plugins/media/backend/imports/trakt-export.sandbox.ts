@@ -8,7 +8,7 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import {
-	collectMediaJson,
+	collectMediaJsonRecords,
 	compareMediaRecords,
 	normalizeMediaRecords,
 	serializeMediaRecords,
@@ -36,24 +36,22 @@ export default defineOperation({
 	run: (input) =>
 		Effect.gen(function* () {
 			if (input.action !== "normalize") {
-				return yield* collectMediaJson(
-					"trakt",
-					input,
-					() => ({ failures: [], entityGroups: [] }),
-					"exportUploadToken",
-					(row, itemIndex) =>
-						Effect.succeed([
+				const section = input.entry?.name ?? "";
+				return yield* collectMediaJsonRecords(input, "exportUploadToken", (raw, itemIndex) =>
+					Effect.succeed({
+						records: [
 							{
-								raw: row,
+								raw,
+								section,
 								itemIndex,
 								eventIndex: 0,
-								section: input.entry?.name ?? "",
 								key:
-									classifyTraktExportName(input.entry?.name ?? "")?.kind.type === "list-metadata"
+									classifyTraktExportName(section)?.kind.type === "list-metadata"
 										? "!metadata"
 										: String(itemIndex).padStart(16, "0"),
 							},
-						]),
+						],
+					}),
 				);
 			}
 			const read = importRecordReader(MediaRawSourceRecord, WINDOW_BYTES);
