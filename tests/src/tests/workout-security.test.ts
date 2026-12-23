@@ -1,5 +1,7 @@
 import {
+	CreateCustomMetadataDocument,
 	CreateOrUpdateUserWorkoutDocument,
+	MediaLot,
 	SetLot,
 	UserExerciseDetailsDocument,
 	UserExercisesListDocument,
@@ -10,6 +12,7 @@ import {
 import {
 	orderedExerciseIds,
 	overlapWorkoutSaves,
+	recordTestViewing,
 } from "src/setup/security-database";
 import {
 	getGraphqlClient,
@@ -24,6 +27,7 @@ describe("Workout creation and edits", () => {
 	const headers = (key: string) => ({ Authorization: `Bearer ${key}` });
 	let ownerId: string;
 	let ownerKey: string;
+	let otherId: string;
 	let otherKey: string;
 	let thirdId: string;
 	let secondId: string;
@@ -31,7 +35,7 @@ describe("Workout creation and edits", () => {
 
 	beforeAll(async () => {
 		[ownerKey, ownerId] = await registerTestUser(url);
-		[otherKey] = await registerTestUser(url);
+		[otherKey, otherId] = await registerTestUser(url);
 		const { userExercisesList } = await client.request(
 			UserExercisesListDocument,
 			{ input: { search: { query: "" } } },
@@ -87,6 +91,40 @@ describe("Workout creation and edits", () => {
 		);
 		return userExerciseDetails;
 	};
+
+	it("includes only the workout owner's media during the workout", async () => {
+		const startTime = new Date(Date.now() - 60000).toISOString();
+		const recordMedia = async (key: string, userId: string) => {
+			const { createCustomMetadata } = await client.request(
+				CreateCustomMetadataDocument,
+				{
+					input: {
+						lot: MediaLot.Movie,
+						title: "Workout movie",
+						movieSpecifics: { runtime: 90 },
+						assets: {
+							s3Images: [],
+							s3Videos: [],
+							remoteImages: [],
+							remoteVideos: [],
+						},
+					},
+				},
+				headers(key),
+			);
+			recordTestViewing(userId, createCustomMetadata.id);
+			return createCustomMetadata.id;
+		};
+		const own = await recordMedia(ownerKey, ownerId);
+		await recordMedia(otherKey, otherId);
+		const workoutId = await saveWorkout(ownerKey, "Media", { startTime });
+		const { userWorkoutDetails } = await client.request(
+			UserWorkoutDetailsDocument,
+			{ workoutId },
+			headers(ownerKey),
+		);
+		expect(userWorkoutDetails.response.metadataConsumed).toEqual([own]);
+	});
 
 	it("rejects another user's edit and leaves the original workout with its owner", async () => {
 		const id = await saveWorkout(ownerKey, "Original");

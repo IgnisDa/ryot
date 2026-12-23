@@ -126,6 +126,7 @@ pub enum ApplicationCacheKey {
     UserCollectionsList(UserLevelCacheKey<()>),
     UserPersonDetails(UserLevelCacheKey<String>),
     UserTwoFactorRateLimit(UserLevelCacheKey<()>),
+    #[serde(rename = "UserWorkoutDetailsV2", alias = "UserWorkoutDetails")]
     UserWorkoutDetails(UserLevelCacheKey<String>),
     UserAnalyticsParameters(UserLevelCacheKey<()>),
     UserMetadataDetails(UserLevelCacheKey<String>),

@@ -191,3 +191,10 @@ export async function overlapWorkoutSaves(
 	}
 	return Promise.all(saves);
 }
+
+export function recordTestViewing(userId: string, metadataId: string) {
+	executeTestDatabaseSql(`
+		INSERT INTO seen (id, user_id, metadata_id, providers_consumed_on)
+		VALUES (${sqlString(randomUUID())}, ${sqlString(userId)}, ${sqlString(metadataId)}, '{}')
+	`);
+}
