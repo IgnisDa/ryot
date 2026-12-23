@@ -111,7 +111,11 @@ function MediaImageGallerySection(props: {
 	const [galleryOpen, setGalleryOpen] = useState(false);
 	const { media, compact } = props;
 	const preview = mediaGalleryPreview(media);
-	const onlyCover = media.imageCount === 1 && mediaSummaryArtworkAsset(media) !== undefined;
+	const cover = mediaSummaryArtworkAsset(media);
+	const onlyCover =
+		media.imageCount === 1 &&
+		cover !== undefined &&
+		preview.every((asset) => assetKey(asset) === assetKey(cover));
 	if (media.imageCount === 0 || onlyCover) {
 		return null;
 	}
