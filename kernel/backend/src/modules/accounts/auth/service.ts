@@ -80,10 +80,10 @@ import { isBrowserSessionRequest, makeBrowserSessions } from "./browser-session"
 import { authAdvancedOptions } from "./client-address";
 import { demoAccessPlugin } from "./demo-access-plugin";
 import { effectPostgresAuthAdapter } from "./effect-postgres-adapter";
-import { ImpersonationHandoffs } from "./impersonation-handoffs";
+import { makeImpersonationHandoffs } from "./impersonation-handoffs";
 import { impersonationOAuthExtension, isImpersonationClient } from "./impersonation-oauth";
 import { impersonationPlugin } from "./impersonation-plugin";
-import { ImpersonationSessions } from "./impersonation-sessions";
+import { makeImpersonationSessions } from "./impersonation-sessions";
 import { LifecycleWriteGuard } from "./lifecycle-write-guard";
 import { mcpOAuthPlugin } from "./mcp-oauth-plugin";
 import { oauthProviderOptions, requiredScopesForResource } from "./oauth-policy";
@@ -91,7 +91,7 @@ import { allowFrontendHttpRedirectUri } from "./oauth-provisioning";
 import { passkeyManagementPaths, passkeyPolicyPlugin } from "./passkey-policy-plugin";
 import { AuthRepository, PASSWORD_RESET_IDENTIFIER_PREFIX } from "./repository";
 import { captureResetLink, deliverResetLink, type ResetCaptureTransport } from "./reset-capture";
-import { SessionCreationGate } from "./session-gate";
+import { makeSessionCreationGate } from "./session-gate";
 import { userInitializationPlugin } from "./user-initialization-plugin";
 
 const RESET_LINK_TIMEOUT_MS = 10_000;
@@ -214,7 +214,7 @@ export class AuthUserBootstrapScheduler extends Context.Service<
 const makeOAuthProviderPlugin = (
 	frontendUrl: string,
 	requiresUserInitialization: (userId: string) => Promise<boolean>,
-	impersonationSessions: ImpersonationSessions["Service"],
+	impersonationSessions: Effect.Success<typeof makeImpersonationSessions>,
 ) => {
 	const { endpoints, ...plugin } = oauthProvider({
 		disableJwtPlugin: false,
@@ -242,10 +242,10 @@ const makeAuthInstance = (args: {
 	readonly repository: AuthRepository["Service"];
 	readonly lifecycle: LifecycleWriteGuard["Service"];
 	readonly runtime: Context.Context<DatabaseSession>;
-	readonly handoffs: ImpersonationHandoffs["Service"];
-	readonly sessionGate: SessionCreationGate["Service"];
-	readonly impersonationSessions: ImpersonationSessions["Service"];
+	readonly handoffs: Effect.Success<typeof makeImpersonationHandoffs>;
+	readonly sessionGate: Effect.Success<typeof makeSessionCreationGate>;
 	readonly revokeResetToken: (token: string) => Effect.Effect<void, DbError>;
+	readonly impersonationSessions: Effect.Success<typeof makeImpersonationSessions>;
 	readonly revokePasswordResetAccess: (userId: UserId) => Effect.Effect<void, DbError>;
 	readonly scheduleUserBootstrap: (
 		userId: string,
@@ -698,7 +698,7 @@ export const resolveCredential = <E>(
 	verifyApiKey: (key: string) => Promise<ApiKeyVerification>,
 	findUserById: (userId: string) => Effect.Effect<null | AuthUserRecord, E>,
 	demoAccountId: null | string = null,
-	impersonationSessions?: ImpersonationSessions["Service"],
+	impersonationSessions?: Effect.Success<typeof makeImpersonationSessions>,
 ) =>
 	Effect.gen(function* () {
 		const verified = yield* credential.kind === "oauth"
@@ -716,7 +716,7 @@ const resolveVerifiedCredential = <E>(
 	verified: VerifiedCredential,
 	findUserById: (userId: string) => Effect.Effect<null | AuthUserRecord, E>,
 	demoAccountId: null | string,
-	impersonationSessions?: ImpersonationSessions["Service"],
+	impersonationSessions?: Effect.Success<typeof makeImpersonationSessions>,
 ) =>
 	Effect.gen(function* () {
 		const user = yield* findUserById(verified.userId).pipe(Effect.mapError(authenticationRequired));
@@ -817,9 +817,9 @@ export class AuthService extends Context.Service<AuthService>()(
 			const repository = yield* AuthRepository;
 			const userBootstrap = yield* AuthUserBootstrapScheduler;
 			const lifecycle = yield* LifecycleWriteGuard;
-			const sessionGate = yield* SessionCreationGate;
-			const impersonationSessions = yield* ImpersonationSessions;
-			const handoffs = yield* ImpersonationHandoffs;
+			const sessionGate = yield* makeSessionCreationGate;
+			const impersonationSessions = yield* makeImpersonationSessions;
+			const handoffs = yield* makeImpersonationHandoffs;
 			const runtime = yield* Effect.context<DatabaseSession>();
 			const auth = makeAuthInstance({
 				config,

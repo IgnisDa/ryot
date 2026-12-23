@@ -64,7 +64,7 @@ import { AdminRyotQLRoutesLive, RyotQLRoutesLive } from "#modules/ryotql/routes"
 import { SystemRoutesLive } from "#modules/system/routes";
 import { TestSupportRoutesLive } from "#modules/test-support/routes";
 import { AppConfig } from "#platform/config/service";
-import { RequestLogUrl } from "#platform/http/request-log-url";
+import { resolveRequestLogUrl } from "#platform/http/request-log-url";
 import { logHttpResponse } from "#platform/http/response-logger";
 
 const mimeTypes: Record<string, string> = {
@@ -247,9 +247,8 @@ export const registerRootRoutes = Effect.fn("registerRootRoutes")(function* <E, 
 
 const requestLogger = HttpMiddleware.make((httpApp) =>
 	Effect.gen(function* () {
-		const logUrl = yield* RequestLogUrl;
 		const request = yield* HttpServerRequest.HttpServerRequest;
-		const url = (yield* logUrl.resolve(request)).replace(/[?#].*$/, "");
+		const url = resolveRequestLogUrl(request).replace(/[?#].*$/, "");
 		if (url.startsWith("/@") || url.startsWith("/embed/")) {
 			return yield* httpApp;
 		}
@@ -355,7 +354,6 @@ export const ServerLive = Layer.mergeAll(
 	}),
 	ListeningLive,
 ).pipe(
-	Layer.provide(RequestLogUrl.layer),
 	Layer.provide(
 		Layer.succeed(HttpMiddleware.TracerDisabledWhen, (request) =>
 			request.url.startsWith("/api/oauth-connections/providers/"),

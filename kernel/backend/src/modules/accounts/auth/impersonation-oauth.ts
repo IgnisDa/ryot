@@ -3,7 +3,7 @@ import { OAUTH_IMPERSONATION_CLIENT_IDS } from "@ryot-io/contract/oauth";
 import { APIError } from "better-auth/api";
 import { Effect, Option, Schema } from "effect";
 
-import type { ImpersonationSessions } from "./impersonation-sessions";
+import type { makeImpersonationSessions } from "./impersonation-sessions";
 
 const TokenSession = Schema.Struct({ sid: Schema.String, sub: Schema.String, azp: Schema.String });
 
@@ -11,7 +11,7 @@ export const isImpersonationClient = (clientId: string) =>
 	OAUTH_IMPERSONATION_CLIENT_IDS.some((id) => id === clientId);
 
 export const impersonationOAuthExtension = (
-	sessions: ImpersonationSessions["Service"],
+	sessions: Effect.Success<typeof makeImpersonationSessions>,
 ): OAuthProviderExtension => ({
 	claims: {
 		accessToken: ({ user, client, sessionId }) =>

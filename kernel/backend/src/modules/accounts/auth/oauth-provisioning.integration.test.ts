@@ -11,7 +11,7 @@ import { Context, Effect, Layer, Option, Ref } from "effect";
 
 import { databaseLayer, makeAppConfigLayer } from "#testing/effect";
 
-import { internalOAuthRecords, OAuthProvisioningService } from "./oauth-provisioning";
+import { internalOAuthRecords, makeOAuthProvisioningService } from "./oauth-provisioning";
 import {
 	AuthRepository,
 	type InternalOAuthClient,
@@ -105,20 +105,20 @@ const fakeAuthRepositoryLayer = Layer.effectContext(
 
 class FirstOriginProvisioning extends Context.Service<
 	FirstOriginProvisioning,
-	OAuthProvisioningService["Service"]
+	Effect.Success<typeof makeOAuthProvisioningService>
 >()(
 	"@ryot-io/kernel-backend/modules/accounts/auth/oauth-provisioning.integration.test/FirstOriginProvisioning",
 ) {}
 
 class SecondOriginProvisioning extends Context.Service<
 	SecondOriginProvisioning,
-	OAuthProvisioningService["Service"]
+	Effect.Success<typeof makeOAuthProvisioningService>
 >()(
 	"@ryot-io/kernel-backend/modules/accounts/auth/oauth-provisioning.integration.test/SecondOriginProvisioning",
 ) {}
 
 const reprovisioningLayer = Layer.mergeAll(
-	Layer.effect(FirstOriginProvisioning, OAuthProvisioningService.make).pipe(
+	Layer.effect(FirstOriginProvisioning, makeOAuthProvisioningService).pipe(
 		Layer.provide(
 			makeAppConfigLayer({
 				frontendUrl: "https://first.example",
@@ -126,7 +126,7 @@ const reprovisioningLayer = Layer.mergeAll(
 			}),
 		),
 	),
-	Layer.effect(SecondOriginProvisioning, OAuthProvisioningService.make).pipe(
+	Layer.effect(SecondOriginProvisioning, makeOAuthProvisioningService).pipe(
 		Layer.provide(
 			makeAppConfigLayer({
 				frontendUrl: "https://second.example",

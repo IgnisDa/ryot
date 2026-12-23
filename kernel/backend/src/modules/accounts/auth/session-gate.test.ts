@@ -9,7 +9,7 @@ import { Effect, Layer } from "effect";
 import { fakeDatabaseSession } from "#testing/effect";
 
 import { LifecycleWriteGuard } from "./lifecycle-write-guard";
-import { SessionCreationGate } from "./session-gate";
+import { makeSessionCreationGate } from "./session-gate";
 
 type UserRow = { disabledAt: Date | null };
 
@@ -23,18 +23,14 @@ const gateLayer = (rows: ReadonlyArray<UserRow>, active = false) => {
 	const database = {
 		select: () => ({ from: () => ({ where: () => ({ limit: () => Effect.succeed(rows) }) }) }),
 	};
-	return SessionCreationGate.layer.pipe(
-		Layer.provide(
-			Layer.merge(
-				fakeDatabaseSession(database),
-				Layer.mock(LifecycleWriteGuard)({ isActive: () => Effect.succeed(active) }),
-			),
-		),
+	return Layer.merge(
+		fakeDatabaseSession(database),
+		Layer.mock(LifecycleWriteGuard)({ isActive: () => Effect.succeed(active) }),
 	);
 };
 
 const runGate = (userId: string) =>
-	Effect.flatMap(SessionCreationGate, (sessionGate) =>
+	Effect.flatMap(makeSessionCreationGate, (sessionGate) =>
 		sessionGate.gate(userId).pipe(Effect.result),
 	);
 

@@ -4,12 +4,12 @@ import { APIError, createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { Clock, DateTime, Effect, Schema } from "effect";
 
-import type { ImpersonationHandoffs } from "./impersonation-handoffs";
+import type { makeImpersonationHandoffs } from "./impersonation-handoffs";
 
 const RedeemBody = Schema.Struct({ ticket: Schema.String });
 
 export const impersonationPlugin = (
-	handoffs: ImpersonationHandoffs["Service"],
+	handoffs: Effect.Success<typeof makeImpersonationHandoffs>,
 ): BetterAuthPlugin => ({
 	id: "impersonation",
 	endpoints: {

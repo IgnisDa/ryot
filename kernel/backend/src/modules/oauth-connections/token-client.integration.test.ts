@@ -6,7 +6,7 @@ import { Context, Effect, Fiber, Option, Ref } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { TestClock } from "effect/testing";
 
-import { OAuthTokenClient } from "./token-client";
+import { makeOAuthTokenClient } from "./token-client";
 
 const provider = {
 	scopes: [],
@@ -27,7 +27,7 @@ const refresh = { refreshToken: "refresh-1", grantType: "refresh_token" as const
 const requestReason = (respond: () => Effect.Effect<Response>) =>
 	Effect.gen(function* () {
 		const redirects = yield* Ref.make<ReadonlyArray<string | undefined>>([]);
-		const client = yield* OAuthTokenClient.make.pipe(
+		const client = yield* makeOAuthTokenClient.pipe(
 			Effect.provideService(
 				HttpClient.HttpClient,
 				HttpClient.make((request, _url, _signal, fiber) =>

@@ -71,7 +71,6 @@ import { makeAppConfigLayer, makeWorkflowEngine } from "#testing/effect";
 
 import { OAuthConnectionsRepository } from "./repository";
 import { OAUTH_ACCESS_TOKEN_MESSAGES, OAuthConnectionsService } from "./service";
-import { OAuthTokenClient } from "./token-client";
 
 const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
@@ -192,11 +191,7 @@ const serviceLayer = (entitlements: Entitlements = ["pro"]) =>
 		Layer.provideMerge(OAuthConnectionsService.layer),
 		Layer.provideMerge(Layer.effect(IngestionReadinessService, IngestionReadinessService.make)),
 		Layer.provideMerge(
-			Layer.mergeAll(
-				SourceCatalog.layer,
-				OAuthConnectionsRepository.layer,
-				OAuthTokenClient.layer.pipe(Layer.provide(fakeHttpClientLayer)),
-			),
+			Layer.mergeAll(SourceCatalog.layer, OAuthConnectionsRepository.layer, fakeHttpClientLayer),
 		),
 		Layer.provideMerge(fakeTokenEndpointLayer),
 		Layer.provideMerge(entitlementsLayer(entitlements)),

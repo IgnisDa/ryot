@@ -32,7 +32,7 @@ import { EntitlementService } from "#platform/entitlements";
 import { generateOpaqueTicket } from "#platform/http/opaque-tickets";
 
 import { OAuthConnectionsRepository } from "./repository";
-import { OAuthTokenClient } from "./token-client";
+import { makeOAuthTokenClient } from "./token-client";
 
 const TOKEN_CIPHER_INFO = "ryot/oauth-connection/token";
 const PENDING_CONNECTION_TTL = Duration.minutes(10);
@@ -105,7 +105,7 @@ export class OAuthConnectionsService extends Context.Service<OAuthConnectionsSer
 			const catalog = yield* SourceCatalog;
 			const configs = yield* PluginConfigRevisions;
 			const encryptionKey = yield* PluginConfigEncryptionKey;
-			const tokenClient = yield* OAuthTokenClient;
+			const tokenClient = yield* makeOAuthTokenClient;
 			const { frontendUrl } = yield* AppConfig;
 
 			const now = DateTime.nowAsDate;

@@ -18,7 +18,7 @@ import { transientValue } from "#schema/tables/transient-values";
 import { makeAppConfigLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { ImpersonationHandoffInvalid, ImpersonationHandoffs } from "./impersonation-handoffs";
+import { ImpersonationHandoffInvalid, makeImpersonationHandoffs } from "./impersonation-handoffs";
 import { LifecycleWriteGuard } from "./lifecycle-write-guard";
 import { AuthRepository } from "./repository";
 
@@ -79,15 +79,12 @@ const makeLayer = () =>
 				isActive: () => Ref.get(lifecycleActive),
 			});
 
-			return Layer.effect(ImpersonationHandoffs, ImpersonationHandoffs.make).pipe(
-				Layer.provideMerge(
-					Layer.mergeAll(
-						makeAppConfigLayer({ frontendUrl: "https://frontend.example" }),
-						TransientValues.layer.pipe(Layer.provideMerge(isolatedDatabaseLayer("handoffs"))),
-						repository,
-						lifecycle,
-					),
-				),
+			return Layer.mergeAll(
+				makeAppConfigLayer({ frontendUrl: "https://frontend.example" }),
+				TransientValues.layer.pipe(Layer.provideMerge(isolatedDatabaseLayer("handoffs"))),
+				repository,
+				lifecycle,
+			).pipe(
 				Layer.merge(
 					Layer.succeed(HandoffTestState, {
 						userReads: Ref.get(userReads),
@@ -111,7 +108,7 @@ layer(makeLayer())((test) => {
 		"rejects handoffs while the target is initializing or has an active lifecycle operation",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ImpersonationHandoffs;
+				const service = yield* makeImpersonationHandoffs;
 				const state = yield* HandoffTestState;
 				const userId = UserId.make(targetUser.id);
 
@@ -135,7 +132,7 @@ layer(makeLayer())((test) => {
 		"rejects untrusted redirects and malformed authorization challenges",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ImpersonationHandoffs;
+				const service = yield* makeImpersonationHandoffs;
 				const userId = UserId.make(targetUser.id);
 				const invalid = [
 					authorization({ redirectUri: "https://attacker.example/auth/callback" }),
@@ -161,7 +158,7 @@ layer(makeLayer())((test) => {
 		"keeps the redeemable handoff ticket out of the stored key",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ImpersonationHandoffs;
+				const service = yield* makeImpersonationHandoffs;
 				const userId = UserId.make(targetUser.id);
 				const { ticket } = yield* service.create(userId, authorization());
 
@@ -180,7 +177,7 @@ layer(makeLayer())((test) => {
 		"rechecks the current target after consuming the handoff",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ImpersonationHandoffs;
+				const service = yield* makeImpersonationHandoffs;
 				const state = yield* HandoffTestState;
 				const userId = UserId.make(targetUser.id);
 				const { ticket } = yield* service.create(userId, authorization());
@@ -203,7 +200,7 @@ layer(makeLayer())((test) => {
 		"atomically consumes each handoff once",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ImpersonationHandoffs;
+				const service = yield* makeImpersonationHandoffs;
 				const { ticket } = yield* service.create(UserId.make(targetUser.id), authorization());
 				const exits = yield* Effect.forEach(
 					[service.consume(ticket), service.consume(ticket)],

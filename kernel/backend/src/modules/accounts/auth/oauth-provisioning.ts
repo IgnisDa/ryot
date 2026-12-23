@@ -144,57 +144,50 @@ export const internalOAuthRecords = (frontendOrigin: string, now: Date, demoEnab
 	};
 };
 
-export class OAuthProvisioningService extends Context.Service<OAuthProvisioningService>()(
-	"@ryot-io/kernel-backend/modules/accounts/auth/oauth-provisioning/OAuthProvisioningService",
-	{
-		make: Effect.gen(function* () {
-			const config = yield* AppConfig;
-			const database = yield* DatabaseSession;
-			const repository = yield* AuthRepository;
-			const provision = Effect.fn("OAuthProvisioningService.provision")(function* () {
-				const now = yield* DateTime.nowAsDate;
-				const records = internalOAuthRecords(
-					config.frontendUrl,
-					now,
-					Option.isSome(config.users.demoAccountId),
+export const makeOAuthProvisioningService = Effect.gen(function* () {
+	const config = yield* AppConfig;
+	const database = yield* DatabaseSession;
+	const repository = yield* AuthRepository;
+	const provision = Effect.fn("OAuthProvisioningService.provision")(function* () {
+		const now = yield* DateTime.nowAsDate;
+		const records = internalOAuthRecords(
+			config.frontendUrl,
+			now,
+			Option.isSome(config.users.demoAccountId),
+		);
+		yield* database.transaction(
+			Effect.gen(function* () {
+				for (const client of records.clients) {
+					yield* repository.upsertInternalOAuthClient(client);
+				}
+				yield* repository.deleteInternalOAuthClientResources(
+					records.clients.map(({ clientId }) => clientId),
 				);
-				yield* database.transaction(
-					Effect.gen(function* () {
-						for (const client of records.clients) {
-							yield* repository.upsertInternalOAuthClient(client);
-						}
-						yield* repository.deleteInternalOAuthClientResources(
-							records.clients.map(({ clientId }) => clientId),
-						);
-						for (const resource of records.resources) {
-							yield* repository.upsertInternalOAuthResource(resource);
-						}
-						for (const link of records.links) {
-							yield* repository.upsertInternalOAuthClientResource(link);
-						}
-					}),
-				);
-				yield* Effect.logInfo("internal OAuth provisioning complete").pipe(
-					Effect.annotateLogs({
-						resource: records.resource.identifier,
-						issuer: getOAuthIssuer(config.frontendUrl),
-						webRedirectUris: records.clients[0].redirectUris,
-						nativeRedirectUris: records.clients[1].redirectUris,
-					}),
-				);
-			});
-			return { provision };
-		}),
-	},
-) {
-	static readonly layer = Layer.effect(this, this.make);
-}
+				for (const resource of records.resources) {
+					yield* repository.upsertInternalOAuthResource(resource);
+				}
+				for (const link of records.links) {
+					yield* repository.upsertInternalOAuthClientResource(link);
+				}
+			}),
+		);
+		yield* Effect.logInfo("internal OAuth provisioning complete").pipe(
+			Effect.annotateLogs({
+				resource: records.resource.identifier,
+				issuer: getOAuthIssuer(config.frontendUrl),
+				webRedirectUris: records.clients[0].redirectUris,
+				nativeRedirectUris: records.clients[1].redirectUris,
+			}),
+		);
+	});
+	return { provision };
+});
 
 export class InternalOAuthProvisioningComplete extends Context.Service<InternalOAuthProvisioningComplete>()(
 	"@ryot-io/kernel-backend/modules/accounts/auth/oauth-provisioning/InternalOAuthProvisioningComplete",
 	{
 		make: Effect.gen(function* () {
-			const provisioning = yield* OAuthProvisioningService;
+			const provisioning = yield* makeOAuthProvisioningService;
 			yield* provisioning.provision();
 			return { done: true as const };
 		}),

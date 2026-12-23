@@ -1,6 +1,6 @@
 import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { LogRouteTemplate } from "@ryot-io/contract/http-annotations";
-import { Context, Effect, Layer } from "effect";
+import { Context } from "effect";
 import type { HttpServerRequest } from "effect/http";
 import { HttpApi } from "effect/http-api";
 
@@ -31,21 +31,7 @@ const matchesRouteTemplate = (pathname: string, template: string) => {
 	);
 };
 
-export class RequestLogUrl extends Context.Service<
-	RequestLogUrl,
-	{ readonly resolve: (request: HttpServerRequest.HttpServerRequest) => Effect.Effect<string> }
->()("@ryot-io/kernel-backend/platform/http/request-log-url/RequestLogUrl") {
-	static readonly layer = Layer.succeed(
-		this,
-		this.of({
-			resolve: (request) =>
-				Effect.sync(() => {
-					const pathname = new URL(request.originalUrl).pathname;
-					return (
-						routeTemplates.find((template) => matchesRouteTemplate(pathname, template)) ??
-						request.url
-					);
-				}),
-		}),
-	);
-}
+export const resolveRequestLogUrl = (request: HttpServerRequest.HttpServerRequest) => {
+	const pathname = new URL(request.originalUrl).pathname;
+	return routeTemplates.find((template) => matchesRouteTemplate(pathname, template)) ?? request.url;
+};

@@ -6,7 +6,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Clock, Context, DateTime, Effect, Layer, Ref } from "effect";
 import { TestClock } from "effect/testing";
 
-import { ImpersonationSessions } from "./impersonation-sessions";
+import { makeImpersonationSessions } from "./impersonation-sessions";
 import { LifecycleWriteGuard } from "./lifecycle-write-guard";
 import { AuthRepository } from "./repository";
 
@@ -51,8 +51,7 @@ const makeLayer = () =>
 					),
 			});
 
-			return Layer.effect(ImpersonationSessions, ImpersonationSessions.make).pipe(
-				Layer.provideMerge(Layer.merge(repository, lifecycle)),
+			return Layer.merge(repository, lifecycle).pipe(
 				Layer.merge(
 					Layer.succeed(ImpersonationSessionState, {
 						sessionReads: Ref.get(sessionReads),
@@ -80,7 +79,7 @@ layer(makeLayer())((test) => {
 		"rejects missing, disabled, initializing, mismatched, and lifecycle-blocked sessions",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ImpersonationSessions;
+				const service = yield* makeImpersonationSessions;
 				const state = yield* ImpersonationSessionState;
 				const now = yield* Clock.currentTimeMillis;
 				const active = sessionRecord(now);
@@ -119,7 +118,7 @@ layer(makeLayer())((test) => {
 		"expires at the session and impersonation lifetime boundaries",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ImpersonationSessions;
+				const service = yield* makeImpersonationSessions;
 				const state = yield* ImpersonationSessionState;
 				const now = yield* Clock.currentTimeMillis;
 
