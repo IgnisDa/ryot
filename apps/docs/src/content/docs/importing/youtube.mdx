@@ -34,7 +34,9 @@ each video. Your YouTube Music history is in the same file, so songs come across
 7. Upload the ZIP file under **Google Takeout export** and pick your **Time zone**.
 8. Turn off **Import music** to bring over videos only. Turn on **Monitor subscribed channels** to be
    told about every new video from the channels you subscribe to.
-9. Select **Continue**, then **Start import**.
+9. Turn on **Count Shorts** to count the Shorts you watched each day. This can add hours to the
+   import.
+10. Select **Continue**, then **Start import**.
 
 </Steps>
 
@@ -45,25 +47,28 @@ each video. Your YouTube Music history is in the same file, so songs come across
 
 ## What comes across
 
-| In YouTube                  | In Ryot                                                        |
-| --------------------------- | -------------------------------------------------------------- |
-| A video you watched         | A finished [video](/media/tracking#videos), when you opened it |
-| A song you played           | A finished song, when you started it                           |
-| A playlist, **Watch later** | A collection with the same name                                |
-| A channel you subscribe to  | A monitored channel, with **Monitor subscribed channels** on   |
+| In YouTube                  | In Ryot                                                                                 |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| A video you watched         | A finished [video](/media/tracking#videos), when you opened it                          |
+| A song you played           | A finished song, when you started it                                                    |
+| A playlist, **Watch later** | A collection with the same name                                                         |
+| A channel you subscribe to  | A monitored channel, with **Monitor subscribed channels** on                            |
+| Shorts you watched          | A daily count in [Short videos](/media/tracking#short-videos), with **Count Shorts** on |
 
 Google only says when you opened a video, not how much of it you watched. Ryot counts it as finished
 if you had time to watch it before you opened the next one. These are left out:
 
-- Videos you left for another one, and Shorts.
-- Videos that are now private or deleted. The import report lists the ones that still had a name.
+- Videos you left for another one.
+- Videos that are now private or deleted, also from the count of Shorts. The import report lists the
+  ones that still had a name.
 - Your search history, comments and uploads.
 
 ### Importing again
 
 You can import the same file, or a newer one, as often as you like. A video or song that Ryot already
 recorded on a day isn't added again for that day, even if the
-[YouTube integration](/integrations/youtube) recorded it.
+[YouTube integration](/integrations/youtube) recorded it. A day's count of Shorts only goes up to
+what the file holds. You can also turn on **Count Shorts** for a later import of the same file.
 
 Wait for an import to finish before you start the next one.
 
@@ -77,5 +82,6 @@ The export is in another language, doesn't include history, playlists or subscri
 unzipped and zipped again. Create a new one with your account language set to English.
 
 **The import takes hours.**
-Ryot looks up every video and song on YouTube, and limits how fast it asks so YouTube doesn't block
+Ryot looks up every video and song on YouTube, and with **Count Shorts** on every video you opened,
+even briefly. It limits how fast it asks so YouTube doesn't block
 your server. You can close Ryot in the meantime.

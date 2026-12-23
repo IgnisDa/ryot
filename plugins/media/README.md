@@ -718,13 +718,13 @@ source run. The import transaction skips a repeat and flags changed source evide
 for review. A correction keeps the source evidence. Deleting the event permits a
 fresh import without reattaching its old answers.
 
-| Source        | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| IMDb          | Watchlist/ratings CSV. Ratings 1–10 become reviews 10–100. Rating or rated date creates an undated completion; review dates do not establish consumption dates. Dates accept `YYYY-MM-DD` or `YYYY/MM/DD`. Rows with neither rating nor date create backlog; malformed values fail per row.                                                                                                                                                                     |
-| Trakt         | `user` imports history/ratings/watchlist/lists/collection; `list` imports a public user list; `export` imports an uploaded ZIP without API calls. API modes need `traktClientId`. List URLs are restricted to Trakt's `/users/{username}/lists/{slug}`. Export ratings/comments may target episodes and seasons.                                                                                                                                                |
-| Spotify       | Extended-history ZIP: each `trackdone` Spotify-track source row is independent, including equal `(track, ts)` pairs. Six-play transport groups do not change listening-event counts. Exact `ms_played` supplies recorded minutes; absent duration stays unknown.                                                                                                                                                                                                |
-| YouTube       | Google Takeout ZIP with English file names. History runs newest first and says only when a video was opened, so views another video followed within a minute are dropped, and the rest complete only if the gap covers the video's length. Shorts and titles without a name are dropped. History header separates songs from videos; playlist entries carry only an ID, so YouTube Music's player decides. Each play has `unlessPlayedIn` set to its local day. |
-| Media history | `shared/media-history.ts` document: a JSON array of provider titles (`entitySchemaSlug`, `providerSlug`, `externalId`, `title`), each with events (`eventSchemaSlug`, UTC `occurredAt`, optional `UnresolvedEpisodeRef` `episode`, `properties`). Event schemas validate properties at write time; an episode the populated parent lacks fails per event.                                                                                                       |
+| Source        | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IMDb          | Watchlist/ratings CSV. Ratings 1–10 become reviews 10–100. Rating or rated date creates an undated completion; review dates do not establish consumption dates. Dates accept `YYYY-MM-DD` or `YYYY/MM/DD`. Rows with neither rating nor date create backlog; malformed values fail per row.                                                                                                                                                                                                                                                                                                                   |
+| Trakt         | `user` imports history/ratings/watchlist/lists/collection; `list` imports a public user list; `export` imports an uploaded ZIP without API calls. API modes need `traktClientId`. List URLs are restricted to Trakt's `/users/{username}/lists/{slug}`. Export ratings/comments may target episodes and seasons.                                                                                                                                                                                                                                                                                              |
+| Spotify       | Extended-history ZIP: each `trackdone` Spotify-track source row is independent, including equal `(track, ts)` pairs. Six-play transport groups do not change listening-event counts. Exact `ms_played` supplies recorded minutes; absent duration stays unknown.                                                                                                                                                                                                                                                                                                                                              |
+| YouTube       | Google Takeout ZIP with English file names. History runs newest first and says only when a video was opened, so views another video followed within a minute are dropped, and the rest complete only if the gap covers the video's length. Shorts and titles without a name are dropped. With `countShorts`, every opened video that still has a name is also looked up to count the day's Shorts (see [Short videos](#short-videos)). History header separates songs from videos; playlist entries carry only an ID, so YouTube Music's player decides. Each play has `unlessPlayedIn` set to its local day. |
+| Media history | `shared/media-history.ts` document: a JSON array of provider titles (`entitySchemaSlug`, `providerSlug`, `externalId`, `title`), each with events (`eventSchemaSlug`, UTC `occurredAt`, optional `UnresolvedEpisodeRef` `episode`, `properties`). Event schemas validate properties at write time; an episode the populated parent lacks fails per event.                                                                                                                                                                                                                                                     |
 
 Rating scales belong to each source, not the rating value: Goodreads, StoryGraph, Hardcover, and
 Grouvee use five points; MyAnimeList and Watcharr use ten; AniList exports use 100. MyAnimeList and
@@ -790,22 +790,37 @@ rejected at ingress, not retained as recoverable source work.
   podcasts whose current episodes resolve by title after population. Continuations retain the source
   snapshot and acceptance time. Optional ownership sync pages all libraries separately without
   emitting progress. Finished history belongs to the manual import, not this integration.
-- **YouTube:** one cookie reads the YouTube Music and YouTube histories, each with its own switch.
+- **YouTube:** one cookie reads the YouTube Music and YouTube histories. Songs, videos and the count
+  of Shorts each have their own switch.
   When only one can be read, its records are kept and the run reports a source failure.
   - Songs: the first confirmed local-day observation records 35% progress, the next records 100%, and
     the day's final ten minutes record 100% directly. Only created outcomes advance `:seen` and
     `:completed` claims; both expire at local midnight.
   - Videos: the history groups entries by day and gives YouTube's own percentage. A sync reads Today
     and Yesterday, the first one only Today. Yesterday's entries are dated to the end of that day.
-    Shorts sit in separate shelves and running streams have no length; both are skipped, as are
-    entries at YouTube's 10% minimum, below the connection's minimum progress, or in the YouTube Music
+    Running streams have no length and are skipped, as are entries at YouTube's 10% minimum, below the connection's minimum progress, or in the YouTube Music
     history. Each percentage is claimed per video and local day until the day leaves the window.
     `progressSince` limits duplicate detection to that day, so a rewatch on a later day counts.
+  - Shorts: they sit in shelves of their own. Each sync reports the different Shorts of each day it
+    reads as that day's [count](#short-videos).
   - Confirmation replay makes no source request and does not renew retention. History requests send
     the origin used by cookie authentication. Sign-in pages and unrecognized layouts fail that
     history instead of reporting an empty day.
 - **Streaming websites:** youtube.com is never matched to movies and shows; the YouTube connection
   owns it.
+
+### Short videos
+
+`short-videos` events on the user's `media-library` entity say how many short videos were watched in
+an `app` on a `calendarDate`. They create no titles, so they take no part in the library, the fold,
+or consumption. The count of an app's day is the sum of its events.
+
+- `short-videos-set` replaces a day with one event, or with none for zero.
+- Sources report `shortVideos` beside their entity groups. `import.read-batch` keeps a day in one
+  batch, and `import.write-chunks` adds only what the recorded count lacks. A source therefore never
+  lowers a day, repeats add nothing, and a day two sources know ends at the higher count, not the sum.
+- `unsorted` holds videos a source cannot tell from short ones. The batch looks them up with the
+  provider's operation in `shortVideoFinders` before the day is written.
 
 ### AniList
 

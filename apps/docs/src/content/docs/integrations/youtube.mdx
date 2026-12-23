@@ -37,7 +37,7 @@ YouTube changes its website, this can stop working without warning.
 4. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
    **YouTube**.
 5. Pick your **Time zone** and paste the cookies under **Authentication cookie**.
-6. Turn off **Sync videos** or **Sync music** if you only want one of them.
+6. Turn off **Sync videos**, **Sync music** or **Count Shorts** if you don't want them.
 7. Select **Continue**, then **Connect**.
 
 </Steps>
@@ -50,13 +50,19 @@ YouTube changes its website, this can stop working without warning.
   integration's progress limits decide when a video counts as finished.
 - YouTube only says which day you watched something, so the time is when Ryot noticed it.
 - If you watch a finished video again on a later day, it's recorded again.
-- Shorts, live streams that are still running and videos you barely opened are left out. With **Sync
-  music** on, so is anything that's also in your YouTube Music history.
+- Live streams that are still running and videos you barely opened are left out. With **Sync music**
+  on, so is anything that's also in your YouTube Music history.
 
 Ryot starts with the videos you watch on the day you connect. After that it looks at today and
 yesterday, so nothing around midnight is missed. If your server is off for longer, videos from the
 days in between aren't recorded. To bring over older history, or fill a gap, use the
 [YouTube import](/importing/youtube).
+
+### Shorts
+
+Ryot counts the different Shorts you watched each day and adds the number to
+[Short videos](/media/tracking#short-videos). It doesn't record which ones, and watching the same
+Short twice in a day counts once.
 
 ### Songs
 
