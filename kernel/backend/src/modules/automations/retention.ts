@@ -5,7 +5,7 @@ import { ScriptGarbageCollector } from "#modules/plugins/packages/script-garbage
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { AppConfig } from "#platform/config/service";
 
-import { AutomationTriggerRepository } from "./trigger-repository";
+import { makeAutomationTriggerRepository } from "./trigger-repository";
 
 export class AutomationRetention extends Context.Service<AutomationRetention>()(
 	"@ryot-io/kernel-backend/modules/automations/retention/AutomationRetention",
@@ -13,7 +13,7 @@ export class AutomationRetention extends Context.Service<AutomationRetention>()(
 		make: Effect.gen(function* () {
 			const config = yield* AppConfig;
 			const runs = yield* ScriptRunRepository;
-			const triggers = yield* AutomationTriggerRepository;
+			const triggers = yield* makeAutomationTriggerRepository;
 			const scriptGarbageCollector = yield* ScriptGarbageCollector;
 
 			const runBatch = Effect.fn("AutomationRetention.runBatch")(function* (

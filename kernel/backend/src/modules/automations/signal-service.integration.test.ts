@@ -39,7 +39,6 @@ import { makeAppConfigLayer } from "#testing/effect";
 import { LifecyclePlannerServiceLive } from "./layer";
 import { noLifecycleWorkLayer, withLifecycleBatchPlanning } from "./lifecycle.test-support";
 import { type EmitSignalInput, SignalEmissionService } from "./signal-service";
-import { AutomationTriggerRepository } from "./trigger-repository";
 
 const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
@@ -172,11 +171,7 @@ const setup = (
 		);
 	});
 
-const dependencies = Layer.mergeAll(
-	EntitiesRepository.layer,
-	RelationshipsRepository.layer,
-	AutomationTriggerRepository.layer,
-);
+const dependencies = Layer.mergeAll(EntitiesRepository.layer, RelationshipsRepository.layer);
 const plannerLayer = LifecyclePlannerServiceLive.pipe(
 	Layer.provide(noLifecycleWorkLayer),
 	Layer.provide(makeAppConfigLayer()),

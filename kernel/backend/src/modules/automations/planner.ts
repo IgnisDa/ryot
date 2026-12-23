@@ -39,7 +39,7 @@ import {
 	runTargetOwners,
 } from "./planner-resolver";
 import { queuedScriptRun, ScriptRunJob, toAutomationRun } from "./run-job";
-import { AutomationTriggerRepository } from "./trigger-repository";
+import { makeAutomationTriggerRepository } from "./trigger-repository";
 
 const compareText = (a: null | string, b: null | string) => {
 	if (a === b) {
@@ -84,7 +84,7 @@ export const LifecyclePlannerLive = Layer.effect(
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
 		const resolver = yield* AutomationPlannerResolver;
-		const triggers = yield* AutomationTriggerRepository;
+		const triggers = yield* makeAutomationTriggerRepository;
 		const scriptRuns = yield* ScriptRunRepository;
 		const jobs = yield* JobQueue;
 		const admission = yield* makeAccountAdmission;

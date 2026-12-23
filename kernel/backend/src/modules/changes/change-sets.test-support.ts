@@ -10,7 +10,6 @@ import type {
 import type { EntityId, EventId, UserId } from "@ryot-io/contract/schema/brands";
 import { Effect, Layer } from "effect";
 
-import { automationTriggersLayer } from "#modules/automations/lifecycle.test-support";
 import { SignalEmissionService } from "#modules/automations/signal-service";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { FoldMarks } from "#modules/derived-values/marks";
@@ -156,7 +155,7 @@ export const changeSetsLayerWithNotificationFailure = (failAdmission: boolean) =
 		Layer.provideMerge(
 			Layer.mergeAll(
 				EntityUserDataService.layer.pipe(Layer.provideMerge(EntityUserDataGraphRepository.layer)),
-				SignalEmissionService.layer.pipe(Layer.provideMerge(automationTriggersLayer)),
+				SignalEmissionService.layer,
 				NotificationsService.layer.pipe(
 					Layer.provideMerge(
 						failAdmission

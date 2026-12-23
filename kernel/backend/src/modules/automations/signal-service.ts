@@ -31,7 +31,7 @@ import { principalDefinitionReadContext } from "#modules/scripts/authorization/p
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 
-import { AutomationTriggerRepository } from "./trigger-repository";
+import { makeAutomationTriggerRepository } from "./trigger-repository";
 
 export type EmitSignalInput = {
 	properties: unknown;
@@ -48,7 +48,7 @@ export class SignalEmissionService extends Context.Service<SignalEmissionService
 			const session = yield* DatabaseSession;
 			const assetReferences = yield* makeManagedAssetReferenceLocker;
 			const planner = yield* LifecyclePlanner;
-			const triggers = yield* AutomationTriggerRepository;
+			const triggers = yield* makeAutomationTriggerRepository;
 			const fence = yield* PluginIngestionFence;
 			const entities = yield* EntitiesRepository;
 			const relationships = yield* RelationshipsRepository;

@@ -24,7 +24,7 @@ import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { eq } from "drizzle-orm";
-import { Context, DateTime, Effect, Layer, Schema } from "effect";
+import { DateTime, Effect, Layer, Schema } from "effect";
 
 import { automationRunSubject } from "#modules/automations/lifecycle/command";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
@@ -56,7 +56,7 @@ import { projectAutomationAfterInput } from "./input-projection";
 import { automationPayloadPluginId, executablePlugins } from "./planner-resolver";
 import { isRetryableAutomationFailure } from "./retry-policy";
 import { ScriptRunJob, type ScriptRunPayload, toAutomationRun } from "./run-job";
-import { AutomationTriggerRepository } from "./trigger-repository";
+import { makeAutomationTriggerRepository } from "./trigger-repository";
 
 const PreparedAutomationRun = Schema.Struct({
 	lane: ExecutionLane,
@@ -196,24 +196,21 @@ export const prepareAutomationInvocation = (
 		);
 	});
 
-export class AutomationRunOperations extends Context.Service<
-	AutomationRunOperations,
-	{
-		claim: (runId: AutomationRunId) => Effect.Effect<"running" | "settled" | "skipped", DbError>;
-		/** Records a retryable failure and queues the run for the job's next attempt. */
-		requeue: (runId: AutomationRunId, outcome: ScriptRunOutcome) => Effect.Effect<void, DbError>;
-		finalize: (
-			settlement: AutomationRunSettlement,
-			changes?: AutomationRunChanges,
-		) => Effect.Effect<void, DbError>;
-		prepare: (
-			runId: AutomationRunId,
-		) => Effect.Effect<PreparedAutomationAttempt, DbError | AutomationPreparationError>;
-		runSandbox: (
-			input: { executionId: string } & PreparedAutomationAttempt,
-		) => Effect.Effect<ScriptCallResult<ChangesOutput>>;
-	}
->()("@ryot-io/kernel-backend/modules/automations/run-job-live/AutomationRunOperations") {}
+type AutomationRunOperations = {
+	claim: (runId: AutomationRunId) => Effect.Effect<"running" | "settled" | "skipped", DbError>;
+	/** Records a retryable failure and queues the run for the job's next attempt. */
+	requeue: (runId: AutomationRunId, outcome: ScriptRunOutcome) => Effect.Effect<void, DbError>;
+	finalize: (
+		settlement: AutomationRunSettlement,
+		changes?: AutomationRunChanges,
+	) => Effect.Effect<void, DbError>;
+	prepare: (
+		runId: AutomationRunId,
+	) => Effect.Effect<PreparedAutomationAttempt, DbError | AutomationPreparationError>;
+	runSandbox: (
+		input: { executionId: string } & PreparedAutomationAttempt,
+	) => Effect.Effect<ScriptCallResult<ChangesOutput>>;
+};
 
 const missing = () =>
 	new AutomationPreparationError({
@@ -221,240 +218,230 @@ const missing = () =>
 		message: "Pinned automation script or hook declaration is unavailable",
 	});
 
-export const AutomationRunOperationsLive = Layer.effect(
-	AutomationRunOperations,
-	Effect.gen(function* () {
-		const runs = yield* ScriptRunRepository;
-		const triggers = yield* AutomationTriggerRepository;
-		const scripts = yield* SandboxRepository;
-		const calls = yield* ScriptCalls;
-		const session = yield* DatabaseSession;
-		const admission = yield* makeAccountAdmission;
-		const changes = yield* ScriptChanges;
-		const catalogs = yield* DefinitionCatalog;
-		const settle = Effect.fnUntraced(function* (settlement: AutomationRunSettlement) {
-			const now = yield* DateTime.nowAsDate;
-			yield* runs.record(settlement.runId, settlement.status, settlement.outcome, now);
-			return "settled" as const;
-		});
-		// The run's row lock orders this check before any other attempt's settlement.
-		const settledWithin = (runId: AutomationRunId) =>
-			Effect.map(runs.lock(runId), (run) =>
-				run === null || run.status === "queued" || run.status === "running"
-					? null
-					: ("settled" as const),
-			);
-		return AutomationRunOperations.of({
-			runSandbox: ({ lane, input, principal, executionId }) =>
-				calls.run({ lane, input, principal, executionId }, ChangesOutput),
-			requeue: (runId, outcome) =>
-				session.transaction(
-					Effect.gen(function* () {
-						if ((yield* settledWithin(runId)) === null) {
-							yield* runs.record(runId, "queued", outcome, yield* DateTime.nowAsDate);
-						}
-					}),
-				),
-			finalize: (settlement, written) =>
+export const makeAutomationRunOperations = Effect.gen(function* () {
+	const runs = yield* ScriptRunRepository;
+	const triggers = yield* makeAutomationTriggerRepository;
+	const scripts = yield* SandboxRepository;
+	const calls = yield* ScriptCalls;
+	const session = yield* DatabaseSession;
+	const admission = yield* makeAccountAdmission;
+	const changes = yield* ScriptChanges;
+	const catalogs = yield* DefinitionCatalog;
+	const settle = Effect.fnUntraced(function* (settlement: AutomationRunSettlement) {
+		const now = yield* DateTime.nowAsDate;
+		yield* runs.record(settlement.runId, settlement.status, settlement.outcome, now);
+		return "settled" as const;
+	});
+	// The run's row lock orders this check before any other attempt's settlement.
+	const settledWithin = (runId: AutomationRunId) =>
+		Effect.map(runs.lock(runId), (run) =>
+			run === null || run.status === "queued" || run.status === "running"
+				? null
+				: ("settled" as const),
+		);
+	return {
+		runSandbox: ({ lane, input, principal, executionId }) =>
+			calls.run({ lane, input, principal, executionId }, ChangesOutput),
+		requeue: (runId, outcome) =>
+			session.transaction(
 				Effect.gen(function* () {
-					const receipt = {
-						record: () => settle(settlement),
-						load: settledWithin(settlement.runId),
-					};
-					if (written === undefined) {
-						yield* session.transaction(
-							Effect.filterOrElse(receipt.load, (stored) => stored !== null, receipt.record),
-						);
-						return;
+					if ((yield* settledWithin(runId)) === null) {
+						yield* runs.record(runId, "queued", outcome, yield* DateTime.nowAsDate);
 					}
-					const { prepared } = written;
-					const { automation } = prepared.input;
-					yield* changes
-						.commit({
-							receipt,
-							lane: prepared.lane,
-							changes: written.changes,
-							principal: prepared.principal,
-							occurredAt: automation.occurredAt,
-							executionId: automationRunExecutionId(settlement.runId),
-							...("population" in automation.payload && automation.payload.population !== undefined
-								? { population: automation.payload.population }
-								: {}),
-						})
-						.pipe(
-							Effect.catchTag("ScriptChangesRejected", (error) =>
-								session.transaction(
-									Effect.filterOrElse(
-										receipt.load,
-										(stored) => stored !== null,
-										() => settle(rejectedChangesSettlement(settlement, error)),
-									),
-								),
-							),
-						);
 				}),
-			claim: (runId) =>
-				session.transaction(
-					Effect.gen(function* () {
-						const run = yield* runs.lock(runId);
-						if (!run || (run.status !== "queued" && run.status !== "running")) {
-							return "settled" as const;
+			),
+		finalize: (settlement, written?: AutomationRunChanges) =>
+			Effect.gen(function* () {
+				const receipt = { record: () => settle(settlement), load: settledWithin(settlement.runId) };
+				if (written === undefined) {
+					yield* session.transaction(
+						Effect.filterOrElse(receipt.load, (stored) => stored !== null, receipt.record),
+					);
+					return;
+				}
+				const { prepared } = written;
+				const { automation } = prepared.input;
+				yield* changes
+					.commit({
+						receipt,
+						lane: prepared.lane,
+						changes: written.changes,
+						principal: prepared.principal,
+						occurredAt: automation.occurredAt,
+						executionId: automationRunExecutionId(settlement.runId),
+						...("population" in automation.payload && automation.payload.population !== undefined
+							? { population: automation.payload.population }
+							: {}),
+					})
+					.pipe(
+						Effect.catchTag("ScriptChangesRejected", (error) =>
+							session.transaction(
+								Effect.filterOrElse(
+									receipt.load,
+									(stored) => stored !== null,
+									() => settle(rejectedChangesSettlement(settlement, error)),
+								),
+							),
+						),
+					);
+			}),
+		claim: (runId) =>
+			session.transaction(
+				Effect.gen(function* () {
+					const run = yield* runs.lock(runId);
+					if (!run || (run.status !== "queued" && run.status !== "running")) {
+						return "settled" as const;
+					}
+					const now = yield* DateTime.nowAsDate;
+					if (run.executionUserId !== null) {
+						const [executionUser] = yield* session.run((db) =>
+							db
+								.select({ disabledAt: user.disabledAt })
+								.from(user)
+								.where(eq(user.id, run.executionUserId ?? ""))
+								.for("share"),
+						);
+						if (executionUser && executionUser.disabledAt !== null) {
+							yield* runs.skip(runId, now, { code: "user-disabled" });
+							return "skipped" as const;
 						}
-						const now = yield* DateTime.nowAsDate;
-						if (run.executionUserId !== null) {
-							const [executionUser] = yield* session.run((db) =>
-								db
-									.select({ disabledAt: user.disabledAt })
-									.from(user)
-									.where(eq(user.id, run.executionUserId ?? ""))
-									.for("share"),
-							);
-							if (executionUser && executionUser.disabledAt !== null) {
-								yield* runs.skip(runId, now, { code: "user-disabled" });
-								return "skipped" as const;
-							}
-						}
-						const trigger = run.triggerId === null ? null : yield* triggers.findById(run.triggerId);
-						const foreignOwners = new Set(
-							(trigger?.payload ? receivedItems(trigger.payload, run.targetOwners) : []).flatMap(
-								(item) => {
-									const pluginId = automationPayloadPluginId(item);
-									return typeof pluginId === "string" && pluginId !== run.pluginId
-										? [pluginId]
-										: [];
-								},
+					}
+					const trigger = run.triggerId === null ? null : yield* triggers.findById(run.triggerId);
+					const foreignOwners = new Set(
+						(trigger?.payload ? receivedItems(trigger.payload, run.targetOwners) : []).flatMap(
+							(item) => {
+								const pluginId = automationPayloadPluginId(item);
+								return typeof pluginId === "string" && pluginId !== run.pluginId ? [pluginId] : [];
+							},
+						),
+					);
+					if (foreignOwners.size > 0) {
+						const executable = new Set(
+							(yield* executablePlugins(catalogs, run.executionUserId)).map(
+								({ pluginId }) => pluginId,
 							),
 						);
-						if (foreignOwners.size > 0) {
-							const executable = new Set(
-								(yield* executablePlugins(catalogs, run.executionUserId)).map(
-									({ pluginId }) => pluginId,
-								),
-							);
-							if ([...foreignOwners].some((pluginId) => !executable.has(pluginId))) {
-								yield* runs.skip(runId, now, { code: "owner-unavailable" });
-								return "skipped" as const;
-							}
+						if ([...foreignOwners].some((pluginId) => !executable.has(pluginId))) {
+							yield* runs.skip(runId, now, { code: "owner-unavailable" });
+							return "skipped" as const;
 						}
-						yield* runs.start(runId, now);
-						return "running" as const;
-					}),
-				),
-			prepare: (runId) =>
-				session.transaction(
-					Effect.gen(function* () {
-						const found = yield* runs.findById(runId);
-						const run = found === null ? null : yield* toAutomationRun(found);
-						if (!run) {
-							return yield* missing();
-						}
-						const accountUserId =
-							run.executionUserId === null
-								? null
-								: yield* admission.currentAccount(run.executionUserId);
-						if (!run.sandboxScriptId) {
-							return yield* missing();
-						}
-						const trigger = yield* triggers.findById(run.triggerId);
-						if (!trigger?.payload) {
-							return yield* new AutomationPreparationError({
-								kind: "missing-artifact",
-								message: "Retained automation trigger payload is unavailable",
-							});
-						}
-						const subject = automationRunSubject(
-							{ trigger, accountUserId, runId: run.id, executionUserId: run.executionUserId },
+					}
+					yield* runs.start(runId, now);
+					return "running" as const;
+				}),
+			),
+		prepare: (runId) =>
+			session.transaction(
+				Effect.gen(function* () {
+					const found = yield* runs.findById(runId);
+					const run = found === null ? null : yield* toAutomationRun(found);
+					if (!run) {
+						return yield* missing();
+					}
+					const accountUserId =
+						run.executionUserId === null
+							? null
+							: yield* admission.currentAccount(run.executionUserId);
+					if (!run.sandboxScriptId) {
+						return yield* missing();
+					}
+					const trigger = yield* triggers.findById(run.triggerId);
+					if (!trigger?.payload) {
+						return yield* new AutomationPreparationError({
+							kind: "missing-artifact",
+							message: "Retained automation trigger payload is unavailable",
+						});
+					}
+					const subject = automationRunSubject(
+						{ trigger, accountUserId, runId: run.id, executionUserId: run.executionUserId },
+						run.pluginId === null
+							? { pluginId: null, pluginRevisionId: null, pluginConfigRevisionId: null }
+							: {
+									pluginId: run.pluginId,
+									pluginRevisionId: run.pluginRevisionId,
+									pluginConfigRevisionId: run.pluginConfigRevisionId,
+								},
+					);
+					const pin = yield* scripts
+						.pinnedPrincipal(
+							run.sandboxScriptId,
+							subject,
 							run.pluginId === null
-								? { pluginId: null, pluginRevisionId: null, pluginConfigRevisionId: null }
+								? {}
 								: {
-										pluginId: run.pluginId,
-										pluginRevisionId: run.pluginRevisionId,
-										pluginConfigRevisionId: run.pluginConfigRevisionId,
-									},
-						);
-						const pin = yield* scripts
-							.pinnedPrincipal(
-								run.sandboxScriptId,
-								subject,
-								run.pluginId === null
-									? {}
-									: {
-											expectedRevision: {
-												id: run.pluginId,
-												revisionId: run.pluginRevisionId,
-												configRevisionId: run.pluginConfigRevisionId,
-											},
+										expectedRevision: {
+											id: run.pluginId,
+											revisionId: run.pluginRevisionId,
+											configRevisionId: run.pluginConfigRevisionId,
 										},
-							)
-							.pipe(
-								Effect.catchTag(
-									"SandboxRunError",
-									(error) =>
-										new AutomationPreparationError({
-											message: error.message,
-											kind: error.data ? "business-failure" : "missing-artifact",
-											...(error.data === undefined ? {} : { data: error.data }),
-										}),
-								),
-							);
-						if (
-							!pin ||
-							pin.contentHash !== run.scriptContentHash ||
-							pin.scriptSlug !== run.scriptSlug ||
-							pin.metadata.kind !== "automation" ||
-							(run.pluginId === null && pin.pluginRevision !== null)
-						) {
+									},
+						)
+						.pipe(
+							Effect.catchTag(
+								"SandboxRunError",
+								(error) =>
+									new AutomationPreparationError({
+										message: error.message,
+										kind: error.data ? "business-failure" : "missing-artifact",
+										...(error.data === undefined ? {} : { data: error.data }),
+									}),
+							),
+						);
+					if (
+						!pin ||
+						pin.contentHash !== run.scriptContentHash ||
+						pin.scriptSlug !== run.scriptSlug ||
+						pin.metadata.kind !== "automation" ||
+						(run.pluginId === null && pin.pluginRevision !== null)
+					) {
+						return yield* missing();
+					}
+					const script = yield* Schema.decodeUnknownEffect(SandboxScriptManifest)(
+						pin.metadata,
+					).pipe(Effect.mapError(() => projectionError(run, "has an invalid script declaration")));
+					if (script.kind !== "automation") {
+						return yield* projectionError(run, "has a non-automation script declaration");
+					}
+					let hookMetadata: JsonValue | undefined;
+					if (run.pluginId !== null) {
+						const [revision] = yield* session.run((database) =>
+							database
+								.select({ hooks: pluginRevision.hooks, scripts: pluginRevision.scripts })
+								.from(pluginRevision)
+								.where(eq(pluginRevision.id, run.pluginRevisionId)),
+						);
+						const hook = revision?.hooks.find((candidate) => candidate.slug === run.hookSlug);
+						const declaration = revision?.scripts.find(
+							(candidate) => candidate.slug === run.scriptSlug,
+						);
+						if (!hook || hook.scriptSlug !== run.scriptSlug || hook.stage !== "after") {
 							return yield* missing();
 						}
-						const script = yield* Schema.decodeUnknownEffect(SandboxScriptManifest)(
-							pin.metadata,
-						).pipe(
-							Effect.mapError(() => projectionError(run, "has an invalid script declaration")),
-						);
-						if (script.kind !== "automation") {
-							return yield* projectionError(run, "has a non-automation script declaration");
+						if (!declaration) {
+							return yield* missing();
 						}
-						let hookMetadata: JsonValue | undefined;
-						if (run.pluginId !== null) {
-							const [revision] = yield* session.run((database) =>
-								database
-									.select({ hooks: pluginRevision.hooks, scripts: pluginRevision.scripts })
-									.from(pluginRevision)
-									.where(eq(pluginRevision.id, run.pluginRevisionId)),
+						const { entry: _entry, ...declaredMetadata } = declaration;
+						if (!jsonValueEquals(declaredMetadata, pin.metadata)) {
+							return yield* projectionError(
+								run,
+								"does not match the exact pinned script declaration",
 							);
-							const hook = revision?.hooks.find((candidate) => candidate.slug === run.hookSlug);
-							const declaration = revision?.scripts.find(
-								(candidate) => candidate.slug === run.scriptSlug,
-							);
-							if (!hook || hook.scriptSlug !== run.scriptSlug || hook.stage !== "after") {
-								return yield* missing();
-							}
-							if (!declaration) {
-								return yield* missing();
-							}
-							const { entry: _entry, ...declaredMetadata } = declaration;
-							if (!jsonValueEquals(declaredMetadata, pin.metadata)) {
-								return yield* projectionError(
-									run,
-									"does not match the exact pinned script declaration",
-								);
-							}
-							hookMetadata = hook.metadata;
 						}
-						const prepared = yield* prepareAutomationInvocation(
-							run,
-							trigger,
-							runId,
-							script,
-							accountUserId,
-							hookMetadata,
-						);
-						return { ...prepared, principal: pin };
-					}),
-				),
-		});
-	}),
-).pipe(Layer.provide(DefinitionCatalog.layer));
+						hookMetadata = hook.metadata;
+					}
+					const prepared = yield* prepareAutomationInvocation(
+						run,
+						trigger,
+						runId,
+						script,
+						accountUserId,
+						hookMetadata,
+					);
+					return { ...prepared, principal: pin };
+				}),
+			),
+	} satisfies AutomationRunOperations;
+});
 
 const rejectedChangesSettlement = (
 	settlement: AutomationRunSettlement,
@@ -489,7 +476,7 @@ export const runScriptRunJob = Effect.fn("ScriptRunJob")(function* (
 	payload: ScriptRunPayload,
 	job: JobContext,
 ) {
-	const operations = yield* AutomationRunOperations;
+	const operations = yield* makeAutomationRunOperations;
 	const claimed = yield* operations.claim(payload.runId);
 	if (claimed !== "running") {
 		return claimed;
@@ -526,4 +513,8 @@ export const runScriptRunJob = Effect.fn("ScriptRunJob")(function* (
 	);
 });
 
-export const ScriptRunJobLive = registerSandboxJobHandler(ScriptRunJob, runScriptRunJob);
+export const ScriptRunJobLive = registerSandboxJobHandler(ScriptRunJob, runScriptRunJob).pipe(
+	Layer.provide(
+		Layer.mergeAll(ScriptRunRepository.layer, SandboxRepository.layer, DefinitionCatalog.layer),
+	),
+);

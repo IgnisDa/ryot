@@ -42,7 +42,6 @@ import {
 } from "#lib/domain/managed-asset-writes.test-support";
 import {
 	automationTriggerInsert,
-	automationTriggersLayer,
 	noHooksFixture,
 	policyFixture,
 	withLifecycleBatchPlanning,
@@ -298,7 +297,6 @@ const entitiesLayer = (options: TestOptions = {}) =>
 					DomainWriteChecksLive,
 					EventsRepository.layer,
 					EventSchemaReader.layer.pipe(Layer.provide(runtime)),
-					automationTriggersLayer,
 				);
 				const ports = Layer.effect(
 					LifecyclePlanner,

@@ -35,7 +35,6 @@ import {
 import { AssistantProviderConfiguration } from "#modules/assistant/provider-configuration";
 import {
 	AutomationRetentionLive,
-	AutomationRunOperationsServiceLive,
 	LifecycleServicesLive,
 	NotificationSubscriptionsServiceLive,
 } from "#modules/automations/layer";
@@ -257,11 +256,6 @@ const SandboxWorkflowDependenciesLive = Layer.mergeAll(
 	),
 );
 
-const AutomationRunOperationsLive = Layer.provide(
-	AutomationRunOperationsServiceLive,
-	ScriptChangesLive,
-);
-
 const ServicesLive = Layer.mergeAll(
 	AssistantProviderConfiguration.layer,
 	AssistantServiceLive,
@@ -410,7 +404,7 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 			PluginDraftBuildJobLive,
 			SectionRefreshJobLive,
 			FoldJobsLive.pipe(Layer.provide(Layer.merge(EventMutationsLive, Folds.layer))),
-			ScriptRunJobLive,
+			ScriptRunJobLive.pipe(Layer.provide(ScriptChangesLive)),
 			EntityPopulationJobProvidedLive,
 			PopulationRequestJobProvidedLive,
 			ProviderAssetJobProvidedLive,
@@ -490,7 +484,6 @@ const RuntimeWorkflowOperationsLive = Layer.mergeAll(
 			AgentCapabilityCallsProvidedLive.pipe(Layer.provide(AssistantWriteApprovalsLive)),
 		),
 	),
-	AutomationRunOperationsLive,
 	EntityImportWorkflowOperationsProvidedLive,
 	PluginInstallationJobOperationsProvidedLive,
 ).pipe(Layer.provide(PluginBootstrapEntitiesRuntimeLive));

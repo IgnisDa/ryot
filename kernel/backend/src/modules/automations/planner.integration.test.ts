@@ -60,11 +60,7 @@ import { WriteTransaction } from "#platform/db/write-transaction";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
-import {
-	AutomationRunOperationsServiceLive,
-	LifecyclePlannerServiceLive,
-	LifecyclePoliciesServiceLive,
-} from "./layer";
+import { LifecyclePlannerServiceLive, LifecyclePoliciesServiceLive } from "./layer";
 import {
 	noLifecycleWorkLayer,
 	policyFixture,
@@ -75,11 +71,11 @@ import { AutomationPlannerResolver } from "./planner-resolver";
 import { LifecyclePoliciesLive } from "./policies";
 import {
 	automationRunExecutionId,
-	AutomationRunOperations,
+	makeAutomationRunOperations,
 	runScriptRunJob,
 	ScriptRunRetry,
 } from "./run-job-live";
-import { AutomationTriggerRepository } from "./trigger-repository";
+import { makeAutomationTriggerRepository } from "./trigger-repository";
 
 const nested = <A, E, R>(body: Effect.Effect<A, E, R>) =>
 	Effect.gen(function* () {
@@ -1225,64 +1221,63 @@ describe("LifecyclePlanner PostgreSQL", () => {
 		},
 	);
 
-	layer(
-		Layer.merge(plannerLayer(2), AutomationTriggerRepository.layer).pipe(
-			Layer.provideMerge(revisionDatabaseLayer),
-		),
-	)("planner harness", (test) => {
-		test.effect(
-			"blocks excessive descendant depth and rolls back a planned trigger with its source write",
-			() =>
-				Effect.gen(function* () {
-					const planner = yield* LifecyclePlanner;
-					const triggers = yield* AutomationTriggerRepository;
-					const session = yield* DatabaseSession;
-					const installed = yield* installRevisionPackage(hookPackage());
-					const firstTrigger = asDescendant(yield* entityTrigger(installed.pluginId, "first"));
-					const first = yield* nested(
-						planner.plan({ trigger: firstTrigger, transaction: new WriteTransaction() }),
-					);
-					expect(first.runs).toHaveLength(1);
-					const deep = yield* entityTrigger(installed.pluginId, "deep");
-					const deepPlan = yield* nested(
-						planner.plan({
-							transaction: new WriteTransaction(),
-							trigger: { ...deep, causation: { ...deep.causation, depth: 3 } },
-						}),
-					);
-					expect(deepPlan).toMatchObject({
-						runs: [],
-						trigger: { blockedReason: { code: "automation-limit-reached" } },
-					});
-					const failed = yield* (yield* DatabaseSession)
-						.transaction(
-							Effect.gen(function* () {
-								yield* (yield* DatabaseSession).run((db) =>
-									db
-										.update(tables.user)
-										.set({ name: "must roll back" })
-										.where(eq(tables.user.id, owner)),
-								);
-								yield* nested(
-									planner.plan({
-										transaction: new WriteTransaction(),
-										trigger: yield* entityTrigger(installed.pluginId, "rollback"),
-									}),
-								);
-								return yield* new DbError({ message: "rollback" });
+	layer(plannerLayer(2).pipe(Layer.provideMerge(revisionDatabaseLayer)))(
+		"planner harness",
+		(test) => {
+			test.effect(
+				"blocks excessive descendant depth and rolls back a planned trigger with its source write",
+				() =>
+					Effect.gen(function* () {
+						const planner = yield* LifecyclePlanner;
+						const triggers = yield* makeAutomationTriggerRepository;
+						const session = yield* DatabaseSession;
+						const installed = yield* installRevisionPackage(hookPackage());
+						const firstTrigger = asDescendant(yield* entityTrigger(installed.pluginId, "first"));
+						const first = yield* nested(
+							planner.plan({ trigger: firstTrigger, transaction: new WriteTransaction() }),
+						);
+						expect(first.runs).toHaveLength(1);
+						const deep = yield* entityTrigger(installed.pluginId, "deep");
+						const deepPlan = yield* nested(
+							planner.plan({
+								transaction: new WriteTransaction(),
+								trigger: { ...deep, causation: { ...deep.causation, depth: 3 } },
 							}),
-						)
-						.pipe(Effect.flip);
-					expect(failed).toMatchObject({ _tag: "DbError" });
-					expect(yield* triggers.findById(AutomationTriggerId.make("rollback"))).toBeNull();
-					const [user] = yield* session.run((db) =>
-						db.select().from(tables.user).where(eq(tables.user.id, owner)),
-					);
-					expect(user?.name).toBe("Owner");
-				}),
-			testTimeout,
-		);
-	});
+						);
+						expect(deepPlan).toMatchObject({
+							runs: [],
+							trigger: { blockedReason: { code: "automation-limit-reached" } },
+						});
+						const failed = yield* (yield* DatabaseSession)
+							.transaction(
+								Effect.gen(function* () {
+									yield* (yield* DatabaseSession).run((db) =>
+										db
+											.update(tables.user)
+											.set({ name: "must roll back" })
+											.where(eq(tables.user.id, owner)),
+									);
+									yield* nested(
+										planner.plan({
+											transaction: new WriteTransaction(),
+											trigger: yield* entityTrigger(installed.pluginId, "rollback"),
+										}),
+									);
+									return yield* new DbError({ message: "rollback" });
+								}),
+							)
+							.pipe(Effect.flip);
+						expect(failed).toMatchObject({ _tag: "DbError" });
+						expect(yield* triggers.findById(AutomationTriggerId.make("rollback"))).toBeNull();
+						const [user] = yield* session.run((db) =>
+							db.select().from(tables.user).where(eq(tables.user.id, owner)),
+						);
+						expect(user?.name).toBe("Owner");
+					}),
+				testTimeout,
+			);
+		},
+	);
 	layer(plannerLayer().pipe(Layer.provideMerge(revisionDatabaseLayer)))(
 		"planner harness",
 		(test) => {
@@ -1868,10 +1863,8 @@ describe("automation preparation", () => {
 		Layer.mergeAll(
 			plannerLayer(),
 			ScriptRunRepository.layer,
-			AutomationRunOperationsServiceLive.pipe(
-				Layer.provideMerge(recordedScriptChanges),
-				Layer.provideMerge(scriptedSandbox),
-			),
+			recordedScriptChanges,
+			scriptedSandbox,
 		).pipe(Layer.provideMerge(revisionDatabaseLayer)),
 	)("planner harness", (test) => {
 		test.effect(
@@ -1879,7 +1872,7 @@ describe("automation preparation", () => {
 			() =>
 				Effect.gen(function* () {
 					const planner = yield* LifecyclePlanner;
-					const operations = yield* AutomationRunOperations;
+					const operations = yield* makeAutomationRunOperations;
 					const installed = yield* installRevisionPackage(preparationPackage("v1"));
 					const planned = yield* nested(
 						planner.plan({
@@ -1913,7 +1906,7 @@ describe("automation preparation", () => {
 			() =>
 				Effect.gen(function* () {
 					const planner = yield* LifecyclePlanner;
-					const operations = yield* AutomationRunOperations;
+					const operations = yield* makeAutomationRunOperations;
 					const installed = yield* installRevisionPackage(preparationPackage("v1"));
 					const planned = yield* nested(
 						planner.plan({

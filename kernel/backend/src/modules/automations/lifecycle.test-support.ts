@@ -33,12 +33,10 @@ import {
 import { scriptCallResult, scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 
 import { LifecyclePoliciesServiceLive } from "./layer";
-import { AutomationTriggerRepository } from "./trigger-repository";
-
-export const automationTriggersLayer = AutomationTriggerRepository.layer;
+import { makeAutomationTriggerRepository } from "./trigger-repository";
 
 export const automationTriggerInsert = Effect.map(
-	AutomationTriggerRepository,
+	makeAutomationTriggerRepository,
 	(triggers) => triggers.insert,
 );
 

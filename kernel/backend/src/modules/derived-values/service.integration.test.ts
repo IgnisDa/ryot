@@ -65,7 +65,6 @@ import { installForUser } from "#modules/plugins/store.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import type { ScriptCall } from "#modules/scripts/executions/calls";
 import { scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
-import { FoldScriptsLive } from "#modules/scripts/executions/fold-scripts";
 import type { SandboxExecutionResult } from "#modules/scripts/executions/result";
 import { DatabaseSession } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
@@ -220,7 +219,6 @@ const testLayer = FoldJobsLive.pipe(
 	Layer.provideMerge(Layer.mergeAll(Folds.layer, EventMutationsLive, JobHandlers.layer)),
 	Layer.provideMerge(
 		Layer.mergeAll(
-			FoldScriptsLive,
 			installedFoldCalls,
 			EventsRepository.layer,
 			EntitiesRepository.layer,

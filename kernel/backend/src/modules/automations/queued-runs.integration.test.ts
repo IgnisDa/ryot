@@ -33,7 +33,7 @@ import { scriptRun } from "#schema/tables/script-runs";
 
 import { triggerFixture } from "./lifecycle.test-support";
 import { queuedScriptRun, toAutomationRun } from "./run-job";
-import { AutomationTriggerRepository } from "./trigger-repository";
+import { makeAutomationTriggerRepository } from "./trigger-repository";
 
 const recordQueuedRuns = Effect.fn(function* (runs: ReadonlyArray<AutomationRun>) {
 	const stored = yield* (yield* ScriptRunRepository).insertQueued(runs.map(queuedScriptRun));
@@ -47,18 +47,14 @@ const queueRun = Effect.fn(function* (run: AutomationRun) {
 });
 
 describe("recordQueuedRuns", () => {
-	layer(
-		Layer.mergeAll(ScriptRunRepository.layer, AutomationTriggerRepository.layer).pipe(
-			Layer.provideMerge(revisionDatabaseLayer),
-		),
-	)((test) => {
+	layer(ScriptRunRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)))((test) => {
 		test.effect(
 			"chunks large accepted plans at the parameter boundary and rolls every chunk back on a late replay conflict",
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
 					const repo = yield* ScriptRunRepository;
-					const triggers = yield* AutomationTriggerRepository;
+					const triggers = yield* makeAutomationTriggerRepository;
 					const source = revisionPackage();
 					const [hook] = source.manifest.hooks;
 					assert(hook);
@@ -193,17 +189,13 @@ describe("recordQueuedRuns", () => {
 			testTimeout,
 		);
 	});
-	layer(
-		Layer.mergeAll(ScriptRunRepository.layer, AutomationTriggerRepository.layer).pipe(
-			Layer.provideMerge(revisionDatabaseLayer),
-		),
-	)((test) => {
+	layer(ScriptRunRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)))((test) => {
 		test.effect(
 			"pins kernel runs and verifies immutable replay after completion",
 			() =>
 				Effect.gen(function* () {
 					const repo = yield* ScriptRunRepository;
-					const triggers = yield* AutomationTriggerRepository;
+					const triggers = yield* makeAutomationTriggerRepository;
 					yield* (yield* DatabaseSession).run((db) =>
 						Effect.gen(function* () {
 							const trigger = yield* triggers.insert(triggerFixture());

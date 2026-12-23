@@ -14,7 +14,6 @@ import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
 import { AutomationRetention } from "./retention";
-import { AutomationTriggerRepository } from "./trigger-repository";
 
 const now = new Date("2026-09-16T00:00:00.000Z");
 const old = new Date("2026-08-01T00:00:00.000Z");
@@ -68,7 +67,6 @@ const retentionLayer = AutomationRetention.layer.pipe(
 			Layer.succeed(ScriptGarbageCollector, { collect: () => Effect.succeed({ removedCount: 0 }) }),
 			makeAppConfigLayer(),
 			ScriptRunRepository.layer,
-			AutomationTriggerRepository.layer,
 		),
 	),
 	Layer.provideMerge(revisionDatabaseLayer),

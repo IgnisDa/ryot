@@ -31,8 +31,10 @@ import { eventMutation } from "#modules/changes/changes";
 import { DefinitionCatalog, foldOwnerPluginId } from "#modules/definitions/catalog";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import type { EventMutation } from "#modules/events/mutations";
+import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { ScriptCalls } from "#modules/scripts/executions/calls";
-import { FoldScripts, FoldScriptsLive } from "#modules/scripts/executions/fold-scripts";
+import { makeFoldScripts } from "#modules/scripts/executions/fold-scripts";
+import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 
@@ -98,9 +100,11 @@ export type FoldWriter = {
 
 type Consumed = { readonly eventId: string; readonly version: number };
 
-type Binding = NonNullable<Effect.Success<ReturnType<FoldScripts["Service"]["resolve"]>>>;
-
 type Results = ReadonlyArray<{ readonly prepared: Prepared; readonly item: FoldSubjectOutput }>;
+
+type Binding = NonNullable<
+	Effect.Success<ReturnType<Effect.Success<typeof makeFoldScripts>["resolve"]>>
+>;
 
 type Changed = {
 	readonly subject: FoldSubject;
@@ -259,7 +263,7 @@ export class Folds extends Context.Service<Folds>()(
 			const session = yield* DatabaseSession;
 			const definitions = yield* DefinitionCatalog;
 			const marks = yield* FoldMarks.make;
-			const scripts = yield* FoldScripts;
+			const scripts = yield* makeFoldScripts;
 			const calls = yield* ScriptCalls;
 			const random = yield* SecureRandom.SecureRandom;
 
@@ -1189,6 +1193,8 @@ export class Folds extends Context.Service<Folds>()(
 	},
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(Layer.mergeAll(FoldScriptsLive, DefinitionCatalog.layer)),
+		Layer.provide(
+			Layer.mergeAll(SandboxRepository.layer, PluginRuntimeResolverLive, DefinitionCatalog.layer),
+		),
 	);
 }
