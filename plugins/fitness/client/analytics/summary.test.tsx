@@ -186,7 +186,7 @@ describe("Fitness analytics summary UI", () => {
 						),
 					);
 					expect(metricText("Active days")).toBe("Active days0days");
-					expect(metricText("Measurement entries")).toBe("Measurement entries2entries");
+					expect(metricText("Measurements")).toBe("Measurements2measurements");
 					expect(metricText("Active time")).toBe("Active time—0 of 1 workout timed");
 					expect(metricText("Energy")).toBe("Energy—0 of 1 workout with energy");
 					expect(screen.queryByText("Distance", { selector: "dt" })).toBeNull();

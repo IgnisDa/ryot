@@ -7,6 +7,7 @@ import {
 import {
 	Button,
 	type MetricFormat,
+	ReportText,
 	SegmentedControl,
 	useMetricFormat,
 } from "@ryot-io/plugin-ui-sdk";
@@ -71,6 +72,9 @@ export function AnalyticsRankings(props: {
 	);
 }
 
+const rankedSets = (kind: RankingKind, row: AnalyticsRankingRow) =>
+	kind === "targets" ? row.weightedSets : row.sets;
+
 const rankingColumns = (
 	{ kind, selection, onOpenWorkouts, periodCaption: caption }: RankingDrill,
 	format: MetricFormat,
@@ -78,24 +82,7 @@ const rankingColumns = (
 	units: ReturnType<typeof useCountUnits>,
 ): DataTableColumn<AnalyticsRankingRow>[] => [
 	{ id: "name", cell: (row) => row.name, header: text("table-column.name") },
-	...(kind === "targets"
-		? [
-				metricColumn<AnalyticsRankingRow>(
-					format,
-					"weighted-sets",
-					text("client.analytics.rankings.column-weighted-sets"),
-					units("weighted_set"),
-					(row) => row.weightedSets,
-				),
-			]
-		: []),
-	metricColumn(
-		format,
-		"sets",
-		text("client.analytics.rankings.column-sets"),
-		units("set"),
-		(row) => row.sets,
-	),
+	metricColumn(format, "sets", text("property.sets"), units("set"), (row) => rankedSets(kind, row)),
 	metricColumn(
 		format,
 		"occurrences",
@@ -160,11 +147,6 @@ function RankingKindResults(props: {
 		[result.pages],
 	);
 	const firstPage = result.pages[0];
-	const previewUnit = kind === "targets" ? units("weighted_set") : units("set");
-	const previewLabel =
-		kind === "targets"
-			? text("client.analytics.rankings.preview-weighted")
-			: text("client.analytics.rankings.preview-recorded");
 	const caption =
 		firstPage === undefined
 			? null
@@ -183,6 +165,13 @@ function RankingKindResults(props: {
 			caption={caption}
 			getRowId={(row) => row.id}
 			title={text("client.analytics.rankings.heading", { kind })}
+			footer={
+				kind === "targets" && items.length > 0 ? (
+					<ReportText>
+						<p className="text-label text-text-muted">{text("client.workout.half-sets-note")}</p>
+					</ReportText>
+				) : undefined
+			}
 			table={{
 				label: text("client.analytics.rankings.table-label", { kind }),
 				columns: rankingColumns(
@@ -198,14 +187,12 @@ function RankingKindResults(props: {
 				),
 			}}
 			preview={{
-				title: previewLabel,
+				value: (row) => rankedSets(kind, row),
 				label: (row) => displayText(row.name),
-				note: text("client.analytics.rankings.preview-note"),
-				formatValue: (value) => format.formatMetric(value, previewUnit),
-				value: (row) => (kind === "targets" ? row.weightedSets : row.sets),
-				empty: text("client.analytics.rankings.preview-empty", {
-					measure: kind === "targets" ? "weighted" : "recorded",
-				}),
+				title: text("client.analytics.rankings.preview-title"),
+				empty: text("client.analytics.rankings.preview-empty"),
+				formatValue: (value) => format.formatMetric(value, units("set")),
+				note: items.length > 10 ? text("client.analytics.rankings.preview-note") : null,
 			}}
 			copy={{
 				refresh: text("common.action.refresh"),

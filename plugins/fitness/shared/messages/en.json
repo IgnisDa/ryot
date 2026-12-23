@@ -165,7 +165,6 @@
 	"client.analytics.measurements.mixed-units-body": "This metric has readings in different units. The chart is hidden because those values can't share one axis. Exact readings remain available below.",
 	"client.analytics.measurements.mixed-units-title": "Mixed units",
 	"client.analytics.measurements.picker-close": "Close metric picker",
-	"client.analytics.measurements.picker-title": "Choose measurement metric",
 	"client.analytics.measurements.readings-empty": "No readings in this period.",
 	"client.analytics.measurements.readings-heading": "Readings",
 	"client.analytics.measurements.readings-loaded": {
@@ -177,16 +176,14 @@
 		"description": "Table label. {timeZone} is the reporting time zone."
 	},
 	"client.analytics.measurements.smooth-label": "Smooth line",
-	"client.analytics.measurements.smooth-note": "Smooths short-term swings. Exact readings are unchanged.",
+	"client.analytics.measurements.smooth-note": "Smooths short-term swings.",
 	"client.analytics.measurements.trend-heading": "Measurement trend",
 	"client.analytics.metric.label": {
-		"message": "{metric, select, sets {Sets} volume {Volume} calories {Energy} setDuration {Set time} repetitions {Reps} distance {Distance} plannedRest {Planned rest} workouts {Workouts} activeDuration {Active time} personalBests {Personal bests} personalBestSets {Sets with personal bests} measurementReadings {Measurement readings} measurementEntries {Measurement entries} other {Metric}}",
+		"message": "{metric, select, sets {Sets} volume {Volume} calories {Energy} setDuration {Set time} repetitions {Reps} distance {Distance} plannedRest {Planned rest} workouts {Workouts} activeDuration {Active time} personalBests {Personal bests} personalBestSets {Sets with personal bests} measurementReadings {Measurement readings} measurementEntries {Measurements} other {Metric}}",
 		"description": "Name of a fitness analytics metric. {metric} is the metric code."
 	},
 	"client.analytics.rankings.append-failed": "Couldn't load more {kind, select, exercises {exercises} equipment {equipment} targets {muscles} other {muscles}}.",
 	"client.analytics.rankings.column-occurrences": "Times done",
-	"client.analytics.rankings.column-sets": "Recorded sets",
-	"client.analytics.rankings.column-weighted-sets": "Weighted sets",
 	"client.analytics.rankings.column-workouts": "Workouts",
 	"client.analytics.rankings.count-loaded": {
 		"message": "{count, number} {kind, select, exercises {exercises} equipment {equipment} targets {muscles} other {muscles}}",
@@ -204,10 +201,9 @@
 	"client.analytics.rankings.label": "Historical rankings",
 	"client.analytics.rankings.load-failed": "Couldn't load the {kind, select, exercises {exercise} equipment {equipment} targets {muscle} other {muscle}} rankings.",
 	"client.analytics.rankings.loading": "Loading rankings…",
-	"client.analytics.rankings.preview-empty": "No known {measure, select, weighted {weighted sets} recorded {recorded sets} other {recorded sets}} values in the preview.",
+	"client.analytics.rankings.preview-empty": "No sets to rank yet.",
 	"client.analytics.rankings.preview-note": "Top 10",
-	"client.analytics.rankings.preview-recorded": "Top recorded sets",
-	"client.analytics.rankings.preview-weighted": "Top weighted sets",
+	"client.analytics.rankings.preview-title": "Most sets",
 	"client.analytics.rankings.refresh-failed": "Couldn't refresh the {kind, select, exercises {exercise} equipment {equipment} targets {muscle} other {muscle}} rankings.",
 	"client.analytics.rankings.refreshing": "Refreshing rankings…",
 	"client.analytics.rankings.show-more": "Show more {kind, select, exercises {exercises} equipment {equipment} targets {muscles} other {muscles}}",
@@ -1351,6 +1347,7 @@
 		"description": "{name} is the equipment's name and {count} is how many exercise occurrences used it."
 	},
 	"client.workout.exercises-over-time": "Exercises over time",
+	"client.workout.half-sets-note": "Secondary muscles count as half a set",
 	"client.workout.linked": {
 		"message": "{kind, select, repeated {Repeated from {name}} template {Template: {name}} other {Template: {name}}}",
 		"description": "Link to a related workout. {kind} says whether it is the workout this one repeats or its template and {name} is that workout's name."

@@ -78,7 +78,9 @@ export function AnalyticsMeasurements(props: {
 				</Button>
 				{metric === null ? null : (
 					<>
-						<ReportText>{metric.name}</ReportText>
+						<ReportText>
+							<span className="sr-only">{metric.name}</span>
+						</ReportText>
 						<SelectedMeasurement scope={scope} metric={metric} compact={compact} />
 					</>
 				)}
@@ -353,7 +355,7 @@ function MetricPicker(props: {
 			safeAreaBottom={safeAreaBottom}
 			triggerRef={props.metricButtonRef}
 			placement={props.compact ? "sheet" : "center"}
-			title={text("client.analytics.measurements.picker-title")}
+			title={text("client.analytics.measurements.choose-metric")}
 			closeLabel={text("client.analytics.measurements.picker-close")}
 			footer={
 				<Button variant="secondary" onClick={props.onClose}>

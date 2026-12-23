@@ -120,7 +120,7 @@ describe("Fitness analytics rankings", () => {
 					expect(within(table).getByText("No activity root")).toBeDefined();
 					expect(within(table).getByText("Known zero")).toBeDefined();
 					expect(within(table).getByText("Unknown")).toBeDefined();
-					const preview = screen.getByRole("region", { name: "Top weighted sets" });
+					const preview = screen.getByRole("region", { name: "Most sets" });
 					expect(within(preview).getByText("Known zero")).toBeDefined();
 					expect(within(preview).queryByText("No activity root")).toBeNull();
 					expect(within(preview).getAllByRole("listitem")).toHaveLength(1);

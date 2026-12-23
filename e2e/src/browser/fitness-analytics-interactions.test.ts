@@ -90,8 +90,8 @@ it.live(
 			});
 			yield* summary.waitFor({ state: "visible" });
 			const initialSummary = yield* summary.innerText();
-			expect(yield* termDefinition(summary, "Measurement entries").innerText()).toMatch(
-				new RegExp(`^${fixture.expectedSourceValues.measurementEntries}\\s*entries$`),
+			expect(yield* termDefinition(summary, "Measurements").innerText()).toMatch(
+				new RegExp(`^${fixture.expectedSourceValues.measurementEntries}\\s*measurements$`),
 			);
 			expect(yield* termDefinition(summary, "Measurement readings").innerText()).toMatch(
 				new RegExp(`^${fixture.expectedSourceValues.measurementReadings}\\s*readings$`),
@@ -115,17 +115,16 @@ it.live(
 			expect(yield* targetsTable.getByRole("row").count).toBe(4);
 			for (const target of targetNames) {
 				const row = rowWithName(targetsTable, target.name);
-				let weightedSets = "3 weighted sets";
+				let sets = "3 sets";
 				if (target.role === "secondary") {
-					weightedSets = "1.5 weighted sets";
+					sets = "1.5 sets";
 				} else if (target.role === "stabilizer") {
-					weightedSets = "0 weighted sets";
+					sets = "0 sets";
 				}
 				expect(yield* row.getByRole("cell").allTextContents()).toEqual([
 					target.name,
-					weightedSets,
-					"3 sets",
-					"2 occurrences",
+					sets,
+					"2 times",
 					"2 workouts",
 					"View workouts",
 				]);
@@ -140,7 +139,7 @@ it.live(
 			expect(yield* exerciseRow.getByRole("cell").allTextContents()).toEqual([
 				exercise.name,
 				"3 sets",
-				"2 occurrences",
+				"2 times",
 				"2 workouts",
 				"View workouts",
 			]);
@@ -245,7 +244,7 @@ it.live(
 			yield* measurementsTab.waitForFunction((tab) => tab.getAttribute("aria-selected") === "true");
 			const metricPicker = frame.getByRole("button", { exact: true, name: "Choose a metric" });
 			yield* metricPicker.click();
-			const picker = frame.getByRole("dialog", { exact: true, name: "Choose measurement metric" });
+			const picker = frame.getByRole("dialog", { exact: true, name: "Choose a metric" });
 			yield* picker.waitFor({ state: "visible" });
 			yield* picker.getByRole("button", { name: fixture.measurementMetricName }).click();
 			yield* picker.waitFor({ state: "hidden" });
@@ -299,9 +298,7 @@ it.live(
 			expect(yield* smoothing.isChecked()).toBe(false);
 			yield* smoothing.check();
 			expect(yield* smoothing.isChecked()).toBe(true);
-			yield* trend
-				.getByText("Smooths short-term swings. Exact readings are unchanged.")
-				.waitFor({ state: "visible" });
+			yield* trend.getByText("Smooths short-term swings.").waitFor({ state: "visible" });
 			expect(yield* trendTable.getByRole("row").count).toBe(exactRowsBeforeSmooth);
 			for (const [date, value] of expectedMeasurementRows) {
 				expect(yield* rowWithName(trendTable, date).getByRole("cell").nth(1).innerText()).toMatch(
@@ -351,7 +348,7 @@ it.live(
 			yield* refreshedFrame.getByRole("button", { exact: true, name: "Choose a metric" }).click();
 			const refreshedPicker = refreshedFrame.getByRole("dialog", {
 				exact: true,
-				name: "Choose measurement metric",
+				name: "Choose a metric",
 			});
 			yield* refreshedPicker.waitFor({ state: "visible" });
 			yield* refreshedPicker.getByRole("button", { name: fixture.measurementMetricName }).click();
@@ -449,9 +446,8 @@ it.live("retains Fitness ranking rows after a failed refresh and retries the rea
 			.waitFor({ state: "visible" });
 		expect(yield* row.getByRole("cell").allTextContents()).toEqual([
 			targetEntity.name,
-			"3 weighted sets",
 			"3 sets",
-			"2 occurrences",
+			"2 times",
 			"2 workouts",
 			"View workouts",
 		]);
@@ -463,9 +459,8 @@ it.live("retains Fitness ranking rows after a failed refresh and retries the rea
 			.waitFor({ state: "hidden" });
 		expect(yield* row.getByRole("cell").allTextContents()).toEqual([
 			targetEntity.name,
-			"3 weighted sets",
 			"3 sets",
-			"2 occurrences",
+			"2 times",
 			"2 workouts",
 			"View workouts",
 		]);
