@@ -801,9 +801,11 @@ rejected at ingress, not retained as recoverable source work.
     Running streams have no length and are skipped, as are entries at YouTube's 10% minimum, below
     the connection's minimum progress, or in the YouTube Music history. Each percentage is claimed
     per video and local day until the day leaves the window. `progressSince` limits duplicate
-    detection to that day, so a rewatch on a later day counts.
+    detection and the completion threshold to that day, so a rewatch on a later day counts.
   - Shorts: they sit in shelves of their own. Each sync reports the different Shorts of each day it
     reads as that day's [count](#short-videos).
+  - A sync reads at most ten pages. If its days go on past them, it keeps what it read and reports a
+    source failure.
   - Confirmation replay makes no source request and does not renew retention. History requests send
     the origin used by cookie authentication. Sign-in pages and unrecognized layouts fail that
     history instead of reporting an empty day.
@@ -817,8 +819,9 @@ an `app` on a `calendarDate`. They create no titles, so they take no part in the
 or consumption. The count of an app's day is the sum of its events.
 
 - `short-videos-set` replaces a day with one event, or with none for zero.
-- Sources report `shortVideos` beside their entity groups. `import.read-batch` keeps a day in one
-  batch, and `import.write-chunks` adds only what the recorded count lacks. A source therefore never
+- Sources report `shortVideos` beside their entity groups. `import.read-batch` hands an unfinished
+  day on (`openDay`), across batches and captured pages, so a day is written once with its whole
+  count. `import.write-chunks` adds only what the recorded count lacks. A source therefore never
   lowers a day, repeats add nothing, and a day two sources know ends at the higher count, not the sum.
 - `unsorted` holds videos a source cannot tell from short ones. The batch looks them up with the
   provider's operation in `shortVideoFinders` before the day is written.
