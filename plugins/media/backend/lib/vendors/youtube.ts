@@ -1,11 +1,15 @@
 import { withApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/dependency-runtime";
-import type { ProviderSearchResultItem } from "@ryot-io/plugin-backend-sdk/provider";
+import type {
+	ProviderSearchInput,
+	ProviderSearchResultItem,
+} from "@ryot-io/plugin-backend-sdk/provider";
 import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
-import type { YoutubeiHost } from "@ryot-io/plugin-backend-sdk/youtubei";
+import type { Innertube, YoutubeiHost } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { createYoutubeClient as createSdkYoutubeClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError, toMediaSandboxError } from "../failures";
+import type { UnknownRecord } from "../records";
 
 const MAXIMUM_REPLAY_PAGES = 40;
 
@@ -23,11 +27,81 @@ export const tryYoutube = <A>(tryCall: () => Promise<A>) =>
 		try: () => withApprovedDependencyRuntime(tryCall),
 	});
 
+export type YoutubeActions = { readonly actions: Pick<Innertube["actions"], "execute"> };
+
+/** YouTube's own answer to a request its website makes. */
+export const requestYoutube = (
+	client: YoutubeActions,
+	endpoint: "/next" | "/browse" | "/player" | "/navigation/resolve_url",
+	request: Readonly<Record<string, string>>,
+) =>
+	tryYoutube(() =>
+		client.actions.execute(endpoint, { ...request, parse: false, client: "WEB" }),
+	).pipe(Effect.map((response) => asRecord(asRecord(response)?.["data"])));
+
+/** The sections of a page's first tab, or null when the page is laid out in another way. */
+export const youtubePageSections = (page: unknown): null | readonly unknown[] => {
+	const contents = asRecord(asRecord(page)?.["contents"]);
+	const layout = asRecord(
+		contents?.["twoColumnBrowseResultsRenderer"] ?? contents?.["singleColumnBrowseResultsRenderer"],
+	);
+	const tab = asRecord(asRecord(asArray(layout?.["tabs"])[0])?.["tabRenderer"]);
+	const sections = asRecord(asRecord(tab?.["content"])?.["sectionListRenderer"])?.["contents"];
+	return Array.isArray(sections) ? sections : null;
+};
+
+export const youtubeSectionItems = (section: unknown) =>
+	asArray(asRecord(asRecord(section)?.["itemSectionRenderer"])?.["contents"]);
+
 type SearchPage = { has_continuation: boolean; getContinuation: () => Promise<unknown> };
 
 const isSearchPage = (value: unknown): value is SearchPage =>
 	typeof asRecord(value)?.["has_continuation"] === "boolean" &&
 	typeof asRecord(value)?.["getContinuation"] === "function";
+
+/** A search result without its missing parts, or nothing when it cannot be told apart. */
+export const youtubeSearchItem = (input: {
+	readonly title: null | string;
+	readonly imageUrl: null | string;
+	readonly externalId: null | string;
+	readonly metadata?: ReadonlyArray<null | number | string>;
+}): readonly ProviderSearchResultItem[] => {
+	const { title, imageUrl, externalId } = input;
+	const [first, ...rest] = (input.metadata ?? []).filter((value) => value !== null);
+	return title === null || externalId === null
+		? []
+		: [
+				{
+					title,
+					externalId,
+					...(imageUrl === null ? {} : { imageUrl }),
+					...(first === undefined ? {} : { metadata: [first, ...rest] }),
+				},
+			];
+};
+
+/** The search page for a pasted link: what it points to, or nothing. */
+export const youtubeLinkPage = (items: readonly ProviderSearchResultItem[]) => ({
+	items: [...items],
+	details: { nextPage: null, totalItems: items.length },
+});
+
+export const searchYoutube = (
+	{ page, pageSize }: Pick<ProviderSearchInput, "page" | "pageSize">,
+	search: () => Promise<unknown>,
+	itemOf: (result: null | UnknownRecord) => readonly ProviderSearchResultItem[],
+) =>
+	replayYoutubeSearch({
+		page,
+		search,
+		pageSize,
+		itemsOf: (response) => {
+			const results = asRecord(response)?.["results"];
+			return Array.isArray(results)
+				? Effect.succeed(results.flatMap((result) => itemOf(asRecord(result))))
+				: Effect.fail(new MediaSandboxError({ message: "YouTube search is missing results" }));
+		},
+	});
 
 /** Replays continuation pages up to the numbered page, since YouTube pages by token only. */
 export const replayYoutubeSearch = Effect.fn(function* (input: {
@@ -104,6 +178,19 @@ const CLOCK = /^\d+(?::\d{2}){1,2}$/;
 const YOUTUBE_HOST = /^(?:(?:m|music|www)\.)?youtube(?:-nocookie)?\.com$/;
 
 export const isYoutubeHost = (hostname: string) => YOUTUBE_HOST.test(hostname.toLowerCase());
+
+/** The address a pasted link points to, or null when the text is something to search for. */
+export const linkedUrl = (text: string) => {
+	const link = text.trim();
+	const address = link.includes("://") ? link : `https://${link}`;
+	return /\s/.test(link) || !URL.canParse(address) ? null : new URL(address);
+};
+
+/** How a channel is credited with its videos. */
+export const youtubeCreatorCredit = {
+	relationshipSchemaSlug: "person-to-video",
+	relationshipProperties: { roles: [], roleCodes: ["creator"] },
+};
 
 /** The seconds a clock reading such as 1:02:15 stands for. */
 export const clockSeconds = (reading: string) =>

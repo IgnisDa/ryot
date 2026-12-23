@@ -1,10 +1,14 @@
-import type { ProviderSearchResultItem } from "@ryot-io/plugin-backend-sdk/provider";
 import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
-import type { Innertube, YTMusic } from "@ryot-io/plugin-backend-sdk/youtubei";
+import type { YTMusic } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
-import { getBestThumbnailUrl, replayYoutubeSearch } from "./youtube";
+import {
+	getBestThumbnailUrl,
+	replayYoutubeSearch,
+	type YoutubeActions,
+	youtubeSearchItem,
+} from "./youtube";
 
 export type TrackQueueClient = { music: { getUpNext: (videoId: string) => Promise<unknown> } };
 
@@ -12,8 +16,7 @@ export type MusicSearchClient = {
 	music: { search: (query: string, filters: { type: MusicSearchType }) => Promise<unknown> };
 };
 
-export type AlbumClient = {
-	actions: Pick<Innertube["actions"], "execute">;
+export type AlbumClient = YoutubeActions & {
 	music: {
 		getAlbum: (albumId: string) => Promise<unknown>;
 		getPlaylist: (
@@ -22,8 +25,7 @@ export type AlbumClient = {
 	};
 };
 
-export type ArtistClient = {
-	actions: Pick<Innertube["actions"], "execute">;
+export type ArtistClient = YoutubeActions & {
 	music: {
 		getArtist: (artistId: string) => Promise<unknown>;
 		getPlaylist: (
@@ -52,26 +54,17 @@ const searchItems = Effect.fn(function* (response: unknown) {
 	if (!Array.isArray(nodes)) {
 		return yield* new MediaSandboxError({ message: "YouTube Music search has malformed contents" });
 	}
-	return nodes.flatMap((node): ProviderSearchResultItem[] => {
+	return nodes.flatMap((node) => {
 		const record = asRecord(node);
-		const externalId = stringValue(record?.["id"]);
-		const title =
-			stringValue(record?.["name"]) ??
-			stringValue(record?.["title"]) ??
-			stringValue(asRecord(record?.["title"])?.["text"]);
-		if (!externalId || !title) {
-			return [];
-		}
-		const imageUrl = getBestThumbnailUrl(record?.["thumbnail"]);
-		const year = numberValue(record?.["year"]);
-		return [
-			{
-				title,
-				externalId,
-				...(imageUrl ? { imageUrl } : {}),
-				...(year === null ? {} : { metadata: [year] }),
-			},
-		];
+		return youtubeSearchItem({
+			externalId: stringValue(record?.["id"]),
+			metadata: [numberValue(record?.["year"])],
+			imageUrl: getBestThumbnailUrl(record?.["thumbnail"]),
+			title:
+				stringValue(record?.["name"]) ??
+				stringValue(record?.["title"]) ??
+				stringValue(asRecord(record?.["title"])?.["text"]),
+		});
 	});
 });
 
