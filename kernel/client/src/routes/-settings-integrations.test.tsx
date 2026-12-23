@@ -17,42 +17,25 @@ import type { UserPreferencesPatch } from "@ryot-io/contract/schema/user-prefere
 import type { IntegrationDetail, IntegrationSummary } from "@ryot-io/ryotql-recipes/integrations";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, ManagedRuntime, type Option } from "effect";
+import { Effect, Layer, type Option } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { type AuthenticatedApiOverrides, KernelApiTestLayer } from "#/api/ports.test-layer";
+import type { AuthenticatedApiOverrides } from "#/api/ports.test-layer";
 import type { AuthService } from "#/modules/auth/service";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { type OAuthConnectInput, OAuthConnectService } from "#/modules/integrations/oauth-connect";
 import type { IntegrationProviderItem } from "#/modules/integrations/service";
 import { IntegrationsService } from "#/modules/integrations/service";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
-import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
-import { getRouter } from "#/router";
 import {
 	authenticated,
-	catalog,
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
-	ImportsRouteStubs,
-	InstanceAdminRouteStubs,
 	makeAuthStub,
 	makePublicApiStub,
 	makeRouteApiStubs,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
+	mountRoute,
 	OAuthRouteStubs,
 	pluginMessages,
-	ProviderAddRouteStubs,
-	ServerStub,
-	StorageStubLayer,
-	theme,
 	userSettings,
 } from "#/routes/-route-fixtures";
 
@@ -344,22 +327,15 @@ const mountView = (
 	userSettingsApi: AuthenticatedApiOverrides["account"] = {},
 	oauth?: OAuthConnectService["Service"],
 ) => {
-	const events = makePluginCatalogEventsTestLayer();
 	const publicApi = makePublicApiStub();
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			ImportsRouteStubs,
+	return mountRoute(initialEntry, {
+		oauth:
+			oauth === undefined
+				? OAuthRouteStubs
+				: Layer.merge(OAuthRouteStubs, Layer.succeed(OAuthConnectService, oauth)),
+		overrides: Layer.mergeAll(
 			auth,
-			InstanceAdminRouteStubs,
-			ServerStub,
-			ManagedAssetRouteStubs,
 			publicApi,
-			KernelApiTestLayer,
-			ClientPageSessionsRouteStubs,
-			events.layer,
-			makePluginCatalog(catalog),
-			DeviceRouteStubs,
 			makeRouteApiStubs({
 				integrations,
 				ryotql: queries,
@@ -376,24 +352,9 @@ const mountView = (
 					),
 				),
 			}),
-			pluginBridgeServicesTestLayer,
 			IntegrationsService.layer.pipe(Layer.provide(publicApi)),
-			NotificationChannelRouteStubs,
-		).pipe(
-			Layer.provideMerge(
-				oauth === undefined
-					? OAuthRouteStubs
-					: Layer.merge(OAuthRouteStubs, Layer.succeed(OAuthConnectService, oauth)),
-			),
-			Layer.provideMerge(StorageStubLayer),
 		),
-	);
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: [initialEntry] }),
-	);
-	const view = render(<RouterProvider router={router} />);
-	return { ...view, router };
+	});
 };
 
 describe("integrations list", () => {

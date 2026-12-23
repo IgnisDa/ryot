@@ -5,49 +5,30 @@ import type { UserPreferencesPatch } from "@ryot-io/contract/schema/user-prefere
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Clock, Deferred, Effect, Layer, ManagedRuntime } from "effect";
+import { Clock, Deferred, Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import {
-	type AuthenticatedApiOverrides,
-	KernelApiTestLayer,
-	makeEntityWatchService,
-} from "#/api/ports.test-layer";
+import { type AuthenticatedApiOverrides, makeEntityWatchService } from "#/api/ports.test-layer";
 import { makeAuthorizationState } from "#/modules/auth/authorization";
 import type { AuthService, SettledAuthSession } from "#/modules/auth/service";
 import { testMessageCatalog } from "#/modules/i18n/provider.test-support";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import { createPluginPermissions, devicePermissionKey } from "#/persistence/plugin-permissions";
-import { ClientStorage } from "#/persistence/storage";
-import { getRouter } from "#/router";
+import type { ClientStorage } from "#/persistence/storage";
 import {
 	authenticated,
 	catalog,
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
-	ImportsRouteStubs,
-	InstanceAdminRouteStubs,
-	IntegrationRouteStubs,
 	makeAuthStub,
 	makeOAuthRouteStubs,
 	makePublicApiStub,
 	makeRouteApiStubs,
 	makeStorageStub,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
+	mountRoute,
 	OAuthRouteStubs,
 	pluginMessages,
-	ProviderAddRouteStubs,
 	server,
-	ServerStub,
-	theme,
 	unauthenticated,
 	userSettings,
 } from "#/routes/-route-fixtures";
@@ -111,22 +92,13 @@ const mountView = (
 	oauthLayer = OAuthRouteStubs,
 	settingsQueries: AuthenticatedApiOverrides["ryotql"] = makeUserSettingsQueries(),
 ) => {
-	const events = makePluginCatalogEventsTestLayer();
 	const interestEvents: string[] = [];
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			ImportsRouteStubs,
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
-			NotificationChannelRouteStubs,
+	const view = mountRoute(initialEntry, {
+		storage,
+		oauth: oauthLayer,
+		overrides: Layer.mergeAll(
 			authLayer,
-			InstanceAdminRouteStubs,
-			ServerStub,
-			ManagedAssetRouteStubs,
 			publicLayer,
-			KernelApiTestLayer,
-			ClientPageSessionsRouteStubs,
 			makeEntityWatchService({
 				reconnect: () => {
 					interestEvents.push("reconnect");
@@ -138,27 +110,15 @@ const mountView = (
 					};
 				},
 			}),
-			events.layer,
 			makePluginCatalog(entries),
-			DeviceRouteStubs,
 			makeRouteApiStubs({
 				ryotql: settingsQueries,
 				account: userSettingsLayer,
 				plugins: pluginMessages(testMessageCatalog("Journal")),
 			}),
-			pluginBridgeServicesTestLayer,
-		).pipe(
-			Layer.provideMerge(oauthLayer),
-			Layer.provideMerge(Layer.succeed(ClientStorage, storage)),
 		),
-	);
-	const initialEntries = typeof initialEntry === "string" ? [initialEntry] : initialEntry;
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries }),
-	);
-	const view = render(<RouterProvider router={router} />);
-	return { ...view, router, runtime, interestEvents };
+	});
+	return { ...view, interestEvents };
 };
 
 const mountImpersonationView = (

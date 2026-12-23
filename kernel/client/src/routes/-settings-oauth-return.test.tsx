@@ -2,41 +2,21 @@ import { describe, expect } from "bun:test";
 
 import { OAuthConnectionId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect, Layer } from "effect";
 
-import { KernelApiTestLayer } from "#/api/ports.test-layer";
 import type { AuthService } from "#/modules/auth/service";
 import {
 	captureOAuthReturnFragment,
 	makeOAuthReturnCapture,
 	OAuthReturnCapture,
 } from "#/modules/integrations/oauth-return";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
-import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
-import { getRouter } from "#/router";
 import {
-	catalog,
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
-	ImportsRouteStubs,
-	InstanceAdminRouteStubs,
-	IntegrationRouteStubs,
 	makeAuthStub,
 	makeOAuthRouteStubs,
-	makePublicApiStub,
 	makeRouteApiStubs,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
-	ProviderAddRouteStubs,
-	ServerStub,
-	StorageStubLayer,
-	theme,
+	mountRoute,
 	unauthenticated,
 } from "#/routes/-route-fixtures";
 
@@ -59,24 +39,21 @@ const mountReturn = (
 	const completes: { readonly secret: string; readonly connectionId: string }[] = [];
 	const capture = makeOAuthReturnCapture(() => void closed.push("closed"));
 	const { entry, fragment } = captureFrom(hash);
-	const events = makePluginCatalogEventsTestLayer();
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			ImportsRouteStubs,
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
+	Effect.runSync(capture.record(fragment));
+	const view = mountRoute(entry, {
+		oauth: makeOAuthRouteStubs(
+			{},
+			{},
+			{},
+			{
+				prepare: (destination) =>
+					Effect.sync(() => void options.destinations?.push(destination)).pipe(
+						Effect.andThen(Effect.die("sign-in not under test")),
+					),
+			},
+		),
+		overrides: Layer.mergeAll(
 			options.auth ?? makeAuthStub(),
-			InstanceAdminRouteStubs,
-			ServerStub,
-			ManagedAssetRouteStubs,
-			makePublicApiStub(),
-			KernelApiTestLayer,
-			ClientPageSessionsRouteStubs,
-			events.layer,
-			makePluginCatalog(catalog),
-			DeviceRouteStubs,
-			pluginBridgeServicesTestLayer,
 			makeRouteApiStubs({
 				oauthConnections: {
 					complete: (_scope, request) =>
@@ -89,31 +66,10 @@ const mountReturn = (
 						}),
 				},
 			}),
-		).pipe(
-			Layer.provideMerge(Layer.succeed(OAuthReturnCapture, capture)),
-			Layer.provideMerge(
-				makeOAuthRouteStubs(
-					{},
-					{},
-					{},
-					{
-						prepare: (destination) =>
-							Effect.sync(() => void options.destinations?.push(destination)).pipe(
-								Effect.andThen(Effect.die("sign-in not under test")),
-							),
-					},
-				),
-			),
-			Layer.provideMerge(StorageStubLayer),
+			Layer.succeed(OAuthReturnCapture, capture),
 		),
-	);
-	runtime.runSync(capture.record(fragment));
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: [entry] }),
-	);
-	const view = render(<RouterProvider router={router} />);
-	return { ...view, entry, router, closed, completes };
+	});
+	return { ...view, entry, closed, completes };
 };
 
 describe("OAuth connection return route", () => {

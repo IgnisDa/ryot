@@ -10,13 +10,12 @@ import {
 } from "@ryot-io/ryotql-recipes/import-runs";
 import { bindRecipe, bindTestRequest, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, ManagedRuntime, Result } from "effect";
+import { Effect, Layer, Result } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { type AuthenticatedApiOverrides, KernelApiTestLayer } from "#/api/ports.test-layer";
+import type { AuthenticatedApiOverrides } from "#/api/ports.test-layer";
 import { FileDownloads } from "#/modules/downloads/file";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import {
@@ -24,36 +23,15 @@ import {
 	type ImportSourceItem,
 	type ImportsService,
 } from "#/modules/imports/service";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
-import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
-import { getRouter } from "#/router";
 import {
-	catalog,
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
 	ImportsRouteStubs,
-	InstanceAdminRouteStubs,
-	IntegrationRouteStubs,
-	makeAuthStub,
 	makeImportsStub,
-	makePublicApiStub,
 	makeRouteApiStubs,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
-	OAuthRouteStubs,
+	mountRoute,
 	pluginMessages,
-	ProviderAddRouteStubs,
-	ServerStub,
-	StorageStubLayer,
-	theme,
 } from "#/routes/-route-fixtures";
 
 const LIMIT = 20;
-
-const AuthStub = makeAuthStub();
 
 const described = (label: string) => ({ label, description: label });
 
@@ -240,24 +218,9 @@ const mountView = (
 	issues: readonly IngestionIssue[] = [],
 	requests: (string | undefined)[] = [],
 ) => {
-	const events = makePluginCatalogEventsTestLayer();
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
-			NotificationChannelRouteStubs,
-			AuthStub,
-			InstanceAdminRouteStubs,
-			ServerStub,
-			ManagedAssetRouteStubs,
-			makePublicApiStub(),
-			KernelApiTestLayer,
+	return mountRoute(initialEntry, {
+		overrides: Layer.mergeAll(
 			Layer.succeed(FileDownloads, { download: () => Effect.void }),
-			ClientPageSessionsRouteStubs,
-			events.layer,
-			makePluginCatalog(catalog),
-			DeviceRouteStubs,
 			makeRouteApiStubs({
 				imports: importsApi,
 				ryotql: makeImportSourceQueries(sources, issues, requests),
@@ -275,16 +238,9 @@ const mountView = (
 					),
 				),
 			}),
-			pluginBridgeServicesTestLayer,
 			imports,
-		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
-	);
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: [initialEntry] }),
-	);
-	const view = render(<RouterProvider router={router} />);
-	return { ...view, router, events };
+		),
+	});
 };
 
 describe("import data list", () => {

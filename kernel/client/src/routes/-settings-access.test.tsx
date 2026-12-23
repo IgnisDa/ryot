@@ -6,36 +6,16 @@ import type { ApiKeyItem } from "@ryot-io/ryotql-recipes/api-keys";
 import type { ConnectedAppItem } from "@ryot-io/ryotql-recipes/connected-apps";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect, Layer } from "effect";
 
-import { type AuthenticatedApiOverrides, KernelApiTestLayer } from "#/api/ports.test-layer";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
-import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
-import { getRouter } from "#/router";
+import type { AuthenticatedApiOverrides } from "#/api/ports.test-layer";
 import {
 	authenticated,
-	catalog,
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
-	ImportsRouteStubs,
-	InstanceAdminRouteStubs,
-	IntegrationRouteStubs,
 	makeAuthStub,
-	makePublicApiStub,
 	makeRouteApiStubs,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
-	OAuthRouteStubs,
-	ProviderAddRouteStubs,
-	ServerStub,
-	StorageStubLayer,
-	theme,
+	mountRoute,
 } from "#/routes/-route-fixtures";
 
 const DAY_MS = 86_400_000;
@@ -107,34 +87,15 @@ const mountView = (options: {
 				return { key: "abc123secretvalue", id: ApiKeyId.make("key_new") };
 			}),
 	} satisfies AuthenticatedApiOverrides["account"];
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			ImportsRouteStubs,
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
+	mountRoute("/settings/access", {
+		overrides: Layer.mergeAll(
 			makeAuthStub(
 				{},
 				options.demo === true ? { ...authenticated, accessClass: "demo" } : authenticated,
 			),
-			InstanceAdminRouteStubs,
-			ServerStub,
-			ManagedAssetRouteStubs,
-			makePublicApiStub(),
-			KernelApiTestLayer,
-			ClientPageSessionsRouteStubs,
-			makePluginCatalogEventsTestLayer().layer,
-			makePluginCatalog(catalog),
-			DeviceRouteStubs,
 			makeRouteApiStubs({ ryotql, account }),
-			pluginBridgeServicesTestLayer,
-		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
-	);
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: ["/settings/access"] }),
-	);
-	render(<RouterProvider router={router} />);
+		),
+	});
 	return { queries };
 };
 

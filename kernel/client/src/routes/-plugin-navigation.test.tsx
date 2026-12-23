@@ -33,47 +33,31 @@ import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { assert } from "@ryot-io/testing/assert";
 import { anyOf, anything, objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Deferred, Effect, Fiber, Layer, ManagedRuntime, Schema } from "effect";
+import { Deferred, Effect, Fiber, Layer, Schema } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { type AuthenticatedApiOverrides, KernelApiTestLayer } from "#/api/ports.test-layer";
+import type { AuthenticatedApiOverrides } from "#/api/ports.test-layer";
 import { BackgroundSubmissionService } from "#/modules/background-submissions/service";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { historyEntry } from "#/modules/navigation/history-entry";
 import { PluginOperationsService } from "#/modules/pages/bridge/operations";
 import { connectFrame } from "#/modules/pages/bridge/session.test-support";
-import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { PluginCatalogService } from "#/modules/plugins/catalog/service";
 import { loadedPluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import type { ProviderAddService } from "#/modules/provider-add/service";
-import { ClientStorage } from "#/persistence/storage";
-import { getRouter } from "#/router";
 import {
 	arrangement,
 	catalog,
 	clientCompositionDocument,
-	DeviceRouteStubs,
-	i18n,
-	InstanceAdminRouteStubs,
-	IntegrationRouteStubs,
 	makeAuthStub,
 	makeImportsStub,
 	makeProviderAddStub,
-	makePublicApiStub,
 	makeRouteApiStubs,
 	makeStorageStub,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
-	OAuthRouteStubs,
+	mountRoute,
 	pluginMessages,
-	ProviderAddRouteStubs,
-	ServerStub,
-	theme,
 } from "#/routes/-route-fixtures";
 
 const preparedFor = (
@@ -282,7 +266,6 @@ function mount(options: {
 				target.kind === "plugin-route" ? target.packageId.replace("test/", "") : "plugin-1";
 			return Effect.succeed(preparedFor(target, pluginId));
 		});
-	const events = makePluginCatalogEventsTestLayer();
 	const operationsLayer = Layer.succeed(PluginOperationsService, {
 		invoke: (input) => {
 			operations.push(input);
@@ -292,26 +275,16 @@ function mount(options: {
 			);
 		},
 	});
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			options.loadProviders !== undefined || options.providerAdd !== undefined
-				? makeProviderAddStub({
-						...options.providerAdd,
-						...(options.loadProviders === undefined
-							? {}
-							: { loadProviders: options.loadProviders }),
-					})
-				: ProviderAddRouteStubs,
+	const view = mountRoute(options.entry, {
+		pendingMs: options.pendingMs,
+		storage: makeStorageStub(entries),
+		overrides: Layer.mergeAll(
+			makeProviderAddStub({
+				...options.providerAdd,
+				...(options.loadProviders === undefined ? {} : { loadProviders: options.loadProviders }),
+			}),
 			makeImportsStub(options.imports),
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
 			options.auth ?? makeAuthStub(),
-			InstanceAdminRouteStubs,
-			ServerStub,
-			ManagedAssetRouteStubs,
-			makePublicApiStub(),
-			KernelApiTestLayer,
-			events.layer,
 			Layer.succeed(PluginCatalogService, {
 				load: () =>
 					Effect.sync(() => {
@@ -319,7 +292,6 @@ function mount(options: {
 						return loadedPluginCatalog(entries);
 					}),
 			}),
-			DeviceRouteStubs,
 			makeRouteApiStubs({
 				collections: options.collections,
 				ryotql: { execute: options.ryotql },
@@ -337,29 +309,12 @@ function mount(options: {
 					...options.applications,
 				},
 			}),
-			Layer.succeed(ClientPageFreshness, { check: () => Effect.succeed(true) }),
 			operationsLayer,
 			BackgroundSubmissionService.layer.pipe(Layer.provide(operationsLayer)),
-		).pipe(
-			Layer.provideMerge(OAuthRouteStubs),
-			Layer.provideMerge(Layer.succeed(ClientStorage, makeStorageStub(entries))),
 		),
-	);
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: [options.entry] }),
-	);
-	if (options.pendingMs !== undefined) {
-		router.update({
-			...router.options,
-			defaultPendingMinMs: 0,
-			defaultPendingMs: options.pendingMs,
-		});
-	}
-	const view = render(<RouterProvider router={router} />);
+	});
 	return {
 		...view,
-		router,
 		targets,
 		operations,
 		getCatalogLoads: () => catalogLoads,

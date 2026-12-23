@@ -8,43 +8,21 @@ import {
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { KernelApiTestLayer } from "#/api/ports.test-layer";
 import type { AuthService } from "#/modules/auth/service";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
-import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
-import { ClientStorage } from "#/persistence/storage";
-import { getRouter } from "#/router";
 import {
 	arrangement,
 	authenticated,
-	catalog,
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
-	ImportsRouteStubs,
-	InstanceAdminRouteStubs,
-	IntegrationRouteStubs,
 	makeAuthStub,
-	makePublicApiStub,
 	makeRouteApiStubs,
-	makeStorageStub,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
-	OAuthRouteStubs,
+	mountRoute,
 	pluginMessages,
-	ProviderAddRouteStubs,
-	ServerStub,
 	stubCompactMatchMedia,
 	stubDesktopMatchMedia,
-	theme,
 } from "#/routes/-route-fixtures";
 
 type Arrangement = typeof ApplicationArrangement.Type;
@@ -117,36 +95,7 @@ const mountView = (
 	application: ReturnType<typeof makeApplication>,
 	auth: Layer.Layer<AuthService> = makeAuthStub(),
 ) => {
-	const events = makePluginCatalogEventsTestLayer();
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			ImportsRouteStubs,
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
-			auth,
-			InstanceAdminRouteStubs,
-			ServerStub,
-			ManagedAssetRouteStubs,
-			makePublicApiStub(),
-			KernelApiTestLayer,
-			application.layer,
-			ClientPageSessionsRouteStubs,
-			events.layer,
-			makePluginCatalog(catalog),
-			DeviceRouteStubs,
-			pluginBridgeServicesTestLayer,
-		).pipe(
-			Layer.provideMerge(OAuthRouteStubs),
-			Layer.provideMerge(Layer.succeed(ClientStorage, makeStorageStub())),
-		),
-	);
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: [...initialEntries] }),
-	);
-	const view = render(<RouterProvider router={router} />);
-	return { ...view, router };
+	return mountRoute(initialEntries, { overrides: Layer.mergeAll(auth, application.layer) });
 };
 
 const desktop = <A, E, R>(test: () => Effect.Effect<A, E, R>) => {

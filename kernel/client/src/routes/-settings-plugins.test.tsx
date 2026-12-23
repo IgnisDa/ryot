@@ -8,48 +8,19 @@ import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Deferred, Effect, Layer, ManagedRuntime } from "effect";
+import { Deferred, Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import {
-	type AuthenticatedApiOverrides,
-	KernelApiTestLayer,
-	unused,
-	uploadsTestLayer,
-} from "#/api/ports.test-layer";
+import { type AuthenticatedApiOverrides, unused, uploadsTestLayer } from "#/api/ports.test-layer";
 import { FileDownloads } from "#/modules/downloads/file";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
-import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import {
 	type PendingPluginActivation,
 	PluginManagementService,
 } from "#/modules/plugins/management/service";
 import { pendingActivation } from "#/modules/plugins/management/service.test-fixtures";
-import { getRouter } from "#/router";
-import {
-	catalog,
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
-	ImportsRouteStubs,
-	InstanceAdminRouteStubs,
-	IntegrationRouteStubs,
-	makeAuthStub,
-	makePublicApiStub,
-	makeRouteApiStubs,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
-	OAuthRouteStubs,
-	ProviderAddRouteStubs,
-	ServerStub,
-	StorageStubLayer,
-	theme,
-} from "#/routes/-route-fixtures";
+import { makePublicApiStub, makeRouteApiStubs, mountRoute } from "#/routes/-route-fixtures";
 
 const inspection: PluginInspection = {
 	configSchema: {
@@ -143,35 +114,16 @@ const mountView = (
 	pendingActivations: () => readonly PendingPluginActivation[] = () => [],
 ) => {
 	const routeApi = makeRouteApiStubs({ plugins: api, ryotql: managedPlugins(pendingActivations) });
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			ImportsRouteStubs,
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
-			makeAuthStub(),
-			InstanceAdminRouteStubs,
-			ServerStub,
-			ManagedAssetRouteStubs,
+	return mountRoute("/settings/plugins", {
+		overrides: Layer.mergeAll(
 			makePublicApiStub(["pro"]),
-			KernelApiTestLayer,
-			ClientPageSessionsRouteStubs,
-			makePluginCatalogEventsTestLayer().layer,
-			makePluginCatalog(catalog),
-			DeviceRouteStubs,
 			routeApi,
-			pluginBridgeServicesTestLayer,
 			makeUploads(),
 			PluginManagementService.layer.pipe(
 				Layer.provide(Layer.merge(routeApi, Layer.succeed(FileDownloads, { download: unused }))),
 			),
-		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
-	);
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: ["/settings/plugins"] }),
-	);
-	return render(<RouterProvider router={router} />);
+		),
+	});
 };
 
 const chooseArchive = Effect.gen(function* () {
