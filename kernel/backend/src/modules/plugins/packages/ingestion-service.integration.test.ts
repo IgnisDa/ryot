@@ -158,33 +158,6 @@ const relationshipDependentManifest = (targetEntitySchemaSlug: string): PluginMa
 
 type PublishedMessage = { readonly channel: string; readonly message: string };
 
-type ContentionRound = {
-	readonly acquired: Deferred.Deferred<void>;
-	readonly released: Deferred.Deferred<void>;
-	readonly inspection: Deferred.Deferred<void>;
-	readonly sharedAttempted: Deferred.Deferred<void>;
-};
-
-class IngestionFakeState extends Context.Service<
-	IngestionFakeState,
-	{
-		readonly active: Ref.Ref<boolean>;
-		readonly exclusive: Ref.Ref<boolean>;
-		readonly round: Ref.Ref<ContentionRound>;
-		readonly hasEntityReferences: Ref.Ref<boolean>;
-		readonly events: Ref.Ref<ReadonlyArray<string>>;
-		readonly activated: Ref.Ref<ReadonlyArray<string>>;
-		readonly deactivated: Ref.Ref<ReadonlyArray<string>>;
-		readonly installed: Ref.Ref<ReadonlyArray<StoredPlugin>>;
-		readonly uninstalled: Ref.Ref<ReadonlyArray<StoredPlugin>>;
-		readonly integrationFences: Ref.Ref<ReadonlyArray<unknown>>;
-		readonly persisted: Ref.Ref<ReadonlyArray<NormalizedPlugin>>;
-		readonly published: Ref.Ref<ReadonlyArray<PublishedMessage>>;
-	}
->()(
-	"@ryot-io/kernel-backend/modules/plugins/packages/ingestion-service.integration.test/IngestionFakeState",
-) {}
-
 class FakeIngestionDependencies extends Context.Service<
 	FakeIngestionDependencies,
 	{
@@ -248,10 +221,9 @@ const makeLayer = (input?: {
 		ReturnType<PluginInstallationRepository["Service"]["quarantinePackageIdentityConflicts"]>
 	>;
 }) => {
-	const stateLayer = Layer.effect(
-		IngestionFakeState,
+	const fakesLayer = Layer.unwrap(
 		Effect.gen(function* () {
-			return {
+			const state = {
 				active: yield* Ref.make(true),
 				exclusive: yield* Ref.make(false),
 				round: yield* Ref.make(yield* makeContentionRound),
@@ -265,11 +237,6 @@ const makeLayer = (input?: {
 				hasEntityReferences: yield* Ref.make(input?.hasEntityReferences ?? false),
 				installed: yield* Ref.make<ReadonlyArray<StoredPlugin>>(input?.initialInstalled ?? []),
 			};
-		}),
-	);
-	const fakesLayer = Layer.unwrap(
-		Effect.gen(function* () {
-			const state = yield* IngestionFakeState;
 			const session = yield* DatabaseSession;
 			const recordEvent = (event: string) => append(state.events, event);
 			const currentRound = Ref.get(state.round);
@@ -469,7 +436,7 @@ const makeLayer = (input?: {
 	return PluginIngestionService.layer.pipe(
 		Layer.provide(PluginValidationWorker.layer),
 		Layer.provideMerge(fakesLayer),
-		Layer.provideMerge(stateLayer),
+
 		Layer.provideMerge(Layer.merge(databaseLayer, compilerPlatformLayer)),
 	);
 };

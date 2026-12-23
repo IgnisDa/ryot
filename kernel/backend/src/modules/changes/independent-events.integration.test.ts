@@ -860,6 +860,17 @@ layer(
 	);
 });
 
+const transformSession = (sessionEntityId: EntityId): HarnessOptions => ({
+	policies: [{ position: 1, slug: "session" }],
+	execute: ({ payload: request }) => {
+		assert(request.resource === "event" && request.operation === "create");
+		return Effect.succeed({
+			action: "transform",
+			patch: { resource: "event", draft: { sessionEntityId } },
+		});
+	},
+});
+
 const hiddenSession = EntityId.make("hidden-session");
 
 layer(harnessLayer({ noHooks: true, unreadableEntity: hiddenSession }))(
@@ -894,48 +905,28 @@ layer(harnessLayer({ noHooks: true, unreadableEntity: hiddenSession }))(
 	},
 );
 
-layer(
-	harnessLayer({
-		unreadableEntity: hiddenSession,
-		policies: [{ position: 1, slug: "session" }],
-		execute: ({ payload: request }) => {
-			assert(request.resource === "event" && request.operation === "create");
-			return Effect.succeed({
-				action: "transform",
-				patch: { resource: "event", draft: { sessionEntityId: hiddenSession } },
-			});
-		},
-	}),
-)("independent events", (test) => {
-	test.effect(
-		"revalidates a transformed session reference before writing",
-		() =>
-			Effect.gen(function* () {
-				const h = yield* IndependentEventsHarness;
-				expect((yield* run()).failure).toEqual({
-					index: 0,
-					reason: { entityId: hiddenSession, code: "session-entity-not-found" },
-				});
-				expect(yield* h.created).toEqual([]);
-				expect(yield* h.triggers).toEqual([]);
-				expect(yield* h.requests).toHaveLength(1);
-			}),
-		testTimeout,
-	);
-});
+layer(harnessLayer({ unreadableEntity: hiddenSession, ...transformSession(hiddenSession) }))(
+	"independent events",
+	(test) => {
+		test.effect(
+			"revalidates a transformed session reference before writing",
+			() =>
+				Effect.gen(function* () {
+					const h = yield* IndependentEventsHarness;
+					expect((yield* run()).failure).toEqual({
+						index: 0,
+						reason: { entityId: hiddenSession, code: "session-entity-not-found" },
+					});
+					expect(yield* h.created).toEqual([]);
+					expect(yield* h.triggers).toEqual([]);
+					expect(yield* h.requests).toHaveLength(1);
+				}),
+			testTimeout,
+		);
+	},
+);
 
-layer(
-	harnessLayer({
-		policies: [{ position: 1, slug: "session" }],
-		execute: ({ payload: request }) => {
-			assert(request.resource === "event" && request.operation === "create");
-			return Effect.succeed({
-				action: "transform",
-				patch: { resource: "event", draft: { sessionEntityId: EntityId.make("   ") } },
-			});
-		},
-	}),
-)("independent events", (test) => {
+layer(harnessLayer(transformSession(EntityId.make("   "))))("independent events", (test) => {
 	test.effect(
 		"normalizes an empty transformed session reference before writing",
 		() =>
@@ -950,31 +941,25 @@ layer(
 
 const racingSession = EntityId.make("racing-session");
 
-layer(
-	harnessLayer({
-		revokeEntityBeforeWrite: racingSession,
-		policies: [{ position: 1, slug: "session" }],
-		execute: ({ payload: request }) => {
-			assert(request.resource === "event" && request.operation === "create");
-			return Effect.succeed({
-				action: "transform",
-				patch: { resource: "event", draft: { sessionEntityId: racingSession } },
-			});
-		},
-	}),
-)("independent events", (test) => {
-	test.effect(
-		"locks and revalidates the transformed session reference in the write transaction",
-		() =>
-			Effect.gen(function* () {
-				const h = yield* IndependentEventsHarness;
-				expect((yield* run()).failure).toEqual({ index: 0, reason: { code: "mutation-conflict" } });
-				expect((yield* h.lockedEntityIds).some((ids) => ids.includes(racingSession))).toBe(true);
-				expect(yield* h.created).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
+layer(harnessLayer({ revokeEntityBeforeWrite: racingSession, ...transformSession(racingSession) }))(
+	"independent events",
+	(test) => {
+		test.effect(
+			"locks and revalidates the transformed session reference in the write transaction",
+			() =>
+				Effect.gen(function* () {
+					const h = yield* IndependentEventsHarness;
+					expect((yield* run()).failure).toEqual({
+						index: 0,
+						reason: { code: "mutation-conflict" },
+					});
+					expect((yield* h.lockedEntityIds).some((ids) => ids.includes(racingSession))).toBe(true);
+					expect(yield* h.created).toEqual([]);
+				}),
+			testTimeout,
+		);
+	},
+);
 
 layer(
 	harnessLayer({

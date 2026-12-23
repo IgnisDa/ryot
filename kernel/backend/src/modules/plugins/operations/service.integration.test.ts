@@ -26,7 +26,7 @@ import {
 } from "@ryot-io/contract/schema/brands";
 import { entitlementRequired, type Entitlements } from "@ryot-io/contract/schema/entitlement";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
 import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -154,21 +154,6 @@ const resolvedOperation = (available: AvailableOperation) => ({
 	},
 });
 
-class OperationFakeState extends Context.Service<
-	OperationFakeState,
-	{
-		readonly availableLookups: Ref.Ref<number>;
-		readonly events: Ref.Ref<ReadonlyArray<string>>;
-		readonly commits: Ref.Ref<ReadonlyArray<unknown>>;
-		readonly captured: Ref.Ref<ReadonlyArray<unknown>>;
-		readonly packageLookups: Ref.Ref<ReadonlyArray<string>>;
-		readonly available: Ref.Ref<ReadonlyArray<AvailableOperation>>;
-		readonly privateInstallation: Ref.Ref<null | PluginInstallationHydratedState>;
-	}
->()(
-	"@ryot-io/kernel-backend/modules/plugins/operations/service.integration.test/OperationFakeState",
-) {}
-
 class FakeOperationDependencies extends Context.Service<
 	FakeOperationDependencies,
 	{
@@ -203,10 +188,9 @@ const makeLayer = (input: {
 			? { phase: "execute" as const, message: input.sandboxError, kind: "script-failure" as const }
 			: null,
 	};
-	const stateLayer = Layer.effect(
-		OperationFakeState,
+	const fakesLayer = Layer.unwrap(
 		Effect.gen(function* () {
-			return {
+			const state = {
 				availableLookups: yield* Ref.make(0),
 				available: yield* Ref.make(input.available ?? []),
 				events: yield* Ref.make<ReadonlyArray<string>>([]),
@@ -215,10 +199,6 @@ const makeLayer = (input: {
 				packageLookups: yield* Ref.make<ReadonlyArray<string>>([]),
 				privateInstallation: yield* Ref.make(input.privateInstallation ?? null),
 			};
-		}),
-	);
-	const fakesLayer = Layer.unwrap(
-		Effect.map(OperationFakeState, (state) => {
 			const recordEvent = (event: string) => Ref.update(state.events, (all) => [...all, event]);
 			return Layer.mergeAll(
 				Layer.succeed(FakeOperationDependencies, {
@@ -248,39 +228,25 @@ const makeLayer = (input: {
 								image: null,
 								name: "User",
 								email: "user@example.com",
-								preferences: {
-									weekStart: null,
-									interfaceLocale: null,
-									contentLanguage: null,
-									reportingTimeZone: UTC,
-									ratingScale: "hundred",
-									disableIntegrations: false,
-								},
+								preferences: { ...defaultUserPreferences },
 							},
 						}),
 					resolveRequestCredential: () =>
 						input.currentUserId
 							? Effect.succeed({
-									authorization: {
-										userId: input.currentUserId,
-										accessClass: input.accessClass ?? "standard",
-										writeAccess: input.writeAccess ?? "unattended",
-										credential: { kind: "api-key", keyId: "test-key" },
-									},
 									user: {
 										image: null,
 										name: "User",
 										id: input.currentUserId,
 										email: "user@example.com",
 										accountUserId: input.currentUserId,
-										preferences: {
-											weekStart: null,
-											interfaceLocale: null,
-											contentLanguage: null,
-											reportingTimeZone: UTC,
-											ratingScale: "hundred",
-											disableIntegrations: false,
-										},
+										preferences: { ...defaultUserPreferences },
+									},
+									authorization: {
+										userId: input.currentUserId,
+										accessClass: input.accessClass ?? "standard",
+										writeAccess: input.writeAccess ?? "unattended",
+										credential: { kind: "api-key", keyId: "test-key" },
 									},
 								})
 							: Effect.fail(new AuthUnauthorized({ reason: { code: "authentication-required" } })),
@@ -423,7 +389,7 @@ const makeLayer = (input: {
 		Layer.provide(PluginDraftRepository.layer),
 		Layer.provide(entitlementsLayer(input.entitlements ?? ["pro"])),
 		Layer.provideMerge(fakesLayer),
-		Layer.provideMerge(stateLayer),
+
 		Layer.provideMerge(mutationAdmissionTestLayer),
 	);
 };

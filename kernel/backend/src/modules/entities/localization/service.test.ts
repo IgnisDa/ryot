@@ -323,15 +323,13 @@ const makeServiceLayer = (
 					largeUnselected: "x".repeat(100_000),
 				},
 			};
+			const findEntity = () =>
+				Ref.get(contentGeneration).pipe(
+					Effect.map((generation) => ({ ...storedEntity, contentGeneration: generation })),
+				);
 			const repository = Layer.mock(TranslationsRepository)({
-				findEntityById: () =>
-					Ref.get(contentGeneration).pipe(
-						Effect.map((generation) => ({ ...storedEntity, contentGeneration: generation })),
-					),
-				findEntityForUser: () =>
-					Ref.get(contentGeneration).pipe(
-						Effect.map((generation) => ({ ...storedEntity, contentGeneration: generation })),
-					),
+				findEntityById: findEntity,
+				findEntityForUser: findEntity,
 				upsertOverlay: (input) =>
 					Ref.update(upserts, (all) => [...all, input]).pipe(
 						Effect.as({ entityId: input.entityId, language: input.language }),
