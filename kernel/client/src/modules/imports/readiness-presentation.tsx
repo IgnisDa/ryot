@@ -5,7 +5,7 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
-import { ingestionBlockReasonMessage, ingestionBlockReasonsMessage } from "./run-presentation";
+import { ingestionBlockReasonsMessage, ingestionSetupSteps } from "./run-presentation";
 
 export const ingestionReadinessRequirement = (
 	t: (message: Message) => Text,
@@ -35,17 +35,11 @@ export function IngestionReadinessNotice(props: {
 				<p>{t(kernelMessage("client.ui.wizard.service.installation-unavailable"))}</p>
 			) : null}
 			<ul>
-				{props.readiness.blockReasons.map((reason) => (
-					<li key={`${reason.code}:${reason.key}`}>
-						{t(
-							ingestionBlockReasonMessage(
-								reason,
-								props.scope,
-								props.settingsSchema?.fields[reason.key]?.label,
-							),
-						)}
-					</li>
-				))}
+				{ingestionSetupSteps(props.readiness.blockReasons, props.scope, props.settingsSchema).map(
+					({ key, message }) => (
+						<li key={key}>{t(message)}</li>
+					),
+				)}
 			</ul>
 		</div>
 	);

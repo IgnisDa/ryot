@@ -8,6 +8,7 @@ import type {
 	ImportRunStatus,
 } from "@ryot-io/contract/modules/imports/schemas";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { DisplayText, Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
@@ -110,34 +111,69 @@ const importRunCountsLabel = (
 	);
 };
 
-export const ingestionBlockReasonMessage = (
-	reason: IngestionBlockReason,
-	scope?: null | "user" | "system",
-	connectionLabel?: DisplayText,
+type SetupScope = null | "user" | "system";
+
+const setupStepMessage = (
+	reasons: readonly [IngestionBlockReason, IngestionBlockReason?],
+	scope: undefined | SetupScope,
+	connectionLabel: undefined | DisplayText,
 ): Message => {
+	const [reason, paired] = reasons;
 	if (reason.code === "connection-required") {
 		return connectionLabel === undefined
 			? kernelMessage("client.imports.block.account-required")
 			: kernelMessage("client.imports.block.connection-required", { label: connectionLabel });
 	}
-	return kernelMessage("client.imports.block.setting-required", {
-		key: reason.key,
-		scope: scope ?? "none",
-	});
+	return paired === undefined
+		? kernelMessage("client.imports.block.setting-required", {
+				key: reason.key,
+				scope: scope ?? "none",
+			})
+		: kernelMessage("client.imports.block.settings-required", {
+				first: reason.key,
+				second: paired.key,
+				scope: scope ?? "none",
+			});
 };
 
-/** The first block reason and how many more remain, or `fallback` when none are known. */
+/** What people still have to set up, with a provider's OAuth client ID and secret as one step. */
+export const ingestionSetupSteps = (
+	reasons: readonly IngestionBlockReason[],
+	scope?: SetupScope,
+	settings?: PropertySchema,
+) => {
+	const steps: Array<[IngestionBlockReason, IngestionBlockReason?]> = [];
+	for (const reason of reasons) {
+		const previous = steps.at(-1);
+		if (
+			previous?.length === 1 &&
+			reason.code === "oauth-client-required" &&
+			previous[0].code === reason.code
+		) {
+			previous.push(reason);
+		} else {
+			steps.push([reason]);
+		}
+	}
+	return steps.map((step) => ({
+		key: `${step[0].code}:${step[0].key}`,
+		message: setupStepMessage(step, scope, settings?.fields[step[0].key]?.label),
+	}));
+};
+
+/** The first setup step and how many more remain, or `fallback` when none are known. */
 export const ingestionBlockReasonsMessage = (
 	reasons: readonly IngestionBlockReason[],
 	fallback: Message,
-	scope?: null | "user" | "system",
+	scope?: SetupScope,
 ): Message => {
-	const first = reasons.at(0);
+	const steps = ingestionSetupSteps(reasons, scope);
+	const first = steps.at(0);
 	return first === undefined
 		? fallback
 		: kernelMessage("client.imports.block.reasons", {
-				remaining: reasons.length - 1,
-				first: ingestionBlockReasonMessage(first, scope),
+				first: first.message,
+				remaining: steps.length - 1,
 			});
 };
 

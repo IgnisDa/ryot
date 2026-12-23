@@ -1117,6 +1117,10 @@
 		"message": "{scope, select, user {Add {key} in this plugin's configuration.} system {Your server administrator needs to set {key}.} none {{key} needs to be set first.} other {{key} needs to be set first.}}",
 		"description": "{scope} says whether the person's own plugin or the server holds the setting, and {key} is the setting's name."
 	},
+	"client.imports.block.settings-required": {
+		"message": "{scope, select, user {Add {first} and {second} in this plugin's configuration.} system {Your server administrator needs to set {first} and {second}.} none {{first} and {second} need to be set first.} other {{first} and {second} need to be set first.}}",
+		"description": "{scope} says whether the person's own plugin or the server holds the settings. {first} and {second} are the names of a service's client ID and client secret settings."
+	},
 	"client.imports.cancel-confirmation": {
 		"message": "This stops future work. Items already added stay in your library. Type \"{phrase}\" to continue.",
 		"description": "{phrase} is the phrase the person must type to confirm."

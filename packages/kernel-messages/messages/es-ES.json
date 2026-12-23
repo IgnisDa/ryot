@@ -709,6 +709,7 @@
 	"client.imports.block.connection-required": "Conecta «{label}» para continuar.",
 	"client.imports.block.reasons": "{first}{remaining, plural, =0 {} one { También se requiere un paso más de configuración.} other { También se requieren # pasos más de configuración.}}",
 	"client.imports.block.setting-required": "{scope, select, user {Añade {key} en la configuración de este plugin.} system {La administración de tu servidor debe establecer {key}.} none {Primero hay que establecer {key}.} other {Primero hay que establecer {key}.}}",
+	"client.imports.block.settings-required": "{scope, select, user {Añade {first} y {second} en la configuración de este complemento.} system {El administrador de tu servidor debe establecer {first} y {second}.} none {Primero hay que establecer {first} y {second}.} other {Primero hay que establecer {first} y {second}.}}",
 	"client.imports.cancel-confirmation": "Esto detiene el trabajo futuro. Los elementos ya añadidos se mantienen en tu biblioteca. Escribe «{phrase}» para continuar.",
 	"client.imports.check-setup-again": "Volver a comprobar la configuración",
 	"client.imports.checking-setup": "Comprobando configuración…",

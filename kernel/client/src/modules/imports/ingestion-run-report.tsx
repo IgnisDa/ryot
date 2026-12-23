@@ -12,8 +12,8 @@ import { TechnicalDetails } from "#/modules/ui/technical-details";
 import {
 	importRunFailureNotice,
 	ingestionActivityProgressText,
-	ingestionBlockReasonMessage,
 	ingestionOutcomes,
+	ingestionSetupSteps,
 	recordedIngestionSummary,
 } from "./run-presentation";
 
@@ -133,10 +133,8 @@ export function IngestionRunReport(props: {
 				{status === "blocked" ? (
 					<>
 						<ul className="grid gap-1 text-body text-text">
-							{run.blockReasons.map((reason) => (
-								<li key={`${reason.code}:${reason.key}`}>
-									{t(ingestionBlockReasonMessage(reason))}
-								</li>
+							{ingestionSetupSteps(run.blockReasons).map(({ key, message }) => (
+								<li key={key}>{t(message)}</li>
 							))}
 						</ul>
 						<p className="text-body text-text-muted">

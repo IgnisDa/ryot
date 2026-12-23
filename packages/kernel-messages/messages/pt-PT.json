@@ -1279,6 +1279,7 @@
 	"client.imports.block.connection-required": "Ligue “{label}” para continuar.",
 	"client.imports.block.reasons": "{first}{remaining, plural, =0 {} one { Também é necessária mais uma passo de configuração.} other { Também são necessárias mais # passos de configuração.}}",
 	"client.imports.block.setting-required": "{scope, select, user {Adicione {key} na configuração deste plugin.} system {O administrador do seu servidor precisa de definir {key}.} none {Primeiro é preciso definir {key}.} other {Primeiro é preciso definir {key}.}}",
+	"client.imports.block.settings-required": "{scope, select, user {Adicione {first} e {second} na configuração deste plugin.} system {O administrador do seu servidor precisa de definir {first} e {second}.} none {Primeiro é preciso definir {first} e {second}.} other {Primeiro é preciso definir {first} e {second}.}}",
 	"client.imports.cancel-confirmation": "Isso interrompe o trabalho futuro. Os itens já adicionados permanecem na biblioteca. Escreva \"{phrase}\" para continuar.",
 	"client.imports.check-setup-again": "Verificar configuração novamente",
 	"client.imports.checking-setup": "A verificar configuração…",

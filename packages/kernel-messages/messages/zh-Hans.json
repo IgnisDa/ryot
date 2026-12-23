@@ -709,6 +709,7 @@
 	"client.imports.block.connection-required": "请连接“{label}”以继续。",
 	"client.imports.block.reasons": "{first}{remaining, plural, =0 {} other {还需完成 # 个设置步骤。}}",
 	"client.imports.block.setting-required": "{scope, select, user {请在此插件的配置中添加 {key}。} system {需要你的服务器管理员设置 {key}。} none {需要先设置 {key}。} other {需要先设置 {key}。}}",
+	"client.imports.block.settings-required": "{scope, select, user {请在此插件的配置中添加 {first} 和 {second}。} system {需要你的服务器管理员设置 {first} 和 {second}。} none {需要先设置 {first} 和 {second}。} other {需要先设置 {first} 和 {second}。}}",
 	"client.imports.cancel-confirmation": "这将停止后续工作。已添加的条目会保留在资料库中。请输入“{phrase}”以继续。",
 	"client.imports.check-setup-again": "重新检查设置",
 	"client.imports.checking-setup": "正在检查设置…",

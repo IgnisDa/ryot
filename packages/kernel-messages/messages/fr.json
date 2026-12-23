@@ -709,6 +709,7 @@
 	"client.imports.block.connection-required": "Connectez « {label} » pour continuer.",
 	"client.imports.block.reasons": "{first}{remaining, plural, =0 {} one { Une étape de configuration supplémentaire est également requise.} other { # étapes de configuration supplémentaires sont également requises.}}",
 	"client.imports.block.setting-required": "{scope, select, user {Ajoutez {key} dans la configuration de ce plugin.} system {L’administrateur de votre serveur doit définir {key}.} none {{key} doit d’abord être défini.} other {{key} doit d’abord être défini.}}",
+	"client.imports.block.settings-required": "{scope, select, user {Ajoutez {first} et {second} dans la configuration de ce plugin.} system {L’administrateur de votre serveur doit définir {first} et {second}.} none {{first} et {second} doivent d’abord être définis.} other {{first} et {second} doivent d’abord être définis.}}",
 	"client.imports.cancel-confirmation": "Cette action arrête les opérations futures. Les éléments déjà ajoutés restent dans votre bibliothèque. Saisissez « {phrase} » pour continuer.",
 	"client.imports.check-setup-again": "Revérifier la configuration",
 	"client.imports.checking-setup": "Vérification de la configuration…",

@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { testKernelText, testText } from "@ryot-io/kernel-messages/testing";
 
-import { importRunSourceKey, importSourceName } from "./run-presentation";
+import { importRunSourceKey, importSourceName, ingestionSetupSteps } from "./run-presentation";
 
 describe("import run source names", () => {
 	it("names a run after the source of its own installation", () => {
@@ -15,5 +15,23 @@ describe("import run source names", () => {
 
 		expect<string>(name("second")).toBe("Second Source");
 		expect<string>(name(null)).toBe("Unknown source");
+	});
+});
+
+describe("import setup steps", () => {
+	it("asks for an OAuth client ID and secret together, apart from other settings", () => {
+		const steps = ingestionSetupSteps(
+			[
+				{ key: "CLIENT_ID", code: "oauth-client-required" },
+				{ key: "CLIENT_SECRET", code: "oauth-client-required" },
+				{ key: "API_KEY", code: "configuration-required" },
+			],
+			"user",
+		);
+
+		expect(steps.map(({ message }) => String(testKernelText(message)))).toEqual([
+			"Add CLIENT_ID and CLIENT_SECRET in this plugin's configuration.",
+			"Add API_KEY in this plugin's configuration.",
+		]);
 	});
 });
