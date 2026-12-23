@@ -107,7 +107,8 @@ function MediaImageGallerySection(props: {
 	const [galleryOpen, setGalleryOpen] = useState(false);
 	const { media, compact } = props;
 	const preview = mediaGalleryPreview(media);
-	if (media.imageCount === 0) {
+	const onlyCover = media.imageCount === 1 && media.image !== null;
+	if (media.imageCount === 0 || onlyCover) {
 		return null;
 	}
 	return (
