@@ -132,6 +132,18 @@ const cachedValueRequest = (index: number) =>
 		args: { args: [], capability: "getCachedValue" },
 	}).pipe(Effect.orDie);
 
+const singleInlineBatch = (seq: number) =>
+	Effect.flatMap(cachedValueRequest(0), (request) =>
+		makeFrame(seq, "inlineBatch", { requests: [request] }),
+	);
+
+const settlementInput = (settle: NonNullable<SandboxRunInput["inlineDurableHost"]>["settle"]) =>
+	makeInput(["getCachedValue"], {
+		replayJournal: emptyPinnedJournal,
+		workflowExecutionId: "budget-workflow",
+		inlineDurableHost: { settle, capabilities: ["getCachedValue"] },
+	});
+
 const gateLayer = Layer.mergeAll(sandboxGateLayer(), TestClock.layer());
 
 const permitBytes = (frame: HostCallFrame, resultBytes: number) =>
@@ -190,18 +202,12 @@ layer(gateLayer)((test) => {
 					const settlementStarted = yield* Deferred.make<void>();
 					const releaseSettlement = yield* Deferred.make<void>();
 					const result: WorkflowDurableResult = { value: null, state: "success" };
-					const input = makeInput(["getCachedValue"], {
-						workflowExecutionId: "budget-workflow",
-						replayJournal: yield* memoryPinnedJournal([]),
-						inlineDurableHost: {
-							capabilities: ["getCachedValue"],
-							settle: (requests) =>
-								Deferred.succeed(settlementStarted, undefined).pipe(
-									Effect.andThen(Deferred.await(releaseSettlement)),
-									Effect.as(requests.map(() => result)),
-								),
-						},
-					});
+					const input = settlementInput((requests) =>
+						Deferred.succeed(settlementStarted, undefined).pipe(
+							Effect.andThen(Deferred.await(releaseSettlement)),
+							Effect.as(requests.map(() => result)),
+						),
+					);
 					const registration = yield* gate.register(
 						makeOptions(input, {
 							getCachedValue: () =>
@@ -219,14 +225,8 @@ layer(gateLayer)((test) => {
 					expect(yield* registration.scriptBudget).toEqual({ settledMs: 0, remainingMs: 26_000 });
 					yield* Deferred.succeed(releaseOrdinary, undefined);
 					yield* Fiber.join(ordinary);
-					const request = yield* Schema.decodeEffect(workflowHostRequestSchema)({
-						index: 0,
-						kind: "host",
-						name: "getCachedValue",
-						args: { args: ["key"], capability: "getCachedValue" },
-					});
 					const inline = yield* registration
-						.dispatch(yield* makeFrame(1, "inlineBatch", { requests: [request] }))
+						.dispatch(yield* singleInlineBatch(1))
 						.pipe(Effect.forkScoped);
 					yield* Deferred.await(settlementStarted);
 					yield* TestClock.adjust("5 seconds");
@@ -251,24 +251,12 @@ layer(gateLayer)((test) => {
 				Effect.gen(function* () {
 					const gate = yield* SandboxHostCallGate;
 					const settlementStarted = yield* Deferred.make<void>();
-					const input = makeInput(["getCachedValue"], {
-						replayJournal: yield* memoryPinnedJournal([]),
-						workflowExecutionId: "settlement-limit-workflow",
-						inlineDurableHost: {
-							capabilities: ["getCachedValue"],
-							settle: () =>
-								Deferred.succeed(settlementStarted, undefined).pipe(Effect.andThen(Effect.never)),
-						},
-					});
+					const input = settlementInput(() =>
+						Deferred.succeed(settlementStarted, undefined).pipe(Effect.andThen(Effect.never)),
+					);
 					const registration = yield* gate.register(makeOptions(input, {}));
-					const request = yield* Schema.decodeEffect(workflowHostRequestSchema)({
-						index: 0,
-						kind: "host",
-						name: "getCachedValue",
-						args: { args: ["key"], capability: "getCachedValue" },
-					});
 					const inline = yield* registration
-						.dispatch(yield* makeFrame(0, "inlineBatch", { requests: [request] }))
+						.dispatch(yield* singleInlineBatch(0))
 						.pipe(Effect.forkScoped);
 					yield* Deferred.await(settlementStarted);
 					yield* TestClock.adjust("28 seconds");
@@ -1524,21 +1512,8 @@ it.effect(
 );
 
 const closeableInput = () =>
-	makeInput(["getCachedValue"], {
-		replayJournal: emptyPinnedJournal,
-		workflowExecutionId: "close-workflow",
-		inlineDurableHost: {
-			capabilities: ["getCachedValue"],
-			settle: (requests) =>
-				Effect.succeed(
-					requests.map((): WorkflowDurableResult => ({ value: null, state: "success" })),
-				),
-		},
-	});
-
-const singleInlineBatch = (seq: number) =>
-	Effect.flatMap(cachedValueRequest(0), (request) =>
-		makeFrame(seq, "inlineBatch", { requests: [request] }),
+	settlementInput((requests) =>
+		Effect.succeed(requests.map((): WorkflowDurableResult => ({ value: null, state: "success" }))),
 	);
 
 const closeLifecycle = () =>
@@ -1783,56 +1758,28 @@ layer(gateLayer)((test) => {
 	);
 
 	test.effect(
-		"rejects a pinned journal with more entries than the host call limit",
+		"rejects oversized journals and workflows without a pinned prefix",
 		() =>
 			Effect.scoped(
 				Effect.gen(function* () {
 					const gate = yield* SandboxHostCallGate;
-					const journal: SandboxPinnedJournal = {
-						...(yield* memoryPinnedJournal([])),
-						entries: Array.from(
-							{ length: SANDBOX_LIMITS.hostCalls.total + 1 },
-							(_, index) => [0, 0, String(index)] as const,
-						),
-					};
-					const error = yield* gate
-						.register(makeOptions(makeInput(["getCachedValue"], { replayJournal: journal })))
-						.pipe(Effect.flip);
-					expect(error).toMatchObject({
-						reason: "Sandbox workflow journal exceeds its byte limit",
-					});
-				}),
-			),
-		testTimeout,
-	);
-
-	test.effect(
-		"rejects a pinned journal larger than the journal byte limit",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const gate = yield* SandboxHostCallGate;
-					const journal: SandboxPinnedJournal = {
-						...(yield* memoryPinnedJournal([])),
-						bytes: SANDBOX_LIMITS.journalBytes + 1,
-					};
-					const error = yield* gate
-						.register(makeOptions(makeInput(["getCachedValue"], { replayJournal: journal })))
-						.pipe(Effect.flip);
-					expect(error).toMatchObject({
-						reason: "Sandbox workflow journal exceeds its byte limit",
-					});
-				}),
-			),
-		testTimeout,
-	);
-
-	test.effect(
-		"rejects a workflow execution without a host-pinned journal prefix",
-		() =>
-			Effect.scoped(
-				Effect.gen(function* () {
-					const gate = yield* SandboxHostCallGate;
+					for (const replayJournal of [
+						{
+							...emptyPinnedJournal,
+							entries: Array.from(
+								{ length: SANDBOX_LIMITS.hostCalls.total + 1 },
+								(_, index) => [0, 0, String(index)] as const,
+							),
+						},
+						{ ...emptyPinnedJournal, bytes: SANDBOX_LIMITS.journalBytes + 1 },
+					]) {
+						const error = yield* gate
+							.register(makeOptions(makeInput(["getCachedValue"], { replayJournal })))
+							.pipe(Effect.flip);
+						expect(error).toMatchObject({
+							reason: "Sandbox workflow journal exceeds its byte limit",
+						});
+					}
 					const error = yield* gate
 						.register(
 							makeOptions(makeInput(["getCachedValue"], { workflowExecutionId: "unpinned" })),

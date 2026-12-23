@@ -24,7 +24,6 @@ import type { ScriptCall } from "#modules/scripts/executions/calls";
 import { scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 import type { SandboxExecutionResult } from "#modules/scripts/executions/result";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
-import { databaseLayer } from "#testing/effect";
 
 import { ProviderEntitySearchService } from "./search-service";
 
@@ -108,18 +107,10 @@ type Execute = (call: ScriptCall) => Effect.Effect<SandboxExecutionResult>;
 const runsSearchOptions = (input: ScriptCall) =>
 	Predicate.hasProperty(input.input, "operation") && input.input.operation === "search-options";
 
-type ResolutionCounts = { search: number; provider: number; searchOptions: number };
-
 class FakeProviderSearch extends Context.Service<
 	FakeProviderSearch,
-	{
-		readonly resolutions: Effect.Effect<ResolutionCounts>;
-		readonly executions: Effect.Effect<ReadonlyArray<ScriptCall>>;
-		readonly respondWith: (execute: Execute) => Effect.Effect<void>;
-	}
->()(
-	"@ryot-io/kernel-backend/modules/entities/providers/search-service.integration.test/FakeProviderSearch",
-) {}
+	{ readonly executions: Effect.Effect<ReadonlyArray<ScriptCall>> }
+>()("@ryot-io/kernel-backend/modules/entities/providers/search-service.test/FakeProviderSearch") {}
 
 const defaultExecute: Execute = (run) =>
 	Effect.succeed({
@@ -142,14 +133,6 @@ const makeLayer = (input?: {
 	Layer.unwrap(
 		Effect.gen(function* () {
 			const executions = yield* Ref.make<ReadonlyArray<ScriptCall>>([]);
-			const resolutions = yield* Ref.make<ResolutionCounts>({
-				search: 0,
-				provider: 0,
-				searchOptions: 0,
-			});
-			const execute = yield* Ref.make(input?.execute ?? defaultExecute);
-			const resolve = (operation: keyof ResolutionCounts) =>
-				Ref.update(resolutions, (counts) => ({ ...counts, [operation]: counts[operation] + 1 }));
 			return ProviderEntitySearchService.layer.pipe(
 				Layer.provide(
 					Layer.mock(ContentReportsRepository)({
@@ -158,45 +141,34 @@ const makeLayer = (input?: {
 				),
 				Layer.provideMerge(
 					Layer.mergeAll(
-						databaseLayer,
 						Layer.mock(PluginRuntimeResolver)({
 							findProviderAvailableToUser: () =>
-								resolve("provider").pipe(
-									Effect.as(input?.provider === undefined ? provider : input.provider),
-								),
+								Effect.succeed(input?.provider === undefined ? provider : input.provider),
 							resolveUserSearchOptionsScript: () =>
-								resolve("searchOptions").pipe(
-									Effect.andThen(
-										input?.searchOptionsError
-											? Effect.fail(
-													new UnsupportedProviderOperationError({
-														providerId,
-														operation: "search-options",
-														providerSlug: provider.slug,
-														reason: input.searchOptionsError,
-													}),
-												)
-											: Effect.succeed(input?.optionsScript ?? searchOptionsScript),
-									),
-								),
+								input?.searchOptionsError
+									? Effect.fail(
+											new UnsupportedProviderOperationError({
+												providerId,
+												operation: "search-options",
+												providerSlug: provider.slug,
+												reason: input.searchOptionsError,
+											}),
+										)
+									: Effect.succeed(input?.optionsScript ?? searchOptionsScript),
 							resolveUserSearchScript: () =>
-								resolve("search").pipe(
-									Effect.andThen(
-										input?.searchError
-											? Effect.fail(
-													new UnsupportedProviderOperationError({
-														providerId,
-														operation: "search",
-														reason: input.searchError,
-														providerSlug: provider.slug,
-													}),
-												)
-											: Effect.succeed({
-													...searchScript,
-													optionsSchema: input?.optionsSchema ?? null,
-												}),
-									),
-								),
+								input?.searchError
+									? Effect.fail(
+											new UnsupportedProviderOperationError({
+												providerId,
+												operation: "search",
+												reason: input.searchError,
+												providerSlug: provider.slug,
+											}),
+										)
+									: Effect.succeed({
+											...searchScript,
+											optionsSchema: input?.optionsSchema ?? null,
+										}),
 						}),
 						Layer.mock(SandboxRepository)({
 							pinnedPrincipal: (scriptId, subject) =>
@@ -204,15 +176,10 @@ const makeLayer = (input?: {
 						}),
 						scriptCallsLayer((run) =>
 							Ref.update(executions, (all) => [...all, run]).pipe(
-								Effect.andThen(Ref.get(execute)),
-								Effect.flatMap((respond) => respond(run)),
+								Effect.andThen(() => (input?.execute ?? defaultExecute)(run)),
 							),
 						),
-						Layer.succeed(FakeProviderSearch, {
-							executions: Ref.get(executions),
-							resolutions: Ref.get(resolutions),
-							respondWith: (next) => Ref.set(execute, next),
-						}),
+						Layer.succeed(FakeProviderSearch, { executions: Ref.get(executions) }),
 					),
 				),
 			);

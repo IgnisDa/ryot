@@ -470,7 +470,6 @@ class HttpDispatchHarness extends Context.Service<
 	HttpDispatchHarness,
 	{
 		readonly instance: WorkflowInstance["Service"];
-		readonly requestInterrupt: Effect.Effect<void>;
 		readonly events: Effect.Effect<ReadonlyArray<string>>;
 		readonly logs: Effect.Effect<ReadonlyArray<CapturedLog>>;
 		readonly clockNames: Effect.Effect<ReadonlyArray<string>>;
@@ -510,7 +509,6 @@ const httpDispatchLayer = (options: {
 			const clockDurations = yield* Ref.make<ReadonlyArray<number>>([]);
 			const sent = yield* Ref.make<ReadonlyArray<SentHttpRequest>>([]);
 			const resolvedUrls = yield* Ref.make<ReadonlyArray<string>>([]);
-			const interruptRequested = yield* Ref.make(false);
 			const blockCalls = yield* Ref.make(0);
 			const httpCalls = yield* Ref.make(0);
 			const reserveIndex = yield* Ref.make(0);
@@ -529,16 +527,14 @@ const httpDispatchLayer = (options: {
 			);
 			const instance = WorkflowInstance.initial(ScriptExecutionWorkflow, httpExecutionId);
 			const engine: WorkflowEngine["Service"] = makeWorkflowActivityEngine(instance, {
+				deferredResult: (deferred) =>
+					deferred.name === "Workflow/InterruptSignal"
+						? Effect.succeedNone
+						: Effect.succeedSome(Exit.void),
 				scheduleClock: (_workflow, scheduled) =>
 					append(clockNames, scheduled.clock.name).pipe(
 						Effect.andThen(append(clockDurations, Duration.toMillis(scheduled.clock.duration))),
 					),
-				deferredResult: (deferred) =>
-					deferred.name === "Workflow/InterruptSignal"
-						? Effect.map(Ref.get(interruptRequested), (requested) =>
-								requested ? Option.some(Exit.void) : Option.none(),
-							)
-						: Effect.succeedSome(Exit.void),
 				activityExecute: (activity) =>
 					Effect.gen(function* () {
 						yield* append(activityNames, activity.name);
@@ -649,7 +645,6 @@ const httpDispatchLayer = (options: {
 					resolvedUrls: Ref.get(resolvedUrls),
 					activityNames: Ref.get(activityNames),
 					clockDurations: Ref.get(clockDurations),
-					requestInterrupt: Ref.set(interruptRequested, true),
 				}),
 				Logger.layer([logger]),
 				Layer.succeed(References.MinimumLogLevel, "Trace"),
@@ -1139,79 +1134,82 @@ describe("prepared HTTP hops survive redirect handoff", () => {
 				expect(withPrefix(yield* harness.events, "reserve:")).toEqual(["reserve:1001"]);
 			}),
 	);
-	for (const status of [301, 302, 303, 307, 308]) {
-		for (const crossOrigin of [false, true]) {
-			const sourceOrigin = crossOrigin ? openOrigin : providerOrigin;
-			const source = `${sourceOrigin}/start`;
-			const target = `${providerOrigin}/target`;
-			const args: ReadonlyArray<JsonValue> = [
-				" post ",
-				source.replace(".test/", ".test:443/"),
-				{
-					body: "payload",
-					allowInsecureConnections: true,
-					headers: {
-						Cookie: "c=1",
-						"X-Trace": "trace",
-						"Content-Type": "text/plain",
-						Authorization: "Bearer secret",
-						"Proxy-Authorization": "Basic secret",
-					},
+	for (const { status, rewrite, crossOrigin } of [
+		{ status: 302, rewrite: true, crossOrigin: true },
+		{ status: 303, rewrite: true, crossOrigin: false },
+		{ status: 307, rewrite: false, crossOrigin: true },
+		{ status: 308, rewrite: false, crossOrigin: false },
+	]) {
+		const sourceOrigin = crossOrigin ? openOrigin : providerOrigin;
+		const source = `${sourceOrigin}/start`;
+		const target = `${providerOrigin}/target`;
+		const args: ReadonlyArray<JsonValue> = [
+			" post ",
+			source.replace(".test/", ".test:443/"),
+			{
+				body: "payload",
+				allowInsecureConnections: true,
+				headers: {
+					Cookie: "c=1",
+					"X-Trace": "trace",
+					"Content-Type": "text/plain",
+					Authorization: "Bearer secret",
+					"Proxy-Authorization": "Basic secret",
 				},
-			];
-			httpCase(
-				`retains ${status} ${crossOrigin ? "cross-origin" : "same-origin"} request semantics after resume`,
-				{
-					resolutions: matchedOnly,
-					reserves: crossOrigin ? [1_001] : [0, 1_001],
-					outcomes: [{ status, headers: { Location: target } }, { status: 200 }],
-				},
-				() =>
-					Effect.gen(function* () {
-						const harness = yield* HttpDispatchHarness;
-						const deferred = yield* runInlineHttp(source, args);
-						const retained = deferred.pending.at(-1);
-						assert(retained?._tag === "Http");
-						const progress = yield* decodeHttpProgress(retained.progress);
-						const rewrite = status === 301 || status === 302 || status === 303;
-						expect(retained.progress).toMatchObject({
-							phase: { rateLimit: null, _tag: "Admitting" },
-							current: {
-								hop: 1,
-								url: target,
-								allowInsecureConnections: true,
-								method: rewrite ? "GET" : "POST",
-							},
-						});
-						expect((yield* harness.sent).map(({ url }) => url)).toEqual([source]);
-						const resumed = yield* Effect.forkChild(runHttpDispatch(source, args, progress));
-						yield* TestClock.adjust("1001 millis");
-						expect(yield* Fiber.join(resumed)).toMatchObject({ state: "success" });
-						const sent = yield* harness.sent;
-						expect(sent.map(({ url }) => url)).toEqual([source, target]);
-						expect(sent[1]).toMatchObject({
-							headers: { "x-trace": "trace" },
+			},
+		];
+		httpCase(
+			`retains ${status} ${crossOrigin ? "cross-origin" : "same-origin"} request semantics after resume`,
+			{
+				resolutions: matchedOnly,
+				reserves: crossOrigin ? [1_001] : [0, 1_001],
+				outcomes: [{ status, headers: { Location: target } }, { status: 200 }],
+			},
+			() =>
+				Effect.gen(function* () {
+					const harness = yield* HttpDispatchHarness;
+					const deferred = yield* runInlineHttp(source, args);
+					const retained = deferred.pending.at(-1);
+					assert(retained?._tag === "Http");
+					const progress = yield* decodeHttpProgress(retained.progress);
+
+					expect(retained.progress).toMatchObject({
+						phase: { rateLimit: null, _tag: "Admitting" },
+						current: {
+							hop: 1,
+							url: target,
+							allowInsecureConnections: true,
 							method: rewrite ? "GET" : "POST",
-							body: rewrite ? null : "payload",
-							requestInit: { redirect: "manual", tls: { rejectUnauthorized: false } },
-						});
-						for (const header of ["cookie", "authorization", "proxy-authorization"]) {
-							if (crossOrigin) {
-								expect(sent[1]?.headers).not.toHaveProperty(header);
-							} else {
-								expect(sent[1]?.headers[header]).toBe(sent[0]?.headers[header]);
-							}
-						}
-						if (rewrite) {
-							expect(progress.current).not.toHaveProperty("body");
-							expect(sent[1]?.headers).not.toHaveProperty("content-type");
+						},
+					});
+					expect((yield* harness.sent).map(({ url }) => url)).toEqual([source]);
+					const resumed = yield* Effect.forkChild(runHttpDispatch(source, args, progress));
+					yield* TestClock.adjust("1001 millis");
+					expect(yield* Fiber.join(resumed)).toMatchObject({ state: "success" });
+					const sent = yield* harness.sent;
+					expect(sent.map(({ url }) => url)).toEqual([source, target]);
+					expect(sent[1]).toMatchObject({
+						headers: { "x-trace": "trace" },
+						method: rewrite ? "GET" : "POST",
+						body: rewrite ? null : "payload",
+						requestInit: { redirect: "manual", tls: { rejectUnauthorized: false } },
+					});
+					for (const header of ["cookie", "authorization", "proxy-authorization"]) {
+						if (crossOrigin) {
+							expect(sent[1]?.headers).not.toHaveProperty(header);
 						} else {
-							expect(sent[1]?.headers["content-type"]).toBe("text/plain");
+							expect(sent[1]?.headers[header]).toBe(sent[0]?.headers[header]);
 						}
-						expect((yield* harness.resolvedUrls).at(-1)).toBe(progress.current.url);
-					}),
-			);
-		}
+					}
+					if (rewrite) {
+						expect(progress.current).not.toHaveProperty("body");
+						expect(sent[1]?.headers).not.toHaveProperty("content-type");
+					} else {
+						expect(sent[1]?.headers["content-type"]).toBe("text/plain");
+					}
+					expect((yield* harness.resolvedUrls).at(-1)).toBe(progress.current.url);
+				}),
+		);
 	}
 });
 

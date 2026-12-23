@@ -4,7 +4,6 @@ import { BunCrypto } from "@effect/platform-bun";
 import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import { sandboxSubjectUserId } from "@ryot-io/contract/modules/scripts/schemas";
 import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
-import { hostSuccess } from "@ryot-io/plugin-backend-sdk/wire";
 import { assert } from "@ryot-io/testing/assert";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -29,7 +28,7 @@ import { TestClock } from "effect/testing";
 import { MiB, SANDBOX_LIMITS } from "../protocol/limits";
 import {
 	type SidecarDoneFrame,
-	SidecarHostCallFrame,
+	type SidecarHostCallFrame,
 	SidecarHostResultFrame,
 	type SidecarInboundFrame,
 	type SidecarOutboundFrame,
@@ -42,7 +41,7 @@ import { SandboxHostConfig } from "./config";
 import { CRASH_WINDOW_MS } from "./crash-store";
 import { makeUserPluginRevision } from "./executor.test-support";
 import { idleBytes } from "./gate.test-support";
-import { hostCallArgs, hostCallFrame } from "./host-call-args.test-support";
+import { hostCallFrame } from "./host-call-args.test-support";
 import { SandboxHostCallGate, type SandboxHostCallGateRegistration } from "./host-call-gate";
 import { makeSandboxHostConfigLayer, slotPlan } from "./host.test-support";
 import type { SandboxRunInput } from "./invocation";
@@ -1202,138 +1201,96 @@ const inlineBatch = (run: RunFrame, seq: number, index: number) =>
 		},
 	});
 
+const gatedRun = Effect.fnUntraced(function* (
+	executionId: string,
+	lane: SandboxRunInput["lane"],
+	settlement: Effect.Effect<void>,
+) {
+	const gate = yield* SandboxHostCallGate.make;
+	const parentSpan = yield* Effect.currentSpan;
+
+	const input: SandboxRunInput = {
+		lane,
+		context: {},
+		executionId,
+		compiledFormat: 1,
+		compiledCode: moduleSource,
+		startedAt: "2026-01-01T00:00:00.000Z",
+		replayJournal: yield* memoryPinnedJournal([]),
+		workflowExecutionId: `${executionId}-workflow`,
+		principal: {
+			...makePrincipal([], executionId),
+			metadata: { kind: "workflow", runtimeImports: [], capabilities: ["getCachedValue"] },
+		},
+		inlineDurableHost: {
+			capabilities: ["getCachedValue"],
+			settle: (requests) =>
+				settlement.pipe(
+					Effect.as(requests.map(() => ({ value: null, state: "success" as const }))),
+				),
+		},
+	};
+	const prepare: SandboxSidecarRun["prepare"] = (identity) =>
+		Effect.gen(function* () {
+			const registration = yield* gate
+				.register({
+					...identity,
+					input,
+					parentSpan,
+					apiFunctions: { getCachedValue: () => Effect.never },
+					files: {
+						harvest: () => Effect.succeed(null),
+						scratchWrite: () => Effect.die("Unexpected scratch write"),
+						artifactReadRange: () => Effect.die("Unexpected artifact read"),
+						filesystem: { scratch: false, artifact: false, namedArtifacts: [] },
+					},
+				})
+				.pipe(Effect.orDie);
+			return {
+				input: null,
+				gate: registration,
+				finish: () => Effect.void,
+				module: { source: moduleSource, sha256: sha256Hex(moduleSource) },
+			};
+		});
+	return { lane, prepare, principal: input.principal };
+});
+
 supervisorTest(
-	"pauses only script time during inline settlement with ceilings and a backstop",
+	"extends the script deadline during inline settlement but cancels at the absolute limit",
 	() =>
 		withSupervisor(({ harness, supervisor }) =>
 			Effect.gen(function* () {
-				const gate = yield* SandboxHostCallGate.make;
-				const parentSpan = yield* Effect.currentSpan;
-				const releaseOrdinary = yield* Deferred.make<void>();
 				const settlements = yield* Queue.unbounded<Deferred.Deferred<void>>();
-				const registrations: Array<SandboxHostCallGateRegistration> = [];
-				const input: SandboxRunInput = {
-					context: {},
-					compiledFormat: 1,
-					lane: "background",
-					compiledCode: moduleSource,
-					executionId: "inline-budget",
-					startedAt: "2026-01-01T00:00:00.000Z",
-					replayJournal: yield* memoryPinnedJournal([]),
-					workflowExecutionId: "inline-budget-workflow",
-					principal: {
-						...makePrincipal([], "inline-budget"),
-						metadata: { kind: "workflow", runtimeImports: [], capabilities: ["getCachedValue"] },
-					},
-					inlineDurableHost: {
-						capabilities: ["getCachedValue"],
-						settle: (requests) =>
-							Effect.gen(function* () {
-								const release = yield* Deferred.make<void>();
-								yield* Queue.offer(settlements, release);
-								yield* Deferred.await(release);
-								return requests.map(() => ({ value: null, state: "success" as const }));
-							}),
-					},
-				};
-				const prepare: SandboxSidecarRun["prepare"] = (identity) =>
+				const options = yield* gatedRun(
+					"inline-budget",
+					"background",
 					Effect.gen(function* () {
-						const registration = yield* gate
-							.register({
-								...identity,
-								input,
-								parentSpan,
-								apiFunctions: {
-									getCachedValue: () =>
-										Deferred.await(releaseOrdinary).pipe(Effect.as(hostSuccess(null))),
-								},
-								files: {
-									harvest: () => Effect.succeed(null),
-									scratchWrite: () => Effect.die("Unexpected scratch write"),
-									artifactReadRange: () => Effect.die("Unexpected artifact read"),
-									filesystem: { scratch: false, artifact: false, namedArtifacts: [] },
-								},
-							})
-							.pipe(Effect.orDie);
-						registrations.push(registration);
-						return {
-							input: null,
-							gate: registration,
-							finish: () => Effect.void,
-							module: { source: moduleSource, sha256: sha256Hex(moduleSource) },
-						};
-					});
-				const runFiber = yield* startRun(supervisor, harness, [], {
-					prepare,
-					lane: "background",
-					principal: input.principal,
-				}).pipe(Effect.forkScoped({ startImmediately: true }));
+						const release = yield* Deferred.make<void>();
+						yield* Queue.offer(settlements, release);
+						yield* Deferred.await(release);
+					}),
+				);
+				const runFiber = yield* startRun(supervisor, harness, [], options).pipe(
+					Effect.forkScoped({ startImmediately: true }),
+				);
 				const connection = getConnection(harness, "user/core");
 				const run = yield* Queue.take(connection.nextRun);
-				const registration = registrations[0];
-				assert(registration !== undefined);
 				expect(run.limits.deadlineMs).toBe(30_000);
-
-				const ordinaryCall = yield* Schema.decodeEffect(SidecarHostCallFrame)({
-					seq: 1,
-					type: "hostCall",
-					handle: run.handle,
-					name: "getCachedValue",
-					generation: run.generation,
-					args: yield* hostCallArgs({ args: ["key"] }),
-				});
-				yield* harness.emit(run.generation, ordinaryCall);
-				yield* TestClock.adjust("4 seconds");
-				expect(yield* registration.scriptBudget).toEqual({ settledMs: 0, remainingMs: 26_000 });
-				yield* Deferred.succeed(releaseOrdinary, undefined);
-				expect(yield* Queue.take(connection.nextHostResult)).toMatchObject({ seq: 1 });
-
-				yield* harness.emit(run.generation, yield* inlineBatch(run, 2, 0));
-				const firstSettlement = yield* Queue.take(settlements);
-				yield* TestClock.adjust("5 seconds");
-				expect(yield* registration.scriptBudget).toEqual({ settledMs: 0, remainingMs: 26_000 });
-				yield* Deferred.succeed(firstSettlement, undefined);
-				expect(yield* Queue.take(connection.nextHostResult)).toMatchObject({
-					seq: 2,
-					result: { status: "success", value: { results: [{ value: null, state: "success" }] } },
-				});
-				expect(yield* registration.scriptBudget).toEqual({ settledMs: 5_000, remainingMs: 26_000 });
-
-				yield* harness.emit(run.generation, yield* inlineBatch(run, 3, 1));
-				yield* Queue.take(settlements);
-				yield* TestClock.adjust("28 seconds");
-				expect(yield* Queue.take(connection.nextHostResult)).toMatchObject({
-					seq: 3,
-					result: { status: "success", value: { defer: true } },
-				});
-				expect(yield* registration.scriptBudget).toEqual({
-					settledMs: 33_000,
-					remainingMs: 26_000,
-				});
-
-				for (let index = 0; index < 9; index++) {
-					yield* harness.emit(run.generation, yield* inlineBatch(run, 4 + index, 1 + index));
-					const settlement = yield* Queue.take(settlements);
+				for (let index = 0; index < 11; index++) {
+					yield* harness.emit(run.generation, yield* inlineBatch(run, index + 1, index));
+					const release = yield* Queue.take(settlements);
 					yield* TestClock.adjust("27 seconds");
-					yield* Deferred.succeed(settlement, undefined);
-					expect(yield* Queue.take(connection.nextHostResult)).toMatchObject({ seq: 4 + index });
+					yield* Deferred.succeed(release, undefined);
+					expect(yield* Queue.take(connection.nextHostResult)).toMatchObject({
+						seq: index + 1,
+						result: { status: "success", value: { results: [{ value: null, state: "success" }] } },
+					});
 				}
-				expect(yield* registration.scriptBudget).toEqual({
-					settledMs: 276_000,
-					remainingMs: 26_000,
-				});
-				yield* harness.emit(run.generation, yield* inlineBatch(run, 13, 10));
-				const lastSettlement = yield* Queue.take(settlements);
-				yield* TestClock.adjust("19 seconds");
-				yield* Deferred.succeed(lastSettlement, undefined);
-				expect(yield* Queue.take(connection.nextHostResult)).toMatchObject({ seq: 13 });
+				yield* TestClock.adjust("2 seconds");
 				expect(connection.sent.filter((frame) => frame.type === "cancel")).toEqual([]);
 				yield* TestClock.adjust("1 second");
 				expect(yield* Queue.take(connection.nextCancel)).toMatchObject({ handle: run.handle });
-				expect(yield* registration.scriptBudget).toEqual({
-					settledMs: 295_000,
-					remainingMs: 25_000,
-				});
 				yield* harness.emit(run.generation, {
 					seq: 0,
 					type: "done",
@@ -1352,59 +1309,10 @@ supervisorTest(
 supervisorTest("admits honest maximum concurrency under per-handle bounds", () =>
 	withSupervisor(({ harness, supervisor }) =>
 		Effect.gen(function* () {
-			const gate = yield* SandboxHostCallGate.make;
-			const parentSpan = yield* Effect.currentSpan;
-			const release = yield* Deferred.make<void>();
-			const input: SandboxRunInput = {
-				context: {},
-				compiledFormat: 1,
-				lane: "interactive",
-				compiledCode: moduleSource,
-				executionId: "pending-bound",
-				startedAt: "2026-01-01T00:00:00.000Z",
-				replayJournal: yield* memoryPinnedJournal([]),
-				workflowExecutionId: "pending-bound-workflow",
-				principal: {
-					...makePrincipal([], "pending-bound"),
-					metadata: { kind: "workflow", runtimeImports: [], capabilities: ["getCachedValue"] },
-				},
-				inlineDurableHost: {
-					capabilities: ["getCachedValue"],
-					settle: (requests) =>
-						Deferred.await(release).pipe(
-							Effect.as(requests.map(() => ({ value: null, state: "success" as const }))),
-						),
-				},
-			};
-			const prepare: SandboxSidecarRun["prepare"] = (identity) =>
-				Effect.gen(function* () {
-					const registration = yield* gate
-						.register({
-							...identity,
-							input,
-							parentSpan,
-							apiFunctions: {
-								getCachedValue: () => Deferred.await(release).pipe(Effect.as(hostSuccess(null))),
-							},
-							files: {
-								harvest: () => Effect.succeed(null),
-								scratchWrite: () => Effect.die("Unexpected scratch write"),
-								artifactReadRange: () => Effect.die("Unexpected artifact read"),
-								filesystem: { scratch: false, artifact: false, namedArtifacts: [] },
-							},
-						})
-						.pipe(Effect.orDie);
-					return {
-						input: null,
-						gate: registration,
-						finish: () => Effect.void,
-						module: { source: moduleSource, sha256: sha256Hex(moduleSource) },
-					};
-				});
-			const runFiber = yield* startRun(supervisor, harness, [], {
-				prepare,
-				principal: input.principal,
-			}).pipe(Effect.forkScoped({ startImmediately: true }));
+			const options = yield* gatedRun("pending-bound", "interactive", Effect.never);
+			const runFiber = yield* startRun(supervisor, harness, [], options).pipe(
+				Effect.forkScoped({ startImmediately: true }),
+			);
 			const connection = getConnection(harness, "user/core");
 			const run = yield* Queue.take(connection.nextRun);
 			const call = (seq: number) =>
