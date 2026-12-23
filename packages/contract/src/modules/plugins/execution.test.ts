@@ -5,7 +5,8 @@ import {
 	hasValidExecutableDependencies,
 	KERNEL_PROCESS_IMPORT_CHUNKS_WORKFLOW,
 	selectSourcePlan,
-	sourcePlanConfigKeys,
+	type SourcePlan,
+	sourceRequirements,
 } from "./execution";
 import type { SandboxExecutionMetadata } from "./execution-metadata";
 
@@ -63,8 +64,18 @@ const manifest = {
 		script("list", ["token"]),
 		{ ...script("file", []), optionalPluginConfigKeys: ["defaulted"] },
 		script("record", ["recordToken"]),
+		script("catalog", ["catalogKey"]),
 	],
 };
+
+const configKeys = (sourcePlan: SourcePlan, settings?: Readonly<Record<string, unknown>>) =>
+	sourceRequirements({
+		sourcePlan,
+		kind: "workflow",
+		operation: "import",
+		executables: manifest,
+		plan: settings && selectSourcePlan({ plan: sourcePlan, workflowSlug: "import" }, settings),
+	}).configKeys;
 
 it("terminates executable cycles and reports effects found within them", () => {
 	const root = script("root", [], [{ slug: "child", kind: "operation" }]);
@@ -113,20 +124,29 @@ it("selects API and file plans without source effects or record prerequisites", 
 		operation: "import",
 		selection: { collector: "file" },
 	});
-	expect(sourcePlanConfigKeys(manifest, source)).toEqual(["common"]);
-	expect(sourcePlanConfigKeys(manifest, source, { mode: "api" })).toEqual(["common", "token"]);
-	expect(sourcePlanConfigKeys(manifest, source, { mode: "export" })).toEqual(["common"]);
+	expect(configKeys(source.plan)).toEqual(["common"]);
+	expect(configKeys(source.plan, { mode: "api" })).toEqual(["common", "token"]);
+	expect(configKeys(source.plan, { mode: "export" })).toEqual(["common"]);
 	expect(() => selectSourcePlan(source, { mode: "unsupported" })).toThrow(
 		'Source plan selection "collector" has no case for "mode"',
 	);
 });
 
 it("limits unconditional requirements to the source's declared alternatives", () => {
-	const source = {
-		workflowSlug: "import",
-		plan: { selections: { collector: { field: "mode", cases: { user: "api", list: "list" } } } },
+	expect(
+		configKeys({
+			selections: { collector: { field: "mode", cases: { user: "api", list: "list" } } },
+		}),
+	).toEqual(["common", "token"]);
+});
+
+it("requires what the providers of a source's every record read, whatever its settings", () => {
+	const plan = {
+		providers: ["catalog"],
+		selections: { collector: { field: "mode", cases: { api: "api", export: "file" } } },
 	};
-	expect(sourcePlanConfigKeys(manifest, source)).toEqual(["common", "token"]);
+	expect(configKeys(plan)).toEqual(["catalogKey", "common"]);
+	expect(configKeys(plan, { mode: "export" })).toEqual(["catalogKey", "common"]);
 });
 
 it("validates integration plans against finite settings and linked executable choices", () => {
@@ -186,6 +206,20 @@ it("validates integration plans against finite settings and linked executable ch
 		operation: "root",
 		selection: { collector: "file" },
 	});
+	for (const [kind, valid] of [
+		["provider", true],
+		["operation", false],
+	] as const) {
+		expect(
+			hasValidExecutableDependencies({
+				...executable,
+				integrationProviders: [{ ...provider, plan: { ...provider.plan, providers: ["catalog"] } }],
+				scripts: executable.scripts.map((entry) =>
+					entry.slug === "catalog" ? Object.assign({}, entry, { kind }) : entry,
+				),
+			}),
+		).toBe(valid);
+	}
 	const { plan: _plan, ...unplanned } = provider;
 	expect(hasValidExecutableDependencies({ ...executable, integrationProviders: [unplanned] })).toBe(
 		false,
