@@ -16,9 +16,6 @@ export function BackupRestoreFileStep(props: {
 	const t = useT();
 	return (
 		<div className="flex flex-col gap-4">
-			<p className="text-body leading-6 text-text-muted">
-				{t(kernelMessage("client.backups.file.intro"))}
-			</p>
 			<SchemaFileField
 				value={props.uploadToken}
 				uploadFile={props.uploadFile}
@@ -26,7 +23,6 @@ export function BackupRestoreFileStep(props: {
 				allowedFileExtensions={["zip"]}
 				pickFile={pickBrowserUploadFile}
 				label={t(kernelMessage("client.backups.file.label"))}
-				readyLabel={t(kernelMessage("client.backups.file.ready"))}
 			/>
 			<div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
 				<Button

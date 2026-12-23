@@ -47,7 +47,8 @@ const attachArchive = (page: Playwright.Page) =>
 			mimeType: "application/zip",
 			buffer: Buffer.from([80, 75, 5, 6, ...Array.from({ length: 18 }, () => 0)]),
 		});
-		yield* wizard(page).getByText("Ready to restore").waitFor({ state: "visible" });
+		yield* wizard(page).getByText("ryot-backup.zip").waitFor({ state: "visible" });
+		yield* wizard(page).getByLabel("Uploading Backup archive").waitFor({ state: "hidden" });
 	});
 
 const withBackupsBrowser = <E, R>(run: (page: Playwright.Page) => Effect.Effect<void, E, R>) =>

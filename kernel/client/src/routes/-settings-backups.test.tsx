@@ -180,7 +180,7 @@ const attachArchive = () => {
 				}),
 			);
 			fireEvent.change(input, { target: { files: fileListOf(zipArchive()) } });
-			yield* Effect.promise(() => screen.findByText("4B · Ready to restore"));
+			yield* Effect.promise(() => screen.findByText("4B"));
 		}),
 	);
 };
