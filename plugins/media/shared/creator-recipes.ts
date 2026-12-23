@@ -10,6 +10,7 @@ import {
 	join,
 	literal,
 	parameters,
+	propertyDate,
 	propertyJson,
 	propertyNumber,
 	reportingTimeZone,
@@ -107,6 +108,7 @@ const mediaCreditInclude = <const CreditFields extends SelectedSelection>(
 		input,
 		(credit) => [
 			descending(propertyNumber(credit, "publishYear")),
+			descending(propertyDate(credit, "publishDate")),
 			ascending(column(credit, "name")),
 			ascending(column(credit, "id")),
 		],
@@ -260,7 +262,12 @@ export const mediaCreatorRecipes = <
 				entityId: creatorCreditParameters.value("entityId"),
 				relationshipSchemaSlug: `${config.slug}-to-${target}`,
 				orderBy: [
-					...(isGroupTarget(target) ? [] : [descending(propertyNumber(credit, "publishYear"))]),
+					...(isGroupTarget(target)
+						? []
+						: [
+								descending(propertyNumber(credit, "publishYear")),
+								descending(propertyDate(credit, "publishDate")),
+							]),
 					ascending(column(credit, "name")),
 					ascending(column(credit, "id")),
 				],
