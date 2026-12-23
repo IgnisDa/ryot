@@ -26,8 +26,8 @@ const OPENED_PERCENT = 10;
 
 const YoutubeSettings = Schema.Struct({
 	...YoutubeAccountSettings.fields,
-	syncMusic: Schema.optional(Schema.Boolean),
-	syncVideos: Schema.optional(Schema.Boolean),
+	syncMusic: Schema.Boolean,
+	syncVideos: Schema.Boolean,
 });
 
 const Song = Schema.Struct({
@@ -92,12 +92,10 @@ const collect = Effect.fn(function* (
 		YoutubeSettings,
 	)(integration.providerSpecifics);
 	const client = yield* signIn(authCookie, timezone);
-	const music =
-		syncMusic === false ? null : yield* Effect.result(buildHistory(client, timezone, startedAt));
-	const videos =
-		syncVideos === false
-			? null
-			: yield* Effect.result(readVideoHistory(client, integration.lastFinishedAt === null ? 1 : 2));
+	const music = syncMusic ? yield* Effect.result(buildHistory(client, timezone, startedAt)) : null;
+	const videos = syncVideos
+		? yield* Effect.result(readVideoHistory(client, integration.lastFinishedAt === null ? 1 : 2))
+		: null;
 	const songsFailure = music !== null && Result.isFailure(music) ? music.failure : undefined;
 	const videosFailure = videos !== null && Result.isFailure(videos) ? videos.failure : undefined;
 	const failure = songsFailure ?? videosFailure;

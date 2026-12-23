@@ -70,6 +70,8 @@ const setup = (options: {
 					provider: "youtube",
 					lastFinishedAt: options.lastFinishedAt ?? null,
 					providerSpecifics: {
+						syncMusic: true,
+						syncVideos: true,
 						authCookie: "cookie",
 						timezone: "Asia/Kolkata",
 						...options.settings,

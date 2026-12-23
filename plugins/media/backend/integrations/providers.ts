@@ -184,23 +184,14 @@ export const mediaSourceIntegrationProviders = (
 			name: catalogMessage("provider.youtube.name"),
 			description: catalogMessage("integration-provider.youtube.description"),
 			settingsSchema: providerSettings("youtube", {
-				authCookie: stringSetting(
-					catalogMessage("property.authentication-cookie"),
-					"YouTube authentication cookie",
-					true,
-					true,
-				),
-				syncVideos: {
-					type: "boolean",
-					defaultValue: true,
-					description: "Record watched YouTube videos",
-					label: catalogMessage("property.sync-videos"),
-				},
-				syncMusic: {
-					type: "boolean",
-					defaultValue: true,
-					label: catalogMessage("property.sync-music"),
-					description: "Record songs played in YouTube Music",
+				authCookie: {
+					...stringSetting(
+						catalogMessage("property.authentication-cookie"),
+						"YouTube authentication cookie",
+						true,
+						true,
+					),
+					position: 1,
 				},
 				timezone: {
 					...stringSetting(
@@ -209,6 +200,22 @@ export const mediaSourceIntegrationProviders = (
 					),
 					position: 0,
 					format: { kind: "timezone" as const },
+				},
+				syncVideos: {
+					position: 2,
+					type: "boolean",
+					defaultValue: true,
+					validation: { required: true },
+					description: "Record watched YouTube videos",
+					label: catalogMessage("property.sync-videos"),
+				},
+				syncMusic: {
+					position: 3,
+					type: "boolean",
+					defaultValue: true,
+					validation: { required: true },
+					label: catalogMessage("property.sync-music"),
+					description: "Record songs played in YouTube Music",
 				},
 			}),
 		},

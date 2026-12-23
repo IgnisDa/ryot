@@ -85,7 +85,12 @@ it.effect.each(["spotify", "youtube"] as const)(
 				getCurrentIntegration: () =>
 					hostSuccess(
 						integrationRecord({
-							providerSpecifics: { timezone: "UTC", syncVideos: false, authCookie: "cookie" },
+							providerSpecifics: {
+								syncMusic: true,
+								timezone: "UTC",
+								syncVideos: false,
+								authCookie: "cookie",
+							},
 						}),
 					),
 			};

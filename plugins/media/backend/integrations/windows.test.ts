@@ -44,6 +44,7 @@ it.effect(
 					return hostSuccess(
 						integrationRecord({
 							providerSpecifics: {
+								syncMusic: true,
 								syncVideos: false,
 								authCookie: "cookie",
 								timezone: settingsReads === 1 ? "UTC" : "Not/AZone",

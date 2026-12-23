@@ -204,7 +204,12 @@ it.effect(
 						integrationRecord({
 							lot: "yank",
 							provider: "youtube",
-							providerSpecifics: { timezone: "UTC", syncVideos: false, authCookie: "cookie" },
+							providerSpecifics: {
+								syncMusic: true,
+								timezone: "UTC",
+								syncVideos: false,
+								authCookie: "cookie",
+							},
 						}),
 					),
 				claimPersistentValue: (key, _value, ttl) =>
