@@ -2,3 +2,14 @@ export const resultsLayoutClasses = {
 	list: "grid gap-3",
 	grid: "grid grid-cols-2 gap-x-3 gap-y-5 @md:grid-cols-3 @xl:grid-cols-4 @3xl:grid-cols-5 @5xl:grid-cols-6 @7xl:grid-cols-7",
 };
+
+const sharedRows = "row-span-2 grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-subgrid";
+
+/** Passes the grid's shared rows through a wrapper to the card inside it. */
+export const resultFrameClass = `${sharedRows} *:row-span-2`;
+
+/**
+ * A grid card whose two children, artwork and text, take the grid's shared rows. The artwork row is
+ * as tall as the tallest artwork beside it, so titles line up whatever shapes a row mixes.
+ */
+export const resultCardClass = `${sharedRows} *:first:self-end`;
