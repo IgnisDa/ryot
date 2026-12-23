@@ -61,7 +61,7 @@ export function DetailHeader(props: DetailHeaderProps) {
 
 	if (props.compact) {
 		return (
-			<header className={clsx("grid gap-4", props.className)}>
+			<header className={clsx("grid grid-cols-[minmax(0,1fr)] gap-4", props.className)}>
 				<div className={clsx("flex gap-4", props.wideMedia === true ? "flex-col" : "items-end")}>
 					<div className={props.wideMedia === true ? "w-full" : "w-28 shrink-0"}>{props.media}</div>
 					{identity}
