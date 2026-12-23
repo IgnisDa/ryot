@@ -53,6 +53,7 @@ function ShortVideos({ timeZone }: { readonly timeZone: TimeZone }) {
 		<div className={clsx("flex flex-wrap items-center gap-2.5", compact && "pb-4")}>
 			<Select
 				value={range}
+				variant="compact"
 				choices={options}
 				onChange={select}
 				label={text("short-videos.range")}

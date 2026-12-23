@@ -6,13 +6,14 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import {
-	Button,
 	DestructiveConfirmation,
+	IconButton,
 	LoadMoreButton,
 	StatusMessage,
 	useMetricFormat,
 } from "@ryot-io/plugin-ui-sdk";
 import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { DataTable, type DataTableColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { type RefObject, useMemo, useRef, useState } from "react";
 
@@ -33,6 +34,7 @@ const columns = (
 		id: "date",
 		rowHeader: true,
 		header: text("property.date"),
+		cellClassName: "whitespace-nowrap",
 		cell: ({ date }) => formatCalendarDate(formatters, "date", date),
 	},
 	{ id: "app", cell: ({ app }) => app, header: text("property.app") },
@@ -47,6 +49,7 @@ const columns = (
 		header: null,
 		id: "actions",
 		report: false,
+		cellClassName: "whitespace-nowrap",
 		cell: (day) => <DayActions {...props} day={day} />,
 	},
 ];
@@ -153,25 +156,20 @@ function DayActions(props: {
 	const close = () => setOpen(undefined);
 	return (
 		<>
-			<Button
-				size="sm"
-				className="mr-1"
-				variant="outline"
+			<IconButton
 				ref={editTrigger}
 				onClick={() => setOpen("edit")}
-				aria-label={text("short-videos.edit", named)}
+				label={text("short-videos.edit", named)}
 			>
-				{text("record.edit")}
-			</Button>
-			<Button
-				size="sm"
-				variant="outline"
+				<AppIcon name="pencil" />
+			</IconButton>
+			<IconButton
 				ref={deleteTrigger}
 				onClick={() => setOpen("delete")}
-				aria-label={text("short-videos.delete", named)}
+				label={text("short-videos.delete", named)}
 			>
-				{text("common.action.delete")}
-			</Button>
+				<AppIcon name="trash-2" />
+			</IconButton>
 			{open === "edit" ? (
 				<ShortVideosDialog {...props} onClose={close} triggerRef={editTrigger} />
 			) : null}

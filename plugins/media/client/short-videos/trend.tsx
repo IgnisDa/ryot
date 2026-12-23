@@ -47,9 +47,10 @@ export function ShortVideoTrend(props: {
 	});
 	return (
 		<ChartCard
-			title={text("saved-view.short-videos.name")}
-			description={
-				trend.data === undefined ? undefined : format.formatMetric(total(trend.data.current), unit)
+			title={
+				trend.data === undefined
+					? text("saved-view.short-videos.name")
+					: format.formatMetric(total(trend.data.current), unit)
 			}
 			controls={
 				props.apps.length < 2 ? undefined : (
