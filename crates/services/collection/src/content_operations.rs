@@ -17,7 +17,7 @@ use dependent_models::{
     ApplicationCacheKey, ApplicationCacheValue, BasicUserDetails, CachedResponse,
     CollectionContents, CollectionContentsInput, CollectionContentsResponse, SearchResults,
 };
-use enum_models::{EntityLot, SeenState, UserToMediaReason};
+use enum_models::{EntityLot, SeenState, UserLot, UserToMediaReason};
 use media_models::{
     CollectionContentsSortBy, MediaCollectionPresenceFilter, MediaCollectionStrategyFilter,
     MediaGeneralFilter,
@@ -128,7 +128,7 @@ pub async fn collection_contents(
     input: CollectionContentsInput,
     ss: &Arc<SupportingService>,
 ) -> Result<CachedResponse<CollectionContentsResponse>> {
-    cache_service::get_or_set_with_callback(
+    let mut contents = cache_service::get_or_set_with_callback(
         ss,
         ApplicationCacheKey::UserCollectionContents(UserLevelCacheKey {
             input: input.clone(),
@@ -559,5 +559,20 @@ pub async fn collection_contents(
             Ok(response)
         },
     )
-    .await
+    .await?;
+    if user_by_id(user_id, ss).await?.lot != UserLot::Admin {
+        let creator = &mut contents.response.user;
+        if creator.id != *user_id {
+            creator.name.clone_from(&creator.id);
+        }
+        for review in &mut contents.response.reviews {
+            let commenters = review.comments.iter_mut().map(|comment| &mut comment.user);
+            for account in std::iter::once(&mut review.posted_by).chain(commenters) {
+                if account.id != *user_id {
+                    account.name.clone_from(&account.id);
+                }
+            }
+        }
+    }
+    Ok(contents)
 }

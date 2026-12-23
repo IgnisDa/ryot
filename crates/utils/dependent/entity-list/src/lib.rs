@@ -24,7 +24,9 @@ use dependent_models::{
     UserTemplatesOrWorkoutsListInput, UserTemplatesOrWorkoutsListSortBy, UserWorkoutsListResponse,
     UserWorkoutsTemplatesListResponse,
 };
-use enum_models::{EntityTranslationVariant, ExerciseSource, SeenState, UserToMediaReason};
+use enum_models::{
+    EntityTranslationVariant, ExerciseSource, SeenState, UserLot, UserToMediaReason,
+};
 use fitness_models::{ExerciseSortBy, UserExercisesListInput, UserMeasurementsListInput};
 use media_models::{
     CollectionItem, GenreListItem, MediaCollectionPresenceFilter, MediaCollectionStrategyFilter,
@@ -470,7 +472,7 @@ pub async fn user_collections_list(
     user_id: &String,
     ss: &Arc<SupportingService>,
 ) -> Result<CachedResponse<UserCollectionsListResponse>> {
-    cache_service::get_or_set_with_callback(
+    let mut collections = cache_service::get_or_set_with_callback(
         ss,
         ApplicationCacheKey::UserCollectionsList(UserLevelCacheKey {
             input: (),
@@ -564,7 +566,21 @@ pub async fn user_collections_list(
             Ok(response)
         },
     )
-    .await
+    .await?;
+    if user_by_id(user_id, ss).await?.lot != UserLot::Admin {
+        for collection in &mut collections.response {
+            let collaborators = collection
+                .collaborators
+                .iter_mut()
+                .map(|entry| &mut entry.collaborator);
+            for account in std::iter::once(&mut collection.creator).chain(collaborators) {
+                if account.id != *user_id {
+                    account.name.clone_from(&account.id);
+                }
+            }
+        }
+    }
+    Ok(collections)
 }
 
 pub async fn user_metadata_groups_list(
