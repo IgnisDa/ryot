@@ -167,7 +167,14 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 							? parseProgressPercent(properties["progressPercent"])
 							: progressPosition(entitySchemaSlug, properties);
 					};
-					const latestComparable = matchingEvents.map(comparable).find((value) => value !== null);
+					const since = event.progressSince;
+					const latestComparable = matchingEvents
+						.filter(
+							({ occurredAt }) =>
+								since === undefined || eventTimestamp(occurredAt) >= eventTimestamp(since),
+						)
+						.map(comparable)
+						.find((value) => value !== null);
 					if (latestComparable === (position ?? progressPercent)) {
 						return { reason: "duplicate_progress" };
 					}

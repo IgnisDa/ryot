@@ -202,6 +202,37 @@ it.live(
 	testTimeout,
 );
 
+it.live.each([
+	{ admitted: 0, progressSince: undefined },
+	{ admitted: 1, progressSince: "2026-01-02T00:00:00.000Z" },
+	{ admitted: 0, progressSince: "2026-01-01T00:00:00.000Z" },
+])(
+	"compares a finished title only with progress since $progressSince",
+	({ admitted, progressSince }) =>
+		Effect.gen(function* () {
+			const { host } = createHost({
+				events: [
+					eventRecord({
+						occurredAt: "2026-01-01T12:00:00.000Z",
+						properties: { progressPercent: 100, consumedOn: ["YouTube"] },
+					}),
+				],
+			});
+			const result = yield* admitIntegrationProgress(
+				input(
+					{ progressPercent: 100, consumedOn: ["YouTube"] },
+					{
+						occurredAt: "2026-01-02T12:00:00.000Z",
+						...(progressSince === undefined ? {} : { progressSince }),
+					},
+				),
+				host,
+			);
+			expect(result.entityGroups[0]?.events).toHaveLength(admitted);
+		}),
+	testTimeout,
+);
+
 it.live(
 	"admits a positional manga event without a percent and suppresses an identical repeat by position",
 	() =>

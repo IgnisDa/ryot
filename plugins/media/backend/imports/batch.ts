@@ -354,6 +354,7 @@ export function* runMediaImportBatch(
 				...(event.continuousProgress === undefined
 					? {}
 					: { continuousProgress: event.continuousProgress }),
+				...(event.progressSince === undefined ? {} : { progressSince: event.progressSince }),
 				properties: manualConsumption ? { ...event.properties, sourceRun } : event.properties,
 			};
 			if (!event.unresolvedEpisode) {

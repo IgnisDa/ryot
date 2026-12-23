@@ -44,6 +44,8 @@ export const NetflixResolutionOutput = Schema.Struct({
 const mediaEventFields = {
 	occurredAt: Schema.String,
 	eventSchemaSlug: Schema.String,
+	/** The start of the day the source reports, when it lists each day's watching separately. */
+	progressSince: Schema.optional(Schema.String),
 	sourceItemIndex: Schema.optional(Schema.Finite),
 	operationId: Schema.optional(Schema.NonEmptyString),
 	properties: Schema.Record(Schema.String, JsonValue),
