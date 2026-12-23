@@ -1,16 +1,20 @@
-import { localDay } from "@ryot-io/plugin-client-sdk/react";
+import { type Formatters, localDay } from "@ryot-io/plugin-client-sdk/react";
+import { isCalendarDate } from "@ryot-io/plugin-kit/messages";
 import { calendarDaysBetween } from "@ryot-io/plugin-kit/schema";
+import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 export const formatLocalDateKey = (value: string) => localDay(Date.parse(value));
 
 export const localDayCount = (earliest: string, latest: string) =>
 	Math.abs(calendarDaysBetween(formatLocalDateKey(earliest), formatLocalDateKey(latest))) + 1;
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** A partial provider date such as `1969` stays as written rather than reading as 1 January. */
+export const mediaDateLabel = (formatters: Formatters, value: string) =>
+	isCalendarDate(value) ? formatCalendarDate(formatters, "date", value) : value;
 
 /** Whole years from `start` to `end`, both `YYYY-MM-DD`; `undefined` for any other input or when `end` precedes `start`. */
 export const completedYearsBetween = (start: string, end: string) => {
-	if (!ISO_DATE.test(start) || !ISO_DATE.test(end)) {
+	if (!isCalendarDate(start) || !isCalendarDate(end)) {
 		return undefined;
 	}
 	const years = Number(end.slice(0, 4)) - Number(start.slice(0, 4));
