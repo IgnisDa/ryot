@@ -31,7 +31,10 @@ import {
 	podcastEpisodicKindConfig,
 	showEpisodicKindConfig,
 } from "../shared/lifecycle-expressions";
-import { builtinMediaEntitySchemaSlugs, flatMediaSchemaSlugs } from "../shared/media-schema-slugs";
+import {
+	followedFlatMediaSchemaSlugs,
+	followedMediaSchemaSlugs,
+} from "../shared/media-schema-slugs";
 import {
 	animeAiringSource,
 	episodeSource,
@@ -154,7 +157,7 @@ const flatReleases = () => {
 		slug: "flat-releases",
 		dueAt: occursAt(source.entity),
 		occurrence: column(source.entity, "id"),
-		subject: subjectOf("entity", flatMediaSchemaSlugs),
+		subject: subjectOf("entity", followedFlatMediaSchemaSlugs),
 	});
 };
 
@@ -171,7 +174,7 @@ const staleProgress = (state: "on_hold" | "in_progress", days: number) => {
 		signal: STALE_SIGNAL,
 		occurrence: "occurrence",
 		slug: `${state.replace("_", "-")}-stale`,
-		subject: subjectOf("entity", builtinMediaEntitySchemaSlugs),
+		subject: subjectOf("entity", followedMediaSchemaSlugs),
 		properties: { days: "days", entityName: "entityName", lifecycleState: "lifecycleState" },
 		query: {
 			from: library.from,
@@ -181,7 +184,7 @@ const staleProgress = (state: "on_hold" | "in_progress", days: number) => {
 				schemaOwnerPredicate(entity, "entitySchemaPluginId", self),
 				inArray(
 					column(entity, "entitySchemaSlug"),
-					builtinMediaEntitySchemaSlugs.map((slug) => literal(slug)),
+					followedMediaSchemaSlugs.map((slug) => literal(slug)),
 				),
 				eq(summary.lifecycleState, literal(state)),
 			),
