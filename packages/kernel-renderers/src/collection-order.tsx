@@ -134,9 +134,7 @@ export const CollectionOrder = ({
 					)}
 					{move.error instanceof RyotClientError &&
 						(move.error.reason === "transport" || move.error.reason === "malformed-result") && (
-							<Button onClick={move.retry}>
-								{t(kernelMessage("renderer.collection-order.retry-move"))}
-							</Button>
+							<Button onClick={move.retry}>{t(kernelMessage("common.action.try-again"))}</Button>
 						)}
 					<Button onClick={reload}>{t(kernelMessage("sdk.browser.reload-collection"))}</Button>
 				</StatusMessage>

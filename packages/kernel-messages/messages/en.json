@@ -4005,10 +4005,9 @@
 	"renderer.calendar.toggle-failed": "Couldn't update {source}. Try again.",
 	"renderer.calendar.truncated": "Showing the first {count, number} items from {source}.",
 	"renderer.collection-detail.also-in-collection": "Also in collection",
-	"renderer.collection-detail.controls-failed": "The collection controls couldn't be loaded.",
 	"renderer.collection-detail.edit": "Edit collection",
 	"renderer.collection-detail.empty": "This collection is empty.",
-	"renderer.collection-detail.load-failed": "The collection couldn't be loaded.",
+	"renderer.collection-detail.load-failed": "Couldn't load this collection.",
 	"renderer.collection-detail.member-details": "Collection details for {name}",
 	"renderer.collection-detail.member-type": {
 		"message": "{type} ({plugin})",
@@ -4018,9 +4017,7 @@
 	"renderer.collection-detail.reorder": "Reorder",
 	"renderer.collection-detail.reviews": "Reviews",
 	"renderer.collection-detail.summary": "Collection summary",
-	"renderer.collection-detail.total": "{count, number} total",
-	"renderer.collection-detail.type-count": "{count, number} {type}",
-	"renderer.collection-detail.unavailable": "Collection unavailable",
+	"renderer.collection-detail.type-count": "{type}: {count, number}",
 	"renderer.collection-order.instructions": "Drag the handle or use the arrow keys. Changes save automatically.",
 	"renderer.collection-order.jump": {
 		"message": "{kind, select, start {Move {name} to start} end {Move {name} to end} other {Move {name}}}",
@@ -4029,14 +4026,13 @@
 	"renderer.collection-order.label": "Collection order",
 	"renderer.collection-order.load-failed": "The collection changed or couldn't be loaded.",
 	"renderer.collection-order.loading": "Loading collection…",
-	"renderer.collection-order.retry-move": "Retry move",
 	"renderer.collection-order.saving": "Saving order…",
 	"renderer.collection-order.stale": "This collection changed. Reload before moving another item.",
 	"renderer.collection-order.title": {
 		"message": "Reorder {name}",
 		"description": "{name} is the collection's name."
 	},
-	"renderer.collection-order.unconfirmed": "The move couldn't be confirmed. Retry the same move or reload.",
+	"renderer.collection-order.unconfirmed": "Couldn't confirm the move. Try again, or reload to see the saved order.",
 	"renderer.collections.count-unavailable": "Count unavailable",
 	"renderer.collections.new": "New collection",
 	"renderer.view.invalid": "This view is set up incorrectly.",

@@ -23,6 +23,7 @@ import CollectionDetailPage from "./collection-detail";
 import { mountBrowsingPage } from "./fixtures/saved-view";
 
 const pageCatalog = testCatalog("fixture", {
+	"plugin.name": "Fixture",
 	"pages.unused.label": "Unused",
 	"pages.related.label": "Related",
 	"entity-schema.item.name": "Item",
@@ -37,8 +38,8 @@ const openCollection = (
 		CollectionDetailPage,
 		{
 			entitlements,
-			catalogs: [pageCatalog],
 			location: entityLocation(collectionId, "collection", search),
+			catalogs: [pageCatalog, testCatalog("other", { "plugin.name": "Other" })],
 			page: kernelEntityPageContext({
 				entityId: collectionId,
 				entitySchemaSlug: "collection",
@@ -223,8 +224,9 @@ const itemGroup = {
 	count: 2,
 	ownerPluginId: "fixture",
 	entitySchemaSlug: "item",
+	ownerNameKey: "plugin.name",
 	typeLabelNamespace: "fixture",
-	ownerPackageId: "test/fixture",
+	ownerNameNamespace: "fixture",
 	typeLabelKey: "entity-schema.item.name",
 };
 
@@ -292,7 +294,7 @@ describe("collection detail", () => {
 	afterEach(disposePluginBridges);
 
 	it.live(
-		"adds the defining package to member type names that render alike",
+		"adds the defining plugin to member type names that render alike",
 		() =>
 			Effect.gen(function* () {
 				const page = openCollection("col 1");
@@ -301,13 +303,13 @@ describe("collection detail", () => {
 					members: [itemMember],
 					groups: [
 						itemGroup,
-						{ ...itemGroup, count: 1, ownerPluginId: "other", ownerPackageId: "test/other" },
+						{ ...itemGroup, count: 1, ownerPluginId: "other", ownerNameNamespace: "other" },
 					],
 				});
 				yield* Effect.promise(() =>
 					waitFor(() => {
-						expect(page.container?.textContent).toContain("2 Item (test/fixture)");
-						expect(page.container?.textContent).toContain("1 Item (test/other)");
+						expect(page.container?.textContent).toContain("Item (Fixture): 2");
+						expect(page.container?.textContent).toContain("Item (Other): 1");
 					}),
 				);
 			}),
@@ -474,7 +476,7 @@ describe("collection detail", () => {
 						requestId: first.requestId,
 					});
 					fireEvent.click(
-						yield* Effect.promise(() => screen.findByRole("button", { name: "Retry move" })),
+						yield* Effect.promise(() => screen.findByRole("button", { name: "Try again" })),
 					);
 					const retry = yield* findCommand(1);
 					expect(retry.input).toEqual(first.input);
@@ -487,7 +489,7 @@ describe("collection detail", () => {
 					yield* Effect.promise(() =>
 						screen.findByText("This collection changed. Reload before moving another item."),
 					);
-					expect(screen.queryByRole("button", { name: "Retry move" })).toBeNull();
+					expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 				}),
 			testTimeout,
 		);
@@ -780,8 +782,7 @@ describe("collection detail", () => {
 				const page = openCollection();
 				const header = yield* request(page, "collection");
 				page.replyQuery(header.requestId, { outcome: "failure", reason: "query-failed" });
-				yield* Effect.promise(() => screen.findByText("Collection unavailable"));
-				expect(page.container?.textContent).toContain("The collection couldn't be loaded.");
+				yield* Effect.promise(() => screen.findByText("Couldn't load this collection."));
 
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				const retry = yield* request(page, "collection", 1);

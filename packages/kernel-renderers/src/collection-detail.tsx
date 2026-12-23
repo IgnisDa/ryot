@@ -72,7 +72,7 @@ const pluginPagesQuery = createRyotQuery<readonly string[], CollectionPluginPage
 	},
 );
 
-/** Renders each member type's served name, adding the defining package where two names collide. */
+/** Renders each member type's served name, adding the defining plugin where two names collide. */
 const useMemberTypeLabels = (groups: CollectionMembersAggregateResult) => {
 	const t = useT();
 	const displayText = useDisplayText();
@@ -88,11 +88,11 @@ const useMemberTypeLabels = (groups: CollectionMembersAggregateResult) => {
 	return new Map(
 		rendered.map(({ text, value, group }) => [
 			value,
-			(counts.get(text) ?? 0) > 1 && group.ownerPackageId !== null
+			(counts.get(text) ?? 0) > 1 && group.ownerName !== null
 				? t(
 						kernelMessage("renderer.collection-detail.member-type", {
 							type: text,
-							plugin: group.ownerPackageId,
+							plugin: displayText(group.ownerName),
 						}),
 					)
 				: text,
@@ -201,8 +201,7 @@ const CollectionBrowser = ({
 				{controls.error ? (
 					<BrowserInlineError
 						onRetry={controls.refetch}
-						title={t(kernelMessage("renderer.collection-detail.unavailable"))}
-						message={t(kernelMessage("renderer.collection-detail.controls-failed"))}
+						title={t(kernelMessage("renderer.collection-detail.load-failed"))}
 					/>
 				) : null}
 			</PluginScreenFrame>
@@ -219,10 +218,8 @@ const CollectionBrowser = ({
 			filterFields={filterFields}
 			layouts={["grid", "list", "table"]}
 			share={{ id: collectionId, kind: "collection" }}
-			emptyMessage={t(kernelMessage("renderer.collection-detail.empty"))}
 			defaultSortLabel={t(kernelMessage("renderer.collection-order.label"))}
-			errorTitle={t(kernelMessage("renderer.collection-detail.unavailable"))}
-			errorMessage={t(kernelMessage("renderer.collection-detail.load-failed"))}
+			errorTitle={t(kernelMessage("renderer.collection-detail.load-failed"))}
 			name={header?.name ?? t(kernelMessage("definition.entity-schema.collection"))}
 			count={(client, { filter, searchText }) =>
 				client.data.query(
@@ -270,6 +267,33 @@ const CollectionBrowser = ({
 					label: t(kernelMessage("renderer.collection-detail.edit")),
 				},
 			]}
+			renderSummary={() => (
+				<>
+					{header?.description ? (
+						<p className="text-body text-text-muted">{header.description}</p>
+					) : null}
+					{(groups.items.length > 1 || groups.pageInfo.hasMore) && (
+						<section
+							aria-label={t(kernelMessage("renderer.collection-detail.summary"))}
+							className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-text-muted"
+						>
+							{groups.items.map((group) => (
+								<span key={JSON.stringify([group.ownerPluginId, group.entitySchemaSlug])}>
+									{t(
+										kernelMessage("renderer.collection-detail.type-count", {
+											count: group.count,
+											type: typeLabels.get(collectionMemberTypeValue(group)) ?? group.typeLabel,
+										}),
+									)}
+								</span>
+							))}
+							{groups.pageInfo.hasMore && (
+								<span>{t(kernelMessage("renderer.collection-detail.more-types"))}</span>
+							)}
+						</section>
+					)}
+				</>
+			)}
 			renderResults={(results) => (
 				<EntityBrowserResults
 					layout={results.layout}
@@ -306,37 +330,6 @@ const CollectionBrowser = ({
 					)}
 				/>
 			)}
-			renderSummary={() => (
-				<>
-					{header?.description ? (
-						<p className="text-body text-text-muted">{header.description}</p>
-					) : null}
-					<section
-						aria-label={t(kernelMessage("renderer.collection-detail.summary"))}
-						className="flex flex-wrap items-center gap-1.5 text-label text-text-muted"
-					>
-						<strong className="mr-1 font-semibold text-text">
-							{t(kernelMessage("renderer.collection-detail.total", { count: total }))}
-						</strong>
-						{groups.items.map((group) => (
-							<span
-								className="rounded-pill bg-surface-2 px-2 py-0.5"
-								key={JSON.stringify([group.ownerPluginId, group.entitySchemaSlug])}
-							>
-								{t(
-									kernelMessage("renderer.collection-detail.type-count", {
-										count: group.count,
-										type: typeLabels.get(collectionMemberTypeValue(group)) ?? group.typeLabel,
-									}),
-								)}
-							</span>
-						))}
-						{groups.pageInfo.hasMore && (
-							<span>{t(kernelMessage("renderer.collection-detail.more-types"))}</span>
-						)}
-					</section>
-				</>
-			)}
 		/>
 	);
 };
@@ -366,8 +359,7 @@ const CollectionDetail = ({ collectionId }: { readonly collectionId: string }) =
 				{failed.length === 0 ? null : (
 					<BrowserInlineError
 						onRetry={() => failed.forEach(({ refetch }) => refetch())}
-						title={t(kernelMessage("renderer.collection-detail.unavailable"))}
-						message={t(kernelMessage("renderer.collection-detail.load-failed"))}
+						title={t(kernelMessage("renderer.collection-detail.load-failed"))}
 					/>
 				)}
 			</PluginScreenFrame>

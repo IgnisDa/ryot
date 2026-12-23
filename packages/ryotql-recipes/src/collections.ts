@@ -830,8 +830,18 @@ export const collectionMembersAggregateRecipe = (() => {
 			Result.succeed({
 				...aggregate,
 				items: aggregate.items.map(
-					({ typeLabelKey: key, typeLabelNamespace: namespace, ...group }) => ({
+					({
+						ownerNameKey,
+						typeLabelKey: key,
+						ownerNameNamespace,
+						typeLabelNamespace: namespace,
+						...group
+					}) => ({
 						...group,
+						ownerName:
+							ownerNameKey === null || ownerNameNamespace === null
+								? null
+								: { key: ownerNameKey, namespace: ownerNameNamespace },
 						typeLabel: collectionTypeLabel({
 							typeLabelKey: key,
 							typeLabelNamespace: namespace,
@@ -862,12 +872,16 @@ export const collectionMembersAggregateRecipe = (() => {
 					typeLabelKey,
 					typeLabelNamespace,
 					entitySchemaSlug: selectedField(column(entity, "entitySchemaSlug"), Schema.String),
-					ownerPackageId: selectedField(
-						column(ownerPlugin, "packageId"),
-						Schema.NullOr(Schema.String),
-					),
 					ownerPluginId: selectedField(
 						column(entity, "entitySchemaPluginId"),
+						Schema.NullOr(Schema.String),
+					),
+					ownerNameKey: selectedField(
+						castText(jsonPath(column(ownerPlugin, "name"), "key")),
+						Schema.NullOr(Schema.String),
+					),
+					ownerNameNamespace: selectedField(
+						castText(jsonPath(column(ownerPlugin, "name"), "namespace")),
 						Schema.NullOr(Schema.String),
 					),
 				},

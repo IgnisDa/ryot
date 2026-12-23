@@ -63,8 +63,8 @@ const fields = {
 		items: [
 			{
 				count: 1,
+				ownerName: null,
 				ownerPluginId: null,
-				ownerPackageId: null,
 				entitySchemaSlug: "collection",
 				typeLabel: { namespace: "kernel", key: "definition.entity-schema.collection" },
 			},

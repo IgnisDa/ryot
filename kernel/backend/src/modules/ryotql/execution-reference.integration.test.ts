@@ -183,6 +183,16 @@ const seed = Effect.gen(function* () {
 				},
 			]);
 			yield* insertPluginRevision(db, {
+				pluginId: "owned",
+				id: "owned-revision",
+				contentHash: "owned-hash",
+				manifest: fixtureManifest(PluginPackageId.make("test/owned")),
+			});
+			yield* db
+				.update(tables.plugin)
+				.set({ activeRevisionId: "owned-revision" })
+				.where(eq(tables.plugin.id, "owned"));
+			yield* insertPluginRevision(db, {
 				pluginId: "owned-views",
 				id: "owned-views-revision",
 				contentHash: "owned-views-hash",
@@ -542,7 +552,7 @@ layer(database)((test) => {
 	);
 
 	test.effect(
-		"groups collection members by type with their owner packages, as when every member joins its owner",
+		"groups collection members by type with their owner names, as when every member joins its owner",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* RyotQLService;
@@ -574,21 +584,21 @@ layer(database)((test) => {
 					}),
 				);
 				expect(
-					grouped.items.map(({ count, ownerPluginId, ownerPackageId, entitySchemaSlug }) => ({
+					grouped.items.map(({ count, ownerName, ownerPluginId, entitySchemaSlug }) => ({
 						count,
+						ownerName,
 						ownerPluginId,
-						ownerPackageId,
 						entitySchemaSlug,
 					})),
 				).toEqual([
-					{ count: 1, ownerPackageId: null, entitySchemaSlug: "item", ownerPluginId: "foreign" },
+					{ count: 1, ownerName: null, entitySchemaSlug: "item", ownerPluginId: "foreign" },
 					{
 						count: 1,
 						ownerPluginId: "owned",
 						entitySchemaSlug: "item",
-						ownerPackageId: "test/owned",
+						ownerName: { namespace: "owned", key: "test.fixture" },
 					},
-					{ count: 2, ownerPluginId: null, ownerPackageId: null, entitySchemaSlug: "root" },
+					{ count: 2, ownerName: null, ownerPluginId: null, entitySchemaSlug: "root" },
 				]);
 			}),
 	);
