@@ -43,7 +43,7 @@ export const libraryId = (user: MediaUser) => `${user}-library`;
 const linkId = (user: MediaUser, entityId: string, slug: string) => `${slug}:${user}:${entityId}`;
 
 const datedSchemas = mediaEntitySchemas().filter(({ slug }) =>
-	["book", "movie", "anime", "show-episode", "podcast-episode"].includes(slug),
+	["book", "movie", "anime", "video", "show-episode", "podcast-episode"].includes(slug),
 );
 
 const seed = Effect.gen(function* () {

@@ -7,14 +7,18 @@ import {
 	coalesce,
 	column,
 	concat,
+	dateAdd,
 	entitySchemaPredicate,
 	eq,
 	field,
 	gt,
+	gte,
 	inArray,
+	join,
 	literal,
 	not,
 	propertyDate,
+	relationshipSchemaPredicate,
 	schemaOwnerPredicate,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
@@ -44,6 +48,7 @@ import {
 } from "./calendar-sources";
 
 const RELEASED_SIGNAL = SignalSchemaSlug.make("media.released");
+const VIDEO_SIGNAL = SignalSchemaSlug.make("media.video-published");
 const STALE_SIGNAL = SignalSchemaSlug.make("media.progress-stale");
 const AVAILABLE_SIGNAL = SignalSchemaSlug.make("media.episodes-available");
 
@@ -161,6 +166,59 @@ const flatReleases = () => {
 	});
 };
 
+/**
+ * Due when a monitored person's video comes out, unless the user already has it. Videos from before
+ * they started monitoring stay quiet.
+ */
+const videoReleases = () => {
+	const video = table("entity", "video");
+	const creator = table("entity", "videoCreator");
+	const credit = table("relationship", "videoCredit");
+	const monitored = libraryLinkSource(creator, "videoCreatorMonitoring", "media-monitoring");
+	return {
+		dueAt: "dueAt",
+		precision: "date",
+		signal: VIDEO_SIGNAL,
+		slug: "video-releases",
+		occurrence: "occurrence",
+		subject: subjectOf("video", ["video"]),
+		properties: { entityName: "entityName", creatorName: "creatorName" },
+		freshness: { confirmedAt: "confirmedAt", maxAgeHours: PROVIDER_FRESHNESS_HOURS },
+		query: {
+			from: monitored.from,
+			joins: [
+				...monitored.joins,
+				join("inner", credit, eq(column(credit, "sourceEntityId"), column(creator, "id"))),
+				join("inner", video, eq(column(credit, "targetEntityId"), column(video, "id"))),
+			],
+			where: and(
+				monitored.where,
+				entitySchemaPredicate(creator, "person", self),
+				entitySchemaPredicate(video, "video", self),
+				relationshipSchemaPredicate(credit, "person-to-video", self),
+				gte(occursAt(video), dateAdd(column(monitored.link, "createdAt"), -1, "day")),
+				not(libraryLinkExists(video, "videoLibrary", "in-media-library")),
+			),
+			output: {
+				type: "rows",
+				fields: [
+					field("dueAt", occursAt(video)),
+					field("occurrence", column(video, "id")),
+					field("entityName", column(video, "name")),
+					field("creatorName", column(creator, "name")),
+					field(
+						"confirmedAt",
+						coalesce(
+							column(creator, "providerCheckedAt"),
+							castDate(literal("1970-01-01T00:00:00.000Z")),
+						),
+					),
+				],
+			},
+		},
+	} satisfies PluginSignalSchedule;
+};
+
 const staleProgress = (state: "on_hold" | "in_progress", days: number) => {
 	const entity = table("entity", "entity");
 	const library = libraryLinkSource(entity, "staleLibrary", "in-media-library");
@@ -261,6 +319,7 @@ export const mediaSignalSchedules = () => [
 	episodeReleases(podcastEpisodicKindConfig),
 	animeReleases(),
 	flatReleases(),
+	videoReleases(),
 	staleProgress("in_progress", 7),
 	staleProgress("on_hold", 14),
 	episodesAvailable(showEpisodicKindConfig),
