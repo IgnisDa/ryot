@@ -33,6 +33,7 @@ export const Problem = Schema.Literals(["signed-out", "unreachable"]);
 export type Problem = typeof Problem.Type;
 
 const QueuedObservation = Schema.Struct({
+	sendAt: Schema.Finite,
 	queuedAt: Schema.Finite,
 	integrationId: IntegrationId,
 	observation: BrowserObservation,

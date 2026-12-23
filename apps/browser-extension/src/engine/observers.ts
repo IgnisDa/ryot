@@ -15,6 +15,8 @@ import { Store } from "./store";
 /** The browser reports attention at least every minute, so a longer silence means it slept. */
 const ATTENTION_GAP_MS = 150_000;
 const PLAYBACK_KEPT_MS = 24 * 60 * 60 * 1000;
+/** Dragging along a video pauses and resumes it, so only the position it settles on is sent. */
+export const PLAYBACK_SETTLE_MS = 5000;
 
 const Seconds = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0));
 
@@ -130,17 +132,22 @@ export class Observers extends Context.Service<Observers>()(
 					),
 					interval,
 				]);
+				const delayMs = known && sample.state !== "ended" ? PLAYBACK_SETTLE_MS : 0;
 				for (const integration of yield* watching(page.url)) {
-					yield* outbox.enqueue(integration, {
-						page,
-						id: interval.id,
-						kind: "playback",
-						state: sample.state,
-						observedAt: iso(now),
-						startedAt: iso(interval.startedAt),
-						positionSeconds: sample.positionSeconds,
-						durationSeconds: sample.durationSeconds,
-					});
+					yield* outbox.enqueue(
+						integration,
+						{
+							page,
+							id: interval.id,
+							kind: "playback",
+							state: sample.state,
+							observedAt: iso(now),
+							startedAt: iso(interval.startedAt),
+							positionSeconds: sample.positionSeconds,
+							durationSeconds: sample.durationSeconds,
+						},
+						delayMs,
+					);
 				}
 			});
 
@@ -148,14 +155,18 @@ export class Observers extends Context.Service<Observers>()(
 				const activeSeconds = Math.round((endedAt - visit.startedAt) / 1000);
 				for (const integration of yield* observing(visit.page.url, "activity")) {
 					if (activeSeconds > 0 && activeSeconds >= integration.observe.minimumSeconds) {
-						yield* outbox.enqueue(integration, {
-							id: visit.id,
-							activeSeconds,
-							kind: "activity",
-							page: visit.page,
-							observedAt: iso(endedAt),
-							startedAt: iso(visit.startedAt),
-						});
+						yield* outbox.enqueue(
+							integration,
+							{
+								id: visit.id,
+								activeSeconds,
+								kind: "activity",
+								page: visit.page,
+								observedAt: iso(endedAt),
+								startedAt: iso(visit.startedAt),
+							},
+							0,
+						);
 					}
 				}
 			});

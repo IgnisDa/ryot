@@ -67,9 +67,12 @@ compare what they are told with what is stored rather than counting on having se
 ## Outbox
 
 Observations are saved to `storage.local`, cut down to what the integration declared, before they are
-sent. Sending first recognizes the page if the integration's plugin does that, then forms a batch
-with a new idempotency key. A batch may have reached the server even when its answer was lost, so it
-is repeated unchanged until the server answers. A minute alarm retries. Observations expire after a
+sent. A video's start and end are sent at once. Anything between waits five seconds for a newer
+report to replace it, so dragging along a video makes one delivery.
+
+Sending first recognizes the page if the integration's plugin does that, then forms a batch with a
+new idempotency key. A batch may have reached the server even when its answer was lost, so it is
+repeated unchanged until the server answers. A minute alarm retries. Observations expire after a
 week, and pages whose plugin keeps failing to recognize them after an hour.
 
 ## Sign-In

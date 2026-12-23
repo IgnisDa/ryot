@@ -6,7 +6,7 @@ import { input } from "~/input";
 
 import { ExtensionLive } from "../browser-layer";
 import { Controls } from "../engine/controls";
-import { Observers, type TabPage } from "../engine/observers";
+import { Observers, PLAYBACK_SETTLE_MS, type TabPage } from "../engine/observers";
 import { Outbox } from "../engine/outbox";
 import { items } from "../engine/state";
 import { Store } from "../engine/store";
@@ -123,6 +123,8 @@ const observePlayback = Effect.fnUntraced(function* (
 		const observers = yield* Observers;
 		yield* observers.playback(page, frameId, message.sample);
 		const outbox = yield* Outbox;
+		yield* outbox.flush;
+		yield* Effect.sleep(PLAYBACK_SETTLE_MS);
 		yield* outbox.flush;
 	}
 });

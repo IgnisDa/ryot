@@ -13,7 +13,7 @@ import { TestClock } from "effect/testing";
 import { Connections } from "./connection";
 import { Controls } from "./controls";
 import { accessOf } from "./gate";
-import { Observers, PageReader, type PlaybackSample } from "./observers";
+import { Observers, PageReader, PLAYBACK_SETTLE_MS, type PlaybackSample } from "./observers";
 import { Outbox } from "./outbox";
 import type { PageFacts } from "./page";
 import { RyotServer, ServerError } from "./server";
@@ -150,6 +150,12 @@ const watch = Effect.fn(function* (...sent: Parameters<Observers["Service"]["pla
 	yield* outbox.flush;
 });
 
+const settle = Effect.gen(function* () {
+	yield* TestClock.adjust(PLAYBACK_SETTLE_MS);
+	const outbox = yield* Outbox;
+	yield* outbox.flush;
+});
+
 it.effect("keeps one interval for a video through pauses, in-page navigation and restarts", () => {
 	const state = world(integration("videos"));
 	return Effect.gen(function* () {
@@ -163,6 +169,7 @@ it.effect("keeps one interval for a video through pauses, in-page navigation and
 			0,
 			sample({ state: "paused", positionSeconds: 65 }),
 		).pipe(runningIn(extension(state)));
+		yield* settle.pipe(runningIn(extension(state)));
 
 		const [first, second] = delivered(state);
 		expect(second).toMatchObject({
@@ -175,6 +182,31 @@ it.effect("keeps one interval for a video through pauses, in-page navigation and
 		expect(state.deliveries).toHaveLength(2);
 	});
 });
+
+it.effect(
+	"sends a video's start and end at once and only the position it settles on between",
+	() => {
+		const state = world(integration("videos"));
+		const tab = show(state, 1, "https://video.example/watch/1", "A film");
+		const positions = () =>
+			delivered(state).map((sent) => (sent.kind === "playback" ? sent.positionSeconds : null));
+		return Effect.gen(function* () {
+			yield* connect(state);
+			yield* watch(tab, 0, sample());
+			expect(positions()).toEqual([5]);
+			yield* watch(tab, 0, sample({ state: "paused", positionSeconds: 6 }));
+			yield* TestClock.adjust("3 seconds");
+			yield* watch(tab, 0, sample({ positionSeconds: 900 }));
+			yield* TestClock.adjust("3 seconds");
+			yield* watch(tab, 0, sample({ state: "paused", positionSeconds: 1500 }));
+			expect(positions()).toEqual([5]);
+			yield* settle;
+			expect(positions()).toEqual([5, 1500]);
+			yield* watch(tab, 0, sample({ state: "ended", positionSeconds: 3000 }));
+			expect(positions()).toEqual([5, 1500, 3000]);
+		}).pipe(runningIn(extension(state)));
+	},
+);
 
 it.effect("tells videos in different tabs, frames and players apart", () => {
 	const state = world(integration("videos"));
@@ -259,7 +291,9 @@ it.effect("recognizes a page again once it stops showing its previous content", 
 		expect(state.deliveries).toEqual([]);
 		expect(yield* status).toEqual([["unrecognized", null]]);
 		yield* watch(show(state, 1, url, "A film"), 0, sample());
+		yield* settle;
 		yield* watch(show(state, 1, url, "A film"), 0, sample());
+		yield* settle;
 		expect(delivered(state).map(({ subject }) => subject)).toEqual(["A film", "A film"]);
 		expect(state.recognized).toHaveLength(2);
 		expect(yield* status).toEqual([["observing", "A film"]]);
@@ -298,6 +332,7 @@ it.effect("repeats a delivery with a lost answer unchanged, even after a restart
 		}).pipe(runningIn(extension(state)));
 		yield* TestClock.adjust("1 minute");
 		yield* watch(tab, 0, sample({ positionSeconds: 65 })).pipe(runningIn(extension(state)));
+		yield* settle.pipe(runningIn(extension(state)));
 
 		const [first, repeated, next] = state.deliveries;
 		expect(repeated).toEqual(first);

@@ -60,10 +60,14 @@ export class Outbox extends Context.Service<Outbox>()("@ryot-io/browser-extensio
 			yield* store.write(items.catalogs, yield* server.catalogs);
 		});
 
-		/** Queues what one integration receives of an observation, replacing its earlier version. */
+		/**
+		 * Queues what one integration receives of an observation, replacing its earlier version. It is
+		 * sent after `delayMs` unless a later version replaces it first.
+		 */
 		const enqueue = Effect.fn("Outbox.enqueue")(function* (
 			integration: BrowserIntegration,
 			observation: BrowserObservation,
+			delayMs: number,
 		) {
 			const queuedAt = yield* Clock.currentTimeMillis;
 			yield* store.update(items.queue, (queue) => {
@@ -74,6 +78,7 @@ export class Outbox extends Context.Service<Outbox>()("@ryot-io/browser-extensio
 					),
 					{
 						queuedAt,
+						sendAt: queuedAt + delayMs,
 						integrationId: integration.id,
 						observation: {
 							...observation,
@@ -112,6 +117,7 @@ export class Outbox extends Context.Service<Outbox>()("@ryot-io/browser-extensio
 						returned.push(
 							...kept.map((observation) => ({
 								observation,
+								sendAt: batch.createdAt,
 								queuedAt: batch.createdAt,
 								integrationId: batch.integrationId,
 							})),
@@ -163,7 +169,7 @@ export class Outbox extends Context.Service<Outbox>()("@ryot-io/browser-extensio
 		const nextBatch = Effect.fnUntraced(function* (integration: BrowserIntegration) {
 			const now = yield* Clock.currentTimeMillis;
 			const waiting = (yield* store.read(items.queue)).filter(
-				(entry) => entry.integrationId === integration.id,
+				(entry) => entry.integrationId === integration.id && entry.sendAt <= now,
 			);
 			const finished: QueuedObservation[] = [];
 			const observations: BrowserObservation[] = [];
@@ -266,7 +272,7 @@ export class Outbox extends Context.Service<Outbox>()("@ryot-io/browser-extensio
 
 		return {
 			enqueue,
-			/** Sends everything waiting. One run at a time, so a batch is never sent twice at once. */
+			/** Sends everything due. One run at a time, so a batch is never sent twice at once. */
 			flush: lock.withPermit(reporting(sendAll)),
 			refresh: lock.withPermit(reporting(refresh)),
 		};
