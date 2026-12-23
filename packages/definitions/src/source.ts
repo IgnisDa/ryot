@@ -3,7 +3,6 @@ import {
 	type EntitySchemaBrowse,
 	resolveBrowseField,
 } from "@ryot-io/contract/modules/filters/browse";
-import { sourcePlanConfigKeys } from "@ryot-io/contract/modules/plugins/execution";
 import type { PluginManifest, PluginProjection } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type ManifestText,
@@ -206,7 +205,6 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 	importSources: manifest.importSources.map((source) => ({
 		...source,
 		inputSchema: stampPropertySchema(pluginId, source.inputSchema),
-		requiredPluginConfigKeys: sourcePlanConfigKeys(manifest, source),
 		workflowScriptSlug:
 			manifest.workflows.find(({ slug }) => slug === source.workflowSlug)?.scriptSlug ?? null,
 	})),
@@ -264,8 +262,6 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 		})),
 	})),
 });
-
-export type RevisionDefinitions = ReturnType<typeof revisionDefinitions>;
 
 export const mergeManifestDefinitions = (
 	base: DefinitionSource,
