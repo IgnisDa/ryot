@@ -1,7 +1,7 @@
 <h1 align="center">Ryot</h1>
 
 <h3 align="center">
-  A self-hosted, plugin-powered platform for tracking anything.
+  A self-hosted tracker for what you watch, read, play and train.
 </h3>
 
 <div align="center">
@@ -35,11 +35,9 @@
 
 ## What is Ryot?
 
-Ryot (**R**oll **Y**our **O**wn **T**racker), pronounced "riot", is a self-hosted
-platform for building a tracker around your life. Plugins define what Ryot tracks
-and how you interact with it. Ryot includes first-party plugins for media and
-fitness, personal trackers cover anything else without code, and new plugins can
-add entirely different kinds of tracking.
+Ryot (**R**oll **Y**our **O**wn **T**racker), pronounced "riot", comes with
+plugins for media and fitness. You can create personal trackers for anything else
+without code, and install or write plugins that add new kinds of tracking.
 
 ## Included Plugins
 
@@ -84,7 +82,6 @@ Upgrading from an earlier major release? Follow the
 
 ## Technical Overview
 
-- Self-hosted with full data ownership
 - TypeScript on [Bun](https://bun.sh), with an [Effect](https://effect.website)
   backend and a [React](https://react.dev) client
 - PostgreSQL for persistent data and background work
@@ -95,8 +92,8 @@ Upgrading from an earlier major release? Follow the
 
 ## Pro Version
 
-Ryot Pro adds Ryo, the assistant, your own plugins, recommendations, workout templates,
-more integrations, and more. [Explore Pro features](https://ryot.io/#pricing).
+Ryot Pro adds Ryo, the assistant, your own plugins, recommendations, workout templates
+and more integrations. [Explore Pro features](https://ryot.io/#pricing).
 
 ## Contributing
 
