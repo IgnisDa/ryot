@@ -1085,6 +1085,7 @@
 		"description": "Name of the Plex service; usually not translated."
 	},
 	"import-source.spotify.description": "Import listening history from a Spotify extended streaming history export",
+	"import-source.youtube.description": "Import watched videos, songs, and playlists from a Google Takeout export of YouTube",
 	"import-source.storygraph.description": "Import books, reading history, reviews, and tags from StoryGraph",
 	"import-source.storygraph.name": {
 		"message": "StoryGraph",
@@ -1883,6 +1884,13 @@
 	"property.spotify-client-secret": "Spotify client secret",
 	"property.spotify-export": "Spotify export",
 	"property.spotify-export-hint": "Spotify extended streaming history ZIP",
+	"property.youtube-export": "Google Takeout export",
+	"property.youtube-export-hint": "Google Takeout ZIP with your YouTube data",
+	"property.youtube-timezone-hint": "Used to tell which days Ryot already has your plays for",
+	"property.import-music": "Import music",
+	"property.import-music-hint": "Songs from your YouTube Music history and in your playlists",
+	"property.monitor-channels": "Monitor subscribed channels",
+	"property.monitor-channels-hint": "Notifies you about every new video from the channels you subscribe to",
 	"property.start-seconds": {
 		"message": "Starts at",
 		"description": "Label of the moment in a video where a chapter starts."
@@ -2790,6 +2798,7 @@
 		"description": "{files} lists file names, separated by commas."
 	},
 	"import-failure.no-files": "No export file was uploaded.",
+	"import-failure.youtube-html": "Your watch history was exported as HTML. Export it again and choose JSON for the history.",
 	"import-unit.batches": {
 		"message": "Batches saved",
 		"description": "Label before how many groups of entries an import has saved."
