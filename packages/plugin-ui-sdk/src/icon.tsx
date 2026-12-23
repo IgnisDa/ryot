@@ -110,6 +110,7 @@ import {
 	Upload,
 	UserCircle,
 	Users,
+	Video,
 	X,
 	Zap,
 } from "lucide-react";
@@ -148,6 +149,7 @@ const icons = {
 	heart: Heart,
 	house: House,
 	image: Image,
+	video: Video,
 	inbox: Inbox,
 	radio: Radio,
 	ruler: Ruler,
