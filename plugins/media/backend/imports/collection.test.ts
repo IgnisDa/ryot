@@ -242,7 +242,9 @@ it.live(
 					},
 				],
 			});
-			expect(prepared.batch.entityGroups[0]?.collectionMemberships).toEqual([]);
+			expect(prepared.batch.entityGroups[0]?.collectionMemberships).toEqual([
+				{ collectionName: "Late metadata" },
+			]);
 		}),
 	testTimeout,
 );

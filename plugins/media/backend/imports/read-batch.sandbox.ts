@@ -12,6 +12,7 @@ import { MediaNormalizedSourceRecord, MediaSourceRecord } from "./collection-sch
 import { copySourceKey } from "./copy-keys";
 import { importEntityRefIdentifier, importEntityRefKey } from "./groups";
 import { MediaReadBatchInput, MediaReadBatchOutput } from "./process";
+import { withoutRecordedPlays } from "./recorded-plays";
 import {
 	MediaImportAdapterBatch,
 	type MediaImportBatchEntityGroup,
@@ -97,6 +98,7 @@ export default defineOperation({
 						entityGroups[entityGroups.length - 1] = {
 							...previous,
 							events: [...previous.events, ...record.group.events],
+							...(record.group.monitored ? { monitored: true as const } : {}),
 							...(previous.copies === undefined && record.group.copies === undefined
 								? {}
 								: { copies: [...(previous.copies ?? []), ...(record.group.copies ?? [])] }),
@@ -132,7 +134,7 @@ export default defineOperation({
 				)).flatMap(({ items }) => items.map((row) => [row.id, row] as const)),
 			);
 			const recordedCopies: MediaImportRecordedCopy[] = [];
-			const titleGroups = entityGroups.flatMap((group) => {
+			const titleGroups = (yield* withoutRecordedPlays(entityGroups, host)).flatMap((group) => {
 				if (!group.copies?.length) {
 					return [group];
 				}
@@ -182,11 +184,13 @@ export default defineOperation({
 					),
 					entityGroups: titleGroups.map((group) =>
 						Object.assign(group, {
-							collectionMemberships: [],
 							entityRef: {
 								...group.entityRef,
 								sourceLabel: group.entityRef.sourceLabel.slice(0, 512),
 							},
+							collectionMemberships: group.collectionMemberships.map(({ collectionName }) => ({
+								collectionName: collectionName.slice(0, 512),
+							})),
 							events: group.events.map((event) => ({
 								...event,
 								properties: {},
