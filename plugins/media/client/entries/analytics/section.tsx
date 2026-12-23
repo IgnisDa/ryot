@@ -102,10 +102,10 @@ function MediaAnalyticsContent(props: {
 				]}
 			>
 				{props.tab === "charts" ? (
-					<>
+					<div className="grid min-w-0 gap-4">
 						<MediaAnalyticsCharts {...childProps} />
 						<ShortVideoAnalytics input={props.input} />
-					</>
+					</div>
 				) : (
 					<MediaAnalyticsRankings {...childProps} />
 				)}
