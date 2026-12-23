@@ -1757,6 +1757,10 @@
 	"property.kind": "Kind",
 	"property.length-minutes": "Length (minutes)",
 	"property.lifecycle-state": "Lifecycle state",
+	"property.like-count": {
+		"message": "Likes",
+		"description": "Label of how many people liked a video."
+	},
 	"property.link": "Link",
 	"property.list-state": "List status",
 	"property.list-url": "List URL",
@@ -1875,6 +1879,10 @@
 	"property.spotify-client-secret": "Spotify client secret",
 	"property.spotify-export": "Spotify export",
 	"property.spotify-export-hint": "Spotify extended streaming history ZIP",
+	"property.start-seconds": {
+		"message": "Starts at",
+		"description": "Label of the moment in a video where a chapter starts."
+	},
 	"property.started-date": "Started date",
 	"property.started-on": "Started on",
 	"property.status": "Status",
@@ -1886,6 +1894,7 @@
 	"property.sync-manga": "Sync manga",
 	"property.tag-id": "Tag ID",
 	"property.tag-ids": "Tag IDs",
+	"property.tags": { "message": "Tags", "description": "Keywords a creator attached to a video." },
 	"property.themes": "Themes",
 	"property.time-spent": "Time spent",
 	"property.time-to-beat": "Time to beat",
@@ -1914,6 +1923,10 @@
 	"property.username": "Username",
 	"property.username-hint": "Your Trakt username. The profile must be public.",
 	"property.various-artists": "Various artists",
+	"property.view-count": {
+		"message": "Views",
+		"description": "Label of how many times a video was viewed."
+	},
 	"property.viewing-country": "Viewing country",
 	"property.viewing-country-hint": "Filter Where to watch for movies and shows by this country.",
 	"property.volume-context": "Volume",
@@ -2691,6 +2704,14 @@
 	"video-game.release-date-region": {
 		"message": "{date} · {region}",
 		"description": "When and where a platform release happened. {date} is the formatted release date and {region} is the release region."
+	},
+	"video.chapters-all": {
+		"message": "Show all chapters",
+		"description": "Button that shows the rest of a long chapter list."
+	},
+	"video.chapters-fewer": {
+		"message": "Show fewer chapters",
+		"description": "Button that collapses a long chapter list."
 	},
 	"watch.offer": {
 		"message": "{offer, select, buy {Buy} rent {Rent} free {Free} stream {Stream} ads {Free with ads} other {Stream}}",
