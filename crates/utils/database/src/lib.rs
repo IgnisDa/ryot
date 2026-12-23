@@ -214,6 +214,7 @@ pub async fn user_workout_details(
                     .await?;
             let details = workout;
             let metadata_consumed = Seen::find()
+                .filter(seen::Column::UserId.eq(user_id))
                 .select_only()
                 .column(seen::Column::MetadataId)
                 .distinct()
