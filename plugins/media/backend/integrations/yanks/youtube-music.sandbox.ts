@@ -7,11 +7,8 @@ import { readImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { DateTime, Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
-import {
-	createYoutubeHistoryClient,
-	type HistoryClient,
-	type YoutubeMusicHost,
-} from "../../lib/vendors/youtube-music";
+import type { YoutubeHost } from "../../lib/vendors/youtube";
+import { createYoutubeHistoryClient, type HistoryClient } from "../../lib/vendors/youtube-music";
 import { buildHistory, YoutubeMusicSettings } from "../../providers/music/youtube-music/shared";
 import { captureIntegrationWindow } from "../artifacts";
 import { integrationRecordId } from "../identity";
@@ -21,7 +18,7 @@ import { confirmIntegrationSource, integrationSourceAttribution } from "../sourc
 const definitionSlug = "integration.youtube-music";
 
 type HistoryClientFactory = (
-	host: YoutubeMusicHost,
+	host: YoutubeHost,
 	authCookie: string,
 	timezone: string,
 ) => Effect.Effect<HistoryClient, Effect.Error<ReturnType<typeof createYoutubeHistoryClient>>>;

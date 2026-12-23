@@ -16,13 +16,12 @@ import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import type { UnknownRecord } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
+import { getBestThumbnailUrl, tryYoutube } from "../../../lib/vendors/youtube";
 import {
 	type AlbumClient,
 	coerceTrimmed,
-	getBestThumbnailUrl,
 	type MusicSearchClient,
 	searchYoutubeMusic,
-	tryYoutubeMusic,
 } from "../../../lib/vendors/youtube-music";
 
 const getAlbumTitle = (album: null | UnknownRecord) => {
@@ -138,7 +137,7 @@ const getAlbumTrackPage = Effect.fn(function* (
 	token: null | string,
 ) {
 	if (token === null) {
-		const playlist = yield* tryYoutubeMusic(() => client.music.getPlaylist(playlistId));
+		const playlist = yield* tryYoutube(() => client.music.getPlaylist(playlistId));
 		const page = yield* Effect.try({
 			catch: toMediaSandboxError,
 			try: () => playlistPage(playlist.page),
@@ -150,7 +149,7 @@ const getAlbumTrackPage = Effect.fn(function* (
 		}
 		return page;
 	}
-	const page = yield* tryYoutubeMusic(() =>
+	const page = yield* tryYoutube(() =>
 		client.actions.execute("/browse", { parse: true, client: "YTMUSIC", continuation: token }),
 	);
 	return yield* Effect.try({ catch: toMediaSandboxError, try: () => playlistPage(page) });
@@ -275,7 +274,7 @@ export const buildAlbumSearch = (
 
 export const buildAlbumDetails = (client: AlbumClient, externalId: string) =>
 	Effect.gen(function* () {
-		const album = yield* tryYoutubeMusic(() => client.music.getAlbum(externalId));
+		const album = yield* tryYoutube(() => client.music.getAlbum(externalId));
 		const albumRecord = asRecord(album);
 		const title = getAlbumTitle(albumRecord);
 		if (!title) {
@@ -342,7 +341,7 @@ export const buildAlbumDetails = (client: AlbumClient, externalId: string) =>
 	});
 
 export const buildAlbumTranslate = (client: AlbumClient, externalId: string) =>
-	tryYoutubeMusic(() => client.music.getAlbum(externalId)).pipe(
+	tryYoutube(() => client.music.getAlbum(externalId)).pipe(
 		Effect.map((album) => {
 			const name = getAlbumTitle(asRecord(album));
 			return name ? { name } : {};

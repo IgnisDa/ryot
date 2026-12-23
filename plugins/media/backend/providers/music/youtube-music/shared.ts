@@ -6,14 +6,13 @@ import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import type { UnknownRecord } from "../../../lib/records";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
+import { getThumbnailUrls, tryYoutube } from "../../../lib/vendors/youtube";
 import {
 	coerceTrimmed,
-	getThumbnailUrls,
 	type HistoryClient,
 	type MusicSearchClient,
 	searchYoutubeMusic,
 	type TrackQueueClient,
-	tryYoutubeMusic,
 } from "../../../lib/vendors/youtube-music";
 
 const getTrackTitle = (track: null | UnknownRecord) => {
@@ -70,7 +69,7 @@ export const buildTrackSearch = (
 ) => searchYoutubeMusic(client, query, "song", pageSize, page);
 
 export const buildTrackDetails = (client: TrackQueueClient, externalId: string) =>
-	tryYoutubeMusic(() => client.music.getUpNext(externalId)).pipe(
+	tryYoutube(() => client.music.getUpNext(externalId)).pipe(
 		Effect.flatMap((queue) =>
 			Effect.gen(function* () {
 				const rawContents = asRecord(queue)?.["contents"];
@@ -175,7 +174,7 @@ export const buildTrackDetails = (client: TrackQueueClient, externalId: string) 
 	);
 
 export const buildTrackTranslate = (client: TrackQueueClient, externalId: string) =>
-	tryYoutubeMusic(() => client.music.getUpNext(externalId)).pipe(
+	tryYoutube(() => client.music.getUpNext(externalId)).pipe(
 		Effect.flatMap((queue) =>
 			Effect.gen(function* () {
 				const rawContents = asRecord(queue)?.["contents"];

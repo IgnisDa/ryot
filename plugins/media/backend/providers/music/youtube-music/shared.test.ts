@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { configureApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/dependency-runtime";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import type { YoutubeMusicHost } from "../../../lib/vendors/youtube-music";
+import type { YoutubeHost } from "../../../lib/vendors/youtube";
 import { runHistory } from "./history.sandbox";
 import { buildHistory, buildTrackDetails } from "./shared";
 
@@ -240,9 +240,7 @@ describe("music.youtube-music sandbox script", () => {
 					historyResponse([historyShelf("August 5, 2026", [historyItem("v1", "First")])]),
 				),
 		};
-		const host: YoutubeMusicHost = {
-			httpCall: () => Effect.die("Unexpected YouTube Music host call"),
-		};
+		const host: YoutubeHost = { httpCall: () => Effect.die("Unexpected YouTube Music host call") };
 		return Effect.runPromise(
 			runHistory(
 				{ timezone: "UTC", authCookie: "cookie" },

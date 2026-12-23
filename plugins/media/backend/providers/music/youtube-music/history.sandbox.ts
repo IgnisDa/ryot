@@ -2,22 +2,19 @@ import { type ExecutionMetadata, executionStartedAt } from "@ryot-io/plugin-back
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
-import {
-	createYoutubeHistoryClient,
-	type HistoryClient,
-	type YoutubeMusicHost,
-} from "../../../lib/vendors/youtube-music";
+import type { YoutubeHost } from "../../../lib/vendors/youtube";
+import { createYoutubeHistoryClient, type HistoryClient } from "../../../lib/vendors/youtube-music";
 import { buildHistory, YoutubeMusicSettings } from "./shared";
 
 type HistoryClientFactory = (
-	host: YoutubeMusicHost,
+	host: YoutubeHost,
 	authCookie: string,
 	timezone: string,
 ) => Effect.Effect<HistoryClient, Effect.Error<ReturnType<typeof createYoutubeHistoryClient>>>;
 
 export const runHistory = (
 	input: typeof YoutubeMusicSettings.Type,
-	host: YoutubeMusicHost,
+	host: YoutubeHost,
 	execution: ExecutionMetadata,
 	createClient: HistoryClientFactory = createYoutubeHistoryClient,
 ) =>
