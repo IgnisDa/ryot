@@ -10,6 +10,7 @@ const CREDIT_SECTION_TITLES: Record<MediaCreatorCreditSlug, LocalMessage> = {
 	show: catalogMessage("credits.section.show"),
 	movie: catalogMessage("credits.section.movie"),
 	music: catalogMessage("credits.section.music"),
+	video: catalogMessage("credits.section.video"),
 	anime: catalogMessage("entity-schema.anime.name"),
 	manga: catalogMessage("entity-schema.manga.name"),
 	podcast: catalogMessage("credits.section.podcast"),
@@ -24,6 +25,7 @@ const CREDIT_SECTION_TITLES: Record<MediaCreatorCreditSlug, LocalMessage> = {
 const CREDIT_SECTION_ORDER = [
 	"movie",
 	"show",
+	"video",
 	"anime",
 	"book",
 	"comic-book",
