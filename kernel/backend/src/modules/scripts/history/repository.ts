@@ -277,10 +277,6 @@ export class ScriptRunRepository extends Context.Service<ScriptRunRepository>()(
 				},
 			);
 			/**
-			 * Deletes runs queued before the history cutoff once they are settled. A run whose job or active
-			 * workflow execution is gone is settled too: a crash can leave it running.
-			 */
-			/**
 			 * Fails live rows whose run can no longer settle them: an after-hook job that failed for good or
 			 * disappeared, such as one that crashed the backend repeatedly, or a workflow execution that is no longer active.
 			 */

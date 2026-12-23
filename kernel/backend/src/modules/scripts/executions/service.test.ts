@@ -16,15 +16,11 @@ import { jsonByteLength } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Exit, Layer, Ref, Schema } from "effect";
 import { Workflow } from "effect/workflow";
-import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
+import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
 import { emptyScriptsDigest } from "#modules/scripts/authorization/principal.test-support";
-import {
-	makeAppConfigLayer,
-	makeWorkflowActivityEngine,
-	makeWorkflowEngine,
-} from "#testing/effect";
+import { makeAppConfigLayer, makeWorkflowEngine } from "#testing/effect";
 
 import {
 	SandboxPluginScriptResolver,
@@ -81,16 +77,6 @@ const engineLayer =
 	(poll?: WorkflowEngine["Service"]["poll"]) =>
 	(execute: ExecuteWorkflow): Layer.Layer<WorkflowEngine> =>
 		Layer.succeed(WorkflowEngine, makeWorkflowEngine({ execute, ...(poll && { poll }) }));
-
-const activityEngineLayer =
-	(executionId: string) =>
-	(execute: ExecuteWorkflow): Layer.Layer<WorkflowEngine | WorkflowInstance> => {
-		const instance = WorkflowInstance.initial(ScriptExecutionWorkflow, executionId);
-		return Layer.merge(
-			Layer.succeed(WorkflowEngine, makeWorkflowActivityEngine(instance, { execute })),
-			Layer.succeed(WorkflowInstance, instance),
-		);
-	};
 
 const makeServiceLayer = <Repository, Workflow = WorkflowEngine>(options: {
 	readonly execute?: ExecuteWorkflow;
@@ -302,64 +288,6 @@ for (const lane of ["interactive", "background"] as const) {
 		);
 	});
 }
-
-const resolutionExecutionId = "example-resolution-1";
-
-layer(
-	makeServiceLayer({
-		repository: mockRepository({}),
-		execute: () => Effect.succeed({ results: [] }),
-		workflow: activityEngineLayer(resolutionExecutionId),
-		findWorkflowScriptAvailableToUser: () =>
-			Effect.succeed({
-				...storedScript,
-				source: "source",
-				createdAt: new Date(0),
-				updatedAt: new Date(0),
-				name: "Example resolution",
-				contentHash: "workflow-hash",
-				metadata: { kind: "workflow" as const },
-				slug: "workflow.example-import-resolution",
-			}),
-	}),
-)((test) => {
-	test.effect(
-		"resolves and executes a manifest workflow with an exact script pin",
-		() =>
-			Effect.gen(function* () {
-				const executionId = resolutionExecutionId;
-				const service = yield* ScriptExecutionService;
-				const resolvedScriptId = yield* service.resolveWorkflowScript({
-					executionId,
-					userId: executingUserId,
-					pluginId: "example-plugin-id",
-					workflowSlug: "example-import-resolution",
-					pluginInstallationId: "example-installation-id",
-				});
-				const result = yield* service.executeWorkflow({
-					executionId,
-					lane: "interactive",
-					scriptId: resolvedScriptId,
-					subject: { type: "user", userId: executingUserId },
-					input: { items: [], scriptId: "attempted-override" },
-				});
-				const execution = (yield* (yield* SandboxExecutorCalls).executions).at(-1);
-
-				expect(result).toEqual({ results: [] });
-				expect(execution?.workflow).toBe(ScriptExecutionWorkflow);
-				expect(execution?.options).toMatchObject({
-					executionId,
-					payload: {
-						scriptId,
-						resolutionMode: "exact",
-						subject: { type: "user", userId: executingUserId },
-						input: { items: [], scriptId: "attempted-override" },
-					},
-				});
-			}),
-		testTimeout,
-	);
-});
 
 layer(makeServiceLayer({ repository: mockRepository({}) }))((test) => {
 	test.effect(

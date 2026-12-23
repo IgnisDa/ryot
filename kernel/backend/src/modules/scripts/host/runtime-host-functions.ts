@@ -166,11 +166,11 @@ export type SandboxHttpPermit = (
 	url: string,
 ) => Effect.Effect<void, SandboxHostError>;
 
-type SandboxHttpOptions = typeof httpCallOptionsSchema.Type;
-
-type HttpHopResult =
+export type HttpHopResult =
 	| typeof SandboxHttpRedirect.Type
 	| { readonly _tag: "completed"; readonly result: typeof httpCallResponseSchema.Type };
+
+type SandboxHttpOptions = typeof httpCallOptionsSchema.Type;
 
 export const prepareSandboxHttpRequest = (
 	method: string,

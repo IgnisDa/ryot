@@ -16,11 +16,10 @@ import { AgentCapabilityCalls } from "#modules/scripts/host/agent-capabilities";
 import {
 	dispatchSandboxHostActivity,
 	durableHostFailure,
-	hostCallScopeOf,
 	SandboxDurableHostDispatcher,
 } from "#modules/scripts/host/durable-dispatcher";
 import { ScriptHostImplementations } from "#modules/scripts/host/host-implementations";
-import { SandboxHttpDispatcher } from "#modules/scripts/host/http-dispatcher";
+import { makeSandboxHttpDispatcher } from "#modules/scripts/host/http-dispatcher";
 import { makeActivity } from "#platform/workflow/scope";
 
 type DispatchArguments = Parameters<SandboxDurableHostDispatcher["Service"]["dispatch"]>;
@@ -45,7 +44,7 @@ export const SandboxDurableHostDispatcherLive = Layer.effect(
 	SandboxDurableHostDispatcher,
 	Effect.gen(function* () {
 		const authority = yield* SandboxExecutionAuthority;
-		const httpDispatcher = yield* SandboxHttpDispatcher;
+		const httpDispatcher = yield* makeSandboxHttpDispatcher;
 		const implementations = yield* ScriptHostImplementations;
 		const agentCapabilities = yield* AgentCapabilityCalls;
 
@@ -95,11 +94,15 @@ export const SandboxDurableHostDispatcherLive = Layer.effect(
 					),
 				);
 			}
+			const scope = {
+				principal,
+				startedAt,
+				executionId,
+				lane: payload.lane,
+				context: payload.input,
+			};
 			if (request.args.capability === "httpCall") {
-				return Effect.andThen(
-					resolved,
-					httpDispatcher.dispatch(request, payload, principal, executionId, startedAt, progress),
-				);
+				return Effect.andThen(resolved, httpDispatcher.dispatch(request, scope, progress));
 			}
 			return Effect.andThen(
 				resolved,
@@ -107,11 +110,7 @@ export const SandboxDurableHostDispatcherLive = Layer.effect(
 					error: SandboxRunError,
 					success: workflowDurableResultSchema,
 					name: `sandbox-host-${request.index}-${request.args.capability}`,
-					execute: dispatchSandboxHostActivity(
-						implementations,
-						request,
-						hostCallScopeOf(payload, principal, executionId, startedAt),
-					),
+					execute: dispatchSandboxHostActivity(implementations, request, scope),
 				}),
 			);
 		};
@@ -133,7 +132,7 @@ export const SandboxDurableHostDispatcherLive = Layer.effect(
 				checkpoint,
 			) =>
 				Effect.gen(function* () {
-					const input = yield* Schema.decodeUnknownEffect(JsonValue)(context).pipe(Effect.orDie);
+					const scope = { lane, context, principal, startedAt, executionId };
 					const results = yield* Effect.forEach(
 						requests,
 						(
@@ -143,25 +142,11 @@ export const SandboxDurableHostDispatcherLive = Layer.effect(
 							SandboxRunError
 						> =>
 							Effect.gen(function* () {
-								const scope = { lane, context, principal, startedAt, executionId };
 								const value = yield* recordHostCall(
 									request,
 									request.args.capability === "httpCall"
-										? httpDispatcher.inline(
-												request,
-												{
-													lane,
-													input,
-													executionId,
-													resolutionMode: "exact",
-													subject: principal.subject,
-													scriptId: principal.scriptId,
-												},
-												principal,
-												executionId,
-												startedAt,
-												wait,
-												(progress) => checkpoint({ request, progress, _tag: "Http" }),
+										? httpDispatcher.inline(request, scope, wait, (progress) =>
+												checkpoint({ request, progress, _tag: "Http" }),
 											)
 										: dispatchSandboxHostActivity(implementations, request, scope),
 								);
@@ -180,4 +165,4 @@ export const SandboxDurableHostDispatcherLive = Layer.effect(
 				}).pipe(Effect.orElseSucceed(() => null)),
 		};
 	}),
-).pipe(Layer.provide(SandboxHttpDispatcher.layer));
+);

@@ -11,7 +11,7 @@ import { toSandboxHostError } from "@ryot-io/sandbox/host/invocation";
 import type { SandboxShortWait } from "@ryot-io/sandbox/host/short-wait";
 import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
 import { exponentialBackoffMs } from "@ryot-io/ts-utils/backoff";
-import { Clock, Context, Duration, Effect, Layer, Schema } from "effect";
+import { Clock, Duration, Effect, Schema } from "effect";
 import { HttpClient } from "effect/http";
 import { DurableClock } from "effect/workflow";
 import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
@@ -24,15 +24,13 @@ import type {
 	ScriptHostImplementationMap,
 	ScriptRunInput,
 } from "#modules/scripts/authorization/capabilities";
-import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
-import type { ScriptExecutionWorkflowPayload } from "#modules/scripts/executions/workflow-payload";
 import {
 	dispatchSandboxHttpHop,
 	durableHostFailure,
-	failedHttpCall,
-	hostCallScopeOf,
+	type HostCallScope,
 	prepareSandboxDurableHttpHop,
 	sandboxHttpRedirectClassifier,
+	settleHttpHop,
 	settleHttpPreparation,
 } from "#modules/scripts/host/durable-dispatcher";
 import {
@@ -64,18 +62,12 @@ type MatchedHttpRateLimit = Extract<HttpRateLimitAuthorityResolution, { readonly
 type SandboxHttpDispatcherValue = {
 	readonly dispatch: (
 		request: HostRequest,
-		payload: ScriptExecutionWorkflowPayload,
-		principal: ScriptExecutionPrincipal,
-		executionId: string,
-		startedAt: string,
+		scope: HostCallScope,
 		progress?: SandboxHttpProgress,
 	) => Effect.Effect<WorkflowDurableResult, SandboxRunError, WorkflowEngine | WorkflowInstance>;
 	readonly inline: (
 		request: HostRequest,
-		payload: ScriptExecutionWorkflowPayload,
-		principal: ScriptExecutionPrincipal,
-		executionId: string,
-		startedAt: string,
+		scope: HostCallScope,
 		wait: SandboxShortWait,
 		checkpoint: (progress: SandboxHttpProgress) => Effect.Effect<void>,
 	) => Effect.Effect<null | WorkflowDurableResult, SandboxRunError>;
@@ -619,18 +611,11 @@ const makeHttpCalls = Effect.gen(function* () {
 		}
 	});
 
-	const durableCall = (
-		request: HostRequest,
-		payload: ScriptExecutionWorkflowPayload,
-		principal: ScriptExecutionPrincipal,
-		executionId: string,
-		startedAt: string,
-	): HttpCall => {
-		const scope = hostCallScopeOf(payload, principal, executionId, startedAt);
+	const durableCall = (request: HostRequest, scope: HostCallScope): HttpCall => {
 		return {
-			executionId,
-			lane: payload.lane,
+			lane: scope.lane,
 			index: request.index,
+			executionId: scope.executionId,
 			prepare: prepareSandboxDurableHttpHop(request, scope),
 			send: (current) =>
 				dispatchSandboxHttpHop(request, scope, current, classify, origins.permit).pipe(
@@ -650,16 +635,7 @@ const makeHttpCalls = Effect.gen(function* () {
 		send: (current) =>
 			executeSandboxHttp(current, classify, origins.permit, input).pipe(
 				Effect.provideService(HttpClient.HttpClient, httpClient),
-				Effect.match({
-					onFailure: failedHttpCall,
-					onSuccess: (hop) =>
-						hop._tag === "completed"
-							? {
-									_tag: "completed" as const,
-									result: { value: hop.result, state: "success" as const },
-								}
-							: hop,
-				}),
+				settleHttpHop,
 			),
 	});
 
@@ -709,26 +685,26 @@ export const makeDirectHttpCall = Effect.gen(function* () {
 	return call;
 });
 
-const makeSandboxHttpDispatcher = Effect.gen(function* () {
+export const makeSandboxHttpDispatcher = Effect.gen(function* () {
 	const { settle, durableCall } = yield* makeHttpCalls;
 	const executionAuthority = yield* SandboxExecutionAuthority;
 	return {
-		inline: (request, payload, principal, executionId, startedAt, wait, checkpoint) =>
+		inline: (request, scope, wait, checkpoint) =>
 			settle(
-				durableCall(request, payload, principal, executionId, startedAt),
+				durableCall(request, scope),
 				liveSettlement(wait, {
 					checkpoint,
 					retriesAfter: () => true,
 					reserveAheadMs: () => undefined,
 				}),
 			).pipe(Effect.catchTag("SandboxHttpWaitRefused", () => Effect.succeed(null))),
-		dispatch: (request, payload, principal, executionId, startedAt, progress) => {
+		dispatch: (request, scope, progress) => {
 			const settlement: HttpSettlement<WorkflowEngine | WorkflowInstance> = {
 				retriesAfter: () => true,
 				checkpoint: () => Effect.void,
 				reserveAheadMs: () => undefined,
-				authorize: Effect.asVoid(executionAuthority.resolve(principal)),
 				pause: (durationMs) => Effect.sleep(Duration.millis(durationMs)),
+				authorize: Effect.asVoid(executionAuthority.resolve(scope.principal)),
 				sleep: ({ name, suspends, durationMs }) =>
 					DurableClock.sleep({
 						name,
@@ -743,20 +719,9 @@ const makeSandboxHttpDispatcher = Effect.gen(function* () {
 						),
 					}),
 			};
-			return settle(
-				durableCall(request, payload, principal, executionId, startedAt),
-				settlement,
-				progress,
-			).pipe(Effect.catchTag("SandboxHttpWaitRefused", Effect.die));
+			return settle(durableCall(request, scope), settlement, progress).pipe(
+				Effect.catchTag("SandboxHttpWaitRefused", Effect.die),
+			);
 		},
 	} satisfies SandboxHttpDispatcherValue;
 });
-
-export class SandboxHttpDispatcher extends Context.Service<
-	SandboxHttpDispatcher,
-	SandboxHttpDispatcherValue
->()("@ryot-io/kernel-backend/modules/scripts/host/http-dispatcher/SandboxHttpDispatcher", {
-	make: makeSandboxHttpDispatcher,
-}) {
-	static readonly layer = Layer.effect(this, this.make);
-}

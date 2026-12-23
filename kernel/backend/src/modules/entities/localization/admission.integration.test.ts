@@ -97,7 +97,6 @@ const harness = Effect.fnUntraced(function* (
 		getResult: () => Effect.die("unused"),
 		executeScript: () => Effect.die("unused"),
 		executeWorkflow: () => Effect.die("unused"),
-		resolveWorkflowScript: () => Effect.die("unused"),
 		enqueuePluginWorkflow: () => Effect.die("unused"),
 		getPluginWorkflowResult: () => Effect.die("unused"),
 		releaseWorkflowRegistration: () =>

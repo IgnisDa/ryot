@@ -6,7 +6,7 @@ import {
 	type SandboxExecutionSubject,
 	sandboxSubjectUserId,
 } from "@ryot-io/contract/modules/scripts/schemas";
-import { SandboxScriptId, type UserId } from "@ryot-io/contract/schema/brands";
+import type { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { sandboxContextError } from "@ryot-io/sandbox/protocol/limits";
@@ -31,12 +31,8 @@ import {
 	resolveWorkflowJob,
 } from "#platform/workflow/job-id";
 import { toWorkflowRunResult } from "#platform/workflow/result";
-import { makeActivity } from "#platform/workflow/scope";
 
-import {
-	SandboxPluginScriptResolver,
-	type SandboxPluginScriptResolverValue,
-} from "../registry/plugin-script-resolver";
+import { SandboxPluginScriptResolver } from "../registry/plugin-script-resolver";
 import { SandboxRepository } from "../registry/repository";
 import { SandboxWorkflowReferenceRepository } from "../registry/workflow-references";
 import { sandboxExecutionFailure, SandboxExecutionResult } from "./result";
@@ -213,47 +209,6 @@ export class ScriptExecutionService extends Context.Service<ScriptExecutionServi
 				);
 			});
 
-			const resolveWorkflowScript = Effect.fn("ScriptExecutionService.resolveWorkflowScript")(
-				function* (
-					input: {
-						userId: UserId;
-						pluginId: string;
-						executionId: string;
-						workflowSlug: string;
-						pluginInstallationId: string;
-					},
-					resolution: ReturnType<
-						SandboxPluginScriptResolverValue["findWorkflowScriptAvailableToUser"]
-					> = pluginScriptResolver.findWorkflowScriptAvailableToUser(
-						input.userId,
-						input.pluginId,
-						input.workflowSlug,
-						input.pluginInstallationId,
-					),
-				) {
-					return yield* makeActivity({
-						error: SandboxRunError,
-						success: SandboxScriptId,
-						name: `resolve-plugin-workflow-${input.executionId}`,
-						execute: resolution.pipe(
-							Effect.flatMap((script) =>
-								script
-									? Effect.succeed(script.id)
-									: new SandboxRunError({
-											kind: "missing-artifact",
-											message: `Plugin workflow not found: ${input.pluginId}/${input.workflowSlug}`,
-										}),
-							),
-							Effect.mapError((error) =>
-								error instanceof SandboxRunError
-									? error
-									: new SandboxRunError({ kind: "infrastructure", message: String(error) }),
-							),
-						),
-					});
-				},
-			);
-
 			const executeWorkflow = Effect.fn("ScriptExecutionService.executeWorkflow")(
 				function* (input: {
 					input: JsonValue;
@@ -418,7 +373,6 @@ export class ScriptExecutionService extends Context.Service<ScriptExecutionServi
 				executeScript,
 				executeWorkflow,
 				enqueuePluginWorkflow,
-				resolveWorkflowScript,
 				getPluginWorkflowResult,
 				preRegisterPluginWorkflow,
 				releaseWorkflowRegistration,

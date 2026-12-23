@@ -2,7 +2,7 @@ import { SandboxRunError } from "@ryot-io/contract/errors";
 import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { sandboxHostContracts } from "@ryot-io/plugin-backend-sdk/core";
-import { hostFailure, hostSuccess, type SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
+import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
 import type {
 	WorkflowDurableCallRequest,
 	WorkflowDurableResult,
@@ -26,6 +26,7 @@ import type { ScriptHostImplementations } from "#modules/scripts/host/host-imple
 import type { SandboxHttpProgress } from "#modules/scripts/host/http-progress";
 import {
 	executeSandboxHttp,
+	type HttpHopResult,
 	prepareSandboxHttpRequest,
 	type SandboxHttpClassify,
 	type SandboxHttpHop,
@@ -33,10 +34,7 @@ import {
 } from "#modules/scripts/host/runtime-host-functions";
 
 import { infrastructureRunError } from "../executions/run-error";
-import type {
-	PinnedScriptExecutionWorkflowPayload,
-	ScriptExecutionWorkflowPayload as ScriptExecutionWorkflowPayloadValue,
-} from "../executions/workflow-payload";
+import type { PinnedScriptExecutionWorkflowPayload } from "../executions/workflow-payload";
 
 type HostRequest = Extract<WorkflowDurableCallRequest, { readonly kind: "host" }>;
 
@@ -56,9 +54,17 @@ export const durableHostFailure = (message: string, data?: JsonValue): WorkflowD
 	error: data === undefined ? { message } : { data, message },
 });
 
-export const failedHttpCall = (error: SandboxHostError) => ({
+const failedHttpCall = (error: SandboxHostError) => ({
 	_tag: "completed" as const,
 	result: durableHostFailure(error.message, error.data),
+});
+
+export const settleHttpHop = Effect.match({
+	onFailure: failedHttpCall,
+	onSuccess: (hop: HttpHopResult) =>
+		hop._tag === "completed"
+			? { _tag: "completed" as const, result: { value: hop.result, state: "success" as const } }
+			: hop,
 });
 
 export const settleHttpPreparation = Effect.match({
@@ -74,26 +80,13 @@ export const sandboxHttpRedirectClassifier =
 			Effect.orElseSucceed(() => "stop" as const),
 		);
 
-interface HostCallScope {
+export interface HostCallScope {
 	readonly context: unknown;
 	readonly startedAt: string;
 	readonly executionId: string;
 	readonly lane: ExecutionLane;
 	readonly principal: ScriptExecutionPrincipal;
 }
-
-export const hostCallScopeOf = (
-	payload: ScriptExecutionWorkflowPayloadValue,
-	principal: ScriptExecutionPrincipal,
-	executionId: string,
-	startedAt: string,
-): HostCallScope => ({
-	principal,
-	startedAt,
-	executionId,
-	lane: payload.lane,
-	context: payload.input,
-});
 
 const loadDispatchInput = Effect.fn("loadSandboxDurableHostDispatchInput")(function* (
 	request: HostRequest,
@@ -158,8 +151,6 @@ export const dispatchSandboxHostActivity = Effect.fn("dispatchSandboxHostActivit
 		: durableHostFailure(result.error, result.data);
 });
 
-const encodeHttpCallResult = Schema.encodeUnknownEffect(sandboxHostContracts.httpCall.result);
-
 export const prepareSandboxDurableHttpHop = Effect.fn("prepareSandboxDurableHttpHop")(function* (
 	request: HostRequest,
 	scope: HostCallScope,
@@ -184,25 +175,7 @@ export const dispatchSandboxHttpHop = Effect.fn("dispatchSandboxHttpHop")(functi
 	permit: SandboxHttpPermit,
 ) {
 	const { input } = yield* loadDispatchInput(request, scope);
-	const outcome = yield* executeSandboxHttp(current, classify, permit, input).pipe(
-		Effect.match({
-			onFailure: (error) => hostFailure(error.message, error.data),
-			onSuccess: (hop) => (hop._tag === "completed" ? hostSuccess(hop.result) : hop),
-		}),
-	);
-	if ("_tag" in outcome) {
-		return outcome;
-	}
-	const encoded = yield* encodeHttpCallResult(outcome).pipe(
-		Effect.flatMap(decodeHostResult),
-		Effect.mapError(infrastructureRunError),
-	);
-	return {
-		_tag: "completed" as const,
-		result: encoded.success
-			? ({ state: "success", value: encoded.data } as const)
-			: durableHostFailure(encoded.error, encoded.data),
-	};
+	return yield* executeSandboxHttp(current, classify, permit, input).pipe(settleHttpHop);
 });
 
 type SandboxDurableHostDispatcherValue = {
