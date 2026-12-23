@@ -178,18 +178,30 @@ export const mediaSourceIntegrationProviders = (
 		},
 		{
 			lot: "yank",
+			slug: "youtube",
 			entitlement: "pro",
-			slug: "youtube_music",
-			adapter: "integration.youtube-music",
-			name: catalogMessage("provider.youtube-music.name"),
-			description: catalogMessage("integration-provider.youtube-music.description"),
-			settingsSchema: providerSettings("youtube_music", {
+			adapter: "integration.youtube",
+			name: catalogMessage("provider.youtube.name"),
+			description: catalogMessage("integration-provider.youtube.description"),
+			settingsSchema: providerSettings("youtube", {
 				authCookie: stringSetting(
 					catalogMessage("property.authentication-cookie"),
-					"YouTube Music authentication cookie",
+					"YouTube authentication cookie",
 					true,
 					true,
 				),
+				syncVideos: {
+					type: "boolean",
+					defaultValue: true,
+					description: "Record watched YouTube videos",
+					label: catalogMessage("property.sync-videos"),
+				},
+				syncMusic: {
+					type: "boolean",
+					defaultValue: true,
+					label: catalogMessage("property.sync-music"),
+					description: "Record songs played in YouTube Music",
+				},
 				timezone: {
 					...stringSetting(
 						catalogMessage("property.timezone"),
