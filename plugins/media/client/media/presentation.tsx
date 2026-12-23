@@ -14,12 +14,7 @@ import {
 	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
 import { RatingValue, resultCardClass } from "@ryot-io/plugin-ui-sdk";
-import {
-	entityArtworkClassName,
-	fieldSyncState,
-	isTitleProvisional,
-	SyncPip,
-} from "@ryot-io/plugin-ui-sdk/sync";
+import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 
 import {
@@ -28,7 +23,11 @@ import {
 } from "../../shared/entity-presentations";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaMessages } from "../messages";
-import { createMediaPresentationPrepare, mediaEntityPresentation } from "./entity-presentation";
+import {
+	createMediaPresentationPrepare,
+	mediaArtworkClass,
+	mediaEntityPresentation,
+} from "./entity-presentation";
 
 type MediaPresentationViewData = MediaPresentationData & {
 	readonly batchAssets: readonly ManagedAssetLocator[];
@@ -65,7 +64,10 @@ function MediaArtwork(props: {
 			asset={poster}
 			monogram={props.data.name}
 			state={fieldSyncState(poster, props.data)}
-			className={clsx("shrink-0", entityArtworkClassName(props.layout, props.compact))}
+			className={clsx(
+				"shrink-0",
+				mediaArtworkClass({ aspect: "square", layout: props.layout, compact: props.compact }),
+			)}
 		/>
 	);
 }
@@ -162,11 +164,11 @@ function MediaFacts(props: { readonly data: MediaPresentationData }) {
 export const mediaCardPresentation = defineEntityPresentation({
 	component: MediaCard,
 	prepare: prepareMediaPresentations,
-	entity: mediaEntityPresentation("portrait", "grid"),
+	entity: mediaEntityPresentation("square", "grid"),
 });
 
 export const mediaRowPresentation = defineEntityPresentation({
 	component: MediaRow,
 	prepare: prepareMediaPresentations,
-	entity: mediaEntityPresentation("portrait", "list"),
+	entity: mediaEntityPresentation("square", "list"),
 });

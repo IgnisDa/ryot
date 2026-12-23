@@ -1,5 +1,6 @@
 import { companyRecipes } from "../../../shared/company-recipes";
 import type { MediaSummaryOf } from "../../../shared/media-recipes";
+import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { creatorCreditSections } from "../../creator/credit-sections";
 import { defineCreatorMediaSchema } from "../../media/creator-schema";
 import { mediaSourceLinks, type MediaSummaryFact } from "../../media/summary-state";
@@ -26,7 +27,7 @@ export const companySchema = defineCreatorMediaSchema({
 	recipes: companyRecipes,
 	facts: companySummaryFacts,
 	creditSections: creatorCreditSections,
-	artwork: { fit: "contain", aspect: "square" },
+	artwork: { fit: "contain", aspect: mediaSchemaAspects.company },
 });
 
 export default companySchema.page;

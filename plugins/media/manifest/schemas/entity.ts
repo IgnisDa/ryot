@@ -399,6 +399,7 @@ export const mediaEntitySchemas = () => [
 		icon: "user",
 		slug: "person",
 		refreshIntervalDays: 365,
+		artworkShape: mediaSchemaAspects.person,
 		propertiesSchema: personPropertiesSchema,
 		name: catalogMessage("entity-schema.person.name"),
 		restriction: restriction(catalogMessage("restricted.person"), []),
@@ -417,6 +418,7 @@ export const mediaEntitySchemas = () => [
 		slug: "company",
 		icon: "building-2",
 		refreshIntervalDays: 365,
+		artworkShape: mediaSchemaAspects.company,
 		propertiesSchema: companyPropertiesSchema,
 		name: catalogMessage("entity-schema.company.name"),
 		eventSchemas: mediaLifecycleEventSchemas("company").filter(

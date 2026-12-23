@@ -5,8 +5,10 @@ export type MediaArtworkAspect = "wide" | "square" | "portrait";
 export const mediaSchemaAspects: Record<MediaArtworkSchemaSlug, MediaArtworkAspect> = {
 	video: "wide",
 	music: "square",
+	person: "square",
 	book: "portrait",
 	show: "portrait",
+	company: "square",
 	manga: "portrait",
 	movie: "portrait",
 	anime: "portrait",

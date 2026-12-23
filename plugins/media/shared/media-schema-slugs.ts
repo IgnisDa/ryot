@@ -84,7 +84,8 @@ export const creatorGroupTargetSlugs = [
 	"video-game-group",
 ] as const satisfies readonly MediaGroupSlug[];
 
-export type MediaArtworkSchemaSlug = MediaGroupSlug | BuiltinMediaEntitySchemaSlug;
+export type MediaArtworkSchemaSlug =
+	"person" | "company" | MediaGroupSlug | BuiltinMediaEntitySchemaSlug;
 
 export type MediaCreatorCreditSlug =
 	BuiltinMediaEntitySchemaSlug | (typeof creatorGroupTargetSlugs)[number];
