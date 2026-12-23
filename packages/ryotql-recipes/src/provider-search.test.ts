@@ -20,6 +20,7 @@ const searchOptionsSchema = {
 const pageInfo = { limit: 100, hasMore: false, nextCursor: null };
 const provider = {
 	searchOptionsSchema,
+	artworkShape: "wide",
 	providerSlug: "provider",
 	providerId: "provider-1",
 	rootEntitySchemaSlug: "entry",
@@ -45,6 +46,14 @@ describe("provider search recipe", () => {
 		expect(query.joins).toMatchObject([
 			{ on: { left: { field: "id" }, right: { field: "providerId" } } },
 			{ on: { right: { field: "id" }, left: { field: "pluginId" } } },
+			{
+				on: {
+					predicates: [
+						{ left: { field: "slug" }, right: { value: "entry" } },
+						{ left: { field: "pluginId", tableAlias: "entitySchema" } },
+					],
+				},
+			},
 		]);
 		expect(query.where).toMatchObject({
 			predicates: [
