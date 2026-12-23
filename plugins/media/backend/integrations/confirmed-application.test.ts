@@ -15,6 +15,10 @@ import {
 	integrationRecord,
 } from "../../tests/backend/automations/automation-test-utils";
 import {
+	musicHistoryClient,
+	musicHistoryResponse,
+} from "../../tests/backend/youtube-history-fixtures";
+import {
 	mediaFilesystem,
 	readBatchHost,
 	resetMediaFilesystem,
@@ -23,7 +27,7 @@ import reader from "../imports/read-batch.sandbox";
 import writer from "../imports/write-chunks.sandbox";
 import type { MediaIntegrationConfirmation } from "./schemas";
 import spotify from "./yanks/spotify.sandbox";
-import youtubeDefinition, { runYoutubeMusicYank } from "./yanks/youtube-music.sandbox";
+import youtubeDefinition, { runYoutubeYank } from "./yanks/youtube.sandbox";
 
 const writerManifest = writer.manifest;
 const spotifyManifest = spotify.manifest;
@@ -104,6 +108,8 @@ it.effect(
 				{
 					offset: 0,
 					itemIndex: 0,
+					openDay: null,
+					lastPage: true,
 					dedupKey: null,
 					integration: false,
 					ingestionArtifacts: { runId: "run", captures: { records: "records" } },
@@ -195,14 +201,6 @@ it.effect(
 							? true
 							: null;
 					}),
-				getCurrentIntegration: () =>
-					hostSuccess(
-						integrationRecord({
-							lot: "yank",
-							provider: "youtube_music",
-							providerSpecifics: { timezone: "UTC", authCookie: "cookie" },
-						}),
-					),
 				claimPersistentValue: (key, _value, ttl) =>
 					Effect.gen(function* () {
 						if (saved.has(key)) {
@@ -211,51 +209,31 @@ it.effect(
 						saved.set(key, DateTime.toEpochMillis(yield* DateTime.now) + ttl * 1000);
 						return { claimed: true as const };
 					}),
-			});
-			const factory = () =>
-				Effect.succeed({
-					getHistory: () => {
-						fetched++;
-						return Effect.succeed({
-							contents: {
-								singleColumnBrowseResultsRenderer: {
-									tabs: [
-										{
-											tabRenderer: {
-												content: {
-													sectionListRenderer: {
-														contents: [
-															{
-																musicShelfRenderer: {
-																	title: { runs: [{ text: historyDay }] },
-																	contents: ["a", "b"].map((videoId) => ({
-																		musicResponsiveListItemRenderer: {
-																			playlistItemData: { videoId },
-																			flexColumns: [
-																				{
-																					musicResponsiveListItemFlexColumnRenderer: {
-																						text: { runs: [{ text: videoId }] },
-																					},
-																				},
-																			],
-																		},
-																	})),
-																},
-															},
-														],
-													},
-												},
-											},
-										},
-									],
-								},
+				getCurrentIntegration: () =>
+					hostSuccess(
+						integrationRecord({
+							lot: "yank",
+							provider: "youtube",
+							providerSpecifics: {
+								syncMusic: true,
+								timezone: "UTC",
+								syncVideos: false,
+								countShorts: false,
+								authCookie: "cookie",
 							},
-						});
-					},
-				});
+						}),
+					),
+			});
+			const factory = musicHistoryClient(() => {
+				fetched++;
+				return musicHistoryResponse(
+					historyDay,
+					["a", "b"].map((videoId) => ({ videoId, title: videoId })),
+				);
+			});
 			const collect = Effect.fnUntraced(function* (startedAt: string) {
 				yield* TestClock.setTime(Date.parse(startedAt));
-				yield* runYoutubeMusicYank({}, host, { ...execution, startedAt }, factory);
+				yield* runYoutubeYank({}, host, { ...execution, startedAt }, factory);
 				return (yield* fs.records()).flatMap(({ group }) => group?.events ?? []);
 			});
 			const initial = yield* collect("2026-01-01T12:00:00Z");
@@ -275,8 +253,8 @@ it.effect(
 						: [],
 				),
 			);
-			yield* runYoutubeMusicYank({ ingestionConfirmation: confirmed }, host, execution, factory);
-			yield* runYoutubeMusicYank({ ingestionConfirmation: confirmed }, host, execution, factory);
+			yield* runYoutubeYank({ ingestionConfirmation: confirmed }, host, execution, factory);
+			yield* runYoutubeYank({ ingestionConfirmation: confirmed }, host, execution, factory);
 			expect(fetched).toBe(1);
 			expect(saved.size).toBe(1);
 			expect(
@@ -286,7 +264,7 @@ it.effect(
 			).toEqual([100, 35]);
 			const final = yield* collect("2026-01-01T23:50:00Z");
 			expect(final.map((event) => event.properties["progressPercent"])).toEqual([100, 100]);
-			yield* runYoutubeMusicYank(
+			yield* runYoutubeYank(
 				{
 					ingestionConfirmation: confirmation(
 						final.flatMap((event) =>
@@ -317,7 +295,7 @@ it.effect(
 					(event) => event.properties["progressPercent"],
 				),
 			).toEqual([35, 35]);
-			yield* runYoutubeMusicYank({ ingestionConfirmation: confirmed }, host, execution, factory);
+			yield* runYoutubeYank({ ingestionConfirmation: confirmed }, host, execution, factory);
 			expect(saved.size).toBe(4);
 			expect(
 				(yield* collect("2026-01-02T12:05:00Z")).map(

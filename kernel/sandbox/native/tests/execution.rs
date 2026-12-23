@@ -370,14 +370,14 @@ fn youtubei_client_is_constructed_through_http_call_host_calls() {
     let mut sidecar = support::spawn(Tier::Full, &[]);
     let source = r#"
         import { Effect } from "effect";
-        import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";
+        import { createYoutubeClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 
         export default async (_input, sidecarHost) => {
             const host = {
                 httpCall: (method, url, options) =>
                     Effect.tryPromise(() => sidecarHost.call("httpCall", [method, url, options ?? {}])),
             };
-            const client = await Effect.runPromise(createYoutubeMusicClient(host, "en", { retrievePlayer: false }));
+            const client = await Effect.runPromise(createYoutubeClient(host, "en", { retrievePlayer: false }));
             return { music: typeof client.music.search, session: typeof client.session.context.client.clientName };
         };
     "#;

@@ -9,6 +9,7 @@ export const consumedOnSettingKeys = {
 	movie: "consumedOnMovie",
 	manga: "consumedOnManga",
 	music: "consumedOnMusic",
+	video: "consumedOnVideo",
 	podcast: "consumedOnPodcast",
 	audiobook: "consumedOnAudiobook",
 	"video-game": "consumedOnVideoGame",

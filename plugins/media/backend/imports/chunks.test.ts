@@ -25,6 +25,7 @@ it("keeps source record identities when groups move between write batches", () =
 	}));
 	const together = createMediaImportChunk({
 		failures: [],
+		shortVideos: [],
 		recordedCopies: [],
 		entityGroups: groups,
 		populationResults: groups.map((_, index) => ({
@@ -37,6 +38,7 @@ it("keeps source record identities when groups move between write batches", () =
 		(group) =>
 			createMediaImportChunk({
 				failures: [],
+				shortVideos: [],
 				recordedCopies: [],
 				entityGroups: [group],
 				populationResults: [{ index: 0, entityId: "show-1", status: "completed" }],
@@ -50,6 +52,7 @@ it("keeps source record identities when groups move between write batches", () =
 it("writes finalized episode subjects and keeps plugin-private episode data out of the chunk", () => {
 	const chunk = createMediaImportChunk({
 		failures: [],
+		shortVideos: [],
 		recordedCopies: [],
 		populationResults: [{ index: 0, entityId: "show-1", status: "completed" }],
 		entityGroups: [
@@ -97,6 +100,7 @@ it("writes finalized episode subjects and keeps plugin-private episode data out 
 it("turns missing and failed population results into staged failures without writing the item", () => {
 	const chunk = createMediaImportChunk({
 		failures: [],
+		shortVideos: [],
 		recordedCopies: [],
 		populationResults: [
 			{ index: 1, status: "failed", stage: "population", message: "Provider details failed" },
@@ -140,6 +144,7 @@ it.effect(
 		Effect.gen(function* () {
 			const chunk = createMediaImportChunk({
 				failures: [],
+				shortVideos: [],
 				recordedCopies: [],
 				populationResults: [],
 				entityGroups: [
@@ -169,6 +174,7 @@ it.effect(
 it("emits library membership and ownership as a generic relationship mutation", () => {
 	const chunk = createMediaImportChunk({
 		failures: [],
+		shortVideos: [],
 		recordedCopies: [],
 		populationResults: [{ index: 0, entityId: "show-1", status: "completed" }],
 		entityGroups: [
@@ -223,4 +229,25 @@ it("emits library membership and ownership as a generic relationship mutation", 
 			},
 		],
 	});
+});
+
+it("follows a title for news about it only when its source asks to", () => {
+	const chunk = createMediaImportChunk({
+		failures: [],
+		shortVideos: [],
+		recordedCopies: [],
+		populationResults: [
+			{ index: 0, entityId: "show-1", status: "completed" },
+			{ index: 1, entityId: "show-2", status: "completed" },
+		],
+		entityGroups: [
+			{ events: [], itemIndex: 0, monitored: true, entityRef: showRef, collectionMemberships: [] },
+			{ events: [], itemIndex: 1, entityRef: showRef, collectionMemberships: [] },
+		],
+	});
+	expect(
+		chunk.items.map(({ relationships }) =>
+			relationships.map(({ relationshipSchemaSlug }) => relationshipSchemaSlug),
+		),
+	).toEqual([["in-media-library", "media-monitoring"], ["in-media-library"]]);
 });

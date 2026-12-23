@@ -2,11 +2,11 @@ import { expect } from "bun:test";
 
 import { configureApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/dependency-runtime";
 import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
-import type { YoutubeiHost } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { recordedYoutubeClient } from "../../../tests/backend/recorded-youtube-client";
 import {
 	albumResponse,
 	artistDiscographyContinuationResponse,
@@ -38,43 +38,8 @@ import {
 	buildArtistSearch,
 	buildArtistTranslate,
 } from "../../providers/person/youtube-music/shared";
-import { createYoutubeMusicClient } from "./youtube-music";
 
 configureApprovedDependencyRuntime((operation) => operation());
-
-const recordedClient = (path: string, responses: readonly unknown[], language = "en") => {
-	const requests: { path: string; body: unknown; method: string }[] = [];
-	const host: YoutubeiHost = {
-		httpCall: (method, url, options) =>
-			Effect.gen(function* () {
-				const request = {
-					method,
-					path: new URL(url).pathname,
-					body: yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(
-						options?.body ?? "{}",
-					).pipe(Effect.orDie),
-				};
-				const response = responses[requests.length];
-				requests.push(request);
-				if (request.path !== `/youtubei/v1/${path}` || response === undefined) {
-					return yield* Effect.die(`Unexpected YouTube Music request: ${request.path}`);
-				}
-				if (response instanceof Error) {
-					return yield* Effect.fail({ message: response.message });
-				}
-				return {
-					status: 200,
-					headers: { "content-type": "application/json" },
-					body: yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(response).pipe(
-						Effect.orDie,
-					),
-				};
-			}),
-	};
-	return createYoutubeMusicClient(host, language).pipe(
-		Effect.map((client) => ({ client, requests })),
-	);
-};
 
 const continuedSearchResponse = (kind: "song" | "album" | "artist") => {
 	const response = searchResponse(kind);
@@ -194,7 +159,7 @@ it.live.each(["menu", "url"] as const)(
 			const first = artistSongsResponse("token");
 			const second = albumTrackContinuation(["second", "third", "third"], "page-3");
 			const third = albumTrackContinuation(["track", "fourth"]);
-			const { client, requests } = yield* recordedClient("browse", [
+			const { client, requests } = yield* recordedYoutubeClient("browse", [
 				albumWithPlaylist(endpoint, expectedTotal === null ? undefined : "4 songs"),
 				first,
 				first,
@@ -287,7 +252,7 @@ it.live.each([{}, new Error("Album continuation unavailable")])(
 	(response) =>
 		Effect.gen(function* () {
 			const first = artistSongsResponse("token");
-			const { client, requests } = yield* recordedClient("browse", [
+			const { client, requests } = yield* recordedYoutubeClient("browse", [
 				albumWithPlaylist("menu"),
 				first,
 				first,
@@ -325,7 +290,7 @@ it.live.each([
 	({ ids, continuation }) =>
 		Effect.gen(function* () {
 			const first = artistSongsResponse("token");
-			const { client } = yield* recordedClient("browse", [
+			const { client } = yield* recordedYoutubeClient("browse", [
 				albumWithPlaylist("menu", "3 songs"),
 				first,
 				first,
@@ -370,7 +335,7 @@ it.live(
 	"fails when album replay exhausts its forty-source-page budget",
 	() =>
 		Effect.gen(function* () {
-			const { client, requests } = yield* recordedClient("browse", [
+			const { client, requests } = yield* recordedYoutubeClient("browse", [
 				artistSongsResponse("token"),
 				...Array.from({ length: 39 }, (_, index) =>
 					albumTrackContinuation([], `page-${index + 3}`),
@@ -405,7 +370,7 @@ it.live.each([
 	"rejects inconsistent album replay or a repeated token: %s",
 	({ offset, continuation }) =>
 		Effect.gen(function* () {
-			const { client } = yield* recordedClient("browse", [
+			const { client } = yield* recordedYoutubeClient("browse", [
 				artistSongsResponse("token"),
 				albumTrackContinuation(["third"], continuation),
 			]);
@@ -435,7 +400,7 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const first = artistSongsResponse("token");
-			const { client } = yield* recordedClient("browse", [
+			const { client } = yield* recordedYoutubeClient("browse", [
 				albumWithPlaylist("menu"),
 				first,
 				first,
@@ -488,7 +453,7 @@ it.live.each(["song", "album", "artist"] as const)(
 			const repeated =
 				searchResponse(kind).contents.tabbedSearchResultsRenderer.tabs[0]?.tabRenderer.content
 					.sectionListRenderer.contents[0]?.musicShelfRenderer.contents ?? [];
-			const { client, requests } = yield* recordedClient("search", [
+			const { client, requests } = yield* recordedYoutubeClient("search", [
 				continuedSearchResponse(kind),
 				{
 					continuationContents: {
@@ -516,7 +481,7 @@ it.live(
 	"does not invent a search total when more results exist",
 	() =>
 		Effect.gen(function* () {
-			const { client, requests } = yield* recordedClient("search", [
+			const { client, requests } = yield* recordedYoutubeClient("search", [
 				continuedSearchResponse("album"),
 			]);
 			expect(yield* buildAlbumSearch(client, "query", 1)).toEqual({
@@ -534,7 +499,7 @@ it.live.each([{}, new Error("Search unavailable")])(
 	"fails a malformed or failed mid-search page",
 	(response) =>
 		Effect.gen(function* () {
-			const { client } = yield* recordedClient("search", [
+			const { client } = yield* recordedYoutubeClient("search", [
 				continuedSearchResponse("song"),
 				response,
 			]);
@@ -548,19 +513,19 @@ it.live(
 	"maps song, artist, and album search without initialization requests",
 	() =>
 		Effect.gen(function* () {
-			const tracks = yield* recordedClient("search", [searchResponse("song")]);
+			const tracks = yield* recordedYoutubeClient("search", [searchResponse("song")]);
 			expect(yield* buildTrackSearch(tracks.client, "query", 20)).toEqual({
 				details: { totalItems: 1, nextPage: null },
 				items: [{ title: "Track", externalId: "track", imageUrl: "https://example.com/cover.jpg" }],
 			});
-			const artists = yield* recordedClient("search", [searchResponse("artist")]);
+			const artists = yield* recordedYoutubeClient("search", [searchResponse("artist")]);
 			expect(yield* buildArtistSearch(artists.client, "query")).toEqual({
 				details: { totalItems: 1, nextPage: null },
 				items: [
 					{ title: "Artist", externalId: "UCartist", imageUrl: "https://example.com/cover.jpg" },
 				],
 			});
-			const albums = yield* recordedClient("search", [searchResponse("album")]);
+			const albums = yield* recordedYoutubeClient("search", [searchResponse("album")]);
 			expect(yield* buildAlbumSearch(albums.client, "query", 20)).toEqual({
 				details: { totalItems: 1, nextPage: null },
 				items: [
@@ -587,7 +552,7 @@ it.live.each([false, true])(
 				...(automix ? [queueResponse("Track", true)] : []),
 				queueResponse("Track"),
 			];
-			const { client, requests } = yield* recordedClient("next", responses);
+			const { client, requests } = yield* recordedYoutubeClient("next", responses);
 			expect(yield* buildTrackDetails(client, "track")).toEqual({
 				name: "Track",
 				properties: {
@@ -656,7 +621,9 @@ it.live(
 	"maps artist album and single carousels without duplicate or unrelated credits",
 	() =>
 		Effect.gen(function* () {
-			const { client, requests } = yield* recordedClient("browse", [artistResponse("Artist")]);
+			const { client, requests } = yield* recordedYoutubeClient("browse", [
+				artistResponse("Artist"),
+			]);
 			expect(yield* buildArtistDetails(client, "UCartist")).toEqual({
 				name: "Artist",
 				properties: {
@@ -718,7 +685,7 @@ it.live(
 	"maps album details and ordered members through browse",
 	() =>
 		Effect.gen(function* () {
-			const { client, requests } = yield* recordedClient("browse", [albumResponse("Album")]);
+			const { client, requests } = yield* recordedYoutubeClient("browse", [albumResponse("Album")]);
 			expect(yield* buildAlbumDetails(client, "MPRalbum")).toEqual({
 				name: "Album",
 				properties: {
@@ -764,7 +731,7 @@ it.live.each(["Top songs", "Canciones principales"])(
 	"defers the artist song playlist behind %s to related work",
 	(title) =>
 		Effect.gen(function* () {
-			const { client, requests } = yield* recordedClient("browse", [
+			const { client, requests } = yield* recordedYoutubeClient("browse", [
 				artistResponse("Artist", title),
 			]);
 			const details = yield* buildArtistDetails(client, "UCartist");
@@ -789,7 +756,7 @@ it.live.each(["token", "endpoint"] as const)(
 	"resumes three artist song %s pages with overlapping songs",
 	(continuation) =>
 		Effect.gen(function* () {
-			const { client, requests } = yield* recordedClient("browse", [
+			const { client, requests } = yield* recordedYoutubeClient("browse", [
 				artistResponse("Artist", "Top songs"),
 				artistResponse("Artist", "Top songs"),
 				artistSongsResponse(continuation),
@@ -863,7 +830,7 @@ it.live.each([
 	"fetches full artist albums, singles and videos with $continuation/$format pagination",
 	({ format, continuation }) =>
 		Effect.gen(function* () {
-			const { client, requests } = yield* recordedClient("browse", [
+			const { client, requests } = yield* recordedYoutubeClient("browse", [
 				artistInventoryResponse(),
 				artistInventoryResponse(),
 				artistDiscographyResponse(continuation),
@@ -947,7 +914,7 @@ it.live.each([
 	({ token, source, relationshipSchemaSlug }) =>
 		Effect.gen(function* () {
 			const responses: unknown[] = [artistInventoryResponse(), new Error("Inventory unavailable")];
-			const { client, requests } = yield* recordedClient("browse", responses);
+			const { client, requests } = yield* recordedYoutubeClient("browse", responses);
 			const error = yield* Effect.flip(
 				buildArtistRelated(client, {
 					properties: {},
@@ -968,7 +935,7 @@ it.live(
 	"fails artist refresh when the discography response has no inventory",
 	() =>
 		Effect.gen(function* () {
-			const { client } = yield* recordedClient("browse", [artistInventoryResponse(), {}]);
+			const { client } = yield* recordedYoutubeClient("browse", [artistInventoryResponse(), {}]);
 			const error = yield* Effect.flip(
 				buildArtistRelated(client, {
 					properties: {},
@@ -988,7 +955,7 @@ it.live(
 	"rejects a repeated artist continuation instead of completing a partial inventory",
 	() =>
 		Effect.gen(function* () {
-			const { client } = yield* recordedClient("browse", [
+			const { client } = yield* recordedYoutubeClient("browse", [
 				artistResponse("Artist", "Top songs"),
 				artistSongsResponse("token"),
 			]);
@@ -1011,19 +978,19 @@ it.live(
 	"preserves the requested language for all three translations",
 	() =>
 		Effect.gen(function* () {
-			const track = yield* recordedClient(
+			const track = yield* recordedYoutubeClient(
 				"next",
 				[queueResponse("Chanson", true), queueResponse("Chanson")],
 				"fr",
 			);
 			expect(yield* buildTrackTranslate(track.client, "track")).toEqual({ name: "Chanson" });
-			const artist = yield* recordedClient(
+			const artist = yield* recordedYoutubeClient(
 				"browse",
 				[artistResponse("Artiste", "Titres populaires")],
 				"fr",
 			);
 			expect(yield* buildArtistTranslate(artist.client, "UCartist")).toEqual({ name: "Artiste" });
-			const album = yield* recordedClient("browse", [albumResponse("Disque")], "fr");
+			const album = yield* recordedYoutubeClient("browse", [albumResponse("Disque")], "fr");
 			expect(yield* buildAlbumTranslate(album.client, "MPRalbum")).toEqual({ name: "Disque" });
 			expect(track.requests).toHaveLength(2);
 			expect(artist.requests).toHaveLength(1);

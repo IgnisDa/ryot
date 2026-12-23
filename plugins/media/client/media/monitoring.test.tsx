@@ -22,7 +22,7 @@ function Header(props: { readonly media: MediaEntitySummaryValue }) {
 			compact={false}
 			media={props.media}
 			settled={undefined}
-			artwork={{ aspect: "poster" }}
+			artwork={{ aspect: "portrait" }}
 			detail={{
 				tags: [],
 				facts: [],

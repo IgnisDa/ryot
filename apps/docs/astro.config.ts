@@ -29,6 +29,7 @@ const fitness = [
 ];
 const integrations = {
 	emby: "emby-playback",
+	"youtube-music": "youtube",
 	"plex-yank": "plex-library",
 	"plex-sink": "plex-playback",
 	"emby-inventory": "emby-library",

@@ -16,6 +16,7 @@ import {
 import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
+import { archiveFileName, importArchive } from "./archives";
 import { MediaWorkflowError } from "./batch";
 import {
 	MediaApplicationInput,
@@ -26,9 +27,6 @@ import {
 import { mediaControl, MediaControlOutput, mediaSources } from "./references";
 import { mediaSortedRuns } from "./sorted-runs";
 import { mediaImportSources } from "./sources";
-import { classifyTraktExportName } from "./trakt-files";
-
-const netflixFiles = ["MyList.csv", "Ratings.csv", "ViewingActivity.csv"];
 
 const application = defineWorkflowReference({
 	input: MediaApplicationInput,
@@ -49,7 +47,6 @@ const checkpointSchema = Schema.Struct({
 	header: Schema.String,
 	sourcePage: Schema.Int,
 	eventOffset: Schema.Int,
-	netflixFiles: Schema.Int,
 	advancedAt: Schema.String,
 	normalizePage: Schema.Int,
 	normalizePart: Schema.Int,
@@ -59,11 +56,16 @@ const checkpointSchema = Schema.Struct({
 	after: Schema.NullOr(Schema.Finite),
 	carry: Schema.NullOr(Schema.String),
 	raw: Schema.NullOr(importSortedRunSchema),
+	requiredFiles: Schema.Array(Schema.String),
 	entries: MediaControlOutput.fields.entries,
 	settings: MediaControlOutput.fields.settings,
 	runs: Schema.Array(Schema.NullOr(importSortedRunSchema)),
 	phase: Schema.Literals(["collection", "normalization", "application"]),
 });
+/** The parser that reads a source: a Trakt import reads either an account or an exported ZIP. */
+const parserOf = (source: string, settings: Readonly<Record<string, unknown>>) =>
+	source === "trakt" && settings["mode"] === "export" ? "trakt-export" : source;
+
 export default defineWorkflow({
 	slug: "import",
 	name: "Media import",
@@ -116,7 +118,6 @@ export default defineWorkflow({
 						fileIndex: 0,
 						sourcePage: 0,
 						eventOffset: 0,
-						netflixFiles: 0,
 						normalizePage: 0,
 						normalizePart: 0,
 						normalizedItems: 0,
@@ -124,6 +125,9 @@ export default defineWorkflow({
 						directoryDone: false,
 						settings: admitted.settings,
 						advancedAt: input.command.occurredAt,
+						requiredFiles: [
+							...(importArchive(parserOf(input.source, admitted.settings))?.required ?? []),
+						],
 					};
 					return initial;
 				}));
@@ -132,10 +136,10 @@ export default defineWorkflow({
 				runs: [...saved.runs],
 				files: [...saved.files],
 				entries: [...saved.entries],
+				requiredFiles: [...saved.requiredFiles],
 			};
 			const settings = state.settings;
-			const expected =
-				input.source === "trakt" && settings["mode"] === "export" ? "trakt-export" : input.source;
+			const expected = parserOf(input.source, settings);
 			if (input.plan.selection["source-parser"] !== expected) {
 				return yield* new MediaWorkflowError({
 					message: "Media import plan does not match its admitted source",
@@ -162,24 +166,16 @@ export default defineWorkflow({
 					}),
 				});
 			if (state.phase === "collection") {
-				const archive =
-					input.source === "spotify" || input.source === "netflix" || expected === "trakt-export";
+				const archive = importArchive(expected);
 				if (archive && state.entries.length === 0 && !state.directoryDone) {
 					const page = yield* step.activity("directory", mediaControl, {
 						after: state.after,
 						action: "directory",
-						key: expected === "trakt-export" ? "exportUploadToken" : "uploadToken",
+						key: archive.uploadKey,
 					});
-					state.entries = page.entries.filter((entry) => {
-						const name = entry.name.split(/[\\/]/).pop() ?? "";
-						if (input.source === "spotify") {
-							return /^Streaming_History_(Audio|Video)_[^/]*\.json$/.test(name);
-						}
-						if (input.source === "netflix") {
-							return netflixFiles.includes(name);
-						}
-						return !!classifyTraktExportName(name);
-					});
+					state.entries = page.entries.filter(({ name }) =>
+						archive.includes(archiveFileName(name)),
+					);
 					state.after = page.next;
 					state.directoryDone = page.next === null;
 					return yield* step.save(state);
@@ -218,9 +214,9 @@ export default defineWorkflow({
 					}
 					state.sourcePage = result.step;
 					if (result.done) {
-						if (entry && input.source === "netflix") {
-							const name = entry.name.split(/[\\/]/).pop() ?? "";
-							state.netflixFiles |= 1 << netflixFiles.indexOf(name);
+						if (entry) {
+							const read = archiveFileName(entry.name);
+							state.requiredFiles = state.requiredFiles.filter((name) => name !== read);
 						}
 						state.entries.shift();
 						state.files.shift();
@@ -235,13 +231,10 @@ export default defineWorkflow({
 				if (archive && !state.fileIndex) {
 					return yield* reject(catalogMessage("import-failure.no-recognized-files"));
 				}
-				const missingNetflixFiles = netflixFiles.filter(
-					(_, index) => !(state.netflixFiles & (1 << index)),
-				);
-				if (input.source === "netflix" && missingNetflixFiles.length) {
+				if (state.requiredFiles.length) {
 					return yield* reject(
 						catalogMessage("import-failure.missing-files", {
-							files: missingNetflixFiles.join(", "),
+							files: state.requiredFiles.join(", "),
 						}),
 					);
 				}
@@ -305,6 +298,7 @@ export default defineWorkflow({
 						batch: 0,
 						offset: 0,
 						itemIndex: 0,
+						openDay: null,
 						dedupKey: null,
 						issueLimit: 1000,
 						ordinal: state.ordinal,

@@ -10,6 +10,7 @@ import {
 	usePluginUserSettings,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { Button, EmptyState, Shelf } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState, isEnrichmentActive } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
@@ -21,7 +22,6 @@ import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaCopy, useMediaMessages } from "../messages";
 import type { MediaStatusCopy } from "./detail-screen";
 import { MediaEnrichmentError, useMediaEnrichment } from "./enrichment";
-import type { MediaArtworkAspect } from "./entity-presentation";
 import { MediaEntityRailSection } from "./entity-rail";
 import { imageRendition } from "./image";
 import { MediaEntityImageGallery } from "./image-gallery";
@@ -42,7 +42,11 @@ import {
 	mediaUnlinkedRoleLabel,
 } from "./overview-state";
 import { MediaExternalLink, MediaOverviewSection } from "./primitives";
-import { mediaGalleryPreview, type MediaSummaryFields } from "./summary-state";
+import {
+	mediaGalleryPreview,
+	mediaSummaryArtworkAsset,
+	type MediaSummaryFields,
+} from "./summary-state";
 import { mediaSyncCounts } from "./sync-counts";
 import {
 	type MediaWatchProviders,
@@ -94,56 +98,6 @@ function MediaRegionWatchProvidersSection(props: {
 			link={watchProviderLink(props.media, region)}
 			groups={watchProviderGroups(formatters, props.media, region)}
 		/>
-	);
-}
-
-function MediaImageGallerySection(props: {
-	readonly compact: boolean;
-	readonly safeAreaTop: number;
-	readonly media: MediaOverviewSubject;
-}) {
-	const text = useMediaMessages();
-	const triggerRef = useRef<HTMLButtonElement>(null);
-	const [galleryOpen, setGalleryOpen] = useState(false);
-	const { media, compact } = props;
-	const preview = mediaGalleryPreview(media);
-	if (media.imageCount === 0) {
-		return null;
-	}
-	return (
-		<MediaOverviewSection
-			title={text("property.images")}
-			action={
-				<Button variant="link" ref={triggerRef} onClick={() => setGalleryOpen(true)}>
-					{text("overview.view-all-images")}
-				</Button>
-			}
-		>
-			<ManagedAssetProvider assets={collectManagedAssetLocators(preview)}>
-				{preview.length > 0 && (
-					<Shelf compact={compact} label={text("property.images")}>
-						{preview.map((asset) => (
-							<AssetArtWell
-								monogram={media.name}
-								key={assetKey(asset)}
-								asset={imageRendition(asset, "thumbnail")}
-								className={clsx("aspect-video", compact ? "w-64" : "w-96")}
-							/>
-						))}
-					</Shelf>
-				)}
-				{galleryOpen && (
-					<MediaEntityImageGallery
-						name={media.name}
-						compact={compact}
-						entityId={media.id}
-						triggerRef={triggerRef}
-						safeAreaTop={props.safeAreaTop}
-						onClose={() => setGalleryOpen(false)}
-					/>
-				)}
-			</ManagedAssetProvider>
-		</MediaOverviewSection>
 	);
 }
 
@@ -199,6 +153,62 @@ function MediaWatchProvidersSection(props: {
 	);
 }
 
+function MediaImageGallerySection(props: {
+	readonly compact: boolean;
+	readonly safeAreaTop: number;
+	readonly media: MediaOverviewSubject;
+}) {
+	const text = useMediaMessages();
+	const triggerRef = useRef<HTMLButtonElement>(null);
+	const [galleryOpen, setGalleryOpen] = useState(false);
+	const { media, compact } = props;
+	const preview = mediaGalleryPreview(media);
+	const cover = mediaSummaryArtworkAsset(media);
+	const onlyCover =
+		media.imageCount === 1 &&
+		cover !== undefined &&
+		media.firstPreviewImage !== null &&
+		assetKey(media.firstPreviewImage) === assetKey(cover);
+	if (media.imageCount === 0 || onlyCover) {
+		return null;
+	}
+	return (
+		<MediaOverviewSection
+			title={text("property.images")}
+			action={
+				<Button variant="link" ref={triggerRef} onClick={() => setGalleryOpen(true)}>
+					{text("overview.view-all-images")}
+				</Button>
+			}
+		>
+			<ManagedAssetProvider assets={collectManagedAssetLocators(preview)}>
+				{preview.length > 0 && (
+					<Shelf compact={compact} label={text("property.images")}>
+						{preview.map((asset) => (
+							<AssetArtWell
+								monogram={media.name}
+								key={assetKey(asset)}
+								asset={imageRendition(asset, "thumbnail")}
+								className={clsx("aspect-video", compact ? "w-64" : "w-96")}
+							/>
+						))}
+					</Shelf>
+				)}
+				{galleryOpen && (
+					<MediaEntityImageGallery
+						name={media.name}
+						compact={compact}
+						entityId={media.id}
+						triggerRef={triggerRef}
+						safeAreaTop={props.safeAreaTop}
+						onClose={() => setGalleryOpen(false)}
+					/>
+				)}
+			</ManagedAssetProvider>
+		</MediaOverviewSection>
+	);
+}
+
 export const mediaWatchProvidersTrailing =
 	<Summary,>(select: (summary: Summary) => MediaWatchProviders) =>
 	(input: { readonly summary: Summary; readonly compact: boolean }) => (
@@ -210,7 +220,7 @@ export function MediaOverviewRelations(props: {
 	readonly trailing?: ReactNode;
 	readonly copy: MediaCreditCopy;
 	readonly peopleAction: ReactNode;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly companiesAction?: ReactNode;
 	readonly overview: MediaOverviewRows;
 	readonly unlinked?: undefined | readonly MediaUnlinkedCreator[];
@@ -334,6 +344,7 @@ export function MediaOverview<Overview>(props: {
 	readonly overview: MediaOverviewState<Overview>;
 	readonly isEmpty: (overview: Overview) => boolean;
 	readonly relations: MediaOverviewRelationsRender<Overview>;
+	readonly leading?: undefined | ((input: { readonly compact: boolean }) => ReactNode);
 	readonly trailing?: undefined | ((input: { readonly compact: boolean }) => ReactNode);
 }) {
 	const related = props.media.relatedPopulationStatus;
@@ -353,6 +364,7 @@ export function MediaOverview<Overview>(props: {
 	return (
 		<div className="grid grid-cols-[minmax(0,1fr)] gap-8">
 			{props.refreshStatus}
+			{props.leading?.({ compact: props.compact })}
 			<MediaImageGallerySection
 				media={props.media}
 				compact={props.compact}
@@ -466,7 +478,7 @@ export function MediaPeopleSection(props: {
 
 function MediaRecommendationsSection(props: {
 	readonly compact: boolean;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly recommendations: readonly MediaRecommendation[];
 }) {
 	return (

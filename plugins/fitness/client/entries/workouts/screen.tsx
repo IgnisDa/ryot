@@ -3,7 +3,11 @@ import {
 	type BrowserResultsInput,
 	EntityBrowserController,
 } from "@ryot-io/plugin-client-sdk/browser";
-import { usePageContext } from "@ryot-io/plugin-client-sdk/plugin";
+import {
+	useEntitledRange,
+	useEntitlementRecheck,
+	usePageContext,
+} from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	paginationItems,
 	PreferencesGate,
@@ -20,7 +24,6 @@ import { useMemo } from "react";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { fitnessRoute } from "../../../shared/workout-editor-routes";
 import { DisplayPreferences } from "../../display-preferences";
-import { useEntitledRange, useEntitlementRecheck } from "../../entitled-range";
 import { useFitnessMessages } from "../../messages";
 import { WorkoutProcessing } from "../../workout-processing";
 import { workoutFilterFields } from "../../workouts/filters";

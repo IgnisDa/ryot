@@ -19,10 +19,7 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
-import {
-	builtinMediaEntitySchemaSlugs,
-	creatorGroupTargetSlugs,
-} from "../shared/media-schema-slugs";
+import { creatorGroupTargetSlugs, followedMediaSchemaSlugs } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
 
 export const mediaSavedViewDataSources = (input: {
@@ -59,7 +56,7 @@ export const mediaSavedViewDataSources = (input: {
 	const target = table("entity", "personCreditTarget");
 	const targetMembership = table("relationship", "personCreditMembership");
 	const targetMediaLibrary = table("entity", "personCreditMediaLibrary");
-	const creditTargets = [...builtinMediaEntitySchemaSlugs, ...creatorGroupTargetSlugs];
+	const creditTargets = [...followedMediaSchemaSlugs, ...creatorGroupTargetSlugs];
 	const personCreditMembership =
 		input.schema === "person"
 			? exists(credit, {

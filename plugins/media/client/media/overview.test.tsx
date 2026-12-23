@@ -13,6 +13,7 @@ import {
 	showRecommendationRow,
 } from "../../tests/client/show/overview-fixture";
 import { decodeShowSummary } from "../../tests/client/show/summary-fixture";
+import { artworkSummaryFixture } from "../../tests/client/summary-fixture";
 import { flushRyotClient, mountRyotClient } from "../../tests/client/test-support";
 import {
 	MediaOverview,
@@ -27,7 +28,7 @@ const noopAdapter = { query: () => Effect.succeed({}) };
 const relationsRender: MediaOverviewRelationsRender<Overview> = ({ overview }) => (
 	<MediaOverviewRelations
 		compact
-		aspect="poster"
+		aspect="portrait"
 		overview={overview}
 		peopleAction={null}
 		copy={{
@@ -72,7 +73,34 @@ afterEach(() => {
 	document.body.innerHTML = "";
 });
 
+const imagesShown = (
+	images: Parameters<typeof artworkSummaryFixture>[0],
+	summary: Parameters<typeof decodeShowSummary>[0] = {},
+) => {
+	const { unmount, container } = mountRyotClient(
+		noopAdapter,
+		overviewScreen({
+			overview: { status: "ready", overview: readyOverview },
+			media: decodeShowSummary({ ...artworkSummaryFixture(images), ...summary }),
+		}),
+	);
+	const shown = container.textContent.includes("View all images");
+	unmount();
+	return shown;
+};
+
 describe("MediaOverview", () => {
+	it("offers the images only when there are more than the cover beside the title", () => {
+		const cover = { type: "remote", purpose: "cover", url: "https://images.test/a.jpg" } as const;
+		expect(imagesShown([cover])).toBe(false);
+		expect(
+			imagesShown([cover], { translationStatus: { state: "queued", availability: "missing" } }),
+		).toBe(true);
+		const localized = { ...cover, url: "https://images.test/localized.jpg" };
+		expect(imagesShown([cover], { image: localized })).toBe(true);
+		expect(imagesShown([cover, { ...cover, url: "https://images.test/b.jpg" }])).toBe(true);
+	});
+
 	it("marks saved people, companies and recommendations without marking other titles", () => {
 		const overview = decodeShowOverview({
 			people: [{ ...showPersonRow, isInMediaLibrary: true }],

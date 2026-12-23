@@ -16,7 +16,7 @@ const header = (media: MediaEntitySummaryValue) => (
 		media={media}
 		compact={false}
 		settled={undefined}
-		artwork={{ aspect: "poster" }}
+		artwork={{ aspect: "portrait" }}
 		detail={{
 			tags: [],
 			facts: [],

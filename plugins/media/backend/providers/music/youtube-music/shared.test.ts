@@ -2,8 +2,9 @@ import { describe, expect, it } from "bun:test";
 
 import { configureApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/dependency-runtime";
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import { UTC } from "@ryot-io/plugin-kit/schema";
 
-import type { YoutubeMusicHost } from "../../../lib/vendors/youtube-music";
+import type { YoutubeHost } from "../../../lib/vendors/youtube";
 import { runHistory } from "./history.sandbox";
 import { buildHistory, buildTrackDetails } from "./shared";
 
@@ -144,7 +145,7 @@ describe("music.youtube-music sandbox script", () => {
 	});
 	it("collects only today's tracks from YouTube Music history", () => {
 		const client = {
-			getHistory: () =>
+			getMusicHistory: () =>
 				Effect.succeed(
 					historyResponse([
 						historyShelf("August 5, 2026", [
@@ -152,14 +153,15 @@ describe("music.youtube-music sandbox script", () => {
 							{},
 							historyItem("v2", "Second"),
 						]),
-						historyShelf("Yesterday", []),
+						historyShelf("Yesterday", [historyItem("old", "Old")]),
 					]),
 				),
 		};
 		return Effect.runPromise(
-			buildHistory(client, "UTC", "2026-08-05T12:00:00.000Z").pipe(
+			buildHistory(client, UTC, "2026-08-05T12:00:00.000Z").pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({
+						videoIds: ["v1", "v2", "old"],
 						songs: [
 							{ videoId: "v1", title: "First" },
 							{ videoId: "v2", title: "Second" },
@@ -173,7 +175,7 @@ describe("music.youtube-music sandbox script", () => {
 
 	it("rejects YouTube Music history when sign-in is required", () => {
 		const client = {
-			getHistory: () =>
+			getMusicHistory: () =>
 				Effect.succeed(
 					historyResponse([
 						{
@@ -193,7 +195,7 @@ describe("music.youtube-music sandbox script", () => {
 				),
 		};
 		return Effect.runPromise(
-			Effect.flip(buildHistory(client, "UTC", "2026-08-05T12:00:00.000Z")).pipe(
+			Effect.flip(buildHistory(client, UTC, "2026-08-05T12:00:00.000Z")).pipe(
 				Effect.map((error) => {
 					expect(error.message).toBe(
 						"YouTube Music history requires sign-in; authentication was not accepted",
@@ -208,9 +210,9 @@ describe("music.youtube-music sandbox script", () => {
 		{ contents: { twoColumnBrowseResultsRenderer: {} } },
 		historyResponse([{ unknownRenderer: {} }]),
 	])("rejects malformed YouTube Music history response %#", (response) => {
-		const client = { getHistory: () => Effect.succeed(response) };
+		const client = { getMusicHistory: () => Effect.succeed(response) };
 		return Effect.runPromise(
-			Effect.flip(buildHistory(client, "UTC", "2026-08-05T12:00:00.000Z")).pipe(
+			Effect.flip(buildHistory(client, UTC, "2026-08-05T12:00:00.000Z")).pipe(
 				Effect.map((error) => {
 					expect(error.message).toContain("Unrecognized YouTube Music history");
 					return undefined;
@@ -220,13 +222,13 @@ describe("music.youtube-music sandbox script", () => {
 	});
 	it("returns no songs when today's history shelf is absent", () => {
 		const client = {
-			getHistory: () =>
+			getMusicHistory: () =>
 				Effect.succeed(historyResponse([historyShelf("Yesterday", [historyItem("old", "Old")])])),
 		};
 		return Effect.runPromise(
-			buildHistory(client, "UTC", "2026-08-05T12:00:00.000Z").pipe(
+			buildHistory(client, UTC, "2026-08-05T12:00:00.000Z").pipe(
 				Effect.map((result) => {
-					expect(result).toEqual({ songs: [] });
+					expect(result).toEqual({ songs: [], videoIds: ["old"] });
 					return undefined;
 				}),
 			),
@@ -235,20 +237,22 @@ describe("music.youtube-music sandbox script", () => {
 
 	it("passes workflow startedAt to the history entrypoint", () => {
 		const client = {
-			getHistory: () =>
+			getMusicHistory: () =>
 				Effect.succeed(
 					historyResponse([historyShelf("August 5, 2026", [historyItem("v1", "First")])]),
 				),
 		};
-		const host: YoutubeMusicHost = {
-			httpCall: () => Effect.die("Unexpected YouTube Music host call"),
-		};
+		const host: YoutubeHost = { httpCall: () => Effect.die("Unexpected YouTube Music host call") };
 		return Effect.runPromise(
 			runHistory(
-				{ timezone: "UTC", authCookie: "cookie" },
+				{ timezone: UTC, authCookie: "cookie" },
 				host,
 				{ metadata: {}, sandboxScriptId: "script_test", startedAt: "2026-08-05T12:00:00.000Z" },
-				() => Effect.succeed(client),
+				() =>
+					Effect.succeed({
+						...client,
+						getVideoHistory: () => Effect.die("Music history reads no videos"),
+					}),
 			).pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({ songs: [{ videoId: "v1", title: "First" }] });

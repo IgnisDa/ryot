@@ -44,6 +44,7 @@ it.live.each([
 				ordinal: 64,
 				itemIndex: 0,
 				runId: "run",
+				openDay: null,
 				dedupKey: null,
 				issueLimit: 1000,
 				run: { pages: 2, prefix: "source" },
@@ -95,10 +96,17 @@ it.live.each([
 						record(request, {
 							offset: 10,
 							done: true,
+							openDay: null,
 							dedupKey: null,
 							itemIndex: prepared,
 							chunkHandles: [`source-batch-${prepared++}`],
-							batch: { failures: [], totalItems: 0, entityGroups: [], recordedCopies: [] },
+							batch: {
+								failures: [],
+								totalItems: 0,
+								shortVideos: [],
+								entityGroups: [],
+								recordedCopies: [],
+							},
 						});
 					} else if (request.args.scriptSlug === "import.write-chunks") {
 						record(request, { chunkHandles: [`writes-${applied}`] });

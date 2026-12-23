@@ -31,6 +31,7 @@ import {
 	mediaAssociationOperationId,
 	mediaCopyOperationId,
 	mediaMembershipOperationId,
+	mediaShortVideosOperationId,
 	mediaSourceFailureOperationId,
 	mediaSourceRecordId,
 } from "./identity";
@@ -232,6 +233,15 @@ export const normalizeMediaRecords = (
 			});
 		}
 	}
+	for (const [eventIndex, shortVideos] of (result.shortVideos ?? []).entries()) {
+		records.push({
+			itemIndex,
+			eventIndex,
+			shortVideos,
+			operationId: mediaShortVideosOperationId(shortVideos),
+			key: JSON.stringify(["short-videos", shortVideos.app, shortVideos.calendarDate]),
+		});
+	}
 	const failureOrdinals = new Map<number, number>();
 	for (const failure of result.failures) {
 		const originalIndex = itemIndex + failure.itemIndex;
@@ -372,27 +382,34 @@ export const mergeMediaRecords = Effect.fn(function* (input: MediaSourceInput) {
 	});
 });
 
-export const collectMediaJson = Effect.fn(function* (
-	source: string,
+const JSON_CLOSED = "closed";
+const JSON_OPENED = "opened";
+
+type MediaJsonState = {
+	readonly context: string;
+	readonly itemIndex: number;
+	readonly eventOffset: number;
+};
+
+const collectJsonRows = Effect.fnUntraced(function* (
 	input: MediaSourceInput,
-	adapt: (
-		rows: unknown[],
-		eventOffset: number,
-	) => { nextEventOffset?: number } & MediaIntegrationAdapterResult,
-	artifactKey?: string,
-	mapRecord?: (
+	artifactKey: string,
+	readRow: (
 		row: unknown,
-		itemIndex: number,
-	) => Effect.Effect<MediaSourceRecord[], OperationRejectedError>,
+		state: MediaJsonState,
+	) => Effect.Effect<
+		{ resume?: boolean; state: MediaJsonState; records: MediaSourceRecord[] },
+		OperationRejectedError
+	>,
 ) {
-	const read = mediaSourceBytes(input, artifactKey ?? "uploadToken");
-	if (input.header === "closed") {
+	const read = mediaSourceBytes(input, artifactKey);
+	if (input.header === JSON_CLOSED) {
 		const range = yield* read(input.offset);
 		if (range.bytes.some((byte) => ![9, 10, 13, 32].includes(byte))) {
 			return yield* reject(catalogMessage("import-failure.unreadable-file"));
 		}
 		return yield* writeMediaSourcePage([], new Uint8Array(), {
-			header: "closed",
+			header: JSON_CLOSED,
 			done: range.next === null,
 			itemIndex: input.itemIndex,
 			fileIndex: input.fileIndex,
@@ -401,30 +418,24 @@ export const collectMediaJson = Effect.fn(function* (
 	}
 	const opened = !!input.header;
 	const expectSeparator = opened && !(input.eventOffset ?? 0);
+	const initial: MediaJsonState = {
+		itemIndex: input.itemIndex,
+		eventOffset: input.eventOffset ?? 0,
+		context: input.header.slice(JSON_OPENED.length),
+	};
 	const page = yield* collectImportPage({
 		read,
+		state: initial,
 		offset: input.offset,
 		pageBytes: WINDOW_BYTES,
 		serialize: serializeMediaRecords,
 		carry: yield* readMediaCarry(input),
-		state: { itemIndex: input.itemIndex, eventOffset: input.eventOffset ?? 0 },
+		take: (frame, state) =>
+			decodeUnknownJson(decoder.decode(frame)).pipe(Effect.flatMap((row) => readRow(row, state))),
 		frame: (bytes, eof) =>
 			bytes.length || eof
 				? jsonArrayFrames(bytes, eof, opened, false, expectSeparator)
 				: { frames: [], consumed: 0, closed: false },
-		take: (frame, state) =>
-			decodeUnknownJson(decoder.decode(frame)).pipe(
-				Effect.flatMap((row) => {
-					const result = adapt([row], state.eventOffset);
-					return (
-						mapRecord
-							? mapRecord(row, state.itemIndex)
-							: Effect.succeed(
-									normalizeMediaRecords(result, state.itemIndex, source, state.eventOffset),
-								)
-					).pipe(Effect.map((records) => takeMediaFrame(state, { result, records })));
-				}),
-			),
 	});
 	return yield* writeMediaSourcePage(page.records, page.tail, {
 		offset: page.offset,
@@ -432,9 +443,49 @@ export const collectMediaJson = Effect.fn(function* (
 		itemIndex: page.state.itemIndex,
 		eventOffset: page.state.eventOffset,
 		done: page.eof && page.closed && page.allConsumed,
-		header: page.closed && page.allConsumed ? "closed" : "opened",
+		header: page.closed && page.allConsumed ? JSON_CLOSED : `${JSON_OPENED}${page.state.context}`,
 	});
 });
+
+export const collectMediaJson = (
+	source: string,
+	input: MediaSourceInput,
+	adapt: (
+		rows: unknown[],
+		eventOffset: number,
+	) => { nextEventOffset?: number } & MediaIntegrationAdapterResult,
+) =>
+	collectJsonRows(input, "uploadToken", (row, state) => {
+		const result = adapt([row], state.eventOffset);
+		return Effect.succeed(
+			takeMediaFrame(state, {
+				result,
+				records: normalizeMediaRecords(result, state.itemIndex, source, state.eventOffset),
+			}),
+		);
+	});
+
+/** Collects each row of a JSON array on its own; a returned `context` is handed to the next row. */
+export const collectMediaJsonRecords = (
+	input: MediaSourceInput,
+	artifactKey: string,
+	mapRow: (
+		row: unknown,
+		itemIndex: number,
+		context: string,
+	) => Effect.Effect<
+		{ readonly context?: string; readonly records: MediaSourceRecord[] },
+		OperationRejectedError
+	>,
+) =>
+	collectJsonRows(input, artifactKey, (row, state) =>
+		mapRow(row, state.itemIndex, state.context).pipe(
+			Effect.map(({ records, context = state.context }) => ({
+				records,
+				state: { ...state, context, itemIndex: state.itemIndex + 1 },
+			})),
+		),
+	);
 
 export const collectMediaXml = Effect.fn(function* (
 	input: MediaSourceInput,

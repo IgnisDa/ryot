@@ -39,7 +39,9 @@ export function SelectableItem({
 	const selected = selection.isSelected(id);
 	return (
 		<div className={clsx("relative min-w-0", className)}>
-			<div inert>{children}</div>
+			<div inert className={className}>
+				{children}
+			</div>
 			<button
 				type="button"
 				role="checkbox"

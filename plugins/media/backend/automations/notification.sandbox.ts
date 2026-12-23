@@ -84,6 +84,10 @@ const notification = signalNotification({
 		properties: Schema.Struct(countChange),
 		notify: (properties) => catalogMessage("notification.season-count-changed", properties),
 	},
+	"media.video-published": {
+		properties: Schema.Struct({ ...named, creatorName: Schema.String }),
+		notify: (properties) => catalogMessage("notification.video-published", properties),
+	},
 	"media.status.changed": {
 		notify: (properties) => catalogMessage("notification.status-changed", properties),
 		properties: Schema.Struct({ ...named, oldStatus: Schema.String, newStatus: Schema.String }),
@@ -204,6 +208,7 @@ export default defineAutomation({
 			signal: {
 				properties: [
 					"entityName",
+					"creatorName",
 					"subjectName",
 					"associations",
 					"oldStatus",

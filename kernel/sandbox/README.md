@@ -145,6 +145,8 @@ Runtime and compiler limits are set by their owners, not environment settings. T
 | Isolate heap / external memory / CPU                                |               64 MiB / 16 MiB / 30 seconds |
 | Sandbox `executeRyotql` result                                      |                                      1 MiB |
 
+External memory counts the buffers a script still holds: V8 collects garbage before a buffer that does not fit ends the run.
+
 Compiler memory is sampled proportional set size in the Linux production image, not a cgroup hard ceiling. Non-Linux development keeps process, timeout, and concurrency bounds without claiming portable memory enforcement. Calls beyond per-session concurrency wait; cumulative budgets still apply. Each host call takes a permit from host-call memory covering its decoded arguments and its result before decoding arguments. An inline batch takes its arguments first and its results once it is known to settle here, and defers when either wait passes 500 ms. When the reply is written, the permit shrinks to the size of its frame; it ends when the sidecar reports in a `hostResultTaken` frame that the isolate took the result, or when the reply is purged. The sidecar encodes one message of a run at a time, which bounds what arrives before a permit is granted. Every host capability declares its result bound, and the backend enforces an owner's limit where the value is produced. Sandbox `executeRyotql` results are cut to pages within the RyotQL `sandbox` page budget (`PAGE_BUDGET_BYTES` in `@ryot-io/ryotql/paging`), which also bounds that capability's result. Session registration and removal are identity-aware so replacement, expiry, interruption, or a late finalizer cannot evict a newer session.
 
 ## Daemon

@@ -2,6 +2,7 @@ import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 import { collectManagedAssetLocators } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import type { ReactNode } from "react";
 
 import { sameMediaPosition } from "../../shared/consumption";
@@ -34,9 +35,9 @@ import { defineMediaCreditActions, type MediaCreditsRecipe } from "./credits";
 import type { MediaEntityRecipe } from "./detail-queries";
 import { createMediaEntityQuery } from "./detail-queries";
 import { defineMediaDetailSchema, type MediaSummaryResult } from "./detail-schema";
+import type { MediaOverviewSummarySection } from "./detail-screen";
 import {
 	defineMediaPresentationPair,
-	type MediaArtworkAspect,
 	type MediaSavedViewPresentationSubject,
 	MediaTitleFacts,
 } from "./entity-presentation";
@@ -69,6 +70,7 @@ import {
 	mediaReleaseLabel,
 	type MediaSummaryFact,
 	mediaSummaryHeaderDetail,
+	type MediaSummaryLink,
 	type MediaSummaryValue,
 } from "./summary-state";
 
@@ -128,18 +130,17 @@ type MediaFlatSchemaDescriptor<
 	Presentation extends FlatPresentation,
 	Extra = unknown,
 > = {
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly creditCopy: MediaCreditCopy;
 	readonly logActivity: MediaActivityLogger;
 	readonly group?: { readonly actionLabel: LocalMessage };
+	readonly overviewLeading?: MediaOverviewSummarySection<Summary>;
+	readonly overviewTrailing?: MediaOverviewSummarySection<Summary>;
 	readonly activityCopy: (copy: MediaCopy) => MediaFlatActivityCopy<Extra>;
 	readonly overviewRails?: (overview: Overview) => readonly MediaOverviewRail[];
 	readonly facts: (summary: Summary, copy: MediaCopy) => readonly MediaSummaryFact[];
+	readonly links?: (copy: MediaCopy, summary: Summary) => readonly MediaSummaryLink[];
 	readonly presentationFacts: (data: Presentation, copy: MediaCopy) => readonly string[];
-	readonly overviewTrailing?: (input: {
-		readonly summary: Summary;
-		readonly compact: boolean;
-	}) => ReactNode;
 	readonly measureFigure: {
 		readonly label: LocalMessage;
 		readonly value: (formatters: Formatters, amount: MediaFlatActivitySummary["amount"]) => string;
@@ -337,6 +338,7 @@ export const defineFlatMediaSchema = <
 	});
 
 	const header = mediaSummaryHeaderDetail({
+		links: descriptor.links,
 		facts: descriptor.facts,
 		progress: summaryProgress,
 		logActivity: descriptor.logActivity,
@@ -399,6 +401,7 @@ export const defineFlatMediaSchema = <
 		defaultTab: "overview",
 		summaryRecipe: recipes.summaryRecipe,
 		artwork: { aspect: descriptor.aspect },
+		overviewLeading: descriptor.overviewLeading,
 		overviewTrailing: descriptor.overviewTrailing,
 		overviewNoticeTitle: descriptor.creditCopy.notice,
 		overview: { query: overviewQuery, assets: overviewManagedAssets },
@@ -430,7 +433,7 @@ export const defineFlatMediaSchema = <
 	const presentations = defineMediaPresentationPair({
 		Facts,
 		aspect: descriptor.aspect,
-		source: recipes.presentationSource,
+		source: () => recipes.presentationSource,
 	});
 
 	return {

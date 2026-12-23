@@ -3,7 +3,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import {
-	collectMediaJson,
+	collectMediaJsonRecords,
 	normalizeMediaRecords,
 	readRecordWindow,
 	sourceOutput,
@@ -24,24 +24,18 @@ export default defineOperation({
 	run: (input) =>
 		Effect.gen(function* () {
 			if (input.action !== "normalize") {
-				return yield* collectMediaJson(
-					"spotify",
-					input,
-					() => ({ failures: [], entityGroups: [] }),
-					"uploadToken",
-					(raw, itemIndex) => {
-						const name = input.entry?.name ?? "history.json";
-						return isSpotifyStreamingHistory([raw])
-							? Effect.succeed(
-									normalizeMediaRecords(
-										adaptSpotifyStreamingHistory([{ name, rows: [raw] }]),
-										itemIndex,
-										"spotify",
-									),
-								)
-							: reject(catalogMessage("import-failure.unrecognized-file", { file: name }));
-					},
-				);
+				return yield* collectMediaJsonRecords(input, "uploadToken", (raw, itemIndex) => {
+					const name = input.entry?.name ?? "history.json";
+					return isSpotifyStreamingHistory([raw])
+						? Effect.succeed({
+								records: normalizeMediaRecords(
+									adaptSpotifyStreamingHistory([{ name, rows: [raw] }]),
+									itemIndex,
+									"spotify",
+								),
+							})
+						: reject(catalogMessage("import-failure.unrecognized-file", { file: name }));
+				});
 			}
 			const window = yield* readRecordWindow(MediaNormalizedSourceRecord, input, Effect.succeed);
 			return yield* sourceOutput({

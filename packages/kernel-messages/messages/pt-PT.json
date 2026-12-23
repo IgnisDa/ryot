@@ -1342,7 +1342,7 @@
 	"client.imports.report.technical-details": "Detalhes técnicos",
 	"client.imports.report.waiting-title": "À espera para continuar",
 	"client.imports.review.start": "Iniciar importação",
-	"client.imports.review.undoable-note": "As importações não podem ser anuladas. Importar o mesmo histórico novamente, ou histórico que uma integração já sincronizou, cria duplicados.",
+	"client.imports.review.undoable-note": "As importações não podem ser anuladas. Importar o mesmo histórico novamente, ou histórico que uma integração já sincronizou, pode criar duplicados.",
 	"client.imports.run-load-error.detail": "Tente novamente.",
 	"client.imports.run-load-error.title": "Não foi possível carregar esta importação",
 	"client.imports.service-missing": "Este serviço não está mais disponível.",

@@ -4,6 +4,7 @@ import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
 import type { PluginEventGroup } from "@ryot-io/contract/modules/plugins/event-groups";
 import type { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
 import type {
+	EntityArtworkShape,
 	EntityRestriction,
 	EventHistory,
 	PluginBrowserSource,
@@ -80,6 +81,7 @@ export const definitionEntitySchema = snakeCase.table(
 		browse: jsonb().$type<EntitySchemaBrowse>(),
 		editor: jsonb().$type<PluginEntityEditor>(),
 		restriction: jsonb().$type<EntityRestriction>(),
+		artworkShape: text().$type<EntityArtworkShape>(),
 		mergeIdentityProperties: text().array().notNull(),
 		library: jsonb().$type<ProviderLibraryMembership>(),
 		userState: jsonb().$type<PluginEntityUserStatePolicy>(),

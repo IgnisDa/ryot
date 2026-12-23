@@ -18,6 +18,7 @@ const mediaEntitySchemaSlugs = [
 	"book",
 	"movie",
 	"music",
+	"video",
 	"manga",
 	"anime",
 	"podcast",
@@ -43,6 +44,7 @@ const mediaViews: Record<
 	manga: { slug: "all-manga", name: catalogMessage("saved-view.all-manga.name") },
 	music: { slug: "all-music", name: catalogMessage("saved-view.all-music.name") },
 	movie: { slug: "all-movies", name: catalogMessage("saved-view.all-movies.name") },
+	video: { slug: "all-videos", name: catalogMessage("saved-view.all-videos.name") },
 	podcast: { slug: "all-podcasts", name: catalogMessage("saved-view.all-podcasts.name") },
 	audiobook: { slug: "all-audiobooks", name: catalogMessage("saved-view.all-audiobooks.name") },
 	"book-group": {
@@ -86,6 +88,7 @@ const mediaViews: Record<
 export const mediaTrackers = {
 	"all-people": { search: ["person"] },
 	"all-companies": { search: ["company"] },
+	"short-videos": { search: [], name: catalogMessage("saved-view.short-videos.name") },
 	...Object.fromEntries(
 		mediaEntitySchemaSlugs.map((slug) => [
 			mediaViews[slug].slug,
@@ -133,7 +136,7 @@ export const mediaSavedViews = () => {
 		})),
 	] as const;
 
-	return definitions.map((view, sortOrder) => {
+	const entityViews = definitions.map((view, sortOrder) => {
 		const schema = schemas.get(view.entitySchemaSlug);
 		if (!schema) {
 			throw new Error(`Missing media entity schema: ${view.entitySchemaSlug}`);
@@ -202,4 +205,16 @@ export const mediaSavedViews = () => {
 			} satisfies AuthoredEntityBrowserSavedViewSettings,
 		};
 	});
+	return [
+		...entityViews,
+		{
+			settings: {},
+			dataSources: null,
+			icon: "smartphone",
+			slug: "short-videos",
+			sortOrder: entityViews.length,
+			name: catalogMessage("saved-view.short-videos.name"),
+			renderer: { kind: "plugin", exportName: "short-videos" } as const,
+		},
+	];
 };

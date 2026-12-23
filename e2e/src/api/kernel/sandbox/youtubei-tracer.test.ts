@@ -18,7 +18,7 @@ const youtubeiSource = (input: { readonly name: string; readonly slug: string })
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";
+import { createYoutubeClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 
 export default defineOperation({
   name: ${JSON.stringify(input.name)},
@@ -35,7 +35,7 @@ export default defineOperation({
         options,
       ),
     };
-    const client = yield* createYoutubeMusicClient(clientHost, undefined, {
+    const client = yield* createYoutubeClient(clientHost, undefined, {
       retrievePlayer: false,
       retrieveInnertubeConfig: false,
     });

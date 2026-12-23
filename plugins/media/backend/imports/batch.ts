@@ -20,17 +20,19 @@ import {
 	MediaImportResolutionWorkflowInput,
 	MediaImportResolutionWorkflowOutput,
 } from "../contracts/workflows";
-import { importEntityRefIdentifier } from "./groups";
+import { importEntityRefIdentifier, onePlayPerSpan } from "./groups";
 import type {
 	MediaImportAdapterBatch,
 	MediaImportFailure,
 	MediaImportWriteChunkInput,
 } from "./schemas";
+import { MediaImportWriteChunkActivityInput } from "./schemas";
 import {
-	MediaImportWriteChunkActivityInput,
-	NetflixResolutionInput,
-	NetflixResolutionOutput,
-} from "./schemas";
+	countShortVideos,
+	finishedPlays,
+	isSourceTitle,
+	resolveSourceTitles,
+} from "./title-lookups";
 import { mediaEventUnit } from "./units";
 
 export class MediaWorkflowError extends Schema.TaggedError<
@@ -102,12 +104,6 @@ const resolutionCandidates = (entitySchemaSlug: string) =>
 			providerSlug.startsWith(`${entitySchemaSlug}.`) ? [{ providerSlug, operationSlug }] : [],
 	);
 
-const netflixResolution = defineOperationReference({
-	input: NetflixResolutionInput,
-	output: NetflixResolutionOutput,
-	operationSlug: "import.netflix-resolution",
-});
-
 type BatchStep =
 	ReturnType<WorkflowStep["child"]> | ReturnType<typeof Effect.fail<MediaWorkflowError>>;
 
@@ -123,28 +119,13 @@ export function* runMediaImportBatch(
 	},
 ): Generator<BatchStep, { readonly chunkHandles: readonly string[] }, unknown> {
 	const { batch, batchIndex, integrationId } = input;
-	const netflixItems = batch.entityGroups.flatMap((group, index) =>
-		group.entityRef.kind === "unresolved" && group.entityRef.identifierType === "netflix-title"
-			? [
-					{
-						index,
-						title: group.entityRef.identifierValue,
-						entitySchemaSlug: group.entityRef.entitySchemaSlug,
-					},
-				]
-			: [],
+	const titles = yield* resolveSourceTitles(
+		step,
+		batchIndex,
+		onePlayPerSpan(yield* finishedPlays(step, batchIndex, batch.entityGroups)),
 	);
-	const netflixOutput = netflixItems.length
-		? yield* step.activity(`netflix-resolution-${batchIndex}`, netflixResolution, {
-				items: netflixItems,
-			})
-		: { results: [] };
-	const netflixByIndex = new Map(
-		netflixOutput.results.map((result) => [result.index, result.entityRef]),
-	);
-	const netflixFailures: MediaImportFailure[] = [];
-	const resolutionItems = batch.entityGroups.flatMap((group, index) =>
-		group.entityRef.kind === "unresolved" && group.entityRef.identifierType !== "netflix-title"
+	const resolutionItems = titles.groups.flatMap((group, index) =>
+		group.entityRef.kind === "unresolved" && !isSourceTitle(group.entityRef.identifierType)
 			? [
 					{
 						index,
@@ -162,49 +143,24 @@ export function* runMediaImportBatch(
 	const resolutionByIndex = new Map(
 		resolutionOutput.results.map((result) => [result.index, result]),
 	);
-	const resolvedGroups = batch.entityGroups
-		.map((group, index) => {
-			const netflix = netflixByIndex.get(index);
-			if (netflix) {
-				const events = group.events.filter((event) => {
-					if (netflix.entitySchemaSlug !== "show" || event.eventSchemaSlug !== "complete") {
-						return true;
-					}
-					netflixFailures.push({
-						recordKind: "complete",
-						stage: "provider_resolution",
-						operationId: event.operationId,
-						unit: mediaEventUnit("complete"),
-						itemIndex: event.sourceItemIndex ?? group.itemIndex,
-						detail: catalogMessage("import-failure.no-episode"),
-						sourceLabel: event.attribution?.sourceLabel ?? group.entityRef.sourceLabel,
-						sourceIdentifier:
-							event.attribution?.sourceIdentifier ?? importEntityRefIdentifier(group.entityRef),
-					});
-					return false;
-				});
-				return events.length || group.collectionMemberships.length
-					? { ...group, events, entityRef: netflix }
-					: null;
-			}
-			if (group.entityRef.kind === "resolved") {
-				return group;
-			}
-			const result = resolutionByIndex.get(index);
-			return result?.status === "resolved"
-				? {
-						...group,
-						entityRef: {
-							kind: "resolved" as const,
-							externalId: result.externalId,
-							providerSlug: result.providerSlug,
-							sourceLabel: group.entityRef.sourceLabel,
-							entitySchemaSlug: group.entityRef.entitySchemaSlug,
-						},
-					}
-				: group;
-		})
-		.flatMap((group) => (group ? [group] : []));
+	const resolvedGroups = titles.groups.map((group, index) => {
+		if (group.entityRef.kind === "resolved") {
+			return group;
+		}
+		const result = resolutionByIndex.get(index);
+		return result?.status === "resolved"
+			? {
+					...group,
+					entityRef: {
+						kind: "resolved" as const,
+						externalId: result.externalId,
+						providerSlug: result.providerSlug,
+						sourceLabel: group.entityRef.sourceLabel,
+						entitySchemaSlug: group.entityRef.entitySchemaSlug,
+					},
+				}
+			: group;
+	});
 	const populationItems = resolvedGroups.flatMap((group, index) =>
 		group.entityRef.kind === "resolved"
 			? [
@@ -354,6 +310,7 @@ export function* runMediaImportBatch(
 				...(event.continuousProgress === undefined
 					? {}
 					: { continuousProgress: event.continuousProgress }),
+				...(event.progressSince === undefined ? {} : { progressSince: event.progressSince }),
 				properties: manualConsumption ? { ...event.properties, sourceRun } : event.properties,
 			};
 			if (!event.unresolvedEpisode) {
@@ -415,15 +372,17 @@ export function* runMediaImportBatch(
 		});
 		finalizedGroups.push({ ...group, events, ...(group.copies === undefined ? {} : { copies }) });
 	}
+	const shortVideos = yield* countShortVideos(step, batchIndex, batch.shortVideos);
 	const chunk = yield* step.activity(`chunks-${batchIndex}`, chunkWriter, {
 		...(input.ingestionArtifacts ? { ingestionArtifacts: input.ingestionArtifacts } : {}),
 		...(integrationId === undefined
 			? {}
 			: { integration: { integrationId, importRunId: input.runId } }),
+		shortVideos,
 		entityGroups: finalizedGroups,
 		recordedCopies: batch.recordedCopies,
 		populationResults: populationOutput.results,
-		failures: [...batch.failures, ...netflixFailures, ...episodeFailures],
+		failures: [...batch.failures, ...titles.failures, ...episodeFailures],
 	});
 	return chunk;
 }

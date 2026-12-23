@@ -12,12 +12,15 @@ import { MediaNormalizedSourceRecord, MediaSourceRecord } from "./collection-sch
 import { copySourceKey } from "./copy-keys";
 import { importEntityRefIdentifier, importEntityRefKey } from "./groups";
 import { MediaReadBatchInput, MediaReadBatchOutput } from "./process";
+import { withoutRecordedPlays } from "./recorded-plays";
 import {
 	MediaImportAdapterBatch,
 	type MediaImportBatchEntityGroup,
 	type MediaImportFailure,
 	type MediaImportRecordedCopy,
+	type MediaImportShortVideos,
 } from "./schemas";
+import { addShortVideos, SHORT_VIDEO_LOOKUPS_PER_BATCH, shortVideoLookups } from "./short-videos";
 
 export default defineOperation({
 	slug: "import.read-batch",
@@ -30,12 +33,14 @@ export default defineOperation({
 			let offset = input.offset;
 			let itemIndex = input.itemIndex;
 			let dedupKey = input.dedupKey;
+			let openDay = input.openDay;
 			let done = false;
 			const entityGroups: MediaImportBatchEntityGroup[] = [];
 			const failures: MediaImportFailure[] = [];
+			const shortVideos: MediaImportShortVideos[] = [];
 			let bytes = 0;
 			let operations = 0;
-			for (let count = 0; count < 25; count++) {
+			for (let count = 0; count < 25;) {
 				const next = yield* read("records", offset);
 				if (!next) {
 					done = true;
@@ -57,8 +62,23 @@ export default defineOperation({
 				if (operations + cost > 900) {
 					break;
 				}
+				const sameDay = record.shortVideos && addShortVideos(openDay, record.shortVideos);
+				if (record.shortVideos && !sameDay) {
+					if (openDay) {
+						shortVideos.push(openDay);
+						openDay = null;
+					}
+					if (shortVideoLookups(shortVideos).length >= SHORT_VIDEO_LOOKUPS_PER_BATCH) {
+						break;
+					}
+				}
 				offset = next.next;
 				bytes += size;
+				if (sameDay) {
+					openDay = sameDay;
+					continue;
+				}
+				count++;
 				operations += cost;
 				if (record.dedupKey && record.dedupKey === dedupKey) {
 					continue;
@@ -66,6 +86,9 @@ export default defineOperation({
 				dedupKey = record.dedupKey ?? null;
 				if (record.failure) {
 					failures.push(record.failure);
+				}
+				if (record.shortVideos) {
+					openDay = { ...record.shortVideos, itemIndex: itemIndex++ };
 				}
 				if (record.group) {
 					if (
@@ -97,6 +120,7 @@ export default defineOperation({
 						entityGroups[entityGroups.length - 1] = {
 							...previous,
 							events: [...previous.events, ...record.group.events],
+							...(record.group.monitored ? { monitored: true as const } : {}),
 							...(previous.copies === undefined && record.group.copies === undefined
 								? {}
 								: { copies: [...(previous.copies ?? []), ...(record.group.copies ?? [])] }),
@@ -112,6 +136,11 @@ export default defineOperation({
 						entityGroups.push({ ...record.group, itemIndex: itemIndex++ });
 					}
 				}
+			}
+			// A day is counted once, so it waits until every record of it was read.
+			if (openDay && done && input.lastPage) {
+				shortVideos.push(openDay);
+				openDay = null;
 			}
 			const copies = entityGroups.flatMap((group) => group.copies ?? []);
 			const sourceKey = copies.length ? yield* copySourceKey(host, input.integration) : undefined;
@@ -132,7 +161,7 @@ export default defineOperation({
 				)).flatMap(({ items }) => items.map((row) => [row.id, row] as const)),
 			);
 			const recordedCopies: MediaImportRecordedCopy[] = [];
-			const titleGroups = entityGroups.flatMap((group) => {
+			const titleGroups = (yield* withoutRecordedPlays(entityGroups, host)).flatMap((group) => {
 				if (!group.copies?.length) {
 					return [group];
 				}
@@ -156,9 +185,11 @@ export default defineOperation({
 			});
 			const batch = {
 				failures,
+				shortVideos,
 				recordedCopies,
 				entityGroups: titleGroups,
-				totalItems: titleGroups.length + recordedCopies.length + failures.length,
+				totalItems:
+					titleGroups.length + recordedCopies.length + shortVideos.length + failures.length,
 			};
 			const result = yield* writeImportCapture([
 				{
@@ -172,6 +203,7 @@ export default defineOperation({
 				...result,
 				done,
 				offset,
+				openDay,
 				dedupKey,
 				itemIndex,
 				batch: {
@@ -182,11 +214,13 @@ export default defineOperation({
 					),
 					entityGroups: titleGroups.map((group) =>
 						Object.assign(group, {
-							collectionMemberships: [],
 							entityRef: {
 								...group.entityRef,
 								sourceLabel: group.entityRef.sourceLabel.slice(0, 512),
 							},
+							collectionMemberships: group.collectionMemberships.map(({ collectionName }) => ({
+								collectionName: collectionName.slice(0, 512),
+							})),
 							events: group.events.map((event) => ({
 								...event,
 								properties: {},

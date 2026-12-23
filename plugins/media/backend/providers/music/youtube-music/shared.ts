@@ -1,39 +1,30 @@
 import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
-import { DateTime, Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
-import { isNamedTimeZone } from "@ryot-io/plugin-kit/schema";
+import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import type { UnknownRecord } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
 import {
-	coerceTrimmed,
 	getThumbnailUrls,
-	type HistoryClient,
+	nodeTitle,
+	tryYoutube,
+	youtubePageSections,
+	youtubeSectionItems,
+} from "../../../lib/vendors/youtube";
+import { type HistoryClient, requireSignedIn } from "../../../lib/vendors/youtube-history";
+import {
+	coerceTrimmed,
 	type MusicSearchClient,
 	searchYoutubeMusic,
 	type TrackQueueClient,
-	tryYoutubeMusic,
 } from "../../../lib/vendors/youtube-music";
 
 const getTrackTitle = (track: null | UnknownRecord) => {
 	const raw = asRecord(track?.["title"])?.["text"] ?? track?.["title"] ?? "";
 	return coerceTrimmed(raw);
-};
-
-const nodeTitle = (value: unknown) => {
-	const record = asRecord(value);
-	const text = stringValue(record?.["text"]) ?? stringValue(record?.["simpleText"]);
-	if (text) {
-		return text;
-	}
-	const runs = record?.["runs"];
-	return (
-		asArray(runs)
-			.map((run) => stringValue(asRecord(run)?.["text"]) ?? "")
-			.join("")
-			.trim() || "N/A"
-	);
 };
 
 type SuggestionEntity = { name: string; externalId: string; providerSlug: string };
@@ -70,7 +61,7 @@ export const buildTrackSearch = (
 ) => searchYoutubeMusic(client, query, "song", pageSize, page);
 
 export const buildTrackDetails = (client: TrackQueueClient, externalId: string) =>
-	tryYoutubeMusic(() => client.music.getUpNext(externalId)).pipe(
+	tryYoutube(() => client.music.getUpNext(externalId)).pipe(
 		Effect.flatMap((queue) =>
 			Effect.gen(function* () {
 				const rawContents = asRecord(queue)?.["contents"];
@@ -135,11 +126,9 @@ export const buildTrackDetails = (client: TrackQueueClient, externalId: string) 
 						byVariousArtists,
 						duration: duration ?? null,
 						sourceUrl: `https://music.youtube.com/watch?v=${externalId}`,
-						images: getThumbnailUrls(trackRecord["thumbnail"]).map((url) => ({
-							url,
-							type: "remote" as const,
-							purpose: "cover" as const,
-						})),
+						images: remoteImages(
+							...getThumbnailUrls(trackRecord["thumbnail"]).map((url) => [url, "cover"] as const),
+						),
 					},
 					relatedEntityGroups: [
 						{
@@ -175,7 +164,7 @@ export const buildTrackDetails = (client: TrackQueueClient, externalId: string) 
 	);
 
 export const buildTrackTranslate = (client: TrackQueueClient, externalId: string) =>
-	tryYoutubeMusic(() => client.music.getUpNext(externalId)).pipe(
+	tryYoutube(() => client.music.getUpNext(externalId)).pipe(
 		Effect.flatMap((queue) =>
 			Effect.gen(function* () {
 				const rawContents = asRecord(queue)?.["contents"];
@@ -194,17 +183,6 @@ export const buildTrackTranslate = (client: TrackQueueClient, externalId: string
 		),
 	);
 
-export const YoutubeMusicSettings = Schema.Struct({
-	authCookie: Schema.Trim.pipe(
-		Schema.check(Schema.isMinLength(1, { message: "authCookie is required" })),
-	),
-	timezone: Schema.Trim.pipe(
-		Schema.check(
-			Schema.makeFilter((value) => isNamedTimeZone(value) || "timezone must be an IANA time zone"),
-		),
-	),
-});
-
 /** YouTube Music titles history sections with English dates such as "November 14, 2026". */
 const providerMonths = [
 	"january",
@@ -221,78 +199,43 @@ const providerMonths = [
 	"december",
 ] as const;
 
-export const buildHistory = (client: HistoryClient, timezone: string, startedAt: string) => {
+/** The songs played today, and the ID of every play listed whatever its day. */
+export const buildHistory = Effect.fn(function* (
+	client: Pick<HistoryClient, "getMusicHistory">,
+	timezone: TimeZone,
+	startedAt: string,
+) {
+	const { day, year, month } = DateTime.toParts(
+		DateTime.makeZonedUnsafe(startedAt, { timeZone: timezone }),
+	);
 	const isTodayHeader = (title: string) => {
 		const lower = title.toLowerCase();
-		if (lower === "today") {
-			return true;
-		}
-		const local = DateTime.makeZoned(startedAt, { timeZone: timezone });
-		if (Option.isNone(local)) {
-			return false;
-		}
-		const { day, year, month } = DateTime.toParts(local.value);
-		return lower.includes(`${providerMonths[month - 1]} ${day}, ${year}`);
+		return lower === "today" || lower.includes(`${providerMonths[month - 1]} ${day}, ${year}`);
 	};
-	return client.getHistory().pipe(
-		Effect.flatMap((history) => {
-			const songs: { title: string; videoId: string }[] = [];
-			const rootContents = asRecord(asRecord(history)?.["contents"]);
-			const browseResults = asRecord(rootContents?.["singleColumnBrowseResultsRenderer"]);
-			const tabs = browseResults?.["tabs"];
-			const tab = asRecord(Array.isArray(tabs) ? tabs[0] : null);
-			const tabContent = asRecord(asRecord(tab?.["tabRenderer"])?.["content"]);
-			const sections = asRecord(tabContent?.["sectionListRenderer"])?.["contents"];
-			if (!Array.isArray(sections)) {
-				return Effect.fail(
-					new MediaSandboxError({ message: "Unrecognized YouTube Music history response" }),
-				);
-			}
-			let shelfCount = 0;
-			for (const section of sections) {
-				const shelf = asRecord(asRecord(section)?.["musicShelfRenderer"]);
-				if (!shelf) {
-					const items = asRecord(asRecord(section)?.["itemSectionRenderer"])?.["contents"];
-					for (const item of asArray(items)) {
-						const message = asRecord(asRecord(item)?.["messageRenderer"]);
-						const button = asRecord(asRecord(message?.["button"])?.["buttonRenderer"]);
-						if (asRecord(button?.["navigationEndpoint"])?.["signInEndpoint"]) {
-							return Effect.fail(
-								new MediaSandboxError({
-									message:
-										"YouTube Music history requires sign-in; authentication was not accepted",
-								}),
-							);
-						}
-					}
-					continue;
-				}
-				shelfCount += 1;
-				if (!isTodayHeader(nodeTitle(shelf["title"]))) {
-					continue;
-				}
-				const contents = shelf["contents"];
-				for (const node of asArray(contents)) {
-					const item = asRecord(asRecord(node)?.["musicResponsiveListItemRenderer"]);
-					if (!item) {
-						continue;
-					}
-					const videoId = stringValue(asRecord(item["playlistItemData"])?.["videoId"]);
-					if (videoId) {
-						const columns = item["flexColumns"];
-						const firstColumn = asRecord(Array.isArray(columns) ? columns[0] : null);
-						const column = asRecord(firstColumn?.["musicResponsiveListItemFlexColumnRenderer"]);
-						songs.push({ videoId, title: nodeTitle(column?.["text"]) });
-					}
-				}
-				break;
-			}
-			if (sections.length > 0 && shelfCount === 0) {
-				return Effect.fail(
-					new MediaSandboxError({ message: "Unrecognized YouTube Music history sections" }),
-				);
-			}
-			return Effect.succeed({ songs });
-		}),
-	);
-};
+	const sections = youtubePageSections(yield* client.getMusicHistory());
+	if (sections === null) {
+		return yield* new MediaSandboxError({ message: "Unrecognized YouTube Music history response" });
+	}
+	yield* requireSignedIn("YouTube Music", sections.flatMap(youtubeSectionItems));
+	const shelves = sections
+		.map((section) => asRecord(asRecord(section)?.["musicShelfRenderer"]))
+		.filter((shelf) => shelf !== null);
+	if (sections.length > 0 && shelves.length === 0) {
+		return yield* new MediaSandboxError({ message: "Unrecognized YouTube Music history sections" });
+	}
+	const plays = shelves.flatMap((shelf) => {
+		const today = isTodayHeader(nodeTitle(shelf["title"]));
+		return asArray(shelf["contents"]).flatMap((node) => {
+			const item = asRecord(asRecord(node)?.["musicResponsiveListItemRenderer"]);
+			const videoId = stringValue(asRecord(item?.["playlistItemData"])?.["videoId"]);
+			const column = asRecord(
+				asRecord(asArray(item?.["flexColumns"])[0])?.["musicResponsiveListItemFlexColumnRenderer"],
+			);
+			return videoId === null ? [] : [{ today, videoId, title: nodeTitle(column?.["text"]) }];
+		});
+	});
+	return {
+		videoIds: plays.map(({ videoId }) => videoId),
+		songs: plays.flatMap(({ today, title, videoId }) => (today ? [{ title, videoId }] : [])),
+	};
+});

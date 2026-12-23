@@ -24,6 +24,7 @@ const schemaSlug = EntitySchemaSlug.make("target");
 const providerId = SandboxProviderId.make("catalog");
 const provider: ProviderSearchSummary = {
 	providerId,
+	artworkShape: null,
 	providerSlug: "catalog",
 	searchOptionsSchema: null,
 	rootEntitySchemaSlug: schemaSlug,

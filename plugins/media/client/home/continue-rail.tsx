@@ -8,17 +8,18 @@ import {
 	type FlatByLifecycleStateResult,
 	libraryByLifecycleStateRecipe,
 } from "../../shared/lifecycle-list-recipes";
+import { followedMediaSchemaSlugs } from "../../shared/media-schema-slugs";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import { mediaAspectOf } from "../../shared/schema-aspects";
 import { MediaProgressBar } from "../media/primitives";
 import { type MediaText, useMediaMessages } from "../messages";
-import { mediaAspectOf } from "../schema-aspects";
 import { HomeRail, type HomeRailPlacement, type HomeTile } from "./home-rail";
 import { episodePositionLabel, flatProgressLabel, resumeLabel } from "./labels";
 import { createHomeSectionQuery } from "./section-query";
 
 const RAIL_LIMIT = 20;
 
-export const IN_PROGRESS = { state: "in_progress" } as const;
+export const IN_PROGRESS = { state: "in_progress", mediaTypes: followedMediaSchemaSlugs } as const;
 export type LibraryStateData = Recipe.Success<ReturnType<typeof libraryByLifecycleStateRecipe>>;
 type LibraryEntry =
 	| { readonly kind: "flat"; readonly item: FlatByLifecycleStateResult["items"][number] }
@@ -35,10 +36,19 @@ export const libraryEntries = (data: LibraryStateData): readonly LibraryEntry[] 
 		.sort((left, right) => compareCodeUnits(activityOrder(right), activityOrder(left)))
 		.slice(0, RAIL_LIMIT);
 export const libraryStateQuery = createHomeSectionQuery(
-	(input: { readonly state: "backlog" | "in_progress" }, client) =>
+	(
+		input: {
+			readonly state: "backlog" | "in_progress";
+			readonly mediaTypes?: typeof followedMediaSchemaSlugs;
+		},
+		client,
+	) =>
 		client.data.query(
 			libraryByLifecycleStateRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)),
-			{ states: [input.state] },
+			{
+				states: [input.state],
+				...(input.mediaTypes === undefined ? {} : { mediaTypes: input.mediaTypes }),
+			},
 			{
 				pages: {
 					flat: { limit: RAIL_LIMIT },

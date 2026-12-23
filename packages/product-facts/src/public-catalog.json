@@ -85,6 +85,13 @@
 			"docsPath": "/importing/myanimelist"
 		},
 		{
+			"section": "Videos",
+			"name": "YouTube",
+			"description": "Videos you watched, songs, playlists and subscribed channels.",
+			"website": true,
+			"docsPath": "/importing/youtube"
+		},
+		{
 			"section": "Books and audiobooks",
 			"name": "StoryGraph",
 			"description": "Books, read dates, ratings, reviews and tags.",
@@ -198,11 +205,11 @@
 			"pro": false
 		},
 		{
-			"docsPath": "/integrations/youtube-music",
-			"description": "Records songs from your YouTube Music history.",
-			"name": "YouTube Music",
+			"docsPath": "/integrations/youtube",
+			"description": "Records the videos you watch and the songs you play.",
+			"name": "YouTube",
 			"lot": "yank",
-			"service": "YouTube Music",
+			"service": "YouTube",
 			"pro": true
 		},
 		{

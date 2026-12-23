@@ -2,7 +2,8 @@ import type { Formatters, RyotQueryResult } from "@ryot-io/plugin-client-sdk/rea
 import { assetKey } from "@ryot-io/plugin-client-sdk/react";
 import type { DisplayText } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRow } from "@ryot-io/plugin-kit/ryotql";
-import { formatDuration } from "@ryot-io/plugin-ui-sdk";
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
+import { formatClock, formatDuration } from "@ryot-io/plugin-ui-sdk";
 
 import type {
 	EpisodicLifecycleState,
@@ -15,7 +16,6 @@ import type {
 } from "../../shared/media-recipes";
 import type { CountKind, MediaCopy, MediaText } from "../messages";
 import type { MediaActivityLogger } from "./activity-log/state";
-import type { MediaArtworkAspect } from "./entity-presentation";
 import { classifyRyotQueryResult, type MappedRyotQueryState } from "./query-state";
 
 export type MediaSummaryFields = SelectedRow<MediaSummarySelection>;
@@ -29,7 +29,7 @@ export type MediaEntitySummaryValue = MediaEntitySummaryFields & {
 };
 
 export type MediaSummaryArtwork = {
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly fit?: "cover" | "contain" | undefined;
 };
 
@@ -294,6 +294,15 @@ export const mediaDurationFact = (
 		? undefined
 		: { label, inline: true, value: formatDuration(formatters, duration * 60, "minute") };
 
+/** The length of a recording, which is stored in seconds. */
+export const mediaLengthFact = ({ text }: MediaCopy, seconds: null | number) =>
+	seconds === null
+		? undefined
+		: { inline: true, label: text("fact.length"), value: formatClock(seconds) };
+
+export const mediaLengthLabels = (seconds: null | number) =>
+	seconds === null ? [] : [formatClock(seconds)];
+
 export const mediaDurationLabels = (formatters: Formatters, duration: null | number) =>
 	duration === null ? [] : [formatDuration(formatters, duration * 60, "minute")];
 
@@ -316,9 +325,11 @@ export const mediaSummaryHeaderDetail =
 		readonly facts: (summary: Summary, copy: MediaCopy) => readonly MediaSummaryFact[];
 		readonly progress?:
 			undefined | ((summary: Summary) => undefined | { readonly percent: number });
+		readonly links?:
+			undefined | ((copy: MediaCopy, summary: Summary) => readonly MediaSummaryLink[]);
 	}) =>
 	(summary: Summary, copy: MediaCopy): MediaSummaryHeaderDetail => ({
-		links: [],
+		links: input.links?.(copy, summary) ?? [],
 		identityDetail: mediaReleaseLabel(summary),
 		tags: summary.genres.items.map(({ name }) => name),
 		facts: [

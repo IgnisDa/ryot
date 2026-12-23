@@ -34,7 +34,7 @@ const fixtureActivityCopy = {
 const defineFixtureSchema = (overviewRails?: () => readonly MediaOverviewRail[]) =>
 	defineFlatMediaSchema({
 		...(overviewRails === undefined ? {} : { overviewRails }),
-		aspect: "poster",
+		aspect: "portrait",
 		logActivity: fixtureLogger,
 		recipes: flatFixtureRecipes,
 		presentationFacts: () => [],

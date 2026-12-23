@@ -23,7 +23,8 @@ when you move to Ryot. To keep Ryot up to date from now on, set up an
   find is listed in the import report, so you can add it yourself.
 - **You can close Ryot while it runs.** Files you upload are deleted once the import finishes.
 
-Ryot doesn't check what you imported before.
+Ryot doesn't check what you imported before. The [YouTube import](/importing/youtube) is the exception:
+it skips what you already have.
 
 | You do this                                             | What happens                                      |
 | ------------------------------------------------------- | ------------------------------------------------- |
@@ -107,6 +108,13 @@ Open the import and select **Import actions**:
 <CatalogTable
   descriptionHeading="What comes across"
   rows={documentedImports.filter(({ section }) => section === "Music")}
+/>
+
+### Videos
+
+<CatalogTable
+  descriptionHeading="What comes across"
+  rows={documentedImports.filter(({ section }) => section === "Videos")}
 />
 
 ### Video games

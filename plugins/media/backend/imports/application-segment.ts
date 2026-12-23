@@ -31,15 +31,17 @@ export function* applyMediaSegment(
 	typeof MediaApplicationOutput.Type,
 	unknown
 > {
-	let { page, batch, offset, ordinal, dedupKey, itemIndex } = input;
+	let { page, batch, offset, openDay, ordinal, dedupKey, itemIndex } = input;
 	const attribution = { runId: input.runId, command: input.command };
 	const issues: Array<(typeof MediaApplicationOutput.Type)["issues"][number]> = [];
 	let incomplete = false;
 	for (let iteration = 0; iteration < 48 && page < input.run.pages; iteration++) {
 		const prepared = yield* step.activity(`prepare:${batch}`, reader, {
 			offset,
+			openDay,
 			dedupKey,
 			itemIndex,
+			lastPage: page + 1 >= input.run.pages,
 			integration: input.command.causation.integrationId !== undefined,
 			ingestionArtifacts: {
 				runId: input.runId,
@@ -152,6 +154,7 @@ export function* applyMediaSegment(
 			}
 		}
 		offset = prepared.offset;
+		openDay = prepared.openDay;
 		itemIndex = prepared.itemIndex;
 		dedupKey = prepared.dedupKey;
 		batch++;
@@ -165,6 +168,7 @@ export function* applyMediaSegment(
 		batch,
 		offset,
 		issues,
+		openDay,
 		ordinal,
 		dedupKey,
 		itemIndex,

@@ -19,6 +19,8 @@ import { MediaAnalyticsRankings } from "../../analytics/rankings";
 import { MediaAnalyticsRecords } from "../../analytics/records";
 import { MediaAnalyticsSummary } from "../../analytics/summary";
 import { useMediaMessages } from "../../messages";
+import { shortVideoAppsQuery } from "../../short-videos/queries";
+import { ShortVideoTrend } from "../../short-videos/trend";
 
 type AnalyticsTab = "charts" | "rankings";
 
@@ -42,6 +44,15 @@ export default function MediaAnalyticsSection(props: AnalyticsSectionProps) {
 			)}
 		</QueryStatus>
 	);
+}
+
+/** Nothing until a short video was recorded, whatever the period. */
+function ShortVideoAnalytics({ input }: { readonly input: AnalyticsSectionProps }) {
+	const apps = useRyotQuery(shortVideoAppsQuery);
+	if (apps.data === undefined) {
+		return apps.isError ? <QueryStatus query={apps} onRetry={apps.refetch} /> : null;
+	}
+	return apps.data.length === 0 ? null : <ShortVideoTrend period={input} apps={apps.data} />;
 }
 
 function ProcessingNotice(props: { readonly processing: MediaAnalyticsProcessing }) {
@@ -94,7 +105,10 @@ function MediaAnalyticsContent(props: {
 				]}
 			>
 				{props.tab === "charts" ? (
-					<MediaAnalyticsCharts {...childProps} />
+					<div className="grid min-w-0 gap-4">
+						<MediaAnalyticsCharts {...childProps} />
+						<ShortVideoAnalytics input={props.input} />
+					</div>
 				) : (
 					<MediaAnalyticsRankings {...childProps} />
 				)}

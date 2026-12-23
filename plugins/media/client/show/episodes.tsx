@@ -171,7 +171,7 @@ const showActivityEpisode = (episode: ShowEpisode | ShowOrderEpisode) => ({
 });
 
 const SHOW_EPISODE_RENDER: MediaEpisodeRender<ShowEpisode> = {
-	aspect: "still",
+	aspect: "wide",
 	entitySchemaSlug: "show-episode",
 	originLabel: showEpisodeOriginLabel,
 	activityEpisode: showActivityEpisode,

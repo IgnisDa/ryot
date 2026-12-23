@@ -51,9 +51,10 @@ export const isZonedDateTimeParam = Schema.is(ZonedDateTimeParam);
 /** A day without a time of day, `YYYY-MM-DD`, for calendar-date arguments. */
 export type CalendarDate = `${number}-${number}-${number}`;
 
-export const isCalendarDate = (value: string): value is CalendarDate =>
-	/^\d{4}-\d{2}-\d{2}$/.test(value) &&
-	new Date(`${value}T00:00:00.000Z`).toISOString().startsWith(value);
+export const isCalendarDate = (value: string): value is CalendarDate => {
+	const at = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(`${value}T00:00:00.000Z`) : Number.NaN;
+	return !Number.isNaN(at) && new Date(at).toISOString().startsWith(value);
+};
 
 export const EntityReferenceParam = Schema.Struct({
 	entityId: Schema.String.check(Schema.isMinLength(1)),

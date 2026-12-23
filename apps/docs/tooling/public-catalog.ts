@@ -55,6 +55,10 @@ const imports: Readonly<
 		section: "Anime and manga",
 		description: "Anime and manga progress, scores and status.",
 	},
+	"ryot/media:youtube": {
+		section: "Videos",
+		description: "Videos you watched, songs, playlists and subscribed channels.",
+	},
 	"ryot/media:storygraph": {
 		section: "Books and audiobooks",
 		description: "Books, read dates, ratings, reviews and tags.",
@@ -124,9 +128,9 @@ const integrations: Readonly<
 		docsPath: "/integrations/radarr",
 		description: "Sends movies you add to chosen collections to Radarr.",
 	},
-	"ryot/media:youtube_music": {
-		docsPath: "/integrations/youtube-music",
-		description: "Records songs from your YouTube Music history.",
+	"ryot/media:youtube": {
+		docsPath: "/integrations/youtube",
+		description: "Records the videos you watch and the songs you play.",
 	},
 	"ryot/media:streaming_websites": {
 		docsPath: "/integrations/streaming-websites",

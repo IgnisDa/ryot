@@ -2,22 +2,17 @@ import { type ExecutionMetadata, executionStartedAt } from "@ryot-io/plugin-back
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
+import type { YoutubeHost } from "../../../lib/vendors/youtube";
 import {
 	createYoutubeHistoryClient,
-	type HistoryClient,
-	type YoutubeMusicHost,
-} from "../../../lib/vendors/youtube-music";
-import { buildHistory, YoutubeMusicSettings } from "./shared";
-
-type HistoryClientFactory = (
-	host: YoutubeMusicHost,
-	authCookie: string,
-	timezone: string,
-) => Effect.Effect<HistoryClient, Effect.Error<ReturnType<typeof createYoutubeHistoryClient>>>;
+	type HistoryClientFactory,
+	YoutubeAccountSettings,
+} from "../../../lib/vendors/youtube-history";
+import { buildHistory } from "./shared";
 
 export const runHistory = (
-	input: typeof YoutubeMusicSettings.Type,
-	host: YoutubeMusicHost,
+	input: typeof YoutubeAccountSettings.Type,
+	host: YoutubeHost,
 	execution: ExecutionMetadata,
 	createClient: HistoryClientFactory = createYoutubeHistoryClient,
 ) =>
@@ -27,10 +22,11 @@ export const runHistory = (
 				Effect.flatMap((startedAt) => buildHistory(client, input.timezone, startedAt)),
 			),
 		),
+		Effect.map(({ songs }) => ({ songs })),
 	);
 
 export default defineOperation({
-	input: YoutubeMusicSettings,
+	input: YoutubeAccountSettings,
 	name: "YouTube Music history",
 	slug: "music.youtube-music.history",
 	run: (input, host, execution) =>

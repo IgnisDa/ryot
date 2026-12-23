@@ -122,11 +122,11 @@
 		"description": "Choice of the record a review is about. {kind} is the kind of record and {position} is a short position such as Ch 3."
 	},
 	"activity.row-completion": {
-		"message": "Finished the {kind, select, book {book} show {show} anime {anime} movie {movie} manga {manga} music {track} podcast {podcast} audiobook {audiobook} comic_book {comic book} video_game {game} visual_novel {visual novel} other {title}}",
+		"message": "Finished the {kind, select, book {book} show {show} anime {anime} movie {movie} manga {manga} music {track} podcast {podcast} audiobook {audiobook} comic_book {comic book} video_game {game} visual_novel {visual novel} video {video} other {title}}",
 		"description": "{kind} is the kind of media."
 	},
 	"activity.row-review": {
-		"message": "Reviewed the {kind, select, book {book} show {show} anime {anime} movie {movie} manga {manga} music {track} podcast {podcast} audiobook {audiobook} comic_book {comic book} video_game {game} visual_novel {visual novel} other {title}}",
+		"message": "Reviewed the {kind, select, book {book} show {show} anime {anime} movie {movie} manga {manga} music {track} podcast {podcast} audiobook {audiobook} comic_book {comic book} video_game {game} visual_novel {visual novel} video {video} other {title}}",
 		"description": "{kind} is the kind of media."
 	},
 	"activity.row-review-named": {
@@ -405,6 +405,10 @@
 		"message": "{count, plural, one {review} other {reviews}}",
 		"description": "Unit label shown after a count of reviews. {count} is the number of reviews."
 	},
+	"analytics.unit.short-video": {
+		"message": "{count, plural, one {short video} other {short videos}}",
+		"description": "Unit label shown after a count of short videos, such as TikToks. {count} is the number of videos."
+	},
 	"analytics.unit.title": {
 		"message": "{count, plural, one {title} other {titles}}",
 		"description": "Unit label shown after a count of titles. {count} is the number of titles."
@@ -577,6 +581,7 @@
 	},
 	"credits.close": "Close credits",
 	"credits.companies": { "message": "Companies", "description": "Heading of a group of credits." },
+	"credits.creators": { "message": "Creators", "description": "Heading of a group of credits." },
 	"credits.developers": {
 		"message": "Developers",
 		"description": "Heading of a group of credits."
@@ -633,6 +638,10 @@
 		"message": "Hosts, networks and recommendations",
 		"description": "Heading of the credits and recommendations section of a media page."
 	},
+	"credits.notice.video": {
+		"message": "Creators and companies",
+		"description": "Heading of the credits section of a video page."
+	},
 	"credits.notice.video-game": {
 		"message": "Credits, companies and recommendations",
 		"description": "Heading of the credits and recommendations section of a media page."
@@ -684,6 +693,10 @@
 	},
 	"credits.section.show": {
 		"message": "Shows",
+		"description": "Heading of the list of titles a person or company is credited on."
+	},
+	"credits.section.video": {
+		"message": "Videos",
 		"description": "Heading of the list of titles a person or company is credited on."
 	},
 	"credits.section.video-game": {
@@ -767,6 +780,7 @@
 		"description": "A television or streaming series, as a noun."
 	},
 	"entity-schema.video-game-group.name": "Game franchise",
+	"entity-schema.video.name": "Video",
 	"entity-schema.video-game.name": "Video game",
 	"entity-schema.visual-novel.name": "Visual novel",
 	"episode-credits.crew": "Crew",
@@ -818,6 +832,10 @@
 	"episodes.state-watched": {
 		"message": "Watched",
 		"description": "Status of an episode the user watched."
+	},
+	"event-schema.short-videos.name": {
+		"message": "Short videos",
+		"description": "Name of a record of how many short videos, such as TikToks, the user watched in a day."
 	},
 	"event-schema.add-to-media-library.name": {
 		"message": "Added to library",
@@ -1075,6 +1093,7 @@
 		"description": "Name of the Plex service; usually not translated."
 	},
 	"import-source.spotify.description": "Import listening history from a Spotify extended streaming history export",
+	"import-source.youtube.description": "Import watched videos, songs, and playlists from a Google Takeout export of YouTube",
 	"import-source.storygraph.description": "Import books, reading history, reviews, and tags from StoryGraph",
 	"import-source.storygraph.name": {
 		"message": "StoryGraph",
@@ -1140,7 +1159,7 @@
 	"integration-provider.spotify.description": "Imports listening history from Spotify",
 	"integration-provider.streaming-websites.description": "Records the movies and shows you play in your browser",
 	"integration-provider.streaming-websites.name": "Streaming websites",
-	"integration-provider.youtube-music.description": "Imports listening history from YouTube Music",
+	"integration-provider.youtube.description": "Records the videos you watch on YouTube and the songs you play in YouTube Music",
 	"library.in-library": "In your library",
 	"log.backfill-detail": {
 		"message": "{codes}. Specials aren't included.",
@@ -1499,6 +1518,10 @@
 		"message": "Review posted for {entityName}",
 		"description": "{entityName} is the title of the reviewed media."
 	},
+	"notification.video-published": {
+		"message": "New video from {creatorName}: {entityName}",
+		"description": "{creatorName} is the person or channel who made the video and {entityName} is its title."
+	},
 	"notification.season-count-changed": {
 		"message": "Number of seasons changed from {oldCount, number} to {newCount, number} for {entityName}",
 		"description": "{oldCount} and {newCount} are the previous and current season counts and {entityName} is the show title."
@@ -1603,7 +1626,7 @@
 	"person.birthplace": "Birthplace",
 	"person.born": { "message": "Born", "description": "Label of a person's birth date." },
 	"person.died": { "message": "Died", "description": "Label of a person's death date." },
-	"plugin.description": "Track media across movies, shows, books, comic books, anime, manga, audiobooks, podcasts, video games, and music.",
+	"plugin.description": "Track media across movies, shows, books, comic books, anime, manga, audiobooks, podcasts, videos, video games, and music.",
 	"plugin.name": {
 		"message": "Media",
 		"description": "Name of the media tracking plugin: movies, shows, books, games, music and similar items."
@@ -1636,6 +1659,7 @@
 	"restricted.comic-book": "Restricted comic book",
 	"restricted.audiobook": "Restricted audiobook",
 	"restricted.podcast": "Restricted podcast",
+	"restricted.video": "Restricted video",
 	"restricted.video-game": "Restricted video game",
 	"restricted.music": "Restricted music",
 	"restricted.visual-novel": "Restricted visual novel",
@@ -1683,6 +1707,10 @@
 	"property.consumption-contribution": "Counted as",
 	"property.content-type": "Content type",
 	"property.country": "Country",
+	"property.creator": {
+		"message": "Creator",
+		"description": "Label of who made or published a video, such as a channel."
+	},
 	"property.credit-kinds": "Credit kinds",
 	"property.date": "Date",
 	"property.date-attribution": "Date source",
@@ -1742,6 +1770,10 @@
 	"property.kind": "Kind",
 	"property.length-minutes": "Length (minutes)",
 	"property.lifecycle-state": "Lifecycle state",
+	"property.like-count": {
+		"message": "Likes",
+		"description": "Label of how many people liked a video."
+	},
 	"property.link": "Link",
 	"property.list-state": "List status",
 	"property.list-url": "List URL",
@@ -1771,7 +1803,19 @@
 	"property.new-year": "New year",
 	"property.next-airing": "Next airing",
 	"property.aired-episodes": "Aired episodes",
+	"property.app": {
+		"message": "App",
+		"description": "The phone app the user watched short videos in, such as TikTok."
+	},
 	"property.completed-episodes": "Completed episodes",
+	"property.count-shorts": {
+		"message": "Count Shorts",
+		"description": "Label of a switch. Shorts are YouTube's short videos."
+	},
+	"property.count-shorts-hint": {
+		"message": "Adds how many Shorts you watch each day to Short videos",
+		"description": "Short videos is the name of a tracker."
+	},
 	"property.format": "Format",
 	"property.format-hint": "Only show series published in this format",
 	"property.platform": "Platform",
@@ -1860,6 +1904,25 @@
 	"property.spotify-client-secret": "Spotify client secret",
 	"property.spotify-export": "Spotify export",
 	"property.spotify-export-hint": "Spotify extended streaming history ZIP",
+	"property.youtube-export": "Google Takeout export",
+	"property.youtube-export-hint": "ZIP file, with the history exported as JSON",
+	"property.youtube-timezone-hint": "Decides when one day ends and the next begins",
+	"property.import-music": "Import music",
+	"property.import-music-hint": "Songs from your YouTube Music history and in your playlists",
+	"property.import-shorts-hint": {
+		"message": "Adds how many Shorts you watched each day to Short videos. This can add hours to the import.",
+		"description": "Short videos is the name of a tracker."
+	},
+	"property.monitor-channels": "Monitor subscribed channels",
+	"property.monitor-channels-hint": "Notifies you about every new video from the channels you subscribe to",
+	"property.short-video-count": {
+		"message": "Videos",
+		"description": "Label of the number of short videos watched."
+	},
+	"property.start-seconds": {
+		"message": "Starts at",
+		"description": "Label of the moment in a video where a chapter starts."
+	},
 	"property.started-date": "Started date",
 	"property.started-on": "Started on",
 	"property.status": "Status",
@@ -1869,8 +1932,11 @@
 	"property.superseded-estimate": "Replaced estimate",
 	"property.sync-anime": "Sync anime",
 	"property.sync-manga": "Sync manga",
+	"property.sync-music": "Sync music",
+	"property.sync-videos": "Sync videos",
 	"property.tag-id": "Tag ID",
 	"property.tag-ids": "Tag IDs",
+	"property.tags": { "message": "Tags", "description": "Keywords a creator attached to a video." },
 	"property.themes": "Themes",
 	"property.time-spent": "Time spent",
 	"property.time-to-beat": "Time to beat",
@@ -1899,6 +1965,10 @@
 	"property.username": "Username",
 	"property.username-hint": "Your Trakt username. The profile must be public.",
 	"property.various-artists": "Various artists",
+	"property.view-count": {
+		"message": "Views",
+		"description": "Label of how many times a video was viewed."
+	},
 	"property.viewing-country": "Viewing country",
 	"property.viewing-country-hint": "Filter Where to watch for movies and shows by this country.",
 	"property.volume-context": "Volume",
@@ -1982,6 +2052,10 @@
 		"message": "VNDB",
 		"description": "Name of the VNDB service; usually not translated."
 	},
+	"provider.youtube.name": {
+		"message": "YouTube",
+		"description": "Name of the YouTube service; usually not translated."
+	},
 	"provider.youtube-music.name": {
 		"message": "YouTube Music",
 		"description": "Name of the YouTube Music service; usually not translated."
@@ -1997,6 +2071,10 @@
 	"query-parameter.credit-type": {
 		"message": "Credit type",
 		"description": "Label of a query parameter that selects how a person is credited."
+	},
+	"query-parameter.dates": {
+		"message": "Dates",
+		"description": "Label of a query parameter holding the days to read."
 	},
 	"query-parameter.days-ahead": {
 		"message": "Days ahead",
@@ -2320,6 +2398,10 @@
 		"message": "Seasons",
 		"description": "Name of the link between a show and one of its seasons."
 	},
+	"relationship-schema.video-credits.name": {
+		"message": "Video credits",
+		"description": "Name of the links between a video and the people or companies credited on it."
+	},
 	"relationship-schema.video-game-credits.name": {
 		"message": "Video game credits",
 		"description": "Name of the links between a video game and the people or companies credited on it."
@@ -2364,7 +2446,7 @@
 		"description": "Choice of what a review is about. {mode} is the choice."
 	},
 	"review.mode-whole": {
-		"message": "{kind, select, book {Whole book} show {Whole show} anime {Whole anime} movie {Whole movie} manga {Whole manga} music {Whole track} podcast {Whole podcast} audiobook {Whole audiobook} comic_book {Whole comic book} video_game {Whole game} visual_novel {Whole visual novel} other {Whole title}}",
+		"message": "{kind, select, book {Whole book} show {Whole show} anime {Whole anime} movie {Whole movie} manga {Whole manga} music {Whole track} podcast {Whole podcast} audiobook {Whole audiobook} comic_book {Whole comic book} video_game {Whole game} visual_novel {Whole visual novel} video {Whole video} other {Whole title}}",
 		"description": "Choice to review the whole title. {kind} is the kind of media."
 	},
 	"review.of": {
@@ -2408,6 +2490,7 @@
 	"saved-view.all-shows.name": "Shows",
 	"saved-view.all-video-game-franchises.name": "All game franchises",
 	"saved-view.all-video-games.name": "Video games",
+	"saved-view.all-videos.name": "Videos",
 	"saved-view.all-visual-novels.name": "Visual novels",
 	"section.load-failed": "Couldn't load this section.",
 	"section.loading": {
@@ -2511,6 +2594,10 @@
 	},
 	"signal-schema.person-media-group-associated.name": {
 		"message": "Person credited on a series",
+		"description": "Name of a notification type; describes what happened."
+	},
+	"signal-schema.video-published.name": {
+		"message": "New video",
 		"description": "Name of a notification type; describes what happened."
 	},
 	"signal-schema.review-created.name": {
@@ -2637,6 +2724,8 @@
 	"user-setting.consumed-on.podcast-hint": "Suggested when you log podcasts.",
 	"user-setting.consumed-on.show": "Show sources",
 	"user-setting.consumed-on.show-hint": "Suggested when you log shows.",
+	"user-setting.consumed-on.video": "Video sources",
+	"user-setting.consumed-on.video-hint": "Suggested when you log videos.",
 	"user-setting.consumed-on.video-game": "Video game stores and formats",
 	"user-setting.consumed-on.video-game-hint": "Suggested when you log video games.",
 	"user-setting.consumed-on.visual-novel": "Visual novel sources",
@@ -2665,6 +2754,14 @@
 	"video-game.release-date-region": {
 		"message": "{date} · {region}",
 		"description": "When and where a platform release happened. {date} is the formatted release date and {region} is the release region."
+	},
+	"video.chapters-all": {
+		"message": "Show all chapters",
+		"description": "Button that shows the rest of a long chapter list."
+	},
+	"video.chapters-fewer": {
+		"message": "Show fewer chapters",
+		"description": "Button that collapses a long chapter list."
 	},
 	"watch.offer": {
 		"message": "{offer, select, buy {Buy} rent {Rent} free {Free} stream {Stream} ads {Free with ads} other {Stream}}",
@@ -2733,6 +2830,7 @@
 		"description": "{files} lists file names, separated by commas."
 	},
 	"import-failure.no-files": "No export file was uploaded.",
+	"import-failure.youtube-html": "Your watch history was exported as HTML. Export it again and choose JSON for the history.",
 	"import-unit.batches": {
 		"message": "Batches saved",
 		"description": "Label before how many groups of entries an import has saved."
@@ -2744,6 +2842,10 @@
 	"import-unit.pages": {
 		"message": "Pages read",
 		"description": "Label before how many pages of results were read from a connected service."
+	},
+	"import-unit.short-video-days": {
+		"message": "Days of short videos",
+		"description": "Label of a count: the days an import added a number of short videos to."
 	},
 	"publishing.trend": "Media over time",
 	"publishing.totals": "Media totals",
@@ -2759,5 +2861,60 @@
 	"publishing.year.description": "Your totals, a chart and what you finished recently.",
 	"publishing.year.movies": "Movies I finished recently",
 	"publishing.year.shows": "Shows I finished recently",
-	"publishing.year.books": "Books I finished recently"
+	"publishing.year.books": "Books I finished recently",
+	"saved-view.short-videos.name": {
+		"message": "Short videos",
+		"description": "Name of the tracker that counts short videos, such as TikToks, watched each day."
+	},
+	"short-videos.all-apps": "All apps",
+	"short-videos.app-placeholder": "Type another app",
+	"short-videos.app-required": "Choose an app",
+	"short-videos.chart-label": {
+		"message": "Short videos watched, {period}",
+		"description": "Accessible name of a chart. {period} is a date range such as Oct 2 – 31, 2026."
+	},
+	"short-videos.count-label": {
+		"message": "Total for the day",
+		"description": "Label of the number of short videos watched in one app on one day."
+	},
+	"short-videos.count-required": "Enter a whole number from 1",
+	"short-videos.date-required": "Choose a day",
+	"short-videos.days": {
+		"message": "Each day",
+		"description": "Heading of a table with one row per day and app."
+	},
+	"short-videos.delete": {
+		"message": "Delete {app} on {date}",
+		"description": "Accessible name of a button. {app} is an app such as TikTok and {date} is a day."
+	},
+	"short-videos.delete-action": "Delete count",
+	"short-videos.delete-detail": {
+		"message": "{amount} in {app} on {date}.",
+		"description": "{amount} is a count such as 12 short videos, {app} is an app such as TikTok and {date} is a day."
+	},
+	"short-videos.delete-failed": "Couldn't delete. Try again.",
+	"short-videos.delete-title": "Delete this count?",
+	"short-videos.edit": {
+		"message": "Edit {app} on {date}",
+		"description": "Accessible name of a button. {app} is an app such as TikTok and {date} is a day."
+	},
+	"short-videos.empty-description": {
+		"message": "The YouTube integration can count Shorts for you.",
+		"description": "Shorts are YouTube's short videos."
+	},
+	"short-videos.empty-title": "No short videos yet",
+	"short-videos.load-more-failed": "Couldn't load more days.",
+	"short-videos.log": {
+		"message": "Log short videos",
+		"description": "Button that opens a form to record how many short videos the user watched."
+	},
+	"short-videos.logged": {
+		"message": "Short videos: {app}",
+		"description": "Name of a saved change. {app} is an app such as TikTok."
+	},
+	"short-videos.range": "Time range",
+	"short-videos.replaces": {
+		"message": "Replaces the {count, plural, one {# video} other {# videos}} already logged",
+		"description": "{count} is the number of videos already recorded for the chosen app and day."
+	}
 }

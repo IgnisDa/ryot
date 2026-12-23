@@ -7,7 +7,6 @@ import {
 	SandboxProviderId,
 	SandboxScriptId,
 } from "@ryot-io/contract/schema/brands";
-import { revisionDefinitions } from "@ryot-io/definitions/source";
 import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
 import { PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
@@ -1809,10 +1808,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					yield* definitions.writeRevisionDefinitions({
 						pluginId,
 						pluginRevisionId,
-						definitions: yield* Effect.try({
-							catch: (error) => new DbError({ message: String(error) }),
-							try: () => revisionDefinitions(pluginId, plugin.manifest),
-						}),
+						manifest: plugin.manifest,
 					});
 				}
 				const providerSlugs = plugin.manifest.providers.map(({ slug }) => slug);

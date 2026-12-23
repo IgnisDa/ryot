@@ -2,6 +2,7 @@ import { Schema } from "effect";
 
 import { strictStruct } from "../../schema/utils";
 import type { IngestionPlan } from "../imports/ingestion";
+import type { SandboxSourceExecutionMetadata } from "./execution-metadata";
 import type {
 	PluginImportSource,
 	PluginIntegrationProvider,
@@ -33,7 +34,11 @@ const SourcePlanSelection = Schema.Union([
 	strictStruct({ field: name, cases: Schema.Record(name, name) }),
 ]);
 
-export const SourcePlan = strictStruct({ selections: Schema.Record(name, SourcePlanSelection) });
+export const SourcePlan = strictStruct({
+	/** The providers every record of the source needs, whose configuration the source then needs too. */
+	providers: Schema.optional(Schema.Array(name)),
+	selections: Schema.Record(name, SourcePlanSelection),
+});
 
 export type SourcePlan = Schema.Schema.Type<typeof SourcePlan>;
 
@@ -126,86 +131,137 @@ export const hasReachableExternalEffects = (
 	return hasExternalEffect;
 };
 
-export const sourcePlanConfigKeys = (
-	manifest: Pick<ExecutableManifest, "scripts" | "workflows">,
-	source: { readonly workflowSlug: string; readonly plan?: undefined | SourcePlan },
-	settings?: Readonly<Record<string, unknown>>,
-): string[] => {
-	const selections =
-		settings === undefined
-			? Object.fromEntries(
-					Object.entries(source.plan?.selections ?? {}).flatMap(([id, selection]) =>
-						"value" in selection ? [[id, selection.value]] : [],
-					),
-				)
-			: selectSourcePlan(source, settings).selection;
-	const scripts = new Map(manifest.scripts.map((script) => [script.slug, script]));
-	const workflows = new Map(
-		manifest.workflows.map((workflow) => [workflow.slug, workflow.scriptSlug]),
+type SourceExecutables = {
+	readonly workflows: ReadonlyArray<Pick<PluginWorkflow, "slug" | "scriptSlug">>;
+	readonly scripts: ReadonlyArray<{ readonly slug: string } & SandboxSourceExecutionMetadata>;
+};
+
+/** The selections a plan fixes whatever the settings are. */
+const fixedSelections = (plan: undefined | SourcePlan): IngestionPlan["selection"] =>
+	Object.fromEntries(
+		Object.entries(plan?.selections ?? {}).flatMap(([id, selection]) =>
+			"value" in selection ? [[id, selection.value]] : [],
+		),
 	);
-	const visit = (slug: string, path: ReadonlySet<string>): Set<string> => {
-		if (path.has(slug)) {
+
+/**
+ * The plugin configuration and OAuth connections a source always reads. Without a selected plan, only
+ * what every choice of the settings reads counts. What only some records read never counts.
+ */
+export const sourceRequirements = (input: {
+	readonly operation: string;
+	readonly kind: "script" | "workflow";
+	readonly executables: SourceExecutables;
+	readonly sourcePlan?: undefined | SourcePlan;
+	readonly plan?: null | undefined | IngestionPlan;
+}): { readonly configKeys: string[]; readonly connectionFields: string[] } => {
+	const plan = input.plan ?? null;
+	const selections = plan?.selection ?? fixedSelections(input.sourcePlan);
+	const scripts = new Map(input.executables.scripts.map((script) => [script.slug, script]));
+	const workflows = new Map(
+		input.executables.workflows.map((workflow) => [workflow.slug, workflow.scriptSlug]),
+	);
+	const choices = new Map<string, Set<string>>();
+	const visit = (
+		kind: "script" | "workflow",
+		operation: string,
+		path: ReadonlySet<string>,
+	): Set<string> => {
+		if (kind === "workflow" && kernelWorkflowTargets.includes(operation)) {
 			return new Set();
 		}
-		const script = scripts.get(slug);
+		const slug = kind === "workflow" ? workflows.get(operation) : operation;
+		const script = slug === undefined ? undefined : scripts.get(slug);
 		if (!script) {
+			throw new Error(`Ingestion operation is unavailable: ${operation}`);
+		}
+		if (path.has(script.slug)) {
 			return new Set();
 		}
-		const keys = new Set(script.requiredPluginConfigKeys);
-		const nextPath = new Set([...path, slug]);
+		const facts = new Set([
+			...script.requiredPluginConfigKeys.map((key) => `config:${key}`),
+			...script.oauthConnectionFields.map((field) => `connection:${field}`),
+		]);
 		const alternatives = new Map<string, Map<string, Set<string>>>();
+		const nextPath = new Set([...path, script.slug]);
 		for (const dependency of script.executableDependencies) {
-			if (dependency.selection?.stage === "record") {
+			if (dependency.selection?.stage !== "settings") {
 				continue;
 			}
-			if (dependency.selection) {
-				const declaredSelection = source.plan?.selections[dependency.selection.id];
-				if (
-					declaredSelection &&
-					"cases" in declaredSelection &&
-					!Object.values(declaredSelection.cases).includes(dependency.selection.key)
-				) {
-					continue;
-				}
-			}
-			const target =
-				dependency.kind === "workflow" ? workflows.get(dependency.slug) : dependency.slug;
-			const required = target ? visit(target, nextPath) : new Set<string>();
-			if (!dependency.selection) {
-				for (const key of required) {
-					keys.add(key);
-				}
+			const keys = choices.get(dependency.selection.id) ?? new Set<string>();
+			keys.add(dependency.selection.key);
+			choices.set(dependency.selection.id, keys);
+		}
+		for (const dependency of script.executableDependencies) {
+			const selection = dependency.selection;
+			if (selection?.stage === "record") {
 				continue;
 			}
-			const selected = selections[dependency.selection.id];
-			if (selected !== undefined) {
-				if (selected === dependency.selection.key) {
-					for (const key of required) {
-						keys.add(key);
-					}
-				}
+			const declared = selection && input.sourcePlan?.selections[selection.id];
+			if (
+				selection &&
+				declared &&
+				"cases" in declared &&
+				!Object.values(declared.cases).includes(selection.key)
+			) {
 				continue;
 			}
-			const group = alternatives.get(dependency.selection.id) ?? new Map<string, Set<string>>();
-			const branch = group.get(dependency.selection.key) ?? new Set<string>();
-			for (const key of required) {
-				branch.add(key);
+			if (
+				selection &&
+				selections[selection.id] !== undefined &&
+				selections[selection.id] !== selection.key
+			) {
+				continue;
 			}
-			group.set(dependency.selection.key, branch);
-			alternatives.set(dependency.selection.id, group);
+			const branch = visit(
+				dependency.kind === "workflow" ? "workflow" : "script",
+				dependency.slug,
+				nextPath,
+			);
+			if (!selection || selections[selection.id] !== undefined) {
+				for (const fact of branch) {
+					facts.add(fact);
+				}
+			} else {
+				if (plan) {
+					throw new Error(`Ingestion plan is missing selection: ${selection.id}`);
+				}
+				const group = alternatives.get(selection.id) ?? new Map<string, Set<string>>();
+				const combined = group.get(selection.key) ?? new Set<string>();
+				for (const fact of branch) {
+					combined.add(fact);
+				}
+				group.set(selection.key, combined);
+				alternatives.set(selection.id, group);
+			}
 		}
 		for (const group of alternatives.values()) {
 			const branches = [...group.values()];
-			for (const key of branches[0] ?? []) {
-				if (branches.every((branch) => branch.has(key))) {
-					keys.add(key);
+			for (const fact of branches[0] ?? []) {
+				if (branches.every((branch) => branch.has(fact))) {
+					facts.add(fact);
 				}
 			}
 		}
-		return keys;
+		return facts;
 	};
-	const root = workflows.get(source.workflowSlug);
-	return root ? [...visit(root, new Set())].sort() : [];
+	const facts = visit(input.kind, input.operation, new Set());
+	for (const provider of input.sourcePlan?.providers ?? []) {
+		for (const fact of visit("script", provider, new Set())) {
+			facts.add(fact);
+		}
+	}
+	for (const [id, keys] of choices) {
+		const key = selections[id];
+		if (key !== undefined && (typeof key !== "string" || !keys.has(key))) {
+			throw new Error(`Ingestion plan has an unsupported selection: ${id}`);
+		}
+	}
+	const named = (prefix: string) =>
+		[...facts]
+			.flatMap((fact) => (fact.startsWith(prefix) ? [fact.slice(prefix.length)] : []))
+			.sort();
+	return { configKeys: named("config:"), connectionFields: named("connection:") };
 };
 
 export const hasValidExecutableDependencies = (manifest: ExecutableManifest): boolean => {
@@ -238,6 +294,9 @@ export const hasValidExecutableDependencies = (manifest: ExecutableManifest): bo
 		),
 	];
 	for (const source of sources) {
+		if (source.plan?.providers?.some((slug) => scripts.get(slug)?.kind !== "provider")) {
+			return false;
+		}
 		const pending = [source.root];
 		const visited = new Set<string>();
 		const choices = new Map<string, Set<string>>();

@@ -1235,7 +1235,7 @@
 	"client.imports.report.technical-details": "Technical details",
 	"client.imports.report.waiting-title": "Waiting to continue",
 	"client.imports.review.start": "Start import",
-	"client.imports.review.undoable-note": "Imports can't be undone. Importing the same history again, or history an integration already synced, creates duplicates.",
+	"client.imports.review.undoable-note": "Imports can't be undone. Importing the same history again, or history an integration already synced, can create duplicates.",
 	"client.imports.run-load-error.detail": "Try again.",
 	"client.imports.run-load-error.title": "Couldn't load this import",
 	"client.imports.service-missing": "This service is no longer available.",

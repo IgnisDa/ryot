@@ -13,14 +13,14 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import type { UnknownRecord } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
+import { getThumbnailUrls, tryYoutube } from "../../../lib/vendors/youtube";
 import {
 	type ArtistClient,
 	coerceTrimmed,
-	getThumbnailUrls,
 	type MusicSearchClient,
 	searchYoutubeMusic,
-	tryYoutubeMusic,
 } from "../../../lib/vendors/youtube-music";
 
 const getArtistName = (artist: null | UnknownRecord) => {
@@ -89,7 +89,7 @@ export const buildArtistRelated = Effect.fn(function* (
 	) {
 		return yield* new MediaSandboxError({ message: "Invalid YouTube Music artist continuation" });
 	}
-	const artist = asRecord(yield* tryYoutubeMusic(() => client.music.getArtist(input.externalId)));
+	const artist = asRecord(yield* tryYoutube(() => client.music.getArtist(input.externalId)));
 	const sources = artistSources(artist, albums);
 	const endpoint = sources[source];
 	if (!endpoint) {
@@ -101,7 +101,7 @@ export const buildArtistRelated = Effect.fn(function* (
 		endpoint.playlist && !endpoint.browseId.startsWith("VL")
 			? `VL${endpoint.browseId}`
 			: endpoint.browseId;
-	const page = yield* tryYoutubeMusic(() =>
+	const page = yield* tryYoutube(() =>
 		client.actions.execute("/browse", {
 			parse: true,
 			client: "YTMUSIC",
@@ -188,7 +188,7 @@ export const buildArtistSearch = (
 
 export const buildArtistDetails = (client: ArtistClient, externalId: string) =>
 	Effect.gen(function* () {
-		const artist = yield* tryYoutubeMusic(() => client.music.getArtist(externalId));
+		const artist = yield* tryYoutube(() => client.music.getArtist(externalId));
 		const artistRecord = asRecord(artist);
 		const name = getArtistName(artistRecord);
 		if (!name) {
@@ -213,11 +213,9 @@ export const buildArtistDetails = (client: ArtistClient, externalId: string) =>
 				description,
 				alternateNames: [],
 				sourceUrl: `https://music.youtube.com/channel/${externalId}`,
-				images: getThumbnailUrls(header?.["thumbnail"]).map((url) => ({
-					url,
-					type: "remote" as const,
-					purpose: "profile" as const,
-				})),
+				images: remoteImages(
+					...getThumbnailUrls(header?.["thumbnail"]).map((url) => [url, "profile"] as const),
+				),
 			},
 			relatedEntityGroups: [
 				{
@@ -239,7 +237,7 @@ export const buildArtistDetails = (client: ArtistClient, externalId: string) =>
 	});
 
 export const buildArtistTranslate = (client: ArtistClient, externalId: string) =>
-	tryYoutubeMusic(() => client.music.getArtist(externalId)).pipe(
+	tryYoutube(() => client.music.getArtist(externalId)).pipe(
 		Effect.map((artist) => {
 			const name = getArtistName(asRecord(artist));
 			return name ? { name } : {};

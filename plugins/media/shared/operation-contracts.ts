@@ -21,6 +21,7 @@ import {
 } from "./media-review-operations";
 import { MediaUserDataInput, MediaUserDataOutput } from "./media-user-data-operations";
 import { PLUGIN_PACKAGE_ID } from "./plugin-identity";
+import { ShortVideosSetInput, ShortVideosSetOutput } from "./short-videos";
 
 export const mediaCopyWriteContract = defineOperationContract({
 	input: MediaCopyWriteInput,
@@ -90,4 +91,11 @@ export const mediaUserDataContract = defineOperationContract({
 	output: MediaUserDataOutput,
 	packageId: PLUGIN_PACKAGE_ID,
 	operationSlug: "media-user-data",
+});
+
+export const shortVideosSetContract = defineOperationContract({
+	input: ShortVideosSetInput,
+	packageId: PLUGIN_PACKAGE_ID,
+	output: ShortVideosSetOutput,
+	operationSlug: "short-videos-set",
 });

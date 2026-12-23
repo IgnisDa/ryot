@@ -13,7 +13,7 @@ const legacyProviderSpecificsSql = (alias: string) => `CASE ${alias}.provider
 	WHEN 'audiobookshelf' THEN jsonb_build_object('kind', 'audiobookshelf', 'syncCopies', COALESCE(${alias}.sync_to_owned_collection, false), 'baseUrl', ${alias}.provider_specifics->>'audiobookshelf_base_url', 'token', ${alias}.provider_specifics->>'audiobookshelf_token')
 	WHEN 'komga' THEN jsonb_build_object('kind', 'komga', 'syncCopies', COALESCE(${alias}.sync_to_owned_collection, false), 'baseUrl', ${alias}.provider_specifics->>'komga_base_url', 'apiKey', ${alias}.provider_specifics->>'komga_api_key')
 	WHEN 'plex_yank' THEN jsonb_build_object('kind', 'plex_yank', 'syncCopies', COALESCE(${alias}.sync_to_owned_collection, false), 'baseUrl', ${alias}.provider_specifics->>'plex_yank_base_url', 'token', ${alias}.provider_specifics->>'plex_yank_token')
-	WHEN 'youtube_music' THEN jsonb_build_object('kind', 'youtube_music', 'timezone', ${alias}.provider_specifics->>'youtube_music_timezone', 'authCookie', ${alias}.provider_specifics->>'youtube_music_auth_cookie')
+	WHEN 'youtube_music' THEN jsonb_build_object('kind', 'youtube', 'syncMusic', true, 'syncVideos', true, 'countShorts', true, 'timezone', ${alias}.provider_specifics->>'youtube_music_timezone', 'authCookie', ${alias}.provider_specifics->>'youtube_music_auth_cookie')
 	WHEN 'kodi' THEN jsonb_build_object('kind', 'kodi')
 	WHEN 'emby' THEN jsonb_build_object('kind', 'emby')
 	WHEN 'plex_sink' THEN jsonb_build_object('kind', 'plex_sink') || (CASE WHEN ${alias}.provider_specifics->>'plex_sink_username' IS NOT NULL THEN jsonb_build_object('username', ${alias}.provider_specifics->>'plex_sink_username') ELSE '{}'::jsonb END)
@@ -22,6 +22,10 @@ const legacyProviderSpecificsSql = (alias: string) => `CASE ${alias}.provider
 	WHEN 'sonarr' THEN jsonb_build_object('kind', 'sonarr', 'baseUrl', ${alias}.provider_specifics->>'sonarr_base_url', 'apiKey', ${alias}.provider_specifics->>'sonarr_api_key', 'profileId', ${alias}.provider_specifics->>'sonarr_profile_id', 'rootFolderPath', ${alias}.provider_specifics->>'sonarr_root_folder_path', 'syncCollectionIds', ${alias}.provider_specifics->'sonarr_sync_collection_ids') || (CASE WHEN jsonb_typeof(${alias}.provider_specifics->'sonarr_tag_ids') = 'number' THEN jsonb_build_object('tagIds', jsonb_build_array(${alias}.provider_specifics->'sonarr_tag_ids')) ELSE '{}'::jsonb END)
 	WHEN 'jellyfin_push' THEN jsonb_build_object('kind', 'jellyfin_push', 'baseUrl', ${alias}.provider_specifics->>'jellyfin_push_base_url', 'username', ${alias}.provider_specifics->>'jellyfin_push_username') || (CASE WHEN ${alias}.provider_specifics->>'jellyfin_push_password' IS NOT NULL THEN jsonb_build_object('password', ${alias}.provider_specifics->>'jellyfin_push_password') ELSE '{}'::jsonb END)
 END`;
+
+/** The V2 provider of a V1 integration. V1's YouTube Music provider only read music. */
+const providerSlugSql = (alias: string) =>
+	`CASE ${alias}.provider WHEN 'youtube_music' THEN 'youtube' ELSE ${alias}.provider END`;
 
 /** V1 providers with no V2 equivalent. Their integrations are reported to their owners as omitted. */
 const removedProvidersSql = ["generic_json", "ryot_browser_extension"]
@@ -40,7 +44,7 @@ export const readLegacyIntegrationSettings = Effect.fn("readLegacyIntegrationSet
 	connection: SqlConnection.Connection,
 ) {
 	const rows: ReadonlyArray<unknown> = yield* connection.execute(
-		`SELECT oi.id, oi.lot, oi.user_id AS "userId", oi.provider, ${legacyProviderSpecificsSql("oi")} AS settings FROM "old_integration" oi WHERE oi.provider NOT IN (${removedProvidersSql}) ORDER BY oi.id`,
+		`SELECT oi.id, oi.lot, oi.user_id AS "userId", ${providerSlugSql("oi")} AS provider, ${legacyProviderSpecificsSql("oi")} AS settings FROM "old_integration" oi WHERE oi.provider NOT IN (${removedProvidersSql}) ORDER BY oi.id`,
 		[],
 		undefined,
 	);
@@ -82,10 +86,10 @@ DECLARE
 BEGIN
 	${buildRequireLegacyTableSql("old_integration -> integration", "old_integration")}
 
-	SELECT string_agg(DISTINCT provider, ', ' ORDER BY provider)
+	SELECT string_agg(DISTINCT oi.provider, ', ' ORDER BY oi.provider)
 	INTO unknown_providers
-	FROM "old_integration"
-	WHERE provider NOT IN (${removedProvidersSql}, ${input.providerSlugs.map(quoteSqlString).join(", ")});
+	FROM "old_integration" oi
+	WHERE ${providerSlugSql("oi")} NOT IN (${removedProvidersSql}, ${input.providerSlugs.map(quoteSqlString).join(", ")});
 	IF unknown_providers IS NOT NULL THEN
 		RAISE EXCEPTION 'old_integration -> integration: these legacy integration providers do not exist in this build''s media plugin, so the integrations using them would silently stop working: %. Delete those integrations in the V1 database, or use a build whose media plugin provides them, then start the server again.', unknown_providers;
 	END IF;
@@ -138,7 +142,7 @@ BEGIN
 		AND (
 			existing.user_id IS DISTINCT FROM oi.user_id
 			OR existing.lot IS DISTINCT FROM oi.lot
-			OR existing.provider IS DISTINCT FROM oi.provider
+			OR existing.provider IS DISTINCT FROM ${providerSlugSql("oi")}
 			OR existing.plugin_installation_id IS DISTINCT FROM installations.installation_id
 		);
 	IF conflicting_integration_ids IS NOT NULL THEN
@@ -167,7 +171,7 @@ BEGIN
 		oi.id,
 		oi.user_id,
 		oi.lot,
-		oi.provider,
+		${providerSlugSql("oi")},
 		CASE WHEN oi.lot = 'sink' THEN oi.id ELSE NULL END,
 		installations.installation_id,
 		oi.name,

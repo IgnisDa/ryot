@@ -25,7 +25,6 @@ import {
 import { IsoUtcString } from "@ryot-io/contract/schema/utils";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import type { DefinitionSource } from "@ryot-io/definitions/snapshot";
-import { revisionDefinitions } from "@ryot-io/definitions/source";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { randomUuid } from "@ryot-io/testing/random";
@@ -1257,9 +1256,9 @@ describe("EntitiesService committed lifecycle", () => {
 		yield* (yield* DefinitionRepository.make.pipe(
 			Effect.provideServiceEffect(DefinitionCatalog, DefinitionCatalog.make),
 		)).writeRevisionDefinitions({
+			manifest,
 			pluginId: "provider-plugin",
 			pluginRevisionId: "provider-revision",
-			definitions: revisionDefinitions("provider-plugin", manifest),
 		});
 	});
 	const providerUpsert = (externalId: string): GlobalUpsert => ({

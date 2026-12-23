@@ -19,6 +19,7 @@ export const mediaSearchSources = [
 	"MusicBrainz",
 	"Spotify",
 	"VNDB",
+	"YouTube",
 	"YouTube Music",
 	"Giant Bomb",
 ] as const;

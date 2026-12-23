@@ -14,11 +14,18 @@ const mediaServerInventoryFields = {
 	apiKey: stringSetting(catalogMessage("property.api-key"), "Media server API key", true, true),
 };
 
-/** Yank, sink and browser integration providers, each run by the media integration workflow with its adapter. */
+const tmdb = ["movie.tmdb", "show.tmdb"];
+
+/**
+ * Yank, sink and browser integration providers, each run by the media integration workflow with its
+ * adapter. One names the providers that every title it reads comes from, unless its adapter or its
+ * connection already needs their configuration.
+ */
 export const mediaSourceIntegrationProviders = (
 	[
 		{
 			lot: "yank",
+			providers: tmdb,
 			slug: "jellyfin_inventory",
 			adapter: "integration.jellyfin-inventory",
 			name: catalogMessage("ownership.jellyfin-inventory"),
@@ -27,6 +34,7 @@ export const mediaSourceIntegrationProviders = (
 		},
 		{
 			lot: "yank",
+			providers: tmdb,
 			slug: "emby_inventory",
 			adapter: "integration.emby-inventory",
 			name: catalogMessage("ownership.emby-inventory"),
@@ -35,6 +43,7 @@ export const mediaSourceIntegrationProviders = (
 		},
 		{
 			lot: "sink",
+			providers: tmdb,
 			slug: "plex_sink",
 			adapter: "integration.plex-sink",
 			name: catalogMessage("integration-provider.plex-sink.name"),
@@ -52,10 +61,14 @@ export const mediaSourceIntegrationProviders = (
 		},
 		{
 			lot: "sink",
+			providers: [],
 			slug: "jellyfin_sink",
-			adapter: "integration.jellyfin-sink",
 			name: catalogMessage("integration-provider.jellyfin-sink.name"),
 			description: catalogMessage("integration-provider.jellyfin-sink.description"),
+			adapter: {
+				field: "metadataProvider",
+				cases: { tmdb: "integration.jellyfin-sink-tmdb", tvdb: "integration.jellyfin-sink-tvdb" },
+			},
 			settingsSchema: providerSettings("jellyfin_sink", {
 				username: {
 					...stringSetting(
@@ -68,6 +81,7 @@ export const mediaSourceIntegrationProviders = (
 				metadataProvider: {
 					type: "enum",
 					defaultValue: "tmdb",
+					validation: { required: true },
 					label: catalogMessage("property.metadata-provider"),
 					hint: catalogMessage("property.metadata-provider-hint"),
 					description: "Provider used to identify Jellyfin media",
@@ -78,6 +92,7 @@ export const mediaSourceIntegrationProviders = (
 		{
 			lot: "sink",
 			slug: "emby",
+			providers: tmdb,
 			adapter: "integration.emby",
 			settingsSchema: providerSettings("emby"),
 			name: catalogMessage("integration-provider.emby.name"),
@@ -86,6 +101,7 @@ export const mediaSourceIntegrationProviders = (
 		{
 			lot: "sink",
 			slug: "kodi",
+			providers: tmdb,
 			adapter: "integration.kodi",
 			settingsSchema: providerSettings("kodi"),
 			name: catalogMessage("integration-provider.kodi.name"),
@@ -94,6 +110,7 @@ export const mediaSourceIntegrationProviders = (
 		{
 			url: "host",
 			lot: "browser",
+			providers: tmdb,
 			slug: "streaming_websites",
 			settingsSchema: { fields: {} },
 			recognize: "recognize-streaming-page",
@@ -108,6 +125,7 @@ export const mediaSourceIntegrationProviders = (
 			slug: "anilist",
 			entitlement: "pro",
 			adapter: "integration.anilist",
+			providers: ["anime.anilist", "manga.anilist"],
 			name: catalogMessage("provider.anilist.name"),
 			description: catalogMessage("integration-provider.anilist.description"),
 			settingsSchema: providerSettings("anilist", {
@@ -135,6 +153,7 @@ export const mediaSourceIntegrationProviders = (
 		{
 			lot: "yank",
 			slug: "komga",
+			providers: [],
 			adapter: "integration.komga",
 			name: catalogMessage("integration-provider.komga.name"),
 			description: catalogMessage("integration-provider.komga.description"),
@@ -146,6 +165,7 @@ export const mediaSourceIntegrationProviders = (
 		},
 		{
 			lot: "yank",
+			providers: tmdb,
 			slug: "plex_yank",
 			adapter: "integration.plex-yank",
 			name: catalogMessage("integration-provider.plex-yank.name"),
@@ -158,6 +178,7 @@ export const mediaSourceIntegrationProviders = (
 		},
 		{
 			lot: "yank",
+			providers: [],
 			slug: "audiobookshelf",
 			adapter: "integration.audiobookshelf",
 			name: catalogMessage("import-source.audiobookshelf.name"),
@@ -178,18 +199,22 @@ export const mediaSourceIntegrationProviders = (
 		},
 		{
 			lot: "yank",
+			providers: [],
+			slug: "youtube",
 			entitlement: "pro",
-			slug: "youtube_music",
-			adapter: "integration.youtube-music",
-			name: catalogMessage("provider.youtube-music.name"),
-			description: catalogMessage("integration-provider.youtube-music.description"),
-			settingsSchema: providerSettings("youtube_music", {
-				authCookie: stringSetting(
-					catalogMessage("property.authentication-cookie"),
-					"YouTube Music authentication cookie",
-					true,
-					true,
-				),
+			adapter: "integration.youtube",
+			name: catalogMessage("provider.youtube.name"),
+			description: catalogMessage("integration-provider.youtube.description"),
+			settingsSchema: providerSettings("youtube", {
+				authCookie: {
+					...stringSetting(
+						catalogMessage("property.authentication-cookie"),
+						"YouTube authentication cookie",
+						true,
+						true,
+					),
+					position: 1,
+				},
 				timezone: {
 					...stringSetting(
 						catalogMessage("property.timezone"),
@@ -198,10 +223,36 @@ export const mediaSourceIntegrationProviders = (
 					position: 0,
 					format: { kind: "timezone" as const },
 				},
+				syncVideos: {
+					position: 2,
+					type: "boolean",
+					defaultValue: true,
+					validation: { required: true },
+					description: "Record watched YouTube videos",
+					label: catalogMessage("property.sync-videos"),
+				},
+				syncMusic: {
+					position: 3,
+					type: "boolean",
+					defaultValue: true,
+					validation: { required: true },
+					label: catalogMessage("property.sync-music"),
+					description: "Record songs played in YouTube Music",
+				},
+				countShorts: {
+					position: 4,
+					type: "boolean",
+					defaultValue: true,
+					validation: { required: true },
+					label: catalogMessage("property.count-shorts"),
+					hint: catalogMessage("property.count-shorts-hint"),
+					description: "Count the YouTube Shorts watched each day",
+				},
 			}),
 		},
 		{
 			lot: "yank",
+			providers: [],
 			slug: "spotify",
 			entitlement: "pro",
 			adapter: "integration.spotify",
@@ -218,8 +269,13 @@ export const mediaSourceIntegrationProviders = (
 			}),
 		},
 	] as const
-).map(({ adapter, ...provider }) =>
+).map(({ adapter, providers, ...provider }) =>
 	Object.assign({}, provider, {
-		plan: { selections: { "integration-adapter": { value: adapter } } },
+		plan: {
+			providers,
+			selections: {
+				"integration-adapter": typeof adapter === "string" ? { value: adapter } : adapter,
+			},
+		},
 	}),
 );

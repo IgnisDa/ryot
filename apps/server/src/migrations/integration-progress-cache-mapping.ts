@@ -17,7 +17,7 @@ const targetByLegacyProvider = new Map([
 	["Komga", { provider: "komga", consumedOn: "Komga" }],
 	["Plex", { consumedOn: "Plex", provider: "plex_sink" }],
 	["Jellyfin", { consumedOn: "Jellyfin", provider: "jellyfin_sink" }],
-	["Youtube Music", { provider: "youtube_music", consumedOn: "YouTube Music" }],
+	["Youtube Music", { provider: "youtube", consumedOn: "YouTube Music" }],
 	["Audiobookshelf", { provider: "audiobookshelf", consumedOn: "Audiobookshelf" }],
 ]);
 

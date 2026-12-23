@@ -1,0 +1,87 @@
+---
+title: YouTube
+description: Have Ryot record the videos you watch on YouTube and the songs you play in YouTube Music.
+sidebar:
+  badge:
+    text: Pro
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Ryot reads your [YouTube history](https://www.youtube.com/feed/history) and
+[YouTube Music history](https://music.youtube.com/history) every few minutes and records what you
+watched and played, on any device signed in to your account. This integration needs
+[Ryot Pro](/self-hosting/pro-key).
+
+YouTube doesn't let other apps read your history, so Ryot signs in using your browser's cookies. If
+YouTube changes its website, this can stop working without warning.
+
+## Before you start
+
+- You need a browser extension that can copy cookies, such as
+  [Cookie-Editor](https://cookie-editor.com), allowed to run in private windows.
+
+<Aside type="caution" title="Treat cookies like a password">
+  Your cookies give access to your Google account. Don't share them, and paste them only into Ryot.
+</Aside>
+
+## Set it up
+
+<Steps>
+
+1. Open a private browser window and sign in to [YouTube](https://www.youtube.com).
+2. Use Cookie-Editor to export the cookies for that page as a **Header String**.
+3. Close the private window right away, without signing out, so the cookies keep working.
+4. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **YouTube**.
+5. Pick your **Time zone** and paste the cookies under **Authentication cookie**.
+6. Turn off **Sync videos**, **Sync music** or **Count Shorts** if you don't want them.
+7. Select **Continue**, then **Connect**.
+
+</Steps>
+
+## What comes across
+
+### Videos
+
+- How much of each [video](/media/tracking#videos) you watched, as YouTube counts it. The
+  integration's progress limits decide when a video counts as finished.
+- YouTube only says which day you watched something, so the time is when Ryot noticed it.
+- If you watch a finished video again on a later day, it's recorded again.
+- Live streams that are still running and videos you barely opened are left out. With **Sync music**
+  on, so is anything that's also in your YouTube Music history.
+
+Ryot starts with the videos you watch on the day you connect. After that it looks at today and
+yesterday, so nothing around midnight is missed. If your server is off for longer, videos from the
+days in between aren't recorded. To bring over older history, or fill a gap, use the
+[YouTube import](/importing/youtube).
+
+### Shorts
+
+Ryot counts the different Shorts you watched each day and adds the number to
+[Short videos](/media/tracking#short-videos). It doesn't record which ones, and watching the same
+Short twice in a day counts once.
+
+### Songs
+
+YouTube Music doesn't say when you played a song or how many times, so Ryot works day by day:
+
+- When a song first shows up in today's history, Ryot records it as part played. On the next check,
+  it's recorded as finished.
+- A song that first shows up in the last ten minutes of the day is recorded as finished straight
+  away.
+- Each song is recorded at most once a day. "Today" follows the **Time zone** you picked.
+
+## If something goes wrong
+
+**Checks fail after working for a while.**
+Your cookies expired, or Google signed that session out. Export new cookies as above, open the
+integration, paste them into **Authentication cookie** and select **Save changes**.
+
+**Checks fail straight away.**
+The cookies came from a window that later signed out, or weren't exported as a **Header String**.
+Export them again.
+
+**Videos are missing.**
+Check that your history isn't paused on YouTube's
+[history page](https://www.youtube.com/feed/history).

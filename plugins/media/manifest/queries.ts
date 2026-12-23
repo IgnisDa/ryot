@@ -44,6 +44,7 @@ import {
 import { builtinMediaEntitySchemaSlugs } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
 import { publishedPeriods, sharedTrend } from "../shared/shared-trend";
+import { shortVideoDaysRecipe } from "../shared/short-video-recipes";
 import { upcomingRecipe } from "../shared/upcoming-recipes";
 
 const reference = { kind: "self" } as const;
@@ -104,6 +105,13 @@ export const mediaDeclaredQueries = {
 		document: mediaAnalyticsTrendRecipe({ reference }).document,
 		description:
 			"Group dated media consumption by reporting calendar day, week, month, or year for the selected and comparison periods, optionally restricted to a title or media type.",
+	},
+	"short-video-days": {
+		kind: "document" as const,
+		title: "Read short videos watched",
+		document: shortVideoDaysRecipe(reference).document,
+		description:
+			"Read how many short videos, such as YouTube Shorts, TikToks or Instagram Reels, were watched in each app on each day, from the newest day, optionally restricted to some days.",
 	},
 	"activity-history": {
 		kind: "document" as const,

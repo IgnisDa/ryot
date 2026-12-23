@@ -99,6 +99,7 @@ it.live(
 							issues: [],
 							ordinal: 80,
 							itemIndex: 10,
+							openDay: null,
 							dedupKey: null,
 							incomplete: false,
 						});

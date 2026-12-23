@@ -2,7 +2,7 @@ import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 
-import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
+import { followedMediaSchemaSlugs } from "../../shared/media-schema-slugs";
 import { eventTarget } from "./triggers";
 
 /**
@@ -16,7 +16,7 @@ export default defineAutomation({
 		frequency: "batch",
 		executionScope: "user",
 		inputProjection: { event: { properties: [], compareProperties: [] } },
-		targets: builtinMediaEntitySchemaSlugs.map((slug) => eventTarget(`${slug}:complete`)),
+		targets: followedMediaSchemaSlugs.map((slug) => eventTarget(`${slug}:complete`)),
 	},
 	run: ({ automation }) => {
 		const source = automation.payload;

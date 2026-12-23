@@ -224,6 +224,8 @@ it.live(
 				{
 					offset: 0,
 					itemIndex: 0,
+					openDay: null,
+					lastPage: true,
 					dedupKey: null,
 					integration: false,
 					ingestionArtifacts: { runId: "run", captures: { records: "records" } },
@@ -242,7 +244,9 @@ it.live(
 					},
 				],
 			});
-			expect(prepared.batch.entityGroups[0]?.collectionMemberships).toEqual([]);
+			expect(prepared.batch.entityGroups[0]?.collectionMemberships).toEqual([
+				{ collectionName: "Late metadata" },
+			]);
 		}),
 	testTimeout,
 );
@@ -282,6 +286,8 @@ it.live(
 				{
 					offset: 0,
 					itemIndex: 0,
+					openDay: null,
+					lastPage: true,
 					dedupKey: null,
 					integration: false,
 					ingestionArtifacts: { runId: "run", captures: { records: "records" } },

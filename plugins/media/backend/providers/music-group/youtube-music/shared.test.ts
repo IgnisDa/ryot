@@ -4,7 +4,7 @@ import { configureApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { artistSongsResponse } from "../../../../tests/backend/youtube-music-fixtures";
-import { createYoutubeMusicClient } from "../../../lib/vendors/youtube-music";
+import { createYoutubeClient } from "../../../lib/vendors/youtube";
 import { buildAlbumDetails } from "./shared";
 
 configureApprovedDependencyRuntime((operation) => operation());
@@ -14,7 +14,7 @@ describe("music-group.youtube-music sandbox script", () => {
 		Effect.runPromise(
 			Effect.gen(function* () {
 				const requests: string[] = [];
-				const source = yield* createYoutubeMusicClient({
+				const source = yield* createYoutubeClient({
 					httpCall: (_method, _url, options) => {
 						requests.push(options?.body ?? "");
 						return Effect.succeed({
@@ -86,7 +86,7 @@ describe("music-group.youtube-music sandbox script", () => {
 		({ songCount, continued }) =>
 			Effect.runPromise(
 				Effect.gen(function* () {
-					const source = yield* createYoutubeMusicClient({
+					const source = yield* createYoutubeClient({
 						httpCall: () =>
 							Effect.succeed({
 								status: 200,

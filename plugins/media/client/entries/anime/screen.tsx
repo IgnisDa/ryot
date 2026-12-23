@@ -7,6 +7,7 @@ import type {
 	MediaSummaryOf,
 } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
+import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { animeAiringTrailing, animeUpcomingEpisodes } from "../../anime/sections";
 import { mediaFlatActivityCopy, mediaListStateDetail } from "../../media/activity-copy";
 import { mediaActivityLogger } from "../../media/activity-log/state";
@@ -14,7 +15,6 @@ import { mediaActivityCountFigure } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import { mediaCountFact, mediaCountLabels, type MediaSummaryFact } from "../../media/summary-state";
 import type { MediaCopy } from "../../messages";
-import { mediaSchemaAspects } from "../../schema-aspects";
 
 type AnimeSummary = MediaSummaryOf<typeof animeRecipes>;
 

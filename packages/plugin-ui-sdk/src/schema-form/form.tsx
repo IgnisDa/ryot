@@ -16,7 +16,6 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useForm } from "@tanstack/react-form";
-import clsx from "clsx";
 import { Schema } from "effect";
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 
@@ -26,7 +25,7 @@ import { toDateTimeInput } from "../datetime";
 import { AppIcon } from "../icon";
 import { SegmentedControl } from "../segmented-control";
 import { MultiSelect, Select } from "../select";
-import { RowGroup, useInsideCard, useInsideRowGroup } from "../surface";
+import { RowGroup, useInsideCard } from "../surface";
 import { SwitchRow } from "../switch-row";
 import { TagInput } from "../tag-input";
 import { FieldMessage, TextField } from "../text-field";
@@ -142,7 +141,6 @@ const clearableControls: ReadonlySet<SchemaFormControl> = new Set<SchemaFormCont
 	"chips",
 	"select",
 	"object",
-	"switch",
 	"timezone",
 	"segmented",
 	"oauth-connection",
@@ -750,7 +748,6 @@ function NodeControl(props: NodeProps) {
 function SchemaNode(props: NodeProps) {
 	const t = useT();
 	const id = useId();
-	const inRowGroup = useInsideRowGroup();
 	const { value, property } = props;
 	if (
 		isFixedEnumProperty(property) ||
@@ -782,9 +779,10 @@ function SchemaNode(props: NodeProps) {
 	});
 	const field = describeSchemaFormField(props.path.at(-1) ?? "", property, props.mode, t);
 	const control = field.control;
-	const label = required
-		? t(kernelMessage("ui.schema-form.required-label", { label: property.label }))
-		: field.label;
+	const label =
+		required && control !== "switch"
+			? t(kernelMessage("ui.schema-form.required-label", { label: property.label }))
+			: field.label;
 	const clearable =
 		props.item === undefined &&
 		!required &&
@@ -898,25 +896,20 @@ function SchemaNode(props: NodeProps) {
 			data-invalid={issue !== undefined ? "true" : undefined}
 		>
 			{control === "switch" ? (
-				<div className={clsx("flex min-w-0 items-center", inRowGroup && clear !== null && "pr-2")}>
-					<div className="min-w-0 flex-1">
-						<SwitchRow
-							title={label}
-							disabled={readOnly}
-							checked={value === true}
-							onChange={props.onChange}
-							description={
-								noted || error !== null ? (
-									<span className="flex flex-col gap-0.5">
-										{notes}
-										{error}
-									</span>
-								) : undefined
-							}
-						/>
-					</div>
-					{clear}
-				</div>
+				<SwitchRow
+					title={label}
+					disabled={readOnly}
+					checked={value === true}
+					onChange={props.onChange}
+					description={
+						noted || error !== null ? (
+							<span className="flex flex-col gap-0.5">
+								{notes}
+								{error}
+							</span>
+						) : undefined
+					}
+				/>
 			) : (
 				<>
 					<div className="flex min-w-0 items-center justify-between gap-2">

@@ -12,10 +12,10 @@ import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 import { compareCodeUnits, localDateOf, type TimeZone, UTC } from "@ryot-io/plugin-kit/schema";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import { mediaAspectOf } from "../../shared/schema-aspects";
 import { upcomingRecipe } from "../../shared/upcoming-recipes";
 import { upcomingSettings } from "../../shared/upcoming-settings";
 import { type MediaText, useMediaMessages } from "../messages";
-import { mediaAspectOf } from "../schema-aspects";
 import { HomeRail, type HomeRailPlacement, type HomeTile } from "./home-rail";
 import { airingDayCaption, episodePositionLabel, moreLabel } from "./labels";
 import { createHomeSectionQuery } from "./section-query";
@@ -80,7 +80,7 @@ const upcomingTiles = (
 			return {
 				item: entity,
 				key: occurrence.key,
-				aspect: show ? "still" : mediaAspectOf(entity.schemaSlug),
+				aspect: show ? "wide" : mediaAspectOf(entity.schemaSlug),
 				art: show ? (occurrence.image ?? entity.backdrop ?? entity.image ?? undefined) : undefined,
 				lines: [
 					occurrence.episode === null ? undefined : episodePositionLabel(text, occurrence.episode),

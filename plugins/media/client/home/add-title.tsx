@@ -19,6 +19,7 @@ const schemaLabel = (text: MediaText, slug: (typeof builtinMediaEntitySchemaSlug
 		movie: text("entity-schema.movie.name"),
 		manga: text("entity-schema.manga.name"),
 		music: text("entity-schema.music.name"),
+		video: text("entity-schema.video.name"),
 		podcast: text("entity-schema.podcast.name"),
 		audiobook: text("entity-schema.audiobook.name"),
 		"comic-book": text("entity-schema.comic-book.name"),

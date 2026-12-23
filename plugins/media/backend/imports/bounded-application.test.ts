@@ -70,6 +70,8 @@ it.live(
 				{
 					offset: 0,
 					itemIndex: 0,
+					openDay: null,
+					lastPage: true,
 					dedupKey: null,
 					integration: false,
 					ingestionArtifacts: { runId: "run", captures: { records: "records" } },
@@ -168,6 +170,8 @@ it.live(
 				{
 					offset: 0,
 					itemIndex: 0,
+					openDay: null,
+					lastPage: true,
 					dedupKey: null,
 					integration: true,
 					ingestionArtifacts: { runId: "run", captures: { records: "records" } },

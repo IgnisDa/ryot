@@ -38,7 +38,7 @@ import {
 	showEpisodicKindConfig,
 } from "../shared/lifecycle-expressions";
 import { latestPosition } from "../shared/lifecycle-list-recipes";
-import { flatMediaSchemaSlugs } from "../shared/media-schema-slugs";
+import { followedFlatMediaSchemaSlugs } from "../shared/media-schema-slugs";
 import { catalogMessage, catalogRowText } from "../shared/messages.generated";
 
 export const self = { kind: "self" } as const;
@@ -209,7 +209,7 @@ export const flatReleaseSource = () => {
 			schemaOwnerPredicate(entity, "entitySchemaPluginId", self),
 			inArray(
 				column(entity, "entitySchemaSlug"),
-				flatMediaSchemaSlugs.map((slug) => literal(slug)),
+				followedFlatMediaSchemaSlugs.map((slug) => literal(slug)),
 			),
 			libraryLinkExists(entity, "calendarReleaseLibrary", "in-media-library"),
 		),
@@ -219,7 +219,7 @@ export const flatReleaseSource = () => {
 const releases = () => {
 	const { where, entity } = flatReleaseSource();
 	const lifecycle = mediaLifecycleExpressions(entity, "calendarReleaseLifecycle");
-	const kind = flatMediaSchemaSlugs.reduceRight<ScalarExpression>(
+	const kind = followedFlatMediaSchemaSlugs.reduceRight<ScalarExpression>(
 		(otherwise, slug) =>
 			conditional(
 				eq(column(entity, "entitySchemaSlug"), literal(slug)),
@@ -235,8 +235,8 @@ const releases = () => {
 		slug: "releases",
 		precision: "date",
 		startAt: "startAt",
-		subject: subjectOf("entity", flatMediaSchemaSlugs),
 		name: catalogMessage("calendar-source.releases.name"),
+		subject: subjectOf("entity", followedFlatMediaSchemaSlugs),
 		caption: catalogRowText("calendar-source.releases.caption", { kind: "kind" }),
 		query: {
 			where,

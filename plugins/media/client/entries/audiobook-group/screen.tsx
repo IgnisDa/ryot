@@ -1,6 +1,6 @@
 import { audiobookGroupRecipes } from "../../../shared/audiobook-group-recipes";
+import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { defineGroupMediaSchema } from "../../media/group-schema";
-import { mediaSchemaAspects } from "../../schema-aspects";
 import { audiobookSchema } from "../audiobook/screen";
 
 export const audiobookGroupSchema = defineGroupMediaSchema({

@@ -7,8 +7,8 @@ import {
 	latestCompletionSuggestionsRecipe,
 } from "../../shared/discovery-recipes";
 import { declaredQuerySource, PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import { mediaAspectOf } from "../../shared/schema-aspects";
 import { useMediaMessages } from "../messages";
-import { mediaAspectOf } from "../schema-aspects";
 import { HomeRail, type HomeRailPlacement } from "./home-rail";
 import { createHomeSectionQuery } from "./section-query";
 

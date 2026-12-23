@@ -1,7 +1,11 @@
 import { expect } from "bun:test";
 
-import { hasValidExecutableDependencies } from "@ryot-io/contract/modules/plugins/execution";
+import {
+	hasValidExecutableDependencies,
+	type SourcePlan,
+} from "@ryot-io/contract/modules/plugins/execution";
 import { evaluateIngestionReadiness } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { loadPluginSandboxScripts } from "@ryot-io/kernel-backend/modules/plugins/source.test-support";
 import { pluginLoadLayer } from "@ryot-io/kernel-backend/modules/scripts/plugin-load.test-support";
 import { assert } from "@ryot-io/testing/assert";
@@ -71,39 +75,118 @@ layer(pluginLoadLayer, { excludeTestServices: true })((test) => {
 						continue;
 					}
 					const selection = provider.plan?.selections["integration-adapter"];
-					assert(selection && "value" in selection);
-					expect(integration.scripts).toContain(selection.value);
+					assert(selection);
+					for (const adapter of "value" in selection
+						? [selection.value]
+						: Object.values(selection.cases)) {
+						expect(integration.scripts).toContain(adapter);
+					}
 				}
 			}),
 		testTimeout,
 	);
 
 	test.effect(
-		"gates Media history imports only on the configuration every Media import needs",
+		"asks each import and integration for exactly the configuration all of its titles need",
 		() =>
 			Effect.gen(function* () {
 				const compiled = yield* loadPluginSandboxScripts(new URL("..", import.meta.url).pathname);
-				for (const slug of ["watcharr", "media-history"]) {
-					const source = declaredManifest.importSources.find(
-						(candidate) => candidate.slug === slug,
-					);
-					assert(source);
-					expect(
+				const metadata = {
+					availableConfigKeys: [],
+					workflows: declaredManifest.workflows,
+					scripts: compiled.map(({ script }) => script),
+					oauthProviders: declaredManifest.oauthProviders ?? [],
+				};
+				const requirements = (
+					source: { readonly slug: string; readonly plan?: undefined | SourcePlan },
+					executable: { readonly operation: string; readonly kind: "script" | "workflow" },
+					settingsSchema: PropertySchema<unknown>,
+				) => {
+					const field = Object.values(source.plan?.selections ?? {}).flatMap((selection) =>
+						"cases" in selection ? [selection] : [],
+					)[0];
+					const missing = (settings?: Readonly<Record<string, unknown>>) =>
 						evaluateIngestionReadiness({
-							kind: "workflow",
+							...executable,
+							metadata,
+							settings,
+							settingsSchema,
 							sourcePlan: source.plan,
-							settingsSchema: { fields: {} },
-							operation: source.workflowSlug,
-							settings: { uploadToken: "upload" },
-							metadata: {
-								oauthProviders: [],
-								availableConfigKeys: [],
-								workflows: declaredManifest.workflows,
-								scripts: compiled.map(({ script }) => script),
-							},
-						}).blockReasons,
-					).toEqual([{ key: "tmdbAccessToken", code: "configuration-required" }]);
-				}
+						})
+							.blockReasons.filter(({ code }) => code !== "connection-required")
+							.map(({ key }) => key);
+					return [
+						[source.slug, missing()] as const,
+						...Object.keys(field?.cases ?? {}).map(
+							(value) =>
+								[`${source.slug} (${value})`, missing({ [field?.field ?? ""]: value })] as const,
+						),
+					];
+				};
+				const tmdb = ["tmdbAccessToken"];
+				expect(
+					Object.fromEntries(
+						declaredManifest.importSources.flatMap((source) =>
+							requirements(
+								source,
+								{ kind: "workflow", operation: source.workflowSlug },
+								source.inputSchema,
+							),
+						),
+					),
+				).toEqual({
+					imdb: tmdb,
+					plex: tmdb,
+					anilist: [],
+					youtube: [],
+					trakt: tmdb,
+					movary: tmdb,
+					goodreads: [],
+					netflix: tmdb,
+					jellyfin: tmdb,
+					storygraph: [],
+					watcharr: tmdb,
+					media_tracker: [],
+					audiobookshelf: [],
+					"media-history": [],
+					"trakt (export)": tmdb,
+					myanimelist: ["malClientId"],
+					grouvee: ["giantBombApiKey"],
+					hardcover: ["hardcoverApiKey"],
+					igdb: ["twitchClientId", "twitchClientSecret"],
+					spotify: ["spotifyClientId", "spotifyClientSecret"],
+					"trakt (list)": ["tmdbAccessToken", "traktClientId"],
+					"trakt (user)": ["tmdbAccessToken", "traktClientId"],
+				});
+				expect(
+					Object.fromEntries(
+						declaredManifest.integrationProviders.flatMap((provider) =>
+							provider.lot === "push"
+								? []
+								: requirements(
+										provider,
+										{ kind: "script", operation: provider.scriptSlug },
+										provider.settingsSchema,
+									),
+						),
+					),
+				).toEqual({
+					komga: [],
+					emby: tmdb,
+					kodi: tmdb,
+					youtube: [],
+					plex_sink: tmdb,
+					plex_yank: tmdb,
+					jellyfin_sink: [],
+					audiobookshelf: [],
+					emby_inventory: tmdb,
+					jellyfin_inventory: tmdb,
+					streaming_websites: tmdb,
+					"jellyfin_sink (tmdb)": tmdb,
+					"jellyfin_sink (tvdb)": ["tvdbApiKey"],
+					anilist: ["anilistClientId", "anilistClientSecret"],
+					spotify: ["spotifyClientId", "spotifyClientSecret"],
+				});
 			}),
 		testTimeout,
 	);

@@ -10,6 +10,7 @@ import { formatDuration } from "@ryot-io/plugin-ui-sdk";
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
+import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { videoGameRelationKinds } from "../../../shared/video-game";
 import { videoGameDerivativesRecipe, videoGameRecipes } from "../../../shared/video-game-recipes";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
@@ -23,7 +24,6 @@ import { watchEntityItems } from "../../media/entity-watch";
 import { defineFlatMediaSchema, type MediaOverviewRail } from "../../media/flat-schema";
 import type { MediaSummaryFact } from "../../media/summary-state";
 import { type MediaCopy, useMediaCopy } from "../../messages";
-import { mediaSchemaAspects } from "../../schema-aspects";
 import { videoGameOverviewTrailing } from "../../video-game/sections";
 
 type VideoGameSummary = MediaSummaryOf<typeof videoGameRecipes>;

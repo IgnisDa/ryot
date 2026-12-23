@@ -698,6 +698,42 @@ describe("SchemaForm", () => {
 	});
 });
 
+it.live(
+	"offers a switch only its two states, and submits an untouched required one as off",
+	() =>
+		Effect.gen(function* () {
+			const submitted: SchemaFormValues[] = [];
+			render(
+				<SchemaFormHarness
+					onSubmit={(values) => submitted.push(values)}
+					schema={{
+						fields: {
+							archived: {
+								type: "boolean",
+								label: "Archived",
+								defaultValue: true,
+								description: "Archived",
+							},
+							shared: {
+								type: "boolean",
+								label: "Shared",
+								description: "Shared",
+								validation: { required: true },
+							},
+						},
+					}}
+				/>,
+			);
+			expect(screen.getByRole("switch", { name: "Shared" })).toBeTruthy();
+			expect(screen.queryByRole("button", { name: /^Clear/ })).toBeNull();
+			fireEvent.click(screen.getByRole("button", { name: "Search" }));
+			yield* Effect.promise(() =>
+				waitFor(() => expect(submitted).toEqual([{ shared: false, archived: true }])),
+			);
+		}),
+	testTimeout,
+);
+
 it("describes a boolean switch with its field's issue", () => {
 	render(
 		<SchemaFormHarness

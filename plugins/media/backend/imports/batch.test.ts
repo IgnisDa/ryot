@@ -49,6 +49,7 @@ it.live.each([
 			const input: typeof MediaImportAdapterBatch.Type = {
 				failures: [],
 				totalItems: 1,
+				shortVideos: [],
 				recordedCopies: [],
 				entityGroups: [
 					{
@@ -178,6 +179,7 @@ it.live(
 			const input: typeof MediaImportAdapterBatch.Type = {
 				failures: [],
 				totalItems: 1,
+				shortVideos: [],
 				recordedCopies: [],
 				entityGroups: [
 					{
@@ -243,6 +245,128 @@ it.live(
 				});
 				journal.push({ request, value: { chunkHandles: ["chunk"] } });
 			}
+		}),
+	testTimeout,
+);
+
+const play = (operationId: string) => ({
+	openFor: 60,
+	operationId,
+	properties: {},
+	sourceItemIndex: 0,
+	eventSchemaSlug: "complete",
+	occurredAt: "2026-01-01T00:00:00.000Z",
+	attribution: { sourceLabel: "Video", recordId: operationId, sourceIdentifier: "video" },
+	unlessPlayedIn: { endsAt: Date.parse("2026-01-02"), startsAt: Date.parse("2026-01-01") },
+});
+const watched = (externalId: string, operationIds: readonly string[]) => ({
+	itemIndex: 0,
+	collectionMemberships: [],
+	events: operationIds.map(play),
+	entityRef: {
+		externalId,
+		sourceLabel: externalId,
+		kind: "resolved" as const,
+		entitySchemaSlug: "video",
+		providerSlug: "video.youtube",
+	},
+});
+const saved = (identifierValue: string) => ({
+	events: [],
+	itemIndex: 0,
+	collectionMemberships: [{ collectionName: "Saved" }],
+	entityRef: {
+		identifierValue,
+		kind: "unresolved" as const,
+		sourceLabel: identifierValue,
+		identifierType: "youtube-item",
+		entitySchemaSlug: "video-or-music",
+	},
+});
+
+it.live(
+	"looks up only the titles that stay after unfinished plays and unwanted ones are left out",
+	() =>
+		Effect.gen(function* () {
+			const workflow = makeWorkflow();
+			const journal: WorkflowReplayJournalEntry[] = [];
+			const input: typeof MediaImportAdapterBatch.Type = {
+				failures: [],
+				totalItems: 5,
+				shortVideos: [],
+				recordedCopies: [],
+				entityGroups: [
+					watched("skipped", ["skipped-1"]),
+					watched("rewatched", ["rewatched-1", "rewatched-2", "rewatched-3"]),
+					saved("song"),
+					saved("unwanted"),
+					saved("gone"),
+				],
+			};
+			let chunk: null | typeof genericImportChunkSchema.Type = null;
+			for (;;) {
+				const envelope = yield* workflow.run(input, makeWorkflowReplayHost(journal), {
+					metadata: {},
+					sandboxScriptId: "batch-test",
+				});
+				if (envelope.state !== "pending") {
+					expect(envelope.state).toBe("completed");
+					break;
+				}
+				const request = envelope.requests[journal.length];
+				assert(request);
+				if (request.kind === "child") {
+					expect(request.args.input).toMatchObject({
+						items: [{ externalId: "rewatched" }, { externalId: "song-id" }],
+					});
+					journal.push({
+						request,
+						value: {
+							results: [
+								{ index: 0, entityId: "video-1", status: "completed" },
+								{ index: 1, entityId: "song-1", status: "completed" },
+							],
+						},
+					});
+					continue;
+				}
+				assert(request.kind === "activity");
+				if (request.args.scriptSlug === "import.youtube-plays") {
+					journal.push({ request, value: { unfinished: ["skipped-1", "rewatched-1"] } });
+				} else if (request.args.scriptSlug === "import.youtube-resolution") {
+					journal.push({
+						request,
+						value: {
+							results: [
+								{
+									index: 1,
+									entityRef: {
+										kind: "resolved",
+										sourceLabel: "Song",
+										externalId: "song-id",
+										entitySchemaSlug: "music",
+										providerSlug: "music.youtube-music",
+									},
+								},
+								{ index: 2, leftOut: true, entityRef: null },
+								{ index: 3, entityRef: null },
+							],
+						},
+					});
+				} else {
+					chunk = createMediaImportChunk(
+						yield* Schema.decodeUnknownEffect(MediaImportWriteChunkActivityInput)(
+							request.args.input,
+						),
+					);
+					journal.push({ request, value: { chunkHandles: ["chunk"] } });
+				}
+			}
+			assert(chunk);
+			expect(chunk.items.map(({ events }) => events.map(({ operationId }) => operationId))).toEqual(
+				[["rewatched-2"], []],
+			);
+			expect(chunk.failures.map(({ sourceIdentifier }) => sourceIdentifier)).toEqual(["gone"]);
 		}),
 	testTimeout,
 );

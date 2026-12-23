@@ -28,6 +28,7 @@ const wrapper = testI18nWrapper([testMessageCatalog("Provider 1", "Provider 2", 
 const unitSlug = EntitySchemaSlug.make("unit");
 
 const provider = (index: number): ProviderSearchSummary => ({
+	artworkShape: null,
 	searchOptionsSchema: null,
 	rootEntitySchemaSlug: unitSlug,
 	providerSlug: `provider-${index}`,

@@ -64,6 +64,11 @@ export const mediaActivityProfiles = {
 		details: commonDetails,
 		basis: { divisor: 60, unit: "minutes", property: "duration" },
 	},
+	video: {
+		family: "flat",
+		details: commonDetails,
+		basis: { divisor: 60, unit: "minutes", property: "duration" },
+	},
 	"visual-novel": {
 		family: "flat",
 		details: commonDetails,

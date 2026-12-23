@@ -11,7 +11,11 @@ import {
 } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
-import { type MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
+import {
+	type MediaSourceInput,
+	type MediaSourceOutput,
+	MediaSourceRecord,
+} from "./collection-schemas";
 import reader from "./read-batch.sandbox";
 
 export const readBatchHost = defineSandboxTestHost(reader.manifest, {});
@@ -89,3 +93,34 @@ export const mediaFilesystem = (sources: Record<string, Uint8Array>, artifact?: 
 	});
 	return { files, reads, scratch, records };
 };
+
+/** Every record a source's collector writes for one file, window after window. */
+export const collectMediaWindows = <Failure>(
+	source: {
+		readonly run: (
+			input: MediaSourceInput,
+		) => Effect.Effect<{ readonly output: typeof MediaSourceOutput.Type }, Failure>;
+	},
+	fs: ReturnType<typeof mediaFilesystem>,
+	fields: Partial<MediaSourceInput>,
+) =>
+	Effect.gen(function* () {
+		const records: MediaSourceRecord[] = [];
+		const input = mediaStageInput(fields);
+		for (;;) {
+			const { output } = yield* source.run(input);
+			records.push(...(yield* fs.records()));
+			if (output.done) {
+				return records;
+			}
+			if (output.carryFile) {
+				fs.files.set("carry", fs.scratch.get(output.carryFile) ?? new Uint8Array());
+			}
+			Object.assign(input, {
+				offset: output.offset,
+				header: output.header,
+				itemIndex: output.itemIndex,
+				ingestionArtifacts: { runId: "run", captures: output.carryFile ? { carry: "carry" } : {} },
+			});
+		}
+	});

@@ -1,30 +1,25 @@
-import {
-	collectManagedAssetLocators,
-	type Formatters,
-	type RyotQuery,
-	useFormatters,
-} from "@ryot-io/plugin-client-sdk/react";
+import { collectManagedAssetLocators, type RyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 
 import type { MediaCreatorCredit } from "../../shared/creator-recipes";
-import { type MediaText, useMediaMessages } from "../messages";
-import { MediaCreditsButton } from "./credits";
+import { useMediaCopy } from "../messages";
+import { type MediaCreditLines, mediaCreditLines, MediaCreditsButton } from "./credits";
 import type { MediaCursorPage } from "./cursor-page-state";
-import type { MediaArtworkAspect } from "./entity-presentation";
 import { MediaEntityRailSection } from "./entity-rail";
-import { mediaCharacterLabel, mediaCreditRolesLabel, mediaListLabel } from "./overview-state";
-
-export type MediaCreditSection<Slug extends string> = {
-	readonly slug: Slug;
-	readonly title: LocalMessage;
-	readonly aspect: MediaArtworkAspect;
-};
 
 export type MediaCreditRailsOverview<Slug extends string> = {
 	readonly [Key in Slug]: {
 		readonly items: readonly MediaCreatorCredit[];
 		readonly pageInfo: { readonly hasMore: boolean };
 	};
+};
+
+export type MediaCreditSection<Slug extends string> = {
+	readonly slug: Slug;
+	readonly title: LocalMessage;
+	readonly aspect: EntityArtworkShape;
+	readonly lines?: undefined | MediaCreditLines;
 };
 
 export const mediaCreditItems = <Slug extends string>(overview: MediaCreditRailsOverview<Slug>) =>
@@ -38,12 +33,6 @@ export const mediaCreditRailsManagedAssets = <Slug extends string>(
 	overview: MediaCreditRailsOverview<Slug>,
 ) => collectManagedAssetLocators(mediaCreditItems(overview).map((item) => item.image ?? undefined));
 
-const creditLines = (text: MediaText, formatters: Formatters) => (credit: MediaCreatorCredit) => [
-	mediaCreditRolesLabel({ text, formatters }, credit),
-	mediaCharacterLabel(text, credit.character ?? null),
-	mediaListLabel(formatters, credit.departments ?? null),
-];
-
 export function MediaCreditRails<Slug extends string>(props: {
 	readonly entityId: string;
 	readonly compact: boolean;
@@ -55,8 +44,7 @@ export function MediaCreditRails<Slug extends string>(props: {
 		MediaCursorPage<MediaCreatorCredit>
 	>;
 }) {
-	const text = useMediaMessages();
-	const formatters = useFormatters();
+	const copy = useMediaCopy();
 	return props.sections.map((section) => {
 		const credits = props.overview[section.slug];
 		return (
@@ -66,12 +54,13 @@ export function MediaCreditRails<Slug extends string>(props: {
 				items={credits.items}
 				compact={props.compact}
 				aspect={() => section.aspect}
-				lines={creditLines(text, formatters)}
+				lines={(credit) => (section.lines ?? mediaCreditLines)(copy, credit)}
 				action={
 					credits.pageInfo.hasMore ? (
 						<MediaCreditsButton<{ readonly target: Slug }>
 							kind="all"
 							title={section.title}
+							lines={section.lines}
 							compact={props.compact}
 							aspect={section.aspect}
 							query={props.creditsQuery}

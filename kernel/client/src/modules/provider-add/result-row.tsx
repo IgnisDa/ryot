@@ -1,3 +1,4 @@
+import type { EntityArtworkShape } from "@ryot-io/contract/modules/plugins/manifest";
 import type { EntityId } from "@ryot-io/contract/schema/brands";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
@@ -6,6 +7,7 @@ import { Button, Spinner } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { EntityArtWell } from "@ryot-io/plugin-ui-sdk/sync";
 import { Link } from "@tanstack/react-router";
+import clsx from "clsx";
 import { Match } from "effect";
 import { useState } from "react";
 
@@ -13,13 +15,18 @@ import type { ProviderEntityImportEntry } from "#/modules/provider-add/import-co
 import { describeProviderSearchResultItem } from "#/modules/provider-add/result-display";
 import type { ProviderSearchResultItem } from "#/modules/provider-add/search-controller";
 
-const IMAGE_CLASS_NAME = "h-16 w-11 shrink-0 overflow-hidden rounded-md object-cover";
+const ARTWORK_WIDTHS: Record<EntityArtworkShape, string> = {
+	wide: "w-28",
+	square: "w-16",
+	portrait: "w-11",
+};
 
 export function ProviderSearchResultRow(props: {
 	readonly item: ProviderSearchResultItem;
 	readonly entry: ProviderEntityImportEntry;
 	readonly linkedEntityId: EntityId | undefined;
 	readonly entryEventLabel?: Message | undefined;
+	readonly artworkShape: null | EntityArtworkShape;
 	readonly onAdd: (withEntryEvent: boolean) => void;
 }) {
 	const t = useT();
@@ -41,25 +48,32 @@ export function ProviderSearchResultRow(props: {
 				state="absent"
 				url={display.imageUrl}
 				monogram={display.title}
-				className={IMAGE_CLASS_NAME}
-			/>
-			<div className="grid min-w-0 flex-1 gap-0.5">
-				<p className="line-clamp-2 text-body font-medium text-text">{display.title}</p>
-				{display.metaText === undefined ? null : (
-					<p className="truncate text-label text-text-muted">{display.metaText}</p>
+				className={clsx(
+					"h-16 shrink-0 rounded-md",
+					ARTWORK_WIDTHS[props.artworkShape ?? "portrait"],
 				)}
-				{props.entry.status === "failed" ? (
-					<p className="text-label text-text-muted">{t(props.entry.message)}</p>
-				) : null}
-			</div>
-			<ResultAction
-				onAdd={add}
-				entry={props.entry}
-				title={display.title}
-				withEntryEvent={withEntryEvent}
-				linkedEntityId={props.linkedEntityId}
-				entryEventLabel={props.entryEventLabel}
 			/>
+			<div className="flex min-w-0 flex-1 flex-col gap-2 md:flex-row md:items-center md:gap-3">
+				<div className="grid min-w-0 gap-0.5 md:flex-1">
+					<p className="line-clamp-2 text-body font-medium text-text">{display.title}</p>
+					{display.metaText === undefined ? null : (
+						<p className="truncate text-label text-text-muted">{display.metaText}</p>
+					)}
+					{props.entry.status === "failed" ? (
+						<p className="text-label text-text-muted">{t(props.entry.message)}</p>
+					) : null}
+				</div>
+				<div className="self-end md:self-auto">
+					<ResultAction
+						onAdd={add}
+						entry={props.entry}
+						title={display.title}
+						withEntryEvent={withEntryEvent}
+						linkedEntityId={props.linkedEntityId}
+						entryEventLabel={props.entryEventLabel}
+					/>
+				</div>
+			</div>
 		</div>
 	);
 }

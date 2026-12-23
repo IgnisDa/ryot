@@ -53,6 +53,11 @@ export type MediaDetailBodyInput<Summary, Overview> = {
 const useMediaEntitySettle = (entityId: string) =>
 	useEntitySettle(useMemo(() => ({ visible: [], foreground: [entityId] }), [entityId]));
 
+export type MediaOverviewSummarySection<Summary> = (input: {
+	readonly summary: Summary;
+	readonly compact: boolean;
+}) => ReactNode;
+
 type MediaDetailBodyRender<Summary, Overview> = (
 	input: MediaDetailBodyInput<Summary, Overview>,
 ) => ReactNode;
@@ -88,20 +93,22 @@ export function MediaDetailBody<
 	readonly summaryError: (text: MediaText) => MediaStatusCopy;
 	readonly tabContent: Readonly<Partial<Record<string, ReactNode>>>;
 	readonly overviewRelations: MediaOverviewRelationsRender<Overview>;
+	readonly overviewLeading?: undefined | MediaOverviewSummarySection<Summary>;
+	readonly overviewTrailing?: undefined | MediaOverviewSummarySection<Summary>;
 	readonly header: (summary: Summary, copy: MediaCopy) => MediaSummaryHeaderDetail;
 	readonly summaryUnavailable: (
 		text: MediaText,
 		reason: MediaSummaryUnavailableReason,
 	) => MediaStatusCopy;
-	readonly overviewTrailing?:
-		undefined | ((input: { readonly summary: Summary; readonly compact: boolean }) => ReactNode);
 }) {
 	const copy = useMediaCopy();
 	const loading = props.loading(copy.text);
-	const { state, overviewTrailing } = props;
+	const { state, overviewLeading, overviewTrailing } = props;
 	const [activeTab, setActiveTab] = useState<TabKey>(props.defaultTab);
 	if (state.status === "loading") {
-		return <MediaSummarySkeleton title={loading.title} compact={props.compact} />;
+		return (
+			<MediaSummarySkeleton title={loading.title} compact={props.compact} artwork={props.artwork} />
+		);
 	}
 	if (state.status === "transport-error" || state.status === "malformed") {
 		return <MediaLoadError onRetry={props.refresh} message={props.summaryError(copy.text).title} />;
@@ -162,6 +169,11 @@ export function MediaDetailBody<
 								refreshOverview={props.refreshOverview}
 								noticeTitle={props.overviewNoticeTitle}
 								refreshStatus={props.overviewRefreshStatus}
+								leading={
+									overviewLeading === undefined
+										? undefined
+										: (input) => overviewLeading({ ...input, summary })
+								}
 								trailing={
 									overviewTrailing === undefined
 										? undefined

@@ -10,6 +10,7 @@ import {
 	join,
 	literal,
 	parameters,
+	propertyDate,
 	propertyJson,
 	propertyNumber,
 	reportingTimeZone,
@@ -30,10 +31,12 @@ import {
 	creditSelection,
 	mediaEntityHistoryRecipe,
 	mediaEntitySummarySelection,
+	mediaNumberField,
 	mediaReviewActivityEventSelection,
 	mediaReviewActivityRecipe,
 	mediaSummaryQueries,
 	mediaSummaryResult,
+	mediaTextField,
 	relatedRows,
 } from "./media-recipes";
 import {
@@ -99,6 +102,17 @@ const creditInclude = <const Selection extends SelectedSelection>(
 	});
 };
 
+const releaseSelection = (credit: Table) => ({
+	duration: mediaNumberField(credit, "duration"),
+	publishDate: mediaTextField(credit, "publishDate"),
+});
+
+const newestFirst = (credit: Table) =>
+	[
+		descending(propertyNumber(credit, "publishYear")),
+		descending(propertyDate(credit, "publishDate")),
+	] as const;
+
 const mediaCreditInclude = <const CreditFields extends SelectedSelection>(
 	input: CreditIncludeInput,
 	creditFields: (relationship: Table) => CreditFields,
@@ -106,12 +120,13 @@ const mediaCreditInclude = <const CreditFields extends SelectedSelection>(
 	creditInclude(
 		input,
 		(credit) => [
-			descending(propertyNumber(credit, "publishYear")),
+			...newestFirst(credit),
 			ascending(column(credit, "name")),
 			ascending(column(credit, "id")),
 		],
 		(credit, relationship) => ({
 			...creditSelection(credit, relationship),
+			...releaseSelection(credit),
 			...creditFields(relationship),
 		}),
 	);
@@ -127,9 +142,13 @@ const isGroupTarget = (target: MediaCreatorCreditSlug): target is GroupTargetSlu
 	creatorGroupTargetSlugs.some((slug) => slug === target);
 
 export type MediaCreatorCredit = SelectedRow<ReturnType<typeof creditSelection>> & {
-	readonly [Key in keyof SelectedRow<ReturnType<typeof creditCharacterSelection>>]?:
-		undefined | SelectedRow<ReturnType<typeof creditCharacterSelection>>[Key];
+	readonly [Key in keyof OptionalCreditFields]?: undefined | OptionalCreditFields[Key];
 };
+
+type OptionalCreditFields = SelectedRow<
+	ReturnType<typeof releaseSelection> & ReturnType<typeof creditCharacterSelection>
+>;
+
 export const creatorCreditParameters = parameters({
 	fields: {
 		...mediaEntityParameters.schema.fields,
@@ -211,6 +230,7 @@ export const mediaCreatorRecipes = <
 			movie: media("movie"),
 			manga: media("manga"),
 			music: media("music"),
+			video: media("video"),
 			podcast: media("podcast"),
 			audiobook: media("audiobook"),
 			"comic-book": media("comic-book"),
@@ -259,7 +279,7 @@ export const mediaCreatorRecipes = <
 				entityId: creatorCreditParameters.value("entityId"),
 				relationshipSchemaSlug: `${config.slug}-to-${target}`,
 				orderBy: [
-					...(isGroupTarget(target) ? [] : [descending(propertyNumber(credit, "publishYear"))]),
+					...(isGroupTarget(target) ? [] : newestFirst(credit)),
 					ascending(column(credit, "name")),
 					ascending(column(credit, "id")),
 				],
@@ -271,6 +291,7 @@ export const mediaCreatorRecipes = <
 			movie: targetRows("movie"),
 			manga: targetRows("manga"),
 			music: targetRows("music"),
+			video: targetRows("video"),
 			podcast: targetRows("podcast"),
 			audiobook: targetRows("audiobook"),
 			"comic-book": targetRows("comic-book"),
@@ -293,6 +314,7 @@ export const mediaCreatorRecipes = <
 						movie: choices["movie"].where,
 						manga: choices["manga"].where,
 						music: choices["music"].where,
+						video: choices["video"].where,
 						podcast: choices["podcast"].where,
 						audiobook: choices["audiobook"].where,
 						"comic-book": choices["comic-book"].where,
@@ -308,6 +330,7 @@ export const mediaCreatorRecipes = <
 						movie: choices["movie"].orderBy,
 						manga: choices["manga"].orderBy,
 						music: choices["music"].orderBy,
+						video: choices["video"].orderBy,
 						podcast: choices["podcast"].orderBy,
 						audiobook: choices["audiobook"].orderBy,
 						"comic-book": choices["comic-book"].orderBy,
@@ -318,6 +341,7 @@ export const mediaCreatorRecipes = <
 					}),
 					selection: {
 						...creditSelection(credit, relationship),
+						...releaseSelection(credit),
 						...Object.fromEntries(
 							Object.entries(config.creditFields(relationship)).map(([key, field]) => [
 								key,
@@ -329,6 +353,7 @@ export const mediaCreatorRecipes = <
 										movie: field.expr,
 										manga: field.expr,
 										music: field.expr,
+										video: field.expr,
 										podcast: field.expr,
 										audiobook: field.expr,
 										"comic-book": field.expr,

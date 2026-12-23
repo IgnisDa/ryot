@@ -782,7 +782,7 @@
 	"client.imports.report.technical-details": "Détails techniques",
 	"client.imports.report.waiting-title": "En attente de reprise",
 	"client.imports.review.start": "Démarrer l’importation",
-	"client.imports.review.undoable-note": "Les importations ne peuvent pas être annulées. Importer à nouveau le même historique, ou un historique déjà synchronisé par une intégration, crée des doublons.",
+	"client.imports.review.undoable-note": "Les importations ne peuvent pas être annulées. Importer à nouveau le même historique, ou un historique déjà synchronisé par une intégration, peut créer des doublons.",
 	"client.imports.run-load-error.detail": "Réessayez.",
 	"client.imports.run-load-error.title": "Impossible de charger cette importation",
 	"client.imports.service-missing": "Ce service n’est plus disponible.",

@@ -15,7 +15,7 @@ This covers what you watch from now on. To bring over what you watched before, u
 
 ## Before you start
 
-- Your server administrator needs to have set up both TMDB and TVDB. See
+- Your server administrator needs to have set up TMDB, or TVDB if your Jellyfin library uses it. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
 - Jellyfin needs a webhook plugin. Either of these works:
   - the [official Webhook plugin](https://github.com/jellyfin/jellyfin-plugin-webhook), from the
@@ -76,10 +76,6 @@ This covers what you watch from now on. To bring over what you watched before, u
 - Episodes are recorded on their show. The show doesn't need to be in your library first.
 
 ## If something goes wrong
-
-**The service says "Your server administrator needs to set tvdbApiKey."**
-This integration needs TVDB, even if you chose `tmdb`. Ask your server administrator to set
-`RYOT_PLUGIN__RYOT__MEDIA__TVDB_API_KEY`.
 
 **Runs fail with "Jellyfin didn't send a TMDB ID." or "Couldn't find the Jellyfin episode on TMDB."**
 Jellyfin hasn't identified that item, or only knows its IMDb ID. Use **Identify** in Jellyfin to

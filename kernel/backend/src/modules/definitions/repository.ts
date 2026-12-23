@@ -1,7 +1,9 @@
-import type { DbError } from "@ryot-io/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
+import { sourceRequirements } from "@ryot-io/contract/modules/plugins/execution";
 import {
 	integrationProviderEntitlement,
 	type PluginBrowserSource,
+	type PluginManifest,
 } from "@ryot-io/contract/modules/plugins/manifest";
 import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
@@ -26,7 +28,7 @@ import {
 	type SavedViewDefinition,
 	type SignalSchemaDefinition,
 } from "@ryot-io/definitions/snapshot";
-import type { RevisionDefinitions } from "@ryot-io/definitions/source";
+import { revisionDefinitions } from "@ryot-io/definitions/source";
 import { and, eq, isNull, notInArray, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -147,6 +149,7 @@ const toEntitySchema = (
 	...(row.restriction ? { restriction: row.restriction } : {}),
 	...(row.browse ? { browse: row.browse } : {}),
 	...(row.userState ? { userState: row.userState } : {}),
+	...(row.artworkShape ? { artworkShape: row.artworkShape } : {}),
 	eventSchemas: Object.fromEntries(
 		eventSchemas.map((event) => [event.slug, toEventSchema({ ...event, pluginId: row.pluginId })]),
 	),
@@ -311,9 +314,28 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 				function* (input: {
 					readonly pluginId: string;
 					readonly pluginRevisionId: string;
-					readonly definitions: RevisionDefinitions;
+					readonly manifest: PluginManifest;
 				}) {
-					const { pluginId, definitions, pluginRevisionId } = input;
+					const { manifest, pluginId, pluginRevisionId } = input;
+					const definitions = yield* Effect.try({
+						catch: (error) => new DbError({ message: String(error) }),
+						try: () => {
+							const { importSources, ...declared } = revisionDefinitions(pluginId, manifest);
+							return {
+								...declared,
+								importSources: importSources.map((source) =>
+									Object.assign({}, source, {
+										requiredPluginConfigKeys: sourceRequirements({
+											kind: "workflow",
+											executables: manifest,
+											sourcePlan: source.plan,
+											operation: source.workflowSlug,
+										}).configKeys,
+									}),
+								),
+							};
+						},
+					});
 					const text = (manifestText: ManifestText) => definitionText(pluginId, manifestText);
 					if (definitions.entitySchemas.length > 0) {
 						const entities = yield* session.run((db) =>
@@ -331,6 +353,7 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 										library: definition.library ?? null,
 										userState: definition.userState ?? null,
 										restriction: definition.restriction ?? null,
+										artworkShape: definition.artworkShape ?? null,
 										propertiesSchema: definition.propertiesSchema,
 										mergeIdentityProperties: [...definition.mergeIdentityProperties],
 										occursAtProperties:
@@ -478,7 +501,7 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 										workflowSlug: definition.workflowSlug,
 										description: text(definition.description),
 										workflowScriptSlug: definition.workflowScriptSlug,
-										requiredPluginConfigKeys: [...definition.requiredPluginConfigKeys],
+										requiredPluginConfigKeys: definition.requiredPluginConfigKeys,
 										exportHelp:
 											definition.exportHelp === undefined
 												? null
@@ -579,6 +602,7 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 												library: definition.library ?? null,
 												userState: definition.userState ?? null,
 												name: definitionText(null, definition.name),
+												artworkShape: definition.artworkShape ?? null,
 												propertiesSchema: definition.propertiesSchema,
 												refreshIntervalDays: definition.refreshIntervalDays ?? null,
 												mergeIdentityProperties: [...(definition.mergeIdentityProperties ?? [])],
@@ -601,6 +625,7 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 												library: sql`excluded.library`,
 												position: sql`excluded.position`,
 												userState: sql`excluded.user_state`,
+												artworkShape: sql`excluded.artwork_shape`,
 												propertiesSchema: sql`excluded.properties_schema`,
 												occursAtProperties: sql`excluded.occurs_at_properties`,
 												refreshIntervalDays: sql`excluded.refresh_interval_days`,

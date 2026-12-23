@@ -24,6 +24,8 @@ import {
 	EmptyState,
 	EntitlementNotice,
 	LoadMoreButton,
+	resultCardClass,
+	resultFrameClass,
 	resultsLayoutClasses,
 	SearchField,
 	Skeleton,
@@ -44,11 +46,11 @@ import {
 	type CollectionRecommendationsResult,
 } from "../../../shared/discovery-recipes";
 import { declaredQuerySource, PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
+import { mediaAspectOf } from "../../../shared/schema-aspects";
 import { mediaArtworkClass, mediaAspectClass } from "../../media/entity-presentation";
 import { MediaLibraryTitle } from "../../media/library-title";
 import { MediaLoadError, MediaRefreshStatus } from "../../media/primitives";
 import { useMediaMessageBuilder, useMediaMessages } from "../../messages";
-import { mediaAspectOf } from "../../schema-aspects";
 
 const SEARCH_PARAM = "search";
 
@@ -121,7 +123,7 @@ function RecommendationsSkeleton() {
 		>
 			{Array.from({ length: 8 }, (_, index) => (
 				<div key={index} className="flex flex-col gap-2">
-					<Skeleton className={clsx("w-full rounded-md", mediaAspectClass("poster"))} />
+					<Skeleton className={clsx("w-full rounded-md", mediaAspectClass("portrait"))} />
 					<Skeleton className="h-3.5 w-3/4" />
 					<Skeleton className="h-3 w-1/2" />
 				</div>
@@ -141,29 +143,23 @@ function RecommendationCard(props: {
 	const art = item.image ?? undefined;
 	const aspect = mediaAspectOf(item.schemaSlug);
 	const type = schemaName({ ownerPluginId: pluginId, entitySchemaSlug: item.schemaSlug });
-	const image = (
-		<AssetArtWell
-			asset={art}
-			monogram={item.name}
-			state={fieldSyncState(art, item)}
-			className={mediaArtworkClass({ aspect, layout: "grid", compact: props.compact })}
-		/>
-	);
 	return (
 		<PluginLink
 			to={{ kind: "entity", entityId: item.id }}
 			aria-label={text("common.open-named", { name: item.name })}
 			aria-description={item.isInMediaLibrary ? text("library.in-library") : undefined}
 			className={clsx(
-				"group flex min-w-0 flex-col rounded-md focus-visible:outline-2 focus-visible:outline-accent",
+				resultCardClass,
+				"group rounded-md focus-visible:outline-2 focus-visible:outline-accent",
 				props.compact ? "gap-2.5" : "gap-3",
 			)}
 		>
-			{aspect === "poster" ? (
-				image
-			) : (
-				<div className={clsx("flex w-full items-end", mediaAspectClass("poster"))}>{image}</div>
-			)}
+			<AssetArtWell
+				asset={art}
+				monogram={item.name}
+				state={fieldSyncState(art, item)}
+				className={mediaArtworkClass({ aspect, layout: "grid", compact: props.compact })}
+			/>
 			<span className="flex min-w-0 flex-col gap-1.5">
 				<MediaLibraryTitle
 					name={item.name}
@@ -351,7 +347,7 @@ function RecommendationResults(props: {
 					aria-label={text("collection-page.recommendations.label")}
 				>
 					{items.map((item) => (
-						<li key={item.id} className="min-w-0">
+						<li key={item.id} className={resultFrameClass}>
 							<RecommendationCard item={item} compact={props.compact} />
 						</li>
 					))}

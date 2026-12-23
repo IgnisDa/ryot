@@ -8,17 +8,26 @@ import {
 import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSourceInput } from "./collection-schemas";
-import { MediaImportAdapterBatch, MediaIntegrationAdapterResult } from "./schemas";
+import {
+	MediaImportAdapterBatch,
+	MediaImportShortVideos,
+	MediaIntegrationAdapterResult,
+} from "./schemas";
 
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+/** The day of short videos whose records are still being read, which no batch has counted yet. */
+const openDay = Schema.NullOr(MediaImportShortVideos);
 export const MediaReadBatchInput = Schema.Struct({
+	openDay,
 	offset: count,
 	itemIndex: count,
+	lastPage: Schema.Boolean,
 	integration: Schema.Boolean,
 	dedupKey: Schema.NullOr(Schema.String),
 	ingestionArtifacts: ingestionArtifactsSchema,
 });
 const readFields = {
+	openDay,
 	offset: count,
 	itemIndex: count,
 	done: Schema.Boolean,
@@ -58,6 +67,7 @@ export const MediaIntegrationCollectionOutput = Schema.Struct({
 });
 export const MediaMergeInput = Schema.Struct(sortedRunMergeInputFields);
 export const MediaApplicationInput = Schema.Struct({
+	openDay,
 	page: count,
 	batch: count,
 	offset: count,
@@ -71,6 +81,7 @@ export const MediaApplicationInput = Schema.Struct({
 	integrationScriptSlug: Schema.NullOr(Schema.String),
 });
 export const MediaApplicationOutput = Schema.Struct({
+	openDay,
 	page: count,
 	batch: count,
 	offset: count,

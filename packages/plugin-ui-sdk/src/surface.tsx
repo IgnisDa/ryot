@@ -18,7 +18,7 @@ export function Row(props: RowContent) {
 const InsideRowGroup = createContext(false);
 
 /** True inside a `RowGroup`, whose rows pad themselves away from its border. */
-export const useInsideRowGroup = () => useContext(InsideRowGroup);
+const useInsideRowGroup = () => useContext(InsideRowGroup);
 
 export function RowGroup({ children, className, ...props }: ComponentProps<"div">) {
 	return (

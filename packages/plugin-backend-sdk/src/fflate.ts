@@ -28,6 +28,12 @@ const gzipError = (error: unknown) => ({
 	message: error instanceof Error ? error.message : String(error),
 });
 
+/**
+ * Compressed bytes inflated at a time. Each step allocates at least 200 KiB, so small steps are slow,
+ * and can expand a thousandfold, which a larger one could not hold within a script's buffer limit.
+ */
+const INFLATE_STEP = 4096;
+
 const view = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 const requireZip = (condition: boolean, message: string) => {
 	if (!condition) {
@@ -200,9 +206,9 @@ export const readZipEntryRange = Effect.fn("filesystem.readZipEntryRange")(funct
 			let index = 0;
 			index < chunk.bytes.length &&
 			(copied < output.length || offset + output.length === entry.size);
-			index += 256
+			index += INFLATE_STEP
 		) {
-			const compressed = chunk.bytes.subarray(index, index + 256);
+			const compressed = chunk.bytes.subarray(index, index + INFLATE_STEP);
 			consumed += compressed.length;
 			yield* Effect.try({
 				catch: zipError,
@@ -253,8 +259,8 @@ export const readGzipRange = Effect.fn("filesystem.readGzipRange")(function* (in
 		if (!chunk.bytes.length) {
 			return yield* Effect.fail(gzipError("Truncated GZIP artifact"));
 		}
-		for (let index = 0; index < chunk.bytes.length; index += 256) {
-			const compressed = chunk.bytes.subarray(index, index + 256);
+		for (let index = 0; index < chunk.bytes.length; index += INFLATE_STEP) {
+			const compressed = chunk.bytes.subarray(index, index + INFLATE_STEP);
 			consumed += compressed.length;
 			yield* Effect.try({
 				catch: gzipError,

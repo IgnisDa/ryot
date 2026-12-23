@@ -10,6 +10,7 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { createMediaImportChunk } from "./chunks";
 import { copySourceKey } from "./copy-keys";
 import { admitIntegrationProgress } from "./integration-progress";
+import { unrecordedShortVideos } from "./recorded-short-videos";
 import { MediaImportAdapterBatch, MediaImportWriteChunkActivityInput } from "./schemas";
 
 export default defineOperation({
@@ -34,6 +35,7 @@ export default defineOperation({
 			const restored = {
 				...input,
 				failures: [...(original?.failures ?? []), ...input.failures],
+				shortVideos: yield* unrecordedShortVideos(input.shortVideos, host),
 				recordedCopies: input.recordedCopies.map((copy) => ({
 					...copy,
 					sourceLabel: copies.get(copy.operationId)?.sourceLabel ?? copy.sourceLabel,

@@ -27,7 +27,7 @@ export const SANDBOX_SDK_INTRINSICS = {
 	"@ryot-io/plugin-backend-sdk/graphql": { graphqlRequest: "httpCall" },
 	"@ryot-io/plugin-backend-sdk/browser": { readBrowserDelivery: "artifact-read" },
 	"@ryot-io/plugin-backend-sdk/youtubei": {
-		createYoutubeMusicClient: "httpCall",
+		createYoutubeClient: "httpCall",
 		createYoutubeHistoryClient: "httpCall",
 	},
 	"@ryot-io/plugin-backend-sdk/filesystem": {

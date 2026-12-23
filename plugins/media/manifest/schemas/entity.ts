@@ -9,8 +9,11 @@ import {
 	mediaPositionUnits,
 	mediaSupportsPageProgress,
 } from "../../shared/media-activity-profiles";
+import type { MediaGroupSlug } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
-import { mediaPositionField, withConsumptionFacts } from "./consumption";
+import { mediaSchemaAspects } from "../../shared/schema-aspects";
+import { shortVideosEventSchemaSlug } from "../../shared/short-videos";
+import { calendarDateField, mediaPositionField, withConsumptionFacts } from "./consumption";
 import {
 	animePropertiesSchema,
 	audiobookPropertiesSchema,
@@ -28,6 +31,7 @@ import {
 	showPropertiesSchema,
 	showSeasonPropertiesSchema,
 	videoGamePropertiesSchema,
+	videoPropertiesSchema,
 	visualNovelPropertiesSchema,
 } from "./property";
 
@@ -372,22 +376,54 @@ const restriction = (label: ManifestText, retainedProperties: readonly string[])
 	hiddenEventProperties: ["text", "isSpoiler"],
 });
 
-const buildMediaGroupEntitySchema = (slug: string, name: ManifestText, icon: string) => ({
+const buildMediaGroupEntitySchema = (slug: MediaGroupSlug, name: ManifestText, icon: string) => ({
 	slug,
 	name,
 	icon,
+	artworkShape: mediaSchemaAspects[slug],
 	propertiesSchema: mediaGroupPropertiesSchema,
 	eventSchemas: mediaLifecycleEventSchemas(slug).filter(
 		(s) => s.slug === "review" || s.slug === "add-to-media-library",
 	),
 });
 
+/** How many short videos one app showed on one day; the records of a day and app add up. */
+const shortVideosEventSchema = {
+	slug: shortVideosEventSchemaSlug,
+	name: catalogMessage("event-schema.short-videos.name"),
+	propertiesSchema: {
+		unknownKeys: "strict" as const,
+		fields: {
+			calendarDate: {
+				...calendarDateField,
+				position: 2,
+				validation: { required: true as const },
+				description: "Day the videos were watched on",
+			},
+			app: {
+				position: 0,
+				type: "string" as const,
+				label: catalogMessage("property.app"),
+				description: "App the videos were watched in",
+				validation: { maxLength: 100, required: true as const },
+			},
+			count: {
+				position: 1,
+				type: "integer" as const,
+				description: "Videos this record adds to the day",
+				label: catalogMessage("property.short-video-count"),
+				validation: { minimum: 1, required: true as const },
+			},
+		},
+	},
+};
+
 export const mediaEntitySchemas = () => [
 	{
 		icon: "library",
-		eventSchemas: [],
 		slug: "media-library",
 		propertiesSchema: { fields: {} },
+		eventSchemas: [shortVideosEventSchema],
 		name: catalogMessage("entity-schema.media-library.name"),
 		userState: { deniedOperations: ["clear", "merge"] as const },
 	},
@@ -395,6 +431,7 @@ export const mediaEntitySchemas = () => [
 		icon: "user",
 		slug: "person",
 		refreshIntervalDays: 365,
+		artworkShape: mediaSchemaAspects.person,
 		propertiesSchema: personPropertiesSchema,
 		name: catalogMessage("entity-schema.person.name"),
 		restriction: restriction(catalogMessage("restricted.person"), []),
@@ -413,6 +450,7 @@ export const mediaEntitySchemas = () => [
 		slug: "company",
 		icon: "building-2",
 		refreshIntervalDays: 365,
+		artworkShape: mediaSchemaAspects.company,
 		propertiesSchema: companyPropertiesSchema,
 		name: catalogMessage("entity-schema.company.name"),
 		eventSchemas: mediaLifecycleEventSchemas("company").filter(
@@ -454,6 +492,7 @@ export const mediaEntitySchemas = () => [
 		icon: "book-open",
 		refreshIntervalDays: 365,
 		occursAtProperties: ["publishDate"],
+		artworkShape: mediaSchemaAspects.book,
 		propertiesSchema: bookPropertiesSchema,
 		name: catalogMessage("entity-schema.book.name"),
 		eventSchemas: mediaLifecycleEventSchemas("book"),
@@ -469,6 +508,7 @@ export const mediaEntitySchemas = () => [
 		refreshIntervalDays: 365,
 		occursAtProperties: ["publishDate"],
 		propertiesSchema: comicBookPropertiesSchema,
+		artworkShape: mediaSchemaAspects["comic-book"],
 		name: catalogMessage("entity-schema.comic-book.name"),
 		eventSchemas: mediaLifecycleEventSchemas("comic-book"),
 		restriction: restriction(catalogMessage("restricted.comic-book"), [
@@ -481,6 +521,7 @@ export const mediaEntitySchemas = () => [
 		slug: "anime",
 		refreshIntervalDays: 30,
 		occursAtProperties: ["publishDate"],
+		artworkShape: mediaSchemaAspects.anime,
 		propertiesSchema: animePropertiesSchema,
 		name: catalogMessage("entity-schema.anime.name"),
 		eventSchemas: mediaLifecycleEventSchemas("anime"),
@@ -496,6 +537,7 @@ export const mediaEntitySchemas = () => [
 		icon: "clapperboard",
 		refreshIntervalDays: 180,
 		occursAtProperties: ["publishDate"],
+		artworkShape: mediaSchemaAspects.movie,
 		propertiesSchema: moviePropertiesSchema,
 		name: catalogMessage("entity-schema.movie.name"),
 		eventSchemas: mediaLifecycleEventSchemas("movie"),
@@ -509,6 +551,7 @@ export const mediaEntitySchemas = () => [
 		slug: "show",
 		icon: "monitor-play",
 		refreshIntervalDays: 7,
+		artworkShape: mediaSchemaAspects.show,
 		propertiesSchema: showPropertiesSchema,
 		name: catalogMessage("entity-schema.show.name"),
 		eventSchemas: mediaLifecycleEventSchemas("show").filter((schema) => schema.slug !== "progress"),
@@ -558,6 +601,7 @@ export const mediaEntitySchemas = () => [
 		slug: "manga",
 		refreshIntervalDays: 30,
 		occursAtProperties: ["publishDate"],
+		artworkShape: mediaSchemaAspects.manga,
 		propertiesSchema: mangaPropertiesSchema,
 		name: catalogMessage("entity-schema.manga.name"),
 		eventSchemas: mediaLifecycleEventSchemas("manga"),
@@ -573,6 +617,7 @@ export const mediaEntitySchemas = () => [
 		icon: "headphones",
 		refreshIntervalDays: 365,
 		occursAtProperties: ["publishDate"],
+		artworkShape: mediaSchemaAspects.audiobook,
 		propertiesSchema: audiobookPropertiesSchema,
 		name: catalogMessage("entity-schema.audiobook.name"),
 		eventSchemas: mediaLifecycleEventSchemas("audiobook"),
@@ -586,6 +631,7 @@ export const mediaEntitySchemas = () => [
 		slug: "podcast",
 		icon: "podcast",
 		refreshIntervalDays: 30,
+		artworkShape: mediaSchemaAspects.podcast,
 		propertiesSchema: podcastPropertiesSchema,
 		name: catalogMessage("entity-schema.podcast.name"),
 		eventSchemas: mediaLifecycleEventSchemas("podcast").filter(
@@ -616,6 +662,7 @@ export const mediaEntitySchemas = () => [
 		refreshIntervalDays: 180,
 		occursAtProperties: ["publishDate"],
 		propertiesSchema: videoGamePropertiesSchema,
+		artworkShape: mediaSchemaAspects["video-game"],
 		name: catalogMessage("entity-schema.video-game.name"),
 		eventSchemas: mediaLifecycleEventSchemas("video-game"),
 		restriction: restriction(catalogMessage("restricted.video-game"), [
@@ -628,10 +675,26 @@ export const mediaEntitySchemas = () => [
 		icon: "music",
 		refreshIntervalDays: 180,
 		occursAtProperties: ["publishDate"],
+		artworkShape: mediaSchemaAspects.music,
 		propertiesSchema: musicPropertiesSchema,
 		name: catalogMessage("entity-schema.music.name"),
 		eventSchemas: mediaLifecycleEventSchemas("music"),
 		restriction: restriction(catalogMessage("restricted.music"), [
+			"duration",
+			"publishDate",
+			"publishYear",
+		]),
+	},
+	{
+		slug: "video",
+		icon: "video",
+		refreshIntervalDays: 365,
+		occursAtProperties: ["publishDate"],
+		artworkShape: mediaSchemaAspects.video,
+		propertiesSchema: videoPropertiesSchema,
+		name: catalogMessage("entity-schema.video.name"),
+		eventSchemas: mediaLifecycleEventSchemas("video"),
+		restriction: restriction(catalogMessage("restricted.video"), [
 			"duration",
 			"publishDate",
 			"publishYear",
@@ -643,6 +706,7 @@ export const mediaEntitySchemas = () => [
 		refreshIntervalDays: 180,
 		occursAtProperties: ["publishDate"],
 		propertiesSchema: visualNovelPropertiesSchema,
+		artworkShape: mediaSchemaAspects["visual-novel"],
 		name: catalogMessage("entity-schema.visual-novel.name"),
 		eventSchemas: mediaLifecycleEventSchemas("visual-novel"),
 		restriction: restriction(catalogMessage("restricted.visual-novel"), [

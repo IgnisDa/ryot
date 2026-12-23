@@ -11,9 +11,8 @@ import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
 import { captureIntegrationRecords } from "../artifacts";
 import { integrationRequestFailure } from "../http";
-import { integrationRecordId } from "../identity";
 import { IntegrationArtifactOutput, YankInput } from "../schemas";
-import { confirmIntegrationSource, integrationSourceAttribution } from "../source-state";
+import { claimedSourceEvent, confirmIntegrationSource } from "../source-state";
 
 const definitionSlug = "integration.spotify";
 
@@ -145,13 +144,13 @@ const runSpotifyYank = (
 					{
 						occurredAt,
 						eventSchemaSlug: "complete",
-						operationId: yield* integrationRecordId(["integration-source-event", key]),
-						attribution: yield* integrationSourceAttribution(
-							play.trackId,
-							play.track.name,
-							[key],
+						...(yield* claimedSourceEvent({
 							expiresAt,
-						),
+							id: [key],
+							keys: [key],
+							sourceLabel: play.track.name,
+							sourceIdentifier: play.trackId,
+						})),
 						properties: {
 							consumedOn: ["Spotify"],
 							consumptionBasis: {

@@ -1342,7 +1342,7 @@
 	"client.imports.report.technical-details": "Detalhes técnicos",
 	"client.imports.report.waiting-title": "Aguardando para continuar",
 	"client.imports.review.start": "Iniciar importação",
-	"client.imports.review.undoable-note": "Importações não podem ser desfeitas. Importar o mesmo histórico de novo, ou um histórico que uma integração já sincronizou, cria duplicatas.",
+	"client.imports.review.undoable-note": "Importações não podem ser desfeitas. Importar o mesmo histórico de novo, ou um histórico que uma integração já sincronizou, pode criar duplicatas.",
 	"client.imports.run-load-error.detail": "Tente novamente.",
 	"client.imports.run-load-error.title": "Não foi possível carregar esta importação",
 	"client.imports.service-missing": "Este serviço não está mais disponível.",

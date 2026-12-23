@@ -410,6 +410,7 @@ export function ProviderSearchResults(
 							item={item}
 							key={item.externalId}
 							entryEventLabel={entryEvent?.label}
+							artworkShape={props.provider.artworkShape}
 							linkedEntityId={links?.get(item.externalId)}
 							entry={providerEntityImportEntry(props.importState, providerId, item.externalId)}
 							onAdd={(withEntryEvent) =>

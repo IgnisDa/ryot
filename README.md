@@ -44,7 +44,7 @@ without code, and install or write plugins that add new kinds of tracking.
 ### Media
 
 - Track movies, TV shows, anime, manga, books, comic books, audiobooks, podcasts,
-  music, visual novels, and video games
+  music, visual novels, video games, and videos
 - Import existing data from services such as Goodreads, Trakt, MyAnimeList, and
   Audiobookshelf
 - Automate tracking through integrations with services such as Jellyfin, Plex,

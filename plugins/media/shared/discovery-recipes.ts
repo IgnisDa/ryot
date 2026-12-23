@@ -44,7 +44,7 @@ import {
 	mediaLibrarySelection,
 	type Table,
 } from "./entity-selections";
-import { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
+import { followedMediaSchemaSlugs } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 
 /**
@@ -64,7 +64,7 @@ export const isSuggestible = (target: Table, alias: string) =>
 	and(not(libraryLinkExists(target, alias, "in-media-library")), isNotSexual(target));
 
 /**
- * The entity of the latest `complete` event on an in-library builtin media entity that still has a
+ * The entity of the latest `complete` event on an in-library followed media entity that still has a
  * suggestible target, so a completion whose suggestions are all in the library falls back to an
  * earlier one.
  */
@@ -83,7 +83,7 @@ const suggestionSourceId = (reference: PluginIdentityReference) => {
 			eq(column(event, "eventSchemaSlug"), literal("complete")),
 			inArray(
 				column(source, "entitySchemaSlug"),
-				builtinMediaEntitySchemaSlugs.map((slug) => literal(slug)),
+				followedMediaSchemaSlugs.map((slug) => literal(slug)),
 			),
 			libraryLinkExists(source, "suggestionSourceLibrary", "in-media-library"),
 			exists(suggestion, {

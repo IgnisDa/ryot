@@ -16,6 +16,7 @@ const parentMediaSlugs = new Set([
 	"manga",
 	"movie",
 	"music",
+	"video",
 	"podcast",
 	"audiobook",
 	"comic-book",

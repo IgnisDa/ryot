@@ -21,8 +21,8 @@ export const MediaSection = () => (
 				<p>
 					Find a title among {mediaSearchSources.length} sources and add it to your library. Ryot
 					remembers where you are in every show and book, lists what airs next and tells you on
-					release day. Anime, manga, comics, audiobooks, podcasts and visual novels work the same
-					way.
+					release day. You can also track anime, manga, comics, audiobooks, podcasts, visual novels
+					and videos.
 				</p>
 			</div>
 		</div>

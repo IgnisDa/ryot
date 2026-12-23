@@ -438,6 +438,46 @@ export const musicPropertiesSchema: AuthoredPropertySchema = {
 	},
 };
 
+export const videoPropertiesSchema: AuthoredPropertySchema = {
+	fields: {
+		...mediaBaseFields,
+		localizedArtwork,
+		images: mediaImagesField("Thumbnails of this video"),
+		duration: integerField(catalogMessage("property.duration"), "Total duration in seconds"),
+		tags: stringArrayField(
+			catalogMessage("property.tags"),
+			"Keywords the creator attached to this video",
+		),
+		creatorName: stringField(
+			catalogMessage("property.creator"),
+			"Name of the person or account that published this video",
+		),
+		viewCount: integerField(
+			catalogMessage("property.view-count"),
+			"Times this video was viewed when its details were last fetched",
+		),
+		likeCount: integerField(
+			catalogMessage("property.like-count"),
+			"People who liked this video when its details were last fetched",
+		),
+		chapters: {
+			type: "array",
+			label: catalogMessage("property.chapters"),
+			description: "Named parts of this video, in order",
+			items: objectItems({
+				name: required(stringField(catalogMessage("property.name"), "Name")),
+				url: stringField(
+					catalogMessage("property.link"),
+					"Link that opens the video at this chapter",
+				),
+				startSeconds: required(
+					integerField(catalogMessage("property.start-seconds"), "Seconds into the video"),
+				),
+			}),
+		},
+	},
+};
+
 export const audiobookPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaWithCreatorsBaseFields,

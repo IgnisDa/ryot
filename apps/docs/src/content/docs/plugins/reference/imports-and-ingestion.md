@@ -75,7 +75,8 @@ importSources: [
 
 ### Plans
 
-An import source (or a yank, sink or browser integration provider) can declare `plan.selections`.
+An import source (or a yank, sink or browser integration provider) can declare a
+`plan`. `plan.selections` picks between alternative scripts:
 
 - Each selection has a fixed `value`, or a top-level settings `field` and finite `cases` mapping
   setting values to alternative keys.
@@ -85,6 +86,10 @@ An import source (or a yank, sink or browser integration provider) can declare `
 
 Alternatives are declared with `defineExecutableAlternatives`; see
 [Executable references](/plugins/reference/execution#executable-references).
+
+`plan.providers` names the provider scripts that every record of the source comes from, such as
+`["movie.tmdb", "show.tmdb"]`. A person can then start the source only once those providers are
+configured. Leave out providers that only some records or settings use.
 
 ### Import writes
 
@@ -180,7 +185,8 @@ provider, its integration).
 
 - The structured `readiness` contains `ready`, the selected `plan` and `blockReasons`.
 - Installation metadata scopes configuration to the exact system or private plugin.
-- Picker readiness covers unconditional requirements. Selected settings refine branch and account
+- Picker readiness covers unconditional requirements: the configuration that the source's scripts
+  always read and that its `plan.providers` need. Record-stage alternatives never block. Selected settings refine branch and account
   connection requirements, and backend admission rechecks them.
 - Refresh the catalog after OAuth success or configuration changes.
 - Presence does not validate remote credentials.

@@ -23,12 +23,23 @@ export const builtinMediaEntitySchemaSlugs = [
 	"video-game",
 	"music",
 	"visual-novel",
+	"video",
 ] as const;
+
+type BuiltinMediaEntitySchemaSlug = (typeof builtinMediaEntitySchemaSlugs)[number];
+
+/**
+ * Titles people follow: they wait for a release, return to an unfinished run and watch for provider
+ * changes. A video is watched once it is out, so it stays out of release and unfinished-run reminders.
+ */
+export const followedMediaSchemaSlugs = builtinMediaEntitySchemaSlugs.filter(
+	(slug): slug is Exclude<BuiltinMediaEntitySchemaSlug, "video"> => slug !== "video",
+);
 
 export const mediaMonitorableEntitySchemaSlugs = [
 	"company",
 	"person",
-	...builtinMediaEntitySchemaSlugs,
+	...followedMediaSchemaSlugs,
 ] as const;
 
 export const isMediaMonitorable = (entitySchemaSlug: string) =>
@@ -41,6 +52,10 @@ export const mediaOwnableEntitySchemaSlugs = [
 ] as const;
 
 export const flatMediaSchemaSlugs = builtinMediaEntitySchemaSlugs.filter(
+	(slug) => !isEpisodicParent(slug),
+);
+
+export const followedFlatMediaSchemaSlugs = followedMediaSchemaSlugs.filter(
 	(slug) => !isEpisodicParent(slug),
 );
 
@@ -70,10 +85,10 @@ export const creatorGroupTargetSlugs = [
 ] as const satisfies readonly MediaGroupSlug[];
 
 export type MediaArtworkSchemaSlug =
-	MediaGroupSlug | (typeof builtinMediaEntitySchemaSlugs)[number];
+	"person" | "company" | MediaGroupSlug | BuiltinMediaEntitySchemaSlug;
 
 export type MediaCreatorCreditSlug =
-	(typeof creatorGroupTargetSlugs)[number] | (typeof builtinMediaEntitySchemaSlugs)[number];
+	BuiltinMediaEntitySchemaSlug | (typeof creatorGroupTargetSlugs)[number];
 
 export const mediaLibraryMemberEntitySchemaSlugs = [
 	"person",

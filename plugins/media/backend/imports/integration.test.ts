@@ -97,6 +97,7 @@ const application = (fields: { issues: JsonValue[]; incomplete: boolean }) => ({
 	done: true,
 	ordinal: 67,
 	itemIndex: 1,
+	openDay: null,
 	dedupKey: null,
 });
 

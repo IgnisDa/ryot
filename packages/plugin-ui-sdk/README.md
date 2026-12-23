@@ -142,7 +142,10 @@ animation under reduced motion in every kernel and plugin document.
 through color alone.
 
 `resultsLayoutClasses` supplies the shared `grid` and `list` result layouts. Place the result grid
-inside an `@container` wrapper so its columns follow the available width.
+inside an `@container` wrapper so its columns follow the available width. A card with
+`resultCardClass` puts its artwork and text in rows it shares with the cards beside it: artwork of
+different shapes ends on one line and titles start on one line. Every element between the grid and
+the card needs `resultFrameClass`.
 
 `SchemaForm` renders `PropertySchema` with caller-supplied upload, preview, OAuth, and haptic transports.
 Missing capabilities/dynamic choices produce field errors. OAuth and temporary uploads must be

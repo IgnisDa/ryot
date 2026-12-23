@@ -1,3 +1,4 @@
+import { EntityArtworkShape } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type EntitySchemaReference,
 	ownerIdentityReference,
@@ -25,6 +26,7 @@ export const providerSearchRecipe = (input: { readonly schema: EntitySchemaRefer
 	const provider = table("sandboxProvider", "provider");
 	const operation = table("sandboxProviderOperation", "operation");
 	const plugin = table("plugin", "plugin");
+	const entitySchema = table("entitySchema", "entitySchema");
 
 	return defineRecipe({
 		map: ({ providers }) => Result.succeed(providers),
@@ -32,16 +34,28 @@ export const providerSearchRecipe = (input: { readonly schema: EntitySchemaRefer
 			providers: selectedRows(provider, {
 				limit: 100,
 				orderBy: [ascending(column(provider, "slug")), ascending(column(provider, "id"))],
-				joins: [
-					join("inner", operation, eq(column(provider, "id"), column(operation, "providerId"))),
-					join("inner", plugin, eq(column(provider, "pluginId"), column(plugin, "id"))),
-				],
 				where: and(
 					eq(column(provider, "rootEntitySchemaSlug"), literal(input.schema.slug)),
 					schemaOwnerPredicate(provider, "pluginId", ownerIdentityReference(input.schema.owner)),
 					eq(column(operation, "operation"), literal("search")),
 					eq(column(plugin, "status"), literal("active")),
 				),
+				joins: [
+					join("inner", operation, eq(column(provider, "id"), column(operation, "providerId"))),
+					join("inner", plugin, eq(column(provider, "pluginId"), column(plugin, "id"))),
+					join(
+						"inner",
+						entitySchema,
+						and(
+							eq(column(entitySchema, "slug"), literal(input.schema.slug)),
+							schemaOwnerPredicate(
+								entitySchema,
+								"pluginId",
+								ownerIdentityReference(input.schema.owner),
+							),
+						),
+					),
+				],
 				selection: {
 					providerName: selectedField(column(provider, "name"), Message),
 					providerId: selectedField(column(provider, "id"), SandboxProviderId),
@@ -49,6 +63,10 @@ export const providerSearchRecipe = (input: { readonly schema: EntitySchemaRefer
 					rootEntitySchemaSlug: selectedField(
 						column(provider, "rootEntitySchemaSlug"),
 						EntitySchemaSlug,
+					),
+					artworkShape: selectedField(
+						column(entitySchema, "artworkShape"),
+						Schema.NullOr(EntityArtworkShape),
 					),
 					searchOptionsSchema: selectedField(
 						column(operation, "optionsSchema"),

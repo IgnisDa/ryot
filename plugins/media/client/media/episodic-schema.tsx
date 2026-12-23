@@ -1,5 +1,6 @@
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { createElement, type ReactNode } from "react";
 
 import type { EpisodicLifecycleState } from "../../shared/lifecycle-expressions";
@@ -23,9 +24,9 @@ import { defineMediaCreditActions, type MediaCreditsRecipe } from "./credits";
 import type { MediaEntityRecipe } from "./detail-queries";
 import { createMediaEntityQuery } from "./detail-queries";
 import { defineMediaDetailSchema, type MediaSummaryResult } from "./detail-schema";
+import type { MediaOverviewSummarySection } from "./detail-screen";
 import {
 	defineMediaPresentationPair,
-	type MediaArtworkAspect,
 	type MediaSavedViewPresentationSubject,
 	MediaTitleFacts,
 } from "./entity-presentation";
@@ -104,19 +105,16 @@ type MediaEpisodicSchemaDescriptor<
 	Origin,
 	Activity extends EpisodicActivityValue<Origin>,
 > = {
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly creditCopy: MediaCreditCopy;
 	readonly logActivity: MediaActivityLogger;
 	readonly episodeOrigin: (episode: Origin) => LocalMessage;
 	readonly episodeOrder: (episode: Origin) => readonly number[];
 	readonly coverage: (result: Activity) => MediaEpisodicCoverage;
+	readonly overviewTrailing?: MediaOverviewSummarySection<Summary>;
 	readonly facts: (summary: Summary, copy: MediaCopy) => readonly MediaSummaryFact[];
 	readonly presentationFacts: (data: Presentation, copy: MediaCopy) => readonly string[];
 	readonly presentationDetail: (data: Presentation, copy: MediaCopy) => string | undefined;
-	readonly overviewTrailing?: (input: {
-		readonly summary: Summary;
-		readonly compact: boolean;
-	}) => ReactNode;
 	readonly activityCopy: (
 		copy: MediaCopy,
 	) => MediaEpisodicActivityCopy & {
@@ -379,7 +377,7 @@ export const defineEpisodicMediaSchema = <
 	const presentations = defineMediaPresentationPair({
 		Facts,
 		aspect: descriptor.aspect,
-		source: recipes.presentationSource,
+		source: () => recipes.presentationSource,
 	});
 
 	return {

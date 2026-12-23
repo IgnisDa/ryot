@@ -5,6 +5,7 @@ import type {
 } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { podcastRecipes } from "../../../shared/podcast-recipes";
+import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { mediaEpisodicActivityCopy } from "../../media/activity-copy";
 import { mediaActivityLogger } from "../../media/activity-log/state";
 import {
@@ -21,7 +22,6 @@ import {
 } from "../../media/summary-state";
 import { type MediaCopy, mediaMetadata } from "../../messages";
 import { podcastEpisodeOriginLabel, PodcastEpisodesTab } from "../../podcast/episodes";
-import { mediaSchemaAspects } from "../../schema-aspects";
 
 type PodcastSummary = MediaSummaryOf<typeof podcastRecipes>;
 

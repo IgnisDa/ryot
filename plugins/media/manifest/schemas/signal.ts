@@ -341,6 +341,23 @@ export const mediaSignalSchemas = (mediaMonitoringRelationshipSchemaSlug: string
 		},
 		{
 			catalogState: "active",
+			slug: "media.video-published",
+			audiencePolicy: { kind: "actor" },
+			notificationHookSlug: "media.notification",
+			name: catalogMessage("signal-schema.video-published.name"),
+			propertiesSchema: {
+				unknownKeys: "strict",
+				fields: {
+					entityName: requiredString(catalogMessage("property.entity-name"), "New video name"),
+					creatorName: requiredString(
+						catalogMessage("property.creator"),
+						"Monitored person or channel who made the video",
+					),
+				},
+			},
+		},
+		{
+			catalogState: "active",
 			slug: "media.progress-stale",
 			audiencePolicy: { kind: "actor" },
 			notificationHookSlug: "media.notification",

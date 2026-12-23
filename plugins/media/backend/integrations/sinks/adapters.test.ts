@@ -17,12 +17,12 @@ import {
 } from "../../../tests/backend/automations/automation-test-utils";
 import { type IntegrationTestScript, runIntegrationTestScript } from "../artifacts.test-support";
 import type { SinkInput } from "../shared";
-import jellyfinDefinition from "./jellyfin.sandbox";
+import jellyfinTmdbDefinition from "./jellyfin-tmdb.sandbox";
+import jellyfinTvdbDefinition from "./jellyfin-tvdb.sandbox";
 import { parseKodi } from "./kodi.sandbox";
 import plexDefinition from "./plex.sandbox";
 import streamingDefinition from "./streaming-websites.sandbox";
 
-const jellyfinManifest = jellyfinDefinition.manifest;
 const plexManifest = plexDefinition.manifest;
 
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
@@ -98,31 +98,28 @@ describe("Kodi sink", () => {
 
 const runJellyfin = (
 	payload: unknown,
-	providerSpecifics?: Record<string, string>,
+	{ metadataProvider, ...providerSpecifics }: Record<string, string> = {},
 	lookupHost: Partial<
 		Pick<ScriptHost, "httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig">
 	> = {},
-) =>
-	encodeJson(payload).pipe(
+) => {
+	const definition = metadataProvider === "tvdb" ? jellyfinTvdbDefinition : jellyfinTmdbDefinition;
+	return encodeJson(payload).pipe(
 		Effect.flatMap((body) =>
 			runSink(
-				jellyfinDefinition,
+				definition,
 				delivered(body),
-				defineSandboxTestHost(jellyfinManifest, {
+				defineSandboxTestHost(definition.manifest, {
 					getPluginConfig: ({ required: keys = [] }) =>
 						hostSuccess(Object.fromEntries(keys.map((key) => [key, "token"]))),
 					...lookupHost,
 					getCurrentIntegration: () =>
-						hostSuccess(
-							integrationRecord({
-								provider: "jellyfin_sink",
-								...(providerSpecifics ? { providerSpecifics } : {}),
-							}),
-						),
+						hostSuccess(integrationRecord({ providerSpecifics, provider: "jellyfin_sink" })),
 				}),
 			),
 		),
 	);
+};
 
 describe("Jellyfin official webhook plugin", () => {
 	it.live(

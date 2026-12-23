@@ -232,6 +232,9 @@ export const propertyFormDefault = (
 	if (isJsonValue(property.defaultValue)) {
 		return property.defaultValue;
 	}
+	if (property.type === "boolean" && property.validation?.required) {
+		return false;
+	}
 	return property.type === "string" && property.format?.kind === "timezone" ? timeZone : undefined;
 };
 

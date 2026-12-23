@@ -7,14 +7,18 @@ import {
 	coalesce,
 	column,
 	concat,
+	dateAdd,
 	entitySchemaPredicate,
 	eq,
 	field,
 	gt,
+	gte,
 	inArray,
+	join,
 	literal,
 	not,
 	propertyDate,
+	relationshipSchemaPredicate,
 	schemaOwnerPredicate,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
@@ -31,7 +35,10 @@ import {
 	podcastEpisodicKindConfig,
 	showEpisodicKindConfig,
 } from "../shared/lifecycle-expressions";
-import { builtinMediaEntitySchemaSlugs, flatMediaSchemaSlugs } from "../shared/media-schema-slugs";
+import {
+	followedFlatMediaSchemaSlugs,
+	followedMediaSchemaSlugs,
+} from "../shared/media-schema-slugs";
 import {
 	animeAiringSource,
 	episodeSource,
@@ -41,63 +48,65 @@ import {
 } from "./calendar-sources";
 
 const RELEASED_SIGNAL = SignalSchemaSlug.make("media.released");
+const VIDEO_SIGNAL = SignalSchemaSlug.make("media.video-published");
 const STALE_SIGNAL = SignalSchemaSlug.make("media.progress-stale");
 const AVAILABLE_SIGNAL = SignalSchemaSlug.make("media.episodes-available");
 
 const PROVIDER_FRESHNESS_HOURS = 72;
 
+const mediaMonitoring = (entity: TableReference) =>
+	libraryLinkSource(entity, `${entity.alias}Monitoring`, "media-monitoring");
+
+/** Due when something a user monitors, or something that belongs to it, comes out. */
 const releaseSchedule = (input: {
 	readonly slug: string;
 	readonly where: Predicate;
-	readonly root: TableReference;
 	readonly dueAt: ScalarExpression;
 	readonly joins?: readonly Join[];
+	readonly signal?: SignalSchemaSlug;
+	readonly monitored: TableReference;
+	readonly released?: TableReference;
 	readonly instantAt?: ScalarExpression;
 	readonly occurrence: ScalarExpression;
 	readonly precision: "date" | "instant";
 	readonly confirmedAt?: ScalarExpression;
 	readonly subject: ReturnType<typeof subjectOf>;
-	readonly positions?: Readonly<Record<string, ScalarExpression>>;
+	readonly properties?: Readonly<Record<string, ScalarExpression>>;
 }) => {
-	const positions = Object.entries(input.positions ?? {});
-	const monitored = libraryLinkSource(
-		input.root,
-		`${input.root.alias}Monitoring`,
-		"media-monitoring",
-	);
+	const properties = Object.entries({
+		entityName: column(input.released ?? input.monitored, "name"),
+		...input.properties,
+	});
+	const monitoring = mediaMonitoring(input.monitored);
 	return {
 		dueAt: "dueAt",
 		...(input.instantAt === undefined ? {} : { instantAt: "instantAt" }),
 		slug: input.slug,
 		subject: input.subject,
-		signal: RELEASED_SIGNAL,
 		occurrence: "occurrence",
 		precision: input.precision,
+		signal: input.signal ?? RELEASED_SIGNAL,
 		freshness: { confirmedAt: "confirmedAt", maxAgeHours: PROVIDER_FRESHNESS_HOURS },
-		properties: {
-			entityName: "entityName",
-			...Object.fromEntries(positions.map(([property]) => [property, property])),
-		},
+		properties: Object.fromEntries(properties.map(([property]) => [property, property])),
 		query: {
-			from: monitored.from,
-			where: and(monitored.where, input.where),
-			joins: [...monitored.joins, ...(input.joins ?? [])],
+			from: monitoring.from,
+			where: and(monitoring.where, input.where),
+			joins: [...monitoring.joins, ...(input.joins ?? [])],
 			output: {
 				type: "rows",
 				fields: [
 					field("dueAt", input.dueAt),
 					...(input.instantAt === undefined ? [] : [field("instantAt", input.instantAt)]),
 					field("occurrence", input.occurrence),
-					field("entityName", column(input.root, "name")),
 					field(
 						"confirmedAt",
 						coalesce(
 							input.confirmedAt ?? literal(null),
-							column(input.root, "providerCheckedAt"),
+							column(input.monitored, "providerCheckedAt"),
 							castDate(literal("1970-01-01T00:00:00.000Z")),
 						),
 					),
-					...positions.map(([property, expression]) => field(property, expression)),
+					...properties.map(([property, expression]) => field(property, expression)),
 				],
 			},
 		},
@@ -110,8 +119,8 @@ const episodeReleases = (
 	const source = episodeSource(config);
 	return releaseSchedule({
 		precision: "date",
-		root: source.parent,
 		dueAt: source.time.date,
+		monitored: source.parent,
 		joins: source.parentJoins,
 		instantAt: source.time.instant,
 		...(config.kind === "show"
@@ -123,7 +132,7 @@ const episodeReleases = (
 		where: source.seasonNumber
 			? and(source.query.where, gt(source.seasonNumber, literal(0)))
 			: source.query.where,
-		positions: {
+		properties: {
 			episodeNumber: source.episodeNumber,
 			...(source.seasonNumber ? { seasonNumber: source.seasonNumber } : {}),
 		},
@@ -133,14 +142,14 @@ const episodeReleases = (
 const animeReleases = () => {
 	const source = animeAiringSource();
 	return releaseSchedule({
-		root: source.anime,
 		where: source.where,
 		precision: "instant",
 		dueAt: source.airingAt,
+		monitored: source.anime,
 		joins: [source.element],
 		slug: "anime-airing-releases",
 		subject: subjectOf("anime", ["anime"]),
-		positions: { episodeNumber: source.episodeNumber },
+		properties: { episodeNumber: source.episodeNumber },
 		occurrence: concat(column(source.anime, "id"), literal(":"), castText(source.episodeNumber)),
 	});
 };
@@ -149,12 +158,44 @@ const flatReleases = () => {
 	const source = flatReleaseSource();
 	return releaseSchedule({
 		precision: "date",
-		root: source.entity,
 		where: source.where,
 		slug: "flat-releases",
+		monitored: source.entity,
 		dueAt: occursAt(source.entity),
 		occurrence: column(source.entity, "id"),
-		subject: subjectOf("entity", flatMediaSchemaSlugs),
+		subject: subjectOf("entity", followedFlatMediaSchemaSlugs),
+	});
+};
+
+/**
+ * Due when a monitored person's video comes out, unless the user already has it. Videos from before
+ * they started monitoring stay quiet.
+ */
+const videoReleases = () => {
+	const video = table("entity", "video");
+	const creator = table("entity", "videoCreator");
+	const credit = table("relationship", "videoCredit");
+	return releaseSchedule({
+		released: video,
+		precision: "date",
+		monitored: creator,
+		signal: VIDEO_SIGNAL,
+		slug: "video-releases",
+		dueAt: occursAt(video),
+		occurrence: column(video, "id"),
+		subject: subjectOf("video", ["video"]),
+		properties: { creatorName: column(creator, "name") },
+		joins: [
+			join("inner", credit, eq(column(credit, "sourceEntityId"), column(creator, "id"))),
+			join("inner", video, eq(column(credit, "targetEntityId"), column(video, "id"))),
+		],
+		where: and(
+			entitySchemaPredicate(creator, "person", self),
+			entitySchemaPredicate(video, "video", self),
+			relationshipSchemaPredicate(credit, "person-to-video", self),
+			gte(occursAt(video), dateAdd(column(mediaMonitoring(creator).link, "createdAt"), -1, "day")),
+			not(libraryLinkExists(video, "videoLibrary", "in-media-library")),
+		),
 	});
 };
 
@@ -171,7 +212,7 @@ const staleProgress = (state: "on_hold" | "in_progress", days: number) => {
 		signal: STALE_SIGNAL,
 		occurrence: "occurrence",
 		slug: `${state.replace("_", "-")}-stale`,
-		subject: subjectOf("entity", builtinMediaEntitySchemaSlugs),
+		subject: subjectOf("entity", followedMediaSchemaSlugs),
 		properties: { days: "days", entityName: "entityName", lifecycleState: "lifecycleState" },
 		query: {
 			from: library.from,
@@ -181,7 +222,7 @@ const staleProgress = (state: "on_hold" | "in_progress", days: number) => {
 				schemaOwnerPredicate(entity, "entitySchemaPluginId", self),
 				inArray(
 					column(entity, "entitySchemaSlug"),
-					builtinMediaEntitySchemaSlugs.map((slug) => literal(slug)),
+					followedMediaSchemaSlugs.map((slug) => literal(slug)),
 				),
 				eq(summary.lifecycleState, literal(state)),
 			),
@@ -258,6 +299,7 @@ export const mediaSignalSchedules = () => [
 	episodeReleases(podcastEpisodicKindConfig),
 	animeReleases(),
 	flatReleases(),
+	videoReleases(),
 	staleProgress("in_progress", 7),
 	staleProgress("on_hold", 14),
 	episodesAvailable(showEpisodicKindConfig),

@@ -31,6 +31,7 @@ const input = (
 	},
 ): MediaImportWriteChunkInput => ({
 	failures: [],
+	shortVideos: [],
 	recordedCopies: [],
 	integration: { importRunId: "run-1", integrationId: "integration-1" },
 	populationResults: [{ index: 0, entityId: "movie-1", status: "completed" }],
@@ -198,6 +199,59 @@ it.live(
 				},
 				{ concurrency: "unbounded" },
 			);
+		}),
+	testTimeout,
+);
+
+it.live.each([
+	{ admitted: 0, progressSince: undefined },
+	{ admitted: 1, progressSince: "2026-01-02T00:00:00.000Z" },
+	{ admitted: 0, progressSince: "2026-01-01T00:00:00.000Z" },
+])(
+	"compares a finished title only with progress since $progressSince",
+	({ admitted, progressSince }) =>
+		Effect.gen(function* () {
+			const { host } = createHost({
+				events: [
+					eventRecord({
+						occurredAt: "2026-01-01T12:00:00.000Z",
+						properties: { progressPercent: 100, consumedOn: ["YouTube"] },
+					}),
+				],
+			});
+			const result = yield* admitIntegrationProgress(
+				input(
+					{ progressPercent: 100, consumedOn: ["YouTube"] },
+					{
+						occurredAt: "2026-01-02T12:00:00.000Z",
+						...(progressSince === undefined ? {} : { progressSince }),
+					},
+				),
+				host,
+			);
+			expect(result.entityGroups[0]?.events).toHaveLength(admitted);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"lets a title be finished again soon after midnight when only the new day counts",
+	() =>
+		Effect.gen(function* () {
+			const now = DateTime.toEpochMillis(yield* DateTime.now);
+			const minutesAgo = (minutes: number) =>
+				DateTime.formatIso(DateTime.makeUnsafe(now - minutes * 60_000));
+			const finished = { progressPercent: 100, consumedOn: ["YouTube"] };
+			const { host } = createHost({
+				events: [eventRecord({ properties: finished, occurredAt: minutesAgo(40) })],
+			});
+			const again = (progressSince: string) =>
+				admitIntegrationProgress(
+					input(finished, { progressSince, occurredAt: minutesAgo(0) }),
+					host,
+				).pipe(Effect.map(({ entityGroups }) => entityGroups[0]?.events.length));
+			expect(yield* again(minutesAgo(10))).toBe(1);
+			expect(yield* again(minutesAgo(60))).toBe(0);
 		}),
 	testTimeout,
 );

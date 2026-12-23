@@ -40,9 +40,9 @@ const makeDefinitionSource = (tier: SmokeTier) => {
 			}
 			`;
 	} else if (tier === "full") {
-		dependencyImports = `import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";`;
+		dependencyImports = `import { createYoutubeClient } from "@ryot-io/plugin-backend-sdk/youtubei";`;
 		dependencyProbe = `
-			if (typeof createYoutubeMusicClient !== "function") {
+			if (typeof createYoutubeClient !== "function") {
 				throw new Error("The youtubei smoke import is unavailable");
 			}
 			`;

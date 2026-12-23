@@ -27,19 +27,45 @@ layer(legacyDatabaseLayer("legacy_integrations"))((test) => {
 						('invalid','komga','{"komga_base_url":"private","komga_api_key":"key"}',false),
 						('missing','komga','{"komga_api_key":"key"}',true),
 						('removed','generic_json','{}',false),
-						('replaced','ryot_browser_extension','{}',false);
+						('replaced','ryot_browser_extension','{}',false),
+						('youtube','youtube_music','{"youtube_music_timezone":"Asia/Kolkata","youtube_music_auth_cookie":"cookie"}',false);
 					END $$;`,
 					[],
 				);
 				const migrate = migrateLegacyIntegrations(connection, {
-					providerSlugs: ["komga"],
+					providerSlugs: ["komga", "youtube"],
 					invalidUrls: new Set(["invalid", "missing"]),
 					installations: [{ userId: "reader", installationId: "local" }],
 				});
 				yield* migrate;
 				yield* migrate;
-				expect(yield* connection.execute('SELECT id FROM "integration"', [], undefined)).toEqual([
-					{ id: "valid" },
+				expect(
+					yield* connection.execute(
+						'SELECT id, provider FROM "integration" ORDER BY id',
+						[],
+						undefined,
+					),
+				).toEqual([
+					{ id: "valid", provider: "komga" },
+					{ id: "youtube", provider: "youtube" },
+				]);
+				expect(
+					yield* connection.execute(
+						`SELECT provider_specifics AS settings FROM "integration" WHERE id = 'youtube'`,
+						[],
+						undefined,
+					),
+				).toEqual([
+					{
+						settings: {
+							kind: "youtube",
+							syncMusic: true,
+							syncVideos: true,
+							countShorts: true,
+							authCookie: "cookie",
+							timezone: "Asia/Kolkata",
+						},
+					},
 				]);
 				expect(
 					yield* connection.execute(
@@ -53,6 +79,7 @@ layer(legacyDatabaseLayer("legacy_integrations"))((test) => {
 					{ status: "omitted", source_id: "removed", reason: "unsupported" },
 					{ status: "omitted", source_id: "replaced", reason: "unsupported" },
 					{ reason: null, source_id: "valid", status: "transferred" },
+					{ reason: null, source_id: "youtube", status: "transferred" },
 				]);
 				expect(
 					yield* connection.execute(

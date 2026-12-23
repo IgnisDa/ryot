@@ -5,7 +5,7 @@ import {
 	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
-import { UTC } from "@ryot-io/plugin-kit/schema";
+import { type EntityArtworkShape, UTC } from "@ryot-io/plugin-kit/schema";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
@@ -19,7 +19,7 @@ import { MediaActivityLogSheet } from "./activity-log/sheet";
 import type { ActivityEpisode, MediaActivityLogger } from "./activity-log/state";
 import type { MediaCursorPage } from "./cursor-page-state";
 import { MediaCursorPages, type MediaCursorPagesCopy } from "./cursor-pages";
-import { type MediaArtworkAspect, mediaAspectClass } from "./entity-presentation";
+import { mediaAspectClass } from "./entity-presentation";
 import type { MediaEpisodeCredits } from "./episode-credits";
 import { MediaEpisodeDetails } from "./episode-details";
 import {
@@ -55,7 +55,7 @@ export type MediaEpisodeRender<Episode extends MediaEpisode> = {
 	readonly activityEpisode: (episode: Episode) => ActivityEpisode;
 };
 
-type MediaEpisodeArtworkAspect = Extract<MediaArtworkAspect, "still" | "square">;
+type MediaEpisodeArtworkAspect = Extract<EntityArtworkShape, "wide" | "square">;
 
 type MediaEpisodePageQuery<Episode, Scope extends object> = RyotQuery<
 	MediaEpisodePageInput<Scope>,
@@ -63,7 +63,7 @@ type MediaEpisodePageQuery<Episode, Scope extends object> = RyotQuery<
 >;
 
 const ARTWORK_WIDTH_CLASS: Record<MediaEpisodeArtworkAspect, { compact: string; regular: string }> =
-	{ still: { compact: "w-24", regular: "w-36" }, square: { compact: "w-16", regular: "w-20" } };
+	{ wide: { compact: "w-24", regular: "w-36" }, square: { compact: "w-16", regular: "w-20" } };
 
 const artworkClass = (aspect: MediaEpisodeArtworkAspect, compact: boolean) =>
 	clsx(mediaAspectClass(aspect), ARTWORK_WIDTH_CLASS[aspect][compact ? "compact" : "regular"]);

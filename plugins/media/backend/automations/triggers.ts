@@ -38,6 +38,7 @@ export const completableEntitySchemaSlugs = [
 	"video-game",
 	"music",
 	"visual-novel",
+	"video",
 ];
 
 /** Entity schemas with a `review` event. */
@@ -64,9 +65,13 @@ export const reviewableEntitySchemaSlugs = [
 	"video-game",
 	"music",
 	"visual-novel",
+	"video",
 ];
 
-/** Relationship schemas that credit a person or company on a media item or group. */
+/**
+ * Relationship schemas whose credits are announced to people monitoring the person or company. New
+ * videos have their own notification.
+ */
 export const creditRelationshipSchemaSlugs = (["company", "person"] as const).flatMap((creator) =>
 	[
 		"anime",

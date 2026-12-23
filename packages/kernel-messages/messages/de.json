@@ -782,7 +782,7 @@
 	"client.imports.report.technical-details": "Technische Details",
 	"client.imports.report.waiting-title": "Wartet auf Fortsetzung",
 	"client.imports.review.start": "Import starten",
-	"client.imports.review.undoable-note": "Importe können nicht rückgängig gemacht werden. Wenn du denselben Verlauf erneut importierst oder Verlauf, den eine Integration bereits synchronisiert hat, entstehen Duplikate.",
+	"client.imports.review.undoable-note": "Importe können nicht rückgängig gemacht werden. Wenn du denselben Verlauf erneut importierst oder Verlauf, den eine Integration bereits synchronisiert hat, können Duplikate entstehen.",
 	"client.imports.run-load-error.detail": "Versuche es noch einmal.",
 	"client.imports.run-load-error.title": "Dieser Import konnte nicht geladen werden",
 	"client.imports.service-missing": "Dieser Dienst ist nicht mehr verfügbar.",

@@ -15,6 +15,7 @@ import { declaredManifest } from "../tests/declared-manifest";
 import {
 	insertEntities,
 	insertEpisodicTitle,
+	insertRelationships,
 	linkToLibrary,
 	mediaDatabaseLayer,
 	mediaPluginId,
@@ -67,6 +68,7 @@ describe("media signal schedules", () => {
 			["podcast-episode-releases", "media.released", "date", null, null, 72],
 			["anime-airing-releases", "media.released", "instant", null, null, 72],
 			["flat-releases", "media.released", "date", null, null, 72],
+			["video-releases", "media.video-published", "date", null, null, 72],
 			["in-progress-stale", "media.progress-stale", "instant", 7, "pro", null],
 			["on-hold-stale", "media.progress-stale", "instant", 14, "pro", null],
 			["show-episodes-available", "media.episodes-available", "date", null, null, null],
@@ -181,6 +183,21 @@ const seedSchedules = Effect.gen(function* () {
 		{ slug: "movie", id: "stalled-movie" },
 		{ slug: "book", id: "held-book" },
 		{ slug: "movie", id: "foreign-stalled-movie" },
+		{ slug: "video", id: "stalled-video", publishDate: utcDay(2) },
+		{ slug: "person", id: "watched-channel" },
+		{ slug: "person", id: "foreign-channel" },
+		{ slug: "video", id: "new-video", publishDate: utcDay(0) },
+		{ slug: "video", id: "saved-video", publishDate: utcDay(0) },
+		{ slug: "video", id: "foreign-video", publishDate: utcDay(0) },
+		{ slug: "video", id: "earlier-video", publishDate: utcDay(-2) },
+	]);
+	yield* insertRelationships([
+		...["new-video", "saved-video", "earlier-video"].map((target) => ({
+			target,
+			slug: "person-to-video",
+			source: "watched-channel",
+		})),
+		{ slug: "person-to-video", target: "foreign-video", source: "foreign-channel" },
 	]);
 	const monitored = ["watched-show", "watched-podcast", "watched-anime", "watched-movie"];
 	yield* linkToLibrary("owner", "in-media-library", [
@@ -190,14 +207,25 @@ const seedSchedules = Effect.gen(function* () {
 		"tonight-show",
 		"stalled-movie",
 		"held-book",
+		"stalled-video",
+		"saved-video",
+		"watched-channel",
 	]);
-	yield* linkToLibrary("owner", "media-monitoring", monitored);
+	yield* linkToLibrary("owner", "media-monitoring", [
+		...monitored,
+		"stalled-video",
+		"watched-channel",
+	]);
 	yield* linkToLibrary("other", "in-media-library", [
 		"foreign-show",
 		"foreign-movie",
 		"foreign-stalled-movie",
 	]);
-	yield* linkToLibrary("other", "media-monitoring", ["foreign-show", "foreign-movie"]);
+	yield* linkToLibrary("other", "media-monitoring", [
+		"foreign-show",
+		"foreign-movie",
+		"foreign-channel",
+	]);
 	yield* storeLibrarySummary("owner", "quiet-show", {
 		lifecycleState: "caught_up",
 		nextRelease: { date: utcDay(1).toISOString() },
@@ -215,6 +243,10 @@ const seedSchedules = Effect.gen(function* () {
 		nextRelease: { instant: utcDay(2.5).toISOString() },
 	});
 	yield* storeLibrarySummary("owner", "stalled-movie", {
+		lifecycleState: "in_progress",
+		lastActivityAt: utcDay(-1).toISOString(),
+	});
+	yield* storeLibrarySummary("owner", "stalled-video", {
 		lifecycleState: "in_progress",
 		lastActivityAt: utcDay(-1).toISOString(),
 	});
@@ -259,6 +291,7 @@ layer(mediaDatabaseLayer("media_signal_schedules"))((test) => {
 				).toEqual({
 					"podcast-episodes-available": { owner: { due: [] }, other: { due: [] } },
 					"anime-airing-releases": { other: { due: [] }, owner: { due: ["watched-anime:2"] } },
+					"video-releases": { owner: { due: ["new-video"] }, other: { due: ["foreign-video"] } },
 					"flat-releases": { owner: { due: ["watched-movie"] }, other: { due: ["foreign-movie"] } },
 					"podcast-episode-releases": {
 						other: { due: [] },
@@ -295,6 +328,10 @@ layer(mediaDatabaseLayer("media_signal_schedules"))((test) => {
 				expect(bySchedule["show-episode-releases"]?.owner.due[1]?.properties).toMatchObject({
 					seasonNumber: 1,
 					episodeNumber: 3,
+				});
+				expect(bySchedule["video-releases"]?.owner.due[0]?.properties).toEqual({
+					entityName: "new-video",
+					creatorName: "watched-channel",
 				});
 				expect(bySchedule["anime-airing-releases"]?.owner.due[0]?.properties).toMatchObject({
 					episodeNumber: 2,

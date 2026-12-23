@@ -106,6 +106,10 @@ export const formatDuration = (
 		);
 };
 
+/** A count shortened to its largest unit, such as `1.2M`. */
+export const formatCompactNumber = (formatters: Formatters, value: number) =>
+	formatters.number({ notation: "compact", maximumFractionDigits: 1 }).format(value);
+
 const twoDigits = (value: number) => String(value).padStart(2, "0");
 
 /** Elapsed whole seconds as `m:ss`, or `h:mm:ss` from an hour on. */
@@ -138,8 +142,6 @@ export const metricFormat = (
 				.number({ maximumFractionDigits: fractionDigits(value) })
 				.format(Object.is(value, -0) ? 0 : value),
 		);
-	const formatCompactNumber = (value: number) =>
-		formatters.number({ notation: "compact", maximumFractionDigits: 1 }).format(value);
 	const percent = (value: number) =>
 		formatters
 			.number({ style: "percent", maximumFractionDigits: fractionDigits(value) })
@@ -214,14 +216,14 @@ export const metricFormat = (
 			);
 		}
 		if (unit.kind !== "duration") {
-			return Text(formatCompactNumber(value));
+			return Text(formatCompactNumber(formatters, value));
 		}
 		const seconds = durationSeconds(value, unit.from);
 		if (Math.abs(seconds) >= 3600) {
 			return t(
 				kernelMessage("ui.metric.axis-duration", {
 					unit: "hours",
-					value: formatCompactNumber(seconds / 3600),
+					value: formatCompactNumber(formatters, seconds / 3600),
 				}),
 			);
 		}
@@ -229,13 +231,13 @@ export const metricFormat = (
 			? t(
 					kernelMessage("ui.metric.axis-duration", {
 						unit: "minutes",
-						value: formatCompactNumber(seconds / 60),
+						value: formatCompactNumber(formatters, seconds / 60),
 					}),
 				)
 			: t(
 					kernelMessage("ui.metric.axis-duration", {
 						unit: "seconds",
-						value: formatCompactNumber(seconds),
+						value: formatCompactNumber(formatters, seconds),
 					}),
 				);
 	};

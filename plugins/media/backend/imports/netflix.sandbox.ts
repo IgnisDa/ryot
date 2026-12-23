@@ -1,6 +1,7 @@
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
+import { archiveFileName } from "./archives";
 import {
 	collectMediaCsv,
 	compareMediaRecords,
@@ -29,7 +30,7 @@ export default defineOperation({
 	run: (input) =>
 		Effect.gen(function* () {
 			if (input.action !== "normalize") {
-				const file = input.entry?.name.split(/[\\/]/).pop() ?? "";
+				const file = archiveFileName(input.entry?.name ?? "");
 				const profileName =
 					typeof input.settings["profileName"] === "string"
 						? input.settings["profileName"]

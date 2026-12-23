@@ -7,12 +7,12 @@ import {
 	type Text,
 	useEntityName,
 } from "@ryot-io/plugin-client-sdk/react";
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import type { ReactNode } from "react";
 
 import type { MediaImageAsset } from "../../shared/media-image";
 import {
-	type MediaArtworkAspect,
 	mediaArtworkClass,
 	type MediaSavedViewPresentationSubject,
 } from "../media/entity-presentation";
@@ -31,7 +31,7 @@ export type HomeRailPlacement =
 export type HomeTile = {
 	readonly key: string;
 	readonly overlay?: ReactNode;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly art?: undefined | MediaImageAsset;
 	readonly isInMediaLibrary?: boolean | undefined;
 	readonly item: MediaSavedViewPresentationSubject;

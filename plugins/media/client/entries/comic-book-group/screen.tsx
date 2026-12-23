@@ -1,6 +1,6 @@
 import { comicBookGroupRecipes } from "../../../shared/comic-book-group-recipes";
+import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { defineGroupMediaSchema } from "../../media/group-schema";
-import { mediaSchemaAspects } from "../../schema-aspects";
 import { comicBookSchema } from "../comic-book/screen";
 
 export const comicBookGroupSchema = defineGroupMediaSchema({

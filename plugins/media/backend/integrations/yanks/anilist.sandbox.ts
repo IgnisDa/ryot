@@ -31,6 +31,7 @@ import { captureIntegrationWindow } from "../artifacts";
 import { integrationRequestFailure } from "../http";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
+import { sourceEventOperationId } from "../source-state";
 import { AniListCarry, parseAniListEntry, sameAniListState } from "./anilist";
 
 const definitionSlug = "integration.anilist";
@@ -304,19 +305,18 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 				{
 					eventSchemaSlug: "list-state",
 					occurredAt: cursor.observationAt,
-					properties: yield* Schema.decodeUnknownEffect(Schema.Record(Schema.String, JsonValue))(
-						yield* Schema.encodeEffect(Schema.toCodecJson(ListStatePropertiesSchema))(
-							entry.properties,
-						),
-					),
-					operationId: yield* integrationRecordId([
-						"integration-source-event",
+					operationId: yield* sourceEventOperationId([
 						"anilist",
 						cursor.sourceAccountId,
 						entry.sourceEntryId,
 						entry.properties.sourceUpdatedAt,
 						stateIdentity,
 					]),
+					properties: yield* Schema.decodeUnknownEffect(Schema.Record(Schema.String, JsonValue))(
+						yield* Schema.encodeEffect(Schema.toCodecJson(ListStatePropertiesSchema))(
+							entry.properties,
+						),
+					),
 					attribution: {
 						sourceLabel: entry.sourceLabel,
 						sourceIdentifier: entry.sourceEntryId,

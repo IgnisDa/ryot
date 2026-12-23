@@ -13,6 +13,7 @@ import {
 	type MediaDetailOverviewSource,
 	mediaDetailPage,
 	MediaDetailScreen,
+	type MediaOverviewSummarySection,
 	type MediaStatusCopy,
 } from "./detail-screen";
 import type { MediaOverviewRelationsRender } from "./overview";
@@ -55,13 +56,13 @@ export const defineMediaDetailSchema = <
 	readonly summaryVisible?: (summary: Summary) => readonly string[];
 	readonly overviewRelations: MediaOverviewRelationsRender<Overview>;
 	readonly summaryRecipe: MediaEntityRecipe<MediaSummaryResult<Summary>>;
+	readonly overviewLeading?: undefined | MediaOverviewSummarySection<Summary>;
+	readonly overviewTrailing?: undefined | MediaOverviewSummarySection<Summary>;
 	readonly tabs: (text: MediaText) => readonly TabOption<MediaDetailTab<Panel>>[];
 	readonly header: (summary: Summary, copy: MediaCopy) => MediaSummaryHeaderDetail;
 	readonly panels: (
 		input: MediaDetailBodyInput<Summary, Overview>,
 	) => Readonly<Record<Panel, ReactNode>>;
-	readonly overviewTrailing?:
-		undefined | ((input: { readonly summary: Summary; readonly compact: boolean }) => ReactNode);
 }) => {
 	const summaryQuery = createMediaSummaryQuery(parts.summaryRecipe, parts.summaryVisible);
 	const summaryState = mediaSummaryStateMapper<MediaSummaryResult<Summary>, Summary>(
@@ -98,6 +99,7 @@ export const defineMediaDetailSchema = <
 				safeAreaTop={props.safeAreaTop}
 				overviewIsEmpty={parts.overviewIsEmpty}
 				refreshOverview={props.refreshOverview}
+				overviewLeading={parts.overviewLeading}
 				summaryError={summaryState.summaryError}
 				overviewTrailing={parts.overviewTrailing}
 				overviewEmpty={parts.overviewEmpty?.(text)}

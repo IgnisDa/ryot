@@ -4,7 +4,7 @@ import { mediaSavedViews } from "./saved-views";
 
 const source = (slug: string) => {
 	const view = mediaSavedViews().find((candidate) => candidate.slug === slug);
-	const query = view?.dataSources.queries["savedView"];
+	const query = view?.dataSources?.queries["savedView"];
 	if (!view || query?.output.type !== "rows") {
 		throw new Error(`Expected ${slug} to have one saved-view rows source`);
 	}

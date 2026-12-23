@@ -46,7 +46,20 @@ type MediaSummaryHeaderProps = {
 	readonly settled: undefined | EntitySettleReason;
 };
 
-export function MediaSummarySkeleton(props: { readonly title: Text; readonly compact: boolean }) {
+const SKELETON_ARTWORK_CLASS = {
+	other: { compact: "h-42 w-28", regular: "h-72 w-48" },
+	wide: { regular: "h-49.5 w-88", compact: "aspect-video w-full" },
+};
+
+export function MediaSummarySkeleton(props: {
+	readonly title: Text;
+	readonly compact: boolean;
+	readonly artwork: MediaSummaryArtwork;
+}) {
+	const artworkClass =
+		SKELETON_ARTWORK_CLASS[props.artwork.aspect === "wide" ? "wide" : "other"][
+			props.compact ? "compact" : "regular"
+		];
 	const lines = (
 		<div className="grid min-w-0 flex-1 content-start gap-3">
 			<Skeleton className={clsx("h-9", props.compact ? "w-4/5" : "w-2/3")} />
@@ -62,9 +75,7 @@ export function MediaSummarySkeleton(props: { readonly title: Text; readonly com
 	return (
 		<div role="status" className={clsx("flex gap-8", props.compact && "flex-col gap-5")}>
 			<span className="sr-only">{props.title}</span>
-			<Skeleton
-				className={clsx("shrink-0 rounded-sm", props.compact ? "h-42 w-28" : "h-72 w-48")}
-			/>
+			<Skeleton className={clsx("shrink-0 rounded-sm", artworkClass)} />
 			{lines}
 		</div>
 	);
@@ -106,6 +117,7 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 				media={art}
 				compact={compact}
 				title={entityName(media)}
+				wideMedia={artwork.aspect === "wide"}
 				status={status === undefined ? undefined : <MediaStatus status={status} />}
 				actions={
 					<MediaActions media={media} key={media.id} compact={compact} config={detail.rail} />

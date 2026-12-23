@@ -380,13 +380,13 @@ export default defineWorkflow({
 				{
 					const compiled = yield* compileTestScript(
 						defineNativeScript(
-							`(_input, host) => createYoutubeMusicClient(host, undefined, {
+							`(_input, host) => createYoutubeClient(host, undefined, {
   retrievePlayer: false, retrieveInnertubeConfig: false,
 }).pipe(Effect.map((client) => String(client.session.context.client.visitorData)))`,
 							{
 								output: "Schema.String",
 								imports:
-									'import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";',
+									'import { createYoutubeClient } from "@ryot-io/plugin-backend-sdk/youtubei";',
 							},
 						),
 					);
@@ -415,13 +415,13 @@ export default defineWorkflow({
 			Effect.gen(function* () {
 				const compiled = yield* compileTestScript(
 					defineNativeScript(
-						`(_input, host) => createYoutubeMusicClient(host, undefined, {
+						`(_input, host) => createYoutubeClient(host, undefined, {
   retrievePlayer: false, retrieveInnertubeConfig: false,
 }).pipe(Effect.flatMap(() => Effect.sync(() => new Date().toISOString())))`,
 						{
 							output: "Schema.String",
 							imports:
-								'import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";',
+								'import { createYoutubeClient } from "@ryot-io/plugin-backend-sdk/youtubei";',
 						},
 					),
 				);
