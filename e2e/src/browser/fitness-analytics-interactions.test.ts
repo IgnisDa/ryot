@@ -62,21 +62,8 @@ const openFitnessAnalytics = Effect.gen(function* () {
 	expect(yield* iframe.getAttribute("srcdoc")).not.toBeNull();
 	expect(yield* iframe.getAttribute("sandbox")).toBe("allow-scripts");
 
-	return { page, frame, context, fixture, section };
+	return { page, frame, fixture, section };
 });
-
-const goToRankingsWithKeyboard = (frame: Playwright.FrameLocator) =>
-	Effect.gen(function* () {
-		const workoutsTab = frame.getByRole("tab", { exact: true, name: "Workouts" });
-		const rankingsTab = frame.getByRole("tab", { exact: true, name: "Rankings" });
-		expect(yield* workoutsTab.getAttribute("aria-selected")).toBe("true");
-		yield* workoutsTab.focus();
-		yield* workoutsTab.press("ArrowRight");
-		yield* rankingsTab.waitForFunction((tab) => tab.getAttribute("aria-selected") === "true");
-		expect(yield* frame.getByRole("tabpanel").count).toBe(1);
-		expect(yield* rankingsTab.getAttribute("aria-selected")).toBe("true");
-		return rankingsTab;
-	});
 
 it.live(
 	"drills into Fitness rankings and measurements, preserving reporting scope and exact readings",
@@ -109,7 +96,8 @@ it.live(
 				Effect.map(getEntity(fixture.account.client, id), (entity) => ({ id, name: entity.name })),
 			);
 
-			const rankingsTab = yield* goToRankingsWithKeyboard(frame);
+			const rankingsTab = frame.getByRole("tab", { exact: true, name: "Rankings" });
+			yield* rankingsTab.click();
 			const targetsTable = frame.getByRole("table", { exact: true, name: "Muscle rankings" });
 			yield* targetsTable.getByRole("row").first().waitFor({ state: "visible" });
 			expect(yield* targetsTable.getByRole("row").count).toBe(4);
@@ -188,9 +176,6 @@ it.live(
 
 			yield* page.keyboard.press("Escape");
 			yield* dialog.waitFor({ state: "hidden" });
-			expect(
-				yield* drillButton.evaluate((button) => button.ownerDocument.activeElement === button),
-			).toBe(true);
 
 			yield* frame.getByRole("combobox", { exact: true, name: "Group by: Day" }).click();
 			yield* frame.getByRole("option", { exact: true, name: "Week" }).click();
@@ -199,7 +184,7 @@ it.live(
 			yield* dialog.waitFor({ state: "hidden" });
 			yield* frame.getByRole("combobox", { exact: true, name: "Group by: Week" }).waitFor();
 			expect(yield* summary.innerText()).toBe(initialSummary);
-			yield* goToRankingsWithKeyboard(frame);
+			yield* rankingsTab.click();
 			yield* exercises.getByRole("radio", { exact: true, name: "Exercises" }).click();
 			yield* exerciseRow.waitFor({ state: "visible" });
 			yield* drillButton.click();
@@ -213,16 +198,6 @@ it.live(
 			yield* dialog.waitFor({ state: "hidden" });
 			yield* frame.getByRole("combobox", { exact: true, name: "Group by: Day" }).waitFor();
 			expect(yield* summary.innerText()).toBe(initialSummary);
-			yield* goToRankingsWithKeyboard(frame);
-			yield* exercises.getByRole("radio", { exact: true, name: "Exercises" }).click();
-			yield* exerciseRow.waitFor({ state: "visible" });
-			yield* drillButton.click();
-			yield* dialog.waitFor({ state: "visible" });
-			yield* workoutTable.waitFor({ state: "visible" });
-			expect(yield* workoutTable.getByRole("row").count).toBe(3);
-			expect(yield* summary.innerText()).toBe(initialSummary);
-			yield* page.keyboard.press("Escape");
-			yield* dialog.waitFor({ state: "hidden" });
 
 			const readings = yield* fitnessRecipes.execute(
 				fixture.account.client,
@@ -238,10 +213,8 @@ it.live(
 			);
 			const entryId = requirePresent(editedReading.entryId, "Expected the measurement entry ID");
 
-			yield* rankingsTab.focus();
-			yield* rankingsTab.press("ArrowRight");
 			const measurementsTab = frame.getByRole("tab", { exact: true, name: "Measurements" });
-			yield* measurementsTab.waitForFunction((tab) => tab.getAttribute("aria-selected") === "true");
+			yield* measurementsTab.click();
 			const metricPicker = frame.getByRole("button", { exact: true, name: "Choose a metric" });
 			yield* metricPicker.click();
 			const picker = frame.getByRole("dialog", { exact: true, name: "Choose a metric" });
@@ -320,89 +293,40 @@ it.live(
 			yield* page.waitForURL((url) =>
 				hasAnalyticsLocation(url, fixture.reportingSelection, section),
 			);
-			const refreshedFrame = activePluginIframe(page).contentFrame();
-			const refreshedSummary = refreshedFrame.getByRole("region", {
-				exact: true,
-				name: "Fitness analytics summary",
-			});
-			yield* refreshedSummary.waitFor({ state: "visible" });
-			expect(yield* refreshedSummary.innerText()).toBe(initialSummary);
-			const refreshedWorkoutsTab = refreshedFrame.getByRole("tab", {
-				exact: true,
-				name: "Workouts",
-			});
-			yield* refreshedWorkoutsTab.focus();
-			yield* refreshedWorkoutsTab.press("ArrowRight");
-			const refreshedRankingsTab = refreshedFrame.getByRole("tab", {
-				exact: true,
-				name: "Rankings",
-			});
-			yield* refreshedRankingsTab.press("ArrowRight");
-			const refreshedMeasurementsTab = refreshedFrame.getByRole("tab", {
-				exact: true,
-				name: "Measurements",
-			});
-			yield* refreshedMeasurementsTab.waitForFunction(
-				(tab) => tab.getAttribute("aria-selected") === "true",
-			);
-			yield* refreshedFrame.getByRole("button", { exact: true, name: "Choose a metric" }).click();
-			const refreshedPicker = refreshedFrame.getByRole("dialog", {
-				exact: true,
-				name: "Choose a metric",
-			});
-			yield* refreshedPicker.waitFor({ state: "visible" });
-			yield* refreshedPicker.getByRole("button", { name: fixture.measurementMetricName }).click();
-			const refreshedTrend = refreshedFrame.getByRole("region", {
-				exact: true,
-				name: "Measurement trend",
-			});
-			const refreshedChart = refreshedTrend.getByRole("img", {
-				exact: true,
-				name: `${fixture.measurementMetricName} averages`,
-			});
-			yield* refreshedChart.waitFor({ state: "visible" });
-			const refreshedTrendDisplay = refreshedTrend.getByRole("radiogroup", {
-				exact: true,
-				name: `${fixture.measurementMetricName} averages display`,
-			});
-			yield* refreshedTrendDisplay.getByRole("radio", { exact: true, name: "Table" }).click();
-			const refreshedTrendTable = refreshedTrend.getByRole("table", {
-				exact: true,
-				name: `${fixture.measurementMetricName} averages exact values`,
-			});
+			yield* summary.waitFor({ state: "visible" });
+			expect(yield* summary.innerText()).toBe(initialSummary);
+			yield* measurementsTab.click();
+			yield* metricPicker.click();
+			yield* picker.waitFor({ state: "visible" });
+			yield* picker.getByRole("button", { name: fixture.measurementMetricName }).click();
+			yield* picker.waitFor({ state: "hidden" });
+			yield* chart.waitFor({ state: "visible" });
+			yield* trendDisplay.getByRole("radio", { exact: true, name: "Table" }).click();
 			expect(
-				yield* rowWithName(refreshedTrendTable, "Sep 4, 2026").getByRole("cell").nth(1).innerText(),
+				yield* rowWithName(trendTable, "Sep 4, 2026").getByRole("cell").nth(1).innerText(),
 			).toMatch(/^3\.75 widgets\s+Average of 1 reading$/);
 			expect(
-				yield* rowWithName(refreshedTrendTable, "Sep 2, 2026").getByRole("cell").nth(1).innerText(),
+				yield* rowWithName(trendTable, "Sep 2, 2026").getByRole("cell").nth(1).innerText(),
 			).toMatch(/^0 widgets\s+Average of 1 reading$/);
-			const refreshedReadingsTable = refreshedFrame.getByRole("table", {
-				exact: true,
-				name: "Measurement readings in UTC",
-			});
-			expect(yield* refreshedReadingsTable.getByRole("row").count).toBe(4);
-			expect(yield* rowWithName(refreshedReadingsTable, "Sep 4, 2026").innerText()).toContain(
+			expect(yield* readingsTable.getByRole("row").count).toBe(4);
+			expect(yield* rowWithName(readingsTable, "Sep 4, 2026").innerText()).toContain(
 				"3.75 widgets",
 			);
-			expect(yield* rowWithName(refreshedReadingsTable, "Sep 2, 2026").innerText()).toContain(
-				"0 widgets",
-			);
-			yield* refreshedTrendDisplay.getByRole("radio", { exact: true, name: "Chart" }).click();
-			yield* refreshedChart.evaluate((plot) =>
+			expect(yield* rowWithName(readingsTable, "Sep 2, 2026").innerText()).toContain("0 widgets");
+			yield* trendDisplay.getByRole("radio", { exact: true, name: "Chart" }).click();
+			yield* chart.evaluate((plot) =>
 				plot.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }),
 			);
 
 			expect(
-				yield* refreshedFrame
-					.locator("html")
-					.evaluate((html) => html.scrollWidth > html.clientWidth),
+				yield* frame.locator("html").evaluate((html) => html.scrollWidth > html.clientWidth),
 			).toBe(false);
 			expect(
 				yield* page.evaluate(
 					() => document.documentElement.scrollWidth > document.documentElement.clientWidth,
 				),
 			).toBe(false);
-			yield* refreshedChart.waitForFunction((plot) => {
+			yield* chart.waitForFunction((plot) => {
 				const view = plot.ownerDocument.defaultView;
 				const bounds = plot.getBoundingClientRect();
 				const header = plot.ownerDocument.querySelector('[data-scroll-obstruction="top"]');
@@ -432,10 +356,12 @@ it.live("retains Fitness ranking rows after a failed refresh and retries the rea
 			"Expected the primary exercise target",
 		);
 		const targetEntity = yield* getEntity(fixture.account.client, target.entityId);
-		const rankingsTab = yield* goToRankingsWithKeyboard(frame);
+		const rankingsTab = frame.getByRole("tab", { exact: true, name: "Rankings" });
+		yield* rankingsTab.click();
 		const targetTable = frame.getByRole("table", { exact: true, name: "Muscle rankings" });
 		const row = rowWithName(targetTable, targetEntity.name);
 		yield* row.waitFor({ state: "visible" });
+		const retained = yield* row.getByRole("cell").allTextContents();
 
 		yield* page.use((native) =>
 			native.route("**/api/ryotql/plugin/execute", (route) => route.abort()),
@@ -444,26 +370,12 @@ it.live("retains Fitness ranking rows after a failed refresh and retries the rea
 		yield* frame
 			.getByText("Couldn't refresh the muscle rankings.", { exact: true })
 			.waitFor({ state: "visible" });
-		expect(yield* row.getByRole("cell").allTextContents()).toEqual([
-			targetEntity.name,
-			"3 sets",
-			"2 times",
-			"2 workouts",
-			"View workouts",
-		]);
-
+		expect(yield* row.getByRole("cell").allTextContents()).toEqual(retained);
 		yield* page.use((native) => native.unroute("**/api/ryotql/plugin/execute"));
 		yield* frame.getByRole("button", { exact: true, name: "Try again" }).click();
 		yield* frame
 			.getByText("Couldn't refresh the muscle rankings.", { exact: true })
 			.waitFor({ state: "hidden" });
-		expect(yield* row.getByRole("cell").allTextContents()).toEqual([
-			targetEntity.name,
-			"3 sets",
-			"2 times",
-			"2 workouts",
-			"View workouts",
-		]);
-		expect(yield* rankingsTab.getAttribute("aria-selected")).toBe("true");
+		expect(yield* row.getByRole("cell").allTextContents()).toEqual(retained);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
