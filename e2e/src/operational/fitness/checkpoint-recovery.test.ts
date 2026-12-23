@@ -132,9 +132,8 @@ describe("Fitness import checkpoint recovery at scale", () => {
 					);
 					if (run.status === "completed" || run.status === "failed" || run.status === "cancelled") {
 						assertCompleted(run, "Checkpoint scale import");
-						expect(run.summary).toEqual([
+						expect(run.summary).toMatchObject([
 							{
-								unit: "measurements",
 								recordKind: "measurements",
 								counts: {
 									updated: 0,

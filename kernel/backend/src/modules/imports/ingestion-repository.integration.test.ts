@@ -6,7 +6,12 @@ import type {
 	IngestionCapture,
 	IngestionScope,
 } from "@ryot-io/contract/modules/imports/ingestion";
-import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
+import {
+	ImportRunId,
+	IntegrationId,
+	PluginPackageId,
+	UserId,
+} from "@ryot-io/contract/schema/brands";
 import { genericImportChunkOperationIds } from "@ryot-io/plugin-backend-sdk/imports";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
@@ -111,8 +116,8 @@ const batch: IngestionBatch = {
 };
 const summary = [
 	{
-		unit: "entries",
 		recordKind: "logged-entry",
+		unit: { key: "test.entries", namespace: "plugin" },
 		counts: { created: 2, updated: 0, skipped: 3, unchanged: 1, unsuccessful: 1 },
 	},
 ];
@@ -834,6 +839,26 @@ layer(
 				const scope = yield* runningRun();
 				const repository = yield* ImportsRepository;
 				const session = yield* DatabaseSession;
+				yield* session.run((db) =>
+					db
+						.insert(tables.plugin)
+						.values({
+							status: "inactive",
+							id: "control-plugin",
+							packageId: PluginPackageId.make("control/plugin"),
+						}),
+				);
+				yield* session.run((db) =>
+					db
+						.insert(tables.pluginInstallation)
+						.values({ userId, id: "control-installation", pluginId: "control-plugin" }),
+				);
+				yield* session.run((db) =>
+					db
+						.update(tables.importRun)
+						.set({ pluginInstallationId: "control-installation" })
+						.where(eq(tables.importRun.id, scope.runId)),
+				);
 				yield* session.transaction(
 					Effect.gen(function* () {
 						yield* repository.publishCapture(scope, capture);
@@ -846,13 +871,13 @@ layer(
 								wait: null,
 								completed: 1,
 								parentId: null,
-								unit: "records",
 								kind: "writing",
 								exactTotal: null,
 								state: "running",
 								batchId: item.id,
 								id: `control-activity-${ordinal}`,
 								lastAdvancedAt: acceptedAt.toISOString(),
+								unit: { key: "test.records", namespace: "plugin" },
 							});
 						}
 					}),
@@ -865,7 +890,13 @@ layer(
 				expect(statements).toHaveLength(1);
 				expect(statements[0]).toContain('from "import_run"');
 				expect(statements[0]).not.toMatch(/import_item|import_activity/);
-				expect(control).toMatchObject({ plan, pins, id: scope.runId, status: "running" });
+				expect(control).toMatchObject({
+					plan,
+					pins,
+					id: scope.runId,
+					status: "running",
+					pluginId: "control-plugin",
+				});
 				expect(control).not.toHaveProperty("summary");
 				expect(control).not.toHaveProperty("activities");
 				yield* repository.cancelIngestion(scope);
@@ -925,11 +956,11 @@ layer(
 					failures: [
 						{
 							itemIndex: 1,
-							unit: "entries",
 							recordKind: "entry",
 							sourceLabel: "Record",
 							operationId: "failed-entry",
 							sourceIdentifier: "record-1",
+							unit: { key: "test.entries" },
 						},
 					],
 					items: [
@@ -1125,15 +1156,20 @@ layer(
 					batchId: null,
 					parentId: null,
 					exactTotal: null,
-					unit: "source-pages",
 					kind: "reading" as const,
 					state: "running" as const,
 					lastAdvancedAt: acceptedAt.toISOString(),
+					unit: { namespace: "plugin", key: "test.source-pages" },
 				};
 				yield* session.transaction(repository.putActivity(scope, activity));
 				assertExitFails(
 					yield* Effect.exit(
-						session.transaction(repository.putActivity(scope, { ...activity, unit: "entries" })),
+						session.transaction(
+							repository.putActivity(scope, {
+								...activity,
+								unit: { key: "test.entries", namespace: "plugin" },
+							}),
+						),
 					),
 					new DbError({ message: "Activity identity or progress conflict" }),
 				);
@@ -1196,11 +1232,11 @@ layer(
 				const session = yield* DatabaseSession;
 				const outcome = {
 					reason: null,
-					unit: "entries",
 					recordKind: "event",
 					result: "created" as const,
 					operationId: "record-7:event-0",
 					inputFingerprint: "operation-input",
+					unit: { key: "test.entries", namespace: "plugin" },
 					attribution: { sourceLabel: "Item", recordId: "record-7", sourceIdentifier: "source-id" },
 				};
 				expect(yield* session.transaction(repository.recordOutcome(scope, outcome))).toBe(true);

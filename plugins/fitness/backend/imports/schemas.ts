@@ -85,7 +85,7 @@ export const FitnessApplicationInput = Schema.Struct({
 	runId: Schema.String,
 	command: LifecycleCommand,
 	run: importSortedRunSchema,
-	unit: Schema.Literals(["workouts", "measurements"]),
+	recordKind: Schema.Literals(["workouts", "measurements"]),
 	parser: Schema.Literals(["import.hevy", "import.open-scale", "import.strong-app"]),
 });
 

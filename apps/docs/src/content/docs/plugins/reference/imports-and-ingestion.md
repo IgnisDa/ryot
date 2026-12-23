@@ -254,8 +254,11 @@ operation called with the workflow's `sourcePayloadHandle` as its `artifactHandl
 
 Run reports follow the kernel's ingestion report schema.
 
-- Each activity has its own ID, real unit, completed count, optional exact total, last advancement
-  and wait.
+- Each activity has its own ID, unit, completed count, optional exact total, last advancement and
+  wait.
+- The `unit` of an activity, outcome or failure is a catalog message people read as the label of a
+  count, such as "Workouts". Write a plural noun starting with a capital. Your code identifies what
+  is counted by the activity's `id` or the outcome's `recordKind`.
 - Batch outcomes count committed records, never transport partitions or provider preparation.
 - Issues keep structured reasons and source/operation attribution without credentials, capture
   locators, raw bodies or execution pins.

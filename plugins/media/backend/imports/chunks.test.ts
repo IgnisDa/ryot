@@ -5,6 +5,7 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { createMediaImportChunk } from "./chunks";
 
 const showRef = {
@@ -112,23 +113,23 @@ it("turns missing and failed population results into staged failures without wri
 	expect(chunk.failures).toEqual([
 		{
 			itemIndex: 0,
-			unit: "records",
 			recordKind: "media",
 			sourceLabel: "Lost",
 			sourceIdentifier: "20",
 			entitySchemaSlug: "show",
 			stage: "provider_resolution",
 			operationId: '["media",0,"entity"]',
+			unit: catalogMessage("import-unit.items"),
 		},
 		{
 			itemIndex: 1,
-			unit: "records",
 			recordKind: "media",
 			sourceLabel: "Lost",
 			sourceIdentifier: "20",
 			entitySchemaSlug: "show",
 			stage: "provider_details",
 			operationId: '["media",1,"entity"]',
+			unit: catalogMessage("import-unit.items"),
 		},
 	]);
 });

@@ -10,7 +10,7 @@ export type WorkoutAdapterResult = {
 };
 export type WorkoutAdapterFailure = {
 	readonly detail: LocalMessage;
-	readonly unit: "workouts" | "exercises";
+	readonly recordKind: "workouts" | "exercises";
 } & Readonly<Pick<WorkoutImportItem, "itemIndex" | "sourceLabel" | "sourceIdentifier">>;
 export type WorkoutImportItem = {
 	name: string;
@@ -108,7 +108,7 @@ export const buildWorkoutItem = <Row extends { readonly itemIndex: number }>(inp
 		const kind = determineWorkoutExerciseKind(sets);
 		if (!kind) {
 			failures.push({
-				unit: "exercises",
+				recordKind: "exercises",
 				sourceLabel: `Exercise: ${name}`,
 				itemIndex: rows[0]?.itemIndex ?? item.itemIndex,
 				sourceIdentifier: `${item.sourceIdentifier}:${name}`,
@@ -120,7 +120,7 @@ export const buildWorkoutItem = <Row extends { readonly itemIndex: number }>(inp
 	}
 	if (exercises.length === 0) {
 		failures.push({
-			unit: "workouts",
+			recordKind: "workouts",
 			itemIndex: item.itemIndex,
 			sourceLabel: item.sourceLabel,
 			sourceIdentifier: item.sourceIdentifier,

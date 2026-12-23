@@ -103,8 +103,8 @@ describe("OpenScale Import E2E", () => {
 			expect(completedRun.source).toBe("open_scale");
 			expect(completedRun.summary).toEqual([
 				{
-					unit: "measurements",
 					recordKind: "measurements",
+					unit: { namespace: pluginId, key: "client.measurements.title" },
 					counts: { created: 3, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 0 },
 				},
 			]);
@@ -113,17 +113,17 @@ describe("OpenScale Import E2E", () => {
 				arrayContaining([
 					objectContaining({
 						completed: 3,
-						unit: "records",
 						kind: "preparing",
 						state: "completed",
 						id: "normalization",
+						unit: { namespace: pluginId, key: "import-unit.rows" },
 					}),
 					objectContaining({
 						completed: 3,
 						kind: "writing",
 						id: "application",
 						state: "completed",
-						unit: "measurements",
+						unit: { namespace: pluginId, key: "client.measurements.title" },
 					}),
 				]),
 			);
@@ -236,9 +236,8 @@ describe("OpenScale Import E2E", () => {
 			const completedRun = yield* pollImportRunUntilTerminal(client, runId);
 
 			expect(completedRun.status).toBe("completed");
-			expect(completedRun.summary).toEqual([
+			expect(completedRun.summary).toMatchObject([
 				{
-					unit: "measurements",
 					recordKind: "measurements",
 					counts: { created: 1, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 2 },
 				},

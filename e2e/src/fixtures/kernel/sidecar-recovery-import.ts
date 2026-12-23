@@ -41,7 +41,7 @@ export const installSidecarRecoveryImport = (client: Client, checkpointUrl: stri
 					alias: "record",
 					entitySchemaSlug,
 					operationId: `entity-${index}`,
-					outcome: { unit: "records", recordKind: "record" },
+					outcome: { recordKind: "record", unit: { key: "test.records" } },
 					...(index === 1
 						? { providerResolution: { providerSlug, value: suffix, identifierType: "source-id" } }
 						: {}),

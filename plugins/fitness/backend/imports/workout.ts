@@ -3,6 +3,7 @@ import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { buildWorkoutSetEventProperties } from "../../shared/workout-set";
 import { workoutOperationId, workoutRecordId } from "./identity";
+import { fitnessImportUnits } from "./units";
 import type { WorkoutImportItem } from "./workout-domain";
 
 export const toWorkoutWriteItem = (workout: WorkoutImportItem): GenericImportWriteItem => {
@@ -72,7 +73,7 @@ export const toWorkoutWriteItem = (workout: WorkoutImportItem): GenericImportWri
 				entitySchemaSlug: "workout",
 				properties: workoutProperties,
 				operationId: operationId("entity"),
-				outcome: { unit: "workouts", recordKind: "workouts" },
+				outcome: { recordKind: "workouts", unit: fitnessImportUnits.workouts },
 			},
 		],
 		events: workout.exercises.flatMap((exercise, exerciseOrder) => [
@@ -99,8 +100,8 @@ export const toWorkoutWriteItem = (workout: WorkoutImportItem): GenericImportWri
 				eventSchemaSlug: "workout-set",
 				entityAlias: `exercise-${exerciseOrder}`,
 				occurredAt: set.confirmedAt ?? workout.startedAt,
-				outcome: { unit: "sets", recordKind: "workout-sets" },
 				operationId: operationId("set", exerciseOrder, setOrder),
+				outcome: { recordKind: "workout-sets", unit: fitnessImportUnits["workout-sets"] },
 				attribution: {
 					sourceLabel: workout.sourceLabel,
 					sourceIdentifier: workout.sourceIdentifier,

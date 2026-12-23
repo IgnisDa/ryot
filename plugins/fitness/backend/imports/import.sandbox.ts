@@ -7,7 +7,7 @@ import {
 	importActivityOperation,
 	type ImportSortedRun,
 	importSortedRunSchema,
-	importSummaryUnitCount,
+	importSummaryRecordCount,
 	sortedImportRuns,
 	sortedRunMergeOutputSchema,
 } from "@ryot-io/plugin-backend-sdk/imports";
@@ -19,7 +19,9 @@ import {
 	selectExecutable,
 } from "@ryot-io/plugin-backend-sdk/workflow";
 import { Schema } from "@ryot-io/plugin-kit/effect";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { fitnessParsers } from "./references";
 import {
 	FitnessApplicationInput,
@@ -30,6 +32,10 @@ import {
 } from "./schemas";
 import { FitnessSettingsInput, FitnessSettingsOutput } from "./settings";
 import { fitnessImportSources } from "./sources";
+import { fitnessImportUnits } from "./units";
+
+const rowsUnit = catalogMessage("import-unit.rows");
+const bytesUnit = catalogMessage("import-unit.bytes");
 
 class FitnessWorkflowError extends Schema.TaggedError<
 	FitnessWorkflowError,
@@ -133,7 +139,7 @@ export default defineWorkflow({
 				kind: "reading" | "writing" | "preparing",
 				completed: number,
 				state: "running" | "completed",
-				unit: string,
+				unit: LocalMessage,
 				advancement = `${completed}:${state}`,
 			) =>
 				Effect.gen(function* () {
@@ -203,7 +209,7 @@ export default defineWorkflow({
 				});
 			if (!checkpoint || checkpoint.phase === "collection") {
 				if (!checkpoint) {
-					yield* activity("collection", "reading", 0, "running", "bytes");
+					yield* activity("collection", "reading", 0, "running", bytesUnit);
 				}
 				const page = checkpoint?.page ?? 0;
 				const collected: typeof FitnessStageResult.Type = yield* stage(`collect:${page}`, {
@@ -251,14 +257,14 @@ export default defineWorkflow({
 					"reading",
 					offset,
 					collected.done ? "completed" : "running",
-					"bytes",
+					bytesUnit,
 					`page-${page}`,
 				);
 				yield* sortedRuns.add({ prefix, pages: 1 }, `group-${page}`);
 				if (collected.done) {
 					sourceRun = yield* sortedRuns.finish("group-final");
 					offset = 0;
-					yield* activity("normalization", "preparing", 0, "running", "records");
+					yield* activity("normalization", "preparing", 0, "running", rowsUnit);
 					return yield* save("normalization", page + 1, 0, 0);
 				}
 				return yield* save("collection", page + 1, 0, 0);
@@ -313,7 +319,7 @@ export default defineWorkflow({
 						"preparing",
 						normalizedRows,
 						"running",
-						"records",
+						rowsUnit,
 						`${page}-${part}`,
 					);
 					if (result.done) {
@@ -325,17 +331,18 @@ export default defineWorkflow({
 				return yield* save("application", checkpoint.page, checkpoint.normalizePage, 0);
 			}
 			const writes = yield* sortedRuns.finish("order-final");
-			yield* activity("normalization", "preparing", itemIndex, "completed", "records");
-			const unit = input.source === "open_scale" ? "measurements" : "workouts";
+			yield* activity("normalization", "preparing", itemIndex, "completed", rowsUnit);
+			const recordKind = input.source === "open_scale" ? "measurements" : "workouts";
+			const unit = fitnessImportUnits[recordKind];
 			yield* activity("application", "writing", 0, "running", unit);
 			const applied = writes
 				? yield* step.child("application", applicationReference, {
 						...attribution,
-						unit,
 						page: 0,
 						ordinal,
 						batch: 0,
 						offset: 0,
+						recordKind,
 						run: writes,
 						completed: 0,
 						issueLimit: 1000,
@@ -350,7 +357,7 @@ export default defineWorkflow({
 				...attribution,
 				operation: { action: "seal" },
 			});
-			const completed = importSummaryUnitCount(sealed.summary, unit);
+			const completed = importSummaryRecordCount(sealed.summary, recordKind);
 			yield* activity("application", "writing", completed, "completed", unit);
 			return { output: { issues, summary: sealed.summary } };
 		}),

@@ -122,8 +122,8 @@ const betaSource: ImportSourceItem = {
 
 const outcomeSummary = (created: number, unsuccessful = 0): ImportRunSummary["summary"] => [
 	{
-		unit: "records",
 		recordKind: "entry",
+		unit: testMessage("Records"),
 		counts: { created, updated: 0, skipped: 0, unsuccessful, unchanged: 0 },
 	},
 ];

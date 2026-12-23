@@ -5,6 +5,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/imports";
 import { defineWorkflow, Effect, selectExecutable } from "@ryot-io/plugin-backend-sdk/workflow";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { MediaCollectionInput, MediaCollectionOutput } from "../imports/process";
 import { mediaSources } from "../imports/references";
 import { mediaSortedRuns } from "../imports/sorted-runs";
@@ -99,10 +100,10 @@ export default defineWorkflow({
 				yield* calls.child(`progress:${step}`, genericImportActivityReference, {
 					...attribution,
 					operation: importActivityOperation({
-						unit: "records",
 						state: "running",
 						completed: itemIndex,
 						lastAdvancedAt: advancedAt,
+						unit: catalogMessage("import-unit.items"),
 						kind: input.action === "normalize" ? "preparing" : "reading",
 						id: input.action === "normalize" ? "normalization" : "collection",
 					}),

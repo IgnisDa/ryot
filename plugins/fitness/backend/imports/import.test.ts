@@ -15,6 +15,7 @@ import type {
 	WorkflowReplayEnvelope,
 	WorkflowReplayJournalEntry,
 } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { JsonValue } from "@ryot-io/plugin-kit/schema";
 import { assert } from "@ryot-io/testing/assert";
 import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
@@ -28,6 +29,7 @@ import { FitnessApplicationInput, FitnessMergeInput, FitnessStageInput } from ".
 import { FitnessSettingsInput } from "./settings";
 import settingsScript from "./settings.sandbox";
 import { runFitnessStage } from "./shared";
+import { fitnessImportUnits } from "./units";
 
 afterEach(() => installSandboxTestFilesystem(undefined));
 
@@ -69,14 +71,14 @@ const runImport = Effect.fn(function* (source: string, csv: string) {
 	const issues: IngestionIssue[] = [];
 	const add = (
 		recordKind: string,
-		unit: string,
+		unit: LocalMessage,
 		result: keyof IngestionSummary[number]["counts"],
 	) => {
-		let dimension = summary.find((value) => value.recordKind === recordKind && value.unit === unit);
+		let dimension = summary.find((value) => value.recordKind === recordKind);
 		if (!dimension) {
 			dimension = {
-				unit,
 				recordKind,
+				unit: { key: unit.key, namespace: "fitness" },
 				counts: { created: 0, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 0 },
 			};
 			summary.push(dimension);
@@ -293,9 +295,7 @@ const runImport = Effect.fn(function* (source: string, csv: string) {
 						}
 						for (const dimension of summary) {
 							const prior = before.find(
-								(candidate) =>
-									candidate.recordKind === dimension.recordKind &&
-									candidate.unit === dimension.unit,
+								(candidate) => candidate.recordKind === dimension.recordKind,
 							);
 							batchSummary.push({
 								...dimension,
@@ -433,8 +433,8 @@ it.each(["hevy", "strong_app"])(
 							{ reason: { code: "database-commit-failed" } },
 						],
 						summary: [
-							{ unit: "workouts", counts: { created: 76 } },
-							{ unit: "sets", counts: { skipped: 1, created: 225, unsuccessful: 2 } },
+							{ recordKind: "workouts", counts: { created: 76 } },
+							{ recordKind: "workout-sets", counts: { skipped: 1, created: 225, unsuccessful: 2 } },
 						],
 					});
 				}),
@@ -490,23 +490,21 @@ it.each(["hevy", "strong_app"])(
 							.map((event) => event.properties["weight"]),
 					).toEqual([110]);
 					expect(result.chunks.flatMap((chunk) => chunk.failures)).toMatchObject([
-						{ itemIndex: 2, unit: "workouts", sourceLabel: "Row 3", recordKind: "workouts" },
+						{ itemIndex: 2, sourceLabel: "Row 3", recordKind: "workouts" },
 						{
 							itemIndex: 4,
-							unit: "exercises",
 							recordKind: "exercises",
 							sourceLabel: "Exercise: Mystery",
+							unit: fitnessImportUnits.exercises,
 						},
 						{
 							itemIndex: 4,
-							unit: "workouts",
 							recordKind: "workouts",
 							sourceLabel: "Exercise: Empty (2026-01-01 08:00:00)",
 						},
-						{ itemIndex: 5, unit: "workouts", sourceLabel: "Row 6", recordKind: "workouts" },
+						{ itemIndex: 5, sourceLabel: "Row 6", recordKind: "workouts" },
 						{
 							itemIndex: 6,
-							unit: "workouts",
 							sourceLabel: "Row 7",
 							recordKind: "workouts",
 							detail: catalogMessage("import-failure.missing-value", {
@@ -585,21 +583,18 @@ it.each(["hevy", "strong_app"])(
 					expect(result.chunks.flatMap(({ failures }) => failures)).toMatchObject([
 						{
 							itemIndex: 0,
-							unit: "workouts",
 							sourceIdentifier: "1",
 							recordKind: "workouts",
 							operationId: '["fitness-source",0,"1"]',
 						},
 						{
 							itemIndex: 4,
-							unit: "workouts",
 							sourceIdentifier: "5",
 							recordKind: "workouts",
 							operationId: '["fitness-source",4,"5"]',
 						},
 						{
 							itemIndex: 5,
-							unit: "workouts",
 							sourceIdentifier: "6",
 							recordKind: "workouts",
 							operationId: '["fitness-source",5,"6"]',
@@ -626,13 +621,13 @@ it("applies more than one OpenScale batch with original row identities and measu
 			Effect.map((result) => {
 				expect(result.chunks.flatMap((chunk) => chunk.items)).toHaveLength(75);
 				expect(result.chunks.flatMap((chunk) => chunk.failures)).toMatchObject([
-					{ itemIndex: 55, unit: "measurements", recordKind: "measurements" },
+					{ itemIndex: 55, recordKind: "measurements" },
 				]);
 				expect(result.chunks.flatMap((chunk) => chunk.items).at(-1)?.recordId).toBe(
 					'["measurement",75]',
 				);
 				expect(result.output).toMatchObject({
-					summary: [{ unit: "measurements", counts: { created: 75, unsuccessful: 1 } }],
+					summary: [{ recordKind: "measurements", counts: { created: 75, unsuccessful: 1 } }],
 				});
 				expect(
 					result.requests.filter(
@@ -713,7 +708,7 @@ it("keeps equal-time OpenScale rows distinct and preserves an entry with 205 rea
 					),
 				).toBe(true);
 				expect(result.output).toMatchObject({
-					summary: [{ unit: "measurements", counts: { created: 2 } }],
+					summary: [{ counts: { created: 2 }, recordKind: "measurements" }],
 				});
 			}),
 		),
@@ -758,7 +753,7 @@ it("restores a quoted measurement record across source and JSON capture windows 
 				expect(items[1]?.entities[0]?.properties["comment"]).toBe("end");
 				expect(result.collectionOffsets.length).toBeGreaterThan(1);
 				expect(result.output).toMatchObject({
-					summary: [{ unit: "measurements", counts: { created: 2 } }],
+					summary: [{ counts: { created: 2 }, recordKind: "measurements" }],
 				});
 			}),
 		),
@@ -783,12 +778,12 @@ it("reports a workout above the operation bound while applying an independent wo
 					'["workout",1001]',
 				]);
 				expect(result.chunks.flatMap((chunk) => chunk.failures)).toMatchObject([
-					{ itemIndex: 0, unit: "workouts", recordKind: "workouts", stage: "input_transformation" },
+					{ itemIndex: 0, recordKind: "workouts", stage: "input_transformation" },
 				]);
 				expect(result.output).toMatchObject({
 					summary: [
-						{ unit: "workouts", counts: { created: 1, unsuccessful: 1 } },
-						{ unit: "sets", counts: { created: 1 } },
+						{ recordKind: "workouts", counts: { created: 1, unsuccessful: 1 } },
+						{ counts: { created: 1 }, recordKind: "workout-sets" },
 					],
 				});
 			}),

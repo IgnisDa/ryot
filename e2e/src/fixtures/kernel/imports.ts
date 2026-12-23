@@ -83,9 +83,9 @@ export default defineWorkflow({
 
 const fixtureHandleImportChunkSource = (failureCount: number) => {
 	const failures = Array.from({ length: failureCount }, (_, index) => ({
-		unit: "records",
 		itemIndex: index,
 		recordKind: "record",
+		unit: { key: "test.records" },
 		stage: "input_transformation",
 		sourceIdentifier: `fixture-${index}`,
 		operationId: `fixture-failure-${index}`,

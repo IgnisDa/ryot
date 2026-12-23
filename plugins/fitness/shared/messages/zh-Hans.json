@@ -1057,6 +1057,8 @@
 	"import-failure.exercise-kind": "无法根据组数据确定该动作的追踪方式。",
 	"import-failure.no-exercises": "该训练没有可导入的动作。",
 	"import-failure.too-large": "该记录过大，无法导入。",
+	"import-unit.bytes": "已读取字节数",
+	"import-unit.rows": "行数",
 	"publishing.trend": "训练趋势",
 	"publishing.totals": "训练总计",
 	"publishing.measurement": "测量趋势",

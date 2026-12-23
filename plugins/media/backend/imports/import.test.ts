@@ -33,8 +33,8 @@ it.live(
 				journal.push({ value, request });
 			const summary = [
 				{
-					unit: "events",
 					recordKind: "review",
+					unit: { namespace: "media", key: "activity.figure-reviews" },
 					counts: { created: 9, updated: 0, skipped: 2, unchanged: 0, unsuccessful: 1 },
 				},
 			];

@@ -21,7 +21,8 @@ export const ingestionTestScope = {
 	runId: ImportRunId.make("run-1"),
 };
 export const ingestionTestNow = "2026-01-01T00:00:00.000Z";
-export const ingestionTestRun = (overrides: Partial<IngestionRun> = {}): IngestionRun => ({
+type IngestionTestRun = IngestionRun & { readonly pluginId: null | string };
+export const ingestionTestRun = (overrides: Partial<IngestionTestRun> = {}): IngestionTestRun => ({
 	summary: [],
 	activities: [],
 	finishedAt: null,
@@ -32,6 +33,7 @@ export const ingestionTestRun = (overrides: Partial<IngestionRun> = {}): Ingesti
 	failureReason: null,
 	integrationId: null,
 	blockDeadline: null,
+	pluginId: "plugin-1",
 	collectionSealed: false,
 	startedAt: ingestionTestNow,
 	id: ingestionTestScope.runId,

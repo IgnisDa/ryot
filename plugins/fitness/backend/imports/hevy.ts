@@ -179,8 +179,8 @@ export const adaptHevyRows = (
 		const parsed = parseHevyRow(row, rowIdx);
 		if (Result.isFailure(parsed)) {
 			failures.push({
-				unit: "workouts",
 				itemIndex: rowIdx,
+				recordKind: "workouts",
 				detail: parsed.failure,
 				sourceLabel: `Row ${rowIdx + 1}`,
 				sourceIdentifier: String(rowIdx + 1),
@@ -200,8 +200,8 @@ export const adaptHevyRows = (
 	if (Option.isNone(startedAt)) {
 		failures.push({
 			sourceLabel,
-			unit: "workouts",
 			sourceIdentifier,
+			recordKind: "workouts",
 			itemIndex: firstRow.itemIndex,
 			detail: catalogMessage("import-failure.invalid-value", { field: "Start Time" }),
 		});

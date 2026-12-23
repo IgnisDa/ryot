@@ -336,8 +336,8 @@ const completedRun = {
 	finishedAt: "2026-08-23T11:05:00.000Z",
 	summary: [
 		{
-			unit: "logged events",
 			recordKind: "logged-event",
+			unit: testMessage("Logged events"),
 			counts: { updated: 0, skipped: 0, created: 12, unchanged: 0, unsuccessful: 0 },
 		},
 	],
@@ -365,6 +365,7 @@ const mountView = (
 			KernelApiTestLayer,
 			pluginMessages(
 				testMessageCatalog(
+					"Logged events",
 					"Sample Library",
 					"Import entries from Sample Library",
 					"Sample Sink",
@@ -875,7 +876,7 @@ describe("integration detail", () => {
 					`${window.location.origin}/_i/webhook-token-1`,
 				);
 				expect(screen.getByRole("img", { name: "Completed" })).not.toBeNull();
-				expect(screen.getByText("logged events: 12 added")).not.toBeNull();
+				expect(screen.getByText("Logged events: 12 added")).not.toBeNull();
 			}),
 		testTimeout,
 	);

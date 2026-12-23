@@ -1273,8 +1273,8 @@
 	"client.device.alert-channel.audible": "Alertas do temporizador",
 	"client.device.alert-channel.silent": "Alertas silenciosos do temporizador",
 	"client.device.return-shortcuts": "Atalhos de retorno",
-	"client.imports.activity.count": "{count, number} {unit}",
-	"client.imports.activity.of-total": "{completed, number} de {total, number} {unit}",
+	"client.imports.activity.count": "{unit}: {count, number}",
+	"client.imports.activity.of-total": "{unit}: {completed, number} de {total, number}",
 	"client.imports.block.account-required": "Ligue a sua conta para continuar.",
 	"client.imports.block.connection-required": "Ligue “{label}” para continuar.",
 	"client.imports.block.reasons": "{first}{remaining, plural, =0 {} one { Também é necessária mais uma passo de configuração.} other { Também são necessárias mais # passos de configuração.}}",
@@ -3051,5 +3051,7 @@
 	"client.shared-pages.no-entries": "Ainda não há registos.",
 	"client.shared-pages.no-lists": "Ainda não há listas. Cria primeiro uma coleção.",
 	"client.shared-pages.no-results": "Nada corresponde à tua pesquisa.",
-	"client.shared-pages.pick-list": "Escolhe uma lista"
+	"client.shared-pages.pick-list": "Escolhe uma lista",
+	"imports.unit.confirmation-attempts": "Tentativas de confirmação",
+	"imports.unit.events": "Eventos"
 }

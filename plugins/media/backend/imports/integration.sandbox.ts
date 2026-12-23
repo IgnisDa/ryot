@@ -17,6 +17,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/workflow";
 import { Schema } from "@ryot-io/plugin-kit/effect";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import {
 	authoritativeMediaInventoryAdapters,
 	inventoryReconcileInput,
@@ -186,10 +187,10 @@ export default defineWorkflow({
 					...attribution,
 					operation: importActivityOperation({
 						kind: "writing",
-						unit: "batches",
 						id: "application",
 						completed: result.batch,
 						lastAdvancedAt: input.command.occurredAt,
+						unit: catalogMessage("import-unit.batches"),
 						state: result.done ? "completed" : "running",
 					}),
 				});

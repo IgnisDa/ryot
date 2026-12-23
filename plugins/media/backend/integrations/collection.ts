@@ -5,6 +5,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/imports";
 import { selectExecutable, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import type {
 	MediaIntegrationCollectionInput,
 	MediaIntegrationCollectionOutput,
@@ -78,12 +79,12 @@ export function* collectMediaIntegrationWindows(
 				...attribution,
 				operation: importActivityOperation({
 					kind: "reading",
-					unit: "windows",
 					completed: page,
 					id: "collection",
 					exactTotal: carry ? null : page,
 					lastAdvancedAt: collected.advancedAt,
 					state: carry ? "running" : "completed",
+					unit: catalogMessage("import-unit.pages"),
 				}),
 			});
 		}

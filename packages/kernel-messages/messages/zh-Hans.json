@@ -703,8 +703,8 @@
 		"description": "{name} is the assistant’s name."
 	},
 	"client.home.welcome.other": "其他",
-	"client.imports.activity.count": "{count, number} {unit}",
-	"client.imports.activity.of-total": "{completed, number}/{total, number} {unit}",
+	"client.imports.activity.count": "{unit}：{count, number}",
+	"client.imports.activity.of-total": "{unit}：{completed, number}/{total, number}",
 	"client.imports.block.account-required": "请连接你的账户以继续。",
 	"client.imports.block.connection-required": "请连接“{label}”以继续。",
 	"client.imports.block.reasons": "{first}{remaining, plural, =0 {} other {还需完成 # 个设置步骤。}}",
@@ -3051,5 +3051,7 @@
 	"client.shared-pages.no-entries": "还没有记录。",
 	"client.shared-pages.no-lists": "还没有列表。请先创建一个收藏集。",
 	"client.shared-pages.no-results": "没有与搜索匹配的内容。",
-	"client.shared-pages.pick-list": "选择列表"
+	"client.shared-pages.pick-list": "选择列表",
+	"imports.unit.confirmation-attempts": "确认尝试次数",
+	"imports.unit.events": "事件"
 }

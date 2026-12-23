@@ -157,8 +157,8 @@ export default defineWorkflow({
 						kind,
 						completed,
 						state: status,
-						unit: "records",
 						lastAdvancedAt: state.advancedAt,
+						unit: catalogMessage("import-unit.items"),
 					}),
 				});
 			if (state.phase === "collection") {

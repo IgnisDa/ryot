@@ -12,7 +12,7 @@ export const ingestionSummarySql = (alias: string) => sql`(
    'unchanged', outcomes.unchanged, 'skipped', outcomes.skipped, 'unsuccessful', outcomes.unsuccessful)
  ) ORDER BY outcomes.record_kind, outcomes.unit), '[]'::jsonb)
  FROM (
-  SELECT item->>'unit' AS unit, item->>'recordKind' AS record_kind,
+  SELECT item->'unit' AS unit, item->>'recordKind' AS record_kind,
    sum((item->'counts'->>'created')::bigint) AS created,
    sum((item->'counts'->>'updated')::bigint) AS updated,
    sum((item->'counts'->>'unchanged')::bigint) AS unchanged,
@@ -20,6 +20,6 @@ export const ingestionSummarySql = (alias: string) => sql`(
    sum((item->'counts'->>'unsuccessful')::bigint) AS unsuccessful
   FROM import_item batch CROSS JOIN LATERAL jsonb_array_elements(batch.data->'summary') item
   WHERE batch.kind = 'batch' AND batch.run_id = ${sql.raw(alias)}.id
-  GROUP BY item->>'recordKind', item->>'unit'
+  GROUP BY item->>'recordKind', item->'unit'
  ) outcomes
 )`;

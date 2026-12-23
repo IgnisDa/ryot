@@ -7,6 +7,7 @@ import type {
 import { consumptionBasisFor } from "../../shared/consumption";
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
 import { mediaCopyRelationship, mediaImportedCopyKey } from "../../shared/media-copy";
+import { catalogMessage } from "../../shared/messages.generated";
 import { importEntityRefIdentifier } from "./groups";
 import {
 	mediaCollectionOperationId,
@@ -22,6 +23,7 @@ import type {
 	MediaImportFailure,
 	MediaImportWriteChunkInput,
 } from "./schemas";
+import { mediaEventUnit } from "./units";
 
 type ChunkCopy = NonNullable<MediaImportWriteChunkInput["entityGroups"][number]["copies"]>[number];
 
@@ -60,8 +62,8 @@ const copyRelationship = (
 	sourceAlias: "media-library",
 	operationId: copy.operationId,
 	relationshipSchemaSlug: mediaCopyRelationship,
-	outcome: { unit: "copies", recordKind: mediaCopyRelationship },
 	key: mediaImportedCopyKey(integrationSourceKey, copy.source, copy.sourceId),
+	outcome: { recordKind: mediaCopyRelationship, unit: catalogMessage("ownership.copies") },
 	propertiesMode: integrationSourceKey === undefined ? ("merge" as const) : ("replace" as const),
 	properties: {
 		...copy.details,
@@ -77,10 +79,10 @@ const failureSource = (
 	stage: GenericImportFailure["stage"],
 ): GenericImportFailure => ({
 	stage,
-	unit: "records",
 	recordKind: "media",
 	itemIndex: group.itemIndex,
 	sourceLabel: group.entityRef.sourceLabel,
+	unit: catalogMessage("import-unit.items"),
 	entitySchemaSlug: group.entityRef.entitySchemaSlug,
 	operationId: mediaEntityOperationId(group.itemIndex),
 	sourceIdentifier: importEntityRefIdentifier(group.entityRef),
@@ -89,10 +91,10 @@ const failureSource = (
 const adapterFailure = (failure: MediaImportFailure): GenericImportFailure => ({
 	...(failure.detail === undefined ? {} : { detail: failure.detail }),
 	itemIndex: failure.itemIndex,
-	unit: failure.unit ?? "records",
 	operationId: failure.operationId,
 	recordKind: failure.recordKind ?? "media",
 	stage: failure.stage ?? "input_transformation",
+	unit: failure.unit ?? catalogMessage("import-unit.items"),
 	sourceLabel: failure.sourceLabel ?? `Item ${failure.itemIndex + 1}`,
 	sourceIdentifier: failure.sourceIdentifier ?? String(failure.itemIndex),
 	...(failure.entitySchemaSlug === undefined ? {} : { entitySchemaSlug: failure.entitySchemaSlug }),
@@ -118,9 +120,9 @@ export const createMediaImportChunk = (
 			for (const event of group.events) {
 				failures.push({
 					...failureSource(group, stage),
-					unit: "events",
 					operationId: event.operationId,
 					recordKind: event.eventSchemaSlug,
+					unit: mediaEventUnit(event.eventSchemaSlug),
 					itemIndex: event.sourceItemIndex ?? group.itemIndex,
 					sourceLabel: event.attribution?.sourceLabel ?? group.entityRef.sourceLabel,
 					sourceIdentifier:
@@ -174,7 +176,7 @@ export const createMediaImportChunk = (
 				operationId: event.operationId,
 				eventSchemaSlug: event.eventSchemaSlug,
 				...(event.coalescing ? { coalescing: event.coalescing } : {}),
-				outcome: { unit: "events", recordKind: event.eventSchemaSlug },
+				outcome: { recordKind: event.eventSchemaSlug, unit: mediaEventUnit(event.eventSchemaSlug) },
 				attribution: event.attribution ?? {
 					sourceLabel: group.entityRef.sourceLabel,
 					recordId: mediaSourceRecordId(group.itemIndex),

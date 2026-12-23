@@ -8,6 +8,7 @@ import {
 } from "../../shared/measurement-properties";
 import { measurementOperationId, measurementRecordId } from "./identity";
 import type { OpenScaleNormalizedItem } from "./open-scale";
+import { fitnessImportUnits } from "./units";
 
 export const toMeasurementWriteItem = (
 	measurement: OpenScaleNormalizedItem,
@@ -35,7 +36,9 @@ export const toMeasurementWriteItem = (
 			eventSchemaSlug: "measurement-reading",
 			operationId: operationId("reading", index),
 			properties: measurementReadingProperties(statistic.value),
-			...(index === 0 ? { outcome: { unit: "measurements", recordKind: "measurements" } } : {}),
+			...(index === 0
+				? { outcome: { recordKind: "measurements", unit: fitnessImportUnits.measurements } }
+				: {}),
 		})),
 		entities: [
 			{

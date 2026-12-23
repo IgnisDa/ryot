@@ -58,9 +58,10 @@ const BLOCKED_IMPORT_WINDOW = Duration.weeks(1);
 
 type ImportRunRow = typeof schema.importRun.$inferSelect;
 
-const IngestionRunControl = Schema.Struct(
-	Struct.omit(IngestionRun.fields, ["summary", "activities"]),
-);
+const IngestionRunControl = Schema.Struct({
+	...Struct.omit(IngestionRun.fields, ["summary", "activities"]),
+	pluginId: Schema.NullOr(Schema.String),
+});
 
 const normalizeRun = (row: ImportRunRow): ListedImportRun => ({
 	source: row.source,
@@ -1318,7 +1319,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				if (
 					existing &&
 					(existing.data.kind !== data.kind ||
-						existing.data.unit !== data.unit ||
+						!jsonValueEquals(existing.data.unit, data.unit) ||
 						existing.data.parentId !== data.parentId ||
 						existing.data.batchId !== data.batchId ||
 						existing.data.completed > data.completed ||
@@ -1457,6 +1458,7 @@ AND o.operation_id=w."operationId" AND o.status='pending'`),
 								finishedAt: schema.importRun.finishedAt,
 								blockReasons: schema.importRun.blockReasons,
 								expiryReason: schema.importRun.expiryReason,
+								pluginId: schema.pluginInstallation.pluginId,
 								failureReason: schema.importRun.failureReason,
 								integrationId: schema.importRun.integrationId,
 								blockDeadline: schema.importRun.blockDeadline,
@@ -1464,6 +1466,10 @@ AND o.operation_id=w."operationId" AND o.status='pending'`),
 								pluginInstallationId: schema.importRun.pluginInstallationId,
 							})
 							.from(schema.importRun)
+							.leftJoin(
+								schema.pluginInstallation,
+								eq(schema.pluginInstallation.id, schema.importRun.pluginInstallationId),
+							)
 							.where(owned(scope))
 							.limit(1),
 					);
@@ -1505,7 +1511,8 @@ AND o.operation_id=w."operationId" AND o.status='pending'`),
 				for (const batch of batches) {
 					for (const item of batch.summary) {
 						const existing = summary.find(
-							(entry) => entry.unit === item.unit && entry.recordKind === item.recordKind,
+							(entry) =>
+								entry.recordKind === item.recordKind && jsonValueEquals(entry.unit, item.unit),
 						);
 						if (!existing) {
 							summary.push({ ...item, counts: { ...item.counts } });

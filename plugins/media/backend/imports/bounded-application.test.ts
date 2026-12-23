@@ -7,6 +7,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { mediaImportedCopyKey } from "../../shared/media-copy";
+import { catalogMessage } from "../../shared/messages.generated";
 import {
 	integrationRecord,
 	ryotqlRows,
@@ -103,7 +104,7 @@ it.live(
 				attribution,
 				properties: { text },
 				operationId: "provider-operation-77",
-				outcome: { unit: "events", recordKind: "review" },
+				outcome: { recordKind: "review", unit: catalogMessage("activity.figure-reviews") },
 			});
 			expect(chunk.items[0]?.collectionMemberships?.[0]?.collectionName).toBe("Imported");
 		}),

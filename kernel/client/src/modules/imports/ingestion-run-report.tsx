@@ -177,8 +177,8 @@ export function IngestionRunReport(props: {
 			{results.length === 0 ? null : (
 				<dl className="grid gap-3 border-t border-border pt-4">
 					{results.map(({ unit, counts, recordKind }) => (
-						<div key={`${recordKind}:${unit}`} className="flex flex-col gap-1">
-							<dt className="text-label font-medium text-text-muted">{unit}</dt>
+						<div className="flex flex-col gap-1" key={`${recordKind}:${t(unit)}`}>
+							<dt className="text-label font-medium text-text-muted">{t(unit)}</dt>
 							<dd className="flex flex-wrap gap-x-4 gap-y-1 text-body tabular-nums text-text">
 								{ingestionOutcomes
 									.filter((outcome) => counts[outcome] > 0)

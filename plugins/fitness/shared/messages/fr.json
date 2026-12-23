@@ -1057,6 +1057,8 @@
 	"import-failure.exercise-kind": "Impossible de déterminer à partir de ses séries comment l’exercice est suivi.",
 	"import-failure.no-exercises": "La séance ne contient aucun exercice pouvant être importé.",
 	"import-failure.too-large": "L’enregistrement est trop volumineux pour être importé.",
+	"import-unit.bytes": "Octets lus",
+	"import-unit.rows": "Lignes",
 	"publishing.trend": "Entraînements au fil du temps",
 	"publishing.totals": "Totaux des entraînements",
 	"publishing.measurement": "Mesure au fil du temps",

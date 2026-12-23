@@ -1057,6 +1057,8 @@
 	"import-failure.exercise-kind": "Não foi possível determinar pelas séries como o exercício é acompanhado.",
 	"import-failure.no-exercises": "O treino não tem exercícios que possam ser importados.",
 	"import-failure.too-large": "O registro é grande demais para ser importado.",
+	"import-unit.bytes": "Bytes lidos",
+	"import-unit.rows": "Linhas",
 	"publishing.trend": "Treinos ao longo do tempo",
 	"publishing.totals": "Totais de treino",
 	"publishing.measurement": "Medida ao longo do tempo",

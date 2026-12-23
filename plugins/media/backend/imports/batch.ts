@@ -31,6 +31,7 @@ import {
 	NetflixResolutionInput,
 	NetflixResolutionOutput,
 } from "./schemas";
+import { mediaEventUnit } from "./units";
 
 export class MediaWorkflowError extends Schema.TaggedError<
 	MediaWorkflowError,
@@ -170,10 +171,10 @@ export function* runMediaImportBatch(
 						return true;
 					}
 					netflixFailures.push({
-						unit: "events",
 						recordKind: "complete",
 						stage: "provider_resolution",
 						operationId: event.operationId,
+						unit: mediaEventUnit("complete"),
 						itemIndex: event.sourceItemIndex ?? group.itemIndex,
 						detail: catalogMessage("import-failure.no-episode"),
 						sourceLabel: event.attribution?.sourceLabel ?? group.entityRef.sourceLabel,
@@ -365,10 +366,10 @@ export function* runMediaImportBatch(
 			const subjectEntityId = episodeEntityIdByOperation.get(event.operationId);
 			if (!subjectEntityId) {
 				episodeFailures.push({
-					unit: "events",
 					stage: "provider_resolution",
 					operationId: event.operationId,
 					recordKind: event.eventSchemaSlug,
+					unit: mediaEventUnit(event.eventSchemaSlug),
 					entitySchemaSlug: group.entityRef.entitySchemaSlug,
 					itemIndex: event.sourceItemIndex ?? group.itemIndex,
 					detail: unresolvedEpisodeDetail(event.unresolvedEpisode),
@@ -400,12 +401,12 @@ export function* runMediaImportBatch(
 			}
 			if (populationByIndex.get(groupIndex)?.status === "completed") {
 				episodeFailures.push({
-					unit: "copies",
 					recordKind: "media-copy",
 					itemIndex: group.itemIndex,
 					stage: "provider_resolution",
 					operationId: copy.operationId,
 					sourceIdentifier: copy.sourceId,
+					unit: catalogMessage("ownership.copies"),
 					sourceLabel: group.entityRef.sourceLabel,
 					detail: unresolvedEpisodeDetail(copy.unresolvedEpisode),
 				});

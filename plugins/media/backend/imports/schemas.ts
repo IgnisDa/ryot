@@ -107,11 +107,11 @@ export type MediaImportBatchEntityGroup = typeof MediaImportBatchEntityGroup.Typ
 const MediaImportAdapterFailure = Schema.Struct({
 	itemIndex: Schema.Finite,
 	sourceLabel: Schema.optional(Schema.String),
-	unit: Schema.optional(Schema.NonEmptyString),
 	stage: genericImportFailureSchema.fields.stage,
 	detail: genericImportFailureSchema.fields.detail,
 	sourceIdentifier: Schema.optional(Schema.String),
 	recordKind: Schema.optional(Schema.NonEmptyString),
+	unit: Schema.optional(genericImportFailureSchema.fields.unit),
 	context: Schema.optional(Schema.Record(Schema.String, JsonValue)),
 	entitySchemaSlug: genericImportFailureSchema.fields.entitySchemaSlug,
 });

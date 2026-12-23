@@ -703,8 +703,8 @@
 		"description": "{name} is the assistant’s name."
 	},
 	"client.home.welcome.other": "Etwas anderes",
-	"client.imports.activity.count": "{count, number} {unit}",
-	"client.imports.activity.of-total": "{completed, number} von {total, number} {unit}",
+	"client.imports.activity.count": "{unit}: {count, number}",
+	"client.imports.activity.of-total": "{unit}: {completed, number} von {total, number}",
 	"client.imports.block.account-required": "Verbinde dein Konto, um fortzufahren.",
 	"client.imports.block.connection-required": "Verbinde „{label}“, um fortzufahren.",
 	"client.imports.block.reasons": "{first}{remaining, plural, =0 {} one { Ein weiterer Einrichtungsschritt ist ebenfalls erforderlich.} other { # weitere Einrichtungsschritte sind ebenfalls erforderlich.}}",
@@ -3051,5 +3051,7 @@
 	"client.shared-pages.no-entries": "Es gibt noch keine Einträge.",
 	"client.shared-pages.no-lists": "Es gibt noch keine Listen. Erstelle zuerst eine Sammlung.",
 	"client.shared-pages.no-results": "Nichts passt zu deiner Suche.",
-	"client.shared-pages.pick-list": "Liste auswählen"
+	"client.shared-pages.pick-list": "Liste auswählen",
+	"imports.unit.confirmation-attempts": "Bestätigungsversuche",
+	"imports.unit.events": "Ereignisse"
 }

@@ -3,6 +3,7 @@ import { expect } from "bun:test";
 import type { ImportRunFailureReason } from "@ryot-io/contract/modules/imports/schemas";
 import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
 import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -191,7 +192,7 @@ layer(
 							id: "source-confirmation",
 							state: "running" as const,
 							kind: "finishing" as const,
-							unit: "confirmation-attempts",
+							unit: kernelMessage("imports.unit.confirmation-attempts"),
 						};
 						const denied = yield* Effect.exit(
 							database.transaction(repository.putActivity(scope, activity)),

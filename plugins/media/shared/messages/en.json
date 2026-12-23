@@ -2733,6 +2733,18 @@
 		"description": "{files} lists file names, separated by commas."
 	},
 	"import-failure.no-files": "No export file was uploaded.",
+	"import-unit.batches": {
+		"message": "Batches saved",
+		"description": "Label before how many groups of entries an import has saved."
+	},
+	"import-unit.items": {
+		"message": "Items",
+		"description": "Label before the number of entries an import has read or saved."
+	},
+	"import-unit.pages": {
+		"message": "Pages read",
+		"description": "Label before how many pages of results were read from a connected service."
+	},
 	"publishing.trend": "Media over time",
 	"publishing.totals": "Media totals",
 	"publishing.metric": "Show",

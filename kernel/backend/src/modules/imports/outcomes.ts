@@ -4,7 +4,7 @@ import type {
 	IngestionSummary,
 } from "@ryot-io/contract/modules/imports/ingestion";
 import type { GenericImportWriteItem } from "@ryot-io/plugin-backend-sdk/imports";
-import { stableStringify } from "@ryot-io/ts-utils/json";
+import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
 export const ingestionItemIdentity = (
@@ -50,7 +50,8 @@ export const summarizeIngestionOutcomes = (
 	const summary: Array<IngestionSummary[number]> = [];
 	for (const outcome of outcomes) {
 		let row = summary.find(
-			(value) => value.recordKind === outcome.recordKind && value.unit === outcome.unit,
+			(value) =>
+				value.recordKind === outcome.recordKind && jsonValueEquals(value.unit, outcome.unit),
 		);
 		if (!row) {
 			row = {
@@ -67,6 +68,8 @@ export const summarizeIngestionOutcomes = (
 		};
 	}
 	return summary.sort(
-		(a, b) => compareCodeUnits(a.recordKind, b.recordKind) || compareCodeUnits(a.unit, b.unit),
+		(a, b) =>
+			compareCodeUnits(a.recordKind, b.recordKind) ||
+			compareCodeUnits(stableStringify(a.unit), stableStringify(b.unit)),
 	);
 };

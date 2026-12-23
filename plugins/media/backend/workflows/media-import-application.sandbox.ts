@@ -4,6 +4,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/imports";
 import { defineWorkflow, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
 
+import { catalogMessage } from "../../shared/messages.generated";
 import { applyMediaSegment } from "../imports/application-segment";
 import { MediaApplicationInput, MediaApplicationOutput } from "../imports/process";
 import { appendMediaIssues } from "../imports/reports";
@@ -31,10 +32,10 @@ export default defineWorkflow({
 				command: input.command,
 				operation: importActivityOperation({
 					kind: "writing",
-					unit: "batches",
 					id: "application",
 					completed: result.batch,
 					lastAdvancedAt: input.command.occurredAt,
+					unit: catalogMessage("import-unit.batches"),
 					state: result.done ? "completed" : "running",
 				}),
 			});

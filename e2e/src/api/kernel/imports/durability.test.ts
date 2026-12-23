@@ -102,7 +102,7 @@ export default defineWorkflow({
           activity: {
             id: "source-payload",
             kind: "reading",
-            unit: "records",
+            unit: { key: "test.records" },
             completed: 0,
             lastAdvancedAt: input.command.occurredAt,
              exactTotal: 1,
@@ -127,7 +127,7 @@ export default defineWorkflow({
          operation: {
            action: "activity",
            activity: {
-             id: "source-payload", kind: "reading", unit: "records", completed: 1,
+             id: "source-payload", kind: "reading", unit: { key: "test.records" }, completed: 1,
              lastAdvancedAt: input.command.occurredAt, exactTotal: 1,
              wait: null, batchId: null, parentId: null, state: "completed",
            },
@@ -350,7 +350,9 @@ describe("isolated import durability", () => {
 				"native import to commit before restart",
 				Effect.gen(function* () {
 					const run = (yield* getImportRun(client, nativeRunId, undefined, 10)).run;
-					return run?.summary.some(({ unit, counts }) => unit === "entities" && counts.created > 0)
+					return run?.summary.some(
+						({ counts, recordKind }) => recordKind === "entity" && counts.created > 0,
+					)
 						? run
 						: null;
 				}),
@@ -363,8 +365,8 @@ describe("isolated import durability", () => {
 				status: "completed",
 				summary: [
 					{
-						unit: "entities",
 						recordKind: "entity",
+						unit: { namespace: "kernel", key: "definition.table-column.items" },
 						counts: { updated: 0, skipped: 0, created: 120, unchanged: 0, unsuccessful: 0 },
 					},
 				],
@@ -385,9 +387,9 @@ describe("isolated import durability", () => {
 						completed: 1,
 						exactTotal: 1,
 						kind: "reading",
-						unit: "records",
 						state: "completed",
 						id: "source-payload",
+						unit: { key: "test.records", namespace: plugin.pluginId },
 					},
 				],
 			});
@@ -411,9 +413,9 @@ describe("isolated import durability", () => {
 						completed: 1,
 						exactTotal: 1,
 						kind: "reading",
-						unit: "records",
 						state: "completed",
 						id: "source-payload",
+						unit: { key: "test.records", namespace: plugin.pluginId },
 					},
 				],
 			});
@@ -451,7 +453,9 @@ describe("isolated import durability", () => {
 				"native import to commit before cancellation",
 				Effect.gen(function* () {
 					const run = (yield* getImportRun(client, nativeCancelledRunId, undefined, 10)).run;
-					return run?.summary.some(({ unit, counts }) => unit === "entities" && counts.created > 0)
+					return run?.summary.some(
+						({ counts, recordKind }) => recordKind === "entity" && counts.created > 0,
+					)
 						? run
 						: null;
 				}),
@@ -461,7 +465,9 @@ describe("isolated import durability", () => {
 			);
 			const nativeCancelled = yield* pollImportRunUntilTerminal(client, nativeCancelledRunId);
 			expect(nativeCancelled.status).toBe("cancelled");
-			const entitySummary = nativeCancelled.summary.find(({ unit }) => unit === "entities");
+			const entitySummary = nativeCancelled.summary.find(
+				({ recordKind }) => recordKind === "entity",
+			);
 			expect(entitySummary?.counts.created).toBeGreaterThan(0);
 			expect(entitySummary?.counts.created).toBeLessThan(120);
 			expect(entitySummary?.counts.unsuccessful).toBe(0);

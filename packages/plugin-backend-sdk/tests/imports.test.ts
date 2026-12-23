@@ -16,10 +16,10 @@ it.effect(
 		Effect.gen(function* () {
 			const failure = {
 				itemIndex: 0,
-				unit: "entries",
 				recordKind: "entry",
 				sourceLabel: "Note",
 				sourceIdentifier: "20",
+				unit: { key: "test.entries" },
 			};
 			const decode = Schema.decodeUnknownEffect(genericImportChunkSchema);
 			const item = {

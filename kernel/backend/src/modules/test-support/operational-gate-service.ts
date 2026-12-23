@@ -5,6 +5,7 @@ import {
 } from "@ryot-io/contract/modules/test-support/schemas";
 import { AutomationExecutionId, type ImportRunId } from "@ryot-io/contract/schema/brands";
 import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { SandboxSidecarSupervisor } from "@ryot-io/sandbox/host/supervisor";
 import { sandboxContextError } from "@ryot-io/sandbox/protocol/limits";
 import { sql } from "drizzle-orm";
@@ -143,7 +144,7 @@ export class OperationalGateService extends Context.Service<OperationalGateServi
 						id: "workflow-load",
 						exactTotal: chunks.length,
 						lastAdvancedAt: occurredAt,
-						unit: "workflow executions",
+						unit: kernelMessage("definition.table-column.items"),
 					}),
 				);
 
@@ -205,11 +206,11 @@ export class OperationalGateService extends Context.Service<OperationalGateServi
 										parentId: null,
 										kind: "writing",
 										id: "workflow-load",
-										unit: "workflow executions",
 										completed: executions.length,
 										exactTotal: executions.length,
 										state: failed ? "failed" : "completed",
 										lastAdvancedAt: advancedAt.toISOString(),
+										unit: kernelMessage("definition.table-column.items"),
 									});
 									yield* repository.sealCollection(scope);
 								}),

@@ -91,10 +91,7 @@ const ingestionIntentFields = {
 	operationId: Schema.NonEmptyString,
 	attribution: Schema.optional(IngestionAttribution),
 	outcome: Schema.optional(
-		strictStruct({
-			unit: IngestionOutcome.fields.unit,
-			recordKind: IngestionOutcome.fields.recordKind,
-		}),
+		strictStruct({ unit: LocalMessage, recordKind: IngestionOutcome.fields.recordKind }),
 	),
 };
 
@@ -119,9 +116,9 @@ const hasGenericImportAttribution = (
 };
 
 export const genericImportFailureSchema = strictStruct({
+	unit: LocalMessage,
 	itemIndex: Schema.Finite,
 	sourceLabel: Schema.String,
-	unit: Schema.NonEmptyString,
 	sourceIdentifier: Schema.String,
 	recordKind: Schema.NonEmptyString,
 	operationId: Schema.NonEmptyString,
@@ -350,8 +347,8 @@ const applyOperation = strictStruct({
 });
 const sealOperation = strictStruct({ action: Schema.Literal("seal") });
 const activityOperation = strictStruct({
-	activity: IngestionActivity,
 	action: Schema.Literal("activity"),
+	activity: Schema.Struct({ ...IngestionActivity.fields, unit: LocalMessage }),
 });
 const materializeOperation = strictStruct({
 	captureId: Schema.NonEmptyString,
@@ -587,17 +584,17 @@ export const mergeImportRecords = Effect.fnUntraced(function* <Type, Encoded>(in
 
 /** An import progress activity without a wait, batch, parent, or, unless given, an exact total. */
 export const importActivityOperation = (
-	activity: Partial<Pick<IngestionActivity, "exactTotal">> &
-		Omit<IngestionActivity, "wait" | "batchId" | "parentId" | "exactTotal">,
+	activity: { readonly unit: LocalMessage } & Partial<Pick<IngestionActivity, "exactTotal">> &
+		Omit<IngestionActivity, "unit" | "wait" | "batchId" | "parentId" | "exactTotal">,
 ) => ({
 	action: "activity" as const,
 	activity: { wait: null, batchId: null, parentId: null, exactTotal: null, ...activity },
 });
 
-/** The records of every outcome that `summary` counts in `unit`. */
-export const importSummaryUnitCount = (summary: IngestionSummary, unit: string) =>
+/** The records of every outcome that `summary` counts for `recordKind`. */
+export const importSummaryRecordCount = (summary: IngestionSummary, recordKind: string) =>
 	summary
-		.filter((dimension) => dimension.unit === unit)
+		.filter((dimension) => dimension.recordKind === recordKind)
 		.reduce(
 			(sum, dimension) =>
 				sum + Object.values(dimension.counts).reduce((count, value) => count + value, 0),

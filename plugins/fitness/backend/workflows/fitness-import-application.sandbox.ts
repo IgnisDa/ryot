@@ -3,13 +3,14 @@ import {
 	genericImportApplyReference,
 	genericImportCaptureReference,
 	importActivityOperation,
-	importSummaryUnitCount,
+	importSummaryRecordCount,
 } from "@ryot-io/plugin-backend-sdk/imports";
 import { defineWorkflow, Effect, selectExecutable } from "@ryot-io/plugin-backend-sdk/workflow";
 import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { fitnessParsers } from "../imports/references";
 import { FitnessApplicationInput, FitnessApplicationOutput } from "../imports/schemas";
+import { fitnessImportUnits } from "../imports/units";
 
 class FitnessApplicationError extends Schema.TaggedError<
 	FitnessApplicationError,
@@ -72,17 +73,17 @@ export default defineWorkflow({
 					},
 				});
 				issues = [...issues, ...applied.issues].slice(0, input.issueLimit);
-				completed += importSummaryUnitCount(applied.summary, input.unit);
+				completed += importSummaryRecordCount(applied.summary, input.recordKind);
 				advancedAt = prepared.advancedAt;
 				yield* step.child(`activity:application:${batch}`, genericImportActivityReference, {
 					...attribution,
 					operation: importActivityOperation({
 						completed,
 						kind: "writing",
-						unit: input.unit,
 						state: "running",
 						id: "application",
 						lastAdvancedAt: advancedAt,
+						unit: fitnessImportUnits[input.recordKind],
 					}),
 				});
 				ordinal++;

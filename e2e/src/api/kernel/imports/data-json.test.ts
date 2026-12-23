@@ -44,6 +44,8 @@ import { manifestText } from "~/fixtures/kernel/manifest-text";
 import { assertCompleted, requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
+const itemsUnit = { namespace: "kernel", key: "definition.table-column.items" };
+
 const findEntityId = (
 	client: Parameters<typeof createEntityFixture>[0],
 	schemaSlug: string,
@@ -154,7 +156,7 @@ describe("Native data JSON imports", () => {
 					status: "completed",
 					summary: [
 						{
-							unit: "entities",
+							unit: itemsUnit,
 							recordKind: "entity",
 							counts: { created: 0, updated: 0, skipped: 0, unchanged: 1, unsuccessful: 1 },
 						},
@@ -229,18 +231,18 @@ describe("Native data JSON imports", () => {
 			expect(run.summary).toEqual<unknown>(
 				arrayContaining([
 					{
-						unit: "entities",
+						unit: itemsUnit,
 						recordKind: "entity",
 						counts: { created: 2, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 0 },
 					},
 					{
-						unit: "events",
 						recordKind: "event",
+						unit: { namespace: "kernel", key: "imports.unit.events" },
 						counts: { created: 1, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 0 },
 					},
 					{
-						unit: "relationships",
 						recordKind: "relationship",
+						unit: { namespace: "kernel", key: "client.trackers.kind.links" },
 						counts: { created: 1, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 0 },
 					},
 				]),
@@ -335,13 +337,13 @@ describe("Native data JSON imports", () => {
 				expect(run.summary).toEqual<unknown>(
 					arrayContaining([
 						{
-							unit: "entities",
+							unit: itemsUnit,
 							recordKind: "entity",
 							counts: { created: 1, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 1 },
 						},
 						{
-							unit: "events",
 							recordKind: "event",
+							unit: { namespace: "kernel", key: "imports.unit.events" },
 							counts: { created: 0, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 1 },
 						},
 					]),
@@ -388,7 +390,7 @@ describe("Native data JSON imports", () => {
 				assertCompleted(duplicate.run, "duplicate-key data JSON import");
 				expect(duplicate.run.summary).toEqual([
 					{
-						unit: "entities",
+						unit: itemsUnit,
 						recordKind: "entity",
 						counts: { created: 0, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 2 },
 					},
@@ -410,7 +412,7 @@ describe("Native data JSON imports", () => {
 				assertCompleted(unknownReference.run, "unknown-reference data JSON import");
 				expect(unknownReference.run.summary).toEqual([
 					{
-						unit: "entities",
+						unit: itemsUnit,
 						recordKind: "entity",
 						counts: { created: 0, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 1 },
 					},
@@ -532,7 +534,7 @@ describe("Native data JSON imports", () => {
 			assertCompleted(foreignImport.run, "inaccessible-entity data JSON import");
 			expect(foreignImport.run.summary).toEqual([
 				{
-					unit: "entities",
+					unit: itemsUnit,
 					recordKind: "entity",
 					counts: { created: 0, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 1 },
 				},
@@ -586,7 +588,7 @@ describe("Native data JSON imports", () => {
 			assertCompleted(run, "managed-asset data JSON import");
 			expect(run.summary).toEqual([
 				{
-					unit: "entities",
+					unit: itemsUnit,
 					recordKind: "entity",
 					counts: { created: 1, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 0 },
 				},
@@ -623,7 +625,7 @@ describe("Native data JSON imports", () => {
 				status: "completed",
 				summary: [
 					{
-						unit: "entities",
+						unit: itemsUnit,
 						recordKind: "entity",
 						counts: { created: 0, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 1 },
 					},

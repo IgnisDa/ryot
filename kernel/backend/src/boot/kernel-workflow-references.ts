@@ -28,6 +28,7 @@ import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { DateTime, Effect, Exit, Layer, Result, Schema } from "effect";
 
 import { principalLifecycleCommand } from "#modules/automations/lifecycle/command";
+import { definitionText } from "#modules/definitions/text";
 import type { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { awaitEntityImport } from "#modules/entities/providers/entity-import-job";
 import { awaitEntityPopulation } from "#modules/entities/providers/population-await";
@@ -389,7 +390,12 @@ export const KernelWorkflowReferencesLive = Layer.effect(
 									};
 								}
 								if (operation.action === "activity") {
-									yield* database.transaction(imports.putActivity(scope, operation.activity));
+									yield* database.transaction(
+										imports.putActivity(scope, {
+											...operation.activity,
+											unit: definitionText(callerPlugin?.id ?? null, operation.activity.unit),
+										}),
+									);
 									return { recorded: true };
 								}
 								if (operation.action === "captures") {

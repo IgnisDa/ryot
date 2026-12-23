@@ -226,26 +226,26 @@ it.effect(
 				failures: [
 					{
 						itemIndex: 4,
-						unit: "entries",
 						recordKind: "entry",
 						sourceLabel: "Export",
 						operationId: "entry-4",
 						sourceIdentifier: "record-4",
+						unit: { key: "test.entries" },
 					},
 					{
 						itemIndex: 4,
-						unit: "entries",
 						recordKind: "entry",
 						sourceLabel: "Export",
 						operationId: "entry-4-again",
 						sourceIdentifier: "record-4",
+						unit: { key: "test.entries" },
 					},
 				],
 			});
 			expect(result.first.summary).toEqual([
 				{
-					unit: "entries",
 					recordKind: "entry",
+					unit: { key: "test.entries", namespace: "plugin-1" },
 					counts: { created: 0, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 2 },
 				},
 			]);
@@ -304,7 +304,7 @@ it.effect(
 								entityAlias: "subject",
 								eventSchemaSlug: "review",
 								occurredAt: ingestionTestNow,
-								outcome: { unit: "entries", recordKind: "entry" },
+								outcome: { recordKind: "entry", unit: { key: "test.entries" } },
 								attribution: {
 									sourceLabel: "History",
 									recordId: "original-entry",
@@ -317,8 +317,8 @@ it.effect(
 			});
 			expect(result.first.summary).toEqual([
 				{
-					unit: "entries",
 					recordKind: "entry",
+					unit: { key: "test.entries", namespace: "plugin-1" },
 					counts: { created: 0, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 1 },
 				},
 			]);

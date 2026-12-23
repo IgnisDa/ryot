@@ -28,6 +28,7 @@ import { adaptOpenScaleRow } from "./open-scale";
 import type { FitnessStageInput, FitnessStageOutput } from "./schemas";
 import { FitnessRecord } from "./schemas";
 import { adaptStrongAppRows, strongAppWorkoutKey } from "./strong-app";
+import { fitnessImportUnits } from "./units";
 import { toWorkoutWriteItem } from "./workout";
 
 const PAGE_BYTES = 512 * 1024;
@@ -188,17 +189,17 @@ const normalize = Effect.fn(function* (
 				writeItem: adapted.item && toWorkoutWriteItem(adapted.item),
 			};
 		})();
-		const unit = source === "open_scale" ? "measurements" : "workouts";
+		const recordKind = source === "open_scale" ? "measurements" : "workouts";
 		for (const failure of failures) {
-			const failureUnit = "unit" in failure ? failure.unit : unit;
+			const failureKind = "recordKind" in failure ? failure.recordKind : recordKind;
 			records.push({
 				itemIndex: failure.itemIndex,
 				key: String(failure.itemIndex).padStart(12, "0"),
 				failures: [
 					{
 						...failure,
-						unit: failureUnit,
-						recordKind: failureUnit,
+						recordKind: failureKind,
+						unit: fitnessImportUnits[failureKind],
 						operationId: fitnessFailureOperationId(failure),
 					},
 				],
@@ -214,11 +215,11 @@ const normalize = Effect.fn(function* (
 					key: String(item.itemIndex).padStart(12, "0"),
 					failures: [
 						{
-							unit,
-							recordKind: unit,
+							recordKind,
 							itemIndex: item.itemIndex,
 							sourceLabel: item.sourceLabel,
 							stage: "input_transformation",
+							unit: fitnessImportUnits[recordKind],
 							sourceIdentifier: item.sourceIdentifier,
 							operationId: fitnessFailureOperationId(item),
 							detail: catalogMessage("import-failure.too-large"),

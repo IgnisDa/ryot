@@ -1167,7 +1167,7 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 				scope,
 				previous,
 				chunk,
-				(yield* repository.getIngestionRunControl(scope))?.pluginInstallationId !== null,
+				(yield* repository.getIngestionRunControl(scope))?.pluginId ?? null,
 			);
 		}
 		const batch = {
@@ -1190,7 +1190,6 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 				)
 				.pipe(Effect.mapError(toWorkflowError)),
 		});
-		const operations = genericIngestionOperations(chunk, scope.runId);
 		const record = Effect.fnUntraced(function* (
 			operation: IngestionOperation,
 			result: "skipped" | "unsuccessful",
@@ -1216,6 +1215,7 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 		const sourceState = yield* (yield* ImportSourceStateStore)
 			.load(scope)
 			.pipe(Effect.mapError(toWorkflowError));
+		const operations = genericIngestionOperations(chunk, scope.runId, sourceState.pluginId);
 		const admitted = yield* repository.getIngestionRunControl(scope);
 		const caller = payload.command.writeContext?.pluginRevision ?? null;
 		const revision = sourceState.pluginRevision;
@@ -1265,13 +1265,17 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 					});
 		for (const failure of chunk.failures) {
 			const stage = failure.stage ?? "input_transformation";
-			yield* record(genericIngestionFailureOperation(failure, scope.runId), "unsuccessful", {
-				key: null,
-				code: failureReasonByStage[stage].code,
-				...(failure.detail === undefined
-					? {}
-					: { detail: definitionText(sourceState.pluginId, failure.detail) }),
-			});
+			yield* record(
+				genericIngestionFailureOperation(failure, scope.runId, sourceState.pluginId),
+				"unsuccessful",
+				{
+					key: null,
+					code: failureReasonByStage[stage].code,
+					...(failure.detail === undefined
+						? {}
+						: { detail: definitionText(sourceState.pluginId, failure.detail) }),
+				},
+			);
 		}
 		const runKeyNames = [...new Set(chunk.items.flatMap(itemRunKeys))];
 		const runKeys = new Map<string, RunKeyEntity>(
@@ -1560,7 +1564,7 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 			scope,
 			{ ...batch, summary },
 			chunk,
-			sourceState.pluginId !== null,
+			sourceState.pluginId,
 		);
 		yield* forgetWorkflowSteps(payload.batchId);
 		return result;

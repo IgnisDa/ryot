@@ -16,7 +16,7 @@ describe("live fitness import smoke (real external APIs)", () => {
 			expect(completedRun.status).toBe("completed");
 			expect(completedRun.summary.every(({ counts }) => counts.unsuccessful === 0)).toBe(true);
 			expect(
-				completedRun.summary.find(({ unit }) => unit === "workouts")?.counts.created,
+				completedRun.summary.find(({ recordKind }) => recordKind === "workouts")?.counts.created,
 			).toBeGreaterThan(0);
 			expect(completedRun.activities.every(({ state }) => state === "completed")).toBe(true);
 		}),

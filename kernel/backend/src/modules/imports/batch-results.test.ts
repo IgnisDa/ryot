@@ -13,6 +13,7 @@ import {
 	ingestionTestDatabase,
 	ingestionTestItem,
 	ingestionTestNow,
+	ingestionTestRun,
 	ingestionTestScope,
 } from "./ingestion.test-support";
 import { genericImportOperationIdentity } from "./outcomes";
@@ -51,7 +52,7 @@ const chunk: GenericImportChunk = {
 				entityAlias: "item",
 				eventSchemaSlug: "entry",
 				occurredAt: ingestionTestNow,
-				outcome: { unit: "entries", recordKind: "entry" },
+				outcome: { recordKind: "entry", unit: { key: "test.entries" } },
 				attribution: {
 					recordId: operationId,
 					sourceLabel: "History",
@@ -64,10 +65,10 @@ const chunk: GenericImportChunk = {
 const recorded = (operationId: string, result: "skipped" | "unsuccessful"): IngestionOutcome => ({
 	result,
 	operationId,
-	unit: "entries",
 	recordKind: "entry",
 	inputFingerprint: "fingerprint",
 	reason: { key: null, code: result },
+	unit: { key: "test.entries", namespace: "plugin-1" },
 	attribution: {
 		recordId: operationId,
 		sourceLabel: "History",
@@ -102,6 +103,7 @@ it.effect(
 				}),
 				Layer.mock(ImportsRepository)({
 					getBatchIssues: () => Effect.succeed([]),
+					getIngestionRunControl: () => Effect.succeed(ingestionTestRun()),
 					projectBatch: (_scope, value) =>
 						Effect.sync(() => {
 							projections.push(value);
@@ -122,8 +124,8 @@ it.effect(
 				const summary = yield* reconcileGenericIngestionBatch(ingestionTestScope, batch);
 				expect(summary).toEqual([
 					{
-						unit: "entries",
 						recordKind: "entry",
+						unit: { key: "test.entries", namespace: "plugin-1" },
 						counts: { created: 1, updated: 0, skipped: 1, unchanged: 0, unsuccessful: 1 },
 					},
 				]);
@@ -132,7 +134,7 @@ it.effect(
 					ingestionTestScope,
 					{ ...batch, summary },
 					chunk,
-					true,
+					"plugin-1",
 				);
 				expect(result.confirmed).toEqual([
 					{

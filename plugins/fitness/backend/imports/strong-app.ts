@@ -131,8 +131,8 @@ export const adaptStrongAppRows = (
 		const parsed = parseStrongAppRow(row, rowIdx);
 		if (Result.isFailure(parsed)) {
 			failures.push({
-				unit: "workouts",
 				itemIndex: rowIdx,
+				recordKind: "workouts",
 				detail: parsed.failure,
 				sourceLabel: `Row ${rowIdx + 1}`,
 				sourceIdentifier: String(rowIdx + 1),
@@ -155,8 +155,8 @@ export const adaptStrongAppRows = (
 	if (Option.isNone(startedAt)) {
 		failures.push({
 			sourceLabel,
-			unit: "workouts",
 			sourceIdentifier,
+			recordKind: "workouts",
 			itemIndex: firstRow.itemIndex,
 			detail: catalogMessage("import-failure.invalid-value", { field: "Date" }),
 		});
@@ -167,8 +167,8 @@ export const adaptStrongAppRows = (
 	if (Option.isNone(parsedDuration)) {
 		failures.push({
 			sourceLabel,
-			unit: "workouts",
 			sourceIdentifier,
+			recordKind: "workouts",
 			itemIndex: firstRow.itemIndex,
 			detail: catalogMessage("import-failure.invalid-value", { field: "Duration" }),
 		});

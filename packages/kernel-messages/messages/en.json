@@ -1097,12 +1097,12 @@
 	},
 	"client.home.welcome.other": "Something else",
 	"client.imports.activity.count": {
-		"message": "{count, number} {unit}",
-		"description": "{count} is how many items finished and {unit} names what is counted."
+		"message": "{unit}: {count, number}",
+		"description": "{unit} is a label for what is counted, such as Items or Workouts, and {count} is how many are finished."
 	},
 	"client.imports.activity.of-total": {
-		"message": "{completed, number} of {total, number} {unit}",
-		"description": "{completed} is how many items finished, {total} is the expected total and {unit} names what is counted."
+		"message": "{unit}: {completed, number} of {total, number}",
+		"description": "{unit} is a label for what is counted, such as Items or Workouts, {completed} is how many are finished and {total} is the expected total."
 	},
 	"client.imports.block.account-required": "Connect your account to continue.",
 	"client.imports.block.connection-required": {
@@ -4875,5 +4875,13 @@
 	"client.shared-pages.no-entries": "There are no entries yet.",
 	"client.shared-pages.no-lists": "There are no lists yet. Create a collection first.",
 	"client.shared-pages.no-results": "Nothing matches your search.",
-	"client.shared-pages.pick-list": "Choose a list"
+	"client.shared-pages.pick-list": "Choose a list",
+	"imports.unit.confirmation-attempts": {
+		"message": "Attempts to confirm",
+		"description": "Label before how many times Ryot tried to tell a connected service that its data arrived."
+	},
+	"imports.unit.events": {
+		"message": "Events",
+		"description": "Label before the number of events an import added, updated or skipped."
+	}
 }

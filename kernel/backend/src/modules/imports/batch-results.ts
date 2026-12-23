@@ -3,6 +3,7 @@ import {
 	type IngestionAttribution,
 	type IngestionBatch,
 	type IngestionIssue,
+	type IngestionOutcome,
 	type IngestionReason,
 	type IngestionScope,
 } from "@ryot-io/contract/modules/imports/ingestion";
@@ -16,6 +17,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/imports";
 import { Effect, Schema } from "effect";
 
+import { definitionText } from "#modules/definitions/text";
 import { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { DatabaseSession } from "#platform/db/session";
 
@@ -27,10 +29,7 @@ import {
 } from "./outcomes";
 import { ImportsRepository } from "./repository";
 
-export type IngestionOperation = {
-	readonly unit: string;
-	readonly recordKind: string;
-	readonly operationId: string;
+export type IngestionOperation = Pick<IngestionOutcome, "unit" | "recordKind" | "operationId"> & {
 	readonly itemIdentity: string;
 	readonly attribution: IngestionAttribution;
 };
@@ -61,11 +60,7 @@ const reconcileIngestionBatch = Effect.fn("imports.reconcileIngestionBatch")(fun
 		userId: scope.userId,
 		itemIdentities: operations.map((operation) => operation.itemIdentity),
 	});
-	const outcomes: Array<{
-		unit: string;
-		recordKind: string;
-		result: "created" | "updated" | "skipped" | "unchanged" | "unsuccessful";
-	}> = [];
+	const outcomes: Array<Pick<IngestionOutcome, "unit" | "result" | "recordKind">> = [];
 	const results = new Map(committed.map((item) => [item.itemIdentity, item.result]));
 	const recordedOutcomes = yield* repository.getOutcomes(
 		scope,
@@ -90,14 +85,16 @@ const reconcileIngestionBatch = Effect.fn("imports.reconcileIngestionBatch")(fun
 export const genericIngestionOperations = (
 	chunk: typeof genericImportChunkSchema.Type,
 	runId: IngestionScope["runId"],
+	pluginId: null | string,
 ): IngestionOperation[] => [
 	...chunk.items.flatMap((item) =>
 		genericImportItemIntents(item).flatMap((intent) =>
 			intent.outcome
 				? [
 						{
-							...intent.outcome,
 							operationId: intent.operationId,
+							recordKind: intent.outcome.recordKind,
+							unit: definitionText(pluginId, intent.outcome.unit),
 							itemIdentity: genericImportOperationIdentity(runId, item, intent.operationId),
 							attribution: intent.attribution ?? {
 								recordId: item.recordId,
@@ -109,16 +106,17 @@ export const genericIngestionOperations = (
 				: [],
 		),
 	),
-	...chunk.failures.map((failure) => genericIngestionFailureOperation(failure, runId)),
+	...chunk.failures.map((failure) => genericIngestionFailureOperation(failure, runId, pluginId)),
 ];
 
 export const genericIngestionFailureOperation = (
 	failure: GenericImportFailure,
 	runId: IngestionScope["runId"],
+	pluginId: null | string,
 ): IngestionOperation => ({
-	unit: failure.unit,
 	recordKind: failure.recordKind,
 	operationId: failure.operationId,
+	unit: definitionText(pluginId, failure.unit),
 	itemIdentity: ingestionItemIdentity(runId, failure.operationId),
 	attribution: {
 		sourceLabel: failure.sourceLabel,
@@ -130,12 +128,13 @@ export const genericIngestionFailureOperation = (
 export const reconcileGenericIngestionBatch = Effect.fn("imports.reconcileGenericIngestionBatch")(
 	function* (scope: IngestionScope, batch: IngestionBatch) {
 		const captures = yield* IngestionCaptures;
+		const run = yield* (yield* ImportsRepository).getIngestionRunControl(scope);
 		const chunk = yield* Schema.decodeEffect(Schema.fromJsonString(genericImportChunkSchema))(
 			new TextDecoder().decode(
 				yield* captures.read(scope, batch.captureId, INGESTION_CAPTURE_MAX_BYTES),
 			),
 		);
-		const operations = genericIngestionOperations(chunk, scope.runId);
+		const operations = genericIngestionOperations(chunk, scope.runId, run?.pluginId ?? null);
 		return yield* reconcileIngestionBatch(scope, batch, operations);
 	},
 );
@@ -149,13 +148,13 @@ export const genericIngestionBatchResult = Effect.fn("imports.genericIngestionBa
 		scope: IngestionScope,
 		batch: IngestionBatch,
 		chunk: typeof genericImportChunkSchema.Type,
-		confirms: boolean,
+		pluginId: null | string,
 	) {
 		const repository = yield* ImportsRepository;
 		const keys = yield* makeIdempotencyKeys;
-		const operations = genericIngestionOperations(chunk, scope.runId).filter(
+		const operations = genericIngestionOperations(chunk, scope.runId, pluginId).filter(
 			(operation) =>
-				confirms &&
+				pluginId !== null &&
 				chunk.items.some((item) =>
 					item.events.some(
 						(intent) =>

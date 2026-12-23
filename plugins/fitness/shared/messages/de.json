@@ -1057,6 +1057,8 @@
 	"import-failure.exercise-kind": "Aus den Sätzen konnte nicht ermittelt werden, wie die Übung erfasst wird.",
 	"import-failure.no-exercises": "Das Training enthält keine Übungen, die importiert werden können.",
 	"import-failure.too-large": "Der Datensatz ist zu groß für den Import.",
+	"import-unit.bytes": "Gelesene Bytes",
+	"import-unit.rows": "Zeilen",
 	"publishing.trend": "Trainings im Zeitverlauf",
 	"publishing.totals": "Trainings insgesamt",
 	"publishing.measurement": "Messwert im Zeitverlauf",

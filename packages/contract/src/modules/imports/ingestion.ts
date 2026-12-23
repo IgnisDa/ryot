@@ -60,17 +60,17 @@ type IngestionOutcomeCounts = typeof IngestionOutcomeCounts.Type;
 
 export const IngestionSummary = Schema.Array(
 	Schema.Struct({
+		unit: Message,
 		counts: IngestionOutcomeCounts,
-		unit: Schema.NonEmptyString.pipe(Schema.check(Schema.isMaxLength(128))),
 		recordKind: Schema.NonEmptyString.pipe(Schema.check(Schema.isMaxLength(128))),
 	}),
 ).pipe(Schema.check(Schema.isMaxLength(100)));
 export type IngestionSummary = typeof IngestionSummary.Type;
 
 export const IngestionActivity = Schema.Struct({
+	unit: Message,
 	completed: Count,
 	id: Schema.NonEmptyString,
-	unit: Schema.NonEmptyString,
 	lastAdvancedAt: Schema.String,
 	exactTotal: Schema.NullOr(Count),
 	batchId: Schema.NullOr(Schema.String),
@@ -116,11 +116,11 @@ export const IngestionAttribution = Schema.Struct({
 export type IngestionAttribution = typeof IngestionAttribution.Type;
 
 export const IngestionOutcome = Schema.Struct({
+	unit: Message,
 	attribution: IngestionAttribution,
 	operationId: Schema.NonEmptyString,
 	reason: Schema.NullOr(IngestionReason),
 	inputFingerprint: Schema.NonEmptyString,
-	unit: Schema.NonEmptyString.pipe(Schema.check(Schema.isMaxLength(128))),
 	recordKind: Schema.NonEmptyString.pipe(Schema.check(Schema.isMaxLength(128))),
 	result: Schema.Literals(["created", "updated", "unchanged", "skipped", "unsuccessful"]),
 });

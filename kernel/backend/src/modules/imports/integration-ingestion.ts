@@ -16,6 +16,7 @@ import { resolveStoredPluginUserSettings } from "@ryot-io/contract/modules/plugi
 import { ImportRunId, IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { IsoUtcString } from "@ryot-io/contract/schema/utils";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	genericImportChunkSchema,
 	integrationConfirmationWorkflowInputSchema,
@@ -97,7 +98,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 				batch: IngestionBatch,
 			) {
 				const run = yield* repository.getIngestionRunControl(scope);
-				if (!run?.pins || !run.plan || run.pluginInstallationId === null) {
+				if (!run?.pins || !run.plan || run.pluginId === null) {
 					return yield* Effect.void;
 				}
 				const chunk = yield* Schema.decodeEffect(Schema.fromJsonString(genericImportChunkSchema))(
@@ -105,7 +106,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 						yield* captures.read(scope, batch.captureId, INGESTION_CAPTURE_MAX_BYTES),
 					),
 				);
-				const result = yield* genericIngestionBatchResult(scope, batch, chunk, true).pipe(
+				const result = yield* genericIngestionBatchResult(scope, batch, chunk, run.pluginId).pipe(
 					Effect.provideService(ImportsRepository, repository),
 					Effect.provideService(DatabaseSession, database),
 				);
@@ -159,7 +160,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 						batchId: batch.id,
 						kind: "finishing",
 						completed: attempt,
-						unit: "confirmation-attempts",
+						unit: kernelMessage("imports.unit.confirmation-attempts"),
 						lastAdvancedAt: (yield* DateTime.nowAsDate).toISOString(),
 					};
 					yield* database.transaction(repository.putSettlementActivity(scope, activity));

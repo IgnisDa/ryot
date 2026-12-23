@@ -10,6 +10,7 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { DataRecordEntry } from "@ryot-io/plugin-kit/schema";
 
 import { DataJsonChunksInput } from "./data-json.sandbox";
+import { catalogMessage } from "./shared/messages.generated";
 
 const DataJsonChunksOutput = Schema.Struct({
 	...sandboxScratchManifestSchema.fields,
@@ -28,7 +29,11 @@ const eventsPerItem = 10;
 /** An item repeats its record's key up to this many times beyond the entry line's own copy. */
 const itemKeyCopies = 5;
 const utf8 = new TextEncoder();
-const units = { event: "events", entity: "entities", relationship: "relationships" } as const;
+const units = {
+	event: catalogMessage("imports.unit.events"),
+	entity: catalogMessage("definition.table-column.items"),
+	relationship: catalogMessage("client.trackers.kind.links"),
+};
 const encodeChunk = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 const ownerKey = (owner: GenericImportWriteItem["owner"]) =>

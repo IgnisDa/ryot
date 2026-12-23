@@ -1057,6 +1057,8 @@
 	"import-failure.exercise-kind": "No se ha podido determinar a partir de sus series cómo se registra el ejercicio.",
 	"import-failure.no-exercises": "El entrenamiento no tiene ejercicios que se puedan importar.",
 	"import-failure.too-large": "El registro es demasiado grande para importarlo.",
+	"import-unit.bytes": "Bytes leídos",
+	"import-unit.rows": "Filas",
 	"publishing.trend": "Entrenamientos a lo largo del tiempo",
 	"publishing.totals": "Totales de entrenamiento",
 	"publishing.measurement": "Medida a lo largo del tiempo",

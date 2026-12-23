@@ -26,11 +26,11 @@ const activity = {
 	completed: 0,
 	batchId: null,
 	parentId: null,
-	unit: "records",
 	kind: "reading",
 	exactTotal: null,
 	state: "running",
 	lastAdvancedAt: "2026-10-01T00:00:00.000Z",
+	unit: { key: "test.records", namespace: "plugin" },
 } satisfies typeof importActivity.$inferSelect.data;
 const issue = {
 	id: "issue",

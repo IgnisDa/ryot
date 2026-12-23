@@ -1843,6 +1843,14 @@
 	"import-failure.exercise-kind": "Couldn't work out how the exercise is tracked from its sets.",
 	"import-failure.no-exercises": "The workout has no exercises that can be imported.",
 	"import-failure.too-large": "The record is too large to import.",
+	"import-unit.bytes": {
+		"message": "Bytes read",
+		"description": "Label before how much of an imported file was read."
+	},
+	"import-unit.rows": {
+		"message": "Rows",
+		"description": "Label before the number of rows read from an imported file."
+	},
 	"publishing.trend": "Workouts over time",
 	"publishing.totals": "Workout totals",
 	"publishing.measurement": "Measurement over time",

@@ -29,9 +29,9 @@ describe("adaptStrongAppRows", () => {
 		expect(result.failures).toEqual([
 			{
 				itemIndex: 2,
-				unit: "workouts",
 				sourceLabel: "Row 3",
 				sourceIdentifier: "3",
+				recordKind: "workouts",
 				detail: catalogMessage("import-failure.invalid-value", { field: "Weight (kg)" }),
 			},
 		]);

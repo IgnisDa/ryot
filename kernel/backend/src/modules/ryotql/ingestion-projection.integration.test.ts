@@ -74,7 +74,7 @@ layer(testLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 										summary: [
 											{
 												recordKind: "entry",
-												unit: "logged entries",
+												unit: { namespace: "plugin", key: "test.logged-entries" },
 												counts: {
 													created: 6,
 													updated: 1,
@@ -129,7 +129,7 @@ layer(testLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				expect(run.summary).toEqual([
 					{
 						recordKind: "entry",
-						unit: "logged entries",
+						unit: { namespace: "plugin", key: "test.logged-entries" },
 						counts: { updated: 2, skipped: 6, created: 12, unchanged: 4, unsuccessful: 8 },
 					},
 				]);
