@@ -55,6 +55,7 @@ export const captureIntegrationWindow = Effect.fn(function* (
 	return {
 		...(yield* writeImportCapture(chunks)),
 		carryFile: carry === null ? null : "carry.json",
+		...(result.sourceFailure ? { sourceFailure: result.sourceFailure } : {}),
 		advancedAt: DateTime.formatIso(yield* DateTime.now),
 	};
 });
