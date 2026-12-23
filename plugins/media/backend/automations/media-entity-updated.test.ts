@@ -19,7 +19,7 @@ const { manifest } = definition;
 type EntitySnapshot = ReturnType<typeof entityRecord>;
 type Population = typeof AutomationPopulationContext.Encoded;
 
-const input = (
+const update = (
 	overrides: {
 		changedProperties?: string[];
 		after?: Partial<EntitySnapshot>;
@@ -38,11 +38,11 @@ const input = (
 		},
 		...(overrides.parentEntity ? { parentEntity: overrides.parentEntity } : {}),
 	};
-	return automationContext({
+	return {
 		population,
-		category: "change",
-		resource: "entity",
-		operation: "update",
+		category: "change" as const,
+		resource: "entity" as const,
+		operation: "update" as const,
 		changedProperties: overrides.changedProperties ?? [],
 		after: entityRecord({
 			id: "entity-1",
@@ -58,8 +58,16 @@ const input = (
 			entitySchemaSlug: "show",
 			...overrides.before,
 		}),
-	});
+	};
 };
+
+const input = (...updates: ReadonlyArray<Parameters<typeof update>[0]>) =>
+	automationContext({
+		category: "change",
+		resource: "entity",
+		operation: "batch",
+		items: updates.map(update),
+	});
 
 const execute = (
 	value: ReturnType<typeof input>,
@@ -267,6 +275,36 @@ it("requests no fold for title updates, which refold through their own content, 
 		),
 	));
 
+it("reports each episode of a batch and refreshes their show once", () =>
+	execute(
+		input(
+			...["episode-1", "episode-2"].map((id, index) => ({
+				changedProperties: ["publishDate"],
+				after: {
+					id,
+					name: "Same",
+					entitySchemaSlug: "show-episode",
+					properties: { episodeNumber: index + 1, publishDate: "2026-02-01" },
+				},
+				before: {
+					id,
+					name: "Same",
+					entitySchemaSlug: "show-episode",
+					properties: { episodeNumber: index + 1, publishDate: "2026-01-01" },
+				},
+			})),
+		),
+	).pipe(
+		Effect.map(({ folds, signals }) => {
+			expect(folds).toEqual({ scope: "all-users", entityIds: [EntityId.make("show-1")] });
+			expect(signals.map(({ discriminator }) => discriminator)).toEqual([
+				"episode-1:episode-date",
+				"episode-2:episode-date",
+			]);
+		}),
+		Effect.runPromise,
+	));
+
 it.effect(
 	"refreshes the show of an episode updated without population context",
 	() =>
@@ -274,10 +312,17 @@ it.effect(
 			automationContext({
 				category: "change",
 				resource: "entity",
-				operation: "update",
-				changedProperties: ["publishDate"],
-				after: entityRecord({ id: "episode-1", entitySchemaSlug: "show-episode" }),
-				before: entityRecord({ id: "episode-1", entitySchemaSlug: "show-episode" }),
+				operation: "batch",
+				items: [
+					{
+						category: "change",
+						resource: "entity",
+						operation: "update",
+						changedProperties: ["publishDate"],
+						after: entityRecord({ id: "episode-1", entitySchemaSlug: "show-episode" }),
+						before: entityRecord({ id: "episode-1", entitySchemaSlug: "show-episode" }),
+					},
+				],
 			}),
 			{ "season-1": "show-1", "episode-1": "season-1" },
 		).pipe(
