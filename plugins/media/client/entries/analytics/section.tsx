@@ -48,8 +48,11 @@ export default function MediaAnalyticsSection(props: AnalyticsSectionProps) {
 
 /** Nothing until a short video was recorded, whatever the period. */
 function ShortVideoAnalytics({ input }: { readonly input: AnalyticsSectionProps }) {
-	const apps = useRyotQuery(shortVideoAppsQuery).data ?? [];
-	return apps.length === 0 ? null : <ShortVideoTrend apps={apps} period={input} />;
+	const apps = useRyotQuery(shortVideoAppsQuery);
+	if (apps.data === undefined) {
+		return apps.isError ? <QueryStatus query={apps} onRetry={apps.refetch} /> : null;
+	}
+	return apps.data.length === 0 ? null : <ShortVideoTrend period={input} apps={apps.data} />;
 }
 
 function ProcessingNotice(props: { readonly processing: MediaAnalyticsProcessing }) {
