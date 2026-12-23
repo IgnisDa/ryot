@@ -66,6 +66,34 @@ describe("Collection and access link authorization regressions", () => {
 		]);
 	});
 
+	it.each([
+		true,
+		false,
+	])("targets the selected creator for same-name collections (own: %s)", async (own) => {
+		const name = faker.string.alphanumeric(12);
+		const [memberKey, memberId] = await registerTestUser(url);
+		const personal = await createCollection(url, memberKey, name);
+		const { createOrUpdateCollection: shared } = await client.request(
+			CreateOrUpdateCollectionDocument,
+			{ input: { name, collaborators: [memberId] } },
+			headers(ownerKey),
+		);
+		await addEntitiesToCollection(
+			url,
+			memberKey,
+			own ? memberId : ownerId,
+			name,
+			[{ entityId: exerciseId, entityLot: EntityLot.Exercise }],
+		);
+		const selected = own ? personal : shared;
+		const unselected = own ? shared : personal;
+		const items = await getCollectionContents(url, memberKey, selected.id);
+		expect(items.map((item) => item.entityId)).toEqual([exerciseId]);
+		expect(await getCollectionContents(url, memberKey, unselected.id)).toEqual(
+			[],
+		);
+	});
+
 	it("does not let another user revoke an access link", async () => {
 		const link = { id: createTestAccessLink(ownerId) };
 
