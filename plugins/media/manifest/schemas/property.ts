@@ -438,6 +438,19 @@ export const musicPropertiesSchema: AuthoredPropertySchema = {
 	},
 };
 
+export const videoPropertiesSchema: AuthoredPropertySchema = {
+	fields: {
+		...mediaBaseFields,
+		localizedArtwork,
+		images: mediaImagesField("Thumbnails of this video"),
+		duration: integerField(catalogMessage("property.duration"), "Total duration in seconds"),
+		channelName: stringField(
+			catalogMessage("property.channel"),
+			"Name of the channel or account that published this video",
+		),
+	},
+};
+
 export const audiobookPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaWithCreatorsBaseFields,
