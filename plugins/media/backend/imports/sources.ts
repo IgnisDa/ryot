@@ -54,6 +54,47 @@ export const mediaImportSources = (
 			}),
 		},
 		{
+			slug: "youtube",
+			exportHelp: importDocs("youtube"),
+			name: catalogMessage("provider.youtube.name"),
+			description: catalogMessage("import-source.youtube.description"),
+			inputSchema: {
+				unknownKeys: "strict",
+				fields: {
+					...timezoneUploadInputSchema(
+						{
+							allowedFileExtensions: ["zip"],
+							label: catalogMessage("property.youtube-export"),
+							description: "Google Takeout ZIP with YouTube data",
+							hint: catalogMessage("property.youtube-export-hint"),
+						},
+						{
+							label: catalogMessage("property.timezone"),
+							hint: catalogMessage("property.youtube-timezone-hint"),
+						},
+					).fields,
+					importMusic: {
+						position: 2,
+						type: "boolean",
+						defaultValue: true,
+						validation: { required: true },
+						label: catalogMessage("property.import-music"),
+						hint: catalogMessage("property.import-music-hint"),
+						description: "Import songs from YouTube Music history and playlists",
+					},
+					monitorChannels: {
+						position: 3,
+						type: "boolean",
+						defaultValue: false,
+						validation: { required: true },
+						label: catalogMessage("property.monitor-channels"),
+						hint: catalogMessage("property.monitor-channels-hint"),
+						description: "Monitor subscribed channels for new videos",
+					},
+				},
+			},
+		},
+		{
 			slug: "netflix",
 			exportHelp: importDocs("netflix"),
 			name: catalogMessage("import-source.netflix.name"),
