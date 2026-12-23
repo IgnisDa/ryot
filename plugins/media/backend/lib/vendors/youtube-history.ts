@@ -1,9 +1,9 @@
 import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { createYoutubeHistoryClient as createSdkYoutubeHistoryClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { isNamedTimeZone } from "@ryot-io/plugin-kit/schema";
+import { TimeZone } from "@ryot-io/plugin-kit/schema";
 
-import { type MediaSandboxError, toMediaSandboxError } from "../failures";
+import { MediaSandboxError, toMediaSandboxError } from "../failures";
 import type { YoutubeHost } from "./youtube";
 
 export type HistoryClient = {
@@ -13,13 +13,9 @@ export type HistoryClient = {
 
 /** What reading the history of a signed-in account needs. */
 export const YoutubeAccountSettings = Schema.Struct({
+	timezone: TimeZone,
 	authCookie: Schema.Trim.pipe(
 		Schema.check(Schema.isMinLength(1, { message: "authCookie is required" })),
-	),
-	timezone: Schema.Trim.pipe(
-		Schema.check(
-			Schema.makeFilter((value) => isNamedTimeZone(value) || "timezone must be an IANA time zone"),
-		),
 	),
 });
 
@@ -46,8 +42,17 @@ export type HistoryClientFactory = (
 ) => Effect.Effect<HistoryClient, Effect.Error<ReturnType<typeof createYoutubeHistoryClient>>>;
 
 /** Whether a history entry is the prompt YouTube shows when it does not accept the sign-in. */
-export const isSignInPrompt = (item: unknown) => {
+const isSignInPrompt = (item: unknown) => {
 	const message = asRecord(asRecord(item)?.["messageRenderer"]);
 	const button = asRecord(asRecord(message?.["button"])?.["buttonRenderer"]);
 	return asRecord(asRecord(button?.["navigationEndpoint"])?.["signInEndpoint"]) !== null;
 };
+
+export const requireSignedIn = (source: "YouTube" | "YouTube Music", items: readonly unknown[]) =>
+	items.some(isSignInPrompt)
+		? Effect.fail(
+				new MediaSandboxError({
+					message: `${source} history requires sign-in; authentication was not accepted`,
+				}),
+			)
+		: Effect.void;

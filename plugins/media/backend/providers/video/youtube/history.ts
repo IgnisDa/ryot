@@ -2,23 +2,20 @@ import { asArray, asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
-import { nodeTitle, youtubeLockupVideo } from "../../../lib/vendors/youtube";
-import { type HistoryClient, isSignInPrompt } from "../../../lib/vendors/youtube-history";
+import { nodeTitle, youtubeLockupVideo, youtubePageSections } from "../../../lib/vendors/youtube";
+import { type HistoryClient, requireSignedIn } from "../../../lib/vendors/youtube-history";
 
 const MAXIMUM_PAGES = 10;
 /** The headings of the days the sync reads, by how many days ago they were. */
 const RECENT_DAYS = ["Today", "Yesterday"];
 
 const pageItems = (response: unknown, first: boolean) => {
-	const page = asRecord(response);
-	if (!first) {
-		return asArray(page?.["onResponseReceivedActions"]).flatMap((action) =>
-			asArray(asRecord(asRecord(action)?.["appendContinuationItemsAction"])?.["continuationItems"]),
-		);
+	if (first) {
+		return youtubePageSections(response) ?? [];
 	}
-	const browse = asRecord(asRecord(page?.["contents"])?.["twoColumnBrowseResultsRenderer"]);
-	const tab = asRecord(asRecord(asArray(browse?.["tabs"])[0])?.["tabRenderer"]);
-	return asArray(asRecord(asRecord(tab?.["content"])?.["sectionListRenderer"])?.["contents"]);
+	return asArray(asRecord(response)?.["onResponseReceivedActions"]).flatMap((action) =>
+		asArray(asRecord(asRecord(action)?.["appendContinuationItemsAction"])?.["continuationItems"]),
+	);
 };
 
 /**
@@ -46,11 +43,7 @@ export const readVideoHistory = Effect.fn(function* (
 		let reachedOlderDay = false;
 		for (const section of sections) {
 			const contents = asArray(section["contents"]);
-			if (contents.some(isSignInPrompt)) {
-				return yield* new MediaSandboxError({
-					message: "YouTube history requires sign-in; authentication was not accepted",
-				});
-			}
+			yield* requireSignedIn("YouTube", contents);
 			const heading = asRecord(asRecord(section["header"])?.["itemSectionHeaderRenderer"]);
 			const daysAgo = RECENT_DAYS.indexOf(nodeTitle(heading?.["title"]));
 			if (daysAgo === -1 || daysAgo >= days) {

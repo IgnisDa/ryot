@@ -1,12 +1,20 @@
 import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
-import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
+import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import type { UnknownRecord } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
-import { getThumbnailUrls, nodeTitle, tryYoutube } from "../../../lib/vendors/youtube";
-import { type HistoryClient, isSignInPrompt } from "../../../lib/vendors/youtube-history";
+import {
+	getThumbnailUrls,
+	nodeTitle,
+	tryYoutube,
+	youtubePageSections,
+	youtubeSectionItems,
+} from "../../../lib/vendors/youtube";
+import { type HistoryClient, requireSignedIn } from "../../../lib/vendors/youtube-history";
 import {
 	coerceTrimmed,
 	type MusicSearchClient,
@@ -118,11 +126,9 @@ export const buildTrackDetails = (client: TrackQueueClient, externalId: string) 
 						byVariousArtists,
 						duration: duration ?? null,
 						sourceUrl: `https://music.youtube.com/watch?v=${externalId}`,
-						images: getThumbnailUrls(trackRecord["thumbnail"]).map((url) => ({
-							url,
-							type: "remote" as const,
-							purpose: "cover" as const,
-						})),
+						images: remoteImages(
+							...getThumbnailUrls(trackRecord["thumbnail"]).map((url) => [url, "cover"] as const),
+						),
 					},
 					relatedEntityGroups: [
 						{
@@ -194,78 +200,42 @@ const providerMonths = [
 ] as const;
 
 /** The songs played today, and the ID of every play listed whatever its day. */
-export const buildHistory = (
+export const buildHistory = Effect.fn(function* (
 	client: Pick<HistoryClient, "getMusicHistory">,
-	timezone: string,
+	timezone: TimeZone,
 	startedAt: string,
-) => {
+) {
+	const { day, year, month } = DateTime.toParts(
+		DateTime.makeZonedUnsafe(startedAt, { timeZone: timezone }),
+	);
 	const isTodayHeader = (title: string) => {
 		const lower = title.toLowerCase();
-		if (lower === "today") {
-			return true;
-		}
-		const local = DateTime.makeZoned(startedAt, { timeZone: timezone });
-		if (Option.isNone(local)) {
-			return false;
-		}
-		const { day, year, month } = DateTime.toParts(local.value);
-		return lower.includes(`${providerMonths[month - 1]} ${day}, ${year}`);
+		return lower === "today" || lower.includes(`${providerMonths[month - 1]} ${day}, ${year}`);
 	};
-	return client.getMusicHistory().pipe(
-		Effect.flatMap((history) => {
-			const videoIds: string[] = [];
-			const songs: { title: string; videoId: string }[] = [];
-			const rootContents = asRecord(asRecord(history)?.["contents"]);
-			const browseResults = asRecord(rootContents?.["singleColumnBrowseResultsRenderer"]);
-			const tabs = browseResults?.["tabs"];
-			const tab = asRecord(Array.isArray(tabs) ? tabs[0] : null);
-			const tabContent = asRecord(asRecord(tab?.["tabRenderer"])?.["content"]);
-			const sections = asRecord(tabContent?.["sectionListRenderer"])?.["contents"];
-			if (!Array.isArray(sections)) {
-				return Effect.fail(
-					new MediaSandboxError({ message: "Unrecognized YouTube Music history response" }),
-				);
-			}
-			let shelfCount = 0;
-			for (const section of sections) {
-				const shelf = asRecord(asRecord(section)?.["musicShelfRenderer"]);
-				if (!shelf) {
-					const items = asRecord(asRecord(section)?.["itemSectionRenderer"])?.["contents"];
-					if (asArray(items).some(isSignInPrompt)) {
-						return Effect.fail(
-							new MediaSandboxError({
-								message: "YouTube Music history requires sign-in; authentication was not accepted",
-							}),
-						);
-					}
-					continue;
-				}
-				shelfCount += 1;
-				const today = isTodayHeader(nodeTitle(shelf["title"]));
-				const contents = shelf["contents"];
-				for (const node of asArray(contents)) {
-					const item = asRecord(asRecord(node)?.["musicResponsiveListItemRenderer"]);
-					if (!item) {
-						continue;
-					}
-					const videoId = stringValue(asRecord(item["playlistItemData"])?.["videoId"]);
-					if (videoId) {
-						videoIds.push(videoId);
-					}
-					if (videoId && today) {
-						const columns = item["flexColumns"];
-						const firstColumn = asRecord(Array.isArray(columns) ? columns[0] : null);
-						const column = asRecord(firstColumn?.["musicResponsiveListItemFlexColumnRenderer"]);
-						songs.push({ videoId, title: nodeTitle(column?.["text"]) });
-					}
-				}
-			}
-			if (sections.length > 0 && shelfCount === 0) {
-				return Effect.fail(
-					new MediaSandboxError({ message: "Unrecognized YouTube Music history sections" }),
-				);
-			}
-			return Effect.succeed({ songs, videoIds });
-		}),
-	);
-};
+	const sections = youtubePageSections(yield* client.getMusicHistory());
+	if (sections === null) {
+		return yield* new MediaSandboxError({ message: "Unrecognized YouTube Music history response" });
+	}
+	yield* requireSignedIn("YouTube Music", sections.flatMap(youtubeSectionItems));
+	const shelves = sections
+		.map((section) => asRecord(asRecord(section)?.["musicShelfRenderer"]))
+		.filter((shelf) => shelf !== null);
+	if (sections.length > 0 && shelves.length === 0) {
+		return yield* new MediaSandboxError({ message: "Unrecognized YouTube Music history sections" });
+	}
+	const plays = shelves.flatMap((shelf) => {
+		const today = isTodayHeader(nodeTitle(shelf["title"]));
+		return asArray(shelf["contents"]).flatMap((node) => {
+			const item = asRecord(asRecord(node)?.["musicResponsiveListItemRenderer"]);
+			const videoId = stringValue(asRecord(item?.["playlistItemData"])?.["videoId"]);
+			const column = asRecord(
+				asRecord(asArray(item?.["flexColumns"])[0])?.["musicResponsiveListItemFlexColumnRenderer"],
+			);
+			return videoId === null ? [] : [{ today, videoId, title: nodeTitle(column?.["text"]) }];
+		});
+	});
+	return {
+		videoIds: plays.map(({ videoId }) => videoId),
+		songs: plays.flatMap(({ today, title, videoId }) => (today ? [{ title, videoId }] : [])),
+	};
+});
