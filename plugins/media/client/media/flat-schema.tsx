@@ -35,6 +35,7 @@ import { defineMediaCreditActions, type MediaCreditsRecipe } from "./credits";
 import type { MediaEntityRecipe } from "./detail-queries";
 import { createMediaEntityQuery } from "./detail-queries";
 import { defineMediaDetailSchema, type MediaSummaryResult } from "./detail-schema";
+import type { MediaOverviewSummarySection } from "./detail-screen";
 import {
 	defineMediaPresentationPair,
 	type MediaSavedViewPresentationSubject,
@@ -132,14 +133,12 @@ type MediaFlatSchemaDescriptor<
 	readonly creditCopy: MediaCreditCopy;
 	readonly logActivity: MediaActivityLogger;
 	readonly group?: { readonly actionLabel: LocalMessage };
+	readonly overviewLeading?: MediaOverviewSummarySection<Summary>;
+	readonly overviewTrailing?: MediaOverviewSummarySection<Summary>;
 	readonly activityCopy: (copy: MediaCopy) => MediaFlatActivityCopy<Extra>;
 	readonly overviewRails?: (overview: Overview) => readonly MediaOverviewRail[];
 	readonly facts: (summary: Summary, copy: MediaCopy) => readonly MediaSummaryFact[];
 	readonly presentationFacts: (data: Presentation, copy: MediaCopy) => readonly string[];
-	readonly overviewTrailing?: (input: {
-		readonly summary: Summary;
-		readonly compact: boolean;
-	}) => ReactNode;
 	readonly measureFigure: {
 		readonly label: LocalMessage;
 		readonly value: (formatters: Formatters, amount: MediaFlatActivitySummary["amount"]) => string;
@@ -399,6 +398,7 @@ export const defineFlatMediaSchema = <
 		defaultTab: "overview",
 		summaryRecipe: recipes.summaryRecipe,
 		artwork: { aspect: descriptor.aspect },
+		overviewLeading: descriptor.overviewLeading,
 		overviewTrailing: descriptor.overviewTrailing,
 		overviewNoticeTitle: descriptor.creditCopy.notice,
 		overview: { query: overviewQuery, assets: overviewManagedAssets },

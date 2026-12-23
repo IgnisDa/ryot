@@ -335,6 +335,7 @@ export function MediaOverview<Overview>(props: {
 	readonly overview: MediaOverviewState<Overview>;
 	readonly isEmpty: (overview: Overview) => boolean;
 	readonly relations: MediaOverviewRelationsRender<Overview>;
+	readonly leading?: undefined | ((input: { readonly compact: boolean }) => ReactNode);
 	readonly trailing?: undefined | ((input: { readonly compact: boolean }) => ReactNode);
 }) {
 	const related = props.media.relatedPopulationStatus;
@@ -354,6 +355,7 @@ export function MediaOverview<Overview>(props: {
 	return (
 		<div className="grid grid-cols-[minmax(0,1fr)] gap-8">
 			{props.refreshStatus}
+			{props.leading?.({ compact: props.compact })}
 			<MediaImageGallerySection
 				media={props.media}
 				compact={props.compact}

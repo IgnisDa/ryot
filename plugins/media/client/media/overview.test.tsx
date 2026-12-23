@@ -73,21 +73,22 @@ afterEach(() => {
 	document.body.innerHTML = "";
 });
 
+const imagesShown = (images: Parameters<typeof artworkSummaryFixture>[0]) => {
+	const { unmount, container } = mountRyotClient(
+		noopAdapter,
+		overviewScreen({
+			overview: { status: "ready", overview: readyOverview },
+			media: decodeShowSummary(artworkSummaryFixture(images)),
+		}),
+	);
+	const shown = container.textContent.includes("View all images");
+	unmount();
+	return shown;
+};
+
 describe("MediaOverview", () => {
 	it("offers the images only when there are more than the cover beside the title", () => {
 		const cover = { type: "remote", purpose: "cover", url: "https://images.test/a.jpg" } as const;
-		const imagesShown = (images: Parameters<typeof artworkSummaryFixture>[0]) => {
-			const { unmount, container } = mountRyotClient(
-				noopAdapter,
-				overviewScreen({
-					overview: { status: "ready", overview: readyOverview },
-					media: decodeShowSummary(artworkSummaryFixture(images)),
-				}),
-			);
-			const shown = container.textContent.includes("View all images");
-			unmount();
-			return shown;
-		};
 		expect(imagesShown([cover])).toBe(false);
 		expect(imagesShown([cover, { ...cover, url: "https://images.test/b.jpg" }])).toBe(true);
 	});

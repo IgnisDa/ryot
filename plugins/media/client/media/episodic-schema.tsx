@@ -24,6 +24,7 @@ import { defineMediaCreditActions, type MediaCreditsRecipe } from "./credits";
 import type { MediaEntityRecipe } from "./detail-queries";
 import { createMediaEntityQuery } from "./detail-queries";
 import { defineMediaDetailSchema, type MediaSummaryResult } from "./detail-schema";
+import type { MediaOverviewSummarySection } from "./detail-screen";
 import {
 	defineMediaPresentationPair,
 	type MediaSavedViewPresentationSubject,
@@ -110,13 +111,10 @@ type MediaEpisodicSchemaDescriptor<
 	readonly episodeOrigin: (episode: Origin) => LocalMessage;
 	readonly episodeOrder: (episode: Origin) => readonly number[];
 	readonly coverage: (result: Activity) => MediaEpisodicCoverage;
+	readonly overviewTrailing?: MediaOverviewSummarySection<Summary>;
 	readonly facts: (summary: Summary, copy: MediaCopy) => readonly MediaSummaryFact[];
 	readonly presentationFacts: (data: Presentation, copy: MediaCopy) => readonly string[];
 	readonly presentationDetail: (data: Presentation, copy: MediaCopy) => string | undefined;
-	readonly overviewTrailing?: (input: {
-		readonly summary: Summary;
-		readonly compact: boolean;
-	}) => ReactNode;
 	readonly activityCopy: (
 		copy: MediaCopy,
 	) => MediaEpisodicActivityCopy & {
