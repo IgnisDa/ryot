@@ -36,7 +36,7 @@ export const HostingSection = () => (
 	<section id="hosting" className="sec">
 		<div className="wrap">
 			<div className="intro">
-				<h2>Your server or ours</h2>
+				<h2>Where to run Ryot</h2>
 			</div>
 			<div className="hosting">
 				<div>
@@ -55,8 +55,9 @@ export const HostingSection = () => (
 					<div>
 						<h3>On Ryot Cloud</h3>
 						<p>
-							We host it, update it and back it up, with every Pro feature included. Move to your
-							own server whenever you like by restoring a backup there.
+							We host it, update it and back it up, with every Pro feature included. To move to your
+							own server, restore a backup there. Your history, collections and uploaded files come
+							with it.
 						</p>
 					</div>
 					<div>

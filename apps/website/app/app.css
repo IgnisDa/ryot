@@ -391,13 +391,6 @@ a.btn-secondary:hover {
 	margin-bottom: clamp(32px, 4vw, 48px);
 }
 
-.build {
-	display: grid;
-	grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-	gap: clamp(32px, 4vw, 64px);
-	align-items: start;
-}
-
 .code {
 	margin: 0;
 	padding: 20px 22px;
@@ -490,7 +483,8 @@ a.btn-secondary:hover {
 	font-weight: 600;
 }
 
-.lists dd {
+.lists dd,
+.lists p {
 	color: var(--text-muted);
 }
 
@@ -1244,7 +1238,6 @@ textarea {
 	.hero-grid,
 	.feature,
 	.feature-flip,
-	.build,
 	.ryo,
 	.hosting,
 	.faq,

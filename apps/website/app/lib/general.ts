@@ -10,6 +10,7 @@ export const contactEmail = "ignisda2001@gmail.com";
 export const startUrl = withFragment($path("/"), "start-here");
 export const docsUrl = "https://docs.ryot.io";
 export const installGuideUrl = `${docsUrl}/getting-started/installation.html`;
+export const pluginGuideUrl = `${docsUrl}/plugins/authoring/quick-start.html`;
 export const demoUrl = "https://demo.ryot.io/demo";
 export const discordUrl = "https://discord.gg/D9XTg2a7R8";
 export const githubUrl = "https://github.com/IgnisDa/ryot";
