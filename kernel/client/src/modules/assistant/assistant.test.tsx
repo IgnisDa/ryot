@@ -32,7 +32,7 @@ import { Effect, Layer, ManagedRuntime } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
-import { makeAuthenticatedApiStub, makePluginsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { PluginCatalogProvider } from "#/modules/plugins/catalog/provider";
@@ -381,21 +381,22 @@ it.live(
 				{
 					query: empty,
 					layer: Layer.mergeAll(
-						makeAuthenticatedApiStub(),
-						makePluginsApi({
-							capture: (_scope, request) =>
-								request.params.captureId === "current"
-									? Effect.succeed(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]))
-									: Effect.fail(
-											new AuthenticatedApiError({
-												cause: new PluginNotFoundError({
-													reason: {
-														code: "capture-not-found",
-														captureId: request.params.captureId,
-													},
+						makeAuthenticatedApiStub({
+							plugins: {
+								capture: (_scope, request) =>
+									request.params.captureId === "current"
+										? Effect.succeed(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]))
+										: Effect.fail(
+												new AuthenticatedApiError({
+													cause: new PluginNotFoundError({
+														reason: {
+															code: "capture-not-found",
+															captureId: request.params.captureId,
+														},
+													}),
 												}),
-											}),
-										),
+											),
+							},
 						}),
 					),
 				},

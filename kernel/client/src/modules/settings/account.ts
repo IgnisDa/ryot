@@ -4,22 +4,22 @@ import type { PluginAccount } from "@ryot-io/plugin-client-contract";
 import { userSettingsRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import { Effect } from "effect";
 
-import type { RyotQLApi } from "#/api/ryotql";
+import { type AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 
 /** What plugin and shared components need to know about the signed-in person. */
 export const loadAccount = (input: {
 	readonly scope: ApiScope;
+	readonly api: AuthenticatedApi["Service"];
 	readonly entitlements: Effect.Effect<Entitlements>;
-	readonly api: Pick<RyotQLApi["Service"], "execute">;
 }) =>
 	Effect.all(
 		[
-			input.api
-				.execute(input.scope, {
+			bindAuthenticatedGroup(input.api, "ryotql")(input.scope, (group) =>
+				group.execute({
 					payload: { source: { kind: "inline", document: userSettingsRecipe.document } },
-				})
-				.pipe(Effect.flatMap((response) => Effect.fromResult(userSettingsRecipe.decode(response)))),
+				}),
+			).pipe(Effect.flatMap((response) => Effect.fromResult(userSettingsRecipe.decode(response)))),
 			input.entitlements,
 		],
 		{ concurrency: "unbounded" },

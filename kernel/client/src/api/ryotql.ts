@@ -1,12 +1,10 @@
 import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
-import type { ContractRequest } from "@ryot-io/contract/client";
 import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-io/contract/modules/ryotql/contract";
 import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Schema } from "effect";
 
-import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
-import type { ApiScope } from "#/api/scope";
+import { AuthenticatedApiError } from "#/api/authenticated";
 
 const isQueryFailure = Schema.is(Schema.Union([RyotQLBadRequest, RyotQLInternalError]));
 
@@ -23,24 +21,3 @@ export const classifyRyotQLFailure = (error: unknown) =>
 	error instanceof AuthenticatedApiError
 		? classifyRyotQLCause(error.cause, isAuthenticationFailure)
 		: "transport";
-
-export class RyotQLApi extends Context.Service<RyotQLApi>()(
-	"@ryot-io/kernel-client/api/ryotql/RyotQLApi",
-	{
-		make: Effect.gen(function* () {
-			const api = yield* AuthenticatedApi;
-			return {
-				execute: (scope: ApiScope, request: ContractRequest<"ryotql", "execute">) =>
-					api.run(scope, (client) => client.ryotql.execute(request)),
-				describe: (scope: ApiScope, request: ContractRequest<"ryotql", "describe">) =>
-					api.run(scope, (client) => client.ryotql.describe(request)),
-				executePlugin: (scope: ApiScope, request: ContractRequest<"ryotql", "executePlugin">) =>
-					api.run(scope, (client) => client.ryotql.executePlugin(request)),
-				describePlugin: (scope: ApiScope, request: ContractRequest<"ryotql", "describePlugin">) =>
-					api.run(scope, (client) => client.ryotql.describePlugin(request)),
-			};
-		}),
-	},
-) {
-	static readonly layer = Layer.effect(this, this.make);
-}

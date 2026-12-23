@@ -3,10 +3,9 @@ import { describe, expect } from "bun:test";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { decodeServerOrigin, ServerOrigin } from "#/api/origin";
-import { makeAccountApi } from "#/api/ports.test-layer";
-import { PublicApiError } from "#/api/public";
 import { makeAuthorizationState } from "#/modules/auth/authorization";
 import { checkRemoteDeletions } from "#/modules/auth/remote-deletion";
 import { makeRuntimeOAuthClient, RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
@@ -146,18 +145,30 @@ describe("authentication service", () => {
 				deletionProofs: () =>
 					Effect.succeed(
 						[
-							{ proof: "current", userId: "user-1" },
-							{ proof: "expired", userId: "user-2" },
-							{ proof: "other", userId: "user-3" },
+							{ userId: "user-1", proof: "a".repeat(43) },
+							{ userId: "user-2", proof: "b".repeat(43) },
+							{ userId: "user-3", proof: "c".repeat(43) },
 						].filter(({ userId }) => !removed.includes(userId)),
 					),
 			}),
-			makeAccountApi({
-				checkDeletion: (_, proof) =>
-					proof === "current" && !confirmed
-						? Effect.fail(new PublicApiError({ cause: "offline" }))
-						: Effect.succeed(proof === "expired" || (proof === "current" && confirmed)),
-			}),
+			Layer.succeed(
+				HttpClient.HttpClient,
+				HttpClient.make((request) => {
+					if (request.body._tag !== "Uint8Array") {
+						return Effect.die("Expected deletion proof");
+					}
+					const body = new TextDecoder().decode(request.body.body);
+					const current = body.includes("a".repeat(43));
+					return Effect.succeed(
+						HttpClientResponse.fromWeb(
+							request,
+							current && !confirmed
+								? new Response(null, { status: 500 })
+								: Response.json(current || body.includes("b".repeat(43))),
+						),
+					);
+				}),
+			),
 		),
 	)((test) => {
 		test.effect(

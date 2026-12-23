@@ -10,7 +10,7 @@ import { initialSchemaFormValues } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { pluginInstallationUserSettingsRecipe } from "@ryot-io/ryotql-recipes/plugin-user-settings";
 import { Effect, Result } from "effect";
 
-import type { RyotQLApi } from "#/api/ryotql";
+import { type AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import { type ApiScope, apiScopeKey } from "#/api/scope";
 import { loadAccount } from "#/modules/settings/account";
 
@@ -25,9 +25,9 @@ const isCurrentScope = (scope: ApiScope, currentScope: () => ApiScope | undefine
 
 export const accountOutcome = (input: {
 	readonly scope: ApiScope;
+	readonly api: AuthenticatedApi["Service"];
 	readonly currentScope: () => ApiScope | undefined;
 	readonly entitlements: Effect.Effect<Entitlements>;
-	readonly api: Pick<RyotQLApi["Service"], "execute">;
 }): Effect.Effect<PluginAccountOutcome> =>
 	Effect.gen(function* () {
 		if (!isCurrentScope(input.scope, input.currentScope)) {
@@ -44,9 +44,9 @@ export const accountOutcome = (input: {
 
 export const pluginUserSettingsOutcome = (input: {
 	readonly scope: ApiScope;
+	readonly api: AuthenticatedApi["Service"];
 	readonly request: PluginUserSettingsRequest;
 	readonly currentScope: () => ApiScope | undefined;
-	readonly api: Pick<RyotQLApi["Service"], "execute">;
 	readonly contributors: PreparedClientPage["identity"]["contributors"];
 }): Effect.Effect<PluginUserSettingsOutcome> =>
 	Effect.gen(function* () {
@@ -59,12 +59,14 @@ export const pluginUserSettingsOutcome = (input: {
 		}
 		const recipe = pluginInstallationUserSettingsRecipe;
 		const response = yield* Effect.result(
-			input.api.execute(input.scope, {
-				payload: {
-					arguments: { pluginId: input.request.pluginId },
-					source: { kind: "inline", document: recipe.document },
-				},
-			}),
+			bindAuthenticatedGroup(input.api, "ryotql")(input.scope, (group) =>
+				group.execute({
+					payload: {
+						arguments: { pluginId: input.request.pluginId },
+						source: { kind: "inline", document: recipe.document },
+					},
+				}),
+			),
 		);
 		if (!isCurrent()) {
 			return invalidRequest;

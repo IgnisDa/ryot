@@ -6,8 +6,13 @@ import type {
 } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer } from "effect";
 
-import { isDemoOperationProtectedError, isReadOnlyFrameError } from "#/api/authenticated";
-import { EntitiesApi, isDeclaredEntitySaveFailure } from "#/api/entities";
+import {
+	AuthenticatedApi,
+	bindAuthenticatedGroup,
+	isDemoOperationProtectedError,
+	isReadOnlyFrameError,
+} from "#/api/authenticated";
+import { isDeclaredEntitySaveFailure } from "#/api/entities";
 import type { ApiScope } from "#/api/scope";
 
 import { hasPluginContributor, invalidRequest } from "./plugin-contributor";
@@ -25,7 +30,7 @@ export class PluginEntitySaves extends Context.Service<PluginEntitySaves>()(
 	"@ryot-io/kernel-client/modules/pages/bridge/entity-saves/PluginEntitySaves",
 	{
 		make: Effect.gen(function* () {
-			const api = yield* EntitiesApi;
+			const runEntities = bindAuthenticatedGroup(yield* AuthenticatedApi, "entities");
 			const outcome = (
 				scope: ApiScope,
 				contributors: PreparedClientPage["identity"]["contributors"],
@@ -35,14 +40,12 @@ export class PluginEntitySaves extends Context.Service<PluginEntitySaves>()(
 				if (owner.kind !== "plugin" || !hasPluginContributor(contributors, owner.pluginId)) {
 					return Effect.succeed(invalidRequest);
 				}
-				return api
-					.saveEditor(scope, { payload: request })
-					.pipe(
-						Effect.match({
-							onSuccess: (result) => ({ outcome: "success", output: result.output }) as const,
-							onFailure: (error) => ({ outcome: "failure", reason: failureReason(error) }) as const,
-						}),
-					);
+				return runEntities(scope, (group) => group.saveEditor({ payload: request })).pipe(
+					Effect.match({
+						onSuccess: (result) => ({ outcome: "success", output: result.output }) as const,
+						onFailure: (error) => ({ outcome: "failure", reason: failureReason(error) }) as const,
+					}),
+				);
 			};
 			return { outcome };
 		}),

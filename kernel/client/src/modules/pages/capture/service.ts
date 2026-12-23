@@ -15,11 +15,11 @@ import { canvasBlob, createCanvas, decodeImage } from "@ryot-io/plugin-ui-sdk/ca
 import { Effect, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
-import { PluginsApi } from "#/api/plugins";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 
 export type PreviewCapture = () => Effect.Effect<Blob, PreviewCaptureError>;
@@ -91,35 +91,31 @@ export const savePreviewCaptureMutation = defineKernelMutation(
 				catch: previewCaptureFailed,
 				try: () => image.arrayBuffer(),
 			});
-			const capture = yield* hostServices.runtime
-				.runSync(PluginsApi)
-				.saveCapture(hostServices.scope, {
+			const capture = yield* runHostGroup(hostServices, "plugins", (group) =>
+				group.saveCapture({
 					params: { layout: input.layout, pluginId: input.identity.pluginId },
 					payload: {
 						image: new Uint8Array(bytes),
 						revisionId: input.identity.revisionId,
 						draftRevision: input.identity.draftRevision,
 					},
-				})
-				.pipe(Effect.mapError(saveFailure));
+				}),
+			).pipe(Effect.mapError(saveFailure));
 			return { image, capture };
 		}),
 );
 
 export const previewCaptureImageQuery = defineKernelQuery(
 	({ input, hostServices }: KernelOperationContext<{ readonly captureId: PluginCaptureId }>) =>
-		hostServices.runtime
-			.runSync(PluginsApi)
-			.capture(hostServices.scope, { params: { captureId: input.captureId } })
-			.pipe(
-				Effect.map(
-					(bytes): null | Blob => new Blob([new Uint8Array(bytes)], { type: "image/jpeg" }),
-				),
-				Effect.catchIf(
-					(error) =>
-						Schema.is(PluginNotFoundError)(error.cause) &&
-						error.cause.reason.code === "capture-not-found",
-					() => Effect.succeed(null),
-				),
+		runHostGroup(hostServices, "plugins", (group) =>
+			group.capture({ params: { captureId: input.captureId } }),
+		).pipe(
+			Effect.map((bytes): null | Blob => new Blob([new Uint8Array(bytes)], { type: "image/jpeg" })),
+			Effect.catchIf(
+				(error) =>
+					Schema.is(PluginNotFoundError)(error.cause) &&
+					error.cause.reason.code === "capture-not-found",
+				() => Effect.succeed(null),
 			),
+		),
 );

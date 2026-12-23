@@ -13,10 +13,13 @@ import type {
 } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { AuthenticatedApiError } from "#/api/authenticated";
+import {
+	AuthenticatedApi,
+	AuthenticatedApiError,
+	bindAuthenticatedGroup,
+} from "#/api/authenticated";
 import { resolveApiUrl, type ServerOrigin } from "#/api/origin";
 import type { ApiScope } from "#/api/scope";
-import { UploadsApi } from "#/api/uploads";
 
 class ManagedAssetResolutionError extends Schema.TaggedError<
 	ManagedAssetResolutionError,
@@ -52,7 +55,7 @@ export class ManagedAssetsService extends Context.Service<ManagedAssetsService>(
 	"@ryot-io/kernel-client/modules/assets/managed-assets/ManagedAssetsService",
 	{
 		make: Effect.gen(function* () {
-			const api = yield* UploadsApi;
+			const runUploads = bindAuthenticatedGroup(yield* AuthenticatedApi, "uploads");
 			const read = Effect.fn("ManagedAssetsService.read")(function* (
 				scope: ApiScope,
 				assets: readonly ManagedAssetLocator[],
@@ -60,14 +63,14 @@ export class ManagedAssetsService extends Context.Service<ManagedAssetsService>(
 				if (assets.length === 0) {
 					return [];
 				}
-				return yield* api
-					.resolveDownloads(scope, { payload: { assets: [...assets] } })
-					.pipe(
-						Effect.mapBoth({
-							onFailure: (error) => new ManagedAssetResolutionError({ cause: error.cause }),
-							onSuccess: (response) => mapManagedAssetResolutions(scope.serverUrl, response),
-						}),
-					);
+				return yield* runUploads(scope, (group) =>
+					group.resolveDownloads({ payload: { assets: [...assets] } }),
+				).pipe(
+					Effect.mapBoth({
+						onFailure: (error) => new ManagedAssetResolutionError({ cause: error.cause }),
+						onSuccess: (response) => mapManagedAssetResolutions(scope.serverUrl, response),
+					}),
+				);
 			});
 			const outcome = (
 				scope: ApiScope,

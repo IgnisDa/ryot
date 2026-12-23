@@ -17,7 +17,7 @@ import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { ImportsApi } from "#/api/imports";
+import { downloadIssues } from "#/api/downloads";
 import { type ImportRunDetailState, ImportRunView } from "#/modules/imports/import-run-view";
 import {
 	canCancelImportRun,
@@ -248,12 +248,12 @@ function ImportRunRoute() {
 			),
 		);
 	};
-	const downloadIssues = () => {
+	const handleDownloadIssues = () => {
 		issueDownloadController.current?.abort();
 		issueDownloadController.current = new AbortController();
 		setIssueDownload({ runId, status: "downloading" });
 		runtime.runFork(
-			Effect.flatMap(ImportsApi, (api) => api.downloadIssues(scope, runId)).pipe(
+			downloadIssues(scope, runId).pipe(
 				Effect.match({
 					onSuccess: () => setIssueDownload(undefined),
 					onFailure: () => setIssueDownload({ runId, status: "failed" }),
@@ -293,7 +293,7 @@ function ImportRunRoute() {
 			<ImportRunView
 				state={state}
 				onRetry={detail.refetch}
-				onDownloadIssues={downloadIssues}
+				onDownloadIssues={handleDownloadIssues}
 				downloadIssuesFailed={issueDownload?.runId === runId && issueDownload.status === "failed"}
 				isDownloadingIssues={
 					issueDownload?.runId === runId && issueDownload.status === "downloading"

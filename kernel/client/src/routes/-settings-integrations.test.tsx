@@ -22,14 +22,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime, type Option } from "effect";
 
-import type { AccountApi } from "#/api/account";
 import { AuthenticatedApiError } from "#/api/authenticated";
-import {
-	type AuthenticatedApiOverrides,
-	KernelApiTestLayer,
-	makeRyotQLApi,
-} from "#/api/ports.test-layer";
-import type { RyotQLApi } from "#/api/ryotql";
+import { type AuthenticatedApiOverrides, KernelApiTestLayer } from "#/api/ports.test-layer";
 import type { AuthService } from "#/modules/auth/service";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { type OAuthConnectInput, OAuthConnectService } from "#/modules/integrations/oauth-connect";
@@ -51,7 +45,6 @@ import {
 	makeAuthStub,
 	makePublicApiStub,
 	makeRouteApiStubs,
-	makeUserSettingsStub,
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
@@ -238,8 +231,8 @@ const makeIntegrationQueries = (
 			AuthenticatedApiError
 		>;
 	} = {},
-): Layer.Layer<RyotQLApi> =>
-	makeRyotQLApi({
+): AuthenticatedApiOverrides["ryotql"] =>
+	({
 		execute: (_scope, request) => {
 			if ("user" in bindTestRequest(request.payload).queries) {
 				return Effect.succeed({
@@ -312,7 +305,7 @@ const makeIntegrationQueries = (
 			}
 			return Effect.succeed(runsResponse([]));
 		},
-	});
+	}) satisfies AuthenticatedApiOverrides["ryotql"];
 
 const completedRun = {
 	progress: 100,
@@ -346,9 +339,9 @@ const completedRun = {
 const mountView = (
 	initialEntry: string,
 	integrations: AuthenticatedApiOverrides["integrations"] = {},
-	queries: Layer.Layer<RyotQLApi> = makeIntegrationQueries(),
+	queries: AuthenticatedApiOverrides["ryotql"] = makeIntegrationQueries(),
 	auth: Layer.Layer<AuthService> = AuthStub,
-	userSettingsApi: Layer.Layer<AccountApi> = makeUserSettingsStub(),
+	userSettingsApi: AuthenticatedApiOverrides["account"] = {},
 	oauth?: OAuthConnectService["Service"],
 ) => {
 	const events = makePluginCatalogEventsTestLayer();
@@ -363,26 +356,28 @@ const mountView = (
 			ManagedAssetRouteStubs,
 			publicApi,
 			KernelApiTestLayer,
-			pluginMessages(
-				testMessageCatalog(
-					"Logged events",
-					"Sample Library",
-					"Import entries from Sample Library",
-					"Sample Sink",
-					"Receive Sample Sink event webhooks",
-					"Try the connection again.",
-					...Array.from({ length: 100 }, (_, index) => `A ${index}`),
-				),
-			),
 			ClientPageSessionsRouteStubs,
-			userSettingsApi,
 			events.layer,
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
-			makeRouteApiStubs({ integrations }),
+			makeRouteApiStubs({
+				integrations,
+				ryotql: queries,
+				account: userSettingsApi,
+				plugins: pluginMessages(
+					testMessageCatalog(
+						"Logged events",
+						"Sample Library",
+						"Import entries from Sample Library",
+						"Sample Sink",
+						"Receive Sample Sink event webhooks",
+						"Try the connection again.",
+						...Array.from({ length: 100 }, (_, index) => `A ${index}`),
+					),
+				),
+			}),
 			pluginBridgeServicesTestLayer,
 			IntegrationsService.layer.pipe(Layer.provide(publicApi)),
-			queries,
 			NotificationChannelRouteStubs,
 		).pipe(
 			Layer.provideMerge(
@@ -467,7 +462,7 @@ describe("integrations list", () => {
 						providers: () => Effect.succeed([...otherProviders, current]),
 					}),
 					AuthStub,
-					makeUserSettingsStub(),
+					{},
 					{
 						connect: (input) =>
 							Effect.sync(() => {
@@ -598,7 +593,7 @@ describe("integrations list", () => {
 					undefined,
 					makeIntegrationQueries({ settings: () => current }),
 					AuthStub,
-					makeUserSettingsStub({
+					{
 						updatePreferences: (_scope, request) => {
 							saved.push(request.payload);
 							if (saved.length === 1) {
@@ -611,7 +606,7 @@ describe("integrations list", () => {
 								};
 							});
 						},
-					}),
+					},
 				);
 
 				const pause = yield* Effect.promise(() =>

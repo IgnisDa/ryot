@@ -23,8 +23,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { BackupsApi } from "#/api/backups";
-import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
+import { downloadArchive } from "#/api/downloads";
+import { defineKernelMutation, type KernelOperationContext, runHostGroup } from "#/host-services";
 import { useTrackEvent } from "#/modules/analytics/provider";
 import { AuthService } from "#/modules/auth/service";
 import {
@@ -59,18 +59,16 @@ const backupRunsQuery = createRyotQuery<string | undefined, BackupRunsPage>(
 );
 
 const createBackupMutation = defineKernelMutation(({ client, hostServices }) =>
-	hostServices.runtime
-		.runSync(BackupsApi)
-		.createExport(hostServices.scope)
-		.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+	runHostGroup(hostServices, "backups", (group) => group.createExport()).pipe(
+		Effect.tap(() => client.mutationCompleted.refresh),
+	),
 );
 
 const deleteBackupMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<BackupRunItem>) =>
-		hostServices.runtime
-			.runSync(BackupsApi)
-			.deleteRun(hostServices.scope, { params: { id: input.id } })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "backups", (group) =>
+			group.deleteRun({ params: { id: input.id } }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
 export const Route = createFileRoute("/_authenticated/settings/backups")({
@@ -216,7 +214,7 @@ function BackupsStandard() {
 		setDownloadFailed(false);
 		setDownloadingRunId(run.id);
 		runtime.runFork(
-			Effect.flatMap(BackupsApi, (api) => api.downloadArchive(scope, run.id)).pipe(
+			downloadArchive(scope, run.id).pipe(
 				Effect.match({
 					onSuccess: () => {
 						downloading.current = undefined;

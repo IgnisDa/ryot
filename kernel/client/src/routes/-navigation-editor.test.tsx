@@ -87,6 +87,7 @@ const makeApplication = (initial: Arrangement, options: { readonly staleOnce?: b
 			current = { ...current, ...next };
 		},
 		layer: makeRouteApiStubs({
+			plugins: pluginMessages(),
 			applications: {
 				arrangement: () => Effect.sync(() => current),
 				revertChange: (_scope, request) =>
@@ -130,7 +131,6 @@ const mountView = (
 			makePublicApiStub(),
 			KernelApiTestLayer,
 			application.layer,
-			pluginMessages(),
 			ClientPageSessionsRouteStubs,
 			events.layer,
 			makePluginCatalog(catalog),
@@ -256,6 +256,7 @@ describe("application navigation", () => {
 					const view = mountView(["/home", "/navigation"], {
 						...application,
 						layer: makeRouteApiStubs({
+							plugins: pluginMessages(),
 							applications: {
 								arrangement: () => Effect.succeed(arrangement),
 								replaceSelection: (_scope, request) =>

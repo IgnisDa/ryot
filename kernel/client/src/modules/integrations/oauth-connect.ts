@@ -41,7 +41,6 @@ import {
 	AuthenticatedApiError,
 	bindAuthenticatedGroup,
 } from "#/api/authenticated";
-import { RyotQLApi } from "#/api/ryotql";
 import type { ApiScope } from "#/api/scope";
 import { RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
 import { AuthService } from "#/modules/auth/service";
@@ -228,7 +227,7 @@ export class OAuthConnectService extends Context.Service<OAuthConnectService>()(
 				yield* AuthenticatedApi,
 				"oauthConnections",
 			);
-			const queries = yield* RyotQLApi;
+			const runRyotQL = bindAuthenticatedGroup(yield* AuthenticatedApi, "ryotql");
 			const claims = yield* DeepLinkClaims;
 			const platform = yield* OAuthConnectPlatform;
 			const runtimeClient = yield* RuntimeOAuthClientService;
@@ -255,27 +254,27 @@ export class OAuthConnectService extends Context.Service<OAuthConnectService>()(
 
 			const pollStatus = (scope: ApiScope, connectionId: OAuthConnectionId) => {
 				const recipe = oauthConnectionStatusRecipe;
-				const readOutcome = queries
-					.execute(scope, {
+				const readOutcome = runRyotQL(scope, (group) =>
+					group.execute({
 						payload: {
 							arguments: { id: connectionId },
 							source: { kind: "inline", document: recipe.document },
 						},
-					})
-					.pipe(
-						Effect.flatMap((response) => {
-							const decoded = recipe.decode(response);
-							return Result.isSuccess(decoded)
-								? Effect.succeed(
-										Option.match(decoded.success, {
-											onNone: () => failed(MESSAGES.missing),
-											onSome: (status) => statusOutcome(status, connectionId),
-										}),
-									)
-								: Effect.fail(new OAuthConnectFailed({ reason: MESSAGES.failed }));
-						}),
-						Effect.catch((error) => Effect.succeed(statusErrorOutcome(error))),
-					);
+					}),
+				).pipe(
+					Effect.flatMap((response) => {
+						const decoded = recipe.decode(response);
+						return Result.isSuccess(decoded)
+							? Effect.succeed(
+									Option.match(decoded.success, {
+										onNone: () => failed(MESSAGES.missing),
+										onSome: (status) => statusOutcome(status, connectionId),
+									}),
+								)
+							: Effect.fail(new OAuthConnectFailed({ reason: MESSAGES.failed }));
+					}),
+					Effect.catch((error) => Effect.succeed(statusErrorOutcome(error))),
+				);
 				return Effect.acquireUseRelease(
 					Effect.gen(function* () {
 						const wakes = yield* Queue.sliding<void>(1);

@@ -16,12 +16,12 @@ import {
 import { type PaginationError, readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { ImportsApi } from "#/api/imports";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 
 const IMPORT_RUNS_PAGE_SIZE = 20;
@@ -120,24 +120,21 @@ type CreateRunPayload = ContractRequest<"imports", "createRun">["payload"];
 
 export const createImportRunMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<CreateRunPayload>) =>
-		hostServices.runtime
-			.runSync(ImportsApi)
-			.createRun(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "imports", (group) => group.createRun({ payload: input })).pipe(
+			Effect.tap(() => client.mutationCompleted.refresh),
+		),
 );
 
 export const deleteImportRunMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<string>) =>
-		hostServices.runtime
-			.runSync(ImportsApi)
-			.deleteRun(hostServices.scope, { params: { runId: ImportRunId.make(input) } })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "imports", (group) =>
+			group.deleteRun({ params: { runId: ImportRunId.make(input) } }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
 export const cancelImportRunMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<string>) =>
-		hostServices.runtime
-			.runSync(ImportsApi)
-			.cancelRun(hostServices.scope, { params: { runId: ImportRunId.make(input) } })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "imports", (group) =>
+			group.cancelRun({ params: { runId: ImportRunId.make(input) } }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );

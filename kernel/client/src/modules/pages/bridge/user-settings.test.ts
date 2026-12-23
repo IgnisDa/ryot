@@ -8,8 +8,9 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
-import { AuthenticatedApiError } from "#/api/authenticated";
+import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
+import { type AuthenticatedApiOverrides, makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import type { ApiScope } from "#/api/scope";
 import { accountOutcome, pluginUserSettingsOutcome } from "#/modules/pages/bridge/user-settings";
 
@@ -85,11 +86,13 @@ const rowsFor = (request: ExecutionRequest) => {
 	};
 };
 
+const queryApi = (ryotql: AuthenticatedApiOverrides["ryotql"]) =>
+	Effect.runSync(Effect.provide(AuthenticatedApi, makeAuthenticatedApiStub({ ryotql })));
 const makeApi = (options: { readonly fail?: boolean; readonly onExecute?: () => void } = {}) => {
 	const executed: Array<{ readonly scope: ApiScope; readonly request: ExecutionRequest }> = [];
 	return {
 		executed,
-		api: {
+		api: queryApi({
 			execute: (requestScope: ApiScope, request: { readonly payload: ExecutionRequest }) =>
 				Effect.suspend(() => {
 					executed.push({ scope: requestScope, request: request.payload });
@@ -98,7 +101,7 @@ const makeApi = (options: { readonly fail?: boolean; readonly onExecute?: () => 
 						? Effect.fail(new AuthenticatedApiError({ cause: "offline" }))
 						: Effect.succeed(rowsFor(request.payload));
 				}),
-		},
+		}),
 	};
 };
 
@@ -188,7 +191,7 @@ describe("account bridge read", () => {
 					scope,
 					currentScope: () => current,
 					entitlements: Effect.succeed(["pro"] as const),
-					api: {
+					api: queryApi({
 						execute: () =>
 							Effect.sync(() => {
 								if (switchAccount) {
@@ -219,7 +222,7 @@ describe("account bridge read", () => {
 									},
 								};
 							}),
-					},
+					}),
 				};
 				expect(yield* accountOutcome(input)).toEqual<unknown>({
 					outcome: "success",

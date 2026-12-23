@@ -6,8 +6,7 @@ import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { userSettingsRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import { Effect } from "effect";
 
-import { AccountApi } from "#/api/account";
-import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext, runHostGroup } from "#/host-services";
 import { EntityWatchService } from "#/modules/entity-watches/service";
 
 export const preferencesQuery = createRyotQuery<void, UserPreferences>(({ client }) =>
@@ -16,24 +15,23 @@ export const preferencesQuery = createRyotQuery<void, UserPreferences>(({ client
 
 export const initializeInterfaceLocaleMutation = defineKernelMutation(
 	({ hostServices, input: locale }: KernelOperationContext<string>) =>
-		hostServices.runtime
-			.runSync(AccountApi)
-			.initializeInterfaceLocale(hostServices.scope, { payload: { locale } }),
+		runHostGroup(hostServices, "account", (group) =>
+			group.initializeInterfaceLocale({ payload: { locale } }),
+		),
 );
 
 export const updatePreferencesMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<UserPreferencesPatch>) =>
-		hostServices.runtime
-			.runSync(AccountApi)
-			.updatePreferences(hostServices.scope, { payload: input })
-			.pipe(
-				Effect.tap(() =>
-					input.contentLanguage === undefined
-						? Effect.void
-						: Effect.sync(() =>
-								hostServices.runtime.runSync(EntityWatchService).reconnect(hostServices.scope),
-							),
-				),
-				Effect.tap(() => client.mutationCompleted.refresh),
+		runHostGroup(hostServices, "account", (group) =>
+			group.updatePreferences({ payload: input }),
+		).pipe(
+			Effect.tap(() =>
+				input.contentLanguage === undefined
+					? Effect.void
+					: Effect.sync(() =>
+							hostServices.runtime.runSync(EntityWatchService).reconnect(hostServices.scope),
+						),
 			),
+			Effect.tap(() => client.mutationCompleted.refresh),
+		),
 );

@@ -17,9 +17,8 @@ import { AuthenticatedApiError } from "#/api/authenticated";
 import {
 	type AuthenticatedApiOverrides,
 	KernelApiTestLayer,
-	makeRyotQLApi,
-	makeUploadsApi,
 	unused,
+	uploadsTestLayer,
 } from "#/api/ports.test-layer";
 import { FileDownloads } from "#/modules/downloads/file";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
@@ -43,7 +42,6 @@ import {
 	makeAuthStub,
 	makePublicApiStub,
 	makeRouteApiStubs,
-	makeUserSettingsStub,
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
@@ -98,7 +96,7 @@ const fileListOf = (file: File) => ({
 
 const makeUploads = () => {
 	let uploaded = 0;
-	return makeUploadsApi({
+	return uploadsTestLayer({
 		putBytes: () =>
 			Effect.sync(() => {
 				uploaded += 1;
@@ -118,7 +116,7 @@ const makeUploads = () => {
 const pageInfo = { limit: 100, hasMore: false, nextCursor: null };
 
 const managedPlugins = (pendingActivations: () => readonly PendingPluginActivation[]) =>
-	makeRyotQLApi({
+	({
 		execute: (_scope, request) =>
 			Effect.sync(() => {
 				const queries = bindTestRequest(request.payload).queries;
@@ -138,13 +136,13 @@ const managedPlugins = (pendingActivations: () => readonly PendingPluginActivati
 					},
 				};
 			}),
-	});
+	}) satisfies AuthenticatedApiOverrides["ryotql"];
 
 const mountView = (
 	api: Partial<NonNullable<AuthenticatedApiOverrides["plugins"]>>,
 	pendingActivations: () => readonly PendingPluginActivation[] = () => [],
 ) => {
-	const routeApi = makeRouteApiStubs({ plugins: api });
+	const routeApi = makeRouteApiStubs({ plugins: api, ryotql: managedPlugins(pendingActivations) });
 	const runtime = ManagedRuntime.make(
 		Layer.mergeAll(
 			ProviderAddRouteStubs,
@@ -157,9 +155,7 @@ const mountView = (
 			ManagedAssetRouteStubs,
 			makePublicApiStub(["pro"]),
 			KernelApiTestLayer,
-			managedPlugins(pendingActivations),
 			ClientPageSessionsRouteStubs,
-			makeUserSettingsStub(),
 			makePluginCatalogEventsTestLayer().layer,
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,

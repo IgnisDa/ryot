@@ -1,8 +1,5 @@
 import { Layer } from "effect";
 
-import { EntitiesApi } from "#/api/entities";
-import { PluginsApi } from "#/api/plugins";
-import { RyotQLApi } from "#/api/ryotql";
 import { PluginCalendarSources } from "#/modules/pages/bridge/calendar-sources";
 import { DeviceStorage } from "#/modules/pages/bridge/device-storage";
 import { PluginEnrichment } from "#/modules/pages/bridge/enrichment";
@@ -15,9 +12,9 @@ import { ClientStorage } from "#/persistence/storage";
 export const PagesLive = Layer.mergeAll(
 	PluginCalendarSources.layer,
 	ClientPageFreshness.layer,
-	PluginEntitySaves.layer.pipe(Layer.provide(EntitiesApi.layer)),
-	PluginEnrichment.layer.pipe(Layer.provide(EntitiesApi.layer)),
-	PluginOperationsService.layer.pipe(Layer.provide(PluginsApi.layer)),
-	PluginQueriesService.layer.pipe(Layer.provide(RyotQLApi.layer)),
+	PluginEntitySaves.layer,
+	PluginEnrichment.layer,
+	PluginOperationsService.layer,
+	PluginQueriesService.layer,
 	DeviceStorage.layer.pipe(Layer.provide(ClientStorage.layer)),
 );

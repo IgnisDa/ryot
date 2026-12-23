@@ -4,8 +4,7 @@ import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
 import { Cause, Effect, Match } from "effect";
 import { useState } from "react";
 
-import { BackupsApi } from "#/api/backups";
-import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext, runHostGroup } from "#/host-services";
 import { BackupRestoreConfirmStep } from "#/modules/backups/restore-confirm-step";
 import {
 	BACKUP_RESTORE_STEPS,
@@ -20,10 +19,9 @@ import { wizardStepLabel } from "#/modules/ui/wizard/wizard-state";
 
 const createRestoreMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<string>) =>
-		hostServices.runtime
-			.runSync(BackupsApi)
-			.createRestore(hostServices.scope, { payload: { uploadToken: input } })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "backups", (group) =>
+			group.createRestore({ payload: { uploadToken: input } }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
 export function BackupRestoreWizard(props: {

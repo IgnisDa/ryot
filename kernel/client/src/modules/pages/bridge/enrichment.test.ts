@@ -13,8 +13,8 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { EntitiesApi } from "#/api/entities";
 import { ServerOrigin } from "#/api/origin";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import type { ApiScope } from "#/api/scope";
 import { PluginEnrichment } from "#/modules/pages/bridge/enrichment";
 
@@ -36,14 +36,15 @@ const contributors: PreparedClientPage["identity"]["contributors"] = [
 const calls: unknown[] = [];
 const failures: unknown[] = [];
 
-const entitiesApi = Layer.succeed(EntitiesApi, {
-	saveEditor: () => Effect.die("unused"),
-	requestEnrichment: (_scope, request) => {
-		calls.push(request);
-		const failure = failures.shift();
-		return failure === undefined
-			? Effect.succeed({ enrichmentRequestId: "enrichment-job" })
-			: Effect.fail(new AuthenticatedApiError({ cause: failure }));
+const entitiesApi = makeAuthenticatedApiStub({
+	entities: {
+		requestEnrichment: (_scope, request) => {
+			calls.push(request);
+			const failure = failures.shift();
+			return failure === undefined
+				? Effect.succeed({ enrichmentRequestId: "enrichment-job" })
+				: Effect.fail(new AuthenticatedApiError({ cause: failure }));
+		},
 	},
 });
 

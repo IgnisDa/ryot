@@ -5,7 +5,7 @@ import { createFileRoute, Outlet, useRouter } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useEffect, useMemo } from "react";
 
-import { PluginsApi } from "#/api/plugins";
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import { KernelRyotProvider } from "#/api/ryot-client-provider";
 import { AnalyticsProvider } from "#/modules/analytics/provider";
 import { rememberDeletionProof } from "#/modules/auth/remote-deletion";
@@ -117,9 +117,14 @@ function AuthenticatedLayout() {
 		() =>
 			runtime.runSync(
 				Effect.map(
-					PluginsApi,
+					AuthenticatedApi,
 					(api) => (locale: string) =>
-						Effect.map(api.messages(scope, locale), ({ catalogs }) => catalogs),
+						Effect.map(
+							bindAuthenticatedGroup(api, "plugins")(scope, (group) =>
+								group.messages({ params: { locale } }),
+							),
+							({ catalogs }) => catalogs,
+						),
 				),
 			),
 		[runtime, scope],

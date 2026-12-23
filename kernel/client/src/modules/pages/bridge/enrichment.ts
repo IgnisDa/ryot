@@ -6,8 +6,12 @@ import type {
 } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer } from "effect";
 
-import { isReadOnlyFrameError } from "#/api/authenticated";
-import { EntitiesApi, isDeclaredEnrichmentFailure } from "#/api/entities";
+import {
+	AuthenticatedApi,
+	bindAuthenticatedGroup,
+	isReadOnlyFrameError,
+} from "#/api/authenticated";
+import { isDeclaredEnrichmentFailure } from "#/api/entities";
 import type { ApiScope } from "#/api/scope";
 
 import { hasPluginContributor, invalidRequest } from "./plugin-contributor";
@@ -23,7 +27,7 @@ export class PluginEnrichment extends Context.Service<PluginEnrichment>()(
 	"@ryot-io/kernel-client/modules/pages/bridge/enrichment/PluginEnrichment",
 	{
 		make: Effect.gen(function* () {
-			const api = yield* EntitiesApi;
+			const runEntities = bindAuthenticatedGroup(yield* AuthenticatedApi, "entities");
 			const outcome = (
 				scope: ApiScope,
 				contributors: PreparedClientPage["identity"]["contributors"],
@@ -32,21 +36,21 @@ export class PluginEnrichment extends Context.Service<PluginEnrichment>()(
 				if (!hasPluginContributor(contributors, request.pluginId)) {
 					return Effect.succeed(invalidRequest);
 				}
-				return api
-					.requestEnrichment(scope, {
+				return runEntities(scope, (group) =>
+					group.requestEnrichment({
 						params: { entityId: request.entityId },
 						payload: {
 							action: request.action,
 							pluginId: request.pluginId,
 							operation: request.operation,
 						},
-					})
-					.pipe(
-						Effect.match({
-							onSuccess: (result) => ({ ...result, outcome: "success" }) as const,
-							onFailure: (error) => ({ outcome: "failure", reason: failureReason(error) }) as const,
-						}),
-					);
+					}),
+				).pipe(
+					Effect.match({
+						onSuccess: (result) => ({ ...result, outcome: "success" }) as const,
+						onFailure: (error) => ({ outcome: "failure", reason: failureReason(error) }) as const,
+					}),
+				);
 			};
 			return { outcome };
 		}),

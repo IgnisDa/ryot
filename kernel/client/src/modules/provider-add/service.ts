@@ -26,7 +26,7 @@ import {
 	bindAuthenticatedGroup,
 	isDemoOperationProtectedError,
 } from "#/api/authenticated";
-import { EntitiesApi, isDeclaredEntitySaveFailure } from "#/api/entities";
+import { isDeclaredEntitySaveFailure } from "#/api/entities";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
 import { demoProtectionMessage } from "#/modules/demo-protection";
@@ -60,7 +60,7 @@ export class ProviderAddService extends Context.Service<ProviderAddService>()(
 	{
 		make: Effect.gen(function* () {
 			const runEntityProviders = bindAuthenticatedGroup(yield* AuthenticatedApi, "entityProviders");
-			const entities = yield* EntitiesApi;
+			const runEntities = bindAuthenticatedGroup(yield* AuthenticatedApi, "entities");
 			const loadSchema = Effect.fn("ProviderAddService.loadSchema")(function* (
 				client: ProviderAddClient,
 				schema: EntitySchemaReference,
@@ -106,7 +106,7 @@ export class ProviderAddService extends Context.Service<ProviderAddService>()(
 				scope: ApiScope,
 				payload: EntityEditorSaveRequest,
 			) {
-				return yield* entities.saveEditor(scope, { payload }).pipe(
+				return yield* runEntities(scope, (group) => group.saveEditor({ payload })).pipe(
 					Effect.map(({ output }) => output),
 					Effect.catch((cause) => {
 						if (isDemoOperationProtectedError(cause)) {

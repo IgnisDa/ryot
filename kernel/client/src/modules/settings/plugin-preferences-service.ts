@@ -8,9 +8,8 @@ import {
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Effect } from "effect";
 
-import { PluginsApi } from "#/api/plugins";
 import type { KernelRyotClient } from "#/api/ryot-client";
-import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext, runHostGroup } from "#/host-services";
 
 const PLUGIN_USER_SETTINGS_PAGE_SIZE = 100;
 
@@ -49,19 +48,17 @@ export const pluginUserSettingQuery = createRyotQuery<
 
 export const savePluginUserSettingsMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<SavePluginUserSettingsInput>) =>
-		hostServices.runtime
-			.runSync(PluginsApi)
-			.saveUserSettings(hostServices.scope, {
+		runHostGroup(hostServices, "plugins", (group) =>
+			group.saveUserSettings({
 				payload: input.payload,
 				params: { installationId: input.installationId },
-			})
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+			}),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
 export const resetPluginUserSettingsMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<string>) =>
-		hostServices.runtime
-			.runSync(PluginsApi)
-			.resetUserSettings(hostServices.scope, { params: { installationId: input } })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "plugins", (group) =>
+			group.resetUserSettings({ params: { installationId: input } }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );

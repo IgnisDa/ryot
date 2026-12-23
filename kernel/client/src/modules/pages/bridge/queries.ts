@@ -6,15 +6,19 @@ import {
 import type { PluginRyotQLOutcome, PluginRyotQLRequest } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer } from "effect";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
-import { classifyRyotQLFailure, RyotQLApi } from "#/api/ryotql";
+import {
+	AuthenticatedApi,
+	type AuthenticatedApiError,
+	bindAuthenticatedGroup,
+} from "#/api/authenticated";
+import { classifyRyotQLFailure } from "#/api/ryotql";
 import type { ApiScope } from "#/api/scope";
 
 export class PluginQueriesService extends Context.Service<PluginQueriesService>()(
 	"@ryot-io/kernel-client/modules/pages/bridge/queries/PluginQueriesService",
 	{
 		make: Effect.gen(function* () {
-			const api = yield* RyotQLApi;
+			const runRyotQL = bindAuthenticatedGroup(yield* AuthenticatedApi, "ryotql");
 			const query = Effect.fn("PluginQueriesService.query")(function* (invocation: {
 				readonly scope: ApiScope;
 				/** The catalog namespace of the requesting document's code, which authored its inline text. */
@@ -44,8 +48,8 @@ export class PluginQueriesService extends Context.Service<PluginQueriesService>(
 					AuthenticatedApiError
 				> =
 					request.action === "describe"
-						? api.describePlugin(invocation.scope, { payload })
-						: api.executePlugin(invocation.scope, { payload });
+						? runRyotQL(invocation.scope, (group) => group.describePlugin({ payload }))
+						: runRyotQL(invocation.scope, (group) => group.executePlugin({ payload }));
 				const outcome = yield* program.pipe(
 					Effect.match({
 						onSuccess: (response) => ({ response, outcome: "success" }) as const,

@@ -1,8 +1,11 @@
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
+import { HttpClient } from "effect/http";
 import { useEffect } from "react";
 
-import { AccountApi } from "#/api/account";
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import type { ServerOrigin } from "#/api/origin";
+import { checkAccountDeletion } from "#/api/public";
 import type { ApiScope } from "#/api/scope";
 import { ServerService } from "#/modules/server/service";
 import { ClientStorage } from "#/persistence/storage";
@@ -13,8 +16,10 @@ import { AuthService } from "./service";
 export const rememberDeletionProof = Effect.fn("rememberDeletionProof")(function* (
 	scope: ApiScope,
 ) {
-	const api = yield* AccountApi;
-	const proof = yield* api.deletionProof(scope);
+	const api = yield* AuthenticatedApi;
+	const proof = yield* bindAuthenticatedGroup(api, "account")(scope, (group) =>
+		group.deletionProof(),
+	);
 	if (proof) {
 		const auth = yield* AuthService;
 		const current = auth.session(scope.serverUrl).getSnapshot();
@@ -28,11 +33,14 @@ export const checkRemoteDeletions = Effect.fn("checkRemoteDeletions")(function* 
 	serverUrl: ServerOrigin,
 ) {
 	const storage = yield* ClientStorage;
-	const api = yield* AccountApi;
+	const http = yield* HttpClient.HttpClient;
 	const auth = yield* AuthService;
 	for (const { proof, userId } of yield* storage.deletionProofs(serverUrl)) {
 		const scope = { userId, serverUrl };
-		const deleted = yield* api.checkDeletion(scope, proof).pipe(
+		const deleted = yield* checkAccountDeletion(http, serverUrl, {
+			proof,
+			userId: UserId.make(userId),
+		}).pipe(
 			Effect.timeout("8 seconds"),
 			Effect.orElseSucceed(() => false),
 		);

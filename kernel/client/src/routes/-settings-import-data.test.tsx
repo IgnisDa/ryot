@@ -16,8 +16,8 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime, Result } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import type { ImportsApi } from "#/api/imports";
-import { KernelApiTestLayer, makeImportsApi, makeRyotQLApi } from "#/api/ports.test-layer";
+import { type AuthenticatedApiOverrides, KernelApiTestLayer } from "#/api/ports.test-layer";
+import { FileDownloads } from "#/modules/downloads/file";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import {
 	ImportsLoadError,
@@ -40,13 +40,12 @@ import {
 	makeAuthStub,
 	makeImportsStub,
 	makePublicApiStub,
-	makeUserSettingsStub,
+	makeRouteApiStubs,
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
 	pluginMessages,
 	ProviderAddRouteStubs,
-	RouteApiStubs,
 	ServerStub,
 	StorageStubLayer,
 	theme,
@@ -173,7 +172,7 @@ const makeImportSourceQueries = (
 	issues: readonly IngestionIssue[],
 	requests: (string | undefined)[] = [],
 ) =>
-	makeRyotQLApi({
+	({
 		execute: (_scope, request) => {
 			if ("issues" in bindTestRequest(request.payload).queries) {
 				const output = bindTestRequest(request.payload).queries.issues.output;
@@ -226,14 +225,14 @@ const makeImportSourceQueries = (
 						},
 					});
 		},
-	});
+	}) satisfies AuthenticatedApiOverrides["ryotql"];
 
 const startFailure = (reason: ImportRequestError["reason"]) =>
 	new AuthenticatedApiError({ cause: new ImportRequestError({ reason }) });
 
 const mountView = (
 	initialEntry: string,
-	importsApi: Layer.Layer<ImportsApi> = makeImportsApi(),
+	importsApi: AuthenticatedApiOverrides["imports"] = {},
 	imports: Layer.Layer<ImportsService> = ImportsRouteStubs,
 	sources: null | readonly ImportSourceItem[] | (() => null | readonly ImportSourceItem[]) = [
 		alphaSource,
@@ -254,29 +253,30 @@ const mountView = (
 			ManagedAssetRouteStubs,
 			makePublicApiStub(),
 			KernelApiTestLayer,
-			pluginMessages(
-				testMessageCatalog(
-					"Alpha Service",
-					"Import records from a Alpha Service CSV export",
-					"Open the Alpha Service app",
-					"Export your records",
-					"Beta Service",
-					"Import entry history from a Beta Service profile",
-					"Gamma Service",
-					"Import entry history from Gamma Service",
-					...Array.from({ length: 100 }, (_, index) => `A ${index}`),
-				),
-			),
+			Layer.succeed(FileDownloads, { download: () => Effect.void }),
 			ClientPageSessionsRouteStubs,
-			makeUserSettingsStub(),
 			events.layer,
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
-			RouteApiStubs,
+			makeRouteApiStubs({
+				imports: importsApi,
+				ryotql: makeImportSourceQueries(sources, issues, requests),
+				plugins: pluginMessages(
+					testMessageCatalog(
+						"Alpha Service",
+						"Import records from a Alpha Service CSV export",
+						"Open the Alpha Service app",
+						"Export your records",
+						"Beta Service",
+						"Import entry history from a Beta Service profile",
+						"Gamma Service",
+						"Import entry history from Gamma Service",
+						...Array.from({ length: 100 }, (_, index) => `A ${index}`),
+					),
+				),
+			}),
 			pluginBridgeServicesTestLayer,
 			imports,
-			importsApi,
-			makeImportSourceQueries(sources, issues, requests),
 		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
 	);
 	const router = getRouter(
@@ -365,7 +365,7 @@ describe("import data list", () => {
 				let current: null | readonly ImportSourceItem[] = catalogSources;
 				const view = mountView(
 					"/settings/import-data?start=true",
-					makeImportsApi(),
+					{},
 					makeImportsStub({ loadRuns: () => Effect.succeed(decodeRuns([])) }),
 					() => current,
 					[],
@@ -446,12 +446,12 @@ describe("import data list", () => {
 				const afters: (string | undefined)[] = [];
 				const view = mountView(
 					"/settings/import-data",
-					makeImportsApi({
+					{
 						createRun: (_scope, request) => {
 							started.push(request.payload);
 							return Effect.succeed({ id: "run_1" });
 						},
-					}),
+					},
 					makeImportsStub({
 						loadRuns: (_client, after) => {
 							afters.push(after);
@@ -519,10 +519,10 @@ describe("import data list", () => {
 			Effect.gen(function* () {
 				mountView(
 					"/settings/import-data",
-					makeImportsApi({
+					{
 						createRun: () =>
 							Effect.fail(startFailure({ field: "username", code: "invalid-input" })),
-					}),
+					},
 					makeImportsStub({ loadRuns: () => Effect.succeed(decodeRuns([])) }),
 					[betaSource],
 				);
@@ -556,7 +556,7 @@ describe("import data list", () => {
 			Effect.gen(function* () {
 				mountView(
 					"/settings/import-data",
-					makeImportsApi({
+					{
 						createRun: () =>
 							Effect.fail(
 								startFailure({
@@ -568,7 +568,7 @@ describe("import data list", () => {
 									],
 								}),
 							),
-					}),
+					},
 					makeImportsStub({ loadRuns: () => Effect.succeed(decodeRuns([])) }),
 					[betaSource],
 				);
@@ -619,7 +619,7 @@ describe("import run detail", () => {
 				}));
 				mountView(
 					"/settings/import-data/run_1",
-					makeImportsApi(),
+					{},
 					makeImportsStub({ loadRun: () => Effect.succeed(decodeRun([makeRun()])) }),
 					[alphaSource],
 					issues,
@@ -641,7 +641,7 @@ describe("import run detail", () => {
 				let loads = 0;
 				mountView(
 					"/settings/import-data/run_1",
-					makeImportsApi(),
+					{},
 					makeImportsStub({
 						loadRun: () => {
 							loads += 1;
@@ -671,14 +671,14 @@ describe("import run detail", () => {
 				const downloads: string[] = [];
 				mountView(
 					"/settings/import-data/run_1",
-					makeImportsApi({
-						downloadIssues: (_scope, runId) => {
+					{
+						createFailuresDownloadTicket: (_scope, { params: { runId } }) => {
 							downloads.push(runId);
 							return downloads.length === 1
 								? Effect.fail(new AuthenticatedApiError({ cause: 500 }))
-								: Effect.void;
+								: Effect.succeed({ url: "imports/issues" });
 						},
-					}),
+					},
 					makeImportsStub({ loadRun: () => Effect.succeed(decodeRun([makeRun()])) }),
 					[alphaSource],
 					[
@@ -716,12 +716,12 @@ describe("import run detail", () => {
 				const deleted: string[] = [];
 				const view = mountView(
 					"/settings/import-data/run_1",
-					makeImportsApi({
+					{
 						deleteRun: (_scope, request) => {
 							deleted.push(request.params.runId);
 							return Effect.succeed({ id: request.params.runId });
 						},
-					}),
+					},
 					makeImportsStub({
 						loadRuns: () => Effect.succeed(decodeRuns([])),
 						loadRun: () => Effect.succeed(decodeRun([makeRun()])),
@@ -754,7 +754,7 @@ describe("import run detail", () => {
 			Effect.gen(function* () {
 				mountView(
 					"/settings/import-data/run_1",
-					makeImportsApi(),
+					{},
 					makeImportsStub({
 						loadRun: () =>
 							Effect.succeed(
@@ -790,7 +790,7 @@ describe("import run detail", () => {
 			Effect.gen(function* () {
 				mountView(
 					"/settings/import-data/run_1",
-					makeImportsApi(),
+					{},
 					makeImportsStub({
 						loadRun: () =>
 							Effect.succeed(
@@ -820,7 +820,7 @@ describe("import run detail", () => {
 				let loads = 0;
 				mountView(
 					"/settings/import-data/run_1",
-					makeImportsApi(),
+					{},
 					makeImportsStub({
 						loadRun: () => {
 							loads += 1;

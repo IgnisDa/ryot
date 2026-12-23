@@ -8,8 +8,11 @@ import {
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Fiber, Layer, Schema } from "effect";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
-import { PluginsApi } from "#/api/plugins";
+import {
+	AuthenticatedApi,
+	type AuthenticatedApiError,
+	bindAuthenticatedGroup,
+} from "#/api/authenticated";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
 import { defineKernelQuery, type KernelOperationContext } from "#/host-services";
@@ -34,7 +37,7 @@ export class PluginCatalogService extends Context.Service<PluginCatalogService>(
 	"@ryot-io/kernel-client/modules/plugins/catalog/service/PluginCatalogService",
 	{
 		make: Effect.gen(function* () {
-			const api = yield* PluginsApi;
+			const runPlugins = bindAuthenticatedGroup(yield* AuthenticatedApi, "plugins");
 			type RevisionFetch = Fiber.Fiber<PluginRevisionClient, AuthenticatedApiError>;
 			type Revisions = Map<string, RevisionFetch>;
 			const revisionsByLogin = new WeakMap<KernelRyotClient, Revisions>();
@@ -47,18 +50,18 @@ export class PluginCatalogService extends Context.Service<PluginCatalogService>(
 				const key = `${scope.serverUrl} ${row.pluginId} ${row.contentHash}`;
 				let fetch = revisions.get(key);
 				if (fetch === undefined) {
-					fetch = yield* api
-						.revisionClient(scope, {
+					fetch = yield* runPlugins(scope, (group) =>
+						group.revisionClient({
 							params: {
 								pluginId: row.pluginId,
 								contentHash: row.contentHash,
 								clientBuild: import.meta.env.RYOT_VERSION,
 							},
-						})
-						.pipe(
-							Effect.tapError(() => Effect.sync(() => revisions.delete(key))),
-							Effect.forkDetach,
-						);
+						}),
+					).pipe(
+						Effect.tapError(() => Effect.sync(() => revisions.delete(key))),
+						Effect.forkDetach,
+					);
 					revisions.set(key, fetch);
 				}
 				return yield* Fiber.join(fetch).pipe(

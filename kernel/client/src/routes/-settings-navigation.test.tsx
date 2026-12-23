@@ -10,10 +10,12 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { it } from "@voila.dev/effect-bun-test";
 import { Clock, Deferred, Effect, Layer, ManagedRuntime } from "effect";
 
-import type { AccountApi } from "#/api/account";
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { KernelApiTestLayer, makeEntityWatchService, makeRyotQLApi } from "#/api/ports.test-layer";
-import type { RyotQLApi } from "#/api/ryotql";
+import {
+	type AuthenticatedApiOverrides,
+	KernelApiTestLayer,
+	makeEntityWatchService,
+} from "#/api/ports.test-layer";
 import { makeAuthorizationState } from "#/modules/auth/authorization";
 import type { AuthService, SettledAuthSession } from "#/modules/auth/service";
 import { testMessageCatalog } from "#/modules/i18n/provider.test-support";
@@ -36,14 +38,13 @@ import {
 	makeAuthStub,
 	makeOAuthRouteStubs,
 	makePublicApiStub,
+	makeRouteApiStubs,
 	makeStorageStub,
-	makeUserSettingsStub,
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
 	pluginMessages,
 	ProviderAddRouteStubs,
-	RouteApiStubs,
 	server,
 	ServerStub,
 	theme,
@@ -69,7 +70,7 @@ const makeUserSettingsQueries = (
 	getTwoFactorStatus: () => TwoFactorStatus = () => ({ enabled: false, available: false }),
 	getPasskeyCount: () => number = () => 0,
 ) =>
-	makeRyotQLApi({
+	({
 		execute: (_scope, request) => {
 			if (!("user" in bindTestRequest(request.payload).queries)) {
 				return Effect.die("Unexpected RyotQL document");
@@ -98,7 +99,7 @@ const makeUserSettingsQueries = (
 				})),
 			);
 		},
-	});
+	}) satisfies AuthenticatedApiOverrides["ryotql"];
 
 const mountView = (
 	initialEntry: string | string[],
@@ -106,9 +107,9 @@ const mountView = (
 	authLayer: Layer.Layer<AuthService> = AuthStub,
 	publicLayer = makePublicApiStub(),
 	storage: ClientStorage["Service"] = makeStorageStub(),
-	userSettingsLayer: Layer.Layer<AccountApi> = makeUserSettingsStub(),
+	userSettingsLayer: AuthenticatedApiOverrides["account"] = {},
 	oauthLayer = OAuthRouteStubs,
-	settingsQueries: Layer.Layer<RyotQLApi> = makeUserSettingsQueries(),
+	settingsQueries: AuthenticatedApiOverrides["ryotql"] = makeUserSettingsQueries(),
 ) => {
 	const events = makePluginCatalogEventsTestLayer();
 	const interestEvents: string[] = [];
@@ -125,7 +126,6 @@ const mountView = (
 			ManagedAssetRouteStubs,
 			publicLayer,
 			KernelApiTestLayer,
-			pluginMessages(testMessageCatalog("Journal")),
 			ClientPageSessionsRouteStubs,
 			makeEntityWatchService({
 				reconnect: () => {
@@ -138,12 +138,14 @@ const mountView = (
 					};
 				},
 			}),
-			userSettingsLayer,
-			settingsQueries,
 			events.layer,
 			makePluginCatalog(entries),
 			DeviceRouteStubs,
-			RouteApiStubs,
+			makeRouteApiStubs({
+				ryotql: settingsQueries,
+				account: userSettingsLayer,
+				plugins: pluginMessages(testMessageCatalog("Journal")),
+			}),
 			pluginBridgeServicesTestLayer,
 		).pipe(
 			Layer.provideMerge(oauthLayer),
@@ -503,13 +505,13 @@ describe("settings navigation", () => {
 				}),
 				undefined,
 				undefined,
-				makeUserSettingsStub({
+				{
 					rename: (_scope, request) =>
 						Effect.sync(() => {
 							name = request.payload.name;
 							writes.push(name);
 						}),
-				}),
+				},
 			);
 			const input = yield* Effect.promise(() => screen.findByRole("textbox", { name: "Name" }));
 			expect(screen.getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(true);
@@ -529,24 +531,17 @@ describe("settings navigation", () => {
 		Effect.gen(function* () {
 			const gate = Deferred.makeUnsafe<void>();
 			let attempts = 0;
-			mountView(
-				"/settings/account",
-				undefined,
-				undefined,
-				undefined,
-				undefined,
-				makeUserSettingsStub({
-					rename: () =>
-						Effect.gen(function* () {
-							attempts += 1;
-							if (attempts === 1) {
-								yield* Deferred.await(gate);
-								return yield* new AuthenticatedApiError({ cause: "unavailable" });
-							}
-							return undefined;
-						}),
-				}),
-			);
+			mountView("/settings/account", undefined, undefined, undefined, undefined, {
+				rename: () =>
+					Effect.gen(function* () {
+						attempts += 1;
+						if (attempts === 1) {
+							yield* Deferred.await(gate);
+							return yield* new AuthenticatedApiError({ cause: "unavailable" });
+						}
+						return undefined;
+					}),
+			});
 			const input = yield* Effect.promise(() => screen.findByRole("textbox", { name: "Name" }));
 			fireEvent.change(input, { target: { value: "New Name" } });
 			fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -580,12 +575,12 @@ describe("settings navigation", () => {
 					}),
 					undefined,
 					undefined,
-					makeUserSettingsStub({
+					{
 						refreshAvatar: () =>
 							Effect.sync(() => {
 								avatar = "https://ryot.example/avatar.png";
 							}),
-					}),
+					},
 				);
 				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
 				const readsBeforeGenerate = refreshes.filter((forceRefresh) => !forceRefresh).length;
@@ -620,7 +615,7 @@ describe("settings navigation", () => {
 					}),
 					undefined,
 					undefined,
-					makeUserSettingsStub({ refreshAvatar: () => Effect.void }),
+					{ refreshAvatar: () => Effect.void },
 				);
 				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
 
@@ -643,19 +638,12 @@ describe("settings navigation", () => {
 		() =>
 			Effect.gen(function* () {
 				const calls: boolean[] = [];
-				mountView(
-					"/settings/account",
-					undefined,
-					undefined,
-					undefined,
-					undefined,
-					makeUserSettingsStub({
-						selfDeletion: (_, confirm) => {
-							calls.push(confirm);
-							return Effect.succeed({ state: "ready" });
-						},
-					}),
-				);
+				mountView("/settings/account", undefined, undefined, undefined, undefined, {
+					selfDeletion: (_, { payload: { confirm } }) => {
+						calls.push(confirm);
+						return Effect.succeed({ state: "ready" });
+					},
+				});
 				const trigger = yield* Effect.promise(() =>
 					screen.findByRole("button", { name: "Delete account" }),
 				);
@@ -810,9 +798,9 @@ describe("settings navigation", () => {
 });
 
 const mountPreferences = (
-	userSettingsLayer = makeUserSettingsStub(),
+	userSettingsLayer: AuthenticatedApiOverrides["account"] = {},
 	authLayer: Layer.Layer<AuthService> = AuthStub,
-	settingsQueries: Layer.Layer<RyotQLApi> = makeUserSettingsQueries(),
+	settingsQueries: AuthenticatedApiOverrides["ryotql"] = makeUserSettingsQueries(),
 ) =>
 	mountView(
 		"/settings/preferences",
@@ -832,12 +820,12 @@ describe("preferences settings", () => {
 			Effect.gen(function* () {
 				let saves = 0;
 				mountPreferences(
-					makeUserSettingsStub({
+					{
 						updatePreferences: () =>
 							Effect.sync(() => {
 								saves++;
 							}),
-					}),
+					},
 					makeAuthStub({}, { ...authenticated, accessClass: "demo" }),
 				);
 
@@ -867,7 +855,7 @@ describe("preferences settings", () => {
 				let settingsReads = 0;
 				let current = userSettings;
 				const view = mountPreferences(
-					makeUserSettingsStub({
+					{
 						updatePreferences: (_scope, request) =>
 							Effect.sync(() => {
 								saved.push(request.payload);
@@ -876,7 +864,7 @@ describe("preferences settings", () => {
 									preferences: { ...current.preferences, ...request.payload },
 								};
 							}),
-					}),
+					},
 					undefined,
 					makeUserSettingsQueries(() => {
 						settingsReads++;
@@ -909,14 +897,12 @@ describe("preferences settings", () => {
 		() =>
 			Effect.gen(function* () {
 				const saved: UserPreferencesPatch[] = [];
-				const view = mountPreferences(
-					makeUserSettingsStub({
-						updatePreferences: (_scope, request) =>
-							Effect.sync(() => {
-								saved.push(request.payload);
-							}),
-					}),
-				);
+				const view = mountPreferences({
+					updatePreferences: (_scope, request) =>
+						Effect.sync(() => {
+							saved.push(request.payload);
+						}),
+				});
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Save changes" }));
 
 				fireEvent.click(screen.getByRole("combobox", { name: "Interface language: English" }));
@@ -942,14 +928,12 @@ describe("preferences settings", () => {
 		() =>
 			Effect.gen(function* () {
 				const saved: UserPreferencesPatch[] = [];
-				const view = mountPreferences(
-					makeUserSettingsStub({
-						updatePreferences: (_scope, request) =>
-							Effect.sync(() => {
-								saved.push(request.payload);
-							}),
-					}),
-				);
+				const view = mountPreferences({
+					updatePreferences: (_scope, request) =>
+						Effect.sync(() => {
+							saved.push(request.payload);
+						}),
+				});
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Save changes" }));
 
 				fireEvent.click(screen.getByRole("combobox", { name: "Content language: Default" }));
@@ -970,9 +954,7 @@ describe("preferences settings", () => {
 		"does not reconnect when an entity language save fails",
 		() =>
 			Effect.gen(function* () {
-				const view = mountPreferences(
-					makeUserSettingsStub({ updatePreferences: () => Effect.die("save failed") }),
-				);
+				const view = mountPreferences({ updatePreferences: () => Effect.die("save failed") });
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Save changes" }));
 				fireEvent.click(screen.getByRole("combobox", { name: "Content language: Default" }));
 				chooseOption("Spanish");
@@ -987,9 +969,7 @@ describe("preferences settings", () => {
 		"keeps the edit available and explains a failed save",
 		() =>
 			Effect.gen(function* () {
-				mountPreferences(
-					makeUserSettingsStub({ updatePreferences: () => Effect.die("preference update failed") }),
-				);
+				mountPreferences({ updatePreferences: () => Effect.die("preference update failed") });
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Save changes" }));
 
 				fireEvent.click(screen.getByRole("combobox", { name: "Content language: Default" }));
@@ -1015,7 +995,7 @@ describe("preferences settings", () => {
 			Effect.gen(function* () {
 				let settingsReads = 0;
 				mountPreferences(
-					makeUserSettingsStub({ updatePreferences: () => Effect.void }),
+					{ updatePreferences: () => Effect.void },
 					undefined,
 					makeUserSettingsQueries(() => {
 						settingsReads++;
@@ -1043,7 +1023,7 @@ describe("preferences settings", () => {
 	);
 });
 
-const pluginSettingsQueries = makeRyotQLApi({
+const pluginSettingsQueries = {
 	execute: () =>
 		Effect.succeed({
 			data: {
@@ -1054,7 +1034,7 @@ const pluginSettingsQueries = makeRyotQLApi({
 				},
 			},
 		}),
-});
+} satisfies AuthenticatedApiOverrides["ryotql"];
 
 describe("plugin preferences", () => {
 	it.live(

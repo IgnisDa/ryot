@@ -17,8 +17,12 @@ import type {
 } from "@ryot-io/plugin-client-contract";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { isDemoOperationProtectedError, isReadOnlyFrameError } from "#/api/authenticated";
-import { PluginsApi } from "#/api/plugins";
+import {
+	AuthenticatedApi,
+	bindAuthenticatedGroup,
+	isDemoOperationProtectedError,
+	isReadOnlyFrameError,
+} from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 import { demoProtectionMessage } from "#/modules/demo-protection";
 
@@ -45,29 +49,31 @@ export class PluginOperationsService extends Context.Service<PluginOperationsSer
 	"@ryot-io/kernel-client/modules/pages/bridge/operations/PluginOperationsService",
 	{
 		make: Effect.gen(function* () {
-			const api = yield* PluginsApi;
+			const runPlugins = bindAuthenticatedGroup(yield* AuthenticatedApi, "plugins");
 			const invoke = Effect.fn("PluginOperationsService.invoke")(function* (invocation: {
 				readonly scope: ApiScope;
 				readonly contentHash: string;
 				readonly request: PluginOperationRequest;
 			}) {
 				const { request } = invocation;
-				const operation = api.invoke(invocation.scope, {
-					params: {
-						operationSlug: request.operationSlug,
-						...pluginPackageSegments(request.packageId),
-					},
-					payload: {
-						payload: request.input,
-						contentHash: invocation.contentHash,
-						...(request.idempotencyKey === undefined
-							? {}
-							: { idempotencyKey: request.idempotencyKey }),
-						...(request.submittedAt === undefined
-							? {}
-							: { submittedAt: IsoUtcString.make(request.submittedAt) }),
-					},
-				});
+				const operation = runPlugins(invocation.scope, (group) =>
+					group.invoke({
+						params: {
+							operationSlug: request.operationSlug,
+							...pluginPackageSegments(request.packageId),
+						},
+						payload: {
+							payload: request.input,
+							contentHash: invocation.contentHash,
+							...(request.idempotencyKey === undefined
+								? {}
+								: { idempotencyKey: request.idempotencyKey }),
+							...(request.submittedAt === undefined
+								? {}
+								: { submittedAt: IsoUtcString.make(request.submittedAt) }),
+						},
+					}),
+				);
 				const outcome = yield* operation.pipe(
 					Effect.match({
 						onSuccess: (response) =>

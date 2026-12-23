@@ -1,5 +1,4 @@
 import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
-import type { ContractRequest } from "@ryot-io/contract/client";
 import {
 	CollectionBadRequest,
 	CollectionConflict,
@@ -7,9 +6,14 @@ import {
 } from "@ryot-io/contract/modules/collections/schemas";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import type { PluginCollectionRequest } from "@ryot-io/plugin-client-contract";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
-import { AuthenticatedApi, AuthenticatedApiError, isReadOnlyFrameError } from "#/api/authenticated";
+import {
+	type AuthenticatedApi,
+	AuthenticatedApiError,
+	bindAuthenticatedGroup,
+	isReadOnlyFrameError,
+} from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 
 const isDeclaredFailure = Schema.is(
@@ -38,50 +42,21 @@ export const classifyCollectionFailure = (
 };
 
 export const mutateCollection = (
-	api: CollectionsApi["Service"],
+	api: AuthenticatedApi["Service"],
 	scope: ApiScope,
 	request: PluginCollectionRequest,
 ) =>
-	Effect.gen(function* () {
-		if (request.action === "create") {
-			return yield* api.create(scope, { payload: request.input });
-		}
-		if (request.action === "upsert-membership") {
-			return yield* api.createMembership(scope, { payload: request.input });
-		}
-		if (request.action === "remove-membership") {
-			return yield* api.deleteMembership(scope, { payload: request.input });
-		}
-		return yield* api.reorderMembership(scope, { payload: request.input });
-	});
-
-export class CollectionsApi extends Context.Service<CollectionsApi>()(
-	"@ryot-io/kernel-client/api/collections/CollectionsApi",
-	{
-		make: Effect.gen(function* () {
-			const api = yield* AuthenticatedApi;
-			return {
-				create: (scope: ApiScope, request: ContractRequest<"collections", "create">) =>
-					api.run(scope, (client) => client.collections.create(request)),
-				update: (scope: ApiScope, request: ContractRequest<"collections", "update">) =>
-					api.run(scope, (client) => client.collections.update(request)),
-				delete: (scope: ApiScope, request: ContractRequest<"collections", "delete">) =>
-					api.run(scope, (client) => client.collections.delete(request)),
-				createMembership: (
-					scope: ApiScope,
-					request: ContractRequest<"collections", "createMembership">,
-				) => api.run(scope, (client) => client.collections.createMembership(request)),
-				deleteMembership: (
-					scope: ApiScope,
-					request: ContractRequest<"collections", "deleteMembership">,
-				) => api.run(scope, (client) => client.collections.deleteMembership(request)),
-				reorderMembership: (
-					scope: ApiScope,
-					request: ContractRequest<"collections", "reorderMembership">,
-				) => api.run(scope, (client) => client.collections.reorderMembership(request)),
-			};
+	bindAuthenticatedGroup(api, "collections")(scope, (group) =>
+		Effect.gen(function* () {
+			if (request.action === "create") {
+				return yield* group.create({ payload: request.input });
+			}
+			if (request.action === "upsert-membership") {
+				return yield* group.createMembership({ payload: request.input });
+			}
+			if (request.action === "remove-membership") {
+				return yield* group.deleteMembership({ payload: request.input });
+			}
+			return yield* group.reorderMembership({ payload: request.input });
 		}),
-	},
-) {
-	static readonly layer = Layer.effect(this, this.make);
-}
+	);

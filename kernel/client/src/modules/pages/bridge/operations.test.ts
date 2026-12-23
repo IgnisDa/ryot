@@ -22,7 +22,7 @@ import { Context, Effect, Layer, Ref, Schema } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
-import { makePluginsApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import type { ApiScope } from "#/api/scope";
 import { demoProtectionMessage } from "#/modules/demo-protection";
 import { PluginOperationsService } from "#/modules/pages/bridge/operations";
@@ -50,9 +50,11 @@ const operationsLayer = (reply: () => InvokeResult) =>
 			return Layer.merge(
 				Layer.provide(
 					PluginOperationsService.layer,
-					makePluginsApi({
-						invoke: (_scope, request) =>
-							Ref.update(requests, (all) => [...all, request]).pipe(Effect.andThen(reply())),
+					makeAuthenticatedApiStub({
+						plugins: {
+							invoke: (_scope, request) =>
+								Ref.update(requests, (all) => [...all, request]).pipe(Effect.andThen(reply())),
+						},
 					}),
 				),
 				Layer.succeed(FakePluginsApi, { requests: Ref.get(requests) }),

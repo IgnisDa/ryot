@@ -10,10 +10,10 @@ import {
 	HttpClientResponse,
 } from "effect/http";
 
-import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
+import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
 import type { ApiScope } from "#/api/scope";
-import { type UploadByteTransfer, UploadsApi } from "#/api/uploads";
+import { putBytes, type UploadByteTransfer } from "#/api/uploads";
 
 const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
 
@@ -28,11 +28,6 @@ type StubResponse = Effect.Effect<
 	HttpClientResponse.HttpClientResponse,
 	HttpClientError.HttpClientError
 >;
-
-const stubAuth = Layer.succeed(AuthenticatedApi, {
-	run: () => Effect.die("not used"),
-	authorization: () => Effect.die("not used"),
-});
 
 const stubHttp = (respond: (request: HttpClientRequest.HttpClientRequest) => StubResponse) => {
 	const seen: Array<{
@@ -57,16 +52,14 @@ const accepted = (request: HttpClientRequest.HttpClientRequest) =>
 	Effect.succeed(HttpClientResponse.fromWeb(request, Response.json(token)));
 
 const runPutBytes = (input: UploadByteTransfer) =>
-	Effect.flatMap(UploadsApi, (api) => api.putBytes(scope, input));
+	Effect.flatMap(HttpClient.HttpClient, (http) => putBytes(http, scope, input));
 
 describe("uploads API", () => {
 	it.live(
 		"resolves a relative upload URL, sends the blob bytes with its headers, and decodes the completion",
 		() => {
 			const http = stubHttp(accepted);
-			const runtime = ManagedRuntime.make(
-				UploadsApi.layer.pipe(Layer.provide(Layer.mergeAll(stubAuth, http.layer))),
-			);
+			const runtime = ManagedRuntime.make(http.layer);
 			return Effect.gen(function* () {
 				expect(yield* Effect.promise(() => runtime.runPromise(runPutBytes(transfer)))).toEqual(
 					token,
@@ -94,9 +87,7 @@ describe("uploads API", () => {
 			const http = stubHttp((request) =>
 				Effect.succeed(HttpClientResponse.fromWeb(request, new Response(null, { status: 403 }))),
 			);
-			const runtime = ManagedRuntime.make(
-				UploadsApi.layer.pipe(Layer.provide(Layer.mergeAll(stubAuth, http.layer))),
-			);
+			const runtime = ManagedRuntime.make(http.layer);
 			return Effect.gen(function* () {
 				const error = yield* Effect.promise(() =>
 					runtime.runPromise(Effect.flip(runPutBytes(transfer))),

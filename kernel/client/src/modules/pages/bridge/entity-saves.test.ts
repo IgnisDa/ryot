@@ -16,8 +16,8 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { EntitiesApi } from "#/api/entities";
 import { ServerOrigin } from "#/api/origin";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import type { ApiScope } from "#/api/scope";
 import { PluginEntitySaves } from "#/modules/pages/bridge/entity-saves";
 
@@ -53,14 +53,17 @@ const requestFor = (
 const calls: EntityEditorSaveRequest[] = [];
 const failures: unknown[] = [];
 
-const entitiesApi = Layer.succeed(EntitiesApi, {
-	requestEnrichment: () => Effect.die("unused"),
-	saveEditor: (_scope, { payload }) => {
-		calls.push(payload);
-		const failure = failures.shift();
-		return failure === undefined
-			? Effect.succeed({ output: { kind: "saved" as const, entityId: EntityId.make("entity-1") } })
-			: Effect.fail(new AuthenticatedApiError({ cause: failure }));
+const entitiesApi = makeAuthenticatedApiStub({
+	entities: {
+		saveEditor: (_scope, { payload }) => {
+			calls.push(payload);
+			const failure = failures.shift();
+			return failure === undefined
+				? Effect.succeed({
+						output: { kind: "saved" as const, entityId: EntityId.make("entity-1") },
+					})
+				: Effect.fail(new AuthenticatedApiError({ cause: failure }));
+		},
 	},
 });
 

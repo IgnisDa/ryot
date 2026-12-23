@@ -7,11 +7,11 @@ import {
 } from "@ryot-io/plugin-client-sdk";
 import { Effect } from "effect";
 
-import { classifyCollectionFailure, CollectionsApi, mutateCollection } from "#/api/collections";
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
+import { classifyCollectionFailure, mutateCollection } from "#/api/collections";
 import { PublicApi } from "#/api/public";
-import { classifyRyotQLFailure, RyotQLApi } from "#/api/ryotql";
+import { classifyRyotQLFailure } from "#/api/ryotql";
 import type { ApiScope } from "#/api/scope";
-import { UploadsApi } from "#/api/uploads";
 import {
 	classifyManagedAssetFailure,
 	mapManagedAssetResolutions,
@@ -24,11 +24,7 @@ import type { ThemeStore } from "#/modules/theme/store";
 
 type KernelApiRuntime = {
 	readonly runSync: <A>(
-		effect: Effect.Effect<
-			A,
-			never,
-			Uploads | PublicApi | RyotQLApi | UploadsApi | CollectionsApi | EntityWatchService
-		>,
+		effect: Effect.Effect<A, never, Uploads | PublicApi | AuthenticatedApi | EntityWatchService>,
 	) => A;
 };
 
@@ -53,50 +49,46 @@ export const createKernelRyotClient = (
 					Effect.mapError((error) => new RyotClientError({ reason: classifyUploadFailure(error) })),
 				),
 		mutateCollection: (request) =>
-			mutateCollection(runtime.runSync(CollectionsApi), scope, request).pipe(
+			mutateCollection(runtime.runSync(AuthenticatedApi), scope, request).pipe(
 				Effect.mapError(
 					(error) => new RyotClientError({ reason: classifyCollectionFailure(error) }),
 				),
 			),
-		query: ({ source, ...request }) =>
-			runtime
-				.runSync(RyotQLApi)
-				.execute(scope, {
-					payload: { ...request, source: stampExecutionSource(KERNEL_NAMESPACE, source) },
-				})
-				.pipe(
-					Effect.mapError((error) => new RyotClientError({ reason: classifyRyotQLFailure(error) })),
-				),
-		describe: ({ source, ...request }) =>
-			runtime
-				.runSync(RyotQLApi)
-				.describe(scope, {
-					payload: { ...request, source: stampExecutionSource(KERNEL_NAMESPACE, source) },
-				})
-				.pipe(
-					Effect.mapError((error) => new RyotClientError({ reason: classifyRyotQLFailure(error) })),
-				),
 		readAccount: () =>
 			loadAccount({
 				scope,
-				api: runtime.runSync(RyotQLApi),
+				api: runtime.runSync(AuthenticatedApi),
 				entitlements: loadEntitlements(scope.serverUrl).pipe(
 					Effect.provideService(PublicApi, runtime.runSync(PublicApi)),
 				),
 			}).pipe(
 				Effect.mapError((error) => new RyotClientError({ reason: classifyRyotQLFailure(error) })),
 			),
+		query: ({ source, ...request }) =>
+			bindAuthenticatedGroup(runtime.runSync(AuthenticatedApi), "ryotql")(scope, (group) =>
+				group.execute({
+					payload: { ...request, source: stampExecutionSource(KERNEL_NAMESPACE, source) },
+				}),
+			).pipe(
+				Effect.mapError((error) => new RyotClientError({ reason: classifyRyotQLFailure(error) })),
+			),
+		describe: ({ source, ...request }) =>
+			bindAuthenticatedGroup(runtime.runSync(AuthenticatedApi), "ryotql")(scope, (group) =>
+				group.describe({
+					payload: { ...request, source: stampExecutionSource(KERNEL_NAMESPACE, source) },
+				}),
+			).pipe(
+				Effect.mapError((error) => new RyotClientError({ reason: classifyRyotQLFailure(error) })),
+			),
 		resolveAssets: (assets) =>
-			runtime
-				.runSync(UploadsApi)
-				.resolveDownloads(scope, { payload: { assets: [...assets] } })
-				.pipe(
-					Effect.mapBoth({
-						onSuccess: (response) => mapManagedAssetResolutions(scope.serverUrl, response),
-						onFailure: (error) =>
-							new RyotClientError({ reason: classifyManagedAssetFailure(error) }),
-					}),
-				),
+			bindAuthenticatedGroup(runtime.runSync(AuthenticatedApi), "uploads")(scope, (group) =>
+				group.resolveDownloads({ payload: { assets: [...assets] } }),
+			).pipe(
+				Effect.mapBoth({
+					onSuccess: (response) => mapManagedAssetResolutions(scope.serverUrl, response),
+					onFailure: (error) => new RyotClientError({ reason: classifyManagedAssetFailure(error) }),
+				}),
+			),
 	});
 };
 

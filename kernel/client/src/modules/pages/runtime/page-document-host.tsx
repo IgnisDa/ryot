@@ -19,9 +19,8 @@ import {
 } from "react";
 
 import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
-import { classifyCollectionFailure, CollectionsApi, mutateCollection } from "#/api/collections";
+import { classifyCollectionFailure, mutateCollection } from "#/api/collections";
 import { PublicApi } from "#/api/public";
-import { RyotQLApi } from "#/api/ryotql";
 import type { ApiScope } from "#/api/scope";
 import { ManagedAssetsService } from "#/modules/assets/managed-assets";
 import { Uploads } from "#/modules/assets/uploads";
@@ -313,8 +312,8 @@ export function PageDocumentHost(props: {
 						scope,
 						request,
 						contributors: identity.contributors,
-						api: props.runtime.runSync(RyotQLApi),
 						currentScope: () => frameScope.current,
+						api: props.runtime.runSync(AuthenticatedApi),
 					})
 				}
 				onQuery={(request) =>
@@ -352,8 +351,8 @@ export function PageDocumentHost(props: {
 				onAccount={() =>
 					accountOutcome({
 						scope,
-						api: props.runtime.runSync(RyotQLApi),
 						currentScope: () => frameScope.current,
+						api: props.runtime.runSync(AuthenticatedApi),
 						entitlements: loadEntitlements(scope.serverUrl).pipe(
 							Effect.provideService(PublicApi, props.runtime.runSync(PublicApi)),
 						),
@@ -402,7 +401,7 @@ export function PageDocumentHost(props: {
 					})
 				}
 				onCollection={(request) =>
-					mutateCollection(props.runtime.runSync(CollectionsApi), scope, request).pipe(
+					mutateCollection(props.runtime.runSync(AuthenticatedApi), scope, request).pipe(
 						Effect.tap(() =>
 							request.action === "create"
 								? Effect.promise(() => router.invalidate()).pipe(Effect.ignoreCause)

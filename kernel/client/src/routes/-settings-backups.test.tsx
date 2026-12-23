@@ -11,15 +11,12 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import type { BackupsApi } from "#/api/backups";
 import {
+	type AuthenticatedApiOverrides,
 	KernelApiTestLayer,
-	makeBackupsApi,
-	makeRyotQLApi,
-	makeUploadsApi,
+	uploadsTestLayer,
 } from "#/api/ports.test-layer";
-import type { RyotQLApi } from "#/api/ryotql";
-import type { UploadsApi } from "#/api/uploads";
+import type { Uploads } from "#/modules/assets/uploads";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
@@ -36,12 +33,11 @@ import {
 	IntegrationRouteStubs,
 	makeAuthStub,
 	makePublicApiStub,
-	makeUserSettingsStub,
+	makeRouteApiStubs,
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
 	ProviderAddRouteStubs,
-	RouteApiStubs,
 	ServerStub,
 	StorageStubLayer,
 	theme,
@@ -80,7 +76,7 @@ const fileListOf = (file: File) => ({
 });
 
 const uploadStub = () =>
-	makeUploadsApi({
+	uploadsTestLayer({
 		putBytes: () => Effect.succeed({ token: "upload_1", expiresAt: at(HOUR_MS) }),
 		createIntent: () =>
 			Effect.succeed({
@@ -99,8 +95,8 @@ type RunsResponse = {
 	readonly items: readonly BackupRunItem[];
 };
 
-const makeBackupQueries = (load: RunsLoad): Layer.Layer<RyotQLApi> =>
-	makeRyotQLApi({
+const makeBackupQueries = (load: RunsLoad): AuthenticatedApiOverrides["ryotql"] =>
+	({
 		execute: (_scope, request) => {
 			const runs = bindTestRequest(request.payload).queries.runs;
 			if (runs.output.type !== "rows") {
@@ -121,14 +117,14 @@ const makeBackupQueries = (load: RunsLoad): Layer.Layer<RyotQLApi> =>
 				},
 			}));
 		},
-	});
+	}) satisfies AuthenticatedApiOverrides["ryotql"];
 
 const emptyRuns: RunsLoad = () => Effect.succeed({ items: [] });
 
 const mountView = (
 	initialEntry: string,
-	backupsApi: Layer.Layer<BackupsApi> = makeBackupsApi(),
-	uploadsApi: Layer.Layer<UploadsApi> = makeUploadsApi(),
+	backupsApi: AuthenticatedApiOverrides["backups"] = {},
+	uploadsApi: Layer.Layer<Uploads> = uploadsTestLayer(),
 	auth = makeAuthStub(),
 	load: RunsLoad = emptyRuns,
 ) => {
@@ -146,16 +142,13 @@ const mountView = (
 			ManagedAssetRouteStubs,
 			makePublicApiStub(),
 			KernelApiTestLayer,
-			makeBackupQueries(load),
 			ClientPageSessionsRouteStubs,
-			makeUserSettingsStub(),
 			events.layer,
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
-			RouteApiStubs,
+			makeRouteApiStubs({ backups: backupsApi, ryotql: makeBackupQueries(load) }),
 			pluginBridgeServicesTestLayer,
 			uploadsApi,
-			backupsApi,
 		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
 	);
 	const router = getRouter(
@@ -190,20 +183,14 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const cursors: Array<string | undefined> = [];
-			mountView(
-				"/settings/backups",
-				makeBackupsApi(),
-				makeUploadsApi(),
-				makeAuthStub(),
-				(after) => {
-					cursors.push(after);
-					return Effect.succeed(
-						after === undefined
-							? { hasMore: true, items: [makeRun()], nextCursor: "older-cursor" }
-							: { items: [makeRun({ kind: "restore", id: BackupRunId.make("backup_2") })] },
-					);
-				},
-			);
+			mountView("/settings/backups", {}, uploadsTestLayer(), makeAuthStub(), (after) => {
+				cursors.push(after);
+				return Effect.succeed(
+					after === undefined
+						? { hasMore: true, items: [makeRun()], nextCursor: "older-cursor" }
+						: { items: [makeRun({ kind: "restore", id: BackupRunId.make("backup_2") })] },
+				);
+			});
 
 			yield* Effect.promise(() => screen.findByText("Ready to download"));
 			fireEvent.click(screen.getByRole("button", { name: "Load more backups" }));
@@ -220,23 +207,17 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			let olderAttempts = 0;
-			mountView(
-				"/settings/backups",
-				makeBackupsApi(),
-				makeUploadsApi(),
-				makeAuthStub(),
-				(after) => {
-					if (after === undefined) {
-						return Effect.succeed({ hasMore: true, items: [makeRun()], nextCursor: "older" });
-					}
-					olderAttempts += 1;
-					return olderAttempts === 1
-						? Effect.fail(new AuthenticatedApiError({ cause: 500 }))
-						: Effect.succeed({
-								items: [makeRun({ kind: "restore", id: BackupRunId.make("backup_2") })],
-							});
-				},
-			);
+			mountView("/settings/backups", {}, uploadsTestLayer(), makeAuthStub(), (after) => {
+				if (after === undefined) {
+					return Effect.succeed({ hasMore: true, items: [makeRun()], nextCursor: "older" });
+				}
+				olderAttempts += 1;
+				return olderAttempts === 1
+					? Effect.fail(new AuthenticatedApiError({ cause: 500 }))
+					: Effect.succeed({
+							items: [makeRun({ kind: "restore", id: BackupRunId.make("backup_2") })],
+						});
+			});
 
 			fireEvent.click(
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Load more backups" })),
@@ -258,8 +239,8 @@ describe("backups list", () => {
 				let loads = 0;
 				mountView(
 					"/settings/backups",
-					makeBackupsApi({}),
-					makeUploadsApi(),
+					{},
+					uploadsTestLayer(),
 					makeAuthStub({}, { ...authenticated, accessClass: "demo" }),
 					() => {
 						loads += 1;
@@ -280,7 +261,7 @@ describe("backups list", () => {
 		"shows the progress of a run that is still going and blocks another",
 		() =>
 			Effect.gen(function* () {
-				mountView("/settings/backups", makeBackupsApi({}), makeUploadsApi(), makeAuthStub(), () =>
+				mountView("/settings/backups", {}, uploadsTestLayer(), makeAuthStub(), () =>
 					Effect.succeed({
 						items: [makeRun({ progress: 25, finishedAt: null, status: "running" })],
 					}),
@@ -307,10 +288,8 @@ describe("backups list", () => {
 				let loads = 0;
 				mountView(
 					"/settings/backups",
-					makeBackupsApi({
-						createExport: () => Effect.succeed({ id: BackupRunId.make("backup_2") }),
-					}),
-					makeUploadsApi(),
+					{ createExport: () => Effect.succeed({ id: BackupRunId.make("backup_2") }) },
+					uploadsTestLayer(),
 					makeAuthStub(),
 					() => {
 						loads += 1;
@@ -339,8 +318,8 @@ describe("backup records", () => {
 			Effect.gen(function* () {
 				mountView(
 					"/settings/backups",
-					makeBackupsApi({ deleteRun: () => Effect.fail(conflict({ code: "run-still-active" })) }),
-					makeUploadsApi(),
+					{ deleteRun: () => Effect.fail(conflict({ code: "run-still-active" })) },
+					uploadsTestLayer(),
 					makeAuthStub(),
 					() => Effect.succeed({ items: [makeRun()] }),
 				);
@@ -371,12 +350,12 @@ describe("backup restore", () => {
 				let loads = 0;
 				mountView(
 					"/settings/backups?restore=true",
-					makeBackupsApi({
+					{
 						createRestore: (_scope, request) => {
 							tokens.push(request.payload.uploadToken);
 							return Effect.succeed({ id: BackupRunId.make("backup_2") });
 						},
-					}),
+					},
 					uploadStub(),
 					makeAuthStub(),
 					() => {
@@ -411,10 +390,10 @@ describe("backup restore", () => {
 			Effect.gen(function* () {
 				mountView(
 					"/settings/backups?restore=true",
-					makeBackupsApi({
+					{
 						createRestore: () =>
 							Effect.fail(conflict({ category: "entities", code: "account-not-clean" })),
-					}),
+					},
 					uploadStub(),
 					makeAuthStub(),
 					() => Effect.succeed({ items: [makeRun()] }),

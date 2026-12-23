@@ -8,7 +8,7 @@ import { Context, Effect, Layer, Ref } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
-import { makeRyotQLApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import type { ApiScope } from "#/api/scope";
 import { PluginQueriesService } from "#/modules/pages/bridge/queries";
 
@@ -43,9 +43,11 @@ const queriesLayer = (reply: () => ExecuteResult) =>
 			return Layer.merge(
 				Layer.provide(
 					PluginQueriesService.layer,
-					makeRyotQLApi({
-						executePlugin: (_scope, request) =>
-							Ref.update(requests, (all) => [...all, request]).pipe(Effect.andThen(reply())),
+					makeAuthenticatedApiStub({
+						ryotql: {
+							executePlugin: (_scope, request) =>
+								Ref.update(requests, (all) => [...all, request]).pipe(Effect.andThen(reply())),
+						},
 					}),
 				),
 				Layer.succeed(FakeRyotQLApi, { requests: Ref.get(requests) }),

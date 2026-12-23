@@ -6,8 +6,7 @@ import { Effect, Fiber, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
-import { makeUploadsApi } from "#/api/ports.test-layer";
-import type { UploadsApi } from "#/api/uploads";
+import { uploadsTestLayer } from "#/api/ports.test-layer";
 import { Uploads } from "#/modules/assets/uploads";
 
 const scope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
@@ -39,10 +38,10 @@ const permanentUploadOutcome = (uploadScope: typeof scope) =>
 	Effect.flatMap(Uploads, (uploads) => uploads.outcome(uploadScope, permanentRequest));
 
 const withUploads = Effect.fnUntraced(function* <A, E>(
-	overrides: Parameters<typeof makeUploadsApi>[0],
-	body: Effect.Effect<A, E, Uploads | UploadsApi>,
+	overrides: Parameters<typeof uploadsTestLayer>[0],
+	body: Effect.Effect<A, E, Uploads>,
 ) {
-	const context = yield* Layer.build(makeUploadsApi(overrides));
+	const context = yield* Layer.build(uploadsTestLayer(overrides));
 	return yield* Effect.provide(body, context);
 }, Effect.scoped);
 
@@ -113,7 +112,7 @@ describe("uploads", () => {
 	let released = false;
 	let started = false;
 	layer(
-		makeUploadsApi({
+		uploadsTestLayer({
 			createIntent: () => Effect.succeed(intent),
 			putBytes: () =>
 				Effect.sync(() => {

@@ -13,7 +13,7 @@ import { Context, Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
 import { ServerOrigin } from "#/api/origin";
-import { makeAuthenticatedApiStub, makeRyotQLApi } from "#/api/ports.test-layer";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { makeRuntimeOAuthClient, RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
 import {
 	OAuthConnectPlatform,
@@ -98,24 +98,24 @@ const makeHarness = (
 					return { id: request.params.connectionId };
 				}),
 		},
-	});
-	const queries = makeRyotQLApi({
-		execute: (_scope, request) =>
-			Effect.suspend(() => {
-				if (!("connection" in bindTestRequest(request.payload).queries)) {
-					return Effect.die("Unexpected RyotQL document");
-				}
-				state.reads += 1;
-				return Effect.succeed({
-					data: {
-						connection: {
-							type: "rows" as const,
-							pageInfo: { limit: 1, hasMore: false, nextCursor: null },
-							items: state.status === "not-found" ? [] : [{ status: state.status }],
+		ryotql: {
+			execute: (_scope, request) =>
+				Effect.suspend(() => {
+					if (!("connection" in bindTestRequest(request.payload).queries)) {
+						return Effect.die("Unexpected RyotQL document");
+					}
+					state.reads += 1;
+					return Effect.succeed({
+						data: {
+							connection: {
+								type: "rows" as const,
+								pageInfo: { limit: 1, hasMore: false, nextCursor: null },
+								items: state.status === "not-found" ? [] : [{ status: state.status }],
+							},
 						},
-					},
-				});
-			}),
+					});
+				}),
+		},
 	});
 
 	const runtimeClient = Layer.effect(
@@ -132,7 +132,7 @@ const makeHarness = (
 				Layer.mergeAll(
 					platform,
 					api,
-					queries,
+
 					runtimeClient,
 					Layer.succeed(DeepLinkClaims, claims),
 				),

@@ -8,8 +8,7 @@ import {
 } from "@ryot-io/ryotql-recipes/connected-apps";
 import { Effect } from "effect";
 
-import { AccountApi } from "#/api/account";
-import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext, runHostGroup } from "#/host-services";
 
 const CREDENTIALS_PAGE_SIZE = 50;
 
@@ -39,24 +38,21 @@ export const createApiKeyMutation = defineKernelMutation(
 		client,
 		hostServices,
 	}: KernelOperationContext<ContractRequest<"account", "createApiKey">["payload"]>) =>
-		hostServices.runtime
-			.runSync(AccountApi)
-			.createApiKey(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "account", (group) => group.createApiKey({ payload: input })).pipe(
+			Effect.tap(() => client.mutationCompleted.refresh),
+		),
 );
 
 export const revokeApiKeyMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<ApiKeyId>) =>
-		hostServices.runtime
-			.runSync(AccountApi)
-			.revokeApiKey(hostServices.scope, { params: { apiKeyId: input } })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "account", (group) =>
+			group.revokeApiKey({ params: { apiKeyId: input } }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
 export const revokeConnectedAppMutation = defineKernelMutation(
 	({ input, client, hostServices }: KernelOperationContext<ConnectedAppId>) =>
-		hostServices.runtime
-			.runSync(AccountApi)
-			.revokeConnectedApp(hostServices.scope, { params: { connectedAppId: input } })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+		runHostGroup(hostServices, "account", (group) =>
+			group.revokeConnectedApp({ params: { connectedAppId: input } }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );

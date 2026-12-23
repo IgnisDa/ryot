@@ -24,14 +24,11 @@ import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-
 import type { UserSettingsResult } from "@ryot-io/ryotql-recipes/user-settings";
 import { Effect, Layer } from "effect";
 
-import type { AccountApi } from "#/api/account";
 import { ServerOrigin } from "#/api/origin";
 import {
 	type AuthenticatedApiOverrides,
-	makeAccountApi,
 	makeAdminApiStub,
 	makeAuthenticatedApiStub,
-	makePluginsApi,
 } from "#/api/ports.test-layer";
 import { PublicApi } from "#/api/public";
 import { ManagedAssetsService } from "#/modules/assets/managed-assets";
@@ -86,16 +83,15 @@ export const i18n: I18nStore = createI18nStore({
 	load: () => Effect.succeed(sourceCatalog),
 });
 
-export const pluginMessages = (...extra: readonly PluginBridgeCatalog[]) =>
-	makePluginsApi({
-		messages: () =>
-			Effect.succeed({
-				catalogs: [
-					testCatalog("plugin-1", { "plugin.name": "Fixture", "entry.logged": "Logged entry 1" }),
-					...extra,
-				].map(({ catalog, namespace }) => ({ catalog, namespace })),
-			}),
-	});
+export const pluginMessages = (...extra: readonly PluginBridgeCatalog[]) => ({
+	messages: () =>
+		Effect.succeed({
+			catalogs: [
+				testCatalog("plugin-1", { "plugin.name": "Fixture", "entry.logged": "Logged entry 1" }),
+				...extra,
+			].map(({ catalog, namespace }) => ({ catalog, namespace })),
+		}),
+});
 
 export const catalog: PluginClientCatalog = [
 	{
@@ -199,9 +195,6 @@ export const userSettings: UserSettingsResult = {
 		disableIntegrations: false,
 	},
 };
-
-export const makeUserSettingsStub = (overrides: Partial<AccountApi["Service"]> = {}) =>
-	makeAccountApi(overrides);
 
 export const makeAuthStub = (
 	overrides: Partial<AuthService["Service"]> = {},

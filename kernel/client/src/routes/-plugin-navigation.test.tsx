@@ -39,14 +39,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber, Layer, ManagedRuntime, Schema } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import type { CollectionsApi } from "#/api/collections";
-import {
-	type AuthenticatedApiOverrides,
-	KernelApiTestLayer,
-	makeCollectionsApi,
-	makeRyotQLApi,
-} from "#/api/ports.test-layer";
-import type { RyotQLApi } from "#/api/ryotql";
+import { type AuthenticatedApiOverrides, KernelApiTestLayer } from "#/api/ports.test-layer";
 import { BackgroundSubmissionService } from "#/modules/background-submissions/service";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
@@ -250,13 +243,13 @@ function mount(options: {
 	readonly pendingMs?: number;
 	readonly entries?: PluginClientCatalog;
 	readonly auth?: ReturnType<typeof makeAuthStub>;
-	readonly ryotql?: RyotQLApi["Service"]["execute"];
 	readonly catalogs?: readonly PluginBridgeCatalog[];
 	readonly imports?: Parameters<typeof makeImportsStub>[0];
-	readonly collections?: Partial<CollectionsApi["Service"]>;
 	readonly providerAdd?: Partial<ProviderAddService["Service"]>;
 	readonly invoke?: PluginOperationsService["Service"]["invoke"];
+	readonly collections?: AuthenticatedApiOverrides["collections"];
 	readonly loadProviders?: ProviderAddService["Service"]["loadProviders"];
+	readonly ryotql?: NonNullable<AuthenticatedApiOverrides["ryotql"]>["execute"];
 	readonly applications?: Partial<NonNullable<AuthenticatedApiOverrides["applications"]>>;
 	readonly prepare?: NonNullable<NonNullable<AuthenticatedApiOverrides["pages"]>["prepare"]>;
 }) {
@@ -325,10 +318,6 @@ function mount(options: {
 			ManagedAssetRouteStubs,
 			makePublicApiStub(),
 			KernelApiTestLayer,
-			pluginMessages(
-				testMessageCatalog("Provider 1", "Unit", "Other"),
-				...(options.catalogs ?? []),
-			),
 			events.layer,
 			Layer.succeed(PluginCatalogService, {
 				load: () =>
@@ -339,7 +328,13 @@ function mount(options: {
 			}),
 			DeviceRouteStubs,
 			makeRouteApiStubs({
+				collections: options.collections,
+				ryotql: { execute: options.ryotql },
 				pages: { prepare, document: loadDocument },
+				plugins: pluginMessages(
+					testMessageCatalog("Provider 1", "Unit", "Other"),
+					...(options.catalogs ?? []),
+				),
 				applications: {
 					arrangement: () =>
 						Effect.sync(() => {
@@ -357,8 +352,6 @@ function mount(options: {
 			makePluginCalendarSources(),
 			makePluginEntitySaves(),
 			makePluginEnrichment(),
-			makeCollectionsApi(options.collections),
-			makeRyotQLApi(options.ryotql === undefined ? {} : { execute: options.ryotql }),
 		).pipe(
 			Layer.provideMerge(OAuthRouteStubs),
 			Layer.provideMerge(Layer.succeed(ClientStorage, makeStorageStub(entries))),
@@ -1896,7 +1889,7 @@ describe("client page routes", () => {
 const ryotqlRows =
 	(
 		rows: (query: string) => ReadonlyArray<Readonly<Record<string, unknown>>>,
-	): RyotQLApi["Service"]["execute"] =>
+	): NonNullable<AuthenticatedApiOverrides["ryotql"]>["execute"] =>
 	(_scope, request) =>
 		Effect.succeed({
 			data: Object.fromEntries(

@@ -29,8 +29,7 @@ import { Effect, Schema } from "effect";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { CollectionsApi } from "#/api/collections";
-import { defineKernelMutation, type KernelOperationContext } from "#/host-services";
+import { defineKernelMutation, type KernelOperationContext, runHostGroup } from "#/host-services";
 import { collectionHeaderQuery } from "#/modules/collections/collection-header";
 import { CollectionLoadDialog } from "#/modules/collections/collection-load-dialog";
 import {
@@ -57,10 +56,11 @@ const saveCollection = defineKernelMutation(
 		readonly onSaved: (collectionId: EntityId) => void;
 	}>) =>
 		Effect.gen(function* () {
-			const api = hostServices.runtime.runSync(CollectionsApi);
-			const saved = yield* input.save.action === "create"
-				? api.create(hostServices.scope, input.save.request)
-				: api.update(hostServices.scope, input.save.request);
+			const saved = yield* runHostGroup(hostServices, "collections", (group) =>
+				input.save.action === "create"
+					? group.create(input.save.request)
+					: group.update(input.save.request),
+			);
 			yield* client.mutationCompleted.refresh;
 			yield* Effect.promise(input.invalidate).pipe(Effect.ignoreCause);
 			input.onSaved(saved.id);
@@ -77,14 +77,13 @@ const deleteCollection = defineKernelMutation(
 		readonly collectionId: EntityId;
 		readonly invalidate: () => Promise<void>;
 	}>) =>
-		hostServices.runtime
-			.runSync(CollectionsApi)
-			.delete(hostServices.scope, { payload: { collectionId: input.collectionId } })
-			.pipe(
-				Effect.tap(() => client.mutationCompleted.refresh),
-				Effect.andThen(() => Effect.promise(input.invalidate).pipe(Effect.ignoreCause)),
-				Effect.andThen(() => Effect.sync(input.onDeleted)),
-			),
+		runHostGroup(hostServices, "collections", (group) =>
+			group.delete({ payload: { collectionId: input.collectionId } }),
+		).pipe(
+			Effect.tap(() => client.mutationCompleted.refresh),
+			Effect.andThen(() => Effect.promise(input.invalidate).pipe(Effect.ignoreCause)),
+			Effect.andThen(() => Effect.sync(input.onDeleted)),
+		),
 );
 
 const defaultInputTypes: Partial<Record<FieldDraft["type"], string>> = {

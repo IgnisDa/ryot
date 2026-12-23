@@ -106,9 +106,9 @@ interaction rules live in
 `AuthenticatedApi` runs authenticated contract programs, and `AdminApi` runs contract programs
 with an administration token. Feature services can bind a generated HTTP group with
 `bindAuthenticatedGroup` and pass the generated endpoint request at the call site. Kernel queries
-and mutations use `runHostGroup` to select an endpoint with the active login scope. Operations that
-manage additional authority or transport, such as uploads and backups, retain their dedicated
-services. Visitor requests resolve the browser origin and use the unauthenticated public client.
+and mutations use `runHostGroup` to select an endpoint with the active login scope. Upload byte
+transfers and ticket-based downloads use transport helpers in `api`. Visitor requests resolve the
+browser origin and use the unauthenticated public client.
 
 Authenticated kernel settings and account screens load and change data through the same shared query
 and mutation layer as client pages. Route loaders retain access decisions, redirects, and not-found
@@ -117,16 +117,16 @@ the administration token.
 
 `boot/layers.ts` merges feature-owned layers for authentication, server selection, navigation,
 plugin requests, entity interest, client pages, assets, and other features. `api/layer.ts` builds the
-shared contract transport and group ports. Feature layers capture their own implementation ports;
+shared contract transport and API services. Feature layers capture their own implementation ports;
 the boot graph does not construct each dependency for them. Every `ClientLive` layer must be
 synchronously constructible because `main.tsx` creates the runtime with `runSync`. Asynchronous
 setup belongs inside service operations.
 
 File downloads share `modules/downloads/file.ts`: web clients fetch a Blob and save it through a
 synthetic download link; native clients download directly to a temporary cache file and open the
-system share sheet. The temporary directory is removed after completion or failure. Backup downloads
-obtain their bearer header inside `BackupsApi`; server-log downloads keep their admin-token header
-inside `AdminApi`. Links and text that users pass on go through `modules/device/share.ts`, which
+system share sheet. The temporary directory is removed after completion or failure. Backup archives,
+import issues and server logs use download tickets obtained through `AuthenticatedApi` or `AdminApi`.
+Links and text that users pass on go through `modules/device/share.ts`, which
 opens the system share sheet on native clients and copies to the clipboard on the web.
 `useShareAction` binds it to the UI SDK `CopyField`; token-scoped Server administration screens, which run
 outside the Ryot provider, build it with `shareActionWith` and their route runtime.

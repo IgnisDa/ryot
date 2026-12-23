@@ -17,11 +17,10 @@ import { Effect, Layer, ManagedRuntime } from "effect";
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
 import {
-	makeCollectionsApi,
+	makeAuthenticatedApiStub,
 	makeEntityWatchService,
 	makePublicApi,
-	makeRyotQLApi,
-	makeUploadsApi,
+	uploadsTestLayer,
 } from "#/api/ports.test-layer";
 import { createKernelRyotClient } from "#/api/ryot-client";
 import type { ThemeStore } from "#/modules/theme/store";
@@ -58,11 +57,10 @@ const makeUploadsRuntime = (
 ) =>
 	ManagedRuntime.make(
 		Layer.mergeAll(
-			makeCollectionsApi(),
 			makeEntityWatchService(),
-			makeRyotQLApi(),
+			makeAuthenticatedApiStub(),
 			makePublicApi(),
-			makeUploadsApi({
+			uploadsTestLayer({
 				putBytes: (_scope, transfer) => {
 					events.push(`put:${transfer.uploadUrl}`);
 					return steps.putBytes;
@@ -87,11 +85,12 @@ describe("kernel Ryot client", () => {
 					const runtime = ManagedRuntime.make(
 						Layer.mergeAll(
 							makeEntityWatchService(),
-							makeRyotQLApi(),
 							makePublicApi(),
-							makeUploadsApi(),
-							makeCollectionsApi({
-								reorderMembership: () => fails(new CollectionConflict({ reason: { code } })),
+							uploadsTestLayer(),
+							makeAuthenticatedApiStub({
+								collections: {
+									reorderMembership: () => fails(new CollectionConflict({ reason: { code } })),
+								},
 							}),
 						),
 					);
@@ -112,10 +111,9 @@ describe("kernel Ryot client", () => {
 			const calls: unknown[] = [];
 			const runtime = ManagedRuntime.make(
 				Layer.mergeAll(
-					makeCollectionsApi(),
-					makeRyotQLApi(),
 					makePublicApi(),
-					makeUploadsApi(),
+					uploadsTestLayer(),
+					makeAuthenticatedApiStub(),
 					makeEntityWatchService({
 						acquire: () => {
 							throw new Error("Client construction must not acquire a session");
@@ -177,23 +175,24 @@ describe("kernel Ryot client", () => {
 			const calls: Array<{ readonly request: unknown; readonly scope: typeof scope }> = [];
 			const runtime = ManagedRuntime.make(
 				Layer.mergeAll(
-					makeCollectionsApi(),
 					makeEntityWatchService(),
-					makeRyotQLApi(),
 					makePublicApi(),
-					makeUploadsApi({
-						resolveDownloads: (receivedScope, request) => {
-							calls.push({ request, scope: receivedScope });
-							return Effect.succeed(
-								managedAssets.map((asset, index) => ({
-									asset,
-									expiresAt: managedAssetResolutions[index]?.expiresAt ?? "",
-									downloadUrl:
-										index === 0
-											? "/uploads/local/download?key=permanent/local.png"
-											: "https://s3.example/permanent/remote.png",
-								})),
-							);
+					uploadsTestLayer(),
+					makeAuthenticatedApiStub({
+						uploads: {
+							resolveDownloads: (receivedScope, request) => {
+								calls.push({ request, scope: receivedScope });
+								return Effect.succeed(
+									managedAssets.map((asset, index) => ({
+										asset,
+										expiresAt: managedAssetResolutions[index]?.expiresAt ?? "",
+										downloadUrl:
+											index === 0
+												? "/uploads/local/download?key=permanent/local.png"
+												: "https://s3.example/permanent/remote.png",
+									})),
+								);
+							},
 						},
 					}),
 				),
@@ -218,11 +217,10 @@ describe("kernel Ryot client", () => {
 			() => {
 				const runtime = ManagedRuntime.make(
 					Layer.mergeAll(
-						makeCollectionsApi(),
 						makeEntityWatchService(),
-						makeRyotQLApi(),
 						makePublicApi(),
-						makeUploadsApi({ resolveDownloads: () => fails(failure) }),
+						uploadsTestLayer(),
+						makeAuthenticatedApiStub({ uploads: { resolveDownloads: () => fails(failure) } }),
 					),
 				);
 				return Effect.gen(function* () {

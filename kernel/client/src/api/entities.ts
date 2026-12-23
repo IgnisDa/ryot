@@ -1,5 +1,4 @@
 import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
-import type { ContractRequest } from "@ryot-io/contract/client";
 import { EntityEditorRefused } from "@ryot-io/contract/modules/entities/editor";
 import {
 	EntityBadRequest,
@@ -11,10 +10,9 @@ import {
 	RelationshipNotFound,
 } from "@ryot-io/contract/modules/relationships/schemas";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Schema } from "effect";
 
-import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
-import type { ApiScope } from "#/api/scope";
+import { AuthenticatedApiError } from "#/api/authenticated";
 
 const isDeclaredFailure = Schema.is(
 	Schema.Union([
@@ -37,22 +35,3 @@ const isDeclaredRetryFailure = Schema.is(
 
 export const isDeclaredEnrichmentFailure = (error: unknown) =>
 	error instanceof AuthenticatedApiError && isDeclaredRetryFailure(error.cause);
-
-export class EntitiesApi extends Context.Service<EntitiesApi>()(
-	"@ryot-io/kernel-client/api/entities/EntitiesApi",
-	{
-		make: Effect.gen(function* () {
-			const api = yield* AuthenticatedApi;
-			return {
-				saveEditor: (scope: ApiScope, request: ContractRequest<"entities", "saveEditor">) =>
-					api.run(scope, (client) => client.entities.saveEditor(request)),
-				requestEnrichment: (
-					scope: ApiScope,
-					request: ContractRequest<"entities", "requestEnrichment">,
-				) => api.run(scope, (client) => client.entities.requestEnrichment(request)),
-			};
-		}),
-	},
-) {
-	static readonly layer = Layer.effect(this, this.make);
-}

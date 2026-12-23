@@ -11,12 +11,10 @@ import { Deferred, Effect, Fiber, Layer, ManagedRuntime, Schedule } from "effect
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
 import {
-	makeCollectionsApi,
+	makeAuthenticatedApiStub,
 	makeEntityWatchService,
-	makePluginsApi,
 	makePublicApi,
-	makeRyotQLApi,
-	makeUploadsApi,
+	uploadsTestLayer,
 } from "#/api/ports.test-layer";
 import { createKernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
@@ -83,27 +81,29 @@ const makeCatalogRuntime = (
 	const remaining = [...responses];
 	const calls: Array<{ readonly payload: ContractPayload<"ryotql", "execute"> }> = [];
 	const revisionRequests: Array<string> = [];
-	const api = makeRyotQLApi({
-		execute: (_scope, request) => {
-			calls.push(request);
-			const response = remaining.shift();
-			return response === undefined ? Effect.die("no queued response") : Effect.succeed(response);
+	const api = makeAuthenticatedApiStub({
+		ryotql: {
+			execute: (_scope, request) => {
+				calls.push(request);
+				const response = remaining.shift();
+				return response === undefined ? Effect.die("no queued response") : Effect.succeed(response);
+			},
 		},
-	});
-	const plugins = makePluginsApi({
-		revisionClient: (requestScope, request) =>
-			Effect.sync(() =>
-				revisionRequests.push(`${requestScope.serverUrl} ${request.params.contentHash}`),
-			).pipe(Effect.andThen(fetchRevision(request))),
+		plugins: {
+			revisionClient: (requestScope, request) =>
+				Effect.sync(() =>
+					revisionRequests.push(`${requestScope.serverUrl} ${request.params.contentHash}`),
+				).pipe(Effect.andThen(fetchRevision(request))),
+		},
 	});
 	const runtime = ManagedRuntime.make(
 		Layer.mergeAll(
 			api,
-			makeCollectionsApi(),
+
 			makeEntityWatchService(),
 			makePublicApi(),
-			makeUploadsApi(),
-			PluginCatalogService.layer.pipe(Layer.provide(plugins)),
+			uploadsTestLayer(),
+			PluginCatalogService.layer.pipe(Layer.provide(api)),
 		),
 	);
 

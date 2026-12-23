@@ -21,7 +21,6 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { EntitiesApi } from "#/api/entities";
 import { ServerOrigin } from "#/api/origin";
 import { type AuthenticatedApiOverrides, makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import type { ApiScope } from "#/api/scope";
@@ -58,8 +57,7 @@ const createRequest: EntityEditorSaveRequest = {
 
 const createFailures: unknown[] = [];
 
-const entitiesApi = Layer.succeed(EntitiesApi, {
-	requestEnrichment: () => Effect.die("unused"),
+const entitiesApi = {
 	saveEditor: () => {
 		const failure = createFailures.shift();
 		return failure === undefined
@@ -68,7 +66,7 @@ const entitiesApi = Layer.succeed(EntitiesApi, {
 				})
 			: Effect.fail(new AuthenticatedApiError({ cause: failure }));
 	},
-});
+} satisfies AuthenticatedApiOverrides["entities"];
 
 const providerAddLayer = (offline = false) =>
 	Layer.unwrap(
@@ -89,9 +87,9 @@ const providerAddLayer = (offline = false) =>
 					);
 			return Layer.merge(
 				ProviderAddService.layer.pipe(
-					Layer.provide(entitiesApi),
 					Layer.provide(
 						makeAuthenticatedApiStub({
+							entities: entitiesApi,
 							entityProviders: {
 								import: record("import", { jobId: "job-1" }),
 								searchOptions: record("searchOptions", { schema: null }),

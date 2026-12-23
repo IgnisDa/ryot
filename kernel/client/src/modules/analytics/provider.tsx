@@ -17,7 +17,7 @@ import {
 	useState,
 } from "react";
 
-import { AccountApi } from "#/api/account";
+import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 import { SettingsSection } from "#/modules/settings/settings-section";
 import type { ClientRuntime } from "#/runtime";
@@ -56,7 +56,7 @@ export function AnalyticsProvider({
 	runtime: ClientRuntime;
 }) {
 	const t = useT();
-	const api = runtime.runSync(AccountApi);
+	const api = runtime.runSync(AuthenticatedApi);
 	const [status, setStatus] = useState<Status>(null);
 	const [dialog, setDialog] = useState<"auto" | "open" | "closed">("auto");
 	const [saving, setSaving] = useState(false);
@@ -67,7 +67,9 @@ export function AnalyticsProvider({
 			return;
 		}
 		runtime.runFork(
-			api.usage(scope, { kind: "status" }).pipe(
+			bindAuthenticatedGroup(api, "account")(scope, (group) =>
+				group.usage({ payload: { kind: "status" } }),
+			).pipe(
 				Effect.match({
 					onFailure: () => setUnavailable(true),
 					onSuccess: (value) => {
@@ -91,16 +93,18 @@ export function AnalyticsProvider({
 			}
 			const platform = Capacitor.getPlatform();
 			runtime.runFork(
-				api
-					.usage(scope, {
-						action,
-						detail,
-						destination,
-						kind: "signal",
-						release: import.meta.env.RYOT_VERSION,
-						platform: platform === "ios" || platform === "android" ? platform : "web",
-					})
-					.pipe(Effect.ignore),
+				bindAuthenticatedGroup(api, "account")(scope, (group) =>
+					group.usage({
+						payload: {
+							action,
+							detail,
+							destination,
+							kind: "signal",
+							release: import.meta.env.RYOT_VERSION,
+							platform: platform === "ios" || platform === "android" ? platform : "web",
+						},
+					}),
+				).pipe(Effect.ignore),
 			);
 		},
 		[api, runtime, scope, destination],
@@ -133,7 +137,11 @@ export function AnalyticsProvider({
 		setSaving(true);
 		setFailed(false);
 		runtime.runFork(
-			api.usage(scope, { allowed, country, kind: "choose", destination: status.destination }).pipe(
+			bindAuthenticatedGroup(api, "account")(scope, (group) =>
+				group.usage({
+					payload: { allowed, country, kind: "choose", destination: status.destination },
+				}),
+			).pipe(
 				Effect.match({
 					onFailure: () => {
 						setFailed(true);

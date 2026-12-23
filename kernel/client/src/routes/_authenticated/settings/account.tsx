@@ -12,12 +12,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Effect, Fiber } from "effect";
 import { useState } from "react";
 
-import { AccountApi } from "#/api/account";
 import { PublicApi } from "#/api/public";
 import {
 	defineKernelMutation,
 	defineKernelQuery,
 	type KernelOperationContext,
+	runHostGroup,
 } from "#/host-services";
 import { UsageSettings } from "#/modules/analytics/provider";
 import { deriveAuthMethods } from "#/modules/auth/config";
@@ -63,10 +63,20 @@ const passkeyCountQuery = defineKernelQuery(({ client, hostServices }) =>
 );
 
 const refreshAvatarMutation = defineKernelMutation(({ client, hostServices }) =>
-	hostServices.runtime
-		.runSync(AccountApi)
-		.refreshAvatar(hostServices.scope)
-		.pipe(
+	runHostGroup(hostServices, "account", (group) => group.refreshAvatar()).pipe(
+		Effect.flatMap(() =>
+			hostServices.runtime.runSync(AuthService).settledSession(hostServices.scope.serverUrl, true),
+		),
+		Effect.tap(() => client.mutationCompleted.refresh),
+		Effect.as(undefined),
+	),
+);
+
+const renameMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<string>) =>
+		runHostGroup(hostServices, "account", (group) =>
+			group.rename({ payload: { name: input } }),
+		).pipe(
 			Effect.flatMap(() =>
 				hostServices.runtime
 					.runSync(AuthService)
@@ -77,22 +87,6 @@ const refreshAvatarMutation = defineKernelMutation(({ client, hostServices }) =>
 		),
 );
 
-const renameMutation = defineKernelMutation(
-	({ input, client, hostServices }: KernelOperationContext<string>) =>
-		hostServices.runtime
-			.runSync(AccountApi)
-			.rename(hostServices.scope, { payload: { name: input } })
-			.pipe(
-				Effect.flatMap(() =>
-					hostServices.runtime
-						.runSync(AuthService)
-						.settledSession(hostServices.scope.serverUrl, true),
-				),
-				Effect.tap(() => client.mutationCompleted.refresh),
-				Effect.as(undefined),
-			),
-);
-
 const signOutMutation = defineKernelMutation(({ hostServices: { scope, runtime } }) => {
 	const signOut = Effect.flatMap(AuthService, (auth) => auth.signOut(scope.serverUrl));
 	return Fiber.join(runtime.runFork(signOut));
@@ -101,16 +95,15 @@ const signOutMutation = defineKernelMutation(({ hostServices: { scope, runtime }
 type Deletion = ContractSuccess<"account", "selfDeletion">;
 const deletionMutation = defineKernelMutation(
 	({ input, hostServices }: KernelOperationContext<boolean>) =>
-		hostServices.runtime
-			.runSync(AccountApi)
-			.selfDeletion(hostServices.scope, input)
-			.pipe(
-				Effect.tap((result) =>
-					result.state === "accepted"
-						? hostServices.runtime.runSync(AuthService).clearSession(hostServices.scope.serverUrl)
-						: Effect.void,
-				),
+		runHostGroup(hostServices, "account", (group) =>
+			group.selfDeletion({ payload: { confirm: input } }),
+		).pipe(
+			Effect.tap((result) =>
+				result.state === "accepted"
+					? hostServices.runtime.runSync(AuthService).clearSession(hostServices.scope.serverUrl)
+					: Effect.void,
 			),
+		),
 );
 
 function AccountRoute() {

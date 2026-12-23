@@ -7,20 +7,13 @@ import {
 import { Effect, Layer, Stream } from "effect";
 import { HttpClient } from "effect/http";
 
-import { AccountApi } from "#/api/account";
 import { AdminApi, AdminApiError } from "#/api/admin";
 import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
-import { BackupsApi } from "#/api/backups";
-import { CollectionsApi } from "#/api/collections";
-import { ImportsApi } from "#/api/imports";
 import { LiveUpdatesApi } from "#/api/live-updates";
 import type { ServerOrigin } from "#/api/origin";
-import { PluginsApi } from "#/api/plugins";
 import { PublicApi } from "#/api/public";
-import { RyotQLApi } from "#/api/ryotql";
 import type { ApiScope } from "#/api/scope";
-import { UploadsApi } from "#/api/uploads";
-import { Uploads } from "#/modules/assets/uploads";
+import { makeUploads, Uploads } from "#/modules/assets/uploads";
 import { FileDownloads } from "#/modules/downloads/file";
 import { EntityWatchService } from "#/modules/entity-watches/service";
 import { ExternalLinks } from "#/modules/external-links/service";
@@ -42,7 +35,9 @@ type EndpointOverrides<Scope, Error> = {
 
 const defaultEndpoints = {
 	assistant: { providerMetadata: () => Effect.succeed(null) },
+	plugins: { messages: () => Effect.succeed({ catalogs: [] }) },
 	releaseNotes: { unseen: () => Effect.succeed({ releases: [] }) },
+	account: { usage: () => Effect.succeed(null), deletionProof: () => Effect.succeed(null) },
 	applications: {
 		pagePreference: () => Effect.succeed(null),
 		journal: () => Effect.succeed({ recent: [] }),
@@ -154,100 +149,28 @@ export const makeEntityWatchService = (overrides: Partial<EntityWatchService["Se
 		...overrides,
 	});
 
-export const makeRyotQLApi = (overrides: Partial<RyotQLApi["Service"]> = {}) =>
-	Layer.succeed(RyotQLApi, {
-		execute: unused,
-		describe: unused,
-		executePlugin: unused,
-		describePlugin: unused,
-		...overrides,
-	});
-
-export const makeCollectionsApi = (overrides: Partial<CollectionsApi["Service"]> = {}) =>
-	Layer.succeed(CollectionsApi, {
-		create: unused,
-		update: unused,
-		delete: unused,
-		createMembership: unused,
-		deleteMembership: unused,
-		reorderMembership: unused,
-		...overrides,
-	});
-
-export const makeUploadsApi = (overrides: Partial<UploadsApi["Service"]> = {}) =>
-	Layer.fresh(Uploads.layer).pipe(
-		Layer.provideMerge(
-			Layer.succeed(UploadsApi, {
-				putBytes: unused,
-				createIntent: unused,
-				resolveDownloads: unused,
-				...overrides,
-			}),
-		),
-	);
-
-export const makePluginsApi = (overrides: Partial<PluginsApi["Service"]> = {}) =>
-	Layer.succeed(PluginsApi, {
-		invoke: unused,
-		capture: unused,
-		saveCapture: unused,
-		revisionClient: unused,
-		saveUserSettings: unused,
-		resetUserSettings: unused,
-		messages: () => Effect.succeed({ catalogs: [] }),
-		...overrides,
-	});
-
-export const makeImportsApi = (overrides: Partial<ImportsApi["Service"]> = {}) =>
-	Layer.succeed(ImportsApi, {
-		createRun: unused,
-		cancelRun: unused,
-		deleteRun: unused,
-		downloadIssues: unused,
-		...overrides,
-	});
-
-export const makeBackupsApi = (overrides: Partial<BackupsApi["Service"]> = {}) =>
-	Layer.succeed(BackupsApi, {
-		deleteRun: unused,
-		createExport: unused,
-		createRestore: unused,
-		downloadArchive: unused,
-		...overrides,
-	});
-
-export const makeAccountApi = (overrides: Partial<AccountApi["Service"]> = {}) =>
-	Layer.succeed(AccountApi, {
-		rename: unused,
-		selfDeletion: unused,
-		createApiKey: unused,
-		revokeApiKey: unused,
-		checkDeletion: unused,
-		refreshAvatar: unused,
-		updatePreferences: unused,
-		revokeConnectedApp: unused,
-		usage: () => Effect.succeed(null),
-		initializeInterfaceLocale: unused,
-		deletionProof: () => Effect.succeed(null),
-		...overrides,
-	});
+export const uploadsTestLayer = ({
+	createIntent,
+	putBytes = unused,
+}: {
+	readonly putBytes?: Parameters<typeof makeUploads>[1];
+	readonly createIntent?: NonNullable<AuthenticatedApiOverrides["uploads"]>["createIntent"];
+} = {}) =>
+	Layer.effect(
+		Uploads,
+		Effect.map(AuthenticatedApi, (api) => makeUploads(api, putBytes)),
+	).pipe(Layer.provide(makeAuthenticatedApiStub({ uploads: { createIntent } })));
 
 export const KernelApiTestLayer = Layer.mergeAll(
 	stubHttp,
 	makeAuthenticatedApiStub(),
+	uploadsTestLayer(),
 	Layer.succeed(FileDownloads, { download: unused }),
 	Layer.succeed(PluginManagementService, { load: unused, inspect: unused, execute: unused }),
 	Layer.succeed(ExternalLinks, {
 		open: () => Effect.die("Unused external link"),
 		outcome: () => Effect.die("Unused external link"),
 	}),
-	makeRyotQLApi(),
-	makeCollectionsApi(),
-	makeImportsApi(),
-	makeBackupsApi(),
-	makeUploadsApi(),
-	makePluginsApi(),
-	makeAccountApi(),
 	makeLiveUpdatesApi(),
 	makeEntityWatchService(),
 );

@@ -11,8 +11,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import type { CollectionsApi } from "#/api/collections";
-import { makeCollectionsApi } from "#/api/ports.test-layer";
+import { type AuthenticatedApiOverrides, makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { CollectionEditor } from "#/modules/collections/collection-editor";
 
@@ -30,7 +29,10 @@ const response: CollectionResponse = {
 };
 
 const mountEditor = (
-	options: { readonly existing?: boolean; readonly api?: Partial<CollectionsApi["Service"]> } = {},
+	options: {
+		readonly existing?: boolean;
+		readonly api?: AuthenticatedApiOverrides["collections"];
+	} = {},
 ) => {
 	const requests: unknown[] = [];
 	const outcomes: unknown[] = [];
@@ -49,23 +51,25 @@ const mountEditor = (
 			onRootLoad: () => {
 				refreshes++;
 			},
-			layer: makeCollectionsApi({
-				create: (_scope, request) =>
-					Effect.sync(() => {
-						requests.push(request.payload);
-						return response;
-					}),
-				update: (_scope, request) =>
-					Effect.sync(() => {
-						requests.push(request.payload);
-						return response;
-					}),
-				delete: (_scope, request) =>
-					Effect.sync(() => {
-						requests.push(request.payload);
-						return { id: collectionId };
-					}),
-				...options.api,
+			layer: makeAuthenticatedApiStub({
+				collections: {
+					create: (_scope, request) =>
+						Effect.sync(() => {
+							requests.push(request.payload);
+							return response;
+						}),
+					update: (_scope, request) =>
+						Effect.sync(() => {
+							requests.push(request.payload);
+							return response;
+						}),
+					delete: (_scope, request) =>
+						Effect.sync(() => {
+							requests.push(request.payload);
+							return { id: collectionId };
+						}),
+					...options.api,
+				},
 			}),
 			query: () =>
 				Effect.succeed({

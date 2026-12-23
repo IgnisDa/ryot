@@ -11,7 +11,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
 
-import { KernelApiTestLayer, makeAccountApi, makeRyotQLApi } from "#/api/ports.test-layer";
+import { type AuthenticatedApiOverrides, KernelApiTestLayer } from "#/api/ports.test-layer";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
@@ -28,11 +28,11 @@ import {
 	IntegrationRouteStubs,
 	makeAuthStub,
 	makePublicApiStub,
+	makeRouteApiStubs,
 	ManagedAssetRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
 	ProviderAddRouteStubs,
-	RouteApiStubs,
 	ServerStub,
 	StorageStubLayer,
 	theme,
@@ -78,7 +78,7 @@ const mountView = (options: {
 	readonly created?: (request: CreateRequest) => void;
 }) => {
 	const queries: string[] = [];
-	const ryotql = makeRyotQLApi({
+	const ryotql = {
 		execute: (_scope, request) => {
 			const [[name, query] = []] = Object.entries(bindTestRequest(request.payload).queries);
 			if ((name !== "keys" && name !== "apps") || query?.output.type !== "rows") {
@@ -95,8 +95,8 @@ const mountView = (options: {
 				},
 			});
 		},
-	});
-	const account = makeAccountApi({
+	} satisfies AuthenticatedApiOverrides["ryotql"];
+	const account = {
 		revokeApiKey: (_scope, request) =>
 			Effect.sync(() => options.revoked?.(request.params.apiKeyId)),
 		revokeConnectedApp: (_scope, request) =>
@@ -106,7 +106,7 @@ const mountView = (options: {
 				options.created?.(request);
 				return { key: "abc123secretvalue", id: ApiKeyId.make("key_new") };
 			}),
-	});
+	} satisfies AuthenticatedApiOverrides["account"];
 	const runtime = ManagedRuntime.make(
 		Layer.mergeAll(
 			ProviderAddRouteStubs,
@@ -122,13 +122,11 @@ const mountView = (options: {
 			ManagedAssetRouteStubs,
 			makePublicApiStub(),
 			KernelApiTestLayer,
-			ryotql,
 			ClientPageSessionsRouteStubs,
-			account,
 			makePluginCatalogEventsTestLayer().layer,
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
-			RouteApiStubs,
+			makeRouteApiStubs({ ryotql, account }),
 			pluginBridgeServicesTestLayer,
 		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
 	);
