@@ -67,7 +67,7 @@ import {
 } from "./lifecycle-expressions";
 import { latestPosition } from "./lifecycle-list-recipes";
 import { MediaImageAssetSchema } from "./media-image";
-import { flatMediaSchemaSlugs } from "./media-schema-slugs";
+import { followedFlatMediaSchemaSlugs } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 import { DEFAULT_UPCOMING_DAYS_AHEAD, MAX_UPCOMING_DAYS_AHEAD } from "./upcoming-settings";
 
@@ -331,7 +331,7 @@ const releaseTitles = (input: UpcomingInput) => {
 			schemaOwnerPredicate(entity, "entitySchemaPluginId", input.reference),
 			inArray(
 				column(entity, "entitySchemaSlug"),
-				flatMediaSchemaSlugs.map((slug) => literal(slug)),
+				followedFlatMediaSchemaSlugs.map((slug) => literal(slug)),
 			),
 			follow.monitored,
 			or(isNull(follow.lifecycleState), neq(follow.lifecycleState, literal("complete"))),
