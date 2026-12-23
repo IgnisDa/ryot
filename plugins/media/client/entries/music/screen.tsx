@@ -1,5 +1,3 @@
-import { formatClock } from "@ryot-io/plugin-ui-sdk";
-
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { musicRecipes } from "../../../shared/music-recipes";
@@ -11,6 +9,8 @@ import { defineFlatMediaSchema } from "../../media/flat-schema";
 import {
 	explicitLanguageFact,
 	explicitLanguageLabel,
+	mediaLengthFact,
+	mediaLengthLabels,
 	type MediaSummaryFact,
 } from "../../media/summary-state";
 import type { MediaCopy } from "../../messages";
@@ -19,11 +19,10 @@ type MusicSummary = MediaSummaryOf<typeof musicRecipes>;
 
 type MusicPresentation = MediaPresentationDataOf<typeof musicRecipes>;
 
-const musicSummaryFacts = (music: MusicSummary, { text }: MediaCopy): readonly MediaSummaryFact[] =>
-	[
-		music.duration === null
-			? undefined
-			: { inline: true, label: text("fact.length"), value: formatClock(music.duration) },
+const musicSummaryFacts = (music: MusicSummary, copy: MediaCopy): readonly MediaSummaryFact[] => {
+	const { text } = copy;
+	return [
+		mediaLengthFact(copy, music.duration),
 		explicitLanguageFact(text, music.explicitLanguage),
 		music.byVariousArtists === true
 			? {
@@ -33,9 +32,10 @@ const musicSummaryFacts = (music: MusicSummary, { text }: MediaCopy): readonly M
 				}
 			: undefined,
 	].filter((fact) => fact !== undefined);
+};
 
 const musicPresentationFacts = (music: MusicPresentation, { text }: MediaCopy) => [
-	...(music.duration === null ? [] : [formatClock(music.duration)]),
+	...mediaLengthLabels(music.duration),
 	...explicitLanguageLabel(text, music.explicitLanguage),
 ];
 

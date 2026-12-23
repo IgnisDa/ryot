@@ -2,7 +2,7 @@ import type { Formatters, RyotQueryResult } from "@ryot-io/plugin-client-sdk/rea
 import { assetKey } from "@ryot-io/plugin-client-sdk/react";
 import type { DisplayText } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRow } from "@ryot-io/plugin-kit/ryotql";
-import { formatDuration } from "@ryot-io/plugin-ui-sdk";
+import { formatClock, formatDuration } from "@ryot-io/plugin-ui-sdk";
 
 import type {
 	EpisodicLifecycleState,
@@ -293,6 +293,15 @@ export const mediaDurationFact = (
 	duration === null
 		? undefined
 		: { label, inline: true, value: formatDuration(formatters, duration * 60, "minute") };
+
+/** The length of a recording, which is stored in seconds. */
+export const mediaLengthFact = ({ text }: MediaCopy, seconds: null | number) =>
+	seconds === null
+		? undefined
+		: { inline: true, label: text("fact.length"), value: formatClock(seconds) };
+
+export const mediaLengthLabels = (seconds: null | number) =>
+	seconds === null ? [] : [formatClock(seconds)];
 
 export const mediaDurationLabels = (formatters: Formatters, duration: null | number) =>
 	duration === null ? [] : [formatDuration(formatters, duration * 60, "minute")];

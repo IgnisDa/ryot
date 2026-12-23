@@ -1,5 +1,4 @@
-import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
-import { formatClock } from "@ryot-io/plugin-ui-sdk";
+import { formatCompactNumber } from "@ryot-io/plugin-ui-sdk";
 
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
@@ -9,7 +8,12 @@ import { mediaFlatActivityCopy } from "../../media/activity-copy";
 import { mediaActivityLogger } from "../../media/activity-log/state";
 import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
-import { mediaSourceLinks, type MediaSummaryFact } from "../../media/summary-state";
+import {
+	mediaLengthFact,
+	mediaLengthLabels,
+	mediaSourceLinks,
+	type MediaSummaryFact,
+} from "../../media/summary-state";
 import type { MediaCopy } from "../../messages";
 import { VideoChaptersSection, VideoTagsSection } from "./sections";
 
@@ -17,31 +21,31 @@ type VideoSummary = MediaSummaryOf<typeof videoRecipes>;
 
 type VideoPresentation = MediaPresentationDataOf<typeof videoRecipes>;
 
-const compactCount = (formatters: Formatters, count: number) =>
-	formatters.number({ notation: "compact", maximumFractionDigits: 1 }).format(count);
-
-const videoSummaryFacts = (
-	video: VideoSummary,
-	{ text, formatters }: MediaCopy,
-): readonly MediaSummaryFact[] =>
-	[
+const videoSummaryFacts = (video: VideoSummary, copy: MediaCopy): readonly MediaSummaryFact[] => {
+	const { text, formatters } = copy;
+	return [
 		video.creatorName === null
 			? undefined
 			: { inline: true, value: video.creatorName, label: text("property.creator") },
-		video.duration === null
-			? undefined
-			: { inline: true, label: text("fact.length"), value: formatClock(video.duration) },
+		mediaLengthFact(copy, video.duration),
 		video.viewCount === null
 			? undefined
-			: { label: text("property.view-count"), value: compactCount(formatters, video.viewCount) },
+			: {
+					label: text("property.view-count"),
+					value: formatCompactNumber(formatters, video.viewCount),
+				},
 		video.likeCount === null
 			? undefined
-			: { label: text("property.like-count"), value: compactCount(formatters, video.likeCount) },
+			: {
+					label: text("property.like-count"),
+					value: formatCompactNumber(formatters, video.likeCount),
+				},
 	].filter((fact) => fact !== undefined);
+};
 
 const videoPresentationFacts = (video: VideoPresentation) => [
 	...(video.creatorName === null ? [] : [video.creatorName]),
-	...(video.duration === null ? [] : [formatClock(video.duration)]),
+	...mediaLengthLabels(video.duration),
 ];
 
 export const videoSchema = defineFlatMediaSchema({
