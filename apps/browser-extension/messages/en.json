@@ -9,10 +9,10 @@
 	"connect.server.label": "Server address",
 	"connect.signed-out": "This browser was signed out of Ryot.",
 	"integration.allow": "Allow",
-	"integration.permission-refused": "The browser didn't allow Ryot to see websites, so nothing changed.",
+	"integration.permission-refused": "Your browser didn't give Ryot access to websites. Select Allow to try again.",
 	"integration.stop": "Stop allowing",
 	"page.blocked": {
-		"message": "{reason, select, integration {Turned off in Ryot} account {Integrations are paused in Ryot} pro {Needs Ryot Pro} other {Unavailable}}",
+		"message": "{reason, select, integration {Paused in Ryot} account {All integrations are paused in Ryot} pro {Needs Ryot Pro} other {Unavailable}}",
 		"description": "Why an integration takes nothing from this browser. {reason} is integration, account or pro."
 	},
 	"page.exclude-site": "Exclude site",
