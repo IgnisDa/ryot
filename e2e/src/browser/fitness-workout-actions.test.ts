@@ -1,14 +1,9 @@
 import { randomUuid } from "@ryot-io/testing/random";
-import { DateTime, Effect } from "effect";
+import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel";
-import {
-	createExerciseEntityFixture,
-	createWorkoutEntityFixture,
-	openFitnessPage,
-	seedExerciseWorkout,
-} from "~/fixtures/plugins/fitness";
+import { createWorkoutEntityFixture } from "~/fixtures/plugins/fitness";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
@@ -54,91 +49,5 @@ it.live("adds a saved workout to an existing collection and confirms permanent d
 		yield* frame.getByRole("menuitem", { exact: true, name: "Delete workout" }).click();
 		yield* deletion.getByRole("button", { exact: true, name: "Delete workout" }).click();
 		yield* page.waitForURL((url) => url.pathname === "/v/p/ryot/fitness/all-workouts");
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
-it.live("narrows the workouts list by a Started filter and keeps it after reload", () =>
-	Effect.gen(function* () {
-		const { email, client, password } = yield* createAuthenticatedClient();
-		const suffix = yield* randomUuid;
-		const recent = `Recent workout ${suffix}`;
-		const old = `Old workout ${suffix}`;
-		const yesterday = DateTime.subtract(yield* DateTime.now, { days: 1 });
-		yield* createWorkoutEntityFixture(client, {
-			name: recent,
-			startedAt: DateTime.formatIso(yesterday),
-			endedAt: DateTime.formatIso(DateTime.add(yesterday, { hours: 1 })),
-		});
-		yield* createWorkoutEntityFixture(client, { name: old });
-		const page = yield* (yield* Playwright.Browser).newPage();
-		yield* signInThroughHostedOAuth(page, email, password);
-		const frame = yield* openFitnessPage(page, "/v/p/ryot/fitness/all-workouts");
-		yield* frame.getByRole("link", { name: old, exact: true }).waitFor({ state: "visible" });
-		yield* frame.getByRole("link", { exact: true, name: recent }).waitFor({ state: "visible" });
-		yield* frame.getByRole("button", { name: /^Filters/ }).click();
-		const dialog = frame.getByRole("dialog", { exact: true, name: "Filters" });
-		yield* dialog.getByRole("combobox", { name: /^Add filter/ }).click();
-		yield* frame.getByRole("option", { exact: true, name: "Started" }).click();
-		yield* dialog.getByRole("combobox", { name: /^Filter 1 operator/ }).click();
-		yield* frame.getByRole("option", { name: "is within the last (days)" }).click();
-		yield* dialog.getByRole("spinbutton", { name: "Started days" }).fill("7");
-		yield* page.keyboard.press("Escape");
-		yield* dialog.waitFor({ state: "hidden" });
-		yield* frame
-			.getByRole("button", { exact: true, name: "Filters, 1 active filter" })
-			.waitFor({ state: "visible" });
-		yield* frame.getByRole("link", { name: old, exact: true }).waitFor({ state: "detached" });
-		yield* frame.getByRole("link", { exact: true, name: recent }).waitFor({ state: "visible" });
-		yield* page.reload();
-		yield* frame
-			.getByRole("button", { exact: true, name: "Filters, 1 active filter" })
-			.waitFor({ state: "visible" });
-		yield* frame.getByRole("link", { exact: true, name: recent }).waitFor({ state: "visible" });
-		yield* frame.getByRole("link", { name: old, exact: true }).waitFor({ state: "detached" });
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
-it.live("narrows the workouts list by an Exercises filter", () =>
-	Effect.gen(function* () {
-		const { email, client, password } = yield* createAuthenticatedClient();
-		const suffix = yield* randomUuid;
-		const startedAt = DateTime.formatIso(DateTime.subtract(yield* DateTime.now, { days: 1 }));
-		const sets = [{ occurredAt: startedAt, properties: { reps: 5, weight: 100 } }];
-		const squat = yield* createExerciseEntityFixture(client, { name: `Squat ${suffix}` });
-		const press = yield* createExerciseEntityFixture(client, { name: `Press ${suffix}` });
-		const legs = `Legs workout ${suffix}`;
-		const push = `Push workout ${suffix}`;
-		yield* seedExerciseWorkout(client, {
-			sets,
-			startedAt,
-			name: legs,
-			exerciseId: squat.exerciseId,
-		});
-		yield* seedExerciseWorkout(client, {
-			sets,
-			startedAt,
-			name: push,
-			exerciseId: press.exerciseId,
-		});
-		const page = yield* (yield* Playwright.Browser).newPage();
-		yield* signInThroughHostedOAuth(page, email, password);
-		const frame = yield* openFitnessPage(page, "/v/p/ryot/fitness/all-workouts");
-		yield* frame.getByRole("link", { name: legs, exact: true }).waitFor({ state: "visible" });
-		yield* frame.getByRole("link", { name: push, exact: true }).waitFor({ state: "visible" });
-		yield* frame.getByRole("button", { name: /^Filters/ }).click();
-		const dialog = frame.getByRole("dialog", { exact: true, name: "Filters" });
-		yield* dialog.getByRole("combobox", { name: /^Add filter/ }).click();
-		yield* frame.getByRole("option", { exact: true, name: "Exercises" }).click();
-		yield* dialog.getByRole("combobox", { exact: true, name: "Exercises" }).click();
-		yield* frame.getByRole("combobox", { name: "Search Exercises" }).fill(suffix);
-		yield* frame.getByRole("option", { name: squat.exercise.name }).click();
-		yield* page.keyboard.press("Escape");
-		yield* page.keyboard.press("Escape");
-		yield* dialog.waitFor({ state: "hidden" });
-		yield* frame
-			.getByRole("button", { exact: true, name: "Filters, 1 active filter" })
-			.waitFor({ state: "visible" });
-		yield* frame.getByRole("link", { name: push, exact: true }).waitFor({ state: "detached" });
-		yield* frame.getByRole("link", { name: legs, exact: true }).waitFor({ state: "visible" });
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

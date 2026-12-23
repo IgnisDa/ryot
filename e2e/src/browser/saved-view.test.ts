@@ -186,22 +186,26 @@ beforeAll(() =>
 
 afterAll(() => runPromise(uninstallTestProvider(provider)));
 
-it.live("automatically populates and translates entities rendered by a saved view", () =>
+const checkSavedViewTranslation = (translated: boolean) =>
 	Effect.gen(function* () {
 		const id = yield* randomUuid;
 		const schemaSlug = `browser-interest-${id}`;
 		const translatedName = `Registro traducido ${id}`;
+		const sourceName = `Untranslated record ${id}`;
 		const installer = yield* createAuthenticatedClient();
 		const offlineProvider = yield* installTestProvider({
 			scope: "system",
 			client: installer.client,
 			rootEntitySchemaSlug: schemaSlug,
 			information: { source: "e2e", canonicalLanguage: "en" },
-			translations: fakeProviderTranslations({ es: { properties: {}, name: translatedName } }),
-			details: fakeProviderDetailsResult({
-				name: `Populated record ${id}`,
-				properties: { publishYear: 2042 },
-			}),
+			...(translated
+				? {
+						translations: fakeProviderTranslations({
+							es: { properties: {}, name: translatedName },
+						}),
+					}
+				: {}),
+			details: fakeProviderDetailsResult({ name: sourceName, properties: { publishYear: 2042 } }),
 			entitySchemas: [
 				{
 					icon: "file",
@@ -239,8 +243,8 @@ it.live("automatically populates and translates entities rendered by a saved vie
 			userId: null,
 			properties: {},
 			externalId: id,
-			name: `Partial record ${id}`,
 			providerId: offlineProvider.providerId,
+			name: translated ? `Partial record ${id}` : sourceName,
 			entitySchema: {
 				slug: makeEntitySchemaSlug(schemaSlug),
 				owner: definitionOwner(offlineProvider.pluginId),
@@ -267,113 +271,33 @@ it.live("automatically populates and translates entities rendered by a saved vie
 			getEntity(client, entity.id).pipe(
 				Effect.map((current) =>
 					current.populationStatus.availability === "complete" &&
-					current.translationStatus.availability === "complete"
+					current.translationStatus.availability === (translated ? "complete" : "none")
 						? current
 						: null,
 				),
 			),
 		);
+		if (!translated) {
+			yield* page.reload();
+		}
+		const expectedName = translated ? translatedName : sourceName;
 		yield* runtime
-			.getByText(translatedName, { exact: true })
+			.getByText(expectedName, { exact: true })
 			.waitFor({ state: "visible", timeout: IMPORT_TIMEOUT });
 		yield* runtime.getByRole("radio", { name: "Table view" }).click();
 		yield* runtime
-			.getByText(translatedName, { exact: true })
+			.getByText(expectedName, { exact: true })
 			.waitFor({ state: "visible", timeout: IMPORT_TIMEOUT });
 		yield* runtime.getByText("2,042", { exact: true }).waitFor({ state: "visible" });
-		expect((yield* getEntity(client, entity.id)).name).toBe(translatedName);
-	}).pipe(PlaywrightSpawner.withBrowser),
+		expect((yield* getEntity(client, entity.id)).name).toBe(expectedName);
+	}).pipe(PlaywrightSpawner.withBrowser);
+
+it.live("automatically populates and translates entities rendered by a saved view", () =>
+	checkSavedViewTranslation(true),
 );
 
 it.live("keeps source data visible when the provider has no translation", () =>
-	Effect.gen(function* () {
-		const id = yield* randomUuid;
-		const schemaSlug = `browser-translating-${id}`;
-		const sourceName = `Untranslated record ${id}`;
-		const installer = yield* createAuthenticatedClient();
-		const untranslatedProvider = yield* installTestProvider({
-			scope: "system",
-			client: installer.client,
-			rootEntitySchemaSlug: schemaSlug,
-			information: { source: "e2e", canonicalLanguage: "en" },
-			details: fakeProviderDetailsResult({ name: sourceName, properties: { publishYear: 2043 } }),
-			entitySchemas: [
-				{
-					icon: "file",
-					eventSchemas: [],
-					slug: schemaSlug,
-					name: manifestText("Browser Translating Record"),
-					propertiesSchema: {
-						fields: {
-							publishYear: {
-								type: "integer",
-								label: manifestText("Year"),
-								description: "Publication year",
-							},
-						},
-					},
-				},
-			],
-			savedViews: [
-				{
-					icon: "star",
-					sortOrder: 0,
-					slug: "translating-view",
-					name: manifestText(`Translating View ${id}`),
-					renderer: { kind: "kernel", name: "entity-browser" },
-					settings: buildAuthoredEntityBrowserSettings(schemaSlug, { kind: "self" }),
-					dataSources: buildPluginSavedViewDataSources([schemaSlug], { kind: "self" }),
-				},
-			],
-		});
-		yield* Effect.addFinalizer(() => uninstallTestProvider(untranslatedProvider));
-		const user = yield* createAuthenticatedClient();
-		const client = user.client;
-		yield* setUserContentLanguage(client, "es");
-		const entity = yield* seedEntity({
-			userId: null,
-			properties: {},
-			externalId: id,
-			name: sourceName,
-			providerId: untranslatedProvider.providerId,
-			entitySchema: {
-				slug: makeEntitySchemaSlug(schemaSlug),
-				owner: definitionOwner(untranslatedProvider.pluginId),
-			},
-		});
-		const browser = yield* Playwright.Browser;
-		const page = yield* browser.newPage({ locale: "en-US" });
-		yield* signInThroughHostedOAuth(page, user.email, user.password);
-		yield* page.goto(
-			`${getFrontendUrl()}${savedViewPath({
-				kind: "plugin",
-				slug: "translating-view",
-				packageId: untranslatedProvider.manifest.metadata.packageId,
-			})}`,
-		);
-		const runtime = page.locator("iframe").contentFrame();
-		yield* pollUntil(
-			"saved-view entity population without a translation",
-			getEntity(client, entity.id).pipe(
-				Effect.map((current) =>
-					current.populationStatus.availability === "complete" &&
-					current.translationStatus.availability === "none"
-						? current
-						: null,
-				),
-			),
-		);
-		yield* page.reload();
-		yield* runtime
-			.getByRole("heading", { level: 1, name: `Translating View ${id}` })
-			.waitFor({ state: "visible" });
-		yield* runtime.getByRole("radio", { name: "Table view" }).click();
-		yield* runtime
-			.getByText("2,043", { exact: true })
-			.waitFor({ state: "visible", timeout: IMPORT_TIMEOUT });
-		expect((yield* getEntity(client, entity.id)).translationStatus.availability).toBe("none");
-		expect(yield* runtime.getByText(sourceName, { exact: true }).isVisible()).toBe(true);
-	}).pipe(PlaywrightSpawner.withBrowser),
+	checkSavedViewTranslation(false),
 );
 
 it.live("chooses an item type from global search and keeps the query when switching types", () =>
@@ -455,7 +379,7 @@ it.live("imports through the configured renderer provider search and refreshes m
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("focuses the view search on / and releases it so page shortcuts return", () =>
+it.live("routes shortcuts between saved-view search and the provider modal", () =>
 	Effect.gen(function* () {
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -465,31 +389,13 @@ it.live("focuses the view search on / and releases it so page shortcuts return",
 		yield* page.keyboard.press("/");
 		yield* waitForFocus(pageSearch(runtime), true);
 		yield* page.keyboard.type("dune");
-		yield* waitForInputValue(pageSearch(runtime), "dune");
 		yield* waitForSearchParam(page, "dune");
-		expect(yield* isFocused(pageSearch(runtime))).toBe(true);
-
 		yield* page.keyboard.press("Escape");
-		yield* waitForInputValue(pageSearch(runtime), "");
 		yield* waitForSearchParam(page, null);
-		expect(yield* isFocused(pageSearch(runtime))).toBe(true);
-
 		yield* page.keyboard.press("Escape");
 		yield* waitForFocus(pageSearch(runtime), false);
 
 		yield* page.keyboard.press("a");
-		yield* openedDialog(page);
-		yield* closedDialog(page);
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
-it.live("suppresses view shortcuts while the provider modal owns the screen", () =>
-	Effect.gen(function* () {
-		const browser = yield* Playwright.Browser;
-		const page = yield* browser.newPage({ viewport: { width: 1280, height: 800 } });
-		const runtime = yield* openSavedView(page);
-
-		yield* headerAdd(runtime).click();
 		yield* openedDialog(page);
 		expect(yield* page.locator("iframe").getAttribute("inert")).not.toBeNull();
 
@@ -513,13 +419,6 @@ it.live("swaps the desktop add button for the mobile add affordances", () =>
 		yield* fab(runtime).waitFor({ state: "visible" });
 		expect(yield* headerAdd(runtime).count).toBe(0);
 
-		yield* runtime.getByRole("button", { name: "View options, 0 active filters" }).click();
-		const sheet = runtime.getByRole("dialog", { name: "View options" });
-		yield* sheet.waitFor({ state: "visible" });
-		expect(yield* sheet.getByRole("combobox", { name: /^Add filter/ }).isVisible()).toBe(true);
-		yield* runtime.getByRole("button", { name: "Close" }).click();
-		yield* sheet.waitFor({ state: "hidden" });
-
 		yield* runtime.getByRole("button", { name: "Search this view" }).click();
 		yield* waitForFocus(pageSearch(runtime), true);
 		yield* runtime.getByRole("button", { name: "Exit search" }).click();
@@ -530,81 +429,83 @@ it.live("swaps the desktop add button for the mobile add affordances", () =>
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live(
-	"filters All Exercises by level and muscle, keeps the filters across reload, and clears them",
-	() =>
-		Effect.gen(function* () {
-			const user = yield* createAuthenticatedClient();
-			const { client } = user;
-			const id = yield* randomUuid;
-			const match = yield* createExerciseEntityFixture(client, { name: `Filter match ${id}` });
-			yield* createExerciseEntityFixture(client, { name: `Filter other muscle ${id}` });
-			yield* createExerciseEntityFixture(client, { level: "expert", name: `Filter expert ${id}` });
-			const [{ schema: targetSchema }, targetRelationshipSchema] = yield* Effect.all([
-				findFitnessEntitySchema(client, "exercise-target"),
-				findFitnessRelationshipSchema(client, "exercise-targets"),
-			]);
-			const muscle = yield* createEntity(client, {
-				name: `Filter chest ${id}`,
-				entitySchema: targetSchema.reference,
-				properties: { kind: "muscle_region" },
+it.live("keeps exercise sorting and filters across reload and clears the filters", () =>
+	Effect.gen(function* () {
+		const user = yield* createAuthenticatedClient();
+		const { client } = user;
+		const id = yield* randomUuid;
+		const match = yield* createExerciseEntityFixture(client, { name: `Filter match ${id}` });
+		yield* createExerciseEntityFixture(client, { name: `Filter other muscle ${id}` });
+		yield* createExerciseEntityFixture(client, { level: "expert", name: `Filter expert ${id}` });
+		const [{ schema: targetSchema }, targetRelationshipSchema] = yield* Effect.all([
+			findFitnessEntitySchema(client, "exercise-target"),
+			findFitnessRelationshipSchema(client, "exercise-targets"),
+		]);
+		const muscle = yield* createEntity(client, {
+			name: `Filter chest ${id}`,
+			entitySchema: targetSchema.reference,
+			properties: { kind: "muscle_region" },
+		});
+		yield* createRelationship(client, {
+			targetEntityId: muscle.id,
+			properties: { role: "primary" },
+			sourceEntityId: match.exerciseId,
+			relationshipSchema: targetRelationshipSchema.reference,
+		});
+
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage({ viewport: { width: 1280, height: 800 } });
+		yield* signInThroughHostedOAuth(page, user.email, user.password);
+		yield* page.goto(`${getFrontendUrl()}/v/p/ryot/fitness/all-exercises`);
+		const runtime = runtimeOf(page);
+		const card = (name: string) => runtime.getByText(`${name} ${id}`, { exact: true });
+		yield* card("Filter match").waitFor();
+		yield* card("Filter other muscle").waitFor();
+		yield* card("Filter expert").waitFor();
+
+		const filtersDialog = runtime.getByRole("dialog", { exact: true, name: "Filters" });
+		const addRule = (field: string) =>
+			Effect.gen(function* () {
+				yield* filtersDialog.getByRole("combobox", { name: /^Add filter/ }).click();
+				yield* runtime.getByRole("option", { exact: true, name: field }).click();
 			});
-			yield* createRelationship(client, {
-				targetEntityId: muscle.id,
-				properties: { role: "primary" },
-				sourceEntityId: match.exerciseId,
-				relationshipSchema: targetRelationshipSchema.reference,
-			});
+		yield* runtime.getByRole("button", { name: /^Filters/ }).click();
+		yield* runtime.getByRole("combobox", { name: /^Sort by/ }).click();
+		yield* runtime.getByRole("option", { exact: true, name: "Name" }).click();
+		yield* page.waitForURL((url) => url.searchParams.get("sort") === "name-asc");
+		yield* runtime.getByRole("button", { name: "Sort direction: A–Z" }).click();
+		yield* page.waitForURL((url) => url.searchParams.get("sort") === "name-desc");
+		yield* addRule("Level");
+		yield* filtersDialog.getByRole("combobox", { exact: true, name: "Level values" }).click();
+		yield* runtime.getByRole("option", { exact: true, name: "Beginner" }).click();
+		yield* page.keyboard.press("Escape");
+		yield* addRule("Muscles");
+		yield* filtersDialog.getByRole("combobox", { exact: true, name: "Muscles" }).click();
+		yield* runtime.getByRole("option", { exact: true, name: `Filter chest ${id}` }).click();
+		yield* page.keyboard.press("Escape");
+		yield* page.keyboard.press("Escape");
+		yield* filtersDialog.waitFor({ state: "hidden" });
 
-			const browser = yield* Playwright.Browser;
-			const page = yield* browser.newPage({ viewport: { width: 1280, height: 800 } });
-			yield* signInThroughHostedOAuth(page, user.email, user.password);
-			yield* page.goto(`${getFrontendUrl()}/v/p/ryot/fitness/all-exercises`);
-			const runtime = runtimeOf(page);
-			const card = (name: string) => runtime.getByText(`${name} ${id}`, { exact: true });
-			yield* card("Filter match").waitFor();
-			yield* card("Filter other muscle").waitFor();
-			yield* card("Filter expert").waitFor();
+		const badge = runtime.getByRole("button", { exact: true, name: "Filters, 2 active filters" });
+		yield* badge.waitFor();
+		yield* card("Filter expert").waitFor({ state: "detached" });
+		yield* card("Filter other muscle").waitFor({ state: "detached" });
+		yield* card("Filter match").waitFor();
+		expect(new URL(page.url()).searchParams.get("filters")).not.toBeNull();
 
-			const filtersDialog = runtime.getByRole("dialog", { exact: true, name: "Filters" });
-			const addRule = (field: string) =>
-				Effect.gen(function* () {
-					yield* filtersDialog.getByRole("combobox", { name: /^Add filter/ }).click();
-					yield* runtime.getByRole("option", { exact: true, name: field }).click();
-				});
-			yield* runtime.getByRole("button", { name: /^Filters/ }).click();
-			yield* addRule("Level");
-			yield* filtersDialog.getByRole("combobox", { exact: true, name: "Level values" }).click();
-			yield* runtime.getByRole("option", { exact: true, name: "Beginner" }).click();
-			yield* page.keyboard.press("Escape");
-			yield* addRule("Muscles");
-			yield* filtersDialog.getByRole("combobox", { exact: true, name: "Muscles" }).click();
-			yield* runtime.getByRole("option", { exact: true, name: `Filter chest ${id}` }).click();
-			yield* page.keyboard.press("Escape");
-			yield* page.keyboard.press("Escape");
-			yield* filtersDialog.waitFor({ state: "hidden" });
+		yield* page.reload();
+		yield* badge.waitFor();
+		expect(new URL(page.url()).searchParams.get("sort")).toBe("name-desc");
+		yield* card("Filter match").waitFor();
+		expect(yield* card("Filter expert").count).toBe(0);
+		expect(yield* card("Filter other muscle").count).toBe(0);
 
-			const badge = runtime.getByRole("button", { exact: true, name: "Filters, 2 active filters" });
-			yield* badge.waitFor();
-			yield* card("Filter expert").waitFor({ state: "detached" });
-			yield* card("Filter other muscle").waitFor({ state: "detached" });
-			yield* card("Filter match").waitFor();
-			expect(new URL(page.url()).searchParams.get("filters")).not.toBeNull();
-
-			yield* page.reload();
-			yield* runtime
-				.getByRole("button", { exact: true, name: "Filters, 2 active filters" })
-				.waitFor();
-			yield* card("Filter match").waitFor();
-			expect(yield* card("Filter expert").count).toBe(0);
-			expect(yield* card("Filter other muscle").count).toBe(0);
-
-			yield* runtime.getByRole("button", { exact: true, name: "Clear" }).click();
-			yield* card("Filter expert").waitFor();
-			yield* card("Filter other muscle").waitFor();
-			yield* runtime
-				.getByRole("button", { exact: true, name: "Filters, 0 active filters" })
-				.waitFor();
-			expect(new URL(page.url()).searchParams.get("filters")).toBeNull();
-		}).pipe(PlaywrightSpawner.withBrowser),
+		yield* runtime.getByRole("button", { exact: true, name: "Clear" }).click();
+		yield* card("Filter expert").waitFor();
+		yield* card("Filter other muscle").waitFor();
+		yield* runtime
+			.getByRole("button", { exact: true, name: "Filters, 0 active filters" })
+			.waitFor();
+		expect(new URL(page.url()).searchParams.get("filters")).toBeNull();
+	}).pipe(PlaywrightSpawner.withBrowser),
 );

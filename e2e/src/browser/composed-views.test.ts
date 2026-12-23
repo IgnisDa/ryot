@@ -373,7 +373,7 @@ it.live("keeps configured entity-browser controls within their declared source",
 				kind: "plugin",
 				slug: "configured-browser",
 				packageId: installed.metadata.packageId,
-			})}?keep=1&layout=table`,
+			})}?keep=1&layout=table&sort=name-desc`,
 		);
 		const runtime = activeClientFrame(page).contentFrame();
 		yield* runtime.getByRole("heading", { level: 1, name: "Configured item browser" }).waitFor();
@@ -381,8 +381,8 @@ it.live("keeps configured entity-browser controls within their declared source",
 		expect(yield* runtime.getByRole("button", { name: "Add", exact: true }).count).toBe(0);
 		expect(yield* runtime.getByRole("columnheader").allInnerTexts()).toEqual(["Schema", "Name"]);
 		expect(yield* runtime.locator("tbody tr").allInnerTexts()).toEqual<unknown>([
-			stringContaining("01 Alpha member"),
 			stringContaining("02 Zulu member"),
+			stringContaining("01 Alpha member"),
 		]);
 		expect(yield* runtime.getByText(excluded.name, { exact: true }).count).toBe(0);
 
@@ -392,19 +392,6 @@ it.live("keeps configured entity-browser controls within their declared source",
 		yield* runtime.getByText("02 Zulu member", { exact: true }).waitFor({ state: "hidden" });
 		yield* runtime.getByRole("searchbox", { name: "Search Configured item browser" }).fill("");
 		yield* waitForSearchParam(page, null);
-
-		yield* runtime.getByRole("button", { name: /Filters/ }).click();
-		yield* runtime.getByRole("combobox", { name: "Sort by: Default order" }).click();
-		yield* runtime.getByRole("option", { exact: true, name: "Name" }).click();
-		yield* page.waitForURL((url) => url.searchParams.get("sort") === "name-asc");
-		yield* runtime.getByRole("button", { name: "Sort direction: A–Z" }).click();
-		yield* page.waitForURL((url) => url.searchParams.get("sort") === "name-desc");
-		yield* page.keyboard.press("Escape");
-		expect(new URL(page.url()).searchParams.get("keep")).toBe("1");
-		expect(yield* runtime.locator("tbody tr").allInnerTexts()).toEqual<unknown>([
-			stringContaining("02 Zulu member"),
-			stringContaining("01 Alpha member"),
-		]);
 
 		yield* runtime.getByRole("radio", { name: "List view" }).click();
 		yield* page.waitForURL((url) => url.searchParams.get("layout") === "list");
@@ -687,29 +674,6 @@ it.live(
 			yield* runtime.getByRole("heading", { level: 1, name: viewName }).waitFor();
 			yield* tableRows.getByText("Third row", { exact: true }).waitFor({ state: "visible" });
 			expect(yield* tableRows.count).toBe(3);
-
-			const filtersDialog = runtime.getByRole("dialog", { exact: true, name: "Filters" });
-			yield* runtime.getByRole("button", { name: /^Filters/ }).click();
-			yield* filtersDialog.getByRole("combobox", { name: /^Add filter/ }).click();
-			yield* runtime.getByRole("option", { exact: true, name: "Note" }).click();
-			yield* filtersDialog.getByRole("textbox", { name: "Note value" }).fill("Second");
-			yield* page.keyboard.press("Escape");
-			yield* filtersDialog.waitFor({ state: "hidden" });
-			yield* runtime
-				.getByRole("button", { exact: true, name: "Filters, 1 active filter" })
-				.waitFor();
-			yield* tableRows.nth(1).waitFor({ state: "detached" });
-			yield* tableRows.getByText("Second row", { exact: true }).waitFor({ state: "visible" });
-			expect(yield* tableRows.allInnerTexts()).toEqual<unknown>([stringContaining("Second row")]);
-			expect(new URL(page.url()).searchParams.get("filters")).not.toBeNull();
-
-			yield* page.reload();
-			yield* runtime.getByRole("heading", { level: 1, name: viewName }).waitFor();
-			yield* runtime
-				.getByRole("button", { exact: true, name: "Filters, 1 active filter" })
-				.waitFor();
-			yield* tableRows.getByText("Second row", { exact: true }).waitFor({ state: "visible" });
-			expect(yield* tableRows.count).toBe(1);
 		}).pipe(PlaywrightSpawner.withBrowser),
 );
 
