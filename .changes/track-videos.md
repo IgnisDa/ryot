@@ -8,4 +8,4 @@ tags and related videos. Monitor a YouTube channel to be told about its new vide
 
 The YouTube Music integration is now [YouTube](https://docs.ryot.io/integrations/youtube.html). It records
 the videos you watch as well as your songs. Connections you already have start recording videos after
-you upgrade; turn off **Sync videos** to keep them to music.
+you upgrade; turn off **Sync videos** and **Count Shorts** to keep them to music.
