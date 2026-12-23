@@ -2819,7 +2819,6 @@
 	"ui.file-field.choose": "Datei auswählen",
 	"ui.file-field.choose-for": "Datei für {label} auswählen",
 	"ui.file-field.drop-hint": "Akzeptiert {extensions}-Dateien. Du kannst eine Datei auch hierher ziehen.",
-	"ui.file-field.ready-size": "{size} · {status}",
 	"ui.file-field.ready-to-import": "Bereit zum Import",
 	"ui.file-field.remove": "Datei {label} entfernen",
 	"ui.file-field.unsupported-extension": "Wähle eine Datei vom Typ {extensions}.",

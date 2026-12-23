@@ -349,6 +349,8 @@ function FocusInvalid(props: {
 	return null;
 }
 
+const locatorFields: readonly string[] = ["key", "url", "type"];
+
 function AssetControl(props: NodeProps) {
 	const t = useT();
 	const { uploadAsset, renderAsset } = props.context;
@@ -362,8 +364,11 @@ function AssetControl(props: NodeProps) {
 		values = isJsonValue(props.value) && props.value !== null ? [props.value] : [];
 	}
 	const assets = values.filter(isAsset);
+	const hasMetadata =
+		property.type === "object" &&
+		Object.keys(property.properties).some((key) => !locatorFields.includes(key));
 	const occurrences = new Map<string, number>();
-	const metadataRows = assets.map((asset, index) => {
+	const metadataRows = (hasMetadata ? assets : []).map((asset, index) => {
 		const locator = asset.type === "remote" ? asset.url : `${asset.type}:${asset.key}`;
 		const occurrence = occurrences.get(locator) ?? 0;
 		occurrences.set(locator, occurrence + 1);
@@ -395,7 +400,7 @@ function AssetControl(props: NodeProps) {
 								? {}
 								: Object.fromEntries(
 										Object.entries(objectValue(values[0])).filter(
-											([key]) => !["key", "url", "type"].includes(key),
+											([key]) => !locatorFields.includes(key),
 										),
 									);
 							return { ...metadata, ...asset };
@@ -410,7 +415,7 @@ function AssetControl(props: NodeProps) {
 					value={value}
 					item={undefined}
 					property={property}
-					excluded={["key", "url", "type"]}
+					excluded={locatorFields}
 					addressable={multiple ? false : props.addressable}
 					path={multiple ? [...props.path, String(index)] : props.path}
 					onChange={(next) =>

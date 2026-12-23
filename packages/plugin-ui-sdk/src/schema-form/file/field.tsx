@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import { AppIcon } from "../../icon";
+import { Spinner } from "../../spinner";
 import { FieldMessage } from "../../text-field";
 import { FileDropZone } from "./drop-zone";
 import {
@@ -50,22 +51,16 @@ const attachedFileDetail = (
 	t: (message: Message) => Text,
 	formatters: Formatters,
 	file: AttachedFile,
-	readyLabel: string,
 ) => {
 	if (file.size === undefined) {
-		return readyLabel;
+		return undefined;
 	}
 	const size = formatFileSize(formatters, file.size);
-	return t(
-		file.uploading
-			? kernelMessage("ui.file-field.uploading-size", { size })
-			: kernelMessage("ui.file-field.ready-size", { size, status: readyLabel }),
-	);
+	return file.uploading ? t(kernelMessage("ui.file-field.uploading-size", { size })) : size;
 };
 
 export function SchemaFileField(props: {
 	readonly label: Text;
-	readonly readyLabel?: string;
 	readonly value: string | undefined;
 	readonly pickFile: SchemaFilePicker;
 	readonly uploadFile: SchemaFileUpload;
@@ -174,22 +169,19 @@ export function SchemaFileField(props: {
 					</button>
 				) : (
 					<SchemaFileRow
+						detail={attachedFileDetail(t, formatters, attached)}
 						name={attached.name ?? t(kernelMessage("ui.file-field.attached"))}
-						detail={attachedFileDetail(
-							t,
-							formatters,
-							attached,
-							props.readyLabel ?? t(kernelMessage("ui.file-field.ready-to-import")),
-						)}
 						trailing={
 							<div className="flex flex-row items-center">
 								{attached.uploading ? (
 									<span
 										role="status"
 										aria-busy="true"
-										className="h-4 w-4 rounded-pill border-2 border-border-strong border-t-accent"
+										className="flex text-text-muted"
 										aria-label={t(kernelMessage("ui.file-field.uploading", { label: props.label }))}
-									/>
+									>
+										<Spinner />
+									</span>
 								) : null}
 								<button
 									type="button"
@@ -211,8 +203,8 @@ export function SchemaFileField(props: {
 
 function SchemaFileRow(props: {
 	readonly name: string;
-	readonly detail: string;
 	readonly trailing: ReactNode;
+	readonly detail: string | undefined;
 }) {
 	return (
 		<div className="flex flex-row items-center gap-2 rounded-lg border border-border bg-raised px-3 py-2.5">
@@ -221,7 +213,9 @@ function SchemaFileRow(props: {
 			</span>
 			<div className="min-w-0 flex-1">
 				<p className="truncate text-body font-medium text-text">{props.name}</p>
-				<p className="text-label text-text-muted">{props.detail}</p>
+				{props.detail === undefined ? null : (
+					<p className="text-label text-text-muted">{props.detail}</p>
+				)}
 			</div>
 			{props.trailing}
 		</div>

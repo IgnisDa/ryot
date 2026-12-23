@@ -1,3 +1,4 @@
+export { formatFileSize } from "./file/upload";
 export { SchemaFileField } from "./file/field";
 export type { SchemaAssetRenderer } from "./form";
 export { SchemaForm, useSchemaForm, type SchemaFormApi } from "./form";

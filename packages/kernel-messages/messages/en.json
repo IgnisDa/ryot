@@ -4508,10 +4508,6 @@
 		"message": "Accepts {extensions} files. You can also drop a file here.",
 		"description": "{extensions} lists the accepted file extensions."
 	},
-	"ui.file-field.ready-size": {
-		"message": "{size} · {status}",
-		"description": "{size} is a formatted file size; {status} describes what happens next, such as Ready to import."
-	},
 	"ui.file-field.ready-to-import": "Ready to import",
 	"ui.file-field.remove": {
 		"message": "Remove {label} file",

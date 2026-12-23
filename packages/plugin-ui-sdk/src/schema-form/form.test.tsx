@@ -288,6 +288,29 @@ describe("SchemaForm", () => {
 		testTimeout,
 	);
 
+	it("adds nothing below assets that have no details to edit", () => {
+		render(
+			<SchemaFormHarness
+				assets
+				onSubmit={() => undefined}
+				schema={{
+					fields: {
+						images: {
+							type: "array",
+							label: "Images",
+							description: "Images",
+							items: managedAssetItemSchema,
+							defaultValue: [{ type: "local", key: "images/a.png" }],
+						},
+					},
+				}}
+			/>,
+		);
+		const list = screen.getByRole("list");
+		expect(within(list).getByText("images/a.png")).toBeTruthy();
+		expect(list.parentElement?.nextElementSibling).toBeNull();
+	});
+
 	it.live(
 		"edits required asset metadata without changing the asset locator",
 		() =>

@@ -2822,7 +2822,6 @@
 	"ui.file-field.choose": "选择文件",
 	"ui.file-field.choose-for": "为 {label} 选择文件",
 	"ui.file-field.drop-hint": "支持 {extensions} 文件。也可以将文件拖放到此处。",
-	"ui.file-field.ready-size": "{size} · {status}",
 	"ui.file-field.ready-to-import": "可以导入",
 	"ui.file-field.remove": "移除 {label} 文件",
 	"ui.file-field.unsupported-extension": "请选择 {extensions} 文件。",

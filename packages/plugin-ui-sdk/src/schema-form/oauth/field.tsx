@@ -6,6 +6,7 @@ import * as Schema from "effect/Schema";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "../../index";
+import { Spinner } from "../../spinner";
 import { FieldMessage } from "../../text-field";
 import type { SchemaOAuthConnect, SchemaOAuthConnectOutcome } from "./connect";
 
@@ -100,14 +101,16 @@ export function SchemaOAuthField(props: {
 	return (
 		<div className="flex flex-col gap-1.5">
 			{state.status === "connecting" ? (
-				<div className="flex flex-row items-center gap-2">
+				<div className="flex flex-row items-center gap-2 text-text-muted">
 					<span
 						role="status"
 						aria-busy="true"
+						className="flex"
 						aria-label={t(kernelMessage("ui.oauth-field.connecting", { label: props.label }))}
-						className="h-4 w-4 shrink-0 rounded-pill border-2 border-border-strong border-t-accent"
-					/>
-					<span className="min-w-0 flex-1 text-body text-text-muted">
+					>
+						<Spinner />
+					</span>
+					<span className="min-w-0 flex-1 text-body">
 						{t(kernelMessage("ui.oauth-field.waiting"))}
 					</span>
 					<Button type="button" onClick={cancel} variant="secondary">

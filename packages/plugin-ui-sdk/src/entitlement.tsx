@@ -33,7 +33,7 @@ export function EntitlementNotice(props: {
 			title={t(kernelMessage("ui.entitlement.required-title", { entitlement: props.entitlement }))}
 			{...(props.className === undefined ? {} : { className: props.className })}
 		>
-			{props.detail ?? t(entitlementRequiredMessage(props.entitlement))}
+			{props.detail}
 		</Notice>
 	);
 }

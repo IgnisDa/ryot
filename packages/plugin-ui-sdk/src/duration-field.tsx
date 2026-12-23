@@ -32,9 +32,9 @@ export const parseDuration = (draft: DurationDraft) => {
 };
 
 export function DurationField(props: {
-	readonly hint: Text;
 	readonly label: Text;
 	readonly value: DurationDraft;
+	readonly hint?: Text | undefined;
 	readonly error: string | undefined;
 	readonly onChange: (value: DurationDraft) => void;
 }) {
@@ -74,9 +74,8 @@ export function DurationField(props: {
 					{t(kernelMessage("ui.duration-field.minutes-unit"))}
 				</span>
 			</div>
-			{invalid ? (
-				<FieldMessage>{props.error}</FieldMessage>
-			) : (
+			{invalid ? <FieldMessage>{props.error}</FieldMessage> : null}
+			{invalid || props.hint === undefined ? null : (
 				<p className="text-label text-text-muted">{props.hint}</p>
 			)}
 		</div>

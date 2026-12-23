@@ -2819,7 +2819,6 @@
 	"ui.file-field.choose": "Elige un archivo",
 	"ui.file-field.choose-for": "Elige un archivo para {label}",
 	"ui.file-field.drop-hint": "Admite archivos {extensions}. También puedes soltar un archivo aquí.",
-	"ui.file-field.ready-size": "{size} · {status}",
 	"ui.file-field.ready-to-import": "Listo para importar",
 	"ui.file-field.remove": "Quitar archivo de {label}",
 	"ui.file-field.unsupported-extension": "Elige un archivo {extensions}.",

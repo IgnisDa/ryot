@@ -24,10 +24,10 @@ export function RankingReport<Row>(props: {
 	readonly getRowId: (row: Row) => string;
 	readonly table: { readonly label: Text; readonly columns: ReadonlyArray<DataTableColumn<Row>> };
 	readonly preview: {
-		readonly note: Text;
 		readonly title: Text;
 		/** Shown when no leading row has a value. */
 		readonly empty?: Text;
+		readonly note: null | Text;
 		readonly label: (row: Row) => Text;
 		readonly value: (row: Row) => null | number;
 		readonly formatValue: (value: number) => string;
@@ -65,9 +65,11 @@ export function RankingReport<Row>(props: {
 						<PreviewHeading className="text-body font-semibold text-text">
 							{preview.title}
 						</PreviewHeading>
-						<ReportText>
-							<span className="text-label text-text-muted">{preview.note}</span>
-						</ReportText>
+						{preview.note === null ? null : (
+							<ReportText>
+								<span className="text-label text-text-muted">{preview.note}</span>
+							</ReportText>
+						)}
 					</div>
 					{bars.length > 0 ? (
 						<RankedBarList rows={bars} formatValue={(row) => preview.formatValue(row.value)} />

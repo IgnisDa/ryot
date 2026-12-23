@@ -16,7 +16,7 @@ function Duration(props: { readonly error?: string }) {
 				onChange={setValue}
 				error={props.error}
 				label={testText("Time spent")}
-				hint={testText("Leave empty if you don't know.")}
+				hint={testText("Include earlier time")}
 			/>
 			<output>{String(parseDuration(value))}</output>
 		</>
@@ -40,6 +40,6 @@ describe("DurationField", () => {
 		expect(screen.getByRole("textbox", { name: "Hours" })).toHaveProperty("value", "1");
 		fireEvent.change(screen.getByRole("textbox", { name: "Minutes" }), { target: { value: "5" } });
 		expect(screen.getByRole("status").textContent).toBe("65");
-		expect(screen.getByText("Leave empty if you don't know.")).toBeDefined();
+		expect(screen.getByText("Include earlier time")).toBeDefined();
 	});
 });

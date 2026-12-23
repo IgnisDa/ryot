@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import { AppIcon } from "../../icon";
+import { Spinner } from "../../spinner";
 import { FieldMessage } from "../../text-field";
 import type { SchemaFilePickOutcome } from "../file/upload";
 import type { SchemaAssetUpload } from "./upload";
@@ -155,9 +156,11 @@ export function SchemaAssetField(props: {
 							<span
 								role="status"
 								aria-busy="true"
+								className="flex"
 								aria-label={t(kernelMessage("ui.file-field.uploading", { label: props.label }))}
-								className="size-4 rounded-pill border-2 border-border-strong border-t-accent motion-reduce:border-t-border-strong"
-							/>
+							>
+								<Spinner />
+							</span>
 						) : (
 							<AppIcon name="upload" />
 						)}

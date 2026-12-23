@@ -134,7 +134,7 @@ describe("SchemaFileField", () => {
 				fireEvent.click(screen.getByRole("button", { name: "Choose a file for Archive" }));
 				yield* Effect.promise(() => screen.findByLabelText("Uploading Archive"));
 				upload.resolve(0, { kind: "uploaded", token: "token-1" });
-				yield* Effect.promise(() => screen.findByText("2.0 kB · Ready to import"));
+				yield* Effect.promise(() => screen.findByText("2.0 kB"));
 				fireEvent.click(screen.getByRole("button", { name: "Remove Archive file" }));
 
 				expect(screen.getByRole("button", { name: "Choose a file for Archive" })).toBeTruthy();
@@ -173,9 +173,7 @@ describe("SchemaFileField", () => {
 				upload.resolve(0, { kind: "uploaded", token: "stale-token" });
 				upload.resolve(1, { kind: "uploaded", token: "current-token" });
 
-				expect(
-					yield* Effect.promise(() => screen.findByText("2.0 kB · Ready to import")),
-				).toBeTruthy();
+				expect(yield* Effect.promise(() => screen.findByText("2.0 kB"))).toBeTruthy();
 				expect(screen.getByText("second.zip")).toBeTruthy();
 				expect(tokens).toEqual([undefined, undefined, undefined, "current-token"]);
 			}),
