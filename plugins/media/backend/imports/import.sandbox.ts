@@ -298,6 +298,7 @@ export default defineWorkflow({
 						batch: 0,
 						offset: 0,
 						itemIndex: 0,
+						openDay: null,
 						dedupKey: null,
 						issueLimit: 1000,
 						ordinal: state.ordinal,

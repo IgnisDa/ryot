@@ -183,7 +183,7 @@ export const MediaIntegrationAdapterResult = Schema.Struct({
 
 export type MediaIntegrationAdapterResult = typeof MediaIntegrationAdapterResult.Type;
 
-const MediaImportShortVideos = Schema.Struct({
+export const MediaImportShortVideos = Schema.Struct({
 	...ImportedShortVideos.fields,
 	itemIndex: Schema.Finite,
 });

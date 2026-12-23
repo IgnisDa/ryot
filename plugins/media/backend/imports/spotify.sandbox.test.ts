@@ -62,6 +62,8 @@ it.live(
 						offset,
 						dedupKey,
 						itemIndex,
+						openDay: null,
+						lastPage: true,
 						integration: false,
 						ingestionArtifacts: { runId: "run", captures: { records: "records" } },
 					},

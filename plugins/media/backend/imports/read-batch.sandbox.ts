@@ -33,6 +33,7 @@ export default defineOperation({
 			let offset = input.offset;
 			let itemIndex = input.itemIndex;
 			let dedupKey = input.dedupKey;
+			let openDay = input.openDay;
 			let done = false;
 			const entityGroups: MediaImportBatchEntityGroup[] = [];
 			const failures: MediaImportFailure[] = [];
@@ -61,20 +62,20 @@ export default defineOperation({
 				if (operations + cost > 900) {
 					break;
 				}
-				const previousDay = shortVideos.at(-1);
-				const sameDay = record.shortVideos && addShortVideos(previousDay, record.shortVideos);
-				// A day is counted once, so its videos stay in one batch.
-				if (
-					record.shortVideos &&
-					!sameDay &&
-					shortVideoLookups(shortVideos).length >= SHORT_VIDEO_LOOKUPS_PER_BATCH
-				) {
-					break;
+				const sameDay = record.shortVideos && addShortVideos(openDay, record.shortVideos);
+				if (record.shortVideos && !sameDay) {
+					if (openDay) {
+						shortVideos.push(openDay);
+						openDay = null;
+					}
+					if (shortVideoLookups(shortVideos).length >= SHORT_VIDEO_LOOKUPS_PER_BATCH) {
+						break;
+					}
 				}
 				offset = next.next;
 				bytes += size;
 				if (sameDay) {
-					shortVideos[shortVideos.length - 1] = sameDay;
+					openDay = sameDay;
 					continue;
 				}
 				count++;
@@ -87,7 +88,7 @@ export default defineOperation({
 					failures.push(record.failure);
 				}
 				if (record.shortVideos) {
-					shortVideos.push({ ...record.shortVideos, itemIndex: itemIndex++ });
+					openDay = { ...record.shortVideos, itemIndex: itemIndex++ };
 				}
 				if (record.group) {
 					if (
@@ -135,6 +136,11 @@ export default defineOperation({
 						entityGroups.push({ ...record.group, itemIndex: itemIndex++ });
 					}
 				}
+			}
+			// A day is counted once, so it waits until every record of it was read.
+			if (openDay && done && input.lastPage) {
+				shortVideos.push(openDay);
+				openDay = null;
 			}
 			const copies = entityGroups.flatMap((group) => group.copies ?? []);
 			const sourceKey = copies.length ? yield* copySourceKey(host, input.integration) : undefined;
@@ -197,6 +203,7 @@ export default defineOperation({
 				...result,
 				done,
 				offset,
+				openDay,
 				dedupKey,
 				itemIndex,
 				batch: {

@@ -38,9 +38,13 @@ const day = (
 const ids = (prefix: string, count: number) =>
 	Array.from({ length: count }, (_, index) => `${prefix}${index}`);
 
-const read = (offset: number) =>
+const read = (
+	offset: number,
+	page: { lastPage: boolean; openDay: null | MediaImportShortVideos },
+) =>
 	reader.run(
 		{
+			...page,
 			offset,
 			itemIndex: 0,
 			dedupKey: null,
@@ -49,6 +53,19 @@ const read = (offset: number) =>
 		},
 		readBatchHost,
 	);
+
+const captured = (days: readonly ImportedShortVideos[]) =>
+	serializeMediaRecords(
+		days
+			.flatMap((shortVideos, index) =>
+				normalizeMediaRecords(
+					{ failures: [], entityGroups: [], shortVideos: [shortVideos] },
+					index,
+					"youtube",
+				),
+			)
+			.sort(compareMediaRecords),
+	).pipe(Effect.map((records) => new TextEncoder().encode(records)));
 
 const summary = ({ unsorted, occurredAt, calendarDate }: MediaImportShortVideos) => [
 	calendarDate,
@@ -60,35 +77,50 @@ it.live(
 	"reads a day's videos as one count and never splits a day between batches",
 	() =>
 		Effect.gen(function* () {
-			const records = [
+			const records = yield* captured([
 				...ids("a", 150).map((id) => day("2026-01-01", 0, [id])),
 				day("2026-01-01", 0, ["a0"], "22:00"),
 				...ids("b", 120).map((id) => day("2026-01-02", 0, [id])),
 				day("2026-01-03", 0, ["c0"]),
-			]
-				.flatMap((shortVideos, index) =>
-					normalizeMediaRecords(
-						{ failures: [], entityGroups: [], shortVideos: [shortVideos] },
-						index,
-						"youtube",
-					),
-				)
-				.sort(compareMediaRecords);
-			const fs = mediaFilesystem({
-				records: new TextEncoder().encode(yield* serializeMediaRecords(records)),
-			});
-			const first = (yield* read(0)).output;
+			]);
+			const fs = mediaFilesystem({ records });
+			const first = (yield* read(0, { openDay: null, lastPage: true })).output;
 			expect(first.done).toBe(false);
 			expect(first.batch.shortVideos.map(summary)).toEqual([
 				["2026-01-01", 150, "2026-01-01T22:00:00.000Z"],
 				["2026-01-02", 120, "2026-01-02T10:00:00.000Z"],
 			]);
-			const second = (yield* read(first.offset)).output;
+			const second = (yield* read(first.offset, { lastPage: true, openDay: first.openDay })).output;
 			expect(second.done).toBe(true);
 			expect(second.batch.shortVideos.map(summary)).toEqual([
 				["2026-01-03", 1, "2026-01-03T10:00:00.000Z"],
 			]);
 			expect(fs.scratch.has("batch.json")).toBe(true);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"counts a day whose videos continue on the next captured page once, with all of them",
+	() =>
+		Effect.gen(function* () {
+			mediaFilesystem({
+				records: yield* captured([
+					day("2026-01-01", 0, ["a0"]),
+					...ids("b", 3).map((id) => day("2026-01-02", 0, [id])),
+				]),
+			});
+			const first = (yield* read(0, { openDay: null, lastPage: false })).output;
+			expect(first.done).toBe(true);
+			expect(first.batch.shortVideos.map(summary)).toEqual([
+				["2026-01-01", 1, "2026-01-01T10:00:00.000Z"],
+			]);
+			mediaFilesystem({ records: yield* captured([day("2026-01-02", 0, ["b3"], "23:00")]) });
+			const second = (yield* read(0, { lastPage: true, openDay: first.openDay })).output;
+			expect(second.batch.shortVideos.map(summary)).toEqual([
+				["2026-01-02", 4, "2026-01-02T23:00:00.000Z"],
+			]);
+			expect(second.openDay).toBeNull();
 		}),
 	testTimeout,
 );

@@ -10,7 +10,7 @@ export const shortVideoLookups = (days: readonly ImportedShortVideos[]) => [
 
 /** `day` with more of the same app and day added, or nothing when `more` is of another one. */
 export const addShortVideos = (
-	day: undefined | MediaImportShortVideos,
+	day: null | MediaImportShortVideos,
 	more: ImportedShortVideos,
 ): undefined | MediaImportShortVideos => {
 	if (day?.app !== more.app || day.calendarDate !== more.calendarDate) {

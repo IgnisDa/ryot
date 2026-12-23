@@ -174,6 +174,7 @@ export default defineWorkflow({
 					page: previous?.page ?? 0,
 					batch: previous?.batch ?? 0,
 					offset: previous?.offset ?? 0,
+					openDay: previous?.openDay ?? null,
 					itemIndex: previous?.itemIndex ?? 0,
 					dedupKey: previous?.dedupKey ?? null,
 					issueLimit: 1000 - state.issues.length,
