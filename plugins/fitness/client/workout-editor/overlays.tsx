@@ -183,7 +183,6 @@ export function HistoryOverlay(props: {
 					<EmptyState
 						title={text("client.history.empty-title")}
 						icon={<AppIcon size="lg" name="history" />}
-						description={text("client.history.empty-description")}
 					/>
 				) : null}
 				{history.isPending ? (

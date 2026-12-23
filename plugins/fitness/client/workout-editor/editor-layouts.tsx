@@ -172,6 +172,7 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 				<EditorStats
 					compact
 					draft={draft}
+					showActiveTime
 					now={props.now}
 					imperial={props.context.settings.unitSystem === "imperial"}
 				/>
@@ -213,12 +214,6 @@ export function WideEditor({
 	const formatters = useFormatters();
 	const { draft, locked, onOverlay } = props;
 	const { setTrigger, trigger: _trigger, ...measurement } = props.measurement;
-	let eyebrow = text("client.home.draft-live-title");
-	if (props.template) {
-		eyebrow = text("browse.field.template");
-	} else if (props.historical) {
-		eyebrow = text("client.editor.eyebrow-historical");
-	}
 	const toolbarButton = (
 		overlay: EditorOverlay,
 		icon: ComponentProps<typeof AppIcon>["name"],
@@ -244,12 +239,9 @@ export function WideEditor({
 			<div className="grid min-w-0 gap-4">
 				<header className="grid gap-3.5">
 					<div className="flex items-start gap-3">
-						<div className="min-w-0 flex-1">
-							<p className="text-label font-semibold text-accent-text">{eyebrow}</p>
-							<h1 className="mt-1 font-display text-title text-balance [overflow-wrap:anywhere]">
-								{props.title}
-							</h1>
-						</div>
+						<h1 className="min-w-0 flex-1 font-display text-title text-balance [overflow-wrap:anywhere]">
+							{props.title}
+						</h1>
 						<Button
 							size="sm"
 							variant="ghost"
@@ -264,6 +256,7 @@ export function WideEditor({
 						draft={draft}
 						now={props.now}
 						compact={false}
+						showActiveTime={!props.live}
 						imperial={props.context.settings.unitSystem === "imperial"}
 					/>
 				</header>

@@ -98,15 +98,7 @@ export function WorkoutDetailsView(props: {
 					label={displayText(workout.name)}
 				/>
 				<section className="flex flex-col gap-4" aria-label={text("property.exercises")}>
-					<div className="flex items-baseline justify-between">
-						<h2 className="text-heading font-semibold text-text">{text("property.exercises")}</h2>
-						<span className="text-body text-text-muted">
-							{text("client.template.totals", {
-								sets: view.summary.sets,
-								exercises: view.summary.exercises,
-							})}
-						</span>
-					</div>
+					<h2 className="text-heading font-semibold text-text">{text("property.exercises")}</h2>
 					<ExerciseGroups
 						compact={compact}
 						imperial={imperial}

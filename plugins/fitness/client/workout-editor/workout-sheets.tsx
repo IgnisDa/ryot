@@ -78,21 +78,16 @@ export function WorkoutPreferencesSheet(props: {
 				{row(
 					"promptForRestTimer",
 					text("client.wsheets.ask-rest"),
-					props.pro ? (
-						text("client.wsheets.ask-rest-description")
-					) : (
-						<span className="flex flex-wrap items-center gap-x-1.5">
-							<Badge size="sm" variant="accent">
-								{text("client.wsheets.pro")}
-							</Badge>
-							{text("client.wsheets.ask-rest-description")}
-						</span>
+					props.pro ? undefined : (
+						<Badge size="sm" variant="accent">
+							{text("client.wsheets.pro")}
+						</Badge>
 					),
 					!props.pro && !props.preferences.promptForRestTimer,
 				)}
 				{row(
 					"startTimerForDurationExercises",
-					text("client.wsheets.duration-timer"),
+					text("property.use-duration-countdowns"),
 					text("client.wsheets.duration-timer-description"),
 				)}
 			</RowGroup>
@@ -236,7 +231,9 @@ export function FinishReview(props: {
 			footer={
 				<>
 					<Button variant="secondary" disabled={props.saving} onClick={props.onClose}>
-						{text("client.overlays.keep-logging")}
+						{template || historical
+							? text("client.overlays.keep-editing")
+							: text("client.overlays.keep-logging")}
 					</Button>
 					<Button loading={props.saving} onClick={props.onSave}>
 						{template ? text("client.editor.save-template") : text("client.wsheets.save-workout")}
@@ -288,9 +285,7 @@ export function FinishReview(props: {
 							kind: historical ? "excluded" : "unfinished",
 						})}
 					>
-						{historical
-							? text("client.wsheets.omitted-historical")
-							: text("client.wsheets.omitted-live")}
+						{historical ? null : text("client.wsheets.omitted-live")}
 					</Notice>
 				) : null}
 				{!template && unsavedAttachments.length > 0 ? (

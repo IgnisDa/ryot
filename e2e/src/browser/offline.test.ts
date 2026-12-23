@@ -119,6 +119,6 @@ it.live("finishes a workout offline and receives the saved workout on reconnect"
 		yield* page.waitForURL(
 			(url) => url.pathname.startsWith("/e/") && url.pathname !== "/e/" + workoutId,
 		);
-		yield* frame.getByText("Active duration", { exact: true }).waitFor();
+		yield* frame.getByText("Active time", { exact: true }).waitFor();
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

@@ -23,6 +23,7 @@ export function EditorStats(props: {
 	readonly now: number;
 	readonly compact: boolean;
 	readonly imperial: boolean;
+	readonly showActiveTime: boolean;
 	readonly draft: WorkoutEditorDraft;
 }) {
 	const text = useFitnessMessages();
@@ -63,13 +64,15 @@ export function EditorStats(props: {
 				{ value: String(total), label: text("client.editor.stat.planned-sets") },
 			]
 		: [
-				{
-					value: active === undefined ? text("client.editor.stat.unknown") : formatClock(active),
-					label:
-						draft.mode.kind === "historical"
-							? text("client.editor.stat.active")
-							: text("property.duration"),
-				},
+				...(props.showActiveTime
+					? [
+							{
+								label: text("client.workout.active-duration"),
+								value:
+									active === undefined ? text("client.editor.stat.unknown") : formatClock(active),
+							},
+						]
+					: []),
 				{ label: text("property.sets"), value: text("client.wsheets.fraction", { done, total }) },
 				{
 					label: text("property.volume"),

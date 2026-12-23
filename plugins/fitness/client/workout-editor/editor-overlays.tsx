@@ -343,8 +343,10 @@ export function EditorOverlays(props: {
 				<DestructiveConfirmation
 					onClose={onClose}
 					onConfirm={props.onDiscarded}
-					cancelLabel={text("client.overlays.keep-logging")}
 					detail={text("client.overlays.discard-description")}
+					cancelLabel={
+						live ? text("client.overlays.keep-logging") : text("client.overlays.keep-editing")
+					}
 					actionLabel={
 						live ? text("client.overlays.discard-workout") : text("client.overlays.discard-changes")
 					}

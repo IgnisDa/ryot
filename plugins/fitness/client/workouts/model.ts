@@ -138,19 +138,16 @@ const exerciseGroups = (sets: readonly ListSet[]) => {
 	return [...groups.values()];
 };
 
-type Comparison =
-	| { readonly kind: "none" }
-	| {
-			readonly day: null | string;
-			readonly change: MetricDelta;
-			readonly templateName: null | string;
-			readonly kind: "repeated" | "template";
-	  };
+export type PreviousWorkoutComparison = {
+	readonly day: null | string;
+	readonly change: MetricDelta;
+	readonly templateName: null | string;
+	readonly kind: "repeated" | "template";
+};
 
-export const comparisonLabel = (text: FitnessText, comparison: Comparison) => {
-	if (comparison.kind === "none") {
-		return null;
-	}
+type Comparison = PreviousWorkoutComparison | { readonly kind: "none" };
+
+export const comparisonLabel = (text: FitnessText, comparison: PreviousWorkoutComparison) => {
 	if (comparison.kind === "repeated") {
 		return comparison.day === null
 			? text("client.workouts.repeated")
@@ -204,7 +201,9 @@ export const describeDuration = (
 	duration: CardDuration,
 ) => ({
 	value: formatDuration(formatters, duration.seconds),
-	label: text(duration.kind === "active" ? "property.duration" : "client.workouts.elapsed"),
+	label: text(
+		duration.kind === "active" ? "client.workout.active-duration" : "client.workouts.elapsed",
+	),
 });
 
 export type WorkoutCard = ReturnType<typeof buildWorkoutCards>[number];
@@ -449,8 +448,8 @@ export const buildSummaryTiles = (
 		},
 		{
 			key: "active-duration",
+			label: text("client.workout.active-duration"),
 			hint: activeDurationDetail(formatters, text, current),
-			label: text("client.workouts.summary.active-duration"),
 			text:
 				current.activeDuration === null
 					? text("client.editor.stat.unknown")

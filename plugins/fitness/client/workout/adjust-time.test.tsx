@@ -99,12 +99,10 @@ it.live(
 				},
 			);
 			yield* Effect.promise(() =>
-				waitFor(() =>
-					expect(screen.getByRole("button", { name: "Save time correction" })).toBeTruthy(),
-				),
+				waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeTruthy()),
 			);
 			act(() => {
-				fireEvent.click(screen.getByRole("button", { name: "Save time correction" }));
+				fireEvent.click(screen.getByRole("button", { name: "Save" }));
 			});
 			const first = yield* Effect.promise(() =>
 				waitFor(() => {
@@ -164,12 +162,10 @@ it.live(
 				() => undefined,
 			);
 			yield* Effect.promise(() =>
-				waitFor(() =>
-					expect(screen.getByRole("button", { name: "Save time correction" })).toBeTruthy(),
-				),
+				waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeTruthy()),
 			);
 			act(() => {
-				fireEvent.click(screen.getByRole("button", { name: "Save time correction" }));
+				fireEvent.click(screen.getByRole("button", { name: "Save" }));
 			});
 			const request = yield* Effect.promise(() =>
 				waitFor(() => {
@@ -194,7 +190,7 @@ it.live(
 					).toBeTruthy(),
 				),
 			);
-			const save = screen.getByRole("button", { name: "Save time correction" });
+			const save = screen.getByRole("button", { name: "Save" });
 			expect(save).toHaveProperty("disabled", true);
 			expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 			expect(screen.getByLabelText("Start time").closest("fieldset")?.disabled).toBe(true);
@@ -240,10 +236,7 @@ describe("DST workout time corrections", () => {
 						).toBeTruthy(),
 					),
 				);
-				expect(screen.getByRole("button", { name: "Save time correction" })).toHaveProperty(
-					"disabled",
-					true,
-				);
+				expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
 				expect(page.clientMessages().filter(({ type }) => type === "operation-request")).toEqual(
 					[],
 				);
@@ -259,14 +252,11 @@ describe("DST workout time corrections", () => {
 				});
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(screen.getByRole("button", { name: "Save time correction" })).toHaveProperty(
-							"disabled",
-							false,
-						),
+						expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", false),
 					),
 				);
 				act(() => {
-					fireEvent.click(screen.getByRole("button", { name: "Save time correction" }));
+					fireEvent.click(screen.getByRole("button", { name: "Save" }));
 				});
 				const operation = yield* Effect.promise(() =>
 					waitFor(() => {

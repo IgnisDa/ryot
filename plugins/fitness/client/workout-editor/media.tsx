@@ -106,7 +106,9 @@ export function WorkoutMediaOverlay(props: {
 					<EmptyState
 						icon={<AppIcon size="lg" name="image" />}
 						title={text("client.editor-media.empty-title")}
-						description={text("client.editor-media.empty-description")}
+						description={
+							props.canUpload ? text("client.editor-media.empty-description") : undefined
+						}
 					/>
 				) : (
 					<ManagedAssetProvider
@@ -144,16 +146,17 @@ export function WorkoutMediaOverlay(props: {
 						</ul>
 					</ManagedAssetProvider>
 				)}
-				{props.canUpload ? null : (
+				{props.canUpload ? (
+					<p className="text-label text-text-muted">{text("client.editor-media.limits")}</p>
+				) : (
 					<Notice
 						tone="info"
 						icon={<AppIcon name="info" />}
 						title={text("client.editor-media.pro-title")}
 					>
-						{text("client.editor-media.pro-body")}
+						{assets.length === 0 ? null : text("client.editor-media.pro-body")}
 					</Notice>
 				)}
-				<p className="text-label text-text-muted">{text("client.editor-media.limits")}</p>
 			</div>
 		</EditorSheet>
 	);

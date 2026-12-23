@@ -197,8 +197,7 @@ function WorkoutsBody({ timeZone, weekStart }: ReportingCalendar) {
 			icon={view?.icon ?? "dumbbell"}
 			layouts={["grid", "list", "table"]}
 			emptyMessage={text("client.workouts.empty")}
-			errorTitle={text("client.workouts.unavailable")}
-			errorMessage={text("client.workouts.load-failed")}
+			errorTitle={text("client.workouts.load-failed")}
 			name={view ? displayText(view.name) : text("client.workouts.title")}
 			noun={(count) => text("common.unit.count", { count, noun: "workout" })}
 			selection={{ readIds: readWorkoutIds, actions: [addToCollectionAction(ryot)] }}

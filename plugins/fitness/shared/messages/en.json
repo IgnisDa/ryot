@@ -110,21 +110,18 @@
 	"client.actions.wait-upload": "Wait for the attachment upload to finish before saving.",
 	"client.adjust.clear": "Clear",
 	"client.adjust.clear-label": "Clear to unknown",
-	"client.adjust.close": "Close time correction",
 	"client.adjust.conflict": "This workout changed. Close and reopen Adjust time to load the saved version.",
 	"client.adjust.description": "Changes the workout's start, end and active time. Set times stay the same.",
-	"client.adjust.duration-seconds": "Active duration (seconds)",
+	"client.adjust.duration-seconds": "Active time (seconds)",
 	"client.adjust.end": "End time",
 	"client.adjust.invalid": "Enter valid times and an active time of 0 or more seconds.",
 	"client.adjust.keep": "Keep",
-	"client.adjust.keep-label": "Keep recorded duration",
+	"client.adjust.keep-label": "Keep recorded active time",
 	"client.adjust.load-failed": "Couldn't load workout times.",
 	"client.adjust.loading": "Loading workout times…",
-	"client.adjust.not-saved": "This correction was not saved.",
 	"rejection.workout-time.invalid": "This correction is invalid. Close and reopen the form to try again.",
-	"client.adjust.save": "Save time correction",
 	"client.adjust.set": "Set",
-	"client.adjust.set-label": "Set duration",
+	"client.adjust.set-label": "Set active time",
 	"client.adjust.start": "Start time",
 	"client.adjust.title": "Adjust workout time",
 	"client.adjust.unconfirmed": "Couldn't save the new times. Try again.",
@@ -342,7 +339,7 @@
 	"client.editor-media.add-photo": "Add photo",
 	"client.editor-media.add-video": "Add video",
 	"client.editor-media.close": "Close attachments",
-	"client.editor-media.empty-description": "Add form-check videos or photos. They save with the workout.",
+	"client.editor-media.empty-description": "Add photos or videos to check your form.",
 	"client.editor-media.empty-title": "No attachments yet",
 	"client.editor-media.limits": "Images or MP4, WebM and MOV videos up to 50 MB each. Video playback depends on your device.",
 	"client.editor-media.pro-body": "You can still view and remove existing ones.",
@@ -378,10 +375,8 @@
 		"description": "Button label. {kind} says whether a template or a workout is being edited and {title} is its title."
 	},
 	"client.editor.editor-actions": "Editor actions",
-	"client.editor.empty-description": "Start an empty workout and add exercises as you go, or plan a reusable template.",
 	"client.editor.empty-title": "No workout in progress",
 	"client.editor.exercise": "Exercise",
-	"client.editor.eyebrow-historical": "Editing saved workout",
 	"client.editor.finish": "Finish",
 	"client.editor.footnote-historical": "Unchecked sets are removed when you save.",
 	"client.editor.footnote-live": "Only completed sets are saved.",
@@ -400,7 +395,6 @@
 	"client.editor.saves-separately": "Saves separately",
 	"client.editor.screen-title": "Workout editor",
 	"client.editor.started-now": "Started now",
-	"client.editor.stat.active": "Active",
 	"client.editor.stat.planned-sets": "Planned sets",
 	"client.editor.stat.unknown": "Unknown",
 	"client.editor.templates-pro": "Creating templates requires Ryot Pro.",
@@ -646,7 +640,6 @@
 		"description": "{name} is the past workout's name."
 	},
 	"client.history.close": "Close history",
-	"client.history.empty-description": "Sets you log for this exercise show up here next time.",
 	"client.history.empty-title": "No earlier sessions",
 	"client.history.exercise-title": "Exercise history",
 	"client.history.got-it": "Got it",
@@ -1004,7 +997,7 @@
 	"client.notices.discard-unreadable": "Discard unreadable draft",
 	"client.notices.exercises-body": "Saving is paused until they load.",
 	"client.notices.exercises-title": "Couldn't load exercise details",
-	"client.notices.historical-body": "Times and active duration stay as recorded. Use Adjust time on the workout page to change them.",
+	"client.notices.historical-body": "Start, end and active time stay as recorded. Use Adjust time on the workout page to change them.",
 	"client.notices.historical-title": "Editing a saved workout",
 	"client.notices.historical-when": {
 		"message": "{date}, {start}.",
@@ -1031,8 +1024,8 @@
 	"client.notices.settings-title": "Couldn't refresh Fitness settings",
 	"client.notices.storage-body": "Keep this page open and retry before leaving.",
 	"client.notices.storage-title": "Changes aren't being saved on this device",
-	"client.notices.submission-fixed": "Kept on this device. It saves when you're back online, and trying again won't save it twice.",
-	"client.notices.template-body": "Values are optional. Clocks and completion are off until you start a workout from it.",
+	"client.notices.submission-fixed": "Saves when you're back online.",
+	"client.notices.template-body": "Set values are optional.",
 	"client.notices.template-title": "Planning a template",
 	"client.notices.upload-failed-body": "Uploaded files are kept. Reopen attachments to try again.",
 	"client.notices.upload-failed-title": "Couldn't upload an attachment",
@@ -1057,6 +1050,7 @@
 	},
 	"client.overlays.existing-title": "You have a workout in progress",
 	"client.overlays.keep-draft": "Keep draft",
+	"client.overlays.keep-editing": "Keep editing",
 	"client.overlays.keep-exercise": "Keep exercise",
 	"client.overlays.keep-logging": "Keep logging",
 	"client.overlays.pro-title": "Templates require Ryot Pro",
@@ -1242,7 +1236,7 @@
 	"client.supersets.save": "Save superset",
 	"client.template.blocked": "This template contains unavailable exercises or invalid data. Restore the missing exercises before starting or editing it.",
 	"client.template.delete": "Delete template",
-	"client.template.edit": "{pro, select, yes {Edit template} no {Edit template (Pro)} other {Edit template (Pro)}}",
+	"client.template.edit": "Edit template",
 	"client.template.exercise-unavailable": "Exercise unavailable",
 	"client.template.load-failed": "Couldn't load this template. It may have been deleted.",
 	"client.template.loading": "Loading template…",
@@ -1326,19 +1320,19 @@
 		"message": "Across {count, plural, one {# set} other {# sets}}",
 		"description": "{count} is how many sets earned personal bests."
 	},
-	"client.workout.active-duration": "Active duration",
+	"client.workout.active-duration": "Active time",
 	"client.workout.adjust-time": "Adjust time",
 	"client.workout.column-one-rm": "Est. 1RM",
 	"client.workout.column-performed": "Performed",
 	"client.workout.column-records": "Personal bests",
 	"client.workout.column-set": "Set",
-	"client.workout.create-template": "{pro, select, yes {Create template} no {Create template (Pro)} other {Create template (Pro)}}",
+	"client.workout.create-template": "Create template",
 	"client.workout.delete": "Delete workout",
 	"client.workout.elapsed-duration": "Elapsed duration",
 	"client.workout.energy": "Energy",
-	"client.workout.equipment-occurrences": {
-		"message": "{name}: {count, plural, one {# exercise occurrence} other {# exercise occurrences}}",
-		"description": "{name} is the equipment's name and {count} is how many exercise occurrences used it."
+	"client.workout.equipment-exercises": {
+		"message": "{name}: {count, plural, one {# exercise} other {# exercises}}",
+		"description": "{name} is the equipment's name and {count} is how many exercises in the workout used it."
 	},
 	"client.workout.exercises-over-time": "Exercises over time",
 	"client.workout.half-sets-note": "Secondary muscles count as half a set",
@@ -1388,12 +1382,11 @@
 		"message": "{change} vs previous sessions",
 		"description": "{change} is the signed volume change."
 	},
-	"client.workout.weighted-sets": "weighted sets",
 	"client.workouts.active": {
 		"message": "{duration} active",
 		"description": "Active workout time. {duration} is the formatted duration."
 	},
-	"client.workouts.active-unknown": "Active duration unknown",
+	"client.workouts.active-unknown": "Active time unknown",
 	"client.workouts.collapse": {
 		"message": "Collapse {name}",
 		"description": "Button label. {name} is the workout's name."
@@ -1401,7 +1394,7 @@
 	"client.workouts.column-best-set": "Best set",
 	"client.workouts.column-date": "Date",
 	"client.workouts.column-workout": "Workout",
-	"client.workouts.duration-caption": "{kind, select, active {duration} elapsed {elapsed} other {duration}}",
+	"client.workouts.duration-caption": "{kind, select, active {active time} elapsed {elapsed} other {active time}}",
 	"client.workouts.elapsed": "Elapsed",
 	"client.workouts.elapsed-caption": "elapsed",
 	"client.workouts.empty": "Start a workout, or import your history from Hevy or Strong, to see it here.",
@@ -1416,8 +1409,6 @@
 		"message": "{count, plural, one {+# more exercise} other {+# more exercises}}",
 		"description": "{count} is how many exercises are not listed."
 	},
-	"client.workouts.no-comparison": "no comparison",
-	"client.workouts.nothing-to-compare": "Started empty, so there's nothing to compare",
 	"client.workouts.period": "{period, select, 7D {Last 7 days} 1M {Last 30 days} 3M {Last 90 days} 1Y {Last 12 months} other {Last 30 days}}",
 	"client.workouts.period-short": "{period, select, 7D {7D} 1M {1M} 3M {3M} 1Y {1Y} other {1M}}",
 	"client.workouts.pr": "PR",
@@ -1433,7 +1424,6 @@
 		"description": "Stat label. {exercises} is the counted exercises, such as \"3 exercises\"."
 	},
 	"client.workouts.start": "Start workout",
-	"client.workouts.summary.active-duration": "Recorded active duration",
 	"client.workouts.summary.average": {
 		"message": "avg {average}",
 		"description": "{average} is the formatted average duration."
@@ -1485,8 +1475,8 @@
 	},
 	"client.workouts.this-week": "This week",
 	"client.workouts.title": "Workouts",
-	"client.workouts.unavailable": "Workouts unavailable",
 	"client.workouts.undated": "Undated",
+	"client.workouts.volume-caption": "volume",
 	"client.workouts.volume-change": {
 		"message": "{change} volume",
 		"description": "{change} is the formatted percentage change in volume."
@@ -1495,7 +1485,6 @@
 	"client.wsheets.active-time": "Active time",
 	"client.wsheets.apply-only": "Apply to this workout only.",
 	"client.wsheets.ask-rest": "Ask before resting",
-	"client.wsheets.ask-rest-description": "Confirm before each rest timer starts",
 	"client.wsheets.attachments-body": {
 		"message": "Attachments on exercises with no included sets won't be saved: {names}.",
 		"description": "{names} is the list of exercise names."
@@ -1504,7 +1493,6 @@
 	"client.wsheets.close-details": "Close details",
 	"client.wsheets.close-preferences": "Close preferences",
 	"client.wsheets.close-review": "Close review",
-	"client.wsheets.duration-timer": "Timer for duration sets",
 	"client.wsheets.duration-timer-description": "Count down the target time before completing",
 	"client.wsheets.energy": {
 		"message": "Energy burned ({unit})",
@@ -1525,8 +1513,7 @@
 		"message": "{kind, select, excluded {{count, plural, one {# excluded set won't} other {# excluded sets won't}}} unfinished {{count, plural, one {# unfinished set won't} other {# unfinished sets won't}}} other {{count, plural, one {# unfinished set won't} other {# unfinished sets won't}}}} be saved",
 		"description": "{count} is how many sets are left out and {kind} says whether they were excluded or unfinished."
 	},
-	"client.wsheets.omitted-historical": "Only included sets are saved.",
-	"client.wsheets.omitted-live": "Only completed sets are saved. Go back to complete or delete them.",
+	"client.wsheets.omitted-live": "Go back to complete or delete them.",
 	"client.wsheets.pro": "Pro",
 	"client.wsheets.reflection": "Reflection",
 	"client.wsheets.reflection-placeholder": "How did it go?",
@@ -1549,7 +1536,7 @@
 		"description": "A counted noun. {noun} names what is counted and {count} is the figure."
 	},
 	"common.unit.count": {
-		"message": "{noun, select, set {{count, plural, one {set} other {sets}}} rep {{count, plural, one {rep} other {reps}}} workout {{count, plural, one {workout} other {workouts}}} personal_best {{count, plural, one {personal best} other {personal bests}}} reading {{count, plural, one {reading} other {readings}}} entry {{count, plural, one {entry} other {entries}}} day {{count, plural, one {day} other {days}}} weighted_set {{count, plural, one {weighted set} other {weighted sets}}} occurrence {{count, plural, one {occurrence} other {occurrences}}} other {{count, plural, one {item} other {items}}}}",
+		"message": "{noun, select, set {{count, plural, one {set} other {sets}}} rep {{count, plural, one {rep} other {reps}}} workout {{count, plural, one {workout} other {workouts}}} personal_best {{count, plural, one {personal best} other {personal bests}}} reading {{count, plural, one {reading} other {readings}}} entry {{count, plural, one {measurement} other {measurements}}} day {{count, plural, one {day} other {days}}} occurrence {{count, plural, one {time} other {times}}} other {{count, plural, one {item} other {items}}}}",
 		"description": "The counted noun shown after a figure in charts and tiles. {noun} names what is counted and {count} is the figure."
 	},
 	"common.unit.value": {

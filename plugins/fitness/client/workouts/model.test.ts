@@ -89,7 +89,9 @@ describe("buildWorkoutCards", () => {
 			workout(),
 		]);
 		const label = (card: typeof repeated) =>
-			card === undefined ? undefined : comparisonLabel(testFitnessText, card.comparison);
+			card === undefined || card.comparison.kind === "none"
+				? undefined
+				: comparisonLabel(testFitnessText, card.comparison);
 		expect(repeated?.comparison).toMatchObject({ kind: "repeated", change: { percent: 25 } });
 		expect(label(repeated)).toBe<unknown>("Repeated from Oct 7");
 		expect(fromTemplate?.comparison).toMatchObject({ kind: "template", change: { percent: 25 } });
@@ -151,7 +153,10 @@ describe("buildWorkoutCards", () => {
 			value: "1h 30m",
 			label: "Elapsed",
 		});
-		expect(described(cards([workout()])[0])).toEqual<unknown>({ value: "1h", label: "Duration" });
+		expect(described(cards([workout()])[0])).toEqual<unknown>({
+			value: "1h",
+			label: "Active time",
+		});
 	});
 });
 

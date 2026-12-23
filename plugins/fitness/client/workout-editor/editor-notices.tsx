@@ -303,7 +303,7 @@ function SubmissionNotice(props: {
 				</Button>
 			}
 		>
-			{text("client.notices.submission-fixed")}
+			{props.saving ? null : text("client.notices.submission-fixed")}
 		</Notice>
 	);
 }

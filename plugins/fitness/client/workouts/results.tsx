@@ -31,6 +31,7 @@ import {
 	comparisonLabel,
 	countLabel,
 	describeDuration,
+	type PreviousWorkoutComparison,
 	type WeekSection,
 	type WorkoutCard,
 	workoutMetrics,
@@ -250,9 +251,11 @@ export function WorkoutGridCard(props: { readonly card: WorkoutCard }) {
 						) : null}
 					</ul>
 				)}
-				<div className="mt-auto flex items-center justify-between gap-2 border-t border-border bg-bg/40 px-4.5 py-2.5 text-label">
-					<Comparison card={card} />
-				</div>
+				{card.comparison.kind === "none" ? null : (
+					<div className="mt-auto flex items-center justify-between gap-2 border-t border-border bg-bg/40 px-4.5 py-2.5 text-label">
+						<Comparison comparison={card.comparison} />
+					</div>
+				)}
 			</article>
 		</Card>
 	);
@@ -312,7 +315,7 @@ export function WorkoutListRow(props: { readonly card: WorkoutCard }) {
 								)}
 							>
 								{change === null || changeTone === null
-									? text("client.workouts.no-comparison")
+									? text("client.workouts.volume-caption")
 									: change.text}
 							</span>
 						</span>
@@ -345,17 +348,21 @@ export function WorkoutListRow(props: { readonly card: WorkoutCard }) {
 						data={card.lines}
 						getRowId={(line) => line.key}
 						columns={workoutLineColumns(text, best)}
-						bodyEndRows={[
-							{
-								id: "comparison",
-								cellClassName: "px-3 py-2.5",
-								content: (
-									<div className="flex items-center justify-between gap-2">
-										<Comparison card={card} />
-									</div>
-								),
-							},
-						]}
+						bodyEndRows={
+							card.comparison.kind === "none"
+								? []
+								: [
+										{
+											id: "comparison",
+											cellClassName: "px-3 py-2.5",
+											content: (
+												<div className="flex items-center justify-between gap-2">
+													<Comparison comparison={card.comparison} />
+												</div>
+											),
+										},
+									]
+						}
 					/>
 				</DisclosurePanel>
 			</Disclosure>
@@ -447,14 +454,11 @@ function useCardText(card: WorkoutCard) {
 	};
 }
 
-function Comparison(props: { readonly card: WorkoutCard }) {
+function Comparison(props: { readonly comparison: PreviousWorkoutComparison }) {
 	const t = useT();
 	const text = useFitnessMessages();
 	const format = useMetricFormat();
-	const { comparison } = props.card;
-	if (comparison.kind === "none") {
-		return <span className="text-text-muted">{text("client.workouts.nothing-to-compare")}</span>;
-	}
+	const { comparison } = props;
 	const change = metricDeltaDisplay(t, format, comparison.change);
 	return (
 		<>

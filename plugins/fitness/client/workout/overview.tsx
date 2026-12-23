@@ -8,6 +8,7 @@ import {
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import {
+	Badge,
 	Button,
 	Card,
 	ChartCard,
@@ -149,9 +150,17 @@ function WorkoutActions(props: {
 					{
 						key: "create-template",
 						onSelect: openEditor("create-template"),
-						label: text("client.workout.create-template", {
-							pro: props.proAvailable ? "yes" : "no",
-						}),
+						label: text("client.workout.create-template"),
+						content: props.proAvailable ? undefined : (
+							<>
+								<span className="min-w-0 flex-1 truncate">
+									{text("client.workout.create-template")}
+								</span>{" "}
+								<Badge size="sm" variant="accent">
+									{text("client.wsheets.pro")}
+								</Badge>
+							</>
+						),
 					},
 					{
 						key: "collections",
@@ -408,7 +417,7 @@ function MusclesWorked(props: {
 		<ChartCard
 			headingLevel={2}
 			title={text("client.exercise.muscles-worked")}
-			description={text("client.workout.weighted-sets")}
+			description={text("client.workout.half-sets-note")}
 		>
 			<ul className="grid gap-2">
 				{props.muscles.map((muscle) => (
@@ -432,7 +441,7 @@ function MusclesWorked(props: {
 					{joinMeta(
 						t,
 						props.equipment.map(({ name, exercises }) =>
-							text("client.workout.equipment-occurrences", { name, count: exercises }),
+							text("client.workout.equipment-exercises", { name, count: exercises }),
 						),
 					)}
 				</p>

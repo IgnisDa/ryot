@@ -88,7 +88,7 @@ export function AdjustWorkoutTime(props: {
 		<Dialog
 			onClose={props.onClose}
 			title={text("client.adjust.title")}
-			closeLabel={text("client.adjust.close")}
+			closeLabel={text("common.action.close")}
 		>
 			{source.isError ? (
 				<Notice
@@ -177,7 +177,7 @@ function TimeForm(props: {
 				onClose={onClose}
 				dismissible={!save.isPending}
 				title={text("client.adjust.title")}
-				closeLabel={text("client.adjust.close")}
+				closeLabel={text("common.action.close")}
 				description={text("client.adjust.description")}
 				footer={
 					save.status === "retained" ? (
@@ -186,7 +186,7 @@ function TimeForm(props: {
 						</Button>
 					) : (
 						<form.SubmitButton disabled={save.isPending || conflicted}>
-							{save.isPending ? text("common.status.saving") : text("client.adjust.save")}
+							{save.isPending ? text("common.status.saving") : text("common.action.save")}
 						</form.SubmitButton>
 					)
 				}
@@ -279,7 +279,7 @@ function TimeForm(props: {
 						<Notice tone="danger">
 							{save.status === "retained"
 								? text("client.adjust.unconfirmed")
-								: formatError(t, save.error, text("client.adjust.not-saved"))}
+								: formatError(t, save.error, text("client.adjust.unconfirmed"))}
 						</Notice>
 					) : null}
 				</Form>

@@ -266,7 +266,7 @@ it.live.each([
 			]);
 			expect(
 				screen.getByRole("button", {
-					name: input.proAvailable ? "Edit template" : "Edit template (Pro)",
+					name: input.proAvailable ? "Edit template" : "Edit template Pro",
 				}),
 			).toBeTruthy();
 		}),

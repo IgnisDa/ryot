@@ -29,7 +29,6 @@ export function EditorStates(props: {
 				<EmptyState
 					title={text("client.editor.empty-title")}
 					icon={<AppIcon size="lg" name="dumbbell" />}
-					description={text("client.editor.empty-description")}
 					action={
 						<div className="grid w-72 max-w-full gap-2">
 							<Button

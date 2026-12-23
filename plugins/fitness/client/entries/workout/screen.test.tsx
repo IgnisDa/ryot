@@ -94,7 +94,7 @@ describe("workout details view", () => {
 					waitFor(() => expect(page.container?.textContent).toContain("220.46 lb")),
 				);
 				const text = page.container?.textContent ?? "";
-				expect(text).toContain("Active duration50m");
+				expect(text).toContain("Active time50m");
 				expect(text).toContain("Elapsed duration1h");
 				expect(text).toContain("418.4");
 				expect(text).toContain("kJ");

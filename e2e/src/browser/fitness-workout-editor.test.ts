@@ -297,7 +297,7 @@ it.live("repeats, recovers, saves and edits a workout through registered Fitness
 		yield* frame
 			.getByRole("link", { exact: false, name: `Repeated from ${name}` })
 			.waitFor({ state: "visible" });
-		yield* frame.getByText("Active duration", { exact: true }).waitFor({ state: "visible" });
+		yield* frame.getByText("Active time", { exact: true }).waitFor({ state: "visible" });
 		yield* frame.getByRole("button", { exact: true, name: "Edit" }).click();
 		yield* renameDraft(frame, WORKOUT_DETAILS, `${name} edited`);
 		const savedId = yield* saveDraft(page, frame, {
@@ -309,7 +309,7 @@ it.live("repeats, recovers, saves and edits a workout through registered Fitness
 		yield* frame.getByRole("menuitem", { exact: true, name: "Adjust time" }).click();
 		const correction = frame.getByRole("dialog", { exact: true, name: "Adjust workout time" });
 		yield* correction.getByLabel("End time", { exact: true }).fill("2030-01-01T00:00");
-		yield* correction.getByRole("button", { exact: true, name: "Save time correction" }).click();
+		yield* correction.getByRole("button", { exact: true, name: "Save" }).click();
 		yield* correction.waitFor({ state: "hidden" });
 		const corrected = yield* readWorkoutDetails(client, savedId);
 		expect(corrected.startedAt).toBe(beforeCorrection.startedAt);

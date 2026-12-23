@@ -12,11 +12,11 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import {
+	Badge,
 	Button,
 	Card,
 	DetailHeader,
 	formatClock,
-	MetricGrid,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
@@ -138,7 +138,6 @@ function TemplateDetails(props: { readonly entityId: string }) {
 	const displayText = useDisplayText();
 	const text = useFitnessMessages();
 	const message = useFitnessMessageBuilder();
-	const formatters = useFormatters();
 	const client = useRyot();
 	const { compact } = useRyotViewport();
 	const source = useRyotQuery(templateQuery, props.entityId);
@@ -220,7 +219,15 @@ function TemplateDetails(props: { readonly entityId: string }) {
 									{text("client.workouts.start")}
 								</Button>
 								<Button variant="secondary" onClick={() => action("edit")}>
-									{text("client.template.edit", { pro: context.data.pro ? "yes" : "no" })}
+									{text("client.template.edit")}
+									{context.data.pro ? null : (
+										<>
+											{" "}
+											<Badge size="sm" variant="accent">
+												{text("client.wsheets.pro")}
+											</Badge>
+										</>
+									)}
 								</Button>
 								<HeaderActionsMenu
 									entityId={props.entityId}
@@ -251,24 +258,6 @@ function TemplateDetails(props: { readonly entityId: string }) {
 							</>
 						}
 					/>
-					<section aria-label={text("client.workouts.summary.label")}>
-						<MetricGrid
-							variant="tiles"
-							compact={compact}
-							metrics={[
-								{
-									key: "exercises",
-									label: text("property.exercises"),
-									text: formatters.number().format(plan.exercises.length),
-								},
-								{
-									key: "planned-sets",
-									text: formatters.number().format(plannedSets),
-									label: text("client.editor.stat.planned-sets"),
-								},
-							]}
-						/>
-					</section>
 					{plan.comment ? (
 						<Card className="text-body whitespace-pre-wrap text-text">{plan.comment}</Card>
 					) : null}
