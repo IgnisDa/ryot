@@ -55,6 +55,10 @@ const imports: Readonly<
 		section: "Anime and manga",
 		description: "Anime and manga progress, scores and status.",
 	},
+	"ryot/media:youtube": {
+		section: "Videos",
+		description: "Videos you watched, songs, playlists and subscribed channels.",
+	},
 	"ryot/media:storygraph": {
 		section: "Books and audiobooks",
 		description: "Books, read dates, ratings, reviews and tags.",

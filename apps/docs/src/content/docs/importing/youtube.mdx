@@ -1,0 +1,81 @@
+---
+title: YouTube
+description: Import the videos you watched, your songs, playlists and channels from a Google Takeout export of YouTube.
+sidebar:
+  order: 10
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Bring over your YouTube watch history and playlists from Google Takeout, with the time you opened
+each video. Your YouTube Music history is in the same file, so songs come across too.
+
+## Before you start
+
+- Set your [Google account language](https://myaccount.google.com/language) to English before you
+  ask for the export. Google names the files in your language, and Ryot looks for the English names.
+- Your server administrator needs to have set up TMDB. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import your history
+
+<Steps>
+
+1. Open [Google Takeout](https://takeout.google.com). Select **Deselect all**, then select only
+   **YouTube and YouTube Music**.
+2. Select **Multiple formats** and change **history** from HTML to **JSON**.
+3. Select **All YouTube data included** and keep only **history**, **playlists** and
+   **subscriptions**.
+4. Select **Next step**, choose a ZIP file, and select **Create export**. Google emails you a link
+   when it's ready, which can take from minutes to days.
+5. Download the ZIP file. Don't unzip, rename or change it.
+6. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose
+   **YouTube**.
+7. Upload the ZIP file under **Google Takeout export** and pick your **Time zone**.
+8. Turn off **Import music** to bring over videos only. Turn on **Monitor subscribed channels** to be
+   told about every new video from the channels you subscribe to.
+9. Select **Continue**, then **Start import**.
+
+</Steps>
+
+<Aside type="tip" title="Long history? Import videos first">
+  Import once with **Import music** off, then import the same file again with it on. Your videos and
+  playlists are ready much sooner, and nothing is added twice.
+</Aside>
+
+## What comes across
+
+| In YouTube                  | In Ryot                                                        |
+| --------------------------- | -------------------------------------------------------------- |
+| A video you watched         | A finished [video](/media/tracking#videos), when you opened it |
+| A song you played           | A finished song, when you started it                           |
+| A playlist, **Watch later** | A collection with the same name                                |
+| A channel you subscribe to  | A monitored channel, with **Monitor subscribed channels** on   |
+
+Google only says when you opened a video, not how much of it you watched. Ryot counts it as finished
+if you had time to watch it before you opened the next one. These are left out:
+
+- Videos you left for another one, and Shorts.
+- Videos that are now private or deleted. The import report lists the ones that still had a name.
+- Your search history, comments and uploads.
+
+### Importing again
+
+You can import the same file, or a newer one, as often as you like. A video or song that Ryot already
+recorded on a day isn't added again for that day, even if the
+[YouTube integration](/integrations/youtube) recorded it.
+
+Wait for an import to finish before you start the next one.
+
+## If something goes wrong
+
+**"Your watch history was exported as HTML."**
+Create a new export and change **history** to **JSON** under **Multiple formats**.
+
+**"The archive contains no files this source can import."**
+The export is in another language, doesn't include history, playlists or subscriptions, or was
+unzipped and zipped again. Create a new one with your account language set to English.
+
+**The import takes hours.**
+Ryot looks up every video and song on YouTube, and limits how fast it asks so YouTube doesn't block
+your server. You can close Ryot in the meantime.

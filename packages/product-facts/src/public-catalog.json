@@ -85,6 +85,13 @@
 			"docsPath": "/importing/myanimelist"
 		},
 		{
+			"section": "Videos",
+			"name": "YouTube",
+			"description": "Videos you watched, songs, playlists and subscribed channels.",
+			"website": true,
+			"docsPath": "/importing/youtube"
+		},
+		{
 			"section": "Books and audiobooks",
 			"name": "StoryGraph",
 			"description": "Books, read dates, ratings, reviews and tags.",
