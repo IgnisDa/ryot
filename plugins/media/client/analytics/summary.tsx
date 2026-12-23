@@ -122,8 +122,15 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 			aria-label={text("analytics.summary.aria-label")}
 		>
 			<ReportText>
-				<p className="text-label text-text-muted">
-					{periodCaption(props.summary.reporting.resolved.current)}
+				<p className="flex flex-wrap gap-x-3 text-label text-text-muted">
+					<span>{periodCaption(props.summary.reporting.resolved.current)}</span>
+					{props.summary.reporting.resolved.previous === null ? null : (
+						<span>
+							{text("analytics.summary.compares-with", {
+								period: periodCaption(props.summary.reporting.resolved.previous),
+							})}
+						</span>
+					)}
 				</p>
 			</ReportText>
 			<MetricGrid
@@ -269,7 +276,7 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 								rowHeader: true,
 								cell: (row) => t(row.label),
 								cellClassName: "font-medium",
-								header: text("analytics.table.category"),
+								header: text("property.type"),
 							},
 							{
 								align: "end",
@@ -294,15 +301,6 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 							},
 						]}
 					/>
-				)}
-				{props.summary.reporting.resolved.previous === null ? null : (
-					<ReportText>
-						<p className="text-micro text-text-muted">
-							{text("analytics.summary.compares-with", {
-								period: periodCaption(props.summary.reporting.resolved.previous),
-							})}
-						</p>
-					</ReportText>
 				)}
 			</ChartCard>
 		</section>

@@ -242,19 +242,17 @@
 		"message": "Actions",
 		"description": "Screen reader header of the column holding row actions."
 	},
-	"analytics.rankings.all-records": "All records",
 	"analytics.rankings.aria-label": "Media rankings",
-	"analytics.rankings.description": "Ranked by activity in this period.",
 	"analytics.rankings.empty": "No titles in this period",
-	"analytics.rankings.load-failed": "The rankings couldn't be loaded.",
-	"analytics.rankings.load-more-failed": "More rankings couldn't be loaded.",
+	"analytics.rankings.load-failed": "Couldn't load rankings.",
+	"analytics.rankings.load-more-failed": "Couldn't load more rankings.",
 	"analytics.rankings.loaded": {
 		"message": "{more, select, more {{count, plural, one {#+ title} other {#+ titles}}} all {{count, plural, one {# title} other {# titles}}} other {{count, plural, one {# title} other {# titles}}}}",
 		"description": "{count} is the number of ranked titles shown. {more} is more when further pages exist and all otherwise."
 	},
 	"analytics.rankings.loading": "Loading rankings…",
 	"analytics.rankings.ranked-entities": "Titles",
-	"analytics.rankings.refresh-failed": "The rankings couldn't be refreshed.",
+	"analytics.rankings.refresh-failed": "Couldn't refresh rankings.",
 	"analytics.rankings.refreshing": "Refreshing rankings…",
 	"analytics.rankings.show-more": "Show more rankings",
 	"analytics.rankings.table-label": "Title rankings",
@@ -272,6 +270,7 @@
 		"description": "{position} is a position such as Ch 4 and {percent} is the imported progress, formatted as a percentage."
 	},
 	"analytics.record.unknown-date": "Unknown date",
+	"analytics.records.all-title": "All records",
 	"analytics.records.basis-total": {
 		"message": "{unit, select, pages {{total, plural, one {# page} other {# pages}}} minutes {{total, plural, one {# minute} other {# minutes}}} volumes {{total, plural, one {# volume} other {# volumes}}} episodes {{total, plural, one {# episode} other {# episodes}}} chapters {{total, plural, one {# chapter} other {# chapters}}} other {{total, plural, one {# minute} other {# minutes}}}}",
 		"description": "The length of a title used to estimate progress. {total} is the length and {unit} is its unit."
@@ -283,8 +282,10 @@
 	"analytics.records.column-facts": "Details",
 	"analytics.records.date-unknown": "Marked unknown",
 	"analytics.records.empty": "No records in this period",
-	"analytics.records.fact-basis": "Length used for estimate",
-	"analytics.records.fact-calendar-date": "Calendar date",
+	"analytics.records.fact-basis": {
+		"message": "Estimated from",
+		"description": "Label of the length an amount was estimated from, such as “100 pages”."
+	},
 	"analytics.records.fact-consumed-on": "Where",
 	"analytics.records.fact-date": "Date",
 	"analytics.records.fact-item-position": "Part",
@@ -301,8 +302,8 @@
 		"message": "Type: {type}",
 		"description": "{type} is the name of a media type, such as Book."
 	},
-	"analytics.records.load-failed": "The records couldn't be loaded.",
-	"analytics.records.load-more-failed": "More records couldn't be loaded.",
+	"analytics.records.load-failed": "Couldn't load records.",
+	"analytics.records.load-more-failed": "Couldn't load more records.",
 	"analytics.records.loaded": {
 		"message": "{more, select, more {{count, plural, one {#+ record} other {#+ records}}} all {{count, plural, one {# record} other {# records}}} other {{count, plural, one {# record} other {# records}}}}",
 		"description": "{count} is the number of records shown. {more} is more when further pages exist and all otherwise."
@@ -313,12 +314,12 @@
 		"description": "Name of an amount contributed by a record. {unit} is the kind of amount."
 	},
 	"analytics.records.measure-detail": {
-		"message": "{recorded} recorded, {estimated} estimated",
-		"description": "{recorded} and {estimated} are formatted amounts."
+		"message": "{parts, select, recorded {{recorded} recorded} estimated {{estimated} estimated} both {{recorded} recorded, {estimated} estimated} other {{recorded} recorded, {estimated} estimated}}",
+		"description": "{recorded} and {estimated} are formatted amounts. {parts} is which of them the record has."
 	},
 	"analytics.records.none": "None recorded",
 	"analytics.records.refresh": "Refresh records",
-	"analytics.records.refresh-failed": "The records couldn't be refreshed.",
+	"analytics.records.refresh-failed": "Couldn't refresh records.",
 	"analytics.records.refreshing": "Refreshing records…",
 	"analytics.records.section-label": {
 		"message": "Records for {title}",
@@ -334,10 +335,9 @@
 		"message": "Unknown",
 		"description": "Shown when a number is not known."
 	},
-	"analytics.section.all-records-title": "All contributing records",
+	"analytics.records.view-all": "View all records",
 	"analytics.section.tab-charts": "Charts",
 	"analytics.section.tabs-label": "Media analytics",
-	"analytics.section.view-records": "View contributing records",
 	"analytics.summary.active-days": "Active days",
 	"analytics.summary.amounts-description": "Recorded amounts plus estimates from title lengths. Each unit is counted separately.",
 	"analytics.summary.amounts-title": "Amounts",
@@ -381,10 +381,6 @@
 	"analytics.summary.undated": {
 		"message": "Not counted in any period: {amount}.",
 		"description": "{amount} is a formatted count of undated entries."
-	},
-	"analytics.table.category": {
-		"message": "Category",
-		"description": "Column header for the media type of a row."
 	},
 	"analytics.unit.chapter": {
 		"message": "{count, plural, one {chapter} other {chapters}}",

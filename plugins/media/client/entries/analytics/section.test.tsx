@@ -258,7 +258,7 @@ describe("media analytics section", () => {
 					);
 					const change = screen.getByRole("button", { name: "Change owner" });
 					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "View contributing records" }));
+						fireEvent.click(screen.getByRole("button", { name: "View all records" }));
 					});
 					const records = yield* Effect.promise(() =>
 						waitFor(() => {

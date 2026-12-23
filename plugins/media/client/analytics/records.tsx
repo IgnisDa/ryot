@@ -16,9 +16,11 @@ import {
 	useMetricFormat,
 } from "@ryot-io/plugin-ui-sdk";
 import { formatReportingDateTime } from "@ryot-io/plugin-ui-sdk/charts";
+import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { DataTable, type DataTableColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo } from "react";
 
+import type { ConsumptionMeasureUnit } from "../../shared/consumption-allocation";
 import { gameCompletionExtentMessage } from "../../shared/video-game";
 import { type MediaText, useMediaCopy, useMediaMessages } from "../messages";
 import {
@@ -36,10 +38,14 @@ const exact = (text: MediaText, format: MetricFormat, value: null | number) =>
 
 type RecordRow = ReturnType<typeof recordModel>;
 
+type RecordLine = { readonly label: string; readonly value: string };
+type Measure = NonNullable<MediaAnalyticsRecord["contribution"][ConsumptionMeasureUnit]>;
+
 type RecordTableProps = {
 	readonly timeZone: TimeZone;
 	readonly items: readonly MediaAnalyticsRecord[];
 };
+
 export function MediaAnalyticsRecords(props: {
 	readonly onClose: () => void;
 	readonly input: AnalyticsInput;
@@ -147,27 +153,51 @@ function Term(props: { readonly label: string }) {
 	);
 }
 
+function RecordLines(props: { readonly empty: string; readonly lines: readonly RecordLine[] }) {
+	return props.lines.length === 0 ? (
+		<span>{props.empty}</span>
+	) : (
+		<dl className="flex flex-col gap-1">
+			{props.lines.map(({ label, value }) => (
+				<div key={label}>
+					<Term label={label} /> <dd className="inline">{value}</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
+
 function RecordDate(props: { readonly timeZone: TimeZone; readonly row: MediaAnalyticsRecord }) {
 	const formatters = useFormatters();
 	const text = useMediaMessages();
 	const attribution = props.row.contribution.attribution;
-	const modeled = recordModel(text, props.row);
 	if (attribution.kind === "unknown") {
-		return <span>{modeled.date}</span>;
-	}
-	if (attribution.kind === "date") {
-		return <time dateTime={attribution.value}>{modeled.date}</time>;
+		return <span>{text("analytics.record.unknown-date")}</span>;
 	}
 	return (
 		<time dateTime={attribution.value}>
-			{formatReportingDateTime(formatters, attribution.value, props.timeZone)}
+			{attribution.kind === "date"
+				? formatCalendarDate(formatters, "date", attribution.value)
+				: formatReportingDateTime(formatters, attribution.value, props.timeZone)}
 		</time>
 	);
 }
+
+const measureParts = (measure: Measure) => {
+	if (measure.estimated === 0) {
+		return "recorded";
+	}
+	return measure.recorded === 0 ? "estimated" : "both";
+};
+
 function Contribution(props: { readonly contribution: MediaAnalyticsRecord["contribution"] }) {
 	const format = useMetricFormat();
 	const text = useMediaMessages();
-	const contribution = props.contribution;
+	const { contribution } = props;
+	const completions = [
+		[text("property.title-completions"), contribution.titleCompletions],
+		[text("property.episode-completions"), contribution.episodeCompletions],
+	] as const;
 	const measures = [
 		["pages", contribution.pages],
 		["minutes", contribution.minutes],
@@ -175,37 +205,26 @@ function Contribution(props: { readonly contribution: MediaAnalyticsRecord["cont
 		["episodes", contribution.episodes],
 		["chapters", contribution.chapters],
 	] as const;
-	return (
-		<dl className="flex flex-col gap-1">
-			<div>
-				<Term label={text("property.active-observation")} />{" "}
-				<dd className="inline">
-					{contribution.activeObservation ? text("common.value.yes") : text("common.value.no")}
-				</dd>
-			</div>
-			<div>
-				<Term label={text("property.title-completions")} />{" "}
-				<dd className="inline">{exact(text, format, contribution.titleCompletions)}</dd>
-			</div>
-			<div>
-				<Term label={text("property.episode-completions")} />{" "}
-				<dd className="inline">{exact(text, format, contribution.episodeCompletions)}</dd>
-			</div>
-			{measures.map(([unit, measure]) =>
-				measure === undefined ? null : (
-					<div key={unit}>
-						<Term label={text("analytics.records.measure", { unit })} />{" "}
-						<dd className="inline">
-							{text("analytics.records.measure-detail", {
+	const lines = [
+		...completions.flatMap(([label, count]) =>
+			count === 0 ? [] : [{ label, value: exact(text, format, count) }],
+		),
+		...measures.flatMap(([unit, measure]) =>
+			measure === undefined || (measure.recorded === 0 && measure.estimated === 0)
+				? []
+				: [
+						{
+							label: text("analytics.records.measure", { unit }),
+							value: text("analytics.records.measure-detail", {
+								parts: measureParts(measure),
 								recorded: exact(text, format, measure.recorded),
 								estimated: exact(text, format, measure.estimated),
-							})}
-						</dd>
-					</div>
-				),
-			)}
-		</dl>
-	);
+							}),
+						},
+					],
+		),
+	];
+	return <RecordLines empty="—" lines={lines} />;
 }
 
 const recordColumns = (
@@ -227,9 +246,9 @@ const recordColumns = (
 	},
 	{
 		id: "category",
+		header: text("property.type"),
 		cellClassName: "text-text-muted",
 		cell: ({ source: row }) => t(row.label),
-		header: text("analytics.table.category"),
 	},
 	{
 		id: "event-type",
@@ -280,7 +299,8 @@ function SourceFacts(props: {
 	const text = useMediaMessages();
 	const { local } = useMediaCopy();
 	const units = useAnalyticsUnits();
-	const { facts } = props.row;
+	const { facts, contribution } = props.row;
+	const basis = facts.consumptionBasis;
 	const lines = [
 		...(props.modeled.position === null
 			? []
@@ -320,23 +340,17 @@ function SourceFacts(props: {
 						value: format.formatMetric(facts.progressPercent, percentUnit),
 					},
 				]),
-		...(facts.consumptionBasis === undefined
+		...(basis === undefined || !contribution[basis.unit]?.estimated
 			? []
 			: [
 					{
 						label: text("analytics.records.fact-basis"),
 						value:
-							facts.consumptionBasis.total === undefined
-								? text("analytics.records.measure", { unit: facts.consumptionBasis.unit })
-								: text("analytics.records.basis-total", {
-										unit: facts.consumptionBasis.unit,
-										total: facts.consumptionBasis.total,
-									}),
+							basis.total === undefined
+								? text("analytics.records.measure", { unit: basis.unit })
+								: text("analytics.records.basis-total", { unit: basis.unit, total: basis.total }),
 					},
 				]),
-		...(facts.calendarDate === undefined
-			? []
-			: [{ value: facts.calendarDate, label: text("analytics.records.fact-calendar-date") }]),
 		...(facts.consumedOn === undefined
 			? []
 			: [
@@ -365,15 +379,5 @@ function SourceFacts(props: {
 				]
 			: []),
 	];
-	return lines.length === 0 ? (
-		<span>{text("analytics.records.none")}</span>
-	) : (
-		<dl className="flex flex-col gap-1">
-			{lines.map(({ label, value }) => (
-				<div key={label}>
-					<Term label={label} /> <dd className="inline">{value}</dd>
-				</div>
-			))}
-		</dl>
-	);
+	return <RecordLines lines={lines} empty={text("analytics.records.none")} />;
 }

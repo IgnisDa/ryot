@@ -42,7 +42,6 @@ const expectedDisplayedRows = (
 ) =>
 	records.map((record, index) => {
 		const item = requirePresent(record.facts.position, "Expected consumed item facts");
-		const basis = requirePresent(record.facts.consumptionBasis, "Expected frozen basis facts");
 		const episodes = requirePresent(record.contribution.episodes, "Expected episode contribution");
 		const attribution = record.contribution.attribution;
 		assertCondition(attribution.kind === "instant", "Expected exact instant attribution");
@@ -54,15 +53,8 @@ const expectedDisplayedRows = (
 				"Anime",
 				eventLabel,
 				requirePresent(dateLabels[index], "Expected browser-formatted UTC date"),
-				[`Part: E${item.position}`, `Length used for estimate: ${basis.total} ${basis.unit}`].join(
-					"\n",
-				),
-				[
-					`Has activity: ${record.contribution.activeObservation ? "Yes" : "No"}`,
-					`Title completions: ${record.contribution.titleCompletions}`,
-					`Episode completions: ${record.contribution.episodeCompletions}`,
-					`Episodes: ${episodes.recorded} recorded, ${episodes.estimated} estimated`,
-				].join("\n"),
+				`Part: E${item.position}`,
+				`Episodes: ${episodes.recorded} recorded`,
 			],
 		};
 	});

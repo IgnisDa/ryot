@@ -221,6 +221,7 @@ describe("Media analytics rankings", () => {
 					expect(
 						screen.getByRole("button", { name: "View records contributing to Unavailable" }),
 					).toBeDefined();
+					expect(screen.queryByText("Top 10")).toBeNull();
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());
@@ -323,7 +324,7 @@ describe("Media analytics rankings", () => {
 						},
 					});
 					act(() => {
-						fireEvent.click(screen.getByRole("button", { name: "All records" }));
+						fireEvent.click(screen.getByRole("button", { name: "View all records" }));
 					});
 					expect(itemAt(opened, 1)).toEqual({
 						activeOnly: false,
@@ -365,9 +366,7 @@ describe("Media analytics rankings", () => {
 					expect(asText(bindTestRequest(append.request))).toContain("append-cursor");
 					page.replyQuery(append.requestId, { outcome: "failure", reason: "query-failed" });
 					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByText("More rankings couldn't be loaded.")).toBeDefined(),
-						),
+						waitFor(() => expect(screen.getByText("Couldn't load more rankings.")).toBeDefined()),
 					);
 					expect(within(getCurrentRankingTable()).getByText("Old page one")).toBeDefined();
 					act(() => {
@@ -405,9 +404,7 @@ describe("Media analytics rankings", () => {
 						reason: "query-failed",
 					});
 					yield* Effect.promise(() =>
-						waitFor(() =>
-							expect(screen.getByText("The rankings couldn't be refreshed.")).toBeDefined(),
-						),
+						waitFor(() => expect(screen.getByText("Couldn't refresh rankings.")).toBeDefined()),
 					);
 					expect(within(getCurrentRankingTable()).getByText("Old page one")).toBeDefined();
 					expect(within(getCurrentRankingTable()).getByText("Old page two")).toBeDefined();

@@ -215,6 +215,5 @@ describe("Media analytics presentation model", () => {
 		expect<null | string>(model.position).toBe("E12");
 		expect<null | string>(model.sourceProgress).toBe("Progress: E12, 50%");
 		expect(model.manualMinutes).toBe(0);
-		expect<string>(model.date).toBe("Unknown date");
 	});
 });

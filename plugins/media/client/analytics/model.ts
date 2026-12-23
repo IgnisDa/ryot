@@ -205,10 +205,6 @@ export const recordModel = (text: MediaText, row: MediaAnalyticsRecord) => ({
 	source: row,
 	manualMinutes: row.facts.timeSpent ?? null,
 	position: row.facts.position === undefined ? null : mediaPositionLabel(text, row.facts.position),
-	date:
-		row.contribution.attribution.kind === "unknown"
-			? text("analytics.record.unknown-date")
-			: row.contribution.attribution.value,
 	sourceProgress:
 		row.facts.sourceProgress === undefined
 			? null

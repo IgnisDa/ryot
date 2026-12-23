@@ -210,7 +210,7 @@ it.live("accepts Media summary and exact charts on desktop and compact viewports
 		expect(yield* dayRecords.locator("time").allTextContents()).toEqual([
 			"Sep 2, 2026, 7:00 PM",
 			"Sep 2, 2026, 6:00 PM",
-			"2026-09-02",
+			"Sep 2, 2026",
 		]);
 		yield* page.keyboard.press("Escape");
 		yield* dayDialog.waitFor({ state: "hidden" });
@@ -484,23 +484,18 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		expect(yield* dialog.innerText()).toContain(`${currentRange}\nType: Book\nWith activity only`);
 		const bookRecords = dialog.getByRole("table", { exact: true, name: "Media analytics records" });
 		expect(yield* bookRecords.locator("tbody tr").count).toBe(2);
-		for (const [date, recorded, estimated] of [
-			["2026-09-02", 40, 0],
-			["2026-09-04", 0, 60],
-		] satisfies ReadonlyArray<readonly [string, number, number]>) {
+		for (const [date, dateLabel, details, amount] of [
+			["2026-09-02", "Sep 2, 2026", "Pages: 40 pages", "Pages: 40 recorded"],
+			["2026-09-04", "Sep 4, 2026", "Estimated from: 100 pages", "Pages: 60 estimated"],
+		] satisfies ReadonlyArray<readonly [string, string, string, string]>) {
 			const row = bookRecords.locator(`tbody tr:has(time[datetime="${date}"])`);
 			expect(yield* row.count).toBe(1);
-			expect(yield* row.locator("time").innerText()).toBe(date);
+			expect(yield* row.locator("time").innerText()).toBe(dateLabel);
 			expect(yield* row.getByRole("link").getAttribute("href")).toBe(
 				`/e/${encodeURIComponent(fixture.entities.book.id)}`,
 			);
-			expect(yield* row.getByRole("cell").nth(4).innerText()).toContain(
-				"Length used for estimate: 100 pages",
-			);
-			expect(yield* row.getByRole("cell").nth(4).innerText()).toContain(`Calendar date: ${date}`);
-			expect(yield* row.getByRole("cell").nth(5).innerText()).toContain(
-				`Pages: ${recorded} recorded, ${estimated} estimated`,
-			);
+			expect((yield* row.getByRole("cell").nth(4).innerText()).split("\n")).toContain(details);
+			expect((yield* row.getByRole("cell").nth(5).innerText()).split("\n")).toContain(amount);
 		}
 		expect(yield* bookRecords.getByRole("row", { name: "Pages: 40 pages" }).count).toBe(1);
 		yield* page.keyboard.press("Escape");
@@ -509,7 +504,9 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 			yield* bookDrill.evaluate((button) => button.ownerDocument.activeElement === button),
 		).toBe(true);
 
-		const allRecordsButton = frame.getByRole("button", { exact: true, name: "All records" });
+		const allRecordsButton = frame
+			.getByRole("region", { exact: true, name: "Media rankings" })
+			.getByRole("button", { exact: true, name: "View all records" });
 		yield* allRecordsButton.click();
 		yield* dialog.getByText(`${records.items.length} records`, { exact: true }).waitFor();
 		expect(yield* dialog.getByRole("heading", { exact: true, name: "All records" }).count).toBe(1);
@@ -550,23 +547,17 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 			.filter({ hasText: itemCompleteLabel });
 		expect(yield* animeRow.getByRole("cell").nth(2).innerText()).toBe(itemCompleteLabel);
 		expect(yield* animeRow.getByRole("cell").nth(4).innerText()).toContain("Part: E7");
-		expect(yield* animeRow.getByRole("cell").nth(5).innerText()).toContain("Title completions: 0");
-		expect(yield* animeRow.getByRole("cell").nth(5).innerText()).toContain(
-			"Episodes: 1 recorded, 0 estimated",
-		);
-		expect(yield* animeRow.getByRole("cell").nth(5).innerText()).not.toContain("7 recorded");
+		expect(yield* animeRow.getByRole("cell").nth(5).innerText()).toBe("Episodes: 1 recorded");
 		const movieZeroRow = allRecordsTable.locator(
 			'tbody tr:has(time[datetime="2026-09-02T18:00:00.000Z"])',
 		);
 		expect(yield* movieZeroRow.getByRole("cell").nth(4).innerText()).toContain("Time entered: 0s");
-		expect(yield* movieZeroRow.getByRole("cell").nth(5).innerText()).toContain(
-			"Minutes: 0 recorded, 0 estimated",
-		);
+		expect(yield* movieZeroRow.getByRole("cell").nth(5).innerText()).toBe("Title completions: 1");
 		const movieMissingRow = allRecordsTable.locator(
 			'tbody tr:has(time[datetime="2026-09-05T18:00:00.000Z"])',
 		);
-		expect(yield* movieMissingRow.getByRole("cell").nth(5).innerText()).toContain(
-			"Minutes: 0 recorded, 0 estimated",
+		expect(yield* movieMissingRow.getByRole("cell").nth(5).innerText()).toBe(
+			"Title completions: 1",
 		);
 		yield* page.keyboard.press("Escape");
 		yield* dialog.waitFor({ state: "hidden" });
@@ -742,15 +733,13 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 			exact: true,
 			name: "Media analytics records",
 		});
-		for (const [date, recorded, estimated] of [
-			["2026-09-02", 50, 0],
-			["2026-09-04", 0, 50],
-		] satisfies ReadonlyArray<readonly [string, number, number]>) {
+		for (const [date, amount] of [
+			["2026-09-02", "Pages: 50 recorded"],
+			["2026-09-04", "Pages: 50 estimated"],
+		] satisfies ReadonlyArray<readonly [string, string]>) {
 			const row = correctedBookTable.locator(`tbody tr:has(time[datetime="${date}"])`);
 			expect(yield* row.count).toBe(1);
-			expect(yield* row.getByRole("cell").nth(5).innerText()).toContain(
-				`Pages: ${recorded} recorded, ${estimated} estimated`,
-			);
+			expect((yield* row.getByRole("cell").nth(5).innerText()).split("\n")).toContain(amount);
 		}
 		expect(yield* correctedBookTable.getByRole("row", { name: "Pages: 50 pages" }).count).toBe(1);
 		expect(yield* correctedBookTable.getByRole("row", { name: "Pages: 40 pages" }).count).toBe(0);
@@ -766,9 +755,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 				.getByRole("region", { exact: true, name: "Media rankings" })
 				.getByRole("button", { exact: true, name: "Refresh" })
 				.click();
-			yield* refreshedFrame
-				.getByText("The rankings couldn't be refreshed.", { exact: true })
-				.waitFor();
+			yield* refreshedFrame.getByText("Couldn't refresh rankings.", { exact: true }).waitFor();
 			expect(yield* refreshedRankingTable.innerText()).toBe(retainedRankings);
 		}).pipe(
 			Effect.ensuring(
@@ -777,7 +764,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		);
 		yield* refreshedFrame.getByRole("button", { exact: true, name: "Try again" }).click();
 		yield* refreshedFrame
-			.getByText("The rankings couldn't be refreshed.", { exact: true })
+			.getByText("Couldn't refresh rankings.", { exact: true })
 			.waitFor({ state: "hidden" });
 		expect(yield* refreshedRankingTable.innerText()).toBe(retainedRankings);
 		expect(yield* refreshedRankingsTab.getAttribute("aria-selected")).toBe("true");

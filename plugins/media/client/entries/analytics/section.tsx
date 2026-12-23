@@ -71,8 +71,8 @@ function MediaAnalyticsContent(props: {
 	};
 	const openAllRecords = () =>
 		setRequest({
+			title: text("analytics.records.all-title"),
 			selection: props.summary.reporting.selection,
-			title: text("analytics.section.all-records-title"),
 			periodCaption: periodCaption(props.summary.reporting.resolved.current),
 		});
 	return (
@@ -85,7 +85,7 @@ function MediaAnalyticsContent(props: {
 				className={props.compact ? "gap-4" : "gap-6"}
 				actions={
 					<Button variant="link" onClick={openAllRecords}>
-						{text("analytics.section.view-records")}
+						{text("analytics.records.view-all")}
 					</Button>
 				}
 				options={[

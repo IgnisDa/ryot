@@ -169,7 +169,7 @@ describe("Media analytics records drill", () => {
 						.map((row) => row.querySelector("td")?.textContent);
 					expect(initialOrder).toEqual(["Zulu tied event", "Alpha tied event"]);
 					const firstRecord = within(table).getByRole("row", { name: /Zulu tied event/ });
-					expect(within(firstRecord).getByText("2026-09-04")).toBeDefined();
+					expect(within(firstRecord).getByText("Sep 4, 2026")).toBeDefined();
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());
@@ -195,7 +195,6 @@ describe("Media analytics records drill", () => {
 								facts: {
 									timeSpent: 0,
 									progressPages: 0,
-									calendarDate: "2026-09-04",
 									completionKey: "source/independent-item",
 									position: { position: 12, unit: "episodes" },
 								},
@@ -227,6 +226,8 @@ describe("Media analytics records drill", () => {
 					expect(within(itemRow).getByText("0s")).toBeDefined();
 					expect(within(itemRow).getByText("0 pages")).toBeDefined();
 					expect(within(itemRow).getByText("0.25 recorded, 1.75 estimated")).toBeDefined();
+					expect(within(itemRow).getByText("Episode completions:")).toBeDefined();
+					expect(within(itemRow).queryByText("Title completions:")).toBeNull();
 					const dateRow = within(table).getByRole("row", { name: /Unknown date source/ });
 					expect(within(dateRow).getByText("Unknown date")).toBeDefined();
 					expect(within(dateRow).queryByText(/^Sep 4, 2026(?:,| at)\s10:00\sAM$/u)).toBeNull();

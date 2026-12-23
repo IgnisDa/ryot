@@ -5,13 +5,7 @@ import {
 	useReportedPages,
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
-import {
-	Button,
-	type MetricFormat,
-	ReportText,
-	Select,
-	useMetricFormat,
-} from "@ryot-io/plugin-ui-sdk";
+import { Button, type MetricFormat, Select, useMetricFormat } from "@ryot-io/plugin-ui-sdk";
 import { RankingReport } from "@ryot-io/plugin-ui-sdk/charts";
 import { type DataTableColumn, metricColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo, useState } from "react";
@@ -61,23 +55,13 @@ export function MediaAnalyticsRankings(props: RankingsRecordsProps) {
 			aria-label={text("analytics.rankings.aria-label")}
 			className={`flex min-w-0 flex-col ${viewport.compact ? "gap-3" : "gap-4"}`}
 		>
-			<header className="flex min-w-0 flex-wrap items-baseline justify-between gap-3">
-				<div>
-					<h2 className="text-heading font-semibold text-text">
-						{text("analytics.rankings.title")}
-					</h2>
-					<ReportText>
-						<p className="text-label text-text-muted">{text("analytics.rankings.description")}</p>
-					</ReportText>
-				</div>
-				<Select
-					choices={choices}
-					value={mediaType ?? ""}
-					className="w-full max-w-xs"
-					label={text("analytics.rankings.type-label")}
-					onChange={(value) => setMediaType(value === "" ? undefined : value)}
-				/>
-			</header>
+			<Select
+				choices={choices}
+				value={mediaType ?? ""}
+				className="w-full max-w-xs"
+				label={text("analytics.rankings.type-label")}
+				onChange={(value) => setMediaType(value === "" ? undefined : value)}
+			/>
 			<RankingResults input={props.input} mediaType={drillType} onDrill={props.onDrill} />
 		</section>
 	);
@@ -105,8 +89,8 @@ const rankingColumns = (
 	{
 		id: "category",
 		cell: (row) => t(row.label),
+		header: text("property.type"),
 		cellClassName: "text-text-muted",
-		header: text("analytics.table.category"),
 	},
 	metricColumn(
 		format,
@@ -211,14 +195,14 @@ function RankingResults(props: {
 					...(props.mediaType === undefined ? {} : { mediaType: props.mediaType }),
 					activeOnly: false,
 					selection: firstPage.reporting.selection,
-					title: text("analytics.rankings.all-records"),
+					title: text("analytics.records.all-title"),
 					periodCaption: periodCaption(firstPage.reporting.resolved.current),
 				};
 	return (
 		<RankingReport
 			rows={rows}
 			result={result}
-			headingLevel={3}
+			headingLevel={2}
 			caption={loadedCaption}
 			getRowId={(row) => row.entityId}
 			title={text("analytics.rankings.ranked-entities")}
@@ -235,9 +219,9 @@ function RankingResults(props: {
 			preview={{
 				title: text("analytics.rankings.top-title"),
 				value: (row) => row.activeObservations ?? 0,
-				note: text("analytics.rankings.top-caption"),
 				label: (row) => displayText(rankedTitle(row, text)),
 				formatValue: (value) => format.formatMetric(value, units.entryUnit),
+				note: rows.length > 10 ? text("analytics.rankings.top-caption") : null,
 			}}
 			footer={
 				<div className="flex justify-end">
@@ -250,7 +234,7 @@ function RankingResults(props: {
 							}
 						}}
 					>
-						{text("analytics.rankings.all-records")}
+						{text("analytics.records.view-all")}
 					</Button>
 				</div>
 			}
