@@ -145,6 +145,7 @@ pub enum ApplicationCacheKey {
     UserFilterPresets(UserLevelCacheKey<FilterPresetQueryInput>),
     MetadataGroupSearch(UserLevelCacheKey<MetadataGroupSearchInput>),
     MediaTranslationInProgress(MediaTranslationInProgressCacheInput),
+    #[serde(rename = "UserCollectionContentsV2", alias = "UserCollectionContents")]
     UserCollectionContents(UserLevelCacheKey<CollectionContentsInput>),
     UserMeasurementsList(UserLevelCacheKey<UserMeasurementsListInput>),
     YoutubeMusicSongListened(UserLevelCacheKey<YoutubeMusicSongListened>),

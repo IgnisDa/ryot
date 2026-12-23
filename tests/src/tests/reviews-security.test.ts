@@ -1,5 +1,6 @@
 import {
 	CollectionContentsDocument,
+	CreateOrUpdateCollectionDocument,
 	CreateOrUpdateReviewDocument,
 	CreateReviewCommentDocument,
 	DeleteReviewDocument,
@@ -80,6 +81,31 @@ describe("Review authorization regressions", () => {
 
 	beforeAll(async () => {
 		await registerAdminUser(url);
+	});
+
+	it.each([
+		Visibility.Private,
+		Visibility.Public,
+	])("respects %s review visibility for collection collaborators", async (visibility) => {
+		const fixture = await createReviewFixture(url, visibility);
+		const { client, ownerCollection, ownerApiKey, otherApiKey } = fixture;
+		await client.request(
+			CreateOrUpdateCollectionDocument,
+			{
+				input: {
+					name: ownerCollection.name,
+					updateId: ownerCollection.id,
+					collaborators: [fixture.otherUserId],
+				},
+			},
+			{ Authorization: `Bearer ${ownerApiKey}` },
+		);
+		const own = await getReviews(client, ownerCollection.id, ownerApiKey);
+		const shared = await getReviews(client, ownerCollection.id, otherApiKey);
+		expect(own.map((review) => review.id)).toContain(fixture.reviewId);
+		expect(shared.map((review) => review.id)).toEqual(
+			visibility === Visibility.Public ? [fixture.reviewId] : [],
+		);
 	});
 
 	it("rejects foreign review edits and deletes without changing review content", async () => {
