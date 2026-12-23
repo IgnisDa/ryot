@@ -17,6 +17,7 @@ import { podcastRecipes } from "./podcast-recipes";
 import { showRecipes } from "./show-recipes";
 import { videoGameGroupRecipes } from "./video-game-group-recipes";
 import { videoGameRecipes } from "./video-game-recipes";
+import { videoRecipes } from "./video-recipes";
 import { visualNovelRecipes } from "./visual-novel-recipes";
 
 type PresentationProjection = Pick<SelectedRowsSource<unknown>, "fields" | "include">;
@@ -28,6 +29,7 @@ const schemaPresentationSources = new Map<string, PresentationProjection>([
 	["manga", mangaRecipes.presentationSource],
 	["movie", movieRecipes.presentationSource],
 	["music", musicRecipes.presentationSource],
+	["video", videoRecipes.presentationSource],
 	["podcast", podcastRecipes.presentationSource],
 	["audiobook", audiobookRecipes.presentationSource],
 	["book-group", bookGroupRecipes.presentationSource],
