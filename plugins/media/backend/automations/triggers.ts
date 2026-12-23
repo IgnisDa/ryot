@@ -38,6 +38,7 @@ export const completableEntitySchemaSlugs = [
 	"video-game",
 	"music",
 	"visual-novel",
+	"video",
 ];
 
 /** Entity schemas with a `review` event. */
@@ -64,6 +65,7 @@ export const reviewableEntitySchemaSlugs = [
 	"video-game",
 	"music",
 	"visual-novel",
+	"video",
 ];
 
 /** Relationship schemas that credit a person or company on a media item or group. */
@@ -79,6 +81,7 @@ export const creditRelationshipSchemaSlugs = (["company", "person"] as const).fl
 		"music-group",
 		"podcast",
 		"show",
+		"video",
 		"video-game",
 		"video-game-group",
 		"visual-novel",
