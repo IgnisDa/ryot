@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
-import { Context, DateTime, Deferred, Duration, Effect, Layer, Queue, Schema } from "effect";
+import { Context, DateTime, Deferred, Duration, Effect, Fiber, Layer, Queue, Schema } from "effect";
 
 import { Broadcast } from "#platform/broadcast";
 import { DatabaseSession } from "#platform/db/session";
@@ -391,6 +391,37 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 
 			yield* Deferred.succeed(release, undefined);
 			expect((yield* nextRun(runs)).value).toBe("second");
+		}),
+	);
+
+	test.effect("keeps a queued job waiting for the uncommitted writes of a second enqueue", () =>
+		Effect.gen(function* () {
+			const kind = makeJobKind("joined-uncommitted", { payload: Payload });
+			const session = yield* DatabaseSession;
+			const queue = yield* JobQueue;
+			const { runs, record } = yield* recorder;
+			yield* queue.enqueue(kind, { value: "first" }, { key: "k" });
+
+			const joined = yield* Deferred.make<void>();
+			const commit = yield* Deferred.make<void>();
+			const joining = yield* session
+				.transaction(
+					queue
+						.enqueue(kind, { value: "second" }, { key: "k" })
+						.pipe(
+							Effect.andThen(Deferred.succeed(joined, undefined)),
+							Effect.andThen(Deferred.await(commit)),
+						),
+				)
+				.pipe(Effect.forkScoped);
+			yield* Deferred.await(joined);
+			yield* startWorker(kind, record);
+			yield* Effect.sleep(Duration.millis(300));
+			expect(yield* Queue.size(runs)).toBe(0);
+
+			yield* Deferred.succeed(commit, undefined);
+			yield* Fiber.join(joining);
+			expect((yield* nextRun(runs)).value).toBe("first");
 		}),
 	);
 

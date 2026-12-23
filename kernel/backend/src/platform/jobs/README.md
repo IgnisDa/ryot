@@ -16,7 +16,9 @@ defaults, and the row keeps the values it was queued with.
 A job may carry a key. At most one queued job exists per kind and key, so a second enqueue with the same
 key returns `false` and keeps the queued payload. If the queued job has not run yet and the second enqueue
 asks for an earlier time, the queued job moves to that time. A second enqueue with a higher priority
-raises the queued job to it, and `JobQueue.expedite` does only that. A running job does not block a new queued
+raises the queued job to it, and `JobQueue.expedite` does only that. The second enqueue also locks the
+queued row until its transaction commits, so the worker, which skips locked rows, runs the job only once it
+can read what that transaction wrote. A running job does not block a new queued
 one, because the running one may have read its input before the change that queued the next; the queued
 one is claimed only once the running one settles, so at most one job per kind and key runs.
 
