@@ -1,26 +1,20 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	graphqlTestResponse,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
+import { graphqlTestResponse } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	makeProviderTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import { mediaFailureMessage } from "../../../lib/error-message";
 import { anilistQueries } from "../../../lib/vendors/anilist";
 import { anilistTitle, mangaDetailsMedia } from "../../../lib/vendors/anilist.test-support";
 import provider from "./provider.sandbox";
 
-type AnilistMangaHost = Pick<ScriptHost, "httpCall" | "getUserSettings">;
-const makeHost = (httpCall: AnilistMangaHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, {
-		httpCall,
-		getUserSettings: () => Effect.succeed({ allowNsfw: false }),
-	});
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest, {
+	getUserSettings: () => Effect.succeed({ allowNsfw: false }),
+});
 describe("manga.anilist sandbox script", () => {
 	it("keeps recommendations as related entities", () => {
 		const host = makeHost(() =>
@@ -36,12 +30,7 @@ describe("manga.anilist sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups).toEqual([
 						{
@@ -84,12 +73,7 @@ describe("manga.anilist sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "4" },
-				mangaHost,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "4" }, mangaHost).pipe(
 				Effect.flatMap((result) => {
 					expect(result.properties).toMatchObject({
 						volumes: 10,
@@ -104,11 +88,11 @@ describe("manga.anilist sandbox script", () => {
 							Media: mangaDetailsMedia({ type: "ANIME" }),
 						}),
 					);
-					return runSandboxTestScript(
-						providerTestOperation("details", provider.operations.details),
+					return runProviderTest(
+						"details",
+						provider.operations.details,
 						{ externalId: "4" },
 						animeHost,
-						execution,
 					).pipe(
 						Effect.flip,
 						Effect.map((error) =>

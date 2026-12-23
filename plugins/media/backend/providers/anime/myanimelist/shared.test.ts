@@ -1,30 +1,20 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
+import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeAnimeTestHost,
+	providerConfig,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import { mediaFailureMessage } from "../../../lib/error-message";
 import provider from "./provider.sandbox";
 
-type MyAnimeListAnimeHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-
-const makeHost = (httpCall: MyAnimeListAnimeHost["httpCall"], allowNsfw = false) =>
-	defineSandboxTestHost(provider.manifest, {
-		httpCall,
-		getUserSettings: () => Effect.succeed({ allowNsfw }),
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "client-id"]))),
-	});
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeAnimeTestHost(provider.manifest, {
+	getPluginConfig: providerConfig("client-id"),
+});
 
 const emptyPage = () => httpSuccess({ data: [], paging: {} });
 
@@ -43,11 +33,11 @@ describe("anime.myanimelist sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, pageSize: 20, query: "hero" },
 				host,
-				execution,
 			).pipe(
 				Effect.map(() => {
 					expect(configKeys).toEqual(["malClientId"]);
@@ -76,12 +66,7 @@ describe("anime.myanimelist sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups).toEqual([
 						{
@@ -125,12 +110,7 @@ describe("anime.myanimelist sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toEqual({
 						episodes: 12,
@@ -171,18 +151,18 @@ describe("anime.myanimelist sandbox script", () => {
 		const malformedHost = makeHost(() => httpSuccess({ id: 1, title: "Source", genres: "Action" }));
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const omitted = yield* runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
+				const omitted = yield* runProviderTest(
+					"details",
+					provider.operations.details,
 					{ externalId: "1" },
 					omittedHost,
-					execution,
 				);
 				const malformed = yield* Effect.flip(
-					runSandboxTestScript(
-						providerTestOperation("details", provider.operations.details),
+					runProviderTest(
+						"details",
+						provider.operations.details,
 						{ externalId: "1" },
 						malformedHost,
-						execution,
 					),
 				);
 				expect(
@@ -202,26 +182,26 @@ describe("anime.myanimelist sandbox script", () => {
 			return emptyPage();
 		};
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, pageSize: 20, query: "hero" },
 				makeHost((_method, url) => collectUrl(url)),
-				execution,
 			).pipe(
 				Effect.flatMap(() =>
-					runSandboxTestScript(
-						providerTestOperation("search", provider.operations.search),
+					runProviderTest(
+						"search",
+						provider.operations.search,
 						{ page: 1, pageSize: 20, query: "hero" },
 						makeHost((_method, url) => collectUrl(url), true),
-						execution,
 					),
 				),
 				Effect.flatMap(() =>
-					runSandboxTestScript(
-						providerTestOperation("search", provider.operations.search),
+					runProviderTest(
+						"search",
+						provider.operations.search,
 						{ page: 1, pageSize: 20, query: "hero", restricted: true },
 						makeHost((_method, url) => collectUrl(url), true),
-						execution,
 					),
 				),
 				Effect.map(() => {
@@ -252,11 +232,11 @@ describe("anime.myanimelist sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, pageSize: 20, query: "found" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
@@ -284,11 +264,11 @@ describe("anime.myanimelist sandbox script", () => {
 			});
 		});
 		const translate = (language: string) =>
-			runSandboxTestScript(
-				providerTestOperation("translate", provider.operations.translate),
+			runProviderTest(
+				"translate",
+				provider.operations.translate,
 				{ language, name: "Anime", properties: {}, externalId: "1", entitySchemaSlug: "anime" },
 				host,
-				execution,
 			);
 		return Effect.runPromise(
 			Effect.all([translate("en-US"), translate("ja"), translate("fr")]).pipe(
@@ -317,8 +297,9 @@ describe("anime.myanimelist sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("translate", provider.operations.translate),
+			runProviderTest(
+				"translate",
+				provider.operations.translate,
 				{
 					name: "Anime",
 					language: "en",
@@ -327,7 +308,6 @@ describe("anime.myanimelist sandbox script", () => {
 					entitySchemaSlug: "anime",
 				},
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({});

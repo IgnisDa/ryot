@@ -1,21 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 
-type MangaUpdatesMangaHost = Pick<ScriptHost, "httpCall">;
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-const makeHost = (httpCall: MangaUpdatesMangaHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, { httpCall });
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest);
 describe("manga.manga-updates sandbox script", () => {
 	it("keeps recommendation and related-series entities", () => {
 		const host = makeHost((_method, requestUrl) => {
@@ -35,12 +29,7 @@ describe("manga.manga-updates sandbox script", () => {
 			return httpSuccess({ series_id: 3, title: "Related" });
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups).toEqual([
 						{
@@ -85,12 +74,7 @@ describe("manga.manga-updates sandbox script", () => {
 				: httpSuccess({}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "7" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "7" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Source");
 					expect(result.properties).toEqual({
@@ -142,11 +126,11 @@ describe("manga.manga-updates sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, query: "hit", pageSize: 20 },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([

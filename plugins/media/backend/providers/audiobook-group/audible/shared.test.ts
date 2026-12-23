@@ -1,25 +1,16 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 import { details } from "./shared";
 
-type AudibleGroupHost = Pick<ScriptHost, "httpCall">;
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-
-const makeHost = (httpCall: AudibleGroupHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, { httpCall });
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest);
 
 describe("audiobook-group.audible sandbox script", () => {
 	it("orders members by their sort field and numbers them sequentially", () => {
@@ -37,12 +28,7 @@ describe("audiobook-group.audible sandbox script", () => {
 		);
 
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", details),
-				{ externalId: "series-1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", details, { externalId: "series-1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("The Series");
 					expect(result.relatedEntityGroups).toEqual([

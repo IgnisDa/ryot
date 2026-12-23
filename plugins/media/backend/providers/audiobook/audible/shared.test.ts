@@ -1,21 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 
-type AudibleAudiobookHost = Pick<ScriptHost, "httpCall">;
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-const makeHost = (httpCall: AudibleAudiobookHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, { httpCall });
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest);
 describe("audiobook.audible sandbox script", () => {
 	it("deduplicates similarity buckets into related entities", () => {
 		const host = makeHost((_method, requestUrl) => {
@@ -50,11 +44,11 @@ describe("audiobook.audible sandbox script", () => {
 			return httpSuccess({ similar_products: [] });
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+			runProviderTest(
+				"details",
+				provider.operations.details,
 				{ externalId: "source-book" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups).toEqual([
@@ -125,11 +119,11 @@ describe("audiobook.audible sandbox script", () => {
 			return httpSuccess({ similar_products: [] });
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+			runProviderTest(
+				"details",
+				provider.operations.details,
 				{ externalId: "mixed-book" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Mixed");

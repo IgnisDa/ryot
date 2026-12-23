@@ -1,21 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 
-type OpenLibraryBookHost = Pick<ScriptHost, "httpCall">;
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-const makeHost = (httpCall: OpenLibraryBookHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, { httpCall });
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest);
 describe("book.openlibrary sandbox script", () => {
 	it("maps search docs and drops docs missing a key or title", () => {
 		const host = makeHost((_method, url) => {
@@ -29,11 +23,11 @@ describe("book.openlibrary sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, pageSize: 20, query: "work" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
@@ -73,12 +67,7 @@ describe("book.openlibrary sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "OL1W" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "OL1W" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("The Work");
 					expect(result.relatedEntityGroups).toEqual([
@@ -137,17 +126,17 @@ describe("book.openlibrary sandbox script", () => {
 		);
 		return Effect.runPromise(
 			Effect.all([
-				runSandboxTestScript(
-					providerTestOperation("resolve", provider.operations.resolve),
+				runProviderTest(
+					"resolve",
+					provider.operations.resolve,
 					{ value: "123", identifierType: "isbn" },
 					found,
-					execution,
 				),
-				runSandboxTestScript(
-					providerTestOperation("resolve", provider.operations.resolve),
+				runProviderTest(
+					"resolve",
+					provider.operations.resolve,
 					{ value: "999", identifierType: "isbn" },
 					missing,
-					execution,
 				),
 			]).pipe(
 				Effect.map(([foundResult, missingResult]) => {
