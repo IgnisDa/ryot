@@ -102,4 +102,5 @@ export {
 	durationUnit,
 	formatDuration,
 	useMetricFormat,
+	formatCompactNumber,
 } from "./metric-format";
