@@ -21,7 +21,7 @@ export default defineProvider({
 			),
 		details: withProviderArtwork((input, host) =>
 			createYoutubeClient(host, "en").pipe(
-				Effect.flatMap((client) => buildVideoDetails(client, input.externalId)),
+				Effect.flatMap((client) => buildVideoDetails(client, input)),
 			),
 		),
 	},

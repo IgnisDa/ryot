@@ -1,4 +1,5 @@
 import type {
+	ProviderDetailsInput,
 	ProviderSearchInput,
 	ProviderSearchResultItem,
 } from "@ryot-io/plugin-backend-sdk/provider";
@@ -166,15 +167,50 @@ export const buildVideoSearch = (
 	);
 };
 
-export const buildVideoDetails = (client: PlayerClient, externalId: string) =>
-	existingVideo(client, externalId).pipe(
-		Effect.map((video) => {
+const relatedVideos = Effect.fn(function* (client: PlayerClient, externalId: string) {
+	const response = yield* tryYoutube(() =>
+		client.actions.execute("/next", { parse: false, client: "WEB", videoId: externalId }),
+	);
+	const page = asRecord(asRecord(asRecord(response)?.["data"])?.["contents"]);
+	const listing = asRecord(asRecord(page?.["twoColumnWatchNextResults"])?.["secondaryResults"]);
+	const results = asRecord(listing?.["secondaryResults"])?.["results"];
+	return {
+		direction: "outgoing" as const,
+		synchronization: "authoritative" as const,
+		relationshipSchemaSlug: "media-suggestion",
+		coverage: Array.isArray(results)
+			? { status: "complete" as const }
+			: { status: "source-limited" as const, reason: "YouTube listed no related videos" },
+		entities: asArray(results).flatMap((result) => {
+			const lockup = asRecord(asRecord(result)?.["lockupViewModel"]);
+			const metadata = asRecord(asRecord(lockup?.["metadata"])?.["lockupMetadataViewModel"]);
+			const name = stringValue(asRecord(metadata?.["title"])?.["content"]);
+			const id = stringValue(lockup?.["contentId"]);
+			return lockup?.["contentType"] !== "LOCKUP_CONTENT_TYPE_VIDEO" || name === null || id === null
+				? []
+				: [{ name, externalId: id, providerSlug: "video.youtube" }];
+		}),
+	};
+});
+
+export const buildVideoDetails = (
+	client: PlayerClient,
+	{ level, externalId }: Pick<ProviderDetailsInput, "level" | "externalId">,
+) =>
+	Effect.all([
+		existingVideo(client, externalId),
+		level === "base" ? Effect.succeed([]) : Effect.map(relatedVideos(client, externalId), Array.of),
+	]).pipe(
+		Effect.map(([video, suggestions]) => {
 			const date = publishDate(video.listing);
 			const image = thumbnailUrl(video);
 			const category = stringValue(video.listing?.["category"]);
 			return {
 				name: video.title,
-				relatedEntityGroups: mediaGenreGroups("video", category === null ? [] : [category]),
+				relatedEntityGroups: [
+					...mediaGenreGroups("video", category === null ? [] : [category]),
+					...suggestions,
+				],
 				properties: {
 					publishDate: date,
 					sourceUrl: videoUrl(externalId),

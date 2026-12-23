@@ -55,6 +55,14 @@ const videoRenderer = (videoId: string, title: string, length?: string) => ({
 	},
 });
 
+const lockup = (contentId: string, contentType: string, content: string) => ({
+	lockupViewModel: {
+		contentId,
+		contentType,
+		metadata: { lockupMetadataViewModel: { title: { content } } },
+	},
+});
+
 const searchResponse = {
 	contents: {
 		twoColumnSearchResultsRenderer: {
@@ -94,7 +102,7 @@ describe("video.youtube sandbox script", () => {
 		() =>
 			Effect.gen(function* () {
 				const { client } = yield* recordedYoutubeClient("player", [playerResponse()]);
-				const details = yield* buildVideoDetails(client, VIDEO_ID);
+				const details = yield* buildVideoDetails(client, { level: "base", externalId: VIDEO_ID });
 				expect(details).toMatchObject({
 					name: "Me at the zoo",
 					properties: {
@@ -128,7 +136,7 @@ describe("video.youtube sandbox script", () => {
 				const { client } = yield* recordedYoutubeClient("player", [
 					{ ...response, videoDetails: { ...response.videoDetails, shortDescription: listing } },
 				]);
-				const details = yield* buildVideoDetails(client, VIDEO_ID);
+				const details = yield* buildVideoDetails(client, { level: "base", externalId: VIDEO_ID });
 				const url = `https://www.youtube.com/watch?v=${VIDEO_ID}`;
 				expect(details.properties.chapters).toEqual([
 					{ name: "Gate", startSeconds: 0, url: `${url}&t=0s` },
@@ -140,13 +148,47 @@ describe("video.youtube sandbox script", () => {
 	);
 
 	it.live(
+		"suggests the related videos, without the playlists between them",
+		() =>
+			Effect.gen(function* () {
+				const results = [
+					lockup("aaaaaaaaaaa", "LOCKUP_CONTENT_TYPE_VIDEO", "Elephants"),
+					lockup("PLzoo", "LOCKUP_CONTENT_TYPE_PLAYLIST", "Zoo trips"),
+					{ continuationItemRenderer: {} },
+				];
+				const { client } = yield* recordedYoutubeClient(
+					["player", "next"],
+					[
+						playerResponse(),
+						{
+							contents: {
+								twoColumnWatchNextResults: { secondaryResults: { secondaryResults: { results } } },
+							},
+						},
+					],
+				);
+				const details = yield* buildVideoDetails(client, { level: "full", externalId: VIDEO_ID });
+				expect(details.relatedEntityGroups).toContainEqual({
+					direction: "outgoing",
+					coverage: { status: "complete" },
+					synchronization: "authoritative",
+					relationshipSchemaSlug: "media-suggestion",
+					entities: [
+						{ name: "Elephants", externalId: "aaaaaaaaaaa", providerSlug: "video.youtube" },
+					],
+				});
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"leaves out the length of a stream that is still running",
 		() =>
 			Effect.gen(function* () {
 				const { client } = yield* recordedYoutubeClient("player", [
 					playerResponse({ liveBroadcastDetails: { isLiveNow: true } }),
 				]);
-				const details = yield* buildVideoDetails(client, VIDEO_ID);
+				const details = yield* buildVideoDetails(client, { level: "base", externalId: VIDEO_ID });
 				expect(details.properties.duration).toBeNull();
 			}),
 		testTimeout,
@@ -157,7 +199,9 @@ describe("video.youtube sandbox script", () => {
 		() =>
 			Effect.gen(function* () {
 				const { client } = yield* recordedYoutubeClient("player", [missingResponse]);
-				const error = yield* Effect.flip(buildVideoDetails(client, VIDEO_ID));
+				const error = yield* Effect.flip(
+					buildVideoDetails(client, { level: "base", externalId: VIDEO_ID }),
+				);
 				expect(error.message).toContain("not found");
 			}),
 		testTimeout,

@@ -3,9 +3,9 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { createYoutubeClient } from "../../backend/lib/vendors/youtube";
 
-/** A YouTube client whose host answers calls to one InnerTube endpoint with `responses` in order. */
+/** A YouTube client whose host answers with `responses` in order, one endpoint for all or one for each. */
 export const recordedYoutubeClient = (
-	path: string,
+	endpoints: string | readonly string[],
 	responses: readonly unknown[],
 	language = "en",
 ) => {
@@ -21,6 +21,7 @@ export const recordedYoutubeClient = (
 					).pipe(Effect.orDie),
 				};
 				const response = responses[requests.length];
+				const path = typeof endpoints === "string" ? endpoints : endpoints[requests.length];
 				requests.push(request);
 				if (request.path !== `/youtubei/v1/${path}` || response === undefined) {
 					return yield* Effect.die(`Unexpected YouTube request: ${request.path}`);
