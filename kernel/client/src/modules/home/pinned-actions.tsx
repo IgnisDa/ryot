@@ -108,7 +108,7 @@ function PinnedRow(props: {
 			<ActionTarget
 				action={props.pin}
 				numeric={props.numeric}
-				label={t(kernelMessage("client.home.pinned.record", { name }))}
+				label={t(kernelMessage("client.home.pinned.log", { name }))}
 				className="group flex min-h-16 min-w-0 flex-1 items-center gap-4 px-4 py-3 transition-colors duration-100 hover:bg-hover motion-reduce:transition-none"
 			>
 				<AppIcon name={props.pin.icon} className="shrink-0 text-text-muted" />

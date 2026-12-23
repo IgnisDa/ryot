@@ -39,7 +39,7 @@ export function GetStarted(props: {
 										action={action}
 										numeric={props.numeric}
 										className={rowClassName}
-										label={t(kernelMessage("client.home.pinned.record", { name }))}
+										label={t(kernelMessage("client.home.pinned.log", { name }))}
 									>
 										<AppIcon name={action.icon} className="shrink-0 text-text-muted" />
 										<span className="min-w-0 flex-1 text-body font-medium break-words text-text">

@@ -13,7 +13,6 @@ import { useRyotMutation, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-
 import {
 	Badge,
 	Button,
-	EmptyState,
 	MenuButton,
 	Notice,
 	RowGroup,
@@ -59,11 +58,7 @@ const editFailureMessages: Record<HomeEditFailure, Message> = {
 	unavailable: kernelMessage("client.home.add.action-unavailable"),
 };
 
-export function ShortcutList(props: {
-	readonly compact: boolean;
-	readonly readOnly: boolean;
-	readonly collapseEmpty: boolean;
-}) {
+export function ShortcutList(props: { readonly compact: boolean; readonly readOnly: boolean }) {
 	const t = useT();
 	const headingId = useId();
 	const schedule = useRyotSchedule();
@@ -251,17 +246,15 @@ export function ShortcutList(props: {
 				<h2 id={headingId} className="text-label font-semibold text-text-muted">
 					{t(kernelMessage("client.home.shortcuts"))}
 				</h2>
-				{data.home.length === 0 && !props.collapseEmpty ? null : (
-					<Button
-						size="sm"
-						variant="ghost"
-						onClick={() => setAdding(true)}
-						disabled={!writable || !hasRoom}
-					>
-						<AppIcon name="plus" />
-						{t(kernelMessage("client.home.add.title"))}
-					</Button>
-				)}
+				<Button
+					size="sm"
+					variant="ghost"
+					onClick={() => setAdding(true)}
+					disabled={!writable || !hasRoom}
+				>
+					<AppIcon name="plus" />
+					{t(kernelMessage("client.home.add.title"))}
+				</Button>
 			</div>
 			{hasRoom ? null : (
 				<p className="-mt-2 text-label text-text-muted">{t(kernelMessage("client.home.full"))}</p>
@@ -289,21 +282,6 @@ export function ShortcutList(props: {
 			("revision" in feedback && feedback.revision !== data.revision) ? null : (
 				<HomeFeedback feedback={feedback} />
 			)}
-			{data.home.length === 0 && !props.collapseEmpty ? (
-				<RowGroup>
-					<EmptyState
-						icon={<AppIcon size="lg" name="zap" />}
-						title={t(kernelMessage("client.home.empty.title"))}
-						description={t(kernelMessage("client.home.empty.description"))}
-						action={
-							<Button disabled={!writable} onClick={() => setAdding(true)}>
-								<AppIcon name="plus" />
-								{t(kernelMessage("client.home.add.title"))}
-							</Button>
-						}
-					/>
-				</RowGroup>
-			) : null}
 			{data.home.length === 0 ? null : (
 				<RowGroup>
 					<ul aria-labelledby={headingId} className="divide-y divide-border">

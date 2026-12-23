@@ -194,7 +194,7 @@ it.live("puts pinned trackers first and removes one from Home", () =>
 		});
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
 		const pinned = yield* Effect.promise(() => screen.findByRole("list", { name: "Pinned" }));
-		const record = within(pinned).getByRole("link", { name: "Record in Movies" });
+		const record = within(pinned).getByRole("link", { name: "Log to Movies" });
 		expect(within(pinned).getAllByRole("link")).toEqual([record]);
 		expect(record.getAttribute("href")).toBe("/trackers/movies/new");
 		const remove = Effect.fnUntraced(function* () {
@@ -229,7 +229,7 @@ it.live("opens a pinned tracker's entry form", () =>
 		});
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
 		fireEvent.click(
-			yield* Effect.promise(() => screen.findByRole("link", { name: "Record in Movies" })),
+			yield* Effect.promise(() => screen.findByRole("link", { name: "Log to Movies" })),
 		);
 		yield* Effect.promise(() => screen.findByText("New movie entry"));
 	}),

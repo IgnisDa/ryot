@@ -81,14 +81,14 @@ export function DailyActions(props: {
 		return null;
 	}
 	const label = (action: PinnedAction) =>
-		t(kernelMessage("client.home.pinned.record", { name: formatDisplayText(t, action.name) }));
+		t(kernelMessage("client.home.pinned.log", { name: formatDisplayText(t, action.name) }));
 	return (
 		<section aria-labelledby={headingId} className="@container grid gap-3">
 			<h2
 				id={headingId}
 				className={props.compact ? "sr-only" : "text-label font-semibold text-text-muted"}
 			>
-				{t(kernelMessage("client.home.record"))}
+				{t(kernelMessage("client.home.journal.log"))}
 			</h2>
 			<ul
 				aria-labelledby={headingId}

@@ -149,7 +149,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 				<aside className="grid min-w-0 content-start gap-6">
 					{journal !== undefined && !props.readOnly ? <Composer /> : null}
 					{quick}
-					<ShortcutList collapseEmpty compact={props.compact} readOnly={props.readOnly} />
+					<ShortcutList compact={props.compact} readOnly={props.readOnly} />
 					{journal?.days ? <Week days={journal.days} totals={journal.totals ?? []} /> : null}
 					{journal?.recent.length ? <RecentMoments rows={journal.recent} /> : null}
 					{props.journal !== undefined && journal === undefined ? (

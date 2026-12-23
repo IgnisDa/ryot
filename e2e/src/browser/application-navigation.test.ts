@@ -104,10 +104,10 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		expect(yield* bar.getByRole("link").allInnerTexts()).toEqual(["Home", "Books", "Movies"]);
 		yield* phone.getByRole("button", { exact: true, name: "Log" }).click();
 		const log = phone.getByRole("dialog", { name: "Log", exact: true });
-		yield* log.getByRole("link", { name: "Record in Books" }).waitFor();
+		yield* log.getByRole("link", { name: "Log to Books" }).waitFor();
 		yield* log.getByRole("button", { name: "Close" }).click();
 		yield* log.waitFor({ state: "detached" });
-		const record = phone.getByRole("link", { name: "Record in Movies" });
+		const record = phone.getByRole("link", { name: "Log to Movies" });
 		yield* record.waitFor();
 		yield* record.click();
 		yield* phone.getByRole("dialog", { exact: true, name: "Add to library" }).waitFor();

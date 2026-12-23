@@ -1001,8 +1001,6 @@
 	},
 	"client.home.changed": "Home changed on another device.",
 	"client.home.edit-failed": "Couldn't update Home. Try again.",
-	"client.home.empty.description": "Put what you record most often one tap away.",
-	"client.home.empty.title": "No shortcuts yet",
 	"client.home.full": "Home is full. Remove a shortcut to add another.",
 	"client.history.date-unknown": "Date unknown",
 	"client.history.empty": "Nothing recorded yet",
@@ -1049,11 +1047,10 @@
 		"description": "Shown on Home for an entry whose save wasn't confirmed before the app closed. {name} is what was recorded, such as Weight; {value} the number entered and {unit} its unit, such as kg; {hasUnit} is yes when there is a unit."
 	},
 	"client.home.pinned": "Pinned",
-	"client.home.pinned.record": {
-		"message": "Record in {name}",
+	"client.home.pinned.log": {
+		"message": "Log to {name}",
 		"description": "Accessible name of a pinned action on Home. {name} is the tracker's name."
 	},
-	"client.home.record": "Record",
 	"client.home.removed": {
 		"message": "Removed {name} from Home",
 		"description": "{name} is the shortcut's name."

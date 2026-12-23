@@ -2,7 +2,6 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { Button, Card, StatusMessage, TextArea } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
 import { useState } from "react";
@@ -55,10 +54,7 @@ function NoteForm({ storageKey }: { readonly storageKey: string }) {
 	return (
 		<Card className="grid gap-3">
 			<label className="grid gap-3 text-body font-semibold">
-				<span className="flex items-center gap-2">
-					<AppIcon size="sm" name="pencil" />
-					{t(kernelMessage("client.home.journal.note"))}
-				</span>
+				{t(kernelMessage("client.home.journal.note"))}
 				<TextArea
 					rows={3}
 					value={text}
