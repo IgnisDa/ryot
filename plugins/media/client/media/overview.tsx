@@ -42,7 +42,11 @@ import {
 	mediaUnlinkedRoleLabel,
 } from "./overview-state";
 import { MediaExternalLink, MediaOverviewSection } from "./primitives";
-import { mediaGalleryPreview, type MediaSummaryFields } from "./summary-state";
+import {
+	mediaGalleryPreview,
+	mediaSummaryArtworkAsset,
+	type MediaSummaryFields,
+} from "./summary-state";
 import { mediaSyncCounts } from "./sync-counts";
 import {
 	type MediaWatchProviders,
@@ -107,7 +111,7 @@ function MediaImageGallerySection(props: {
 	const [galleryOpen, setGalleryOpen] = useState(false);
 	const { media, compact } = props;
 	const preview = mediaGalleryPreview(media);
-	const onlyCover = media.imageCount === 1 && media.image !== null;
+	const onlyCover = media.imageCount === 1 && mediaSummaryArtworkAsset(media) !== undefined;
 	if (media.imageCount === 0 || onlyCover) {
 		return null;
 	}

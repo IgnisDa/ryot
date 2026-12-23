@@ -73,12 +73,15 @@ afterEach(() => {
 	document.body.innerHTML = "";
 });
 
-const imagesShown = (images: Parameters<typeof artworkSummaryFixture>[0]) => {
+const imagesShown = (
+	images: Parameters<typeof artworkSummaryFixture>[0],
+	summary: Parameters<typeof decodeShowSummary>[0] = {},
+) => {
 	const { unmount, container } = mountRyotClient(
 		noopAdapter,
 		overviewScreen({
 			overview: { status: "ready", overview: readyOverview },
-			media: decodeShowSummary(artworkSummaryFixture(images)),
+			media: decodeShowSummary({ ...artworkSummaryFixture(images), ...summary }),
 		}),
 	);
 	const shown = container.textContent.includes("View all images");
@@ -90,6 +93,9 @@ describe("MediaOverview", () => {
 	it("offers the images only when there are more than the cover beside the title", () => {
 		const cover = { type: "remote", purpose: "cover", url: "https://images.test/a.jpg" } as const;
 		expect(imagesShown([cover])).toBe(false);
+		expect(
+			imagesShown([cover], { translationStatus: { state: "queued", availability: "missing" } }),
+		).toBe(true);
 		expect(imagesShown([cover, { ...cover, url: "https://images.test/b.jpg" }])).toBe(true);
 	});
 
