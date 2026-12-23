@@ -122,11 +122,11 @@
 		"description": "Choice of the record a review is about. {kind} is the kind of record and {position} is a short position such as Ch 3."
 	},
 	"activity.row-completion": {
-		"message": "Finished the {kind, select, book {book} show {show} anime {anime} movie {movie} manga {manga} music {track} podcast {podcast} audiobook {audiobook} comic_book {comic book} video_game {game} visual_novel {visual novel} other {title}}",
+		"message": "Finished the {kind, select, book {book} show {show} anime {anime} movie {movie} manga {manga} music {track} podcast {podcast} audiobook {audiobook} comic_book {comic book} video_game {game} visual_novel {visual novel} video {video} other {title}}",
 		"description": "{kind} is the kind of media."
 	},
 	"activity.row-review": {
-		"message": "Reviewed the {kind, select, book {book} show {show} anime {anime} movie {movie} manga {manga} music {track} podcast {podcast} audiobook {audiobook} comic_book {comic book} video_game {game} visual_novel {visual novel} other {title}}",
+		"message": "Reviewed the {kind, select, book {book} show {show} anime {anime} movie {movie} manga {manga} music {track} podcast {podcast} audiobook {audiobook} comic_book {comic book} video_game {game} visual_novel {visual novel} video {video} other {title}}",
 		"description": "{kind} is the kind of media."
 	},
 	"activity.row-review-named": {
@@ -577,6 +577,7 @@
 	},
 	"credits.close": "Close credits",
 	"credits.companies": { "message": "Companies", "description": "Heading of a group of credits." },
+	"credits.creators": { "message": "Creators", "description": "Heading of a group of credits." },
 	"credits.developers": {
 		"message": "Developers",
 		"description": "Heading of a group of credits."
@@ -633,6 +634,10 @@
 		"message": "Hosts, networks and recommendations",
 		"description": "Heading of the credits and recommendations section of a media page."
 	},
+	"credits.notice.video": {
+		"message": "Creators and companies",
+		"description": "Heading of the credits section of a video page."
+	},
 	"credits.notice.video-game": {
 		"message": "Credits, companies and recommendations",
 		"description": "Heading of the credits and recommendations section of a media page."
@@ -684,6 +689,10 @@
 	},
 	"credits.section.show": {
 		"message": "Shows",
+		"description": "Heading of the list of titles a person or company is credited on."
+	},
+	"credits.section.video": {
+		"message": "Videos",
 		"description": "Heading of the list of titles a person or company is credited on."
 	},
 	"credits.section.video-game": {
@@ -767,6 +776,7 @@
 		"description": "A television or streaming series, as a noun."
 	},
 	"entity-schema.video-game-group.name": "Game franchise",
+	"entity-schema.video.name": "Video",
 	"entity-schema.video-game.name": "Video game",
 	"entity-schema.visual-novel.name": "Visual novel",
 	"episode-credits.crew": "Crew",
@@ -1603,7 +1613,7 @@
 	"person.birthplace": "Birthplace",
 	"person.born": { "message": "Born", "description": "Label of a person's birth date." },
 	"person.died": { "message": "Died", "description": "Label of a person's death date." },
-	"plugin.description": "Track media across movies, shows, books, comic books, anime, manga, audiobooks, podcasts, video games, and music.",
+	"plugin.description": "Track media across movies, shows, books, comic books, anime, manga, audiobooks, podcasts, videos, video games, and music.",
 	"plugin.name": {
 		"message": "Media",
 		"description": "Name of the media tracking plugin: movies, shows, books, games, music and similar items."
@@ -1636,6 +1646,7 @@
 	"restricted.comic-book": "Restricted comic book",
 	"restricted.audiobook": "Restricted audiobook",
 	"restricted.podcast": "Restricted podcast",
+	"restricted.video": "Restricted video",
 	"restricted.video-game": "Restricted video game",
 	"restricted.music": "Restricted music",
 	"restricted.visual-novel": "Restricted visual novel",
@@ -1665,6 +1676,10 @@
 	"property.birth-place": "Birth place",
 	"property.calendar-date": "Calendar date",
 	"property.change-kind": "Change",
+	"property.channel": {
+		"message": "Channel",
+		"description": "The channel or account that published a video."
+	},
 	"property.chapters": "Chapters",
 	"property.character": "Character",
 	"property.collection": "Collection",
@@ -2320,6 +2335,10 @@
 		"message": "Seasons",
 		"description": "Name of the link between a show and one of its seasons."
 	},
+	"relationship-schema.video-credits.name": {
+		"message": "Video credits",
+		"description": "Name of the links between a video and the people or companies credited on it."
+	},
 	"relationship-schema.video-game-credits.name": {
 		"message": "Video game credits",
 		"description": "Name of the links between a video game and the people or companies credited on it."
@@ -2364,7 +2383,7 @@
 		"description": "Choice of what a review is about. {mode} is the choice."
 	},
 	"review.mode-whole": {
-		"message": "{kind, select, book {Whole book} show {Whole show} anime {Whole anime} movie {Whole movie} manga {Whole manga} music {Whole track} podcast {Whole podcast} audiobook {Whole audiobook} comic_book {Whole comic book} video_game {Whole game} visual_novel {Whole visual novel} other {Whole title}}",
+		"message": "{kind, select, book {Whole book} show {Whole show} anime {Whole anime} movie {Whole movie} manga {Whole manga} music {Whole track} podcast {Whole podcast} audiobook {Whole audiobook} comic_book {Whole comic book} video_game {Whole game} visual_novel {Whole visual novel} video {Whole video} other {Whole title}}",
 		"description": "Choice to review the whole title. {kind} is the kind of media."
 	},
 	"review.of": {
@@ -2408,6 +2427,7 @@
 	"saved-view.all-shows.name": "Shows",
 	"saved-view.all-video-game-franchises.name": "All game franchises",
 	"saved-view.all-video-games.name": "Video games",
+	"saved-view.all-videos.name": "Videos",
 	"saved-view.all-visual-novels.name": "Visual novels",
 	"section.load-failed": "Couldn't load this section.",
 	"section.loading": {
@@ -2637,6 +2657,8 @@
 	"user-setting.consumed-on.podcast-hint": "Suggested when you log podcasts.",
 	"user-setting.consumed-on.show": "Show sources",
 	"user-setting.consumed-on.show-hint": "Suggested when you log shows.",
+	"user-setting.consumed-on.video": "Video sources",
+	"user-setting.consumed-on.video-hint": "Suggested when you log videos.",
 	"user-setting.consumed-on.video-game": "Video game stores and formats",
 	"user-setting.consumed-on.video-game-hint": "Suggested when you log video games.",
 	"user-setting.consumed-on.visual-novel": "Visual novel sources",
