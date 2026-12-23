@@ -37,7 +37,7 @@ ORDER BY "userId", "songId", "listenedOn";
 const integrationRowsSql = (installationIds: ReadonlyArray<string>) => `
 SELECT "id", "user_id" AS "userId"
 FROM "integration"
-WHERE "provider" = 'youtube_music'
+WHERE "provider" = 'youtube'
 	AND "plugin_installation_id" IN (${installationIds.map(quoteSqlString).join(", ") || "NULL"})
 ORDER BY "user_id", "id";
 `;

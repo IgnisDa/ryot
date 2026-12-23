@@ -355,7 +355,7 @@ export const migrateLegacyTables = Effect.gen(function* () {
 		"audiobookshelf",
 		"komga",
 		"plex_yank",
-		"youtube_music",
+		"youtube",
 		"kodi",
 		"emby",
 		"plex_sink",
@@ -393,10 +393,10 @@ export const migrateLegacyTables = Effect.gen(function* () {
 		"import.write-chunks",
 		"script",
 	);
-	const youtubeMusicScript = requireMapped(
+	const youtubeScript = requireMapped(
 		resolution.scripts,
 		mediaPluginId,
-		"integration.youtube-music",
+		"integration.youtube",
 		"script",
 	);
 
@@ -770,7 +770,7 @@ export const migrateLegacyTables = Effect.gen(function* () {
 	});
 	yield* migrateYoutubeMusicCache({
 		pluginId: mediaPluginId,
-		scriptSlug: youtubeMusicScript.slug,
+		scriptSlug: youtubeScript.slug,
 		installationIds: mediaInstallations.map(({ installationId }) => installationId),
 	});
 	yield* withBulkConnection((connection) =>
