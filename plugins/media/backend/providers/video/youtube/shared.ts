@@ -12,7 +12,13 @@ import { mediaGenreGroups } from "../../../lib/media-genres";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import type { UnknownRecord } from "../../../lib/records";
 import { mediaTranslationResult } from "../../../lib/translation-result";
-import { getBestThumbnailUrl, replayYoutubeSearch, tryYoutube } from "../../../lib/vendors/youtube";
+import {
+	getBestThumbnailUrl,
+	isYoutubeHost,
+	replayYoutubeSearch,
+	tryYoutube,
+	youtubeLockupVideo,
+} from "../../../lib/vendors/youtube";
 import { describedChapters } from "./chapters";
 
 type PlayerClient = { readonly actions: Pick<Innertube["actions"], "execute"> };
@@ -23,14 +29,13 @@ type VideoClient = PlayerClient & {
 
 const VIDEO_ID = /^[\w-]{11}$/;
 const VIDEO_PATH = /^\/(?:embed|live|shorts|v)\/([^/]+)/;
-const VIDEO_HOST = /^(?:(?:m|music|www)\.)?youtube(?:-nocookie)?\.com$/;
 
 const videoIdIn = (url: URL) => {
 	const host = url.hostname.toLowerCase();
 	if (host === "youtu.be") {
 		return url.pathname.slice(1);
 	}
-	return VIDEO_HOST.test(host)
+	return isYoutubeHost(host)
 		? (VIDEO_PATH.exec(url.pathname)?.[1] ?? url.searchParams.get("v"))
 		: null;
 };
@@ -44,6 +49,29 @@ export const linkedVideoId = (text: string) => {
 	}
 	const id = videoIdIn(new URL(address));
 	return id !== null && VIDEO_ID.test(id) ? id : null;
+};
+
+/** The channel a video is on, as its creator. */
+const videoCreator = ({ video }: NonNullable<Video>) => {
+	const name = stringValue(video["author"]);
+	const externalId = stringValue(video["channelId"]);
+	return {
+		direction: "incoming" as const,
+		relationshipSchemaSlug: "person-to-video",
+		synchronization: "authoritative" as const,
+		coverage: { status: "complete" as const },
+		entities:
+			name === null || externalId === null
+				? []
+				: [
+						{
+							name,
+							externalId,
+							providerSlug: "person.youtube",
+							relationshipProperties: { roles: [], roleCodes: ["creator"] },
+						},
+					],
+	};
 };
 
 const videoUrl = (externalId: string) => `https://www.youtube.com/watch?v=${externalId}`;
@@ -181,15 +209,9 @@ const relatedVideos = Effect.fn(function* (client: PlayerClient, externalId: str
 		coverage: Array.isArray(results)
 			? { status: "complete" as const }
 			: { status: "source-limited" as const, reason: "YouTube listed no related videos" },
-		entities: asArray(results).flatMap((result) => {
-			const lockup = asRecord(asRecord(result)?.["lockupViewModel"]);
-			const metadata = asRecord(asRecord(lockup?.["metadata"])?.["lockupMetadataViewModel"]);
-			const name = stringValue(asRecord(metadata?.["title"])?.["content"]);
-			const id = stringValue(lockup?.["contentId"]);
-			return lockup?.["contentType"] !== "LOCKUP_CONTENT_TYPE_VIDEO" || name === null || id === null
-				? []
-				: [{ name, externalId: id, providerSlug: "video.youtube" }];
-		}),
+		entities: asArray(results)
+			.flatMap((result) => youtubeLockupVideo(result) ?? [])
+			.map(({ name, externalId: id }) => ({ name, externalId: id, providerSlug: "video.youtube" })),
 	};
 });
 
@@ -208,6 +230,7 @@ export const buildVideoDetails = (
 			return {
 				name: video.title,
 				relatedEntityGroups: [
+					videoCreator(video),
 					...mediaGenreGroups("video", category === null ? [] : [category]),
 					...suggestions,
 				],

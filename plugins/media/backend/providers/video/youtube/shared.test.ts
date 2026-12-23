@@ -119,9 +119,21 @@ describe("video.youtube sandbox script", () => {
 						sourceUrl: `https://www.youtube.com/watch?v=${VIDEO_ID}`,
 					},
 				});
-				expect(
-					details.relatedEntityGroups.map(({ entities }) => entities.map(({ name }) => name)),
-				).toEqual([["Education"]]);
+				expect(details.relatedEntityGroups).toMatchObject([
+					{
+						direction: "incoming",
+						relationshipSchemaSlug: "person-to-video",
+						entities: [
+							{
+								name: "jawed",
+								providerSlug: "person.youtube",
+								externalId: "UC4QobU6STFB0P71PMvOGN5A",
+								relationshipProperties: { roleCodes: ["creator"] },
+							},
+						],
+					},
+					{ entities: [{ name: "Education" }] },
+				]);
 			}),
 		testTimeout,
 	);
