@@ -17,7 +17,7 @@ import { unrecordedShortVideos } from "./recorded-short-videos";
 import {
 	type ImportedShortVideos,
 	type MediaImportShortVideos,
-	ShortVideoLookupInput,
+	VideoFormatLookupInput,
 } from "./schemas";
 import { countShortVideos } from "./title-lookups";
 
@@ -167,13 +167,18 @@ it.live(
 				}
 				const request = envelope.requests[journal.length];
 				assert(request?.kind === "activity");
-				const { externalIds } = yield* Schema.decodeUnknownEffect(ShortVideoLookupInput)(
+				const { externalIds } = yield* Schema.decodeUnknownEffect(VideoFormatLookupInput)(
 					request.args.input,
 				);
 				asked.push(externalIds.length);
 				journal.push({
 					request,
-					value: { shortVideos: externalIds.filter((id) => id === "a0" || id === "a44") },
+					value: {
+						formats: externalIds.map((id) => [
+							id,
+							{ duration: 30, isShort: id === "a0" || id === "a44" },
+						]),
+					},
 				});
 			}
 			expect(asked).toEqual([40, 6]);

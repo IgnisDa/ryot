@@ -50,14 +50,6 @@ export const TitleResolutionOutput = Schema.Struct({
 	),
 });
 
-const openFor = Schema.NullOr(Schema.Finite);
-export const UnfinishedPlaysInput = Schema.Struct({
-	items: Schema.Array(
-		Schema.Struct({ seconds: openFor, externalId: Schema.String, operationId: Schema.String }),
-	),
-});
-export const UnfinishedPlaysOutput = Schema.Struct({ unfinished: Schema.Array(Schema.String) });
-
 const mediaEventFields = {
 	occurredAt: Schema.String,
 	eventSchemaSlug: Schema.String,
@@ -76,7 +68,7 @@ const ImportMediaEvent = Schema.Struct({
 	 * The seconds until the next title was opened, for a source that lists only openings; null when
 	 * nothing followed. The play is left out when the title is longer.
 	 */
-	openFor: Schema.optional(openFor),
+	openFor: Schema.optional(Schema.NullOr(Schema.Finite)),
 	unresolvedEpisode: Schema.optional(UnresolvedEpisodeRef),
 	/** Leaves the play out when the title was already played in this span, such as that day. */
 	unlessPlayedIn: Schema.optional(
@@ -108,8 +100,17 @@ const MediaImportRecordedCopy = Schema.Struct({
 
 export type MediaImportRecordedCopy = typeof MediaImportRecordedCopy.Type;
 
-export const ShortVideoLookupInput = Schema.Struct({ externalIds: Schema.Array(Schema.String) });
-export const ShortVideoLookupOutput = Schema.Struct({ shortVideos: Schema.Array(Schema.String) });
+export const VideoFormatLookupInput = Schema.Struct({ externalIds: Schema.Array(Schema.String) });
+export const VideoFormatLookupOutput = Schema.Struct({
+	formats: Schema.Array(
+		Schema.Tuple([
+			Schema.String,
+			Schema.NullOr(
+				Schema.Struct({ isShort: Schema.Boolean, duration: Schema.NullOr(Schema.Finite) }),
+			),
+		]),
+	),
+});
 
 /** How many short videos a source lists for one app on one day. */
 export const ImportedShortVideos = Schema.Struct({

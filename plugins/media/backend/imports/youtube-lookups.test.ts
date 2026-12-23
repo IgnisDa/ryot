@@ -6,9 +6,8 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
-import youtubePlays from "./youtube-plays.sandbox";
+import youtubeFormats from "./youtube-formats.sandbox";
 import youtubeResolution from "./youtube-resolution.sandbox";
-import youtubeShorts from "./youtube-shorts.sandbox";
 
 configureApprovedDependencyRuntime((operation) => operation());
 
@@ -40,33 +39,17 @@ const video = (lengthSeconds: number, isShortsEligible = false) => ({
 	videoDetails: { title: "Title", lengthSeconds: String(lengthSeconds) },
 });
 
-const play = (externalId: string, seconds: null | number) => ({
-	seconds,
-	externalId,
-	operationId: `${externalId}:${seconds}`,
-});
-
 const saved = (musicVideoType?: string) => ({
 	videoDetails: { title: "Title", ...(musicVideoType ? { musicVideoType } : {}) },
 });
 
 it.live(
-	"counts a video as finished only when it is no Short and stayed open for its whole length",
+	"returns duration and Shorts eligibility, distinguishing live and missing videos",
 	() =>
 		Effect.gen(function* () {
-			const { output } = yield* youtubePlays.run(
-				{
-					items: [
-						play("short", 9000),
-						play("video", 600),
-						play("video", 599),
-						play("video", null),
-						play("short", null),
-						play("gone", 9000),
-						play("live", 9000),
-					],
-				},
-				defineSandboxTestHost(youtubePlays.manifest, {
+			const { output } = yield* youtubeFormats.run(
+				{ externalIds: ["short", "video", "gone", "live"] },
+				defineSandboxTestHost(youtubeFormats.manifest, {
 					httpCall: answering({
 						"WEB:live": video(0),
 						"WEB:video": video(600),
@@ -74,22 +57,12 @@ it.live(
 					}),
 				}),
 			);
-			expect(output.unfinished).toEqual(["short:9000", "video:599", "short:null", "live:9000"]);
-		}),
-	testTimeout,
-);
-
-it.live(
-	"names the Shorts among the videos of a day and passes over the ones that are gone",
-	() =>
-		Effect.gen(function* () {
-			const { output } = yield* youtubeShorts.run(
-				{ externalIds: ["short", "video", "gone"] },
-				defineSandboxTestHost(youtubeShorts.manifest, {
-					httpCall: answering({ "WEB:video": video(30), "WEB:short": video(30, true) }),
-				}),
-			);
-			expect(output.shortVideos).toEqual(["short"]);
+			expect(output.formats).toEqual([
+				["short", { duration: 30, isShort: true }],
+				["video", { duration: 600, isShort: false }],
+				["gone", null],
+				["live", { duration: null, isShort: false }],
+			]);
 		}),
 	testTimeout,
 );

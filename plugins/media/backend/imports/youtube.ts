@@ -27,11 +27,11 @@ type Settings = typeof YoutubeTakeoutSettings.Type;
 /** The length and kind of each video, or null for the ones that are gone. */
 export const readVideoFormats = (client: YoutubeActions, videoIds: readonly string[]) =>
 	Effect.forEach(
-		new Set(videoIds),
+		videoIds,
 		(videoId) =>
 			readVideoFormat(client, videoId).pipe(Effect.map((format) => [videoId, format] as const)),
 		{ concurrency: YOUTUBE_LOOKUPS },
-	).pipe(Effect.map((formats) => new Map(formats)));
+	);
 
 const HistoryRow = Schema.Struct({
 	time: Schema.String,

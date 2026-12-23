@@ -249,8 +249,8 @@ it.live(
 	testTimeout,
 );
 
-const play = (operationId: string) => ({
-	openFor: 60,
+const play = (operationId: string, openFor: null | number) => ({
+	openFor,
 	operationId,
 	properties: {},
 	sourceItemIndex: 0,
@@ -259,10 +259,10 @@ const play = (operationId: string) => ({
 	attribution: { sourceLabel: "Video", recordId: operationId, sourceIdentifier: "video" },
 	unlessPlayedIn: { endsAt: Date.parse("2026-01-02"), startsAt: Date.parse("2026-01-01") },
 });
-const watched = (externalId: string, operationIds: readonly string[]) => ({
+const watched = (externalId: string, ...durations: (null | number)[]) => ({
 	itemIndex: 0,
 	collectionMemberships: [],
-	events: operationIds.map(play),
+	events: durations.map((duration, index) => play(`${externalId}-${index + 1}`, duration)),
 	entityRef: {
 		externalId,
 		sourceLabel: externalId,
@@ -292,12 +292,13 @@ it.live(
 			const journal: WorkflowReplayJournalEntry[] = [];
 			const input: typeof MediaImportAdapterBatch.Type = {
 				failures: [],
-				totalItems: 5,
+				totalItems: 6,
 				shortVideos: [],
 				recordedCopies: [],
 				entityGroups: [
-					watched("skipped", ["skipped-1"]),
-					watched("rewatched", ["rewatched-1", "rewatched-2", "rewatched-3"]),
+					watched("skipped", 60, null),
+					watched("live", 9000),
+					watched("rewatched", 59, 60, null),
 					saved("song"),
 					saved("unwanted"),
 					saved("gone"),
@@ -331,8 +332,17 @@ it.live(
 					continue;
 				}
 				assert(request.kind === "activity");
-				if (request.args.scriptSlug === "import.youtube-plays") {
-					journal.push({ request, value: { unfinished: ["skipped-1", "rewatched-1"] } });
+				if (request.args.scriptSlug === "import.youtube-formats") {
+					journal.push({
+						request,
+						value: {
+							formats: [
+								["live", { duration: null, isShort: false }],
+								["skipped", { duration: 30, isShort: true }],
+								["rewatched", { duration: 60, isShort: false }],
+							],
+						},
+					});
 				} else if (request.args.scriptSlug === "import.youtube-resolution") {
 					journal.push({
 						request,

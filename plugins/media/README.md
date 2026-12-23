@@ -825,7 +825,7 @@ or consumption. The count of an app's day is the sum of its events.
   count. `import.write-chunks` adds only what the recorded count lacks. A source therefore never
   lowers a day, repeats add nothing, and a day two sources know ends at the higher count, not the sum.
 - `unsorted` holds videos a source cannot tell from short ones. The batch looks them up with the
-  provider's operation in `shortVideoFinders` before the day is written.
+  provider's operation in `videoFormats` before the day is written.
 
 ### AniList
 

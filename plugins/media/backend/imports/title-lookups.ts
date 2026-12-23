@@ -12,12 +12,10 @@ import {
 	type MediaImportBatchEntityGroup,
 	type MediaImportFailure,
 	type MediaImportShortVideos,
-	ShortVideoLookupInput,
-	ShortVideoLookupOutput,
 	TitleResolutionInput,
 	TitleResolutionOutput,
-	UnfinishedPlaysInput,
-	UnfinishedPlaysOutput,
+	VideoFormatLookupInput,
+	VideoFormatLookupOutput,
 } from "./schemas";
 import { shortVideoLookups } from "./short-videos";
 import { mediaEventUnit } from "./units";
@@ -47,33 +45,21 @@ export const isSourceTitle = (
 ): identifierType is keyof typeof titleResolvers.references =>
 	Object.hasOwn(titleResolvers.references, identifierType);
 
-/** What tells which plays of a provider's titles were too short to finish them. */
-const unfinishedPlays = defineExecutableAlternatives({
+const videoFormats = defineExecutableAlternatives({
 	stage: "record",
-	id: "unfinished-plays",
+	id: "video-formats",
 	references: {
 		"video.youtube": defineOperationReference({
-			input: UnfinishedPlaysInput,
-			output: UnfinishedPlaysOutput,
-			operationSlug: "import.youtube-plays",
+			input: VideoFormatLookupInput,
+			output: VideoFormatLookupOutput,
+			operationSlug: "import.youtube-formats",
 		}),
 	},
 });
 
-/** What tells which of a provider's videos are short ones. */
-const shortVideoFinders = defineExecutableAlternatives({
-	stage: "record",
-	id: "short-video-finder",
-	references: {
-		"video.youtube": defineOperationReference({
-			input: ShortVideoLookupInput,
-			output: ShortVideoLookupOutput,
-			operationSlug: "import.youtube-shorts",
-		}),
-	},
-});
 /** How many videos one activity looks up; a script may make 50 requests. */
-const SHORT_VIDEO_LOOKUPS = 40;
+const VIDEO_LOOKUPS = 40;
+type VideoFormat = (typeof VideoFormatLookupOutput.Type)["formats"][number][1];
 
 /** Counts the short videos of each day among the videos its source did not sort. */
 export function* countShortVideos(
@@ -82,18 +68,19 @@ export function* countShortVideos(
 	days: readonly MediaImportShortVideos[],
 ): Generator<Lookup, readonly MediaImportShortVideos[], unknown> {
 	const found = new Set<string>();
-	for (const providerSlug of Object.keys(shortVideoFinders.references)) {
+	for (const providerSlug of Object.keys(videoFormats.references)) {
 		const lookups = shortVideoLookups(
 			days.filter(({ unsorted }) => unsorted?.providerSlug === providerSlug),
 		);
-		for (const [part, externalIds] of Array.chunksOf(lookups, SHORT_VIDEO_LOOKUPS).entries()) {
-			const result = yield* step.activity(
-				`short-videos-${providerSlug}-${batchIndex}-${part}`,
-				selectExecutable(shortVideoFinders, providerSlug),
-				{ externalIds },
-			);
-			for (const externalId of result.shortVideos) {
-				found.add(externalId);
+		const formats = yield* lookupVideoFormats(
+			step,
+			providerSlug,
+			`short-videos-${providerSlug}-${batchIndex}`,
+			lookups,
+		);
+		for (const [id, format] of formats) {
+			if (format?.isShort === true) {
+				found.add(id);
 			}
 		}
 	}
@@ -110,7 +97,7 @@ export function* finishedPlays(
 	groups: Groups,
 ): Generator<Lookup, Groups, unknown> {
 	const leftOut = new Set<string>();
-	for (const providerSlug of Object.keys(unfinishedPlays.references)) {
+	for (const providerSlug of Object.keys(videoFormats.references)) {
 		const items = groups.flatMap(({ events, entityRef }) =>
 			entityRef.kind === "resolved" && entityRef.providerSlug === providerSlug
 				? events.flatMap(({ openFor, operationId }) =>
@@ -120,13 +107,21 @@ export function* finishedPlays(
 					)
 				: [],
 		);
-		if (items.length) {
-			const result = yield* step.activity(
-				`plays-${providerSlug}-${batchIndex}`,
-				selectExecutable(unfinishedPlays, providerSlug),
-				{ items },
-			);
-			for (const operationId of result.unfinished) {
+		const formats = yield* lookupVideoFormats(
+			step,
+			providerSlug,
+			`plays-${providerSlug}-${batchIndex}`,
+			items.map(({ externalId }) => externalId),
+		);
+		for (const { seconds, externalId, operationId } of items) {
+			const format = formats.get(externalId);
+			// A video that is gone stays in, so the import reports it.
+			if (!format) {
+				continue;
+			}
+			const { isShort, duration } = format;
+			const finished = !isShort && duration !== null && (seconds === null || seconds >= duration);
+			if (!finished) {
 				leftOut.add(operationId);
 			}
 		}
@@ -197,4 +192,24 @@ export function* resolveSourceTitles(
 			});
 		}),
 	};
+}
+
+function* lookupVideoFormats(
+	step: WorkflowStep,
+	providerSlug: string,
+	key: string,
+	ids: readonly string[],
+): Generator<Lookup, Map<string, VideoFormat>, unknown> {
+	const formats = new Map<string, VideoFormat>();
+	for (const [part, externalIds] of Array.chunksOf([...new Set(ids)], VIDEO_LOOKUPS).entries()) {
+		const result = yield* step.activity(
+			`${key}-${part}`,
+			selectExecutable(videoFormats, providerSlug),
+			{ externalIds },
+		);
+		for (const [id, format] of result.formats) {
+			formats.set(id, format);
+		}
+	}
+	return formats;
 }
