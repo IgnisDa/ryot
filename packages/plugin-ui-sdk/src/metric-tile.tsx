@@ -152,7 +152,7 @@ export function MetricGrid(props: {
 
 const figureClassName = (metric: Metric) =>
 	clsx(
-		"truncate font-display text-metric tabular-nums",
+		"min-w-0 break-words font-display text-metric tabular-nums",
 		metric.tone === "warning" ? "text-warning" : "text-text",
 	);
 
@@ -164,14 +164,12 @@ function MetricFigureValue(props: { readonly metric: Metric }) {
 	}
 	const parts = format.metricParts(metric.value, metric.unit);
 	return (
-		<span className="flex min-w-0 items-baseline gap-1">
+		<span className="flex flex-wrap items-baseline gap-x-1">
 			{metric.atLeast === true && parts.value !== "—" ? (
 				<span className="text-label text-text-muted">≥</span>
 			) : null}
 			<span className={figureClassName(metric)}>{parts.value}</span>
-			{parts.unit === "" ? null : (
-				<span className="shrink-0 text-label text-text-muted">{parts.unit}</span>
-			)}
+			{parts.unit === "" ? null : <span className="text-label text-text-muted">{parts.unit}</span>}
 		</span>
 	);
 }
@@ -247,12 +245,12 @@ function DeltaBadge(props: {
 		return <span className="text-micro text-text-muted">{text}</span>;
 	}
 	return (
-		<span className="inline-flex min-w-0 items-center gap-1.5">
+		<span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
 			<Badge size="sm" variant={tone} className="tabular-nums">
 				{text}
 			</Badge>
 			{comparison === undefined ? null : (
-				<span className="truncate text-micro text-text-muted">{comparison}</span>
+				<span className="text-micro text-text-muted">{comparison}</span>
 			)}
 		</span>
 	);
