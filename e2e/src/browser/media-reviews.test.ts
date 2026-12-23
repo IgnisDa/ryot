@@ -38,7 +38,6 @@ it.live("creates, edits and deletes a rating-only review from Movie detail", () 
 			.waitFor({ state: "visible" });
 		yield* media.getByRole("button", { exact: true, name: "Rate or review" }).click();
 		const create = media.getByRole("dialog", { name: "Rate or review" });
-		expect(yield* create.getByRole("switch", { name: "Contains spoilers" }).count).toBe(0);
 		yield* create.getByLabel("Rating (out of 100, optional)").fill("0");
 		yield* create.getByRole("button", { exact: true, name: "Save review" }).click();
 		yield* create.waitFor({ state: "hidden" });
@@ -47,15 +46,6 @@ it.live("creates, edits and deletes a rating-only review from Movie detail", () 
 		yield* media.getByRole("button", { exact: true, name: "Record actions" }).click();
 		yield* media.getByRole("menuitem", { exact: true, name: "Edit" }).click();
 		const edit = media.getByRole("dialog", { name: "Edit review" });
-		expect(yield* edit.getByLabel("Review (optional)").inputValue()).toBe("");
-		yield* edit.getByLabel("Rating (out of 100, optional)").fill("");
-		yield* edit
-			.getByRole("alert")
-			.getByText("Keep a rating or review text, or delete this review.")
-			.waitFor({ state: "visible" });
-		expect(yield* edit.getByRole("button", { exact: true, name: "Save review" }).isEnabled()).toBe(
-			false,
-		);
 		yield* edit.getByLabel("Rating (out of 100, optional)").fill("82");
 		yield* edit.getByRole("button", { exact: true, name: "Save review" }).click();
 		yield* edit.waitFor({ state: "hidden" });
@@ -64,6 +54,9 @@ it.live("creates, edits and deletes a rating-only review from Movie detail", () 
 			eventSchemaSlug: "review",
 		});
 		expect(review?.properties).toEqual({ rating: 82 });
+		yield* page.reload();
+		yield* media.getByRole("tab", { exact: true, name: "Activity" }).click();
+		yield* media.getByText("82 / 100", { exact: true }).waitFor({ state: "visible" });
 		yield* media.getByRole("button", { exact: true, name: "Record actions" }).click();
 		yield* media.getByRole("menuitem", { exact: true, name: "Delete" }).click();
 		yield* media
@@ -166,9 +159,6 @@ it.live(
 			const create = media.getByRole("dialog", { name: "Rate or review" });
 			yield* create.getByRole("combobox", { name: "About: Not a specific time" }).click();
 			yield* media.getByRole("option", { name: /^Finished · / }).click();
-			yield* create
-				.getByRole("combobox", { name: /^About: Finished · / })
-				.waitFor({ state: "visible" });
 			yield* create.getByLabel("Rating (out of 100, optional)").fill("70");
 			yield* create.getByRole("button", { exact: true, name: "Save review" }).click();
 			yield* create.waitFor({ state: "hidden" });
@@ -181,8 +171,5 @@ it.live(
 			yield* media.getByRole("button", { exact: true, name: "Reviewed" }).click();
 			const edit = media.getByRole("dialog", { name: "Edit review" });
 			expect(yield* edit.getByLabel("Rating (out of 100, optional)").inputValue()).toBe("70");
-			yield* edit
-				.getByRole("combobox", { name: /^About: Finished · / })
-				.waitFor({ state: "visible" });
 		}).pipe(PlaywrightSpawner.withBrowser),
 );

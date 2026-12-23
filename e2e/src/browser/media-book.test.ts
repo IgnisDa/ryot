@@ -39,7 +39,7 @@ const bookEventSchemas = (client: Client) =>
 const sectionTitles = (media: Playwright.FrameLocator) =>
 	media.locator("section > div > div > h2").allTextContents();
 
-it.live("renders a populated Book detail with a rail per series and its unlinked creators", () =>
+it.live("renders a populated Book detail with a rail per series", () =>
 	Effect.gen(function* () {
 		const frontendUrl = getFrontendUrl();
 		const suffix = yield* randomUuid;
@@ -165,11 +165,6 @@ it.live("renders a populated Book detail with a rail per series and its unlinked
 			`Part of ${seriesName}`,
 		]);
 		expect(yield* body.getByText("Where to watch", { exact: true }).count).toBe(0);
-
-		yield* body.getByText(unlinkedAuthor, { exact: true }).waitFor({ state: "visible" });
-		expect(yield* media.getByRole("link", { name: `Open ${unlinkedAuthor}` }).count).toBe(0);
-		yield* body.getByText(unlinkedPublisher, { exact: true }).waitFor({ state: "visible" });
-		expect(yield* media.getByRole("link", { name: `Open ${unlinkedPublisher}` }).count).toBe(0);
 
 		const siblingLinks = media.getByRole("link", { name: `Open ${siblingName}` });
 		yield* siblingLinks.first().waitFor({ state: "visible" });

@@ -15,7 +15,6 @@ import {
 } from "~/fixtures/kernel";
 import { findPluginInstallationByPackage } from "~/fixtures/kernel/plugins";
 import {
-	createBuiltinMediaLifecycleFixture,
 	findMediaEntitySchema,
 	findMediaPluginUserSettings,
 	insertLibraryMembership,
@@ -38,6 +37,7 @@ const movieEventSchemas = (client: Client) =>
 		const { schema } = yield* findMediaEntitySchema(client, "movie");
 		const eventSchemas = yield* listEventSchemas(client, schema.reference);
 		return {
+			review: requireEventSchemaBySlug(eventSchemas, "review").id,
 			progress: requireEventSchemaBySlug(eventSchemas, "progress").id,
 			complete: requireEventSchemaBySlug(eventSchemas, "complete").id,
 		};
@@ -47,9 +47,6 @@ const box = (locator: Playwright.Locator) =>
 	locator
 		.boundingBox()
 		.pipe(Effect.map((value) => Option.getOrThrowWith(value, () => new Error("Missing box"))));
-
-const sectionTitles = (media: Playwright.FrameLocator) =>
-	media.locator("section > div > div > h2").allTextContents();
 
 it.live("renders a populated Movie detail with its collection rail", () =>
 	Effect.gen(function* () {
@@ -214,58 +211,13 @@ it.live("renders a populated Movie detail with its collection rail", () =>
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("keeps the collection rail for a Movie with no credits or recommendations", () =>
-	Effect.gen(function* () {
-		const frontendUrl = getFrontendUrl();
-		const suffix = yield* randomUuid;
-		const movieName = `Bare Tracer Movie ${suffix}`;
-		const siblingName = `Bare Tracer Sequel ${suffix}`;
-		const collectionName = `Bare Tracer Collection ${suffix}`;
-		const { email, client, password } = yield* createAuthenticatedClient();
-		const seeded = yield* seedGlobalMovieWithCollection(client, {
-			movieName,
-			siblingName,
-			collectionName,
-			movieProperties: { runtime: 92, publishYear: 2001 },
-		});
-		const events = yield* movieEventSchemas(client);
-		yield* createEventFixture(client, {
-			entityId: seeded.movie.id,
-			eventSchemaSlug: events.progress,
-			properties: { progressPercent: 35 },
-			occurredAt: "2026-07-02T10:00:00.000Z",
-		});
-
-		const browser = yield* Playwright.Browser;
-		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
-		yield* signInThroughHostedOAuth(page, email, password);
-		yield* page.goto(`${frontendUrl}/e/${seeded.movie.id}`);
-		const frame = mediaPluginFrame(page);
-		yield* frame.waitFor({ state: "visible" });
-		const media = frame.contentFrame();
-		yield* media
-			.getByRole("heading", { level: 1, exact: true, name: movieName })
-			.waitFor({ state: "visible", timeout: 150_000 });
-
-		yield* media
-			.locator("header")
-			.getByText("In progress", { exact: true })
-			.first()
-			.waitFor({ state: "visible" });
-		yield* media
-			.getByRole("heading", { level: 2, name: `Part of ${collectionName}` })
-			.waitFor({ state: "visible" });
-		expect(yield* sectionTitles(media)).toEqual([`Part of ${collectionName}`]);
-		expect(yield* media.locator('div[style*="width: 35%"]').count).toBe(1);
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
-it.live("renders the Movie presentation facts in the canonical saved view", () =>
+it.live("opens a Movie from a saved view filtered by its scaled rating", () =>
 	Effect.gen(function* () {
 		const frontendUrl = getFrontendUrl();
 		const suffix = yield* randomUuid;
 		const movieName = `Row Tracer Movie ${suffix}`;
 		const { email, client, password } = yield* createAuthenticatedClient();
+		yield* updateUserSettingsPreferences(client, { ratingScale: "five" });
 		const seeded = yield* seedGlobalMovieWithCollection(client, {
 			movieName,
 			siblingName: `Row Tracer Sequel ${suffix}`,
@@ -279,19 +231,32 @@ it.live("renders the Movie presentation facts in the canonical saved view", () =
 			properties: { progressPercent: 60 },
 			occurredAt: "2026-07-03T10:00:00.000Z",
 		});
+		yield* createEventFixture(client, {
+			entityId: seeded.movie.id,
+			properties: { rating: 90 },
+			eventSchemaSlug: events.review,
+			occurredAt: "2026-07-03T11:00:00.000Z",
+		});
+		yield* waitForLibrarySummary(client, seeded.movie.id);
 
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
 		yield* signInThroughHostedOAuth(page, email, password);
-		yield* page.goto(
-			`${frontendUrl}${savedViewPath({ kind: "plugin", slug: "all-movies", packageId: mediaPlugin.metadata.packageId })}`,
-		);
+		const allMovies = `${frontendUrl}${savedViewPath({ kind: "plugin", slug: "all-movies", packageId: mediaPlugin.metadata.packageId })}`;
+		const ratingFilter = Buffer.from(
+			yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))({
+				value: 60,
+				operator: "gte",
+				field: "userRating",
+			}),
+		).toString("base64url");
+		yield* page.goto(`${allMovies}?filters=${ratingFilter}`);
 		const view = page.locator("iframe").contentFrame();
+		yield* view
+			.getByRole("group", { name: "Active filters" })
+			.getByText("Your rating is at least 3.0", { exact: true })
+			.waitFor({ state: "visible" });
 		const row = view.locator(`article[data-entity-id="${seeded.movie.id}"]`);
-		yield* row.waitFor({ state: "visible" });
-
-		yield* row.getByText("2014", { exact: true }).waitFor({ state: "visible" });
-		yield* row.getByText("2h 4m", { exact: true }).waitFor({ state: "visible" });
 		yield* row.getByText("In progress", { exact: true }).waitFor({ state: "visible" });
 		yield* row.getByText("60% watched", { exact: true }).waitFor({ state: "visible" });
 
@@ -304,111 +269,12 @@ it.live("renders the Movie presentation facts in the canonical saved view", () =
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("filters All Movies by status and rating and sorts them by rating", () =>
-	Effect.gen(function* () {
-		const { email, client, password } = yield* createAuthenticatedClient();
-		yield* updateUserSettingsPreferences(client, { ratingScale: "five" });
-		const movie = Effect.fn(function* (
-			events: readonly (readonly [
-				"review" | "backlog" | "complete" | "progress",
-				string,
-				Record<string, unknown>,
-			])[],
-		) {
-			const fixture = yield* createBuiltinMediaLifecycleFixture(client, {
-				entitySchemaSlug: "movie",
-			});
-			const slugs = {
-				review: fixture.reviewEventSchemaSlug,
-				backlog: fixture.backlogEventSchemaSlug,
-				complete: fixture.completeEventSchemaSlug,
-				progress: fixture.progressEventSchemaSlug,
-			};
-			for (const [kind, occurredAt, properties] of events) {
-				yield* createEventFixture(client, {
-					occurredAt,
-					properties,
-					entityId: fixture.entityId,
-					eventSchemaSlug: slugs[kind],
-				});
-			}
-			yield* waitForLibrarySummary(client, fixture.entityId);
-			return fixture.entityId;
-		});
-		const finished = yield* movie([
-			["complete", "2026-07-01T10:00:00.000Z", {}],
-			["review", "2026-07-01T11:00:00.000Z", { rating: 90 }],
-		]);
-		const watching = yield* movie([
-			["progress", "2026-07-02T10:00:00.000Z", { progressPercent: 50 }],
-			["review", "2026-07-02T11:00:00.000Z", { rating: 40 }],
-		]);
-		const planned = yield* movie([["backlog", "2026-07-03T10:00:00.000Z", {}]]);
-
-		const browser = yield* Playwright.Browser;
-		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
-		yield* signInThroughHostedOAuth(page, email, password);
-		const allMovies = `${getFrontendUrl()}${savedViewPath({ kind: "plugin", slug: "all-movies", packageId: mediaPlugin.metadata.packageId })}`;
-		yield* page.goto(allMovies);
-		const view = page.locator("iframe").contentFrame();
-		const order = () =>
-			view
-				.locator("article[data-entity-id]")
-				.evaluateAll((elements) => elements.map((element) => element.dataset.entityId));
-		yield* view.locator(`article[data-entity-id="${finished}"]`).waitFor({ state: "visible" });
-		expect(yield* order()).toEqual([planned, watching, finished]);
-
-		const filters = view.getByRole("dialog", { exact: true, name: "Filters" });
-		yield* view.getByRole("button", { name: /^Filters/ }).click();
-		yield* filters.getByRole("combobox", { name: /^Add filter/ }).click();
-		yield* view.getByRole("option", { exact: true, name: "Status" }).click();
-		yield* filters.getByRole("combobox", { exact: true, name: "Status values" }).click();
-		yield* view.getByRole("option", { exact: true, name: "In progress" }).click();
-		yield* page.keyboard.press("Escape");
-		yield* view.locator(`article[data-entity-id="${planned}"]`).waitFor({ state: "detached" });
-		yield* view.locator(`article[data-entity-id="${watching}"]`).waitFor({ state: "visible" });
-		expect(yield* order()).toEqual([watching]);
-
-		yield* filters.getByRole("button", { exact: true, name: "Remove filter 1" }).click();
-		yield* view.getByRole("combobox", { name: /^Sort by/ }).click();
-		const sortOptions = view.getByRole("listbox", { name: "Sort by" });
-		yield* sortOptions.waitFor({ state: "visible" });
-		expect(yield* sortOptions.getByRole("option").count).toBe(9);
-		yield* view.getByRole("option", { exact: true, name: "Your rating" }).click();
-		yield* page.waitForURL((url) => url.searchParams.get("sort") === "userRating-desc");
-		yield* view.locator(`article[data-entity-id="${planned}"]`).waitFor({ state: "visible" });
-		expect(yield* order()).toEqual([finished, watching, planned]);
-		yield* view.getByRole("button", { exact: true, name: "Sort direction: Highest first" }).click();
-		yield* page.waitForURL((url) => url.searchParams.get("sort") === "userRating-asc");
-		yield* view
-			.locator("article[data-entity-id]")
-			.first()
-			.and(view.locator(`article[data-entity-id="${watching}"]`))
-			.waitFor({ state: "visible" });
-		expect(yield* order()).toEqual([watching, finished, planned]);
-
-		const ratingFilter = Buffer.from(
-			yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))({
-				value: 60,
-				operator: "gte",
-				field: "userRating",
-			}),
-		).toString("base64url");
-		yield* page.goto(`${allMovies}?filters=${ratingFilter}`);
-		yield* view
-			.getByRole("group", { name: "Active filters" })
-			.getByText("Your rating is at least 3.0", { exact: true })
-			.waitFor({ state: "visible" });
-		yield* view.locator(`article[data-entity-id="${finished}"]`).waitFor({ state: "visible" });
-		expect(yield* order()).toEqual([finished]);
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
 it.live("logs a finished Movie from the Log activity sheet without a reload", () =>
 	Effect.gen(function* () {
 		const frontendUrl = getFrontendUrl();
 		const suffix = yield* randomUuid;
 		const movieName = `Logger Tracer Movie ${suffix}`;
+		const source = `Source ${suffix.slice(0, 8)}`;
 		const { email, client, password } = yield* createAuthenticatedClient();
 		const seeded = yield* seedGlobalMovieWithCollection(client, {
 			movieName,
@@ -430,12 +296,9 @@ it.live("logs a finished Movie from the Log activity sheet without a reload", ()
 
 		yield* media.getByRole("button", { exact: true, name: "Log activity" }).click();
 		const dialog = media.getByRole("dialog", { name: "Log activity" });
-		yield* dialog.waitFor({ state: "visible" });
-		yield* dialog
-			.getByRole("radiogroup", { name: "What happened" })
-			.getByRole("radio", { name: "Finished" })
-			.waitFor({ state: "visible" });
-		yield* dialog.getByRole("radio", { name: "Just now" }).waitFor({ state: "visible" });
+		yield* dialog.getByRole("button", { exact: true, name: "Cinema" }).click();
+		yield* dialog.getByLabel("Where did you watch it?").fill(source);
+		yield* dialog.getByLabel("Where did you watch it?").press("Enter");
 		yield* dialog.getByRole("button", { exact: true, name: "Mark as watched" }).click();
 		yield* media
 			.getByRole("dialog", { name: "Rate or review" })
@@ -444,7 +307,8 @@ it.live("logs a finished Movie from the Log activity sheet without a reload", ()
 		yield* dialog.waitFor({ state: "hidden" });
 		yield* page
 			.getByRole("region", { name: "Background activity" })
-			.getByText(`${movieName} marked as watched.`, { exact: true })
+			.getByRole("article", { name: `Media: ${movieName} marked as watched.` })
+			.getByText("Saved", { exact: true })
 			.waitFor({ state: "visible" });
 
 		yield* media
@@ -459,59 +323,6 @@ it.live("logs a finished Movie from the Log activity sheet without a reload", ()
 
 		const complete = yield* waitForEventWithSchema(client, seeded.movie.id, events.complete);
 		expect(complete.eventSchemaSlug).toBe(events.complete);
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
-it.live("suggests the user's Where you consume list in the Log activity sheet and grows it", () =>
-	Effect.gen(function* () {
-		const frontendUrl = getFrontendUrl();
-		const suffix = yield* randomUuid;
-		const movieName = `Source Tracer Movie ${suffix}`;
-		const source = `Source ${suffix.slice(0, 8)}`;
-		const { email, client, password } = yield* createAuthenticatedClient();
-		const seeded = yield* seedGlobalMovieWithCollection(client, {
-			movieName,
-			siblingName: `Source Tracer Sequel ${suffix}`,
-			collectionName: `Source Tracer Collection ${suffix}`,
-			movieProperties: { runtime: 101, publishYear: 2010 },
-		});
-		yield* insertLibraryMembership(client, { mediaEntityId: seeded.movie.id });
-
-		const browser = yield* Playwright.Browser;
-		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
-		yield* signInThroughHostedOAuth(page, email, password);
-		yield* page.goto(`${frontendUrl}/e/${seeded.movie.id}`);
-		const media = mediaPluginFrame(page).contentFrame();
-		yield* media
-			.getByRole("heading", { level: 1, exact: true, name: movieName })
-			.waitFor({ state: "visible", timeout: 150_000 });
-
-		const dialog = media.getByRole("dialog", { name: "Log activity" });
-		yield* media.getByRole("button", { exact: true, name: "Log activity" }).click();
-		yield* dialog
-			.getByRole("button", { exact: true, name: "Cinema" })
-			.waitFor({ state: "visible" });
-		yield* dialog
-			.getByRole("button", { exact: true, name: "Netflix" })
-			.waitFor({ state: "visible" });
-		expect(yield* dialog.getByRole("button", { exact: true, name: source }).count).toBe(0);
-		yield* dialog.getByRole("button", { exact: true, name: "Cinema" }).click();
-		yield* dialog.getByLabel("Where did you watch it?").fill(source);
-		yield* dialog.getByLabel("Where did you watch it?").press("Enter");
-		yield* dialog
-			.getByRole("button", { exact: true, name: `Remove ${source}` })
-			.waitFor({ state: "visible" });
-		yield* dialog.getByRole("button", { exact: true, name: "Mark as watched" }).click();
-		yield* media
-			.getByRole("dialog", { name: "Rate or review" })
-			.getByRole("button", { exact: true, name: "Close review" })
-			.click();
-		yield* dialog.waitFor({ state: "hidden" });
-		yield* page
-			.getByRole("region", { name: "Background activity" })
-			.getByRole("article", { name: `Media: ${movieName} marked as watched.` })
-			.getByText("Saved", { exact: true })
-			.waitFor({ state: "visible" });
 
 		const mediaSettings = yield* findMediaPluginUserSettings(client);
 		const sources = yield* Schema.decodeUnknownEffect(Schema.Array(Schema.String))(

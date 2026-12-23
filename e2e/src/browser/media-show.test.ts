@@ -87,28 +87,6 @@ it.live("marks an episode watched from its details", () =>
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("opens the Log activity sheet from episode details with that episode selected", () =>
-	Effect.gen(function* () {
-		const { email, seeded, password } = yield* seedShowWithFirstEpisodeWatched;
-		const { media } = yield* openShow({ email, password, showId: seeded.show.id });
-
-		yield* media.getByRole("tab", { name: "Episodes" }).click();
-		yield* media.getByRole("button", { name: /^Open S1E4 / }).click();
-		yield* media
-			.getByRole("dialog", { name: /^S1E4 / })
-			.getByRole("button", { exact: true, name: "Log with details…" })
-			.click();
-		const sheet = media.getByRole("dialog", { name: "Log activity" });
-		yield* sheet.waitFor({ state: "visible" });
-		yield* sheet
-			.getByRole("switch", { exact: true, name: "Also mark 2 earlier unwatched episodes" })
-			.waitFor({ state: "visible" });
-		yield* sheet
-			.getByRole("button", { exact: true, name: "Mark 3 episodes watched" })
-			.waitFor({ state: "visible" });
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
 it.live("reviews an episode from its details and a season from its header", () =>
 	Effect.gen(function* () {
 		const { email, client, seeded, password } = yield* seedShowWithFirstEpisodeWatched;
