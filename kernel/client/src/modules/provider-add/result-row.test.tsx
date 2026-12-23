@@ -22,6 +22,7 @@ describe("provider search result row", () => {
 			<ProviderSearchResultRow
 				item={item}
 				onAdd={onAdd}
+				artworkShape={null}
 				entry={{ status: "idle" }}
 				linkedEntityId={undefined}
 			/>,
@@ -35,6 +36,7 @@ describe("provider search result row", () => {
 			<ProviderSearchResultRow
 				item={item}
 				onAdd={onAdd}
+				artworkShape={null}
 				linkedEntityId={undefined}
 				entry={{ status: "queued" }}
 			/>,
@@ -48,6 +50,7 @@ describe("provider search result row", () => {
 			<ProviderSearchResultRow
 				item={item}
 				onAdd={onAdd}
+				artworkShape={null}
 				linkedEntityId={undefined}
 				entry={{ status: "importing" }}
 			/>,
@@ -61,6 +64,7 @@ describe("provider search result row", () => {
 			<ProviderSearchResultRow
 				item={item}
 				onAdd={onAdd}
+				artworkShape={null}
 				entry={{ status: "idle" }}
 				linkedEntityId={undefined}
 			/>,
@@ -77,6 +81,7 @@ describe("provider search result row", () => {
 			<ProviderSearchResultRow
 				item={item}
 				onAdd={onAdd}
+				artworkShape={null}
 				entry={{ status: "idle" }}
 				linkedEntityId={undefined}
 				entryEventLabel={testMessage("Add to backlog")}
@@ -93,6 +98,7 @@ describe("provider search result row", () => {
 			<ProviderSearchResultRow
 				item={item}
 				onAdd={onAdd}
+				artworkShape={null}
 				linkedEntityId={undefined}
 				entryEventLabel={testMessage("Add to backlog")}
 				entry={{ status: "failed", message: kernelMessage("client.provider-add.import.failed") }}
@@ -105,6 +111,7 @@ describe("provider search result row", () => {
 			<ProviderSearchResultRow
 				item={item}
 				onAdd={onAdd}
+				artworkShape={null}
 				entry={{ status: "idle" }}
 				linkedEntityId={undefined}
 			/>,

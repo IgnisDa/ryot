@@ -896,6 +896,7 @@ describe("client page routes", () => {
 								items: [
 									{
 										providerId,
+										artworkShape: null,
 										searchOptionsSchema: null,
 										providerSlug: "provider-1",
 										providerName: testMessage("Provider 1"),
