@@ -67,9 +67,7 @@ import { type IntegrationRecord, IntegrationsRepository } from "./repository";
 import { isIntegrationSettingsTooLarge } from "./settings-schema";
 import { IntegrationSyncJob } from "./sync-job";
 
-const defaultExtraSettings = {
-	disableOnContinuousErrors: true,
-} satisfies IntegrationExtraSettings;
+const defaultExtraSettings = { disableOnContinuousErrors: true } satisfies IntegrationExtraSettings;
 
 const validateRegisteredSettings = (
 	provider: IntegrationProvider,
