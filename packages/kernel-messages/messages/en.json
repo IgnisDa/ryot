@@ -3726,14 +3726,8 @@
 	"error.entity-editor.name-required": "Enter a name.",
 	"error.entity-editor.not-deletable": "This item can't be deleted here.",
 	"error.entity-editor.not-editable": "This kind of item can't be edited here.",
-	"error.entity-editor.parent-required": {
-		"message": "Links of kind {relationship} need exactly one parent, set when the item is created.",
-		"description": "{relationship} is a relationship type identifier."
-	},
-	"error.entity-editor.relationship-not-editable": {
-		"message": "Links of kind {relationship} can't be edited here.",
-		"description": "{relationship} is a relationship type identifier."
-	},
+	"error.entity-editor.parent-required": "This item needs a parent. Create it from the parent's page.",
+	"error.entity-editor.relationship-not-editable": "These links can't be edited here.",
 	"error.entity-editor.schema-mismatch": "A linked item doesn't fit this kind of link.",
 	"error.entity-editor.source-not-owned": "A linked item isn't yours to change.",
 	"error.entity-editor.target-not-found": "A linked item wasn't found.",

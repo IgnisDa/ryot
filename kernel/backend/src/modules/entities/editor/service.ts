@@ -61,10 +61,9 @@ const notEditable = kernelMessage("error.entity-editor.not-editable");
 type Direction = PluginEntityEditorRelationship["direction"];
 
 const refusedAuthorization = (reason: Message) => ({ reason, kind: "refused" as const });
-const relationshipNotEditable = (relationship: string) =>
-	refusedAuthorization(
-		kernelMessage("error.entity-editor.relationship-not-editable", { relationship }),
-	);
+const relationshipNotEditable = refusedAuthorization(
+	kernelMessage("error.entity-editor.relationship-not-editable"),
+);
 
 const directionOf = (directions: ReadonlyMap<string, Direction>, slug: string) => {
 	const direction = directions.get(slug);
@@ -211,15 +210,14 @@ export const makeEntityEditor = Effect.fnUntraced(function* (
 		const directions = new Map<string, Direction>(
 			editor.relationships.map(({ slug, direction }) => [slug, direction]),
 		);
-		const undeclared = relationshipSlugs.find((slug) => !directions.has(slug));
-		if (undeclared !== undefined) {
-			return relationshipNotEditable(undeclared);
+		if (relationshipSlugs.some((slug) => !directions.has(slug))) {
+			return relationshipNotEditable;
 		}
 		const relationshipSchemas = yield* definitions.findUserRelationshipSchemas(
 			userId,
 			relationshipSlugs.map((slug) => ({ owner, slug: RelationshipSchemaSlug.make(slug) })),
 		);
-		const unavailable = relationshipSlugs.find((slug) => {
+		const unavailable = relationshipSlugs.some((slug) => {
 			const definition = relationshipSchemas[definitionKey("relationship", owner, slug)];
 			return (
 				definition?.pluginId !== pluginId ||
@@ -227,9 +225,9 @@ export const makeEntityEditor = Effect.fnUntraced(function* (
 					reference.slug
 			);
 		});
-		return unavailable === undefined
-			? { directions, kind: "authorized" as const, deletable: editor.deletable === true }
-			: relationshipNotEditable(unavailable);
+		return unavailable
+			? relationshipNotEditable
+			: { directions, kind: "authorized" as const, deletable: editor.deletable === true };
 	}, Effect.orDie);
 
 	const editorRelationships = (input: {
@@ -342,7 +340,7 @@ export const makeEntityEditor = Effect.fnUntraced(function* (
 			return { output: invalid(authorization.reason) };
 		}
 		const { directions } = authorization;
-		const parentRefusal = [...directions].find(([slug, direction]) => {
+		const parentRefused = [...directions].some(([slug, direction]) => {
 			if (direction !== "parent") {
 				return false;
 			}
@@ -360,12 +358,8 @@ export const makeEntityEditor = Effect.fnUntraced(function* (
 				expected?.targets.map(({ entityId }) => entityId) ?? null,
 			);
 		});
-		if (parentRefusal !== undefined) {
-			return {
-				output: invalid(
-					kernelMessage("error.entity-editor.parent-required", { relationship: parentRefusal[0] }),
-				),
-			};
+		if (parentRefused) {
+			return { output: invalid(kernelMessage("error.entity-editor.parent-required")) };
 		}
 		const owner = definitionOwner(pluginId);
 		const entityId =

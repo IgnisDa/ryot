@@ -596,9 +596,7 @@ describe("EntityEditorService", () => {
 			);
 			expect(undeclared.output).toEqual({
 				kind: "invalid",
-				reason: kernelMessage("error.entity-editor.relationship-not-editable", {
-					relationship: "item-extra",
-				}),
+				reason: kernelMessage("error.entity-editor.relationship-not-editable"),
 			});
 			const kernel = yield* run(
 				"kernel-owner",
@@ -1166,9 +1164,7 @@ describe("EntityEditorService", () => {
 			const editor = yield* makeEditor();
 			const parentRefusal = {
 				kind: "invalid",
-				reason: kernelMessage("error.entity-editor.parent-required", {
-					relationship: "item-child",
-				}),
+				reason: kernelMessage("error.entity-editor.parent-required"),
 			};
 			expect(
 				(yield* submitEdit(
