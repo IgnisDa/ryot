@@ -276,13 +276,24 @@ describe("settings navigation", () => {
 	);
 
 	it.live(
-		"navigates with replace when selecting a section from the desktop sidebar",
+		"replaces between desktop sidebar sections but returns to settings from Apps",
 		() =>
 			Effect.gen(function* () {
 				const view = mountView(["/p/test/plugin-1", "/settings/preferences"]);
 				const sidebar = yield* Effect.promise(() => screen.findByTestId("settings-sidebar"));
 
 				fireEvent.click(within(sidebar).getByRole("link", { name: "Account" }));
+				yield* Effect.promise(() =>
+					waitFor(() => expect(view.router.state.location.pathname).toBe("/settings/account")),
+				);
+
+				fireEvent.click(
+					within(screen.getByTestId("settings-sidebar")).getByRole("link", { name: "Apps" }),
+				);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(view.router.state.location.pathname).toBe("/applications")),
+				);
+				view.router.history.back();
 				yield* Effect.promise(() =>
 					waitFor(() => expect(view.router.state.location.pathname).toBe("/settings/account")),
 				);

@@ -118,7 +118,6 @@ export function PreferencesForm(props: {
 					<div className="flex flex-col gap-8">
 						<SettingsSection
 							title={t(kernelMessage("client.route.settings.preferences.language-title"))}
-							detail={t(kernelMessage("client.route.settings.preferences.language-detail"))}
 						>
 							<Card padding="lg" className="grid grid-cols-1 gap-5 lg:grid-cols-2">
 								<form.Field name="interfaceLocale">
@@ -150,7 +149,6 @@ export function PreferencesForm(props: {
 						</SettingsSection>
 						<SettingsSection
 							title={t(kernelMessage("client.route.settings.preferences.reporting-title"))}
-							detail={t(kernelMessage("client.route.settings.preferences.reporting-detail"))}
 						>
 							<Card padding="lg" className="grid grid-cols-1 gap-5 lg:grid-cols-2">
 								<form.Subscribe selector={(state) => state.values.interfaceLocale}>

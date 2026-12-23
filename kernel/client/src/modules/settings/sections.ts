@@ -25,6 +25,12 @@ export const settingsGroups = [
 				label: kernelMessage("client.settings.section.plugins"),
 			},
 			{
+				icon: "grid",
+				slug: "applications",
+				path: "/applications",
+				label: kernelMessage("client.apps.title"),
+			},
+			{
 				icon: "user",
 				slug: "account",
 				path: "/settings/account",

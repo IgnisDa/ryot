@@ -24,7 +24,9 @@ export function SettingsLayout(props: { readonly children: ReactNode }) {
 					<SettingsSectionNav
 						variant="sidebar"
 						active={activeSettingsSection(pathname)}
-						onSelect={(section) => navigate({ replace: true, href: section.path })}
+						onSelect={(section) =>
+							navigate({ href: section.path, replace: section.slug !== "applications" })
+						}
 					/>
 				</nav>
 			</aside>

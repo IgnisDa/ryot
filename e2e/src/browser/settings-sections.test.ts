@@ -34,7 +34,7 @@ it.live("keeps account and server-wide sections on their own pages", () =>
 		yield* page.waitForURL((url) => url.pathname === "/settings/account");
 		yield* page.getByRole("heading", { level: 2, name: "Profile" }).waitFor();
 		expect(yield* page.getByRole("heading", { name: "Version" }).count).toBe(0);
-		expect(yield* page.getByRole("link", { name: /Instance Admin/ }).count).toBe(0);
+		expect(yield* page.getByRole("link", { name: /Server administration/ }).count).toBe(0);
 
 		expect(yield* settingsSidebar(page).getByRole("link", { name: "About" }).count).toBe(0);
 		yield* settingsSidebar(page).getByRole("link", { name: "Administration" }).click();
@@ -44,7 +44,7 @@ it.live("keeps account and server-wide sections on their own pages", () =>
 			.locator("xpath=ancestor::section[1]")
 			.getByText("Server", { exact: true })
 			.waitFor({ state: "visible" });
-		yield* page.getByRole("link", { name: /Instance Admin/ }).click();
+		yield* page.getByRole("link", { name: /Server administration/ }).click();
 		yield* page.waitForURL((url) => url.pathname.startsWith("/instance-admin"));
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
