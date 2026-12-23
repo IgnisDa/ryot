@@ -943,6 +943,7 @@ const entitySchema: TableBinding<"entitySchema"> = {
 		browse: column("browse"),
 		library: column("library"),
 		userState: column("user_state"),
+		artworkShape: column("artwork_shape"),
 		mergeIdentityProperties: textArrayField("merge_identity_properties"),
 	},
 };

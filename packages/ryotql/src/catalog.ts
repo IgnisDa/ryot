@@ -507,6 +507,7 @@ export const catalogTables = {
 			pluginId: { kind: "text", nullable: true },
 			packageId: { kind: "text", nullable: true },
 			userState: { kind: "json", nullable: true },
+			artworkShape: { kind: "text", nullable: true },
 			pluginRevisionId: { kind: "text", nullable: true },
 			propertiesSchema: { kind: "json", nullable: false },
 			mergeIdentityProperties: { kind: "json", nullable: false },
