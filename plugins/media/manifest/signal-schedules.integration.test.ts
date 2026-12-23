@@ -181,6 +181,7 @@ const seedSchedules = Effect.gen(function* () {
 		{ slug: "movie", id: "stalled-movie" },
 		{ slug: "book", id: "held-book" },
 		{ slug: "movie", id: "foreign-stalled-movie" },
+		{ slug: "video", id: "stalled-video", publishDate: utcDay(2) },
 	]);
 	const monitored = ["watched-show", "watched-podcast", "watched-anime", "watched-movie"];
 	yield* linkToLibrary("owner", "in-media-library", [
@@ -190,8 +191,9 @@ const seedSchedules = Effect.gen(function* () {
 		"tonight-show",
 		"stalled-movie",
 		"held-book",
+		"stalled-video",
 	]);
-	yield* linkToLibrary("owner", "media-monitoring", monitored);
+	yield* linkToLibrary("owner", "media-monitoring", [...monitored, "stalled-video"]);
 	yield* linkToLibrary("other", "in-media-library", [
 		"foreign-show",
 		"foreign-movie",
@@ -215,6 +217,10 @@ const seedSchedules = Effect.gen(function* () {
 		nextRelease: { instant: utcDay(2.5).toISOString() },
 	});
 	yield* storeLibrarySummary("owner", "stalled-movie", {
+		lifecycleState: "in_progress",
+		lastActivityAt: utcDay(-1).toISOString(),
+	});
+	yield* storeLibrarySummary("owner", "stalled-video", {
 		lifecycleState: "in_progress",
 		lastActivityAt: utcDay(-1).toISOString(),
 	});
