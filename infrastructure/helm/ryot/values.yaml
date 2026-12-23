@@ -81,17 +81,17 @@ secret:
 # =====================================================================
 # Example:
 #   secretEnv:
-#     MOVIES_AND_SHOWS_TMDB_ACCESS_TOKEN: "xxxx"
-#     VIDEO_GAMES_TWITCH_CLIENT_ID: "xxxx"
-#     VIDEO_GAMES_TWITCH_CLIENT_SECRET: "xxxx"
+#     RYOT_PLUGIN__RYOT__MEDIA__TMDB_ACCESS_TOKEN: "xxxx"
+#     RYOT_PLUGIN__RYOT__MEDIA__TWITCH_CLIENT_ID: "xxxx"
+#     RYOT_PLUGIN__RYOT__MEDIA__TWITCH_CLIENT_SECRET: "xxxx"
 secretEnv: {}
 
 # Example:
 #   secretEnvFrom:
-#     VIDEO_GAMES_TWITCH_CLIENT_SECRET:
+#     RYOT_PLUGIN__RYOT__MEDIA__TWITCH_CLIENT_SECRET:
 #       existingSecret: ryot-providers
 #       key: twitch-client-secret
-#     ANIME_AND_MANGA_MAL_CLIENT_ID:
+#     RYOT_PLUGIN__RYOT__MEDIA__MAL_CLIENT_ID:
 #       existingSecret: ryot-providers
 #       key: mal-client-id
 secretEnvFrom: {}
@@ -192,7 +192,7 @@ externalDatabase:
 
 service:
   type: ClusterIP
-  # Service port. The TypeScript backend listens on port 8000 by default.
+  # Service port. Ryot listens on port 8000.
   port: 8000
 
 ingress:

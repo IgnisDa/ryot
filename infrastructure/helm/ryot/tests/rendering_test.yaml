@@ -133,10 +133,10 @@ tests:
     set:
       secret.adminAccessToken.value: tok
       postgres.auth.password: pw
-      secretEnv.MOVIES_AND_SHOWS_TMDB_ACCESS_TOKEN: tmdb-xyz
+      secretEnv.RYOT_PLUGIN__RYOT__MEDIA__TMDB_ACCESS_TOKEN: tmdb-xyz
     asserts:
       - equal:
-          path: stringData.MOVIES_AND_SHOWS_TMDB_ACCESS_TOKEN
+          path: stringData.RYOT_PLUGIN__RYOT__MEDIA__TMDB_ACCESS_TOKEN
           value: tmdb-xyz
 
   - it: maps secretEnvFrom to an existing secret in the deployment
@@ -145,13 +145,13 @@ tests:
     set:
       secret.adminAccessToken.value: tok
       postgres.auth.password: pw
-      secretEnvFrom.ANIME_AND_MANGA_MAL_CLIENT_ID.existingSecret: ryot-providers
-      secretEnvFrom.ANIME_AND_MANGA_MAL_CLIENT_ID.key: mal-client-id
+      secretEnvFrom.RYOT_PLUGIN__RYOT__MEDIA__MAL_CLIENT_ID.existingSecret: ryot-providers
+      secretEnvFrom.RYOT_PLUGIN__RYOT__MEDIA__MAL_CLIENT_ID.key: mal-client-id
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
           content:
-            name: ANIME_AND_MANGA_MAL_CLIENT_ID
+            name: RYOT_PLUGIN__RYOT__MEDIA__MAL_CLIENT_ID
             valueFrom:
               secretKeyRef:
                 name: ryot-providers
