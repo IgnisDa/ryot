@@ -6,6 +6,12 @@ import {
 import { readImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { DateTime, Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import {
+	addCalendarDays,
+	localDateOf,
+	startOfLocalDay,
+	TimeZone,
+} from "@ryot-io/plugin-kit/schema";
 
 import {
 	createYoutubeHistoryClient,
@@ -15,14 +21,15 @@ import {
 import { buildHistory } from "../../providers/music/youtube-music/shared";
 import { readVideoHistory } from "../../providers/video/youtube/history";
 import { captureIntegrationWindow } from "../artifacts";
-import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
-import { confirmIntegrationSource, integrationSourceAttribution } from "../source-state";
+import { claimedSourceEvent, confirmIntegrationSource } from "../source-state";
 
 const definitionSlug = "integration.youtube";
 const WINDOW_SIZE = 100;
 /** YouTube reports 10% for every video that was opened, however briefly. */
 const OPENED_PERCENT = 10;
+/** A song first seen this close to midnight has no later sync that day to finish it. */
+const LAST_SYNC_MS = 10 * 60 * 1_000;
 
 const YoutubeSettings = Schema.Struct({
 	...YoutubeAccountSettings.fields,
@@ -44,7 +51,7 @@ const Video = Schema.Struct({
 });
 const Cursor = Schema.Struct({
 	offset: Schema.Int,
-	timezone: Schema.String,
+	timezone: TimeZone,
 	occurredAt: Schema.String,
 	incomplete: Schema.Boolean,
 	integrationId: Schema.String,
@@ -52,33 +59,13 @@ const Cursor = Schema.Struct({
 });
 const cursorJson = Schema.fromJsonString(Cursor);
 
-export const dailyProgressWindow = (timezone: string, startedAt: string) => {
-	const zoned = DateTime.makeZonedUnsafe(startedAt, { timeZone: timezone });
-	const ttlSeconds = Math.max(
-		1,
-		Math.ceil(
-			(DateTime.toEpochMillis(DateTime.endOf(zoned, "day")) + 1 - DateTime.toEpochMillis(zoned)) /
-				1_000,
-		),
-	);
+/** The local day `daysAgo` before the sync. */
+const localDay = ({ timezone, occurredAt }: typeof Cursor.Type, daysAgo: number) => {
+	const localDate = addCalendarDays(localDateOf(occurredAt, timezone), -daysAgo);
 	return {
-		ttlSeconds,
-		isFinalWindow: ttlSeconds <= 10 * 60,
-		localDate: DateTime.formatIsoDate(zoned),
-	};
-};
-
-/** The local day `daysAgo` before the sync, which the history still lists until the day after ends. */
-const watchedDay = (cursor: typeof Cursor.Type, daysAgo: number) => {
-	const day = DateTime.subtract(
-		DateTime.makeZonedUnsafe(cursor.occurredAt, { timeZone: cursor.timezone }),
-		{ days: daysAgo },
-	);
-	return {
-		localDate: DateTime.formatIsoDate(day),
-		startsAt: DateTime.formatIso(DateTime.startOf(day, "day")),
-		listedUntil: DateTime.toEpochMillis(DateTime.endOf(DateTime.add(day, { days: 1 }), "day")) + 1,
-		occurredAt: daysAgo === 0 ? cursor.occurredAt : DateTime.formatIso(DateTime.endOf(day, "day")),
+		localDate,
+		startsAt: startOfLocalDay(localDate, timezone),
+		endsAt: Date.parse(startOfLocalDay(addCalendarDays(localDate, 1), timezone)),
 	};
 };
 
@@ -152,16 +139,14 @@ const songProgress = Effect.fn(function* (
 	cursor: typeof Cursor.Type,
 	host: Pick<ScriptHost, "getPersistentValue">,
 ) {
-	const { localDate, ttlSeconds, isFinalWindow } = dailyProgressWindow(
-		cursor.timezone,
-		cursor.occurredAt,
-	);
+	const { endsAt, localDate } = localDay(cursor, 0);
 	const key = `${cursor.integrationId}:${videoId}:${localDate}`;
 	if ((yield* host.getPersistentValue(`${key}:completed`)) === true) {
 		return null;
 	}
 	const seen = yield* host.getPersistentValue(`${key}:seen`);
-	const progressPercent = isFinalWindow || seen === true ? 100 : 35;
+	const isLastSync = endsAt - Date.parse(cursor.occurredAt) <= LAST_SYNC_MS;
+	const progressPercent = isLastSync || seen === true ? 100 : 35;
 	return {
 		entitySchemaSlug: "music",
 		providerSlug: "music.youtube-music",
@@ -169,13 +154,13 @@ const songProgress = Effect.fn(function* (
 			eventSchemaSlug: "progress",
 			occurredAt: cursor.occurredAt,
 			properties: { progressPercent, consumedOn: ["YouTube Music"] },
-			operationId: yield* integrationRecordId(["integration-source-event", key, progressPercent]),
-			attribution: yield* integrationSourceAttribution(
-				videoId,
-				title,
-				progressPercent === 100 ? [`${key}:seen`, `${key}:completed`] : [`${key}:seen`],
-				DateTime.toEpochMillis(DateTime.makeUnsafe(cursor.occurredAt)) + ttlSeconds * 1000,
-			),
+			...(yield* claimedSourceEvent({
+				expiresAt: endsAt,
+				sourceLabel: title,
+				sourceIdentifier: videoId,
+				id: [key, progressPercent],
+				keys: progressPercent === 100 ? [`${key}:seen`, `${key}:completed`] : [`${key}:seen`],
+			})),
 		},
 	};
 });
@@ -185,7 +170,7 @@ const videoProgress = Effect.fn(function* (
 	cursor: typeof Cursor.Type,
 	host: Pick<ScriptHost, "getPersistentValue">,
 ) {
-	const { startsAt, localDate, occurredAt, listedUntil } = watchedDay(cursor, daysAgo);
+	const { endsAt, startsAt, localDate } = localDay(cursor, daysAgo);
 	const key = `${cursor.integrationId}:video:${videoId}:${localDate}:${progressPercent}`;
 	if ((yield* host.getPersistentValue(key)) === true) {
 		return null;
@@ -194,12 +179,19 @@ const videoProgress = Effect.fn(function* (
 		entitySchemaSlug: "video",
 		providerSlug: "video.youtube",
 		event: {
-			occurredAt,
 			progressSince: startsAt,
 			eventSchemaSlug: "progress",
 			properties: { progressPercent, consumedOn: ["YouTube"] },
-			operationId: yield* integrationRecordId(["integration-source-event", key]),
-			attribution: yield* integrationSourceAttribution(videoId, title, [key], listedUntil),
+			occurredAt:
+				daysAgo === 0 ? cursor.occurredAt : DateTime.formatIso(DateTime.makeUnsafe(endsAt - 1)),
+			...(yield* claimedSourceEvent({
+				id: [key],
+				keys: [key],
+				sourceLabel: title,
+				sourceIdentifier: videoId,
+				// The history lists a day until the one after it ends.
+				expiresAt: localDay(cursor, daysAgo - 1).endsAt,
+			})),
 		},
 	};
 });

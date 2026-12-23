@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it as test } from "bun:test";
+import { afterEach, describe, expect } from "bun:test";
 
 import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
@@ -21,7 +21,7 @@ import {
 import { mediaFilesystem, resetMediaFilesystem } from "../../imports/ingestion.test-support";
 import { MediaSandboxError } from "../../lib/failures";
 import { confirmIntegrationSource } from "../source-state";
-import definition, { dailyProgressWindow, runYoutubeYank } from "./youtube.sandbox";
+import definition, { runYoutubeYank } from "./youtube.sandbox";
 
 afterEach(resetMediaFilesystem);
 
@@ -136,15 +136,30 @@ const progress = ({
 }) => events.map(({ entity, percent }) => [entity, percent]);
 
 describe("YouTube yank", () => {
-	test("accounts for a longer local day when daylight saving time ends", () => {
-		const { ttlSeconds } = dailyProgressWindow("America/New_York", "2026-11-01T04:00:00.000Z");
-		expect(ttlSeconds).toBe(25 * 60 * 60);
-	});
-
-	test("starts the final window ten minutes before local midnight", () => {
-		expect(dailyProgressWindow("UTC", "2026-01-01T23:49:59.000Z").isFinalWindow).toBe(false);
-		expect(dailyProgressWindow("UTC", "2026-01-01T23:50:00.000Z").isFinalWindow).toBe(true);
-	});
+	it.effect(
+		"finishes a song at its second sync however long the day, or at once just before midnight",
+		() =>
+			Effect.gen(function* () {
+				const longDay = setup({ settings: { syncVideos: false, timezone: "America/New_York" } });
+				longDay.history.music = musicHistoryResponse("Today", [{ videoId: "v1", title: "First" }]);
+				expect(progress(yield* longDay.collect("2026-11-01T04:00:00Z"))).toEqual([
+					["music:v1", 35],
+				]);
+				expect(progress(yield* longDay.collect("2026-11-02T04:30:00Z"))).toEqual([
+					["music:v1", 100],
+				]);
+				const evening = setup({ settings: { timezone: "UTC", syncVideos: false } });
+				evening.history.music = longDay.history.music;
+				expect(progress(yield* evening.collect("2026-01-01T23:49:59Z"))).toEqual([
+					["music:v1", 35],
+				]);
+				evening.history.music = musicHistoryResponse("Today", [{ videoId: "v2", title: "Second" }]);
+				expect(progress(yield* evening.collect("2026-01-01T23:50:00Z"))).toEqual([
+					["music:v2", 100],
+				]);
+			}),
+		testTimeout,
+	);
 
 	it.effect(
 		"records a song as started, then finished, once a day",
