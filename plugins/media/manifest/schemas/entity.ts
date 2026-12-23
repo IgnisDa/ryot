@@ -28,6 +28,7 @@ import {
 	showPropertiesSchema,
 	showSeasonPropertiesSchema,
 	videoGamePropertiesSchema,
+	videoPropertiesSchema,
 	visualNovelPropertiesSchema,
 } from "./property";
 
@@ -632,6 +633,20 @@ export const mediaEntitySchemas = () => [
 		name: catalogMessage("entity-schema.music.name"),
 		eventSchemas: mediaLifecycleEventSchemas("music"),
 		restriction: restriction(catalogMessage("restricted.music"), [
+			"duration",
+			"publishDate",
+			"publishYear",
+		]),
+	},
+	{
+		slug: "video",
+		icon: "video",
+		refreshIntervalDays: 365,
+		occursAtProperties: ["publishDate"],
+		propertiesSchema: videoPropertiesSchema,
+		name: catalogMessage("entity-schema.video.name"),
+		eventSchemas: mediaLifecycleEventSchemas("video"),
+		restriction: restriction(catalogMessage("restricted.video"), [
 			"duration",
 			"publishDate",
 			"publishYear",

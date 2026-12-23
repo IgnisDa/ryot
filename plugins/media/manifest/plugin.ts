@@ -173,6 +173,13 @@ const consumedOnSettings = [
 		defaults: ["Spotify", "Apple Music", "YouTube Music", "Vinyl", "CD"],
 	},
 	{
+		slug: "video",
+		noun: "video",
+		defaults: ["YouTube", "Twitch", "Vimeo"],
+		label: catalogMessage("user-setting.consumed-on.video"),
+		hint: catalogMessage("user-setting.consumed-on.video-hint"),
+	},
+	{
 		slug: "visual-novel",
 		noun: "visual novel",
 		defaults: ["PC", "Nintendo Switch"],
@@ -290,6 +297,7 @@ const schemaClients = [
 	"comic-book",
 	"video-game",
 	"visual-novel",
+	"video",
 	...mediaGroupSlugs,
 ].map(schemaClient);
 

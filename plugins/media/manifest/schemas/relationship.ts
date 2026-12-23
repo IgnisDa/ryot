@@ -19,6 +19,7 @@ const creditRelationshipName: Record<"show-episode" | MediaCreatorCreditSlug, Ma
 	movie: catalogMessage("relationship-schema.movie-credits.name"),
 	manga: catalogMessage("relationship-schema.manga-credits.name"),
 	music: catalogMessage("relationship-schema.music-credits.name"),
+	video: catalogMessage("relationship-schema.video-credits.name"),
 	podcast: catalogMessage("relationship-schema.podcast-credits.name"),
 	audiobook: catalogMessage("relationship-schema.audiobook-credits.name"),
 	"comic-book": catalogMessage("relationship-schema.comic-book-credits.name"),
