@@ -64,12 +64,16 @@ function EditorRoute() {
 		>
 			{error || missing ? (
 				<LoadErrorState
-					title={t(kernelMessage("client.shared-pages.load-failed"))}
+					title={t(kernelMessage("client.shared-pages.page.load-failed"))}
 					onRetry={() => {
 						page.refetch();
 						pages.refetch();
 					}}
-					detail={t(error ? sharingMessage(error) : kernelMessage("error.publishing.unavailable"))}
+					detail={t(
+						error
+							? sharingMessage(error, kernelMessage("client.shared-pages.load-failed-detail"))
+							: kernelMessage("error.publishing.unavailable"),
+					)}
 				/>
 			) : (
 				<Skeleton className="h-64 rounded-lg" />

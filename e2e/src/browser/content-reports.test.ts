@@ -37,11 +37,11 @@ it.live("reports and hides a shared title until the administrator hides it for e
 
 		const dialog = page.getByRole("dialog", { name: "Report or hide title" });
 		yield* dialog.getByText(movieName, { exact: true }).waitFor({ state: "visible" });
-		yield* dialog.getByRole("switch", { name: "Report to your administrator" }).click();
+		yield* dialog.getByRole("switch", { name: "Report to your server administrator" }).click();
 		yield* dialog.getByRole("radio", { name: "Sexual content" }).click();
 		yield* dialog.getByLabel("Details").fill(`Explicit poster ${suffix}`);
 		yield* dialog
-			.getByText(/Your server's administrator receives this title/)
+			.getByText(/Your server administrator receives this title/)
 			.waitFor({ state: "visible" });
 		yield* dialog.getByRole("button", { exact: true, name: "Hide and report" }).click();
 		const sent = page.getByRole("dialog", { name: "Report sent" });

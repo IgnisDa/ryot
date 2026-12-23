@@ -115,8 +115,10 @@ export function SharedPagesScreen() {
 				{data === undefined && pages.isError ? (
 					<LoadErrorState
 						onRetry={pages.refetch}
-						detail={t(sharingMessage(pages.error))}
 						title={t(kernelMessage("client.shared-pages.load-failed"))}
+						detail={t(
+							sharingMessage(pages.error, kernelMessage("client.shared-pages.load-failed-detail")),
+						)}
 					/>
 				) : null}
 				{data === undefined && !pages.isError ? (

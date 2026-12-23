@@ -49,7 +49,10 @@ export const sharingCode = (error: unknown) =>
 		: null;
 
 /** What went wrong for the owner. The text of `unavailable` is written for visitors. */
-export const sharingMessage = (error: unknown): Message => {
+export const sharingMessage = (
+	error: unknown,
+	fallback: Message = kernelMessage("client.shared-pages.failed"),
+): Message => {
 	if (error instanceof AuthenticatedApiError) {
 		if (error.cause instanceof SharingError && error.cause.code !== "unavailable") {
 			return error.cause.reason;
@@ -58,7 +61,7 @@ export const sharingMessage = (error: unknown): Message => {
 			return kernelMessage("error.publishing.pro");
 		}
 	}
-	return kernelMessage("client.shared-pages.failed");
+	return fallback;
 };
 
 export const pagesQuery = defineKernelQuery(({ hostServices: h }) =>
