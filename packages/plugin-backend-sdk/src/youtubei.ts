@@ -124,8 +124,8 @@ export const createYoutubeHistoryClient = (
 				}),
 			),
 	}).pipe(
-		Effect.map((client) => ({
-			getHistory: () =>
+		Effect.map((client) => {
+			const browse = (request: Readonly<Record<string, unknown>>) =>
 				Effect.tryPromise({
 					catch: youtubeiClientError,
 					try: () =>
@@ -133,12 +133,18 @@ export const createYoutubeHistoryClient = (
 							client.session.context.client.utcOffsetMinutes =
 								DateTime.zonedOffset(DateTime.makeZonedUnsafe(new Date(), { timeZone: timezone })) /
 								60_000;
-							return client.actions.execute("/browse", {
-								client: "YTMUSIC",
-								params: "oggECgIIAQ%3D%3D",
-								browseId: "FEmusic_history",
-							});
+							return client.actions.execute("/browse", { ...request, parse: false });
 						}),
-				}).pipe(Effect.map((response) => response.data)),
-		})),
+				}).pipe(Effect.map((response) => response.data));
+			return {
+				getMusicHistory: () =>
+					browse({ client: "YTMUSIC", params: "oggECgIIAQ%3D%3D", browseId: "FEmusic_history" }),
+				/** The first page, or the one `continuation` leads to. */
+				getVideoHistory: (continuation?: string) =>
+					browse({
+						client: "WEB",
+						...(continuation === undefined ? { browseId: "FEhistory" } : { continuation }),
+					}),
+			};
+		}),
 	);

@@ -146,7 +146,7 @@ describe("Youtubei sandbox adapter", () => {
 			}),
 		));
 
-	test("requests YouTube Music history", () =>
+	test("requests YouTube Music and YouTube history as the signed-in account", () =>
 		Effect.runPromise(
 			Effect.gen(function* () {
 				const requests: {
@@ -167,30 +167,26 @@ describe("Youtubei sandbox adapter", () => {
 				} satisfies YoutubeiHost;
 				const client = yield* createYoutubeHistoryClient(host, "SAPISID=value", "Asia/Kolkata");
 
-				yield* client.getHistory();
+				yield* client.getMusicHistory();
+				yield* client.getVideoHistory();
+				yield* client.getVideoHistory("next-page");
 
-				expect(requests).toHaveLength(1);
-				expect(new URL(requests[0]?.url ?? "").pathname).toBe("/youtubei/v1/browse");
-				const headers = new Headers(requests[0]?.headers);
-				expect(headers.get("origin")).toBe("https://www.youtube.com");
-				expect(headers.get("cookie")).toBe("SAPISID=value");
-				expect(headers.get("authorization")).toMatch(/^SAPISIDHASH /);
-				const body = yield* Schema.decodeEffect(
-					Schema.fromJsonString(
-						Schema.Struct({
-							params: Schema.String,
-							browseId: Schema.String,
-							context: Schema.Struct({
-								client: Schema.Struct({ timeZone: Schema.String, utcOffsetMinutes: Schema.Finite }),
-							}),
-						}),
-					),
-				)(requests[0]?.body ?? "{}");
-				expect(body).toMatchObject({
-					params: "oggECgIIAQ%3D%3D",
-					browseId: "FEmusic_history",
-					context: { client: { utcOffsetMinutes: 330, timeZone: "Asia/Kolkata" } },
-				});
+				for (const { url, headers: sent } of requests) {
+					expect(new URL(url).pathname).toBe("/youtubei/v1/browse");
+					const headers = new Headers(sent);
+					expect(headers.get("origin")).toBe("https://www.youtube.com");
+					expect(headers.get("cookie")).toBe("SAPISID=value");
+					expect(headers.get("authorization")).toMatch(/^SAPISIDHASH /);
+				}
+				const context = { client: { utcOffsetMinutes: 330, timeZone: "Asia/Kolkata" } };
+				const bodies = yield* Effect.forEach(requests, ({ body }) =>
+					Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(body ?? "{}"),
+				);
+				expect(bodies).toMatchObject([
+					{ context, params: "oggECgIIAQ%3D%3D", browseId: "FEmusic_history" },
+					{ context, browseId: "FEhistory" },
+					{ context, continuation: "next-page" },
+				]);
 			}),
 		));
 
