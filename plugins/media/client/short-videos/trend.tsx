@@ -39,7 +39,8 @@ export function ShortVideoTrend(props: {
 	const reference = usePluginIdentity(PLUGIN_PACKAGE_ID);
 	const periodCaption = usePeriodCaption();
 	const { compact } = useRyotViewport();
-	const [app, setApp] = useState(ALL_APPS);
+	const [chosenApp, setChosenApp] = useState(ALL_APPS);
+	const app = props.apps.includes(chosenApp) ? chosenApp : ALL_APPS;
 	const [view, setView] = useState<ChartView>("chart");
 	const trend = useRyotQuery(shortVideoTrendQuery, {
 		...props.period,
@@ -59,7 +60,7 @@ export function ShortVideoTrend(props: {
 						<Select
 							value={app}
 							variant="compact"
-							onChange={setApp}
+							onChange={setChosenApp}
 							label={text("property.app")}
 							choices={[
 								{ value: ALL_APPS, label: text("short-videos.all-apps") },
