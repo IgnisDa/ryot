@@ -28,7 +28,9 @@ export const startCoreTestInfrastructure = Effect.fn("startCoreTestInfrastructur
 				),
 				Effect.acquireRelease(
 					Effect.promise(() =>
-						new GenericContainer("rustfs/rustfs")
+						new GenericContainer(
+							"rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c",
+						)
 							.withExposedPorts(9000)
 							.withWaitStrategy(Wait.forHttp("/health", 9000))
 							.start(),
