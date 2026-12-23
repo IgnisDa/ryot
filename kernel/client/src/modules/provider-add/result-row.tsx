@@ -53,23 +53,27 @@ export function ProviderSearchResultRow(props: {
 					ARTWORK_WIDTHS[props.artworkShape ?? "portrait"],
 				)}
 			/>
-			<div className="grid min-w-0 flex-1 gap-0.5">
-				<p className="line-clamp-2 text-body font-medium text-text">{display.title}</p>
-				{display.metaText === undefined ? null : (
-					<p className="truncate text-label text-text-muted">{display.metaText}</p>
-				)}
-				{props.entry.status === "failed" ? (
-					<p className="text-label text-text-muted">{t(props.entry.message)}</p>
-				) : null}
+			<div className="flex min-w-0 flex-1 flex-col gap-2 md:flex-row md:items-center md:gap-3">
+				<div className="grid min-w-0 gap-0.5 md:flex-1">
+					<p className="line-clamp-2 text-body font-medium text-text">{display.title}</p>
+					{display.metaText === undefined ? null : (
+						<p className="truncate text-label text-text-muted">{display.metaText}</p>
+					)}
+					{props.entry.status === "failed" ? (
+						<p className="text-label text-text-muted">{t(props.entry.message)}</p>
+					) : null}
+				</div>
+				<div className="self-end md:self-auto">
+					<ResultAction
+						onAdd={add}
+						entry={props.entry}
+						title={display.title}
+						withEntryEvent={withEntryEvent}
+						linkedEntityId={props.linkedEntityId}
+						entryEventLabel={props.entryEventLabel}
+					/>
+				</div>
 			</div>
-			<ResultAction
-				onAdd={add}
-				entry={props.entry}
-				title={display.title}
-				withEntryEvent={withEntryEvent}
-				linkedEntityId={props.linkedEntityId}
-				entryEventLabel={props.entryEventLabel}
-			/>
 		</div>
 	);
 }
