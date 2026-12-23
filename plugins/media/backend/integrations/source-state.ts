@@ -12,7 +12,7 @@ const CompletionState = Schema.Struct({
 });
 const completionJson = Schema.fromJsonString(CompletionState);
 
-export const sourceEventId = (parts: ReadonlyArray<number | string>) =>
+export const sourceEventOperationId = (parts: ReadonlyArray<number | string>) =>
 	integrationRecordId([SOURCE_EVENT, ...parts]);
 
 /** Identifies an event read from a source; its keys are claimed until `expiresAt` once it is saved. */
@@ -28,7 +28,7 @@ export const claimedSourceEvent = Effect.fn(function* (input: {
 		Effect.orDie,
 	);
 	return {
-		operationId: yield* sourceEventId(input.id),
+		operationId: yield* sourceEventOperationId(input.id),
 		attribution: { recordId, sourceLabel, sourceIdentifier },
 	};
 });

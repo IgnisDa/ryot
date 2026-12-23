@@ -31,7 +31,7 @@ import { captureIntegrationWindow } from "../artifacts";
 import { integrationRequestFailure } from "../http";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
-import { sourceEventId } from "../source-state";
+import { sourceEventOperationId } from "../source-state";
 import { AniListCarry, parseAniListEntry, sameAniListState } from "./anilist";
 
 const definitionSlug = "integration.anilist";
@@ -305,7 +305,7 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 				{
 					eventSchemaSlug: "list-state",
 					occurredAt: cursor.observationAt,
-					operationId: yield* sourceEventId([
+					operationId: yield* sourceEventOperationId([
 						"anilist",
 						cursor.sourceAccountId,
 						entry.sourceEntryId,
