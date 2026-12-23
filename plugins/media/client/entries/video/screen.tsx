@@ -1,3 +1,4 @@
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 import { formatClock } from "@ryot-io/plugin-ui-sdk";
 
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
@@ -10,12 +11,19 @@ import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import type { MediaSummaryFact } from "../../media/summary-state";
 import type { MediaCopy } from "../../messages";
+import { VideoChaptersSection, VideoTagsSection } from "./sections";
 
 type VideoSummary = MediaSummaryOf<typeof videoRecipes>;
 
 type VideoPresentation = MediaPresentationDataOf<typeof videoRecipes>;
 
-const videoSummaryFacts = (video: VideoSummary, { text }: MediaCopy): readonly MediaSummaryFact[] =>
+const compactCount = (formatters: Formatters, count: number) =>
+	formatters.number({ notation: "compact", maximumFractionDigits: 1 }).format(count);
+
+const videoSummaryFacts = (
+	video: VideoSummary,
+	{ text, formatters }: MediaCopy,
+): readonly MediaSummaryFact[] =>
 	[
 		video.creatorName === null
 			? undefined
@@ -23,6 +31,12 @@ const videoSummaryFacts = (video: VideoSummary, { text }: MediaCopy): readonly M
 		video.duration === null
 			? undefined
 			: { inline: true, label: text("fact.length"), value: formatClock(video.duration) },
+		video.viewCount === null
+			? undefined
+			: { label: text("property.view-count"), value: compactCount(formatters, video.viewCount) },
+		video.likeCount === null
+			? undefined
+			: { label: text("property.like-count"), value: compactCount(formatters, video.likeCount) },
 	].filter((fact) => fact !== undefined);
 
 const videoPresentationFacts = (video: VideoPresentation) => [
@@ -36,8 +50,12 @@ export const videoSchema = defineFlatMediaSchema({
 	aspect: mediaSchemaAspects.video,
 	presentationFacts: videoPresentationFacts,
 	logActivity: mediaActivityLogger("video", { verb: "watch", kind: "video" }),
+	overviewTrailing: ({ summary }) => <VideoTagsSection tags={summary.tags ?? []} />,
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "watch", kind: "video" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
+	overviewLeading: ({ compact, summary }) => (
+		<VideoChaptersSection compact={compact} chapters={summary.chapters ?? []} />
+	),
 	creditCopy: {
 		people: catalogMessage("credits.creators"),
 		notice: catalogMessage("credits.notice.video"),
