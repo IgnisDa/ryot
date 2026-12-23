@@ -1,6 +1,6 @@
 import { OTPInput, OTPInputContext, REGEXP_ONLY_DIGITS } from "input-otp";
-import { useContext, useState } from "react";
-import { Form, Link, useFetcher } from "react-router";
+import { useContext, useEffect, useRef, useState } from "react";
+import { Form, Link, useFetcher, useNavigation } from "react-router";
 import { $path } from "safe-routes";
 import { withQuery } from "ufo";
 
@@ -65,24 +65,35 @@ const CodeForm = (props: { email: string; redirectTo?: string }) => {
 	);
 };
 
-const getSignInCheckStatus = (isFailed: boolean, isReady: boolean) => {
-	if (isFailed) {
-		return "Couldn't prepare sign-in. Reload the page to try again.";
-	}
-	return isReady ? null : "Preparing sign-in…";
-};
-
 const EmailForm = (props: RegistrationSectionProps) => {
 	const [isCheckFailed, setIsCheckFailed] = useState(false);
-	const checkStatus = getSignInCheckStatus(isCheckFailed, Boolean(props.loginOtpTurnstileToken));
+	const [isWaitingForCheck, setIsWaitingForCheck] = useState(false);
+	const formRef = useRef<HTMLFormElement>(null);
+	const navigation = useNavigation();
+	const token = props.loginOtpTurnstileToken;
+	const isSending = isWaitingForCheck || Boolean(navigation.formData?.has("turnstileToken"));
+
+	useEffect(() => {
+		if (isWaitingForCheck && token) {
+			formRef.current?.requestSubmit();
+		}
+	}, [token, isWaitingForCheck]);
+
 	return (
 		<>
 			<Form
+				ref={formRef}
 				method="POST"
 				className="join"
 				action={withQuery(".?index", { intent: "sendLoginCode" })}
+				onSubmit={(event) => {
+					if (!token) {
+						event.preventDefault();
+					}
+					setIsWaitingForCheck(!token && !isCheckFailed);
+				}}
 			>
-				<input type="hidden" name="turnstileToken" value={props.loginOtpTurnstileToken} />
+				<input type="hidden" value={token} name="turnstileToken" />
 				<RedirectToInput value={props.query.redirectTo} />
 				<label htmlFor="signup-email">Email</label>
 				<input
@@ -97,13 +108,14 @@ const EmailForm = (props: RegistrationSectionProps) => {
 					<TurnstileWidget
 						siteKey={props.configData.turnstileSiteKey}
 						onExpire={() => props.setLoginOtpTurnstileToken("")}
+						onSuccess={(newToken) => {
+							setIsCheckFailed(false);
+							props.setLoginOtpTurnstileToken(newToken);
+						}}
 						onError={() => {
 							setIsCheckFailed(true);
+							setIsWaitingForCheck(false);
 							props.setLoginOtpTurnstileToken("");
-						}}
-						onSuccess={(token) => {
-							setIsCheckFailed(false);
-							props.setLoginOtpTurnstileToken(token);
 						}}
 					/>
 				) : null}
@@ -111,18 +123,18 @@ const EmailForm = (props: RegistrationSectionProps) => {
 					<button
 						type="submit"
 						className="btn btn-primary"
-						disabled={!props.loginOtpTurnstileToken}
-						aria-describedby={checkStatus ? "sign-in-check" : undefined}
+						disabled={!props.configData || isSending}
+						aria-describedby={isCheckFailed ? "sign-in-check" : undefined}
 					>
-						Email me a sign-in code
+						{isSending ? "Sending…" : "Email me a sign-in code"}
 					</button>
 					<button type="submit" form="google-sign-in" className="btn btn-secondary">
 						Continue with Google
 					</button>
 				</div>
-				{checkStatus ? (
-					<p role="status" id="sign-in-check" className={isCheckFailed ? "error" : "fine"}>
-						{checkStatus}
+				{isCheckFailed ? (
+					<p role="alert" className="error" id="sign-in-check">
+						Couldn't check that you're not a robot. Reload the page to try again.
 					</p>
 				) : null}
 				<p className="fine">
@@ -168,16 +180,14 @@ export const RegistrationSection = (props: RegistrationSectionProps) => (
 				{props.query.redirectTo ? (
 					<div className="copy">
 						<h2>Sign in to continue</h2>
-						<p className="lede">
-							Sign in with an email code or Google. You'll go straight back to the page you were on.
-						</p>
+						<p className="lede">Use an email code or Google.</p>
 					</div>
 				) : (
 					<div className="copy">
-						<h2>Start your free trial</h2>
+						<h2>Create your account</h2>
 						<p className="lede">
-							Sign in with an email code or Google, then choose Ryot Cloud or a Pro key for your own
-							server. Cancel any time.
+							Sign in with an email code or Google. Then start a free trial of Ryot Cloud, or buy a
+							Pro key for your own server. Cancel any time.
 						</p>
 					</div>
 				)}

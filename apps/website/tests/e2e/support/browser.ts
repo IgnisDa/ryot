@@ -6,7 +6,7 @@ import { fromPromise } from "../../../app/server/effect.server";
 const turnstile = `
 	window.turnstile = {
 		render: (_, options) => {
-			queueMicrotask(() => options.callback("valid-captcha"));
+			setTimeout(() => options.callback("valid-captcha"), 250);
 			return crypto.randomUUID();
 		},
 		remove() {},
