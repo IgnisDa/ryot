@@ -61,6 +61,7 @@ layer(legacyDatabaseLayer("legacy_integrations"))((test) => {
 							kind: "youtube",
 							syncMusic: true,
 							syncVideos: true,
+							countShorts: true,
 							authCookie: "cookie",
 							timezone: "Asia/Kolkata",
 						},

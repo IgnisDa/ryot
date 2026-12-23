@@ -18,10 +18,18 @@ const pageItems = (response: unknown, first: boolean) => {
 	);
 };
 
+/** The Shorts in a shelf, which YouTube sets apart from the other videos of the same hours. */
+const shelfShortIds = (item: unknown) =>
+	asArray(asRecord(asRecord(item)?.["reelShelfRenderer"])?.["items"]).flatMap((entry) => {
+		const lockup = asRecord(asRecord(entry)?.["shortsLockupViewModel"]);
+		const command = asRecord(asRecord(lockup?.["onTap"])?.["innertubeCommand"]);
+		return stringValue(asRecord(command?.["reelWatchEndpoint"])?.["videoId"]) ?? [];
+	});
+
 /**
  * The videos watched today and, for `days` 2, yesterday, with how much of each YouTube counts as
- * watched. Shorts sit in shelves of their own and running live streams have no length; both are left
- * out.
+ * watched, and how many Shorts were watched each day. Running live streams have no length and are
+ * left out.
  */
 export const readVideoHistory = Effect.fn(function* (
 	client: Pick<HistoryClient, "getVideoHistory">,
@@ -31,6 +39,7 @@ export const readVideoHistory = Effect.fn(function* (
 		string,
 		{ title: string; videoId: string; daysAgo: number; watchedPercent: number }
 	>();
+	const shorts = new Map<number, Set<string>>();
 	let continuation: string | undefined;
 	for (let page = 0; page < MAXIMUM_PAGES; page++) {
 		const items = pageItems(yield* client.getVideoHistory(continuation), page === 0);
@@ -50,7 +59,12 @@ export const readVideoHistory = Effect.fn(function* (
 				reachedOlderDay = true;
 				continue;
 			}
+			const watchedShorts = shorts.get(daysAgo) ?? new Set();
+			shorts.set(daysAgo, watchedShorts);
 			for (const item of contents) {
+				for (const shortId of shelfShortIds(item)) {
+					watchedShorts.add(shortId);
+				}
 				const video = youtubeLockupVideo(item);
 				if (video === null || video.length === null || video.watchedPercent === null) {
 					continue;
@@ -79,5 +93,8 @@ export const readVideoHistory = Effect.fn(function* (
 		}
 		continuation = next;
 	}
-	return [...videos.values()];
+	return {
+		videos: [...videos.values()],
+		shorts: [...shorts].map(([daysAgo, { size }]) => ({ daysAgo, count: size })),
+	};
 });

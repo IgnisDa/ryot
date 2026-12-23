@@ -199,6 +199,14 @@ it.effect(
 							? true
 							: null;
 					}),
+				claimPersistentValue: (key, _value, ttl) =>
+					Effect.gen(function* () {
+						if (saved.has(key)) {
+							return { value: true, claimed: false as const };
+						}
+						saved.set(key, DateTime.toEpochMillis(yield* DateTime.now) + ttl * 1000);
+						return { claimed: true as const };
+					}),
 				getCurrentIntegration: () =>
 					hostSuccess(
 						integrationRecord({
@@ -208,18 +216,11 @@ it.effect(
 								syncMusic: true,
 								timezone: "UTC",
 								syncVideos: false,
+								countShorts: false,
 								authCookie: "cookie",
 							},
 						}),
 					),
-				claimPersistentValue: (key, _value, ttl) =>
-					Effect.gen(function* () {
-						if (saved.has(key)) {
-							return { value: true, claimed: false as const };
-						}
-						saved.set(key, DateTime.toEpochMillis(yield* DateTime.now) + ttl * 1000);
-						return { claimed: true as const };
-					}),
 			});
 			const factory = musicHistoryClient(() => {
 				fetched++;

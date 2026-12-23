@@ -46,6 +46,7 @@ it.effect(
 							providerSpecifics: {
 								syncMusic: true,
 								syncVideos: false,
+								countShorts: false,
 								authCookie: "cookie",
 								timezone: settingsReads === 1 ? "UTC" : "Not/AZone",
 							},

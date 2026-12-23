@@ -89,6 +89,7 @@ it.effect.each(["spotify", "youtube"] as const)(
 								syncMusic: true,
 								timezone: "UTC",
 								syncVideos: false,
+								countShorts: false,
 								authCookie: "cookie",
 							},
 						}),
@@ -128,6 +129,7 @@ it.effect.each(["spotify", "youtube"] as const)(
 			const groups = (yield* fs.records()).flatMap(({ group }) => (group ? [group] : []));
 			const chunk = createMediaImportChunk({
 				failures: [],
+				shortVideos: [],
 				recordedCopies: [],
 				entityGroups: groups,
 				populationResults: groups.map((_group, index) => ({

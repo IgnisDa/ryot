@@ -217,6 +217,15 @@ export const mediaSourceIntegrationProviders = (
 					label: catalogMessage("property.sync-music"),
 					description: "Record songs played in YouTube Music",
 				},
+				countShorts: {
+					position: 4,
+					type: "boolean",
+					defaultValue: true,
+					validation: { required: true },
+					label: catalogMessage("property.count-shorts"),
+					hint: catalogMessage("property.count-shorts-hint"),
+					description: "Count the YouTube Shorts watched each day",
+				},
 			}),
 		},
 		{

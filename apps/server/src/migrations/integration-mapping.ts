@@ -13,7 +13,7 @@ const legacyProviderSpecificsSql = (alias: string) => `CASE ${alias}.provider
 	WHEN 'audiobookshelf' THEN jsonb_build_object('kind', 'audiobookshelf', 'syncCopies', COALESCE(${alias}.sync_to_owned_collection, false), 'baseUrl', ${alias}.provider_specifics->>'audiobookshelf_base_url', 'token', ${alias}.provider_specifics->>'audiobookshelf_token')
 	WHEN 'komga' THEN jsonb_build_object('kind', 'komga', 'syncCopies', COALESCE(${alias}.sync_to_owned_collection, false), 'baseUrl', ${alias}.provider_specifics->>'komga_base_url', 'apiKey', ${alias}.provider_specifics->>'komga_api_key')
 	WHEN 'plex_yank' THEN jsonb_build_object('kind', 'plex_yank', 'syncCopies', COALESCE(${alias}.sync_to_owned_collection, false), 'baseUrl', ${alias}.provider_specifics->>'plex_yank_base_url', 'token', ${alias}.provider_specifics->>'plex_yank_token')
-	WHEN 'youtube_music' THEN jsonb_build_object('kind', 'youtube', 'syncMusic', true, 'syncVideos', true, 'timezone', ${alias}.provider_specifics->>'youtube_music_timezone', 'authCookie', ${alias}.provider_specifics->>'youtube_music_auth_cookie')
+	WHEN 'youtube_music' THEN jsonb_build_object('kind', 'youtube', 'syncMusic', true, 'syncVideos', true, 'countShorts', true, 'timezone', ${alias}.provider_specifics->>'youtube_music_timezone', 'authCookie', ${alias}.provider_specifics->>'youtube_music_auth_cookie')
 	WHEN 'kodi' THEN jsonb_build_object('kind', 'kodi')
 	WHEN 'emby' THEN jsonb_build_object('kind', 'emby')
 	WHEN 'plex_sink' THEN jsonb_build_object('kind', 'plex_sink') || (CASE WHEN ${alias}.provider_specifics->>'plex_sink_username' IS NOT NULL THEN jsonb_build_object('username', ${alias}.provider_specifics->>'plex_sink_username') ELSE '{}'::jsonb END)

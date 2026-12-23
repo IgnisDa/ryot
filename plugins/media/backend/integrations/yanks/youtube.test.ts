@@ -72,6 +72,7 @@ const setup = (options: {
 					providerSpecifics: {
 						syncMusic: true,
 						syncVideos: true,
+						countShorts: true,
 						authCookie: "cookie",
 						timezone: "Asia/Kolkata",
 						...options.settings,
@@ -93,7 +94,8 @@ const setup = (options: {
 			const output = yield* runYoutubeYank({}, host, { ...execution, startedAt }, () =>
 				Effect.succeed(client),
 			);
-			const groups = (yield* fs.records()).flatMap(({ group }) => group ?? []);
+			const records = yield* fs.records();
+			const groups = records.flatMap(({ group }) => group ?? []);
 			yield* confirmIntegrationSource(
 				{
 					part: 0,
@@ -112,6 +114,7 @@ const setup = (options: {
 				host,
 			);
 			return {
+				shorts: records.flatMap(({ shortVideos }) => shortVideos ?? []),
 				sourceFailure: "sourceFailure" in output ? output.sourceFailure : undefined,
 				events: groups.flatMap(({ events, entityRef }) =>
 					events.map(({ occurredAt, properties, progressSince }) => ({
@@ -289,6 +292,42 @@ describe("YouTube yank", () => {
 					["video:two", 50],
 				]);
 				expect(continuations).toEqual([undefined, "second"]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"counts the different Shorts of today and yesterday, also when videos are off",
+		() =>
+			Effect.gen(function* () {
+				const { collect, history } = setup({
+					settings: { syncVideos: false },
+					lastFinishedAt: "2026-01-01T06:00:00Z",
+				});
+				history.videos = videoHistoryResponse([
+					videoHistoryDay("Today", [{ percent: 50, title: "One", videoId: "one" }], ["a", "b"]),
+					videoHistoryDay("Today", [], ["b", "c"]),
+					videoHistoryDay("Yesterday", [], ["a"]),
+				]);
+				const result = yield* collect("2026-01-01T18:40:00Z");
+				expect(result.events).toEqual([]);
+				expect(result.shorts).toEqual([
+					{
+						count: 1,
+						app: "YouTube",
+						calendarDate: "2026-01-01",
+						occurredAt: "2026-01-01T18:29:59.999Z",
+					},
+					{
+						count: 3,
+						app: "YouTube",
+						calendarDate: "2026-01-02",
+						occurredAt: "2026-01-01T18:40:00Z",
+					},
+				]);
+				const off = setup({ settings: { countShorts: false } });
+				off.history.videos = history.videos;
+				expect((yield* off.collect("2026-01-01T18:40:00Z")).shorts).toEqual([]);
 			}),
 		testTimeout,
 	);

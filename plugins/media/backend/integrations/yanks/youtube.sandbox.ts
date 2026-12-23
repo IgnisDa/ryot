@@ -8,6 +8,7 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { DateTime, Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
 
+import { shortVideoApps } from "../../../shared/short-videos";
 import { localDayOf } from "../../lib/local-day";
 import {
 	createYoutubeHistoryClient,
@@ -31,6 +32,7 @@ const YoutubeSettings = Schema.Struct({
 	...YoutubeAccountSettings.fields,
 	syncMusic: Schema.Boolean,
 	syncVideos: Schema.Boolean,
+	countShorts: Schema.Boolean,
 });
 
 const Song = Schema.Struct({
@@ -52,11 +54,18 @@ const Cursor = Schema.Struct({
 	incomplete: Schema.Boolean,
 	integrationId: Schema.String,
 	entries: Schema.Array(Schema.Union([Song, Video])),
+	shorts: Schema.Array(Schema.Struct({ count: Schema.Int, daysAgo: Schema.Int })),
 });
 const cursorJson = Schema.fromJsonString(Cursor);
 
 const localDay = ({ timezone, occurredAt }: typeof Cursor.Type, daysAgo: number) =>
 	localDayOf(occurredAt, timezone, daysAgo);
+
+/** The moment to record something of a day at: now, or the end of a day that is over. */
+const recordedAt = (cursor: typeof Cursor.Type, daysAgo: number) =>
+	daysAgo === 0
+		? cursor.occurredAt
+		: DateTime.formatIso(DateTime.makeUnsafe(localDay(cursor, daysAgo).endsAt - 1));
 
 const collect = Effect.fn(function* (
 	host: Pick<ScriptHost, "log" | "getCurrentIntegration">,
@@ -64,14 +73,14 @@ const collect = Effect.fn(function* (
 	signIn: (authCookie: string, timezone: string) => ReturnType<HistoryClientFactory>,
 ) {
 	const integration = yield* host.getCurrentIntegration();
-	const { timezone, syncMusic, authCookie, syncVideos } = yield* Schema.decodeUnknownEffect(
-		YoutubeSettings,
-	)(integration.providerSpecifics);
+	const { timezone, syncMusic, authCookie, syncVideos, countShorts } =
+		yield* Schema.decodeUnknownEffect(YoutubeSettings)(integration.providerSpecifics);
 	const client = yield* signIn(authCookie, timezone);
 	const music = syncMusic ? yield* Effect.result(buildHistory(client, timezone, startedAt)) : null;
-	const videos = syncVideos
-		? yield* Effect.result(readVideoHistory(client, integration.lastFinishedAt === null ? 1 : 2))
-		: null;
+	const videos =
+		syncVideos || countShorts
+			? yield* Effect.result(readVideoHistory(client, integration.lastFinishedAt === null ? 1 : 2))
+			: null;
 	const songsFailure = music !== null && Result.isFailure(music) ? music.failure : undefined;
 	const videosFailure = videos !== null && Result.isFailure(videos) ? videos.failure : undefined;
 	const failure = songsFailure ?? videosFailure;
@@ -94,16 +103,18 @@ const collect = Effect.fn(function* (
 		music !== null && Result.isSuccess(music) ? music.success : { songs: [], videoIds: [] };
 	const playedIds = new Set(played.videoIds);
 	const songs = [...new Map(played.songs.map((song) => [song.videoId, song])).values()];
-	const watched = videos !== null && Result.isSuccess(videos) ? videos.success : [];
+	const watched =
+		videos !== null && Result.isSuccess(videos) ? videos.success : { videos: [], shorts: [] };
 	const cursor: typeof Cursor.Type = {
 		timezone,
 		offset: 0,
 		occurredAt: startedAt,
 		integrationId: integration.id,
 		incomplete: failure !== undefined,
+		shorts: countShorts ? watched.shorts : [],
 		entries: [
 			...songs.map(({ title, videoId }) => ({ title, videoId, kind: "song" as const })),
-			...watched
+			...(syncVideos ? watched.videos : [])
 				.filter(
 					({ videoId, watchedPercent }) =>
 						!playedIds.has(videoId) &&
@@ -159,7 +170,7 @@ const videoProgress = Effect.fn(function* (
 	cursor: typeof Cursor.Type,
 	host: Pick<ScriptHost, "getPersistentValue">,
 ) {
-	const { endsAt, startsAt, localDate } = localDay(cursor, daysAgo);
+	const { startsAt, localDate } = localDay(cursor, daysAgo);
 	const key = `${cursor.integrationId}:video:${videoId}:${localDate}:${progressPercent}`;
 	if ((yield* host.getPersistentValue(key)) === true) {
 		return null;
@@ -170,9 +181,8 @@ const videoProgress = Effect.fn(function* (
 		event: {
 			progressSince: startsAt,
 			eventSchemaSlug: "progress",
+			occurredAt: recordedAt(cursor, daysAgo),
 			properties: { progressPercent, consumedOn: ["YouTube"] },
-			occurredAt:
-				daysAgo === 0 ? cursor.occurredAt : DateTime.formatIso(DateTime.makeUnsafe(endsAt - 1)),
 			...(yield* claimedSourceEvent({
 				id: [key],
 				keys: [key],
@@ -184,6 +194,14 @@ const videoProgress = Effect.fn(function* (
 		},
 	};
 });
+
+const shortVideoDays = (cursor: typeof Cursor.Type) =>
+	cursor.shorts.map(({ count, daysAgo }) => ({
+		count,
+		app: shortVideoApps.youtube,
+		occurredAt: recordedAt(cursor, daysAgo),
+		calendarDate: localDay(cursor, daysAgo).localDate,
+	}));
 
 export const runYoutubeYank = (
 	input: typeof YankInput.Type,
@@ -256,6 +274,7 @@ export const runYoutubeYank = (
 			{
 				entityGroups,
 				failures: [],
+				shortVideos: cursor.offset === 0 ? shortVideoDays(cursor) : [],
 				...(next === null && cursor.incomplete
 					? { sourceFailure: "source-fetch-failed" as const }
 					: {}),

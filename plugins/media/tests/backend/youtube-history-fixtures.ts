@@ -70,11 +70,19 @@ const videoCard = ({ title, length, videoId, percent }: Video) => ({
 	},
 });
 
-/** One day of a video history page; YouTube puts the Shorts of the day in a shelf before the videos. */
-export const videoHistoryDay = (day: string, videos: readonly Video[]) => ({
+const shortCard = (videoId: string) => ({
+	shortsLockupViewModel: { onTap: { innertubeCommand: { reelWatchEndpoint: { videoId } } } },
+});
+
+/** Part of a day of a video history page; YouTube puts its Shorts in a shelf before the videos. */
+export const videoHistoryDay = (
+	day: string,
+	videos: readonly Video[],
+	shorts: readonly string[] = [],
+) => ({
 	itemSectionRenderer: {
-		contents: [{ reelShelfRenderer: { items: [] } }, ...videos.map(videoCard)],
 		header: { itemSectionHeaderRenderer: { title: { runs: [{ text: day }] } } },
+		contents: [{ reelShelfRenderer: { items: shorts.map(shortCard) } }, ...videos.map(videoCard)],
 	},
 });
 
