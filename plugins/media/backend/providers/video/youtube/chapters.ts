@@ -1,9 +1,8 @@
+import { clockSeconds } from "../../../lib/vendors/youtube";
+
 const MINIMUM_CHAPTERS = 3;
 const EDGE_SEPARATORS = /^[\s\-–—:|•►▶]+|[\s\-–—:|]+$/gu;
 const TIMESTAMP = /[([]?(?<![\d:])((?:\d{1,2}:)?\d{1,2}:\d{2})(?![\d:])[)\]]?/g;
-
-const secondsOf = (timestamp: string) =>
-	timestamp.split(":").reduce((total, part) => total * 60 + Number(part), 0);
 
 /**
  * The chapters a creator lists in a description, read the way YouTube reads them: one timestamp a
@@ -17,7 +16,7 @@ export const describedChapters = (description: string) => {
 		if (timestamp === undefined || name === "") {
 			continue;
 		}
-		const startSeconds = secondsOf(timestamp);
+		const startSeconds = clockSeconds(timestamp);
 		const previous = chapters.at(-1);
 		if (previous === undefined ? startSeconds === 0 : startSeconds > previous.startSeconds) {
 			chapters.push({ name, startSeconds });

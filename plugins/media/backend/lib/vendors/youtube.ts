@@ -1,6 +1,6 @@
 import { withApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/dependency-runtime";
 import type { ProviderSearchResultItem } from "@ryot-io/plugin-backend-sdk/provider";
-import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import type { YoutubeiHost } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { createYoutubeClient as createSdkYoutubeClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect } from "@ryot-io/plugin-kit/effect";
@@ -92,10 +92,54 @@ export const getThumbnailUrls = (thumbnail: unknown): string[] => {
 			}
 			const width = numberValue(record?.["width"]) ?? 0;
 			const height = numberValue(record?.["height"]) ?? 0;
-			return [{ url, size: width * height }];
+			return [{ size: width * height, url: url.startsWith("//") ? `https:${url}` : url }];
 		})
 		.sort((a, b) => b.size - a.size)
 		.map((entry) => entry.url);
 };
 
 export const getBestThumbnailUrl = (thumbnail: unknown) => getThumbnailUrls(thumbnail)[0] ?? null;
+
+const CLOCK = /^\d+(?::\d{2}){1,2}$/;
+const YOUTUBE_HOST = /^(?:(?:m|music|www)\.)?youtube(?:-nocookie)?\.com$/;
+
+export const isYoutubeHost = (hostname: string) => YOUTUBE_HOST.test(hostname.toLowerCase());
+
+/** The seconds a clock reading such as 1:02:15 stands for. */
+export const clockSeconds = (reading: string) =>
+	reading.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+
+/** A video in a list of mixed cards; `details` are the lines below its title, such as its age. */
+export const youtubeLockupVideo = (item: unknown) => {
+	const lockup = asRecord(asRecord(item)?.["lockupViewModel"]);
+	const card = asRecord(asRecord(lockup?.["metadata"])?.["lockupMetadataViewModel"]);
+	const name = stringValue(asRecord(card?.["title"])?.["content"]);
+	const externalId = stringValue(lockup?.["contentId"]);
+	if (
+		name === null ||
+		externalId === null ||
+		lockup?.["contentType"] !== "LOCKUP_CONTENT_TYPE_VIDEO"
+	) {
+		return null;
+	}
+	const thumbnail = asRecord(asRecord(lockup["contentImage"])?.["thumbnailViewModel"]);
+	const badges = asArray(thumbnail?.["overlays"]).flatMap((overlay) =>
+		asArray(asRecord(asRecord(overlay)?.["thumbnailBottomOverlayViewModel"])?.["badges"]),
+	);
+	const rows = asRecord(asRecord(card?.["metadata"])?.["contentMetadataViewModel"])?.[
+		"metadataRows"
+	];
+	return {
+		name,
+		externalId,
+		details: asArray(rows)
+			.flatMap((row) => asArray(asRecord(row)?.["metadataParts"]))
+			.flatMap((part) => stringValue(asRecord(asRecord(part)?.["text"])?.["content"]) ?? []),
+		length:
+			badges
+				.map((badge) =>
+					stringValue(asRecord(asRecord(badge)?.["thumbnailBadgeViewModel"])?.["text"]),
+				)
+				.find((text) => text !== null && CLOCK.test(text)) ?? null,
+	};
+};
