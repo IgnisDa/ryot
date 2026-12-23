@@ -1150,7 +1150,7 @@
 	"integration-provider.spotify.description": "Imports listening history from Spotify",
 	"integration-provider.streaming-websites.description": "Records the movies and shows you play in your browser",
 	"integration-provider.streaming-websites.name": "Streaming websites",
-	"integration-provider.youtube-music.description": "Imports listening history from YouTube Music",
+	"integration-provider.youtube.description": "Records the videos you watch on YouTube and the songs you play in YouTube Music",
 	"library.in-library": "In your library",
 	"log.backfill-detail": {
 		"message": "{codes}. Specials aren't included.",
@@ -1896,6 +1896,8 @@
 	"property.superseded-estimate": "Replaced estimate",
 	"property.sync-anime": "Sync anime",
 	"property.sync-manga": "Sync manga",
+	"property.sync-music": "Sync music",
+	"property.sync-videos": "Sync videos",
 	"property.tag-id": "Tag ID",
 	"property.tag-ids": "Tag IDs",
 	"property.tags": { "message": "Tags", "description": "Keywords a creator attached to a video." },
