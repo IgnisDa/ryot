@@ -102,7 +102,12 @@ and next-up always use default seasons; next-up appears only in aired order.
 | Anime             | Episodes                  | Episode progress; no group; future airing schedule, with next episode in summary    |
 | Audiobook         | Canonical minutes         | Author/Narrator credits, unlinked contributors, square cover                        |
 | Visual Novel      | Canonical minutes         | No group; developer person credits; screenshots are gallery-only                    |
+| Video             | Canonical minutes         | Stored duration is seconds, displayed `m:ss`; still artwork; `channelName` fact     |
 | Video Game        | Recorded `timeSpent` only | Community time-to-beat is never consumed time; IGDB artwork appears in the gallery  |
+
+`followedMediaSchemaSlugs` lists the types people wait for or return to, which is every builtin type
+except Video. Monitoring, Upcoming, Calendar, the release and stale-progress schedules and the
+Continue rail read it instead of `builtinMediaEntitySchemaSlugs`.
 
 Flat summaries return `{ summary, entitySchemaSlug }`; activity returns completion count, consumed
 amount, unknown count, processing state, truncation, and events. Unknown measures render lower-bound totals,
@@ -386,7 +391,11 @@ playlist root to retain each track's first global order, including non-adjacent 
 storing the inventory in a cursor. Replay fails beyond forty source pages. Known album track totals
 must match before completion. Without a playlist endpoint, only a matching explicit track total proves
 complete membership. Fetch failures fail the refresh instead of claiming complete coverage.
-YouTube Music search follows continuation pages through bounded numeric-page replay. Sources without
+YouTube and YouTube Music share `backend/lib/vendors/youtube.ts` and one request limit, since both
+call `www.youtube.com`. YouTube video details come from the player response, which describes a
+video even when it cannot be played; only a missing video fails. Video search resolves a pasted
+video link to that video.
+YouTube and YouTube Music search follow continuation pages through bounded numeric-page replay. Sources without
 an exact search total omit it; exceeding the forty-page replay budget fails explicitly.
 Hardcover and AniList queries live in `backend/lib/vendors/{hardcover,anilist}.ts`, defined with
 the backend SDK's [GraphQL helpers](../../packages/plugin-backend-sdk/README.md#graphql-services).
