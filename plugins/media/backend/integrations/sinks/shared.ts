@@ -1,7 +1,14 @@
+import {
+	type ExecutionMetadata,
+	executionStartedAt,
+	type ScriptHost,
+} from "@ryot-io/plugin-backend-sdk/core";
+import { readWebhookDelivery } from "@ryot-io/plugin-backend-sdk/imports";
 import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../../shared/messages.generated";
+import { captureSinkRecords } from "../artifacts";
 import {
 	emptyResult,
 	failureResult,
@@ -12,6 +19,7 @@ import {
 	progressPercent,
 	progressResult,
 	showEpisodeRef,
+	type SinkInput,
 	truthy,
 } from "../shared";
 
@@ -39,15 +47,19 @@ const jellyfinCompletion = (payload: unknown) => {
 	);
 };
 
+type MediaServer = {
+	readonly database: "tmdb" | "tvdb";
+	readonly provider: "Emby" | "Jellyfin";
+	readonly findShow: (
+		payload: unknown,
+	) => Effect.Effect<string | undefined, { readonly message: string }>;
+};
+
 export const parseMediaServer = (
-	provider: "Emby" | "Jellyfin",
+	{ database, findShow, provider }: MediaServer,
 	rawBody: string,
 	integrationSpecifics: unknown,
 	occurredAt: string,
-	findShow: (
-		payload: unknown,
-		provider: "tmdb" | "tvdb",
-	) => Effect.Effect<string | undefined, { readonly message: string }>,
 ) =>
 	Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(rawBody).pipe(
 		Effect.flatMap((payload) =>
@@ -101,22 +113,20 @@ export const parseMediaServer = (
 				if (percent === undefined) {
 					return failureResult(catalogMessage("integration.webhook.missing-timing", { provider }));
 				}
-				const metadataProvider =
-					provider === "Jellyfin" && settings?.["metadataProvider"] === "tvdb" ? "tvdb" : "tmdb";
 				const id =
 					entitySchemaSlug === "show"
-						? yield* findShow(payload, metadataProvider).pipe(
+						? yield* findShow(payload).pipe(
 								Effect.orElseSucceed(() =>
 									failureResult(
 										catalogMessage("integration.webhook.lookup-failed", {
 											provider,
-											database: metadataProvider.toUpperCase(),
+											database: database.toUpperCase(),
 										}),
 										"provider_resolution",
 									),
 								),
 							)
-						: nestedString(payload, [`Provider_${metadataProvider}`, metadataProvider]);
+						: nestedString(payload, [`Provider_${database}`, database]);
 				if (typeof id === "object") {
 					return id;
 				}
@@ -126,7 +136,7 @@ export const parseMediaServer = (
 							? catalogMessage("integration.webhook.lookup-failed", { provider, database: "TMDB" })
 							: catalogMessage("integration.webhook.missing-identifier", {
 									provider,
-									database: metadataProvider.toUpperCase(),
+									database: database.toUpperCase(),
 								}),
 						entitySchemaSlug === "show" ? "provider_resolution" : "input_transformation",
 					);
@@ -158,17 +168,40 @@ export const parseMediaServer = (
 				}
 				return progressResult({
 					label,
+					database,
 					occurredAt,
 					externalId: id,
 					episode: locator,
 					consumedOn: provider,
 					lot: entitySchemaSlug,
 					progressPercent: percent,
-					database: metadataProvider,
 				});
 			}),
 		),
 		Effect.orElseSucceed(() =>
 			failureResult(catalogMessage("integration.webhook.invalid-payload", { provider })),
 		),
+	);
+
+export const captureMediaServer = (
+	source: string,
+	server: MediaServer,
+	input: typeof SinkInput.Type,
+	host: Pick<ScriptHost, "getCurrentIntegration">,
+	execution: ExecutionMetadata,
+) =>
+	captureSinkRecords(
+		source,
+		input,
+		Effect.gen(function* () {
+			const delivery = yield* readWebhookDelivery;
+			const occurredAt = yield* executionStartedAt(execution);
+			const integration = yield* host.getCurrentIntegration();
+			return yield* parseMediaServer(
+				server,
+				delivery.rawBody,
+				integration.providerSpecifics,
+				occurredAt,
+			);
+		}),
 	);

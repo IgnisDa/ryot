@@ -18,60 +18,88 @@ const itemId = (payload: unknown, provider: string) =>
 	textValue(pathValue(payload, [provider])) ??
 	textValue(pathValue(payload, ["Item", "ProviderIds", provider]));
 
-export const findJellyfinShow = Effect.fnUntraced(function* (
-	payload: unknown,
-	provider: "tmdb" | "tvdb",
+const seriesId = (payload: unknown, provider: string) =>
+	textValue(pathValue(payload, [`SeriesProvider_${provider}`])) ??
+	textValue(pathValue(payload, [`SeriesProvider${provider}`])) ??
+	textValue(pathValue(payload, ["Series", "ProviderIds", provider]));
+
+/** Looks a show up once a day, remembering that there is none only when `rememberMiss` is set. */
+const cachedShow = Effect.fnUntraced(function* <Failure>(
 	host: LookupHost,
+	cacheKey: string,
+	rememberMiss: boolean,
+	lookup: Effect.Effect<string | undefined, Failure>,
 ) {
-	const seriesId =
-		textValue(pathValue(payload, [`SeriesProvider_${provider}`])) ??
-		textValue(pathValue(payload, [`SeriesProvider${provider}`])) ??
-		textValue(pathValue(payload, ["Series", "ProviderIds", provider]));
-	if (seriesId) {
-		return seriesId;
-	}
-	const episodeId = itemId(payload, provider);
-	const imdbId = itemId(payload, "imdb");
-	const tvdbId = itemId(payload, "tvdb");
-	if (!episodeId && (provider === "tvdb" || (!imdbId && !tvdbId))) {
-		return undefined;
-	}
-	const cacheKey = episodeId
-		? `${provider}-episode-show:${episodeId}`
-		: `tmdb-episode-show-external:${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))([imdbId ?? null, tvdbId ?? null])}`;
 	const cached = asRecord(
 		yield* host.getCachedValue(cacheKey).pipe(Effect.orElseSucceed(() => null)),
 	);
 	if (cached) {
 		return textValue(cached["showId"]);
 	}
-	let showId: string | undefined;
-	if (provider === "tvdb" && episodeId) {
-		const response = yield* tvdbGet(host, `/episodes/${encodeURIComponent(episodeId)}`).pipe(
-			Effect.catchIf(isNotFound, () => Effect.succeed(null)),
-		);
-		showId = textValue(asRecord(response?.["data"])?.["seriesId"]);
-	} else {
-		const access = yield* getTmdbAccess(host);
-		showId =
-			(yield* searchTmdbShow(host, access, {
-				episodeId,
-				externalIds: tmdbEpisodeExternalIds(imdbId, tvdbId),
-				seriesName:
-					textValue(pathValue(payload, ["SeriesName"])) ??
-					textValue(pathValue(payload, ["Item", "SeriesName"])),
-				seasonNumber: nestedNumber(payload, [
-					"ParentIndexNumber",
-					"SeasonNumber",
-					"SeasonNumber00",
-					"SeasonNumber000",
-				]),
-			})) ?? undefined;
-	}
-	if (episodeId || showId) {
+	const showId = yield* lookup;
+	if (rememberMiss || showId) {
 		yield* host
 			.setCachedValue(cacheKey, { showId: showId ?? null }, 24 * 60 * 60)
 			.pipe(Effect.ignore);
 	}
 	return showId;
+});
+
+export const findJellyfinTvdbShow = Effect.fnUntraced(function* (
+	payload: unknown,
+	host: LookupHost,
+) {
+	const showId = seriesId(payload, "tvdb");
+	const episodeId = itemId(payload, "tvdb");
+	if (showId || !episodeId) {
+		return showId;
+	}
+	return yield* cachedShow(
+		host,
+		`tvdb-episode-show:${episodeId}`,
+		true,
+		tvdbGet(host, `/episodes/${encodeURIComponent(episodeId)}`).pipe(
+			Effect.catchIf(isNotFound, () => Effect.succeed(null)),
+			Effect.map((response) => textValue(asRecord(response?.["data"])?.["seriesId"])),
+		),
+	);
+});
+
+export const findJellyfinTmdbShow = Effect.fnUntraced(function* (
+	payload: unknown,
+	host: LookupHost,
+) {
+	const showId = seriesId(payload, "tmdb");
+	const episodeId = itemId(payload, "tmdb");
+	const imdbId = itemId(payload, "imdb");
+	const tvdbId = itemId(payload, "tvdb");
+	if (showId || (!episodeId && !imdbId && !tvdbId)) {
+		return showId;
+	}
+	const cacheKey = episodeId
+		? `tmdb-episode-show:${episodeId}`
+		: `tmdb-episode-show-external:${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))([imdbId ?? null, tvdbId ?? null])}`;
+	return yield* cachedShow(
+		host,
+		cacheKey,
+		episodeId !== undefined,
+		getTmdbAccess(host).pipe(
+			Effect.flatMap((access) =>
+				searchTmdbShow(host, access, {
+					episodeId,
+					externalIds: tmdbEpisodeExternalIds(imdbId, tvdbId),
+					seriesName:
+						textValue(pathValue(payload, ["SeriesName"])) ??
+						textValue(pathValue(payload, ["Item", "SeriesName"])),
+					seasonNumber: nestedNumber(payload, [
+						"ParentIndexNumber",
+						"SeasonNumber",
+						"SeasonNumber00",
+						"SeasonNumber000",
+					]),
+				}),
+			),
+			Effect.map((found) => found ?? undefined),
+		),
+	);
 });

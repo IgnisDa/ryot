@@ -11,7 +11,7 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import { hostSuccess, httpSuccess } from "../../../tests/backend/automations/automation-test-utils";
 import { findEmbyShow } from "./emby-episode";
 import definition from "./emby.sandbox";
-import { findJellyfinShow } from "./jellyfin-episode";
+import { findJellyfinTmdbShow } from "./jellyfin-episode";
 import { parseMediaServer } from "./shared";
 
 const { manifest } = definition;
@@ -66,7 +66,12 @@ const lookupHost = (
 const parseEmby = (payload: unknown, host: LookupHost = lookupHost()) =>
 	encodeJson(payload).pipe(
 		Effect.flatMap((body) =>
-			parseMediaServer("Emby", body, {}, occurredAt, (value) => findEmbyShow(value, host)),
+			parseMediaServer(
+				{ provider: "Emby", database: "tmdb", findShow: (value) => findEmbyShow(value, host) },
+				body,
+				{},
+				occurredAt,
+			),
 		),
 	);
 
@@ -309,11 +314,14 @@ describe("Emby episode show resolution", () => {
 					host,
 				);
 				const jellyfin = yield* parseMediaServer(
-					"Jellyfin",
+					{
+						database: "tmdb",
+						provider: "Jellyfin",
+						findShow: (value) => findJellyfinTmdbShow(value, host),
+					},
 					yield* encodeJson(episode),
 					{},
 					occurredAt,
-					(value, provider) => findJellyfinShow(value, provider, host),
 				);
 				expect(movie.failures).toEqual([]);
 				expect(movie.entityGroups[0]?.entityRef).toMatchObject({
