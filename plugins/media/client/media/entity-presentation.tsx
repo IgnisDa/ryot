@@ -83,7 +83,7 @@ export const mediaArtworkClass = (input: {
 	return input.compact ? "h-16 w-11" : "h-20 w-13.5";
 };
 
-export const createMediaPresentationPrepare =
+const createMediaPresentationPrepare =
 	<Data extends MediaSavedViewPresentationSubject>(
 		sourceOf: (entitySchemaSlug: string) => SelectedRowsSource<Data>,
 	): EntityPresentationPrepare<MediaPresentationViewData<Data>> =>
