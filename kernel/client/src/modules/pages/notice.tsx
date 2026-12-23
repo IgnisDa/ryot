@@ -3,6 +3,7 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { buttonClassName, EmptyState } from "@ryot-io/plugin-ui-sdk";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 
 import { AppScreen } from "#/modules/shell/app-screen";
 
@@ -11,11 +12,19 @@ const recoveryLinks = [
 	{ to: "/settings/backups", label: kernelMessage("client.settings.section.backups") },
 ] as const;
 
-export function ClientPageNotice(props: { readonly title: Message }) {
+export function ClientPageNotice(props: { readonly title: Message; readonly action?: ReactNode }) {
 	const t = useT();
 	return (
 		<AppScreen title={t(props.title)}>
-			<EmptyState action={<PageRecovery />} />
+			<EmptyState
+				action={
+					props.action ?? (
+						<Link to="/home" className={buttonClassName("secondary", "md")}>
+							{t(kernelMessage("client.shell.home"))}
+						</Link>
+					)
+				}
+			/>
 		</AppScreen>
 	);
 }

@@ -12,7 +12,6 @@ import { AccountSummary } from "#/modules/shell/account-summary";
 import { SidebarNav, type SidebarNavProps } from "#/modules/shell/sidebar-nav";
 
 type MobileDrawerProps = Omit<SidebarNavProps, "showSearchShortcut"> & {
-	readonly isPro: boolean;
 	readonly isOpen: boolean;
 	readonly drawerId: string;
 	readonly onOpen: () => void;
@@ -77,7 +76,6 @@ export function MobileDrawer(props: MobileDrawerProps) {
 
 				<footer className="shrink-0 border-t border-border px-3 pt-3">
 					<AccountSummary
-						isPro={props.isPro}
 						session={props.session}
 						active={props.activeSettings}
 						onNavigate={() => closeThen(props.onNavigateSettings)}

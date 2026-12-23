@@ -142,7 +142,7 @@ it.live("shows a failed Media population and repopulates it after Try again", ()
 		});
 
 		yield* mediaProviders.update(provider.providerSlug, { detailsFailure: undefined });
-		yield* page.getByRole("button", { name: "Reload updated page" }).click();
+		yield* page.getByRole("button", { exact: true, name: "Reload" }).click();
 		yield* failure.waitFor({ state: "visible" });
 		yield* failure.getByRole("button", { name: "Try again" }).click();
 		yield* media

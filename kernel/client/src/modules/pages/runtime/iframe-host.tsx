@@ -685,14 +685,22 @@ export function PageIframeHost(
 				</div>
 			)}
 			{updateAvailable && props.embedded === "preview" ? (
-				<p role="status">{t(kernelMessage("client.pages.host.preview-changed"))}</p>
+				<StatusMessage
+					tone="pending"
+					action={{
+						onClick: props.onReloadCurrent,
+						label: t(kernelMessage("common.action.reload")),
+					}}
+				>
+					{t(kernelMessage("client.pages.host.preview-changed"))}
+				</StatusMessage>
 			) : null}
 			{updateAvailable && inline ? (
 				<StatusMessage
 					tone="pending"
 					action={{
 						onClick: props.onReloadCurrent,
-						label: t(kernelMessage("client.pages.host.update-reload")),
+						label: t(kernelMessage("common.action.reload")),
 					}}
 				>
 					{t(kernelMessage("client.pages.host.update-detail"))}
@@ -707,11 +715,12 @@ export function PageIframeHost(
 						title={t(kernelMessage("client.pages.host.update-title"))}
 					>
 						<EmptyState
-							tone="danger"
-							description={t(kernelMessage("client.pages.host.update-detail"))}
+							description={
+								<span role="status">{t(kernelMessage("client.pages.host.update-detail"))}</span>
+							}
 							action={
 								<Button type="button" onClick={props.onReloadCurrent}>
-									{t(kernelMessage("client.pages.host.update-reload"))}
+									{t(kernelMessage("common.action.reload"))}
 								</Button>
 							}
 						/>

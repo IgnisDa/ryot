@@ -502,7 +502,7 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		expectCurrentBridgeSession(bridgeObservations, revisionABridgeSession);
 		expect(page.url()).toBe(outerUrl);
 
-		yield* page.getByRole("button", { name: "Reload updated page" }).click();
+		yield* page.getByRole("button", { exact: true, name: "Reload" }).click();
 		yield* home.locator(fixtureClientRevisionSelector("B")).waitFor({ state: "visible" });
 		yield* expectVisibleText(home, "Revision B is active.");
 		expect(yield* frame.evaluate((current, initial) => current === initial, revisionAFrame)).toBe(

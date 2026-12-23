@@ -9,7 +9,6 @@ import { activateLink } from "#/modules/navigation/link-activation";
 import { Avatar } from "#/modules/shell/avatar";
 
 type AccountSummaryProps = {
-	readonly isPro: boolean;
 	readonly active: boolean;
 	readonly session: AuthSessionStore;
 	readonly onNavigate: () => void | Promise<void>;
@@ -36,18 +35,7 @@ export function AccountSummary(props: AccountSummaryProps) {
 				props.active ? "bg-nav-indicator" : "hover:bg-hover",
 			)}
 		>
-			<span className="relative shrink-0">
-				<Avatar name={snapshot.user.name} image={snapshot.user.image} />
-				{props.isPro && (
-					<span
-						role="img"
-						aria-label={t(kernelMessage("client.shell.account.pro"))}
-						className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full border border-border bg-surface"
-					>
-						<AppIcon size="xs" name="sparkles" className="text-accent-text" />
-					</span>
-				)}
-			</span>
+			<Avatar name={snapshot.user.name} image={snapshot.user.image} />
 			<span className="min-w-0 flex-1">
 				<span className="block truncate text-body font-medium text-text">{snapshot.user.name}</span>
 				<span className="block truncate text-label text-text-muted">{snapshot.user.email}</span>

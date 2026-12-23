@@ -84,10 +84,7 @@ import type { SidebarDestinations } from "#/modules/shell/sidebar-nav";
 import { AddTrackerDialog } from "#/modules/trackers/add-tracker";
 import { useStableHandler } from "#/modules/ui/use-stable-handler";
 
-export function AuthenticatedShell(props: {
-	readonly isPro: boolean;
-	readonly children: ReactNode;
-}) {
+export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 	const t = useT();
 	const drawerId = useId();
 	const router = useRouter();
@@ -294,7 +291,6 @@ export function AuthenticatedShell(props: {
 			<DesktopSidebar
 				{...navigation}
 				session={session}
-				isPro={props.isPro}
 				shortcutsEnabled={isDesktop}
 				activeSettings={settingsActive}
 				onNavigateSettings={() => navigate({ href: "/settings" })}
@@ -315,7 +311,6 @@ export function AuthenticatedShell(props: {
 			<MobileDrawer
 				{...navigation}
 				session={session}
-				isPro={props.isPro}
 				drawerId={drawerId}
 				isOpen={drawerOpen}
 				triggerRef={triggerRef}

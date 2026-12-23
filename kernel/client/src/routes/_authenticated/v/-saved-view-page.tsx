@@ -33,8 +33,7 @@ function SavedViewError() {
 	const router = useRouter();
 	return (
 		<SavedViewNotice
-			title={kernelMessage("renderer.entity-browser.unavailable")}
-			message={kernelMessage("client.route.saved-view.load-failed")}
+			title={kernelMessage("renderer.entity-browser.load-failed")}
 			action={
 				<Button onClick={() => void router.invalidate()}>
 					{t(kernelMessage("common.action.try-again"))}
@@ -46,7 +45,7 @@ function SavedViewError() {
 
 function SavedViewNotice(props: {
 	readonly title: Message;
-	readonly message: Message;
+	readonly message?: Message;
 	readonly action?: React.ReactNode;
 }) {
 	const t = useT();
@@ -64,9 +63,11 @@ function SavedViewNotice(props: {
 					<h1 id="saved-view-notice-title" className="text-heading font-semibold">
 						{t(props.title)}
 					</h1>
-					<p role="status" className="mt-1 text-body text-text-muted">
-						{t(props.message)}
-					</p>
+					{props.message === undefined ? null : (
+						<p role="status" className="mt-1 text-body text-text-muted">
+							{t(props.message)}
+						</p>
+					)}
 				</div>
 				{props.action}
 			</section>

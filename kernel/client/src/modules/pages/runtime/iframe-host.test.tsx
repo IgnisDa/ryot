@@ -909,11 +909,11 @@ describe("PageIframeHost", () => {
 				const notice = yield* Effect.promise(() =>
 					screen.findByText("Reload to get the latest version. Unsaved changes will be lost."),
 				);
-				expect(notice.getAttribute("role")).toBe("alert");
+				expect(notice.getAttribute("role")).toBe("status");
 				expect(checks).toBe(1);
 				expect(screen.getByTitle("Fixture plugin")).toBe(frame);
 				expect(reloads).toBe(0);
-				fireEvent.click(screen.getByRole("button", { name: "Reload updated page" }));
+				fireEvent.click(screen.getByRole("button", { name: "Reload" }));
 				expect(reloads).toBe(1);
 			}),
 		testTimeout,

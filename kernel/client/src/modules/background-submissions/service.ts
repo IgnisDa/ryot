@@ -124,9 +124,9 @@ const failureStatus = {
 	"app-updated": kernelMessage("client.background-submissions.status.app-updated"),
 	"changes-conflict": kernelMessage("client.background-submissions.status.changed"),
 	"operation-failed": kernelMessage("client.background-submissions.status.not-saved"),
+	"malformed-result": kernelMessage("client.background-submissions.status.transport"),
 	"operation-rejected": kernelMessage("client.background-submissions.status.not-saved"),
 	"read-only-frame": kernelMessage("client.background-submissions.status.read-only-frame"),
-	"malformed-result": kernelMessage("client.background-submissions.status.malformed-result"),
 } as const satisfies Record<BackgroundSubmissionFailureClass, Message>;
 
 const settledStatus = {

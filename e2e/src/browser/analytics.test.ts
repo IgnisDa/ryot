@@ -219,7 +219,7 @@ it.live(
 			yield* frame.getByRole("combobox", { exact: true, name: "Group by: Auto" }).waitFor();
 			yield* frame.getByText("Couldn't load this section.", { exact: true }).waitFor();
 			yield* updatePluginState(client, installed.installationId, { isHidden: true });
-			const reload = page.getByRole("button", { exact: true, name: "Reload updated page" });
+			const reload = page.getByRole("button", { exact: true, name: "Reload" });
 			yield* reload.waitFor();
 			yield* reload.click();
 			yield* expectEmptyAnalytics(page);

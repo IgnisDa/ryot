@@ -3,7 +3,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ClientPagePending } from "#/modules/pages/loading";
-import { ClientPageNotice } from "#/modules/pages/notice";
+import { ClientPageNotice, PageRecovery } from "#/modules/pages/notice";
 import { prepareClientPage } from "#/modules/pages/preparation/prepare";
 
 export const Route = createFileRoute("/_authenticated/e/$entityId")({
@@ -37,5 +37,10 @@ function EntityPage() {
 	if (preparation.reason.code === "entity-detail-page-not-registered") {
 		return <ClientPageNotice title={kernelMessage("client.route.entity.page-not-registered")} />;
 	}
-	return <ClientPageNotice title={kernelMessage("client.route.entity.plugin-unavailable")} />;
+	return (
+		<ClientPageNotice
+			action={<PageRecovery />}
+			title={kernelMessage("client.route.entity.plugin-unavailable")}
+		/>
+	);
 }

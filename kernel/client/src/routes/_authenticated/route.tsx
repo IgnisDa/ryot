@@ -1,7 +1,7 @@
-import { isEntitled } from "@ryot-io/contract/schema/entitlement";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { Button } from "@ryot-io/plugin-ui-sdk";
+import { createFileRoute, Outlet, useRouter } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useEffect, useMemo } from "react";
 
@@ -63,36 +63,33 @@ export const Route = createFileRoute("/_authenticated")({
 
 function RestoringSession() {
 	const t = useT();
-	usePageTitle(t(kernelMessage("client.route.authenticated.restoring-title")));
+	const title = t(kernelMessage("client.route.authenticated.loading"));
+	usePageTitle(title);
 	return (
-		<main
-			{...mainContentProps}
-			className="grid min-h-dvh place-content-center gap-2 px-6 text-center"
-		>
-			<h1 className="text-heading font-semibold text-text">
-				{t(kernelMessage("client.route.authenticated.restoring-heading"))}
-			</h1>
-			<p role="status" className="text-body text-text-muted">
-				{t(kernelMessage("client.route.authenticated.restoring-detail"))}
-			</p>
+		<main {...mainContentProps} className="grid min-h-dvh place-content-center px-6 text-center">
+			<div role="status">
+				<h1 className="text-heading font-semibold text-text">{title}</h1>
+			</div>
 		</main>
 	);
 }
 
 function AuthenticatedLoadError() {
 	const t = useT();
-	usePageTitle(t(kernelMessage("client.route.authenticated.load-failed-title")));
+	const router = useRouter();
+	const title = t(kernelMessage("client.route.authenticated.load-failed-title"));
+	usePageTitle(title);
 	return (
 		<main
 			{...mainContentProps}
-			className="grid min-h-dvh place-content-center gap-2 px-6 text-center"
+			className="grid min-h-dvh place-content-center justify-items-center gap-4 px-6 text-center"
 		>
-			<h1 className="text-heading font-semibold text-text">
-				{t(kernelMessage("client.route.authenticated.load-failed-title"))}
-			</h1>
-			<p role="alert" className="text-body text-text-muted">
-				{t(kernelMessage("client.route.authenticated.load-failed-detail"))}
-			</p>
+			<div role="alert">
+				<h1 className="text-heading font-semibold text-text">{title}</h1>
+			</div>
+			<Button type="button" variant="primary" onClick={() => void router.invalidate()}>
+				{t(kernelMessage("common.action.try-again"))}
+			</Button>
 		</main>
 	);
 }
@@ -142,7 +139,7 @@ function AuthenticatedLayout() {
 						canInitializeLocale={ownSession}
 						onInterfaceLocale={rememberInterfaceLocale}
 					>
-						<AuthenticatedShell isPro={isEntitled(entitlements, "pro")}>
+						<AuthenticatedShell>
 							<AnalyticsProvider
 								scope={scope}
 								runtime={runtime}

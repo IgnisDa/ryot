@@ -54,7 +54,6 @@ function Harness(props: HarnessProps) {
 			<MobileDrawer
 				homeActive
 				swipeToOpen
-				isPro={false}
 				isOpen={isOpen}
 				activeKey={null}
 				session={session}
