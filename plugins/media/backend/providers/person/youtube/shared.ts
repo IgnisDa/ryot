@@ -2,25 +2,32 @@ import type {
 	ProviderDetailsInput,
 	ProviderSearchInput,
 } from "@ryot-io/plugin-backend-sdk/provider";
-import { asArray, asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
-import type { Innertube } from "@ryot-io/plugin-backend-sdk/youtubei";
+import { asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
+import { parsePublishYear } from "../../../lib/parse-publish-year";
 import { normalizePlainDescription } from "../../../lib/plain-description";
+import type { UnknownRecord } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { mediaTranslationResult } from "../../../lib/translation-result";
 import {
 	clockSeconds,
 	getBestThumbnailUrl,
 	isYoutubeHost,
-	replayYoutubeSearch,
-	tryYoutube,
+	linkedUrl,
+	requestYoutube,
+	searchYoutube,
+	type YoutubeActions,
+	youtubeCreatorCredit,
+	youtubeLinkPage,
 	youtubeLockupVideo,
+	youtubePageSections,
+	youtubeSearchItem,
+	youtubeSectionItems,
 } from "../../../lib/vendors/youtube";
 
-type BrowseClient = { readonly actions: Pick<Innertube["actions"], "execute"> };
-
-type ChannelClient = BrowseClient & {
+type ChannelClient = YoutubeActions & {
 	readonly search: (query: string, filters: { readonly type: "channel" }) => Promise<unknown>;
 };
 
@@ -36,12 +43,8 @@ export const linkedChannel = (text: string) => {
 	if (HANDLE.test(link)) {
 		return { address: `https://www.youtube.com/${link}` };
 	}
-	const address = link.includes("://") ? link : `https://${link}`;
-	if (/\s/.test(link) || !URL.canParse(address)) {
-		return null;
-	}
-	const url = new URL(address);
-	if (!isYoutubeHost(url.hostname)) {
+	const url = linkedUrl(link);
+	if (url === null || !isYoutubeHost(url.hostname)) {
 		return null;
 	}
 	const id = CHANNEL_PATH.exec(url.pathname)?.[1];
@@ -52,13 +55,8 @@ export const linkedChannel = (text: string) => {
 	return named === undefined ? null : { address: `https://www.youtube.com${named}` };
 };
 
-const browse = (client: BrowseClient, browseId: string) =>
-	tryYoutube(() =>
-		client.actions.execute("/browse", { browseId, parse: false, client: "WEB" }),
-	).pipe(Effect.map((response) => asRecord(asRecord(response)?.["data"])));
-
-const readChannel = (client: BrowseClient, externalId: string) =>
-	browse(client, externalId).pipe(
+const readChannel = (client: YoutubeActions, externalId: string) =>
+	requestYoutube(client, "/browse", { browseId: externalId }).pipe(
 		Effect.map((page) => {
 			const channel = asRecord(asRecord(page?.["metadata"])?.["channelMetadataRenderer"]);
 			const name = stringValue(channel?.["title"]);
@@ -72,7 +70,7 @@ const readChannel = (client: BrowseClient, externalId: string) =>
 		}),
 	);
 
-const existingChannel = (client: BrowseClient, externalId: string) =>
+const existingChannel = (client: YoutubeActions, externalId: string) =>
 	readChannel(client, externalId).pipe(
 		Effect.filterOrFail(
 			(channel) => channel !== null,
@@ -80,44 +78,27 @@ const existingChannel = (client: BrowseClient, externalId: string) =>
 		),
 	);
 
-const resolveChannelId = (client: BrowseClient, address: string) =>
-	tryYoutube(() =>
-		client.actions.execute("/navigation/resolve_url", { url: address, parse: false }),
-	).pipe(
-		Effect.map((response) => {
-			const endpoint = asRecord(asRecord(asRecord(response)?.["data"])?.["endpoint"]);
-			return stringValue(asRecord(endpoint?.["browseEndpoint"])?.["browseId"]);
-		}),
+const resolveChannelId = (client: YoutubeActions, address: string) =>
+	requestYoutube(client, "/navigation/resolve_url", { url: address }).pipe(
+		Effect.map((response) =>
+			stringValue(asRecord(asRecord(response?.["endpoint"])?.["browseEndpoint"])?.["browseId"]),
+		),
 		Effect.catchIf(
 			(error) => error.message.includes("status code 404"),
 			() => Effect.succeed(null),
 		),
 	);
 
-const searchItems = Effect.fn(function* (response: unknown) {
-	const results = asRecord(response)?.["results"];
-	if (!Array.isArray(results)) {
-		return yield* new MediaSandboxError({ message: "YouTube search is missing results" });
-	}
-	return results.flatMap((node) => {
-		const channel = asRecord(node);
-		const author = asRecord(channel?.["author"]);
-		const title = stringValue(author?.["name"]);
-		const externalId = stringValue(channel?.["id"]);
-		const imageUrl = getBestThumbnailUrl(author?.["thumbnails"]);
-		const handle = stringValue(asRecord(channel?.["subscriber_count"])?.["text"]);
-		return title === null || externalId === null
-			? []
-			: [
-					{
-						title,
-						externalId,
-						...(imageUrl === null ? {} : { imageUrl }),
-						...(handle?.startsWith("@") === true ? { metadata: [handle] as const } : {}),
-					},
-				];
+const searchItem = (channel: null | UnknownRecord) => {
+	const author = asRecord(channel?.["author"]);
+	const handle = stringValue(asRecord(channel?.["subscriber_count"])?.["text"]);
+	return youtubeSearchItem({
+		title: stringValue(author?.["name"]),
+		externalId: stringValue(channel?.["id"]),
+		imageUrl: getBestThumbnailUrl(author?.["thumbnails"]),
+		metadata: [handle?.startsWith("@") === true ? handle : null],
 	});
-});
+};
 
 export const buildChannelSearch = Effect.fn(function* (
 	client: ChannelClient,
@@ -125,26 +106,19 @@ export const buildChannelSearch = Effect.fn(function* (
 ) {
 	const linked = linkedChannel(input.query);
 	if (linked === null) {
-		return yield* replayYoutubeSearch({
-			page: input.page,
-			itemsOf: searchItems,
-			pageSize: input.pageSize,
-			search: () => client.search(input.query, { type: "channel" }),
-		});
+		return yield* searchYoutube(
+			input,
+			() => client.search(input.query, { type: "channel" }),
+			searchItem,
+		);
 	}
 	const externalId = linked.id ?? (yield* resolveChannelId(client, linked.address));
 	const channel = externalId === null ? null : yield* readChannel(client, externalId);
-	const items =
-		channel === null || externalId === null
+	return youtubeLinkPage(
+		channel === null
 			? []
-			: [
-					{
-						externalId,
-						title: channel.name,
-						...(channel.imageUrl === null ? {} : { imageUrl: channel.imageUrl }),
-					},
-				];
-	return { items, details: { nextPage: null, totalItems: items.length } };
+			: youtubeSearchItem({ externalId, title: channel.name, imageUrl: channel.imageUrl }),
+	);
 });
 
 /** The day YouTube's rounded age, such as "3 weeks ago", points to. */
@@ -156,7 +130,7 @@ const publishedAround = (details: readonly string[], now: DateTime.DateTime) => 
 	const amount = Number(age[1]);
 	const unit = age[2];
 	const date = DateTime.formatIsoDateUtc(DateTime.subtract(now, { [`${unit}s`]: amount }));
-	return { publishDate: date, publishYear: Number(date.slice(0, 4)) };
+	return { publishDate: date, publishYear: parsePublishYear(date) };
 };
 
 /**
@@ -164,33 +138,27 @@ const publishedAround = (details: readonly string[], now: DateTime.DateTime) => 
  * or live streams. A channel without uploads has no such playlist.
  */
 const uploads = Effect.fn(function* (
-	client: BrowseClient,
+	client: YoutubeActions,
 	externalId: string,
 	creatorName: string,
 ) {
 	const now = yield* DateTime.now;
-	const page = asRecord(
-		asRecord((yield* browse(client, `VLUULF${externalId.slice(2)}`))?.["contents"])?.[
-			"twoColumnBrowseResultsRenderer"
-		],
-	);
-	const tab = asRecord(asRecord(asArray(page?.["tabs"])[0])?.["tabRenderer"]);
-	const sections = asRecord(asRecord(tab?.["content"])?.["sectionListRenderer"])?.["contents"];
+	const page = yield* requestYoutube(client, "/browse", {
+		browseId: `VLUULF${externalId.slice(2)}`,
+	});
 	return {
 		direction: "outgoing" as const,
 		synchronization: "additive" as const,
 		coverage: { status: "complete" as const },
-		relationshipSchemaSlug: "person-to-video",
-		entities: asArray(sections)
-			.flatMap((section) =>
-				asArray(asRecord(asRecord(section)?.["itemSectionRenderer"])?.["contents"]),
-			)
+		relationshipSchemaSlug: youtubeCreatorCredit.relationshipSchemaSlug,
+		entities: (youtubePageSections(page) ?? [])
+			.flatMap(youtubeSectionItems)
 			.flatMap((item) => youtubeLockupVideo(item) ?? [])
 			.map(({ name, length, details, externalId: videoId }) => ({
 				name,
 				externalId: videoId,
 				providerSlug: "video.youtube",
-				relationshipProperties: { roles: [], roleCodes: ["creator"] },
+				relationshipProperties: youtubeCreatorCredit.relationshipProperties,
 				properties: {
 					creatorName,
 					...publishedAround(details, now),
@@ -201,7 +169,7 @@ const uploads = Effect.fn(function* (
 });
 
 export const buildChannelDetails = Effect.fn(function* (
-	client: BrowseClient,
+	client: YoutubeActions,
 	{ level, externalId }: Pick<ProviderDetailsInput, "level" | "externalId">,
 ) {
 	const { name, imageUrl, description } = yield* existingChannel(client, externalId);
@@ -211,23 +179,13 @@ export const buildChannelDetails = Effect.fn(function* (
 		properties: {
 			description,
 			alternateNames: [],
+			images: remoteImages([imageUrl, "profile", externalId]),
 			sourceUrl: `https://www.youtube.com/channel/${externalId}`,
-			images:
-				imageUrl === null
-					? []
-					: [
-							{
-								url: imageUrl,
-								sourceId: externalId,
-								type: "remote" as const,
-								purpose: "profile" as const,
-							},
-						],
 		},
 	};
 });
 
-export const buildChannelTranslate = (client: BrowseClient, externalId: string) =>
+export const buildChannelTranslate = (client: YoutubeActions, externalId: string) =>
 	existingChannel(client, externalId).pipe(
 		Effect.map(({ name, description }) => mediaTranslationResult(name, description, null)),
 	);

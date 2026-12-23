@@ -1,29 +1,32 @@
 import type {
 	ProviderDetailsInput,
 	ProviderSearchInput,
-	ProviderSearchResultItem,
 } from "@ryot-io/plugin-backend-sdk/provider";
 import { asArray, asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
-import type { Innertube } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { parsePublishYear } from "../../../lib/parse-publish-year";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import type { UnknownRecord } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { mediaTranslationResult } from "../../../lib/translation-result";
 import {
 	getBestThumbnailUrl,
 	isYoutubeHost,
-	replayYoutubeSearch,
-	tryYoutube,
+	linkedUrl,
+	requestYoutube,
+	searchYoutube,
+	type YoutubeActions,
+	youtubeCreatorCredit,
+	youtubeLinkPage,
 	youtubeLockupVideo,
+	youtubeSearchItem,
 } from "../../../lib/vendors/youtube";
 import { describedChapters } from "./chapters";
 
-type PlayerClient = { readonly actions: Pick<Innertube["actions"], "execute"> };
-
-type VideoClient = PlayerClient & {
+type VideoClient = YoutubeActions & {
 	readonly search: (query: string, filters: { readonly type: "video" }) => Promise<unknown>;
 };
 
@@ -42,12 +45,8 @@ const videoIdIn = (url: URL) => {
 
 /** The video a pasted link points to, or null when the text is something to search for. */
 export const linkedVideoId = (text: string) => {
-	const link = text.trim();
-	const address = link.includes("://") ? link : `https://${link}`;
-	if (/\s/.test(link) || !URL.canParse(address)) {
-		return null;
-	}
-	const id = videoIdIn(new URL(address));
+	const url = linkedUrl(text);
+	const id = url === null ? null : videoIdIn(url);
 	return id !== null && VIDEO_ID.test(id) ? id : null;
 };
 
@@ -57,9 +56,9 @@ const videoCreator = ({ video }: NonNullable<Video>) => {
 	const externalId = stringValue(video["channelId"]);
 	return {
 		direction: "incoming" as const,
-		relationshipSchemaSlug: "person-to-video",
 		synchronization: "authoritative" as const,
 		coverage: { status: "complete" as const },
+		relationshipSchemaSlug: youtubeCreatorCredit.relationshipSchemaSlug,
 		entities:
 			name === null || externalId === null
 				? []
@@ -68,7 +67,7 @@ const videoCreator = ({ video }: NonNullable<Video>) => {
 							name,
 							externalId,
 							providerSlug: "person.youtube",
-							relationshipProperties: { roles: [], roleCodes: ["creator"] },
+							relationshipProperties: youtubeCreatorCredit.relationshipProperties,
 						},
 					],
 	};
@@ -76,11 +75,8 @@ const videoCreator = ({ video }: NonNullable<Video>) => {
 
 const videoUrl = (externalId: string) => `https://www.youtube.com/watch?v=${externalId}`;
 
-const readVideo = Effect.fn(function* (client: PlayerClient, externalId: string) {
-	const response = yield* tryYoutube(() =>
-		client.actions.execute("/player", { parse: false, client: "WEB", videoId: externalId }),
-	);
-	const player = asRecord(asRecord(response)?.["data"]);
+const readVideo = Effect.fn(function* (client: YoutubeActions, externalId: string) {
+	const player = yield* requestYoutube(client, "/player", { videoId: externalId });
 	const video = asRecord(player?.["videoDetails"]);
 	const title = stringValue(video?.["title"]);
 	return video === null || title === null
@@ -94,7 +90,7 @@ const readVideo = Effect.fn(function* (client: PlayerClient, externalId: string)
 
 type Video = Effect.Success<ReturnType<typeof readVideo>>;
 
-const existingVideo = (client: PlayerClient, externalId: string) =>
+const existingVideo = (client: YoutubeActions, externalId: string) =>
 	readVideo(client, externalId).pipe(
 		Effect.filterOrFail(
 			(video): video is NonNullable<Video> => video !== null,
@@ -124,82 +120,43 @@ const thumbnailUrl = ({ video, listing }: NonNullable<Video>) =>
 const publishDate = (listing: null | UnknownRecord) =>
 	/^\d{4}-\d{2}-\d{2}/.exec(stringValue(listing?.["publishDate"]) ?? "")?.[0] ?? null;
 
-const searchItem = (input: {
-	readonly title: string;
-	readonly externalId: string;
-	readonly length: null | string;
-	readonly creator: null | string;
-	readonly imageUrl: null | string;
-}): ProviderSearchResultItem => {
-	const [first, ...rest] = [input.creator, input.length].filter((value) => value !== null);
-	return {
-		title: input.title,
-		externalId: input.externalId,
-		...(input.imageUrl === null ? {} : { imageUrl: input.imageUrl }),
-		...(first === undefined ? {} : { metadata: [first, ...rest] }),
-	};
-};
-
-const searchItems = Effect.fn(function* (response: unknown) {
-	const results = asRecord(response)?.["results"];
-	if (!Array.isArray(results)) {
-		return yield* new MediaSandboxError({ message: "YouTube search is missing results" });
-	}
-	return results.flatMap((node) => {
-		const video = asRecord(node);
-		const externalId = stringValue(video?.["video_id"]);
-		const title = stringValue(asRecord(video?.["title"])?.["text"]);
-		return externalId === null || title === null
-			? []
-			: [
-					searchItem({
-						title,
-						externalId,
-						imageUrl: getBestThumbnailUrl(video?.["thumbnails"]),
-						creator: stringValue(asRecord(video?.["author"])?.["name"]),
-						length: stringValue(asRecord(video?.["length_text"])?.["text"]),
-					}),
-				];
+const searchItem = (video: null | UnknownRecord) =>
+	youtubeSearchItem({
+		externalId: stringValue(video?.["video_id"]),
+		imageUrl: getBestThumbnailUrl(video?.["thumbnails"]),
+		title: stringValue(asRecord(video?.["title"])?.["text"]),
+		metadata: [
+			stringValue(asRecord(video?.["author"])?.["name"]),
+			stringValue(asRecord(video?.["length_text"])?.["text"]),
+		],
 	});
-});
 
 export const buildVideoSearch = (
 	client: VideoClient,
 	input: Pick<ProviderSearchInput, "page" | "query" | "pageSize">,
 ) => {
 	const externalId = linkedVideoId(input.query);
-	if (externalId === null) {
-		return replayYoutubeSearch({
-			page: input.page,
-			itemsOf: searchItems,
-			pageSize: input.pageSize,
-			search: () => client.search(input.query, { type: "video" }),
-		});
-	}
-	return readVideo(client, externalId).pipe(
-		Effect.map((video) => {
-			const items =
-				video === null
-					? []
-					: [
-							searchItem({
-								externalId,
-								length: null,
-								title: video.title,
-								imageUrl: thumbnailUrl(video),
-								creator: stringValue(video.video["author"]),
-							}),
-						];
-			return { items, details: { nextPage: null, totalItems: items.length } };
-		}),
-	);
+	return externalId === null
+		? searchYoutube(input, () => client.search(input.query, { type: "video" }), searchItem)
+		: readVideo(client, externalId).pipe(
+				Effect.map((video) =>
+					youtubeLinkPage(
+						video === null
+							? []
+							: youtubeSearchItem({
+									externalId,
+									title: video.title,
+									imageUrl: thumbnailUrl(video),
+									metadata: [stringValue(video.video["author"])],
+								}),
+					),
+				),
+			);
 };
 
-const relatedVideos = Effect.fn(function* (client: PlayerClient, externalId: string) {
-	const response = yield* tryYoutube(() =>
-		client.actions.execute("/next", { parse: false, client: "WEB", videoId: externalId }),
-	);
-	const page = asRecord(asRecord(asRecord(response)?.["data"])?.["contents"]);
+const relatedVideos = Effect.fn(function* (client: YoutubeActions, externalId: string) {
+	const response = yield* requestYoutube(client, "/next", { videoId: externalId });
+	const page = asRecord(response?.["contents"]);
 	const listing = asRecord(asRecord(page?.["twoColumnWatchNextResults"])?.["secondaryResults"]);
 	const results = asRecord(listing?.["secondaryResults"])?.["results"];
 	return {
@@ -216,7 +173,7 @@ const relatedVideos = Effect.fn(function* (client: PlayerClient, externalId: str
 });
 
 export const buildVideoDetails = (
-	client: PlayerClient,
+	client: YoutubeActions,
 	{ level, externalId }: Pick<ProviderDetailsInput, "level" | "externalId">,
 ) =>
 	Effect.all([
@@ -225,7 +182,6 @@ export const buildVideoDetails = (
 	]).pipe(
 		Effect.map(([video, suggestions]) => {
 			const date = publishDate(video.listing);
-			const image = thumbnailUrl(video);
 			const category = stringValue(video.listing?.["category"]);
 			return {
 				name: video.title,
@@ -238,23 +194,13 @@ export const buildVideoDetails = (
 					publishDate: date,
 					sourceUrl: videoUrl(externalId),
 					duration: durationSeconds(video),
+					publishYear: parsePublishYear(date),
 					creatorName: stringValue(video.video["author"]),
 					viewCount: wholeNumber(video.video["viewCount"]),
 					likeCount: wholeNumber(video.listing?.["likeCount"]),
-					publishYear: date === null ? null : Number(date.slice(0, 4)),
+					images: remoteImages([thumbnailUrl(video), "cover", externalId]),
 					description: normalizePlainDescription(video.video["shortDescription"]),
 					tags: asArray(video.video["keywords"]).flatMap((tag) => stringValue(tag) ?? []),
-					images:
-						image === null
-							? []
-							: [
-									{
-										url: image,
-										sourceId: externalId,
-										type: "remote" as const,
-										purpose: "cover" as const,
-									},
-								],
 					chapters: describedChapters(stringValue(video.video["shortDescription"]) ?? "").map(
 						({ name, startSeconds }) => ({
 							name,
@@ -267,7 +213,7 @@ export const buildVideoDetails = (
 		}),
 	);
 
-export const buildVideoTranslate = (client: PlayerClient, externalId: string) =>
+export const buildVideoTranslate = (client: YoutubeActions, externalId: string) =>
 	existingVideo(client, externalId).pipe(
 		Effect.map((video) =>
 			mediaTranslationResult(

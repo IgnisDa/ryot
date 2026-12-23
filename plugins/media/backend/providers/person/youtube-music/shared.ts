@@ -13,6 +13,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { MediaSandboxError } from "../../../lib/failures";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import type { UnknownRecord } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
 import { getThumbnailUrls, tryYoutube } from "../../../lib/vendors/youtube";
 import {
@@ -212,11 +213,9 @@ export const buildArtistDetails = (client: ArtistClient, externalId: string) =>
 				description,
 				alternateNames: [],
 				sourceUrl: `https://music.youtube.com/channel/${externalId}`,
-				images: getThumbnailUrls(header?.["thumbnail"]).map((url) => ({
-					url,
-					type: "remote" as const,
-					purpose: "profile" as const,
-				})),
+				images: remoteImages(
+					...getThumbnailUrls(header?.["thumbnail"]).map((url) => [url, "profile"] as const),
+				),
 			},
 			relatedEntityGroups: [
 				{
