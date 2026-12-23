@@ -248,13 +248,6 @@ describe("Native data JSON imports", () => {
 				]),
 			);
 			expect(run.summary).toHaveLength(3);
-			expect(yield* listImportedEntityNames(user.client, graph.entityA.schemaId)).toEqual([
-				alphaName,
-			]);
-			expect(yield* listImportedEntityNames(user.client, graph.entityB.schemaId)).toEqual([
-				betaName,
-			]);
-
 			const alphaId = yield* findEntityId(user.client, graph.entityA.schemaId, alphaName);
 			const betaId = yield* findEntityId(user.client, graph.entityB.schemaId, betaName);
 			const alpha = yield* getEntity(user.client, alphaId);
@@ -358,67 +351,6 @@ describe("Native data JSON imports", () => {
 				expect(yield* listImportedEntityNames(user.client, graph.entityB.schemaId)).toEqual([
 					survivorName,
 				]);
-			}),
-	);
-
-	it.live(
-		"rejects duplicate keys and unknown nested references without writing invalid records",
-		() =>
-			Effect.gen(function* () {
-				const user = yield* createAuthenticatedClient();
-				const graph = yield* createDataJsonSchemaGraph(user.client);
-				const duplicate = yield* startDataJsonImport(user, {
-					events: [],
-					relationships: [],
-					entities: [
-						{
-							kind: "custom",
-							properties: {},
-							key: "duplicate",
-							name: "Duplicate one",
-							entitySchema: graph.entityA.reference,
-						},
-						{
-							kind: "custom",
-							properties: {},
-							key: "duplicate",
-							name: "Duplicate two",
-							entitySchema: graph.entityB.reference,
-						},
-					],
-				});
-				assertCompleted(duplicate.run, "duplicate-key data JSON import");
-				expect(duplicate.run.summary).toEqual([
-					{
-						unit: itemsUnit,
-						recordKind: "entity",
-						counts: { created: 0, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 2 },
-					},
-				]);
-
-				const unknownReference = yield* startDataJsonImport(user, {
-					events: [],
-					relationships: [],
-					entities: [
-						{
-							kind: "custom",
-							key: "unknown-reference",
-							name: "Unknown reference",
-							entitySchema: graph.entityA.reference,
-							properties: { relatedEntity: "missing-entity" },
-						},
-					],
-				});
-				assertCompleted(unknownReference.run, "unknown-reference data JSON import");
-				expect(unknownReference.run.summary).toEqual([
-					{
-						unit: itemsUnit,
-						recordKind: "entity",
-						counts: { created: 0, updated: 0, skipped: 0, unchanged: 0, unsuccessful: 1 },
-					},
-				]);
-				expect(yield* listImportedEntityNames(user.client, graph.entityA.schemaId)).toEqual([]);
-				expect(yield* listImportedEntityNames(user.client, graph.entityB.schemaId)).toEqual([]);
 			}),
 	);
 

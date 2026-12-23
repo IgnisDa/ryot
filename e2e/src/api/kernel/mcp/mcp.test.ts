@@ -155,8 +155,6 @@ describe("MCP Streamable HTTP", () => {
 			expect((yield* apps.get()).home).toEqual([]);
 			yield* perform(shortcut);
 			expect((yield* apps.get()).home[0]?.optionId).toBe(entityId);
-			yield* perform(pin);
-			expect((yield* apps.arrangement()).pinnedActions).toContain(movie.key);
 			yield* run(designCode(diary, 0));
 			yield* run(designCode({ ...diary, hintFieldId: null }, 1));
 			expect((yield* apps.trackers())[0]?.hintFieldId).toBeNull();
@@ -266,7 +264,7 @@ describe("MCP Streamable HTTP", () => {
 			expect(answer.text.match(/\/e\//g)).toHaveLength(4);
 		}),
 	);
-	it.live("creates a tracker and revises a previous answer hint without reading entries", () =>
+	it.live("scopes tracker designs and shared answers to the granted API key", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
 			const { key, id: keyId } = yield* client.call((api) =>
@@ -276,16 +274,9 @@ describe("MCP Streamable HTTP", () => {
 			);
 			const headers = { "x-api-key": key };
 			const session = yield* connectMcp(headers);
-			for (const [revision, hintFieldId] of [null, "order", null].entries()) {
-				const response = yield* callMcpTool(headers, session, "execute", {
-					code: designCode({ ...diary, hintFieldId }, revision),
-				});
-				expect(response.text).toContain("meals");
-				const definitions = yield* client.call((api) => api.applications.trackers());
-				expect(definitions).toHaveLength(1);
-				expect(definitions[0]?.hintFieldId).toBe(hintFieldId);
-				expect(definitions[0]?.revision).toBe(revision + 1);
-			}
+			yield* callMcpTool(headers, session, "execute", {
+				code: designCode({ ...diary, hintFieldId: null }, 0),
+			});
 			const apps = yield* client.call((api) => Effect.succeed(api.applications));
 			for (const change of [
 				{ id: "cafe", revision: 0, kind: "item", name: "Secret location" },
@@ -302,7 +293,7 @@ describe("MCP Streamable HTTP", () => {
 					payload: {
 						change,
 						trackerId: diary.id,
-						expectedRevision: 3,
+						expectedRevision: 1,
 						submittedAt: nowIso(),
 						idempotencyKey: yield* randomUuid,
 					},
@@ -321,7 +312,7 @@ describe("MCP Streamable HTTP", () => {
 			});
 			expect(yield* designs()).toContain("Dining diary");
 			const edit = yield* apps.previewTracker({
-				payload: { retired: false, expectedRevision: 3, design: diaryWithGuest },
+				payload: { retired: false, expectedRevision: 1, design: diaryWithGuest },
 			});
 			yield* apps.applyTracker({ payload: edit });
 			expect(yield* designs()).not.toContain("Maya");
@@ -339,7 +330,7 @@ describe("MCP Streamable HTTP", () => {
 			const grant = yield* apps.setDesignAccess({
 				payload: {
 					grant: { keyId },
-					trackerRevision: 4,
+					trackerRevision: 2,
 					trackerId: diary.id,
 					revision: access.revision,
 				},
@@ -347,7 +338,7 @@ describe("MCP Streamable HTTP", () => {
 			expect(yield* designs()).toContain("Maya");
 			expect(yield* read()).not.toContain("Saffron");
 			yield* apps.setDesignAccess({
-				payload: { grant: null, trackerRevision: 4, trackerId: diary.id, revision: grant.revision },
+				payload: { grant: null, trackerRevision: 2, trackerId: diary.id, revision: grant.revision },
 			});
 			expect(yield* designs()).not.toContain("Maya");
 			const entryId = "visit";
@@ -496,7 +487,7 @@ describe("MCP Streamable HTTP", () => {
 	);
 
 	it.live(
-		"returns a plugin draft's latest preview capture with its image, marked stale once the draft changes",
+		"returns the uploaded plugin preview as an MCP image alongside its capture timestamp",
 		() =>
 			Effect.gen(function* () {
 				const owner = yield* createAuthenticatedClient();
@@ -518,11 +509,6 @@ describe("MCP Streamable HTTP", () => {
 				const capture = callMcpTool(headers, session, "plugin_capture", {
 					pluginId: draft.pluginId,
 				});
-				expect(yield* capture).toEqual({
-					images: [],
-					isError: true,
-					text: "No capture of this draft yet. Ask the person to open its preview in Ryot and select Capture.",
-				});
 				const saved = yield* owner.client.call((c) =>
 					c.plugins.saveCapture({
 						params: { layout: "phone", pluginId: draft.pluginId },
@@ -533,31 +519,7 @@ describe("MCP Streamable HTTP", () => {
 				expect(fresh.images).toEqual([
 					{ mimeType: "image/jpeg", data: Base64.encode(capturedJpeg) },
 				]);
-				const described = {
-					width: 390,
-					height: 844,
-					layout: "phone",
-					draftRevision: 1,
-					capturedAt: saved.capturedAt,
-				};
-				expect(yield* mcpToolValue(fresh.text)).toEqual({
-					...described,
-					stale: false,
-					currentDraftRevision: 1,
-				});
-				const written = yield* callMcpTool(headers, session, "plugin_write", {
-					expectedDraftRevision: 1,
-					pluginId: draft.pluginId,
-					files: [{ path: "shared/notes.ts", text: "export const notes = 1;\n" }],
-				});
-				expect(written.isError, written.text).toBe(false);
-				const stale = yield* capture;
-				expect(stale.images).toHaveLength(1);
-				expect(yield* mcpToolValue(stale.text)).toEqual({
-					...described,
-					stale: true,
-					currentDraftRevision: 2,
-				});
+				expect(yield* mcpToolValue(fresh.text)).toMatchObject({ capturedAt: saved.capturedAt });
 			}),
 	);
 

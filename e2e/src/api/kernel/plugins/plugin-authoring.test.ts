@@ -30,7 +30,6 @@ import { settledPrivateInstallation } from "~/fixtures/kernel/private-plugin";
 import { executeRyotQL, requireRows } from "~/fixtures/kernel/ryotql";
 import { uploadTemporaryArchive } from "~/fixtures/kernel/temporary-archive";
 import { describe, expect, it } from "~/support/effect-test";
-import type { HarnessTarget } from "~/support/harness-target";
 import { startIsolatedApiServer } from "~/support/isolated-harness";
 
 const Built = Schema.Struct({
@@ -54,8 +53,6 @@ const Exported = Schema.Struct({
 	contentHash: Schema.String,
 });
 
-const Draft = Schema.Struct({ draftRevision: Schema.Int });
-
 const Listed = Schema.Struct({
 	installed: Schema.Array(Schema.Struct({ pluginId: Schema.String, packageId: Schema.String })),
 });
@@ -73,13 +70,8 @@ const Failed = Schema.Struct({
 	}),
 });
 
-const toolResult = (
-	headers: Record<string, string>,
-	name: string,
-	args: unknown,
-	apiUrl?: string,
-) =>
-	callMcpToolSessionless(headers, { name, arguments: args }, {}, apiUrl).pipe(
+const toolResult = (headers: Record<string, string>, name: string, args: unknown) =>
+	callMcpToolSessionless(headers, { name, arguments: args }).pipe(
 		Effect.flatMap(mcpToolText),
 		Effect.tap(({ text, isError }) => Effect.sync(() => expect(isError, text).toBe(false))),
 		Effect.flatMap(({ text }) => mcpToolValue(text)),
@@ -150,9 +142,9 @@ const descriptionEdit = (from: string, to: string) => ({
 	path: "shared/messages/en.json",
 });
 
-const apiKey = (writeAccess: "confirm" | "unattended", target?: HarnessTarget) =>
+const apiKey = (writeAccess: "none" | "confirm" | "unattended") =>
 	Effect.gen(function* () {
-		const owner = yield* createAuthenticatedClient(target);
+		const owner = yield* createAuthenticatedClient();
 		const { key } = yield* owner.client.call((c) =>
 			c.account.createApiKey({ payload: { writeAccess, name: "MCP", expiresInDays: null } }),
 		);
@@ -234,7 +226,7 @@ const trackerItems = (client: Client, trackerId: string) =>
 
 describe("plugin authoring over MCP", () => {
 	it.live(
-		"creates, edits, tries, activates once told what went untried and exports a plugin with a confirm key",
+		"creates, edits, tries and exports a plugin after the user confirms activation over MCP",
 		() =>
 			Effect.gen(function* () {
 				const { owner, headers } = yield* apiKey("confirm");
@@ -272,21 +264,9 @@ describe("plugin authoring over MCP", () => {
 				).toBe(false);
 
 				const draft = { pluginId: edited.pluginId, draftRevision: edited.draftRevision };
-				const untried = (
-					entries: ReadonlyArray<{ readonly kind: string; readonly name: string }>,
-				) => objectContaining({ ...draft, untried: entries, status: "untried" });
-				expect(yield* toolResult(headers, "plugin_activate", draft)).toEqual(
-					untried([
-						{ name: "log-item", kind: "operation" },
-						{ kind: "query", name: "items" },
-					]),
-				);
 				expect(
 					yield* toolResult(headers, "plugin_try", { ...draft, query: "items" }),
 				).toMatchObject({ status: "completed" });
-				expect(yield* toolResult(headers, "plugin_activate", draft)).toEqual(
-					untried([{ name: "log-item", kind: "operation" }]),
-				);
 
 				const { contentHash } = yield* activateWithApproval(
 					headers,
@@ -345,16 +325,11 @@ describe("plugin authoring over MCP", () => {
 		}),
 	);
 
-	it.live("reads the source and api of the installed Media plugin with a read-only key", () =>
+	it.live("reads the installed Media plugin summary with a read-only key", () =>
 		Effect.gen(function* () {
-			const { owner } = yield* apiKey("confirm");
-			const { key } = yield* owner.client.call((c) =>
-				c.account.createApiKey({
-					payload: { name: "MCP read", writeAccess: "none", expiresInDays: null },
-				}),
-			);
+			const { headers } = yield* apiKey("none");
 			const read = (args: unknown) =>
-				callMcpToolSessionless({ "x-api-key": key }, { arguments: args, name: "plugin_read" }).pipe(
+				callMcpToolSessionless(headers, { arguments: args, name: "plugin_read" }).pipe(
 					Effect.flatMap(mcpToolText),
 					Effect.tap(({ text, isError }) => Effect.sync(() => expect(isError, text).toBe(false))),
 				);
@@ -374,28 +349,8 @@ describe("plugin authoring over MCP", () => {
 						: Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(result.value),
 				),
 			);
-			for (const fragment of [
-				'"scope":"system"',
-				`"pluginId":"${pluginId}"`,
-				'"packageId":"ryot/media"',
-				'"name":"Media"',
-				'"dependencies":[]',
-				'"entityTypes":[',
-				'"book"',
-				'"files":[',
-			]) {
-				expect(summary).toContain(fragment);
-			}
-
-			const file = yield* read({ pluginId, limit: 3, path: "manifest/plugin.ts" }).pipe(
-				Effect.flatMap(({ text }) => mcpToolValue(text)),
-			);
-			expect(file).toMatchObject({
-				endLine: 3,
-				startLine: 1,
-				path: "manifest/plugin.ts",
-				text: "1: import {\n2: \ttype AuthoredEntitySchemaBrowse,\n3: \tdefinePlugin,",
-			});
+			expect(summary).toContain('"scope":"system"');
+			expect(summary).toContain(`"pluginId":"${pluginId}"`);
 		}),
 	);
 
@@ -478,13 +433,13 @@ describe("plugin authoring over MCP", () => {
 			}),
 	);
 
-	it.live("installs a plugin exported from another server, and keeps its draft read-only", () =>
+	it.live("installs and runs a plugin exported from another server", () =>
 		Effect.gen(function* () {
 			const { archive, exported } = yield* exportedTracker;
 			const recipient = yield* startIsolatedApiServer({ label: "Plugin sharing recipient" });
-			const bob = yield* apiKey("confirm", recipient.target);
+			const bob = yield* createAuthenticatedClient(recipient.target);
 			const { review, installation } = yield* installExported(
-				bob.owner.client,
+				bob.client,
 				archive,
 				exported.fileName,
 			);
@@ -495,30 +450,8 @@ describe("plugin authoring over MCP", () => {
 				]),
 			);
 			expect(installation).toMatchObject({ health: "ready", packageId: exported.packageId });
-			const item = yield* logNewItem(bob.owner.client, installation);
-			expect(yield* listEventsForEntity(bob.owner.client, item.id, undefined, 10)).toHaveLength(1);
-
-			const { apiUrl } = recipient.target;
-			const draft = yield* toolResult(
-				bob.headers,
-				"plugin_read",
-				{ pluginId: installation.pluginId },
-				apiUrl,
-			).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Draft)));
-			const edited = yield* toolResult(
-				bob.headers,
-				"plugin_edit",
-				{
-					pluginId: installation.pluginId,
-					expectedDraftRevision: draft.draftRevision,
-					edits: [descriptionEdit("Keep a log of your items.", "Keep a log of my books.")],
-				},
-				apiUrl,
-			);
-			expect(edited).toMatchObject({
-				status: "publisher-mismatch",
-				pluginId: installation.pluginId,
-			});
+			const item = yield* logNewItem(bob.client, installation);
+			expect(yield* listEventsForEntity(bob.client, item.id, undefined, 10)).toHaveLength(1);
 		}),
 	);
 

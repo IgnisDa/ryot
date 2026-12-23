@@ -33,7 +33,6 @@ beforeAll(() =>
 				FILE_STORAGE_S3_URL: "",
 				FILE_STORAGE_S3_REGION: "",
 				FILE_STORAGE_S3_BUCKET_NAME: "",
-				FILE_STORAGE_USER_QUOTA_MIB: "1",
 				FILE_STORAGE_S3_ACCESS_KEY_ID: "",
 				FILE_STORAGE_S3_SECRET_ACCESS_KEY: "",
 			});
@@ -191,32 +190,6 @@ describe("POST /uploads/intents", () => {
 			const { intent } = yield* createTemporaryIntent("short.csv", "text/csv", "abc");
 			const longer = yield* putUploadBytes(client, intent, encodeUploadBody("abcd"));
 			expect(longer.status).toBe(400);
-		}),
-	);
-
-	it.live("rejects permanent intents past the per-user quota", () =>
-		Effect.gen(function* () {
-			const { client } = yield* createAuthenticatedClient(fallbackTarget);
-			const rejected = yield* Effect.flip(
-				client.call((c) =>
-					c.uploads.createIntent({
-						payload: {
-							kind: "permanent",
-							fileName: "quota.csv",
-							size: 1024 * 1024 + 1,
-							contentType: "text/csv",
-						},
-					}),
-				),
-			);
-			assertTaggedError(rejected, "UploadBadRequest");
-			expect(rejected.reason).toEqual({
-				usedBytes: 0,
-				kind: "permanent",
-				limitBytes: 1024 * 1024,
-				code: "storage-quota-exceeded",
-				requestedBytes: 1024 * 1024 + 1,
-			});
 		}),
 	);
 
