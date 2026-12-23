@@ -18,6 +18,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Result } from "@ryot-io/plugin-kit/effect";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { resultCardClass } from "@ryot-io/plugin-ui-sdk";
 import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import {
 	EntityArtWell,
@@ -161,7 +162,7 @@ function FitnessPresentation(props: {
 				className={clsx(
 					"min-w-0",
 					props.layout === "grid"
-						? "grid content-start gap-2"
+						? clsx(resultCardClass, "gap-2")
 						: clsx(
 								"flex items-center border-b border-border py-2",
 								props.compact ? "min-h-28 gap-3" : "min-h-18 gap-3.5",
