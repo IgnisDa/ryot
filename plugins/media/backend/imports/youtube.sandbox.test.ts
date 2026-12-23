@@ -15,7 +15,12 @@ import youtube from "./youtube.sandbox";
 afterEach(resetMediaFilesystem);
 
 const encoder = new TextEncoder();
-const settings = { importMusic: true, monitorChannels: true, timezone: "Asia/Kolkata" };
+const settings = {
+	importMusic: true,
+	countShorts: false,
+	monitorChannels: true,
+	timezone: "Asia/Kolkata",
+};
 /** A ZIP holding one uncompressed file, up to the directory the import reads elsewhere. */
 const archived = (path: string, contents: string) => {
 	const name = `Takeout/YouTube and YouTube Music/${path}`;
@@ -61,7 +66,11 @@ const collect = Effect.fn(function* (
 		entry,
 		settings: { ...settings, ...overrides },
 	});
-	return { fs, groups: records.flatMap(({ group }) => group ?? []) };
+	return {
+		fs,
+		groups: records.flatMap(({ group }) => group ?? []),
+		shorts: records.flatMap(({ shortVideos }) => shortVideos ?? []),
+	};
 });
 
 const history = Effect.fn(function* (
@@ -154,6 +163,34 @@ it.live(
 				{ importMusic: false },
 			);
 			expect(plays(groups).map(({ id }) => id)).toEqual(["someVideo11"]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"looks up every video of a day when Shorts are counted, however briefly it stayed open",
+	() =>
+		Effect.gen(function* () {
+			const rows = [
+				opened("newestVideo", "2026-03-01T18:40:00Z"),
+				played("songPlayed1", "2026-03-01T18:39:50Z"),
+				opened("quickSkip11", "2026-03-01T18:20:10Z"),
+				opened("goneVideo11", "2026-03-01T18:20:05Z", link("goneVideo11")),
+				opened("quickSkip22", "2026-03-01T18:20:00Z"),
+			];
+			const { shorts } = yield* history(rows, { countShorts: true });
+			const lookedUp = Object.groupBy(shorts, ({ calendarDate }) => calendarDate);
+			expect(
+				Object.entries(lookedUp).map(([date, videos]) => [
+					date,
+					videos?.flatMap(({ unsorted }) => unsorted?.externalIds ?? []),
+				]),
+			).toEqual([
+				["2026-03-01", ["quickSkip11", "quickSkip22"]],
+				["2026-03-02", ["newestVideo"]],
+			]);
+			expect(shorts.every(({ app, count }) => app === "YouTube" && count === 0)).toBe(true);
+			expect((yield* history(rows)).shorts).toEqual([]);
 		}),
 	testTimeout,
 );

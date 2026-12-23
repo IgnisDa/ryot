@@ -2,9 +2,8 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { createYoutubeClient } from "../lib/vendors/youtube";
-import { readVideoFormat } from "../providers/video/youtube/shared";
 import { UnfinishedPlaysInput, UnfinishedPlaysOutput } from "./schemas";
-import { YOUTUBE_LOOKUPS } from "./youtube";
+import { readVideoFormats } from "./youtube";
 
 export default defineOperation({
 	input: UnfinishedPlaysInput,
@@ -14,16 +13,9 @@ export default defineOperation({
 	run: ({ items }, host) =>
 		Effect.gen(function* () {
 			const client = yield* createYoutubeClient(host, "en");
-			const videoIds = [...new Set(items.map(({ externalId }) => externalId))];
-			const formats = new Map(
-				yield* Effect.forEach(
-					videoIds,
-					(videoId) =>
-						readVideoFormat(client, videoId).pipe(
-							Effect.map((format) => [videoId, format] as const),
-						),
-					{ concurrency: YOUTUBE_LOOKUPS },
-				),
+			const formats = yield* readVideoFormats(
+				client,
+				items.map(({ externalId }) => externalId),
 			);
 			const unfinished = items.flatMap(({ seconds, externalId, operationId }) => {
 				const format = formats.get(externalId);

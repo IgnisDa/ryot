@@ -8,6 +8,7 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import youtubePlays from "./youtube-plays.sandbox";
 import youtubeResolution from "./youtube-resolution.sandbox";
+import youtubeShorts from "./youtube-shorts.sandbox";
 
 configureApprovedDependencyRuntime((operation) => operation());
 
@@ -74,6 +75,21 @@ it.live(
 				}),
 			);
 			expect(output.unfinished).toEqual(["short:9000", "video:599", "short:null", "live:9000"]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"names the Shorts among the videos of a day and passes over the ones that are gone",
+	() =>
+		Effect.gen(function* () {
+			const { output } = yield* youtubeShorts.run(
+				{ externalIds: ["short", "video", "gone"] },
+				defineSandboxTestHost(youtubeShorts.manifest, {
+					httpCall: answering({ "WEB:video": video(30), "WEB:short": video(30, true) }),
+				}),
+			);
+			expect(output.shortVideos).toEqual(["short"]);
 		}),
 	testTimeout,
 );

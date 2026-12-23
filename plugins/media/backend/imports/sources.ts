@@ -73,6 +73,15 @@ export const mediaImportSources = (
 							hint: catalogMessage("property.youtube-timezone-hint"),
 						},
 					).fields,
+					countShorts: {
+						position: 4,
+						type: "boolean",
+						defaultValue: false,
+						validation: { required: true },
+						label: catalogMessage("property.count-shorts"),
+						hint: catalogMessage("property.import-shorts-hint"),
+						description: "Count the YouTube Shorts watched each day",
+					},
 					importMusic: {
 						position: 2,
 						type: "boolean",

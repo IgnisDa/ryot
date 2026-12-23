@@ -1,10 +1,12 @@
 import { parseCsvText } from "@ryot-io/plugin-backend-sdk/csv";
-import { DateTime, Option, Schema } from "@ryot-io/plugin-kit/effect";
+import { DateTime, Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
+import { shortVideoApps } from "../../shared/short-videos";
 import { localDayOf } from "../lib/local-day";
-import { linkedVideoId } from "../providers/video/youtube/shared";
+import type { YoutubeActions } from "../lib/vendors/youtube";
+import { linkedVideoId, readVideoFormat } from "../providers/video/youtube/shared";
 import type { ImportMediaEntityGroupBuilder } from "./groups";
 import { addCollectionMembership, createCompleteEvent } from "./helpers";
 import type { MediaIntegrationAdapterResult } from "./schemas";
@@ -17,9 +19,19 @@ const SKIPPED_SECONDS = 60;
 export const YoutubeTakeoutSettings = Schema.Struct({
 	timezone: TimeZone,
 	importMusic: Schema.Boolean,
+	countShorts: Schema.Boolean,
 	monitorChannels: Schema.Boolean,
 });
 type Settings = typeof YoutubeTakeoutSettings.Type;
+
+/** The length and kind of each video, or null for the ones that are gone. */
+export const readVideoFormats = (client: YoutubeActions, videoIds: readonly string[]) =>
+	Effect.forEach(
+		new Set(videoIds),
+		(videoId) =>
+			readVideoFormat(client, videoId).pipe(Effect.map((format) => [videoId, format] as const)),
+		{ concurrency: YOUTUBE_LOOKUPS },
+	).pipe(Effect.map((formats) => new Map(formats)));
 
 const HistoryRow = Schema.Struct({
 	time: Schema.String,
@@ -86,24 +98,41 @@ export const adaptYoutubeHistoryRow = (row: unknown, settings: Settings, nextOpe
 		isSong || !nextOpenedAt ? null : (Date.parse(nextOpenedAt) - Date.parse(occurredAt)) / 1000;
 	// YouTube puts the link in place of the title once a video is private or deleted.
 	const isGone = title.includes(titleUrl);
-	if (isGone || (isSong ? !settings.importMusic : openFor !== null && openFor < SKIPPED_SECONDS)) {
-		return { openedAt, result: nothing };
-	}
 	const day = localDayOf(occurredAt, settings.timezone);
+	const counted =
+		isSong || isGone || !settings.countShorts
+			? {}
+			: {
+					shortVideos: [
+						{
+							count: 0,
+							occurredAt,
+							app: shortVideoApps.youtube,
+							calendarDate: day.localDate,
+							unsorted: { externalIds: [videoId], providerSlug: "video.youtube" },
+						},
+					],
+				};
+	if (isGone || (isSong ? !settings.importMusic : openFor !== null && openFor < SKIPPED_SECONDS)) {
+		return { openedAt, result: { ...nothing, ...counted } };
+	}
 	const event = createCompleteEvent({ occurredAt });
 	return {
 		openedAt,
-		result: single({
-			entityRef: youtubeRef(isSong ? "music" : "video", videoId, sourceLabel),
-			events: [
-				{
-					...event,
-					...(isSong ? {} : { openFor }),
-					unlessPlayedIn: { endsAt: day.endsAt, startsAt: Date.parse(day.startsAt) },
-					properties: { ...event.properties, consumedOn: [isSong ? "YouTube Music" : "YouTube"] },
-				},
-			],
-		}),
+		result: {
+			...counted,
+			...single({
+				entityRef: youtubeRef(isSong ? "music" : "video", videoId, sourceLabel),
+				events: [
+					{
+						...event,
+						...(isSong ? {} : { openFor }),
+						unlessPlayedIn: { endsAt: day.endsAt, startsAt: Date.parse(day.startsAt) },
+						properties: { ...event.properties, consumedOn: [isSong ? "YouTube Music" : "YouTube"] },
+					},
+				],
+			}),
+		},
 	};
 };
 
