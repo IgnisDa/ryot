@@ -8,6 +8,7 @@ import { consumptionBasisFor } from "../../shared/consumption";
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
 import { mediaCopyRelationship, mediaImportedCopyKey } from "../../shared/media-copy";
 import { catalogMessage } from "../../shared/messages.generated";
+import { shortVideosEventSchemaSlug } from "../../shared/short-videos";
 import { importEntityRefIdentifier } from "./groups";
 import {
 	mediaCollectionOperationId,
@@ -17,6 +18,7 @@ import {
 	mediaLibraryOperationId,
 	mediaMonitoringOperationId,
 	mediaRecordId,
+	mediaShortVideosOperationId,
 	mediaSourceRecordId,
 } from "./identity";
 import type {
@@ -237,6 +239,32 @@ export const createMediaImportChunk = (
 			entities: [
 				...copyTarget(copy, copy.sourceLabel, "copy-target"),
 				mediaLibraryEntity(mediaCopyOperationId(copy, "library")),
+			],
+		});
+	}
+
+	for (const day of input.shortVideos) {
+		const { app, count, occurredAt, calendarDate } = day;
+		items.push({
+			sourceLabel: app,
+			relationships: [],
+			itemIndex: day.itemIndex,
+			sourceIdentifier: calendarDate,
+			subjectEntityAlias: "media-library",
+			recordId: mediaShortVideosOperationId(day, "record"),
+			entities: [mediaLibraryEntity(mediaShortVideosOperationId(day, "library"))],
+			events: [
+				{
+					occurredAt,
+					entityAlias: "media-library",
+					properties: { app, count, calendarDate },
+					eventSchemaSlug: shortVideosEventSchemaSlug,
+					operationId: mediaShortVideosOperationId(day),
+					outcome: {
+						recordKind: shortVideosEventSchemaSlug,
+						unit: catalogMessage("import-unit.short-video-days"),
+					},
+				},
 			],
 		});
 	}

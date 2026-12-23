@@ -4,7 +4,7 @@ import {
 	ingestionArtifactsSchema,
 } from "@ryot-io/plugin-backend-sdk/imports";
 import { Schema } from "@ryot-io/plugin-kit/effect";
-import { JsonValue } from "@ryot-io/plugin-kit/schema";
+import { CalendarDate, JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { MediaCopyDetails } from "../../shared/media-copy";
 import { UnresolvedEpisodeRef } from "../../shared/media-history";
@@ -108,6 +108,23 @@ const MediaImportRecordedCopy = Schema.Struct({
 
 export type MediaImportRecordedCopy = typeof MediaImportRecordedCopy.Type;
 
+export const ShortVideoLookupInput = Schema.Struct({ externalIds: Schema.Array(Schema.String) });
+export const ShortVideoLookupOutput = Schema.Struct({ shortVideos: Schema.Array(Schema.String) });
+
+/** How many short videos a source lists for one app on one day. */
+export const ImportedShortVideos = Schema.Struct({
+	occurredAt: Schema.String,
+	app: Schema.NonEmptyString,
+	calendarDate: CalendarDate,
+	count: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+	/** Videos of that day to look up, when the source does not say which were short ones. */
+	unsorted: Schema.optional(
+		Schema.Struct({ providerSlug: Schema.String, externalIds: Schema.Array(Schema.String) }),
+	),
+});
+
+export type ImportedShortVideos = typeof ImportedShortVideos.Type;
+
 const mediaEntityGroupFields = {
 	itemIndex: Schema.Finite,
 	entityRef: ImportEntityRef,
@@ -158,6 +175,7 @@ export type MediaImportFailure = typeof MediaImportFailure.Type;
 export const MediaIntegrationAdapterResult = Schema.Struct({
 	failures: Schema.Array(MediaImportAdapterFailure),
 	entityGroups: Schema.Array(ImportMediaEntityGroup),
+	shortVideos: Schema.optional(Schema.Array(ImportedShortVideos)),
 	sourceFailure: Schema.optional(
 		Schema.Literals(["input-transformation-failed", "source-fetch-failed"]),
 	),
@@ -165,10 +183,18 @@ export const MediaIntegrationAdapterResult = Schema.Struct({
 
 export type MediaIntegrationAdapterResult = typeof MediaIntegrationAdapterResult.Type;
 
+const MediaImportShortVideos = Schema.Struct({
+	...ImportedShortVideos.fields,
+	itemIndex: Schema.Finite,
+});
+
+export type MediaImportShortVideos = typeof MediaImportShortVideos.Type;
+
 export const MediaImportAdapterBatch = Schema.Struct({
 	...MediaIntegrationAdapterResult.fields,
 	totalItems: Schema.Finite,
 	failures: Schema.Array(MediaImportFailure),
+	shortVideos: Schema.Array(MediaImportShortVideos),
 	recordedCopies: Schema.Array(MediaImportRecordedCopy),
 	entityGroups: Schema.Array(MediaImportBatchEntityGroup),
 });
@@ -197,6 +223,7 @@ const MediaImportFinalizedEntityGroup = Schema.Struct({
 
 const MediaImportWriteChunkInput = Schema.Struct({
 	failures: Schema.Array(MediaImportFailure),
+	shortVideos: Schema.Array(MediaImportShortVideos),
 	recordedCopies: Schema.Array(MediaImportRecordedCopy),
 	entityGroups: Schema.Array(MediaImportFinalizedEntityGroup),
 	ingestionArtifacts: Schema.optional(ingestionArtifactsSchema),

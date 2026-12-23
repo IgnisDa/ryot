@@ -21,6 +21,11 @@ export const mediaCopyOperationId = (
 	intent: "copy" | "record" | "target" | "library" = "copy",
 ) => JSON.stringify(["media-copy", copy.source, copy.sourceId, intent]);
 
+export const mediaShortVideosOperationId = (
+	{ app, calendarDate }: { app: string; calendarDate: string },
+	intent: "count" | "record" | "library" = "count",
+) => JSON.stringify(["short-videos", app, calendarDate, intent]);
+
 export const mediaAssociationOperationId = (rowIndex: number) =>
 	JSON.stringify(["media-association", rowIndex]);
 

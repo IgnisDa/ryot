@@ -1,15 +1,20 @@
 import { defineOperationReference, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Array } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { importEntityRefIdentifier, keepGroupEvents } from "./groups";
 import {
 	type MediaImportBatchEntityGroup,
 	type MediaImportFailure,
+	type MediaImportShortVideos,
+	ShortVideoLookupInput,
+	ShortVideoLookupOutput,
 	TitleResolutionInput,
 	TitleResolutionOutput,
 	UnfinishedPlaysInput,
 	UnfinishedPlaysOutput,
 } from "./schemas";
+import { shortVideoLookups } from "./short-videos";
 import { mediaEventUnit } from "./units";
 
 type Lookup = ReturnType<WorkflowStep["activity"]>;
@@ -40,6 +45,45 @@ const unfinishedPlays = {
 		operationSlug: "import.youtube-plays",
 	}),
 };
+
+/** What tells which of a provider's videos are short ones. */
+const shortVideoFinders = {
+	"video.youtube": defineOperationReference({
+		input: ShortVideoLookupInput,
+		output: ShortVideoLookupOutput,
+		operationSlug: "import.youtube-shorts",
+	}),
+};
+/** How many videos one activity looks up; a script may make 50 requests. */
+const SHORT_VIDEO_LOOKUPS = 40;
+
+/** Counts the short videos of each day among the videos its source did not sort. */
+export function* countShortVideos(
+	step: WorkflowStep,
+	batchIndex: number,
+	days: readonly MediaImportShortVideos[],
+): Generator<Lookup, readonly MediaImportShortVideos[], unknown> {
+	const found = new Set<string>();
+	for (const [providerSlug, operation] of Object.entries(shortVideoFinders)) {
+		const lookups = shortVideoLookups(
+			days.filter(({ unsorted }) => unsorted?.providerSlug === providerSlug),
+		);
+		for (const [part, externalIds] of Array.chunksOf(lookups, SHORT_VIDEO_LOOKUPS).entries()) {
+			const result = yield* step.activity(
+				`short-videos-${providerSlug}-${batchIndex}-${part}`,
+				operation,
+				{ externalIds },
+			);
+			for (const externalId of result.shortVideos) {
+				found.add(externalId);
+			}
+		}
+	}
+	return days.map(({ unsorted, ...day }) => ({
+		...day,
+		count: day.count + (unsorted?.externalIds.filter((id) => found.has(id)).length ?? 0),
+	}));
+}
 
 /** Leaves out the plays that ended before the title could, for sources that list only openings. */
 export function* finishedPlays(

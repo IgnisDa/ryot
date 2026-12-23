@@ -3,7 +3,7 @@ import { sandboxScratchManifestSchema } from "@ryot-io/plugin-backend-sdk/filesy
 import { ingestionArtifactsSchema } from "@ryot-io/plugin-backend-sdk/imports";
 import { Schema } from "@ryot-io/plugin-kit/effect";
 
-import { MediaImportBatchEntityGroup, MediaImportFailure } from "./schemas";
+import { ImportedShortVideos, MediaImportBatchEntityGroup, MediaImportFailure } from "./schemas";
 
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 export const MediaSourceInput = Schema.Struct({
@@ -51,6 +51,7 @@ const mediaSourceRecordFields = {
 	key: Schema.String,
 	dedupKey: Schema.optional(Schema.String),
 	failure: Schema.optional(MediaImportFailure),
+	shortVideos: Schema.optional(ImportedShortVideos),
 	group: Schema.optional(MediaImportBatchEntityGroup),
 };
 export const MediaRawSourceRecord = Schema.Struct({

@@ -49,6 +49,7 @@ it.live.each([
 			const input: typeof MediaImportAdapterBatch.Type = {
 				failures: [],
 				totalItems: 1,
+				shortVideos: [],
 				recordedCopies: [],
 				entityGroups: [
 					{
@@ -178,6 +179,7 @@ it.live(
 			const input: typeof MediaImportAdapterBatch.Type = {
 				failures: [],
 				totalItems: 1,
+				shortVideos: [],
 				recordedCopies: [],
 				entityGroups: [
 					{
@@ -290,6 +292,7 @@ it.live(
 			const input: typeof MediaImportAdapterBatch.Type = {
 				failures: [],
 				totalItems: 5,
+				shortVideos: [],
 				recordedCopies: [],
 				entityGroups: [
 					watched("skipped", ["skipped-1"]),

@@ -31,6 +31,7 @@ import {
 	mediaAssociationOperationId,
 	mediaCopyOperationId,
 	mediaMembershipOperationId,
+	mediaShortVideosOperationId,
 	mediaSourceFailureOperationId,
 	mediaSourceRecordId,
 } from "./identity";
@@ -231,6 +232,15 @@ export const normalizeMediaRecords = (
 				},
 			});
 		}
+	}
+	for (const [eventIndex, shortVideos] of (result.shortVideos ?? []).entries()) {
+		records.push({
+			itemIndex,
+			eventIndex,
+			shortVideos,
+			operationId: mediaShortVideosOperationId(shortVideos),
+			key: JSON.stringify(["short-videos", shortVideos.app, shortVideos.calendarDate]),
+		});
 	}
 	const failureOrdinals = new Map<number, number>();
 	for (const failure of result.failures) {

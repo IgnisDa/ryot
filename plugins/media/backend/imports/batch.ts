@@ -27,7 +27,12 @@ import type {
 	MediaImportWriteChunkInput,
 } from "./schemas";
 import { MediaImportWriteChunkActivityInput } from "./schemas";
-import { finishedPlays, isSourceTitle, resolveSourceTitles } from "./title-lookups";
+import {
+	countShortVideos,
+	finishedPlays,
+	isSourceTitle,
+	resolveSourceTitles,
+} from "./title-lookups";
 import { mediaEventUnit } from "./units";
 
 export class MediaWorkflowError extends Schema.TaggedError<
@@ -367,11 +372,13 @@ export function* runMediaImportBatch(
 		});
 		finalizedGroups.push({ ...group, events, ...(group.copies === undefined ? {} : { copies }) });
 	}
+	const shortVideos = yield* countShortVideos(step, batchIndex, batch.shortVideos);
 	const chunk = yield* step.activity(`chunks-${batchIndex}`, chunkWriter, {
 		...(input.ingestionArtifacts ? { ingestionArtifacts: input.ingestionArtifacts } : {}),
 		...(integrationId === undefined
 			? {}
 			: { integration: { integrationId, importRunId: input.runId } }),
+		shortVideos,
 		entityGroups: finalizedGroups,
 		recordedCopies: batch.recordedCopies,
 		populationResults: populationOutput.results,

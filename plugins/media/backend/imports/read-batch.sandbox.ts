@@ -18,7 +18,9 @@ import {
 	type MediaImportBatchEntityGroup,
 	type MediaImportFailure,
 	type MediaImportRecordedCopy,
+	type MediaImportShortVideos,
 } from "./schemas";
+import { addShortVideos, SHORT_VIDEO_LOOKUPS_PER_BATCH, shortVideoLookups } from "./short-videos";
 
 export default defineOperation({
 	slug: "import.read-batch",
@@ -34,9 +36,10 @@ export default defineOperation({
 			let done = false;
 			const entityGroups: MediaImportBatchEntityGroup[] = [];
 			const failures: MediaImportFailure[] = [];
+			const shortVideos: MediaImportShortVideos[] = [];
 			let bytes = 0;
 			let operations = 0;
-			for (let count = 0; count < 25; count++) {
+			for (let count = 0; count < 25;) {
 				const next = yield* read("records", offset);
 				if (!next) {
 					done = true;
@@ -58,8 +61,23 @@ export default defineOperation({
 				if (operations + cost > 900) {
 					break;
 				}
+				const previousDay = shortVideos.at(-1);
+				const sameDay = record.shortVideos && addShortVideos(previousDay, record.shortVideos);
+				// A day is counted once, so its videos stay in one batch.
+				if (
+					record.shortVideos &&
+					!sameDay &&
+					shortVideoLookups(shortVideos).length >= SHORT_VIDEO_LOOKUPS_PER_BATCH
+				) {
+					break;
+				}
 				offset = next.next;
 				bytes += size;
+				if (sameDay) {
+					shortVideos[shortVideos.length - 1] = sameDay;
+					continue;
+				}
+				count++;
 				operations += cost;
 				if (record.dedupKey && record.dedupKey === dedupKey) {
 					continue;
@@ -67,6 +85,9 @@ export default defineOperation({
 				dedupKey = record.dedupKey ?? null;
 				if (record.failure) {
 					failures.push(record.failure);
+				}
+				if (record.shortVideos) {
+					shortVideos.push({ ...record.shortVideos, itemIndex: itemIndex++ });
 				}
 				if (record.group) {
 					if (
@@ -158,9 +179,11 @@ export default defineOperation({
 			});
 			const batch = {
 				failures,
+				shortVideos,
 				recordedCopies,
 				entityGroups: titleGroups,
-				totalItems: titleGroups.length + recordedCopies.length + failures.length,
+				totalItems:
+					titleGroups.length + recordedCopies.length + shortVideos.length + failures.length,
 			};
 			const result = yield* writeImportCapture([
 				{
