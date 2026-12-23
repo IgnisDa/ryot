@@ -1,4 +1,4 @@
-import { buildVersion } from "@ryot-io/development/version";
+import { buildVersion } from "@ryot-io/contract/modules/system/version";
 import tailwindcss from "@tailwindcss/vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "wxt";
@@ -13,7 +13,9 @@ export default defineConfig({
 	modules: ["@wxt-dev/module-react", "@wxt-dev/auto-icons"],
 	vite: () => ({
 		plugins: [tailwindcss(), tsconfigPaths()],
-		define: { "import.meta.env.RYOT_VERSION": JSON.stringify(buildVersion) },
+		define: {
+			"import.meta.env.RYOT_VERSION": JSON.stringify(buildVersion(process.env["RYOT_VERSION"])),
+		},
 		resolve: {
 			alias: [
 				{

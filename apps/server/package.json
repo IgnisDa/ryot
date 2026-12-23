@@ -31,7 +31,6 @@
 	},
 	"devDependencies": {
 		"@ryot-io/compiler": "workspace:*",
-		"@ryot-io/development": "workspace:*",
 		"@ryot-io/kernel-renderers": "workspace:*",
 		"@ryot-io/plugin-archive": "workspace:*",
 		"@ryot-io/plugin-client-contract": "workspace:*",

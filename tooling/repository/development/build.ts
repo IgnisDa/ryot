@@ -1,9 +1,7 @@
 import { $ } from "bun";
 
-import { configuredVersion } from "./version";
-
-let version = configuredVersion;
-if (version === undefined) {
+let version = process.env["RYOT_VERSION"]?.trim();
+if (!version) {
 	const described =
 		await $`git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty`.text();
 	version = described.trim();

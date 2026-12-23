@@ -28,7 +28,6 @@
 	},
 	"devDependencies": {
 		"@effect/platform-bun": "catalog:",
-		"@ryot-io/development": "workspace:*",
 		"@ryot-io/testing": "workspace:*",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",

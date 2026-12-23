@@ -9,7 +9,6 @@
 		{ "path": "apps/website" },
 		{ "path": "ci" },
 		{ "path": "tooling/repository" },
-		{ "path": "tooling/development" },
 		{ "path": "tooling/workspace" },
 		{ "path": "packages/cli" },
 		{ "path": "plugins/media" },

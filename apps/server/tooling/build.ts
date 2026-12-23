@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { buildVersion } from "@ryot-io/development/version";
+import { buildVersion } from "@ryot-io/contract/modules/system/version";
 import { indexSystemPlugin } from "@ryot-io/kernel-backend/modules/plugins/packages/system";
 import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
@@ -11,6 +11,7 @@ import { Effect, FileSystem, Layer, Schema } from "effect";
 import { buildSandboxSmokeFixtures } from "./build-sandbox-smoke-fixtures";
 import { readShippedPlugins } from "./shipped-plugins";
 
+const serverVersion = buildVersion(process.env["RYOT_VERSION"]);
 const serverRoot = Bun.fileURLToPath(new URL("..", import.meta.url));
 const production = Bun.argv.includes("--production");
 const output = production ? `${serverRoot}/build/production` : `${serverRoot}/dist`;
@@ -28,7 +29,7 @@ const build = Effect.gen(function* () {
 		yield* fs.makeDirectory(directory, { recursive: true });
 	}
 	yield* buildSandboxSmokeFixtures(output);
-	const version = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(buildVersion);
+	const version = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(serverVersion);
 	const define: Record<string, string> = {
 		"process.env.RYOT_VERSION": version,
 		"process.env.RYOT_WORKER_DIRECTORY": '"dist"',

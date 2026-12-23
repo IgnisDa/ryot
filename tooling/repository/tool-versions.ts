@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 
-import { bunVersion, rustVersion } from "@ryot-io/development/toolchain";
-
 import rootPackage from "../../package.json" with { type: "json" };
+import { bunVersion, rustVersion } from "./development/toolchain";
 
 const root = new URL("../..", import.meta.url).pathname;
 const paths = (...patterns: Array<string>) =>

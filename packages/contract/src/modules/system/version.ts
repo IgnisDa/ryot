@@ -10,6 +10,11 @@ export type Version = {
 /** The version every workspace has in a Ryot checkout; archives built there record it. */
 export const WORKSPACE_VERSION = "0.0.0";
 
+export const buildVersion = (configured: string | undefined) => {
+	const version = configured?.trim();
+	return version === undefined || version === "" ? WORKSPACE_VERSION : version;
+};
+
 const core = String.raw`(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)`;
 const versionPattern = new RegExp(String.raw`^v?${core}(?:-([0-9A-Za-z.-]+))?$`);
 const describedPattern = new RegExp(
