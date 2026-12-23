@@ -29,14 +29,15 @@ export const tryYoutube = <A>(tryCall: () => Promise<A>) =>
 
 export type YoutubeActions = { readonly actions: Pick<Innertube["actions"], "execute"> };
 
-/** YouTube's own answer to a request its website makes. */
+/** YouTube's own answer to a request its website, or the YouTube Music one, makes. */
 export const requestYoutube = (
 	client: YoutubeActions,
 	endpoint: "/next" | "/browse" | "/player" | "/navigation/resolve_url",
 	request: Readonly<Record<string, string>>,
+	website: "WEB" | "YTMUSIC" = "WEB",
 ) =>
 	tryYoutube(() =>
-		client.actions.execute(endpoint, { ...request, parse: false, client: "WEB" }),
+		client.actions.execute(endpoint, { ...request, parse: false, client: website }),
 	).pipe(Effect.map((response) => asRecord(asRecord(response)?.["data"])));
 
 /** The sections of a page's first tab, or null when the page is laid out in another way. */

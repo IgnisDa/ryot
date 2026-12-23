@@ -112,6 +112,32 @@ const durationSeconds = ({ video, listing }: NonNullable<Video>) => {
 	return seconds === 0 ? null : seconds;
 };
 
+/** How long a video is and whether YouTube shows it as a Short, or null when it is gone. */
+export const readVideoFormat = (client: YoutubeActions, externalId: string) =>
+	readVideo(client, externalId).pipe(
+		Effect.map(
+			(video) =>
+				video && {
+					duration: durationSeconds(video),
+					isShort: video.listing?.["isShortsEligible"] === true,
+				},
+		),
+	);
+
+/** What YouTube Music plays as a podcast rather than a song. */
+const PODCAST = "MUSIC_VIDEO_TYPE_PODCAST_EPISODE";
+
+/** A video's title and whether YouTube Music plays it as a song, or null when it is gone. */
+export const readSavedVideo = (client: YoutubeActions, externalId: string) =>
+	requestYoutube(client, "/player", { videoId: externalId }, "YTMUSIC").pipe(
+		Effect.map((player) => {
+			const video = asRecord(player?.["videoDetails"]);
+			const title = stringValue(video?.["title"]);
+			const musicType = stringValue(video?.["musicVideoType"]);
+			return title === null ? null : { title, isSong: musicType !== null && musicType !== PODCAST };
+		}),
+	);
+
 const thumbnailUrl = ({ video, listing }: NonNullable<Video>) =>
 	getBestThumbnailUrl(
 		[video, listing].flatMap((source) => asArray(asRecord(source?.["thumbnail"])?.["thumbnails"])),
