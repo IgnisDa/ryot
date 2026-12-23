@@ -20,7 +20,7 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import { importEntityRefKey } from "./groups";
+import { importEntityRefKey, keepGroupEvents } from "./groups";
 import type { ImportEntityRef, MediaImportBatchEntityGroup } from "./schemas";
 
 const required = { required: true } as const;
@@ -123,8 +123,8 @@ export const withoutRecordedPlays = Effect.fn(function* (
 	for (const { occurredAt, ...ref } of items) {
 		remember({ ...ref, sourceLabel: "", kind: "resolved" }, occurredAt);
 	}
-	return groups.flatMap((group) => {
-		const events = group.events.filter((event) => {
+	return groups.flatMap((group) =>
+		keepGroupEvents(group, (event) => {
 			const span = event.unlessPlayedIn;
 			if (span === undefined) {
 				return true;
@@ -136,9 +136,6 @@ export const withoutRecordedPlays = Effect.fn(function* (
 				remember(group.entityRef, event.occurredAt);
 			}
 			return !recorded;
-		});
-		return events.length || group.collectionMemberships.length || group.copies?.length
-			? [{ ...group, events }]
-			: [];
-	});
+		}),
+	);
 });

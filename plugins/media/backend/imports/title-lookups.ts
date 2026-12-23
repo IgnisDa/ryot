@@ -1,7 +1,7 @@
 import { defineOperationReference, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import { importEntityRefIdentifier } from "./groups";
+import { importEntityRefIdentifier, keepGroupEvents } from "./groups";
 import {
 	type MediaImportBatchEntityGroup,
 	type MediaImportFailure,
@@ -41,9 +41,6 @@ const unfinishedPlays = {
 	}),
 };
 
-const hasContent = (group: MediaImportBatchEntityGroup) =>
-	group.events.length > 0 || group.collectionMemberships.length > 0 || !!group.copies?.length;
-
 /** Leaves out the plays that ended before the title could, for sources that list only openings. */
 export function* finishedPlays(
 	step: WorkflowStep,
@@ -70,12 +67,9 @@ export function* finishedPlays(
 			}
 		}
 	}
-	return groups
-		.map((group) => ({
-			...group,
-			events: group.events.filter(({ operationId }) => !leftOut.has(operationId)),
-		}))
-		.filter((group, index) => hasContent(group) || !groups[index]?.events.length);
+	return groups.flatMap((group) =>
+		keepGroupEvents(group, ({ operationId }) => !leftOut.has(operationId)),
+	);
 }
 
 /** Finds the titles behind identifiers only their source uses; the ones not found stay unresolved. */
@@ -120,7 +114,7 @@ export function* resolveSourceTitles(
 			if (!entityRef) {
 				return [group];
 			}
-			const events = group.events.filter((event) => {
+			return keepGroupEvents({ ...group, entityRef }, (event) => {
 				if (entityRef.entitySchemaSlug !== "show" || event.eventSchemaSlug !== "complete") {
 					return true;
 				}
@@ -137,8 +131,6 @@ export function* resolveSourceTitles(
 				});
 				return false;
 			});
-			const resolved = { ...group, events, entityRef };
-			return hasContent(resolved) ? [resolved] : [];
 		}),
 	};
 }

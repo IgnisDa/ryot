@@ -1,4 +1,9 @@
-import type { ImportedMediaCopy, ImportEntityRef, ImportMediaEvent } from "./schemas";
+import type {
+	ImportedMediaCopy,
+	ImportEntityRef,
+	ImportMediaEvent,
+	MediaImportBatchEntityGroup,
+} from "./schemas";
 
 export type ImportMediaEntityGroupBuilder = {
 	itemIndex: number;
@@ -16,6 +21,18 @@ export const importEntityRefKey = (ref: ImportEntityRef) =>
 	ref.kind === "resolved"
 		? `${ref.entitySchemaSlug}|${ref.providerSlug}|${ref.externalId}`
 		: `${ref.entitySchemaSlug}|${ref.identifierType}|${ref.identifierValue}`;
+
+/** The group with only the events to keep, or nothing when leaving events out emptied it. */
+export const keepGroupEvents = (
+	group: MediaImportBatchEntityGroup,
+	keep: (event: MediaImportBatchEntityGroup["events"][number]) => boolean,
+) => {
+	const events = group.events.filter(keep);
+	const emptied = group.events.length > 0 && events.length === 0;
+	return emptied && !group.collectionMemberships.length && !group.copies?.length
+		? []
+		: [{ ...group, events }];
+};
 
 export const getOrCreateMediaEntityGroup = (
 	groupMap: Map<string, ImportMediaEntityGroupBuilder>,
