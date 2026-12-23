@@ -4,6 +4,7 @@ export type ImportMediaEntityGroupBuilder = {
 	itemIndex: number;
 	entityRef: ImportEntityRef;
 	events: ImportMediaEvent[];
+	monitored?: true | undefined;
 	collectionMemberships: Array<{ collectionName: string }>;
 	copies?: undefined | ReadonlyArray<typeof ImportedMediaCopy.Type>;
 };

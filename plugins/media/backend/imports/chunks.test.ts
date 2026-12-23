@@ -224,3 +224,23 @@ it("emits library membership and ownership as a generic relationship mutation", 
 		],
 	});
 });
+
+it("follows a title for news about it only when its source asks to", () => {
+	const chunk = createMediaImportChunk({
+		failures: [],
+		recordedCopies: [],
+		populationResults: [
+			{ index: 0, entityId: "show-1", status: "completed" },
+			{ index: 1, entityId: "show-2", status: "completed" },
+		],
+		entityGroups: [
+			{ events: [], itemIndex: 0, monitored: true, entityRef: showRef, collectionMemberships: [] },
+			{ events: [], itemIndex: 1, entityRef: showRef, collectionMemberships: [] },
+		],
+	});
+	expect(
+		chunk.items.map(({ relationships }) =>
+			relationships.map(({ relationshipSchemaSlug }) => relationshipSchemaSlug),
+		),
+	).toEqual([["in-media-library", "media-monitoring"], ["in-media-library"]]);
+});

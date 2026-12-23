@@ -15,6 +15,7 @@ import {
 	mediaEntityOperationId,
 	mediaLibraryMembershipOperationId,
 	mediaLibraryOperationId,
+	mediaMonitoringOperationId,
 	mediaRecordId,
 	mediaSourceRecordId,
 } from "./identity";
@@ -161,6 +162,18 @@ export const createMediaImportChunk = (
 					relationshipSchemaSlug: "in-media-library",
 					operationId: mediaLibraryMembershipOperationId(group.itemIndex),
 				},
+				...(group.monitored
+					? [
+							{
+								properties: {},
+								sourceAlias: "media",
+								targetAlias: "media-library",
+								propertiesMode: "merge" as const,
+								relationshipSchemaSlug: "media-monitoring",
+								operationId: mediaMonitoringOperationId(group.itemIndex),
+							},
+						]
+					: []),
 				...(group.copies ?? []).map((copy, index) =>
 					copyRelationship(
 						copy,
