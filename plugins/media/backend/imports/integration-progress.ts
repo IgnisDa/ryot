@@ -148,6 +148,7 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 						{ entityId: entityId },
 						{ pages: { events: { after: undefined, limit: undefined } } },
 					);
+					const since = event.progressSince;
 					const matchingEvents = [
 						...items.filter((item) => {
 							const properties = jsonObject(item.properties);
@@ -157,7 +158,12 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 							);
 						}),
 						...(pending.get(fingerprint) ?? []),
-					].sort(sortLatestFirst);
+					]
+						.filter(
+							({ occurredAt }) =>
+								since === undefined || eventTimestamp(occurredAt) >= eventTimestamp(since),
+						)
+						.sort(sortLatestFirst);
 					const comparable = (item: ProgressEvent) => {
 						const properties = jsonObject(item.properties);
 						if (properties === null) {
@@ -167,14 +173,7 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 							? parseProgressPercent(properties["progressPercent"])
 							: progressPosition(entitySchemaSlug, properties);
 					};
-					const since = event.progressSince;
-					const latestComparable = matchingEvents
-						.filter(
-							({ occurredAt }) =>
-								since === undefined || eventTimestamp(occurredAt) >= eventTimestamp(since),
-						)
-						.map(comparable)
-						.find((value) => value !== null);
+					const latestComparable = matchingEvents.map(comparable).find((value) => value !== null);
 					if (latestComparable === (position ?? progressPercent)) {
 						return { reason: "duplicate_progress" };
 					}
