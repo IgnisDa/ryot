@@ -107,6 +107,12 @@ const releaseSelection = (credit: Table) => ({
 	publishDate: mediaTextField(credit, "publishDate"),
 });
 
+const newestFirst = (credit: Table) =>
+	[
+		descending(propertyNumber(credit, "publishYear")),
+		descending(propertyDate(credit, "publishDate")),
+	] as const;
+
 const mediaCreditInclude = <const CreditFields extends SelectedSelection>(
 	input: CreditIncludeInput,
 	creditFields: (relationship: Table) => CreditFields,
@@ -114,8 +120,7 @@ const mediaCreditInclude = <const CreditFields extends SelectedSelection>(
 	creditInclude(
 		input,
 		(credit) => [
-			descending(propertyNumber(credit, "publishYear")),
-			descending(propertyDate(credit, "publishDate")),
+			...newestFirst(credit),
 			ascending(column(credit, "name")),
 			ascending(column(credit, "id")),
 		],
@@ -274,12 +279,7 @@ export const mediaCreatorRecipes = <
 				entityId: creatorCreditParameters.value("entityId"),
 				relationshipSchemaSlug: `${config.slug}-to-${target}`,
 				orderBy: [
-					...(isGroupTarget(target)
-						? []
-						: [
-								descending(propertyNumber(credit, "publishYear")),
-								descending(propertyDate(credit, "publishDate")),
-							]),
+					...(isGroupTarget(target) ? [] : newestFirst(credit)),
 					ascending(column(credit, "name")),
 					ascending(column(credit, "id")),
 				],
