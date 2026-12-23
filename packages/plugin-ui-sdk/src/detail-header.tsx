@@ -8,6 +8,8 @@ type DetailHeaderProps = {
 	readonly media?: ReactNode;
 	readonly status?: ReactNode;
 	readonly className?: string;
+	/** Media wider than it is tall: gets a wider column, and its own row in the compact layout. */
+	readonly wideMedia?: boolean;
 	readonly actions?: ReactNode;
 	readonly children?: ReactNode;
 	readonly headingLevel?: 1 | 2;
@@ -60,8 +62,8 @@ export function DetailHeader(props: DetailHeaderProps) {
 	if (props.compact) {
 		return (
 			<header className={clsx("grid gap-4", props.className)}>
-				<div className="flex items-end gap-4">
-					<div className="w-28 shrink-0">{props.media}</div>
+				<div className={clsx("flex gap-4", props.wideMedia === true ? "flex-col" : "items-end")}>
+					<div className={props.wideMedia === true ? "w-full" : "w-28 shrink-0"}>{props.media}</div>
 					{identity}
 				</div>
 				{props.children}
@@ -71,7 +73,15 @@ export function DetailHeader(props: DetailHeaderProps) {
 	}
 
 	return (
-		<header className={clsx("grid grid-cols-[12rem_minmax(0,1fr)] gap-8", props.className)}>
+		<header
+			className={clsx(
+				"grid gap-8",
+				props.wideMedia === true
+					? "grid-cols-[22rem_minmax(0,1fr)]"
+					: "grid-cols-[12rem_minmax(0,1fr)]",
+				props.className,
+			)}
+		>
 			{props.media}
 			<div className="grid min-w-0 content-start gap-4">
 				{identity}
