@@ -165,7 +165,7 @@ it.live(
 			try {
 				yield* Effect.promise(() => mounted.setTime(Date.parse(submittedAt)));
 				clickRyotElement(
-					yield* Effect.promise(() => chooseMenuItem(mounted.container, "Merge my data into…")),
+					yield* Effect.promise(() => chooseMenuItem(mounted.container, "Merge your data into…")),
 				);
 				yield* Effect.promise(() =>
 					waitFor(() =>
@@ -233,7 +233,7 @@ it.live.each([
 			);
 			try {
 				clickRyotElement(
-					yield* Effect.promise(() => chooseMenuItem(mounted.container, "Merge my data into…")),
+					yield* Effect.promise(() => chooseMenuItem(mounted.container, "Merge your data into…")),
 				);
 				yield* Effect.promise(() =>
 					waitFor(() => expect(getByRole(mounted.container, "alert").textContent).toBe(message)),
@@ -293,7 +293,7 @@ for (const [failure, error, message] of [
 				);
 				try {
 					clickRyotElement(
-						yield* Effect.promise(() => chooseMenuItem(mounted.container, "Merge my data into…")),
+						yield* Effect.promise(() => chooseMenuItem(mounted.container, "Merge your data into…")),
 					);
 					yield* Effect.promise(() =>
 						waitFor(() => expect(queryByRole(document.body, "alertdialog")).not.toBeNull()),

@@ -494,7 +494,7 @@ it.live(
 			const mounted = mountLog({ logger: movie });
 			try {
 				const dialog = yield* openLog(mounted);
-				clickRyotElement(radio(dialog, "I don’t remember"));
+				clickRyotElement(radio(dialog, "I don't remember"));
 				expect(getByText(dialog, /Recorded with no date/)).toBeDefined();
 				press(dialog, "Mark as watched");
 				yield* submitted(mounted);

@@ -33,5 +33,5 @@ export const originalLanguageSelection = (entity: Table) => ({
 
 export const originalLanguageFact = (label: string, code: null | string) => {
 	const name = code === null ? undefined : languageName(code);
-	return name === undefined ? [] : [{ label, value: name, icon: "globe" }];
+	return name === undefined ? [] : [{ label, value: name }];
 };

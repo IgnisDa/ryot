@@ -477,7 +477,7 @@ describe("show episode orders", () => {
 				});
 				yield* Effect.promise(() => flushRyotClient());
 
-				expect(view.container.textContent).toContain("Restoring your episode order.");
+				expect(view.container.textContent).toContain("Loading episodes…");
 				expect(documents).toEqual([]);
 
 				pending.forEach((resume) => resume());

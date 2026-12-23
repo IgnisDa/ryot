@@ -41,8 +41,8 @@ describe("person schema", () => {
 				TODAY,
 			),
 		).toEqual([
-			{ icon: "clock", label: "Born", suffix: undefined, value: "Aug 18, 1969" },
-			{ icon: "clock", label: "Died", suffix: " (aged 50)", value: "Aug 17, 2020" },
+			{ label: "Born", suffix: undefined, value: "Aug 18, 1969" },
+			{ label: "Died", suffix: " (aged 50)", value: "Aug 17, 2020" },
 		]);
 	});
 
@@ -53,14 +53,14 @@ describe("person schema", () => {
 				personSummary({ gender: null, birthPlace: null, birthDate: "1969-12-18" }),
 				TODAY,
 			),
-		).toEqual([{ icon: "clock", label: "Born", suffix: " (age 56)", value: "Dec 18, 1969" }]);
+		).toEqual([{ label: "Born", suffix: " (age 56)", value: "Dec 18, 1969" }]);
 		expect(
 			personSummaryFacts(
 				testMediaCopy,
 				personSummary({ gender: null, birthPlace: null, birthDate: "2030-01-01" }),
 				TODAY,
 			),
-		).toEqual([{ icon: "clock", label: "Born", suffix: undefined, value: "Jan 1, 2030" }]);
+		).toEqual([{ label: "Born", suffix: undefined, value: "Jan 1, 2030" }]);
 	});
 
 	it("links only web addresses", () => {
@@ -86,6 +86,6 @@ describe("person schema", () => {
 				personSummary({ gender: null, birthPlace: null, birthDate: "1969" }),
 				TODAY,
 			),
-		).toEqual([{ icon: "clock", label: "Born", value: "1969", suffix: undefined }]);
+		).toEqual([{ label: "Born", value: "1969", suffix: undefined }]);
 	});
 });

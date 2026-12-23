@@ -1,7 +1,6 @@
 import { type RyotQueryResult, type Text, useRyot } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { Button, EmptyState, ProgressBar, StatusMessage } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { MarkdownContent } from "@ryot-io/plugin-ui-sdk/markdown";
 import { SyncCountLine } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
@@ -139,11 +138,6 @@ export function MediaFactRow(props: {
 					{index === 0 || (compact && index % 2 === 0) ? null : (
 						<div className={clsx("flex", compact ? "mr-3" : "mr-4")}>
 							<MediaFactDivider />
-						</div>
-					)}
-					{compact && (
-						<div className="flex w-5 items-center">
-							<AppIcon size="lg" name={fact.icon} className={fact.iconClass ?? "text-text-muted"} />
 						</div>
 					)}
 					<MediaFact label={fact.label} value={fact.value} suffix={fact.suffix} />

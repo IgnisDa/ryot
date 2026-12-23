@@ -33,7 +33,6 @@ export const personSummaryFacts = (
 		birthDate === null
 			? undefined
 			: {
-					icon: "clock",
 					label: text("person.born"),
 					value: dateLabel(formatters, birthDate),
 					suffix:
@@ -44,17 +43,14 @@ export const personSummaryFacts = (
 		deathDate === null
 			? undefined
 			: {
-					icon: "clock",
 					label: text("person.died"),
 					value: dateLabel(formatters, deathDate),
 					suffix: deathAge === undefined ? undefined : text("person.aged", { years: deathAge }),
 				},
 		person.birthPlace === null
 			? undefined
-			: { icon: "globe", value: person.birthPlace, label: text("person.birthplace") },
-		person.gender === null
-			? undefined
-			: { icon: "user", value: person.gender, label: text("property.gender") },
+			: { value: person.birthPlace, label: text("person.birthplace") },
+		person.gender === null ? undefined : { value: person.gender, label: text("property.gender") },
 	].filter((fact) => fact !== undefined);
 };
 

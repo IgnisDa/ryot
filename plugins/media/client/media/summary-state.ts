@@ -44,11 +44,9 @@ export type MediaSummaryValue = MediaSummaryFields & {
 };
 
 export type MediaSummaryFact = {
-	readonly icon: string;
 	readonly label: string;
 	readonly value: string;
 	readonly inline?: boolean;
-	readonly iconClass?: string;
 	readonly suffix?: string | undefined;
 };
 
@@ -159,9 +157,7 @@ const mediaRatingFact = (
 		? undefined
 		: {
 				value,
-				icon: "star",
 				suffix: RATING_SUFFIX,
-				iconClass: "text-brand-text",
 				label:
 					media.providerName === null
 						? text("property.provider-rating")
@@ -222,11 +218,7 @@ const mediaProductionStatusFact = (
 ): undefined | MediaSummaryFact =>
 	media.productionStatus === null
 		? undefined
-		: {
-				icon: "clapperboard",
-				value: media.productionStatus,
-				label: text("property.production-status"),
-			};
+		: { value: media.productionStatus, label: text("property.production-status") };
 
 export const mediaCountLabel = (text: MediaText, count: number, kind: CountKind) =>
 	text("count.value", { kind, count });
@@ -235,12 +227,10 @@ export const mediaCountFact = (
 	text: MediaText,
 	count: null | number,
 	kind: CountKind,
-	icon: string,
 ): undefined | MediaSummaryFact =>
 	count === null
 		? undefined
 		: {
-				icon,
 				inline: true,
 				value: mediaCountLabel(text, count, kind),
 				label: text("count.fact-label", { kind, count }),
@@ -254,12 +244,7 @@ export const explicitLanguageFact = (
 	explicitLanguage: null | boolean,
 ): undefined | MediaSummaryFact =>
 	explicitLanguage === true
-		? {
-				inline: true,
-				icon: "circle-alert",
-				value: text("label.explicit"),
-				label: text("property.explicit-language"),
-			}
+		? { inline: true, value: text("label.explicit"), label: text("property.explicit-language") }
 		: undefined;
 
 /** Episode progress over the aired set, e.g. "10 of 10 complete, 3 upcoming". */
@@ -294,7 +279,7 @@ export const mediaEpisodicAiredFact = (
 	});
 	return value === undefined
 		? undefined
-		: { value, inline: true, icon: "circle-check", label: text("primitives.progress") };
+		: { value, inline: true, label: text("primitives.progress") };
 };
 
 export const mediaCountLabels = (text: MediaText, count: null | number, kind: CountKind) =>
@@ -307,12 +292,7 @@ export const mediaDurationFact = (
 ) =>
 	duration === null
 		? undefined
-		: {
-				label,
-				inline: true,
-				icon: "clock",
-				value: formatDuration(formatters, duration * 60, "minute"),
-			};
+		: { label, inline: true, value: formatDuration(formatters, duration * 60, "minute") };
 
 export const mediaDurationLabels = (formatters: Formatters, duration: null | number) =>
 	duration === null ? [] : [formatDuration(formatters, duration * 60, "minute")];

@@ -100,7 +100,6 @@ export const defineMediaReviewActivityTab = (input: {
 		emptyAction: "write-review",
 		view: mediaReviewActivityView,
 		hasMoreActivities: (result) => result.truncated,
-		copy: (copy) => mediaReviewActivityCopy(copy.text, input.kind),
 		renderHistory: (events, compact) => <ReviewHistoryRows events={events} compact={compact} />,
 		historyQuery: createMediaHistoryQuery(input.historyRecipe, (events) =>
 			events.flatMap((event) => (event.kind === "collection" ? [event.collection.id] : [])),

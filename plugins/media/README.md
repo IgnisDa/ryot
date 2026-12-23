@@ -567,7 +567,7 @@ children. Provider metadata, custom metadata, and structural relationships remai
 integrations, including runs already in progress, can add the item and its events again; there is no
 blocked-item state. Retrying a completed removal replays its result without deleting newly added data.
 
-**Merge my data into…** selects an existing item of the same schema and definition owner. Explicit
+**Merge your data into…** selects an existing item of the same schema and definition owner. Explicit
 history and reviews keep their IDs and dates; similar records are not deduplicated. Collection and
 monitoring memberships combine, with destination property values and ranks winning conflicts and
 source-only values retained. Recorded show children match by season/episode number; podcast children
@@ -759,7 +759,7 @@ rejected at ingress, not retained as recoverable source work.
 - **Komga:** requests authenticate with `X-API-Key`. A partly read manga chapter N writes position
   N-1 when N is an integer above 1 and nothing otherwise; a fully read chapter writes N. Manga never
   receive a chapter's own percent; other books keep whole-book percent. Metadata links can identify manga through AniList, MyAnimeList, and MangaUpdates, or books through
-  Hardcover, OpenLibrary, and Google Books. Ownership uses the same provider mapping.
+  Hardcover, Open Library, and Google Books. Ownership uses the same provider mapping.
 - **Emby:** episode IDs are never treated as show IDs. Explicit series IDs avoid lookups; otherwise
   episode external IDs or verified series/episode names and coordinates resolve the TMDB show.
   Only successful full-identity lookups are cached. Ambiguous or unresolved episodes fail per record.

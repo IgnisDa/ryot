@@ -96,7 +96,9 @@ it.live(
 				const trigger = getByRole(mounted.container, "button", { name: "More actions" });
 				clickRyotElement(trigger);
 				expect(queryByRole(document.body, "menuitem", { name: "Delete your data…" })).toBeNull();
-				expect(queryByRole(document.body, "menuitem", { name: "Merge my data into…" })).toBeNull();
+				expect(
+					queryByRole(document.body, "menuitem", { name: "Merge your data into…" }),
+				).toBeNull();
 				clickRyotElement(getByRole(document.body, "menuitem", { name: "Reminders" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>

@@ -131,7 +131,7 @@ describe("video game schema", () => {
 	it("renders every pace and platform release the providers recorded", () => {
 		const { unmount, container } = renderBody();
 
-		expect(container.textContent).toContain("How long to beat");
+		expect(container.textContent).toContain("Time to beat");
 		expect(container.textContent).toContain("Main + extras");
 		expect(container.textContent).toContain("10h");
 		expect(container.textContent).toContain("25h");

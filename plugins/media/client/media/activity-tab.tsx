@@ -1,14 +1,13 @@
 import {
 	type RyotQuery,
 	type RyotQueryResult,
-	type Text,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { EmptyState, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 
-import { type MediaCopy, useMediaCopy, useMediaMessages } from "../messages";
+import { useMediaMessages } from "../messages";
 import { MediaHistoryButton } from "./activity-history";
 import { MediaLogActivityButton } from "./activity-log/button";
 import type { MediaActivityLogger } from "./activity-log/state";
@@ -29,8 +28,6 @@ import {
 import type { MediaCursorPage } from "./cursor-page-state";
 import { MediaLoadError, MediaRefreshStatus } from "./primitives";
 import { MediaReviewButton } from "./review";
-
-export type MediaActivityCopy = { readonly emptyDetail: Text; readonly recordLabel: string };
 
 type MediaActivityEmptyAction = "write-review" | MediaActivityLogger;
 
@@ -88,7 +85,6 @@ function MediaActivityFooter(props: { readonly partial: boolean; readonly histor
 }
 
 function MediaActivityEmpty(props: {
-	readonly detail: Text;
 	readonly compact: boolean;
 	readonly entityId: string;
 	readonly action: MediaActivityEmptyAction;
@@ -97,7 +93,6 @@ function MediaActivityEmpty(props: {
 	const text = useMediaMessages();
 	return (
 		<EmptyState
-			description={props.detail}
 			title={text("activity.empty-title")}
 			action={
 				props.action === "write-review" ? (
@@ -121,7 +116,6 @@ function MediaActivity<View>(props: {
 	readonly compact: boolean;
 	readonly refresh: () => void;
 	readonly history?: ReactNode;
-	readonly copy: MediaActivityCopy;
 	readonly state: MediaActivityState<View>;
 	readonly emptyAction: MediaActivityEmptyAction;
 	readonly Record: (input: {
@@ -131,7 +125,7 @@ function MediaActivity<View>(props: {
 	}) => ReactNode;
 }) {
 	const { state } = props;
-	const copy = useMediaCopy();
+	const text = useMediaMessages();
 	const [logging, setLogging] = useState(false);
 	if (state.status === "empty" || logging) {
 		return (
@@ -140,15 +134,14 @@ function MediaActivity<View>(props: {
 				entityId={props.entityId}
 				onOpenChange={setLogging}
 				action={props.emptyAction}
-				detail={props.copy.emptyDetail}
 			/>
 		);
 	}
 	if (state.status === "loading") {
-		return <StatusMessage tone="pending">{copy.text("activity.loading")}</StatusMessage>;
+		return <StatusMessage tone="pending">{text("activity.loading")}</StatusMessage>;
 	}
 	if (state.status === "transport-error" || state.status === "malformed") {
-		return <MediaLoadError onRetry={props.refresh} message={mediaActivityError(copy.text).title} />;
+		return <MediaLoadError onRetry={props.refresh} message={mediaActivityError(text).title} />;
 	}
 	return (
 		<MediaActivityActionsContext
@@ -167,7 +160,6 @@ function MediaActivity<View>(props: {
 export const defineMediaActivityTab = <Result, View, Event>(input: {
 	readonly emptyAction: MediaActivityEmptyAction;
 	readonly view: (result: Result) => View | undefined;
-	readonly copy: (copy: MediaCopy) => MediaActivityCopy;
 	readonly hasMoreActivities: (result: Result) => boolean;
 	readonly query: RyotQuery<{ readonly entityId: string }, Result>;
 	readonly renderHistory: (items: readonly Event[], compact: boolean) => ReactNode;
@@ -190,12 +182,10 @@ export const defineMediaActivityTab = <Result, View, Event>(input: {
 		readonly history?: ReactNode;
 		readonly state: MediaActivityState<View>;
 	}) {
-		const copy = useMediaCopy();
 		return (
 			<MediaActivity
 				state={props.state}
 				Record={input.Record}
-				copy={input.copy(copy)}
 				history={props.history}
 				compact={props.compact}
 				refresh={props.refresh}

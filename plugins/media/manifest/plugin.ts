@@ -449,7 +449,7 @@ export const mediaPlugin = definePlugin({
 				label: catalogMessage("property.upcoming-days-ahead"),
 				hint: catalogMessage("property.upcoming-days-ahead-hint"),
 				validation: { minimum: 1, maximum: MAX_UPCOMING_DAYS_AHEAD },
-				description: "How many days ahead the home Upcoming rail looks.",
+				description: "Upcoming on Home shows releases up to this many days ahead.",
 			},
 			...watchProviderUserSettingFields,
 			...consumedOnUserSettingFields,

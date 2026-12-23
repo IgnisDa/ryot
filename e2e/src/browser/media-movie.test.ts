@@ -186,7 +186,7 @@ it.live("renders a populated Movie detail with its collection rail", () =>
 		expect(yield* record.getByText("Watch 2", { exact: true }).count).toBe(1);
 		expect(yield* record.getByText("Watch 1", { exact: true }).count).toBe(1);
 		yield* body.getByText("Watches", { exact: true }).waitFor({ state: "visible" });
-		expect(yield* body.getByText("Coverage", { exact: true }).count).toBe(0);
+		expect(yield* body.getByText("Progress", { exact: true }).count).toBe(0);
 
 		const mediaInstallation = yield* findPluginInstallationByPackage(client, {
 			scope: "system",

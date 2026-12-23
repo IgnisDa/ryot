@@ -50,7 +50,6 @@ export const episodicFixtureSchema = defineEpisodicMediaSchema({
 		recordLabel: "Item record",
 		libraryLabel: "Added to media library",
 		loadingDetail: Text("Fetching the item record."),
-		emptyDetail: Text("Nothing has been recorded for this item."),
 		figures: { time: "Time", watches: "Passes", current: "This pass", episodes: "Episodes" },
 		beats: { on_hold: "Put on hold", backlog: "Added to backlog", dropped: "Stopped the item" },
 		rowLabels: {

@@ -943,7 +943,7 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 				yield* expectVisibleText(show, "03 Composed Tracer Show");
 				yield* expectVisibleText(show, "2025");
 				yield* expectVisibleText(show, "Returning Series");
-				yield* expectVisibleText(show, "1 stored season · 1 aired episode · 1 episode in progress");
+				yield* expectVisibleText(show, "1 season · 1 aired episode · 1 episode in progress");
 				const showImage = show.locator("img");
 				yield* showImage.waitFor({ state: "visible" });
 				yield* showImage.waitForFunction(

@@ -328,7 +328,6 @@ export const defineFlatMediaSchema = <
 		view: activityView,
 		query: activityQuery,
 		Record: ActivityRecord,
-		copy: descriptor.activityCopy,
 		emptyAction: descriptor.logActivity,
 		hasMoreActivities: (result) => result.truncated,
 		renderHistory: (events, compact) => <ActivityHistoryRows events={events} compact={compact} />,

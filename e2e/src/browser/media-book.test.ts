@@ -62,8 +62,8 @@ it.live("renders a populated Book detail with a rail per series and its unlinked
 			bookProperties: {
 				pages: 320,
 				publishYear: 1997,
+				isCompilation: true,
 				providerRating: 92.5,
-				isCompilation: false,
 				productionStatus: "Released",
 				images: [{ ...cover, purpose: "cover" }],
 				unlinkedCreators: [
@@ -138,8 +138,7 @@ it.live("renders a populated Book detail with a rail per series and its unlinked
 		yield* facts.getByText("1997", { exact: true }).waitFor({ state: "visible" });
 		yield* facts.getByText("320 pages", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Science Fiction", { exact: true }).waitFor({ state: "visible" });
-		yield* body.getByText("Compilation", { exact: true }).waitFor({ state: "visible" });
-		yield* body.getByText("No", { exact: true }).waitFor({ state: "visible" });
+		yield* facts.getByText("Compilation", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Production status", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Released", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Hardcover rating", { exact: true }).waitFor({ state: "visible" });

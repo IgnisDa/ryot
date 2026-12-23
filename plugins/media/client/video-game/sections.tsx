@@ -28,7 +28,6 @@ const videoGameTimeToBeatFacts = (
 			? []
 			: [
 					{
-						icon: "hourglass",
 						label: local(gameCompletionExtentMessage(key)),
 						value: formatDuration(formatters, minutes * 60, "minute"),
 					},
@@ -45,7 +44,7 @@ function VideoGameTimeToBeatSection(props: {
 		return null;
 	}
 	return (
-		<MediaOverviewSection title={copy.text("video-game.time-to-beat")}>
+		<MediaOverviewSection title={copy.text("fact.time-to-beat")}>
 			<MediaFactRow facts={facts} compact={props.compact} />
 		</MediaOverviewSection>
 	);

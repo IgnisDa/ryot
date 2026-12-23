@@ -46,8 +46,8 @@ export const showActivityCoverage = (result: ShowActivity): MediaEpisodicCoverag
 const showSummaryFacts = (show: ShowSummary, { text }: MediaCopy): readonly MediaSummaryFact[] =>
 	[
 		...originalLanguageFact(text("property.original-language"), show.originalLanguage),
-		mediaCountFact(text, show.totalSeasons, "season", "layers-3"),
-		mediaCountFact(text, show.totalEpisodes, "episode", "tv"),
+		mediaCountFact(text, show.totalSeasons, "season"),
+		mediaCountFact(text, show.totalEpisodes, "episode"),
 	].filter((fact) => fact !== undefined);
 
 const showPresentationFacts = (show: ShowPresentation) =>
@@ -69,9 +69,7 @@ const showPresentationDetail = (show: ShowPresentation, { t, text }: MediaCopy) 
 		return undefined;
 	}
 	return mediaMetadata(t, [
-		show.storedSeasons === 0
-			? undefined
-			: mediaCountLabel(text, show.storedSeasons, "stored_season"),
+		show.storedSeasons === 0 ? undefined : mediaCountLabel(text, show.storedSeasons, "season"),
 		progress,
 		show.inProgressEpisodes === 0
 			? undefined

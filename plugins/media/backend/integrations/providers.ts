@@ -43,7 +43,7 @@ export const mediaSourceIntegrationProviders = (
 				username: {
 					...stringSetting(
 						catalogMessage("property.username"),
-						"Only process playback for this Plex user",
+						"Only record what this Plex user plays",
 						false,
 					),
 					hint: catalogMessage("property.plex-username-hint"),
@@ -60,7 +60,7 @@ export const mediaSourceIntegrationProviders = (
 				username: {
 					...stringSetting(
 						catalogMessage("property.username"),
-						"Only process playback for this Jellyfin user",
+						"Only record what this Jellyfin user plays",
 						false,
 					),
 					hint: catalogMessage("property.jellyfin-username-hint"),
@@ -115,21 +115,18 @@ export const mediaSourceIntegrationProviders = (
 					type: "boolean",
 					defaultValue: true,
 					label: catalogMessage("property.sync-anime"),
-					hint: catalogMessage("property.sync-anime-hint"),
 					description: "Read anime list state from AniList",
 				},
 				syncManga: {
 					type: "boolean",
 					defaultValue: true,
 					label: catalogMessage("property.sync-manga"),
-					hint: catalogMessage("property.sync-manga-hint"),
 					description: "Read manga list state from AniList",
 				},
 				account: {
 					type: "string",
 					validation: { required: true },
 					label: catalogMessage("property.anilist-account"),
-					hint: catalogMessage("property.anilist-account-hint"),
 					format: { provider: "anilist", kind: "oauth-connection" },
 					description: "AniList account to read anime and manga list state from",
 				},

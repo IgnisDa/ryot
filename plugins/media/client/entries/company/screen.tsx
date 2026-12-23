@@ -14,10 +14,10 @@ const companySummaryFacts = (
 	[
 		company.foundedYear === null
 			? undefined
-			: { icon: "clock", label: text("company.founded"), value: String(company.foundedYear) },
+			: { label: text("company.founded"), value: String(company.foundedYear) },
 		company.headquarters === null
 			? undefined
-			: { icon: "building-2", value: company.headquarters, label: text("property.headquarters") },
+			: { value: company.headquarters, label: text("property.headquarters") },
 	].filter((fact) => fact !== undefined);
 
 export const companySchema = defineCreatorMediaSchema({

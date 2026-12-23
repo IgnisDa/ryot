@@ -17,11 +17,7 @@ import {
 	type MediaActivityRowRender,
 	MediaActivityRows,
 } from "./activity-rows";
-import {
-	defineMediaActivityTab,
-	type MediaActivityCopy,
-	MediaActivityRecord,
-} from "./activity-tab";
+import { defineMediaActivityTab, MediaActivityRecord } from "./activity-tab";
 import { mergeActivityRuns } from "./activity-timeline";
 import { defineMediaCreditActions, type MediaCreditsRecipe } from "./credits";
 import type { MediaEntityRecipe } from "./detail-queries";
@@ -123,11 +119,11 @@ type MediaEpisodicSchemaDescriptor<
 	}) => ReactNode;
 	readonly activityCopy: (
 		copy: MediaCopy,
-	) => MediaActivityCopy &
-		MediaEpisodicActivityCopy & {
-			readonly segment: MediaActivitySegment;
-			readonly figures: MediaEpisodicFigureLabels;
-		};
+	) => MediaEpisodicActivityCopy & {
+		readonly recordLabel: string;
+		readonly segment: MediaActivitySegment;
+		readonly figures: MediaEpisodicFigureLabels;
+	};
 	readonly EpisodesTab: (props: {
 		readonly compact: boolean;
 		readonly entityId: string;
@@ -280,7 +276,6 @@ export const defineEpisodicMediaSchema = <
 		view: activityView,
 		query: activityQuery,
 		Record: ActivityRecord,
-		copy: descriptor.activityCopy,
 		emptyAction: descriptor.logActivity,
 		hasMoreActivities: (result) => result.hasMoreActivities,
 		renderHistory: (events, compact) => <ActivityHistoryRows events={events} compact={compact} />,

@@ -24,8 +24,8 @@ type MangaListStateSnapshot = Pick<
 
 const mangaSummaryFacts = (manga: MangaSummary, { text }: MediaCopy): readonly MediaSummaryFact[] =>
 	[
-		mediaCountFact(text, manga.chapters, "chapter", "book-open"),
-		mediaCountFact(text, manga.volumes, "volume", "layers"),
+		mediaCountFact(text, manga.chapters, "chapter"),
+		mediaCountFact(text, manga.volumes, "volume"),
 	].filter((fact) => fact !== undefined);
 
 const mangaPresentationFacts = (manga: MangaPresentation, { text }: MediaCopy) =>

@@ -225,7 +225,7 @@ export function ShowEpisodesTab(props: {
 		key: showEpisodeOrderStorageKey(props.entityId),
 	});
 	if (storage.status === "loading") {
-		return <StatusMessage tone="pending">{text("show.order-restoring")}</StatusMessage>;
+		return <StatusMessage tone="pending">{text("episodes.loading")}</StatusMessage>;
 	}
 	return (
 		<ShowEpisodesWithOrder
@@ -323,9 +323,7 @@ function ShowOrderBrowser(props: {
 	const index = selectedIndex < order.groups.length ? selectedIndex : 0;
 	const group = order.groups[index];
 	if (group === undefined) {
-		return (
-			<EmptyState title={text("show.empty-title")} description={text("show.order-empty-detail")} />
-		);
+		return <EmptyState title={text("show.empty-title")} />;
 	}
 	return (
 		<>

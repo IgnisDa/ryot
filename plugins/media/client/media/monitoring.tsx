@@ -43,9 +43,9 @@ export function useMediaMonitoring(props: {
 	const monitored = optimistic === null || rolledBack ? props.monitored : optimistic;
 	const item: MenuItem = {
 		key: "monitoring",
-		title: text("monitoring.title"),
 		disabled: enable.isSending || disable.isSending,
 		label: monitored ? text("monitoring.stop") : text("monitoring.menu"),
+		...(monitored ? {} : { title: text("monitoring.title") }),
 		onSelect: () => {
 			setOptimistic(!monitored);
 			(monitored ? disable : enable).submit({

@@ -53,7 +53,7 @@ const podcastSummaryFacts = (
 	{ text }: MediaCopy,
 ): readonly MediaSummaryFact[] =>
 	[
-		mediaCountFact(text, podcast.totalEpisodes, "episode", "podcast"),
+		mediaCountFact(text, podcast.totalEpisodes, "episode"),
 		explicitLanguageFact(text, podcast.explicitLanguage),
 	].filter((fact) => fact !== undefined);
 

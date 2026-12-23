@@ -23,20 +23,15 @@ const musicSummaryFacts = (music: MusicSummary, { text }: MediaCopy): readonly M
 	[
 		music.duration === null
 			? undefined
-			: {
-					inline: true,
-					icon: "clock",
-					label: text("fact.length"),
-					value: formatClock(music.duration),
-				},
+			: { inline: true, label: text("fact.length"), value: formatClock(music.duration) },
 		explicitLanguageFact(text, music.explicitLanguage),
-		music.byVariousArtists === null
-			? undefined
-			: {
-					icon: "users",
+		music.byVariousArtists === true
+			? {
+					inline: true,
 					label: text("property.various-artists"),
-					value: music.byVariousArtists ? text("common.value.yes") : text("common.value.no"),
-				},
+					value: text("property.various-artists"),
+				}
+			: undefined,
 	].filter((fact) => fact !== undefined);
 
 const musicPresentationFacts = (music: MusicPresentation, { text }: MediaCopy) => [

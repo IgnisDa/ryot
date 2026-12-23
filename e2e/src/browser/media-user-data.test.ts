@@ -28,7 +28,7 @@ const mediaLibraryRows = (client: Client, entityId: string, schemaSlug: string) 
 
 const clickYourDataAction = (
 	media: Playwright.FrameLocator,
-	action: "Delete your data…" | "Merge my data into…",
+	action: "Delete your data…" | "Merge your data into…",
 ) =>
 	Effect.gen(function* () {
 		yield* media.getByRole("button", { exact: true, name: "More actions" }).click();
@@ -143,7 +143,7 @@ it.live("merges data through the same-schema entity picker and opens the destina
 		yield* media
 			.getByRole("heading", { level: 1, exact: true, name: source.movie.name })
 			.waitFor({ state: "visible" });
-		yield* clickYourDataAction(media, "Merge my data into…");
+		yield* clickYourDataAction(media, "Merge your data into…");
 		const picker = page.getByRole("dialog", { exact: true, name: "Choose Movie" });
 		yield* picker.getByLabel("Search", { exact: true }).fill(target.movie.name);
 		yield* picker.getByRole("button", { exact: true, name: target.movie.name }).click();
@@ -215,7 +215,7 @@ it.live("keeps an episodic mapping conflict visible without changing either show
 		yield* media
 			.getByRole("heading", { level: 1, exact: true, name: source.show.name })
 			.waitFor({ state: "visible" });
-		yield* clickYourDataAction(media, "Merge my data into…");
+		yield* clickYourDataAction(media, "Merge your data into…");
 		const picker = page.getByRole("dialog", { exact: true, name: "Choose Show" });
 		yield* picker.getByLabel("Search", { exact: true }).fill(target.show.name);
 		yield* picker.getByRole("button", { exact: true, name: target.show.name }).click();

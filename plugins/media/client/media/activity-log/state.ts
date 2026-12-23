@@ -838,7 +838,7 @@ export const activityRuntimeHint = (
 	runtime: null | number,
 ) =>
 	runtime === null
-		? text("log.runtime-hint-empty")
+		? undefined
 		: text("log.runtime-hint", { runtime: formatDuration(formatters, runtime * 60, "minute") });
 
 export type ActivityEditIntent = Extract<ActivityIntent, "episode" | "finished" | "progress">;

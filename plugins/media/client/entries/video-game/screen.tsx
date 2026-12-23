@@ -75,14 +75,11 @@ const videoGameSummaryFacts = (
 ): readonly MediaSummaryFact[] => {
 	const mainAndExtras = game.timeToBeat?.mainAndExtras ?? undefined;
 	return [
-		...(game.gameType === null
-			? []
-			: [{ icon: "gamepad-2", value: game.gameType, label: text("property.type") }]),
+		...(game.gameType === null ? [] : [{ value: game.gameType, label: text("property.type") }]),
 		...(mainAndExtras === undefined
 			? []
 			: [
 					{
-						icon: "hourglass",
 						label: text("fact.time-to-beat"),
 						value: formatDuration(formatters, mainAndExtras * 60, "minute"),
 					},

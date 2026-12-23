@@ -14,7 +14,7 @@ export function MediaEpisodicCoverageStrip(props: {
 	}
 	return (
 		<div className="flex flex-col gap-2.5">
-			<p className="text-label font-semibold text-text-muted">{text("coverage.title")}</p>
+			<p className="text-label font-semibold text-text-muted">{text("primitives.progress")}</p>
 			<div className="flex flex-col gap-2">
 				{props.rows.map((row) => (
 					<MediaEpisodicCoverageBar row={row} key={row.key} />

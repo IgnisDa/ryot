@@ -53,7 +53,7 @@ function EntitledSuggestionsRail(props: {
 			title={
 				source
 					? text("home.suggestions.title-from", { name: source.name })
-					: text("home.suggestions.title")
+					: text("home-section.suggestions.name")
 			}
 			tiles={({ suggestions }) =>
 				suggestions.items.map((item) => ({

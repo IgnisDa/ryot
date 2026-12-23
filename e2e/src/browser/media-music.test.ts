@@ -47,7 +47,7 @@ it.live("renders a populated Music detail with its album rail and no watch provi
 				duration: 222,
 				publishYear: 1997,
 				providerRating: 92.5,
-				byVariousArtists: false,
+				byVariousArtists: true,
 				productionStatus: "Released",
 				description: "A deterministic browser tracer track.",
 				images: [{ type: "remote", purpose: "cover", url: TRACK_COVER_URL }],
@@ -111,7 +111,7 @@ it.live("renders a populated Music detail with its album rail and no watch provi
 		yield* facts.getByText("1997", { exact: true }).waitFor({ state: "visible" });
 		yield* facts.getByText("3:42", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Alternative Rock", { exact: true }).waitFor({ state: "visible" });
-		yield* body.getByText("Various artists", { exact: true }).waitFor({ state: "visible" });
+		yield* facts.getByText("Various artists", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Released", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("MusicBrainz rating", { exact: true }).waitFor({ state: "visible" });
 		expect(yield* body.getByText("Runtime", { exact: true }).count).toBe(0);
@@ -154,7 +154,7 @@ it.live("renders a populated Music detail with its album rail and no watch provi
 		const record = media.getByRole("list", { name: "Listen record" });
 		yield* record.waitFor({ state: "visible" });
 		expect(yield* record.getByText("Finished the track", { exact: true }).count).toBe(2);
-		expect(yield* body.getByText("Coverage", { exact: true }).count).toBe(0);
+		expect(yield* body.getByText("Progress", { exact: true }).count).toBe(0);
 		yield* body.getByText("Listens", { exact: true }).waitFor({ state: "visible" });
 		expect(yield* body.getByText("Watches", { exact: true }).count).toBe(0);
 	}).pipe(PlaywrightSpawner.withBrowser),

@@ -188,7 +188,7 @@ export const defineGroupMediaSchema = <
 			tags: [],
 			identityDetail: undefined,
 			links: mediaSourceLinks(copy, summary),
-			facts: [mediaCountFact(text, summary.parts, members.unit, "layers-3")].filter(
+			facts: [mediaCountFact(text, summary.parts, members.unit)].filter(
 				(fact) => fact !== undefined,
 			),
 			rail: {
@@ -268,13 +268,10 @@ export const defineGroupMediaSchema = <
 		summaryRecipe: recipes.summaryRecipe,
 		overviewIsEmpty: groupCreditsAreEmpty,
 		artwork: { aspect: descriptor.aspect },
+		overviewEmpty: (text) => ({ title: text("group.overview-empty") }),
 		overviewNoticeTitle: creditCopy?.notice ?? catalogMessage("property.images"),
 		panels: (input) => ({
 			members: createElement(MembersTab, { compact: input.compact, entityId: input.entityId }),
-		}),
-		overviewEmpty: (text) => ({
-			title: text("group.overview-empty-title"),
-			detail: text("group.overview-empty-detail"),
 		}),
 		tabs: (text) => [
 			{ value: "members", label: text("group.tab", { unit: members.unit }) },

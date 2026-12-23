@@ -141,7 +141,7 @@ export function MediaOwnershipControl(props: {
 				<Dialog
 					{...dialog}
 					size="md"
-					title={text("ownership.remove-copy")}
+					title={text("ownership.delete-title")}
 					footer={
 						<>
 							<Button onClick={abandon} variant="secondary" disabled={submission.isPending}>
@@ -156,13 +156,12 @@ export function MediaOwnershipControl(props: {
 										: submission.submit({ action: "remove", copyId: action.row.id })
 								}
 							>
-								{text("ownership.remove-copy")}
+								{text("ownership.delete-copy")}
 							</Button>
 						</>
 					}
 				>
 					<div className="grid gap-4">
-						<p>{text("ownership.remove-confirmation")}</p>
 						<MediaCopyVersion details={action.row.properties} />
 						{failure && <StatusMessage tone="error">{failure}</StatusMessage>}
 					</div>
@@ -221,7 +220,7 @@ function TitleCopies(props: {
 													key: "remove",
 													icon: "trash-2",
 													destructive: true,
-													label: text("ownership.remove-copy"),
+													label: text("ownership.delete-copy"),
 													onSelect: () => props.onAction({ row, action: "remove" }),
 												},
 											]}

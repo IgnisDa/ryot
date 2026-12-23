@@ -33,12 +33,8 @@ const animeSummaryFacts = (
 	return [
 		next === undefined
 			? undefined
-			: {
-					icon: "clock",
-					label: text("fact.next-episode"),
-					value: formatDate(formatters, "date", next.airingAt),
-				},
-		mediaCountFact(text, anime.episodes, "episode", "tv"),
+			: { label: text("fact.next-episode"), value: formatDate(formatters, "date", next.airingAt) },
+		mediaCountFact(text, anime.episodes, "episode"),
 	].filter((fact) => fact !== undefined);
 };
 

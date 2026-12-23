@@ -21,12 +21,8 @@ const comicBookSummaryFacts = (
 	[
 		comicBook.format === null
 			? undefined
-			: {
-					icon: "layers",
-					label: text("fact.format"),
-					value: local(comicBookFormatMessage(comicBook.format)),
-				},
-		mediaCountFact(text, comicBook.pages, "page", "book-open"),
+			: { label: text("fact.format"), value: local(comicBookFormatMessage(comicBook.format)) },
+		mediaCountFact(text, comicBook.pages, "page"),
 	].filter((fact) => fact !== undefined);
 
 const comicBookPresentationFacts = (

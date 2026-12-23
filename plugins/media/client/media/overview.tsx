@@ -298,16 +298,7 @@ export function MediaOverviewBody<Overview>(props: {
 	}
 	if (state.status === "loading") {
 		return (
-			notice ?? (
-				<MediaOverviewNotice
-					title={noticeTitle}
-					status={
-						props.related.state === "idle" && props.related.availability === "missing"
-							? text("overview.not-loaded")
-							: text("summary.loading-title")
-					}
-				/>
-			)
+			notice ?? <MediaOverviewNotice title={noticeTitle} status={text("summary.loading-title")} />
 		);
 	}
 	if (state.status === "transport-error" || state.status === "malformed") {

@@ -45,13 +45,14 @@ export const mediaListStateDetail = (
 		: mediaMetadata(t, [
 				text("activity.list-state", { state: listState.state }),
 				listState.position === undefined ? undefined : mediaPositionLabel(text, listState.position),
-				text("activity.repeat-count", { count: listState.repeatCount }),
+				listState.repeatCount === 0
+					? undefined
+					: text("activity.repeat-count", { count: listState.repeatCount }),
 			]);
 
 const mediaActivityCopy = (text: MediaText, input: ActivityCopyTarget) => ({
 	segment: input.verb,
 	libraryLabel: text("event-schema.add-to-media-library.name"),
-	emptyDetail: text("activity.empty-detail", { verb: input.verb }),
 	recordLabel: text("activity.record-label", { segment: input.verb }),
 	rowLabels: {
 		review: text("activity.row-review", { kind: input.kind }),
@@ -119,7 +120,6 @@ export const mediaEpisodicActivityCopy = (
 
 export const mediaReviewActivityCopy = (text: MediaText, kind: MediaReviewKind) => ({
 	segment: "activity" as const,
-	emptyDetail: text("activity.empty-detail-review"),
 	libraryLabel: text("event-schema.add-to-media-library.name"),
 	rowLabels: { review: text("activity.row-review-this", { kind }) },
 	recordLabel: text("activity.record-label", { segment: "activity" }),

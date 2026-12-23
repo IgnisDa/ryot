@@ -15,14 +15,10 @@ type BookPresentation = MediaPresentationDataOf<typeof bookRecipes>;
 
 const bookSummaryFacts = (book: BookSummary, { text }: MediaCopy): readonly MediaSummaryFact[] =>
 	[
-		mediaCountFact(text, book.pages, "page", "book-open"),
-		book.isCompilation === null
-			? undefined
-			: {
-					icon: "layers",
-					label: text("fact.compilation"),
-					value: book.isCompilation ? text("common.value.yes") : text("common.value.no"),
-				},
+		mediaCountFact(text, book.pages, "page"),
+		book.isCompilation === true
+			? { inline: true, label: text("fact.compilation"), value: text("fact.compilation") }
+			: undefined,
 	].filter((fact) => fact !== undefined);
 
 const bookPresentationFacts = (book: BookPresentation, { text }: MediaCopy) =>

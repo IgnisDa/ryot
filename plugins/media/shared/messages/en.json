@@ -5,11 +5,6 @@
 		"message": "{verb, select, read {Reads} play {Playthroughs} watch {Watches} listen {Listens} other {Reads}}",
 		"description": "Label of the number of times the user finished the media. {verb} is what the user does with the media: read, play, watch or listen."
 	},
-	"activity.empty-detail": {
-		"message": "Your {verb, select, read {reading} play {play} watch {watch} listen {listening} other {reading}} history will appear here.",
-		"description": "{verb} is what the user does with the media: read, play, watch or listen."
-	},
-	"activity.empty-detail-review": "Your reviews, library changes, and collection changes will appear here.",
 	"activity.empty-title": "No activity yet",
 	"activity.entries": {
 		"message": "{count, plural, one {# entry} other {# entries}}",
@@ -536,7 +531,7 @@
 		"description": "Label of the year a company was founded."
 	},
 	"count.fact-label": {
-		"message": "{kind, select, page {{count, plural, one {Page} other {Pages}}} chapter {{count, plural, one {Chapter} other {Chapters}}} volume {{count, plural, one {Volume} other {Volumes}}} season {{count, plural, one {Season} other {Seasons}}} episode {{count, plural, one {Episode} other {Episodes}}} aired_episode {{count, plural, one {Aired episode} other {Aired episodes}}} stored_season {{count, plural, one {Stored season} other {Stored seasons}}} track {{count, plural, one {Track} other {Tracks}}} movie {{count, plural, one {Movie} other {Movies}}} audiobook {{count, plural, one {Audiobook} other {Audiobooks}}} game {{count, plural, one {Game} other {Games}}} book {{count, plural, one {Book} other {Books}}} issue {{count, plural, one {Issue} other {Issues}}} other {{count, plural, one {Item} other {Items}}}}",
+		"message": "{kind, select, page {{count, plural, one {Page} other {Pages}}} chapter {{count, plural, one {Chapter} other {Chapters}}} volume {{count, plural, one {Volume} other {Volumes}}} season {{count, plural, one {Season} other {Seasons}}} episode {{count, plural, one {Episode} other {Episodes}}} aired_episode {{count, plural, one {Aired episode} other {Aired episodes}}} track {{count, plural, one {Track} other {Tracks}}} movie {{count, plural, one {Movie} other {Movies}}} audiobook {{count, plural, one {Audiobook} other {Audiobooks}}} game {{count, plural, one {Game} other {Games}}} book {{count, plural, one {Book} other {Books}}} issue {{count, plural, one {Issue} other {Issues}}} other {{count, plural, one {Item} other {Items}}}}",
 		"description": "Label of a figure that counts something. {kind} is what is counted and {count} is the number."
 	},
 	"count.in-progress": {
@@ -544,16 +539,12 @@
 		"description": "{count} is the number of episodes the user is partway through."
 	},
 	"count.value": {
-		"message": "{kind, select, page {{count, plural, one {# page} other {# pages}}} chapter {{count, plural, one {# chapter} other {# chapters}}} volume {{count, plural, one {# volume} other {# volumes}}} season {{count, plural, one {# season} other {# seasons}}} episode {{count, plural, one {# episode} other {# episodes}}} aired_episode {{count, plural, one {# aired episode} other {# aired episodes}}} stored_season {{count, plural, one {# stored season} other {# stored seasons}}} track {{count, plural, one {# track} other {# tracks}}} movie {{count, plural, one {# movie} other {# movies}}} audiobook {{count, plural, one {# audiobook} other {# audiobooks}}} game {{count, plural, one {# game} other {# games}}} book {{count, plural, one {# book} other {# books}}} issue {{count, plural, one {# issue} other {# issues}}} other {{count, plural, one {# item} other {# items}}}}",
+		"message": "{kind, select, page {{count, plural, one {# page} other {# pages}}} chapter {{count, plural, one {# chapter} other {# chapters}}} volume {{count, plural, one {# volume} other {# volumes}}} season {{count, plural, one {# season} other {# seasons}}} episode {{count, plural, one {# episode} other {# episodes}}} aired_episode {{count, plural, one {# aired episode} other {# aired episodes}}} track {{count, plural, one {# track} other {# tracks}}} movie {{count, plural, one {# movie} other {# movies}}} audiobook {{count, plural, one {# audiobook} other {# audiobooks}}} game {{count, plural, one {# game} other {# games}}} book {{count, plural, one {# book} other {# books}}} issue {{count, plural, one {# issue} other {# issues}}} other {{count, plural, one {# item} other {# items}}}}",
 		"description": "A count with the name of what is counted. {kind} is what is counted and {count} is the number."
 	},
 	"coverage.ratio": {
 		"message": "{watched, number}/{total, number}",
 		"description": "Episodes watched out of the total. {watched} is the count watched and {total} is the total."
-	},
-	"coverage.title": {
-		"message": "Coverage",
-		"description": "Heading of the bars showing how many episodes were watched per season."
 	},
 	"credits.artists": { "message": "Artists", "description": "Heading of a group of credits." },
 	"credits.artists-credits": {
@@ -866,7 +857,7 @@
 	},
 	"fact.compilation": {
 		"message": "Compilation",
-		"description": "Label of whether a book collects several works."
+		"description": "Shown on a book that collects several works."
 	},
 	"fact.format": {
 		"message": "Format",
@@ -925,8 +916,7 @@
 		"message": "Loading {unit, select, track {tracks} movie {movies} audiobook {audiobooks} game {games} book {books} issue {issues} other {items}}…",
 		"description": "{unit} is the kind of member, such as track."
 	},
-	"group.overview-empty-detail": "No images or credits yet.",
-	"group.overview-empty-title": "Nothing more to show",
+	"group.overview-empty": "No images or credits yet",
 	"group.part-of": {
 		"message": "Part of {name}",
 		"description": "{name} is the title of the group an item belongs to."
@@ -1017,7 +1007,6 @@
 		"description": "When the user last had activity on a title. {when} is how long ago, such as 2 days ago."
 	},
 	"home.suggestions.empty": "Finish a title to get suggestions.",
-	"home.suggestions.title": "Because you finished",
 	"home.suggestions.title-from": {
 		"message": "Because you finished {name}",
 		"description": "Title of a list of recommendations. {name} is the title the user finished."
@@ -1064,7 +1053,7 @@
 		"message": "Media history (JSON)",
 		"description": "Name of a generic import format; translate the descriptive words and keep JSON."
 	},
-	"import-source.media-tracker.description": "Import media history, reviews, lifecycle states, and collections from MediaTracker",
+	"import-source.media-tracker.description": "Import media history, reviews, statuses, and collections from MediaTracker",
 	"import-source.media-tracker.name": {
 		"message": "MediaTracker",
 		"description": "Name of the MediaTracker service; usually not translated."
@@ -1101,8 +1090,8 @@
 		"message": "Watcharr",
 		"description": "Name of the Watcharr service; usually not translated."
 	},
-	"integration-provider.anilist.description": "Import anime and manga lists from AniList",
-	"integration-provider.audiobookshelf.description": "Sync in-progress media and owned copies from Audiobookshelf",
+	"integration-provider.anilist.description": "Imports anime and manga lists from AniList",
+	"integration-provider.audiobookshelf.description": "Syncs in-progress media and owned copies from Audiobookshelf",
 	"integration-provider.emby.description": "Records what you play in Emby",
 	"integration-provider.emby.name": {
 		"message": "Emby playback",
@@ -1123,7 +1112,7 @@
 		"message": "Kodi",
 		"description": "Name of the Kodi service; usually not translated."
 	},
-	"integration-provider.komga.description": "Import progress and owned copies from Komga",
+	"integration-provider.komga.description": "Imports progress and owned copies from Komga",
 	"integration-provider.komga.name": {
 		"message": "Komga",
 		"description": "Name of the Komga service; usually not translated."
@@ -1138,20 +1127,20 @@
 		"message": "Plex library",
 		"description": "Name of an integration that imports watched titles and owned copies from Plex. Keep \"Plex\" untranslated."
 	},
-	"integration-provider.radarr.description": "Push collection movies to Radarr",
+	"integration-provider.radarr.description": "Adds movies from your collections to Radarr",
 	"integration-provider.radarr.name": {
 		"message": "Radarr",
 		"description": "Name of the Radarr service; usually not translated."
 	},
-	"integration-provider.sonarr.description": "Push collection shows to Sonarr",
+	"integration-provider.sonarr.description": "Adds shows from your collections to Sonarr",
 	"integration-provider.sonarr.name": {
 		"message": "Sonarr",
 		"description": "Name of the Sonarr service; usually not translated."
 	},
-	"integration-provider.spotify.description": "Import listening history from Spotify",
+	"integration-provider.spotify.description": "Imports listening history from Spotify",
 	"integration-provider.streaming-websites.description": "Records the movies and shows you play in your browser",
 	"integration-provider.streaming-websites.name": "Streaming websites",
-	"integration-provider.youtube-music.description": "Import listening history from YouTube Music",
+	"integration-provider.youtube-music.description": "Imports listening history from YouTube Music",
 	"library.in-library": "In your library",
 	"log.backfill-detail": {
 		"message": "{codes}. Specials aren't included.",
@@ -1262,7 +1251,7 @@
 	"log.more-options": "More logging options",
 	"log.platform.placeholder": "Console, PC or device",
 	"log.position.hint": {
-		"message": "earlier {unit, select, episodes {episodes} chapters {chapters} volumes {volumes} other {episodes}} count as {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}",
+		"message": "Earlier {unit, select, episodes {episodes} chapters {chapters} volumes {volumes} other {episodes}} count as {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}.",
 		"description": "Hint under the position field. {verb} is what the user does with the media: read, play, watch or listen. {unit} is the unit of position."
 	},
 	"log.position.hint-percent": {
@@ -1293,7 +1282,6 @@
 		"message": "Leave empty to use the runtime ({runtime}).",
 		"description": "{runtime} is the formatted runtime of the title."
 	},
-	"log.runtime-hint-empty": "Leave empty if you don't know.",
 	"log.save-failed": "Couldn't save. Try again.",
 	"log.season": "Season {season, number}",
 	"log.season-specials": {
@@ -1389,7 +1377,7 @@
 		"description": "Confirmation after setting a status. {status} is the status."
 	},
 	"log.time-cumulative": "Total time so far",
-	"log.time-cumulative-hint": "All the time so far, not just since your last update.",
+	"log.time-cumulative-hint": "Include time from earlier updates.",
 	"log.time-spent": {
 		"message": "{verb, select, play {Time played} read {Time spent} watch {Time spent} listen {Time spent} other {Time spent}}",
 		"description": "Label of the field for how long a completion took. {verb} is what the user does with the media; play shows time played, anything else time spent."
@@ -1429,7 +1417,7 @@
 		"message": "Started",
 		"description": "Label of the date field for the day the user started."
 	},
-	"log.when.unknown": "I don’t remember",
+	"log.when.unknown": "I don't remember",
 	"log.when.unknown-note": "Recorded with no date. It counts toward your totals but stays off the activity calendar.",
 	"monitoring.failed": "Couldn't change monitoring. Try again.",
 	"monitoring.menu": {
@@ -1442,7 +1430,7 @@
 	},
 	"monitoring.started": "Started monitoring",
 	"monitoring.stopped": "Stopped monitoring",
-	"monitoring.title": "Get notified when this title changes",
+	"monitoring.title": "Get notified about changes",
 	"notification.associated": {
 		"message": "{subjectName} is credited on {associatedName} {role, select, actor {as an actor} voice_actor {as a voice actor} creator {as the creator} author {as an author} narrator {as a narrator} artist {as an artist} developer {as a developer} publisher {as a publisher} porting {for porting} supporting {in a supporting role} production_company {as a production company} network {as the network} studio {as a studio} distributor {as a distributor} special_effects {for special effects} other {as a contributor}}",
 		"description": "{subjectName} is a person or company, {associatedName} is a media title or group and {role} is a standard role they filled."
@@ -1524,7 +1512,6 @@
 		"description": "{region} is the name of a country or region. JustWatch is a brand name."
 	},
 	"overview.more-like-this": "More like this",
-	"overview.not-loaded": "Details not loaded",
 	"overview.population-failed": "Couldn't load these details.",
 	"overview.view-all-images": "View all images",
 	"overview.view-all-options": "View all options",
@@ -1549,8 +1536,6 @@
 	"ownership.id-conflict": "That copy ID is already used for another title.",
 	"ownership.integration-setting": "Sync owned copies",
 	"ownership.loading": "Loading copies…",
-	"ownership.remove-confirmation": "Remove this copy?",
-	"ownership.remove-copy": "Remove copy",
 	"ownership.resolution": "Resolution",
 	"ownership.scan-type": "Scan type",
 	"ownership.source-added": {
@@ -1605,6 +1590,8 @@
 	"ownership.choice.physical": "Physical media",
 	"ownership.choice.progressive": "Progressive",
 	"ownership.choice.interlaced": "Interlaced",
+	"ownership.delete-copy": "Delete copy",
+	"ownership.delete-title": "Delete this copy?",
 	"person.age": {
 		"message": " (age {years, number})",
 		"description": "Age of a living person shown after their birth date. {years} is the age in years."
@@ -1661,7 +1648,6 @@
 	"property.allow-insecure-connections-hint": "Allow connections with invalid TLS certificates",
 	"property.alternate-names": "Alternate names",
 	"property.anilist-account": "AniList account",
-	"property.anilist-account-hint": "AniList account to read anime and manga lists from",
 	"property.anilist-client-id": "AniList client ID",
 	"property.anilist-client-secret": "AniList client secret",
 	"property.anilist-export": "AniList export",
@@ -1752,7 +1738,7 @@
 	"property.imdb-export-hint": "IMDb watchlist or ratings export CSV",
 	"property.import-method": "Import method",
 	"property.item": "Item",
-	"property.jellyfin-username-hint": "Only process playback for this Jellyfin user",
+	"property.jellyfin-username-hint": "Only record what this Jellyfin user plays",
 	"property.kind": "Kind",
 	"property.length-minutes": "Length (minutes)",
 	"property.lifecycle-state": "Lifecycle state",
@@ -1818,7 +1804,7 @@
 	"property.password": "Password",
 	"property.platforms": "Platforms",
 	"property.platform-releases": "Platform releases",
-	"property.plex-username-hint": "Only process playback for this Plex user",
+	"property.plex-username-hint": "Only record what this Plex user plays",
 	"property.position": "Position",
 	"property.precision": "Precision",
 	"property.production-status": "Production status",
@@ -1882,9 +1868,7 @@
 	"property.subject-name": "Name",
 	"property.superseded-estimate": "Replaced estimate",
 	"property.sync-anime": "Sync anime",
-	"property.sync-anime-hint": "Read anime lists from AniList",
 	"property.sync-manga": "Sync manga",
-	"property.sync-manga-hint": "Read manga lists from AniList",
 	"property.tag-id": "Tag ID",
 	"property.tag-ids": "Tag IDs",
 	"property.themes": "Themes",
@@ -1911,7 +1895,7 @@
 	"property.unit": "Unit",
 	"property.unlinked-creators": "Unlinked creators",
 	"property.upcoming-days-ahead": "Upcoming days ahead",
-	"property.upcoming-days-ahead-hint": "How many days ahead the home Upcoming rail looks.",
+	"property.upcoming-days-ahead-hint": "Upcoming on Home shows releases up to this many days ahead.",
 	"property.username": "Username",
 	"property.username-hint": "Your Trakt username. The profile must be public.",
 	"property.various-artists": "Various artists",
@@ -1935,8 +1919,8 @@
 		"description": "Name of the Audible service; usually not translated."
 	},
 	"provider.giant-bomb.name": {
-		"message": "GiantBomb",
-		"description": "Name of the GiantBomb service; usually not translated."
+		"message": "Giant Bomb",
+		"description": "Name of the Giant Bomb service; usually not translated."
 	},
 	"provider.google-books.name": {
 		"message": "Google Books",
@@ -1979,8 +1963,8 @@
 		"description": "Name of the MyAnimeList service; usually not translated."
 	},
 	"provider.openlibrary.name": {
-		"message": "OpenLibrary",
-		"description": "Name of the OpenLibrary service; usually not translated."
+		"message": "Open Library",
+		"description": "Name of the Open Library service; usually not translated."
 	},
 	"provider.spotify.name": {
 		"message": "Spotify",
@@ -2448,11 +2432,9 @@
 	"show.group-empty": "No episodes yet.",
 	"show.group-label": "Episode group",
 	"show.order-aired": "Aired order",
-	"show.order-empty-detail": "This order has no groups.",
 	"show.order-label": "Episode order",
-	"show.order-restoring": "Restoring your episode order.",
 	"show.progress-complete": {
-		"message": "{watched, plural, one {# episode} other {# episodes}} watched, complete",
+		"message": "{watched, plural, one {# episode watched} other {All # episodes watched}}",
 		"description": "{watched} is the number of episodes watched."
 	},
 	"show.progress-label": {
@@ -2617,7 +2599,7 @@
 	"user-data.error-retry": "Couldn't finish this change. Try again.",
 	"user-data.error-state-conflict": "Your data changed. Refresh this page and try again.",
 	"user-data.error-transport": "Couldn't connect. Try again.",
-	"user-data.merge": "Merge my data into…",
+	"user-data.merge": "Merge your data into…",
 	"user-data.merge-action": "Merge data",
 	"user-data.merge-detail": {
 		"message": "Merge your data from “{name}” into “{target}”? Your history, reviews, owned copies, monitoring, and collections move. Title details aren't affected. Connected apps may add data back.",
@@ -2684,7 +2666,6 @@
 		"message": "{date} · {region}",
 		"description": "When and where a platform release happened. {date} is the formatted release date and {region} is the release region."
 	},
-	"video-game.time-to-beat": "How long to beat",
 	"watch.offer": {
 		"message": "{offer, select, buy {Buy} rent {Rent} free {Free} stream {Stream} ads {Free with ads} other {Stream}}",
 		"description": "Way a streaming title can be obtained. {offer} is the way."
