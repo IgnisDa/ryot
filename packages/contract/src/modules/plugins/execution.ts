@@ -161,6 +161,7 @@ export const sourceRequirements = (input: {
 	const workflows = new Map(
 		input.executables.workflows.map((workflow) => [workflow.slug, workflow.scriptSlug]),
 	);
+	const choices = new Map<string, Set<string>>();
 	const visit = (
 		kind: "script" | "workflow",
 		operation: string,
@@ -182,7 +183,6 @@ export const sourceRequirements = (input: {
 			...script.oauthConnectionFields.map((field) => `connection:${field}`),
 		]);
 		const alternatives = new Map<string, Map<string, Set<string>>>();
-		const choices = new Map<string, Set<string>>();
 		const nextPath = new Set([...path, script.slug]);
 		for (const dependency of script.executableDependencies) {
 			if (dependency.selection?.stage !== "settings") {
@@ -191,12 +191,6 @@ export const sourceRequirements = (input: {
 			const keys = choices.get(dependency.selection.id) ?? new Set<string>();
 			keys.add(dependency.selection.key);
 			choices.set(dependency.selection.id, keys);
-		}
-		for (const [id, keys] of choices) {
-			const key = selections[id];
-			if (key !== undefined && (typeof key !== "string" || !keys.has(key))) {
-				throw new Error(`Ingestion plan has an unsupported selection: ${id}`);
-			}
 		}
 		for (const dependency of script.executableDependencies) {
 			const selection = dependency.selection;
@@ -255,6 +249,12 @@ export const sourceRequirements = (input: {
 	for (const provider of input.sourcePlan?.providers ?? []) {
 		for (const fact of visit("script", provider, new Set())) {
 			facts.add(fact);
+		}
+	}
+	for (const [id, keys] of choices) {
+		const key = selections[id];
+		if (key !== undefined && (typeof key !== "string" || !keys.has(key))) {
+			throw new Error(`Ingestion plan has an unsupported selection: ${id}`);
 		}
 	}
 	const named = (prefix: string) =>

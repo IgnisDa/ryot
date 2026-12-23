@@ -149,6 +149,30 @@ it("requires what the providers of a source's every record read, whatever its se
 	expect(configKeys(plan, { mode: "export" })).toEqual(["catalogKey", "common"]);
 });
 
+const chosenIn = (slug: string, key: string) =>
+	({ slug, kind: "operation", selection: { key, id: "collector", stage: "settings" } }) as const;
+
+const keysForFixedChoice = (value: string) =>
+	sourceRequirements({
+		kind: "script",
+		operation: "outer",
+		sourcePlan: { selections: { collector: { value } } },
+		executables: {
+			workflows: [],
+			scripts: [
+				script("outer", [], [chosenIn("api", "api"), { slug: "inner", kind: "operation" }]),
+				script("inner", [], [chosenIn("list", "list")]),
+				script("api", ["apiKey"]),
+				script("list", ["listKey"]),
+			],
+		},
+	}).configKeys;
+
+it("accepts a fixed choice that only a script further down declares", () => {
+	expect(keysForFixedChoice("list")).toEqual(["listKey"]);
+	expect(() => keysForFixedChoice("file")).toThrow("unsupported selection: collector");
+});
+
 it("validates integration plans against finite settings and linked executable choices", () => {
 	const provider = {
 		slug: "sync",
