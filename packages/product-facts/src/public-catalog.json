@@ -198,11 +198,11 @@
 			"pro": false
 		},
 		{
-			"docsPath": "/integrations/youtube-music",
-			"description": "Records songs from your YouTube Music history.",
-			"name": "YouTube Music",
+			"docsPath": "/integrations/youtube",
+			"description": "Records the videos you watch and the songs you play.",
+			"name": "YouTube",
 			"lot": "yank",
-			"service": "YouTube Music",
+			"service": "YouTube",
 			"pro": true
 		},
 		{

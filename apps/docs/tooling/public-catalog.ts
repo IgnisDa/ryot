@@ -124,9 +124,9 @@ const integrations: Readonly<
 		docsPath: "/integrations/radarr",
 		description: "Sends movies you add to chosen collections to Radarr.",
 	},
-	"ryot/media:youtube_music": {
-		docsPath: "/integrations/youtube-music",
-		description: "Records songs from your YouTube Music history.",
+	"ryot/media:youtube": {
+		docsPath: "/integrations/youtube",
+		description: "Records the videos you watch and the songs you play.",
 	},
 	"ryot/media:streaming_websites": {
 		docsPath: "/integrations/streaming-websites",
