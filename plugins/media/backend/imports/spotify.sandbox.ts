@@ -2,18 +2,8 @@ import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import {
-	collectMediaJsonRecords,
-	normalizeMediaRecords,
-	readRecordWindow,
-	sourceOutput,
-	writeSortedRecords,
-} from "./collection";
-import {
-	MediaNormalizedSourceRecord,
-	MediaSourceInput,
-	MediaSourceOutput,
-} from "./collection-schemas";
+import { collectMediaJsonRecords, normalizeMediaRecords } from "./collection";
+import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
 import { adaptSpotifyStreamingHistory, isSpotifyStreamingHistory } from "./spotify";
 
 export default defineOperation({
@@ -22,28 +12,16 @@ export default defineOperation({
 	output: MediaSourceOutput,
 	name: "Collect Spotify history",
 	run: (input) =>
-		Effect.gen(function* () {
-			if (input.action !== "normalize") {
-				return yield* collectMediaJsonRecords(input, "uploadToken", (raw, itemIndex) => {
-					const name = input.entry?.name ?? "history.json";
-					return isSpotifyStreamingHistory([raw])
-						? Effect.succeed({
-								records: normalizeMediaRecords(
-									adaptSpotifyStreamingHistory([{ name, rows: [raw] }]),
-									itemIndex,
-									"spotify",
-								),
-							})
-						: reject(catalogMessage("import-failure.unrecognized-file", { file: name }));
-				});
-			}
-			const window = yield* readRecordWindow(MediaNormalizedSourceRecord, input, Effect.succeed);
-			return yield* sourceOutput({
-				...(yield* writeSortedRecords(window.records)),
-				done: window.done,
-				header: input.header,
-				offset: window.offset,
-				itemIndex: window.itemIndex,
-			});
+		collectMediaJsonRecords(input, "uploadToken", (raw, itemIndex) => {
+			const name = input.entry?.name ?? "history.json";
+			return isSpotifyStreamingHistory([raw])
+				? Effect.succeed({
+						records: normalizeMediaRecords(
+							adaptSpotifyStreamingHistory([{ name, rows: [raw] }]),
+							itemIndex,
+							"spotify",
+						),
+					})
+				: reject(catalogMessage("import-failure.unrecognized-file", { file: name }));
 		}).pipe(Effect.map((output) => ({ output }))),
 });

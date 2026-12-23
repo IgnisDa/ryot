@@ -239,7 +239,7 @@ export default defineWorkflow({
 					);
 				}
 				yield* activity("collection", "reading", "completed", state.completed);
-				if (["anilist", "netflix", "spotify", "trakt-export", "media_tracker"].includes(expected)) {
+				if (["anilist", "netflix", "trakt-export", "media_tracker"].includes(expected)) {
 					state.raw = yield* runs.finish("raw-final");
 					state.phase = "normalization";
 				} else {
