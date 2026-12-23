@@ -1,0 +1,177 @@
+import { describe, expect } from "bun:test";
+
+import { configureApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/dependency-runtime";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { it } from "@voila.dev/effect-bun-test";
+
+import { recordedYoutubeClient } from "../../../../tests/backend/recorded-youtube-client";
+import { buildVideoDetails, buildVideoSearch, linkedVideoId } from "./shared";
+
+configureApprovedDependencyRuntime((operation) => operation());
+
+const VIDEO_ID = "jNQXAC9IVRw";
+
+const thumbnail = (name: string, width: number, height: number) => ({
+	width,
+	height,
+	url: `https://i.ytimg.com/vi/${VIDEO_ID}/${name}.jpg`,
+});
+
+const playerResponse = (listing: Readonly<Record<string, unknown>> = {}) => ({
+	playabilityStatus: { status: "UNPLAYABLE" },
+	microformat: {
+		playerMicroformatRenderer: {
+			category: "Education",
+			publishDate: "2005-04-23T20:31:52-07:00",
+			thumbnail: { thumbnails: [thumbnail("large", 480, 360)] },
+			...listing,
+		},
+	},
+	videoDetails: {
+		author: "jawed",
+		videoId: VIDEO_ID,
+		lengthSeconds: "19",
+		title: "Me at the zoo",
+		channelId: "UC4QobU6STFB0P71PMvOGN5A",
+		shortDescription: "Elephants have *long* trunks",
+		thumbnail: { thumbnails: [thumbnail("small", 168, 94), thumbnail("medium", 336, 188)] },
+	},
+});
+
+const missingResponse = { playabilityStatus: { status: "ERROR" } };
+
+const videoRenderer = (videoId: string, title: string, length?: string) => ({
+	videoRenderer: {
+		videoId,
+		title: { runs: [{ text: title }] },
+		ownerText: { runs: [{ text: "Channel" }] },
+		longBylineText: { runs: [{ text: "Channel" }] },
+		thumbnail: { thumbnails: [thumbnail(videoId, 360, 202)] },
+		...(length === undefined ? {} : { lengthText: { simpleText: length } }),
+	},
+});
+
+const searchResponse = {
+	contents: {
+		twoColumnSearchResultsRenderer: {
+			primaryContents: {
+				sectionListRenderer: {
+					contents: [
+						{
+							itemSectionRenderer: {
+								contents: [
+									videoRenderer("aaaaaaaaaaa", "First", "1:32"),
+									videoRenderer("bbbbbbbbbbb", "Live now"),
+								],
+							},
+						},
+					],
+				},
+			},
+		},
+	},
+};
+
+describe("video.youtube sandbox script", () => {
+	it.each([
+		{ videoId: VIDEO_ID, text: `https://www.youtube.com/watch?v=${VIDEO_ID}&t=4s` },
+		{ videoId: VIDEO_ID, text: `https://youtu.be/${VIDEO_ID}?si=share` },
+		{ videoId: VIDEO_ID, text: `youtube.com/shorts/${VIDEO_ID}` },
+		{ videoId: null, text: `https://example.com/watch?v=${VIDEO_ID}` },
+		{ videoId: null, text: "https://www.youtube.com/@jawed" },
+		{ videoId: null, text: "https://www.youtube.com/watch?v=short" },
+		{ videoId: null, text: "elephants" },
+	])("reads the video linked by $text", ({ text, videoId }) => {
+		expect(linkedVideoId(text)).toBe(videoId);
+	});
+
+	it.live(
+		"reads a video's facts although YouTube refuses to play it",
+		() =>
+			Effect.gen(function* () {
+				const { client } = yield* recordedYoutubeClient("player", [playerResponse()]);
+				const details = yield* buildVideoDetails(client, VIDEO_ID);
+				expect(details).toMatchObject({
+					name: "Me at the zoo",
+					properties: {
+						duration: 19,
+						publishYear: 2005,
+						channelName: "jawed",
+						publishDate: "2005-04-23",
+						description: "Elephants have \\*long\\* trunks",
+						images: [{ url: thumbnail("large", 480, 360).url }],
+						sourceUrl: `https://www.youtube.com/watch?v=${VIDEO_ID}`,
+					},
+				});
+				expect(
+					details.relatedEntityGroups.map(({ entities }) => entities.map(({ name }) => name)),
+				).toEqual([["Education"]]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"leaves out the length of a stream that is still running",
+		() =>
+			Effect.gen(function* () {
+				const { client } = yield* recordedYoutubeClient("player", [
+					playerResponse({ liveBroadcastDetails: { isLiveNow: true } }),
+				]);
+				const details = yield* buildVideoDetails(client, VIDEO_ID);
+				expect(details.properties.duration).toBeNull();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"fails for a removed video",
+		() =>
+			Effect.gen(function* () {
+				const { client } = yield* recordedYoutubeClient("player", [missingResponse]);
+				const error = yield* Effect.flip(buildVideoDetails(client, VIDEO_ID));
+				expect(error.message).toContain("not found");
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"lists search results with their channel and length",
+		() =>
+			Effect.gen(function* () {
+				const { client } = yield* recordedYoutubeClient("search", [searchResponse]);
+				const result = yield* buildVideoSearch(client, { page: 1, pageSize: 20, query: "pasta" });
+				expect(result.items).toEqual([
+					{
+						title: "First",
+						externalId: "aaaaaaaaaaa",
+						metadata: ["Channel", "1:32"],
+						imageUrl: thumbnail("aaaaaaaaaaa", 360, 202).url,
+					},
+					{
+						title: "Live now",
+						metadata: ["Channel"],
+						externalId: "bbbbbbbbbbb",
+						imageUrl: thumbnail("bbbbbbbbbbb", 360, 202).url,
+					},
+				]);
+			}),
+		testTimeout,
+	);
+
+	it.live.each([
+		{ response: playerResponse(), expected: ["Me at the zoo"] },
+		{ expected: [], response: missingResponse },
+	])("looks a pasted link up instead of searching for it", ({ expected, response }) =>
+		Effect.gen(function* () {
+			const { client } = yield* recordedYoutubeClient("player", [response]);
+			const result = yield* buildVideoSearch(client, {
+				page: 1,
+				pageSize: 20,
+				query: `https://youtu.be/${VIDEO_ID}`,
+			});
+			expect(result).toMatchObject({ details: { nextPage: null, totalItems: expected.length } });
+			expect(result.items.map(({ title }) => title)).toEqual(expected);
+		}),
+	);
+});
