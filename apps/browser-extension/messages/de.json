@@ -41,6 +41,6 @@
 	"setup.title": "Diesen Browser verbinden",
 	"update.client.description": "Dein Ryot-Server benötigt eine neuere Version dieser Erweiterung. Installiere die neueste aus den Ryot-Releases auf GitHub.",
 	"update.client.title": "Erweiterung muss aktualisiert werden",
-	"update.server.description": "Diese Erweiterung benötigt einen Server mit Ryot {release} oder neuer. Bitte deine Serveradministration, ihn zu aktualisieren.",
+	"update.server.description": "Diese Erweiterung benötigt einen Server mit Ryot {release} oder neuer. Bitte deinen Serveradministrator, ihn zu aktualisieren.",
 	"update.server.title": "Server muss aktualisiert werden"
 }
