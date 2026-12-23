@@ -29,7 +29,7 @@ const TMDB_URL = "https://api.themoviedb.org";
 
 export type TmdbAccess = { readonly url: string; readonly token: string };
 
-export const tmdbAccess = (config: Readonly<Record<string, unknown>>) => {
+const tmdbAccess = (config: Readonly<Record<string, unknown>>) => {
 	const token = stringValue(config["tmdbAccessToken"]);
 	return token
 		? Effect.succeed<TmdbAccess>({

@@ -1,11 +1,11 @@
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { isNotFound } from "../../lib/host";
 import { recordsValue } from "../../lib/records";
-import { tmdbAccess, tmdbGet } from "../../lib/vendors/tmdb";
+import { getTmdbAccess, tmdbGet } from "../../lib/vendors/tmdb";
 import { firstPathText, nestedNumber, textValue } from "../shared";
+import { cachedShow } from "./shared";
 import { searchTmdbShow, tmdbEpisodeExternalIds } from "./tmdb-episode";
 
 type LookupHost = Pick<
@@ -67,67 +67,62 @@ export const findEmbyShow = Effect.fnUntraced(function* (payload: unknown, host:
 		seasonNumber ?? null,
 		episodeNumber ?? null,
 	])}`;
-	const cached = asRecord(
-		yield* host.getCachedValue(cacheKey).pipe(Effect.orElseSucceed(() => null)),
+	return yield* cachedShow(
+		host,
+		cacheKey,
+		false,
+		Effect.gen(function* () {
+			const access = yield* getTmdbAccess(host);
+			let showId = yield* searchTmdbShow(host, access, {
+				seriesName,
+				seasonNumber,
+				episodeId: tmdbId,
+				externalIds: tmdbEpisodeExternalIds(imdbId, tvdbId),
+			});
+			if (
+				!showId &&
+				!tmdbId &&
+				seriesName &&
+				episodeName &&
+				seasonNumber !== undefined &&
+				episodeNumber !== undefined
+			) {
+				const search = yield* tmdbGet(host, "/search/tv", { query: seriesName }, access);
+				if (typeof search["total_pages"] === "number" && search["total_pages"] > 1) {
+					return undefined;
+				}
+				const matches = new Set<string>();
+				for (const show of recordsValue(search["results"])) {
+					const id = textValue(show["id"]);
+					if (
+						!id ||
+						![show["name"], show["original_name"]].some(
+							(name) => normalizedTitle(name) === normalizedTitle(seriesName),
+						)
+					) {
+						continue;
+					}
+					const season = yield* tmdbGet(
+						host,
+						`/tv/${encodeURIComponent(id)}/season/${seasonNumber}`,
+						{},
+						access,
+					).pipe(Effect.catchIf(isNotFound, () => Effect.succeed(null)));
+					if (
+						recordsValue(season?.["episodes"]).some(
+							(candidate) =>
+								candidate["episode_number"] === episodeNumber &&
+								normalizedTitle(candidate["name"]) === normalizedTitle(episodeName),
+						)
+					) {
+						matches.add(id);
+					}
+				}
+				if (matches.size === 1) {
+					showId = [...matches][0] ?? null;
+				}
+			}
+			return showId;
+		}),
 	);
-	const cachedShowId = textValue(cached?.["showId"]);
-	if (cachedShowId) {
-		return cachedShowId;
-	}
-	const access = yield* host
-		.getPluginConfig({ optional: ["tmdbAccessToken", "tmdbUrl"] })
-		.pipe(Effect.flatMap(tmdbAccess));
-	let showId = yield* searchTmdbShow(host, access, {
-		seriesName,
-		seasonNumber,
-		episodeId: tmdbId,
-		externalIds: tmdbEpisodeExternalIds(imdbId, tvdbId),
-	});
-	if (
-		!showId &&
-		!tmdbId &&
-		seriesName &&
-		episodeName &&
-		seasonNumber !== undefined &&
-		episodeNumber !== undefined
-	) {
-		const search = yield* tmdbGet(host, "/search/tv", { query: seriesName }, access);
-		if (typeof search["total_pages"] === "number" && search["total_pages"] > 1) {
-			return undefined;
-		}
-		const matches = new Set<string>();
-		for (const show of recordsValue(search["results"])) {
-			const id = textValue(show["id"]);
-			if (
-				!id ||
-				![show["name"], show["original_name"]].some(
-					(name) => normalizedTitle(name) === normalizedTitle(seriesName),
-				)
-			) {
-				continue;
-			}
-			const season = yield* tmdbGet(
-				host,
-				`/tv/${encodeURIComponent(id)}/season/${seasonNumber}`,
-				{},
-				access,
-			).pipe(Effect.catchIf(isNotFound, () => Effect.succeed(null)));
-			if (
-				recordsValue(season?.["episodes"]).some(
-					(candidate) =>
-						candidate["episode_number"] === episodeNumber &&
-						normalizedTitle(candidate["name"]) === normalizedTitle(episodeName),
-				)
-			) {
-				matches.add(id);
-			}
-		}
-		if (matches.size === 1) {
-			showId = [...matches][0] ?? null;
-		}
-	}
-	if (showId) {
-		yield* host.setCachedValue(cacheKey, { showId }, 24 * 60 * 60).pipe(Effect.ignore);
-	}
-	return showId ?? undefined;
 });

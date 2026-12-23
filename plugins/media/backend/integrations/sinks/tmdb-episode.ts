@@ -5,7 +5,7 @@ import { isNotFound } from "../../lib/host";
 import { recordsValue } from "../../lib/records";
 import { type TmdbAccess, tmdbGet, type TmdbHost } from "../../lib/vendors/tmdb";
 
-export type TmdbEpisode = {
+type TmdbEpisode = {
 	episodeId: string | undefined;
 	seriesName: string | undefined;
 	seasonNumber: number | undefined;

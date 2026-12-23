@@ -144,15 +144,22 @@ describe("YouTube yank", () => {
 		() =>
 			Effect.gen(function* () {
 				const longDay = setup({ settings: { syncVideos: false, timezone: "America/New_York" } });
-				longDay.history.music = musicHistoryResponse("Today", [{ videoId: "v1", title: "First" }]);
+				longDay.history.music = musicHistoryResponse("Today", [
+					{ videoId: "v1", title: "First" },
+					{ videoId: "v2", title: "Second" },
+					{ videoId: "v1", title: "First duplicate" },
+				]);
 				expect(progress(yield* longDay.collect("2026-11-01T04:00:00Z"))).toEqual([
 					["music:v1", 35],
+					["music:v2", 35],
 				]);
 				expect(progress(yield* longDay.collect("2026-11-02T04:30:00Z"))).toEqual([
 					["music:v1", 100],
+					["music:v2", 100],
 				]);
+				expect(progress(yield* longDay.collect("2026-11-02T04:35:00Z"))).toEqual([]);
 				const evening = setup({ settings: { timezone: "UTC", syncVideos: false } });
-				evening.history.music = longDay.history.music;
+				evening.history.music = musicHistoryResponse("Today", [{ videoId: "v1", title: "First" }]);
 				expect(progress(yield* evening.collect("2026-01-01T23:49:59Z"))).toEqual([
 					["music:v1", 35],
 				]);
@@ -160,29 +167,6 @@ describe("YouTube yank", () => {
 				expect(progress(yield* evening.collect("2026-01-01T23:50:00Z"))).toEqual([
 					["music:v2", 100],
 				]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"records a song as started, then finished, once a day",
-		() =>
-			Effect.gen(function* () {
-				const { collect, history } = setup({ settings: { syncVideos: false } });
-				history.music = musicHistoryResponse("Today", [
-					{ videoId: "v1", title: "First" },
-					{ videoId: "v2", title: "Second" },
-					{ videoId: "v1", title: "First duplicate" },
-				]);
-				expect(progress(yield* collect("2026-01-01T06:00:00Z"))).toEqual([
-					["music:v1", 35],
-					["music:v2", 35],
-				]);
-				expect(progress(yield* collect("2026-01-01T06:05:00Z"))).toEqual([
-					["music:v1", 100],
-					["music:v2", 100],
-				]);
-				expect(progress(yield* collect("2026-01-01T06:10:00Z"))).toEqual([]);
 			}),
 		testTimeout,
 	);

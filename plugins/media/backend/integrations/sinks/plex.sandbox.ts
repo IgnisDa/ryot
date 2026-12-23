@@ -1,4 +1,4 @@
-import { executionStartedAt, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { executionStartedAt } from "@ryot-io/plugin-backend-sdk/core";
 import { readWebhookDelivery } from "@ryot-io/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
@@ -18,7 +18,8 @@ import {
 	SinkInput,
 	textValue,
 } from "../shared";
-import { searchTmdbShow, type TmdbEpisode } from "./tmdb-episode";
+import { cachedShow } from "./shared";
+import { searchTmdbShow } from "./tmdb-episode";
 
 const definitionSlug = "integration.plex-sink";
 
@@ -45,27 +46,6 @@ const multipartPayload = (rawBody: string, contentType: string) => {
 	}
 	return null;
 };
-const showLookupCacheTtlSeconds = 24 * 60 * 60;
-
-const findTmdbShow = Effect.fnUntraced(function* (
-	host: Pick<
-		ScriptHost,
-		"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig" | "getCurrentIntegration"
-	>,
-	episode: TmdbEpisode,
-) {
-	const cacheKey = `tmdb-episode-show:${episode.episodeId}`;
-	const cached = asRecord(
-		yield* host.getCachedValue(cacheKey).pipe(Effect.orElseSucceed(() => null)),
-	);
-	if (cached) {
-		return typeof cached["showId"] === "string" ? cached["showId"] : null;
-	}
-	const access = yield* getTmdbAccess(host);
-	const showId = yield* searchTmdbShow(host, access, episode);
-	yield* host.setCachedValue(cacheKey, { showId }, showLookupCacheTtlSeconds).pipe(Effect.ignore);
-	return showId;
-});
 
 export default defineOperation({
 	input: SinkInput,
@@ -223,7 +203,14 @@ export default defineOperation({
 					});
 				}
 				const { label, episode, locator, percent } = parsed;
-				return yield* findTmdbShow(host, episode).pipe(
+				return yield* cachedShow(
+					host,
+					`tmdb-episode-show:${episode.episodeId}`,
+					true,
+					getTmdbAccess(host).pipe(
+						Effect.flatMap((access) => searchTmdbShow(host, access, episode)),
+					),
+				).pipe(
 					Effect.map((showId) =>
 						showId
 							? progressResult({

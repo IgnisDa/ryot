@@ -6,6 +6,7 @@ import { isNotFound } from "../../lib/host";
 import { getTmdbAccess } from "../../lib/vendors/tmdb";
 import { tvdbGet } from "../../lib/vendors/tvdb";
 import { nestedNumber, pathValue, textValue } from "../shared";
+import { cachedShow } from "./shared";
 import { searchTmdbShow, tmdbEpisodeExternalIds } from "./tmdb-episode";
 
 type LookupHost = Pick<
@@ -22,28 +23,6 @@ const seriesId = (payload: unknown, provider: string) =>
 	textValue(pathValue(payload, [`SeriesProvider_${provider}`])) ??
 	textValue(pathValue(payload, [`SeriesProvider${provider}`])) ??
 	textValue(pathValue(payload, ["Series", "ProviderIds", provider]));
-
-/** Looks a show up once a day, remembering that there is none only when `rememberMiss` is set. */
-const cachedShow = Effect.fnUntraced(function* <Failure>(
-	host: LookupHost,
-	cacheKey: string,
-	rememberMiss: boolean,
-	lookup: Effect.Effect<string | undefined, Failure>,
-) {
-	const cached = asRecord(
-		yield* host.getCachedValue(cacheKey).pipe(Effect.orElseSucceed(() => null)),
-	);
-	if (cached) {
-		return textValue(cached["showId"]);
-	}
-	const showId = yield* lookup;
-	if (rememberMiss || showId) {
-		yield* host
-			.setCachedValue(cacheKey, { showId: showId ?? null }, 24 * 60 * 60)
-			.pipe(Effect.ignore);
-	}
-	return showId;
-});
 
 export const findJellyfinTvdbShow = Effect.fnUntraced(function* (
 	payload: unknown,
@@ -99,7 +78,6 @@ export const findJellyfinTmdbShow = Effect.fnUntraced(function* (
 					]),
 				}),
 			),
-			Effect.map((found) => found ?? undefined),
 		),
 	);
 });

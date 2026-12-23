@@ -20,8 +20,32 @@ import {
 	progressResult,
 	showEpisodeRef,
 	type SinkInput,
+	textValue,
 	truthy,
 } from "../shared";
+
+/** Looks a show up once a day, remembering that there is none only when `rememberMiss` is set. */
+export const cachedShow = Effect.fnUntraced(function* <Failure>(
+	host: Pick<ScriptHost, "getCachedValue" | "setCachedValue">,
+	cacheKey: string,
+	rememberMiss: boolean,
+	lookup: Effect.Effect<null | string | undefined, Failure>,
+) {
+	const cached = asRecord(
+		yield* host.getCachedValue(cacheKey).pipe(Effect.orElseSucceed(() => null)),
+	);
+	const cachedId = textValue(cached?.["showId"]);
+	if (cachedId || (cached && rememberMiss)) {
+		return cachedId;
+	}
+	const showId = yield* lookup;
+	if (rememberMiss || showId) {
+		yield* host
+			.setCachedValue(cacheKey, { showId: showId ?? null }, 24 * 60 * 60)
+			.pipe(Effect.ignore);
+	}
+	return showId ?? undefined;
+});
 
 const officialJellyfinEvents = new Set([
 	"markplayed",
