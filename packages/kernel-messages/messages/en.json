@@ -146,7 +146,7 @@
 	},
 	"client.apps.delete": "Delete app",
 	"client.apps.delete-detail": {
-		"message": "Your records stay in {name}.",
+		"message": "Your entries stay in {name}.",
 		"description": "{name} is the default app's name."
 	},
 	"client.apps.delete-failed": "Couldn't delete this app. Try again.",
@@ -192,9 +192,9 @@
 		"description": "Opens an app. {name} is the app's name."
 	},
 	"client.apps.read-only": "Read-only",
-	"client.apps.read-only.default": "The default app can always change records.",
+	"client.apps.read-only.default": "The default app can always change entries.",
 	"client.apps.read-only.detail": {
-		"message": "Records can't be added or changed in this app. Change them from {name}.",
+		"message": "Entries can't be added or changed in this app. Change them from {name}.",
 		"description": "{name} is the default app's name."
 	},
 	"client.apps.save-failed": "Couldn't save this app. Try again.",
@@ -1691,18 +1691,17 @@
 	},
 	"client.plugins.archive.acknowledge": "I understand these risks and trust this plugin's publisher.",
 	"client.plugins.archive.checking": "Checking archive…",
-	"client.plugins.archive.choose": "Choose a plugin archive (.zip) built with the Ryot CLI. Ryot checks it before anything is installed.",
+	"client.plugins.archive.choose": "Use a .zip built with the Ryot CLI.",
 	"client.plugins.archive.choose-new": {
 		"message": "Choose the new archive for {name}. Its package ID must match the installed one.",
 		"description": "{name} is the name of the installed plugin."
 	},
 	"client.plugins.archive.close": "Close",
-	"client.plugins.archive.configure-new": "Set the plugin's initial configuration. You can change it later from this screen.",
+	"client.plugins.archive.configure-new": "You can change this later in Settings, under Plugins.",
 	"client.plugins.archive.configure-update": "Review the configuration for the new version. Secrets you leave blank keep their current values.",
 	"client.plugins.archive.field-label": "Plugin archive",
 	"client.plugins.archive.install": "Install plugin",
 	"client.plugins.archive.installing": "Installing…",
-	"client.plugins.archive.ready": "Ready to review",
 	"client.plugins.archive.risk.change": "It can change and delete your data.",
 	"client.plugins.archive.risk.code": "It runs code with access to all of your data in Ryot.",
 	"client.plugins.archive.risk.network": "It can send your data to these sites.",
@@ -1799,18 +1798,13 @@
 	"client.plugins.health.installing": "Installing",
 	"client.plugins.health.needs-configuration": "Needs configuration",
 	"client.plugins.needs-update": "Needs updating",
-	"client.plugins.panel.allowed": {
-		"message": "Allowed",
-		"description": "Technical detail value: the plugin may run its actions, imports and automations."
-	},
 	"client.plugins.panel.backup": "Back up data",
-	"client.plugins.panel.completed": "Completed",
 	"client.plugins.panel.configuration": "Configuration",
+	"client.plugins.panel.configuration-needed": "This plugin's configuration is incomplete or doesn't fit this version. Check it below, then save it.",
 	"client.plugins.panel.export": "Export",
-	"client.plugins.panel.intro": "Plugins add workspaces, views, and data types to Ryot. A package name doesn't prove who published it.",
+	"client.plugins.panel.intro": "Plugins add pages, item types, imports and integrations to Ryot.",
 	"client.plugins.panel.needs-update": "This plugin needs a newer version to work with this version of Ryot or with the plugins it uses, and parts of it may not run until then. Update it here with a newer version of the plugin.",
 	"client.plugins.panel.none": "No plugins installed.",
-	"client.plugins.panel.not-completed": "Not completed",
 	"client.plugins.panel.package": "Manage",
 	"client.plugins.panel.pause": "Pause",
 	"client.plugins.panel.pause-detail": "Pausing stops its actions, imports and automations everywhere. To only hide its pages, edit your navigation.",
@@ -1823,20 +1817,19 @@
 	"client.plugins.panel.resume": "Resume",
 	"client.plugins.panel.ryot-upgrade-required": "This plugin was turned off because it needs a newer version of Ryot. Its data is kept. Turn it back on once Ryot is updated.",
 	"client.plugins.panel.save-configuration": "Save configuration",
+	"client.plugins.panel.setup-failed": "This plugin didn't finish setting up. Turn it on to try again.",
 	"client.plugins.panel.system-note": "This is a built-in plugin. Your server administrator manages its configuration, updates, and removal.",
 	"client.plugins.panel.technical": "Technical details",
 	"client.plugins.panel.technical.content-hash": "Content hash",
-	"client.plugins.panel.technical.execution": {
-		"message": "Execution",
-		"description": "Technical detail label for whether the plugin may run."
-	},
 	"client.plugins.panel.technical.incompatibility": "Incompatibility reason",
-	"client.plugins.panel.technical.initialization": "Initialization",
 	"client.plugins.panel.technical.installation-id": "Installation ID",
 	"client.plugins.panel.technical.package-id": "Package ID",
 	"client.plugins.panel.technical.plugin-id": "Plugin ID",
+	"client.plugins.panel.technical.problem": {
+		"message": "Problem",
+		"description": "Technical detail label for the recorded reason a plugin isn't running."
+	},
 	"client.plugins.panel.technical.revision-id": "Active revision ID",
-	"client.plugins.panel.technical.version": "Version",
 	"client.plugins.panel.uninstall": "Uninstall",
 	"client.plugins.panel.uninstall-action": "Uninstall plugin",
 	"client.plugins.panel.uninstall-detail": "You can't uninstall a plugin while your items, views, or integrations still use it.",
@@ -2207,7 +2200,7 @@
 	"client.records.write.unconfirmed": "Couldn't confirm the save. Try again.",
 	"client.settings.section.upgrade-report": "Upgrade report",
 	"client.template-export.delete-detail": {
-		"message": "Your records stay in {name}. The tracker and its history stay too, and you can still export your entries.",
+		"message": "Your tracker and its entries stay in {name}.",
 		"description": "Shown before deleting an app added from a shared tracker. {name} is the default app's name."
 	},
 	"client.template-export.download-failed": "Couldn't download this file. Try again.",
@@ -2216,7 +2209,7 @@
 	"client.template-export.example-detail": "Write a made-up entry that shows how to use it.",
 	"client.template-export.example-field": "Example",
 	"client.template-export.example-hint": "Don't include real details.",
-	"client.template-export.excluded": "Records, forms, settings, connections and code aren't included.",
+	"client.template-export.excluded": "Your entries, forms and settings aren't included.",
 	"client.template-export.links": "App links open your own account. To give someone a tracker, share it as a file.",
 	"client.template-export.load-failed": "Couldn't load this tracker. Try again.",
 	"client.template-export.names": "People who get the file see the names of this tracker, its fields and its choices.",
@@ -2242,7 +2235,7 @@
 		"message": "You also changed {names}. Your version is kept.",
 		"description": "{names} is a formatted list of field names."
 	},
-	"client.template-install.design-only": "Only the tracker's design is imported. No code, records or connections come with this file.",
+	"client.template-install.design-only": "Only the tracker's design is imported, not its entries.",
 	"client.template-install.ends-access": "This ends the design access you gave an agent for this tracker.",
 	"client.template-install.example": "Example",
 	"client.template-install.example-detail": "Shown only here. It isn't saved.",

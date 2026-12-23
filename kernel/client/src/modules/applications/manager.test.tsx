@@ -137,7 +137,7 @@ it.live("keeps the default app writable and undeletable", () =>
 		fireEvent.click(yield* find("button", "Edit Personal"));
 		const dialog = within(yield* find("dialog", "Edit app"));
 		expect(dialog.getByRole("switch", { name: "Read-only" }).hasAttribute("disabled")).toBe(true);
-		expect(dialog.getByText("The default app can always change records.")).toBeTruthy();
+		expect(dialog.getByText("The default app can always change entries.")).toBeTruthy();
 		expect(dialog.queryByRole("button", { name: "Delete app" })).toBeNull();
 	}),
 );

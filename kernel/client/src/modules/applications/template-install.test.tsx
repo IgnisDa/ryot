@@ -204,9 +204,7 @@ it.live("installs a new app with the chosen settings without saving the example"
 		expect(dialog.getByText("Took the river loop after dinner.")).toBeTruthy();
 		expect(dialog.getByText("Shown only here. It isn't saved.")).toBeTruthy();
 		expect(
-			dialog.getByText(
-				"Only the tracker's design is imported. No code, records or connections come with this file.",
-			),
+			dialog.getByText("Only the tracker's design is imported, not its entries."),
 		).toBeTruthy();
 		const plan: TemplatePlan = {
 			pin: true,

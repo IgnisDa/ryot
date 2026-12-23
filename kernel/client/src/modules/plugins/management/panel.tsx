@@ -43,6 +43,7 @@ import type {
 	PluginManagementAction,
 } from "#/modules/plugins/management/service";
 import { PluginSourceDialog } from "#/modules/plugins/management/source-view";
+import { TechnicalDetails } from "#/modules/ui/technical-details";
 
 const isPublisher = Schema.is(PluginPackageSegment);
 
@@ -57,6 +58,11 @@ const healthPresentation: Record<
 		variant: "warning",
 		label: kernelMessage("client.plugins.health.needs-configuration"),
 	},
+};
+
+const healthDetails: Partial<Record<ManagedPluginInstallation["health"], Message>> = {
+	failed: kernelMessage("client.plugins.panel.setup-failed"),
+	"needs-configuration": kernelMessage("client.plugins.panel.configuration-needed"),
 };
 
 const incompatibilityDetails: Record<
@@ -612,29 +618,15 @@ function InstallationDetails(props: InstallationProps) {
 	const technicalDetails = [
 		[t(kernelMessage("client.plugins.panel.technical.plugin-id")), installation.pluginId],
 		[t(kernelMessage("client.plugins.panel.technical.package-id")), installation.packageId],
-		[t(kernelMessage("client.plugins.panel.technical.version")), installation.version],
 		[
 			t(kernelMessage("client.plugins.panel.technical.installation-id")),
 			installation.installationId,
 		],
 		[t(kernelMessage("client.plugins.panel.technical.revision-id")), installation.activeRevisionId],
 		[t(kernelMessage("client.plugins.panel.technical.content-hash")), installation.contentHash],
-		[
-			t(kernelMessage("client.plugins.panel.technical.execution")),
-			t(
-				installation.isHidden
-					? kernelMessage("client.plugins.paused")
-					: kernelMessage("client.plugins.panel.allowed"),
-			),
-		],
-		[
-			t(kernelMessage("client.plugins.panel.technical.initialization")),
-			t(
-				installation.isInitialized
-					? kernelMessage("client.plugins.panel.completed")
-					: kernelMessage("client.plugins.panel.not-completed"),
-			),
-		],
+		...(installation.healthReason === null
+			? []
+			: [[t(kernelMessage("client.plugins.panel.technical.problem")), installation.healthReason]]),
 		...(installation.incompatibilityReason === null
 			? []
 			: [
@@ -644,19 +636,18 @@ function InstallationDetails(props: InstallationProps) {
 					],
 				]),
 	];
+	const healthDetail = healthDetails[installation.health];
 	return (
 		<div className="flex flex-col gap-5 border-t border-border px-4 py-4">
 			<Feedback feedback={props.feedback} />
-			{installation.healthReason === null &&
+			{healthDetail === undefined &&
 			installation.incompatibilityReason === null &&
 			!installation.needsUpdate ? null : (
 				<Notice tone="warning" icon={<AppIcon name="circle-alert" />}>
 					<div className="flex flex-col gap-1">
-						{installation.healthReason === null ? null : <p>{installation.healthReason}</p>}
+						{healthDetail === undefined ? null : <p>{t(healthDetail)}</p>}
 						{installation.incompatibilityReason === null ? null : (
-							<p className="text-text-muted">
-								{t(incompatibilityDetails[installation.incompatibilityReason])}
-							</p>
+							<p>{t(incompatibilityDetails[installation.incompatibilityReason])}</p>
 						)}
 						{installation.needsUpdate ? (
 							<p>{t(kernelMessage("client.plugins.panel.needs-update"))}</p>
@@ -809,16 +800,16 @@ function InstallationDetails(props: InstallationProps) {
 					}}
 				/>
 			) : null}
-			<DetailsSection title={t(kernelMessage("client.plugins.panel.technical"))}>
-				<dl className="grid gap-x-4 gap-y-2 text-label sm:grid-cols-[max-content_minmax(0,1fr)]">
+			<TechnicalDetails label={t(kernelMessage("client.plugins.panel.technical"))}>
+				<dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[max-content_minmax(0,1fr)]">
 					{technicalDetails.map(([name, value]) => (
 						<div key={name} className="contents">
-							<dt className="text-text-muted">{name}</dt>
-							<dd className="mb-1 break-all font-mono text-text sm:mb-0">{value}</dd>
+							<dt>{name}</dt>
+							<dd className="mb-1 font-mono text-text sm:mb-0">{value}</dd>
 						</div>
 					))}
 				</dl>
-			</DetailsSection>
+			</TechnicalDetails>
 			{confirmRemoval ? (
 				<DestructiveConfirmation
 					pending={props.pending}

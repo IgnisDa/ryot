@@ -17,6 +17,11 @@ import {
 	pluginWorkspace,
 } from "#/modules/plugins/management/service.test-fixtures";
 
+const installationCards = (container: HTMLElement) =>
+	[...container.querySelectorAll("details")].filter(
+		(details) => details.parentElement?.closest("details") === null,
+	);
+
 const wrapper = testI18nWrapper([testCatalog("private-owner", { "plugin.name": "Whiskey" })]);
 
 it("shows a retained private identity separately from the system copy without loading client code", () => {
@@ -43,7 +48,7 @@ it("shows a retained private identity separately from the system copy without lo
 		/>,
 		{ wrapper: wrapper },
 	);
-	const [systemDetails, details] = view.container.querySelectorAll("details");
+	const [systemDetails, details] = installationCards(view.container);
 	assert(details);
 	assert(systemDetails);
 	for (const summary of view.container.querySelectorAll("summary")) {
@@ -54,8 +59,6 @@ it("shows a retained private identity separately from the system copy without lo
 	expect(row.getByText("Incompatible")).toBeDefined();
 	expect(row.getByText("private-owner")).toBeDefined();
 	expect(row.getAllByText(retained.packageId)).toHaveLength(1);
-	expect(row.getByText("Completed")).toBeDefined();
-	expect(row.getByText("Allowed")).toBeDefined();
 	expect(row.getByText("package-identity-conflict")).toBeDefined();
 	fireEvent.click(row.getByRole("button", { name: "Turn on" }));
 	expect(actions).toEqual([{ kind: "state", isHidden: false, installation: retained }]);
@@ -67,6 +70,37 @@ it("shows a retained private identity separately from the system copy without lo
 	expect(systemRow.getByText(`v${system.version} · Built-in`)).toBeDefined();
 	expect(systemRow.queryByText("Ready")).toBeNull();
 	expect(systemRow.queryByRole("button", { name: "Uninstall" })).toBeNull();
+});
+
+it("explains a plugin's problem in the notice and keeps the recorded reason in technical details", () => {
+	const view = render(
+		<PluginManagementPanel
+			pending={false}
+			workspaces={[]}
+			onAction={() => {}}
+			feedback={undefined}
+			pendingActivations={[]}
+			onOpenArchive={() => {}}
+			publisher={lockedPublisher}
+			installations={[
+				managedInstallation({
+					health: "failed",
+					incompatibilityReason: null,
+					healthReason: "Plugin installation bootstrap failed: first",
+				}),
+			]}
+		/>,
+		{ wrapper },
+	);
+	expect(
+		view.getByText("This plugin didn't finish setting up. Turn it on to try again."),
+	).toBeDefined();
+	expect(
+		view
+			.getByText("Plugin installation bootstrap failed: first")
+			.closest("details")
+			?.querySelector("summary")?.textContent,
+	).toBe("Technical details");
 });
 
 it("requires confirmation for exact private removal and offers no system package removal", () => {
@@ -157,7 +191,7 @@ it("previews the inactive draft revision and withholds preview after a failed bu
 	for (const summary of view.container.querySelectorAll("summary")) {
 		fireEvent.click(summary);
 	}
-	const [failed, inactive] = view.container.querySelectorAll("details");
+	const [failed, inactive] = installationCards(view.container);
 	assert(failed);
 	assert(inactive);
 	expect(within(failed).queryByRole("link", { name: /^Preview/ })).toBeNull();
@@ -197,7 +231,7 @@ it("downloads only a private draft revision that differs from the active revisio
 	for (const summary of view.container.querySelectorAll("summary")) {
 		fireEvent.click(summary);
 	}
-	const [exportedRow, currentRow] = view.container.querySelectorAll("details");
+	const [exportedRow, currentRow] = installationCards(view.container);
 	assert(exportedRow);
 	assert(currentRow);
 	fireEvent.click(within(exportedRow).getByRole("button", { name: "Download draft of Whiskey" }));

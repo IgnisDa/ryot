@@ -171,7 +171,6 @@ export function PluginArchiveWizard(props: {
 					uploadFile={uploadFile}
 					allowedFileExtensions={["zip"]}
 					pickFile={pickBrowserUploadFile}
-					readyLabel={t(kernelMessage("client.plugins.archive.ready"))}
 					label={t(kernelMessage("client.plugins.archive.field-label"))}
 					onChange={(token) => {
 						inspect.reset();

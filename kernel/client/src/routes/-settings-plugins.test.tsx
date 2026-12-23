@@ -197,7 +197,7 @@ const chooseArchive = Effect.gen(function* () {
 		type: "application/zip",
 	});
 	fireEvent.change(input, { target: { files: fileListOf(archive) } });
-	yield* Effect.promise(() => wizard.findByText("4B · Ready to review"));
+	yield* Effect.promise(() => wizard.findByText("4B"));
 	fireEvent.click(wizard.getByRole("button", { name: "Continue" }));
 	return wizard;
 });

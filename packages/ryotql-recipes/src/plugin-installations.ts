@@ -64,7 +64,6 @@ export const pluginInstallationsRecipe = defineRecipe({
 				health: selectedField(column(installation, "health"), PluginInstallationHealth),
 				configSchema: selectedField(column(plugin, "configSchema"), PluginConfigSchema),
 				scope: selectedField(column(plugin, "scope"), Schema.Literals(["system", "user"])),
-				isInitialized: selectedField(column(installation, "isInitialized"), Schema.Boolean),
 				activeRevisionId: selectedField(column(plugin, "activeRevisionId"), PluginRevisionId),
 				config: selectedField(
 					column(installation, "config"),

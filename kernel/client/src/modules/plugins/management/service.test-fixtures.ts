@@ -17,7 +17,6 @@ export const managedInstallation = (
 	isHidden: false,
 	version: "1.0.0",
 	needsUpdate: false,
-	isInitialized: true,
 	configuredSecrets: [],
 	health: "incompatible",
 	contentHash: "source-hash",

@@ -25,6 +25,9 @@ import { getFrontendUrl } from "~/support/harness-target";
 
 const wizard = (page: Playwright.Page) => page.getByRole("dialog");
 
+const pluginCard = (page: Playwright.Page, packageId: string) =>
+	page.locator("details").filter({ hasText: packageId }).first();
+
 const chooseArchive = (
 	page: Playwright.Page,
 	pluginPackage: PluginPackageInput,
@@ -45,7 +48,8 @@ const chooseArchive = (
 			mimeType: "application/zip",
 			buffer: Buffer.from(archive),
 		});
-		yield* wizard(page).getByText("Ready to review").waitFor({ state: "visible" });
+		yield* wizard(page).getByText("plugin.zip").waitFor({ state: "visible" });
+		yield* wizard(page).getByLabel("Uploading Plugin archive").waitFor({ state: "hidden" });
 		yield* wizard(page).getByRole("button", { name: "Continue" }).click();
 		yield* wizard(page).getByText("Only install plugins you trust").waitFor();
 		yield* wizard(page).getByText(reviewed).waitFor();
@@ -101,7 +105,7 @@ it.live(
 			});
 
 			yield* page.getByRole("button", { name: "Refresh" }).click();
-			yield* page.locator("details").filter({ hasText: packageId }).locator("summary").click();
+			yield* pluginCard(page, packageId).locator("summary").first().click();
 			yield* page.getByText("Leave blank to keep the current value.").waitFor();
 			yield* page.getByLabel("Greeting").fill("bonjour");
 			yield* page.getByRole("button", { name: "Save configuration" }).click();
@@ -131,7 +135,7 @@ it.live(
 			yield* page.getByRole("button", { name: "Uninstall" }).click();
 			yield* page.getByRole("button", { name: "Uninstall plugin" }).click();
 			yield* page.getByText("Plugin uninstalled.").waitFor();
-			yield* page.locator("details").filter({ hasText: packageId }).waitFor({ state: "detached" });
+			yield* pluginCard(page, packageId).waitFor({ state: "detached" });
 			expect(
 				(yield* listNamespaceInstallations(owner.client)).some(({ id }) => id === installed.id),
 			).toBe(false);
@@ -177,7 +181,7 @@ it.live("approves a plugin an API key pushed, after reviewing the sites it conta
 		yield* pending.getByRole("button", { name: "Approve" }).click();
 		yield* page.getByText("Changes approved.").waitFor();
 		yield* pending.waitFor({ state: "detached" });
-		yield* page.locator("details").filter({ hasText: packageId }).waitFor();
+		yield* pluginCard(page, packageId).waitFor();
 		expect(
 			(yield* listNamespaceInstallations(owner.client)).some(
 				(installation) => installation.packageId === packageId,
@@ -200,7 +204,7 @@ it.live("exports a private plugin's source archive and shows its source from its
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 800 } });
 		yield* signInThroughHostedOAuth(page, owner.email, owner.password);
 		yield* page.goto(`${getFrontendUrl()}/settings/plugins`);
-		yield* page.locator("details").filter({ hasText: packageId }).locator("summary").click();
+		yield* pluginCard(page, packageId).locator("summary").first().click();
 		const download = yield* page
 			.eventStream("download")
 			.pipe(Stream.runHead, Effect.forkChild({ startImmediately: true }));
