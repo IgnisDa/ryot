@@ -405,6 +405,10 @@
 		"message": "{count, plural, one {review} other {reviews}}",
 		"description": "Unit label shown after a count of reviews. {count} is the number of reviews."
 	},
+	"analytics.unit.short-video": {
+		"message": "{count, plural, one {short video} other {short videos}}",
+		"description": "Unit label shown after a count of short videos, such as TikToks. {count} is the number of videos."
+	},
 	"analytics.unit.title": {
 		"message": "{count, plural, one {title} other {titles}}",
 		"description": "Unit label shown after a count of titles. {count} is the number of titles."
@@ -828,6 +832,10 @@
 	"episodes.state-watched": {
 		"message": "Watched",
 		"description": "Status of an episode the user watched."
+	},
+	"event-schema.short-videos.name": {
+		"message": "Short videos",
+		"description": "Name of a record of how many short videos, such as TikToks, the user watched in a day."
 	},
 	"event-schema.add-to-media-library.name": {
 		"message": "Added to library",
@@ -1795,7 +1803,19 @@
 	"property.new-year": "New year",
 	"property.next-airing": "Next airing",
 	"property.aired-episodes": "Aired episodes",
+	"property.app": {
+		"message": "App",
+		"description": "The phone app the user watched short videos in, such as TikTok."
+	},
 	"property.completed-episodes": "Completed episodes",
+	"property.count-shorts": {
+		"message": "Count Shorts",
+		"description": "Label of a switch. Shorts are YouTube's short videos."
+	},
+	"property.count-shorts-hint": {
+		"message": "Adds how many Shorts you watch each day to Short videos",
+		"description": "Short videos is the name of a tracker."
+	},
 	"property.format": "Format",
 	"property.format-hint": "Only show series published in this format",
 	"property.platform": "Platform",
@@ -1889,8 +1909,16 @@
 	"property.youtube-timezone-hint": "Used to tell which days Ryot already has your plays for",
 	"property.import-music": "Import music",
 	"property.import-music-hint": "Songs from your YouTube Music history and in your playlists",
+	"property.import-shorts-hint": {
+		"message": "Adds how many Shorts you watched each day to Short videos. This can add hours to the import.",
+		"description": "Short videos is the name of a tracker."
+	},
 	"property.monitor-channels": "Monitor subscribed channels",
 	"property.monitor-channels-hint": "Notifies you about every new video from the channels you subscribe to",
+	"property.short-video-count": {
+		"message": "Videos",
+		"description": "Label of the number of short videos watched."
+	},
 	"property.start-seconds": {
 		"message": "Starts at",
 		"description": "Label of the moment in a video where a chapter starts."
@@ -2043,6 +2071,10 @@
 	"query-parameter.credit-type": {
 		"message": "Credit type",
 		"description": "Label of a query parameter that selects how a person is credited."
+	},
+	"query-parameter.dates": {
+		"message": "Dates",
+		"description": "Label of a query parameter holding the days to read."
 	},
 	"query-parameter.days-ahead": {
 		"message": "Days ahead",
@@ -2811,6 +2843,10 @@
 		"message": "Pages read",
 		"description": "Label before how many pages of results were read from a connected service."
 	},
+	"import-unit.short-video-days": {
+		"message": "Days of short videos",
+		"description": "Label of a count: the days an import added a number of short videos to."
+	},
 	"publishing.trend": "Media over time",
 	"publishing.totals": "Media totals",
 	"publishing.metric": "Show",
@@ -2825,5 +2861,60 @@
 	"publishing.year.description": "Your totals, a chart and what you finished recently.",
 	"publishing.year.movies": "Movies I finished recently",
 	"publishing.year.shows": "Shows I finished recently",
-	"publishing.year.books": "Books I finished recently"
+	"publishing.year.books": "Books I finished recently",
+	"saved-view.short-videos.name": {
+		"message": "Short videos",
+		"description": "Name of the tracker that counts short videos, such as TikToks, watched each day."
+	},
+	"short-videos.all-apps": "All apps",
+	"short-videos.app-placeholder": "Type another app",
+	"short-videos.app-required": "Choose an app",
+	"short-videos.chart-label": {
+		"message": "Short videos watched, {period}",
+		"description": "Accessible name of a chart. {period} is a date range such as Oct 2 – 31, 2026."
+	},
+	"short-videos.count-label": {
+		"message": "Total for the day",
+		"description": "Label of the number of short videos watched in one app on one day."
+	},
+	"short-videos.count-required": "Enter a whole number from 1",
+	"short-videos.date-required": "Choose a day",
+	"short-videos.days": {
+		"message": "Each day",
+		"description": "Heading of a table with one row per day and app."
+	},
+	"short-videos.delete": {
+		"message": "Delete {app} on {date}",
+		"description": "Accessible name of a button. {app} is an app such as TikTok and {date} is a day."
+	},
+	"short-videos.delete-action": "Delete count",
+	"short-videos.delete-detail": {
+		"message": "{amount} in {app} on {date}.",
+		"description": "{amount} is a count such as 12 short videos, {app} is an app such as TikTok and {date} is a day."
+	},
+	"short-videos.delete-failed": "Couldn't delete. Try again.",
+	"short-videos.delete-title": "Delete this count?",
+	"short-videos.edit": {
+		"message": "Edit {app} on {date}",
+		"description": "Accessible name of a button. {app} is an app such as TikTok and {date} is a day."
+	},
+	"short-videos.empty-description": {
+		"message": "The YouTube integration can count Shorts for you.",
+		"description": "Shorts are YouTube's short videos."
+	},
+	"short-videos.empty-title": "No short videos yet",
+	"short-videos.load-more-failed": "Couldn't load more days.",
+	"short-videos.log": {
+		"message": "Log short videos",
+		"description": "Button that opens a form to record how many short videos the user watched."
+	},
+	"short-videos.logged": {
+		"message": "Short videos: {app}",
+		"description": "Name of a saved change. {app} is an app such as TikTok."
+	},
+	"short-videos.range": "Time range",
+	"short-videos.replaces": {
+		"message": "Replaces the {count, plural, one {# video} other {# videos}} already logged",
+		"description": "{count} is the number of videos already recorded for the chosen app and day."
+	}
 }
