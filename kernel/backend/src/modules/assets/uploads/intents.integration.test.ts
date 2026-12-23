@@ -31,7 +31,6 @@ import { isolatedDatabaseLayer } from "#testing/isolated-database";
 import { ManagedAssetsService } from "../storage/managed-assets";
 import { ManagedAssetsRepository } from "../storage/managed-assets-repository";
 import { ObjectStorageService } from "../storage/object-storage";
-import { StorageAllowance } from "./allowance";
 import { UploadIntentsService } from "./intents";
 import { makeUploadIntentsRepository } from "./intents-repository";
 
@@ -79,7 +78,6 @@ const makeUploadIntentsLayer = (
 	} = {},
 ) =>
 	UploadIntentsService.layer.pipe(
-		Layer.provideMerge(StorageAllowance.layer),
 		Layer.provideMerge(
 			Layer.unwrap(
 				Effect.gen(function* () {

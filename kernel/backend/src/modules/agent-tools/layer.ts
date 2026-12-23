@@ -14,31 +14,22 @@ import { SandboxCompiler } from "#modules/scripts/registry/compiler";
 import { CapabilityCatalog } from "./catalog";
 import { AgentDocs } from "./docs";
 import { AgentCapabilityCallsLive } from "./execution";
-import { KernelCapabilities } from "./kernel-capabilities";
 import { AgentToolsService } from "./service";
 
 const CapabilityCatalogLive = CapabilityCatalog.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
-			KernelCapabilities.layer.pipe(
+			ApplicationsService.layer.pipe(
 				Layer.provide(
 					Layer.mergeAll(
-						ApplicationsService.layer.pipe(
-							Layer.provide(
-								Layer.mergeAll(
-									ApplicationsRepository.layer,
-									PluginRuntimeResolverLive,
-									OperationsServiceLive,
-									RyotQLService.layer,
-								),
-							),
-						),
+						ApplicationsRepository.layer,
+						PluginRuntimeResolverLive,
+						OperationsServiceLive,
 						RyotQLService.layer,
-						DefinitionCatalog.layer,
-						DefinitionRepository.layer,
 					),
 				),
 			),
+			DefinitionRepository.layer,
 			DefinitionCatalog.layer,
 			PluginRuntimeResolverLive,
 			OperationsServiceLive,

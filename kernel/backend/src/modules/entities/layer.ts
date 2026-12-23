@@ -6,7 +6,6 @@ import { RelationshipsRepository } from "#modules/relationships/repository";
 
 import { EnrichmentRequests } from "./enrichment/requests";
 import { DeclaredLifecycleWorkLive } from "./lifecycle-work";
-import { PluginMembershipWrites } from "./plugin-memberships";
 import { EntitiesRepositoryLive } from "./repository";
 import { EntityGraphCollector } from "./retention/collector";
 
@@ -16,15 +15,11 @@ export const EntityGraphCollectorLive = EntityGraphCollector.layer.pipe(
 
 export const DeclaredLifecycleWorkProvidedLive = DeclaredLifecycleWorkLive.pipe(
 	Layer.provide(
-		PluginMembershipWrites.layer.pipe(
-			Layer.provide(
-				Layer.mergeAll(
-					EventsRepository.layer,
-					EntitiesRepositoryLive,
-					EventSchemaReaderLive,
-					RelationshipsRepository.layer,
-				),
-			),
+		Layer.mergeAll(
+			EventsRepository.layer,
+			EntitiesRepositoryLive,
+			EventSchemaReaderLive,
+			RelationshipsRepository.layer,
 		),
 	),
 );

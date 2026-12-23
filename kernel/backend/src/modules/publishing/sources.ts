@@ -35,7 +35,7 @@ import type { MessageRegistry } from "#platform/messages";
 
 import { asSharingError, sharingError } from "./errors";
 import { schemaKey } from "./fields";
-import type { PageResolver, ResolvedSection, Viewer } from "./resolve";
+import type { makePageResolver, ResolvedSection, Viewer } from "./resolve";
 
 /** How many measured items, such as body measurements, are offered as numbers. */
 const MAX_MEASURED_ITEMS = 24;
@@ -43,7 +43,7 @@ const PROFILE_LISTS = 3;
 
 type ListOption = ShareSources["lists"][number];
 type Numbers = Extract<PageSection, { kind: "numbers" }>;
-type Library = Effect.Success<ReturnType<PageResolver["Service"]["library"]>>;
+type Library = Effect.Success<ReturnType<Effect.Success<typeof makePageResolver>["library"]>>;
 
 const sectionId = () => generateOpaqueTicket();
 
@@ -183,7 +183,7 @@ const declaredPoints = ({ plugins }: Library) =>
 	);
 
 export const makePageSources = (
-	resolver: PageResolver["Service"],
+	resolver: Effect.Success<typeof makePageResolver>,
 	messages: MessageRegistry["Service"],
 ) => {
 	const lists = Effect.fnUntraced(function* (viewer: Viewer) {

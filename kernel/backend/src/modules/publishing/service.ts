@@ -38,7 +38,7 @@ import { entryOf, makePageEditions, publishedRows } from "./edition";
 import { sharingError, unavailable } from "./errors";
 import { imageSource } from "./images";
 import { makePublishingRepository } from "./repository";
-import { pageDigest, PageResolver, type ResolvedSection, type Viewer } from "./resolve";
+import { makePageResolver, pageDigest, type ResolvedSection, type Viewer } from "./resolve";
 import { makePageSources } from "./sources";
 
 const LINK_PURPOSE = "ryot/shared-page/link";
@@ -126,7 +126,7 @@ export class PublishingService extends Context.Service<PublishingService>()(
 			const config = yield* AppConfig;
 			const db = yield* DatabaseSession;
 			const values = yield* TransientValues;
-			const resolver = yield* PageResolver;
+			const resolver = yield* makePageResolver;
 			const repo = yield* makePublishingRepository;
 			const editions = yield* makePageEditions(repo);
 			const sources = makePageSources(resolver, yield* MessageRegistry);

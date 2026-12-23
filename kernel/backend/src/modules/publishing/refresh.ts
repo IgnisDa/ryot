@@ -9,7 +9,7 @@ import { JobQueue, makeJobKind } from "#platform/jobs/queue";
 
 import { makePageEditions, publishedRows } from "./edition";
 import { makePublishingRepository } from "./repository";
-import { PageResolver, type ResolvedSection } from "./resolve";
+import { makePageResolver, type ResolvedSection } from "./resolve";
 
 const failedRefreshes = Metric.counter("ryot.publishing.refresh_failures", { incremental: true });
 const queueAge = Metric.gauge("ryot.publishing.oldest_due_seconds");
@@ -42,7 +42,7 @@ export class PageRefresh extends Context.Service<PageRefresh>()(
 			const jobs = yield* JobQueue;
 			const config = yield* AppConfig;
 			const db = yield* DatabaseSession;
-			const resolver = yield* PageResolver;
+			const resolver = yield* makePageResolver;
 			const repo = yield* makePublishingRepository;
 			const editions = yield* makePageEditions(repo);
 			const entitlements = yield* EntitlementService;

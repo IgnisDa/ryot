@@ -42,7 +42,7 @@ import {
 	computedQueryOutput,
 	declaredQueryInput,
 	encodeRyotQLResponse,
-	KernelCapabilities,
+	makeKernelCapabilities,
 	ryotqlOutput,
 } from "./kernel-capabilities";
 
@@ -84,7 +84,7 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 	"@ryot-io/kernel-backend/modules/agent-tools/catalog/CapabilityCatalog",
 	{
 		make: Effect.gen(function* () {
-			const kernel = yield* KernelCapabilities;
+			const kernel = yield* makeKernelCapabilities;
 			const runtime = yield* PluginRuntimeResolver;
 			const operations = yield* OperationsService;
 			const catalogs = yield* DefinitionCatalog;

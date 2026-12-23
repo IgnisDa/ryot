@@ -15,90 +15,81 @@ class PluginConfigEncryptionKeyStateError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("PluginConfigEncryptionKeyStateError", { message: Schema.String }) {}
 
-class PluginConfigEncryptionKeyRepository extends Context.Service<PluginConfigEncryptionKeyRepository>()(
-	"@ryot-io/kernel-backend/modules/plugins/configuration/encryption-key/PluginConfigEncryptionKeyRepository",
-	{
-		make: Effect.gen(function* () {
-			const database = yield* DatabaseSession;
-			return {
-				lock: Effect.suspend(() =>
-					database.run((db) =>
-						db
-							.execute(sql`lock table ${pluginConfigEncryptionKey} in exclusive mode`)
-							.pipe(Effect.asVoid),
-					),
+const makePluginConfigEncryptionKeyRepository = Effect.gen(function* () {
+	const database = yield* DatabaseSession;
+	return {
+		lock: Effect.suspend(() =>
+			database.run((db) =>
+				db
+					.execute(sql`lock table ${pluginConfigEncryptionKey} in exclusive mode`)
+					.pipe(Effect.asVoid),
+			),
+		),
+		load: Effect.suspend(() =>
+			database.run((db) =>
+				db
+					.select()
+					.from(pluginConfigEncryptionKey)
+					.limit(1)
+					.pipe(Effect.map(([key]) => key)),
+			),
+		),
+		insert: (key: Pick<typeof pluginConfigEncryptionKey.$inferInsert, "id" | "key">) =>
+			database.run((db) => db.insert(pluginConfigEncryptionKey).values(key).pipe(Effect.as(key))),
+		retainedKeyIds: Effect.suspend(() =>
+			Effect.all([
+				database.run((db) =>
+					db
+						.selectDistinct({
+							id: sql<null | string>`${assistantProvider.encryptedApiKey} ->> 'keyId'`,
+						})
+						.from(assistantProvider)
+						.where(isNotNull(assistantProvider.encryptedApiKey)),
 				),
-				load: Effect.suspend(() =>
-					database.run((db) =>
-						db
-							.select()
-							.from(pluginConfigEncryptionKey)
-							.limit(1)
-							.pipe(Effect.map(([key]) => key)),
-					),
+				database.run((db) =>
+					db
+						.selectDistinct({ id: pluginConfigRevision.encryptionKeyId })
+						.from(pluginConfigRevision)
+						.where(isNotNull(pluginConfigRevision.encryptedPayload)),
 				),
-				insert: (key: Pick<typeof pluginConfigEncryptionKey.$inferInsert, "id" | "key">) =>
-					database.run((db) =>
-						db.insert(pluginConfigEncryptionKey).values(key).pipe(Effect.as(key)),
-					),
-				retainedKeyIds: Effect.suspend(() =>
-					Effect.all([
-						database.run((db) =>
-							db
-								.selectDistinct({
-									id: sql<null | string>`${assistantProvider.encryptedApiKey} ->> 'keyId'`,
-								})
-								.from(assistantProvider)
-								.where(isNotNull(assistantProvider.encryptedApiKey)),
-						),
-						database.run((db) =>
-							db
-								.selectDistinct({ id: pluginConfigRevision.encryptionKeyId })
-								.from(pluginConfigRevision)
-								.where(isNotNull(pluginConfigRevision.encryptedPayload)),
-						),
-						database.run((db) =>
-							db
-								.selectDistinct({
-									code: sql<null | string>`${oauthConnection.code} ->> 'keyId'`,
-									accessToken: sql<null | string>`${oauthConnection.accessToken} ->> 'keyId'`,
-									codeVerifier: sql<null | string>`${oauthConnection.codeVerifier} ->> 'keyId'`,
-									refreshToken: sql<null | string>`${oauthConnection.refreshToken} ->> 'keyId'`,
-								})
-								.from(oauthConnection),
-						),
-						database.run((db) =>
-							db
-								.selectDistinct({
-									id: sql<null | string>`${importRun.preparedRelease} -> 'state' ->> 'keyId'`,
-								})
-								.from(importRun)
-								.where(isNotNull(importRun.preparedRelease)),
-						),
-					]).pipe(
-						Effect.map(([assistantKeys, configKeys, oauthKeys, preparedReleaseKeys]) => [
-							...assistantKeys.flatMap(({ id }) => (id === null ? [] : [{ id }])),
-							...configKeys,
-							...oauthKeys.flatMap((row) =>
-								Object.values(row).flatMap((id) => (id === null ? [] : [{ id }])),
-							),
-							...preparedReleaseKeys.flatMap(({ id }) => (id === null ? [] : [{ id }])),
-						]),
-					),
+				database.run((db) =>
+					db
+						.selectDistinct({
+							code: sql<null | string>`${oauthConnection.code} ->> 'keyId'`,
+							accessToken: sql<null | string>`${oauthConnection.accessToken} ->> 'keyId'`,
+							codeVerifier: sql<null | string>`${oauthConnection.codeVerifier} ->> 'keyId'`,
+							refreshToken: sql<null | string>`${oauthConnection.refreshToken} ->> 'keyId'`,
+						})
+						.from(oauthConnection),
 				),
-			};
-		}),
-	},
-) {
-	static readonly layer = Layer.effect(this, this.make);
-}
+				database.run((db) =>
+					db
+						.selectDistinct({
+							id: sql<null | string>`${importRun.preparedRelease} -> 'state' ->> 'keyId'`,
+						})
+						.from(importRun)
+						.where(isNotNull(importRun.preparedRelease)),
+				),
+			]).pipe(
+				Effect.map(([assistantKeys, configKeys, oauthKeys, preparedReleaseKeys]) => [
+					...assistantKeys.flatMap(({ id }) => (id === null ? [] : [{ id }])),
+					...configKeys,
+					...oauthKeys.flatMap((row) =>
+						Object.values(row).flatMap((id) => (id === null ? [] : [{ id }])),
+					),
+					...preparedReleaseKeys.flatMap(({ id }) => (id === null ? [] : [{ id }])),
+				]),
+			),
+		),
+	};
+});
 
 export class PluginConfigEncryptionKey extends Context.Service<PluginConfigEncryptionKey>()(
 	"@ryot-io/kernel-backend/modules/plugins/configuration/encryption-key/PluginConfigEncryptionKey",
 	{
 		make: Effect.gen(function* () {
 			const random = yield* SecureRandom.SecureRandom;
-			const repository = yield* PluginConfigEncryptionKeyRepository;
+			const repository = yield* makePluginConfigEncryptionKeyRepository;
 			const database = yield* DatabaseSession;
 			const load = Effect.gen(function* () {
 				const work = Effect.gen(function* () {
@@ -146,7 +137,5 @@ export class PluginConfigEncryptionKey extends Context.Service<PluginConfigEncry
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(PluginConfigEncryptionKeyRepository.layer),
-	);
+	static readonly layer = Layer.effect(this, this.make);
 }

@@ -5,14 +5,12 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
-import { ReusableCapabilityGrantStore } from "#modules/pages/bundles/reusable-capability-grants";
 import { TransientValues } from "#platform/transient-values";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { ClientArtifactGrantService } from "./grant-service";
 
 const grantServiceLayer = ClientArtifactGrantService.layer.pipe(
-	Layer.provide(ReusableCapabilityGrantStore.layer),
 	Layer.provideMerge(TransientValues.layer),
 	Layer.provideMerge(isolatedDatabaseLayer("artifact_grants")),
 );

@@ -15,7 +15,7 @@ import { MessageRegistry } from "#platform/messages";
 
 import { sharingError, unavailable } from "./errors";
 import { makePublishingRepository } from "./repository";
-import { PageResolver } from "./resolve";
+import { makePageResolver } from "./resolve";
 import { makePageSources } from "./sources";
 
 /** Saves a page without changing what visitors see. */
@@ -56,7 +56,7 @@ export const makeAgentDrafts = Effect.gen(function* () {
 	const config = yield* AppConfig;
 	const save = yield* makeDraftWriter;
 	const messages = yield* MessageRegistry;
-	const resolver = yield* PageResolver.make;
+	const resolver = yield* makePageResolver;
 	const entitlements = yield* EntitlementService;
 	const catalog = makePageSources(resolver, messages);
 

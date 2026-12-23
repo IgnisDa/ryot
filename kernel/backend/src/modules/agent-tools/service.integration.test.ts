@@ -109,7 +109,6 @@ import {
 	type AgentWrites,
 	declinedWrite,
 } from "./execution";
-import { KernelCapabilities } from "./kernel-capabilities";
 import { AgentToolsService } from "./service";
 
 class Recorded extends Context.Service<Recorded, Ref.Ref<readonly unknown[]>>()(
@@ -373,7 +372,6 @@ const draftBuilderLayer = Layer.mergeAll(
 const registryLayer = AgentToolsService.layer.pipe(
 	Layer.provideMerge(executionLayer),
 	Layer.provideMerge(CapabilityCatalog.layer),
-	Layer.provideMerge(KernelCapabilities.layer),
 	Layer.provideMerge(ApplicationsService.layer),
 	Layer.provideMerge(ApplicationsRepository.layer),
 	Layer.provideMerge(

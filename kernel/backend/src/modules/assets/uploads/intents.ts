@@ -24,7 +24,7 @@ import { TransientValues } from "#platform/transient-values";
 
 import { ManagedAssetsService } from "../storage/managed-assets";
 import { ObjectStorageService } from "../storage/object-storage";
-import { StorageAllowance } from "./allowance";
+import { makeStorageAllowance } from "./allowance";
 import { makeUploadIntentsRepository, type UploadIntentRecord } from "./intents-repository";
 
 const UPLOAD_URL_TTL = Duration.minutes(15);
@@ -108,7 +108,7 @@ export class UploadIntentsService extends Context.Service<UploadIntentsService>(
 			const values = yield* TransientValues;
 			const session = yield* DatabaseSession;
 			const tickets = yield* SignedTickets;
-			const allowance = yield* StorageAllowance;
+			const allowance = yield* makeStorageAllowance;
 			const managedAssets = yield* ManagedAssetsService;
 			const objectStorage = yield* ObjectStorageService;
 			const localStorage = yield* LocalStorageService;
