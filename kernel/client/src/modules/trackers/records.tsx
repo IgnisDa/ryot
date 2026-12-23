@@ -221,7 +221,7 @@ export function TrackerRecords(props: {
 			) : null}
 			{writable ? null : (
 				<Notice tone="info" icon={<AppIcon name="archive" />}>
-					{t(kernelMessage("client.records.retired"))}
+					{t(kernelMessage("client.trackers.archived-notice"))}
 				</Notice>
 			)}
 			{writable

@@ -341,8 +341,8 @@ it.live(
 				within(choices)
 					.getAllByRole("radio")
 					.map((radio) => radio.getAttribute("aria-label")),
-			).toEqual(["Default", "Quick", "All questions"]);
-			expect(checked(within(choices).getByRole("radio", { name: "Default" }))).toBe("true");
+			).toEqual(["Everyday form", "Quick", "All questions"]);
+			expect(checked(within(choices).getByRole("radio", { name: "Everyday form" }))).toBe("true");
 			expect(checked(within(form).getByRole("radio", { name: "Yes" }))).toBe("true");
 			yield* Effect.promise(() => within(form).findByText("Second note"));
 			fireEvent.change(within(form).getByRole("textbox", { name: "Note" }), {

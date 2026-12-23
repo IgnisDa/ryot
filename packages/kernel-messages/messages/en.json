@@ -486,8 +486,8 @@
 		"message": "Rating out of {maximum, number}",
 		"description": "{maximum} is the highest rating a tracker field accepts."
 	},
-	"client.assistant.tracker.retired": "Retired",
-	"client.assistant.tracker.retires": "Retires a tracker",
+	"client.assistant.tracker.archived": "Archived",
+	"client.assistant.tracker.archives": "Archives a tracker",
 	"client.assistant.tracker.revises": "Changes a tracker",
 	"client.assistant.tracker.sample": "Try an entry",
 	"client.assistant.tracker.sample-local": "Answers here stay on this screen. Nothing is saved or added to your history.",
@@ -2185,7 +2185,6 @@
 		"message": "Remove {name}",
 		"description": "Accessible name of the button that removes a row. {name} is the row's name or position."
 	},
-	"client.records.retired": "This tracker is retired. Its history stays available.",
 	"client.records.return.detail": {
 		"message": "{count, plural, one {# time} other {# times}} · last {date}",
 		"description": "Under a row that came up in several entries. {count} is how many entries include it; {date} is the latest one's date."
@@ -2291,8 +2290,7 @@
 	"client.tracker-forms.customize": "Customize form",
 	"client.tracker-forms.default": "Everyday form",
 	"client.tracker-forms.default.hint": "Opens when you log",
-	"client.tracker-forms.default.scope": "Changes the questions you see each time you log here.",
-	"client.tracker-forms.description": "Applies only when you log here. The full form with every question stays available.",
+	"client.tracker-forms.description": "Applies only when you log here. You can still switch to All questions.",
 	"client.tracker-forms.failure.changed": "Your forms changed on another device.",
 	"client.tracker-forms.failure.save": "Couldn't save the form. Try again.",
 	"client.tracker-forms.issue.condition": "Choose a shown question above this one.",
@@ -2320,7 +2318,7 @@
 	"client.tracker-forms.shortcut.hint": "Separate shortcut",
 	"client.tracker-forms.shortcut.name": "Shortcut name",
 	"client.tracker-forms.shortcut.remove": "Remove shortcut",
-	"client.tracker-forms.shortcut.scope": "A separate shortcut that asks only the questions you keep shown. The everyday form stays as it is.",
+	"client.tracker-forms.shortcut.scope": "A separate shortcut that asks only the questions you keep shown.",
 	"client.tracker-forms.shortcut.untitled": "Untitled shortcut",
 	"client.tracker-forms.status.attention": "Needs attention",
 	"client.tracker-forms.status.conditional": "Conditional",
@@ -2573,11 +2571,10 @@
 	"client.trackers.preview.ratings": "Name and rate several things",
 	"client.trackers.preview.when": "When",
 	"client.trackers.preview.when-description": "Date and time",
-	"client.trackers.privacy.location": "Optional. It's never looked up with another service.",
 	"client.trackers.privacy.photos": "Photos stay private unless you include them on a shared page.",
-	"client.trackers.record": "Record",
-	"client.trackers.record.named": {
-		"message": "Record in {name}",
+	"client.trackers.log": "Log",
+	"client.trackers.log.named": {
+		"message": "Log to {name}",
 		"description": "Accessible name of a button that opens a tracker's main action. {name} is the tracker's name."
 	},
 	"client.trackers.restore": "Restore",

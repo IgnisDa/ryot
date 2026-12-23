@@ -451,15 +451,11 @@ function FormEditor(props: {
 								{t(kernelMessage("client.tracker-forms.shortcut.add"))}
 							</Button>
 						</div>
-						<p className="text-label text-text-muted">
-							{t(
-								preset.id === DEFAULT_FORM_ID
-									? kernelMessage("client.tracker-forms.default.scope")
-									: kernelMessage("client.tracker-forms.shortcut.scope"),
-							)}
-						</p>
 						{preset.id === DEFAULT_FORM_ID ? null : (
-							<div className="grid justify-items-start gap-2">
+							<div className="grid justify-items-start gap-3">
+								<p className="text-label text-text-muted">
+									{t(kernelMessage("client.tracker-forms.shortcut.scope"))}
+								</p>
 								<Field
 									className="w-full"
 									error={visibleIssue("name")}

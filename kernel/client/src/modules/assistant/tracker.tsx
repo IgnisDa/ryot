@@ -43,7 +43,7 @@ export const trackerApproval = (
 const changes = {
 	create: { icon: "plus", label: kernelMessage("client.assistant.tracker.creates") },
 	revise: { icon: "pencil", label: kernelMessage("client.assistant.tracker.revises") },
-	retire: { icon: "archive", label: kernelMessage("client.assistant.tracker.retires") },
+	retire: { icon: "archive", label: kernelMessage("client.assistant.tracker.archives") },
 } as const;
 
 const ignoreSample = () => undefined;
@@ -124,10 +124,7 @@ export function TrackerChangeSummary(props: { readonly proposal: Proposal }) {
 				<SampleEntry fields={design.fields} />
 			)}
 			<div className="grid gap-1 border-t border-border pt-3 text-micro text-text-muted">
-				<p className="flex items-center gap-2">
-					<AppIcon size="xs" name="history" />
-					{t(kernelMessage("client.assistant.tracker.history"))}
-				</p>
+				{kind === "create" ? null : <p>{t(kernelMessage("client.assistant.tracker.history"))}</p>}
 				{placement === "unchanged" ? null : (
 					<p className="flex items-center gap-2">
 						<AppIcon size="xs" className="shrink-0" name={PLACEMENT_ICON} />
@@ -184,7 +181,7 @@ function TrackerFieldRow(props: { readonly hint: boolean; readonly field: Tracke
 				</span>
 				{field.retired ? (
 					<Badge size="sm" variant="neutral">
-						{t(kernelMessage("client.assistant.tracker.retired"))}
+						{t(kernelMessage("client.assistant.tracker.archived"))}
 					</Badge>
 				) : null}
 			</div>
@@ -201,7 +198,7 @@ function TrackerFieldRow(props: { readonly hint: boolean; readonly field: Tracke
 							<span className="min-w-0 wrap-break-word">{option.name}</span>
 							{option.retired ? (
 								<span className="text-micro text-text-muted">
-									{t(kernelMessage("client.assistant.tracker.retired"))}
+									{t(kernelMessage("client.assistant.tracker.archived"))}
 								</span>
 							) : null}
 						</li>

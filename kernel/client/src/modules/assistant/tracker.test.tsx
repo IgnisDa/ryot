@@ -137,13 +137,11 @@ it.live(
 					.filter((item) => item.parentElement?.parentElement === fields);
 				expect(rows.map((row) => row.textContent)).toEqual([
 					"PagesNumberShows your last answer when you add an entry.",
-					"MoodOne choiceCalmBoredRetired",
+					"MoodOne choiceCalmBoredArchived",
 					"ScoreRating out of 5",
-					"PlaceTextRetired",
+					"PlaceTextArchived",
 				]);
-				expect(
-					within(card).getByText("Entries you've already recorded stay as they are."),
-				).toBeDefined();
+				expect(within(card).queryByText(/already recorded/)).toBeNull();
 				expect(within(card).getByText("Adds it to Home, navigation and search.")).toBeDefined();
 				expect(within(card).getByText("Shares its items with Library.")).toBeDefined();
 				expect(
@@ -172,6 +170,9 @@ it.live(
 			const view = mountApproval(trackerCall(proposal(3, false, "unchanged")), decisions);
 			try {
 				const card = yield* findCard();
+				expect(
+					within(card).getByText("Entries you've already recorded stay as they are."),
+				).toBeDefined();
 				const trigger = within(card).getByRole("button", { name: "Try an entry" });
 				expect(trigger.getAttribute("aria-expanded")).toBe("false");
 				expect(within(card).queryByRole("textbox", { name: "Pages" })).toBeNull();
@@ -203,7 +204,7 @@ it.live(
 );
 
 it.live(
-	"shows the map, the filter and a sample that keeps location, photos and links private",
+	"shows the map, the filter and a sample that keeps photos and links private",
 	() =>
 		Effect.gen(function* () {
 			const record = trackerCall({
@@ -262,7 +263,7 @@ it.live(
 						.getAllByRole("listitem")
 						.map((row) => row.textContent),
 				).toEqual([
-					"WhereLocationOptional. It's never looked up with another service.",
+					"WhereLocation",
 					"ShotsPhotosPhotos stay private unless you include them on a shared page.",
 					"AgainYes or no",
 					"VisitsLinks",

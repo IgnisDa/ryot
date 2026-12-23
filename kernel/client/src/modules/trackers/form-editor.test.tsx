@@ -126,9 +126,7 @@ it.live("changes the everyday form while keeping every question available", () =
 		yield* Effect.addFinalizer(() => Effect.promise(forms.view.dispose));
 		const dialog = yield* openEditor();
 		expect(
-			dialog.getByText(
-				"Applies only when you log here. The full form with every question stays available.",
-			),
+			dialog.getByText("Applies only when you log here. You can still switch to All questions."),
 		).toBeTruthy();
 		expect(dialog.queryByText("Mood")).toBeNull();
 		fireEvent.click(dialog.getByRole("button", { name: "Edit Venue" }));
@@ -173,9 +171,7 @@ it.live("creates a named shortcut that asks a question only after a matching ans
 		const name = dialog.getByLabelText("Shortcut name");
 		yield* Effect.promise(() => waitFor(() => expect(document.activeElement).toBe(name)));
 		expect(
-			dialog.getByText(
-				"A separate shortcut that asks only the questions you keep shown. The everyday form stays as it is.",
-			),
+			dialog.getByText("A separate shortcut that asks only the questions you keep shown."),
 		).toBeTruthy();
 		fireEvent.click(dialog.getByRole("button", { name: "Edit Company" }));
 		expect(

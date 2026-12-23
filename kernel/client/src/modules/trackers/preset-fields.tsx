@@ -45,7 +45,7 @@ export function PresetPicker(props: {
 			pickerOption(
 				preset.id,
 				preset.id === DEFAULT_PRESET_ID
-					? t(kernelMessage("client.records.form.default"))
+					? t(kernelMessage("client.tracker-forms.default"))
 					: formatDisplayText(t, preset.name),
 			),
 		),

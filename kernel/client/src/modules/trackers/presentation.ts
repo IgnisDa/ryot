@@ -34,12 +34,8 @@ export const fieldKindIcons: Record<FieldKind, string> = {
 	ratings: "clipboard-list",
 };
 
-export const privacyNote = (kind: FieldKind): null | Message => {
-	if (kind === "location") {
-		return kernelMessage("client.trackers.privacy.location");
-	}
-	return kind === "photos" ? kernelMessage("client.trackers.privacy.photos") : null;
-};
+export const privacyNote = (kind: FieldKind): null | Message =>
+	kind === "photos" ? kernelMessage("client.trackers.privacy.photos") : null;
 
 export const fieldSummary = (field: TrackerField, formatters: Formatters): Message => {
 	const choices = formatters

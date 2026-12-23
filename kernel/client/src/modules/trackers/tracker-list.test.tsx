@@ -168,7 +168,7 @@ it.live("lists shown trackers in order and keeps hidden and archived trackers re
 			within(shown)
 				.getAllByRole("listitem")
 				.map((row) => row.textContent),
-		).toEqual(["Dining diaryRecord", "MoviesRecord"]);
+		).toEqual(["Dining diaryLog", "MoviesLog"]);
 		const hidden = screen.getByRole("region", { name: "Hidden" });
 		expect(within(hidden).getByText("Books")).toBeTruthy();
 		const archived = screen.getByRole("region", { name: "Archived" });
@@ -188,7 +188,7 @@ it.live("lists shown trackers in order and keeps hidden and archived trackers re
 			target: { value: "" },
 		});
 
-		fireEvent.click(screen.getByRole("link", { name: "Record in Movies" }));
+		fireEvent.click(screen.getByRole("link", { name: "Log to Movies" }));
 		yield* Effect.promise(() => screen.findByText("/p/test/media/$slug/log"));
 		expect(list.view.router.state.location.pathname).toBe("/p/test/media/movies/log");
 	}),

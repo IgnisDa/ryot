@@ -160,10 +160,10 @@ function ShownTracker(props: {
 			<HomeLink
 				href={tracker.actionHref}
 				className={buttonClassName("secondary", "sm")}
-				aria-label={t(kernelMessage("client.trackers.record.named", { name }))}
+				aria-label={t(kernelMessage("client.trackers.log.named", { name }))}
 			>
 				<AppIcon name="plus" />
-				{t(kernelMessage("client.trackers.record"))}
+				{t(kernelMessage("client.trackers.log"))}
 			</HomeLink>
 			<MenuButton items={items} label={t(kernelMessage("client.trackers.options", { name }))} />
 		</li>
@@ -187,13 +187,11 @@ function TrackerDirectory(props: {
 	);
 	if (all.length === 0 && props.archived.length === 0) {
 		return (
-			<RowGroup>
-				<EmptyState
-					icon={<AppIcon size="lg" name="layers-3" />}
-					title={t(kernelMessage("client.trackers.empty.title"))}
-					description={t(kernelMessage("client.trackers.empty.description"))}
-				/>
-			</RowGroup>
+			<EmptyState
+				icon={<AppIcon size="lg" name="layers-3" />}
+				title={t(kernelMessage("client.trackers.empty.title"))}
+				description={t(kernelMessage("client.trackers.empty.description"))}
+			/>
 		);
 	}
 	const query = search.trim().toLocaleLowerCase();
@@ -219,12 +217,10 @@ function TrackerDirectory(props: {
 			/>
 			{edits.failure === null ? null : <Notice tone="danger">{t(edits.failure)}</Notice>}
 			{nothingMatches ? (
-				<RowGroup>
-					<EmptyState
-						icon={<AppIcon size="lg" name="search-x" />}
-						title={t(kernelMessage("client.trackers.search.empty"))}
-					/>
-				</RowGroup>
+				<EmptyState
+					icon={<AppIcon size="lg" name="search-x" />}
+					title={t(kernelMessage("client.trackers.search.empty"))}
+				/>
 			) : null}
 			{shown.length === 0 ? null : (
 				<TrackerSection label={t(kernelMessage("client.trackers.shown"))}>
