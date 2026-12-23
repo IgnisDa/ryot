@@ -144,12 +144,21 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 				</Dialog>
 			) : null}
 			{empty ? <GetStarted actions={actions} numeric={numeric} readOnly={props.readOnly} /> : null}
-			<div className="grid min-w-0 grid-cols-1 items-start gap-6 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] @4xl:gap-8">
-				<div className="min-w-0">{props.sections}</div>
-				<aside className="grid min-w-0 content-start gap-6">
-					{journal !== undefined && !props.readOnly ? <Composer /> : null}
+			{/* Sections keep resizing while they load, so in one column they stay below what people tap. */}
+			<div className="grid min-w-0 grid-cols-1 items-start gap-6 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] @4xl:grid-rows-[auto_auto_1fr] @4xl:gap-x-8">
+				<div className="grid min-w-0 gap-6 empty:hidden @4xl:col-start-2 @4xl:row-start-2">
 					{quick}
 					<ShortcutList compact={props.compact} readOnly={props.readOnly} />
+				</div>
+				<div className="min-w-0 @4xl:col-start-1 @4xl:row-span-3 @4xl:row-start-1">
+					{props.sections}
+				</div>
+				{journal !== undefined && !props.readOnly ? (
+					<div className="min-w-0 @4xl:col-start-2 @4xl:row-start-1">
+						<Composer />
+					</div>
+				) : null}
+				<aside className="grid min-w-0 content-start gap-6 @4xl:col-start-2 @4xl:row-start-3">
 					{journal?.days ? <Week days={journal.days} totals={journal.totals ?? []} /> : null}
 					{journal?.recent.length ? <RecentMoments rows={journal.recent} /> : null}
 					{props.journal !== undefined && journal === undefined ? (
