@@ -7,10 +7,10 @@ export const videoRecipes = mediaFlatRecipes({
 	extraOverviewQueries: () => ({}),
 	summaryFields: (entity) => ({
 		duration: mediaNumberField(entity, "duration"),
-		channelName: mediaTextField(entity, "channelName"),
+		creatorName: mediaTextField(entity, "creatorName"),
 	}),
 	presentationFields: (entity) => ({
 		duration: mediaNumberField(entity, "duration"),
-		channelName: mediaTextField(entity, "channelName"),
+		creatorName: mediaTextField(entity, "creatorName"),
 	}),
 });

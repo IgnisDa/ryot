@@ -97,7 +97,7 @@ describe("video.youtube sandbox script", () => {
 					properties: {
 						duration: 19,
 						publishYear: 2005,
-						channelName: "jawed",
+						creatorName: "jawed",
 						publishDate: "2005-04-23",
 						description: "Elephants have \\*long\\* trunks",
 						images: [{ url: thumbnail("large", 480, 360).url }],

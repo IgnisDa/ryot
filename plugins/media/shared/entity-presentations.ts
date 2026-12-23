@@ -157,7 +157,7 @@ const secondaryExpression = (media: Table, slug: string) => {
 		case "anime":
 			return withUnit(media, "episodes", " eps");
 		case "video":
-			return propertyText(media, "channelName");
+			return propertyText(media, "creatorName");
 		case "person":
 			return propertyText(media, "birthDate");
 		case "podcast":

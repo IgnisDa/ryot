@@ -136,9 +136,9 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 		return [
 			name,
 			{
-				field: "channelName",
-				label: catalogMessage("property.channel"),
-				...text(property(entity, "channelName")),
+				field: "creatorName",
+				label: catalogMessage("property.creator"),
+				...text(property(entity, "creatorName")),
 			},
 			year,
 		];

@@ -17,16 +17,16 @@ type VideoPresentation = MediaPresentationDataOf<typeof videoRecipes>;
 
 const videoSummaryFacts = (video: VideoSummary, { text }: MediaCopy): readonly MediaSummaryFact[] =>
 	[
-		video.channelName === null
+		video.creatorName === null
 			? undefined
-			: { inline: true, value: video.channelName, label: text("property.channel") },
+			: { inline: true, value: video.creatorName, label: text("property.creator") },
 		video.duration === null
 			? undefined
 			: { inline: true, label: text("fact.length"), value: formatClock(video.duration) },
 	].filter((fact) => fact !== undefined);
 
 const videoPresentationFacts = (video: VideoPresentation) => [
-	...(video.channelName === null ? [] : [video.channelName]),
+	...(video.creatorName === null ? [] : [video.creatorName]),
 	...(video.duration === null ? [] : [formatClock(video.duration)]),
 ];
 

@@ -444,9 +444,9 @@ export const videoPropertiesSchema: AuthoredPropertySchema = {
 		localizedArtwork,
 		images: mediaImagesField("Thumbnails of this video"),
 		duration: integerField(catalogMessage("property.duration"), "Total duration in seconds"),
-		channelName: stringField(
-			catalogMessage("property.channel"),
-			"Name of the channel or account that published this video",
+		creatorName: stringField(
+			catalogMessage("property.creator"),
+			"Name of the person or account that published this video",
 		),
 	},
 };

@@ -92,10 +92,10 @@ const searchItem = (input: {
 	readonly title: string;
 	readonly externalId: string;
 	readonly length: null | string;
-	readonly channel: null | string;
+	readonly creator: null | string;
 	readonly imageUrl: null | string;
 }): ProviderSearchResultItem => {
-	const [first, ...rest] = [input.channel, input.length].filter((value) => value !== null);
+	const [first, ...rest] = [input.creator, input.length].filter((value) => value !== null);
 	return {
 		title: input.title,
 		externalId: input.externalId,
@@ -120,7 +120,7 @@ const searchItems = Effect.fn(function* (response: unknown) {
 						title,
 						externalId,
 						imageUrl: getBestThumbnailUrl(video?.["thumbnails"]),
-						channel: stringValue(asRecord(video?.["author"])?.["name"]),
+						creator: stringValue(asRecord(video?.["author"])?.["name"]),
 						length: stringValue(asRecord(video?.["length_text"])?.["text"]),
 					}),
 				];
@@ -151,7 +151,7 @@ export const buildVideoSearch = (
 								length: null,
 								title: video.title,
 								imageUrl: thumbnailUrl(video),
-								channel: stringValue(video.video["author"]),
+								creator: stringValue(video.video["author"]),
 							}),
 						];
 			return { items, details: { nextPage: null, totalItems: items.length } };
@@ -172,7 +172,7 @@ export const buildVideoDetails = (client: PlayerClient, externalId: string) =>
 					publishDate: date,
 					sourceUrl: videoUrl(externalId),
 					duration: durationSeconds(video),
-					channelName: stringValue(video.video["author"]),
+					creatorName: stringValue(video.video["author"]),
 					publishYear: date === null ? null : Number(date.slice(0, 4)),
 					description: normalizePlainDescription(video.video["shortDescription"]),
 					images:

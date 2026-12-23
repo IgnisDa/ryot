@@ -1676,10 +1676,6 @@
 	"property.birth-place": "Birth place",
 	"property.calendar-date": "Calendar date",
 	"property.change-kind": "Change",
-	"property.channel": {
-		"message": "Channel",
-		"description": "The channel or account that published a video."
-	},
 	"property.chapters": "Chapters",
 	"property.character": "Character",
 	"property.collection": "Collection",
@@ -1698,6 +1694,10 @@
 	"property.consumption-contribution": "Counted as",
 	"property.content-type": "Content type",
 	"property.country": "Country",
+	"property.creator": {
+		"message": "Creator",
+		"description": "Label of who made or published a video, such as a channel."
+	},
 	"property.credit-kinds": "Credit kinds",
 	"property.date": "Date",
 	"property.date-attribution": "Date source",

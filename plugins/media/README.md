@@ -102,7 +102,7 @@ and next-up always use default seasons; next-up appears only in aired order.
 | Anime             | Episodes                  | Episode progress; no group; future airing schedule, with next episode in summary    |
 | Audiobook         | Canonical minutes         | Author/Narrator credits, unlinked contributors, square cover                        |
 | Visual Novel      | Canonical minutes         | No group; developer person credits; screenshots are gallery-only                    |
-| Video             | Canonical minutes         | Stored duration is seconds, displayed `m:ss`; still artwork; `channelName` fact     |
+| Video             | Canonical minutes         | Stored duration is seconds, displayed `m:ss`; wide artwork; `creatorName` fact      |
 | Video Game        | Recorded `timeSpent` only | Community time-to-beat is never consumed time; IGDB artwork appears in the gallery  |
 
 `followedMediaSchemaSlugs` lists the types people wait for or return to, which is every builtin type
