@@ -68,7 +68,10 @@ export const reviewableEntitySchemaSlugs = [
 	"video",
 ];
 
-/** Relationship schemas that credit a person or company on a media item or group. */
+/**
+ * Relationship schemas whose credits are announced to people monitoring the person or company. New
+ * videos have their own notification.
+ */
 export const creditRelationshipSchemaSlugs = (["company", "person"] as const).flatMap((creator) =>
 	[
 		"anime",
@@ -81,7 +84,6 @@ export const creditRelationshipSchemaSlugs = (["company", "person"] as const).fl
 		"music-group",
 		"podcast",
 		"show",
-		"video",
 		"video-game",
 		"video-game-group",
 		"visual-novel",
