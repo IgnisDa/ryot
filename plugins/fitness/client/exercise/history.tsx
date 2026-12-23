@@ -3,11 +3,9 @@ import { useFormatters, useT } from "@ryot-io/plugin-client-sdk/react";
 import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 import {
-	Card,
 	ChartCard,
 	formatDuration,
 	MetricGrid,
-	Notice,
 	RowGroup,
 	SegmentedControl,
 } from "@ryot-io/plugin-ui-sdk";
@@ -35,7 +33,6 @@ import {
 	buildStatTiles,
 	daysSince,
 	type ExerciseRecord,
-	isLapsed,
 	latestPersonalBests,
 	type Metric,
 	metricsForKind,
@@ -319,14 +316,12 @@ export function HistorySection(props: {
 				<h2 id="exercise-history" className={sectionHeadingClass}>
 					{text("client.exercise.history.title")}
 				</h2>
-				<Card className="text-body text-text-muted">{text("client.exercise.history.empty")}</Card>
+				<p className="text-body text-text-muted">{text("client.exercise.history.empty")}</p>
 			</section>
 		);
 	}
-	const lapsed = isLapsed(totals.lastAt, now, timeZone);
 	const days = daysSince(totals.lastAt, now, timeZone);
 	const since = totals.firstAt === null ? null : formatShortDate(formatters, totals.firstAt, null);
-	const lastDate = totals.lastAt === null ? null : formatShortDate(formatters, totals.lastAt, null);
 	return (
 		<section className="flex flex-col gap-4" aria-labelledby="exercise-history">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -346,20 +341,6 @@ export function HistorySection(props: {
 					)}
 				</span>
 			</div>
-			{lapsed ? (
-				<Notice
-					tone="info"
-					title={
-						days === null
-							? undefined
-							: text("client.exercise.history.last-done", { ago: formatDaysAgo(formatters, days) })
-					}
-				>
-					{lastDate === null
-						? null
-						: text("client.exercise.history.last-session", { date: lastDate })}
-				</Notice>
-			) : null}
 			<ProcessingNote />
 			<StatTiles compact={compact} details={details} kind={exercise.kind} />
 			<div className={clsx("grid gap-4", !compact && "grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>

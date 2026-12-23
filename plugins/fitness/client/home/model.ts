@@ -249,16 +249,8 @@ export const setupSteps = (
 	{
 		key: "goal",
 		done: input.goalSet,
-		hint: text("client.home.setup.goal-hint"),
 		title: text("client.home.setup.goal-title"),
 		action: text("client.home.setup.goal-action"),
-	},
-	{
-		done: false,
-		key: "workout",
-		action: text("client.workouts.start"),
-		hint: text("client.home.setup.workout-hint"),
-		title: text("client.home.setup.workout-title"),
 	},
 	{
 		key: "template",

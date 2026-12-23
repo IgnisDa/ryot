@@ -372,11 +372,6 @@ export const daysSince = (value: null | string, now: number, timeZone: TimeZone)
 		: Math.max(0, calendarDaysBetween(localDateOf(date, timeZone), localDateOf(now, timeZone)));
 };
 
-export const isLapsed = (lastAt: null | string, now: number, timeZone: TimeZone) => {
-	const days = daysSince(lastAt, now, timeZone);
-	return days !== null && days > 365;
-};
-
 export type WorkoutNote = {
 	readonly text: string;
 	readonly count: number;

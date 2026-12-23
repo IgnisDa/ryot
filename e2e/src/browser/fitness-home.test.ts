@@ -43,8 +43,8 @@ it.live("guides a new user, then shows the launchpad once a workout exists", () 
 			.getByRole("heading", { level: 2, exact: true, name: "Log your first workout" })
 			.waitFor();
 		yield* frame.getByRole("link", { exact: true, name: "Start your first workout" }).waitFor();
-		yield* frame.getByText("0 of 4 done", { exact: true }).waitFor();
-		yield* frame.getByRole("link", { exact: true, name: "Upload CSV for Hevy export" }).waitFor();
+		yield* frame.getByText("0 of 3 done", { exact: true }).waitFor();
+		yield* frame.getByRole("link", { exact: true, name: "Import history" }).waitFor();
 
 		const { exerciseId } = yield* createExerciseEntityFixture(client, { name: `Home bench ${id}` });
 		const [{ schema: targetSchema }, targetRelationshipSchema] = yield* Effect.all([

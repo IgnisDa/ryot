@@ -7,6 +7,7 @@ import { useFitnessMessages } from "./messages";
 export function HeaderActionsMenu(props: {
 	readonly label: Text;
 	readonly entityId: string;
+	readonly note?: Text | undefined;
 	readonly items: ReadonlyArray<MenuItem>;
 }) {
 	const text = useFitnessMessages();
@@ -15,6 +16,7 @@ export function HeaderActionsMenu(props: {
 		<>
 			<MenuButton
 				trigger="toolbar"
+				note={props.note}
 				label={props.label}
 				items={[
 					{

@@ -278,8 +278,9 @@ describe("exercise details view", () => {
 						waitFor(() => screen.getByRole("button", { name: addLabel })),
 					);
 					openMenu();
-					const item = screen.getByRole("menuitem", { name: `Merge into… (${reason})` });
+					const item = screen.getByRole("menuitem", { name: "Merge into…" });
 					expect(item.getAttribute("aria-disabled")).toBe("true");
+					expect(screen.getByText(reason)).toBeTruthy();
 					disposePluginBridges();
 				}
 
@@ -291,6 +292,7 @@ describe("exercise details view", () => {
 				expect(
 					screen.getByRole("menuitem", { name: "Merge into…" }).getAttribute("aria-disabled"),
 				).toBeNull();
+				expect(screen.queryByText(/Not available while/)).toBeNull();
 			}),
 		testTimeout,
 	);

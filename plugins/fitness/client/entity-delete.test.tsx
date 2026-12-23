@@ -195,7 +195,7 @@ it.live(
 				requestId: second.requestId,
 			});
 			yield* Effect.promise(() =>
-				waitFor(() => expect(screen.getByText("Nothing was deleted.")).toBeTruthy()),
+				waitFor(() => expect(screen.getByText("Couldn't delete it. Try again.")).toBeTruthy()),
 			);
 			expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 		}),

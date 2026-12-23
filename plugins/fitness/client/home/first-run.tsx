@@ -38,14 +38,12 @@ function Welcome() {
 					{text("client.home.welcome-title")}
 				</h2>
 				<p className="text-body text-text-muted">{text("client.home.welcome-body")}</p>
-				<div className="flex flex-wrap gap-2">
-					<PluginLink to={fitnessRoute("/workouts/new")} className={buttonClassName("primary")}>
-						{text("client.home.welcome-start")}
-					</PluginLink>
-					<PluginLink to={importPage} className={buttonClassName("secondary")}>
-						{text("client.home.welcome-import")}
-					</PluginLink>
-				</div>
+				<PluginLink
+					to={fitnessRoute("/workouts/new")}
+					className={clsx(buttonClassName("primary"), "self-start")}
+				>
+					{text("client.home.welcome-start")}
+				</PluginLink>
 			</section>
 		</Card>
 	);
@@ -61,30 +59,22 @@ function BringHistory() {
 		>
 			<div className="flex flex-col divide-y divide-border">
 				{importSources.map((source) => (
-					<div key={source} className="flex items-center gap-3 py-2.5">
-						<span className="flex min-w-0 flex-1 flex-col">
-							<span className="text-body font-medium text-text">
-								{text("client.home.import-label", { source })}
-							</span>
-							<span className="text-label text-text-muted">
-								{text("client.home.import-description", { source })}
-							</span>
+					<div key={source} className="flex min-w-0 flex-col py-2.5">
+						<span className="text-body font-medium text-text">
+							{text("client.home.import-label", { source })}
 						</span>
-						<PluginLink
-							to={importPage}
-							className={buttonClassName("secondary", "sm")}
-							aria-label={text("client.home.import-upload-label", {
-								label: text("client.home.import-label", { source }),
-							})}
-						>
-							{text("client.home.import-upload")}
-						</PluginLink>
+						<span className="text-label text-text-muted">
+							{text("client.home.import-description", { source })}
+						</span>
 					</div>
 				))}
 			</div>
-			<p className="text-label text-text-muted">
-				<SavedViewLink slug="all-exercises">{text("client.home.library-hint")}</SavedViewLink>
-			</p>
+			<div className="flex flex-wrap items-center gap-2">
+				<PluginLink to={importPage} className={buttonClassName("secondary")}>
+					{text("client.home.import-history")}
+				</PluginLink>
+				<SavedViewLink slug="all-exercises">{text("client.home.browse-exercises")}</SavedViewLink>
+			</div>
 		</HomeCard>
 	);
 }
@@ -104,10 +94,7 @@ function SetupChecklist(props: { readonly goalSet: boolean }) {
 		if (key === "metric") {
 			return <LogMeasurementButton label={label} measurement={logger} />;
 		}
-		const target =
-			key === "goal"
-				? goalPreferencesTarget
-				: fitnessRoute(key === "workout" ? "/workouts/new" : "/templates/new");
+		const target = key === "goal" ? goalPreferencesTarget : fitnessRoute("/templates/new");
 		return (
 			<PluginLink to={target} className={buttonClassName("secondary", "sm")}>
 				{label}
@@ -147,7 +134,9 @@ function SetupChecklist(props: { readonly goalSet: boolean }) {
 							>
 								{step.title}
 							</span>
-							<span className="text-label text-text-muted">{step.hint}</span>
+							{step.hint === undefined ? null : (
+								<span className="text-label text-text-muted">{step.hint}</span>
+							)}
 						</span>
 						{step.done ? null : action(step.key, step.action)}
 					</div>

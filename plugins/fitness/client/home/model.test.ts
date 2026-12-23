@@ -106,7 +106,7 @@ describe("buildMuscleTiles", () => {
 			),
 		).toEqual<unknown>([
 			{ days: "7d", id: "shared", name: "Chest", band: "stale", sets: "1 set" },
-			{ days: "0d", id: "private", name: "Chest", band: "recent", sets: "No sets this week" },
+			{ days: "0d", id: "private", name: "Chest", band: "recent", sets: "No sets" },
 		]);
 	});
 
@@ -123,7 +123,7 @@ describe("buildMuscleTiles", () => {
 			),
 		).toEqual<unknown>([
 			{ days: "1d", id: "local", name: "Local", sets: "1 set", band: "recent" },
-			{ band: "cold", id: "invalid", days: "Never", name: "Invalid", sets: "No sets this week" },
+			{ band: "cold", id: "invalid", days: "Never", name: "Invalid", sets: "No sets" },
 		]);
 	});
 });
@@ -182,7 +182,7 @@ describe("draftBanner", () => {
 		).toEqual<unknown>({
 			resumeLabel: "Open",
 			title: "Waiting to save",
-			detail: "12 of 28 sets confirmed",
+			detail: "12 of 28 sets done",
 		});
 	});
 });

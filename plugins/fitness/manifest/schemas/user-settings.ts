@@ -12,6 +12,14 @@ const unitSystemMessages = {
 export const fitnessUserSettingsSchema: AuthoredPropertySchema = {
 	unknownKeys: "strict",
 	fields: {
+		promptForRestTimer: {
+			position: 6,
+			type: "boolean",
+			defaultValue: false,
+			validation: { required: true },
+			label: catalogMessage("property.prompt-for-rest-timer"),
+			description: "Ask before starting a rest timer when a set is confirmed",
+		},
 		muteSounds: {
 			position: 5,
 			type: "boolean",
@@ -20,6 +28,15 @@ export const fitnessUserSettingsSchema: AuthoredPropertySchema = {
 			label: catalogMessage("property.mute-sounds"),
 			hint: catalogMessage("property.mute-sounds-hint"),
 			description: "Mute workout action and timer sounds",
+		},
+		energyUnit: {
+			position: 8,
+			type: "enum",
+			defaultValue: "kcal",
+			validation: { required: true },
+			choices: staticChoices(energyUnits),
+			label: catalogMessage("property.energy-unit"),
+			description: "Display energy in kcal or kJ; recorded energy stays in kcal",
 		},
 		dropRestTime: {
 			position: 3,
@@ -64,25 +81,6 @@ export const fitnessUserSettingsSchema: AuthoredPropertySchema = {
 			label: catalogMessage("property.failure-set-rest"),
 			hint: catalogMessage("property.failure-set-rest-hint"),
 			description: "Default failure set rest in seconds; zero disables rest",
-		},
-		promptForRestTimer: {
-			position: 6,
-			type: "boolean",
-			defaultValue: false,
-			validation: { required: true },
-			label: catalogMessage("property.prompt-for-rest-timer"),
-			hint: catalogMessage("property.prompt-for-rest-timer-hint"),
-			description: "Ask before starting a rest timer when a set is confirmed",
-		},
-		energyUnit: {
-			position: 8,
-			type: "enum",
-			defaultValue: "kcal",
-			validation: { required: true },
-			choices: staticChoices(energyUnits),
-			label: catalogMessage("property.energy-unit"),
-			hint: catalogMessage("property.energy-unit-hint"),
-			description: "Display energy in kcal or kJ; recorded energy stays in kcal",
 		},
 		startTimerForDurationExercises: {
 			position: 7,

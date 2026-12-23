@@ -333,7 +333,7 @@
 		"message": "{kind, select, template {Permanently delete “{name}”? This can't be undone. Workouts started from this template and its exercises will stay.} workout {Permanently delete “{name}” and its sets? This can't be undone. Exercises, templates, other workouts, and separately logged measurements will stay.} other {Permanently delete “{name}”? This can't be undone.}}",
 		"description": "Confirmation text. {kind} is whether a template or a workout is deleted and {name} is its name."
 	},
-	"client.delete.not-deleted": "Nothing was deleted.",
+	"client.delete.not-deleted": "Couldn't delete it. Try again.",
 	"client.delete.title": "{kind, select, template {Delete template?} workout {Delete workout?} other {Delete item?}}",
 	"client.delete.unconfirmed": "Couldn't confirm the deletion. Try again.",
 	"client.editor-media.add-photo": "Add photo",
@@ -425,15 +425,7 @@
 		"message": "{title} from {first} to {last}, peaking at {top} in {peak}",
 		"description": "Chart summary for screen readers. {title} is the chart title, {first} and {last} are the first and last months shown, {top} is the highest value with its unit and {peak} is the month it was reached."
 	},
-	"client.exercise.history.empty": "You haven't logged this exercise yet. Your sessions, personal bests and progress will show up here after your first set.",
-	"client.exercise.history.last-done": {
-		"message": "Last done {ago}.",
-		"description": "{ago} is how long ago the exercise was last done, such as \"2 years ago\"."
-	},
-	"client.exercise.history.last-session": {
-		"message": "Your last session was on {date}.",
-		"description": "{date} is the date of the last session."
-	},
+	"client.exercise.history.empty": "You haven't logged this exercise yet.",
 	"client.exercise.history.last-trained": {
 		"message": "Last done {ago}",
 		"description": "{ago} is how long ago the exercise was last done, such as \"3 days ago\"."
@@ -461,10 +453,6 @@
 	"client.exercise.instructions.title": "How to perform",
 	"client.exercise.load-failed": "Couldn't load this exercise.",
 	"client.exercise.loading": "Loading exercise…",
-	"client.exercise.merge-blocked-item": {
-		"message": "Merge into… ({reason})",
-		"description": "Disabled menu item. {reason} explains why merging is unavailable."
-	},
 	"client.exercise.merge-item": "Merge into…",
 	"client.exercise.merge.action": "Merge",
 	"client.exercise.merge.apply": "Merge into",
@@ -653,6 +641,7 @@
 	"client.history.sets-failed": "Couldn't load these sets.",
 	"client.history.title": "History",
 	"client.home.analytics": "Analytics",
+	"client.home.browse-exercises": "Browse exercises",
 	"client.home.draft-edit-resume": "Resume editing",
 	"client.home.draft-editing-template": "Editing template",
 	"client.home.draft-editing-workout": "Editing workout",
@@ -663,8 +652,8 @@
 	"client.home.draft-live-resume": "Resume workout",
 	"client.home.draft-live-title": "Workout in progress",
 	"client.home.draft-sets-confirmed": {
-		"message": "{confirmed, number} of {total, plural, one {# set} other {# sets}} confirmed",
-		"description": "Progress of the draft workout. {confirmed} is how many sets are confirmed and {total} is how many sets the draft has."
+		"message": "{confirmed, number} of {total, plural, one {# set} other {# sets}} done",
+		"description": "Progress of the draft workout. {confirmed} is how many sets are done and {total} is how many sets the draft has."
 	},
 	"client.home.draft-started": {
 		"message": "Started {time}",
@@ -674,7 +663,7 @@
 	"client.home.draft-unsaved-title": "Waiting to save",
 	"client.home.edit-goal": "Edit goal",
 	"client.home.goal-choose": "Choose a goal",
-	"client.home.goal-description": "Pick how many workouts you aim for each week, and Home tracks how often you hit it.",
+	"client.home.goal-description": "Home shows how often you reach it.",
 	"client.home.goal-label": "Weekly goal",
 	"client.home.goal-met": {
 		"message": "Goal met {met, number} of last {weeks, plural, one {# week} other {# weeks}}",
@@ -686,11 +675,6 @@
 	"client.home.import-label": {
 		"message": "{source, select, hevy {Hevy export} strong {Strong export} openscale {OpenScale export} other {Export}}",
 		"description": "Import source names (Hevy, Strong, OpenScale) are product names and are not translated."
-	},
-	"client.home.import-upload": "Upload CSV",
-	"client.home.import-upload-label": {
-		"message": "Upload CSV for {label}",
-		"description": "Link label. {label} is the import source's name."
 	},
 	"client.home.last-done": {
 		"message": "Last done {ago}",
@@ -709,7 +693,6 @@
 		"description": "{ago} is how long ago the last workout was, such as \"yesterday\"."
 	},
 	"client.home.last-workout-title": "Last workout",
-	"client.home.library-hint": "Or browse the exercise library to plan your first session.",
 	"client.home.load-failed": "{noun, select, templates {Couldn't load your templates.} weekly_goal {Couldn't load your weekly goal.} your_workouts {Couldn't load your workouts.} measurements {Couldn't load your measurements.} personal_bests {Couldn't load your personal bests.} muscle_activity {Couldn't load your muscle activity.} other {Couldn't load this.}}",
 	"client.home.loading": "{noun, select, templates {Loading templates…} weekly_goal {Loading weekly goal…} your_workouts {Loading your workouts…} measurements {Loading measurements…} personal_bests {Loading personal bests…} muscle_activity {Loading muscle activity…} other {Loading…}}",
 	"client.home.muscle-days": {
@@ -717,7 +700,7 @@
 		"description": "Days since a muscle was last trained, abbreviated."
 	},
 	"client.home.muscle-never": "Never",
-	"client.home.muscle-no-sets": "No sets this week",
+	"client.home.muscle-no-sets": "No sets",
 	"client.home.muscles-hint": "Days since last trained and sets in the last 7 days",
 	"client.home.muscles-longer-ago": "Longer ago",
 	"client.home.muscles-note": "From logged sets. A set counts 1 toward primary muscles and ½ toward secondary; stabilizers excluded.",
@@ -752,15 +735,12 @@
 	"client.home.setup-progress-label": "Setup progress",
 	"client.home.setup-title": "Get set up",
 	"client.home.setup.goal-action": "Choose goal",
-	"client.home.setup.goal-hint": "How many workouts you aim for each week",
 	"client.home.setup.goal-title": "Set a weekly goal",
 	"client.home.setup.metric-hint": "Weight, body fat, or any metric you choose",
 	"client.home.setup.metric-title": "Track a measurement",
 	"client.home.setup.template-action": "New template",
 	"client.home.setup.template-hint": "Save a routine you can start in one tap",
 	"client.home.setup.template-title": "Create a template",
-	"client.home.setup.workout-hint": "Start empty, or import past sessions",
-	"client.home.setup.workout-title": "Log your first workout",
 	"client.home.start-empty": "Start empty workout",
 	"client.home.template-start": "Start",
 	"client.home.template-start-label": {
@@ -777,8 +757,8 @@
 		"message": "Workouts per week, last {weeks, plural, one {# week} other {# weeks}}: {counts}",
 		"description": "Chart label. {weeks} is how many weeks are shown and {counts} is the list of weekly workout counts."
 	},
-	"client.home.welcome-body": "Log a workout or bring in your history. Home then shows your week, your templates, which muscles you've trained and your newest personal bests.",
-	"client.home.welcome-import": "Import history",
+	"client.home.welcome-body": "Or import your history from Hevy, Strong or OpenScale.",
+	"client.home.import-history": "Import history",
 	"client.home.welcome-start": "Start your first workout",
 	"client.home.welcome-title": "Log your first workout",
 	"client.instructions.close": "Close instructions and notes",
@@ -1113,7 +1093,7 @@
 	"client.prefs.invalid": "These defaults are invalid.",
 	"client.prefs.invalid-rest": "Enter whole seconds of 0 or more, or leave a field blank to use your Fitness settings.",
 	"client.prefs.kilograms": "Kilograms",
-	"client.prefs.kilometers": "Kilometres",
+	"client.prefs.kilometers": "Kilometers",
 	"client.prefs.miles": "Miles",
 	"client.prefs.minutes": "Minutes",
 	"client.prefs.pounds": "Pounds",
@@ -1125,7 +1105,7 @@
 	"rejection.exercise-override.missing-exercise": "This exercise is unavailable.",
 	"client.prefs.units": "Units in this workout",
 	"client.prefs.units-close": "Close units and rest defaults",
-	"client.prefs.units-note": "Changes display only. Your saved values stay the same.",
+	"client.prefs.units-note": "Changes display only.",
 	"client.prefs.weight-unit": "Weight unit",
 	"client.prepare.blocked": {
 		"message": "{kind, select, template {This template has exercises that are unavailable or couldn't be read. Restore them, then try again.} workout {This workout has exercises that are unavailable or couldn't be read. Restore them, then try again.} other {This workout has exercises that are unavailable or couldn't be read. Restore them, then try again.}}",
@@ -1134,7 +1114,7 @@
 	"client.prepare.draft-failed": "Couldn't open the workout. Try again before leaving.",
 	"client.prepare.invalid-action": "Couldn't open this workout.",
 	"client.prepare.invalid-source": "Couldn't open this workout.",
-	"client.prepare.pro": "Creating templates requires Ryot Pro. No new draft was started.",
+	"client.prepare.pro": "Creating templates requires Ryot Pro.",
 	"client.presentation.latest": {
 		"message": "{value} · {day}",
 		"description": "Latest reading of a metric. {value} is the formatted value and {day} is the date it was logged."
@@ -1589,7 +1569,7 @@
 	},
 	"plugin.description": "Track workouts, measurements, and progress.",
 	"plugin.name": "Fitness",
-	"property.active-duration": "Active duration",
+	"property.active-duration": "Active time",
 	"property.calories-burnt": "Energy",
 	"property.color": "Color",
 	"property.comment": "Comment",
@@ -1603,7 +1583,6 @@
 	"property.duration-unit": "Duration unit",
 	"property.ended-at": "Ended at",
 	"property.energy-unit": "Energy unit",
-	"property.energy-unit-hint": "Display energy in kcal or kJ; recorded energy stays in kcal",
 	"property.exercise-id": "Exercise ID",
 	"property.exercise-kind": "Tracked as",
 	"property.exercise-media": "Exercise media",
@@ -1614,7 +1593,7 @@
 	"property.failure-set-rest-hint": "In seconds. 0 turns rest off.",
 	"property.force": "Force",
 	"property.hevy-export": "Hevy export",
-	"property.hevy-export-hint": "Hevy workout export CSV",
+	"property.hevy-export-hint": "CSV file",
 	"property.instructions": "Instructions",
 	"property.item": "Item",
 	"property.key": "Key",
@@ -1629,12 +1608,11 @@
 	"property.notes": "Notes",
 	"property.one-rm": "Est. 1RM",
 	"property.openscale-export": "OpenScale export",
-	"property.openscale-export-hint": "OpenScale measurements export CSV",
+	"property.openscale-export-hint": "CSV file",
 	"property.pace": "Speed",
 	"property.personal-bests": "Personal bests",
 	"property.planned-rest": "Planned rest",
 	"property.prompt-for-rest-timer": "Ask before resting",
-	"property.prompt-for-rest-timer-hint": "Ask before starting a rest timer when a set is confirmed",
 	"property.recorded-equipment": "Recorded equipment",
 	"property.recorded-kind": "Tracked as",
 	"property.recorded-targets": "Muscles",
@@ -1647,7 +1625,7 @@
 	"property.sets": "Sets",
 	"property.started-at": "Started at",
 	"property.strong-app-export": "Strong export",
-	"property.strong-app-export-hint": "Strong workout export CSV",
+	"property.strong-app-export-hint": "CSV file",
 	"property.supersets": "Supersets",
 	"property.taken-at": "Taken at",
 	"property.target": "Muscle",
@@ -1661,7 +1639,7 @@
 	"property.warm-up-set-rest": "Warm-up set rest",
 	"property.warm-up-set-rest-hint": "In seconds. 0 turns rest off.",
 	"property.weekly-workout-goal": "Weekly workout goal",
-	"property.weekly-workout-goal-hint": "Workouts you aim to complete each week; Home tracks progress",
+	"property.weekly-workout-goal-hint": "Home shows your progress",
 	"property.weight": "Weight",
 	"property.workout-id": "Workout ID",
 	"property.workout-name": "Workout name",

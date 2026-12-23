@@ -227,14 +227,7 @@ function ExerciseActions(props: {
 						key: "merge",
 						disabled: inDraft,
 						onSelect: () => setAction("merge"),
-						label: inDraft
-							? text("client.exercise.merge-blocked-item", {
-									reason: mergeBlockedReason(
-										text,
-										draft.mode.kind.startsWith("template") ? "template" : "workout",
-									),
-								})
-							: text("client.exercise.merge-item"),
+						label: text("client.exercise.merge-item"),
 					},
 				]
 			: [];
@@ -274,6 +267,14 @@ function ExerciseActions(props: {
 			<HeaderActionsMenu
 				entityId={exercise.id}
 				label={text("client.exercise.more-actions")}
+				note={
+					exerciseKind !== null && inDraft
+						? mergeBlockedReason(
+								text,
+								draft.mode.kind.startsWith("template") ? "template" : "workout",
+							)
+						: undefined
+				}
 				items={[
 					{
 						key: "preferences",
