@@ -270,6 +270,20 @@ checkRule("no-dot-separator", {
 	],
 });
 
+const fillerError = { message: /Leave out filler and hype/ };
+
+checkRule("no-filler-phrases", {
+	valid: [
+		"const a = <p>Track workouts, books and movies.</p>;",
+		"const simply = seamless(powerful);",
+	],
+	invalid: [
+		{ errors: [fillerError], code: "const a = <p>Import your history seamlessly.</p>;" },
+		{ errors: [fillerError], code: 'const a = { title: "Unlock your potential" };' },
+		{ errors: [fillerError], code: "const a = `${name} works out of the box`;" },
+	],
+});
+
 const translatedPropError = { message: /Translate user-facing JSX attributes/ };
 
 checkRule("no-untranslated-props", {

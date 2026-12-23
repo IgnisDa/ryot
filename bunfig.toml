@@ -230,6 +230,16 @@ excludeFiles = ["**/*.test.ts", "**/*.test.tsx", "**/*.test-support.ts", "**/*.t
 "ryot/no-off-scale-text-size" = "error"
 
 [[lint.overrides]]
+files = [
+	"apps/website/app/**",
+	"packages/product-facts/src/**",
+	"packages/email-templates/**",
+]
+excludeFiles = ["**/*.test.ts", "**/*.test.tsx"]
+[lint.overrides.rules]
+"ryot/no-filler-phrases" = "error"
+
+[[lint.overrides]]
 files = ["e2e/src/api/**"]
 [lint.overrides.rules]
 "no-restricted-imports" = ["error", { paths = [{ name = "bun:test", message = "Import the runner surface from ~/support/effect-test." }, { name = "@voila.dev/effect-bun-test", message = "Import the runner surface from ~/support/effect-test." }] }]

@@ -15,6 +15,10 @@ JSX text, because class names reach components through constants and helpers as 
 - `ryot/no-dot-separator`: no `" · "` joins (or a lone `"·"` string); compose with an ICU message or
   a list formatter. A decorative `<span aria-hidden>·</span>` between elements is allowed.
 
+`ryot/no-filler-phrases` checks the same places in the website, the product facts it shares with the
+docs, and the email templates. Its word list is `fillerPhrase` in `@ryot-io/i18n/compiler/phrases`,
+which the English catalogs and the docs also use.
+
 `ryot/no-untranslated-props` checks literal text in user-facing JSX attributes such as `label`,
 `placeholder` and `aria-label`. The built-in `react/jsx-no-literals` rule checks JSX children.
 

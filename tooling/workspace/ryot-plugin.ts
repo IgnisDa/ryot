@@ -1,3 +1,4 @@
+import { fillerPhrase } from "@ryot-io/i18n/compiler/phrases";
 import { AST_NODE_TYPES, TSESLint, type TSESTree } from "@typescript-eslint/utils";
 
 type Node = TSESTree.Node;
@@ -315,6 +316,11 @@ const translatedProps = new Set([
 const plugin: { meta: { name: string }; rules: Record<string, Rule> } = {
 	meta: { name: "ryot" },
 	rules: {
+		"no-filler-phrases": stringRule(
+			"Leave out filler and hype; say what happens.",
+			(value) => fillerPhrase.test(value),
+			["Literal", "TemplateElement", "JSXText"],
+		),
 		"no-uppercase-tracking": stringRule(
 			"Do not uppercase or letter-space labels; section labels are sentence case text-label font-semibold text-text-muted.",
 			(value) => uppercaseOrTracking.test(value),
