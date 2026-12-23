@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { Result, Schema } from "effect";
 
 import {
+	isCalendarDate,
 	LocalMessage,
 	MAX_MESSAGE_ARGUMENTS,
 	MAX_MESSAGE_NESTING_DEPTH,
@@ -84,4 +85,13 @@ describe("message model", () => {
 			key: "provider.name",
 		});
 	});
+});
+
+it.each([
+	["2026-02-28", true],
+	["2026-02-30", false],
+	["2026-13-01", false],
+	["1969", false],
+])("tells whether %s is a day of the calendar", (value, expected) => {
+	expect(isCalendarDate(value)).toBe(expected);
 });
