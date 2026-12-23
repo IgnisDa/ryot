@@ -117,13 +117,12 @@ the administration token.
 
 `boot/layers.ts` merges feature-owned layers for authentication, server selection, navigation,
 plugin requests, entity interest, client pages, assets, and other features. `api/layer.ts` builds the
-shared contract transport and API services. Feature layers capture their own implementation ports;
-the boot graph does not construct each dependency for them. Every `ClientLive` layer must be
+shared contract transport and API services. Every `ClientLive` layer must be
 synchronously constructible because `main.tsx` creates the runtime with `runSync`. Asynchronous
 setup belongs inside service operations.
 
-File downloads share `modules/downloads/file.ts`: web clients fetch a Blob and save it through a
-synthetic download link; native clients download directly to a temporary cache file and open the
+File downloads share `modules/downloads/file.ts`. Web clients open a download link for a ticket URL
+or a generated Blob. Native clients download directly to a temporary cache file and open the
 system share sheet. The temporary directory is removed after completion or failure. Backup archives,
 import issues and server logs use download tickets obtained through `AuthenticatedApi` or `AdminApi`.
 Links and text that users pass on go through `modules/device/share.ts`, which
@@ -563,7 +562,7 @@ bun run android          # sync and run the Android Debug variant
 ### Draft Preview Frames
 
 The bridge session applies the prepared page's restrictions to every contributor in the iframe.
-A plugin draft preview frame accepts only inline and plugin queries, which its host's query service
+A plugin draft preview frame accepts only inline and plugin queries, which its host's query handler
 wraps in a `plugin-draft` source carrying the prepared `PluginDraftIdentity`, so they read with the
 draft's schemas. A frame cannot send a `plugin-draft` source itself: the bridge protocol has none,
 so the session fails the frame. The frame's catalogs replace the draft plugin's installed ones with

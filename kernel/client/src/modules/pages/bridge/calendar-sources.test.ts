@@ -12,13 +12,13 @@ import {
 } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
+import { AuthenticatedApi, type AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
 import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import type { ApiScope } from "#/api/scope";
-import { PluginCalendarSources } from "#/modules/pages/bridge/calendar-sources";
+import { calendarSourceVisibilityOutcome } from "#/modules/pages/bridge/calendar-sources";
 
 const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
 const request = {
@@ -68,24 +68,22 @@ const kernelEntityPage: PreparedClientPage["identity"] = {
 };
 
 const outcome = (identity: PreparedClientPage["identity"]) =>
-	Effect.flatMap(PluginCalendarSources, (service) => service.outcome(scope, identity, request));
+	Effect.flatMap(AuthenticatedApi, (api) =>
+		calendarSourceVisibilityOutcome(api, scope, identity, request),
+	);
 
 const recordingLayer = (
 	calls: unknown[],
 	result: Effect.Effect<typeof request, AuthenticatedApiError> = Effect.succeed(request),
 ) =>
-	PluginCalendarSources.layer.pipe(
-		Layer.provide(
-			makeAuthenticatedApiStub({
-				calendarSources: {
-					setVisibility: (_scope, input) => {
-						calls.push(input);
-						return result;
-					},
-				},
-			}),
-		),
-	);
+	makeAuthenticatedApiStub({
+		calendarSources: {
+			setVisibility: (_scope, input) => {
+				calls.push(input);
+				return result;
+			},
+		},
+	});
 
 describe("calendar source visibility outcome", () => {
 	const accepted: unknown[] = [];

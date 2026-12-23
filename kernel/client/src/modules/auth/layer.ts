@@ -7,7 +7,7 @@ import { OAuthStorage } from "#/modules/auth/oauth-storage";
 import { RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
 import { AuthService } from "#/modules/auth/service";
 import { OAuthTokenService } from "#/modules/auth/token-service";
-import { ServerLive } from "#/modules/server/layer";
+import { ServerService } from "#/modules/server/service";
 import { ClientStorage } from "#/persistence/storage";
 
 const auth = AuthService.layer.pipe(
@@ -20,9 +20,9 @@ export const AuthLive = Layer.mergeAll(
 	auth,
 	HostedAuthService.layer,
 	OAuthLauncher.layer.pipe(
+		Layer.provideMerge(ServerService.layer),
 		Layer.provideMerge(auth),
 		Layer.provideMerge(OAuthStorage.layer),
-		Layer.provideMerge(ServerLive),
 		Layer.provide(PublicApi.layer),
 	),
 );

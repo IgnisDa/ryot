@@ -8,13 +8,10 @@ import { LiveUpdatesApi } from "#/api/live-updates";
 import { PublicApi } from "#/api/public";
 import { RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
 import { OAuthTokenService } from "#/modules/auth/token-service";
-import { DownloadsLive } from "#/modules/downloads/layer";
+import { FileDownloads } from "#/modules/downloads/file";
 
-export const TransportLive = Layer.mergeAll(
-	AdminApi.layer.pipe(Layer.provide(DownloadsLive)),
-	AuthenticatedApi.layer,
-	DownloadsLive,
-).pipe(
+export const TransportLive = Layer.merge(AdminApi.layer, AuthenticatedApi.layer).pipe(
+	Layer.provideMerge(FileDownloads.layer),
 	Layer.provideMerge(OAuthTokenService.layer),
 	Layer.provideMerge(RuntimeOAuthClientService.layer),
 	Layer.provideMerge(FetchHttpClient.layer),

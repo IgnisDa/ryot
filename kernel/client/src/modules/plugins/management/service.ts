@@ -49,7 +49,6 @@ import {
 	type KernelOperationContext,
 } from "#/host-services";
 import { FileDownloads } from "#/modules/downloads/file";
-import { DownloadsLive } from "#/modules/downloads/layer";
 
 export type PluginDraft = PluginDraftsPage["items"][number];
 
@@ -393,10 +392,6 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 ) {
 	static readonly layer = Layer.effect(this, this.make);
 }
-
-export const PluginManagementLive = PluginManagementService.layer.pipe(
-	Layer.provide(DownloadsLive),
-);
 
 export const pluginManagementQuery = defineKernelQuery(({ client, hostServices }) =>
 	hostServices.runtime.runSync(PluginManagementService).load(client),

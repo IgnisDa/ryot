@@ -13,13 +13,13 @@ import {
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 
-import { AuthenticatedApiError } from "#/api/authenticated";
+import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
 import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import type { ApiScope } from "#/api/scope";
-import { PluginEntitySaves } from "#/modules/pages/bridge/entity-saves";
+import { entitySaveOutcome } from "#/modules/pages/bridge/entity-saves";
 
 const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
 const contributor = PluginId.make("plugin-1");
@@ -68,10 +68,10 @@ const entitiesApi = makeAuthenticatedApiStub({
 });
 
 const outcome = (request: EntityEditorSaveRequest) =>
-	Effect.flatMap(PluginEntitySaves, (saves) => saves.outcome(scope, contributors, request));
+	Effect.flatMap(AuthenticatedApi, (api) => entitySaveOutcome(api, scope, contributors, request));
 
 describe("plugin entity saves", () => {
-	layer(PluginEntitySaves.layer.pipe(Layer.provide(entitiesApi)))((test) => {
+	layer(entitiesApi)((test) => {
 		test.effect(
 			"refuses schemas whose owner does not contribute to the document",
 			() =>

@@ -36,12 +36,12 @@ import { subscribeNativeResume } from "#/modules/entity-watches/transport";
 import { ExternalLinks } from "#/modules/external-links/service";
 import { IosLiveActivitiesService } from "#/modules/ios-live-activities/service";
 import type { BackInterceptors } from "#/modules/navigation/back-interceptors";
-import { PluginCalendarSources } from "#/modules/pages/bridge/calendar-sources";
-import { DeviceStorage } from "#/modules/pages/bridge/device-storage";
-import { PluginEnrichment } from "#/modules/pages/bridge/enrichment";
-import { PluginEntitySaves } from "#/modules/pages/bridge/entity-saves";
+import { calendarSourceVisibilityOutcome } from "#/modules/pages/bridge/calendar-sources";
+import { deviceStorageOutcome } from "#/modules/pages/bridge/device-storage";
+import { enrichmentOutcome } from "#/modules/pages/bridge/enrichment";
+import { entitySaveOutcome } from "#/modules/pages/bridge/entity-saves";
 import { PluginOperationsService } from "#/modules/pages/bridge/operations";
-import { PluginQueriesService } from "#/modules/pages/bridge/queries";
+import { pluginQueryOutcome } from "#/modules/pages/bridge/queries";
 import type {
 	PluginBridgeHostHandlers,
 	PluginBridgeNavigationState,
@@ -118,6 +118,8 @@ export function PageDocumentHost(props: {
 	const { context, identity } = props.prepared;
 	const renderer = context.renderer;
 	const readOnlyFrame = isReadOnlyFrame(context.target);
+	const api = props.runtime.runSync(AuthenticatedApi);
+	const storage = props.runtime.runSync(ClientStorage);
 	const scope = useMemo(
 		(): ApiScope => (readOnlyFrame ? { ...props.scope, readOnlyFrame } : props.scope),
 		[readOnlyFrame, props.scope],
@@ -218,10 +220,10 @@ export function PageDocumentHost(props: {
 		fresh: checkFreshness,
 		embedded: props.embedded,
 		back: props.backInterceptors,
+		permissions: storage.permissions,
 		compact: props.navigation.compact,
 		active: props.active && !props.inert,
 		safeAreaBottom: viewport.safeAreaBottom,
-		permissions: props.runtime.runSync(ClientStorage).permissions,
 		decline: () => {
 			void navigate({ href: "/home", replace: true });
 		},
@@ -279,6 +281,8 @@ export function PageDocumentHost(props: {
 				onExternalLink={(request) => props.runtime.runSync(ExternalLinks).outcome(request)}
 				onOverlayState={(count) => props.presentation.publishOverlayCount(props.owner, count)}
 				onHeader={(publication) => props.presentation.publishHeader(props.owner, publication)}
+				onEnrichment={(request) => enrichmentOutcome(api, scope, identity.contributors, request)}
+				onEntitySave={(request) => entitySaveOutcome(api, scope, identity.contributors, request)}
 				onNavigateBack={() => {
 					if (!props.embedded) {
 						router.history.back();
@@ -290,51 +294,50 @@ export function PageDocumentHost(props: {
 				onHostScreen={(request) =>
 					props.onHostScreen?.(request) ?? Effect.succeed({ kind: "cancelled" })
 				}
+				onDeviceStorage={(request) =>
+					deviceStorageOutcome(storage, scope, identity.contributors, request)
+				}
 				onReleaseResources={() => {
 					props.runtime.runFork(props.runtime.runSync(DeviceService).releaseFrame(frameKey));
 				}}
-				onDeviceStorage={(request) =>
-					props.runtime.runSync(DeviceStorage).outcome(scope, identity.contributors, request)
-				}
-				onEnrichment={(request) =>
-					props.runtime.runSync(PluginEnrichment).outcome(scope, identity.contributors, request)
-				}
-				onEntitySave={(request) =>
-					props.runtime.runSync(PluginEntitySaves).outcome(scope, identity.contributors, request)
-				}
 				onLoadDocument={() =>
-					bindAuthenticatedGroup(props.runtime.runSync(AuthenticatedApi), "pages")(scope, (group) =>
+					bindAuthenticatedGroup(api, "pages")(scope, (group) =>
 						group.document({ payload: { identity } }),
 					)
 				}
 				onUserSettings={(request) =>
 					pluginUserSettingsOutcome({
+						api,
 						scope,
 						request,
 						contributors: identity.contributors,
 						currentScope: () => frameScope.current,
-						api: props.runtime.runSync(AuthenticatedApi),
 					})
 				}
 				onQuery={(request) =>
-					props.runtime
-						.runSync(PluginQueriesService)
-						.query({
-							scope,
-							request,
-							namespace: renderer.kind === "plugin" ? renderer.pluginId : KERNEL_NAMESPACE,
-							...(draft === undefined ? {} : { draft: draft.identity }),
-						})
+					pluginQueryOutcome(api, {
+						scope,
+						request,
+						namespace: renderer.kind === "plugin" ? renderer.pluginId : KERNEL_NAMESPACE,
+						...(draft === undefined ? {} : { draft: draft.identity }),
+					})
 				}
 				onCalendarSourceVisibility={(request) =>
-					props.runtime
-						.runSync(PluginCalendarSources)
-						.outcome(scope, identity, request)
-						.pipe(
-							Effect.tap((outcome) =>
-								outcome.outcome === "success" ? ryot.mutationCompleted.refresh : Effect.void,
-							),
-						)
+					calendarSourceVisibilityOutcome(api, scope, identity, request).pipe(
+						Effect.tap((outcome) =>
+							outcome.outcome === "success" ? ryot.mutationCompleted.refresh : Effect.void,
+						),
+					)
+				}
+				onAccount={() =>
+					accountOutcome({
+						api,
+						scope,
+						currentScope: () => frameScope.current,
+						entitlements: loadEntitlements(scope.serverUrl).pipe(
+							Effect.provideService(PublicApi, props.runtime.runSync(PublicApi)),
+						),
+					})
 				}
 				onPageSearch={({ mode, update }) => {
 					if (props.embedded) {
@@ -348,16 +351,6 @@ export function PageDocumentHost(props: {
 						location: router.state.location,
 					});
 				}}
-				onAccount={() =>
-					accountOutcome({
-						scope,
-						currentScope: () => frameScope.current,
-						api: props.runtime.runSync(AuthenticatedApi),
-						entitlements: loadEntitlements(scope.serverUrl).pipe(
-							Effect.provideService(PublicApi, props.runtime.runSync(PublicApi)),
-						),
-					})
-				}
 				onNavigate={(request) => {
 					const navigation = toNavigationRequest(request, catalog, draft);
 					if (props.embedded !== "preview" && navigation !== undefined) {
@@ -401,7 +394,7 @@ export function PageDocumentHost(props: {
 					})
 				}
 				onCollection={(request) =>
-					mutateCollection(props.runtime.runSync(AuthenticatedApi), scope, request).pipe(
+					mutateCollection(api, scope, request).pipe(
 						Effect.tap(() =>
 							request.action === "create"
 								? Effect.promise(() => router.invalidate()).pipe(Effect.ignoreCause)

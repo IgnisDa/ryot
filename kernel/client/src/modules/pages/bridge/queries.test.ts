@@ -6,11 +6,11 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
-import { AuthenticatedApiError } from "#/api/authenticated";
+import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
 import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import type { ApiScope } from "#/api/scope";
-import { PluginQueriesService } from "#/modules/pages/bridge/queries";
+import { pluginQueryOutcome } from "#/modules/pages/bridge/queries";
 
 const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
 const document = {
@@ -41,15 +41,12 @@ const queriesLayer = (reply: () => ExecuteResult) =>
 		Effect.gen(function* () {
 			const requests = yield* Ref.make<ReadonlyArray<ExecuteRequest>>([]);
 			return Layer.merge(
-				Layer.provide(
-					PluginQueriesService.layer,
-					makeAuthenticatedApiStub({
-						ryotql: {
-							executePlugin: (_scope, request) =>
-								Ref.update(requests, (all) => [...all, request]).pipe(Effect.andThen(reply())),
-						},
-					}),
-				),
+				makeAuthenticatedApiStub({
+					ryotql: {
+						executePlugin: (_scope, request) =>
+							Ref.update(requests, (all) => [...all, request]).pipe(Effect.andThen(reply())),
+					},
+				}),
 				Layer.succeed(FakeRyotQLApi, { requests: Ref.get(requests) }),
 			);
 		}),
@@ -60,14 +57,14 @@ const failing = (cause: unknown) =>
 
 const response = { data: {} };
 
-describe("plugin queries service", () => {
+describe("plugin query outcome", () => {
 	layer(queriesLayer(() => Effect.succeed(response)))((test) => {
 		test.effect(
 			"executes the plugin-audience RyotQL endpoint with parameter text in the document's namespace",
 			() =>
 				Effect.gen(function* () {
-					const service = yield* PluginQueriesService;
-					const outcome = yield* service.query({
+					const api = yield* AuthenticatedApi;
+					const outcome = yield* pluginQueryOutcome(api, {
 						scope,
 						namespace: "plugin-1",
 						request: { action: "execute", request: { source: { document, kind: "inline" } } },
@@ -105,7 +102,7 @@ describe("plugin queries service", () => {
 			"binds a draft preview's sources to the draft it previews",
 			() =>
 				Effect.gen(function* () {
-					const service = yield* PluginQueriesService;
+					const api = yield* AuthenticatedApi;
 					const draft = {
 						draftRevision: 2,
 						pluginId: PluginId.make("drafted"),
@@ -127,7 +124,7 @@ describe("plugin queries service", () => {
 							} as const,
 						],
 						(source) =>
-							service.query({
+							pluginQueryOutcome(api, {
 								draft,
 								scope,
 								namespace: draft.pluginId,
@@ -151,8 +148,8 @@ describe("plugin queries service", () => {
 			"maps an unexpected failure to transport without leaking its cause",
 			() =>
 				Effect.gen(function* () {
-					const service = yield* PluginQueriesService;
-					const outcome = yield* service.query({
+					const api = yield* AuthenticatedApi;
+					const outcome = yield* pluginQueryOutcome(api, {
 						scope,
 						namespace: "plugin-1",
 						request: { action: "execute", request: { source: { document, kind: "inline" } } },

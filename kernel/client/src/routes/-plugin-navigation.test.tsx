@@ -45,13 +45,6 @@ import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-su
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { historyEntry } from "#/modules/navigation/history-entry";
 import { PluginOperationsService } from "#/modules/pages/bridge/operations";
-import {
-	makeDeviceStorage,
-	makePluginCalendarSources,
-	makePluginEnrichment,
-	makePluginEntitySaves,
-	makePluginQueries,
-} from "#/modules/pages/bridge/services.test-layer";
 import { connectFrame } from "#/modules/pages/bridge/session.test-support";
 import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
@@ -347,11 +340,6 @@ function mount(options: {
 			Layer.succeed(ClientPageFreshness, { check: () => Effect.succeed(true) }),
 			operationsLayer,
 			BackgroundSubmissionService.layer.pipe(Layer.provide(operationsLayer)),
-			makePluginQueries(),
-			makeDeviceStorage(),
-			makePluginCalendarSources(),
-			makePluginEntitySaves(),
-			makePluginEnrichment(),
 		).pipe(
 			Layer.provideMerge(OAuthRouteStubs),
 			Layer.provideMerge(Layer.succeed(ClientStorage, makeStorageStub(entries))),

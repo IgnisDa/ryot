@@ -10,13 +10,13 @@ import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import type { PluginEnrichmentRequest } from "@ryot-io/plugin-client-contract";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 
-import { AuthenticatedApiError } from "#/api/authenticated";
+import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
 import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 import type { ApiScope } from "#/api/scope";
-import { PluginEnrichment } from "#/modules/pages/bridge/enrichment";
+import { enrichmentOutcome } from "#/modules/pages/bridge/enrichment";
 
 const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
 const contributor = PluginId.make("plugin-1");
@@ -49,12 +49,10 @@ const entitiesApi = makeAuthenticatedApiStub({
 });
 
 const outcome = (request: PluginEnrichmentRequest) =>
-	Effect.flatMap(PluginEnrichment, (enrichment) =>
-		enrichment.outcome(scope, contributors, request),
-	);
+	Effect.flatMap(AuthenticatedApi, (api) => enrichmentOutcome(api, scope, contributors, request));
 
 describe("plugin entity enrichment", () => {
-	layer(PluginEnrichment.layer.pipe(Layer.provide(entitiesApi)))((test) => {
+	layer(entitiesApi)((test) => {
 		test.effect(
 			"refuses plugins that do not contribute to the document",
 			() =>
