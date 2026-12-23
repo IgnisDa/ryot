@@ -1,26 +1,15 @@
+import { fillerPhrase } from "@ryot-io/i18n/compiler/phrases";
 import { Effect } from "effect";
 
-const PHRASES = [
-	/\bout\s+of\s+the\s+box\b/gi,
-	/\bsimply\b/gi,
-	/\beasily\b/gi,
-	/\bthis\s+page\s+(?:covers|walks|extends)\b/gi,
-	/\bin\s+this\s+guide\b/gi,
-	/\bwhether\s+you're\b/gi,
-	/\blet's\s+dive\b/gi,
-	/\bseamless(?:ly)?\b/gi,
-	/\beffortless(?:ly)?\b/gi,
-	/\bsupercharge[sd]?\b/gi,
-	/\bunleash(?:es|ed)?\b/gi,
-	/\bempower(?:s|ed|ing)?\b/gi,
-	/\bleverag(?:e|es|ed|ing)\b/gi,
-];
+const PHRASES = new RegExp(fillerPhrase, "gi");
 
 const EXCEPTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"docs/plugins/authoring/copy-and-ui.md": [
 		"simply",
 		"easily",
+		"unlock",
 		"seamless",
+		"powerful",
 		"supercharge",
 		"This page covers",
 	],
@@ -47,14 +36,11 @@ export const phraseViolations = (
 			return fence === undefined ? text.replaceAll(INLINE_CODE, "") : "";
 		})
 		.join("\n");
-	return PHRASES.flatMap((pattern) =>
-		Array.from(prose.matchAll(pattern), (match) => ({
-			index: match.index,
-			phrase: match[0].replaceAll(/\s+/g, " "),
-		})),
-	)
+	return Array.from(prose.matchAll(PHRASES), (match) => ({
+		index: match.index,
+		phrase: match[0].replaceAll(/\s+/g, " "),
+	}))
 		.filter(({ phrase }) => !allowed.some((entry) => entry.toLowerCase() === phrase.toLowerCase()))
-		.sort((left, right) => left.index - right.index)
 		.map(({ index, phrase }) => ({ phrase, line: prose.slice(0, index).split("\n").length }));
 };
 

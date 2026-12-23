@@ -1356,8 +1356,11 @@
 	},
 	"client.instance-admin.shell.token-label": "Admin access token",
 	"client.instance-admin.shell.token-required": "Enter an admin access token.",
-	"client.instance-admin.shell.unlock": "Unlock",
-	"client.instance-admin.shell.unlocking": "Unlocking…",
+	"client.instance-admin.shell.unlock": { "message": "Unlock", "copyExceptions": ["filler"] },
+	"client.instance-admin.shell.unlocking": {
+		"message": "Unlocking…",
+		"copyExceptions": ["filler"]
+	},
 	"client.instance-admin.users.action.delete": "Delete user",
 	"client.instance-admin.users.action.disable": "Disable user",
 	"client.instance-admin.users.action.disabling": "Disabling…",
@@ -4817,7 +4820,10 @@
 	"client.shared-pages.page-title": "Title",
 	"client.shared-pages.page.load-failed": "Couldn't load this page",
 	"client.shared-pages.introduction": "Introduction",
-	"client.shared-pages.introduction-hint": "Add an introduction",
+	"client.shared-pages.introduction-hint": {
+		"message": "Add an introduction",
+		"copyExceptions": ["repeats-label"]
+	},
 	"client.shared-pages.add-cover": "Add cover image",
 	"client.shared-pages.change-cover": "Change cover image",
 	"client.shared-pages.remove-cover": "Remove cover image",

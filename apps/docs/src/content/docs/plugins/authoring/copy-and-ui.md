@@ -11,8 +11,10 @@ applies to emails and these docs. Every word, badge, icon and animation must do 
 jobs: show people where they are, tell them the state of something, or make a task quicker. If it does
 none of them, remove it.
 
-`ryot plugin messages` rejects some of these patterns in English catalog messages, and lint rules
-catch more in Ryot's own screens and docs. Review catches the rest.
+`ryot plugin messages` rejects some of these patterns in English catalog messages, such as filler
+words, and warns when a hint only repeats its label. If the text is right anyway, list the rule in the
+message's `copyExceptions`. Lint rules catch more in Ryot's own screens, website and docs. Review
+catches the rest.
 
 ## Voice
 

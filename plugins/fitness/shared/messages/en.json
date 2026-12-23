@@ -155,7 +155,10 @@
 	"client.analytics.measurements.load-more-metrics": "Load more metrics",
 	"client.analytics.measurements.load-more-readings": "Load more readings",
 	"client.analytics.measurements.metric-heading": "Measurement metric",
-	"client.analytics.measurements.metrics-empty-description": "Add a metric on Measurements.",
+	"client.analytics.measurements.metrics-empty-description": {
+		"message": "Add a metric on Measurements.",
+		"copyExceptions": ["repeats-label"]
+	},
 	"client.analytics.measurements.metrics-empty-title": "No measurement metrics",
 	"client.analytics.measurements.metrics-load-failed": "Couldn't load metrics",
 	"client.analytics.measurements.metrics-more-failed": "Couldn't load more metrics",

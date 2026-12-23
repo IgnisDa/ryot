@@ -150,7 +150,9 @@ build.
   select codes) that differ from English. A key missing from a translation is a warning.
 - **Copy rules** (`/compiler/copy`) check the literal text of English messages, never ICU syntax or
   argument names: "Could not", "Unable to", "Please", `...`, "timezone", "login" or "log in",
-  "entity", all-caps "PRO", emoji and "!" are `copy-rule` errors. A key's `copyExceptions` lists the
+  "entity", all-caps "PRO", emoji, "!" and the filler in `/compiler/phrases` are `copy-rule` errors.
+  A hint, description or similar key that adds no word to the label or title it belongs to
+  (`repeats-label`) is a warning. A key's `copyExceptions` lists the
   rules it may break, for a real exception such as quoted third-party text, and naming a rule the
   message does not break is an `unused-copy-exception` error.
 - **Limits** (`CATALOG_LIMITS`): 512 KiB per file, 5,000 keys, 2,000 characters per message, 500 per

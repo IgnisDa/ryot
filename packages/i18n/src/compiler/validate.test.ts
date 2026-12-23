@@ -275,4 +275,24 @@ describe("catalog validation", () => {
 			["error", "unused-copy-exception", "item.stale"],
 		]);
 	});
+
+	it("rejects filler and warns about hints that only repeat their label", () => {
+		const result = validateCatalogSources([
+			file("en", {
+				"goal.title": "Goal",
+				"form.name.label": "Name",
+				"form.unit.label": "Unit",
+				"form.name.hint": "Enter your name.",
+				"about.intro": "Works out of the box",
+				"list.empty-description": "Try again.",
+				"list.empty-title": "Couldn't load items",
+				"form.unit.hint": "Shown after each value.",
+				"goal.note": { message: "Set a goal", copyExceptions: ["repeats-label"] },
+			}),
+		]);
+		expect(codes(result.diagnostics)).toEqual([
+			["error", "copy-rule", "about.intro"],
+			["warning", "copy-rule", "form.name.hint"],
+		]);
+	});
 });
