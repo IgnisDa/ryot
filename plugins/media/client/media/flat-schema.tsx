@@ -2,6 +2,7 @@ import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 import { collectManagedAssetLocators } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import type { ReactNode } from "react";
 
 import { sameMediaPosition } from "../../shared/consumption";
@@ -10,7 +11,6 @@ import type {
 	MediaFlatActivityEvent,
 	MediaUnlinkedCreatorsOverview,
 } from "../../shared/media-recipes";
-import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { type MediaCopy, type MediaText, useMediaCopy } from "../messages";
 import {
 	mediaActivityRunLabel,
@@ -130,7 +130,7 @@ type MediaFlatSchemaDescriptor<
 	Presentation extends FlatPresentation,
 	Extra = unknown,
 > = {
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly creditCopy: MediaCreditCopy;
 	readonly logActivity: MediaActivityLogger;
 	readonly group?: { readonly actionLabel: LocalMessage };
@@ -433,7 +433,7 @@ export const defineFlatMediaSchema = <
 	const presentations = defineMediaPresentationPair({
 		Facts,
 		aspect: descriptor.aspect,
-		source: recipes.presentationSource,
+		source: () => recipes.presentationSource,
 	});
 
 	return {

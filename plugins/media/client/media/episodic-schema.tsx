@@ -1,10 +1,10 @@
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
+import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { createElement, type ReactNode } from "react";
 
 import type { EpisodicLifecycleState } from "../../shared/lifecycle-expressions";
 import type { MediaOverviewRows, MediaUnlinkedCreatorsOverview } from "../../shared/media-recipes";
-import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { type MediaCopy, type MediaText, useMediaCopy } from "../messages";
 import {
 	mediaActivityExpandLabel,
@@ -105,7 +105,7 @@ type MediaEpisodicSchemaDescriptor<
 	Origin,
 	Activity extends EpisodicActivityValue<Origin>,
 > = {
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly creditCopy: MediaCreditCopy;
 	readonly logActivity: MediaActivityLogger;
 	readonly episodeOrigin: (episode: Origin) => LocalMessage;
@@ -377,7 +377,7 @@ export const defineEpisodicMediaSchema = <
 	const presentations = defineMediaPresentationPair({
 		Facts,
 		aspect: descriptor.aspect,
-		source: recipes.presentationSource,
+		source: () => recipes.presentationSource,
 	});
 
 	return {

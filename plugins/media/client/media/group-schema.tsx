@@ -1,6 +1,6 @@
 import { collectManagedAssetLocators, createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import type { Recipe, SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
-import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
+import type { EntityArtworkShape, PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 import clsx from "clsx";
 import { createElement, type ReactNode } from "react";
 
@@ -11,7 +11,6 @@ import type {
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import type { mediaGroupParameters } from "../../shared/query-parameters";
-import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import {
 	type MediaCopy,
 	type MediaGroupMemberUnit,
@@ -95,7 +94,7 @@ type MediaGroupSchemaDescriptor<
 	Overview extends GroupCredits,
 > = {
 	readonly kind: MediaReviewKind;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly members: { readonly verb: ActivityVerb; readonly unit: MediaGroupMemberUnit };
 	readonly member: {
 		readonly RowContent: (props: {
@@ -309,7 +308,7 @@ export const defineGroupMediaSchema = <
 	const presentations = defineMediaPresentationPair({
 		Facts,
 		aspect: descriptor.aspect,
-		source: recipes.presentationSource,
+		source: () => recipes.presentationSource,
 	});
 
 	return {

@@ -6,7 +6,7 @@ import { Result } from "@ryot-io/plugin-kit/effect";
 
 import { mediaPlugin } from "../../manifest/plugin";
 import { mediaEntityPresentation } from "./entity-presentation";
-import { prepareMediaPresentations } from "./presentation";
+import { mediaRowPresentation } from "./presentation";
 
 const reference = (entityId: string): EntityReference => ({
 	entityId,
@@ -37,7 +37,7 @@ const source = (
 describe("media entity presentation preparation", () => {
 	it("decodes saved-view rows and shares one deduplicated managed asset batch", () => {
 		const managed = { type: "s3", key: "portrait" } as const;
-		const result = prepareMediaPresentations({
+		const result = mediaRowPresentation.prepare({
 			formatters: testFormatters,
 			references: [reference("one"), reference("two")],
 			sources: new Map([
@@ -80,7 +80,7 @@ describe("media entity presentation preparation", () => {
 
 	it("fails the batch when a saved-view source is missing", () => {
 		expect(
-			prepareMediaPresentations({
+			mediaRowPresentation.prepare({
 				sources: new Map(),
 				formatters: testFormatters,
 				references: [reference("missing")],

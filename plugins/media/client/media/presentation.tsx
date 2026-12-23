@@ -1,174 +1,38 @@
-import type { ManagedAssetLocator } from "@ryot-io/plugin-client-sdk";
 import {
-	defineEntityPresentation,
-	type EntityPresentationComponentProps,
-	type EntityPresentationPrepare,
-	PluginLink,
-	useRyotViewport,
-} from "@ryot-io/plugin-client-sdk/plugin";
-import {
-	AssetArtWell,
-	ManagedAssetProvider,
 	useEntitySchemaName,
 	usePluginIdentity,
 	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
-import { RatingValue, resultCardClass } from "@ryot-io/plugin-ui-sdk";
-import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
-import clsx from "clsx";
+import { RatingValue } from "@ryot-io/plugin-ui-sdk";
 
 import {
 	type MediaPresentationData,
 	mediaPresentationSource,
 } from "../../shared/entity-presentations";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { useMediaMessages } from "../messages";
-import {
-	createMediaPresentationPrepare,
-	mediaArtworkClass,
-	mediaEntityPresentation,
-} from "./entity-presentation";
+import { defineMediaPresentationPair } from "./entity-presentation";
 
-type MediaPresentationViewData = MediaPresentationData & {
-	readonly batchAssets: readonly ManagedAssetLocator[];
-};
-
-const posterAsset = (media: MediaPresentationData) => media.image ?? undefined;
-
-export const prepareMediaPresentations: EntityPresentationPrepare<MediaPresentationViewData> = (
-	context,
-) => {
-	const { references } = context;
-	const slug = references[0]?.entitySchemaSlug ?? "";
-	return createMediaPresentationPrepare(mediaPresentationSource(slug))(context);
-};
-
-function MediaRow({ data }: EntityPresentationComponentProps<MediaPresentationViewData>) {
-	const { compact } = useRyotViewport();
-	return <MediaRowContent data={data} compact={compact} />;
-}
-
-function MediaCard({ data }: EntityPresentationComponentProps<MediaPresentationViewData>) {
-	const { compact } = useRyotViewport();
-	return <MediaCardContent data={data} compact={compact} />;
-}
-
-function MediaArtwork(props: {
-	readonly compact: boolean;
-	readonly layout: "grid" | "list";
-	readonly data: MediaPresentationViewData;
-}) {
-	const poster = posterAsset(props.data);
-	return (
-		<AssetArtWell
-			asset={poster}
-			monogram={props.data.name}
-			state={fieldSyncState(poster, props.data)}
-			className={clsx(
-				"shrink-0",
-				mediaArtworkClass({ aspect: "square", layout: props.layout, compact: props.compact }),
-			)}
-		/>
-	);
-}
-
-function MediaCardContent(props: {
-	readonly compact: boolean;
-	readonly data: MediaPresentationViewData;
-}) {
-	const text = useMediaMessages();
-	return (
-		<ManagedAssetProvider assets={props.data.batchAssets}>
-			<article
-				data-layout="grid"
-				data-entity-id={props.data.id}
-				className={clsx(resultCardClass, "gap-2")}
-			>
-				<PluginLink
-					className="block min-w-0"
-					to={{ kind: "entity", entityId: props.data.id }}
-					aria-label={text("common.open-named", { name: props.data.name })}
-				>
-					<MediaArtwork layout="grid" data={props.data} compact={props.compact} />
-				</PluginLink>
-				<MediaFacts data={props.data} />
-			</article>
-		</ManagedAssetProvider>
-	);
-}
-
-function MediaRowContent(props: {
-	readonly compact: boolean;
-	readonly data: MediaPresentationViewData;
-}) {
-	const text = useMediaMessages();
-	return (
-		<ManagedAssetProvider assets={props.data.batchAssets}>
-			<article
-				data-layout="list"
-				data-entity-id={props.data.id}
-				className={clsx(
-					"flex min-w-0 items-center border-b border-border",
-					props.compact ? "min-h-28 gap-3 py-2" : "min-h-18 gap-3.5 py-2",
-				)}
-			>
-				<PluginLink
-					className="block shrink-0"
-					to={{ kind: "entity", entityId: props.data.id }}
-					aria-label={text("common.open-named", { name: props.data.name })}
-				>
-					<MediaArtwork layout="list" data={props.data} compact={props.compact} />
-				</PluginLink>
-				<div className="min-w-0 flex-1">
-					<MediaFacts data={props.data} />
-				</div>
-			</article>
-		</ManagedAssetProvider>
-	);
-}
-
-function MediaFacts(props: { readonly data: MediaPresentationData }) {
+function Facts({ data }: { readonly data: MediaPresentationData }) {
 	const scale = useUserPreferences().data?.ratingScale;
 	const schemaName = useEntitySchemaName();
 	const { pluginId } = usePluginIdentity(PLUGIN_PACKAGE_ID);
 	return (
-		<div className="grid min-w-0 gap-1">
-			<span className="flex min-w-0 items-baseline gap-1.5">
-				<PluginLink className="min-w-0" to={{ kind: "entity", entityId: props.data.id }}>
-					<span className="line-clamp-2 min-w-0 text-body font-semibold text-text">
-						{props.data.name}
-					</span>
-				</PluginLink>
-				{isTitleProvisional(props.data) && <SyncPip reason="translating" />}
+		<div className="grid min-w-0 gap-1 text-label text-text-muted">
+			<span className="truncate">
+				{schemaName({ ownerPluginId: pluginId, entitySchemaSlug: data.schemaSlug })}
 			</span>
-			<span className="truncate text-label text-text-muted">
-				{schemaName({ ownerPluginId: pluginId, entitySchemaSlug: props.data.schemaSlug })}
-			</span>
-			{props.data.primary !== null && (
-				<span className="truncate text-label text-text-muted">{props.data.primary}</span>
-			)}
-			{props.data.secondary !== null && (
-				<span className="truncate text-label text-text-muted">{props.data.secondary}</span>
-			)}
-			{props.data.rating !== null && scale !== undefined && (
+			{data.primary !== null && <span className="truncate">{data.primary}</span>}
+			{data.secondary !== null && <span className="truncate">{data.secondary}</span>}
+			{data.rating !== null && scale !== undefined && (
 				<RatingValue
 					scale={scale}
-					rating={props.data.rating}
-					className="truncate text-label font-semibold text-brand-text"
+					rating={data.rating}
+					className="truncate font-semibold text-brand-text"
 				/>
 			)}
 		</div>
 	);
 }
 
-export const mediaCardPresentation = defineEntityPresentation({
-	component: MediaCard,
-	prepare: prepareMediaPresentations,
-	entity: mediaEntityPresentation("square", "grid"),
-});
-
-export const mediaRowPresentation = defineEntityPresentation({
-	component: MediaRow,
-	prepare: prepareMediaPresentations,
-	entity: mediaEntityPresentation("square", "list"),
-});
+export const { rowPresentation: mediaRowPresentation, cardPresentation: mediaCardPresentation } =
+	defineMediaPresentationPair({ Facts, aspect: "square", source: mediaPresentationSource });

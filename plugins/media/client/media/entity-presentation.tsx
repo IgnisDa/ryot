@@ -16,7 +16,7 @@ import {
 import { Result } from "@ryot-io/plugin-kit/effect";
 import type { Message } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
-import type { EntitySyncState } from "@ryot-io/plugin-kit/schema";
+import type { EntityArtworkShape, EntitySyncState } from "@ryot-io/plugin-kit/schema";
 import { resultCardClass } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
@@ -24,7 +24,6 @@ import type { ReactNode } from "react";
 
 import { mediaEntityPresentationSource } from "../../shared/entity-presentations";
 import type { MediaImageAsset } from "../../shared/media-image";
-import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { mediaMetadata } from "../messages";
 import { MediaLibraryTitle } from "./library-title";
 
@@ -41,15 +40,15 @@ export type MediaSavedViewPresentationSubject = EntitySyncState & {
 
 type MediaArtworkLayout = "grid" | "list" | "rail";
 
-const GRID_ASPECT_CLASS: Record<MediaArtworkAspect, string> = {
+const GRID_ASPECT_CLASS: Record<EntityArtworkShape, string> = {
 	wide: "aspect-video",
 	portrait: "aspect-2/3",
 	square: "aspect-square",
 };
 
-export const mediaAspectClass = (aspect: MediaArtworkAspect) => GRID_ASPECT_CLASS[aspect];
+export const mediaAspectClass = (aspect: EntityArtworkShape) => GRID_ASPECT_CLASS[aspect];
 
-const RAIL_WIDTH_CLASS: Record<MediaArtworkAspect, { compact: string; regular: string }> = {
+const RAIL_WIDTH_CLASS: Record<EntityArtworkShape, { compact: string; regular: string }> = {
 	square: { compact: "w-42", regular: "w-48" },
 	portrait: { compact: "w-28", regular: "w-32" },
 	wide: { compact: "w-74.75", regular: "w-85.25" },
@@ -57,13 +56,13 @@ const RAIL_WIDTH_CLASS: Record<MediaArtworkAspect, { compact: string; regular: s
 
 export const mediaRailWidthClass = (input: {
 	readonly compact: boolean;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 }) => RAIL_WIDTH_CLASS[input.aspect][input.compact ? "compact" : "regular"];
 
 export const mediaArtworkClass = (input: {
 	readonly compact: boolean;
 	readonly layout: MediaArtworkLayout;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 }) => {
 	if (input.layout === "grid") {
 		return `${mediaAspectClass(input.aspect)} w-full`;
@@ -86,9 +85,10 @@ export const mediaArtworkClass = (input: {
 
 export const createMediaPresentationPrepare =
 	<Data extends MediaSavedViewPresentationSubject>(
-		source: SelectedRowsSource<Data>,
+		sourceOf: (entitySchemaSlug: string) => SelectedRowsSource<Data>,
 	): EntityPresentationPrepare<MediaPresentationViewData<Data>> =>
 	({ sources, references }) => {
+		const source = sourceOf(references[0]?.entitySchemaSlug ?? "");
 		const decoded = Result.all(
 			references.map((reference) => {
 				const raw = sources.get(reference.entityId);
@@ -144,7 +144,7 @@ export function MediaTitleFacts(props: {
 function MediaEntityArtwork(props: {
 	readonly compact: boolean;
 	readonly layout: MediaArtworkLayout;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly data: MediaSavedViewPresentationSubject;
 }) {
 	const poster = props.data.image ?? undefined;
@@ -166,7 +166,7 @@ function MediaCardContent<Data extends MediaSavedViewPresentationSubject>(props:
 	readonly compact: boolean;
 	readonly entityId: string;
 	readonly facts: ReactNode;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly data: MediaPresentationViewData<Data>;
 }) {
 	return (
@@ -229,7 +229,7 @@ function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: 
 	readonly compact: boolean;
 	readonly entityId: string;
 	readonly facts: ReactNode;
-	readonly aspect: MediaArtworkAspect;
+	readonly aspect: EntityArtworkShape;
 	readonly position?: string | undefined;
 	readonly data: MediaPresentationViewData<Data>;
 	readonly isInMediaLibrary?: boolean | undefined;
@@ -274,8 +274,8 @@ function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: 
 }
 
 export const defineMediaPresentationPair = <Data extends MediaSavedViewPresentationSubject>(input: {
-	readonly aspect: MediaArtworkAspect;
-	readonly source: SelectedRowsSource<Data>;
+	readonly aspect: EntityArtworkShape;
+	readonly source: (entitySchemaSlug: string) => SelectedRowsSource<Data>;
 	readonly Facts: (props: { readonly data: Data; readonly compact: boolean }) => ReactNode;
 }) => {
 	const { Facts } = input;
@@ -347,11 +347,8 @@ export const defineMediaPresentationPair = <Data extends MediaSavedViewPresentat
 type EntityMediaData = MediaPresentationViewData<
 	Result.Result.Success<ReturnType<ReturnType<typeof mediaEntityPresentationSource>["decode"]>>
 >;
-const prepareEntityMedia: EntityPresentationPrepare<EntityMediaData> = (context) =>
-	createMediaPresentationPrepare(
-		mediaEntityPresentationSource(context.references[0]?.entitySchemaSlug ?? ""),
-	)(context);
-export const mediaEntityPresentation = (aspect: MediaArtworkAspect, layout: "grid" | "list") => {
+const prepareEntityMedia = createMediaPresentationPrepare(mediaEntityPresentationSource);
+export const mediaEntityPresentation = (aspect: EntityArtworkShape, layout: "grid" | "list") => {
 	const Presentation = ({ data, reference }: EntityPresentationComponentProps<EntityMediaData>) => {
 		const { compact } = useRyotViewport();
 		const t = useT();
