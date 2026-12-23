@@ -23,6 +23,7 @@ const playerResponse = (listing: Readonly<Record<string, unknown>> = {}) => ({
 	microformat: {
 		playerMicroformatRenderer: {
 			category: "Education",
+			likeCount: "19000000",
 			publishDate: "2005-04-23T20:31:52-07:00",
 			thumbnail: { thumbnails: [thumbnail("large", 480, 360)] },
 			...listing,
@@ -32,7 +33,9 @@ const playerResponse = (listing: Readonly<Record<string, unknown>> = {}) => ({
 		author: "jawed",
 		videoId: VIDEO_ID,
 		lengthSeconds: "19",
+		viewCount: "400000000",
 		title: "Me at the zoo",
+		keywords: ["zoo", "elephants"],
 		channelId: "UC4QobU6STFB0P71PMvOGN5A",
 		shortDescription: "Elephants have *long* trunks",
 		thumbnail: { thumbnails: [thumbnail("small", 168, 94), thumbnail("medium", 336, 188)] },
@@ -96,9 +99,13 @@ describe("video.youtube sandbox script", () => {
 					name: "Me at the zoo",
 					properties: {
 						duration: 19,
+						chapters: [],
 						publishYear: 2005,
 						creatorName: "jawed",
+						likeCount: 19_000_000,
+						viewCount: 400_000_000,
 						publishDate: "2005-04-23",
+						tags: ["zoo", "elephants"],
 						description: "Elephants have \\*long\\* trunks",
 						images: [{ url: thumbnail("large", 480, 360).url }],
 						sourceUrl: `https://www.youtube.com/watch?v=${VIDEO_ID}`,
@@ -107,6 +114,27 @@ describe("video.youtube sandbox script", () => {
 				expect(
 					details.relatedEntityGroups.map(({ entities }) => entities.map(({ name }) => name)),
 				).toEqual([["Education"]]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"reads the chapters a description lists",
+		() =>
+			Effect.gen(function* () {
+				const listing =
+					"Recorded at 10:30\n0:00 - Gate\n[00:08] Trunks\n(1:02:15) Way out – part 2";
+				const response = playerResponse();
+				const { client } = yield* recordedYoutubeClient("player", [
+					{ ...response, videoDetails: { ...response.videoDetails, shortDescription: listing } },
+				]);
+				const details = yield* buildVideoDetails(client, VIDEO_ID);
+				const url = `https://www.youtube.com/watch?v=${VIDEO_ID}`;
+				expect(details.properties.chapters).toEqual([
+					{ name: "Gate", startSeconds: 0, url: `${url}&t=0s` },
+					{ name: "Trunks", startSeconds: 8, url: `${url}&t=8s` },
+					{ startSeconds: 3735, url: `${url}&t=3735s`, name: "Way out – part 2" },
+				]);
 			}),
 		testTimeout,
 	);

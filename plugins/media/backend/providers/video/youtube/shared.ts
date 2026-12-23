@@ -12,6 +12,7 @@ import { normalizePlainDescription } from "../../../lib/plain-description";
 import type { UnknownRecord } from "../../../lib/records";
 import { mediaTranslationResult } from "../../../lib/translation-result";
 import { getBestThumbnailUrl, replayYoutubeSearch, tryYoutube } from "../../../lib/vendors/youtube";
+import { describedChapters } from "./chapters";
 
 type PlayerClient = { readonly actions: Pick<Innertube["actions"], "execute"> };
 
@@ -72,12 +73,18 @@ const existingVideo = (client: PlayerClient, externalId: string) =>
 		),
 	);
 
+const wholeNumber = (value: unknown) => {
+	const text = stringValue(value);
+	const number = Number(text);
+	return text !== null && Number.isSafeInteger(number) && number >= 0 ? number : null;
+};
+
 const durationSeconds = ({ video, listing }: NonNullable<Video>) => {
 	if (asRecord(listing?.["liveBroadcastDetails"])?.["isLiveNow"] === true) {
 		return null;
 	}
-	const seconds = Number(stringValue(video["lengthSeconds"]));
-	return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : null;
+	const seconds = wholeNumber(video["lengthSeconds"]);
+	return seconds === 0 ? null : seconds;
 };
 
 const thumbnailUrl = ({ video, listing }: NonNullable<Video>) =>
@@ -173,8 +180,11 @@ export const buildVideoDetails = (client: PlayerClient, externalId: string) =>
 					sourceUrl: videoUrl(externalId),
 					duration: durationSeconds(video),
 					creatorName: stringValue(video.video["author"]),
+					viewCount: wholeNumber(video.video["viewCount"]),
+					likeCount: wholeNumber(video.listing?.["likeCount"]),
 					publishYear: date === null ? null : Number(date.slice(0, 4)),
 					description: normalizePlainDescription(video.video["shortDescription"]),
+					tags: asArray(video.video["keywords"]).flatMap((tag) => stringValue(tag) ?? []),
 					images:
 						image === null
 							? []
@@ -186,6 +196,13 @@ export const buildVideoDetails = (client: PlayerClient, externalId: string) =>
 										purpose: "cover" as const,
 									},
 								],
+					chapters: describedChapters(stringValue(video.video["shortDescription"]) ?? "").map(
+						({ name, startSeconds }) => ({
+							name,
+							startSeconds,
+							url: `${videoUrl(externalId)}&t=${startSeconds}s`,
+						}),
+					),
 				},
 			};
 		}),
