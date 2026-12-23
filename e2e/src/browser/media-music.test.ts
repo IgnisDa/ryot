@@ -130,7 +130,6 @@ it.live("renders a populated Music detail with its album rail and no watch provi
 			.getByRole("heading", { level: 2, name: `Part of ${albumName}` })
 			.waitFor({ state: "visible" });
 		expect(yield* sectionTitles(media)).toEqual([
-			"Images",
 			"Artists & credits",
 			"Labels",
 			"More like this",
