@@ -90,9 +90,10 @@ describe("media creator recipes", () => {
 		});
 	});
 
-	it("orders media credits newest first and group credits by name, never by year", () => {
+	it("orders media credits newest first and group credits by name, never by date", () => {
 		expect(creditInclude(OVERVIEW_RECIPE, "movie").orderBy).toMatchObject([
 			{ direction: "desc", expr: { type: "cast", expr: { path: ["publishYear"] } } },
+			{ direction: "desc", expr: { type: "cast", expr: { path: ["publishDate"] } } },
 			{ direction: "asc", expr: { field: "name" } },
 			{ direction: "asc", expr: { field: "id" } },
 		]);
@@ -101,7 +102,7 @@ describe("media creator recipes", () => {
 			{ direction: "asc", expr: { field: "name" } },
 			{ direction: "asc", expr: { field: "id" } },
 		]);
-		expect(JSON.stringify(group)).not.toContain("publishYear");
+		expect(JSON.stringify(group)).not.toContain("publish");
 	});
 
 	it("selects the character only when configured and only on media targets", () => {
