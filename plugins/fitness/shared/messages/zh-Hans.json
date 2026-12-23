@@ -164,7 +164,7 @@
 	"client.adjust.title": "调整训练时间",
 	"client.adjust.unconfirmed": "无法保存新时间。请重试。",
 	"client.adjust.unprepared": "无法加载此训练的时间。",
-	"client.alerts.body": "{timer, select, rest {你的休息计时已结束。} execution {你的组计时已结束。} other {你的计时已结束。}}",
+	"client.alerts.body": "{timer, select, rest {开始下一组。} execution {打开训练以继续。} other {打开训练以继续。}}",
 	"client.alerts.title": "{timer, select, rest {休息结束} execution {组计时结束} other {计时结束}}",
 	"client.analytics.drill.append-failed": "无法加载更多训练。",
 	"client.analytics.drill.close": "关闭计入 {title} 的训练",

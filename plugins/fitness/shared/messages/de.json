@@ -81,7 +81,7 @@
 	"client.adjust.title": "Trainingszeit anpassen",
 	"client.adjust.unconfirmed": "Die neuen Zeiten konnten nicht gespeichert werden. Versuche es erneut.",
 	"client.adjust.unprepared": "Die Zeiten dieses Trainings konnten nicht geladen werden.",
-	"client.alerts.body": "{timer, select, rest {Dein Pausentimer ist abgelaufen.} execution {Dein Satztimer ist abgelaufen.} other {Dein Timer ist abgelaufen.}}",
+	"client.alerts.body": "{timer, select, rest {Beginne deinen nächsten Satz.} execution {Öffne dein Training, um weiterzumachen.} other {Öffne dein Training, um weiterzumachen.}}",
 	"client.alerts.title": "{timer, select, rest {Pause beendet} execution {Satztimer abgelaufen} other {Timer abgelaufen}}",
 	"client.analytics.drill.append-failed": "Weitere Trainings konnten nicht geladen werden.",
 	"client.analytics.drill.close": "Beitragende Trainings für {title} schließen",

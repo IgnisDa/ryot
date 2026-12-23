@@ -164,7 +164,7 @@
 	"client.adjust.title": "Ajustar horário do treino",
 	"client.adjust.unconfirmed": "Não foi possível salvar os novos horários. Tente novamente.",
 	"client.adjust.unprepared": "Não foi possível carregar os horários deste treino.",
-	"client.alerts.body": "{timer, select, rest {Seu temporizador de descanso terminou.} execution {Seu temporizador da série terminou.} other {Seu temporizador terminou.}}",
+	"client.alerts.body": "{timer, select, rest {Comece sua próxima série.} execution {Abra seu treino para continuar.} other {Abra seu treino para continuar.}}",
 	"client.alerts.title": "{timer, select, rest {Descanso concluído} execution {Temporizador da série concluído} other {Temporizador concluído}}",
 	"client.analytics.drill.append-failed": "Não foi possível carregar mais treinos.",
 	"client.analytics.drill.close": "Fechar treinos contribuintes de {title}",

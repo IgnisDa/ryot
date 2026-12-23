@@ -126,7 +126,7 @@
 	"client.adjust.title": "Adjust workout time",
 	"client.adjust.unconfirmed": "Couldn't save the new times. Try again.",
 	"client.adjust.unprepared": "Couldn't load this workout's times.",
-	"client.alerts.body": "{timer, select, rest {Your rest timer is complete.} execution {Your set timer is complete.} other {Your timer is complete.}}",
+	"client.alerts.body": "{timer, select, rest {Start your next set.} execution {Open your workout to continue.} other {Open your workout to continue.}}",
 	"client.alerts.title": "{timer, select, rest {Rest complete} execution {Set timer complete} other {Timer complete}}",
 	"client.analytics.drill.append-failed": "Couldn't load more workouts.",
 	"client.analytics.drill.close": {

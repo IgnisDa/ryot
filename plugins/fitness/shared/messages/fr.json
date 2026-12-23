@@ -81,7 +81,7 @@
 	"client.adjust.title": "Ajuster les horaires de l’entraînement",
 	"client.adjust.unconfirmed": "Impossible d’enregistrer les nouveaux horaires. Réessayez.",
 	"client.adjust.unprepared": "Impossible de charger les horaires de cet entraînement.",
-	"client.alerts.body": "{timer, select, rest {Votre temps de repos est terminé.} execution {Votre minuteur de série est terminé.} other {Votre minuteur est terminé.}}",
+	"client.alerts.body": "{timer, select, rest {Commencez votre prochaine série.} execution {Ouvrez votre entraînement pour continuer.} other {Ouvrez votre entraînement pour continuer.}}",
 	"client.alerts.title": "{timer, select, rest {Repos terminé} execution {Minuteur de série terminé} other {Minuteur terminé}}",
 	"client.analytics.drill.append-failed": "Impossible de charger davantage d’entraînements.",
 	"client.analytics.drill.close": "Fermer les entraînements contribuant à {title}",
