@@ -13,11 +13,11 @@ import type { UnknownRecord } from "../../../lib/records";
 import { mediaTranslationResult } from "../../../lib/translation-result";
 import { getBestThumbnailUrl, replayYoutubeSearch, tryYoutube } from "../../../lib/vendors/youtube";
 
-export type VideoClient = PlayerClient & {
+type PlayerClient = { readonly actions: Pick<Innertube["actions"], "execute"> };
+
+type VideoClient = PlayerClient & {
 	readonly search: (query: string, filters: { readonly type: "video" }) => Promise<unknown>;
 };
-
-type PlayerClient = { readonly actions: Pick<Innertube["actions"], "execute"> };
 
 const VIDEO_ID = /^[\w-]{11}$/;
 const VIDEO_PATH = /^\/(?:embed|live|shorts|v)\/([^/]+)/;
@@ -44,7 +44,7 @@ export const linkedVideoId = (text: string) => {
 	return id !== null && VIDEO_ID.test(id) ? id : null;
 };
 
-export const videoUrl = (externalId: string) => `https://www.youtube.com/watch?v=${externalId}`;
+const videoUrl = (externalId: string) => `https://www.youtube.com/watch?v=${externalId}`;
 
 const readVideo = Effect.fn(function* (client: PlayerClient, externalId: string) {
 	const response = yield* tryYoutube(() =>
