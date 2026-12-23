@@ -55,7 +55,6 @@ const Playback = Schema.Struct({
 	page: BrowserPage,
 	key: Schema.String,
 	tabId: Schema.Finite,
-	playing: Schema.Boolean,
 	startedAt: Schema.Finite,
 	observedAt: Schema.Finite,
 });

@@ -16,11 +16,11 @@ import {
 	refreshOAuthTokens,
 	revokeOAuthToken,
 } from "@ryot-io/oauth-client/tokens";
-import { Clock, Context, Effect, Layer, Schema, Semaphore } from "effect";
+import { Clock, Effect, Schema, Semaphore } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 import { type Connection, items, type Tokens } from "./state";
-import { Store } from "./store";
+import type { Store } from "./store";
 
 export class ConnectionError extends Schema.TaggedError<
 	ConnectionError,
@@ -96,61 +96,53 @@ export const signIn = Effect.fn("signIn")(function* (input: {
 });
 
 /** The connected server's tokens, refreshed one at a time since each refresh token works once. */
-export class Connections extends Context.Service<Connections>()(
-	"@ryot-io/browser-extension/engine/connection/Connections",
-	{
-		make: Effect.gen(function* () {
-			const store = yield* Store;
-			const fetcher = yield* FetchHttpClient.Fetch;
-			const lock = Semaphore.makeUnsafe(1);
-			/** A current access token, or a new one when the server refused `rejected`. */
-			const authorization = (rejected?: string) =>
-				lock.withPermit(
-					Effect.gen(function* () {
-						const connection = yield* store.read(items.connection);
-						if (!connection?.tokens) {
+export const makeConnections = (store: Store, fetcher: typeof globalThis.fetch) => {
+	const lock = Semaphore.makeUnsafe(1);
+	/** A current access token, or a new one when the server refused `rejected`. */
+	const authorization = (rejected?: string) =>
+		lock.withPermit(
+			Effect.gen(function* () {
+				const connection = yield* store.read(items.connection);
+				if (!connection?.tokens) {
+					return yield* new ConnectionError({ reason: "signed-out" });
+				}
+				const { origin, tokens } = connection;
+				const now = yield* Clock.currentTimeMillis;
+				if (tokens.accessToken !== rejected && isOAuthTokenCurrent(tokens.expiresAt, now)) {
+					return { origin, token: tokens.accessToken };
+				}
+				const refreshed = yield* refreshOAuthTokens(
+					fetcher,
+					grantTarget(origin),
+					tokens.refreshToken,
+				).pipe(
+					Effect.catch((error) =>
+						Effect.gen(function* () {
+							if (!isRefusedGrant(error)) {
+								return yield* new ConnectionError({ reason: "unreachable" });
+							}
+							yield* store.write(items.connection, { origin, tokens: null });
 							return yield* new ConnectionError({ reason: "signed-out" });
-						}
-						const { origin, tokens } = connection;
-						const now = yield* Clock.currentTimeMillis;
-						if (tokens.accessToken !== rejected && isOAuthTokenCurrent(tokens.expiresAt, now)) {
-							return { origin, token: tokens.accessToken };
-						}
-						const refreshed = yield* refreshOAuthTokens(
-							fetcher,
-							grantTarget(origin),
-							tokens.refreshToken,
-						).pipe(
-							Effect.catch((error) =>
-								Effect.gen(function* () {
-									if (!isRefusedGrant(error)) {
-										return yield* new ConnectionError({ reason: "unreachable" });
-									}
-									yield* store.write(items.connection, { origin, tokens: null });
-									return yield* new ConnectionError({ reason: "signed-out" });
-								}),
-							),
-							Effect.flatMap((response) => received(response, tokens)),
-						);
-						yield* store.write(items.connection, { origin, tokens: refreshed });
-						return { origin, token: refreshed.accessToken };
-					}),
+						}),
+					),
+					Effect.flatMap((response) => received(response, tokens)),
 				);
-			/** Ends this browser's access on the server. It forgets the tokens whatever the answer. */
-			const revoke = lock.withPermit(
-				Effect.gen(function* () {
-					const connection = yield* store.read(items.connection);
-					if (connection?.tokens) {
-						yield* revokeOAuthToken(fetcher, grantTarget(connection.origin), {
-							kind: "refresh_token",
-							value: connection.tokens.refreshToken,
-						}).pipe(Effect.timeout("10 seconds"), Effect.ignore);
-					}
-				}),
-			);
-			return { revoke, authorization };
+				yield* store.write(items.connection, { origin, tokens: refreshed });
+				return { origin, token: refreshed.accessToken };
+			}),
+		);
+	/** Ends this browser's access on the server. It forgets the tokens whatever the answer. */
+	const revoke = lock.withPermit(
+		Effect.gen(function* () {
+			const connection = yield* store.read(items.connection);
+			if (connection?.tokens) {
+				yield* revokeOAuthToken(fetcher, grantTarget(connection.origin), {
+					kind: "refresh_token",
+					value: connection.tokens.refreshToken,
+				}).pipe(Effect.timeout("10 seconds"), Effect.ignore);
+			}
 		}),
-	},
-) {
-	static readonly layer = Layer.effect(this, this.make);
-}
+	);
+	return { revoke, authorization };
+};
+export type Connections = ReturnType<typeof makeConnections>;

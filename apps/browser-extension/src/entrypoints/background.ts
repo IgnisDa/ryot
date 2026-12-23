@@ -1,22 +1,52 @@
-import { Clock, Effect, ManagedRuntime, Option, Schema, Semaphore } from "effect";
+import { Clock, Effect, Option, Schema, Semaphore } from "effect";
+import { FetchHttpClient, HttpClient } from "effect/http";
 import { type Browser, browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 
 import { input } from "~/input";
 
-import { ExtensionLive } from "../browser-layer";
-import { Controls } from "../engine/controls";
-import { Observers, PLAYBACK_SETTLE_MS, type TabPage } from "../engine/observers";
-import { Outbox } from "../engine/outbox";
+import { makeConnections } from "../engine/connection";
+import { makeControls } from "../engine/controls";
+import { makeObservers, PLAYBACK_SETTLE_MS, type TabPage } from "../engine/observers";
+import { makeOutbox } from "../engine/outbox";
+import { PageFacts } from "../engine/page";
+import { makeRyotServer } from "../engine/server";
 import { items } from "../engine/state";
-import { Store } from "../engine/store";
-import { type ControlAnswer, ControlMessage, PageMessage } from "../messages";
+import { makeStore, type StorageArea } from "../engine/store";
+import { catalogLocalesFor, extensionLocale } from "../locale";
+import { type ControlAnswer, ControlMessage, PageMessage, READ_PAGE } from "../messages";
 import { canObserve, forgetWebsites, observedOrigins } from "../permissions";
 
 const TICK = "tick";
 const OBSERVER = "observer";
 const OBSERVER_FILE = "/content-scripts/observer.js";
 const REFRESH_MS = 15 * 60 * 1000;
+
+const area = (name: "local" | "session"): StorageArea => ({
+	clear: () => browser.storage[name].clear(),
+	get: (key) => browser.storage[name].get(key),
+	set: (key, value) => browser.storage[name].set({ [key]: value }),
+});
+
+const readPage = (tabId: number) =>
+	Effect.tryPromise((): Promise<unknown> =>
+		browser.tabs.sendMessage(tabId, READ_PAGE, { frameId: 0 }),
+	).pipe(
+		Effect.timeout("2 seconds"),
+		Effect.map(Schema.decodeUnknownOption(PageFacts)),
+		Effect.map(Option.getOrNull),
+		Effect.orElseSucceed(() => null),
+	);
+
+const store = makeStore({ local: area("local"), session: area("session") });
+const connections = makeConnections(store, globalThis.fetch);
+const http = Effect.runSync(Effect.provide(HttpClient.HttpClient, FetchHttpClient.layer));
+const server = makeRyotServer(connections, http, import.meta.env.RYOT_VERSION, () =>
+	catalogLocalesFor(extensionLocale()),
+);
+const outbox = makeOutbox(store, server);
+const observers = makeObservers(store, outbox, readPage);
+const controls = makeControls(store, outbox, server);
 
 type BrowserTab = Browser.tabs.Tab;
 
@@ -37,9 +67,7 @@ const attendedPage = Effect.gen(function* () {
 );
 
 const observeAttention = Effect.gen(function* () {
-	const observers = yield* Observers;
 	yield* observers.attention(yield* attendedPage);
-	const outbox = yield* Outbox;
 	yield* outbox.flush;
 });
 
@@ -65,7 +93,6 @@ const injectIntoOpenTabs = Effect.gen(function* () {
 /** Watches pages only while a person allows some integration to. */
 const syncRegistration = registration.withPermit(
 	Effect.gen(function* () {
-		const store = yield* Store;
 		const grants = yield* store.read(items.grants);
 		const wanted =
 			Object.keys(grants).length > 0 &&
@@ -104,8 +131,6 @@ const syncRegistration = registration.withPermit(
 );
 
 const tick = Effect.gen(function* () {
-	const store = yield* Store;
-	const outbox = yield* Outbox;
 	const now = yield* Clock.currentTimeMillis;
 	if (now - (yield* store.read(items.refreshedAt)) > REFRESH_MS) {
 		yield* outbox.refresh;
@@ -120,9 +145,7 @@ const observePlayback = Effect.fnUntraced(function* (
 ) {
 	const page = tabPage(tab);
 	if (page) {
-		const observers = yield* Observers;
 		yield* observers.playback(page, frameId, message.sample);
-		const outbox = yield* Outbox;
 		yield* outbox.flush;
 		yield* Effect.sleep(PLAYBACK_SETTLE_MS);
 		yield* outbox.flush;
@@ -132,14 +155,12 @@ const observePlayback = Effect.fnUntraced(function* (
 const answered: ControlAnswer = { status: null, failed: false };
 
 const control = Effect.fnUntraced(function* (message: ControlMessage) {
-	const controls = yield* Controls;
 	switch (message.type) {
 		case "status": {
 			const answer: ControlAnswer = { failed: false, status: yield* controls.status(message.tab) };
 			return answer;
 		}
 		case "refresh": {
-			const outbox = yield* Outbox;
 			yield* outbox.refresh;
 			break;
 		}
@@ -167,18 +188,16 @@ const control = Effect.fnUntraced(function* (message: ControlMessage) {
 	return answered;
 });
 
+const run = <A, E>(program: Effect.Effect<A, E>) => {
+	void Effect.runPromise(
+		program.pipe(
+			Effect.tapCause((cause) => Effect.logError("Ryot browser extension", cause)),
+			Effect.ignoreCause,
+		),
+	);
+};
+
 export default defineBackground(() => {
-	const runtime = ManagedRuntime.make(ExtensionLive);
-	const run = <A, E>(
-		program: Effect.Effect<A, E, ManagedRuntime.ManagedRuntime.Services<typeof runtime>>,
-	) => {
-		void runtime.runPromise(
-			program.pipe(
-				Effect.tapCause((cause) => Effect.logError("Ryot browser extension", cause)),
-				Effect.ignoreCause,
-			),
-		);
-	};
 	const attention = () => run(observeAttention);
 
 	browser.runtime.onMessage.addListener((raw: unknown, sender, respond) => {
@@ -214,13 +233,7 @@ export default defineBackground(() => {
 		}
 	});
 	browser.tabs.onRemoved.addListener((tabId) =>
-		run(
-			Effect.gen(function* () {
-				const observers = yield* Observers;
-				yield* observers.tabClosed(tabId);
-				yield* observeAttention;
-			}),
-		),
+		run(observers.tabClosed(tabId).pipe(Effect.andThen(observeAttention))),
 	);
 	browser.permissions.onAdded.addListener(() => run(syncRegistration));
 	browser.permissions.onRemoved.addListener(() => run(syncRegistration));

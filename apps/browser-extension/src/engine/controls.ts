@@ -6,14 +6,13 @@ import { isExcludedBrowserSite } from "@ryot-io/contract/modules/browser-sources
 import { ClientCompatibility } from "@ryot-io/contract/modules/system/client-compatibility";
 import { IntegrationId } from "@ryot-io/contract/schema/brands";
 import { DisplayText } from "@ryot-io/i18n/message";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
-import { Connections } from "./connection";
 import { accessOf, isAllowed } from "./gate";
-import { Outbox, recognitionKey } from "./outbox";
-import { RyotServer } from "./server";
+import { type Outbox, recognitionKey } from "./outbox";
+import type { RyotServer } from "./server";
 import { type Connection, items, LocaleCatalogs, Problem } from "./state";
-import { Store } from "./store";
+import type { Store } from "./store";
 
 /** What an integration is doing on the page a person is looking at. */
 const PageStatus = Schema.Struct({
@@ -45,18 +44,55 @@ export const ExtensionStatus = Schema.Struct({
 export type ExtensionStatus = typeof ExtensionStatus.Type;
 
 /** What a person sees and changes from the extension's own pages. */
-export class Controls extends Context.Service<Controls>()(
-	"@ryot-io/browser-extension/engine/controls",
-	{
-		make: Effect.gen(function* () {
-			const store = yield* Store;
-			const outbox = yield* Outbox;
-			const server = yield* RyotServer;
-			const connections = yield* Connections;
-
+export const makeControls = (store: Store, outbox: Outbox, server: RyotServer) => {
+	return {
+		disconnect: server.revoke.pipe(Effect.andThen(store.clear)),
+		setPaused: (paused: boolean) => store.write(items.paused, paused),
+		connect: Effect.fn("Controls.connect")(function* (connection: Connection) {
+			const previous = yield* store.read(items.connection);
+			if (previous && previous.origin !== connection.origin) {
+				yield* store.clear;
+			}
+			yield* store.write(items.connection, connection);
+			yield* outbox.refresh;
+		}),
+		/** Allows an integration everything it asks for now, or takes that back. */
+		setAllowed: Effect.fn("Controls.setAllowed")(function* (
+			integrationId: IntegrationId,
+			allowed: boolean,
+		) {
+			const integration = (yield* store.read(items.configuration))?.integrations.find(
+				({ id }) => id === integrationId,
+			);
+			yield* store.update(items.grants, ({ [integrationId]: _previous, ...grants }) =>
+				allowed && integration ? { ...grants, [integrationId]: accessOf(integration) } : grants,
+			);
+		}),
+		setExcluded: Effect.fn("Controls.setExcluded")(function* (
+			integrationId: IntegrationId,
+			change: { readonly site: string; readonly excluded: boolean },
+		) {
+			const excludedSites = yield* server.excludeSite(integrationId, change);
+			yield* store.update(items.configuration, (configuration) =>
+				configuration
+					? {
+							...configuration,
+							integrations: configuration.integrations.map((integration) =>
+								integration.id === integrationId ? { ...integration, excludedSites } : integration,
+							),
+						}
+					: null,
+			);
+		}),
+		status: Effect.fn("Controls.status")(function* (
+			tab: null | { readonly id: number; readonly url: string },
+		): Effect.fn.Return<ExtensionStatus> {
+			const connection = yield* store.read(items.connection);
+			const configuration = yield* store.read(items.configuration);
+			const grants = yield* store.read(items.grants);
+			const paused = yield* store.read(items.paused);
 			const pageStatus = Effect.fnUntraced(function* (
 				integration: BrowserIntegration,
-				tab: null | { readonly id: number; readonly url: string },
 			): Effect.fn.Return<PageStatus> {
 				const status = (state: PageStatus["state"], label: PageStatus["label"] = null) => ({
 					label,
@@ -66,13 +102,13 @@ export class Controls extends Context.Service<Controls>()(
 				if (integration.blocked !== null) {
 					return status("blocked");
 				}
-				if (!isAllowed(integration, yield* store.read(items.grants))) {
+				if (!isAllowed(integration, grants)) {
 					return status("not-allowed");
 				}
 				if (tab !== null && isExcludedBrowserSite(tab.url, integration.excludedSites)) {
 					return status("excluded");
 				}
-				if (yield* store.read(items.paused)) {
+				if (paused) {
 					return status("paused");
 				}
 				if (tab === null) {
@@ -101,68 +137,15 @@ export class Controls extends Context.Service<Controls>()(
 			});
 
 			return {
-				disconnect: connections.revoke.pipe(Effect.andThen(store.clear)),
-				setPaused: (paused: boolean) => store.write(items.paused, paused),
-				connect: Effect.fn("Controls.connect")(function* (connection: Connection) {
-					const previous = yield* store.read(items.connection);
-					if (previous && previous.origin !== connection.origin) {
-						yield* store.clear;
-					}
-					yield* store.write(items.connection, connection);
-					yield* outbox.refresh;
-				}),
-				/** Allows an integration everything it asks for now, or takes that back. */
-				setAllowed: Effect.fn("Controls.setAllowed")(function* (
-					integrationId: IntegrationId,
-					allowed: boolean,
-				) {
-					const integration = (yield* store.read(items.configuration))?.integrations.find(
-						({ id }) => id === integrationId,
-					);
-					yield* store.update(items.grants, ({ [integrationId]: _previous, ...grants }) =>
-						allowed && integration ? { ...grants, [integrationId]: accessOf(integration) } : grants,
-					);
-				}),
-				setExcluded: Effect.fn("Controls.setExcluded")(function* (
-					integrationId: IntegrationId,
-					change: { readonly site: string; readonly excluded: boolean },
-				) {
-					const excludedSites = yield* server.excludeSite(integrationId, change);
-					yield* store.update(items.configuration, (configuration) =>
-						configuration
-							? {
-									...configuration,
-									integrations: configuration.integrations.map((integration) =>
-										integration.id === integrationId
-											? { ...integration, excludedSites }
-											: integration,
-									),
-								}
-							: null,
-					);
-				}),
-				status: Effect.fn("Controls.status")(function* (
-					tab: null | { readonly id: number; readonly url: string },
-				): Effect.fn.Return<ExtensionStatus> {
-					const connection = yield* store.read(items.connection);
-					const configuration = yield* store.read(items.configuration);
-					return {
-						configuration,
-						origin: connection?.origin ?? null,
-						grants: yield* store.read(items.grants),
-						paused: yield* store.read(items.paused),
-						catalogs: yield* store.read(items.catalogs),
-						compatibility: yield* store.read(items.compatibility),
-						problem:
-							connection && !connection.tokens ? "signed-out" : yield* store.read(items.problem),
-						pages: yield* Effect.forEach(configuration?.integrations ?? [], (integration) =>
-							pageStatus(integration, tab),
-						),
-					};
-				}),
+				grants,
+				paused,
+				configuration,
+				origin: connection?.origin ?? null,
+				catalogs: yield* store.read(items.catalogs),
+				compatibility: yield* store.read(items.compatibility),
+				pages: yield* Effect.forEach(configuration?.integrations ?? [], pageStatus),
+				problem: connection && !connection.tokens ? "signed-out" : yield* store.read(items.problem),
 			};
 		}),
-	},
-) {
-	static readonly layer = Layer.effect(this, this.make);
-}
+	};
+};

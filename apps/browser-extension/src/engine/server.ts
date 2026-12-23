@@ -14,10 +14,10 @@ import {
 } from "@ryot-io/contract/modules/system/client-compatibility";
 import type { IntegrationId } from "@ryot-io/contract/schema/brands";
 import { isAuthenticationRequired } from "@ryot-io/instance-contract/admin-auth";
-import { Context, Effect, Layer, Predicate, Schema } from "effect";
+import { Effect, Predicate, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
-import { type ConnectionError, Connections } from "./connection";
+import type { ConnectionError, Connections } from "./connection";
 import type { LocaleCatalogs } from "./state";
 
 const REQUEST_TIMEOUT = "30 seconds";
@@ -65,96 +65,93 @@ const serverError = (error: unknown) => {
 const connectionError = (error: ConnectionError) =>
 	new ServerError({ reason: error.reason === "signed-out" ? "signed-out" : "unreachable" });
 
-export class RyotServer extends Context.Service<
-	RyotServer,
-	{
-		readonly catalogs: Effect.Effect<LocaleCatalogs, ServerError>;
-		readonly configuration: Effect.Effect<BrowserConfiguration, ServerError>;
-		readonly compatibility: (origin: string) => Effect.Effect<ClientCompatibility, ServerError>;
-		readonly recognize: (
-			integrationId: IntegrationId,
-			page: BrowserPage,
-		) => Effect.Effect<RecognizedPage, ServerError>;
-		readonly deliver: (
-			integrationId: IntegrationId,
-			key: string,
-			observations: ReadonlyArray<BrowserObservation>,
-		) => Effect.Effect<void, ServerError>;
-		readonly excludeSite: (
-			integrationId: IntegrationId,
-			change: { readonly site: string; readonly excluded: boolean },
-		) => Effect.Effect<ReadonlyArray<string>, ServerError>;
-	}
->()("@ryot-io/browser-extension/engine/server/RyotServer") {
-	static readonly layer = (release: string, locales: () => ReadonlyArray<string>) =>
-		Layer.effect(
-			RyotServer,
+export type RyotServer = {
+	readonly revoke: Effect.Effect<void>;
+	readonly catalogs: Effect.Effect<LocaleCatalogs, ServerError>;
+	readonly configuration: Effect.Effect<BrowserConfiguration, ServerError>;
+	readonly compatibility: (origin: string) => Effect.Effect<ClientCompatibility, ServerError>;
+	readonly recognize: (
+		integrationId: IntegrationId,
+		page: BrowserPage,
+	) => Effect.Effect<RecognizedPage, ServerError>;
+	readonly deliver: (
+		integrationId: IntegrationId,
+		key: string,
+		observations: ReadonlyArray<BrowserObservation>,
+	) => Effect.Effect<void, ServerError>;
+	readonly excludeSite: (
+		integrationId: IntegrationId,
+		change: { readonly site: string; readonly excluded: boolean },
+	) => Effect.Effect<ReadonlyArray<string>, ServerError>;
+};
+export const makeRyotServer = (
+	connections: Connections,
+	http: HttpClient.HttpClient,
+	release: string,
+	locales: () => ReadonlyArray<string>,
+): RyotServer => {
+	const run = <A, E>(program: ContractProgram<A, E>) => {
+		const attempt = (rejected?: string) =>
 			Effect.gen(function* () {
-				const connections = yield* Connections;
-				const http = yield* HttpClient.HttpClient;
-				const run = <A, E>(program: ContractProgram<A, E>) => {
-					const attempt = (rejected?: string) =>
-						Effect.gen(function* () {
-							const { token, origin } = yield* connections
-								.authorization(rejected)
-								.pipe(Effect.mapError(connectionError));
-							const result = yield* makeContractClient(`${origin}/api`, {
-								authorization: `Bearer ${token}`,
-							}).pipe(
-								Effect.flatMap(program),
-								Effect.provideService(HttpClient.HttpClient, http),
-								Effect.timeout(REQUEST_TIMEOUT),
-								Effect.mapError(serverError),
-								Effect.result,
-							);
-							return { token, result };
-						});
-					return Effect.gen(function* () {
-						const first = yield* attempt();
-						if (first.result._tag === "Failure" && first.result.failure.reason === "signed-out") {
-							return yield* Effect.fromResult((yield* attempt(first.token)).result);
-						}
-						return yield* Effect.fromResult(first.result);
-					});
-				};
-				return {
-					configuration: run((client) => client.browserSources.configuration()),
-					recognize: (integrationId, page) =>
-						run((client) =>
-							client.browserSources.recognize({ payload: { page }, params: { integrationId } }),
-						),
-					excludeSite: (integrationId, payload) =>
-						run((client) =>
-							client.browserSources.excludeSite({ payload, params: { integrationId } }),
-						).pipe(Effect.map(({ excludedSites }) => excludedSites)),
-					deliver: (integrationId, key, observations) =>
-						run((client) =>
-							client.browserSources.deliver({
-								params: { integrationId },
-								payload: { observations },
-								headers: { "idempotency-key": key },
-							}),
-						).pipe(Effect.asVoid),
-					compatibility: (origin) =>
-						readServerCompatibility(`${origin}/api`).pipe(
-							Effect.provideService(HttpClient.HttpClient, http),
-							Effect.timeout(REQUEST_TIMEOUT),
-							Effect.mapBoth({
-								onFailure: serverError,
-								onSuccess: (server) => clientCompatibility(release, server),
-							}),
-						),
-					catalogs: Effect.suspend(() =>
-						Effect.forEach(
-							locales(),
-							(locale) =>
-								run((client) => client.browserSources.messages({ params: { locale } })).pipe(
-									Effect.map(({ catalogs }) => catalogs.map((entry) => ({ ...entry, locale }))),
-								),
-							{ concurrency: "unbounded" },
-						),
-					).pipe(Effect.map((catalogs) => catalogs.flat())),
-				};
-			}),
-		);
-}
+				const { token, origin } = yield* connections
+					.authorization(rejected)
+					.pipe(Effect.mapError(connectionError));
+				const result = yield* makeContractClient(`${origin}/api`, {
+					authorization: `Bearer ${token}`,
+				}).pipe(
+					Effect.flatMap(program),
+					Effect.provideService(HttpClient.HttpClient, http),
+					Effect.timeout(REQUEST_TIMEOUT),
+					Effect.mapError(serverError),
+					Effect.result,
+				);
+				return { token, result };
+			});
+		return Effect.gen(function* () {
+			const first = yield* attempt();
+			if (first.result._tag === "Failure" && first.result.failure.reason === "signed-out") {
+				return yield* Effect.fromResult((yield* attempt(first.token)).result);
+			}
+			return yield* Effect.fromResult(first.result);
+		});
+	};
+	return {
+		revoke: connections.revoke,
+		configuration: run((client) => client.browserSources.configuration()),
+		recognize: (integrationId, page) =>
+			run((client) =>
+				client.browserSources.recognize({ payload: { page }, params: { integrationId } }),
+			),
+		excludeSite: (integrationId, payload) =>
+			run((client) =>
+				client.browserSources.excludeSite({ payload, params: { integrationId } }),
+			).pipe(Effect.map(({ excludedSites }) => excludedSites)),
+		deliver: (integrationId, key, observations) =>
+			run((client) =>
+				client.browserSources.deliver({
+					params: { integrationId },
+					payload: { observations },
+					headers: { "idempotency-key": key },
+				}),
+			).pipe(Effect.asVoid),
+		compatibility: (origin) =>
+			readServerCompatibility(`${origin}/api`).pipe(
+				Effect.provideService(HttpClient.HttpClient, http),
+				Effect.timeout(REQUEST_TIMEOUT),
+				Effect.mapBoth({
+					onFailure: serverError,
+					onSuccess: (server) => clientCompatibility(release, server),
+				}),
+			),
+		catalogs: Effect.suspend(() =>
+			Effect.forEach(
+				locales(),
+				(locale) =>
+					run((client) => client.browserSources.messages({ params: { locale } })).pipe(
+						Effect.map(({ catalogs }) => catalogs.map((entry) => ({ ...entry, locale }))),
+					),
+				{ concurrency: "unbounded" },
+			),
+		).pipe(Effect.map((catalogs) => catalogs.flat())),
+	};
+};

@@ -24,7 +24,7 @@ documents the declaration.
 | `src/ui`          | The popup and the setup page                                                                |
 | `src/entrypoints` | The background, which alone writes state and calls the server; the page observer; the pages |
 
-`src/browser-layer.ts` gives the engine its browser storage, page reader and HTTP client. Tests give
+The background gives the engine its browser storage, page reader and HTTP client. Tests give
 it in-memory ones, and run it again over the same storage to restart it.
 
 `build:e2e` builds the Chrome extension the [browser tests](../../e2e/README.md) install. Nobody is

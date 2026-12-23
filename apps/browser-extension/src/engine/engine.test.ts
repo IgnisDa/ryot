@@ -7,19 +7,18 @@ import type {
 } from "@ryot-io/contract/modules/browser-sources/schemas";
 import { IntegrationId } from "@ryot-io/contract/schema/brands";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { TestClock } from "effect/testing";
 
-import { Connections } from "./connection";
-import { Controls } from "./controls";
+import { makeControls } from "./controls";
 import { accessOf } from "./gate";
-import { Observers, PageReader, PLAYBACK_SETTLE_MS, type PlaybackSample } from "./observers";
-import { Outbox } from "./outbox";
+import { makeObservers, PLAYBACK_SETTLE_MS, type PlaybackSample } from "./observers";
+import { makeOutbox } from "./outbox";
 import type { PageFacts } from "./page";
-import { RyotServer, ServerError } from "./server";
+import { type RyotServer, ServerError } from "./server";
 import { items } from "./state";
-import { type StorageArea, Store } from "./store";
-import { memoryArea, runningIn } from "./store.test-support";
+import { makeStore, type StorageArea } from "./store";
+import { memoryArea } from "./store.test-support";
 
 const integration = (
 	id: string,
@@ -75,7 +74,8 @@ const reachable = <A>(state: World, answer: () => A) =>
 
 /** One start of the extension. Another one over the same world is the extension restarted. */
 const extension = (state: World) => {
-	const server = Layer.succeed(RyotServer, {
+	const server: RyotServer = {
+		revoke: Effect.void,
 		catalogs: reachable(state, () => []),
 		excludeSite: (_id, { site }) => reachable(state, () => [site]),
 		compatibility: () => reachable(state, () => ({ code: "compatible" as const })),
@@ -101,32 +101,39 @@ const extension = (state: World) => {
 				}
 				return undefined;
 			}),
-	});
-	const reader = Layer.succeed(PageReader, {
-		read: (tabId) => Effect.succeed(state.pages.get(tabId) ?? null),
-	});
-	const connections = Layer.succeed(Connections, {
-		revoke: Effect.void,
-		authorization: () => Effect.succeed({ token: "token", origin: "https://ryot.example" }),
-	});
-	return Observers.layer.pipe(
-		Layer.provideMerge(Controls.layer),
-		Layer.provideMerge(Outbox.layer),
-		Layer.provideMerge(Layer.mergeAll(server, reader, connections)),
-		Layer.provideMerge(Store.layer(state.areas)),
+	};
+	const store = makeStore(state.areas);
+	const outbox = makeOutbox(store, server);
+	const observers = makeObservers(store, outbox, (tabId) =>
+		Effect.succeed(state.pages.get(tabId) ?? null),
 	);
-};
-
-const connect = Effect.fn(function* (state: World) {
-	const controls = yield* Controls;
-	yield* controls.connect({
-		origin: "https://ryot.example",
-		tokens: { expiresAt: 1, accessToken: "token", refreshToken: "refresh" },
+	const controls = makeControls(store, outbox, server);
+	const connect = Effect.gen(function* () {
+		yield* controls.connect({
+			origin: "https://ryot.example",
+			tokens: { expiresAt: 1, accessToken: "token", refreshToken: "refresh" },
+		});
+		for (const { id } of state.integrations) {
+			yield* controls.setAllowed(id, true);
+		}
 	});
-	for (const { id } of state.integrations) {
-		yield* controls.setAllowed(id, true);
-	}
-});
+
+	const watch = Effect.fn(function* (...sent: Parameters<typeof observers.playback>) {
+		yield* observers.playback(...sent);
+		yield* outbox.flush;
+	});
+
+	const settle = Effect.gen(function* () {
+		yield* TestClock.adjust(PLAYBACK_SETTLE_MS);
+		yield* outbox.flush;
+	});
+
+	const attention = Effect.fn(function* (tab: Parameters<typeof observers.attention>[0]) {
+		yield* observers.attention(tab);
+		yield* outbox.flush;
+	});
+	return { store, watch, outbox, settle, connect, controls, attention };
+};
 
 const show = (state: World, tabId: number, url: string, title: string) => {
 	state.pages.set(tabId, { url, title, headings: [], structuredData: [] });
@@ -143,33 +150,20 @@ const sample = (overrides: Partial<PlaybackSample> = {}): PlaybackSample => ({
 
 const delivered = (state: World) => state.deliveries.flatMap(({ observations }) => observations);
 
-const watch = Effect.fn(function* (...sent: Parameters<Observers["Service"]["playback"]>) {
-	const observers = yield* Observers;
-	yield* observers.playback(...sent);
-	const outbox = yield* Outbox;
-	yield* outbox.flush;
-});
-
-const settle = Effect.gen(function* () {
-	yield* TestClock.adjust(PLAYBACK_SETTLE_MS);
-	const outbox = yield* Outbox;
-	yield* outbox.flush;
-});
-
 it.effect("keeps one interval for a video through pauses, in-page navigation and restarts", () => {
 	const state = world(integration("videos"));
 	return Effect.gen(function* () {
-		yield* Effect.gen(function* () {
-			yield* connect(state);
-			yield* watch(show(state, 1, "https://video.example/watch/1", "A film"), 0, sample());
-		}).pipe(runningIn(extension(state)));
+		const start = extension(state);
+		yield* start.connect;
+		yield* start.watch(show(state, 1, "https://video.example/watch/1", "A film"), 0, sample());
+
 		yield* TestClock.adjust("1 minute");
-		yield* watch(
+		yield* extension(state).watch(
 			show(state, 1, "https://video.example/browse", "Browse"),
 			0,
 			sample({ state: "paused", positionSeconds: 65 }),
-		).pipe(runningIn(extension(state)));
-		yield* settle.pipe(runningIn(extension(state)));
+		);
+		yield* extension(state).settle;
 
 		const [first, second] = delivered(state);
 		expect(second).toMatchObject({
@@ -190,8 +184,9 @@ it.effect(
 		const tab = show(state, 1, "https://video.example/watch/1", "A film");
 		const positions = () =>
 			delivered(state).map((sent) => (sent.kind === "playback" ? sent.positionSeconds : null));
+		const { watch, settle, connect } = extension(state);
 		return Effect.gen(function* () {
-			yield* connect(state);
+			yield* connect;
 			yield* watch(tab, 0, sample());
 			expect(positions()).toEqual([5]);
 			yield* watch(tab, 0, sample({ state: "paused", positionSeconds: 6 }));
@@ -204,21 +199,22 @@ it.effect(
 			expect(positions()).toEqual([5, 1500]);
 			yield* watch(tab, 0, sample({ state: "ended", positionSeconds: 3000 }));
 			expect(positions()).toEqual([5, 1500, 3000]);
-		}).pipe(runningIn(extension(state)));
+		});
 	},
 );
 
 it.effect("tells videos in different tabs, frames and players apart", () => {
 	const state = world(integration("videos"));
+	const { watch, connect } = extension(state);
 	return Effect.gen(function* () {
-		yield* connect(state);
+		yield* connect;
 		const first = show(state, 1, "https://video.example/watch/1", "One");
 		yield* watch(first, 0, sample());
 		yield* watch(first, 7, sample());
 		yield* watch(first, 0, sample({ media: "media-2" }));
 		yield* watch(show(state, 2, "https://video.example/watch/2", "Two"), 0, sample());
 		expect(new Set(delivered(state).map(({ id }) => id)).size).toBe(4);
-	}).pipe(runningIn(extension(state)));
+	});
 });
 
 it.effect("observes nothing a person has not allowed, excluded or paused", () => {
@@ -229,10 +225,9 @@ it.effect("observes nothing a person has not allowed, excluded or paused", () =>
 		integration("never-allowed"),
 		integration("too-long", { observe: { kind: "playback", minimumSeconds: 3600 } }),
 	);
+	const { store, watch, connect, controls } = extension(state);
 	return Effect.gen(function* () {
-		const store = yield* Store;
-		const controls = yield* Controls;
-		yield* connect(state);
+		yield* connect;
 		yield* controls.setAllowed(IntegrationId.make("never-allowed"), false);
 		yield* store.update(items.grants, (grants) => ({
 			...grants,
@@ -258,7 +253,7 @@ it.effect("observes nothing a person has not allowed, excluded or paused", () =>
 		yield* controls.setPaused(false);
 		yield* watch(tab, 0, sample());
 		expect(state.deliveries.map(({ integrationId }) => integrationId)).toEqual(["widened"]);
-	}).pipe(runningIn(extension(state)));
+	});
 });
 
 it.effect("sends each integration only the page facts it declared", () => {
@@ -266,26 +261,27 @@ it.effect("sends each integration only the page facts it declared", () => {
 		integration("host", { page: [], url: "host" }),
 		integration("recognizing", { url: "path", recognizes: true }),
 	);
+	const { watch, connect } = extension(state);
 	return Effect.gen(function* () {
-		yield* connect(state);
+		yield* connect;
 		yield* watch(show(state, 1, "https://video.example/watch/1?t=9", "A film"), 0, sample());
 		expect(state.recognized).toEqual([{ title: "A film", url: "https://video.example/watch/1" }]);
 		const [host, recognizing] = delivered(state);
 		expect(host?.page).toEqual({ url: "https://video.example/" });
 		expect(recognizing?.subject).toBe("A film");
 		expect(recognizing?.page).toEqual({ url: "https://video.example/watch/1" });
-	}).pipe(runningIn(extension(state)));
+	});
 });
 
 it.effect("recognizes a page again once it stops showing its previous content", () => {
 	const state = world(integration("videos", { recognizes: true }));
+	const { watch, settle, connect, controls } = extension(state);
 	const status = Effect.gen(function* () {
-		const controls = yield* Controls;
 		const { pages } = yield* controls.status({ id: 1, url: "https://video.example/watch/1" });
 		return pages.map((page) => [page.state, page.label]);
 	});
 	return Effect.gen(function* () {
-		yield* connect(state);
+		yield* connect;
 		const url = "https://video.example/watch/1";
 		yield* watch(show(state, 1, url, "Home"), 0, sample());
 		expect(state.deliveries).toEqual([]);
@@ -297,42 +293,41 @@ it.effect("recognizes a page again once it stops showing its previous content", 
 		expect(delivered(state).map(({ subject }) => subject)).toEqual(["A film", "A film"]);
 		expect(state.recognized).toHaveLength(2);
 		expect(yield* status).toEqual([["observing", "A film"]]);
-	}).pipe(runningIn(extension(state)));
+	});
 });
 
 it.effect("sends only a video's latest position after being offline", () => {
 	const state = world(integration("videos", { recognizes: true }));
+	const { store, watch, outbox, connect } = extension(state);
 	return Effect.gen(function* () {
-		yield* connect(state);
+		yield* connect;
 		state.offline.value = true;
 		const tab = show(state, 1, "https://video.example/watch/1", "A film");
 		yield* watch(tab, 0, sample());
 		yield* TestClock.adjust("1 minute");
 		yield* watch(tab, 0, sample({ state: "ended", positionSeconds: 3000 }));
-		const store = yield* Store;
 		expect(yield* store.read(items.problem)).toBe("unreachable");
 
 		state.offline.value = false;
-		const outbox = yield* Outbox;
 		yield* outbox.flush;
 		yield* outbox.flush;
 		expect(delivered(state)).toMatchObject([{ state: "ended", subject: "A film" }]);
 		expect(yield* store.read(items.problem)).toBeNull();
-	}).pipe(runningIn(extension(state)));
+	});
 });
 
 it.effect("repeats a delivery with a lost answer unchanged, even after a restart", () => {
 	const state = world(integration("videos"));
 	const tab = show(state, 1, "https://video.example/watch/1", "A film");
 	return Effect.gen(function* () {
-		yield* Effect.gen(function* () {
-			yield* connect(state);
-			state.lostAnswer.value = true;
-			yield* watch(tab, 0, sample());
-		}).pipe(runningIn(extension(state)));
+		const start = extension(state);
+		yield* start.connect;
+		state.lostAnswer.value = true;
+		yield* start.watch(tab, 0, sample());
+
 		yield* TestClock.adjust("1 minute");
-		yield* watch(tab, 0, sample({ positionSeconds: 65 })).pipe(runningIn(extension(state)));
-		yield* settle.pipe(runningIn(extension(state)));
+		yield* extension(state).watch(tab, 0, sample({ positionSeconds: 65 }));
+		yield* extension(state).settle;
 
 		const [first, repeated, next] = state.deliveries;
 		expect(repeated).toEqual(first);
@@ -344,53 +339,45 @@ it.effect("repeats a delivery with a lost answer unchanged, even after a restart
 
 it.effect("drops what waits for a site once the person excludes it", () => {
 	const state = world(integration("videos"));
+	const { watch, outbox, connect, controls } = extension(state);
 	return Effect.gen(function* () {
-		yield* connect(state);
+		yield* connect;
 		state.lostAnswer.value = true;
 		yield* watch(show(state, 1, "https://video.example/watch/1", "A film"), 0, sample());
-		const controls = yield* Controls;
 		yield* controls.setExcluded(IntegrationId.make("videos"), {
 			excluded: true,
 			site: "video.example",
 		});
-		const outbox = yield* Outbox;
 		yield* outbox.flush;
 		expect(state.deliveries).toHaveLength(1);
-	}).pipe(runningIn(extension(state)));
+	});
 });
 
 it.effect("reports each visit once, for the time it had the person's attention", () => {
 	const state = world(integration("visits", { observe: { kind: "activity", minimumSeconds: 30 } }));
 	const article = show(state, 1, "https://reading.example/a", "Article");
-	const attention = Effect.fn(function* (tab: null | typeof article) {
-		const observers = yield* Observers;
-		yield* observers.attention(tab);
-		const outbox = yield* Outbox;
-		yield* outbox.flush;
-	});
 	return Effect.gen(function* () {
-		yield* Effect.gen(function* () {
-			yield* connect(state);
-			yield* attention(article);
-			yield* TestClock.adjust("1 minute");
-			yield* attention({ ...article, url: `${article.url}#section` });
-		}).pipe(runningIn(extension(state)));
-		yield* TestClock.adjust("20 seconds");
-		yield* Effect.gen(function* () {
-			yield* attention(show(state, 2, "https://reading.example/b", "Glanced"));
-			yield* TestClock.adjust("10 seconds");
-			yield* attention(null);
-			expect(delivered(state)).toMatchObject([
-				{ activeSeconds: 80, page: { title: "Article", url: "https://reading.example/a" } },
-			]);
+		const start = extension(state);
+		yield* start.connect;
+		yield* start.attention(article);
+		yield* TestClock.adjust("1 minute");
+		yield* start.attention({ ...article, url: `${article.url}#section` });
 
-			yield* attention(article);
-			yield* TestClock.adjust("1 minute");
-			yield* attention(article);
-			yield* TestClock.adjust("8 hours");
-			yield* attention(article);
-			expect(delivered(state)).toHaveLength(2);
-			expect(delivered(state)[1]).toMatchObject({ activeSeconds: 60 });
-		}).pipe(runningIn(extension(state)));
+		yield* TestClock.adjust("20 seconds");
+		const { attention } = extension(state);
+		yield* attention(show(state, 2, "https://reading.example/b", "Glanced"));
+		yield* TestClock.adjust("10 seconds");
+		yield* attention(null);
+		expect(delivered(state)).toMatchObject([
+			{ activeSeconds: 80, page: { title: "Article", url: "https://reading.example/a" } },
+		]);
+
+		yield* attention(article);
+		yield* TestClock.adjust("1 minute");
+		yield* attention(article);
+		yield* TestClock.adjust("8 hours");
+		yield* attention(article);
+		expect(delivered(state)).toHaveLength(2);
+		expect(delivered(state)[1]).toMatchObject({ activeSeconds: 60 });
 	});
 });
