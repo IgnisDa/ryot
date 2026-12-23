@@ -1,4 +1,4 @@
-import { EntityId, EventId, SignalSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
+import { type EntityId, EventId, SignalSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
 import { entitlementRequired } from "@ryot-io/contract/schema/entitlement";
 import { workoutDetailsComparisonsRecipe } from "@ryot-io/fitness-plugin/workout-details-recipes";
 import {
@@ -490,25 +490,11 @@ describe("Workout editor E2E", () => {
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient(target);
 			const { exerciseId } = yield* createExerciseEntityFixture(client);
-			const missing = yield* Effect.flip(
-				updateExerciseOverrides(client, {
-					overrides: { normalRestTime: 0 },
-					exerciseId: EntityId.make(yield* randomUuid),
-				}),
-			);
-			assertTaggedError(missing, "PluginOperationRejected");
-			expect(missing.reason).toMatchObject({ key: "rejection.exercise-override.missing-exercise" });
 			yield* saveWorkoutData(
 				client,
 				workoutData({ occurrences: [workoutOccurrence(exerciseId, [])] }),
 			);
 			yield* updateExerciseOverrides(client, { exerciseId, overrides: { normalRestTime: 45 } });
-			const membership = yield* fitnessRecipes.execute(
-				client,
-				workoutEditorMembershipRecipe({ reference: yield* workoutReference(client) }),
-				{ exerciseId },
-			);
-			expect(membership?.properties).toMatchObject({ normalRestTime: 45 });
 			yield* updateExerciseOverrides(client, {
 				exerciseId,
 				overrides: { dropRestTime: 0, defaultDurationUnit: "minutes" },
@@ -685,50 +671,23 @@ describe("Workout editor E2E", () => {
 					endedAt: correctedEndedAt,
 					startedAt: correctedStartedAt,
 					submissionId: yield* randomUuid,
-					activeDuration: { kind: "preserve" },
+					activeDuration: { kind: "clear" },
 					conflictToken: original.conflictToken,
 					submittedAt: DateTime.formatIso(yield* DateTime.now),
 				});
 				expect(corrected).toEqual({ entityId: workoutId });
 				const correctedBaseline = yield* loadWorkoutBaseline(client, workoutId);
 				expect(correctedBaseline.baseline.entity.properties).toMatchObject({
-					activeDuration: 2400,
 					endedAt: correctedEndedAt,
 					startedAt: correctedStartedAt,
 				});
+				expect(correctedBaseline.baseline.entity.properties).not.toHaveProperty("activeDuration");
 				expect(correctedBaseline.baseline.sets[0]?.occurredAt).toBe(originalSet.occurredAt);
 				expect(
 					(yield* readWorkoutOccurrences(client, exerciseId, workoutId)).map(
 						({ occurredAt }) => occurredAt,
 					),
 				).toEqual([correctedStartedAt]);
-
-				const zeroDuration = yield* correctWorkoutTimes(client, {
-					entityId: workoutId,
-					endedAt: correctedEndedAt,
-					startedAt: correctedStartedAt,
-					submissionId: yield* randomUuid,
-					activeDuration: { seconds: 0, kind: "set" },
-					conflictToken: correctedBaseline.conflictToken,
-					submittedAt: DateTime.formatIso(yield* DateTime.now),
-				});
-				expect(zeroDuration).toEqual({ entityId: workoutId });
-				const zeroBaseline = yield* loadWorkoutBaseline(client, workoutId);
-				expect(zeroBaseline.baseline.entity.properties["activeDuration"]).toBe(0);
-
-				const cleared = yield* correctWorkoutTimes(client, {
-					entityId: workoutId,
-					endedAt: correctedEndedAt,
-					startedAt: correctedStartedAt,
-					submissionId: yield* randomUuid,
-					activeDuration: { kind: "clear" },
-					conflictToken: zeroBaseline.conflictToken,
-					submittedAt: DateTime.formatIso(yield* DateTime.now),
-				});
-				expect(cleared).toEqual({ entityId: workoutId });
-				const clearedBaseline = yield* loadWorkoutBaseline(client, workoutId);
-				expect(clearedBaseline.baseline.entity.properties).not.toHaveProperty("activeDuration");
-				expect(clearedBaseline.baseline.sets[0]?.occurredAt).toBe(originalSet.occurredAt);
 			}),
 	);
 

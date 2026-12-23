@@ -231,7 +231,15 @@ describe("Progress normalization", () => {
 	it.live("flushes only the latest pending progress and records completion inside the window", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
-			const integration = yield* createKodiIntegration(client);
+			const integration = yield* createIntegration(client, {
+				minimumProgress: 10,
+				maximumProgress: 90,
+				providerSpecifics: { kind: "kodi" },
+				provider: {
+					slug: "kodi",
+					owner: definitionOwner((yield* mediaFixtureInstallation(client.target)).id),
+				},
+			});
 			const completed = yield* seedGlobalShowEpisodeTree(client, {
 				showName: "Completed Playback",
 			});
@@ -261,13 +269,24 @@ describe("Progress normalization", () => {
 				listEventsForEntity(client, episodeId, undefined, 20, { eventSchemaSlug: "progress" }).pipe(
 					Effect.map((events) => events.map(({ properties }) => properties)),
 				);
+			const filteredId = yield* postProgress(partial.tmdbId, 5);
+			const filtered = yield* pollImportRunUntilTerminal(client, filteredId);
+			expect(filtered).toMatchObject({ status: "completed", failureReason: null });
+			expect(filtered.summary.every(({ counts }) => counts.unsuccessful === 0)).toBe(true);
+			expect(yield* progressEvents(partial.episodeId)).toEqual([]);
+
 			const startedRun = yield* postProgress(completed.tmdbId, 31);
 			const pausedRun = yield* postProgress(completed.tmdbId, 51);
-			const finishedRun = yield* postProgress(completed.tmdbId, 100);
+			const finishedRun = yield* postProgress(completed.tmdbId, 97);
 			yield* expectProgressRun(startedRun, "created");
 			yield* expectProgressRun(pausedRun, "unchanged");
 			yield* expectProgressRun(finishedRun, "created");
-			yield* waitForEventWithSchema(client, completed.episodeId, "complete");
+			const completion = yield* waitForEventWithSchema(client, completed.episodeId, "complete");
+			const progress = yield* listEventsForEntity(client, completed.episodeId, undefined, 20, {
+				eventSchemaSlug: "progress",
+			});
+			expect(completion.occurredAt).toBe<unknown>(progress[0]?.occurredAt);
+			expect(completion.properties).not.toHaveProperty("completedOn");
 
 			const firstRun = yield* postProgress(partial.tmdbId, 35);
 			const earlierRun = yield* postProgress(partial.tmdbId, 48);
@@ -291,100 +310,5 @@ describe("Progress normalization", () => {
 				{ progressPercent: 31 },
 			]);
 		}),
-	);
-
-	it.live(
-		"clamps progress above the integration's maximum down to 100% and fills the completion timestamp",
-		() =>
-			Effect.gen(function* () {
-				const { client } = yield* createAuthenticatedClient();
-				const integration = yield* createIntegration(client, {
-					maximumProgress: 90,
-					providerSpecifics: { kind: "kodi" },
-					provider: {
-						slug: "kodi",
-						owner: definitionOwner((yield* mediaFixtureInstallation(client.target)).id),
-					},
-				});
-
-				const { tmdbId, episodeId } = yield* seedGlobalShowEpisodeTree(client, {
-					showName: "Progress Clamp Test Show",
-				});
-
-				const { run: completedRun } = yield* postIntegrationWebhookAndWait(client, integration, {
-					lot: "show",
-					progress: 97,
-					identifier: tmdbId,
-					show_season_number: 1,
-					show_episode_number: 2,
-				});
-
-				expect(completedRun.status).toBe("completed");
-				expect(completedRun.summary.every(({ counts }) => counts.unsuccessful === 0)).toBe(true);
-
-				yield* waitForEventSlugs(client, episodeId, "progress");
-				const progressEvents = yield* listEventsForEntity(client, episodeId, undefined, 100, {
-					eventSchemaSlug: "progress",
-				});
-
-				expect(progressEvents).toHaveLength(1);
-				const progressEvent = requirePresent(progressEvents[0], "Expected progress event");
-				expect(progressEvent.properties).toMatchObject({ progressPercent: 100 });
-				expect(progressEvent.occurredAt).toBeTruthy();
-
-				const completeEvent = yield* waitForEventWithSchema(client, episodeId, "complete");
-				expect(completeEvent.occurredAt).toBe(progressEvent.occurredAt);
-				expect(completeEvent.properties).not.toHaveProperty("completedOn");
-			}),
-	);
-
-	it.live(
-		"filters out progress below the integration's minimum threshold without failing the run",
-		() =>
-			Effect.gen(function* () {
-				const { client } = yield* createAuthenticatedClient();
-				const integration = yield* createIntegration(client, {
-					minimumProgress: 10,
-					providerSpecifics: { kind: "kodi" },
-					provider: {
-						slug: "kodi",
-						owner: definitionOwner((yield* mediaFixtureInstallation(client.target)).id),
-					},
-				});
-
-				const { tmdbId, episodeId } = yield* seedGlobalShowEpisodeTree(client, {
-					showName: "Progress Filter Test Show",
-				});
-
-				const { run: firstRun } = yield* postIntegrationWebhookAndWait(client, integration, {
-					lot: "show",
-					progress: 5,
-					identifier: tmdbId,
-					show_season_number: 1,
-					show_episode_number: 2,
-				});
-				expect(firstRun).toMatchObject({ status: "completed", failureReason: null });
-				expect(firstRun.summary.every(({ counts }) => counts.unsuccessful === 0)).toBe(true);
-
-				const { run: secondRun } = yield* postIntegrationWebhookAndWait(client, integration, {
-					lot: "show",
-					progress: 50,
-					identifier: tmdbId,
-					show_season_number: 1,
-					show_episode_number: 2,
-				});
-				expect(secondRun).toMatchObject({ status: "completed", failureReason: null });
-				expect(secondRun.summary.every(({ counts }) => counts.unsuccessful === 0)).toBe(true);
-
-				yield* waitForEventSlugs(client, episodeId, "progress");
-				const progressEvents = yield* listEventsForEntity(client, episodeId, undefined, 100, {
-					eventSchemaSlug: "progress",
-				});
-
-				expect(progressEvents).toHaveLength(1);
-				expect(
-					requirePresent(progressEvents[0], "Expected progress event").properties,
-				).toMatchObject({ progressPercent: 50 });
-			}),
 	);
 });

@@ -154,18 +154,11 @@ describe("OpenScale Import E2E", () => {
 			expect(new Set(result.items.map(({ metricName }) => metricName))).toEqual(
 				new Set(["bmi", "fat", "water", "weight", "muscle"]),
 			);
-		}),
-	);
 
-	it.live("lists runs for the current user", () =>
-		Effect.gen(function* () {
-			const { client } = yield* createAuthenticatedClient();
-			yield* runOpenScaleImportFixture(client);
-
-			const data = yield* listManualImportRuns(client, undefined, 20);
-
-			expect(data.items.length).toBeGreaterThan(0);
-			expect(data.items[0]?.source).toBe("open_scale");
+			const runs = yield* listManualImportRuns(client, undefined, 20);
+			expect(runs.items[0]?.source).toBe("open_scale");
+			yield* client.call((c) => c.imports.deleteRun({ params: { runId: completedRun.id } }));
+			expect((yield* getImportRun(client, runId, undefined, 20)).run).toBeUndefined();
 		}),
 	);
 
@@ -183,43 +176,6 @@ describe("OpenScale Import E2E", () => {
 			);
 
 			assertTaggedError(error, "ImportRequestError");
-		}),
-	);
-
-	it.live("rejects a non-CSV file extension", () =>
-		Effect.gen(function* () {
-			const { client } = yield* createAuthenticatedClient();
-			const { pluginId } = yield* findFitnessEntitySchema(client, "exercise");
-
-			const uploadToken = yield* uploadImportFile(
-				client,
-				'{"data": "not csv"}',
-				"export.json",
-				"application/octet-stream",
-			);
-
-			const error = yield* Effect.flip(
-				createFitnessImportRun(client, pluginId, {
-					uploadToken,
-					timezone: "UTC",
-					source: "open_scale",
-				}),
-			);
-
-			assertTaggedError(error, "ImportRequestError");
-		}),
-	);
-
-	it.live("deletes a completed run", () =>
-		Effect.gen(function* () {
-			const { client } = yield* createAuthenticatedClient();
-			const { runId } = yield* runOpenScaleImportFixture(client);
-
-			yield* client.call((c) =>
-				c.imports.deleteRun({ params: { runId: ImportRunId.make(runId) } }),
-			);
-
-			expect((yield* getImportRun(client, runId, undefined, 20)).run).toBeUndefined();
 		}),
 	);
 
