@@ -1,4 +1,5 @@
 import { classifyTraktExportName } from "./trakt-files";
+import { youtubeTakeoutFile } from "./youtube-files";
 
 type ImportArchive = {
 	/** The setting that holds the uploaded ZIP. */
@@ -13,6 +14,10 @@ export const archiveFileName = (path: string) => path.split(/[\\/]/).pop() ?? ""
 const netflixFiles = ["MyList.csv", "Ratings.csv", "ViewingActivity.csv"];
 
 const archives: Readonly<Record<string, ImportArchive>> = {
+	youtube: {
+		uploadKey: "uploadToken",
+		includes: (fileName) => youtubeTakeoutFile(fileName) !== null,
+	},
 	netflix: {
 		required: netflixFiles,
 		uploadKey: "uploadToken",
