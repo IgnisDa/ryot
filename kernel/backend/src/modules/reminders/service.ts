@@ -13,7 +13,7 @@ import { EntityId, ReminderId } from "@ryot-io/contract/schema/brands";
 import { isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
-import { Context, DateTime, Duration, Effect, Layer, Option } from "effect";
+import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
@@ -23,7 +23,6 @@ import { idempotencyIdentity, makeIdempotencyKeys } from "#modules/mutations/ide
 import { requireOpenSubmission } from "#modules/mutations/submission-window";
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
-import { frequentCronInterval } from "#modules/scheduler/service";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 
@@ -336,9 +335,6 @@ export class RemindersService extends Context.Service<RemindersService>()(
 				deliveryConfiguration: Effect.succeed({
 					deliveryEnabled: !config.server.disableNotifications,
 					dispatchersEnabled: !config.scheduler.disableDispatchers,
-					scanIntervalMinutes: Duration.toMinutes(
-						frequentCronInterval(config.scheduler.frequentCronJobsSchedule),
-					),
 				}),
 			};
 		}),

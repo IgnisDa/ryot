@@ -2988,7 +2988,7 @@
 	"client.reminders.editor.close": "Close reminder editor",
 	"client.reminders.editor.date-time": "Date and time",
 	"client.reminders.editor.edit": "Edit reminder",
-	"client.reminders.editor.fixed-instant": "This time stays fixed if you travel. Reminders can arrive a few minutes late.",
+	"client.reminders.editor.fixed-instant": "This time stays fixed if you travel.",
 	"client.reminders.editor.incomplete": "Enter a message and a future date and time.",
 	"client.reminders.editor.invalid": "Check the message, date, time, and time zone.",
 	"client.reminders.editor.may-have-sent": "A notification for the original time may already have been sent.",
@@ -3011,7 +3011,6 @@
 	"client.reminders.empty.history.title": "No reminder history",
 	"client.reminders.empty.needs.description": "Reminders that need a new time before they can be sent appear here.",
 	"client.reminders.empty.needs.title": "Nothing needs scheduling",
-	"client.reminders.empty.upcoming.description": "Scheduled reminders appear here until they're sent.",
 	"client.reminders.empty.upcoming.title": "No upcoming reminders",
 	"client.reminders.entity": "Item",
 	"client.reminders.entity-unavailable": "Item no longer available",
@@ -3035,17 +3034,10 @@
 	"client.reminders.readiness.check-failed": "Couldn't check whether reminders can be sent.",
 	"client.reminders.readiness.delivery": "Reminder delivery",
 	"client.reminders.readiness.delivery-disabled": "Notifications are turned off on this server, so reminders won't be sent.",
-	"client.reminders.readiness.enabled-channels": {
-		"message": "{count, plural, one {Sends to # channel.} other {Sends to # channels.}}",
-		"description": "{count} is how many notification channels are not paused."
-	},
 	"client.reminders.readiness.manage": "Manage",
 	"client.reminders.readiness.no-channels": "No channels to send to. Add a channel or resume a paused one.",
 	"client.reminders.readiness.processing-disabled": "Reminders are paused on this server. They'll be sent when it resumes.",
-	"client.reminders.readiness.schedule-note": {
-		"message": "Reminders are checked every {minutes, plural, one {minute} other {# minutes}}, so they can arrive a little late. Reminders due while notifications are off aren't sent later.",
-		"description": "{minutes} is how often, in minutes, the server checks for due reminders."
-	},
+	"client.reminders.readiness.schedule-note": "Reminders can arrive a few minutes late. Any due while notifications are off aren't sent later.",
 	"client.reminders.reason.channel-deleted": "Channel deleted",
 	"client.reminders.reason.channel-disabled": "Channel paused",
 	"client.reminders.reason.no-enabled-channels": "No channels to send to",
@@ -3064,7 +3056,7 @@
 	"client.reminders.state.processing": "Sending",
 	"client.reminders.tab.history": "History",
 	"client.reminders.tab.upcoming": "Upcoming",
-	"client.reminders.unknown-detail": "It may have been sent. Ryot won't send it again.",
+	"client.reminders.unknown-detail": "Ryot won't send it again.",
 	"client.reminders.view": "Reminders",
 	"client.route.assistant.conversations": {
 		"message": "{name} conversations",

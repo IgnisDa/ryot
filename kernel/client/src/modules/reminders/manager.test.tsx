@@ -28,7 +28,7 @@ const remindersQueries = (
 	documents: ReturnType<typeof mountReminderTestScreen>["queryDocuments"],
 ) => documents.filter((document) => "reminders" in bindTestRequest(document).queries);
 
-const waitForReadiness = () => screen.findByRole("link", { name: "Manage" });
+const waitForReadiness = () => screen.findByText(/^Reminders can arrive a few minutes late/);
 
 it.live(
 	"retries an uncertain cancellation with the same submission",
@@ -238,7 +238,7 @@ it.live(
 			try {
 				yield* Effect.promise(waitForReadiness);
 				yield* Effect.promise(() => screen.findByText("May have been sent"));
-				expect(screen.getByText("It may have been sent. Ryot won't send it again.")).toBeDefined();
+				expect(screen.getByText("Ryot won't send it again.")).toBeDefined();
 				fireEvent.click(screen.getByRole("button", { name: "Delivery details" }));
 				yield* Effect.promise(() => screen.findByText("Email channel: Sent"));
 				expect(

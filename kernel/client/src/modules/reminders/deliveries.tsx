@@ -3,7 +3,6 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { paginationItems, useRyotInfiniteQuery } from "@ryot-io/plugin-client-sdk/react";
 import { LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
-import clsx from "clsx";
 
 import { RUN_LIST_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
 
@@ -17,14 +16,6 @@ const statusLabels = {
 	skipped: kernelMessage("client.reminders.delivery.skipped"),
 	unknown: kernelMessage("client.reminders.delivery.unknown"),
 	accepted: kernelMessage("client.reminders.delivery.accepted"),
-};
-const statusDots = {
-	sending: "bg-info",
-	failed: "bg-danger",
-	skipped: "bg-warning",
-	unknown: "bg-warning",
-	accepted: "bg-success",
-	queued: "bg-text-muted",
 };
 const initialCursor: string | undefined = undefined;
 
@@ -75,25 +66,19 @@ export function ReminderDeliveries(props: {
 			) : null}
 			<ul className="grid gap-1.5">
 				{items.map((row) => (
-					<li key={row.id} className="flex items-center gap-2">
-						<span
-							aria-hidden="true"
-							className={clsx("size-1.5 shrink-0 rounded-full", statusDots[row.status])}
-						/>
-						<span>
-							{t(
-								row.reason === null
-									? kernelMessage("client.reminders.delivery.line", {
-											status: statusLabels[row.status],
-											channel: row.description || row.channel,
-										})
-									: kernelMessage("client.reminders.delivery.line-with-reason", {
-											status: statusLabels[row.status],
-											channel: row.description || row.channel,
-											reason: reminderReasonMessages[row.reason],
-										}),
-							)}
-						</span>
+					<li key={row.id}>
+						{t(
+							row.reason === null
+								? kernelMessage("client.reminders.delivery.line", {
+										status: statusLabels[row.status],
+										channel: row.description || row.channel,
+									})
+								: kernelMessage("client.reminders.delivery.line-with-reason", {
+										status: statusLabels[row.status],
+										channel: row.description || row.channel,
+										reason: reminderReasonMessages[row.reason],
+									}),
+						)}
 					</li>
 				))}
 			</ul>

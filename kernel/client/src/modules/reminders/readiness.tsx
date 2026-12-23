@@ -18,7 +18,7 @@ export function ReminderReadiness() {
 			className="grid gap-2"
 			aria-label={t(kernelMessage("client.reminders.readiness.delivery"))}
 		>
-			{query.isPending ? <Skeleton className="h-28 rounded-lg" /> : null}
+			{query.isPending ? <Skeleton className="h-5" /> : null}
 			{query.isError ? (
 				<Notice
 					tone="warning"
@@ -44,33 +44,25 @@ export function ReminderReadiness() {
 							{t(kernelMessage("client.reminders.readiness.delivery-disabled"))}
 						</Notice>
 					) : null}
-					<RowGroup>
-						<Row
-							title={t(kernelMessage("client.settings.section.notification-channels"))}
-							description={t(
-								result.channels.enabledChannels === 0
-									? kernelMessage("client.reminders.readiness.no-channels")
-									: kernelMessage("client.reminders.readiness.enabled-channels", {
-											count: result.channels.enabledChannels,
-										}),
-							)}
-							trailing={
-								<Link
-									search={{ create: undefined }}
-									to="/settings/notification-channels"
-									className="shrink-0 text-label font-medium text-accent-text hover:underline"
-								>
-									{t(kernelMessage("client.reminders.readiness.manage"))}
-								</Link>
-							}
-						/>
-					</RowGroup>
+					{result.channels.enabledChannels === 0 ? (
+						<RowGroup>
+							<Row
+								description={t(kernelMessage("client.reminders.readiness.no-channels"))}
+								title={t(kernelMessage("client.settings.section.notification-channels"))}
+								trailing={
+									<Link
+										search={{ create: undefined }}
+										to="/settings/notification-channels"
+										className="shrink-0 text-label font-medium text-accent-text hover:underline"
+									>
+										{t(kernelMessage("client.reminders.readiness.manage"))}
+									</Link>
+								}
+							/>
+						</RowGroup>
+					) : null}
 					<p className="text-label text-text-muted">
-						{t(
-							kernelMessage("client.reminders.readiness.schedule-note", {
-								minutes: result.configuration.scanIntervalMinutes,
-							}),
-						)}
+						{t(kernelMessage("client.reminders.readiness.schedule-note"))}
 					</p>
 				</>
 			) : null}

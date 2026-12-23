@@ -67,7 +67,8 @@ const statusBadge = (row: Reminder) => {
 		? stateBadges[row.state]
 		: undefined;
 };
-const emptyStates: Readonly<Record<string, { title: Message; description: Message }>> = {
+const emptyStates: Readonly<Record<string, { title: Message; description?: Message }>> = {
+	upcoming: { title: kernelMessage("client.reminders.empty.upcoming.title") },
 	needs: {
 		title: kernelMessage("client.reminders.empty.needs.title"),
 		description: kernelMessage("client.reminders.empty.needs.description"),
@@ -75,10 +76,6 @@ const emptyStates: Readonly<Record<string, { title: Message; description: Messag
 	history: {
 		title: kernelMessage("client.reminders.empty.history.title"),
 		description: kernelMessage("client.reminders.empty.history.description"),
-	},
-	upcoming: {
-		title: kernelMessage("client.reminders.empty.upcoming.title"),
-		description: kernelMessage("client.reminders.empty.upcoming.description"),
 	},
 };
 
@@ -164,6 +161,7 @@ export function ReminderManager(props: {
 	};
 	const selected = typeof editor === "object" ? editor : undefined;
 	const editorEntityId = selected?.entityId ?? props.entityId;
+	const emptyState = emptyStates[tab];
 	return (
 		<div className="grid gap-5">
 			<ReminderReadiness />
@@ -231,9 +229,9 @@ export function ReminderManager(props: {
 			) : null}
 			{!query.isPending && !query.isError && reminders.length === 0 ? (
 				<EmptyState
-					title={t(emptyStates[tab].title)}
+					title={t(emptyState.title)}
 					icon={<AppIcon size="lg" name="clock" />}
-					description={t(emptyStates[tab].description)}
+					description={emptyState.description && t(emptyState.description)}
 				/>
 			) : null}
 			{reminders.length > 0 ? (
@@ -256,21 +254,18 @@ export function ReminderManager(props: {
 										{badge === undefined ? null : <Badge variant={badge.variant}>{status}</Badge>}
 									</div>
 									<div className="grid gap-1 text-label text-text-muted">
-										<p className="flex items-center gap-1.5">
-											<AppIcon size="sm" name="calendar" />
-											<span>
-												{row.dueAt || row.originalSchedule === null
-													? formatReminderTime(t, formatters, {
-															date: null,
-															dueAt: row.dueAt,
-															timezone: row.timezone,
-														})
-													: t(
-															kernelMessage("client.reminders.original-schedule", {
-																schedule: formatReminderTime(t, formatters, row.originalSchedule),
-															}),
-														)}
-											</span>
+										<p>
+											{row.dueAt || row.originalSchedule === null
+												? formatReminderTime(t, formatters, {
+														date: null,
+														dueAt: row.dueAt,
+														timezone: row.timezone,
+													})
+												: t(
+														kernelMessage("client.reminders.original-schedule", {
+															schedule: formatReminderTime(t, formatters, row.originalSchedule),
+														}),
+													)}
 										</p>
 										{reason && reason !== status ? <p>{reason}</p> : null}
 										{row.processingAt &&
