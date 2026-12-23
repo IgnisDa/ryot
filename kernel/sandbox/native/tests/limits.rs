@@ -173,6 +173,23 @@ fn array_buffers_and_external_memory_are_contained() {
 }
 
 #[test]
+fn array_buffers_a_script_has_let_go_of_do_not_count_against_it() {
+    let outcomes = contain(
+        Tier::Core,
+        &[(
+            "released",
+            "export default () => { let total = 0; for (let index = 0; index < 200; index++) total += new Uint8Array(1024 * 1024).length; return total; }",
+            Limits {
+                cpu_ms: 30_000,
+                ..tight()
+            },
+        )],
+    );
+    let outcome = &outcomes["released"];
+    assert!(matches!(outcome, Outcome::Completed { .. }), "{outcome:?}");
+}
+
+#[test]
 fn execution_usage_reports_peak_heap_and_external_memory() {
     let mut sidecar = support::spawn(Tier::Core, &[]);
     let idle = sidecar.execute(Tier::Core, "export default () => 1", Value::Null);

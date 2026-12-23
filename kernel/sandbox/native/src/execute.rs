@@ -3,7 +3,7 @@ use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::pin::Pin;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Instant;
 
@@ -83,8 +83,10 @@ unsafe extern "C" fn out_of_memory(_location: *const std::ffi::c_char, _details:
 }
 
 struct ArrayBufferBudget {
-    entry: Arc<Entry>,
     used: AtomicUsize,
+    /// Whether the latest allocation found no room. V8 collects garbage and asks again before it
+    /// gives up, so a refusal only ends the run when nothing was allocated after it.
+    refused: AtomicBool,
     peak: AtomicUsize,
     limit: usize,
 }
@@ -94,14 +96,19 @@ impl ArrayBufferBudget {
         let previous = self.used.fetch_add(length, Ordering::SeqCst);
         if previous.saturating_add(length) > self.limit {
             self.used.fetch_sub(length, Ordering::SeqCst);
-            self.entry.exceed(
-                LimitKind::External,
-                format!("ArrayBuffer limit of {} bytes exceeded", self.limit),
-            );
+            self.refused.store(true, Ordering::SeqCst);
             return false;
         }
+        self.refused.store(false, Ordering::SeqCst);
         self.peak.fetch_max(previous + length, Ordering::SeqCst);
         true
+    }
+
+    /// Why the run cannot go on, when what V8 last asked for did not fit.
+    fn exhausted(&self) -> Option<String> {
+        self.refused
+            .load(Ordering::SeqCst)
+            .then(|| format!("ArrayBuffer limit of {} bytes exceeded", self.limit))
     }
 }
 
@@ -484,8 +491,8 @@ impl Executor {
         }
         let _enter = self.tokio.enter();
         let budget = Arc::new(ArrayBufferBudget {
-            entry: entry.clone(),
             used: AtomicUsize::new(0),
+            refused: AtomicBool::new(false),
             peak: AtomicUsize::new(0),
             limit: run.limits.external_bytes as usize,
         });
@@ -538,13 +545,18 @@ impl Executor {
         );
         {
             let entry = entry.clone();
+            let budget = budget.clone();
             let heap = run.limits.heap_bytes;
             let extensions = Cell::new(0);
             runtime.add_near_heap_limit_callback(move |current, _initial| {
-                entry.exceed(
-                    LimitKind::Heap,
-                    format!("heap limit of {heap} bytes exceeded"),
-                );
+                // V8 also gives up here when collecting garbage freed no room for a buffer.
+                match budget.exhausted() {
+                    Some(message) => entry.exceed(LimitKind::External, message),
+                    None => entry.exceed(
+                        LimitKind::Heap,
+                        format!("heap limit of {heap} bytes exceeded"),
+                    ),
+                }
                 if extensions.get() == HEAP_EXTENSIONS {
                     return current;
                 }
@@ -615,6 +627,10 @@ impl Executor {
             Some(StopCause::Limit { kind, message }) => Outcome::Limit {
                 limit: *kind,
                 message: message.clone(),
+            },
+            None if let Some(message) = budget.exhausted() => Outcome::Limit {
+                limit: LimitKind::External,
+                message,
             },
             None => match result {
                 Some(Ok(value)) if value.len() > RESULT_BYTES => Outcome::Failed {
