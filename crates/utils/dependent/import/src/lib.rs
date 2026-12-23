@@ -62,13 +62,13 @@ async fn create_collection_and_add_entity_to_it(
     if let Err(e) = add_entities_to_collection(
         user_id,
         ChangeCollectionToEntitiesInput {
+            creator_user_id: user_id.clone(),
             collection_name: collection_name.clone(),
             entities: vec![EntityToCollectionInput {
                 entity_id: entity_id.clone(),
                 entity_lot,
                 information,
             }],
-            ..Default::default()
         },
         ss,
     )

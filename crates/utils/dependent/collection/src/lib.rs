@@ -26,8 +26,8 @@ use media_models::CreateOrUpdateCollectionInput;
 use rust_decimal::{Decimal, dec};
 use sea_orm::{
     ActiveModelTrait, ActiveValue, ColumnTrait, EntityTrait, FromQueryResult, IntoActiveModel,
-    Iterable, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, TransactionTrait, prelude::Expr,
-    sea_query::OnConflict,
+    Iterable, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, TransactionTrait,
+    prelude::Expr, sea_query::OnConflict,
 };
 use supporting_service::SupportingService;
 use uuid::Uuid;
@@ -56,15 +56,17 @@ async fn add_single_entity_to_collection(
     user_id: &String,
     entity: &EntityToCollectionInput,
     collection_name: &String,
+    creator_user_id: &String,
     ss: &Arc<SupportingService>,
 ) -> Result<bool> {
     let collection = Collection::find()
-        .left_join(UserToEntity)
+        .inner_join(UserToEntity)
         .filter(user_to_entity::Column::UserId.eq(user_id))
+        .filter(collection::Column::UserId.eq(creator_user_id))
         .filter(collection::Column::Name.eq(collection_name))
         .one(&ss.db)
         .await?
-        .unwrap();
+        .ok_or_else(|| anyhow!("Collection not found"))?;
     let mut updated = collection.into_active_model();
     updated.last_updated_on = ActiveValue::Set(Utc::now());
     let collection = updated.update(&ss.db).await?;
@@ -142,7 +144,14 @@ pub async fn add_entities_to_collection(
     ss: &Arc<SupportingService>,
 ) -> Result<bool> {
     for entity in &input.entities {
-        add_single_entity_to_collection(user_id, entity, &input.collection_name, ss).await?;
+        add_single_entity_to_collection(
+            user_id,
+            entity,
+            &input.collection_name,
+            &input.creator_user_id,
+            ss,
+        )
+        .await?;
     }
     Ok(true)
 }
