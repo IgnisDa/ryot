@@ -88,6 +88,7 @@ const mediaViews: Record<
 export const mediaTrackers = {
 	"all-people": { search: ["person"] },
 	"all-companies": { search: ["company"] },
+	"short-videos": { search: [], name: catalogMessage("saved-view.short-videos.name") },
 	...Object.fromEntries(
 		mediaEntitySchemaSlugs.map((slug) => [
 			mediaViews[slug].slug,
@@ -135,7 +136,7 @@ export const mediaSavedViews = () => {
 		})),
 	] as const;
 
-	return definitions.map((view, sortOrder) => {
+	const entityViews = definitions.map((view, sortOrder) => {
 		const schema = schemas.get(view.entitySchemaSlug);
 		if (!schema) {
 			throw new Error(`Missing media entity schema: ${view.entitySchemaSlug}`);
@@ -204,4 +205,16 @@ export const mediaSavedViews = () => {
 			} satisfies AuthoredEntityBrowserSavedViewSettings,
 		};
 	});
+	return [
+		...entityViews,
+		{
+			settings: {},
+			dataSources: null,
+			icon: "smartphone",
+			slug: "short-videos",
+			sortOrder: entityViews.length,
+			name: catalogMessage("saved-view.short-videos.name"),
+			renderer: { kind: "plugin", exportName: "short-videos" } as const,
+		},
+	];
 };

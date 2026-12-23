@@ -499,6 +499,12 @@ export const mediaPlugin = definePlugin({
 				automaticEntityPresentations: false,
 				entry: "client/entries/media-card-presentation.ts",
 			},
+			"short-videos": {
+				kind: "page",
+				settingsSchema: { fields: {} },
+				automaticEntityPresentations: false,
+				entry: "client/entries/short-videos/screen.tsx",
+			},
 			"media-home": {
 				kind: "page",
 				routes: ["/"],
