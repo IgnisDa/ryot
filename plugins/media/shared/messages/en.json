@@ -1905,8 +1905,8 @@
 	"property.spotify-export": "Spotify export",
 	"property.spotify-export-hint": "Spotify extended streaming history ZIP",
 	"property.youtube-export": "Google Takeout export",
-	"property.youtube-export-hint": "Google Takeout ZIP with your YouTube data",
-	"property.youtube-timezone-hint": "Used to tell which days Ryot already has your plays for",
+	"property.youtube-export-hint": "ZIP file, with the history exported as JSON",
+	"property.youtube-timezone-hint": "Decides when one day ends and the next begins",
 	"property.import-music": "Import music",
 	"property.import-music-hint": "Songs from your YouTube Music history and in your playlists",
 	"property.import-shorts-hint": {
