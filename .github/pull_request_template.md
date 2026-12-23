@@ -6,6 +6,8 @@
 
 <!-- List the checks you ran. -->
 
+- [ ] New text says something its title, label or button doesn't.
+
 ## Contribution Rights
 
 - [ ] I have the right to submit this contribution and have identified any
