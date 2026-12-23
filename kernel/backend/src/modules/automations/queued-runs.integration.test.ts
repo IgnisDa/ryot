@@ -32,8 +32,13 @@ import { sandboxScript } from "#schema/tables/core";
 import { scriptRun } from "#schema/tables/script-runs";
 
 import { triggerFixture } from "./lifecycle.test-support";
-import { recordQueuedRuns } from "./queued-runs";
+import { queuedScriptRun, toAutomationRun } from "./run-job";
 import { AutomationTriggerRepository } from "./trigger-repository";
+
+const recordQueuedRuns = Effect.fn(function* (runs: ReadonlyArray<AutomationRun>) {
+	const stored = yield* (yield* ScriptRunRepository).insertQueued(runs.map(queuedScriptRun));
+	return yield* Effect.forEach(stored, toAutomationRun);
+});
 
 const queueRun = Effect.fn(function* (run: AutomationRun) {
 	const [stored] = yield* recordQueuedRuns([run]);

@@ -38,8 +38,7 @@ import {
 	matchesBatchHookPin,
 	runTargetOwners,
 } from "./planner-resolver";
-import { recordQueuedRuns, toAutomationRun } from "./queued-runs";
-import { ScriptRunJob } from "./run-job";
+import { queuedScriptRun, ScriptRunJob, toAutomationRun } from "./run-job";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 const compareText = (a: null | string, b: null | string) => {
@@ -276,10 +275,8 @@ export const LifecyclePlannerLive = Layer.effect(
 			if (blocked) {
 				return { runs: [], wasCreated: true, trigger: persistedTrigger };
 			}
-			const recorded = yield* recordQueuedRuns(ordered).pipe(
-				Effect.provideService(DatabaseSession, session),
-				Effect.provideService(ScriptRunRepository, scriptRuns),
-			);
+			const queued = yield* scriptRuns.insertQueued(ordered.map(queuedScriptRun));
+			const recorded = yield* Effect.forEach(queued, toAutomationRun);
 			for (const userId of new Set(
 				recorded.flatMap(({ executionUserId }) => executionUserId ?? []),
 			)) {

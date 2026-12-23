@@ -54,9 +54,8 @@ import { pluginRevision } from "#schema/tables/core";
 
 import { projectAutomationAfterInput } from "./input-projection";
 import { automationPayloadPluginId, executablePlugins } from "./planner-resolver";
-import { toAutomationRun } from "./queued-runs";
 import { isRetryableAutomationFailure } from "./retry-policy";
-import { ScriptRunJob, type ScriptRunPayload } from "./run-job";
+import { ScriptRunJob, type ScriptRunPayload, toAutomationRun } from "./run-job";
 import { AutomationTriggerRepository } from "./trigger-repository";
 
 const PreparedAutomationRun = Schema.Struct({
@@ -345,17 +344,15 @@ export const AutomationRunOperationsLive = Layer.effect(
 				session.transaction(
 					Effect.gen(function* () {
 						const found = yield* runs.findById(runId);
-						const initial = found === null ? null : yield* toAutomationRun(found);
-						if (!initial) {
+						const run = found === null ? null : yield* toAutomationRun(found);
+						if (!run) {
 							return yield* missing();
 						}
 						const accountUserId =
-							initial.executionUserId === null
+							run.executionUserId === null
 								? null
-								: yield* admission.currentAccount(initial.executionUserId);
-						const current = yield* runs.findById(runId);
-						const run = current === null ? null : yield* toAutomationRun(current);
-						if (!run?.sandboxScriptId) {
+								: yield* admission.currentAccount(run.executionUserId);
+						if (!run.sandboxScriptId) {
 							return yield* missing();
 						}
 						const trigger = yield* triggers.findById(run.triggerId);
