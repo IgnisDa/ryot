@@ -72,6 +72,32 @@ describe("creator credit rails", () => {
 		).not.toContain("View all");
 		unmount();
 	});
+
+	it("shows when a video came out and its length instead of the creator role", () => {
+		const video = {
+			...creatorMovieCreditRow,
+			roles: [],
+			id: "video-1",
+			character: null,
+			roleCodes: ["creator"],
+		};
+		const { unmount, container } = renderBody(
+			decodeCreatorOverview({
+				video: {
+					items: [
+						{ ...video, name: "Dated", duration: 3735, publishDate: "2026-03-12" },
+						{ ...video, id: "video-2", duration: null, name: "Undated", publishDate: null },
+					],
+				},
+			}),
+		);
+		const section = Array.from(container.querySelectorAll("section")).find((candidate) =>
+			candidate.textContent.startsWith("Videos"),
+		);
+
+		expect(section?.textContent).toBe("VideosDDatedMar 12, 2026 · 1:02:15UUndated");
+		unmount();
+	});
 });
 
 const declaresInterest = declaresEntityWatch("creator-1");

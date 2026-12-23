@@ -114,6 +114,8 @@ describe("media creator recipes", () => {
 			"translationStatus",
 			"relatedPopulationStatus",
 			"isInMediaLibrary",
+			"duration",
+			"publishDate",
 			"character",
 			"isGuest",
 			"isUncredited",

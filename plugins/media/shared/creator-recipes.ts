@@ -31,10 +31,12 @@ import {
 	creditSelection,
 	mediaEntityHistoryRecipe,
 	mediaEntitySummarySelection,
+	mediaNumberField,
 	mediaReviewActivityEventSelection,
 	mediaReviewActivityRecipe,
 	mediaSummaryQueries,
 	mediaSummaryResult,
+	mediaTextField,
 	relatedRows,
 } from "./media-recipes";
 import {
@@ -100,6 +102,11 @@ const creditInclude = <const Selection extends SelectedSelection>(
 	});
 };
 
+const releaseSelection = (credit: Table) => ({
+	duration: mediaNumberField(credit, "duration"),
+	publishDate: mediaTextField(credit, "publishDate"),
+});
+
 const mediaCreditInclude = <const CreditFields extends SelectedSelection>(
 	input: CreditIncludeInput,
 	creditFields: (relationship: Table) => CreditFields,
@@ -114,6 +121,7 @@ const mediaCreditInclude = <const CreditFields extends SelectedSelection>(
 		],
 		(credit, relationship) => ({
 			...creditSelection(credit, relationship),
+			...releaseSelection(credit),
 			...creditFields(relationship),
 		}),
 	);
@@ -129,9 +137,13 @@ const isGroupTarget = (target: MediaCreatorCreditSlug): target is GroupTargetSlu
 	creatorGroupTargetSlugs.some((slug) => slug === target);
 
 export type MediaCreatorCredit = SelectedRow<ReturnType<typeof creditSelection>> & {
-	readonly [Key in keyof SelectedRow<ReturnType<typeof creditCharacterSelection>>]?:
-		undefined | SelectedRow<ReturnType<typeof creditCharacterSelection>>[Key];
+	readonly [Key in keyof OptionalCreditFields]?: undefined | OptionalCreditFields[Key];
 };
+
+type OptionalCreditFields = SelectedRow<
+	ReturnType<typeof releaseSelection> & ReturnType<typeof creditCharacterSelection>
+>;
+
 export const creatorCreditParameters = parameters({
 	fields: {
 		...mediaEntityParameters.schema.fields,
@@ -329,6 +341,7 @@ export const mediaCreatorRecipes = <
 					}),
 					selection: {
 						...creditSelection(credit, relationship),
+						...releaseSelection(credit),
 						...Object.fromEntries(
 							Object.entries(config.creditFields(relationship)).map(([key, field]) => [
 								key,

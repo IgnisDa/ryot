@@ -4,7 +4,6 @@ import {
 	collectManagedAssetLocators,
 	createRyotQuery,
 	type RyotQuery,
-	useFormatters,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
@@ -16,7 +15,7 @@ import type { ComponentProps } from "react";
 import type { MediaCreatorCredit } from "../../shared/creator-recipes";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import type { MediaArtworkAspect } from "../../shared/schema-aspects";
-import { useMediaCopy, useMediaMessages } from "../messages";
+import { type MediaCopy, useMediaCopy } from "../messages";
 import { type MediaCursorPage, mediaCursorPageError } from "./cursor-page-state";
 import { MediaCursorPages } from "./cursor-pages";
 import { MediaDetailModalButton } from "./detail-modal";
@@ -36,6 +35,18 @@ import {
 } from "./overview-state";
 
 export type MediaCreditsRecipe = MediaEntityRecipe<MediaCursorPage<MediaCreatorCredit>>;
+
+/** The lines below a credited title or name; an absent line is left out. */
+export type MediaCreditLines = (
+	copy: MediaCopy,
+	credit: MediaCreatorCredit,
+) => readonly (string | undefined)[];
+
+export const mediaCreditLines: MediaCreditLines = (copy, credit) => [
+	mediaCreditRolesLabel(copy, credit),
+	mediaCharacterLabel(copy.text, credit.character ?? null),
+	mediaListLabel(copy.formatters, credit.departments ?? null),
+];
 
 type CreditPageInput<Scope extends object> = Scope & {
 	readonly entityId: string;
@@ -70,6 +81,7 @@ export function MediaCreditsButton<Scope extends object>(props: {
 	readonly safeAreaTop: number;
 	readonly label?: LocalMessage;
 	readonly aspect: MediaArtworkAspect;
+	readonly lines?: undefined | MediaCreditLines;
 	readonly kind?: "all" | "people" | "companies";
 	readonly input: Scope & { readonly entityId: string };
 	readonly fit?: ComponentProps<typeof AssetArtWell>["fit"];
@@ -111,7 +123,13 @@ export function MediaCreditsButton<Scope extends object>(props: {
 					renderItems={(items) => (
 						<div className="divide-y divide-border">
 							{items.map((credit) => (
-								<CreditRow key={credit.id} credit={credit} fit={props.fit} aspect={props.aspect} />
+								<CreditRow
+									fit={props.fit}
+									key={credit.id}
+									credit={credit}
+									lines={props.lines}
+									aspect={props.aspect}
+								/>
 							))}
 						</div>
 					)}
@@ -124,17 +142,13 @@ export function MediaCreditsButton<Scope extends object>(props: {
 function CreditRow(props: {
 	readonly credit: MediaCreatorCredit;
 	readonly aspect: MediaArtworkAspect;
+	readonly lines?: undefined | MediaCreditLines;
 	readonly fit?: ComponentProps<typeof AssetArtWell>["fit"];
 }) {
 	const { credit } = props;
-	const text = useMediaMessages();
-	const formatters = useFormatters();
+	const copy = useMediaCopy();
+	const { text } = copy;
 	const asset = credit.image ?? undefined;
-	const lines = {
-		roles: mediaCreditRolesLabel({ text, formatters }, credit),
-		character: mediaCharacterLabel(text, credit.character ?? null),
-		departments: mediaListLabel(formatters, credit.departments ?? null),
-	};
 	return (
 		<PluginLink
 			to={{ kind: "entity", entityId: credit.id }}
@@ -155,9 +169,9 @@ function CreditRow(props: {
 					className="font-medium text-body"
 					isInMediaLibrary={credit.isInMediaLibrary}
 				/>
-				{Object.entries(lines).map(([key, line]) =>
+				{(props.lines ?? mediaCreditLines)(copy, credit).map((line) =>
 					line === undefined ? null : (
-						<p key={key} className="text-label text-text-muted">
+						<p key={line} className="text-label text-text-muted">
 							{line}
 						</p>
 					),
