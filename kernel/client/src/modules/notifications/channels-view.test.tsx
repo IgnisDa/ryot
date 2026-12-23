@@ -27,6 +27,7 @@ const renderView = (isDemoProtected: boolean) => {
 			deleteFailedId={undefined}
 			onShowMore={() => undefined}
 			pendingChannelId={undefined}
+			testNotificationId={undefined}
 			onAdd={() => actions.push("add")}
 			isDemoProtected={isDemoProtected}
 			onSendTest={() => actions.push("test")}

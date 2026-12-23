@@ -22,6 +22,7 @@ import {
 	notificationChannelDeleteConfirmation,
 	notificationChannelDetail,
 } from "#/modules/notifications/presentation";
+import { NotificationTestOutcome } from "#/modules/notifications/test-outcome";
 import { useIsDesktop } from "#/modules/shell/breakpoint";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
 
@@ -55,6 +56,7 @@ type NotificationChannelsViewProps = {
 	readonly deleteFailedId: string | undefined;
 	readonly state: NotificationChannelListState;
 	readonly pendingChannelId: string | undefined;
+	readonly testNotificationId: string | undefined;
 	readonly onToggle: (id: string, isDisabled: boolean) => void;
 };
 
@@ -129,6 +131,9 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 					</div>
 					{props.testDetail === undefined ? null : (
 						<StatusMessage tone="error">{props.testDetail}</StatusMessage>
+					)}
+					{props.testNotificationId === undefined ? null : (
+						<NotificationTestOutcome id={props.testNotificationId} />
 					)}
 					<RowGroup>
 						{ready.channels.map((channel) => (

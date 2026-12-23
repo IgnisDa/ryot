@@ -31,7 +31,6 @@ import {
 	testNotificationChannelsMutation,
 	updateNotificationChannelMutation,
 } from "#/modules/notifications/service";
-import { NotificationTestOutcome } from "#/modules/notifications/test-outcome";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
 import { RELATIVE_TIME_REFRESH_MS } from "#/modules/ui/date-time";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
@@ -192,7 +191,6 @@ function NotificationChannelsRoute() {
 
 	return (
 		<NotificationChannelsFrame>
-			{testNotificationId ? <NotificationTestOutcome id={testNotificationId} /> : null}
 			<NotificationChannelsView
 				state={state}
 				nowMs={nowMs}
@@ -206,6 +204,7 @@ function NotificationChannelsRoute() {
 				onSendTest={() => void sendTest()}
 				pendingChannelId={pendingChannelId}
 				isTesting={sendTestMutation.isPending}
+				testNotificationId={testNotificationId}
 				onDelete={(id) => void deleteChannel(id)}
 				isFetchingNextPage={listed.isFetchingNextPage}
 				testDetail={testDetail === undefined ? undefined : t(testDetail)}

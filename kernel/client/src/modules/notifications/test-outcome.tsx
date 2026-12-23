@@ -26,16 +26,19 @@ export function NotificationTestOutcome(props: { readonly id: string }) {
 	});
 	const result = outcome.data;
 	let detail: Message = kernelMessage("client.notifications.outcome.queued");
+	let tone: "error" | "pending" | "success" = "pending";
 	if (outcome.isError) {
+		tone = "error";
 		detail = kernelMessage("client.notifications.outcome.load-failed");
 	} else if (result?.outcome) {
+		tone = result.outcome === "accepted" ? "success" : "error";
 		detail =
 			result.reason === "no-enabled-channels"
 				? kernelMessage("client.notifications.outcome.no-channels")
 				: outcomeLabels[result.outcome];
 	}
 	return (
-		<StatusMessage className="mt-3 text-body" tone={outcome.isError ? "error" : "pending"}>
+		<StatusMessage tone={tone} className="text-body">
 			{t(detail)}
 		</StatusMessage>
 	);
