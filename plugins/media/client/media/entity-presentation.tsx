@@ -17,6 +17,7 @@ import { Result } from "@ryot-io/plugin-kit/effect";
 import type { Message } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
 import type { EntitySyncState } from "@ryot-io/plugin-kit/schema";
+import { resultCardClass } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { ReactNode } from "react";
@@ -148,7 +149,7 @@ function MediaEntityArtwork(props: {
 	readonly data: MediaSavedViewPresentationSubject;
 }) {
 	const poster = props.data.image ?? undefined;
-	const image = (
+	return (
 		<AssetArtWell
 			asset={poster}
 			monogram={props.data.name}
@@ -159,12 +160,6 @@ function MediaEntityArtwork(props: {
 				mediaArtworkClass({ aspect: props.aspect, layout: props.layout, compact: props.compact }),
 			)}
 		/>
-	);
-	// Grids mix media types, so every card reserves a poster frame to keep titles aligned.
-	return props.layout === "grid" && props.aspect !== "poster" ? (
-		<div className={clsx("flex w-full items-end", mediaAspectClass("poster"))}>{image}</div>
-	) : (
-		image
 	);
 }
 
@@ -180,7 +175,7 @@ function MediaCardContent<Data extends MediaSavedViewPresentationSubject>(props:
 			<article
 				data-layout="grid"
 				data-entity-id={props.entityId}
-				className={clsx("flex h-full min-w-0 flex-col", props.compact ? "gap-2.5" : "gap-3")}
+				className={clsx(resultCardClass, props.compact ? "gap-2.5" : "gap-3")}
 			>
 				<PluginLink className="block min-w-0" to={{ kind: "entity", entityId: props.entityId }}>
 					<MediaEntityArtwork

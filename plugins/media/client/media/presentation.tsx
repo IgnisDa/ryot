@@ -13,7 +13,7 @@ import {
 	usePluginIdentity,
 	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
-import { RatingValue } from "@ryot-io/plugin-ui-sdk";
+import { RatingValue, resultCardClass } from "@ryot-io/plugin-ui-sdk";
 import {
 	entityArtworkClassName,
 	fieldSyncState,
@@ -80,7 +80,7 @@ function MediaCardContent(props: {
 			<article
 				data-layout="grid"
 				data-entity-id={props.data.id}
-				className="grid min-w-0 content-start gap-2"
+				className={clsx(resultCardClass, "gap-2")}
 			>
 				<PluginLink
 					className="block min-w-0"
