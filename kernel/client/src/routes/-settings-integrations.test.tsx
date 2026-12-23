@@ -78,7 +78,7 @@ const commonSchema = {
 		disableOnContinuousErrors: {
 			...described("Pause after repeated errors"),
 			type: "boolean",
-			defaultValue: false,
+			defaultValue: true,
 		},
 		minimumProgress: {
 			...described("Minimum progress"),

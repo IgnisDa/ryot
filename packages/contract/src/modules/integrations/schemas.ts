@@ -78,7 +78,7 @@ const baseCommonFields = {
 	},
 	disableOnContinuousErrors: {
 		type: "boolean",
-		defaultValue: false,
+		defaultValue: true,
 		description: "Disable this integration after continuous errors",
 		label: kernelMessage("definition.property.integration-disable-on-errors"),
 	},

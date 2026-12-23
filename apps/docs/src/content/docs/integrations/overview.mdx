@@ -46,13 +46,13 @@ Each service's page has the exact steps.
 
 Every integration has these settings under **How Ryot syncs it**:
 
-| Setting                         | What it does                                                                                   |
-| ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **Paused**                      | Stops the integration for now. It keeps its settings.                                          |
-| **Name**                        | An optional name, handy when you have two of the same kind.                                    |
-| **Pause after repeated errors** | Pauses the integration if it keeps failing. See [When things go wrong](#when-things-go-wrong). |
-| **Minimum progress**            | Ignores progress below this percentage. Default 2.                                             |
-| **Maximum progress**            | Counts progress above this percentage as finished. Default 95.                                 |
+| Setting                         | What it does                                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Paused**                      | Stops the integration for now. It keeps its settings.                                                         |
+| **Name**                        | An optional name, handy when you have two of the same kind.                                                   |
+| **Pause after repeated errors** | Pauses the integration if it keeps failing. On by default. See [When things go wrong](#when-things-go-wrong). |
+| **Minimum progress**            | Ignores progress below this percentage. Default 2.                                                            |
+| **Maximum progress**            | Counts progress above this percentage as finished. Default 95.                                                |
 
 The progress settings ignore a few seconds of accidental playback, and count a movie as watched when
 you skip the end credits. Push integrations and the Data webhook don't have them.
@@ -73,9 +73,10 @@ you skip the end credits. Push integrations and the Data webhook don't have them
 A run fails when Ryot can't finish it, such as when the other app can't be reached or a token has
 expired. A few titles Ryot couldn't recognize don't fail the run; they're listed in its report.
 
-If you turn on **Pause after repeated errors**, Ryot pauses the integration after five failed runs
-in a row and sends you a notification. Add a [notification channel](/concepts/notifications) to get
-it. Fix the problem, then turn off **Paused** to start again.
+After five failed runs in a row, Ryot pauses the integration and sends you a notification. Add a
+[notification channel](/concepts/notifications) to get it. Fix the problem, then turn off **Paused**
+to start again. To keep an integration running however often it fails, turn off
+**Pause after repeated errors**.
 
 While an integration is paused, anything the other app sends is ignored.
 
