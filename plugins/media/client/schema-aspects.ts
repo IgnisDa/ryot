@@ -4,6 +4,7 @@ import type { MediaArtworkAspect } from "./media/entity-presentation";
 export const mediaSchemaAspects: Record<MediaArtworkSchemaSlug, MediaArtworkAspect> = {
 	book: "poster",
 	show: "poster",
+	video: "still",
 	manga: "poster",
 	movie: "poster",
 	anime: "poster",
