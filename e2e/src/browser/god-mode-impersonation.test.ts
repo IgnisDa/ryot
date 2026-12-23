@@ -40,7 +40,7 @@ const expectAccount = (page: Playwright.Page, email: string) =>
 	});
 
 for (const { label, viewport } of viewports) {
-	it.live(`impersonates a different user from Instance Admin on ${label}`, () =>
+	it.live(`impersonates a different user from Server administration on ${label}`, () =>
 		Effect.gen(function* () {
 			const operator = yield* createTestUser();
 			const target = yield* createTestUser();

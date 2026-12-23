@@ -112,7 +112,7 @@ services. Visitor requests resolve the browser origin and use the unauthenticate
 
 Authenticated kernel settings and account screens load and change data through the same shared query
 and mutation layer as client pages. Route loaders retain access decisions, redirects, and not-found
-checks. Pre-authentication routes have no authenticated API scope. Instance Admin calls use
+checks. Pre-authentication routes have no authenticated API scope. Server administration calls use
 the administration token.
 
 `boot/layers.ts` merges feature-owned layers for authentication, server selection, navigation,
@@ -128,7 +128,7 @@ system share sheet. The temporary directory is removed after completion or failu
 obtain their bearer header inside `BackupsApi`; server-log downloads keep their admin-token header
 inside `AdminApi`. Links and text that users pass on go through `modules/device/share.ts`, which
 opens the system share sheet on native clients and copies to the clipboard on the web.
-`useShareAction` binds it to the UI SDK `CopyField`; token-scoped Instance Admin screens, which run
+`useShareAction` binds it to the UI SDK `CopyField`; token-scoped Server administration screens, which run
 outside the Ryot provider, build it with `shareActionWith` and their route runtime.
 
 Authenticated loaders and the shell share a login-scoped SDK runtime. Preloading can construct the
@@ -446,11 +446,11 @@ plugin storage, even after session expiry. A different active login stays signed
 leave local data intact. A device needs to have obtained a proof before deletion and must reconnect
 to that server to clear local data.
 
-Instance Admin impersonation uses dedicated web/native OAuth clients and replaces the current login. The
+Server administration impersonation uses dedicated web/native OAuth clients and replaces the current login. The
 initiating client retains its PKCE verifier while `/oauth/impersonate` redeems a one-use handoff in the
 hosted browser. The web verifier lives in tab-scoped storage, so the web admin opens the handoff in its own
 tab; native shows the link to open in the system browser. The callback restarts the application document to discard the previous runtime. A
-kernel banner shows the target and fixed expiry; stop and expiry return to locked Instance Admin without
+kernel banner shows the target and fixed expiry; stop and expiry return to locked Server administration without
 restoring the previous login. Web tabs reload on session identity changes, but not token rotation;
 authenticated requests reject stale user scopes.
 

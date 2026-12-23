@@ -5,6 +5,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
 import { Button, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
+import { formatFileSize } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { DataTable, type DataTableColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { Cause, Effect, Option } from "effect";
@@ -105,9 +106,6 @@ export function ServerLogsView(props: {
 			<h1 id="server-logs-title" className="font-display text-title">
 				{t(kernelMessage("client.instance-admin.logs.title"))}
 			</h1>
-			<p className="mt-3 text-body text-text-muted">
-				{t(kernelMessage("client.instance-admin.logs.note"))}
-			</p>
 			<div className="my-5 flex flex-wrap gap-3">
 				<Button
 					type="button"
@@ -171,11 +169,6 @@ export function ServerLogsView(props: {
 					/>
 				</div>
 			)}
-			{pagination.isFetchingNextPage && (
-				<StatusMessage tone="pending" className="mt-4 text-center text-body">
-					{t(kernelMessage("client.instance-admin.logs.loading-more"))}
-				</StatusMessage>
-			)}
 			{!unauthorized && pagination.errorOperation === "append" && (
 				<div className="mt-5 grid justify-items-center gap-3">
 					<p role="alert" className="text-body text-danger">
@@ -225,7 +218,7 @@ function LogTableRow(props: {
 				)}
 			</td>
 			<td className="px-3 py-4 whitespace-nowrap text-text-muted">
-				{t(kernelMessage("client.instance-admin.logs.size", { size: props.file.size }))}
+				{formatFileSize(formatters, props.file.size)}
 			</td>
 			<td className="px-3 py-4 whitespace-nowrap text-text-muted">
 				{formatDate(formatters, "dateTime", props.file.modifiedAt)}

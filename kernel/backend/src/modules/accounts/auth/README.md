@@ -34,7 +34,7 @@ OIDC does not enable profile overrides on subsequent sign-ins, so local name edi
 `reportingTimeZone` is a required, validated IANA zone. The database default is UTC. Hosted email
 sign-up sends the browser zone in the `x-ryot-reporting-time-zone` header, and hosted OIDC sign-in
 carries it as OAuth `additionalData`; after Better Auth creates the user, a valid requested zone
-replaces the default before bootstrap is scheduled. Server-side creation (Instance Admin provisioning,
+replaces the default before bootstrap is scheduled. Server-side creation (Server administration provisioning,
 reset recreation) keeps UTC. Later changes use ordinary preference patches; device travel does not
 change the stored preference.
 
@@ -60,7 +60,7 @@ Reset runs the same bootstrap inside its own job, before enabling the recreated 
 `user-bootstrap` job for a user with an active lifecycle operation does nothing, so recreating the
 user does not bootstrap it a second time.
 
-Instance Admin re-enablement locks the user row and queues one rebuild per effective plugin that
+Server administration re-enablement locks the user row and queues one rebuild per effective plugin that
 declares entity folds in the same transaction as clearing `disabled_at`. Repeating enablement on an
 already enabled account queues no additional rebuilds. The status write uses `AuthRepository` so it
 participates in that transaction. Disable revokes access in the transaction that sets `disabled_at`.
@@ -86,11 +86,11 @@ one entry in Connected apps, and revoking that entry signs every browser out.
 
 ## Impersonation
 
-Instance Admin authorizes a one-use, 60-second handoff to a hosted browser. Redemption creates a standard-access Better Auth session with an immutable one-hour deadline and continues the initiating client's OAuth/PKCE request. The PKCE verifier stays in that client's storage. Impersonation clients require marked sessions. A marked session that reaches authorization for any other client is deleted, which revokes its credentials, and authorization continues to the login page.
+Server administration authorizes a one-use, 60-second handoff to a hosted browser. Redemption creates a standard-access Better Auth session with an immutable one-hour deadline and continues the initiating client's OAuth/PKCE request. The PKCE verifier stays in that client's storage. Impersonation clients require marked sessions. A marked session that reaches authorization for any other client is deleted, which revokes its credentials, and authorization continues to the login page.
 
 Impersonation token issuance, refresh, UserInfo, and application API authentication validate the originating session. Session renewal cannot extend the deadline. Session deletion revokes its OAuth credentials and broadcasts an invalidation that closes its live-update streams. Normal user sessions are unaffected.
 
-The client replaces its previous login and shows an impersonation banner. Browser logout revokes the application grant and ends the matching hosted session. Native logout uses the OAuth end-session ceremony. Both return to locked Instance Admin. Normal password and fresh-login checks still apply. Account changes, issued API keys, and started jobs retain their normal lifetimes.
+The client replaces its previous login and shows an impersonation banner. Browser logout revokes the application grant and ends the matching hosted session. Native logout uses the OAuth end-session ceremony. Both return to locked Server administration. Normal password and fresh-login checks still apply. Account changes, issued API keys, and started jobs retain their normal lifetimes.
 
 God-mode password reset capture reserves a random ID for each email, listens before initiating an internal Better Auth request, and carries that ID in the internal request header. The link arrives through a callback of that in-process request, so capture stays local. The reset callback delivers only if that request's ID still owns the reservation. The capture scope releases its subscriber and its own reservation on success, failure, timeout, or interruption. A late Better Auth Promise cannot deliver into a later reservation.
 

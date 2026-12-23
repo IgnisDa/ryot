@@ -212,7 +212,7 @@ const runImpersonationClientFlow = (
 		expect((yield* getUserSettings(target.client)).id).toBe<unknown>(target.userId);
 	});
 
-describe("Instance Admin impersonation", () => {
+describe("Server administration impersonation", () => {
 	it.live("requires the admin token and rejects unknown or disabled users", () =>
 		Effect.gen(function* () {
 			const target = yield* createAuthenticatedClient();

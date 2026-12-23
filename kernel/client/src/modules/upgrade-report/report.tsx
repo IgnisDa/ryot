@@ -241,17 +241,15 @@ function UpgradeOverview(props: {
 	const issuesHeading = useId();
 	const { totals } = props;
 	const issues = props.issues.slice(0, ISSUE_PREVIEW);
-	const stats = (["transferred", "attention", "pending", "omitted"] as const)
+	const stats = (["transferred", "omitted"] as const)
 		.filter((status) => status === "transferred" || totals[status] > 0)
 		.map((status) => ({
 			key: status,
 			label: t(statusPresentation[status].label),
 			text: formatters.number().format(totals[status]),
-			tone: status === "attention" ? ("warning" as const) : undefined,
 		}));
 	return (
 		<div className="flex flex-col gap-6">
-			<p className="text-body text-text-muted">{t(kernelMessage("client.upgrade-report.intro"))}</p>
 			<OutcomeNotice totals={totals} />
 			<MetricGrid compact variant="plain" metrics={stats} />
 			{issues.length === 0 ? null : (

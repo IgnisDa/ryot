@@ -19,7 +19,6 @@ import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { DataTable, type DataTableColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
-import clsx from "clsx";
 import { Cause, Effect } from "effect";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
@@ -160,7 +159,7 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 	let pageState: "error" | "loading" | undefined;
 	if (pagination.errorOperation !== null) {
 		pageState = "error";
-	} else if (pagination.isFetching || pagination.isPending) {
+	} else if ((pagination.isFetching && !pagination.isFetchingNextPage) || pagination.isPending) {
 		pageState = "loading";
 	}
 	const bodyEndRows =
@@ -453,14 +452,7 @@ function UserRow(props: {
 		<>
 			<tr className="border-t border-border align-top">
 				<td className="min-w-48 px-3 py-4">
-					<p
-						className={clsx(
-							"text-body font-semibold",
-							isDisabled && "text-text-muted line-through",
-						)}
-					>
-						{props.user.email}
-					</p>
+					<p className="text-body font-semibold">{props.user.email}</p>
 					<p className="mt-0.5 text-label text-text-muted md:hidden">
 						{t(
 							kernelMessage("client.instance-admin.users.summary", {

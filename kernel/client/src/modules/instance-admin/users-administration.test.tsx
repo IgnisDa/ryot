@@ -113,7 +113,7 @@ const chooseUserAction = (user: ReturnType<typeof userEvent.setup>, name: string
 		yield* Effect.promise(() => user.click(action));
 	});
 
-describe("Instance Admin users administration", () => {
+describe("Server administration users administration", () => {
 	for (const outcome of ["failure", "defect", "interruption", "throw"] as const) {
 		it.live(
 			`clears a pending action after ${outcome} and permits retry`,
@@ -419,7 +419,7 @@ describe("Instance Admin users administration", () => {
 				yield* Effect.promise(() => user.click(trigger));
 				yield* chooseUserAction(user, "Reset account");
 				const dialog = yield* Effect.promise(() =>
-					screen.findByRole("alertdialog", { name: "Reset this user?" }),
+					screen.findByRole("alertdialog", { name: "Reset this account?" }),
 				);
 				expect(screen.queryByRole("menu")).toBeNull();
 				const cancel = within(dialog).getByRole("button", { name: "Cancel" });

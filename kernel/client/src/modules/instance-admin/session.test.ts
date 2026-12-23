@@ -7,7 +7,7 @@ import { makeInstanceAdminSessionService } from "#/modules/instance-admin/sessio
 
 const origin = ServerOrigin.make("https://ryot.example");
 
-describe("Instance Admin sessions", () => {
+describe("Server administration sessions", () => {
 	it("stores a token behind an unrelated generated session id until cleared", () => {
 		const ids = ["session-1", "session-2"];
 		const sessions = makeInstanceAdminSessionService(() => ids.shift() ?? "session-fallback");

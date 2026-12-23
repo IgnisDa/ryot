@@ -301,7 +301,7 @@ Any warning whose code is not in `AnomalyCode`, and any other unexpected state, 
 
 Per-record details are emitted set-based through `buildAnomalyReportSql` with `buildReportDetailSql`,
 or through bound parameters with `insertAnomalyReport`. Their `key`, `label`, `sentence`, and
-`provenance` fields are display-ready; Instance Admin does not interpret anomaly codes. Legacy SQL
+`provenance` fields are display-ready; Server administration does not interpret anomaly codes. Legacy SQL
 uses quoted bare table names so `search_path` selects the schema. Only controlled values are inlined
 through `quoteSqlString`; legacy user input is never interpolated into SQL text.
 

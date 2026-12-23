@@ -13,7 +13,7 @@ const WRONG_TOKEN = "wrong-token";
 const isExcludedLogName = (name: string) =>
 	name.endsWith(".stdout") || name.endsWith(".stderr") || name.endsWith(".txt");
 
-it.live("downloads retained server logs from Instance Admin", () =>
+it.live("downloads retained server logs from Server administration", () =>
 	Effect.gen(function* () {
 		const seeded = yield* seedServerLog();
 		const fs = yield* FileSystem.FileSystem;
@@ -66,7 +66,7 @@ it.live("downloads retained server logs from Instance Admin", () =>
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("keeps the Instance Admin token gate through invalid tokens and locking", () =>
+it.live("keeps the Server administration token gate through invalid tokens and locking", () =>
 	Effect.gen(function* () {
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 800 } });

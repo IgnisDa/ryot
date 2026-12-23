@@ -66,10 +66,9 @@ export function ContentReportsView(props: {
 				<EmptyState
 					icon={<AppIcon size="xl" name="flag" />}
 					title={t(kernelMessage("client.instance-admin.reports.empty-title"))}
-					description={t(kernelMessage("client.instance-admin.reports.empty-detail"))}
 				/>
 			)}
-			{pagination.isPending || pagination.isFetchingNextPage ? (
+			{pagination.isPending ? (
 				<StatusMessage tone="pending" className="py-12 text-center text-body">
 					{t(kernelMessage("client.instance-admin.reports.loading"))}
 				</StatusMessage>

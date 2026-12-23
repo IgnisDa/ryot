@@ -1267,7 +1267,7 @@
 	"client.instance-admin.logs.column.size": "Size",
 	"client.instance-admin.logs.column.type": "Type",
 	"client.instance-admin.logs.download-all": "Download all logs",
-	"client.instance-admin.logs.download-failed": "Couldn't download the logs. Check the server and try again.",
+	"client.instance-admin.logs.download-failed": "Couldn't download the logs. Try again.",
 	"client.instance-admin.logs.download-file": {
 		"message": "Download {name}",
 		"description": "{name} is a log file name."
@@ -1276,16 +1276,11 @@
 	"client.instance-admin.logs.downloading": "Downloading…",
 	"client.instance-admin.logs.downloading-all": "Downloading all logs…",
 	"client.instance-admin.logs.empty": "No server logs available.",
-	"client.instance-admin.logs.load-failed": "Couldn't load the server logs. Check the server and try again.",
+	"client.instance-admin.logs.load-failed": "Couldn't load the server logs. Try again.",
 	"client.instance-admin.logs.load-more": "Load more logs",
-	"client.instance-admin.logs.load-more-failed": "Couldn't load more server logs. Check the server and try again.",
+	"client.instance-admin.logs.load-more-failed": "Couldn't load more server logs. Try again.",
 	"client.instance-admin.logs.loading": "Loading server logs…",
 	"client.instance-admin.logs.loading-more": "Loading more logs…",
-	"client.instance-admin.logs.note": "The active log includes messages written when the download starts. Recent messages can take about one second to appear.",
-	"client.instance-admin.logs.size": {
-		"message": "{size, plural, one {# byte} other {# bytes}}",
-		"description": "{size} is a log file size in bytes."
-	},
 	"client.instance-admin.logs.title": "Server logs",
 	"client.instance-admin.logs.type.active": "Active",
 	"client.instance-admin.logs.type.compressed": "Compressed",
@@ -1308,11 +1303,10 @@
 	"client.instance-admin.migration-report.column.severity": "Severity",
 	"client.instance-admin.migration-report.column.time": "Time",
 	"client.instance-admin.migration-report.copy-details": "Copy details",
-	"client.instance-admin.migration-report.empty-detail": "This server has no legacy migration activity.",
 	"client.instance-admin.migration-report.empty-title": "No migration report",
 	"client.instance-admin.migration-report.level.info": "Info",
 	"client.instance-admin.migration-report.level.warning": "Warning",
-	"client.instance-admin.migration-report.load-failed": "Couldn't load the migration report. Check the server and try again.",
+	"client.instance-admin.migration-report.load-failed": "Couldn't load the migration report. Try again.",
 	"client.instance-admin.migration-report.load-more": "Load more reports",
 	"client.instance-admin.migration-report.loading": "Loading migration report…",
 	"client.instance-admin.migration-report.loading-more": "Loading more reports…",
@@ -1324,7 +1318,6 @@
 	"client.instance-admin.migration-report.title": "Migration report",
 	"client.instance-admin.reports.description": "Hiding a reported title removes it for everyone on this server. Act on a reported plugin from plugin management, then mark the report resolved.",
 	"client.instance-admin.reports.dismiss": "Dismiss",
-	"client.instance-admin.reports.empty-detail": "Reports people send about shared titles and plugins appear here.",
 	"client.instance-admin.reports.empty-title": "No reports",
 	"client.instance-admin.reports.hide": "Hide for everyone",
 	"client.instance-admin.reports.load-failed": "Couldn't load reports",
@@ -1349,15 +1342,14 @@
 	},
 	"client.instance-admin.reports.title": "Reports",
 	"client.instance-admin.shell.back": "Back to Ryot",
-	"client.instance-admin.shell.compact-sections": "Instance Admin compact sections",
+	"client.instance-admin.shell.compact-sections": "Server administration compact sections",
 	"client.instance-admin.shell.invalid-token": "The admin access token is invalid or expired.",
 	"client.instance-admin.shell.lock": "Lock",
-	"client.instance-admin.shell.overline": "Server administration",
-	"client.instance-admin.shell.sections": "Instance Admin sections",
-	"client.instance-admin.shell.start-failed": "Couldn't start Instance Admin.",
-	"client.instance-admin.shell.title": "Instance Admin",
+	"client.instance-admin.shell.sections": "Server administration sections",
+	"client.instance-admin.shell.start-failed": "Couldn't open server administration. Try again.",
+	"client.instance-admin.shell.title": "Server administration",
 	"client.instance-admin.shell.token-help": {
-		"message": "Use an admin access token for {host}. The token stays in memory on this device.",
+		"message": "Use an admin access token for {host}. You'll need it again after you leave or reload.",
 		"description": "{host} is the host name of the server being administered."
 	},
 	"client.instance-admin.shell.token-label": "Admin access token",
@@ -1384,7 +1376,7 @@
 	"client.instance-admin.users.confirm.delete-body": "This permanently deletes the user and all of their data. This can't be undone.",
 	"client.instance-admin.users.confirm.delete-title": "Delete this user?",
 	"client.instance-admin.users.confirm.reset-body": "This permanently deletes all user data, including progress, collections, and preferences. This can't be undone.",
-	"client.instance-admin.users.confirm.reset-title": "Reset this user?",
+	"client.instance-admin.users.confirm.reset-title": "Reset this account?",
 	"client.instance-admin.users.disabled-since": {
 		"message": "Disabled since {date, date, medium}",
 		"description": "{date} is when the user was disabled."
@@ -1406,7 +1398,7 @@
 		"message": "For {email}",
 		"description": "{email} is the email of the user the link belongs to."
 	},
-	"client.instance-admin.users.load-failed": "Couldn't load users. Check the server and try again.",
+	"client.instance-admin.users.load-failed": "Couldn't load users. Try again.",
 	"client.instance-admin.users.load-more": "Load more users",
 	"client.instance-admin.users.loading": "Loading users…",
 	"client.instance-admin.users.loading-more": "Loading more users…",
@@ -2577,7 +2569,6 @@
 	"client.upgrade-report.empty.pending": "Nothing pending",
 	"client.upgrade-report.empty.transferred": "Nothing transferred",
 	"client.upgrade-report.filter": "Filter by outcome",
-	"client.upgrade-report.intro": "Where each record from before the upgrade ended up.",
 	"client.upgrade-report.load-failed": "Couldn't load the upgrade report.",
 	"client.upgrade-report.load-more-failed": "Couldn't load more records.",
 	"client.upgrade-report.loading": "Loading upgrade report…",
@@ -3184,7 +3175,6 @@
 	"client.route.saved-view.not-found-detail": "It may have been deleted.",
 	"client.route.saved-view.not-found-title": "Saved view not found",
 	"client.route.settings.administration.instance-admin-detail": "Requires an admin access token. The token stays in memory on this device.",
-	"client.route.settings.administration.server-detail": "Manage server-wide data and operations.",
 	"client.route.settings.backups.create-failed": "This backup couldn't be started. Try again.",
 	"client.route.settings.backups.delete-title": "Delete this backup record?",
 	"client.route.settings.backups.download-failed": "Couldn't download this backup. Try again.",
@@ -4711,7 +4701,7 @@
 		"description": "{name} is the original item name or date."
 	},
 	"upgrade.label.integration": {
-		"message": "Connection · {name}",
+		"message": "Integration · {name}",
 		"description": "{name} is the original item name or date."
 	},
 	"upgrade.label.template": {
@@ -4719,12 +4709,12 @@
 		"description": "{name} is the original item name or date."
 	},
 	"upgrade.reason.partial": "Your status was saved. Open the item to add the missing details manually.",
-	"upgrade.reason.setup": "Ask your administrator to check the import settings and restart the server.",
+	"upgrade.reason.setup": "Ask your server administrator to check the import settings and restart the server.",
 	"upgrade.reason.missing": "No matching entry was saved. Check your history before importing again.",
 	"upgrade.reason.stopped": "The import stopped before this entry was saved. Check the other entries before retrying.",
 	"upgrade.reason.waiting": "Waiting for the import to match this entry.",
 	"upgrade.reason.unsupported": "This feature is no longer supported. Keep your original backup.",
-	"upgrade.reason.unavailable": "The import was unavailable. Restore access before importing your history again.",
+	"upgrade.reason.unavailable": "The plugin this import needs wasn't available. Ask your server administrator about it, then import your history again.",
 	"upgrade.reason.unlinked": "The entry was saved without its original link. Check the related item.",
 	"upgrade.reason.invalid-url": "This integration's URL was invalid. Set it up again with a valid URL.",
 	"error.publishing.disabled": "Your server administrator has turned off sharing.",

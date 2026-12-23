@@ -78,10 +78,9 @@ export function MigrationReportView(props: {
 				<EmptyState
 					icon={<AppIcon size="xl" name="clipboard-list" />}
 					title={t(kernelMessage("client.instance-admin.migration-report.empty-title"))}
-					description={t(kernelMessage("client.instance-admin.migration-report.empty-detail"))}
 				/>
 			)}
-			{pagination.isPending || pagination.isFetchingNextPage ? (
+			{pagination.isPending ? (
 				<StatusMessage tone="pending" className="py-12 text-center text-body">
 					{t(kernelMessage("client.instance-admin.migration-report.loading"))}
 				</StatusMessage>

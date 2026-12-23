@@ -139,7 +139,7 @@ const impersonationLayer = (
 		}),
 	);
 
-describe("Instance Admin impersonation", () => {
+describe("Server administration impersonation", () => {
 	layer(impersonationLayer())((test) => {
 		test.effect(
 			"keeps PKCE on the initiating device and returns a same-tab handoff on the web",

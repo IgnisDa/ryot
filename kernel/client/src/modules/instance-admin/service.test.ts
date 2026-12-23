@@ -188,7 +188,7 @@ const instanceAdminLayer = () =>
 		}),
 	);
 
-describe("Instance Admin service", () => {
+describe("Server administration service", () => {
 	layer(instanceAdminLayer())((test) => {
 		test.effect(
 			"uses each session's admin origin and token for cursor reads and writes",

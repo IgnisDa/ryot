@@ -100,7 +100,7 @@ const makeView = (
 	return { ...view, router, runtime, sessions };
 };
 
-describe("Instance Admin route", () => {
+describe("Server administration route", () => {
 	it.live(
 		"redirects a native client without a selected server to onboarding with a return path",
 		() => {
