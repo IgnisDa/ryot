@@ -230,9 +230,6 @@ type Purchase = AccountData["customerDetails"]["purchases"][number];
 
 const getPlanRows = (purchase: Purchase) => {
 	const rows: [label: string, value: string][] = [["Plan", planLabels[purchase.planType]]];
-	if (purchase.productType === "cloud") {
-		rows.push(["Includes", "Hosting, backups and every Pro feature"]);
-	}
 	if (purchase.isSuspended) {
 		rows.push(["Access", "Suspended"]);
 	} else if (purchase.endsOn) {

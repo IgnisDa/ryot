@@ -74,13 +74,7 @@ export default function Page(props: Route.ComponentProps) {
 							))}
 						</select>
 						<label htmlFor="ticket-subject">Subject</label>
-						<input
-							required
-							name="subject"
-							id="ticket-subject"
-							maxLength={ticketSubjectMaxLength}
-							placeholder="A short summary of your question"
-						/>
+						<input required name="subject" id="ticket-subject" maxLength={ticketSubjectMaxLength} />
 						<label htmlFor="ticket-body">Message</label>
 						<textarea
 							required
@@ -88,7 +82,6 @@ export default function Page(props: Route.ComponentProps) {
 							name="body"
 							id="ticket-body"
 							maxLength={ticketBodyMaxLength}
-							placeholder="Billing, bugs or a plugin idea"
 						/>
 						<p>
 							We delete closed tickets after 90 days. Deleting your Cloud account also removes its

@@ -40,9 +40,9 @@ export default function DeleteAccount({ loaderData, actionData }: Route.Componen
 				</p>
 				<p>
 					We keep required tax and accounting records. We delete Cloud tickets and contact form
-					messages. If you have a self-hosted purchase, you keep your login and other tickets.
-					Otherwise we delete all tickets. Disaster recovery copies expire on the backup rotation.
-					Refunds follow our <a href="/terms#refunds">refund policy</a>.
+					messages. If you have a self-hosted purchase, you can still sign in and you keep your
+					other tickets. Otherwise we delete all tickets. Copies in our own backups go when newer
+					backups replace them. Refunds follow our <a href="/terms#refunds">refund policy</a>.
 				</p>
 				{page.state === "confirm" && (
 					<Form method="post">
