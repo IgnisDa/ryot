@@ -30,9 +30,9 @@ const day = (
 	time = "10:00",
 ): ImportedShortVideos => ({
 	count,
+	calendarDate,
 	app: "YouTube",
 	occurredAt: `${calendarDate}T${time}:00.000Z`,
-	calendarDate: Schema.decodeSync(Schema.String)(calendarDate),
 	...(externalIds && { unsorted: { externalIds, providerSlug: "video.youtube" } }),
 });
 const ids = (prefix: string, count: number) =>
