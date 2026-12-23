@@ -141,7 +141,6 @@ it.live(
 			);
 			expect(within(card).getByText("Sets up a form for a tracker")).toBeDefined();
 			expect(detail(card, "Form")).toBe("Morning");
-			expect(within(card).getByText("Changes only this tracker.")).toBeDefined();
 			const sample = within(card).getByRole("region", { name: "Try it" });
 			const weight = within(sample).getByRole("textbox", { name: "Weight" });
 			expect(weight).toHaveProperty("value", "70");

@@ -14,8 +14,6 @@ import { type ReactNode, useId, useState } from "react";
 import { PresetFields } from "#/modules/trackers/preset-fields";
 import { DEFAULT_PRESET_ID } from "#/modules/trackers/records-presets";
 
-import { ASSISTANT_NAME } from "./presentation";
-
 const decodeProposal = Schema.decodeUnknownOption(CustomizationProposal);
 
 const applyCustomizationId = kernelCapabilityId("application.customize.apply");
@@ -71,20 +69,6 @@ export function CustomizationChangeSummary(props: { readonly proposal: Customiza
 			</div>
 			<ChangeDetails proposal={proposal} />
 			<ChangeSample proposal={proposal} />
-			<div className="grid gap-1 border-t border-border pt-3 text-micro text-text-muted">
-				<p className="flex items-center gap-2">
-					<AppIcon size="xs" name="house" className="shrink-0" />
-					{t(
-						kernelMessage("client.assistant.customization.scope", {
-							scope: change.kind === "form" ? "tracker" : "home",
-						}),
-					)}
-				</p>
-				<p className="flex items-center gap-2">
-					<AppIcon size="xs" name="lock" className="shrink-0" />
-					{t(kernelMessage("client.assistant.customization.unaffected", { name: ASSISTANT_NAME }))}
-				</p>
-			</div>
 		</div>
 	);
 }
@@ -124,7 +108,7 @@ function ChangeDetails(props: { readonly proposal: CustomizationProposal }) {
 			<Details>
 				<DetailRow label={t(kernelMessage("client.home.add.preset"))}>
 					{change.preset.id === DEFAULT_PRESET_ID
-						? t(kernelMessage("client.records.form.default"))
+						? t(kernelMessage("client.tracker-forms.default"))
 						: change.preset.name}
 				</DetailRow>
 			</Details>

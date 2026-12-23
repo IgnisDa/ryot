@@ -119,10 +119,6 @@ export function ArrangementChange(props: { readonly proposal: ArrangementProposa
 					</ol>
 				)}
 			</section>
-			<p className="flex items-center gap-2 text-micro text-text-muted">
-				<AppIcon size="xs" name="history" />
-				{t(kernelMessage("client.assistant.arrangement.unaffected"))}
-			</p>
 		</div>
 	);
 }

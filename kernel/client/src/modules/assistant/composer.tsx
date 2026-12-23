@@ -147,7 +147,7 @@ export const useAssistantSubmit = (options: {
 						<p className="leading-relaxed">
 							{t(
 								review.sharing
-									? kernelMessage("client.assistant.sharing.detail")
+									? kernelMessage("client.assistant.sharing.detail", { name: ASSISTANT_NAME })
 									: kernelMessage("client.assistant.sharing.image-detail"),
 							)}
 						</p>
@@ -174,7 +174,6 @@ export function AssistantComposer(props: {
 			<div className="mx-auto w-full max-w-2xl">
 				<EntitlementNotice
 					entitlement="pro"
-					icon={<AppIcon name="sparkles" />}
 					detail={t(kernelMessage("client.assistant.pro-required", { name: ASSISTANT_NAME }))}
 				/>
 			</div>

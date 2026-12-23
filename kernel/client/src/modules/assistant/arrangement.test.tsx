@@ -106,7 +106,6 @@ it.live(
 						.getAllByRole("listitem")
 						.map((item) => item.textContent),
 				).toEqual(["1Journal", "2Notes Added"]);
-				expect(within(card).getByText("Your history and imports stay as they are.")).toBeDefined();
 				expect(within(card).queryByText(/Changes the arranged destinations/)).toBeNull();
 				expect(within(card).queryByText(/notes-destination|revision/)).toBeNull();
 				expect(within(card).queryByRole("button", { name: "Show raw input" })).toBeNull();

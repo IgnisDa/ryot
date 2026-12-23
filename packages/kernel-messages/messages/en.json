@@ -254,7 +254,6 @@
 	"client.assistant.arrangement.order": "Order",
 	"client.assistant.arrangement.rearranged": "Rearranged",
 	"client.assistant.arrangement.removes": "Removes",
-	"client.assistant.arrangement.unaffected": "Your history and imports stay as they are.",
 	"client.assistant.arrangement.unreadable": {
 		"message": "Couldn't read this change. Decline it and ask {name} again.",
 		"description": "{name} is the assistant's name."
@@ -282,14 +281,6 @@
 	},
 	"client.assistant.customization.sample": "Try it",
 	"client.assistant.customization.sample-hint": "Nothing you enter here is saved.",
-	"client.assistant.customization.scope": {
-		"message": "{scope, select, tracker {Changes only this tracker.} home {Changes only your Home.} other {Changes only your Home.}}",
-		"description": "Who a proposed customization affects. {scope} is tracker or home."
-	},
-	"client.assistant.customization.unaffected": {
-		"message": "Doesn't install anything, change your entries, or give {name} more access.",
-		"description": "{name} is the assistant's name."
-	},
 	"client.assistant.customization.unit": "Unit",
 	"client.assistant.draft.close-preview": "Close preview",
 	"client.assistant.draft.open-preview": "Open preview",
@@ -347,7 +338,7 @@
 	"client.assistant.provider.key-help": "Changing the address clears the saved key unless you enter a new one.",
 	"client.assistant.report.abuse": "Abuse",
 	"client.assistant.report.danger": "Danger",
-	"client.assistant.report.detail": "Only the fields you preview go directly to ryot.io for moderation. Remove personal details and secrets. The website sees your IP address and may see the web origin. Report content is deleted after 90 days.",
+	"client.assistant.report.detail": "Only the fields you preview go directly to ryot.io for moderation. Remove personal details and secrets. ryot.io also sees your IP address and may see your server's address. Report content is deleted after 90 days.",
 	"client.assistant.report.excerpt": "Excerpt",
 	"client.assistant.report.explanation": "Explanation",
 	"client.assistant.report.failed": "Couldn’t send the report. Try again later.",
@@ -361,8 +352,11 @@
 	"client.assistant.report.title": "Report response",
 	"client.assistant.sharing.allow": "Allow sharing",
 	"client.assistant.sharing.allow-images": "Allow screenshots",
-	"client.assistant.sharing.detail": "This service may receive and forward your messages, conversation history and relevant tool results. Continuing an older chat shares its history with this destination. The API format does not identify the operator. You can stop sharing in Settings.",
-	"client.assistant.sharing.image-detail": "This service can receive preview screenshots in this conversation until you stop sharing or change the AI configuration.",
+	"client.assistant.sharing.detail": {
+		"message": "This service will receive your messages, this conversation's earlier messages and what {name} looks up in Ryot, and may pass them on. Check the address above: anyone can run a service like this. You can stop sharing in Settings.",
+		"description": "Asks for consent before chat messages go to an AI service whose address is shown above. {name} is the assistant's name."
+	},
+	"client.assistant.sharing.image-detail": "This service can receive preview screenshots in this conversation until you stop sharing or change the AI service.",
 	"client.assistant.sharing.images": "Share screenshots?",
 	"client.assistant.sharing.stop": "Stop sharing with AI",
 	"client.assistant.sharing.stop-images": "Stop sharing screenshots",
@@ -2042,10 +2036,6 @@
 	"client.records.entry.previous": {
 		"message": "Last time, {date, date, medium}",
 		"description": "Label above the answer from the most recent earlier entry. {date} is when that entry happened."
-	},
-	"client.records.form.default": {
-		"message": "Default",
-		"description": "Option that shows the questions someone set up for everyday logging."
 	},
 	"client.records.form.full": {
 		"message": "All questions",
