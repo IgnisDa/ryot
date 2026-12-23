@@ -21,7 +21,6 @@ import {
 	initialIntegrationFormValues,
 } from "#/modules/integrations/payload";
 import {
-	integrationLotDetail,
 	integrationProviderChooseLabel,
 	integrationProviderEntry,
 	integrationProviderItemKey,
@@ -205,6 +204,59 @@ export function IntegrationCreateWizard(props: CreateWizardProps) {
 	);
 }
 
+function ReviewStep(props: {
+	readonly pending: boolean;
+	readonly onBack: () => void;
+	readonly onConnect: () => void;
+	readonly values: SchemaFormValues;
+	readonly provider: IntegrationProviderItem;
+	readonly failureDetail: Message | undefined;
+}) {
+	const t = useT();
+	const formatters = useFormatters();
+	const rows = [
+		...schemaReviewRows(formatters, t, props.provider.settingsSchema, props.values),
+		...schemaReviewRows(formatters, t, props.provider.commonSchema, props.values),
+	];
+	return (
+		<div className="flex flex-col gap-4">
+			<div className="flex flex-col gap-3">
+				<span className="truncate text-heading font-semibold text-text">
+					{t(props.provider.name)}
+				</span>
+				<SchemaReviewRowList rows={rows} />
+			</div>
+			{props.failureDetail === undefined ? null : (
+				<FieldMessage>{t(props.failureDetail)}</FieldMessage>
+			)}
+			<div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
+				<SelectedIntegrationReadiness
+					reference={props.provider.reference}
+					settings={toSchemaFormPayload(props.provider.settingsSchema, props.values)}
+				>
+					{(ready) => (
+						<Button
+							type="button"
+							variant="primary"
+							onClick={props.onConnect}
+							disabled={props.pending || !ready}
+						>
+							{t(
+								props.pending
+									? kernelMessage("client.integrations.wizard.connecting")
+									: kernelMessage("client.integrations.wizard.connect"),
+							)}
+						</Button>
+					)}
+				</SelectedIntegrationReadiness>
+				<Button type="button" variant="secondary" onClick={props.onBack} disabled={props.pending}>
+					{t(kernelMessage("common.action.back"))}
+				</Button>
+			</div>
+		</div>
+	);
+}
+
 function SettingsStep(props: {
 	readonly onBack: () => void;
 	readonly form: SchemaFormApi;
@@ -249,62 +301,6 @@ function SettingsStep(props: {
 					{t(kernelMessage("common.action.continue"))}
 				</Button>
 				<Button type="button" variant="secondary" onClick={props.onBack}>
-					{t(kernelMessage("common.action.back"))}
-				</Button>
-			</div>
-		</div>
-	);
-}
-
-function ReviewStep(props: {
-	readonly pending: boolean;
-	readonly onBack: () => void;
-	readonly onConnect: () => void;
-	readonly values: SchemaFormValues;
-	readonly provider: IntegrationProviderItem;
-	readonly failureDetail: Message | undefined;
-}) {
-	const t = useT();
-	const formatters = useFormatters();
-	const rows = [
-		...schemaReviewRows(formatters, t, props.provider.settingsSchema, props.values),
-		...schemaReviewRows(formatters, t, props.provider.commonSchema, props.values),
-	];
-	return (
-		<div className="flex flex-col gap-4">
-			<div className="flex flex-col gap-3">
-				<span className="truncate text-heading font-semibold text-text">
-					{t(props.provider.name)}
-				</span>
-				<SchemaReviewRowList rows={rows} />
-			</div>
-			<p className="text-body leading-6 text-text-muted">
-				{t(integrationLotDetail(props.provider.lot))}
-			</p>
-			{props.failureDetail === undefined ? null : (
-				<FieldMessage>{t(props.failureDetail)}</FieldMessage>
-			)}
-			<div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
-				<SelectedIntegrationReadiness
-					reference={props.provider.reference}
-					settings={toSchemaFormPayload(props.provider.settingsSchema, props.values)}
-				>
-					{(ready) => (
-						<Button
-							type="button"
-							variant="primary"
-							onClick={props.onConnect}
-							disabled={props.pending || !ready}
-						>
-							{t(
-								props.pending
-									? kernelMessage("client.integrations.wizard.connecting")
-									: kernelMessage("client.integrations.wizard.connect"),
-							)}
-						</Button>
-					)}
-				</SelectedIntegrationReadiness>
-				<Button type="button" variant="secondary" onClick={props.onBack} disabled={props.pending}>
 					{t(kernelMessage("common.action.back"))}
 				</Button>
 			</div>

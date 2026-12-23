@@ -547,7 +547,7 @@ describe("integrations list", () => {
 				);
 				yield* Effect.promise(() =>
 					screen.findByText(
-						"Set CLIENT_ID in this plugin installation. One more setup step is also required.",
+						"Add CLIENT_ID in this plugin's configuration. One more setup step is also required.",
 					),
 				);
 				expect(
@@ -790,8 +790,9 @@ describe("integration detail", () => {
 				);
 				fireEvent.change(url, { target: { value: "https://edited.example" } });
 				expect(requests).toHaveLength(1);
+				expect(screen.queryByRole("button", { name: "Check setup again" })).toBeNull();
 				current = [];
-				fireEvent.click(screen.getByRole("button", { name: "Check setup again" }));
+				fireEvent(document, new Event("visibilitychange"));
 				yield* Effect.promise(() => screen.findByText("This service is no longer available."));
 				expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Base URL" }).value).toBe(
 					"https://edited.example",
@@ -804,7 +805,9 @@ describe("integration detail", () => {
 				);
 				current = [libraryProvider];
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-				yield* Effect.promise(() => screen.findByRole("button", { name: "Check setup again" }));
+				yield* Effect.promise(() =>
+					waitFor(() => expect(screen.queryByText("Couldn't check setup.")).toBeNull()),
+				);
 				expect(screen.queryByText("This service is no longer available.")).toBeNull();
 				expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Base URL" }).value).toBe(
 					"https://edited.example",
@@ -872,9 +875,7 @@ describe("integration detail", () => {
 					`${window.location.origin}/_i/webhook-token-1`,
 				);
 				expect(screen.getByRole("img", { name: "Completed" })).not.toBeNull();
-				expect(
-					screen.getByText("logged events: 12 added, 0 updated, 0 unchanged, 0 skipped, 0 failed"),
-				).not.toBeNull();
+				expect(screen.getByText("logged events: 12 added")).not.toBeNull();
 			}),
 		testTimeout,
 	);

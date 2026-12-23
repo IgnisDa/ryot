@@ -15,7 +15,6 @@ import { Link } from "@tanstack/react-router";
 import { useShareAction } from "#/modules/device/share";
 import { IngestionRunReport } from "#/modules/imports/ingestion-run-report";
 import { importRunOutcomeLabel } from "#/modules/imports/run-presentation";
-import { integrationLotDetail } from "#/modules/integrations/provider-selection";
 import { SelectedIntegrationReadiness } from "#/modules/integrations/selected-readiness";
 import type {
 	IntegrationClientDetail,
@@ -51,11 +50,7 @@ export function IntegrationDetailView(props: {
 	const address = webhookUrl ?? serverAddress;
 	return (
 		<div className="flex flex-col gap-6 pb-4">
-			{address === undefined ? (
-				<p className="text-body leading-6 text-text-muted">
-					{props.provider === undefined ? "" : t(integrationLotDetail(props.provider.lot))}
-				</p>
-			) : (
+			{address === undefined ? null : (
 				<CopyField
 					value={address}
 					action={shareAction({ url: address })}

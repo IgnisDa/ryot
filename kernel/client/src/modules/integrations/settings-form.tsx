@@ -54,7 +54,7 @@ export function IntegrationSettingsForm(props: {
 					renderAsset={renderSchemaAsset}
 					schema={props.provider.commonSchema}
 					onReorder={schemaFormReorderFeedback}
-					title={t(kernelMessage("client.integrations.sync-title"))}
+					title={t(kernelMessage("client.integrations.settings-title"))}
 				/>
 				{props.mode === "create" && (
 					<p className="text-label leading-5 text-text-muted">

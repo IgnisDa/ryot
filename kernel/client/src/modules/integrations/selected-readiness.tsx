@@ -25,6 +25,7 @@ export function SelectedIntegrationReadiness(
 		<SelectedReadiness
 			query={query}
 			scope={provider?.pluginScope}
+			settingsSchema={provider?.settingsSchema}
 			readiness={Result.getOrUndefined(evaluation)}
 			evaluationFailed={Result.isFailure(evaluation)}
 			missingLabel={kernelMessage("client.imports.service-missing")}

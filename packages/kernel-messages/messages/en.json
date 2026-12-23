@@ -1453,14 +1453,13 @@
 	"client.integrations.list.empty-title": "No integrations yet",
 	"client.integrations.list.import-link": "Bringing over a one-off history? Import data",
 	"client.integrations.list.import-prompt": "Bringing over a one-off history?",
-	"client.integrations.list.intro": "Keep Ryot in step with the services you already use. Integrations sync on a schedule or as events arrive.",
 	"client.integrations.list.load-failed-detail": "Try again.",
 	"client.integrations.list.load-failed-title": "Couldn't load integrations",
 	"client.integrations.list.open": {
 		"message": "Open the {title} integration",
 		"description": "{title} is the integration's name."
 	},
-	"client.integrations.list.pause-detail": "Integrations don't sync while this is on.",
+	"client.integrations.list.pause-detail": "Anything other apps send while this is on is ignored.",
 	"client.integrations.list.pause-failed": "Couldn't update integrations. Try again.",
 	"client.integrations.list.pause-title": "Pause integrations",
 	"client.integrations.list.show-more": "Show more integrations",
@@ -1468,7 +1467,7 @@
 	"client.integrations.list.sync-all-label": "Sync all integrations",
 	"client.integrations.list.syncing": "Syncing…",
 	"client.integrations.lot.detail": {
-		"message": "{lot, select, sink {This service posts to a webhook URL that Ryot gives you once the integration exists.} yank {Ryot checks this service on a schedule and brings across what it finds.} push {Ryot pushes changes out to this service as your library changes.} browser {The Ryot browser extension sends what this integration needs from your browser.} other {Ryot pushes changes out to this service as your library changes.}}",
+		"message": "{lot, select, sink {After you connect, you'll get a webhook URL to add to this service.} yank {Ryot checks this service on a schedule and brings across what it finds.} push {Ryot pushes changes out to this service as your library changes.} browser {The Ryot browser extension sends what this integration needs from your browser.} other {Ryot pushes changes out to this service as your library changes.}}",
 		"description": "Explains how an integration exchanges data. {lot} is push, sink, yank or browser."
 	},
 	"client.integrations.lot.label": {
@@ -1486,11 +1485,11 @@
 	"client.integrations.oauth.signed-out": "Your session has ended. Sign in and try again.",
 	"client.integrations.oauth.token-exchange": "The service didn't accept the connection. Try again.",
 	"client.integrations.oauth.unavailable": "This integration can't be connected right now.",
-	"client.integrations.pro-required": "This integration requires Ryot Pro.",
-	"client.integrations.row-detail": {
-		"message": "{state, select, paused {Paused · {sync}} active {{sync}} other {{sync}}}",
-		"description": "{state} is paused or active; only paused is shown. {sync} is when the integration last synced."
+	"client.integrations.paused": {
+		"message": "Paused",
+		"description": "Badge on an integration that is paused."
 	},
+	"client.integrations.pro-required": "This integration requires Ryot Pro.",
 	"client.integrations.save.asset-forbidden": "A file in these details isn't available to you. Upload it again.",
 	"client.integrations.save.failed": "This integration couldn't be saved. Try again.",
 	"client.integrations.save.progress-bounds": "Progress values must be between 0 and 100.",
@@ -1499,7 +1498,7 @@
 		"message": "These settings are too large to save.",
 		"description": "Shown when saving integration settings that exceed the size limit."
 	},
-	"client.integrations.sync-title": "How Ryot syncs it",
+	"client.integrations.settings-title": "Integration settings",
 	"client.integrations.sync.never": "Never synced",
 	"client.integrations.sync.synced": {
 		"message": "Synced {when}",

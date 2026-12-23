@@ -2,6 +2,7 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { formatError } from "@ryot-io/plugin-client-sdk/react";
 import {
+	Badge,
 	Button,
 	EmptyState,
 	LoadMoreButton,
@@ -72,9 +73,6 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 	const ready = props.state.status === "ready" ? props.state : undefined;
 	return (
 		<div className="flex flex-col gap-6 pb-4">
-			<p className="text-body leading-6 text-text-muted">
-				{t(kernelMessage("client.integrations.list.intro"))}
-			</p>
 			{props.readOnly === true && <DemoProtectionMessage />}
 			{props.pause === undefined ? null : (
 				<PauseIntegrations
@@ -228,20 +226,19 @@ function IntegrationRow(props: {
 			className={clsx(
 				"flex items-center gap-3 border-b border-border py-3",
 				props.isFirst && "border-t",
-				props.integration.isDisabled && "opacity-70",
 			)}
 		>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<span className="truncate text-body font-medium text-text">{title}</span>
 				<span className="truncate text-label text-text-muted">
-					{t(
-						kernelMessage("client.integrations.row-detail", {
-							state: props.integration.isDisabled ? "paused" : "active",
-							sync: integrationSyncLabel(formatters, t, props.integration, props.nowMs),
-						}),
-					)}
+					{t(integrationSyncLabel(formatters, t, props.integration, props.nowMs))}
 				</span>
 			</span>
+			{props.integration.isDisabled ? (
+				<Badge size="sm" variant="warning" className="shrink-0">
+					{t(kernelMessage("client.integrations.paused"))}
+				</Badge>
+			) : null}
 			<span className="shrink-0 text-label text-text-muted">
 				{t(integrationLotLabel(props.integration.lot))}
 			</span>
