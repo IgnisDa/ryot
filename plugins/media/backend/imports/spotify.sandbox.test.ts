@@ -7,8 +7,8 @@ import { it } from "@voila.dev/effect-bun-test";
 import { compareMediaRecords, serializeMediaRecords } from "./collection";
 import type { MediaSourceRecord } from "./collection-schemas";
 import {
+	collectMediaWindows,
 	mediaFilesystem,
-	mediaStageInput,
 	readBatchHost,
 	resetMediaFilesystem,
 } from "./ingestion.test-support";
@@ -46,25 +46,7 @@ it.live(
 						),
 					);
 				}
-				const input = mediaStageInput({ itemIndex: file ? 40 : 0 });
-				for (;;) {
-					const { output: result } = yield* spotify.run(input);
-					records.push(...(yield* fs.records()));
-					if (result.done) {
-						break;
-					}
-					if (result.carryFile) {
-						fs.files.set("carry", fs.scratch.get(result.carryFile) ?? new Uint8Array());
-					}
-					Object.assign(input, {
-						offset: result.offset,
-						header: result.header,
-						itemIndex: result.itemIndex,
-						...(result.carryFile
-							? { ingestionArtifacts: { runId: "run", captures: { carry: "carry" } } }
-							: {}),
-					});
-				}
+				records.push(...(yield* collectMediaWindows(spotify, fs, { itemIndex: file ? 40 : 0 })));
 			}
 			fs.files.set(
 				"records",
