@@ -158,7 +158,6 @@ it.live("renders a populated Book detail with a rail per series and its unlinked
 			.getByRole("heading", { level: 2, name: `Part of ${seriesName}` })
 			.waitFor({ state: "visible" });
 		expect(yield* sectionTitles(media)).toEqual([
-			"Images",
 			"Authors & contributors",
 			"Publishers",
 			"More like this",
