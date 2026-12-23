@@ -123,66 +123,49 @@ const PluginClientSourceEntry = Schema.String.pipe(
 	),
 );
 
-const hasDynamicChoices = (property: AppPropertyDefinition<unknown>): boolean => {
-	if (
-		(property.type === "enum" || property.type === "enum-array") &&
-		property.choices.kind === "dynamic"
-	) {
-		return true;
-	}
-	if (property.type === "array") {
-		return hasDynamicChoices(property.items);
-	}
-	if (property.type === "object") {
-		return Object.values(property.properties).some(hasDynamicChoices);
-	}
-	return false;
+const findPropertyDefinition = <T>(
+	select: (property: AppPropertyDefinition<unknown>) => T | undefined,
+) => {
+	const find = (property: AppPropertyDefinition<unknown>): T | undefined => {
+		if (property.type === "array") {
+			return find(property.items);
+		}
+		if (property.type === "object") {
+			for (const child of Object.values(property.properties)) {
+				const result = find(child);
+				if (result !== undefined) {
+					return result;
+				}
+			}
+			return undefined;
+		}
+		return select(property);
+	};
+	return find;
 };
 
-const hasUploadFormat = (property: AppPropertyDefinition<unknown>): boolean => {
-	if (property.type === "string") {
-		return property.format?.kind === "upload";
-	}
-	if (property.type === "array") {
-		return hasUploadFormat(property.items);
-	}
-	if (property.type === "object") {
-		return Object.values(property.properties).some(hasUploadFormat);
-	}
-	return false;
-};
+const hasDynamicChoices = findPropertyDefinition((property) =>
+	(property.type === "enum" || property.type === "enum-array") &&
+	property.choices.kind === "dynamic"
+		? true
+		: undefined,
+);
 
-const unsupportedUploadFileExtension = (
-	property: AppPropertyDefinition<unknown>,
-): string | undefined => {
-	if (property.type === "string" && property.format?.kind === "upload") {
-		return property.format.allowedFileExtensions.find(
-			(extension) => !isSupportedUploadFileExtension(extension),
-		);
-	}
-	if (property.type === "array") {
-		return unsupportedUploadFileExtension(property.items);
-	}
-	if (property.type === "object") {
-		return Object.values(property.properties)
-			.map(unsupportedUploadFileExtension)
-			.find((extension) => extension !== undefined);
-	}
-	return undefined;
-};
+const hasUploadFormat = findPropertyDefinition((property) =>
+	property.type === "string" && property.format?.kind === "upload" ? true : undefined,
+);
 
-const hasOAuthConnectionFormat = (property: AppPropertyDefinition<unknown>): boolean => {
-	if (property.type === "string") {
-		return property.format?.kind === "oauth-connection";
-	}
-	if (property.type === "array") {
-		return hasOAuthConnectionFormat(property.items);
-	}
-	if (property.type === "object") {
-		return Object.values(property.properties).some(hasOAuthConnectionFormat);
-	}
-	return false;
-};
+const unsupportedUploadFileExtension = findPropertyDefinition((property) =>
+	property.type === "string" && property.format?.kind === "upload"
+		? property.format.allowedFileExtensions.find(
+				(extension) => !isSupportedUploadFileExtension(extension),
+			)
+		: undefined,
+);
+
+const hasOAuthConnectionFormat = findPropertyDefinition((property) =>
+	property.type === "string" && property.format?.kind === "oauth-connection" ? true : undefined,
+);
 
 const rejectsOAuthConnectionFormats = Schema.makeFilter(
 	(schema: PropertySchema<unknown>) =>

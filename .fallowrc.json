@@ -227,11 +227,7 @@
 			{
 				"name": "backend-garbage-collection",
 				"patterns": ["kernel/backend/src/modules/garbage-collection/**"],
-				"publicFiles": [
-					"kernel/backend/src/modules/garbage-collection/{layer,service}.ts",
-					"kernel/backend/src/modules/garbage-collection/*/{layer,service}.ts",
-					"kernel/backend/src/modules/garbage-collection/**/*test-support.ts"
-				]
+				"publicFiles": ["kernel/backend/src/modules/garbage-collection/workflows.ts"]
 			},
 			{
 				"name": "backend-instance-admin",
@@ -402,11 +398,7 @@
 			{
 				"name": "backend-system",
 				"patterns": ["kernel/backend/src/modules/system/**"],
-				"publicFiles": [
-					"kernel/backend/src/modules/system/{layer,service}.ts",
-					"kernel/backend/src/modules/system/*/{layer,service}.ts",
-					"kernel/backend/src/modules/system/**/*test-support.ts"
-				]
+				"publicFiles": ["kernel/backend/src/modules/system/routes.ts"]
 			},
 			{
 				"name": "backend",
