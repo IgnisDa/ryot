@@ -1,57 +1,22 @@
 import { describe, expect } from "bun:test";
 
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect, Layer } from "effect";
 
-import { KernelApiTestLayer } from "#/api/ports.test-layer";
 import { PublicApi } from "#/api/public";
 import type { HostedAuthService } from "#/modules/auth/hosted-service";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
-import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
-import { getRouter } from "#/router";
-import {
-	catalog,
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
-	ImportsRouteStubs,
-	InstanceAdminRouteStubs,
-	IntegrationRouteStubs,
-	makeAuthStub,
-	makeOAuthRouteStubs,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
-	ProviderAddRouteStubs,
-	RouteApiStubs,
-	ServerStub,
-	StorageStubLayer,
-	theme,
-} from "#/routes/-route-fixtures";
+import { makeOAuthRouteStubs, mountRoute, systemConfig } from "#/routes/-route-fixtures";
 
-const systemConfig = (frontendOrigin: string, localAuthDisabled = false) => ({
-	frontendOrigin,
-	entitlements: [],
-	version: "v1.0.0",
-	minimumClientVersion: "1.0.0-0",
-	deployment: "self-hosted" as const,
-	notifications: { smtpEnabled: false },
-	auth: { localAuthDisabled, oidcEnabled: true, signupAllowed: true },
-	fileStorage: {
-		temporaryUploadProvider: "local" as const,
-		preferredPermanentUploadProvider: "local" as const,
-	},
-});
+const twoFactorConfig = (origin: string, localAuthDisabled = false) =>
+	systemConfig(origin, { oidcEnabled: true, localAuthDisabled });
 
 const mountTwoFactor = (
 	path: string,
 	hosted: Partial<HostedAuthService["Service"]> = {},
-	config = systemConfig(window.location.origin),
+	config = twoFactorConfig(window.location.origin),
 ) => {
 	const calls: string[] = [];
 	const oauth = makeOAuthRouteStubs(
@@ -72,35 +37,14 @@ const mountTwoFactor = (
 			...hosted,
 		},
 	);
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			ImportsRouteStubs,
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
-			makeAuthStub(),
-			InstanceAdminRouteStubs,
-			ServerStub,
-			ManagedAssetRouteStubs,
-			Layer.succeed(PublicApi, {
-				checkHealth: () => Effect.void,
-				getSystemConfig: () => Effect.succeed(config),
-				getServerCompatibility: () => Effect.die("not used"),
-			}),
-			makePluginCatalog(catalog),
-			DeviceRouteStubs,
-			pluginBridgeServicesTestLayer,
-			makePluginCatalogEventsTestLayer().layer,
-			KernelApiTestLayer,
-			RouteApiStubs,
-			ClientPageSessionsRouteStubs,
-		).pipe(Layer.provideMerge(oauth), Layer.provideMerge(StorageStubLayer)),
-	);
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: [path] }),
-	);
-	render(<RouterProvider router={router} />);
+	const { router } = mountRoute(path, {
+		oauth,
+		overrides: Layer.succeed(PublicApi, {
+			checkHealth: () => Effect.void,
+			getSystemConfig: () => Effect.succeed(config),
+			getServerCompatibility: () => Effect.die("not used"),
+		}),
+	});
 	return { calls, router, user: userEvent.setup() };
 };
 
@@ -118,7 +62,7 @@ describe("Hosted two-factor management", () => {
 		"refuses a mismatched frontend origin before sign-in",
 		() =>
 			Effect.gen(function* () {
-				mountTwoFactor("/oauth/two-factor", {}, systemConfig("https://configured.example"));
+				mountTwoFactor("/oauth/two-factor", {}, twoFactorConfig("https://configured.example"));
 
 				yield* Effect.promise(() => screen.findByText("Wrong server address"));
 				expect(screen.queryByLabelText("Password")).toBeNull();
@@ -130,7 +74,7 @@ describe("Hosted two-factor management", () => {
 		"explains that management needs password sign-in",
 		() =>
 			Effect.gen(function* () {
-				mountTwoFactor("/oauth/two-factor", {}, systemConfig(window.location.origin, true));
+				mountTwoFactor("/oauth/two-factor", {}, twoFactorConfig(window.location.origin, true));
 
 				yield* Effect.promise(() => screen.findByText("Two-factor authentication unavailable"));
 				expect(screen.queryByLabelText("Password")).toBeNull();

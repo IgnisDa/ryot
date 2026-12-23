@@ -3,41 +3,16 @@ import { describe, expect } from "bun:test";
 import { Capacitor } from "@capacitor/core";
 import { minimumClientVersion } from "@ryot-io/contract/modules/system/version";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect, Layer } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
-import { KernelApiTestLayer } from "#/api/ports.test-layer";
 import { PublicApi, PublicApiError } from "#/api/public";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
-import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import { ClientRelease, ServerService } from "#/modules/server/service";
 import { makeClientStorage } from "#/persistence/storage.test-layer";
-import { getRouter } from "#/router";
-import {
-	catalog,
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
-	ImportsRouteStubs,
-	InstanceAdminRouteStubs,
-	IntegrationRouteStubs,
-	makeAuthStub,
-	makePublicApiStub,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
-	OAuthRouteStubs,
-	ProviderAddRouteStubs,
-	RouteApiStubs,
-	server,
-	StorageStubLayer,
-	theme,
-} from "#/routes/-route-fixtures";
+import { makeAuthStub, mountRoute, server } from "#/routes/-route-fixtures";
 
 type ServerAnswer = "unreachable" | { readonly version: string };
 
@@ -75,12 +50,8 @@ const makeView = (options: {
 			}),
 		),
 	);
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			ImportsRouteStubs,
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
+	const { router } = mountRoute(options.path ?? "/reset-password", {
+		overrides: Layer.mergeAll(
 			makeAuthStub({
 				settledSession: () => Effect.die("OAuth guard must not run"),
 				changeServer: (origin) =>
@@ -89,24 +60,9 @@ const makeView = (options: {
 						selection.current = null;
 					}),
 			}),
-			InstanceAdminRouteStubs,
-			ManagedAssetRouteStubs,
-			makePublicApiStub(),
-			KernelApiTestLayer,
-			ClientPageSessionsRouteStubs,
-			makePluginCatalogEventsTestLayer().layer,
 			serverService,
-			makePluginCatalog(catalog),
-			DeviceRouteStubs,
-			RouteApiStubs,
-			pluginBridgeServicesTestLayer,
-		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
-	);
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: [options.path ?? "/reset-password"] }),
-	);
-	render(<RouterProvider router={router} />);
+		),
+	});
 	return { checks, router, changedServers };
 };
 

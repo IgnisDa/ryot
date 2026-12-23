@@ -1,39 +1,13 @@
 import { describe, expect } from "bun:test";
 
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect } from "effect";
 
-import { KernelApiTestLayer } from "#/api/ports.test-layer";
 import { makePendingAuthorization } from "#/modules/auth/oauth-storage.test-support";
 import { OAuthTokenError } from "#/modules/auth/token-service";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
-import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
-import { getRouter } from "#/router";
-import {
-	catalog,
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
-	ImportsRouteStubs,
-	InstanceAdminRouteStubs,
-	IntegrationRouteStubs,
-	makeAuthStub,
-	makeOAuthRouteStubs,
-	makePublicApiStub,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
-	ProviderAddRouteStubs,
-	RouteApiStubs,
-	server,
-	ServerStub,
-	StorageStubLayer,
-	theme,
-} from "#/routes/-route-fixtures";
+import { makeOAuthRouteStubs, mountRoute, server } from "#/routes/-route-fixtures";
 
 type Exchange = {
 	readonly code: string;
@@ -84,34 +58,7 @@ const mountCallback = (
 				}
 			: {},
 	);
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			ImportsRouteStubs,
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
-			NotificationChannelRouteStubs,
-			makeAuthStub(),
-			InstanceAdminRouteStubs,
-			ServerStub,
-			ManagedAssetRouteStubs,
-			makePublicApiStub(),
-			makePluginCatalog(catalog),
-			DeviceRouteStubs,
-			pluginBridgeServicesTestLayer,
-			makePluginCatalogEventsTestLayer().layer,
-			KernelApiTestLayer,
-			RouteApiStubs,
-			ClientPageSessionsRouteStubs,
-		).pipe(Layer.provideMerge(oauth), Layer.provideMerge(StorageStubLayer)),
-	);
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({
-			initialEntries: typeof initialEntry === "string" ? [initialEntry] : [...initialEntry],
-		}),
-	);
-	render(<RouterProvider router={router} />);
+	const { router } = mountRoute(initialEntry, { oauth });
 	return { router, cleared, rejected, exchanges };
 };
 

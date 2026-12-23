@@ -1,39 +1,18 @@
 import { describe, expect } from "bun:test";
 
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
-import { KernelApiTestLayer } from "#/api/ports.test-layer";
 import type { OAuthLaunchPlan } from "#/modules/auth/oauth-launcher";
 import { makePendingAuthorization } from "#/modules/auth/oauth-storage.test-support";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
-import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
-import { getRouter } from "#/router";
 import {
-	catalog,
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
-	ImportsRouteStubs,
-	InstanceAdminRouteStubs,
-	IntegrationRouteStubs,
 	makeAuthStub,
 	makeOAuthRouteStubs,
-	makePublicApiStub,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
-	ProviderAddRouteStubs,
-	RouteApiStubs,
+	mountRoute,
 	server,
-	ServerStub,
-	StorageStubLayer,
-	theme,
 	unauthenticated,
 } from "#/routes/-route-fixtures";
 
@@ -67,34 +46,13 @@ const mountAuth = (plan: OAuthLaunchPlan, path = "/auth") => {
 			prepare: () => Effect.succeed({ plan, _tag: "Ready" } as const),
 		},
 	);
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			ImportsRouteStubs,
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
-			makeAuthStub(
-				{ changeServer: (origin) => Effect.sync(() => changedServers.push(origin)) },
-				unauthenticated,
-			),
-			InstanceAdminRouteStubs,
-			ServerStub,
-			ManagedAssetRouteStubs,
-			makePublicApiStub(),
-			makePluginCatalog(catalog),
-			DeviceRouteStubs,
-			pluginBridgeServicesTestLayer,
-			makePluginCatalogEventsTestLayer().layer,
-			KernelApiTestLayer,
-			RouteApiStubs,
-			ClientPageSessionsRouteStubs,
-		).pipe(Layer.provideMerge(oauth), Layer.provideMerge(StorageStubLayer)),
-	);
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: [path] }),
-	);
-	render(<RouterProvider router={router} />);
+	const { router } = mountRoute(path, {
+		oauth,
+		overrides: makeAuthStub(
+			{ changeServer: (origin) => Effect.sync(() => changedServers.push(origin)) },
+			unauthenticated,
+		),
+	});
 	return { router, launched, changedServers };
 };
 

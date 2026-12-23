@@ -3,38 +3,19 @@ import { describe, expect } from "bun:test";
 import type { AccessClass } from "@ryot-io/contract/oauth";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, waitFor } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect, Layer } from "effect";
 
-import { KernelApiTestLayer } from "#/api/ports.test-layer";
 import { HostedAuthError } from "#/modules/auth/hosted-service";
 import type { ExplicitOAuthClientDescriptor, OAuthLaunchPlan } from "#/modules/auth/oauth-launcher";
 import { makePendingAuthorization } from "#/modules/auth/oauth-storage.test-support";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
-import { getRouter } from "#/router";
 import {
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
-	ImportsRouteStubs,
-	InstanceAdminRouteStubs,
-	IntegrationRouteStubs,
 	makeAuthStub,
 	makeOAuthRouteStubs,
-	makePublicApiStub,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
-	ProviderAddRouteStubs,
-	RouteApiStubs,
+	mountRoute,
 	server,
-	ServerStub,
-	StorageStubLayer,
-	theme,
 	unauthenticated,
 } from "#/routes/-route-fixtures";
 
@@ -93,31 +74,13 @@ const mountDemo = (
 			},
 		},
 	);
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			ImportsRouteStubs,
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
+	const { router } = mountRoute("/demo", {
+		oauth,
+		overrides: Layer.mergeAll(
 			makeAuthStub({}, options.accessClass ? authenticated(options.accessClass) : unauthenticated),
-			InstanceAdminRouteStubs,
-			ServerStub,
-			ManagedAssetRouteStubs,
-			makePublicApiStub(),
 			makePluginCatalog([]),
-			DeviceRouteStubs,
-			pluginBridgeServicesTestLayer,
-			makePluginCatalogEventsTestLayer().layer,
-			KernelApiTestLayer,
-			RouteApiStubs,
-			ClientPageSessionsRouteStubs,
-		).pipe(Layer.provideMerge(oauth), Layer.provideMerge(StorageStubLayer)),
-	);
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: ["/demo"] }),
-	);
-	render(<RouterProvider router={router} />);
+		),
+	});
 	return { router, launched, prepared, hostedCallCount: () => hostedCalls };
 };
 

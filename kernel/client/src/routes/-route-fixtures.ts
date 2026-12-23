@@ -22,11 +22,15 @@ import {
 import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import type { UserSettingsResult } from "@ryot-io/ryotql-recipes/user-settings";
-import { Effect, Layer } from "effect";
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { render } from "@testing-library/react";
+import { Effect, Layer, ManagedRuntime } from "effect";
+import { createElement } from "react";
 
 import { ServerOrigin } from "#/api/origin";
 import {
 	type AuthenticatedApiOverrides,
+	KernelApiTestLayer,
 	makeAdminApiStub,
 	makeAuthenticatedApiStub,
 } from "#/api/ports.test-layer";
@@ -54,9 +58,13 @@ import { makeOAuthReturnCapture, OAuthReturnCapture } from "#/modules/integratio
 import { IntegrationsService } from "#/modules/integrations/service";
 import { unsupportedIosLiveActivityPlatform } from "#/modules/ios-live-activities/platform.test-layer";
 import { IosLiveActivitiesService } from "#/modules/ios-live-activities/service";
+import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { DeepLinkClaims } from "#/modules/navigation/deep-link";
 import { NotificationChannelsService } from "#/modules/notifications/service";
+import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
 import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
+import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
+import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import { ProviderAddService } from "#/modules/provider-add/service";
 import { ServerService } from "#/modules/server/service";
 import { SetupChanges } from "#/modules/setup-changes/service";
@@ -64,6 +72,7 @@ import type { ThemeStore } from "#/modules/theme/store";
 import { PhotoImages } from "#/modules/trackers/photo-service";
 import { ClientStorage } from "#/persistence/storage";
 import { makeClientStorage, makeClientStorageStub } from "#/persistence/storage.test-layer";
+import { getRouter } from "#/router";
 
 export const server = ServerOrigin.make("https://ryot.example");
 
@@ -76,7 +85,7 @@ export const theme: ThemeStore = {
 	getSnapshot: () => ({ resolvedMode: "light" }),
 };
 
-export const i18n: I18nStore = createI18nStore({
+const i18n: I18nStore = createI18nStore({
 	sourceCatalog,
 	deviceLocales: [],
 	run: (effect) => Effect.runSync(effect),
@@ -549,24 +558,36 @@ export const makeStorageStub = (entries: PluginClientCatalog = catalog): ClientS
 
 export const StorageStubLayer = Layer.sync(ClientStorage, makeStorageStub);
 
+export const systemConfig = (
+	frontendOrigin: string,
+	auth: { readonly oidcEnabled: boolean; readonly localAuthDisabled: boolean },
+	entitlements: Entitlements = [],
+) => ({
+	entitlements,
+	frontendOrigin,
+	version: "v1.0.0",
+	minimumClientVersion: "1.0.0-0",
+	deployment: "self-hosted" as const,
+	notifications: { smtpEnabled: false },
+	auth: { ...auth, signupAllowed: true },
+	fileStorage: {
+		temporaryUploadProvider: "local" as const,
+		preferredPermanentUploadProvider: "local" as const,
+	},
+});
+
 export const makePublicApiStub = (entitlements: Entitlements = [], localAuthDisabled = false) =>
 	Layer.succeed(PublicApi, {
 		checkHealth: () => Effect.void,
 		getServerCompatibility: () => Effect.die("not used"),
 		getSystemConfig: () =>
-			Effect.succeed({
-				entitlements,
-				version: "v1.0.0",
-				deployment: "self-hosted",
-				minimumClientVersion: "1.0.0-0",
-				notifications: { smtpEnabled: false },
-				frontendOrigin: window.location.origin,
-				auth: { localAuthDisabled, oidcEnabled: false, signupAllowed: true },
-				fileStorage: {
-					temporaryUploadProvider: "local",
-					preferredPermanentUploadProvider: "local",
-				},
-			}),
+			Effect.succeed(
+				systemConfig(
+					window.location.origin,
+					{ localAuthDisabled, oidcEnabled: false },
+					entitlements,
+				),
+			),
 	});
 
 const stubMatchMedia = (isDesktop: boolean) => {
@@ -596,3 +617,53 @@ export const stubCompactMatchMedia = () => stubMatchMedia(false);
 
 export const signedOAuthQuery =
 	"client_id=registered-app&scope=ryot%3Aapi&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&ba_param=scope&ba_param=client_id&ba_param=redirect_uri&state=two%20words%2fpath%2Bplus+space&ba_param=state&ba_param=ba_param&sig=signed%2bvalue&exp=123";
+
+export const mountRoute = <Services>(
+	entry: string | readonly string[],
+	options: {
+		readonly pendingMs?: number;
+		readonly oauth?: typeof OAuthRouteStubs;
+		readonly overrides?: Layer.Layer<Services>;
+		readonly storage?: ClientStorage["Service"];
+	} = {},
+) => {
+	const events = makePluginCatalogEventsTestLayer();
+	const runtime = ManagedRuntime.make(
+		Layer.mergeAll(
+			ProviderAddRouteStubs,
+			ImportsRouteStubs,
+			IntegrationRouteStubs,
+			NotificationChannelRouteStubs,
+			makeAuthStub(),
+			InstanceAdminRouteStubs,
+			ServerStub,
+			ManagedAssetRouteStubs,
+			makePublicApiStub(),
+			makePluginCatalog(catalog),
+			DeviceRouteStubs,
+			pluginBridgeServicesTestLayer,
+			events.layer,
+			KernelApiTestLayer,
+			RouteApiStubs,
+			ClientPageSessionsRouteStubs,
+			options.overrides ?? Layer.empty,
+		).pipe(
+			Layer.provideMerge(options.oauth ?? OAuthRouteStubs),
+			Layer.provideMerge(
+				options.storage ? Layer.succeed(ClientStorage, options.storage) : StorageStubLayer,
+			),
+		),
+	);
+	const router = getRouter(
+		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
+		createMemoryHistory({ initialEntries: typeof entry === "string" ? [entry] : [...entry] }),
+	);
+	if (options.pendingMs !== undefined) {
+		router.update({
+			...router.options,
+			defaultPendingMinMs: 0,
+			defaultPendingMs: options.pendingMs,
+		});
+	}
+	return { ...render(createElement(RouterProvider, { router })), router, events, runtime };
+};

@@ -2,56 +2,13 @@ import { describe, expect } from "bun:test";
 
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect } from "effect";
 
-import { KernelApiTestLayer } from "#/api/ports.test-layer";
-import { PublicApi } from "#/api/public";
 import { HostedAuthError, type HostedAuthService } from "#/modules/auth/hosted-service";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
-import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
-import { getRouter } from "#/router";
-import {
-	catalog,
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
-	ImportsRouteStubs,
-	InstanceAdminRouteStubs,
-	IntegrationRouteStubs,
-	makeAuthStub,
-	makeOAuthRouteStubs,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
-	ProviderAddRouteStubs,
-	RouteApiStubs,
-	ServerStub,
-	signedOAuthQuery,
-	StorageStubLayer,
-	theme,
-} from "#/routes/-route-fixtures";
-
-const systemConfig = (
-	frontendOrigin: string,
-	auth: { readonly oidcEnabled: boolean; readonly localAuthDisabled: boolean },
-) => ({
-	frontendOrigin,
-	entitlements: [],
-	version: "v1.0.0",
-	minimumClientVersion: "1.0.0-0",
-	deployment: "self-hosted" as const,
-	notifications: { smtpEnabled: false },
-	auth: { ...auth, signupAllowed: true },
-	fileStorage: {
-		temporaryUploadProvider: "local" as const,
-		preferredPermanentUploadProvider: "local" as const,
-	},
-});
+import { makeOAuthRouteStubs, mountRoute, signedOAuthQuery } from "#/routes/-route-fixtures";
 
 const details = {
 	clientName: "Registered app",
@@ -77,39 +34,8 @@ const mountConsent = (overrides: Partial<HostedAuthService["Service"]> = {}) => 
 			...overrides,
 		},
 	);
-	const config = systemConfig(window.location.origin, {
-		oidcEnabled: false,
-		localAuthDisabled: false,
-	});
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			ImportsRouteStubs,
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
-			makeAuthStub(),
-			InstanceAdminRouteStubs,
-			ServerStub,
-			ManagedAssetRouteStubs,
-			Layer.succeed(PublicApi, {
-				checkHealth: () => Effect.void,
-				getSystemConfig: () => Effect.succeed(config),
-				getServerCompatibility: () => Effect.die("not used"),
-			}),
-			makePluginCatalog(catalog),
-			DeviceRouteStubs,
-			pluginBridgeServicesTestLayer,
-			makePluginCatalogEventsTestLayer().layer,
-			KernelApiTestLayer,
-			RouteApiStubs,
-			ClientPageSessionsRouteStubs,
-		).pipe(Layer.provideMerge(oauth), Layer.provideMerge(StorageStubLayer)),
-	);
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: [`/oauth/consent?${signedOAuthQuery}`] }),
-	);
-	render(<RouterProvider router={router} />);
+
+	const { router } = mountRoute(`/oauth/consent?${signedOAuthQuery}`, { oauth });
 	return { router, queries, decisions };
 };
 

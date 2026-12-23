@@ -3,44 +3,19 @@ import { describe, expect } from "bun:test";
 import { Capacitor } from "@capacitor/core";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect, Layer } from "effect";
 
 import { AdminApi, AdminApiError, type AdminApiService } from "#/api/admin";
-import { KernelApiTestLayer } from "#/api/ports.test-layer";
-import { InstanceAdminImpersonationService } from "#/modules/instance-admin/impersonation";
 import { InstanceAdminService } from "#/modules/instance-admin/service";
 import {
 	InstanceAdminSessionService,
 	makeInstanceAdminSessionService,
 } from "#/modules/instance-admin/session";
-import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
-import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
-import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import { ServerService } from "#/modules/server/service";
-import { getRouter } from "#/router";
-import {
-	catalog,
-	ClientPageSessionsRouteStubs,
-	DeviceRouteStubs,
-	i18n,
-	ImportsRouteStubs,
-	IntegrationRouteStubs,
-	makeAuthStub,
-	makePublicApiStub,
-	ManagedAssetRouteStubs,
-	NotificationChannelRouteStubs,
-	OAuthRouteStubs,
-	ProviderAddRouteStubs,
-	RouteApiStubs,
-	server,
-	StorageStubLayer,
-	theme,
-} from "#/routes/-route-fixtures";
+import { makeAuthStub, mountRoute, server } from "#/routes/-route-fixtures";
 
 const makeView = (
 	path = "/instance-admin",
@@ -50,51 +25,27 @@ const makeView = (
 		download: () => Effect.die("not used"),
 	},
 ) => {
-	const events = makePluginCatalogEventsTestLayer();
 	const sessions = makeInstanceAdminSessionService(() => "god-session");
 	const instanceAdmin = Layer.succeed(AdminApi, adminService);
 	const session = Layer.succeed(InstanceAdminSessionService, sessions);
-	const runtime = ManagedRuntime.make(
-		Layer.mergeAll(
-			ProviderAddRouteStubs,
-			ImportsRouteStubs,
-			IntegrationRouteStubs,
-			NotificationChannelRouteStubs,
-			NotificationChannelRouteStubs,
+	const view = mountRoute(path, {
+		overrides: Layer.mergeAll(
 			makeAuthStub({ settledSession: () => Effect.die("OAuth guard must not run") }),
-			ManagedAssetRouteStubs,
-			makePublicApiStub(),
-			KernelApiTestLayer,
-			ClientPageSessionsRouteStubs,
-			events.layer,
 			instanceAdmin,
 			session,
-			Layer.succeed(InstanceAdminImpersonationService, {
-				start: () =>
-					Effect.succeed({
-						native: false,
-						url: "https://ryot.example/oauth/impersonate#ticket=test",
-					}),
-			}),
-			InstanceAdminService.layer.pipe(Layer.provide(instanceAdmin), Layer.provide(session)),
+			Layer.fresh(InstanceAdminService.layer).pipe(
+				Layer.provide(instanceAdmin),
+				Layer.provide(session),
+			),
 			Layer.succeed(ServerService, {
 				connect: () => Effect.void,
 				forgetCompatibility: Effect.void,
 				selected: Effect.succeed(selected),
 				compatibility: () => Effect.die("not used"),
 			}),
-			makePluginCatalog(catalog),
-			DeviceRouteStubs,
-			RouteApiStubs,
-			pluginBridgeServicesTestLayer,
-		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
-	);
-	const router = getRouter(
-		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },
-		createMemoryHistory({ initialEntries: [path] }),
-	);
-	const view = render(<RouterProvider router={router} />);
-	return { ...view, router, runtime, sessions };
+		),
+	});
+	return { ...view, sessions };
 };
 
 describe("Server administration route", () => {
