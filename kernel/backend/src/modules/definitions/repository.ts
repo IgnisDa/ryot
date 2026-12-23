@@ -147,6 +147,7 @@ const toEntitySchema = (
 	...(row.restriction ? { restriction: row.restriction } : {}),
 	...(row.browse ? { browse: row.browse } : {}),
 	...(row.userState ? { userState: row.userState } : {}),
+	...(row.artworkShape ? { artworkShape: row.artworkShape } : {}),
 	eventSchemas: Object.fromEntries(
 		eventSchemas.map((event) => [event.slug, toEventSchema({ ...event, pluginId: row.pluginId })]),
 	),
@@ -331,6 +332,7 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 										library: definition.library ?? null,
 										userState: definition.userState ?? null,
 										restriction: definition.restriction ?? null,
+										artworkShape: definition.artworkShape ?? null,
 										propertiesSchema: definition.propertiesSchema,
 										mergeIdentityProperties: [...definition.mergeIdentityProperties],
 										occursAtProperties:
@@ -579,6 +581,7 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 												library: definition.library ?? null,
 												userState: definition.userState ?? null,
 												name: definitionText(null, definition.name),
+												artworkShape: definition.artworkShape ?? null,
 												propertiesSchema: definition.propertiesSchema,
 												refreshIntervalDays: definition.refreshIntervalDays ?? null,
 												mergeIdentityProperties: [...(definition.mergeIdentityProperties ?? [])],
@@ -601,6 +604,7 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 												library: sql`excluded.library`,
 												position: sql`excluded.position`,
 												userState: sql`excluded.user_state`,
+												artworkShape: sql`excluded.artwork_shape`,
 												propertiesSchema: sql`excluded.properties_schema`,
 												occursAtProperties: sql`excluded.occurs_at_properties`,
 												refreshIntervalDays: sql`excluded.refresh_interval_days`,

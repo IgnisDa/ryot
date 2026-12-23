@@ -366,6 +366,7 @@ CREATE TABLE "definition_entity_schema" (
 	"name" jsonb NOT NULL,
 	"id" text PRIMARY KEY,
 	"icon" text NOT NULL,
+	"artwork_shape" text,
 	"refresh_interval_days" integer,
 	"occurs_at_properties" text[],
 	"browse" jsonb,
