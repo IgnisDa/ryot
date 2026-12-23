@@ -101,61 +101,6 @@ function MediaRegionWatchProvidersSection(props: {
 	);
 }
 
-function MediaImageGallerySection(props: {
-	readonly compact: boolean;
-	readonly safeAreaTop: number;
-	readonly media: MediaOverviewSubject;
-}) {
-	const text = useMediaMessages();
-	const triggerRef = useRef<HTMLButtonElement>(null);
-	const [galleryOpen, setGalleryOpen] = useState(false);
-	const { media, compact } = props;
-	const preview = mediaGalleryPreview(media);
-	const cover = mediaSummaryArtworkAsset(media);
-	const onlyCover =
-		media.imageCount === 1 &&
-		cover !== undefined &&
-		preview.every((asset) => assetKey(asset) === assetKey(cover));
-	if (media.imageCount === 0 || onlyCover) {
-		return null;
-	}
-	return (
-		<MediaOverviewSection
-			title={text("property.images")}
-			action={
-				<Button variant="link" ref={triggerRef} onClick={() => setGalleryOpen(true)}>
-					{text("overview.view-all-images")}
-				</Button>
-			}
-		>
-			<ManagedAssetProvider assets={collectManagedAssetLocators(preview)}>
-				{preview.length > 0 && (
-					<Shelf compact={compact} label={text("property.images")}>
-						{preview.map((asset) => (
-							<AssetArtWell
-								monogram={media.name}
-								key={assetKey(asset)}
-								asset={imageRendition(asset, "thumbnail")}
-								className={clsx("aspect-video", compact ? "w-64" : "w-96")}
-							/>
-						))}
-					</Shelf>
-				)}
-				{galleryOpen && (
-					<MediaEntityImageGallery
-						name={media.name}
-						compact={compact}
-						entityId={media.id}
-						triggerRef={triggerRef}
-						safeAreaTop={props.safeAreaTop}
-						onClose={() => setGalleryOpen(false)}
-					/>
-				)}
-			</ManagedAssetProvider>
-		</MediaOverviewSection>
-	);
-}
-
 function MediaWatchProvidersSection(props: {
 	readonly region: string;
 	readonly compact: boolean;
@@ -204,6 +149,62 @@ function MediaWatchProvidersSection(props: {
 					{text("overview.availability", { region: regionLabel(formatters, props.region) })}
 				</p>
 			</div>
+		</MediaOverviewSection>
+	);
+}
+
+function MediaImageGallerySection(props: {
+	readonly compact: boolean;
+	readonly safeAreaTop: number;
+	readonly media: MediaOverviewSubject;
+}) {
+	const text = useMediaMessages();
+	const triggerRef = useRef<HTMLButtonElement>(null);
+	const [galleryOpen, setGalleryOpen] = useState(false);
+	const { media, compact } = props;
+	const preview = mediaGalleryPreview(media);
+	const cover = mediaSummaryArtworkAsset(media);
+	const onlyCover =
+		media.imageCount === 1 &&
+		cover !== undefined &&
+		media.firstPreviewImage !== null &&
+		assetKey(media.firstPreviewImage) === assetKey(cover);
+	if (media.imageCount === 0 || onlyCover) {
+		return null;
+	}
+	return (
+		<MediaOverviewSection
+			title={text("property.images")}
+			action={
+				<Button variant="link" ref={triggerRef} onClick={() => setGalleryOpen(true)}>
+					{text("overview.view-all-images")}
+				</Button>
+			}
+		>
+			<ManagedAssetProvider assets={collectManagedAssetLocators(preview)}>
+				{preview.length > 0 && (
+					<Shelf compact={compact} label={text("property.images")}>
+						{preview.map((asset) => (
+							<AssetArtWell
+								monogram={media.name}
+								key={assetKey(asset)}
+								asset={imageRendition(asset, "thumbnail")}
+								className={clsx("aspect-video", compact ? "w-64" : "w-96")}
+							/>
+						))}
+					</Shelf>
+				)}
+				{galleryOpen && (
+					<MediaEntityImageGallery
+						name={media.name}
+						compact={compact}
+						entityId={media.id}
+						triggerRef={triggerRef}
+						safeAreaTop={props.safeAreaTop}
+						onClose={() => setGalleryOpen(false)}
+					/>
+				)}
+			</ManagedAssetProvider>
 		</MediaOverviewSection>
 	);
 }

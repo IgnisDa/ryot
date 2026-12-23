@@ -96,11 +96,8 @@ describe("MediaOverview", () => {
 		expect(
 			imagesShown([cover], { translationStatus: { state: "queued", availability: "missing" } }),
 		).toBe(true);
-		expect(
-			imagesShown([{ ...cover, purpose: "backdrop", url: "https://images.test/wide.jpg" }], {
-				image: cover,
-			}),
-		).toBe(true);
+		const localized = { ...cover, url: "https://images.test/localized.jpg" };
+		expect(imagesShown([cover], { image: localized })).toBe(true);
 		expect(imagesShown([cover, { ...cover, url: "https://images.test/b.jpg" }])).toBe(true);
 	});
 
