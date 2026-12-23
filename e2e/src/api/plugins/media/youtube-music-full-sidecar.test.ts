@@ -94,7 +94,7 @@ const providerSource = (input: {
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
-import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";
+import { createYoutubeClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 
 const SearchShelves = Schema.Struct({
   contents: Schema.optional(Schema.Array(Schema.Struct({
@@ -117,7 +117,7 @@ export default defineProvider({
       httpCall: (method, url, options) =>
         host.httpCall(method, ${JSON.stringify(input.baseUrl)} + new URL(url).pathname, options),
     };
-    const client = yield* createYoutubeMusicClient(clientHost, undefined, {
+    const client = yield* createYoutubeClient(clientHost, undefined, {
       retrievePlayer: false,
       retrieveInnertubeConfig: false,
     });

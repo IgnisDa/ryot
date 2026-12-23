@@ -86,11 +86,11 @@ export default (host: Pick<ScriptHost, "getUserSettings">) => renamedRead(host);
 `,
 						"default-parameter.sandbox.ts": `
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import { createYoutubeMusicClient } from "@ryot-io/plugin-backend-sdk/youtubei";
+import { createYoutubeClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 
 const createWithDefault = (
   host: Pick<ScriptHost, "httpCall">,
-  createClient = createYoutubeMusicClient,
+  createClient = createYoutubeClient,
 ) => createClient(host);
 
 export default (host: Pick<ScriptHost, "httpCall">) => createWithDefault(host);
@@ -178,18 +178,18 @@ export default loadArtifact.pipe(Effect.as(null));
 `,
 						"unrelated.sandbox.ts": `
 const readArtifact = () => null;
-const createYoutubeMusicClient = () => null;
+const createYoutubeClient = () => null;
 const host = { httpCall: () => null };
 
 export default () => {
   host.httpCall();
   readArtifact();
-  createYoutubeMusicClient();
+  createYoutubeClient();
 };
 `,
 						"youtubei.sandbox.ts": `
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import { createYoutubeMusicClient as makeYoutubeiClient } from "@ryot-io/plugin-backend-sdk/youtubei";
+import { createYoutubeClient as makeYoutubeiClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 
 export default (host: Pick<ScriptHost, "httpCall">) => makeYoutubeiClient(host);
 `,

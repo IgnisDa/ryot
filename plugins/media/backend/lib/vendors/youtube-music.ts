@@ -4,7 +4,7 @@ import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-bac
 import type { Innertube, YoutubeiHost, YTMusic } from "@ryot-io/plugin-backend-sdk/youtubei";
 import {
 	createYoutubeHistoryClient as createSdkYoutubeHistoryClient,
-	createYoutubeMusicClient as createSdkYoutubeMusicClient,
+	createYoutubeClient as createSdkYoutubeClient,
 } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
@@ -162,7 +162,7 @@ export const getThumbnailUrls = (thumbnail: unknown): string[] => {
 export const getBestThumbnailUrl = (thumbnail: unknown) => getThumbnailUrls(thumbnail)[0] ?? null;
 
 export const createYoutubeMusicClient = (host: YoutubeMusicHost, language?: string) =>
-	createSdkYoutubeMusicClient(host, language, {
+	createSdkYoutubeClient(host, language, {
 		retrievePlayer: false,
 		retrieveInnertubeConfig: false,
 	}).pipe(Effect.mapError(toMediaSandboxError));

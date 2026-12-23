@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { configureApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/dependency-runtime";
 import {
 	createYoutubeHistoryClient,
-	createYoutubeMusicClient,
+	createYoutubeClient,
 	type YoutubeiHost,
 } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
@@ -20,7 +20,7 @@ const makeFetchHarness = Effect.gen(function* () {
 				return { body: "{}", status: 200, headers: {} };
 			}),
 	} satisfies YoutubeiHost;
-	const client = yield* createYoutubeMusicClient(host, undefined, {
+	const client = yield* createYoutubeClient(host, undefined, {
 		retrievePlayer: false,
 		retrieveInnertubeConfig: false,
 	});
@@ -212,7 +212,7 @@ describe("Youtubei sandbox adapter", () => {
 							return { body: "{}", status: 200, headers: {} };
 						}),
 				} satisfies YoutubeiHost;
-				const client = yield* createYoutubeMusicClient(host, undefined, {
+				const client = yield* createYoutubeClient(host, undefined, {
 					retrievePlayer: false,
 					retrieveInnertubeConfig: false,
 				});
@@ -229,7 +229,7 @@ describe("Youtubei sandbox adapter", () => {
 			Effect.gen(function* () {
 				const pending = Symbol("pending");
 				const host = { httpCall: () => Effect.die(pending) } satisfies YoutubeiHost;
-				const client = yield* createYoutubeMusicClient(host, undefined, {
+				const client = yield* createYoutubeClient(host, undefined, {
 					retrievePlayer: false,
 					retrieveInnertubeConfig: false,
 				});

@@ -84,7 +84,7 @@ const wrapClient = <Client extends object>(client: Client): Client =>
 		},
 	});
 
-export const createYoutubeMusicClient = (
+export const createYoutubeClient = (
 	host: YoutubeiHost,
 	language?: string,
 	options?: YoutubeiClientOptions,
