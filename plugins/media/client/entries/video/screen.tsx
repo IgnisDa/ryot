@@ -9,7 +9,7 @@ import { mediaFlatActivityCopy } from "../../media/activity-copy";
 import { mediaActivityLogger } from "../../media/activity-log/state";
 import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
-import type { MediaSummaryFact } from "../../media/summary-state";
+import { mediaSourceLinks, type MediaSummaryFact } from "../../media/summary-state";
 import type { MediaCopy } from "../../messages";
 import { VideoChaptersSection, VideoTagsSection } from "./sections";
 
@@ -46,6 +46,7 @@ const videoPresentationFacts = (video: VideoPresentation) => [
 
 export const videoSchema = defineFlatMediaSchema({
 	recipes: videoRecipes,
+	links: mediaSourceLinks,
 	facts: videoSummaryFacts,
 	aspect: mediaSchemaAspects.video,
 	presentationFacts: videoPresentationFacts,

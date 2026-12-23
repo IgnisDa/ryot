@@ -70,6 +70,7 @@ import {
 	mediaReleaseLabel,
 	type MediaSummaryFact,
 	mediaSummaryHeaderDetail,
+	type MediaSummaryLink,
 	type MediaSummaryValue,
 } from "./summary-state";
 
@@ -138,6 +139,7 @@ type MediaFlatSchemaDescriptor<
 	readonly activityCopy: (copy: MediaCopy) => MediaFlatActivityCopy<Extra>;
 	readonly overviewRails?: (overview: Overview) => readonly MediaOverviewRail[];
 	readonly facts: (summary: Summary, copy: MediaCopy) => readonly MediaSummaryFact[];
+	readonly links?: (copy: MediaCopy, summary: Summary) => readonly MediaSummaryLink[];
 	readonly presentationFacts: (data: Presentation, copy: MediaCopy) => readonly string[];
 	readonly measureFigure: {
 		readonly label: LocalMessage;
@@ -336,6 +338,7 @@ export const defineFlatMediaSchema = <
 	});
 
 	const header = mediaSummaryHeaderDetail({
+		links: descriptor.links,
 		facts: descriptor.facts,
 		progress: summaryProgress,
 		logActivity: descriptor.logActivity,

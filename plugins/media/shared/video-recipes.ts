@@ -15,6 +15,7 @@ export const videoRecipes = mediaFlatRecipes({
 	}),
 	summaryFields: (entity) => ({
 		duration: mediaNumberField(entity, "duration"),
+		sourceUrl: mediaTextField(entity, "sourceUrl"),
 		viewCount: mediaNumberField(entity, "viewCount"),
 		likeCount: mediaNumberField(entity, "likeCount"),
 		creatorName: mediaTextField(entity, "creatorName"),

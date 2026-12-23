@@ -316,9 +316,11 @@ export const mediaSummaryHeaderDetail =
 		readonly facts: (summary: Summary, copy: MediaCopy) => readonly MediaSummaryFact[];
 		readonly progress?:
 			undefined | ((summary: Summary) => undefined | { readonly percent: number });
+		readonly links?:
+			undefined | ((copy: MediaCopy, summary: Summary) => readonly MediaSummaryLink[]);
 	}) =>
 	(summary: Summary, copy: MediaCopy): MediaSummaryHeaderDetail => ({
-		links: [],
+		links: input.links?.(copy, summary) ?? [],
 		identityDetail: mediaReleaseLabel(summary),
 		tags: summary.genres.items.map(({ name }) => name),
 		facts: [
