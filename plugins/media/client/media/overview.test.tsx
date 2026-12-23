@@ -27,7 +27,7 @@ const noopAdapter = { query: () => Effect.succeed({}) };
 const relationsRender: MediaOverviewRelationsRender<Overview> = ({ overview }) => (
 	<MediaOverviewRelations
 		compact
-		aspect="poster"
+		aspect="portrait"
 		overview={overview}
 		peopleAction={null}
 		copy={{

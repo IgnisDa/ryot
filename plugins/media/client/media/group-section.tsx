@@ -5,8 +5,8 @@ import type { SelectedQuery } from "@ryot-io/plugin-kit/ryotql";
 
 import type { mediaGroupsQuery, MediaOverviewRows } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
+import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { useMediaCopy } from "../messages";
-import type { MediaArtworkAspect } from "./entity-presentation";
 import { MediaEntityRailSection } from "./entity-rail";
 import {
 	mediaOverviewAssets,

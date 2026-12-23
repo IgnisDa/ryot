@@ -7,10 +7,10 @@ import {
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import type { MediaCreatorCredit } from "../../shared/creator-recipes";
+import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { type MediaText, useMediaMessages } from "../messages";
 import { MediaCreditsButton } from "./credits";
 import type { MediaCursorPage } from "./cursor-page-state";
-import type { MediaArtworkAspect } from "./entity-presentation";
 import { MediaEntityRailSection } from "./entity-rail";
 import { mediaCharacterLabel, mediaCreditRolesLabel, mediaListLabel } from "./overview-state";
 

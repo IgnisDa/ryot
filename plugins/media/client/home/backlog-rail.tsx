@@ -1,7 +1,7 @@
 import type { RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
 
+import { mediaAspectOf } from "../../shared/schema-aspects";
 import { useMediaMessages } from "../messages";
-import { mediaAspectOf } from "../schema-aspects";
 import { libraryEntries, type LibraryStateData } from "./continue-rail";
 import { HomeRail } from "./home-rail";
 

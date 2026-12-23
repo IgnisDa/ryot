@@ -12,9 +12,9 @@ import clsx from "clsx";
 import { Children, type ReactNode } from "react";
 
 import type { MediaImageAsset } from "../../shared/media-image";
+import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { useMediaCopy, useMediaMessages } from "../messages";
 import {
-	type MediaArtworkAspect,
 	mediaArtworkClass,
 	mediaRailWidthClass,
 	type MediaSavedViewPresentationSubject,
@@ -48,7 +48,7 @@ export function MediaRailFrame(props: MediaSectionFrameProps & { readonly lead?:
 					key={index}
 					className={clsx(
 						"rounded-sm",
-						mediaArtworkClass({ layout: "rail", aspect: "poster", compact: props.compact }),
+						mediaArtworkClass({ layout: "rail", aspect: "portrait", compact: props.compact }),
 					)}
 				/>
 			))}

@@ -93,7 +93,7 @@ it("prepares public cards for every media schema without private progress or rat
 	for (const schemaSlug of Object.keys(mediaPlugin.client.entities)) {
 		const { rating: _rating, ...data } = source("one", { type: "local", key: "poster" });
 		const result = Result.getOrThrow(
-			mediaEntityPresentation("poster", "grid").prepare({
+			mediaEntityPresentation("portrait", "grid").prepare({
 				formatters: testFormatters,
 				sources: new Map([["one", { ...data, schemaSlug }]]),
 				references: [{ ...reference("one"), entitySchemaSlug: schemaSlug }],

@@ -24,10 +24,9 @@ import type { ReactNode } from "react";
 
 import { mediaEntityPresentationSource } from "../../shared/entity-presentations";
 import type { MediaImageAsset } from "../../shared/media-image";
+import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { mediaMetadata } from "../messages";
 import { MediaLibraryTitle } from "./library-title";
-
-export type MediaArtworkAspect = "still" | "poster" | "square";
 
 export type MediaPresentationViewData<Data> = Data & {
 	readonly batchAssets: readonly ManagedAssetLocator[];
@@ -43,17 +42,17 @@ export type MediaSavedViewPresentationSubject = EntitySyncState & {
 type MediaArtworkLayout = "grid" | "list" | "rail";
 
 const GRID_ASPECT_CLASS: Record<MediaArtworkAspect, string> = {
-	poster: "aspect-2/3",
-	still: "aspect-video",
+	wide: "aspect-video",
+	portrait: "aspect-2/3",
 	square: "aspect-square",
 };
 
 export const mediaAspectClass = (aspect: MediaArtworkAspect) => GRID_ASPECT_CLASS[aspect];
 
 const RAIL_WIDTH_CLASS: Record<MediaArtworkAspect, { compact: string; regular: string }> = {
-	poster: { compact: "w-28", regular: "w-32" },
 	square: { compact: "w-42", regular: "w-48" },
-	still: { compact: "w-74.75", regular: "w-85.25" },
+	portrait: { compact: "w-28", regular: "w-32" },
+	wide: { compact: "w-74.75", regular: "w-85.25" },
 };
 
 export const mediaRailWidthClass = (input: {
@@ -79,7 +78,7 @@ export const mediaArtworkClass = (input: {
 	if (input.aspect === "square") {
 		return input.compact ? "h-14 w-14" : "h-16 w-16";
 	}
-	if (input.aspect === "still") {
+	if (input.aspect === "wide") {
 		return input.compact ? "h-14 w-25" : "h-16 w-28.5";
 	}
 	return input.compact ? "h-16 w-11" : "h-20 w-13.5";

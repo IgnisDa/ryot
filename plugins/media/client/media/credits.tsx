@@ -15,12 +15,13 @@ import type { ComponentProps } from "react";
 
 import type { MediaCreatorCredit } from "../../shared/creator-recipes";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { useMediaCopy, useMediaMessages } from "../messages";
 import { type MediaCursorPage, mediaCursorPageError } from "./cursor-page-state";
 import { MediaCursorPages } from "./cursor-pages";
 import { MediaDetailModalButton } from "./detail-modal";
 import type { MediaEntityRecipe } from "./detail-queries";
-import { type MediaArtworkAspect, mediaAspectClass } from "./entity-presentation";
+import { mediaAspectClass } from "./entity-presentation";
 import { watchEntityItems } from "./entity-watch";
 import { MediaLibraryTitle } from "./library-title";
 import type { MediaCreditCopy } from "./overview";

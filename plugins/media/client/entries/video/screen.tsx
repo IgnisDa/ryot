@@ -2,6 +2,7 @@ import { formatClock } from "@ryot-io/plugin-ui-sdk";
 
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
+import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { videoRecipes } from "../../../shared/video-recipes";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
 import { mediaActivityLogger } from "../../media/activity-log/state";
@@ -9,7 +10,6 @@ import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import type { MediaSummaryFact } from "../../media/summary-state";
 import type { MediaCopy } from "../../messages";
-import { mediaSchemaAspects } from "../../schema-aspects";
 
 type VideoSummary = MediaSummaryOf<typeof videoRecipes>;
 

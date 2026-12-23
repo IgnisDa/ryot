@@ -1,7 +1,7 @@
 import { catalogMessage } from "../../../shared/messages.generated";
+import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { videoGameGroupRecipes } from "../../../shared/video-game-group-recipes";
 import { defineGroupMediaSchema } from "../../media/group-schema";
-import { mediaSchemaAspects } from "../../schema-aspects";
 import { videoGameSchema } from "../video-game/screen";
 
 export const videoGameGroupSchema = defineGroupMediaSchema({

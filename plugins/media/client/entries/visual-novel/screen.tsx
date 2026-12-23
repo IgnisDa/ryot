@@ -1,5 +1,6 @@
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
+import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { visualNovelRecipes } from "../../../shared/visual-novel-recipes";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
 import { mediaActivityLogger } from "../../media/activity-log/state";
@@ -11,7 +12,6 @@ import {
 	type MediaSummaryFact,
 } from "../../media/summary-state";
 import type { MediaCopy } from "../../messages";
-import { mediaSchemaAspects } from "../../schema-aspects";
 
 type VisualNovelSummary = MediaSummaryOf<typeof visualNovelRecipes>;
 

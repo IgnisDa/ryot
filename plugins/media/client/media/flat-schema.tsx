@@ -10,6 +10,7 @@ import type {
 	MediaFlatActivityEvent,
 	MediaUnlinkedCreatorsOverview,
 } from "../../shared/media-recipes";
+import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { type MediaCopy, type MediaText, useMediaCopy } from "../messages";
 import {
 	mediaActivityRunLabel,
@@ -36,7 +37,6 @@ import { createMediaEntityQuery } from "./detail-queries";
 import { defineMediaDetailSchema, type MediaSummaryResult } from "./detail-schema";
 import {
 	defineMediaPresentationPair,
-	type MediaArtworkAspect,
 	type MediaSavedViewPresentationSubject,
 	MediaTitleFacts,
 } from "./entity-presentation";

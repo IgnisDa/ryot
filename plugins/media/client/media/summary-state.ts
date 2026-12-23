@@ -13,9 +13,9 @@ import type {
 	MediaGenresList,
 	MediaSummarySelection,
 } from "../../shared/media-recipes";
+import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import type { CountKind, MediaCopy, MediaText } from "../messages";
 import type { MediaActivityLogger } from "./activity-log/state";
-import type { MediaArtworkAspect } from "./entity-presentation";
 import { classifyRyotQueryResult, type MappedRyotQueryState } from "./query-state";
 
 export type MediaSummaryFields = SelectedRow<MediaSummarySelection>;

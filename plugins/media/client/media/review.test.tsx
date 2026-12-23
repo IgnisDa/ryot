@@ -50,7 +50,7 @@ it.live(
 				<MediaSummaryHeader
 					compact
 					settled={undefined}
-					artwork={{ aspect: "poster" }}
+					artwork={{ aspect: "portrait" }}
 					media={decodeFlatSummary(fixtureSummaryRecipe)}
 					detail={{
 						tags: [],

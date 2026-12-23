@@ -11,6 +11,7 @@ import type {
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import type { mediaGroupParameters } from "../../shared/query-parameters";
+import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import {
 	type MediaCopy,
 	type MediaGroupMemberUnit,
@@ -28,7 +29,6 @@ import { createMediaEntityQuery } from "./detail-queries";
 import { defineMediaDetailSchema, type MediaSummaryResult } from "./detail-schema";
 import {
 	defineMediaPresentationPair,
-	type MediaArtworkAspect,
 	type MediaPresentationViewData,
 	type MediaSavedViewPresentationSubject,
 } from "./entity-presentation";

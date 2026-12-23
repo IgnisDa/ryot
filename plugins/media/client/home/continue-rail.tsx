@@ -10,9 +10,9 @@ import {
 } from "../../shared/lifecycle-list-recipes";
 import { followedMediaSchemaSlugs } from "../../shared/media-schema-slugs";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import { mediaAspectOf } from "../../shared/schema-aspects";
 import { MediaProgressBar } from "../media/primitives";
 import { type MediaText, useMediaMessages } from "../messages";
-import { mediaAspectOf } from "../schema-aspects";
 import { HomeRail, type HomeRailPlacement, type HomeTile } from "./home-rail";
 import { episodePositionLabel, flatProgressLabel, resumeLabel } from "./labels";
 import { createHomeSectionQuery } from "./section-query";

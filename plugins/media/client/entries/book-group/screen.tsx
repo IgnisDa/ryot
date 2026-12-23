@@ -1,6 +1,6 @@
 import { bookGroupRecipes } from "../../../shared/book-group-recipes";
+import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { defineGroupMediaSchema } from "../../media/group-schema";
-import { mediaSchemaAspects } from "../../schema-aspects";
 import { bookSchema } from "../book/screen";
 
 export const bookGroupSchema = defineGroupMediaSchema({

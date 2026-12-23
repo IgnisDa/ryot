@@ -11,8 +11,8 @@ import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import type { ReactNode } from "react";
 
 import type { MediaImageAsset } from "../../shared/media-image";
+import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import {
-	type MediaArtworkAspect,
 	mediaArtworkClass,
 	type MediaSavedViewPresentationSubject,
 } from "../media/entity-presentation";

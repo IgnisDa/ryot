@@ -4,12 +4,12 @@ import { creatorFixtureRecipes } from "./recipes";
 
 export const creatorFixtureSchema = defineCreatorMediaSchema({
 	kind: "person",
-	artwork: { aspect: "poster" },
 	recipes: creatorFixtureRecipes,
+	artwork: { aspect: "portrait" },
 	links: () => [{ label: "Website", href: "https://creator.test" }],
 	facts: () => [{ value: "7", icon: "hash", label: "Fixture fact" }],
 	creditSections: [
-		{ slug: "movie", aspect: "poster", title: catalogMessage("credits.section.movie") },
+		{ slug: "movie", aspect: "portrait", title: catalogMessage("credits.section.movie") },
 		{ aspect: "square", slug: "music-group", title: catalogMessage("credits.section.music-group") },
 	],
 });

@@ -13,13 +13,14 @@ import clsx from "clsx";
 import { useRef, useState } from "react";
 
 import { catalogMessage } from "../../shared/messages.generated";
+import type { MediaArtworkAspect } from "../../shared/schema-aspects";
 import { useMediaCopy } from "../messages";
 import { useActivityLogSubmission } from "./activity-log/queries";
 import { MediaActivityLogSheet } from "./activity-log/sheet";
 import type { ActivityEpisode, MediaActivityLogger } from "./activity-log/state";
 import type { MediaCursorPage } from "./cursor-page-state";
 import { MediaCursorPages, type MediaCursorPagesCopy } from "./cursor-pages";
-import { type MediaArtworkAspect, mediaAspectClass } from "./entity-presentation";
+import { mediaAspectClass } from "./entity-presentation";
 import type { MediaEpisodeCredits } from "./episode-credits";
 import { MediaEpisodeDetails } from "./episode-details";
 import {
@@ -55,7 +56,7 @@ export type MediaEpisodeRender<Episode extends MediaEpisode> = {
 	readonly activityEpisode: (episode: Episode) => ActivityEpisode;
 };
 
-type MediaEpisodeArtworkAspect = Extract<MediaArtworkAspect, "still" | "square">;
+type MediaEpisodeArtworkAspect = Extract<MediaArtworkAspect, "wide" | "square">;
 
 type MediaEpisodePageQuery<Episode, Scope extends object> = RyotQuery<
 	MediaEpisodePageInput<Scope>,
@@ -63,7 +64,7 @@ type MediaEpisodePageQuery<Episode, Scope extends object> = RyotQuery<
 >;
 
 const ARTWORK_WIDTH_CLASS: Record<MediaEpisodeArtworkAspect, { compact: string; regular: string }> =
-	{ still: { compact: "w-24", regular: "w-36" }, square: { compact: "w-16", regular: "w-20" } };
+	{ wide: { compact: "w-24", regular: "w-36" }, square: { compact: "w-16", regular: "w-20" } };
 
 const artworkClass = (aspect: MediaEpisodeArtworkAspect, compact: boolean) =>
 	clsx(mediaAspectClass(aspect), ARTWORK_WIDTH_CLASS[aspect][compact ? "compact" : "regular"]);

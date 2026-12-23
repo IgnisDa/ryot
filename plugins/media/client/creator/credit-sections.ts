@@ -2,8 +2,8 @@ import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import type { MediaCreatorCreditSlug } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
+import { mediaSchemaAspects } from "../../shared/schema-aspects";
 import type { MediaCreditSection } from "../media/credit-rails";
-import { mediaSchemaAspects } from "../schema-aspects";
 
 const CREDIT_SECTION_TITLES: Record<MediaCreatorCreditSlug, LocalMessage> = {
 	book: catalogMessage("credits.section.book"),

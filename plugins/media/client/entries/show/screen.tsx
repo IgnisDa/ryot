@@ -5,6 +5,7 @@ import type {
 } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { originalLanguageFact } from "../../../shared/original-language";
+import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { showRecipes } from "../../../shared/show-recipes";
 import { mediaEpisodicActivityCopy } from "../../media/activity-copy";
 import { mediaActivityLogger, seasonMessage } from "../../media/activity-log/state";
@@ -16,7 +17,6 @@ import { defineEpisodicMediaSchema } from "../../media/episodic-schema";
 import { mediaWatchProvidersTrailing } from "../../media/overview";
 import { mediaCountFact, mediaCountLabel, type MediaSummaryFact } from "../../media/summary-state";
 import { type MediaCopy, mediaMetadata, type MediaText } from "../../messages";
-import { mediaSchemaAspects } from "../../schema-aspects";
 import { ShowEpisodesTab } from "../../show/episodes";
 import { isSpecialsSeason, seasonOrder, showEpisodeOriginLabel } from "../../show/episodes-state";
 

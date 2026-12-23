@@ -162,11 +162,11 @@ function MediaFacts(props: { readonly data: MediaPresentationData }) {
 export const mediaCardPresentation = defineEntityPresentation({
 	component: MediaCard,
 	prepare: prepareMediaPresentations,
-	entity: mediaEntityPresentation("poster", "grid"),
+	entity: mediaEntityPresentation("portrait", "grid"),
 });
 
 export const mediaRowPresentation = defineEntityPresentation({
 	component: MediaRow,
 	prepare: prepareMediaPresentations,
-	entity: mediaEntityPresentation("poster", "list"),
+	entity: mediaEntityPresentation("portrait", "list"),
 });

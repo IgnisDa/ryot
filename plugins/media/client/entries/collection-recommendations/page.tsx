@@ -46,11 +46,11 @@ import {
 	type CollectionRecommendationsResult,
 } from "../../../shared/discovery-recipes";
 import { declaredQuerySource, PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
+import { mediaAspectOf } from "../../../shared/schema-aspects";
 import { mediaArtworkClass, mediaAspectClass } from "../../media/entity-presentation";
 import { MediaLibraryTitle } from "../../media/library-title";
 import { MediaLoadError, MediaRefreshStatus } from "../../media/primitives";
 import { useMediaMessageBuilder, useMediaMessages } from "../../messages";
-import { mediaAspectOf } from "../../schema-aspects";
 
 const SEARCH_PARAM = "search";
 
@@ -123,7 +123,7 @@ function RecommendationsSkeleton() {
 		>
 			{Array.from({ length: 8 }, (_, index) => (
 				<div key={index} className="flex flex-col gap-2">
-					<Skeleton className={clsx("w-full rounded-md", mediaAspectClass("poster"))} />
+					<Skeleton className={clsx("w-full rounded-md", mediaAspectClass("portrait"))} />
 					<Skeleton className="h-3.5 w-3/4" />
 					<Skeleton className="h-3 w-1/2" />
 				</div>

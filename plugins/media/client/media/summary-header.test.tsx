@@ -47,7 +47,7 @@ it.live(
 					compact={false}
 					settled={undefined}
 					detail={headerDetail}
-					artwork={{ aspect: "poster" }}
+					artwork={{ aspect: "portrait" }}
 				/>,
 			);
 			try {
@@ -92,7 +92,7 @@ it.live("withholds the canonical poster while localized artwork is pending", () 
 				compact={false}
 				settled={undefined}
 				detail={headerDetail}
-				artwork={{ aspect: "poster" }}
+				artwork={{ aspect: "portrait" }}
 			/>
 		);
 		const mounted = mountRyotClient({}, header(media));

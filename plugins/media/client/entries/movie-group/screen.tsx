@@ -1,6 +1,6 @@
 import { movieGroupRecipes } from "../../../shared/movie-group-recipes";
+import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { defineGroupMediaSchema } from "../../media/group-schema";
-import { mediaSchemaAspects } from "../../schema-aspects";
 import { movieSchema } from "../movie/screen";
 
 export const movieGroupSchema = defineGroupMediaSchema({

@@ -1,7 +1,7 @@
 import { catalogMessage } from "../../../shared/messages.generated";
 import { musicGroupRecipes } from "../../../shared/music-group-recipes";
+import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { defineGroupMediaSchema } from "../../media/group-schema";
-import { mediaSchemaAspects } from "../../schema-aspects";
 import { musicSchema } from "../music/screen";
 
 export const musicGroupSchema = defineGroupMediaSchema({
