@@ -43,7 +43,7 @@ shows the result:
 | **Test notification sent.**                               | Every channel accepted the message. It doesn't mean you've read it. |
 | **Couldn't send the test notification to some channels.** | At least one channel didn't accept it.                              |
 | **Couldn't send the test notification to any channel.**   | No channel accepted it.                                             |
-| **It may have been sent. Ryot won't send it again.**      | The message may have gone out, but Ryot couldn't confirm it.        |
+| **Couldn't confirm whether it was sent.**                 | The message may have gone out, but Ryot couldn't confirm it.        |
 | **Not sent.**                                             | Every channel is paused, or notifications are off on your server.   |
 
 ## Pause or delete a channel
@@ -66,7 +66,7 @@ anything not yet sent there, but can't call back a message already on its way.
 
 ## If something goes wrong
 
-**"Couldn't send the test notification to any channel." or "It may have been sent."**
+**"Couldn't send the test notification to any channel." or "Couldn't confirm whether it was sent."**
 Check the details you entered, such as the webhook URL, token or topic, against the service. Then
 delete the channel, add it again with the right values and send another test.
 

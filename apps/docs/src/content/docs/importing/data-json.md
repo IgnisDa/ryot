@@ -42,7 +42,7 @@ Entity schemas, relationship schemas and providers are named by an `owner` and a
 
 - For schemas that come with a plugin, the owner is `{ "kind": "plugin", "pluginId": "…" }`.
   Plugin IDs are different on every server. Find yours in **Settings**, under **Plugins**: open the plugin
-  and look under **Technical details** for **Plugin ID**.
+  and its **Technical details**, and copy **Plugin ID**.
 - For schemas built into Ryot itself, the owner is `{ "kind": "kernel" }`.
 
 ### Entities

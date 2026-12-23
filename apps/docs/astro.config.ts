@@ -153,9 +153,9 @@ export default defineConfig({
 						"plugins/installing",
 						section("Build a plugin", "plugins/authoring"),
 						section("Reference", "plugins/reference", { collapsed: true }),
+						{ label: "Agents", items: ["agents", "agents/execute"] },
 					],
 				},
-				{ label: "Agents", items: ["agents", "agents/execute"] },
 				{
 					label: "Self-hosting",
 					items: [

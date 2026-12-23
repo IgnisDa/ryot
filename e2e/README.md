@@ -37,7 +37,7 @@ The sync gate collects 101 provider windows twice and verifies that unchanged pr
 event identities. It uses the runner's shared target. The other three gates start their own
 PostgreSQL, object storage and API after the runner prepares the artifacts and verifies the sandbox.
 Run these gates separately to keep their timing and memory samples interpretable.
-The live suite covers OpenLibrary, Apple Podcasts, AniList, Free Exercise DB and PokéAPI.
+The live suite covers Open Library, Apple Podcasts, AniList, Free Exercise DB and PokéAPI.
 
 ## CI
 

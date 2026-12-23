@@ -23,7 +23,7 @@ include:
 - How you run Ryot, for example Docker Compose or Kubernetes.
 - What you did, what you expected, and what happened instead.
 - Any errors from the server logs. Your server administrator can download them in
-  **Instance Admin**, under **Server logs**.
+  **Server administration**, under **Server logs**.
 
 Remove passwords, API keys and other private details before you post logs.
 

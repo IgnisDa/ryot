@@ -191,7 +191,7 @@ coordinates for precise locations. Ryot doesn't send names or coordinates to an
 address lookup service. Turning off the map leaves saved locations intact.
 
 **Photos are private.** Attach up to eight JPEG, PNG or WebP images per question,
-up to 5 MiB each. Backups include original files with their metadata. Protect the
+up to 5 MB each. Backups include original files with their metadata. Protect the
 archive accordingly. **Save a copy** re-encodes the picture without the original
 metadata. The picture itself can still reveal a location.
 
