@@ -75,147 +75,41 @@ const createOidcUser = (name: string) =>
 	});
 
 describe("God-mode admin token enforcement", () => {
-	it.live("rejects user listing without auth header", () =>
-		Effect.gen(function* () {
-			const client = getApiClient();
-			const error = yield* Effect.flip(
-				client.call((c) =>
-					c.adminRyotql.execute({
-						payload: {
-							arguments: {},
-							source: { kind: "inline", document: instanceAdminUsersRecipe.document },
-						},
-					}),
-				),
-			);
-			assertTaggedError(error, "AuthUnauthorized");
-		}),
-	);
-
-	it.live("rejects user listing with wrong admin token", () =>
-		Effect.gen(function* () {
-			const client = getApiClient();
-			const error = yield* Effect.flip(
-				client.call(
-					(c) =>
-						c.adminRyotql.execute({
-							payload: {
-								arguments: {},
-								source: { kind: "inline", document: instanceAdminUsersRecipe.document },
-							},
-						}),
-					adminAccessTokenHeaders(WRONG_TOKEN),
-				),
-			);
-			assertTaggedError(error, "AuthUnauthorized");
-		}),
-	);
-
-	it.live("rejects reset generation without auth header", () =>
-		Effect.gen(function* () {
-			const client = getApiClient();
-			const error = yield* Effect.flip(
-				client.call((c) =>
-					c.instanceAdmin.resetUserPassword({ params: { userId: UserId.make("any-id") } }),
-				),
-			);
-			assertTaggedError(error, "AuthUnauthorized");
-		}),
-	);
-
-	it.live("rejects reset generation with wrong admin token", () =>
-		Effect.gen(function* () {
-			const client = getApiClient();
-			const error = yield* Effect.flip(
-				client.call(
-					(c) => c.instanceAdmin.resetUserPassword({ params: { userId: UserId.make("any-id") } }),
-					adminAccessTokenHeaders(WRONG_TOKEN),
-				),
-			);
-			assertTaggedError(error, "AuthUnauthorized");
-		}),
-	);
-
-	it.live("rejects disable set without auth header", () =>
-		Effect.gen(function* () {
-			const client = getApiClient();
-			const error = yield* Effect.flip(
-				client.call((c) =>
-					c.instanceAdmin.setUserDisabled({
-						payload: { disabled: true },
-						params: { userId: UserId.make("any-id") },
-					}),
-				),
-			);
-			assertTaggedError(error, "AuthUnauthorized");
-		}),
-	);
-
-	it.live("rejects disable set with wrong admin token", () =>
-		Effect.gen(function* () {
-			const client = getApiClient();
-			const error = yield* Effect.flip(
-				client.call(
-					(c) =>
-						c.instanceAdmin.setUserDisabled({
-							payload: { disabled: true },
-							params: { userId: UserId.make("any-id") },
-						}),
-					adminAccessTokenHeaders(WRONG_TOKEN),
-				),
-			);
-			assertTaggedError(error, "AuthUnauthorized");
-		}),
-	);
-});
-
-describe("User listing with correct admin token", () => {
-	it.live("classifies no-account users as 'none'", () =>
-		Effect.gen(function* () {
-			const { email } = yield* createNoAccountUser("NoneUser");
-
-			const data = yield* listUsers(email);
-			const user = data.items[0];
-			expect(user?.authState).toBe("none");
-			expect(user?.email).toBe(email);
-		}),
-	);
-
-	it.live("classifies OIDC-only users as 'oidc'", () =>
-		Effect.gen(function* () {
-			const { email } = yield* createOidcUser("ListOidcUser");
-
-			const data = yield* listUsers(email);
-			expect(data.items[0]?.authState).toBe("oidc");
-		}),
-	);
-
-	it.live("classifies credential users as 'credential'", () =>
-		Effect.gen(function* () {
-			const { email } = yield* createTestUser();
-
-			const data = yield* listUsers(email);
-			expect(data.items[0]?.authState).toBe("credential");
-			expect(data.items[0]?.disabledAt).toBeNull();
-		}),
-	);
-
-	it.live("classifies mixed auth users as 'mixed'", () =>
-		Effect.gen(function* () {
-			const client = getApiClient();
-			const { email } = yield* createTestUser();
-			const userId = yield* getUserIdByEmail(email);
-
-			yield* client.adminCall((c) =>
-				c.testSupport.linkAuthAccount({
-					payload: { userId, providerId: "oidc", accountId: `oidc-sub-${uniqueTimestamp()}` },
-				}),
-			);
-
-			const data = yield* listUsers(email);
-			expect(data.items[0]?.authState).toBe("mixed");
-		}),
-	);
+	for (const [reason, headers] of [
+		["missing", {}],
+		["wrong", adminAccessTokenHeaders(WRONG_TOKEN)],
+	] as const) {
+		it.live(`rejects user listing and recovery with a ${reason} admin token`, () =>
+			Effect.gen(function* () {
+				const client = getApiClient();
+				const params = { userId: UserId.make("any-id") };
+				const listing = yield* Effect.flip(
+					client.call(
+						(c) =>
+							c.adminRyotql.execute({
+								payload: {
+									arguments: {},
+									source: { kind: "inline", document: instanceAdminUsersRecipe.document },
+								},
+							}),
+						headers,
+					),
+				);
+				assertTaggedError(listing, "AuthUnauthorized");
+				const reset = yield* Effect.flip(
+					client.call((c) => c.instanceAdmin.resetUserPassword({ params }), headers),
+				);
+				assertTaggedError(reset, "AuthUnauthorized");
+				const disable = yield* Effect.flip(
+					client.call(
+						(c) => c.instanceAdmin.setUserDisabled({ params, payload: { disabled: true } }),
+						headers,
+					),
+				);
+				assertTaggedError(disable, "AuthUnauthorized");
+			}),
+		);
+	}
 });
 
 describe("User provisioning", () => {

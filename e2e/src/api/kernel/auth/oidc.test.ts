@@ -133,18 +133,11 @@ beforeAll(() =>
 afterAll(() => runPromise(resources.close));
 
 describe("GET /system/config with OIDC enabled (API A)", () => {
-	it.live("returns oidcEnabled: true", () =>
+	it.live("reports OIDC availability and the configured button label", () =>
 		Effect.gen(function* () {
 			const client = makeSession(targetA());
 			const data = yield* client.call((c) => c.system.config());
 			expect(data.auth.oidcEnabled).toBe(true);
-		}),
-	);
-
-	it.live("returns oidcButtonLabel from env var", () =>
-		Effect.gen(function* () {
-			const client = makeSession(targetA());
-			const data = yield* client.call((c) => c.system.config());
 			expect(data.auth.oidcButtonLabel).toBe(OIDC_BUTTON_LABEL);
 		}),
 	);
@@ -256,18 +249,11 @@ describe("Local auth disabled (API B)", () => {
 });
 
 describe("OIDC sign-in happy path (API A)", () => {
-	it.live("first-time OIDC sign-in creates a user row", () =>
-		Effect.gen(function* () {
-			const username = `user-${yield* randomUuid}`;
-			yield* oidcSignIn(requireMockOidcServer(), username, getApiUrlA());
-			expect(yield* countUsersByEmail(targetA(), `${username}@example.com`)).toBe(1);
-		}),
-	);
-
 	it.live("first-time OIDC sign-in bootstraps the user with the default notification rules", () =>
 		Effect.gen(function* () {
 			const username = `user-${yield* randomUuid}`;
 			const sessionToken = yield* oidcSignIn(requireMockOidcServer(), username, getApiUrlA());
+			expect(yield* countUsersByEmail(targetA(), `${username}@example.com`)).toBe(1);
 
 			const headers = { Authorization: `Bearer ${sessionToken}` };
 			const client = makeSession(targetA(), headers);
@@ -309,25 +295,14 @@ describe("OIDC idempotency (API A)", () => {
 			const username = `user-${yield* randomUuid}`;
 
 			const token1 = yield* oidcSignIn(requireMockOidcServer(), username, getApiUrlA());
-			const token2 = yield* oidcSignIn(requireMockOidcServer(), username, getApiUrlA());
-
-			expect(yield* countUsersByEmail(targetA(), `${username}@example.com`)).toBe(1);
-
-			yield* Effect.all([listPlugins(targetA(), token1), listPlugins(targetA(), token2)]);
-		}),
-	);
-
-	it.live("bootstrap idempotency: plugin count is the same after two sign-ins", () =>
-		Effect.gen(function* () {
-			const username = `user-${yield* randomUuid}`;
-
-			const token1 = yield* oidcSignIn(requireMockOidcServer(), username, getApiUrlA());
 			const firstCount = yield* listPluginCount(targetA(), token1);
 			expect(firstCount).toBeGreaterThan(0);
 
 			const token2 = yield* oidcSignIn(requireMockOidcServer(), username, getApiUrlA());
 			const secondCount = yield* listPluginCount(targetA(), token2);
 			expect(secondCount).toBe(firstCount);
+			expect(yield* countUsersByEmail(targetA(), `${username}@example.com`)).toBe(1);
+			yield* listPlugins(targetA(), token1);
 		}),
 	);
 });

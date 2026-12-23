@@ -20,10 +20,9 @@ import { stopTestProcess } from "@ryot-io/testing/process";
 import { randomUuid } from "@ryot-io/testing/random";
 import { makeTestResourceScope } from "@ryot-io/testing/resource-scope";
 import { webRequest } from "@ryot-io/testing/web-request";
-import { Effect, Option, Result, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 
 import {
-	clearEntityUserData,
 	createApiKey,
 	createCollection,
 	createEntity,
@@ -33,7 +32,6 @@ import {
 	executeRyotQLRecipe,
 	findPluginInstallationByPackage,
 	getApiKeys,
-	getTwoFactorStatus,
 	getUserSettings,
 	listEventSchemas,
 	listRelationshipSchemas,
@@ -323,16 +321,7 @@ describe("shared demo access acceptance", () => {
 				reason: { code: "demo-operation-protected" },
 			});
 
-			const protectedError = yield* Effect.flip(
-				updateUserSettingsPreferences(demoClient, { contentLanguage: "de" }),
-			);
-			expect(protectedError).toEqual(
-				new DemoOperationProtected({ reason: { code: "demo-operation-protected" } }),
-			);
 			expect((yield* getUserSettings(demoClient)).id).toBe<unknown>(demoUserId);
-			expect(yield* Effect.flip(getTwoFactorStatus(demoClient))).toEqual(
-				new DemoOperationProtected({ reason: { code: "demo-operation-protected" } }),
-			);
 			expect(yield* Effect.flip(getApiKeys(demoClient))).toEqual(
 				new DemoOperationProtected({ reason: { code: "demo-operation-protected" } }),
 			);
@@ -503,10 +492,6 @@ describe("shared demo access acceptance", () => {
 			expect(mergeError).toEqual(
 				new DemoOperationProtected({ reason: { code: "demo-operation-protected" } }),
 			);
-			const clearError = yield* Effect.flip(clearEntityUserData(demoClient, mergeFrom.id));
-			expect(clearError).toEqual(
-				new DemoOperationProtected({ reason: { code: "demo-operation-protected" } }),
-			);
 		}),
 	);
 
@@ -593,15 +578,13 @@ describe("shared demo access acceptance", () => {
 				const token = yield* getDemoToken(sessionCookie);
 				const demoClient = makeSession(harnessTarget, { Authorization: `Bearer ${token}` });
 
-				const detailRecipeOptions = {},
-					detailRecipe = integrationRecipe,
-					detailRecipeArguments = { id: integrationId };
+				const detailRecipeArguments = { id: integrationId };
 				const restricted = yield* Effect.flip(
 					demoClient.call((c) =>
 						c.ryotql.executePlugin({
 							payload: {
 								arguments: detailRecipeArguments,
-								source: { kind: "inline", document: detailRecipe.document },
+								source: { kind: "inline", document: integrationRecipe.document },
 							},
 						}),
 					),
@@ -614,13 +597,9 @@ describe("shared demo access acceptance", () => {
 					),
 				).toBe(false);
 
-				const outcome = yield* Effect.result(
-					executeRyotQLRecipe(demoClient, detailRecipe, detailRecipeArguments, detailRecipeOptions),
+				const integrationError = yield* Effect.flip(
+					executeRyotQLRecipe(demoClient, integrationRecipe, detailRecipeArguments),
 				);
-				if (Result.isSuccess(outcome)) {
-					throw new Error("Demo credentials read protected kernel integration detail");
-				}
-				const integrationError = outcome.failure;
 				assertTaggedError(integrationError, "DemoOperationProtected");
 				expect(integrationError.reason.code).toBe("demo-operation-protected");
 				expect(

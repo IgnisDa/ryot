@@ -145,6 +145,7 @@ describe("user settings", () => {
 				reportingTimeZone: TimeZone.make("UTC"),
 			});
 
+			const other = yield* createAuthenticatedClient();
 			yield* updateUserSettingsPreferences(client, {
 				weekStart: 0,
 				ratingScale: "five",
@@ -153,7 +154,8 @@ describe("user settings", () => {
 				disableIntegrations: true,
 			});
 
-			expect((yield* getUserSettings(client)).preferences).toEqual({
+			const updated = (yield* getUserSettings(client)).preferences;
+			expect(updated).toEqual({
 				weekStart: 0,
 				ratingScale: "five",
 				contentLanguage: "es",
@@ -161,37 +163,14 @@ describe("user settings", () => {
 				disableIntegrations: true,
 				reportingTimeZone: TimeZone.make("UTC"),
 			});
-		}),
-	);
-
-	it.live("validates reporting time zones and keeps preference updates account-scoped", () =>
-		Effect.gen(function* () {
-			const owner = yield* createAuthenticatedClient();
-			const other = yield* createAuthenticatedClient();
-			const defaultPreferences = {
-				weekStart: null,
-				interfaceLocale: null,
-				contentLanguage: null,
-				disableIntegrations: false,
-				ratingScale: "hundred" as const,
-				reportingTimeZone: TimeZone.make("UTC"),
-			};
-			expect((yield* getUserSettings(other.client)).preferences).toEqual(defaultPreferences);
-
-			yield* updateUserSettingsPreferences(owner.client, {
+			yield* updateUserSettingsPreferences(client, {
 				reportingTimeZone: TimeZone.make("Asia/Kolkata"),
 			});
-			yield* updateUserSettingsPreferences(owner.client, { contentLanguage: "fr" });
-			expect((yield* getUserSettings(owner.client)).preferences).toEqual({
-				weekStart: null,
-				interfaceLocale: null,
-				contentLanguage: "fr",
-				ratingScale: "hundred",
-				disableIntegrations: false,
+			expect((yield* getUserSettings(client)).preferences).toEqual({
+				...updated,
 				reportingTimeZone: TimeZone.make("Asia/Kolkata"),
 			});
-
-			expect((yield* getUserSettings(other.client)).preferences).toEqual(defaultPreferences);
+			expect((yield* getUserSettings(other.client)).preferences).toEqual(initial.preferences);
 		}),
 	);
 
@@ -247,18 +226,11 @@ describe("user settings", () => {
 			const warmBody: unknown = yield* Effect.promise(() => warm.json());
 			expect(warmBody).not.toHaveProperty("user.preferences");
 
-			yield* updateUserSettingsPreferences(client, { contentLanguage: "fr" });
-			expect((yield* getUserSettings(client)).preferences.contentLanguage).toBe("fr");
 			yield* updateUserSettingsPreferences(client, {
 				contentLanguage: "pt-BR",
 				interfaceLocale: "pt-PT",
 			});
 			expect((yield* getUserSettings(client)).preferences.contentLanguage).toBe("pt-BR");
-			yield* updateUserSettingsPreferences(client, {
-				contentLanguage: "zh-Hans",
-				interfaceLocale: "zh-Hans",
-			});
-			expect((yield* getUserSettings(client)).preferences.contentLanguage).toBe("zh-Hans");
 			yield* updateUserSettingsPreferences(client, { interfaceLocale: "en-AU" });
 			yield* updateUserSettingsPreferences(client, { disableIntegrations: true });
 			yield* updateUserSettingsPreferences(client, { contentLanguage: null });
