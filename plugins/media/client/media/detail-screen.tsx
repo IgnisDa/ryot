@@ -101,7 +101,9 @@ export function MediaDetailBody<
 	const { state, overviewTrailing } = props;
 	const [activeTab, setActiveTab] = useState<TabKey>(props.defaultTab);
 	if (state.status === "loading") {
-		return <MediaSummarySkeleton title={loading.title} compact={props.compact} />;
+		return (
+			<MediaSummarySkeleton title={loading.title} compact={props.compact} artwork={props.artwork} />
+		);
 	}
 	if (state.status === "transport-error" || state.status === "malformed") {
 		return <MediaLoadError onRetry={props.refresh} message={props.summaryError(copy.text).title} />;
