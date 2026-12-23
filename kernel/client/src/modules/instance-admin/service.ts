@@ -12,7 +12,8 @@ import {
 } from "@ryot-io/ryotql-recipes/instance-admin";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { InstanceAdminApi } from "#/api/instance-admin";
+import { AdminApi } from "#/api/admin";
+import { downloadAdminLogs, queryAdmin } from "#/api/instance-admin";
 import { InstanceAdminSessionService } from "#/modules/instance-admin/session";
 import {
 	type InstanceAdminUserResetResult,
@@ -43,7 +44,7 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 	"@ryot-io/kernel-client/modules/instance-admin/service/InstanceAdminService",
 	{
 		make: Effect.gen(function* () {
-			const api = yield* InstanceAdminApi;
+			const api = yield* AdminApi;
 			const sessions = yield* InstanceAdminSessionService;
 			const credentials = Effect.fn("InstanceAdminService.credentials")(function* (
 				sessionId: string,
@@ -60,14 +61,16 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				limit: number,
 			) {
 				const { token, origin } = yield* credentials(sessionId);
-				return yield* api.listLogs(origin, token, after, limit);
+				return yield* api.run(origin, token, (client) =>
+					client.serverLogs.list({ query: { limit, after } }),
+				);
 			});
 			const downloadLogs = Effect.fn("InstanceAdminService.downloadLogs")(function* (
 				sessionId: string,
 				file?: InstanceAdminLogs["files"][number],
 			) {
 				const { token, origin } = yield* credentials(sessionId);
-				yield* api.downloadLogs(origin, token, file);
+				yield* downloadAdminLogs(api, origin, token, file);
 			});
 			const listUsers = Effect.fn("InstanceAdminService.listUsers")(function* (
 				sessionId: string,
@@ -76,7 +79,8 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				limit: number,
 			) {
 				const { token, origin } = yield* credentials(sessionId);
-				return yield* api.query(
+				return yield* queryAdmin(
+					api,
 					origin,
 					token,
 					instanceAdminUsersRecipe,
@@ -89,7 +93,8 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				after?: string,
 			) {
 				const { token, origin } = yield* credentials(sessionId);
-				return yield* api.query(
+				return yield* queryAdmin(
+					api,
 					origin,
 					token,
 					migrationReportRecipe,
@@ -102,7 +107,8 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				after?: string,
 			) {
 				const { token, origin } = yield* credentials(sessionId);
-				return yield* api.query(
+				return yield* queryAdmin(
+					api,
 					origin,
 					token,
 					contentReportsRecipe,
@@ -116,19 +122,18 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				body: ReviewContentReportBody,
 			) {
 				const { token, origin } = yield* credentials(sessionId);
-				return yield* api.reviewContentReport(origin, token, {
-					payload: body,
-					params: { reportId },
-				});
+				return yield* api.run(origin, token, (client) =>
+					client.contentReportsAdmin.review({ payload: body, params: { reportId } }),
+				);
 			});
 			const resetUserPassword = Effect.fn("InstanceAdminService.resetUserPassword")(function* (
 				sessionId: string,
 				userId: string,
 			) {
 				const { token, origin } = yield* credentials(sessionId);
-				return yield* api.resetUserPassword(origin, token, {
-					params: { userId: UserId.make(userId) },
-				});
+				return yield* api.run(origin, token, (client) =>
+					client.instanceAdmin.resetUserPassword({ params: { userId: UserId.make(userId) } }),
+				);
 			});
 			const setUserDisabled = Effect.fn("InstanceAdminService.setUserDisabled")(function* (
 				sessionId: string,
@@ -136,18 +141,22 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				disabled: boolean,
 			) {
 				const { token, origin } = yield* credentials(sessionId);
-				return yield* api.setUserDisabled(origin, token, {
-					payload: { disabled },
-					params: { userId: UserId.make(userId) },
-				});
+				return yield* api.run(origin, token, (client) =>
+					client.instanceAdmin.setUserDisabled({
+						payload: { disabled },
+						params: { userId: UserId.make(userId) },
+					}),
+				);
 			});
 			const startUserImpersonation = Effect.fn("InstanceAdminService.startUserImpersonation")(
 				function* (sessionId: string, userId: string, authorization: ImpersonationAuthorization) {
 					const { token, origin } = yield* credentials(sessionId);
-					return yield* api.startUserImpersonation(origin, token, {
-						payload: authorization,
-						params: { userId: UserId.make(userId) },
-					});
+					return yield* api.run(origin, token, (client) =>
+						client.instanceAdmin.startUserImpersonation({
+							payload: authorization,
+							params: { userId: UserId.make(userId) },
+						}),
+					);
 				},
 			);
 			const lifecycle = Effect.fn("InstanceAdminService.lifecycle")(function* (
@@ -159,11 +168,11 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				const params = { userId: UserId.make(userId) };
 				return yield* runUserLifecycleOperation({
 					poll: (operationId) =>
-						api.query(origin, token, userLifecycleOperationRecipe, { id: operationId }),
+						queryAdmin(api, origin, token, userLifecycleOperationRecipe, { id: operationId }),
 					start:
 						kind === "delete"
-							? api.deleteUser(origin, token, { params })
-							: api.resetUser(origin, token, { params }),
+							? api.run(origin, token, (client) => client.instanceAdmin.deleteUser({ params }))
+							: api.run(origin, token, (client) => client.instanceAdmin.resetUser({ params })),
 				});
 			});
 			const deleteUser = Effect.fn("InstanceAdminService.deleteUser")(

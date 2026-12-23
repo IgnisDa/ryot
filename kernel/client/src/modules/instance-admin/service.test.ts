@@ -6,11 +6,11 @@ import { UserId } from "@ryot-io/contract/schema/brands";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Context, Effect, Fiber, Layer, Ref, Result } from "effect";
+import { Context, Effect, Fiber, Layer, Ref } from "effect";
 import { TestClock } from "effect/testing";
 
 import { ServerOrigin } from "#/api/origin";
-import { makeInstanceAdminApi } from "#/api/ports.test-layer";
+import { makeAdminApiStub } from "#/api/ports.test-layer";
 import {
 	InstanceAdminService,
 	InstanceAdminSessionNotFound,
@@ -41,7 +41,7 @@ const operation = (
 	...overrides,
 });
 
-const page = (items: readonly unknown[]) => ({
+const page = (items: readonly Record<string, unknown>[]) => ({
 	items,
 	type: "rows" as const,
 	pageInfo: { limit: 50, hasMore: false, nextCursor: null },
@@ -100,82 +100,81 @@ const instanceAdminLayer = () =>
 					name: M,
 					respond: () => ContractSuccess<"instanceAdmin", M>,
 				) =>
-				(requestedOrigin: ServerOrigin, token: string, request?: unknown) =>
+				(
+					{ token, origin: requestedOrigin }: { token: string; origin: ServerOrigin },
+					request?: unknown,
+				) =>
 					recordCall({ name, token, request, origin: requestedOrigin }).pipe(Effect.map(respond));
-			const instanceAdmin = makeInstanceAdminApi({
-				resetUser: record("resetUser", () => ({ operationId: "reset-operation" })),
-				deleteUser: record("deleteUser", () => ({ operationId: "delete-operation" })),
-				setUserDisabled: record("setUserDisabled", () => ({ id: UserId.make("user-1") })),
-				resetUserPassword: record("resetUserPassword", () => ({
-					email: resetResult.email,
-					resetUrl: resetResult.resetUrl,
-				})),
-				startUserImpersonation: record("startUserImpersonation", () => ({
-					ticket: "handoff-ticket",
-					expiresAt: 1_800_000_000_000,
-				})),
-				listLogs: (requestedOrigin, token, after, limit) =>
-					recordCall({
-						token,
-						name: "listLogs",
-						origin: requestedOrigin,
-						request: { after, limit },
-					}).pipe(
-						Effect.map(() => ({
-							files: [],
-							pageInfo: { limit, hasMore: false, nextCursor: null },
-						})),
-					),
-				query: (requestedOrigin, token, recipe, argumentsValue, options) =>
-					Effect.gen(function* () {
-						yield* recordCall({
+			const instanceAdmin = makeAdminApiStub({
+				serverLogs: {
+					list: ({ token, origin: requestedOrigin }, { query: { after, limit } }) =>
+						recordCall({
 							token,
-							name: "query",
+							name: "listLogs",
 							origin: requestedOrigin,
-							document: bindTestRequest({
-								...options,
-								arguments: argumentsValue,
-								source: { kind: "inline", document: recipe.document },
-							}),
-						});
-						const queries = recipe.document.queries;
-						let response: unknown;
-						if (Object.hasOwn(queries, "users")) {
-							response = {
-								data: {
-									total: { type: "aggregate", items: [{ count: 1 }] },
-									users: page([
-										{
-											id: "user-1",
-											name: "Reader",
-											disabledAt: null,
-											authState: "credential",
-											twoFactorEnabled: false,
-											email: "reader@example.com",
-											createdAt: "2026-09-01T00:00:00.000Z",
-										},
-									]),
-								},
-							};
-						} else if (Object.hasOwn(queries, "entries")) {
-							response = { data: { entries: page([]) } };
-						} else if (Object.hasOwn(queries, "operation")) {
-							yield* Ref.update(lifecyclePolls, (count) => count + 1);
-							const deleted = (yield* Ref.get(calls)).some(({ name }) => name === "deleteUser");
-							response = {
-								data: {
-									operation: page([
-										deleted
-											? operation("delete", "completed")
-											: operation("reset", "completed", { resetResult }),
-									]),
-								},
-							};
-						} else {
+							request: { after, limit },
+						}).pipe(
+							Effect.map(() => ({
+								files: [],
+								pageInfo: { limit, hasMore: false, nextCursor: null },
+							})),
+						),
+				},
+				instanceAdmin: {
+					resetUser: record("resetUser", () => ({ operationId: "reset-operation" })),
+					deleteUser: record("deleteUser", () => ({ operationId: "delete-operation" })),
+					setUserDisabled: record("setUserDisabled", () => ({ id: UserId.make("user-1") })),
+					resetUserPassword: record("resetUserPassword", () => ({
+						email: resetResult.email,
+						resetUrl: resetResult.resetUrl,
+					})),
+					startUserImpersonation: record("startUserImpersonation", () => ({
+						ticket: "handoff-ticket",
+						expiresAt: 1_800_000_000_000,
+					})),
+				},
+				adminRyotql: {
+					execute: ({ token, origin: requestedOrigin }, { payload }) =>
+						Effect.gen(function* (): Effect.fn.Return<ContractSuccess<"adminRyotql", "execute">> {
+							const document = bindTestRequest(payload);
+							yield* recordCall({ token, document, name: "query", origin: requestedOrigin });
+							const { queries } = document;
+
+							if (Object.hasOwn(queries, "users")) {
+								return {
+									data: {
+										total: { type: "aggregate", items: [{ count: 1 }] },
+										users: page([
+											{
+												id: "user-1",
+												name: "Reader",
+												disabledAt: null,
+												authState: "credential",
+												twoFactorEnabled: false,
+												email: "reader@example.com",
+												createdAt: "2026-09-01T00:00:00.000Z",
+											},
+										]),
+									},
+								};
+							} else if (Object.hasOwn(queries, "entries")) {
+								return { data: { entries: page([]) } };
+							} else if (Object.hasOwn(queries, "operation")) {
+								yield* Ref.update(lifecyclePolls, (count) => count + 1);
+								const deleted = (yield* Ref.get(calls)).some(({ name }) => name === "deleteUser");
+								return {
+									data: {
+										operation: page([
+											deleted
+												? operation("delete", "completed")
+												: operation("reset", "completed", { resetResult }),
+										]),
+									},
+								};
+							}
 							return yield* Effect.die(new Error("Unexpected admin query"));
-						}
-						return Result.getOrThrow(recipe.decode(response));
-					}),
+						}),
+				},
 			});
 			return Layer.mergeAll(
 				InstanceAdminService.layer.pipe(Layer.provide(instanceAdmin), Layer.provide(session)),

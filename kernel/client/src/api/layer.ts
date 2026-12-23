@@ -8,7 +8,6 @@ import { AuthenticatedApi } from "#/api/authenticated";
 import { BackupsApi } from "#/api/backups";
 import { CollectionsApi } from "#/api/collections";
 import { ImportsApi } from "#/api/imports";
-import { InstanceAdminApi } from "#/api/instance-admin";
 import { LiveUpdatesApi } from "#/api/live-updates";
 import { PluginsApi } from "#/api/plugins";
 import { PublicApi } from "#/api/public";
@@ -40,6 +39,5 @@ export const ApiLive = Layer.mergeAll(
 	UploadsApi.layer,
 	PluginsApi.layer,
 	ImportsApi.layer,
-	InstanceAdminApi.layer,
 	AccountApi.layer,
 ).pipe(Layer.provide(TransportLive));

@@ -10,7 +10,6 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
 
 import { AdminApi, AdminApiError, type AdminApiService } from "#/api/admin";
-import { InstanceAdminApi } from "#/api/instance-admin";
 import { KernelApiTestLayer } from "#/api/ports.test-layer";
 import { InstanceAdminImpersonationService } from "#/modules/instance-admin/impersonation";
 import { InstanceAdminService } from "#/modules/instance-admin/service";
@@ -53,9 +52,7 @@ const makeView = (
 ) => {
 	const events = makePluginCatalogEventsTestLayer();
 	const sessions = makeInstanceAdminSessionService(() => "god-session");
-	const instanceAdmin = InstanceAdminApi.layer.pipe(
-		Layer.provide(Layer.succeed(AdminApi, adminService)),
-	);
+	const instanceAdmin = Layer.succeed(AdminApi, adminService);
 	const session = Layer.succeed(InstanceAdminSessionService, sessions);
 	const runtime = ManagedRuntime.make(
 		Layer.mergeAll(

@@ -29,8 +29,8 @@ import { ServerOrigin } from "#/api/origin";
 import {
 	type AuthenticatedApiOverrides,
 	makeAccountApi,
+	makeAdminApiStub,
 	makeAuthenticatedApiStub,
-	makeInstanceAdminApi,
 	makePluginsApi,
 } from "#/api/ports.test-layer";
 import { PublicApi } from "#/api/public";
@@ -350,14 +350,14 @@ const InstanceAdminSessionStub = Layer.succeed(
 	InstanceAdminSessionService,
 	makeInstanceAdminSessionService(() => "session-fixture"),
 );
-const InstanceAdminApiStub = makeInstanceAdminApi();
+const adminApiStub = makeAdminApiStub();
 
 export const InstanceAdminRouteStubs = Layer.mergeAll(
 	InstanceAdminSessionStub,
-	InstanceAdminApiStub,
+	adminApiStub,
 	InstanceAdminService.layer.pipe(
 		Layer.provide(InstanceAdminSessionStub),
-		Layer.provide(InstanceAdminApiStub),
+		Layer.provide(adminApiStub),
 	),
 	Layer.succeed(InstanceAdminImpersonationService, {
 		start: () =>

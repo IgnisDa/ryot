@@ -3,7 +3,6 @@ import { describe, expect } from "bun:test";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, ManagedRuntime } from "effect";
 
-import { InstanceAdminApi } from "#/api/instance-admin";
 import { ServerOrigin } from "#/api/origin";
 import { ClientLive } from "#/boot/layers";
 import { OAuthStorage } from "#/modules/auth/oauth-storage";
@@ -23,7 +22,7 @@ describe("Client layers", () => {
 			Effect.flatMap(OAuthStorage, (storage) => storage.getTokenSet(origin)),
 		);
 		expect(tokenSet).toBeNull();
-		expect(runtime.runSync(InstanceAdminApi)).toBeDefined();
+
 		expect(runtime.runSync(InstanceAdminService)).toBeDefined();
 		expect(runtime.runSync(InstanceAdminImpersonationService)).toBeDefined();
 		expect(runtime.runSync(InstanceAdminSessionService)).toBeDefined();

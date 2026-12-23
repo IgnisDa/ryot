@@ -8,12 +8,13 @@ import { Effect, Layer, Stream } from "effect";
 import { HttpClient } from "effect/http";
 
 import { AccountApi } from "#/api/account";
+import { AdminApi, AdminApiError } from "#/api/admin";
 import { AuthenticatedApi, AuthenticatedApiError } from "#/api/authenticated";
 import { BackupsApi } from "#/api/backups";
 import { CollectionsApi } from "#/api/collections";
 import { ImportsApi } from "#/api/imports";
-import { InstanceAdminApi } from "#/api/instance-admin";
 import { LiveUpdatesApi } from "#/api/live-updates";
+import type { ServerOrigin } from "#/api/origin";
 import { PluginsApi } from "#/api/plugins";
 import { PublicApi } from "#/api/public";
 import { RyotQLApi } from "#/api/ryotql";
@@ -28,12 +29,14 @@ import { PluginManagementService } from "#/modules/plugins/management/service";
 // @effect-diagnostics-next-line lazyEffect:off -- Fills service method slots of any arity
 export const unused = () => Effect.die("not used");
 
-export type AuthenticatedApiOverrides = {
+export type AuthenticatedApiOverrides = EndpointOverrides<ApiScope, AuthenticatedApiError>;
+
+type EndpointOverrides<Scope, Error> = {
 	[Group in keyof ContractClient]?: {
 		[Endpoint in keyof ContractClient[Group]]?: (
-			scope: ApiScope,
+			scope: Scope,
 			request: ContractRequest<Group, Endpoint>,
-		) => Effect.Effect<ContractSuccess<Group, Endpoint>, AuthenticatedApiError>;
+		) => Effect.Effect<ContractSuccess<Group, Endpoint>, Error>;
 	};
 };
 
@@ -65,10 +68,11 @@ const readProperty = (target: unknown, key: PropertyKey): unknown =>
 		? Object.getOwnPropertyDescriptor(target, key)?.value
 		: undefined;
 
-const bindTestEndpoints = (
+const bindTestEndpoints = <Scope, Error>(
 	client: ContractClient,
-	scope: ApiScope,
-	overrides: AuthenticatedApiOverrides,
+	scope: Scope,
+	overrides: EndpointOverrides<Scope, Error>,
+	defaults?: AuthenticatedApiOverrides,
 ): ContractClient =>
 	new Proxy(client, {
 		get: (target, group) => {
@@ -77,7 +81,7 @@ const bindTestEndpoints = (
 				return endpoints;
 			}
 			const groupOverrides = readProperty(overrides, group);
-			const groupDefaults = readProperty(defaultEndpoints, group);
+			const groupDefaults = readProperty(defaults, group);
 			return new Proxy(endpoints, {
 				get: (_endpoints, endpoint) => {
 					const handler =
@@ -103,9 +107,27 @@ export const makeAuthenticatedApiStub = (overrides: AuthenticatedApiOverrides = 
 		Effect.map(makeContractClient("https://unused.example"), (client) => ({
 			authorization: unused,
 			run: (scope, program) =>
-				Effect.suspend(() => program(bindTestEndpoints(client, scope, overrides))).pipe(
+				Effect.suspend(() =>
+					program(bindTestEndpoints(client, scope, overrides, defaultEndpoints)),
+				).pipe(
 					Effect.mapError((cause) =>
 						cause instanceof AuthenticatedApiError ? cause : new AuthenticatedApiError({ cause }),
+					),
+				),
+		})),
+	).pipe(Layer.provide(stubHttp));
+
+export const makeAdminApiStub = (
+	overrides: EndpointOverrides<{ token: string; origin: ServerOrigin }, AdminApiError> = {},
+) =>
+	Layer.effect(
+		AdminApi,
+		Effect.map(makeContractClient("https://unused.example"), (client) => ({
+			download: unused,
+			run: (origin, token, program) =>
+				Effect.suspend(() => program(bindTestEndpoints(client, { token, origin }, overrides))).pipe(
+					Effect.mapError((cause) =>
+						cause instanceof AdminApiError ? cause : new AdminApiError({ cause }),
 					),
 				),
 		})),
@@ -207,20 +229,6 @@ export const makeAccountApi = (overrides: Partial<AccountApi["Service"]> = {}) =
 		usage: () => Effect.succeed(null),
 		initializeInterfaceLocale: unused,
 		deletionProof: () => Effect.succeed(null),
-		...overrides,
-	});
-
-export const makeInstanceAdminApi = (overrides: Partial<InstanceAdminApi["Service"]> = {}) =>
-	Layer.succeed(InstanceAdminApi, {
-		query: unused,
-		listLogs: unused,
-		resetUser: unused,
-		deleteUser: unused,
-		downloadLogs: unused,
-		setUserDisabled: unused,
-		resetUserPassword: unused,
-		reviewContentReport: unused,
-		startUserImpersonation: unused,
 		...overrides,
 	});
 
