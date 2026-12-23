@@ -61,8 +61,8 @@ Without Pro, Ryot marks these features as needing Ryot Pro.
 
 3. Restart Ryot.
 
-4. Check that Pro is on. A small sparkle appears on your avatar at the bottom of the sidebar (in
-   the menu on phones).
+4. Check that Pro is on. Open [Ryo](/concepts/ryo). If you see **Ryot Pro required**, Ryot couldn't
+   confirm your key.
 
 </Steps>
 
@@ -74,13 +74,8 @@ Restarting Ryot checks it again right away.
 If the key can't be confirmed, your server switches to the Community edition. Nothing is deleted,
 and Pro features come back as soon as a check succeeds.
 
-| Situation                               | What happens                                   |
-| --------------------------------------- | ---------------------------------------------- |
-| No `SERVER_PRO_KEY` set                 | Community edition.                             |
-| Key is not valid                        | Community edition.                             |
-| Subscription has expired                | Community edition, with a warning in the logs. |
-| `ryot.io` can't be reached, or is slow  | Community edition, with a warning in the logs. |
-| `ryot.io` sends a reply Ryot can't read | Community edition, with a warning in the logs. |
+If the subscription has expired, or `ryot.io` can't be reached or sends a reply Ryot can't read, the
+logs show a warning.
 
 Because Ryot checks once an hour, Pro can keep working for up to an hour after a subscription ends.
 After a failed check, Pro can stay off for up to an hour unless you restart Ryot.
@@ -104,7 +99,7 @@ it needs Ryot Pro.
 5. To check that Pro is on, open `<FRONTEND_URL>/api/system/config`. It lists `"pro"` under
    `entitlements` when your key is accepted.
 6. For more detail, set `SERVER_LOG_LEVEL=debug`, restart, and download the log file in
-   **Instance Admin**, under **Server logs**. It says whether the key was accepted.
+   **Server administration**, under **Server logs**. It says whether the key was accepted.
 
 </Steps>
 

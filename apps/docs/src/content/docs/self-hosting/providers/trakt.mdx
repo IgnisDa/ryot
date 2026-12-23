@@ -9,7 +9,8 @@ import { Steps } from "@astrojs/starlight/components";
 
 Trakt is not a search provider in Ryot, but the [Trakt import](/importing/trakt) can read straight
 from Trakt. Importing a Trakt **profile** or a public **list** needs a Trakt client ID. Importing a
-downloaded Trakt **export file** does not.
+downloaded Trakt **export file** does not. Every Trakt import also needs
+[TMDB](/self-hosting/providers/movies-and-shows).
 
 ## Trakt
 
@@ -27,8 +28,3 @@ downloaded Trakt **export file** does not.
    ```
 
 </Steps>
-
-### Without Trakt
-
-People can still import a Trakt export file, but not a profile or a list. Matching movies and shows
-from any Trakt import also needs [TMDB](/self-hosting/providers/movies-and-shows).

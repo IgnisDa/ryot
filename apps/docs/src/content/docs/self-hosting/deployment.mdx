@@ -5,8 +5,7 @@ description: Requirements for running Ryot and how to deploy it on Kubernetes, F
 
 import { Steps, TabItem, Tabs } from "@astrojs/starlight/components";
 
-Most people run Ryot with [Docker Compose](/getting-started/installation). Below is what Ryot needs
-to run, and how to run it on other platforms.
+Most people run Ryot with [Docker Compose](/getting-started/installation).
 
 ## Requirements
 
@@ -160,7 +159,7 @@ server {
 
 Ryot always writes logs to `/home/ryot/logs/ryot.log` inside the container. The file is rotated
 daily or when it reaches 10 MB, and older files are compressed. You can download them in
-**Instance Admin**, under **Server logs**.
+**Server administration**, under **Server logs**.
 
 - To keep logs when the container is replaced, mount a volume at `/home/ryot/logs`. Do not put
   logs in the storage volume.
@@ -169,11 +168,6 @@ daily or when it reaches 10 MB, and older files are compressed. You can download
 - `SERVER_LOG_LEVEL` controls the log file and logs sent to `OTEL_EXPORTER_OTLP_ENDPOINT`. The
   console always shows `info` and above.
 - Each Ryot server must write to its own log file.
-
-## Settings that live in the database
-
-Plugin settings and personal Ryo provider keys are encrypted with a key Ryot stores in PostgreSQL.
-There is nothing to configure; see [The encryption key](/self-hosting/backups#the-encryption-key).
 
 ## Platforms
 

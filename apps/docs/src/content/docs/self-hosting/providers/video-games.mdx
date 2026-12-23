@@ -1,15 +1,15 @@
 ---
 title: Video games
-description: Set up IGDB and GiantBomb so Ryot can search for video games.
+description: Set up IGDB and Giant Bomb so Ryot can search for video games.
 sidebar:
   order: 6
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-Ryot can find video games on [IGDB](https://www.igdb.com) and [GiantBomb](https://www.giantbomb.com).
-Both need credentials, and there is no video game provider that works without them. Set up at least
-one.
+Ryot can find video games on [IGDB](https://www.igdb.com) and
+[Giant Bomb](https://www.giantbomb.com). Both need credentials, and there is no video game provider
+that works without them. Set up at least one.
 
 ## IGDB
 
@@ -32,16 +32,11 @@ IGDB belongs to Twitch, so you register an app with Twitch to use it.
 
 </Steps>
 
-### Without IGDB
-
-- Video games, game collections and companies can't be searched on IGDB.
-- [IGDB imports](/importing/igdb) can't match your games.
-
-## GiantBomb
+## Giant Bomb
 
 <Steps>
 
-1. Create a [GiantBomb](https://www.giantbomb.com) account and sign in.
+1. Create a [Giant Bomb](https://www.giantbomb.com) account and sign in.
 2. Open the [API page](https://www.giantbomb.com/api) and copy your API key.
 3. Add it to your server and restart Ryot:
 
@@ -51,8 +46,3 @@ IGDB belongs to Twitch, so you register an app with Twitch to use it.
    ```
 
 </Steps>
-
-### Without GiantBomb
-
-- Video games, franchises, people and companies can't be searched on GiantBomb.
-- [Grouvee imports](/importing/grouvee) can't match your games.

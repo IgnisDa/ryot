@@ -77,7 +77,8 @@ upgrade needs a few extra steps. Read this whole section before you start.
    `FRONTEND_URL` and `SERVER_ADMIN_ACCESS_TOKEN`.
 3. Rename the environment variables that changed and delete the ones that were removed.
 4. Turn off automatic restarts, start `v11`, and let the conversion finish.
-5. Check the **Migration report** in Instance Admin, and send everyone a password reset link.
+5. Check the **Migration report** in Server administration, and send everyone a password
+   reset link.
 6. Update your OIDC redirect URL, if you use OIDC.
 7. Make a new Pro key, if you use Ryot Pro.
 
@@ -276,16 +277,16 @@ Everyone is signed out after the upgrade.
 - They now sign in with an email address instead of a username. If a username was already an
   email address, that is the new login. Otherwise, the login becomes the username followed by
   `@ryot.local`, such as `jane@ryot.local`.
-- Old passwords no longer work. Open **Instance Admin**, then **Users**, choose **Generate reset link** for
-  each person, and send them the link so they can choose a new password. The same page shows each
-  person's new login email.
+- Old passwords no longer work. Open **Server administration**, then **Users**, choose
+  **Generate reset link** for each person, and send them the link so they can choose a new password.
+  The same page shows each person's new login email.
 
 **If people signed in with OpenID Connect:** update the redirect URL at your provider to
 `<FRONTEND_URL>/api/auth/callback/oidc` and allow the `openid email profile` scopes. See
 [Authentication](/self-hosting/authentication).
 
-Administrator accounts no longer exist. Server administration now happens in Instance Admin, which
-anyone with the `SERVER_ADMIN_ACCESS_TOKEN` can open.
+Administrator accounts no longer exist. Anyone with the `SERVER_ADMIN_ACCESS_TOKEN` can open
+Server administration instead.
 
 ### 6. Check your integrations
 

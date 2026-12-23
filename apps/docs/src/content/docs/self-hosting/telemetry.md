@@ -4,9 +4,9 @@ description: Choose whether to share daily usage statistics and where your serve
 ---
 
 Ryot asks each account before collecting usage statistics. You can decline, close the question or
-use every feature without answering. In **Settings → Account → Privacy**, you can start or stop
-sharing on all your devices and optionally select a country. This choice is separate from Ryo and
-plugin permissions.
+use every feature without answering. To start or stop sharing on all your devices, or to
+select a country, open **Settings**, then **Account**, and go to **Privacy**. This choice is
+separate from Ryo and plugin permissions.
 
 Your app sends approved activity to your own server. That server sends daily totals to the Umami
 address shown when you choose. Docker uses Ryot’s Umami service at `https://umami.diptesh.me`.

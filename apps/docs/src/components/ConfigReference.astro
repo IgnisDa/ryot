@@ -33,7 +33,7 @@ const anchor = (title: string) => title.toLowerCase().replaceAll(/[^a-z0-9]+/g, 
 							</dt>
 							<dd>
 								<p>{entry.description}</p>
-								{entry.defaultValue !== undefined && (
+								{!entry.required && entry.defaultValue !== undefined && (
 									<p class="default">
 										Default: <code>{entry.defaultValue}</code>
 									</p>
