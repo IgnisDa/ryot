@@ -1,4 +1,9 @@
-import { defineOperationReference, type WorkflowStep } from "@ryot-io/plugin-backend-sdk/workflow";
+import {
+	defineExecutableAlternatives,
+	defineOperationReference,
+	selectExecutable,
+	type WorkflowStep,
+} from "@ryot-io/plugin-backend-sdk/workflow";
 import { Array } from "@ryot-io/plugin-kit/effect";
 
 import { catalogMessage } from "../../shared/messages.generated";
@@ -28,32 +33,45 @@ const titleResolver = <const Slug extends string>(operationSlug: Slug) =>
 	});
 
 /** What finds the title, and its media type, behind an identifier only one source uses. */
-const titleResolvers = {
-	"youtube-item": titleResolver("import.youtube-resolution"),
-	"netflix-title": titleResolver("import.netflix-resolution"),
-};
+const titleResolvers = defineExecutableAlternatives({
+	stage: "record",
+	id: "title-resolver",
+	references: {
+		"youtube-item": titleResolver("import.youtube-resolution"),
+		"netflix-title": titleResolver("import.netflix-resolution"),
+	},
+});
 
 export const isSourceTitle = (
 	identifierType: string,
-): identifierType is keyof typeof titleResolvers => Object.hasOwn(titleResolvers, identifierType);
+): identifierType is keyof typeof titleResolvers.references =>
+	Object.hasOwn(titleResolvers.references, identifierType);
 
 /** What tells which plays of a provider's titles were too short to finish them. */
-const unfinishedPlays = {
-	"video.youtube": defineOperationReference({
-		input: UnfinishedPlaysInput,
-		output: UnfinishedPlaysOutput,
-		operationSlug: "import.youtube-plays",
-	}),
-};
+const unfinishedPlays = defineExecutableAlternatives({
+	stage: "record",
+	id: "unfinished-plays",
+	references: {
+		"video.youtube": defineOperationReference({
+			input: UnfinishedPlaysInput,
+			output: UnfinishedPlaysOutput,
+			operationSlug: "import.youtube-plays",
+		}),
+	},
+});
 
 /** What tells which of a provider's videos are short ones. */
-const shortVideoFinders = {
-	"video.youtube": defineOperationReference({
-		input: ShortVideoLookupInput,
-		output: ShortVideoLookupOutput,
-		operationSlug: "import.youtube-shorts",
-	}),
-};
+const shortVideoFinders = defineExecutableAlternatives({
+	stage: "record",
+	id: "short-video-finder",
+	references: {
+		"video.youtube": defineOperationReference({
+			input: ShortVideoLookupInput,
+			output: ShortVideoLookupOutput,
+			operationSlug: "import.youtube-shorts",
+		}),
+	},
+});
 /** How many videos one activity looks up; a script may make 50 requests. */
 const SHORT_VIDEO_LOOKUPS = 40;
 
@@ -64,14 +82,14 @@ export function* countShortVideos(
 	days: readonly MediaImportShortVideos[],
 ): Generator<Lookup, readonly MediaImportShortVideos[], unknown> {
 	const found = new Set<string>();
-	for (const [providerSlug, operation] of Object.entries(shortVideoFinders)) {
+	for (const providerSlug of Object.keys(shortVideoFinders.references)) {
 		const lookups = shortVideoLookups(
 			days.filter(({ unsorted }) => unsorted?.providerSlug === providerSlug),
 		);
 		for (const [part, externalIds] of Array.chunksOf(lookups, SHORT_VIDEO_LOOKUPS).entries()) {
 			const result = yield* step.activity(
 				`short-videos-${providerSlug}-${batchIndex}-${part}`,
-				operation,
+				selectExecutable(shortVideoFinders, providerSlug),
 				{ externalIds },
 			);
 			for (const externalId of result.shortVideos) {
@@ -92,7 +110,7 @@ export function* finishedPlays(
 	groups: Groups,
 ): Generator<Lookup, Groups, unknown> {
 	const leftOut = new Set<string>();
-	for (const [providerSlug, operation] of Object.entries(unfinishedPlays)) {
+	for (const providerSlug of Object.keys(unfinishedPlays.references)) {
 		const items = groups.flatMap(({ events, entityRef }) =>
 			entityRef.kind === "resolved" && entityRef.providerSlug === providerSlug
 				? events.flatMap(({ openFor, operationId }) =>
@@ -103,9 +121,11 @@ export function* finishedPlays(
 				: [],
 		);
 		if (items.length) {
-			const result = yield* step.activity(`plays-${providerSlug}-${batchIndex}`, operation, {
-				items,
-			});
+			const result = yield* step.activity(
+				`plays-${providerSlug}-${batchIndex}`,
+				selectExecutable(unfinishedPlays, providerSlug),
+				{ items },
+			);
 			for (const operationId of result.unfinished) {
 				leftOut.add(operationId);
 			}
@@ -124,7 +144,7 @@ export function* resolveSourceTitles(
 ): Generator<Lookup, { groups: Groups; failures: MediaImportFailure[] }, unknown> {
 	const failures: MediaImportFailure[] = [];
 	const results = new Map<number, (typeof TitleResolutionOutput.Type)["results"][number]>();
-	for (const identifierType of Object.keys(titleResolvers).filter(isSourceTitle)) {
+	for (const identifierType of Object.keys(titleResolvers.references).filter(isSourceTitle)) {
 		const items = groups.flatMap(({ entityRef }, index) =>
 			entityRef.kind === "unresolved" && entityRef.identifierType === identifierType
 				? [
@@ -139,7 +159,7 @@ export function* resolveSourceTitles(
 		if (items.length) {
 			const output = yield* step.activity(
 				`titles-${identifierType}-${batchIndex}`,
-				titleResolvers[identifierType],
+				selectExecutable(titleResolvers, identifierType),
 				{ items },
 			);
 			for (const result of output.results) {
