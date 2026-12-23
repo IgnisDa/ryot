@@ -13,9 +13,13 @@ import {
 	httpSuccess,
 	integrationRecord,
 } from "../../tests/backend/automations/automation-test-utils";
+import {
+	musicHistoryClient,
+	musicHistoryResponse,
+} from "../../tests/backend/youtube-history-fixtures";
 import { mediaFilesystem, resetMediaFilesystem } from "../imports/ingestion.test-support";
 import plex from "./yanks/plex.sandbox";
-import youtubeDefinition, { runYoutubeMusicYank } from "./yanks/youtube-music.sandbox";
+import youtubeDefinition, { runYoutubeYank } from "./yanks/youtube.sandbox";
 
 const { manifest } = plex;
 const youtubeManifest = youtubeDefinition.manifest;
@@ -40,6 +44,7 @@ it.effect(
 					return hostSuccess(
 						integrationRecord({
 							providerSpecifics: {
+								syncVideos: false,
 								authCookie: "cookie",
 								timezone: settingsReads === 1 ? "UTC" : "Not/AZone",
 							},
@@ -47,48 +52,17 @@ it.effect(
 					);
 				},
 			});
-			const factory = () =>
-				Effect.succeed({
-					getHistory: () => {
-						fetched++;
-						return Effect.succeed({
-							contents: {
-								singleColumnBrowseResultsRenderer: {
-									tabs: [
-										{
-											tabRenderer: {
-												content: {
-													sectionListRenderer: {
-														contents: [
-															{
-																musicShelfRenderer: {
-																	title: { runs: [{ text: "January 1, 2026" }] },
-																	contents: Array.from({ length: 130 }, (_, index) => ({
-																		musicResponsiveListItemRenderer: {
-																			playlistItemData: { videoId: String(index) },
-																			flexColumns: [
-																				{
-																					musicResponsiveListItemFlexColumnRenderer: {
-																						text: { runs: [{ text: String(index) }] },
-																					},
-																				},
-																			],
-																		},
-																	})),
-																},
-															},
-														],
-													},
-												},
-											},
-										},
-									],
-								},
-							},
-						});
-					},
-				});
-			const first = yield* runYoutubeMusicYank(
+			const factory = musicHistoryClient(() => {
+				fetched++;
+				return musicHistoryResponse(
+					"January 1, 2026",
+					Array.from({ length: 130 }, (_, index) => ({
+						title: String(index),
+						videoId: String(index),
+					})),
+				);
+			});
+			const first = yield* runYoutubeYank(
 				{},
 				host,
 				{ ...execution, startedAt: "2026-01-01T12:00:00Z" },
@@ -100,7 +74,7 @@ it.effect(
 			assert(carry);
 			fs.files.set("carry", carry.slice());
 			yield* TestClock.adjust("14 hours");
-			const final = yield* runYoutubeMusicYank(
+			const final = yield* runYoutubeYank(
 				{ ingestionArtifacts: { runId: "run", captures: { carry: "durable-carry" } } },
 				host,
 				{ ...execution, startedAt: "2026-01-02T02:00:00Z" },

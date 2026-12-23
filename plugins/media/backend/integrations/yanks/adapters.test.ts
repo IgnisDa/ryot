@@ -8,7 +8,6 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { TestClock } from "effect/testing";
 
 import {
 	execution,
@@ -18,21 +17,13 @@ import {
 	integrationRecord,
 } from "../../../tests/backend/automations/automation-test-utils";
 import { createMediaImportChunk } from "../../imports/chunks";
-import { mediaFilesystem } from "../../imports/ingestion.test-support";
 import type { MediaImportFailure, MediaIntegrationAdapterResult } from "../../imports/schemas";
-import type { HistoryClient } from "../../lib/vendors/youtube-music";
-import { integrationTestResult, runIntegrationTestScript } from "../artifacts.test-support";
-import { confirmIntegrationSource } from "../source-state";
+import { runIntegrationTestScript } from "../artifacts.test-support";
 import komgaDefinition, { mangaRef as extractMangaRef } from "./komga.sandbox";
 import plexDefinition from "./plex.sandbox";
-import youtubeMusicDefinition, {
-	dailyProgressWindow,
-	runYoutubeMusicYank,
-} from "./youtube-music.sandbox";
 
 const komgaManifest = komgaDefinition.manifest;
 const plexManifest = plexDefinition.manifest;
-const youtubeMusicManifest = youtubeMusicDefinition.manifest;
 
 const failure = Symbol("failure");
 type Route = JsonValue | typeof failure;
@@ -64,47 +55,6 @@ const metadata = (items: Array<Record<string, JsonValue>>) => ({
 	MediaContainer: { Metadata: items },
 });
 
-const historyClient = (
-	songs: ReadonlyArray<{ title: string; videoId: string }> = [{ videoId: "v1", title: "First" }],
-): HistoryClient => ({
-	getHistory: () =>
-		Effect.succeed({
-			contents: {
-				singleColumnBrowseResultsRenderer: {
-					tabs: [
-						{
-							tabRenderer: {
-								content: {
-									sectionListRenderer: {
-										contents: [
-											{
-												musicShelfRenderer: {
-													title: { runs: [{ text: "January 1, 2026" }] },
-													contents: songs.map((song) => ({
-														musicResponsiveListItemRenderer: {
-															playlistItemData: { videoId: song.videoId },
-															flexColumns: [
-																{
-																	musicResponsiveListItemFlexColumnRenderer: {
-																		text: { runs: [{ text: song.title }] },
-																	},
-																},
-															],
-														},
-													})),
-												},
-											},
-										],
-									},
-								},
-							},
-						},
-					],
-				},
-			},
-		}),
-});
-
 const expectDistinctChunkFailureIds = Effect.fnUntraced(function* (
 	failures: ReadonlyArray<MediaImportFailure>,
 ) {
@@ -119,11 +69,6 @@ const expectDistinctChunkFailureIds = Effect.fnUntraced(function* (
 		}),
 	);
 });
-
-const progressValues = (result: MediaIntegrationAdapterResult) =>
-	result.entityGroups.flatMap((group) =>
-		group.events.map((event) => event.properties["progressPercent"]),
-	);
 
 const runPlex = (routes: Record<string, Route>, syncCopies = false) =>
 	Effect.runPromise(
@@ -363,92 +308,6 @@ describe("Komga yank", () => {
 					objectContaining({ events: [], copies: [objectContaining({ source: "komga" })] }),
 					objectContaining({ events: [], copies: [objectContaining({ source: "komga" })] }),
 				]);
-			}),
-		testTimeout,
-	);
-});
-
-const setup = (
-	songs?: ReadonlyArray<{ title: string; videoId: string }>,
-	providerSpecifics: Record<string, string> = { timezone: "UTC", authCookie: "cookie" },
-) => {
-	const claims = new Set<string>();
-	const host = defineSandboxTestHost(youtubeMusicManifest, {
-		httpCall: httpCall({}),
-		log: () => hostSuccess(null),
-		span: () => hostSuccess(null),
-		getPersistentValue: (key) => hostSuccess(claims.has(key) ? true : null),
-		getCurrentIntegration: () =>
-			hostSuccess(integrationRecord({ lot: "yank", providerSpecifics, provider: "youtube_music" })),
-		claimPersistentValue: (key) => {
-			if (claims.has(key)) {
-				return hostSuccess({ value: true, claimed: false });
-			}
-			claims.add(key);
-			return hostSuccess({ claimed: true });
-		},
-	});
-	const run = (startedAt: string) =>
-		Effect.gen(function* () {
-			yield* TestClock.setTime(Date.parse(startedAt));
-			const fs = mediaFilesystem({});
-			yield* runYoutubeMusicYank({}, host, { ...execution, startedAt }, () =>
-				Effect.succeed(historyClient(songs)),
-			);
-			const records = yield* fs.records();
-			yield* confirmIntegrationSource(
-				{
-					part: 0,
-					final: true,
-					runId: "run",
-					batchId: startedAt,
-					inputFingerprint: startedAt,
-					confirmed: records.flatMap(
-						({ group }) =>
-							group?.events.flatMap((event) =>
-								event.operationId && event.attribution
-									? [
-											{
-												reason: null,
-												result: "created" as const,
-												operationId: event.operationId,
-												attribution: event.attribution,
-											},
-										]
-									: [],
-							) ?? [],
-					),
-				},
-				host,
-			);
-			return integrationTestResult(records);
-		});
-	return { run, claims };
-};
-
-describe("YouTube Music yank", () => {
-	it("accounts for a longer local day when daylight saving time ends", () => {
-		const { ttlSeconds } = dailyProgressWindow("America/New_York", "2026-11-01T04:00:00.000Z");
-		expect(ttlSeconds).toBe(25 * 60 * 60);
-	});
-
-	it("starts the final window ten minutes before local midnight", () => {
-		expect(dailyProgressWindow("UTC", "2026-01-01T23:49:59.000Z").isFinalWindow).toBe(false);
-		expect(dailyProgressWindow("UTC", "2026-01-01T23:50:00.000Z").isFinalWindow).toBe(true);
-	});
-
-	it.effect(
-		"emits 35 once, emits 100 once, then skips songs already completed that day",
-		() =>
-			Effect.gen(function* () {
-				const { run } = setup([
-					{ videoId: "v1", title: "First" },
-					{ videoId: "v2", title: "Second" },
-					{ videoId: "v1", title: "First duplicate" },
-				]);
-				expect(progressValues(yield* run("2026-01-01T12:00:00.000Z"))).toEqual([35, 35]);
-				expect(progressValues(yield* run("2026-01-01T12:05:00.000Z"))).toEqual([100, 100]);
-				expect(progressValues(yield* run("2026-01-01T12:10:00.000Z"))).toEqual([]);
 			}),
 		testTimeout,
 	);

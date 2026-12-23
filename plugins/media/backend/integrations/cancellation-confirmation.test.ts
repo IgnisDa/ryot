@@ -51,18 +51,22 @@ import {
 	httpSuccess,
 	integrationRecord,
 } from "../../tests/backend/automations/automation-test-utils";
+import {
+	musicHistoryClient,
+	musicHistoryResponse,
+} from "../../tests/backend/youtube-history-fixtures";
 import { createMediaImportChunk } from "../imports/chunks";
 import { mediaFilesystem, resetMediaFilesystem } from "../imports/ingestion.test-support";
 import root from "../imports/integration.sandbox";
 import { YankInput } from "./schemas";
 import spotify from "./yanks/spotify.sandbox";
-import youtubeDefinition, { runYoutubeMusicYank } from "./yanks/youtube-music.sandbox";
+import youtubeDefinition, { runYoutubeYank } from "./yanks/youtube.sandbox";
 
 const spotifyManifest = spotify.manifest;
 const youtubeManifest = youtubeDefinition.manifest;
 
 afterEach(resetMediaFilesystem);
-it.effect.each(["spotify", "youtube-music"] as const)(
+it.effect.each(["spotify", "youtube"] as const)(
 	"confirms %s receipts after cancellation, retains pins and captures on confirmation failure, and suppresses or advances the next collection",
 	(provider) =>
 		Effect.gen(function* () {
@@ -80,7 +84,9 @@ it.effect.each(["spotify", "youtube-music"] as const)(
 				},
 				getCurrentIntegration: () =>
 					hostSuccess(
-						integrationRecord({ providerSpecifics: { timezone: "UTC", authCookie: "cookie" } }),
+						integrationRecord({
+							providerSpecifics: { timezone: "UTC", syncVideos: false, authCookie: "cookie" },
+						}),
 					),
 			};
 			const spotifyHost = defineSandboxTestHost(spotifyManifest, {
@@ -103,54 +109,15 @@ it.effect.each(["spotify", "youtube-music"] as const)(
 				...common,
 				httpCall: () => Effect.die("Injected history owns fetching"),
 			});
-			const factory = () =>
-				Effect.succeed({
-					getHistory: () => {
-						fetched++;
-						return Effect.succeed({
-							contents: {
-								singleColumnBrowseResultsRenderer: {
-									tabs: [
-										{
-											tabRenderer: {
-												content: {
-													sectionListRenderer: {
-														contents: [
-															{
-																musicShelfRenderer: {
-																	title: { runs: [{ text: "January 1, 2026" }] },
-																	contents: [
-																		{
-																			musicResponsiveListItemRenderer: {
-																				playlistItemData: { videoId: "video" },
-																				flexColumns: [
-																					{
-																						musicResponsiveListItemFlexColumnRenderer: {
-																							text: { runs: [{ text: "Song" }] },
-																						},
-																					},
-																				],
-																			},
-																		},
-																	],
-																},
-															},
-														],
-													},
-												},
-											},
-										},
-									],
-								},
-							},
-						});
-					},
-				});
+			const factory = musicHistoryClient(() => {
+				fetched++;
+				return musicHistoryResponse("January 1, 2026", [{ title: "Song", videoId: "video" }]);
+			});
 			const invoke = Effect.fnUntraced(function* (input: typeof YankInput.Type) {
 				if (provider === "spotify") {
 					return (yield* runSandboxTestScript(spotify, input, spotifyHost, execution)).output;
 				}
-				return yield* runYoutubeMusicYank(input, youtubeHost, execution, factory);
+				return yield* runYoutubeYank(input, youtubeHost, execution, factory);
 			});
 			yield* invoke({});
 			const groups = (yield* fs.records()).flatMap(({ group }) => (group ? [group] : []));
