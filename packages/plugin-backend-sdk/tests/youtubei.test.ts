@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import { configureApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/dependency-runtime";
 import {
-	createYoutubeHistoryClient,
 	createYoutubeClient,
+	createYoutubeHistoryClient,
 	type YoutubeiHost,
 } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
