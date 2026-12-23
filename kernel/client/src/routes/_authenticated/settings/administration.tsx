@@ -39,7 +39,7 @@ function AdministrationRoute() {
 	return (
 		<SettingsFrame
 			backFallbackHref="/settings"
-			title={t(kernelMessage("client.settings.section.administration"))}
+			title={t(kernelMessage("client.instance-admin.shell.title"))}
 		>
 			<div className="flex flex-col gap-8">
 				<RowGroup>
@@ -49,7 +49,7 @@ function AdministrationRoute() {
 					>
 						<span className="min-w-0 flex-1">
 							<span className="block text-body font-medium text-text">
-								{t(kernelMessage("client.instance-admin.shell.title"))}
+								{t(kernelMessage("client.route.settings.administration.open"))}
 							</span>
 							<span className="block text-label text-text-muted">
 								{t(kernelMessage("client.route.settings.administration.instance-admin-detail"))}

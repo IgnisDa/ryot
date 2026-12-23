@@ -34,17 +34,17 @@ it.live("keeps account and server-wide sections on their own pages", () =>
 		yield* page.waitForURL((url) => url.pathname === "/settings/account");
 		yield* page.getByRole("heading", { level: 2, name: "Profile" }).waitFor();
 		expect(yield* page.getByRole("heading", { name: "Version" }).count).toBe(0);
-		expect(yield* page.getByRole("link", { name: /Server administration/ }).count).toBe(0);
+		expect(yield* page.getByRole("link", { name: /Manage this server/ }).count).toBe(0);
 
 		expect(yield* settingsSidebar(page).getByRole("link", { name: "About" }).count).toBe(0);
-		yield* settingsSidebar(page).getByRole("link", { name: "Administration" }).click();
+		yield* settingsSidebar(page).getByRole("link", { name: "Server administration" }).click();
 		yield* page.waitForURL((url) => url.pathname === "/settings/administration");
 		yield* page
 			.getByRole("heading", { level: 2, name: "Version" })
 			.locator("xpath=ancestor::section[1]")
 			.getByText("Server", { exact: true })
 			.waitFor({ state: "visible" });
-		yield* page.getByRole("link", { name: /Server administration/ }).click();
+		yield* page.getByRole("link", { name: /Manage this server/ }).click();
 		yield* page.waitForURL((url) => url.pathname.startsWith("/instance-admin"));
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
@@ -57,7 +57,9 @@ it.live("scrolls a short settings sidebar to every section with registered icons
 		yield* signInThroughHostedOAuth(page, email, password);
 
 		yield* page.goto(`${getFrontendUrl()}/settings/preferences`);
-		const administration = settingsSidebar(page).getByRole("link", { name: "Administration" });
+		const administration = settingsSidebar(page).getByRole("link", {
+			name: "Server administration",
+		});
 		yield* administration.waitFor({ state: "attached" });
 		expect(yield* settingsSidebar(page).locator('[data-app-icon="fallback"]').count).toBe(0);
 		yield* administration.click();

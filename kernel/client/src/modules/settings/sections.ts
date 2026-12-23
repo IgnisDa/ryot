@@ -109,7 +109,7 @@ export const settingsGroups = [
 				icon: "crown",
 				slug: "administration",
 				path: "/settings/administration",
-				label: kernelMessage("client.settings.section.administration"),
+				label: kernelMessage("client.instance-admin.shell.title"),
 			},
 			{
 				icon: "sparkles",

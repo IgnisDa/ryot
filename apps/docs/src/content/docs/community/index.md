@@ -19,7 +19,8 @@ others might search for later.
 Open an issue on [GitHub](https://github.com/ignisda/ryot/issues). To get it fixed quickly,
 include:
 
-- Your Ryot version. You can find it in **Settings**, under **Administration**.
+- Your Ryot version. You can find it in **Settings**, under **Server
+  administration**.
 - How you run Ryot, for example Docker Compose or Kubernetes.
 - What you did, what you expected, and what happened instead.
 - Any errors from the server logs. Your server administrator can download them in

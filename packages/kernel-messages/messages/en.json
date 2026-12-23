@@ -3162,6 +3162,7 @@
 	"client.route.saved-view.not-found-detail": "It may have been deleted.",
 	"client.route.saved-view.not-found-title": "Saved view not found",
 	"client.route.settings.administration.instance-admin-detail": "Requires an admin access token.",
+	"client.route.settings.administration.open": "Manage this server",
 	"client.route.settings.backups.create-failed": "This backup couldn't be started. Try again.",
 	"client.route.settings.backups.delete-title": "Delete this backup record?",
 	"client.route.settings.backups.download-failed": "Couldn't download this backup. Try again.",
@@ -3333,7 +3334,6 @@
 	},
 	"client.settings.section.access": "Access",
 	"client.settings.section.account": "Account",
-	"client.settings.section.administration": "Administration",
 	"client.settings.section.assistant": {
 		"message": "{name}",
 		"description": "{name} is the assistant's name."
