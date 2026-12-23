@@ -457,7 +457,7 @@ through. Private plugins can't declare them (see
 A `home-section` export adds placements to Home with its `sections` record. An
 `analytics-section` export uses the same field for Analytics. Keys are stable slugs local to the
 plugin and unique within each screen. Each placement has a `name` for the heading, an `icon` shown
-with the heading and a `sortOrder` across all plugins' sections.
+with the heading on Analytics and a `sortOrder` across all plugins' sections.
 
 The entry's default export accepts `HomeSectionProps` or `AnalyticsSectionProps` from
 `@ryot-io/plugin-client-sdk/plugin`, according to its kind. The host owns the heading and module

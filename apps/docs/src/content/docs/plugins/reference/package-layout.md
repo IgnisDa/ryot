@@ -219,7 +219,7 @@ total when the source does not provide it; a continuation does not prove an exac
 An entity schema may declare `refreshIntervalDays`, a positive integer. When a page shows an entity
 of that schema whose data is older than the interval, the kernel refreshes it from the provider,
 trying at most once per day. Without it, data refreshes only on request or through monitoring.
-Instance Admin can override the interval per schema.
+Server administration can override the interval per schema.
 
 ### Provider assets
 

@@ -50,14 +50,14 @@ People see their library, not Ryot's internals. Never show IDs, slugs, package I
 schema names, queue or provider states, byte limits or unformatted timestamps. Format numbers,
 dates and lists with `useFormatters()` or the date styles in your messages.
 
-| Instead of                                               | Write                                          |
-| -------------------------------------------------------- | ---------------------------------------------- |
-| Entity not found                                         | Item not found                                 |
-| Retry submission                                         | Try again                                      |
-| This entity browser configuration is invalid.            | This view is set up incorrectly.               |
-| Package names are metadata, not publisher verification.  | A package name doesn't prove who published it. |
-| Test notification queued. Waiting for provider outcomes. | Sending test notification…                     |
-| A tooltip with the plugin's package ID                   | No tooltip                                     |
+| Instead of                                               | Write                                 |
+| -------------------------------------------------------- | ------------------------------------- |
+| Entity not found                                         | Item not found                        |
+| Retry submission                                         | Try again                             |
+| This entity browser configuration is invalid.            | This view is set up incorrectly.      |
+| Package names are metadata, not publisher verification.  | Ryot doesn't verify who published it. |
+| Test notification queued. Waiting for provider outcomes. | Sending test notification…            |
+| A tooltip with the plugin's package ID                   | No tooltip                            |
 
 Administration screens can show technical detail when an administrator needs it to fix something,
 such as a plugin's revision in a collapsed **Technical details** section.
