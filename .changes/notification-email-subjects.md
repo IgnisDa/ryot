@@ -1,6 +1,7 @@
 ---
 kind: feature
+action: after-upgrade
 ---
 
-Notification emails now say what happened in the subject line, instead of “Ryot notification” every
-time. Update any mail filter that matches the old subject.
+[Notification emails](https://docs.ryot.io/concepts/notifications.html) now say what happened in
+the subject line. Update any mail filters that match “Ryot notification”.
