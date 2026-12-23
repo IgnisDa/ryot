@@ -20,8 +20,8 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import { importEntityRefKey, keepGroupEvents } from "./groups";
-import type { ImportEntityRef, MediaImportBatchEntityGroup } from "./schemas";
+import { importEntityRefKey, keepGroupEvents, playedIn } from "./groups";
+import type { MediaImportBatchEntityGroup } from "./schemas";
 
 const required = { required: true } as const;
 
@@ -98,11 +98,6 @@ export const withoutRecordedPlays = Effect.fn(function* (
 	if (!spans.length) {
 		return groups;
 	}
-	const playedAt = new Map<string, number[]>();
-	const remember = (ref: ImportEntityRef, occurredAt: string) => {
-		const key = importEntityRefKey(ref);
-		playedAt.set(key, [...(playedAt.get(key) ?? []), Date.parse(occurredAt)]);
-	};
 	const externalIds = groups.flatMap(({ events, entityRef }) =>
 		entityRef.kind === "resolved" && events.some((event) => event.unlessPlayedIn)
 			? [entityRef.externalId]
@@ -120,22 +115,17 @@ export const withoutRecordedPlays = Effect.fn(function* (
 			{ pages: { plays: { after } } },
 		),
 	);
+	const playedAt = new Map<string, number[]>();
 	for (const { occurredAt, ...ref } of items) {
-		remember({ ...ref, sourceLabel: "", kind: "resolved" }, occurredAt);
+		const key = importEntityRefKey({ ...ref, sourceLabel: "", kind: "resolved" });
+		playedAt.set(key, [...(playedAt.get(key) ?? []), Date.parse(occurredAt)]);
 	}
 	return groups.flatMap((group) =>
-		keepGroupEvents(group, (event) => {
-			const span = event.unlessPlayedIn;
-			if (span === undefined) {
-				return true;
-			}
-			const recorded = playedAt
-				.get(importEntityRefKey(group.entityRef))
-				?.some((at) => at >= span.startsAt && at < span.endsAt);
-			if (!recorded) {
-				remember(group.entityRef, event.occurredAt);
-			}
-			return !recorded;
-		}),
+		keepGroupEvents(
+			group,
+			({ unlessPlayedIn }) =>
+				unlessPlayedIn === undefined ||
+				!playedIn(playedAt.get(importEntityRefKey(group.entityRef)), unlessPlayedIn),
+		),
 	);
 });

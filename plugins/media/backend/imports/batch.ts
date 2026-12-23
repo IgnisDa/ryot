@@ -20,7 +20,7 @@ import {
 	MediaImportResolutionWorkflowInput,
 	MediaImportResolutionWorkflowOutput,
 } from "../contracts/workflows";
-import { importEntityRefIdentifier } from "./groups";
+import { importEntityRefIdentifier, onePlayPerSpan } from "./groups";
 import type {
 	MediaImportAdapterBatch,
 	MediaImportFailure,
@@ -122,7 +122,7 @@ export function* runMediaImportBatch(
 	const titles = yield* resolveSourceTitles(
 		step,
 		batchIndex,
-		yield* finishedPlays(step, batchIndex, batch.entityGroups),
+		onePlayPerSpan(yield* finishedPlays(step, batchIndex, batch.entityGroups)),
 	);
 	const resolutionItems = titles.groups.flatMap((group, index) =>
 		group.entityRef.kind === "unresolved" && !isSourceTitle(group.entityRef.identifierType)

@@ -257,6 +257,7 @@ const play = (operationId: string) => ({
 	eventSchemaSlug: "complete",
 	occurredAt: "2026-01-01T00:00:00.000Z",
 	attribution: { sourceLabel: "Video", recordId: operationId, sourceIdentifier: "video" },
+	unlessPlayedIn: { endsAt: Date.parse("2026-01-02"), startsAt: Date.parse("2026-01-01") },
 });
 const watched = (externalId: string, operationIds: readonly string[]) => ({
 	itemIndex: 0,
@@ -296,7 +297,7 @@ it.live(
 				recordedCopies: [],
 				entityGroups: [
 					watched("skipped", ["skipped-1"]),
-					watched("rewatched", ["rewatched-1", "rewatched-2"]),
+					watched("rewatched", ["rewatched-1", "rewatched-2", "rewatched-3"]),
 					saved("song"),
 					saved("unwanted"),
 					saved("gone"),

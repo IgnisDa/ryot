@@ -34,6 +34,30 @@ export const keepGroupEvents = (
 		: [{ ...group, events }];
 };
 
+type PlaySpan = NonNullable<MediaImportBatchEntityGroup["events"][number]["unlessPlayedIn"]>;
+
+export const playedIn = (times: undefined | readonly number[], span: PlaySpan) =>
+	times?.some((at) => at >= span.startsAt && at < span.endsAt) ?? false;
+
+/** Leaves one play of a title in each `unlessPlayedIn` span. */
+export const onePlayPerSpan = (groups: readonly MediaImportBatchEntityGroup[]) => {
+	const playedAt = new Map<string, readonly number[]>();
+	return groups.flatMap((group) =>
+		keepGroupEvents(group, ({ occurredAt, unlessPlayedIn }) => {
+			if (unlessPlayedIn === undefined) {
+				return true;
+			}
+			const key = importEntityRefKey(group.entityRef);
+			const times = playedAt.get(key);
+			if (playedIn(times, unlessPlayedIn)) {
+				return false;
+			}
+			playedAt.set(key, [...(times ?? []), Date.parse(occurredAt)]);
+			return true;
+		}),
+	);
+};
+
 export const getOrCreateMediaEntityGroup = (
 	groupMap: Map<string, ImportMediaEntityGroupBuilder>,
 	entityRef: ImportEntityRef,

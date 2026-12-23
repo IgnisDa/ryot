@@ -5,6 +5,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { ryotqlRows } from "../../tests/backend/automations/automation-test-utils";
+import { onePlayPerSpan } from "./groups";
 import { withoutRecordedPlays } from "./recorded-plays";
 import type { MediaImportBatchEntityGroup } from "./schemas";
 
@@ -47,7 +48,7 @@ it.live(
 	"adds one play a day for a title and none for a day that already has one",
 	() =>
 		Effect.gen(function* () {
-			const kept = yield* withoutRecordedPlays(
+			const unrecorded = yield* withoutRecordedPlays(
 				[
 					group("a", [play("2026-01-01", "10:00"), play("2026-01-01", "12:00")]),
 					group("a", [play("2026-01-01", "14:00"), play("2026-01-02", "09:00")]),
@@ -69,7 +70,7 @@ it.live(
 				},
 			);
 			expect(
-				kept.map(({ events, entityRef, collectionMemberships }) => [
+				onePlayPerSpan(unrecorded).map(({ events, entityRef, collectionMemberships }) => [
 					entityRef.kind === "resolved" ? entityRef.externalId : null,
 					events.map(({ operationId }) => operationId),
 					collectionMemberships.length,
