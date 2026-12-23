@@ -144,7 +144,7 @@ describe("music.youtube-music sandbox script", () => {
 	});
 	it("collects only today's tracks from YouTube Music history", () => {
 		const client = {
-			getHistory: () =>
+			getMusicHistory: () =>
 				Effect.succeed(
 					historyResponse([
 						historyShelf("August 5, 2026", [
@@ -152,7 +152,7 @@ describe("music.youtube-music sandbox script", () => {
 							{},
 							historyItem("v2", "Second"),
 						]),
-						historyShelf("Yesterday", []),
+						historyShelf("Yesterday", [historyItem("old", "Old")]),
 					]),
 				),
 		};
@@ -160,6 +160,7 @@ describe("music.youtube-music sandbox script", () => {
 			buildHistory(client, "UTC", "2026-08-05T12:00:00.000Z").pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({
+						videoIds: ["v1", "v2", "old"],
 						songs: [
 							{ videoId: "v1", title: "First" },
 							{ videoId: "v2", title: "Second" },
@@ -173,7 +174,7 @@ describe("music.youtube-music sandbox script", () => {
 
 	it("rejects YouTube Music history when sign-in is required", () => {
 		const client = {
-			getHistory: () =>
+			getMusicHistory: () =>
 				Effect.succeed(
 					historyResponse([
 						{
@@ -208,7 +209,7 @@ describe("music.youtube-music sandbox script", () => {
 		{ contents: { twoColumnBrowseResultsRenderer: {} } },
 		historyResponse([{ unknownRenderer: {} }]),
 	])("rejects malformed YouTube Music history response %#", (response) => {
-		const client = { getHistory: () => Effect.succeed(response) };
+		const client = { getMusicHistory: () => Effect.succeed(response) };
 		return Effect.runPromise(
 			Effect.flip(buildHistory(client, "UTC", "2026-08-05T12:00:00.000Z")).pipe(
 				Effect.map((error) => {
@@ -220,13 +221,13 @@ describe("music.youtube-music sandbox script", () => {
 	});
 	it("returns no songs when today's history shelf is absent", () => {
 		const client = {
-			getHistory: () =>
+			getMusicHistory: () =>
 				Effect.succeed(historyResponse([historyShelf("Yesterday", [historyItem("old", "Old")])])),
 		};
 		return Effect.runPromise(
 			buildHistory(client, "UTC", "2026-08-05T12:00:00.000Z").pipe(
 				Effect.map((result) => {
-					expect(result).toEqual({ songs: [] });
+					expect(result).toEqual({ songs: [], videoIds: ["old"] });
 					return undefined;
 				}),
 			),
@@ -235,7 +236,7 @@ describe("music.youtube-music sandbox script", () => {
 
 	it("passes workflow startedAt to the history entrypoint", () => {
 		const client = {
-			getHistory: () =>
+			getMusicHistory: () =>
 				Effect.succeed(
 					historyResponse([historyShelf("August 5, 2026", [historyItem("v1", "First")])]),
 				),
@@ -246,7 +247,11 @@ describe("music.youtube-music sandbox script", () => {
 				{ timezone: "UTC", authCookie: "cookie" },
 				host,
 				{ metadata: {}, sandboxScriptId: "script_test", startedAt: "2026-08-05T12:00:00.000Z" },
-				() => Effect.succeed(client),
+				() =>
+					Effect.succeed({
+						...client,
+						getVideoHistory: () => Effect.die("Music history reads no videos"),
+					}),
 			).pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({ songs: [{ videoId: "v1", title: "First" }] });

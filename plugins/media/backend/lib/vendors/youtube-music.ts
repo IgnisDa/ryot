@@ -1,13 +1,10 @@
 import type { ProviderSearchResultItem } from "@ryot-io/plugin-backend-sdk/provider";
 import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import type { Innertube, YTMusic } from "@ryot-io/plugin-backend-sdk/youtubei";
-import { createYoutubeHistoryClient as createSdkYoutubeHistoryClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
-import { MediaSandboxError, toMediaSandboxError } from "../failures";
-import { getBestThumbnailUrl, replayYoutubeSearch, type YoutubeHost } from "./youtube";
-
-export type HistoryClient = { getHistory: () => Effect.Effect<unknown, MediaSandboxError> };
+import { MediaSandboxError } from "../failures";
+import { getBestThumbnailUrl, replayYoutubeSearch } from "./youtube";
 
 export type TrackQueueClient = { music: { getUpNext: (videoId: string) => Promise<unknown> } };
 
@@ -94,17 +91,3 @@ export const searchYoutubeMusic = (
 
 export const coerceTrimmed = (value: unknown) =>
 	typeof value === "string" ? value.trim() : String(value).trim();
-
-export const createYoutubeHistoryClient = (
-	host: YoutubeHost,
-	authCookie: string,
-	timezone: string,
-) =>
-	createSdkYoutubeHistoryClient(host, authCookie, timezone).pipe(
-		Effect.mapBoth({
-			onFailure: toMediaSandboxError,
-			onSuccess: (client): HistoryClient => ({
-				getHistory: () => client.getHistory().pipe(Effect.mapError(toMediaSandboxError)),
-			}),
-		}),
-	);

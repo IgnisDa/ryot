@@ -123,8 +123,12 @@ export const youtubeLockupVideo = (item: unknown) => {
 		return null;
 	}
 	const thumbnail = asRecord(asRecord(lockup["contentImage"])?.["thumbnailViewModel"]);
-	const badges = asArray(thumbnail?.["overlays"]).flatMap((overlay) =>
-		asArray(asRecord(asRecord(overlay)?.["thumbnailBottomOverlayViewModel"])?.["badges"]),
+	const overlays = asArray(thumbnail?.["overlays"]).map((overlay) =>
+		asRecord(asRecord(overlay)?.["thumbnailBottomOverlayViewModel"]),
+	);
+	const badges = overlays.flatMap((overlay) => asArray(overlay?.["badges"]));
+	const progress = overlays.map((overlay) =>
+		asRecord(asRecord(overlay?.["progressBar"])?.["thumbnailOverlayProgressBarViewModel"]),
 	);
 	const rows = asRecord(asRecord(card?.["metadata"])?.["contentMetadataViewModel"])?.[
 		"metadataRows"
@@ -132,6 +136,9 @@ export const youtubeLockupVideo = (item: unknown) => {
 	return {
 		name,
 		externalId,
+		watchedPercent:
+			progress.map((bar) => numberValue(bar?.["startPercent"])).find((value) => value !== null) ??
+			null,
 		details: asArray(rows)
 			.flatMap((row) => asArray(asRecord(row)?.["metadataParts"]))
 			.flatMap((part) => stringValue(asRecord(asRecord(part)?.["text"])?.["content"]) ?? []),
@@ -142,4 +149,19 @@ export const youtubeLockupVideo = (item: unknown) => {
 				)
 				.find((text) => text !== null && CLOCK.test(text)) ?? null,
 	};
+};
+
+export const nodeTitle = (value: unknown) => {
+	const record = asRecord(value);
+	const text = stringValue(record?.["text"]) ?? stringValue(record?.["simpleText"]);
+	if (text) {
+		return text;
+	}
+	const runs = record?.["runs"];
+	return (
+		asArray(runs)
+			.map((run) => stringValue(asRecord(run)?.["text"]) ?? "")
+			.join("")
+			.trim() || "N/A"
+	);
 };
