@@ -339,11 +339,6 @@ export const mediaPlugin = definePlugin({
 			entities: [{ properties: {}, name: "Media Library", entitySchemaSlug: "media-library" }],
 		},
 	],
-	httpRateLimits: [
-		{ requests: 30, key: "anilist", intervalMs: 60_000, origins: ["https://graphql.anilist.co"] },
-		{ requests: 90, key: "spotify", intervalMs: 60_000, origins: ["https://api.spotify.com"] },
-		{ requests: 1, intervalMs: 1_000, key: "musicbrainz", origins: ["https://musicbrainz.org"] },
-	],
 	crons: [
 		{
 			slug: "media-monitoring",
@@ -357,6 +352,12 @@ export const mediaPlugin = definePlugin({
 			schedule: { tier: "infrequent" },
 			description: "Refresh global media trending rankings",
 		},
+	],
+	httpRateLimits: [
+		{ requests: 30, key: "anilist", intervalMs: 60_000, origins: ["https://graphql.anilist.co"] },
+		{ requests: 90, key: "spotify", intervalMs: 60_000, origins: ["https://api.spotify.com"] },
+		{ requests: 1, intervalMs: 1_000, key: "musicbrainz", origins: ["https://musicbrainz.org"] },
+		{ requests: 5, key: "youtube", intervalMs: 1_000, origins: ["https://www.youtube.com"] },
 	],
 	memberships: [
 		{
