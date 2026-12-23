@@ -1,29 +1,19 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	providerConfig,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 import { details } from "./shared";
 
-type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-
-const makeHost = (httpCall: TmdbHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, {
-		httpCall,
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "token"]))),
-	});
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest, {
+	getPluginConfig: providerConfig("token"),
+});
 
 describe("movie-group.tmdb sandbox script", () => {
 	it("normalizes collection names and keeps ordered movie relationships", () => {
@@ -43,12 +33,7 @@ describe("movie-group.tmdb sandbox script", () => {
 		);
 
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result).toMatchObject({
 						name: "Example",
@@ -97,8 +82,9 @@ describe("movie-group.tmdb sandbox script", () => {
 		);
 
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("translate", provider.operations.translate),
+			runProviderTest(
+				"translate",
+				provider.operations.translate,
 				{
 					name: "Group",
 					properties: {},
@@ -107,7 +93,6 @@ describe("movie-group.tmdb sandbox script", () => {
 					entitySchemaSlug: "movie-group",
 				},
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result).toMatchObject({

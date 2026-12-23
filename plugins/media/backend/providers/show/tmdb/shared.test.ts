@@ -1,32 +1,22 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpTextOrJson,
+	makeProviderTestHost,
+	providerCache,
+	providerConfig,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 
-type TmdbHost = Pick<ScriptHost, "httpCall" | "getPluginConfig" | "getUserSettings">;
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({
-		status: 200,
-		headers: {},
-		body: typeof body === "string" ? body : JSON.stringify(body),
-	});
-const makeHost = (httpCall: TmdbHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, {
-		httpCall,
-		log: () => Effect.succeed(null),
-		getCachedValue: () => Effect.succeed(null),
-		setCachedValue: () => Effect.succeed(null),
-		getUserSettings: () => Effect.succeed({ allowNsfw: false }),
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "token"]))),
-	});
+const makeHost = makeProviderTestHost(provider.manifest, {
+	log: () => Effect.succeed(null),
+	getUserSettings: () => Effect.succeed({ allowNsfw: false }),
+	...providerCache(null),
+	getPluginConfig: providerConfig("token"),
+});
 type TvFixtures = {
 	images?: unknown;
 	show: Record<string, unknown>;
@@ -39,7 +29,7 @@ const makeTvHost = (id: string, fixtures: TvFixtures, requests: URL[] = []) =>
 		requests.push(requestUrl);
 		if (requestUrl.pathname === `/3/tv/${id}`) {
 			const keys = (requestUrl.searchParams.get("append_to_response") ?? "").split(",");
-			return httpSuccess({
+			return httpTextOrJson({
 				...fixtures.show,
 				...Object.fromEntries(
 					keys.flatMap((key) =>
@@ -49,11 +39,10 @@ const makeTvHost = (id: string, fixtures: TvFixtures, requests: URL[] = []) =>
 			});
 		}
 		if (requestUrl.pathname === `/3/tv/${id}/images`) {
-			return httpSuccess(fixtures.images ?? { posters: [], backdrops: [] });
+			return httpTextOrJson(fixtures.images ?? { posters: [], backdrops: [] });
 		}
-		return httpSuccess(fixtures.other?.(requestUrl.pathname) ?? {});
+		return httpTextOrJson(fixtures.other?.(requestUrl.pathname) ?? {});
 	});
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
 
 describe("show.tmdb sandbox script", () => {
 	it("enriches matching TV episodes through the show's IMDb ID", () =>
@@ -98,11 +87,11 @@ describe("show.tmdb sandbox script", () => {
 					},
 					requests,
 				);
-				const result = yield* runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
+				const result = yield* runProviderTest(
+					"details",
+					provider.operations.details,
 					{ externalId: "1" },
 					host,
-					execution,
 				);
 				expect(
 					requests
@@ -132,12 +121,7 @@ describe("show.tmdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(
 						result.relatedEntityGroups?.find(
@@ -185,12 +169,7 @@ describe("show.tmdb sandbox script", () => {
 		({ show, appended, peopleCoverage, companyCoverage }) => {
 			const host = makeTvHost("1", { show, appended });
 			return Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
-					{ externalId: "1" },
-					host,
-					execution,
-				).pipe(
+				runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 					Effect.map((result) => {
 						const groups = result.relatedEntityGroups ?? [];
 						expect(
@@ -234,11 +213,11 @@ describe("show.tmdb sandbox script", () => {
 			requests,
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+			runProviderTest(
+				"details",
+				provider.operations.details,
 				{ level: "base", externalId: "1" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(
@@ -280,11 +259,11 @@ describe("show.tmdb sandbox script", () => {
 			requests,
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+			runProviderTest(
+				"details",
+				provider.operations.details,
 				{ level: "base", externalId: "1" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					const seasonRequests = requests.filter(({ searchParams }) =>
@@ -320,12 +299,7 @@ describe("show.tmdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.flip,
 				Effect.map((error) => {
 					expect(error.message).toBe("TMDB returned no object for season 2");
@@ -341,12 +315,7 @@ describe("show.tmdb sandbox script", () => {
 			show: { id: 1, name: "Source", seasons: [{ id: 101, season_number: 1 }] },
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.flip,
 				Effect.map((error) => {
 					expect(error.message).toBe("TMDB returned no episodes array for season 1");
@@ -361,7 +330,7 @@ describe("show.tmdb sandbox script", () => {
 		const host = makeHost((_method, url) => {
 			const request = new URL(url);
 			requested.push(request.pathname);
-			return httpSuccess({
+			return httpTextOrJson({
 				stills: [
 					{ iso_639_1: null, file_path: "/one.jpg" },
 					{ iso_639_1: "fr", file_path: "/two.jpg" },
@@ -371,8 +340,9 @@ describe("show.tmdb sandbox script", () => {
 		});
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const result = yield* runSandboxTestScript(
-					providerTestOperation("assets", provider.operations.assets),
+				const result = yield* runProviderTest(
+					"assets",
+					provider.operations.assets,
 					{
 						externalId: "11",
 						continuation: null,
@@ -380,7 +350,6 @@ describe("show.tmdb sandbox script", () => {
 						properties: { seasonNumber: 2, episodeNumber: 3, parentShowExternalId: "1" },
 					},
 					host,
-					execution,
 				);
 				expect(result.coverage).toEqual({ status: "complete" });
 				expect(requested).toEqual(["/3/tv/1/season/2/episode/3/images"]);
@@ -416,12 +385,7 @@ describe("show.tmdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result).toMatchObject({
 						properties: {},
@@ -480,12 +444,7 @@ describe("show.tmdb sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({
 						watchProviders: [
@@ -556,12 +515,7 @@ describe("show.tmdb sandbox script", () => {
 			requests,
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1437" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1437" }, host).pipe(
 				Effect.map((result) => {
 					expect(
 						requests
@@ -618,12 +572,7 @@ describe("show.tmdb sandbox script", () => {
 			requests,
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "456" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "456" }, host).pipe(
 				Effect.map((result) => {
 					expect(requests).toHaveLength(61);
 					expect(result.properties).toMatchObject({
@@ -706,12 +655,7 @@ describe("show.tmdb sandbox script", () => {
 		});
 
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					const group = result.relatedEntityGroups?.find(
 						({ relationshipSchemaSlug }) => relationshipSchemaSlug === "person-to-show",
@@ -752,18 +696,18 @@ describe("show.tmdb sandbox script", () => {
 	it("classifies localized show posters and episode stills", () => {
 		const host = makeHost((_method, url) =>
 			url.includes("/translations")
-				? httpSuccess({ translations: [{ iso_639_1: "fr", data: { name: "Série" } }] })
-				: httpSuccess({
+				? httpTextOrJson({ translations: [{ iso_639_1: "fr", data: { name: "Série" } }] })
+				: httpTextOrJson({
 						stills: [{ iso_639_1: "fr", file_path: "/still-fr.jpg" }],
 						posters: [{ iso_639_1: "fr", file_path: "/poster-fr.jpg" }],
 					}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("translate", provider.operations.translate),
+			runProviderTest(
+				"translate",
+				provider.operations.translate,
 				{ name: "Show", language: "fr", properties: {}, externalId: "1", entitySchemaSlug: "show" },
 				host,
-				execution,
 			).pipe(
 				Effect.flatMap((showResult) => {
 					expect(showResult.properties).toMatchObject({
@@ -773,8 +717,9 @@ describe("show.tmdb sandbox script", () => {
 							url: "https://image.tmdb.org/t/p/w500/poster-fr.jpg",
 						},
 					});
-					return runSandboxTestScript(
-						providerTestOperation("translate", provider.operations.translate),
+					return runProviderTest(
+						"translate",
+						provider.operations.translate,
 						{
 							language: "fr",
 							externalId: "2",
@@ -783,7 +728,6 @@ describe("show.tmdb sandbox script", () => {
 							properties: { seasonNumber: 1, episodeNumber: 2, parentShowExternalId: "1" },
 						},
 						host,
-						execution,
 					);
 				}),
 				Effect.map((episodeResult) => {
@@ -813,7 +757,7 @@ describe("show.tmdb sandbox script", () => {
 		const requests: URL[] = [];
 		const host = makeHost((_method, url) => {
 			requests.push(new URL(url));
-			return httpSuccess({
+			return httpTextOrJson({
 				cast: [{ id: 1, order: 0, name: "Regular", character: "Lead" }],
 				guest_stars: [
 					{ id: 2, order: 1, name: "Visitor", character: "Doctor" },
@@ -826,12 +770,7 @@ describe("show.tmdb sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
-				episodeCreditsInput,
-				host,
-				execution,
-			).pipe(
+			runProviderTest("related", provider.operations.related, episodeCreditsInput, host).pipe(
 				Effect.map((result) => {
 					expect(requests.map(({ pathname }) => pathname)).toEqual([
 						"/3/tv/2316/season/9/episode/1/credits",
@@ -871,11 +810,11 @@ describe("show.tmdb sandbox script", () => {
 
 	it("reports episode credits without cast, guest star, and crew arrays as source-limited", () =>
 		Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
+			runProviderTest(
+				"related",
+				provider.operations.related,
 				episodeCreditsInput,
-				makeHost(() => httpSuccess({ cast: [], crew: [] })),
-				execution,
+				makeHost(() => httpTextOrJson({ cast: [], crew: [] })),
 			).pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({

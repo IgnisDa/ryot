@@ -1,25 +1,14 @@
 import { describe, expect, it } from "bun:test";
 
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	makeMusicBrainzTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-const httpFailure = () => Effect.fail({ message: "not found" });
-const makeHost = (route: (url: string) => unknown) =>
-	defineSandboxTestHost(provider.manifest, {
-		httpCall: (_method: string, url: string) => {
-			const body = route(url);
-			return body === null ? httpFailure() : httpSuccess(body);
-		},
-	});
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeMusicBrainzTestHost(provider.manifest);
 describe("music.music-brainz sandbox script", () => {
 	it("groups artists and release-groups, computes duration and byVariousArtists", () => {
 		const host = makeHost((url) => {
@@ -41,12 +30,7 @@ describe("music.music-brainz sandbox script", () => {
 			};
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "r1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "r1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Song One");
 					expect(result.relatedEntityGroups).toEqual([

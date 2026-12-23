@@ -1,14 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	graphqlTestResponse,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
+import { graphqlTestResponse } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	providerCache,
+	providerConfig,
+	runProviderTest,
+} from "../../tests/backend/provider-test-host";
 import { anilistQueries } from "../lib/vendors/anilist";
 import {
 	anilistStaff,
@@ -29,17 +30,10 @@ import showTmdb from "./show/tmdb/provider.sandbox";
 import { details as tmdbShowDetails, translate as tmdbShowTranslate } from "./show/tmdb/shared";
 import { details as tvdbShowDetails, translate as tvdbShowTranslate } from "./show/tvdb/shared";
 
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-const makeHost = (httpCall: ScriptHost["httpCall"]) =>
-	defineSandboxTestHost(showTmdb.manifest, {
-		httpCall,
-		setCachedValue: () => Effect.succeed(null),
-		getCachedValue: () => Effect.succeed("Bearer token"),
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "token"]))),
-	});
+const makeHost = makeProviderTestHost(showTmdb.manifest, {
+	...providerCache("Bearer token"),
+	getPluginConfig: providerConfig("token"),
+});
 
 describe("plain provider descriptions", () => {
 	it.each([
@@ -71,8 +65,9 @@ describe("plain provider descriptions", () => {
 			),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("translate", provider),
+			runProviderTest(
+				"translate",
+				provider,
 				{
 					externalId: "1",
 					entitySchemaSlug,
@@ -81,7 +76,6 @@ describe("plain provider descriptions", () => {
 					properties: { seasonNumber: 1, episodeNumber: 1, parentShowExternalId: "1" },
 				},
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result.properties?.["description"]).toBe("\\*literal\\*");
@@ -104,8 +98,9 @@ describe("plain provider descriptions", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("translate", provider),
+			runProviderTest(
+				"translate",
+				provider,
 				{
 					externalId: "1",
 					entitySchemaSlug,
@@ -114,7 +109,6 @@ describe("plain provider descriptions", () => {
 					properties: { parentShowExternalId: "1" },
 				},
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result.properties?.["description"]).toBe("\\*literal\\*");
@@ -141,12 +135,7 @@ describe("plain provider descriptions", () => {
 			return httpSuccess({});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", tmdbShowDetails),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", tmdbShowDetails, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({ description: "\\*Show\\*" });
 					expect(result.childEntities).toMatchObject([
@@ -182,12 +171,7 @@ describe("plain provider descriptions", () => {
 			return httpSuccess({ data: [] });
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", tvdbShowDetails),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", tvdbShowDetails, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({ description: "\\*Show\\*" });
 					expect(result.childEntities).toMatchObject([
@@ -229,12 +213,7 @@ describe("rich provider descriptions", () => {
 				return response;
 			});
 			return Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("details", provider),
-					{ externalId: "1" },
-					host,
-					execution,
-				).pipe(
+				runProviderTest("details", provider, { externalId: "1" }, host).pipe(
 					Effect.map((result) => {
 						expect(result.properties).toMatchObject({
 							description:
@@ -253,12 +232,7 @@ describe("rich provider descriptions", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", vndbPersonDetails),
-				{ externalId: "p1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", vndbPersonDetails, { externalId: "p1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({
 						description: "**Biography** :spoiler[hidden]",

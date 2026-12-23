@@ -1,22 +1,16 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import { mediaFailureMessage } from "../../../lib/error-message";
 import provider from "./provider.sandbox";
 
-type ItunesHost = Pick<ScriptHost, "httpCall">;
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-const makeHost = (httpCall: ItunesHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, { httpCall });
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest);
 describe("podcast.itunes sandbox script", () => {
 	it("normalizes podcast and episode descriptions during population", () => {
 		const host = makeHost((_method, url) =>
@@ -34,12 +28,7 @@ describe("podcast.itunes sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "p1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "p1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({ description: "Show **summary**" });
 					expect(result.childEntities).toMatchObject([
@@ -70,8 +59,9 @@ describe("podcast.itunes sandbox script", () => {
 				}),
 			);
 			return Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("translate", provider.operations.translate),
+				runProviderTest(
+					"translate",
+					provider.operations.translate,
 					{
 						language: "ja",
 						name: "Episode",
@@ -80,7 +70,6 @@ describe("podcast.itunes sandbox script", () => {
 						properties: { parentPodcastExternalId: "p1" },
 					},
 					host,
-					execution,
 				).pipe(
 					Effect.map((result) => {
 						expect(result.properties?.["description"]).toBe("Translated **summary**\n\n*More*");
@@ -107,11 +96,11 @@ describe("podcast.itunes sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, pageSize: 2, query: "tech" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
@@ -144,17 +133,17 @@ describe("podcast.itunes sandbox script", () => {
 		});
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const first = yield* runSandboxTestScript(
-					providerTestOperation("search", provider.operations.search),
+				const first = yield* runProviderTest(
+					"search",
+					provider.operations.search,
 					{ page: 1, pageSize: 2, query: "news" },
 					host,
-					execution,
 				);
-				const second = yield* runSandboxTestScript(
-					providerTestOperation("search", provider.operations.search),
+				const second = yield* runProviderTest(
+					"search",
+					provider.operations.search,
 					{ page: 2, pageSize: 2, query: "news" },
 					host,
-					execution,
 				);
 				expect(first.items.map(({ externalId }) => externalId)).toEqual(["1", "2"]);
 				expect(first.details).toEqual({ nextPage: 2 });
@@ -178,12 +167,7 @@ describe("podcast.itunes sandbox script", () => {
 			),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "p1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "p1" }, host).pipe(
 				Effect.flip,
 				Effect.map((error) =>
 					expect(mediaFailureMessage(error)).toContain(
@@ -210,12 +194,7 @@ describe("podcast.itunes sandbox script", () => {
 			return httpSuccess({ results: [{ collectionName: "Podcast" }] });
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "p1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "p1" }, host).pipe(
 				Effect.flip,
 				Effect.map((error) => {
 					expect(mediaFailureMessage(error)).toContain(
@@ -239,11 +218,11 @@ describe("podcast.itunes sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 100, pageSize: 2, query: "news" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result.items.map(({ externalId }) => externalId)).toEqual(["199", "200"]);
@@ -276,12 +255,7 @@ describe("podcast.itunes sandbox script", () => {
 			return httpSuccess({ results: [{ trackCount: 2, collectionName: "The Podcast" }] });
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "p1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "p1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.expectedChildEntitySchemaSlug).toBe("podcast-episode");
 					expect(result.childEntities).toMatchObject([
@@ -323,8 +297,9 @@ describe("podcast.itunes sandbox script", () => {
 			});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("translate", provider.operations.translate),
+			runProviderTest(
+				"translate",
+				provider.operations.translate,
 				{
 					language,
 					properties: {},
@@ -333,7 +308,6 @@ describe("podcast.itunes sandbox script", () => {
 					entitySchemaSlug: "podcast",
 				},
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({
@@ -355,8 +329,9 @@ describe("podcast.itunes sandbox script", () => {
 				return httpSuccess({ results: [] });
 			});
 			return Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("translate", provider.operations.translate),
+				runProviderTest(
+					"translate",
+					provider.operations.translate,
 					{
 						language,
 						properties: {},
@@ -365,7 +340,6 @@ describe("podcast.itunes sandbox script", () => {
 						entitySchemaSlug: "podcast",
 					},
 					host,
-					execution,
 				).pipe(
 					Effect.map((result) => {
 						expect(result).toEqual({});
@@ -390,8 +364,9 @@ describe("podcast.itunes sandbox script", () => {
 			}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("translate", provider.operations.translate),
+			runProviderTest(
+				"translate",
+				provider.operations.translate,
 				{
 					name: "Episode",
 					language: "ja-JP",
@@ -400,7 +375,6 @@ describe("podcast.itunes sandbox script", () => {
 					properties: { parentPodcastExternalId: "p1" },
 				},
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({
@@ -415,8 +389,9 @@ describe("podcast.itunes sandbox script", () => {
 
 	it("keeps an episode Apple no longer lists untranslated", () =>
 		Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("translate", provider.operations.translate),
+			runProviderTest(
+				"translate",
+				provider.operations.translate,
 				{
 					language: "ja-JP",
 					name: "Old episode",
@@ -425,7 +400,6 @@ describe("podcast.itunes sandbox script", () => {
 					properties: { parentPodcastExternalId: "p1" },
 				},
 				makeHost(() => httpSuccess({ results: [{ collectionName: "Parent" }] })),
-				execution,
 			).pipe(Effect.map((result) => expect(result).toEqual({}))),
 		));
 
@@ -469,12 +443,7 @@ describe("podcast.itunes sandbox script", () => {
 					});
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "p1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "p1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toMatchObject({ totalEpisodes: 2 });
 					expect(result.childEntities).toMatchObject([
@@ -508,8 +477,9 @@ describe("podcast.itunes sandbox script", () => {
 
 	it("refuses a feed that lists no episodes for a podcast that has some", () =>
 		Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
+			runProviderTest(
+				"details",
+				provider.operations.details,
 				{ externalId: "p1" },
 				makeHost((_method, url) =>
 					url.startsWith("https://feeds.example.com")
@@ -524,7 +494,6 @@ describe("podcast.itunes sandbox script", () => {
 								],
 							}),
 				),
-				execution,
 			).pipe(
 				Effect.flip,
 				Effect.map((error) =>

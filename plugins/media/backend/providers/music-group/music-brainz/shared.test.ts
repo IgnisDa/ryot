@@ -1,26 +1,16 @@
 import { describe, expect, it } from "bun:test";
 
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { assert } from "@ryot-io/testing/assert";
 
+import {
+	makeMusicBrainzTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 import { details } from "./shared";
 
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-const makeHost = (route: (url: string) => unknown) =>
-	defineSandboxTestHost(provider.manifest, {
-		httpCall: (_method, url) => {
-			const body = route(url);
-			return body === null ? Effect.fail({ message: "not found" }) : httpSuccess(body);
-		},
-	});
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeMusicBrainzTestHost(provider.manifest);
 const relatedInput = {
 	properties: {},
 	externalId: "g1",
@@ -46,12 +36,7 @@ describe("music-group.music-brainz sandbox script", () => {
 			};
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", details),
-				{ externalId: "g1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", details, { externalId: "g1" }, host).pipe(
 				Effect.map((result) => {
 					expect(paths).toEqual(["/ws/2/release-group/g1", "/release-group/g1"]);
 					expect(result.properties).toEqual({
@@ -131,11 +116,11 @@ describe("music-group.music-brainz sandbox script", () => {
 			};
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
+			runProviderTest(
+				"related",
+				provider.operations.related,
 				{ ...relatedInput, continuation: { offset: 0, best: null, total: null } },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(offsets).toEqual([0, 2, 3]);
@@ -191,11 +176,11 @@ describe("music-group.music-brainz sandbox script", () => {
 		});
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const first = yield* runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
+				const first = yield* runProviderTest(
+					"related",
+					provider.operations.related,
 					{ ...relatedInput, continuation: { offset: 0, best: null, total: null } },
 					host,
-					execution,
 				);
 				assert(first.coverage.status === "more");
 				expect(first.entities).toEqual([]);
@@ -212,11 +197,11 @@ describe("music-group.music-brainz sandbox script", () => {
 					offset: 10,
 					best: { id: "r0", official: true, date: -2208988800000 },
 				});
-				const second = yield* runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
+				const second = yield* runProviderTest(
+					"related",
+					provider.operations.related,
 					{ ...relatedInput, continuation: first.coverage.continuation },
 					host,
-					execution,
 				);
 				assert(second.coverage.status === "more");
 				expect(offsets).toEqual(Array.from({ length: 20 }, (_, index) => index));
@@ -225,11 +210,11 @@ describe("music-group.music-brainz sandbox script", () => {
 					offset: 20,
 					best: { id: "r0", official: true, date: -2208988800000 },
 				});
-				const last = yield* runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
+				const last = yield* runProviderTest(
+					"related",
+					provider.operations.related,
 					{ ...relatedInput, continuation: second.coverage.continuation },
 					host,
-					execution,
 				);
 				expect(offsets).toEqual(Array.from({ length: 23 }, (_, index) => index));
 				expect(last.coverage).toEqual({ status: "complete" });
@@ -250,11 +235,11 @@ describe("music-group.music-brainz sandbox script", () => {
 			return { releases: offset < 2 ? [{ id: `r${offset}` }] : [] };
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
+			runProviderTest(
+				"related",
+				provider.operations.related,
 				{ ...relatedInput, continuation: { offset: 0, best: null, total: null } },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(offsets).toEqual([0, 1, 2]);
@@ -275,11 +260,11 @@ describe("music-group.music-brainz sandbox script", () => {
 				: release,
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
+			runProviderTest(
+				"related",
+				provider.operations.related,
 				{ ...relatedInput, continuation: { offset: 0, best: null, total: null } },
 				host,
-				execution,
 			).pipe(
 				Effect.flip,
 				Effect.map((error) => {
@@ -299,11 +284,11 @@ describe("music-group.music-brainz sandbox script", () => {
 				: { "release-count": 3, releases: [{ id: "provisional" }] };
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
+			runProviderTest(
+				"related",
+				provider.operations.related,
 				{ ...relatedInput, continuation: { offset: 0, best: null, total: null } },
 				host,
-				execution,
 			).pipe(
 				Effect.flip,
 				Effect.map((error) => {

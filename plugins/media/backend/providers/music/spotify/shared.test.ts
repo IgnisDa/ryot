@@ -1,37 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpSuccess,
+	makeSpotifyTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 
-type SpotifyMusicHost = Pick<
-	ScriptHost,
-	"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
->;
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-type Route = { body: unknown; match: (url: string) => boolean };
-const makeHost = (routes: readonly Route[], overrides: Partial<SpotifyMusicHost> = {}) =>
-	defineSandboxTestHost(provider.manifest, {
-		setCachedValue: () => Effect.succeed(null),
-		getCachedValue: () => Effect.succeed("cached-token"),
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(
-				Object.fromEntries(keys.map((key) => [key, key.endsWith("Secret") ? "secret" : "id"])),
-			),
-		httpCall: (_method, url) => {
-			const route = routes.find((candidate) => candidate.match(url));
-			return route ? httpSuccess(route.body) : Effect.fail({ message: `no route: ${url}` });
-		},
-		...overrides,
-	});
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeSpotifyTestHost(provider.manifest);
 describe("music.spotify sandbox script", () => {
 	it("maps track search hits, drops entries without an id, and reuses the cached token", () => {
 		let tokenPosts = 0;
@@ -66,11 +44,11 @@ describe("music.spotify sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, pageSize: 20, query: "track" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(tokenPosts).toBe(0);
@@ -106,12 +84,7 @@ describe("music.spotify sandbox script", () => {
 			},
 		]);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "t1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "t1" }, host).pipe(
 				Effect.map((result) => {
 					const artists = result.relatedEntityGroups?.find(
 						({ relationshipSchemaSlug }) => relationshipSchemaSlug === "person-to-music",
@@ -158,11 +131,11 @@ describe("music.spotify sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, pageSize: 20, query: "track" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(cacheWrites).toEqual([["spotify_access_token", "fresh-token", 3300]]);

@@ -1,45 +1,19 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { assert } from "@ryot-io/testing/assert";
 
+import {
+	httpSuccess,
+	makeSpotifyTestHost,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import { mediaFailureMessage } from "../../../lib/error-message";
 import provider from "./provider.sandbox";
 import { details } from "./shared";
 
-type SpotifyGroupHost = Pick<
-	ScriptHost,
-	"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
->;
-
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({ status: 200, headers: {}, body: JSON.stringify(body) });
-
-type Route = { body: unknown; match: (url: string) => boolean };
-
-const makeHost = (routes: readonly Route[], overrides: Partial<SpotifyGroupHost> = {}) =>
-	defineSandboxTestHost(provider.manifest, {
-		setCachedValue: () => Effect.succeed(null),
-		getCachedValue: () => Effect.succeed("cached-token"),
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(
-				Object.fromEntries(keys.map((key) => [key, key.endsWith("Secret") ? "secret" : "id"])),
-			),
-		httpCall: (_method, url) => {
-			const route = routes.find((candidate) => candidate.match(url));
-			return route ? httpSuccess(route.body) : Effect.fail({ message: `no route: ${url}` });
-		},
-		...overrides,
-	});
-
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeSpotifyTestHost(provider.manifest);
 
 describe("music-group.spotify sandbox script", () => {
 	it("maps album search hits and drops entries missing an id or name", () => {
@@ -68,11 +42,11 @@ describe("music-group.spotify sandbox script", () => {
 		]);
 
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
+			runProviderTest(
+				"search",
+				provider.operations.search,
 				{ page: 1, pageSize: 20, query: "album" },
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
@@ -108,12 +82,7 @@ describe("music-group.spotify sandbox script", () => {
 		]);
 
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", details),
-				{ externalId: "al1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", details, { externalId: "al1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("The Album");
 					const tracks = result.relatedEntityGroups?.find(
@@ -155,12 +124,7 @@ describe("music-group.spotify sandbox script", () => {
 		]);
 
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", details),
-				{ externalId: "al0" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", details, { externalId: "al0" }, host).pipe(
 				Effect.map((result) => {
 					const artistCredits = result.relatedEntityGroups?.[1];
 					expect(artistCredits).toMatchObject({
@@ -201,18 +165,14 @@ describe("music-group.spotify sandbox script", () => {
 		});
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const root = yield* runSandboxTestScript(
-					providerTestOperation("details", details),
-					{ externalId: "al1" },
-					host,
-					execution,
-				);
+				const root = yield* runProviderTest("details", details, { externalId: "al1" }, host);
 				const group = root.relatedEntityGroups?.[0];
 				assert(group?.coverage.status === "more");
 				expect(group.coverage.continuation).toEqual({ total: 5, offset: 1 });
 				expect(group.synchronization).toBe("authoritative");
-				const result = yield* runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
+				const result = yield* runProviderTest(
+					"related",
+					provider.operations.related,
 					{
 						properties: {},
 						externalId: "al1",
@@ -222,7 +182,6 @@ describe("music-group.spotify sandbox script", () => {
 						relationshipSchemaSlug: "music-group-to-music",
 					},
 					host,
-					execution,
 				);
 				expect(offsets).toEqual([1, 3]);
 				expect(result.coverage).toEqual({ status: "complete" });
@@ -263,8 +222,9 @@ describe("music-group.spotify sandbox script", () => {
 		});
 		return Effect.runPromise(
 			Effect.gen(function* () {
-				const first = yield* runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
+				const first = yield* runProviderTest(
+					"related",
+					provider.operations.related,
 					{
 						properties: {},
 						externalId: "al1",
@@ -274,14 +234,14 @@ describe("music-group.spotify sandbox script", () => {
 						relationshipSchemaSlug: "music-group-to-music",
 					},
 					host,
-					execution,
 				);
 				assert(first.coverage.status === "more");
 				expect(offsets).toHaveLength(40);
 				expect(first.entities).toHaveLength(40);
 				expect(first.coverage.continuation).toEqual({ total: 43, offset: 41 });
-				const last = yield* runSandboxTestScript(
-					providerTestOperation("related", provider.operations.related),
+				const last = yield* runProviderTest(
+					"related",
+					provider.operations.related,
 					{
 						properties: {},
 						externalId: "al1",
@@ -291,7 +251,6 @@ describe("music-group.spotify sandbox script", () => {
 						relationshipSchemaSlug: "music-group-to-music",
 					},
 					host,
-					execution,
 				);
 				expect(last).toEqual({
 					coverage: { status: "complete" },
@@ -323,8 +282,9 @@ describe("music-group.spotify sandbox script", () => {
 	])("rejects malformed or inconsistent track pages instead of completing", (body) => {
 		const host = makeHost([], { httpCall: () => httpSuccess(body) });
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
+			runProviderTest(
+				"related",
+				provider.operations.related,
 				{
 					properties: {},
 					externalId: "al1",
@@ -334,7 +294,6 @@ describe("music-group.spotify sandbox script", () => {
 					relationshipSchemaSlug: "music-group-to-music",
 				},
 				host,
-				execution,
 			).pipe(
 				Effect.flip,
 				Effect.map((error) => {
@@ -356,8 +315,9 @@ describe("music-group.spotify sandbox script", () => {
 			},
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
+			runProviderTest(
+				"related",
+				provider.operations.related,
 				{
 					properties: {},
 					externalId: "al1",
@@ -367,7 +327,6 @@ describe("music-group.spotify sandbox script", () => {
 					relationshipSchemaSlug: "music-group-to-music",
 				},
 				host,
-				execution,
 			).pipe(
 				Effect.flip,
 				Effect.map((error) => {
@@ -384,8 +343,9 @@ describe("music-group.spotify sandbox script", () => {
 				Effect.fail({ message: "HTTP 403", data: { status: 403, headers: {}, body: "Forbidden" } }),
 		});
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("related", provider.operations.related),
+			runProviderTest(
+				"related",
+				provider.operations.related,
 				{
 					properties: {},
 					externalId: "al1",
@@ -395,7 +355,6 @@ describe("music-group.spotify sandbox script", () => {
 					relationshipSchemaSlug: "music-group-to-music",
 				},
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({

@@ -1,40 +1,26 @@
 import { describe, expect, it } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
-import {
-	defineSandboxTestHost,
-	providerTestOperation,
-	runSandboxTestScript,
-} from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import {
+	httpTextOrJson,
+	makeProviderTestHost,
+	providerCache,
+	providerConfig,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
 import provider from "./provider.sandbox";
 
-type TvdbHost = Pick<
-	ScriptHost,
-	"httpCall" | "getCachedValue" | "setCachedValue" | "getPluginConfig"
->;
-const httpSuccess = (body: unknown) =>
-	Effect.succeed({
-		status: 200,
-		headers: {},
-		body: typeof body === "string" ? body : JSON.stringify(body),
-	});
-const makeHost = (httpCall: TvdbHost["httpCall"]) =>
-	defineSandboxTestHost(provider.manifest, {
-		httpCall,
-		setCachedValue: () => Effect.succeed(null),
-		getCachedValue: () => Effect.succeed("Bearer test-token"),
-		getPluginConfig: ({ required: keys = [] }) =>
-			Effect.succeed(Object.fromEntries(keys.map((key) => [key, "test-api-key"]))),
-	});
-const execution = { metadata: {}, sandboxScriptId: "script_test" };
+const makeHost = makeProviderTestHost(provider.manifest, {
+	...providerCache("Bearer test-token"),
+	getPluginConfig: providerConfig("test-api-key"),
+});
 describe("movie.tvdb sandbox script", () => {
 	it("maps only official lists, merges duplicate person roles, and preserves group order", () => {
 		const host = makeHost((_method, url) =>
 			url.includes("/translations/")
-				? httpSuccess({})
-				: httpSuccess({
+				? httpTextOrJson({})
+				: httpTextOrJson({
 						data: {
 							name: "Movie",
 							companies: { studio: [{ id: 5, name: "Studio X" }] },
@@ -56,12 +42,7 @@ describe("movie.tvdb sandbox script", () => {
 					}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.relatedEntityGroups).toEqual([
 						{
@@ -176,16 +157,11 @@ describe("movie.tvdb sandbox script", () => {
 		({ inventories, peopleCoverage, companyCoverage }) => {
 			const host = makeHost((_method, url) =>
 				url.includes("/translations/")
-					? httpSuccess({})
-					: httpSuccess({ data: { name: "Movie", ...inventories } }),
+					? httpTextOrJson({})
+					: httpTextOrJson({ data: { name: "Movie", ...inventories } }),
 			);
 			return Effect.runPromise(
-				runSandboxTestScript(
-					providerTestOperation("details", provider.operations.details),
-					{ externalId: "1" },
-					host,
-					execution,
-				).pipe(
+				runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 					Effect.map((result) => {
 						const groups = result.relatedEntityGroups ?? [];
 						expect(
@@ -217,16 +193,11 @@ describe("movie.tvdb sandbox script", () => {
 	it("applies translation name and description over the base movie fields", () => {
 		const host = makeHost((_method, url) =>
 			url.includes("/translations/")
-				? httpSuccess({ data: { name: "Translated Name", overview: "Translated overview" } })
-				: httpSuccess({ data: { year: "2020", name: "Base Name", overview: "Base overview" } }),
+				? httpTextOrJson({ data: { name: "Translated Name", overview: "Translated overview" } })
+				: httpTextOrJson({ data: { year: "2020", name: "Base Name", overview: "Base overview" } }),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Translated Name");
 					expect(result.properties).toMatchObject({
@@ -241,18 +212,13 @@ describe("movie.tvdb sandbox script", () => {
 	it("falls back to the movie title key and firstAired year, and omits runtime and sourceUrl", () => {
 		const host = makeHost((_method, url) =>
 			url.includes("/translations/")
-				? httpSuccess({})
-				: httpSuccess({
+				? httpTextOrJson({})
+				: httpTextOrJson({
 						data: { averageRuntime: 0, title: "Only Title Key", firstAired: "2019-05-01" },
 					}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.name).toBe("Only Title Key");
 					expect(result.properties).toMatchObject({
@@ -269,8 +235,8 @@ describe("movie.tvdb sandbox script", () => {
 	it("deduplicates images across image, image_url, and artworks", () => {
 		const host = makeHost((_method, url) =>
 			url.includes("/translations/")
-				? httpSuccess({})
-				: httpSuccess({
+				? httpTextOrJson({})
+				: httpTextOrJson({
 						data: {
 							name: "Movie",
 							image: "http://a",
@@ -285,12 +251,7 @@ describe("movie.tvdb sandbox script", () => {
 					}),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("details", provider.operations.details),
-				{ externalId: "1" },
-				host,
-				execution,
-			).pipe(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
 				Effect.map((result) => {
 					expect(result.assets).toMatchObject([
 						{ type: "remote", url: "http://a", purpose: "cover" },
@@ -307,11 +268,12 @@ describe("movie.tvdb sandbox script", () => {
 		const host = makeHost((_method, url) =>
 			url.includes("/extended")
 				? Effect.fail({ message: "boom" })
-				: httpSuccess({ data: { name: "Nombre", overview: "Descripción" } }),
+				: httpTextOrJson({ data: { name: "Nombre", overview: "Descripción" } }),
 		);
 		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("translate", provider.operations.translate),
+			runProviderTest(
+				"translate",
+				provider.operations.translate,
 				{
 					name: "Movie",
 					language: "es",
@@ -320,7 +282,6 @@ describe("movie.tvdb sandbox script", () => {
 					entitySchemaSlug: "movie",
 				},
 				host,
-				execution,
 			).pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({ name: "Nombre", properties: { description: "Descripción" } });
