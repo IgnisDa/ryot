@@ -479,10 +479,7 @@ layer(services)((test) => {
 					first.id,
 				]);
 				const conflict = yield* admissions
-					.admit({
-						...submission,
-						request: { kind: "message", message: kernelMessage("notification.email.heading") },
-					})
+					.admit({ ...submission, request: { kind: "message", message: unavailableMessage } })
 					.pipe(Effect.exit);
 				assertExitFails(
 					conflict,

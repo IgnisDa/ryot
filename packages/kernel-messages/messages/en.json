@@ -3813,15 +3813,6 @@
 		"message": "This message is no longer available.",
 		"description": "Shown in place of a stored message whose catalog or key no longer exists, such as a notification from an uninstalled plugin."
 	},
-	"notification.email.heading": "You have a message",
-	"notification.email.preview": {
-		"message": "Message from Ryot",
-		"description": "Preview line of a notification email; Ryot is the product name and is usually not translated."
-	},
-	"notification.email.subject": {
-		"message": "Ryot notification",
-		"description": "Subject of a notification email; Ryot is the product name and is usually not translated."
-	},
 	"notification.integration-disabled": {
 		"message": "{provider} was paused after too many errors.",
 		"description": "Notification body. {provider} is the name of the integration provider."

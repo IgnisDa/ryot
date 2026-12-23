@@ -60,11 +60,6 @@ export const deliverEnabledChannels = Effect.fn("deliverEnabledChannels")(functi
 		locale: catalogLocale,
 		direction: textDirection(catalogLocale),
 		title: render(kernelMessage("notification.title")),
-		email: {
-			heading: render(kernelMessage("notification.email.heading")),
-			preview: render(kernelMessage("notification.email.preview")),
-			subject: render(kernelMessage("notification.email.subject")),
-		},
 	};
 	const messageBody = message === null ? null : render(message);
 	const notificationText = (channel: NotificationChannelKind): NotificationText => ({

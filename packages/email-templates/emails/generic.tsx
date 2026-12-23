@@ -26,9 +26,11 @@ const GenericEmail = (
 	props: GenericEmailProps = { lang: "en", dir: "ltr", heading: "", message: "", preview: "" },
 ) => (
 	<Layout dir={props.dir} lang={props.lang} headingText={props.heading} previewText={props.preview}>
-		<Text>
-			<Lines lines={props.message.split("\n")} />
-		</Text>
+		{props.message === "" ? null : (
+			<Text>
+				<Lines lines={props.message.split("\n")} />
+			</Text>
+		)}
 	</Layout>
 );
 

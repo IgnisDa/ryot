@@ -18,10 +18,12 @@ source locale until account initialization. Only a test
 notification's body renders per channel, naming that channel's service through a `select`.
 `MessageRegistry.renderer` loads the kernel and plugin catalogs along the locale's fallback chain; a
 message whose plugin or key no longer exists renders `message.unavailable`, and a catalog that fails
-to load fails the job so it retries. Kernel templates supply the push title (`notification.title`),
-the test body and the email subject, heading and preview. Email uses the `@ryot-io/email-templates`
-generic template, which receives rendered text plus the kernel catalog's `lang` and `dir`. React
-escapes it for HTML, line breaks become `<br>`, and messages carry no markup.
+to load fails the job so it retries. Kernel templates supply the push title (`notification.title`)
+and the test body. An email's subject and heading are the first line of the body, cut to 120
+characters, and the lines after it are the email text; a first line that was cut is repeated there
+in full. The plain-text part is the body unchanged. The HTML part uses the
+`@ryot-io/email-templates` generic template, which receives rendered text plus the kernel catalog's
+`lang` and `dir`. React escapes it for HTML, line breaks become `<br>`, and messages carry no markup.
 User-authored text, such as a reminder message, travels as a string parameter and is never
 translated.
 

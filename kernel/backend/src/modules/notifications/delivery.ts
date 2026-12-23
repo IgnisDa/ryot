@@ -20,7 +20,20 @@ export type NotificationText = {
 	readonly title: Text;
 	readonly locale: string;
 	readonly direction: TextDirection;
-	readonly email: { readonly heading: Text; readonly preview: Text; readonly subject: Text };
+};
+
+const EMAIL_SUBJECT_MAX_CHARACTERS = 120;
+
+/** The first line names the notification; a longer one is cut there and repeated in full below. */
+const emailContent = (body: string) => {
+	const [firstLine = "", ...rest] = body.trim().split(/\r\n|\r|\n/);
+	const characters = Array.from(firstLine.replaceAll(/\s+/g, " "));
+	const cut = characters.length > EMAIL_SUBJECT_MAX_CHARACTERS;
+	const subject = cut
+		? `${characters.slice(0, EMAIL_SUBJECT_MAX_CHARACTERS - 1).join("")}…`
+		: characters.join("");
+	const message = cut ? body.trim() : rest.join("\n").trim();
+	return { subject, message, preview: message === "" ? subject : message.replaceAll(/\s+/g, " ") };
 };
 
 type NotificationMailerInput = {
@@ -228,33 +241,28 @@ export class NotificationDeliveryService extends Context.Service<NotificationDel
 						import("@ryot-io/email-templates/emails/generic"),
 					]),
 				);
-				const [html, text] = yield* Effect.tryPromise({
+				const { subject, message, preview } = emailContent(input.text.body);
+				const html = yield* Effect.tryPromise({
 					catch: () =>
 						new NotificationDeliveryError({
 							outcome: "failed",
 							message: "Email could not be rendered",
 						}),
-					try: () => {
-						const email = GenericEmail({
-							lang: input.text.locale,
-							message: input.text.body,
-							dir: input.text.direction,
-							heading: input.text.email.heading,
-							preview: input.text.email.preview,
-						});
-						return Promise.all([render(email), render(email, { plainText: true })]);
-					},
+					try: () =>
+						render(
+							GenericEmail({
+								message,
+								preview,
+								heading: subject,
+								lang: input.text.locale,
+								dir: input.text.direction,
+							}),
+						),
 				});
 
 				const prepared: NotificationMailerInput = {
+					mail: { html, subject, from: mailbox, to: input.recipient, text: input.text.body },
 					credentials: { server, user: Redacted.value(user), password: Redacted.value(password) },
-					mail: {
-						text,
-						html,
-						from: mailbox,
-						to: input.recipient,
-						subject: input.text.email.subject,
-					},
 				};
 				return {
 					execute: mailer

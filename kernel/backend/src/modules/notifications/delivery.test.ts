@@ -30,7 +30,6 @@ const rendered = (body: string): NotificationText => ({
 	body: Text(body),
 	direction: "ltr",
 	title: Text("Title"),
-	email: { heading: Text("Heading"), preview: Text("Preview"), subject: Text("Subject") },
 });
 
 const apprise = { key: "key", kind: "apprise" as const, baseUrl: "http://apprise" };
@@ -402,12 +401,7 @@ layer(deliveryTestLayer({ config: smtpConfig }))((test) => {
 						locale: "ar",
 						direction: "rtl",
 						title: Text("Title"),
-						body: Text("hello <world> & friends\nsecond line"),
-						email: {
-							heading: Text("Heading <b>"),
-							preview: Text("Preview line"),
-							subject: Text("Rendered subject"),
-						},
+						body: Text("hello <world> & friends\nsecond line\nthird line"),
 					},
 				})).execute;
 
@@ -415,16 +409,37 @@ layer(deliveryTestLayer({ config: smtpConfig }))((test) => {
 				expect(sentMessages).toHaveLength(1);
 				expect(sentMessages[0]).toMatchObject({
 					to: "recipient@example.com",
-					subject: "Rendered subject",
 					from: "Ryot <no-reply@ryot.io>",
+					subject: "hello <world> & friends",
 				});
 				const sent = sentMessages[0];
-				expect(sent?.html).toContain("Heading &lt;b&gt;");
-				expect(sent?.html).toContain("Preview line");
 				expect(sent?.html).toContain('lang="ar"');
 				expect(sent?.html).toContain('dir="rtl"');
-				expect(sent?.html).toContain("hello &lt;world&gt; &amp; friends<br/>second line");
-				expect(sent?.text).toContain("hello <world> & friends\nsecond line");
+				expect(sent?.html).toContain("hello &lt;world&gt; &amp; friends");
+				expect(sent?.html).toContain("second line<br/>third line");
+				expect(sent?.text).toBe("hello <world> & friends\nsecond line\nthird line");
+			}),
+		testTimeout,
+	);
+});
+
+layer(deliveryTestLayer({ config: smtpConfig }))((test) => {
+	test.effect(
+		"bounds the email subject and keeps the whole message in the email",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* NotificationDeliveryService;
+				const body = `${"long ".repeat(60)}ending`;
+				yield* (yield* service.prepare({
+					text: rendered(body),
+					channelSpecifics: { kind: "email", recipient: "recipient@example.com" },
+				})).execute;
+
+				const [sent] = yield* (yield* RecordedMail).sent;
+				expect(sent?.subject).toHaveLength(120);
+				expect(sent?.subject).toStartWith("long long");
+				expect(sent?.subject).toEndWith("…");
+				expect(sent?.html).toContain(body);
 			}),
 		testTimeout,
 	);
