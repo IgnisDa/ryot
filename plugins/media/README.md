@@ -798,9 +798,10 @@ rejected at ingress, not retained as recoverable source work.
     `:completed` claims; both expire at local midnight.
   - Videos: the history groups entries by day and gives YouTube's own percentage. A sync reads Today
     and Yesterday, the first one only Today. Yesterday's entries are dated to the end of that day.
-    Running streams have no length and are skipped, as are entries at YouTube's 10% minimum, below the connection's minimum progress, or in the YouTube Music
-    history. Each percentage is claimed per video and local day until the day leaves the window.
-    `progressSince` limits duplicate detection to that day, so a rewatch on a later day counts.
+    Running streams have no length and are skipped, as are entries at YouTube's 10% minimum, below
+    the connection's minimum progress, or in the YouTube Music history. Each percentage is claimed
+    per video and local day until the day leaves the window. `progressSince` limits duplicate
+    detection to that day, so a rewatch on a later day counts.
   - Shorts: they sit in shelves of their own. Each sync reports the different Shorts of each day it
     reads as that day's [count](#short-videos).
   - Confirmation replay makes no source request and does not renew retention. History requests send
