@@ -122,13 +122,13 @@ describe("Reset password route", () => {
 				).not.toBeNull();
 				expect(view.calls).toEqual([]);
 
-				yield* Effect.promise(() => user.clear(screen.getByPlaceholderText("New password")));
-				yield* Effect.promise(() => user.clear(screen.getByPlaceholderText("Confirm password")));
+				yield* Effect.promise(() => user.clear(screen.getByLabelText("New password")));
+				yield* Effect.promise(() => user.clear(screen.getByLabelText("Confirm password")));
 				yield* Effect.promise(() =>
-					user.type(screen.getByPlaceholderText("New password"), "new-password"),
+					user.type(screen.getByLabelText("New password"), "new-password"),
 				);
 				yield* Effect.promise(() =>
-					user.type(screen.getByPlaceholderText("Confirm password"), "different-password"),
+					user.type(screen.getByLabelText("Confirm password"), "different-password"),
 				);
 				yield* Effect.promise(() =>
 					user.click(screen.getByRole("button", { name: "Update password" })),

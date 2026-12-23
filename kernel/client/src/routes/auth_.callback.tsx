@@ -7,7 +7,8 @@ import {
 } from "@ryot-io/contract/oauth";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { Button } from "@ryot-io/plugin-ui-sdk";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { Effect } from "effect";
 
 import { browserServerOrigin } from "#/api/origin";
@@ -95,10 +96,23 @@ function CompletingSignIn() {
 
 function CouldNotCompleteSignIn() {
 	const t = useT();
+	const navigate = useNavigate();
 	return (
 		<AuthStatus
 			title={t(kernelMessage("client.route.auth-callback.failed-title"))}
 			message={t(kernelMessage("client.route.auth-callback.failed-detail"))}
+			actions={
+				<Button
+					width="full"
+					type="button"
+					variant="primary"
+					onClick={() =>
+						void navigate({ to: "/auth", replace: true, search: { redirect: undefined } })
+					}
+				>
+					{t(kernelMessage("common.action.sign-in"))}
+				</Button>
+			}
 		/>
 	);
 }

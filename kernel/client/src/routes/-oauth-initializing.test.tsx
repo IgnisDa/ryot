@@ -119,7 +119,9 @@ describe("OAuth initialization", () => {
 							: Effect.never;
 					}),
 				});
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Account setup paused" }));
+				yield* Effect.promise(() =>
+					screen.findByRole("heading", { name: "Account setup stopped" }),
+				);
 				expect(
 					screen.getByText("Couldn't finish setting up your account. Try again."),
 				).not.toBeNull();

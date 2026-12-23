@@ -50,17 +50,9 @@ export function AccessManager(props: { readonly isDemo: boolean }) {
 	const createTrigger = useRef<null | HTMLButtonElement>(null);
 	const [creating, setCreating] = useState(false);
 	const pro = useEntitlement("pro");
-	const intro = (
-		<p className="text-body text-text-muted">{t(kernelMessage("client.access.intro"))}</p>
-	);
 
 	if (props.isDemo) {
-		return (
-			<div className="flex flex-col gap-6">
-				{intro}
-				<DemoProtectionMessage />
-			</div>
-		);
+		return <DemoProtectionMessage />;
 	}
 
 	const openCreate = (trigger: HTMLButtonElement) => {
@@ -70,7 +62,6 @@ export function AccessManager(props: { readonly isDemo: boolean }) {
 
 	return (
 		<div className="flex flex-col gap-8">
-			{intro}
 			<AccessSection
 				title={t(kernelMessage("client.access.apps.title"))}
 				description={t(kernelMessage("client.access.apps.description"))}
@@ -100,7 +91,7 @@ export function AccessManager(props: { readonly isDemo: boolean }) {
 				{pro ? null : (
 					<EntitlementNotice
 						entitlement="pro"
-						icon={<AppIcon name="key-round" />}
+						icon={<AppIcon name="sparkles" />}
 						detail={t(kernelMessage("client.access.keys.pro-required"))}
 					/>
 				)}

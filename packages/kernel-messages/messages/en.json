@@ -44,7 +44,7 @@
 		"message": "Last used {when}",
 		"description": "{when} is how long ago the credential was last used, for example “2 hours ago”."
 	},
-	"client.access.credentials.load-failed-detail": "Check your connection and try again.",
+	"client.access.credentials.load-failed-detail": "Try again.",
 	"client.access.credentials.never-used": "Never used",
 	"client.access.credentials.revoke": "Revoke",
 	"client.access.credentials.revoke-row": {
@@ -65,7 +65,6 @@
 		"message": "{count, plural, one {# year} other {# years}}",
 		"description": "An API key lifetime option. {count} is the number of years."
 	},
-	"client.access.intro": "Apps and scripts reach your account through connected apps and API keys. Each has its own access level and can be revoked here.",
 	"client.access.keys.created": {
 		"message": "Created {date, date, medium}",
 		"description": "{date} is the day an API key was created."
@@ -3029,11 +3028,6 @@
 	"client.route.auth.browser-failed-detail": "The browser couldn't be opened. Try again or select another server.",
 	"client.route.auth.browser-failed-title": "Couldn't open sign-in",
 	"client.route.auth.change-server": "Change server",
-	"client.route.auth.continue": "Continue to sign in",
-	"client.route.auth.continue-detail": {
-		"message": "Continue with {hostname}.",
-		"description": "{hostname} is the host name of the server being signed in to."
-	},
 	"client.route.auth.launch-failed-title": "Couldn't start sign-in",
 	"client.route.auth.launch-unknown-application": "This app isn't allowed to sign in to this server.",
 	"client.route.auth.opening-detail": {
@@ -3044,7 +3038,7 @@
 	"client.route.auth.preparing-title": "Preparing sign-in",
 	"client.route.auth.sign-in-title": "Sign in to Ryot",
 	"client.route.authenticated.load-failed-detail": "Reload the page to try again.",
-	"client.route.authenticated.load-failed-title": "Workspaces unavailable",
+	"client.route.authenticated.load-failed-title": "Couldn't load Ryot",
 	"client.route.authenticated.restoring-detail": "Checking your signed-in state…",
 	"client.route.authenticated.restoring-heading": "Restoring your session",
 	"client.route.authenticated.restoring-title": "Restoring session",
@@ -3079,9 +3073,9 @@
 	},
 	"client.route.oauth-consent.returning": "Returning to the app…",
 	"client.route.oauth-impersonate.failed-title": "Couldn't start impersonation",
-	"client.route.oauth-impersonate.invalid-detail": "This impersonation request is missing or invalid. Start it again from Instance Admin.",
+	"client.route.oauth-impersonate.invalid-detail": "This impersonation request is missing or invalid. Start it again from Server administration.",
 	"client.route.oauth-impersonate.starting-title": "Starting impersonation",
-	"client.route.oauth-initializing.paused-title": "Account setup paused",
+	"client.route.oauth-initializing.failed-title": "Account setup stopped",
 	"client.route.oauth-initializing.preparing-detail": "This continues automatically.",
 	"client.route.oauth-initializing.preparing-title": "Preparing your account",
 	"client.route.oauth-login.auth-unavailable-detail": "Browser sign-in is turned off on this server.",
@@ -3100,7 +3094,6 @@
 		"message": "Server: {hostname}",
 		"description": "{hostname} is the host name of the server being signed in to."
 	},
-	"client.route.oauth-login.welcome-detail": "Continue with this server's sign-in page.",
 	"client.route.oauth-passkeys.finished-detail": "You can close this window and return to Ryot.",
 	"client.route.oauth-passkeys.mismatch-detail": {
 		"message": "This server is configured for {origin}. Open that address to manage passkeys.",
@@ -3110,7 +3103,7 @@
 		"message": "Sign in again to manage passkeys on {hostname}.",
 		"description": "{hostname} is the server's host name."
 	},
-	"client.route.oauth-passkeys.sign-in-expired": "For your security, sign in again to keep managing passkeys.",
+	"client.route.oauth-passkeys.sign-in-expired": "Your sign-in expired. Sign in again to manage passkeys.",
 	"client.route.oauth-passkeys.unavailable-detail": "Passkeys need password sign-in, which is turned off on this server.",
 	"client.route.oauth-passkeys.unavailable-title": "Passkeys unavailable",
 	"client.route.oauth-passkeys.unsupported-detail": "Passkeys aren't available here. They need a browser that supports them and a server address with a domain name over HTTPS, or localhost.",
@@ -3132,11 +3125,12 @@
 	"client.route.onboarding.checking": "Checking…",
 	"client.route.onboarding.choose-server": "Choose a server",
 	"client.route.onboarding.cloud-detail": "Hosted by Ryot.",
+	"client.route.onboarding.cloud-failed": "Couldn't connect to Ryot Cloud. Try again.",
 	"client.route.onboarding.cloud-label": "Ryot Cloud",
 	"client.route.onboarding.intro": "Your library is stored on the server you choose.",
 	"client.route.onboarding.invalid-url": "Enter a valid URL that starts with https://.",
 	"client.route.onboarding.page-title": "Set up your server",
-	"client.route.onboarding.self-hosted-detail": "Connect to a Ryot instance you manage.",
+	"client.route.onboarding.self-hosted-detail": "Connect to your own server or one you've been invited to.",
 	"client.route.onboarding.self-hosted-label": "Self-hosted",
 	"client.route.onboarding.server-url": "Server URL",
 	"client.route.onboarding.server-url-placeholder": "https://ryot.example.com",
@@ -3167,7 +3161,7 @@
 	"client.route.reset-password.new-password": "New password",
 	"client.route.reset-password.passwords-differ": "Passwords don't match.",
 	"client.route.reset-password.reset-failed": "Couldn't reset your password.",
-	"client.route.reset-password.token-invalid": "This password reset link is invalid or has expired.",
+	"client.route.reset-password.token-invalid": "This password reset link is invalid or has expired. Ask your server administrator for a new link.",
 	"client.route.reset-password.update": "Update password",
 	"client.route.reset-password.updating": "Updating…",
 	"client.route.saved-view.default-title": "Saved view",

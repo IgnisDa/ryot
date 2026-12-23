@@ -175,14 +175,13 @@ function Onboarding() {
 				</fieldset>
 
 				<div aria-live="polite">
-					{connection.status === "checking" && (
-						<p role="status" className="ui-form-status">
-							{t(kernelMessage("client.route.onboarding.status-checking"))}
-						</p>
-					)}
 					{connection.status === "error" && (
 						<p role="alert" className="ui-form-status text-danger">
-							{t(kernelMessage("client.route.onboarding.status-failed"))}
+							{t(
+								mode === "cloud"
+									? kernelMessage("client.route.onboarding.cloud-failed")
+									: kernelMessage("client.route.onboarding.status-failed"),
+							)}
 						</p>
 					)}
 					{connection.status === "success" && (

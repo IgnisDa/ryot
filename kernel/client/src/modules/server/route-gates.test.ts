@@ -58,19 +58,22 @@ describe("route gates", () => {
 		"/instance-admin",
 		"/instance-admin/users",
 		"/instance-admin/migration-report?from=setup",
-	])("enters a safe Instance Admin destination directly after connection: %s", (destination) => {
-		expect(decideOnboardingCompletion(destination)).toEqual({
-			to: destination,
-			action: "enter-instance-admin",
-		});
-	});
+	])(
+		"enters a safe Server administration destination directly after connection: %s",
+		(destination) => {
+			expect(decideOnboardingCompletion(destination)).toEqual({
+				to: destination,
+				action: "enter-instance-admin",
+			});
+		},
+	);
 
 	it.each([
 		"/instance-admin-other",
 		"/instance-admin/../library",
 		"/library",
 		"https://evil.example",
-	])("keeps OAuth for non-Instance Admin destination %s", (destination) => {
+	])("keeps OAuth for non-Server administration destination %s", (destination) => {
 		expect(decideOnboardingCompletion(destination)).toEqual({
 			to: "/auth",
 			action: "start-oauth",

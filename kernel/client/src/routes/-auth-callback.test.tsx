@@ -176,6 +176,7 @@ describe("OAuth callback", () => {
 			Effect.gen(function* () {
 				const { rejected } = mountCallback("/auth/callback?error=access_denied&state=state");
 				yield* Effect.promise(() => screen.findByText("Couldn't complete sign-in"));
+				expect(screen.getByRole("button", { name: "Sign in" })).not.toBeNull();
 				expect(rejected).toEqual(["state"]);
 			}),
 		testTimeout,

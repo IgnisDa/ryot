@@ -233,13 +233,15 @@ function OAuthPasskeys() {
 								</Button>
 							)}
 						</div>
-						<p className="text-center text-label text-text-muted">
-							{t(
-								kernelMessage("client.route.oauth-passkeys.sign-in-again", {
-									hostname: new URL(server).hostname,
-								}),
-							)}
-						</p>
+						{step.notice === undefined && (
+							<p className="text-center text-label text-text-muted">
+								{t(
+									kernelMessage("client.route.oauth-passkeys.sign-in-again", {
+										hostname: new URL(server).hostname,
+									}),
+								)}
+							</p>
+						)}
 					</>
 				)}
 			</AuthCard>

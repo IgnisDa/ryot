@@ -73,7 +73,7 @@ function OAuthInitializing() {
 			message={t(error ?? kernelMessage("client.route.oauth-initializing.preparing-detail"))}
 			title={
 				error
-					? t(kernelMessage("client.route.oauth-initializing.paused-title"))
+					? t(kernelMessage("client.route.oauth-initializing.failed-title"))
 					: t(kernelMessage("client.route.oauth-initializing.preparing-title"))
 			}
 			actions={

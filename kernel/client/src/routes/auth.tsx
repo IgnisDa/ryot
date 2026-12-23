@@ -117,7 +117,7 @@ function OAuthLaunch() {
 		return (
 			<AuthStatus
 				title={t(kernelMessage("client.route.auth.browser-failed-title"))}
-				message={t(kernelMessage("client.route.auth.browser-failed-detail"))}
+				message={isNative ? t(kernelMessage("client.route.auth.browser-failed-detail")) : undefined}
 				actions={
 					<>
 						<Button width="full" type="button" variant="primary" onClick={() => launch(failedPlan)}>
@@ -138,11 +138,11 @@ function OAuthLaunch() {
 		return (
 			<AuthStatus
 				title={t(kernelMessage("client.route.auth.sign-in-title"))}
-				message={t(kernelMessage("client.route.auth.continue-detail", { hostname }))}
+				message={t(kernelMessage("client.route.oauth-login.server", { hostname }))}
 				actions={
 					<>
 						<Button width="full" type="button" variant="primary" onClick={() => launch(plan)}>
-							{t(kernelMessage("client.route.auth.continue"))}
+							{t(kernelMessage("common.action.sign-in"))}
 						</Button>
 						<Button type="button" variant="ghost" onClick={() => void changeServer()}>
 							{t(kernelMessage("client.route.auth.change-server"))}

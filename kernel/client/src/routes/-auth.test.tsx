@@ -124,10 +124,10 @@ describe("OAuth launch", () => {
 				const mounted = mountAuth(plan);
 
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "Sign in to Ryot" }));
-				expect(screen.getByText("Continue with ryot.example.")).not.toBeNull();
+				expect(screen.getByText("Server: ryot.example")).not.toBeNull();
 				expect(mounted.launched).toEqual([]);
 
-				fireEvent.click(screen.getByRole("button", { name: "Continue to sign in" }));
+				fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 				yield* Effect.promise(() => waitFor(() => expect(mounted.launched).toEqual([plan])));
 			}),
 		testTimeout,

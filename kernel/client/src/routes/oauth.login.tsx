@@ -140,14 +140,9 @@ function OAuthLogin() {
 				) : (
 					<>
 						{!methods.emailSignIn && (
-							<div>
-								<h1 id="auth-title" className="ui-heading">
-									{t(kernelMessage("client.auth.mode.login.title"))}
-								</h1>
-								<p className="ui-subtitle">
-									{t(kernelMessage("client.route.oauth-login.welcome-detail"))}
-								</p>
-							</div>
+							<h1 id="auth-title" className="ui-heading">
+								{t(kernelMessage("client.auth.mode.login.title"))}
+							</h1>
 						)}
 						{methods.emailSignIn && (
 							<CredentialsForm

@@ -200,7 +200,6 @@ function ResetPasswordForm(props: {
 											autoComplete="new-password"
 											onEdit={() => setServerError(undefined)}
 											label={t(kernelMessage("client.route.reset-password.new-password"))}
-											placeholder={t(kernelMessage("client.route.reset-password.new-password"))}
 											onKeyDown={(event) => {
 												if (event.key === "Enter") {
 													event.preventDefault();
@@ -220,7 +219,6 @@ function ResetPasswordForm(props: {
 											autoComplete="new-password"
 											onEdit={() => setServerError(undefined)}
 											label={t(kernelMessage("client.route.reset-password.confirm-password"))}
-											placeholder={t(kernelMessage("client.route.reset-password.confirm-password"))}
 										/>
 									)}
 								</form.Field>

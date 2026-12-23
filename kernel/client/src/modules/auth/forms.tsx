@@ -100,9 +100,7 @@ export function TwoFactorForm(props: {
 							onEdit={() => setServerError(undefined)}
 							maxLength={usingBackupCode ? undefined : 6}
 							inputMode={usingBackupCode ? "text" : "numeric"}
-							placeholder={
-								usingBackupCode ? t(kernelMessage("client.auth.two-factor.backup-code")) : "000000"
-							}
+							placeholder={usingBackupCode ? undefined : "000000"}
 							label={t(
 								usingBackupCode
 									? kernelMessage("client.auth.two-factor.backup-code")
@@ -259,7 +257,6 @@ export function CredentialsForm(props: {
 										onEdit={() => setServerError(undefined)}
 										disabled={props.disabled || isSubmitting}
 										label={t(kernelMessage("client.auth.password"))}
-										placeholder={t(kernelMessage("client.auth.password"))}
 										autoComplete={props.mode === "login" ? "current-password" : "new-password"}
 									/>
 								)}
