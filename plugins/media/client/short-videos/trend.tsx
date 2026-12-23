@@ -3,7 +3,7 @@ import { useDisplayText, usePluginIdentity, useRyotQuery } from "@ryot-io/plugin
 import { calendarBuckets, type Reported, type ReportingPeriod } from "@ryot-io/plugin-kit/schema";
 import { ChartCard, countUnit, QueryStatus, Select, useMetricFormat } from "@ryot-io/plugin-ui-sdk";
 import { type ChartView, PeriodTrendChart } from "@ryot-io/plugin-ui-sdk/charts";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaMessages } from "../messages";
@@ -29,6 +29,7 @@ export const useShortVideoUnit = () => {
 /** The short videos watched over a period, in one app or in all of them. */
 export function ShortVideoTrend(props: {
 	readonly apps: readonly string[];
+	readonly rangeControl?: ReactNode;
 	readonly period: ShortVideoPeriod;
 }) {
 	const text = useMediaMessages();
@@ -53,18 +54,21 @@ export function ShortVideoTrend(props: {
 					: format.formatMetric(total(trend.data.current), unit)
 			}
 			controls={
-				props.apps.length < 2 ? undefined : (
-					<Select
-						value={app}
-						variant="compact"
-						onChange={setApp}
-						label={text("property.app")}
-						choices={[
-							{ value: ALL_APPS, label: text("short-videos.all-apps") },
-							...props.apps.map((value) => ({ value, label: displayText(value) })),
-						]}
-					/>
-				)
+				<>
+					{props.apps.length < 2 ? null : (
+						<Select
+							value={app}
+							variant="compact"
+							onChange={setApp}
+							label={text("property.app")}
+							choices={[
+								{ value: ALL_APPS, label: text("short-videos.all-apps") },
+								...props.apps.map((value) => ({ value, label: displayText(value) })),
+							]}
+						/>
+					)}
+					{props.rangeControl}
+				</>
 			}
 		>
 			<QueryStatus query={trend} onRetry={trend.refetch}>

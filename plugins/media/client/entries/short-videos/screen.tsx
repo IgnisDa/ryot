@@ -10,7 +10,6 @@ import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { localDateOf, type ReportingRange, type TimeZone } from "@ryot-io/plugin-kit/schema";
 import { Button, EmptyState, QueryStatus, Select } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import clsx from "clsx";
 import { useRef, useState } from "react";
 
 import { useMediaMessageBuilder, useMediaMessages } from "../../messages";
@@ -49,27 +48,18 @@ function ShortVideos({ timeZone }: { readonly timeZone: TimeZone }) {
 		rangeOf: (key) => ranges[key],
 		label: (key) => t(reportingRangeLabel(ranges[key])),
 	});
-	const controls = (
-		<div className={clsx("flex flex-wrap items-center gap-2.5", compact && "pb-4")}>
-			<Select
-				value={range}
-				variant="compact"
-				choices={options}
-				onChange={select}
-				label={text("short-videos.range")}
-			/>
-			<Button ref={logTrigger} onClick={() => setLogging(true)}>
-				{text("short-videos.log")}
-			</Button>
-		</div>
+	const log = (
+		<Button ref={logTrigger} onClick={() => setLogging(true)}>
+			{text("short-videos.log")}
+		</Button>
 	);
 	return (
 		<PluginScreenFrame
+			actions={compact ? undefined : log}
 			titleIcon={view?.icon ?? "smartphone"}
-			actions={compact ? undefined : controls}
 			title={view ? view.name : message("saved-view.short-videos.name")}
 		>
-			{compact ? controls : null}
+			{compact ? <div className="pb-4">{log}</div> : null}
 			<QueryStatus query={apps} onRetry={apps.refetch}>
 				{(recorded) =>
 					recorded.length === 0 ? (
@@ -86,6 +76,15 @@ function ShortVideos({ timeZone }: { readonly timeZone: TimeZone }) {
 									timeZone,
 									selection: { grouping: "auto", comparison: "none", range: ranges[range] },
 								}}
+								rangeControl={
+									<Select
+										value={range}
+										variant="compact"
+										choices={options}
+										onChange={select}
+										label={text("short-videos.range")}
+									/>
+								}
 							/>
 							<ShortVideoDays today={today} apps={recorded} />
 						</div>
