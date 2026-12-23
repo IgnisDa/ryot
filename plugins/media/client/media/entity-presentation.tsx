@@ -24,7 +24,7 @@ import type { ReactNode } from "react";
 
 import { mediaEntityPresentationSource } from "../../shared/entity-presentations";
 import type { MediaImageAsset } from "../../shared/media-image";
-import { mediaMetadata } from "../messages";
+import { mediaMetadata, useMediaMessages } from "../messages";
 import { MediaLibraryTitle } from "./library-title";
 
 export type MediaPresentationViewData<Data> = Data & {
@@ -162,40 +162,6 @@ function MediaEntityArtwork(props: {
 	);
 }
 
-function MediaCardContent<Data extends MediaSavedViewPresentationSubject>(props: {
-	readonly compact: boolean;
-	readonly entityId: string;
-	readonly facts: ReactNode;
-	readonly aspect: EntityArtworkShape;
-	readonly data: MediaPresentationViewData<Data>;
-}) {
-	return (
-		<ManagedAssetProvider assets={props.data.batchAssets}>
-			<article
-				data-layout="grid"
-				data-entity-id={props.entityId}
-				className={clsx(resultCardClass, props.compact ? "gap-2.5" : "gap-3")}
-			>
-				<PluginLink className="block min-w-0" to={{ kind: "entity", entityId: props.entityId }}>
-					<MediaEntityArtwork
-						layout="grid"
-						data={props.data}
-						aspect={props.aspect}
-						compact={props.compact}
-					/>
-				</PluginLink>
-				<MediaPresentationTitle
-					layout="grid"
-					data={props.data}
-					facts={props.facts}
-					compact={props.compact}
-					entityId={props.entityId}
-				/>
-			</article>
-		</ManagedAssetProvider>
-	);
-}
-
 function MediaPresentationTitle(props: {
 	readonly compact: boolean;
 	readonly entityId: string;
@@ -225,6 +191,46 @@ function MediaPresentationTitle(props: {
 	);
 }
 
+function MediaCardContent<Data extends MediaSavedViewPresentationSubject>(props: {
+	readonly compact: boolean;
+	readonly entityId: string;
+	readonly facts: ReactNode;
+	readonly aspect: EntityArtworkShape;
+	readonly data: MediaPresentationViewData<Data>;
+}) {
+	const text = useMediaMessages();
+	const entityName = useEntityName();
+	return (
+		<ManagedAssetProvider assets={props.data.batchAssets}>
+			<article
+				data-layout="grid"
+				data-entity-id={props.entityId}
+				className={clsx(resultCardClass, props.compact ? "gap-2.5" : "gap-3")}
+			>
+				<PluginLink
+					className="block min-w-0"
+					to={{ kind: "entity", entityId: props.entityId }}
+					aria-label={text("common.open-named", { name: entityName(props.data) })}
+				>
+					<MediaEntityArtwork
+						layout="grid"
+						data={props.data}
+						aspect={props.aspect}
+						compact={props.compact}
+					/>
+				</PluginLink>
+				<MediaPresentationTitle
+					layout="grid"
+					data={props.data}
+					facts={props.facts}
+					compact={props.compact}
+					entityId={props.entityId}
+				/>
+			</article>
+		</ManagedAssetProvider>
+	);
+}
+
 function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: {
 	readonly compact: boolean;
 	readonly entityId: string;
@@ -234,6 +240,8 @@ function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: 
 	readonly data: MediaPresentationViewData<Data>;
 	readonly isInMediaLibrary?: boolean | undefined;
 }) {
+	const text = useMediaMessages();
+	const entityName = useEntityName();
 	return (
 		<ManagedAssetProvider assets={props.data.batchAssets}>
 			<article
@@ -252,7 +260,11 @@ function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: 
 						{props.position}
 					</span>
 				)}
-				<PluginLink className="block min-w-0" to={{ kind: "entity", entityId: props.entityId }}>
+				<PluginLink
+					className="block min-w-0"
+					to={{ kind: "entity", entityId: props.entityId }}
+					aria-label={text("common.open-named", { name: entityName(props.data) })}
+				>
 					<MediaEntityArtwork
 						layout="list"
 						data={props.data}
