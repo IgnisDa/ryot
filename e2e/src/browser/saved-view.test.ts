@@ -56,7 +56,8 @@ let password: string;
 let viewUrl: string;
 let provider: InstalledTestProvider;
 
-const modalSearch = (page: Playwright.Page) => dialog(page).getByLabel("Search sources");
+const modalSearch = (page: Playwright.Page) =>
+	dialog(page).getByLabel("Search sources", { exact: true });
 const dialog = (page: Playwright.Page) => page.getByRole("dialog", { name: MODAL_LABEL });
 const runtimeOf = (page: Playwright.Page) => page.locator("iframe").contentFrame();
 const fab = (runtime: Playwright.FrameLocator) =>

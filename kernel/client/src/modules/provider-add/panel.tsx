@@ -829,7 +829,6 @@ function ProviderSearchForm(
 							<EmptyState
 								className="py-16"
 								icon={<AppIcon size="lg" name="search" />}
-								description={t(kernelMessage("client.provider-add.search.hint"))}
 								title={t(
 									kernelMessage("client.provider-add.search.title", { provider: providerName }),
 								)}

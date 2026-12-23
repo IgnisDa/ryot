@@ -53,7 +53,7 @@ it.live(
 			yield* picker.getByRole("button", { exact: true, name: "Search online" }).click();
 			yield* provider.getByRole("combobox", { name: /^Search source:/ }).click();
 			yield* page.getByRole("option", { exact: true, name: providerName }).click();
-			yield* provider.getByLabel("Search sources").fill(addedName);
+			yield* provider.getByLabel("Search sources", { exact: true }).fill(addedName);
 			yield* provider.getByRole("button", { exact: false, name: `Add ${addedName}` }).click();
 			yield* picker
 				.getByRole("button", { exact: true, name: "Add 2 exercises" })
@@ -85,7 +85,7 @@ it.live("opens the exercise editor named after the provider query from Create ma
 		const picker = frame.getByRole("dialog", { exact: true, name: "Add exercises" });
 		yield* picker.getByRole("button", { exact: true, name: "Search online" }).click();
 		const provider = page.getByRole("dialog", { exact: true, name: "Add to library" });
-		yield* provider.getByLabel("Search sources").fill(customName);
+		yield* provider.getByLabel("Search sources", { exact: true }).fill(customName);
 		yield* provider.getByRole("button", { exact: true, name: "Create manually" }).click();
 		const name = frame.getByLabel("Name", { exact: true });
 		yield* name.waitFor({ state: "visible" });

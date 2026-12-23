@@ -32,7 +32,7 @@ it.live("creates a private genre inline and shows it on a custom movie", () =>
 		const browser = page.locator("iframe").contentFrame();
 		yield* browser.getByRole("button", { name: "Add", exact: true }).click();
 		const provider = page.getByRole("dialog", { exact: true, name: "Add to library" });
-		yield* provider.getByLabel("Search sources").fill(movieName);
+		yield* provider.getByLabel("Search sources", { exact: true }).fill(movieName);
 		yield* provider.getByRole("button", { exact: true, name: "Create manually" }).click();
 
 		const editor = mediaPluginFrame(page, { visible: true }).contentFrame();
@@ -111,7 +111,7 @@ it.live("creates and edits a custom show without losing nested fields or image m
 			.getByRole("button", { exact: true, name: "Add" })
 			.click();
 		const provider = page.getByRole("dialog", { exact: true, name: "Add to library" });
-		yield* provider.getByLabel("Search sources").fill(showName);
+		yield* provider.getByLabel("Search sources", { exact: true }).fill(showName);
 		yield* provider.getByRole("button", { exact: true, name: "Create manually" }).click();
 
 		const editor = mediaPluginFrame(page, { visible: true }).contentFrame();

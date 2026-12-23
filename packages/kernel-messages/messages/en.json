@@ -2824,12 +2824,12 @@
 		"message": "Your server administrator needs to add {names} to this plugin's settings.",
 		"description": "{names} is a list of the missing configuration setting names."
 	},
-	"client.provider-add.failure.missing-setting": "A required setting is missing from this plugin's configuration.",
+	"client.provider-add.failure.missing-setting": "Ask your server administrator to finish setting it up.",
 	"client.provider-add.failure.not-configured": {
 		"message": "{provider} isn't configured on this server",
 		"description": "{provider} is the name of a search provider."
 	},
-	"client.provider-add.failure.provider-error": "The provider returned an error. Try again later.",
+	"client.provider-add.failure.provider-error": "The search source returned an error. Try again later.",
 	"client.provider-add.failure.search-failed": {
 		"message": "{provider} couldn't complete the search",
 		"description": "{provider} is the name of a search provider."
@@ -2841,7 +2841,7 @@
 	"client.provider-add.filters.retry": "Retry loading filters",
 	"client.provider-add.import.backlog-full": "You have too many imports waiting. Try again once some of them finish.",
 	"client.provider-add.import.cancelled": "The import was cancelled.",
-	"client.provider-add.import.failed": "The provider couldn't import this item. Try again later.",
+	"client.provider-add.import.failed": "This item couldn't be added. Try again later.",
 	"client.provider-add.import.timeout": "The import is taking longer than expected. Check your library in a few minutes.",
 	"client.provider-add.import.unavailable": "The import couldn't be started. Check your connection and try again.",
 	"client.provider-add.modal.choose": {
@@ -2855,8 +2855,8 @@
 		"description": "{query} is the text the user searched for."
 	},
 	"client.provider-add.provider-label": "Search source",
-	"client.provider-add.providers.loading": "Loading providers",
-	"client.provider-add.providers.none": "No providers are configured for this item type.",
+	"client.provider-add.providers.loading": "Loading search sources",
+	"client.provider-add.providers.none": "No search sources are set up for this item type.",
 	"client.provider-add.refreshing": "Refreshing results",
 	"client.provider-add.results.load-more": "Load more results",
 	"client.provider-add.results.loading-more": "Loading more results…",
@@ -2890,7 +2890,6 @@
 		"message": "Retry adding {title}",
 		"description": "{title} is the title of a search result."
 	},
-	"client.provider-add.search.hint": "Start typing above to find something to add.",
 	"client.provider-add.search.providers": "Search sources",
 	"client.provider-add.search.searching": "Searching",
 	"client.provider-add.search.title": {
