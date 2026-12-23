@@ -110,6 +110,11 @@ describe("short videos page", () => {
 					target: { value: "15" },
 				});
 				click(within(dialog).getByRole("button", { name: "Save" }));
+				yield* shown(() => within(dialog).getByRole("button", { name: "Saving…" }));
+				act(() => {
+					fireEvent.keyDown(within(dialog).getByLabelText("Total for the day"), { key: "Enter" });
+				});
+				yield* Effect.promise(() => act(() => Promise.resolve()));
 				yield* shown(() =>
 					expect(submitted(page)).toEqual([{ count: 15, date: today, app: "TikTok" }]),
 				);

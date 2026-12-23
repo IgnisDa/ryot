@@ -47,7 +47,7 @@ export function ShortVideosDialog(props: {
 	const form = useAppForm({
 		defaultValues,
 		onSubmit: ({ value: { app, date, count } }) => {
-			if (app[0] !== undefined && count !== undefined) {
+			if (!save.isSending && app[0] !== undefined && count !== undefined) {
 				save.submit({ day: { date, count, app: app[0].trim() } }, { onAccepted: onClose });
 			}
 		},
