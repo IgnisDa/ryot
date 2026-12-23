@@ -1,6 +1,6 @@
 import { EntityId } from "@ryot-io/contract/schema/brands";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
-import { Context, Effect, Layer } from "effect";
+import { Effect } from "effect";
 
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { DatabaseSession } from "#platform/db/session";
@@ -85,10 +85,3 @@ export const makeEntityGraphCollector = (
 
 		return { runBatch };
 	});
-
-export class EntityGraphCollector extends Context.Service<EntityGraphCollector>()(
-	"@ryot-io/kernel-backend/modules/entities/retention/collector/EntityGraphCollector",
-	{ make: makeEntityGraphCollector() },
-) {
-	static readonly layer = Layer.effect(this, this.make);
-}

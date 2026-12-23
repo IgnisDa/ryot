@@ -32,10 +32,10 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { deferredCompletionsTestLayer, makeAppConfigLayer } from "#testing/effect";
 
-import { EntityGraphCollector, makeEntityGraphCollector } from "./collector";
+import { makeEntityGraphCollector } from "./collector";
 import { makeEntityRetentionRepository } from "./repository";
 
-const testLayer = Layer.mergeAll(EntityGraphCollector.layer, RemindersServiceLive).pipe(
+const testLayer = RemindersServiceLive.pipe(
 	Layer.provideMerge(
 		Layer.mergeAll(
 			EntitiesRepository.layer,
@@ -133,7 +133,7 @@ const stored = Effect.fn(function* (ids: ReadonlyArray<string>) {
 	return new Map(rows.map((row) => [row.id, row]));
 });
 
-const collect = Effect.flatMap(EntityGraphCollector, (collector) => collector.runBatch(500));
+const collect = Effect.flatMap(makeEntityGraphCollector(), (collector) => collector.runBatch(500));
 
 layer(testLayer)((test) => {
 	test.effect(

@@ -1,34 +1,21 @@
 import { DateTime, Effect } from "effect";
-import type { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { userBootstrapFrequentTask } from "#modules/accounts/provisioning/frequent-task";
-import type { UserBootstrapScheduling } from "#modules/accounts/provisioning/scheduling";
 import { UsageService } from "#modules/accounts/usage/service";
 import { managedAssetsFrequentTask, uploadsFrequentTask } from "#modules/assets/frequent-task";
-import type { ManagedAssetCollector } from "#modules/assets/storage/managed-asset-collector";
-import type { UploadIntentsService } from "#modules/assets/uploads/intents";
-import { AutomationRetention } from "#modules/automations/retention";
+import { makeAutomationRetention } from "#modules/automations/retention";
 import { BackupsService } from "#modules/backups/service";
 import { ContentReportsService } from "#modules/content-reports/service";
 import { foldRefreshFrequentTask } from "#modules/derived-values/frequent-task";
-import type { FoldMarks } from "#modules/derived-values/marks";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
-import {
-	type ProviderAssetAdmission,
-	providerAssetBackfillTask,
-} from "#modules/entities/providers/asset-sync";
-import type { EntityGraphCollector } from "#modules/entities/retention/collector";
+import { providerAssetBackfillTask } from "#modules/entities/providers/asset-sync";
 import { entityGraphFrequentTask } from "#modules/entities/retention/frequent-task";
 import { collectExpiredWorkflows } from "#modules/garbage-collection/workflows";
 import { ingestionFrequentTask } from "#modules/imports/frequent-task";
-import type { ImportsService } from "#modules/imports/service";
 import { integrationsFrequentTask } from "#modules/integrations/frequent-task";
 import { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { NotificationAdmissions } from "#modules/notifications/admission";
 import { oauthConnectionsFrequentTask } from "#modules/oauth-connections/frequent-task";
-import type { OAuthConnectionsService } from "#modules/oauth-connections/service";
-import type { PluginCatalogInvalidator } from "#modules/plugins/catalog/events";
-import type { PluginInstallationService } from "#modules/plugins/installations/service";
 import { pluginInstallationFrequentTask } from "#modules/plugins/installations/sweep";
 import { PageRefresh } from "#modules/publishing/refresh";
 import { ReminderWorker } from "#modules/reminders/worker";
@@ -36,39 +23,11 @@ import { runTasks } from "#modules/scheduler/cron-tasks";
 import { FrequentCronJob, scheduleFrequentCron } from "#modules/scheduler/frequent-cron";
 import type { CronTask } from "#modules/scheduler/types";
 import { SignalScheduleWorker } from "#modules/signal-schedules/worker";
-import type { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import { registerJobHandler } from "#platform/jobs/worker";
 import { TransientValues } from "#platform/transient-values";
 
-const frequentCronTasks: ReadonlyArray<
-	CronTask<
-		never,
-		| JobQueue
-		| FoldMarks
-		| PageRefresh
-		| UsageService
-		| BackupsService
-		| WorkflowEngine
-		| ImportsService
-		| ReminderWorker
-		| TransientValues
-		| DatabaseSession
-		| EnrichmentRequests
-		| AutomationRetention
-		| UploadIntentsService
-		| EntityGraphCollector
-		| SignalScheduleWorker
-		| ContentReportsService
-		| ManagedAssetCollector
-		| NotificationAdmissions
-		| ProviderAssetAdmission
-		| OAuthConnectionsService
-		| UserBootstrapScheduling
-		| PluginCatalogInvalidator
-		| PluginInstallationService
-	>
-> = [
+const frequentCronTasks = [
 	{
 		name: "shared-page-refresh",
 		run: () =>
@@ -173,7 +132,7 @@ const frequentCronTasks: ReadonlyArray<
 		name: "automations-retention",
 		run: () =>
 			Effect.gen(function* () {
-				const retention = yield* AutomationRetention;
+				const retention = yield* makeAutomationRetention;
 				yield* retention.runBatch(DateTime.toDate(yield* DateTime.now), 100);
 			}).pipe(
 				Effect.catchCause((cause) => Effect.logWarning("automation retention batch failed", cause)),
@@ -188,12 +147,14 @@ const frequentCronTasks: ReadonlyArray<
 	providerAssetBackfillTask,
 	userBootstrapFrequentTask,
 	pluginInstallationFrequentTask,
-];
+] satisfies ReadonlyArray<CronTask<never, unknown>>;
+
+type CronRequirements = Effect.Services<ReturnType<(typeof frequentCronTasks)[number]["run"]>>;
 
 // Each run queues the next occurrence before its tasks, so a failed task never stops the schedule.
 export const FrequentCronJobLive = registerJobHandler(FrequentCronJob, (_payload, job) =>
 	scheduleFrequentCron.pipe(
-		Effect.andThen(runTasks(frequentCronTasks, { executionId: job.id })),
+		Effect.andThen(runTasks<never, CronRequirements>(frequentCronTasks, { executionId: job.id })),
 		Effect.annotateLogs({ jobId: job.id, job: FrequentCronJob.name }),
 	),
 );

@@ -2,7 +2,7 @@ import { Effect } from "effect";
 
 import type { CronTask } from "#modules/scheduler/types";
 
-import { ManagedAssetCollector } from "./storage/managed-asset-collector";
+import { makeManagedAssetCollector } from "./storage/managed-asset-collector";
 import { UploadIntentsService } from "./uploads/intents";
 
 export const uploadsFrequentTask: CronTask<never, UploadIntentsService> = {
@@ -14,11 +14,14 @@ export const uploadsFrequentTask: CronTask<never, UploadIntentsService> = {
 		}),
 };
 
-export const managedAssetsFrequentTask: CronTask<never, ManagedAssetCollector> = {
+export const managedAssetsFrequentTask: CronTask<
+	never,
+	Effect.Services<typeof makeManagedAssetCollector>
+> = {
 	name: "managed-asset-collection",
 	run: () =>
 		Effect.gen(function* () {
-			const collector = yield* ManagedAssetCollector;
+			const collector = yield* makeManagedAssetCollector;
 			yield* collector.runBatch(100);
 		}).pipe(
 			Effect.catchCause((cause) =>

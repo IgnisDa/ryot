@@ -9,7 +9,7 @@ import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-su
 import { JobQueue } from "#platform/jobs/queue";
 
 import { UserBootstrap } from "./bootstrap";
-import { UserBootstrapScheduling } from "./scheduling";
+import { makeUserBootstrapScheduling } from "./scheduling";
 
 const userId = UserId.make("user-1");
 
@@ -52,24 +52,20 @@ const failedUserId = UserId.make("user-2");
 const incomplete = [userId, failedUserId, UserId.make("user-3")];
 const listedLimits: number[] = [];
 
-const reconciliationLayer = UserBootstrapScheduling.layer.pipe(
-	Layer.provideMerge(
-		Layer.mergeAll(
-			Layer.mock(UserBootstrap)({
-				listIncomplete: (limit) =>
-					Effect.sync(() => {
-						listedLimits.push(limit);
-						return incomplete.map((id) => ({ id }));
-					}),
+const reconciliationLayer = Layer.mergeAll(
+	Layer.mock(UserBootstrap)({
+		listIncomplete: (limit) =>
+			Effect.sync(() => {
+				listedLimits.push(limit);
+				return incomplete.map((id) => ({ id }));
 			}),
-			recordingJobQueue(
-				(payload) =>
-					typeof payload === "object" &&
-					payload !== null &&
-					"userId" in payload &&
-					payload.userId === failedUserId,
-			),
-		),
+	}),
+	recordingJobQueue(
+		(payload) =>
+			typeof payload === "object" &&
+			payload !== null &&
+			"userId" in payload &&
+			payload.userId === failedUserId,
 	),
 );
 
@@ -78,7 +74,7 @@ layer(reconciliationLayer.pipe(Layer.provideMerge(mutationAdmissionTestLayer)))(
 		"queues every incomplete user and contains one scheduling failure",
 		() =>
 			Effect.gen(function* () {
-				const exit = yield* Effect.exit((yield* UserBootstrapScheduling).reconcile(25));
+				const exit = yield* Effect.exit((yield* makeUserBootstrapScheduling).reconcile(25));
 
 				expect(exit._tag).toBe("Success");
 				expect(listedLimits).toEqual([25]);

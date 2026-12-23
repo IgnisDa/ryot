@@ -18,7 +18,7 @@ import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { UserBootstrap } from "./bootstrap";
 import { UserBootstrapJobLive } from "./job";
 import { PluginUserBootstrapDispatcher } from "./plugin-dispatch";
-import { UserBootstrapScheduling } from "./scheduling";
+import { makeUserBootstrapScheduling } from "./scheduling";
 
 const PluginUserBootstrapDispatcherLive = PluginUserBootstrapDispatcher.layer.pipe(
 	Layer.provide(
@@ -47,14 +47,10 @@ export const UserBootstrapJobProvidedLive = UserBootstrapJobLive.pipe(
 	Layer.provide(Layer.mergeAll(UserBootstrapLive, LifecycleWriteGuard.layer)),
 );
 
-export const UserBootstrapSchedulingLive = UserBootstrapScheduling.layer.pipe(
-	Layer.provide(UserBootstrapLive),
-);
-
 export const AuthUserBootstrapSchedulerLive = Layer.effect(
 	AuthUserBootstrapScheduler,
 	Effect.gen(function* () {
-		const scheduling = yield* UserBootstrapScheduling;
+		const scheduling = yield* makeUserBootstrapScheduling;
 		return {
 			schedule: (userId: string) =>
 				scheduling
@@ -66,4 +62,4 @@ export const AuthUserBootstrapSchedulerLive = Layer.effect(
 					),
 		};
 	}),
-).pipe(Layer.provide(UserBootstrapSchedulingLive));
+).pipe(Layer.provide(UserBootstrapLive));

@@ -4,7 +4,6 @@ import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
-import { ScriptGarbageCollectorLive } from "#modules/plugins/packages/script-garbage-collector";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
@@ -15,7 +14,6 @@ import { LifecyclePlannerLive } from "./planner";
 import { AutomationPlannerResolver } from "./planner-resolver";
 import { LifecyclePoliciesLive } from "./policies";
 import { AutomationsRepository } from "./repository";
-import { AutomationRetention } from "./retention";
 import { SignalEmissionService } from "./signal-service";
 
 const plannerResolver = AutomationPlannerResolver.layer.pipe(
@@ -34,10 +32,6 @@ export const LifecyclePoliciesServiceLive = LifecyclePoliciesLive.pipe(
 export const LifecycleServicesLive = Layer.mergeAll(
 	LifecyclePlannerServiceLive,
 	LifecyclePoliciesServiceLive,
-);
-
-export const AutomationRetentionLive = AutomationRetention.layer.pipe(
-	Layer.provide(Layer.mergeAll(ScriptRunRepository.layer, ScriptGarbageCollectorLive)),
 );
 
 export const NotificationSubscriptionsServiceLive = NotificationSubscriptionsService.layer.pipe(

@@ -13,7 +13,7 @@ import { deleteFailed } from "#platform/storage/errors";
 import * as tables from "#schema/tables/combined";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-import { ManagedAssetCollector } from "./managed-asset-collector";
+import { makeManagedAssetCollector } from "./managed-asset-collector";
 import { ManagedAssetsRepository } from "./managed-assets-repository";
 import { ObjectStorageService } from "./object-storage";
 
@@ -49,8 +49,7 @@ const objectStorageLayer = Layer.unwrap(
 	}),
 );
 
-const testLayer = ManagedAssetCollector.layer.pipe(
-	Layer.provideMerge(Layer.mergeAll(ManagedAssetsRepository.layer, objectStorageLayer)),
+const testLayer = Layer.merge(ManagedAssetsRepository.layer, objectStorageLayer).pipe(
 	Layer.provideMerge(isolatedDatabaseLayer("managed_asset_collector")),
 );
 
@@ -109,7 +108,7 @@ layer(testLayer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const collector = yield* ManagedAssetCollector;
+				const collector = yield* makeManagedAssetCollector;
 				const deletions = yield* ObjectDeletions;
 				const ownerUserId = UserId.make(yield* randomUuid);
 				const abandoned = yield* insertAsset(ownerUserId, due);
@@ -141,7 +140,7 @@ layer(testLayer)((test) => {
 		"keeps a retired row until its object deletion succeeds",
 		() =>
 			Effect.gen(function* () {
-				const collector = yield* ManagedAssetCollector;
+				const collector = yield* makeManagedAssetCollector;
 				const deletions = yield* ObjectDeletions;
 				const locator = yield* insertAsset(UserId.make(yield* randomUuid), due);
 

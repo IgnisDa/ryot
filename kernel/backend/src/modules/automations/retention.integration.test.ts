@@ -13,7 +13,7 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
-import { AutomationRetention } from "./retention";
+import { makeAutomationRetention } from "./retention";
 
 const now = new Date("2026-09-16T00:00:00.000Z");
 const old = new Date("2026-08-01T00:00:00.000Z");
@@ -61,16 +61,11 @@ const workflowRun = (id: string, status: "running" | "succeeded") => ({
 	sandboxScriptId: status === "running" ? "kernel-script" : null,
 });
 
-const retentionLayer = AutomationRetention.layer.pipe(
-	Layer.provideMerge(
-		Layer.mergeAll(
-			Layer.succeed(ScriptGarbageCollector, { collect: () => Effect.succeed({ removedCount: 0 }) }),
-			makeAppConfigLayer(),
-			ScriptRunRepository.layer,
-		),
-	),
-	Layer.provideMerge(revisionDatabaseLayer),
-);
+const retentionLayer = Layer.mergeAll(
+	Layer.succeed(ScriptGarbageCollector, { collect: () => Effect.succeed({ removedCount: 0 }) }),
+	makeAppConfigLayer(),
+	ScriptRunRepository.layer,
+).pipe(Layer.provideMerge(revisionDatabaseLayer));
 
 describe("AutomationRetention", () => {
 	layer(retentionLayer)((test) => {
@@ -169,7 +164,7 @@ describe("AutomationRetention", () => {
 									kind: "script-run",
 								});
 
-							const retention = yield* AutomationRetention;
+							const retention = yield* makeAutomationRetention;
 							const results = [
 								yield* retention.runBatch(now, 1),
 								yield* retention.runBatch(now, 1),
@@ -253,7 +248,7 @@ describe("AutomationRetention", () => {
 									workflowName: "ScriptExecutionWorkflow",
 									rootWorkflowName: "ScriptExecutionWorkflow",
 								});
-							expect(yield* (yield* AutomationRetention).runBatch(now, 10)).toMatchObject({
+							expect(yield* (yield* makeAutomationRetention).runBatch(now, 10)).toMatchObject({
 								deletedRuns: 2,
 							});
 							expect(yield* db.select({ id: tables.scriptRun.id }).from(tables.scriptRun)).toEqual([

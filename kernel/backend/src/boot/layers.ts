@@ -12,7 +12,7 @@ import {
 import { UserSettingsServiceLive } from "#modules/accounts/preferences/layer";
 import {
 	UserBootstrapJobProvidedLive,
-	UserBootstrapSchedulingLive,
+	UserBootstrapLive,
 } from "#modules/accounts/provisioning/layer";
 import { ReleaseNotesServiceLive } from "#modules/accounts/release-notes/layer";
 import { usageCatalog } from "#modules/accounts/usage/metrics";
@@ -20,11 +20,7 @@ import { UsageCatalog, UsageService } from "#modules/accounts/usage/service";
 import { AgentCapabilityCallsProvidedLive } from "#modules/agent-tools/layer";
 import { ApplicationsRepository } from "#modules/applications/repository";
 import { ApplicationsService } from "#modules/applications/service";
-import {
-	ManagedAssetCollectorLive,
-	ObjectStorageServiceLive,
-	UploadServicesLive,
-} from "#modules/assets/layer";
+import { ObjectStorageServiceLive, UploadServicesLive } from "#modules/assets/layer";
 import { ManagedAssetsRepository } from "#modules/assets/storage/managed-assets-repository";
 import {
 	AssistantRecoveryLive,
@@ -34,7 +30,6 @@ import {
 } from "#modules/assistant/layer";
 import { AssistantProviderConfiguration } from "#modules/assistant/provider-configuration";
 import {
-	AutomationRetentionLive,
 	LifecycleServicesLive,
 	NotificationSubscriptionsServiceLive,
 } from "#modules/automations/layer";
@@ -55,10 +50,7 @@ import { FoldMarks } from "#modules/derived-values/marks";
 import { Folds } from "#modules/derived-values/service";
 import { EntityEditorServiceLive } from "#modules/entities/editor/layer";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
-import {
-	DeclaredLifecycleWorkProvidedLive,
-	EntityGraphCollectorLive,
-} from "#modules/entities/layer";
+import { DeclaredLifecycleWorkProvidedLive } from "#modules/entities/layer";
 import { TranslationsServiceLive } from "#modules/entities/localization/layer";
 import { EntityTranslationJobLive } from "#modules/entities/localization/translation-job";
 import { ProviderAssetAdmission } from "#modules/entities/providers/asset-sync";
@@ -140,6 +132,7 @@ import {
 	PluginInstallationJobOperationsProvidedLive,
 } from "#modules/plugins/operations/layer";
 import { PluginRepository } from "#modules/plugins/packages/repository";
+import { ScriptGarbageCollectorLive } from "#modules/plugins/packages/script-garbage-collector";
 import { SystemPlugins } from "#modules/plugins/packages/system";
 import { ComputedQueriesLive } from "#modules/plugins/queries/computed";
 import { PublishingLive, SectionRefreshJobLive } from "#modules/publishing/layer";
@@ -298,8 +291,6 @@ const ServicesLive = Layer.mergeAll(
 	NotificationSubscriptionsServiceLive,
 	TranslationsServiceLive,
 	UploadServicesLive,
-	ManagedAssetCollectorLive,
-	EntityGraphCollectorLive,
 	UserLifecycleServiceLive,
 	UserSettingsServiceLive,
 	ReleaseNotesServiceLive,
@@ -313,11 +304,10 @@ const ServicesLive = Layer.mergeAll(
 			).pipe(Layer.provide(SystemPlugins.layer)),
 		),
 	),
-	UserBootstrapSchedulingLive,
+	UserBootstrapLive,
 	PagesServiceLive,
 	ClientArtifactGrantServiceLive,
 	ClientArtifactStoreLive,
-	AutomationRetentionLive,
 	PluginCronServiceLive,
 	LifecycleServicesLive,
 	// HTTP routes consume these ports directly.
@@ -390,7 +380,14 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 		Layer.mergeAll(
 			FrequentCronJobLive.pipe(
 				Layer.provide(
-					Layer.mergeAll(EnrichmentRequests.layer, FoldMarks.layer, ProviderAssetAdmission.layer),
+					Layer.mergeAll(
+						EnrichmentRequests.layer,
+						FoldMarks.layer,
+						ProviderAssetAdmission.layer,
+						ManagedAssetsRepository.layer,
+						ScriptRunRepository.layer,
+						ScriptGarbageCollectorLive,
+					),
 				),
 			),
 			NotificationDeliveryJobProvidedLive,

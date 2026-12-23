@@ -4,14 +4,8 @@ import { EventSchemaReaderLive } from "#modules/definitions/layer";
 import { EventsRepository } from "#modules/events/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 
-import { EnrichmentRequests } from "./enrichment/requests";
 import { DeclaredLifecycleWorkLive } from "./lifecycle-work";
 import { EntitiesRepositoryLive } from "./repository";
-import { EntityGraphCollector } from "./retention/collector";
-
-export const EntityGraphCollectorLive = EntityGraphCollector.layer.pipe(
-	Layer.provide(EnrichmentRequests.layer),
-);
 
 export const DeclaredLifecycleWorkProvidedLive = DeclaredLifecycleWorkLive.pipe(
 	Layer.provide(

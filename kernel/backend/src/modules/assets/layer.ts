@@ -2,7 +2,6 @@ import { Layer } from "effect";
 
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
 
-import { ManagedAssetCollector } from "./storage/managed-asset-collector";
 import { ManagedAssetsService } from "./storage/managed-assets";
 import { ManagedAssetsRepository } from "./storage/managed-assets-repository";
 import { ObjectStorageService } from "./storage/object-storage";
@@ -26,8 +25,4 @@ export const UploadServicesLive = Layer.merge(
 		Layer.provide(Layer.merge(ManagedAssetsServiceLive, ObjectStorageServiceLive)),
 		Layer.provide(Layer.mergeAll(ManagedAssetsRepository.layer, LifecycleWriteGuard.layer)),
 	),
-);
-
-export const ManagedAssetCollectorLive = ManagedAssetCollector.layer.pipe(
-	Layer.provide(Layer.mergeAll(ManagedAssetsRepository.layer, ObjectStorageServiceLive)),
 );
