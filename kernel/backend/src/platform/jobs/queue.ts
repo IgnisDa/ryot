@@ -93,9 +93,23 @@ export class JobQueue extends Context.Service<JobQueue>()(
 								eq(job.status, "queued"),
 								or(waits, gt(job.priority, to.priority)),
 							),
-						)
-						.returning({ id: job.id });
+						);
 				});
+			// The lock keeps the worker from claiming the job before the caller's transaction commits, when a
+			// run would miss the writes this enqueue announces.
+			const join = (kind: string, key: string, id: string | undefined) =>
+				session.run((db) =>
+					db
+						.select({ id: job.id })
+						.from(job)
+						.where(
+							or(
+								and(eq(job.kind, kind), eq(job.key, key), eq(job.status, "queued")),
+								id === undefined ? undefined : eq(job.id, id),
+							),
+						)
+						.for("key share"),
+				);
 			/** Raises the job queued under the key, if one still is, to at least this priority. */
 			const expedite = Effect.fn("JobQueue.expedite")(
 				(kind: JobKind, key: string, priority: number) =>
@@ -111,7 +125,7 @@ export class JobQueue extends Context.Service<JobQueue>()(
 				const encoded = yield* Schema.encodeUnknownEffect(Schema.toCodecJson(kind.payload))(
 					payload,
 				);
-				const inserted = yield* session.run((db) =>
+				const insert = session.run((db) =>
 					db
 						.insert(job)
 						.values({
@@ -140,18 +154,24 @@ export class JobQueue extends Context.Service<JobQueue>()(
 						.onConflictDoNothing()
 						.returning({ id: job.id }),
 				);
-				// A queued job under the same key comes forward to the higher priority and, if it has not run
-				// yet, to the earlier time.
-				const { key } = options;
-				const moved =
-					inserted.length === 0 && key !== undefined
-						? yield* bringForward(kind.name, key, {
-								priority: options.priority ?? 0,
-								runAt: options.runAt ?? sql`now()`,
-							})
-						: [];
-				if (inserted.length === 0 && moved.length === 0) {
+				const { id, key } = options;
+				let inserted = yield* insert;
+				if (inserted.length === 0 && key === undefined) {
 					return false;
+				}
+				if (key !== undefined) {
+					// The job in the way may be claimed before it is locked; then this one is queued after it.
+					while (inserted.length === 0 && (yield* join(kind.name, key, id)).length === 0) {
+						inserted = yield* insert;
+					}
+					if (inserted.length === 0) {
+						// A queued job under the same key comes forward to the higher priority and, if it has not
+						// run yet, to the earlier time.
+						yield* bringForward(kind.name, key, {
+							priority: options.priority ?? 0,
+							runAt: options.runAt ?? sql`now()`,
+						});
+					}
 				}
 				yield* session.run((db) => db.execute(broadcastStatement(jobWakeTopic, kind.name)));
 				return inserted.length > 0;
