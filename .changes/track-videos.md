@@ -1,0 +1,6 @@
+---
+kind: feature
+---
+
+Track [videos](https://docs.ryot.io/media/tracking.html#videos). Search YouTube or paste a link to add
+a video, then log, rate and collect it like any other title.
