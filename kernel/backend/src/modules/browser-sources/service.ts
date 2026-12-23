@@ -13,7 +13,7 @@ import {
 import type { IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
 import { stampNamespace } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Context, Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { IntegrationsService } from "#modules/integrations/service";
@@ -25,93 +25,84 @@ import { EntitlementService } from "#platform/entitlements";
 const recognitionFailed = () =>
 	new PageRecognitionFailed({ reason: kernelMessage("error.browser-sources.recognition-failed") });
 
-export class BrowserSourcesService extends Context.Service<BrowserSourcesService>()(
-	"@ryot-io/kernel-backend/modules/browser-sources/service/BrowserSourcesService",
-	{
-		make: Effect.gen(function* () {
-			const calls = yield* ScriptCalls;
-			const scripts = yield* SandboxRepository;
-			const runtime = yield* PluginRuntimeResolver;
-			const random = yield* SecureRandom.SecureRandom;
-			const entitlements = yield* EntitlementService;
-			const integrations = yield* IntegrationsService;
+export const makeBrowserSourcesService = Effect.gen(function* () {
+	const calls = yield* ScriptCalls;
+	const scripts = yield* SandboxRepository;
+	const runtime = yield* PluginRuntimeResolver;
+	const random = yield* SecureRandom.SecureRandom;
+	const entitlements = yield* EntitlementService;
+	const integrations = yield* IntegrationsService;
 
-			const configuration = Effect.fn("BrowserSourcesService.configuration")(function* (
-				user: CurrentUserValue,
-			) {
-				const observed = yield* integrations.listBrowserIntegrations(user.id);
-				return {
-					account: { name: user.name },
-					integrations: observed.map(
-						({ source, browser, blocked, integration, excludedSites }) => ({
-							excludedSites,
-							url: browser.url,
-							id: integration.id,
-							page: browser.page,
-							provider: source.name,
-							name: integration.name,
-							observe: browser.observe,
-							blocked: blocked?.code ?? null,
-							description: source.description,
-							recognizes: browser.recognize !== undefined,
-						}),
-					),
-				} satisfies BrowserConfiguration;
-			});
+	const configuration = Effect.fn("BrowserSourcesService.configuration")(function* (
+		user: CurrentUserValue,
+	) {
+		const observed = yield* integrations.listBrowserIntegrations(user.id);
+		return {
+			account: { name: user.name },
+			integrations: observed.map(({ source, browser, blocked, integration, excludedSites }) => ({
+				excludedSites,
+				url: browser.url,
+				id: integration.id,
+				page: browser.page,
+				provider: source.name,
+				name: integration.name,
+				observe: browser.observe,
+				blocked: blocked?.code ?? null,
+				description: source.description,
+				recognizes: browser.recognize !== undefined,
+			})),
+		} satisfies BrowserConfiguration;
+	});
 
-			const recognize = Effect.fn("BrowserSourcesService.recognize")(function* (
-				userId: UserId,
-				integrationId: IntegrationId,
-				page: BrowserPage,
-			) {
-				const { source, browser } = yield* integrations.requireBrowserIntegration(
-					userId,
-					integrationId,
-				);
-				yield* entitlements.require(source.entitlement);
-				if (browser.recognize === undefined) {
-					return null;
-				}
-				const script = yield* runtime.findRevisionScript(
-					source.configContext.pluginRevisionId,
-					browser.recognize,
-				);
-				const principal = script
-					? yield* scripts
-							.pinnedPrincipal(script.id, { userId, type: "user", integrationId })
-							.pipe(Effect.catchTag("SandboxRunError", () => Effect.succeed(null)))
-					: null;
-				if (!principal) {
-					return yield* recognitionFailed();
-				}
-				const result = yield* calls.run(
-					{
-						principal,
-						lane: "interactive",
-						executionId: `browser-recognition-${yield* random.uuidV4()}`,
-						input: {
-							page: declaredBrowserPage(page, browser),
-						} satisfies typeof BrowserRecognitionInput.Type,
-					},
-					BrowserRecognition,
-				);
-				if (result.error) {
-					yield* Effect.logWarning("Page recognition script failed", result.error);
-					return yield* recognitionFailed();
-				}
-				const recognized = result.output;
-				return (recognized && {
-					subject: recognized.subject,
-					label:
-						typeof recognized.label === "string"
-							? recognized.label
-							: stampNamespace(source.pluginId, recognized.label),
-				}) satisfies RecognizedPage;
-			});
+	const recognize = Effect.fn("BrowserSourcesService.recognize")(function* (
+		userId: UserId,
+		integrationId: IntegrationId,
+		page: BrowserPage,
+	) {
+		const { source, browser } = yield* integrations.requireBrowserIntegration(
+			userId,
+			integrationId,
+		);
+		yield* entitlements.require(source.entitlement);
+		if (browser.recognize === undefined) {
+			return null;
+		}
+		const script = yield* runtime.findRevisionScript(
+			source.configContext.pluginRevisionId,
+			browser.recognize,
+		);
+		const principal = script
+			? yield* scripts
+					.pinnedPrincipal(script.id, { userId, type: "user", integrationId })
+					.pipe(Effect.catchTag("SandboxRunError", () => Effect.succeed(null)))
+			: null;
+		if (!principal) {
+			return yield* recognitionFailed();
+		}
+		const result = yield* calls.run(
+			{
+				principal,
+				lane: "interactive",
+				executionId: `browser-recognition-${yield* random.uuidV4()}`,
+				input: {
+					page: declaredBrowserPage(page, browser),
+				} satisfies typeof BrowserRecognitionInput.Type,
+			},
+			BrowserRecognition,
+		);
+		if (result.error) {
+			yield* Effect.logWarning("Page recognition script failed", result.error);
+			return yield* recognitionFailed();
+		}
+		const recognized = result.output;
+		return (recognized && {
+			subject: recognized.subject,
+			label:
+				typeof recognized.label === "string"
+					? recognized.label
+					: stampNamespace(source.pluginId, recognized.label),
+		}) satisfies RecognizedPage;
+	});
 
-			return { recognize, configuration };
-		}),
-	},
-) {
-	static readonly layer = Layer.effect(this, this.make);
-}
+	return { recognize, configuration };
+});

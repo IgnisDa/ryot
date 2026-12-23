@@ -45,7 +45,7 @@ import { TestClock } from "effect/testing";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { AuthService } from "#modules/accounts/auth/service";
-import { UserSettingsService } from "#modules/accounts/preferences/service";
+import { makeUserSettingsService } from "#modules/accounts/preferences/service";
 import { noLifecycleWorkLayer } from "#modules/automations/lifecycle.test-support";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -1957,7 +1957,7 @@ layer(testLayer)((test) => {
 				expect(yield* rollupRows(first)).toEqual([timed, undated]);
 
 				const repository = yield* AuthRepository.make;
-				const settings = yield* UserSettingsService.make.pipe(
+				const settings = yield* makeUserSettingsService.pipe(
 					Effect.provideService(
 						AuthService,
 						partialFake<AuthService["Service"]>({

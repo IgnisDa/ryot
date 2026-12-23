@@ -19,7 +19,6 @@ import { Effect, Layer } from "effect";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ApplicationsRepository } from "#modules/applications/repository";
 import { AutomationsRepository } from "#modules/automations/repository";
-import { CalendarSourcesServiceLive } from "#modules/calendar-sources/layer";
 import { CalendarSourcesService } from "#modules/calendar-sources/service";
 import { calendarSourcePackage } from "#modules/calendar-sources/test-support";
 import {
@@ -219,7 +218,7 @@ describe("classifyAccountCleanliness", () => {
 layer(
 	BackupAccountCleanliness.layer.pipe(
 		Layer.provide(Layer.mergeAll(AuthRepository.layer, AutomationsRepository.layer)),
-		Layer.provideMerge(CalendarSourcesServiceLive),
+		Layer.provideMerge(CalendarSourcesService.layer),
 		Layer.provideMerge(revisionDatabaseLayer),
 		Layer.provide(makeAppConfigLayer()),
 	),

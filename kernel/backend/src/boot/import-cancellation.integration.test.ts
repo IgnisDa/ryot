@@ -14,7 +14,7 @@ import { Cause, Context, Effect, Layer, Schema } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { ImportRunCancellationService } from "#modules/imports/cancellation-service";
+import { makeImportRunCancellationService } from "#modules/imports/cancellation-service";
 import { ProcessImportRunWorkflow } from "#modules/imports/import-run-workflow";
 import { ImportsRepository } from "#modules/imports/repository";
 import { ProcessIntegrationRunWorkflow } from "#modules/integrations/integration-workflow";
@@ -108,12 +108,8 @@ layer(isolatedDatabaseLayer("import_cancellation"))((test) => {
 				}).pipe(Effect.scoped);
 
 				yield* Effect.gen(function* () {
-					const services = yield* Layer.build(
-						ImportRunCancellationService.layer.pipe(
-							Layer.provideMerge(Layer.mergeAll(ImportsRepository.layer, inactiveEngine)),
-						),
-					);
-					const service = Context.get(services, ImportRunCancellationService);
+					const services = yield* Layer.build(Layer.merge(ImportsRepository.layer, inactiveEngine));
+					const service = yield* makeImportRunCancellationService.pipe(Effect.provide(services));
 					const repository = Context.get(services, ImportsRepository);
 					for (const runId of [manualId, deliveryId]) {
 						const scope = { runId, userId };

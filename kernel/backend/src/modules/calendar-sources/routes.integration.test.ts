@@ -23,7 +23,6 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { rejectingOtherMiddleware } from "#testing/route-middleware";
 
-import { CalendarSourcesServiceLive } from "./layer";
 import { CalendarSourcesRoutesLive } from "./routes";
 import { CalendarSourcesService } from "./service";
 import { calendarSourcePackage } from "./test-support";
@@ -100,7 +99,7 @@ const routesLayer = Layer.unwrap(
 		);
 	}),
 ).pipe(
-	Layer.provideMerge(CalendarSourcesServiceLive.pipe(Layer.provideMerge(revisionDatabaseLayer))),
+	Layer.provideMerge(CalendarSourcesService.layer.pipe(Layer.provideMerge(revisionDatabaseLayer))),
 );
 
 const overrides = Effect.fn(function* () {

@@ -9,12 +9,10 @@ import {
 	UserLifecycleJobProvidedLive,
 	UserLifecycleServiceLive,
 } from "#modules/accounts/lifecycle/layer";
-import { UserSettingsServiceLive } from "#modules/accounts/preferences/layer";
 import {
 	UserBootstrapJobProvidedLive,
 	UserBootstrapLive,
 } from "#modules/accounts/provisioning/layer";
-import { ReleaseNotesServiceLive } from "#modules/accounts/release-notes/layer";
 import { usageCatalog } from "#modules/accounts/usage/metrics";
 import { UsageCatalog, UsageService } from "#modules/accounts/usage/service";
 import { AgentCapabilityCallsProvidedLive } from "#modules/agent-tools/layer";
@@ -35,15 +33,14 @@ import {
 } from "#modules/automations/layer";
 import { ScriptRunJobLive } from "#modules/automations/run-job-live";
 import { BackupJobsLive, BackupServicesLive } from "#modules/backups/layer";
-import { BrowserSourcesServiceLive } from "#modules/browser-sources/layer";
-import { CalendarSourcesServiceLive } from "#modules/calendar-sources/layer";
+import { CalendarSourcesService } from "#modules/calendar-sources/service";
 import {
 	ChangeSetsLive,
 	PluginBootstrapEntitiesRuntimeLive,
 	ScriptChangesLive,
 } from "#modules/changes/layer";
 import { CollectionsServiceLive } from "#modules/collections/layer";
-import { ContentReportsServiceLive } from "#modules/content-reports/layer";
+import { ContentReportsService } from "#modules/content-reports/service";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldJobsLive } from "#modules/derived-values/jobs";
 import { FoldMarks } from "#modules/derived-values/marks";
@@ -67,7 +64,6 @@ import {
 } from "#modules/entities/providers/layer";
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
 import { EventMutationsLive } from "#modules/events/layer";
-import { ImportRunCancellationService } from "#modules/imports/cancellation-service";
 import { IngestionCaptures } from "#modules/imports/capture-service";
 import { GenericImportChunks } from "#modules/imports/generic-import-workflow";
 import { ImportWorkflowDefinitionsLive } from "#modules/imports/import-run-workflow-live";
@@ -262,9 +258,7 @@ const ServicesLive = Layer.mergeAll(
 	EntityPopulationLive,
 	InstanceAdminServiceLive,
 	ImportsServiceLive,
-	ImportRunCancellationService.layer.pipe(Layer.provide(ImportsRepository.layer)),
 	IntegrationsServiceLive,
-	BrowserSourcesServiceLive,
 	LiveUpdates.layer,
 	NotificationDeliveryServiceLive,
 	NotificationAdmissionsLive,
@@ -272,7 +266,7 @@ const ServicesLive = Layer.mergeAll(
 	OAuthConnectionsServiceLive,
 	McpServiceLive,
 	RemindersServiceLive,
-	ContentReportsServiceLive,
+	ContentReportsService.layer,
 	ReminderWorkerLive,
 	OperationsServiceLive,
 	PluginIngestionServiceLive,
@@ -285,15 +279,13 @@ const ServicesLive = Layer.mergeAll(
 	ProviderEntitySearchServiceLive,
 	RelationshipsServiceLive,
 	ScriptExecutionServiceLive,
-	CalendarSourcesServiceLive,
+	CalendarSourcesService.layer,
 	SignalScheduleWorkerLive,
 	RyotQLService.layer,
 	NotificationSubscriptionsServiceLive,
 	TranslationsServiceLive,
 	UploadServicesLive,
 	UserLifecycleServiceLive,
-	UserSettingsServiceLive,
-	ReleaseNotesServiceLive,
 	UsageService.layer.pipe(
 		Layer.provide(
 			Layer.effect(

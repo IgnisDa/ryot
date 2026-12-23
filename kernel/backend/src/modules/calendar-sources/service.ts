@@ -47,5 +47,7 @@ export class CalendarSourcesService extends Context.Service<CalendarSourcesServi
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make);
+	static readonly layer = Layer.effect(this, this.make).pipe(
+		Layer.provide(CalendarSourcesRepository.layer),
+	);
 }

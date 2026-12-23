@@ -38,7 +38,7 @@ import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer, makeWorkflowEngine } from "#testing/effect";
 
-import { BrowserSourcesService } from "./service";
+import { makeBrowserSourcesService } from "./service";
 
 const decodeJson = Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -102,8 +102,7 @@ type Delivery = Parameters<IntegrationIngestion["Service"]["admitDelivery"]>[1];
 const testLayer = (entitlements: Entitlements) => {
 	const recorded: { output: unknown; call?: ScriptCall; delivery?: Delivery } = { output: null };
 	const services = Layer.fresh(
-		BrowserSourcesService.layer.pipe(
-			Layer.provideMerge(IntegrationsService.layer),
+		IntegrationsService.layer.pipe(
 			Layer.provideMerge(
 				Layer.mergeAll(
 					scriptCallsLayer((call) =>
@@ -182,7 +181,7 @@ layer(testLayer([]).services)("browser integrations without Pro", (test) => {
 		() =>
 			Effect.gen(function* () {
 				const { browser } = yield* install("unpaid");
-				const service = yield* BrowserSourcesService;
+				const service = yield* makeBrowserSourcesService;
 				expect((yield* service.configuration(owner)).integrations).toMatchObject([
 					{ id: browser, blocked: "entitlement-required" },
 				]);
@@ -201,7 +200,7 @@ layer(services)("browser integrations", (test) => {
 		() =>
 			Effect.gen(function* () {
 				const { browser, pluginId } = yield* install("notes");
-				const service = yield* BrowserSourcesService;
+				const service = yield* makeBrowserSourcesService;
 				const integrations = yield* IntegrationsService;
 				const text = { namespace: pluginId, key: "test.integration" };
 				const configuration = yield* service.configuration(owner);
@@ -241,7 +240,7 @@ layer(services)("browser integrations", (test) => {
 		() =>
 			Effect.gen(function* () {
 				const { browser, pluginId, revisionId } = yield* install("reader");
-				const service = yield* BrowserSourcesService;
+				const service = yield* makeBrowserSourcesService;
 				recorded.output = {
 					subject: { article: 1 },
 					label: { key: "test.article", params: { title: "An article" } },

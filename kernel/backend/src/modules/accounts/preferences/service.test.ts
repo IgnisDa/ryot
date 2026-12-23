@@ -21,7 +21,7 @@ import { AuthService } from "#modules/accounts/auth/service";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { fakeDatabaseSession } from "#testing/effect";
 
-import { UserSettingsService } from "./service";
+import { makeUserSettingsService } from "./service";
 
 const makeUser = (preferences: UserPreferences): CurrentUserValue => ({
 	image: null,
@@ -44,44 +44,38 @@ class FakeAuthSettings extends Context.Service<
 
 const serviceLayer = () =>
 	Layer.provideMerge(
-		UserSettingsService.layer.pipe(
-			Layer.provideMerge(
-				Layer.effectContext(
-					Effect.gen(function* () {
-						const preferenceUpdates = yield* Ref.make<
-							ReadonlyArray<{ userId: UserId; preferences: UserPreferencesPatch }>
-						>([]);
-						const imageUpdates = yield* Ref.make<ReadonlyArray<{ image: string; userId: UserId }>>(
-							[],
-						);
-						const resolvedZones = yield* Ref.make<
-							ReadonlyArray<{ userId: UserId; timeZone: TimeZone }>
-						>([]);
-						return Context.make(
-							AuthService,
-							partialFake<AuthService["Service"]>({
-								updateUserImage: (userId: UserId, image: string) =>
-									Ref.update(imageUpdates, (all) => [...all, { image, userId }]),
-								updateUserPreferences: (userId: UserId, preferences: UserPreferencesPatch) =>
-									Ref.update(preferenceUpdates, (all) => [...all, { userId, preferences }]),
-							}),
-						).pipe(
-							Context.add(
-								FoldMarks,
-								partialFake<FoldMarks["Service"]>({
-									resolveTimeZone: (userId: UserId, timeZone: TimeZone) =>
-										Ref.update(resolvedZones, (all) => [...all, { userId, timeZone }]),
-								}),
-							),
-							Context.add(FakeAuthSettings, {
-								imageUpdates: Ref.get(imageUpdates),
-								resolvedZones: Ref.get(resolvedZones),
-								preferenceUpdates: Ref.get(preferenceUpdates),
-							}),
-						);
+		Layer.effectContext(
+			Effect.gen(function* () {
+				const preferenceUpdates = yield* Ref.make<
+					ReadonlyArray<{ userId: UserId; preferences: UserPreferencesPatch }>
+				>([]);
+				const imageUpdates = yield* Ref.make<ReadonlyArray<{ image: string; userId: UserId }>>([]);
+				const resolvedZones = yield* Ref.make<
+					ReadonlyArray<{ userId: UserId; timeZone: TimeZone }>
+				>([]);
+				return Context.make(
+					AuthService,
+					partialFake<AuthService["Service"]>({
+						updateUserImage: (userId: UserId, image: string) =>
+							Ref.update(imageUpdates, (all) => [...all, { image, userId }]),
+						updateUserPreferences: (userId: UserId, preferences: UserPreferencesPatch) =>
+							Ref.update(preferenceUpdates, (all) => [...all, { userId, preferences }]),
 					}),
-				),
-			),
+				).pipe(
+					Context.add(
+						FoldMarks,
+						partialFake<FoldMarks["Service"]>({
+							resolveTimeZone: (userId: UserId, timeZone: TimeZone) =>
+								Ref.update(resolvedZones, (all) => [...all, { userId, timeZone }]),
+						}),
+					),
+					Context.add(FakeAuthSettings, {
+						imageUpdates: Ref.get(imageUpdates),
+						resolvedZones: Ref.get(resolvedZones),
+						preferenceUpdates: Ref.get(preferenceUpdates),
+					}),
+				);
+			}),
 		),
 		Layer.merge(BunCrypto.layerSecureRandom, fakeDatabaseSession({})),
 	);
@@ -91,7 +85,7 @@ layer(serviceLayer())((test) => {
 		"writes an explicit reporting time zone and resolves the user's fold times in it",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* UserSettingsService;
+				const service = yield* makeUserSettingsService;
 				const user = makeUser(defaultUserPreferences);
 				const timeZone = TimeZone.make("Pacific/Auckland");
 				yield* service.updatePreferences(user, { reportingTimeZone: timeZone });
@@ -112,7 +106,7 @@ layer(serviceLayer())((test) => {
 		"sends only changed fields even when CurrentUser is stale",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* UserSettingsService;
+				const service = yield* makeUserSettingsService;
 				const user = makeUser({
 					weekStart: null,
 					interfaceLocale: null,
@@ -150,7 +144,7 @@ layer(serviceLayer())((test) => {
 		"rejects content languages without a canonical ISO 639 identity",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* UserSettingsService;
+				const service = yield* makeUserSettingsService;
 				const exit = yield* Effect.exit(
 					service.updatePreferences(makeUser(defaultUserPreferences), { contentLanguage: "qqq" }),
 				);

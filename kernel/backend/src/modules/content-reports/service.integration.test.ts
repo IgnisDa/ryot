@@ -26,7 +26,6 @@ import { contentReport, contentReportTotal } from "#schema/tables/content-report
 import { entity } from "#schema/tables/entities";
 import { makeAppConfigLayer } from "#testing/effect";
 
-import { ContentReportsServiceLive } from "./layer";
 import { ContentReportsRepository } from "./repository";
 import { ContentReportsService } from "./service";
 
@@ -59,7 +58,7 @@ const fixtureLayer = Layer.unwrap(
 		});
 		return Layer.mergeAll(
 			RyotQLEngine.layer,
-			ContentReportsServiceLive,
+			ContentReportsService.layer,
 			ContentReportsRepository.layer,
 			Layer.succeed(Fixture, { pluginId: installed.pluginId }),
 		);

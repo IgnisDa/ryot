@@ -12,7 +12,7 @@ import { Context, Effect, Layer, Ref } from "effect";
 import { AuthService } from "#modules/accounts/auth/service";
 
 import { ReleaseNotesCatalog } from "./catalog";
-import { ReleaseNotesService } from "./service";
+import { makeReleaseNotesService } from "./service";
 
 const user: CurrentUserValue = {
 	image: null,
@@ -40,30 +40,25 @@ class SeenVersion extends Context.Service<SeenVersion, Ref.Ref<null | string>>()
 ) {}
 
 const serviceLayer = (state: { readonly createdAt: string; readonly seenVersion: null | string }) =>
-	ReleaseNotesService.layer.pipe(
-		Layer.provideMerge(
-			Layer.effectContext(
-				Effect.gen(function* () {
-					const seen = yield* Ref.make(state.seenVersion);
-					return Context.make(
-						AuthService,
-						partialFake<AuthService["Service"]>({
-							setReleaseNotesSeenVersion: (_userId: UserId, version: string) =>
-								Ref.set(seen, version),
-							releaseNotesState: () =>
-								Effect.map(Ref.get(seen), (seenVersion) => ({
-									seenVersion,
-									createdAt: new Date(state.createdAt),
-								})),
-						}),
-					).pipe(Context.add(ReleaseNotesCatalog, catalog), Context.add(SeenVersion, seen));
+	Layer.effectContext(
+		Effect.gen(function* () {
+			const seen = yield* Ref.make(state.seenVersion);
+			return Context.make(
+				AuthService,
+				partialFake<AuthService["Service"]>({
+					setReleaseNotesSeenVersion: (_userId: UserId, version: string) => Ref.set(seen, version),
+					releaseNotesState: () =>
+						Effect.map(Ref.get(seen), (seenVersion) => ({
+							seenVersion,
+							createdAt: new Date(state.createdAt),
+						})),
 				}),
-			),
-		),
+			).pipe(Context.add(ReleaseNotesCatalog, catalog), Context.add(SeenVersion, seen));
+		}),
 	);
 
 const unseenVersions = Effect.gen(function* () {
-	const service = yield* ReleaseNotesService;
+	const service = yield* makeReleaseNotesService;
 	const { releases } = yield* service.unseen(user);
 	return releases.map(({ version }) => version);
 });
@@ -85,7 +80,7 @@ layer(serviceLayer({ seenVersion: "11.0.0", createdAt: "2024-01-01T00:00:00Z" })
 		() =>
 			Effect.gen(function* () {
 				expect(yield* unseenVersions).toEqual(["11.1.0", "11.0.1"]);
-				const service = yield* ReleaseNotesService;
+				const service = yield* makeReleaseNotesService;
 				yield* service.markSeen(user, "11.1.0");
 				expect(yield* unseenVersions).toEqual([]);
 			}),
@@ -98,7 +93,7 @@ layer(serviceLayer({ seenVersion: "11.0.1", createdAt: "2024-01-01T00:00:00Z" })
 		"never moves the seen release backwards or to a release it does not know",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ReleaseNotesService;
+				const service = yield* makeReleaseNotesService;
 				const seen = yield* SeenVersion;
 				yield* service.markSeen(user, "11.0.0");
 				yield* service.markSeen(user, "12.0.0");

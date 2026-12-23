@@ -19,7 +19,6 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
-import { CalendarSourcesServiceLive } from "./layer";
 import { CalendarSourcesService } from "./service";
 import { calendarSourcePackage } from "./test-support";
 
@@ -29,7 +28,7 @@ const source = table("calendarSource", "source");
 
 const databaseLayer = Layer.mergeAll(
 	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
-	CalendarSourcesServiceLive,
+	CalendarSourcesService.layer,
 ).pipe(Layer.provideMerge(revisionDatabaseLayer));
 
 const listSources = Effect.fn(function* (userId: UserId) {

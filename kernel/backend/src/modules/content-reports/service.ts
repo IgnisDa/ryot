@@ -109,5 +109,7 @@ export class ContentReportsService extends Context.Service<ContentReportsService
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make);
+	static readonly layer = Layer.effect(this, this.make).pipe(
+		Layer.provide(ContentReportsRepository.layer),
+	);
 }
