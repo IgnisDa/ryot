@@ -6,7 +6,6 @@ import {
 	type WorkflowReplayJournalEntry,
 	workflowReplayJournalEntrySchema,
 } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
-import { SandboxAdmissionLease } from "@ryot-io/sandbox/host/admission";
 import { SandboxExecutor } from "@ryot-io/sandbox/host/executor";
 import { sandboxInlineDurableCapabilities } from "@ryot-io/sandbox/host/host-execution-policy";
 import { memorySandboxJournal } from "@ryot-io/sandbox/host/pinned-journal";
@@ -113,40 +112,39 @@ export const executeSandboxReplay = Effect.fn("executeSandboxReplay")(function* 
 						)
 					: input.grants;
 
-			const result = yield* sandbox
-				.run({
-					lane,
-					replayJournal,
-					context: input.context,
-					...(input.checkpoint === undefined ? {} : { checkpoint: input.checkpoint }),
-					startedAt: input.startedAt,
-					principal: input.principal,
-					executionId: input.executionId,
-					compiledCode: artifact.compiledCode,
-					compiledFormat: artifact.compiledFormat,
-					workflowExecutionId: input.workflowExecutionId,
-					...(input.activity ? { harvestRoot: "output" } : {}),
-					...(grants ? { grants } : {}),
-					inlineDurableHost: {
-						capabilities: inlineCapabilities,
-						// Host calls run on the resident sidecar's fibers, which keep the job that started it;
-						// the workflow works for its execution, not a job.
-						settle: (requests, wait, checkpoint) =>
-							dispatcher
-								.settleInline(
-									requests,
-									input.context,
-									input.principal,
-									lane,
-									input.workflowExecutionId,
-									input.startedAt,
-									wait,
-									checkpoint,
-								)
-								.pipe(Effect.provideService(CurrentJobId, null)),
-					},
-				})
-				.pipe(Effect.provideService(SandboxAdmissionLease, lease));
+			const result = yield* sandbox.run({
+				lane,
+				lease,
+				replayJournal,
+				context: input.context,
+				...(input.checkpoint === undefined ? {} : { checkpoint: input.checkpoint }),
+				startedAt: input.startedAt,
+				principal: input.principal,
+				executionId: input.executionId,
+				compiledCode: artifact.compiledCode,
+				compiledFormat: artifact.compiledFormat,
+				workflowExecutionId: input.workflowExecutionId,
+				...(input.activity ? { harvestRoot: "output" } : {}),
+				...(grants ? { grants } : {}),
+				inlineDurableHost: {
+					capabilities: inlineCapabilities,
+					// Host calls run on the resident sidecar's fibers, which keep the job that started it;
+					// the workflow works for its execution, not a job.
+					settle: (requests, wait, checkpoint) =>
+						dispatcher
+							.settleInline(
+								requests,
+								input.context,
+								input.principal,
+								lane,
+								input.workflowExecutionId,
+								input.startedAt,
+								wait,
+								checkpoint,
+							)
+							.pipe(Effect.provideService(CurrentJobId, null)),
+				},
+			});
 			const pendingInline = yield* Schema.decodeUnknownEffect(Schema.Array(ScriptInlineProgress))(
 				result.pendingInline,
 			).pipe(

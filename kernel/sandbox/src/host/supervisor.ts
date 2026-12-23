@@ -58,7 +58,7 @@ export type SandboxSidecarRun<A = void> = {
 	readonly lane: ExecutionLane;
 	readonly executionId: string;
 	readonly principal: SandboxPrincipal;
-	readonly lease: SandboxAdmissionLease["Service"];
+	readonly lease: SandboxAdmissionLease;
 	readonly prepare: (identity: {
 		readonly handle: string;
 		readonly instance: string;
@@ -183,7 +183,7 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 			const quarantine = yield* SandboxSidecarQuarantine;
 			const recoveryStore = yield* SandboxRecoveryStore;
 			const protections = new WeakMap<
-				SandboxAdmissionLease["Service"],
+				SandboxAdmissionLease,
 				{
 					readonly key: ProcessKey;
 					readonly lane: ExecutionLane;
@@ -543,7 +543,7 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 			});
 			const ensure = Effect.fnUntraced(function* (
 				entry: Instance,
-				lease?: SandboxAdmissionLease["Service"],
+				lease?: SandboxAdmissionLease,
 			): Effect.fn.Return<Generation, SandboxRunError> {
 				return yield* entry.starts.withPermits(1)(
 					Effect.gen(function* () {

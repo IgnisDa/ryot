@@ -4,7 +4,7 @@ import { Context, Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import type { SandboxTrust } from "./authority";
-import { SandboxCrashStore } from "./crash-store";
+import { makeSandboxCrashStore } from "./crash-store";
 import { type SandboxPrincipal, sandboxUserIsolationIdentity } from "./principal";
 
 const hashPattern = /^[0-9a-f]{64}$/;
@@ -42,7 +42,7 @@ export class SandboxSidecarQuarantine extends Context.Service<SandboxSidecarQuar
 	{
 		make: Effect.gen(function* () {
 			const random = yield* SecureRandom.SecureRandom;
-			const store = yield* SandboxCrashStore;
+			const store = yield* makeSandboxCrashStore;
 			const open = Effect.fn("SandboxSidecarQuarantine.open")(function* (
 				principal: SandboxPrincipal,
 				trust: typeof SandboxTrust.Type,
@@ -81,7 +81,5 @@ export class SandboxSidecarQuarantine extends Context.Service<SandboxSidecarQuar
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(SandboxCrashStore.layer),
-	);
+	static readonly layer = Layer.effect(this, this.make);
 }

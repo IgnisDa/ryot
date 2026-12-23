@@ -1,9 +1,9 @@
 import { stableStringify } from "@ryot-io/ts-utils/json";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 
 import { boundedStateAccess, SandboxStateStore, type SandboxStateWrite } from "./state-store";
 
-export class SandboxCrashStoreError extends Schema.TaggedError<
+class SandboxCrashStoreError extends Schema.TaggedError<
 	SandboxCrashStoreError,
 	{ readonly brand: unique symbol }
 >()("SandboxCrashStoreError", { message: Schema.String }) {}
@@ -75,154 +75,145 @@ const protectionOf = (current: ReadonlyMap<string, string>, key: string) => {
 
 const bounded = boundedStateAccess(crashStoreUnavailable);
 
-export class SandboxCrashStore extends Context.Service<SandboxCrashStore>()(
-	"@ryot-io/sandbox/host/crash-store/SandboxCrashStore",
-	{
-		make: Effect.gen(function* () {
-			const store = yield* SandboxStateStore;
-			const validated = Effect.fnUntraced(function* (
-				identities: ReadonlyArray<string>,
-				argument: string,
-			) {
-				const decoded = yield* decodeIdentities(identities).pipe(
-					Effect.mapError(() => new SandboxCrashStoreError({ message: "Invalid crash identity" })),
-				);
-				if (new Set(decoded).size !== decoded.length || argument.length === 0) {
-					return yield* new SandboxCrashStoreError({ message: "Invalid crash ownership" });
-				}
-				return decoded.map((identity) => sandboxProtectionKey(identity));
-			});
+export const makeSandboxCrashStore = Effect.gen(function* () {
+	const store = yield* SandboxStateStore;
+	const validated = Effect.fnUntraced(function* (
+		identities: ReadonlyArray<string>,
+		argument: string,
+	) {
+		const decoded = yield* decodeIdentities(identities).pipe(
+			Effect.mapError(() => new SandboxCrashStoreError({ message: "Invalid crash identity" })),
+		);
+		if (new Set(decoded).size !== decoded.length || argument.length === 0) {
+			return yield* new SandboxCrashStoreError({ message: "Invalid crash ownership" });
+		}
+		return decoded.map((identity) => sandboxProtectionKey(identity));
+	});
 
-			const strike = Effect.fn("SandboxCrashStore.strike")(function* (
-				identities: ReadonlyArray<string>,
-				event: string,
-			) {
-				const keys = yield* validated(identities, event);
-				return yield* bounded(
-					store.update(keys, (current, nowMs) => ({
-						result: "recorded" as const,
-						writes: new Map(
-							keys.map((key) => {
-								const protection = protectionOf(current, key);
-								const live = protection.strikes.filter(
-									({ atMs }) => atMs > nowMs - CRASH_WINDOW_MS,
-								);
-								const strikes = live.some((entry) => entry.event === event)
-									? live
-									: [...live, { event, atMs: nowMs }];
-								const quarantined =
-									strikes.length >= CRASH_STRIKE_LIMIT || leaseOf(protection, nowMs) !== null;
-								return [
-									key,
-									protectionWrite(
-										quarantined
-											? {
-													...protection,
-													strikes,
-													lease: null,
-													probation: true,
-													blockedUntilMs: nowMs + QUARANTINE_MS,
-												}
-											: { ...protection, strikes },
-										nowMs,
-									),
-								];
-							}),
-						),
-					})),
-				);
-			});
-
-			const acquire = Effect.fn("SandboxCrashStore.acquire")(function* (
-				identities: ReadonlyArray<string>,
-				owner: string,
-			) {
-				const keys = yield* validated(identities, owner);
-				// Nearly every run finds nothing, and must not pay for a transaction to learn it.
-				if ((yield* bounded(store.read(keys))).size === 0) {
-					return "allowed" as const;
-				}
-				return yield* bounded(
-					store.update(keys, (current, nowMs) => {
-						const protections = keys.map((key) => [key, protectionOf(current, key)] as const);
-						if (
-							protections.some(
-								([, protection]) =>
-									protection.blockedUntilMs > nowMs || leaseOf(protection, nowMs) !== null,
-							)
-						) {
-							return { writes: new Map(), result: "blocked" as const };
-						}
-						if (!protections.some(([, protection]) => protection.probation)) {
-							return { writes: new Map(), result: "allowed" as const };
-						}
-						return {
-							result: "probation" as const,
-							writes: new Map(
-								protections.map(([key, protection]) => [
-									key,
-									protectionWrite(
-										{
+	const strike = Effect.fn("SandboxCrashStore.strike")(function* (
+		identities: ReadonlyArray<string>,
+		event: string,
+	) {
+		const keys = yield* validated(identities, event);
+		return yield* bounded(
+			store.update(keys, (current, nowMs) => ({
+				result: "recorded" as const,
+				writes: new Map(
+					keys.map((key) => {
+						const protection = protectionOf(current, key);
+						const live = protection.strikes.filter(({ atMs }) => atMs > nowMs - CRASH_WINDOW_MS);
+						const strikes = live.some((entry) => entry.event === event)
+							? live
+							: [...live, { event, atMs: nowMs }];
+						const quarantined =
+							strikes.length >= CRASH_STRIKE_LIMIT || leaseOf(protection, nowMs) !== null;
+						return [
+							key,
+							protectionWrite(
+								quarantined
+									? {
 											...protection,
+											strikes,
+											lease: null,
 											probation: true,
-											lease: { owner, untilMs: nowMs + PROBATION_LEASE_MS },
-										},
-										nowMs,
-									),
-								]),
+											blockedUntilMs: nowMs + QUARANTINE_MS,
+										}
+									: { ...protection, strikes },
+								nowMs,
 							),
-						};
+						];
 					}),
-				);
-			});
+				),
+			})),
+		);
+	});
 
-			const settle = (
-				identities: ReadonlyArray<string>,
-				owner: string,
-				operation: "release" | "survived",
-			) =>
-				Effect.gen(function* () {
-					const keys = yield* validated(identities, owner);
-					return yield* bounded(
-						store.update(keys, (current, nowMs) => {
-							const protections = keys.map((key) => [key, protectionOf(current, key)] as const);
-							const owned = protections.every(
-								([, protection]) => leaseOf(protection, nowMs)?.owner === owner,
-							);
-							return {
-								result: owned ? ("recorded" as const) : ("stale" as const),
-								writes: new Map(
-									protections.flatMap(([key, protection]) =>
-										leaseOf(protection, nowMs)?.owner === owner
-											? [
-													[
-														key,
-														protectionWrite(
-															owned && operation === "survived"
-																? { ...protection, lease: null, strikes: [], probation: false }
-																: { ...protection, lease: null },
-															nowMs,
-														),
-													] as const,
-												]
-											: [],
-									),
-								),
-							};
-						}),
+	const acquire = Effect.fn("SandboxCrashStore.acquire")(function* (
+		identities: ReadonlyArray<string>,
+		owner: string,
+	) {
+		const keys = yield* validated(identities, owner);
+		// Nearly every run finds nothing, and must not pay for a transaction to learn it.
+		if ((yield* bounded(store.read(keys))).size === 0) {
+			return "allowed" as const;
+		}
+		return yield* bounded(
+			store.update(keys, (current, nowMs) => {
+				const protections = keys.map((key) => [key, protectionOf(current, key)] as const);
+				if (
+					protections.some(
+						([, protection]) =>
+							protection.blockedUntilMs > nowMs || leaseOf(protection, nowMs) !== null,
+					)
+				) {
+					return { writes: new Map(), result: "blocked" as const };
+				}
+				if (!protections.some(([, protection]) => protection.probation)) {
+					return { writes: new Map(), result: "allowed" as const };
+				}
+				return {
+					result: "probation" as const,
+					writes: new Map(
+						protections.map(([key, protection]) => [
+							key,
+							protectionWrite(
+								{
+									...protection,
+									probation: true,
+									lease: { owner, untilMs: nowMs + PROBATION_LEASE_MS },
+								},
+								nowMs,
+							),
+						]),
+					),
+				};
+			}),
+		);
+	});
+
+	const settle = (
+		identities: ReadonlyArray<string>,
+		owner: string,
+		operation: "release" | "survived",
+	) =>
+		Effect.gen(function* () {
+			const keys = yield* validated(identities, owner);
+			return yield* bounded(
+				store.update(keys, (current, nowMs) => {
+					const protections = keys.map((key) => [key, protectionOf(current, key)] as const);
+					const owned = protections.every(
+						([, protection]) => leaseOf(protection, nowMs)?.owner === owner,
 					);
-				});
+					return {
+						result: owned ? ("recorded" as const) : ("stale" as const),
+						writes: new Map(
+							protections.flatMap(([key, protection]) =>
+								leaseOf(protection, nowMs)?.owner === owner
+									? [
+											[
+												key,
+												protectionWrite(
+													owned && operation === "survived"
+														? { ...protection, lease: null, strikes: [], probation: false }
+														: { ...protection, lease: null },
+													nowMs,
+												),
+											] as const,
+										]
+									: [],
+							),
+						),
+					};
+				}),
+			);
+		});
 
-			return {
-				strike,
-				acquire,
-				release: (identities: ReadonlyArray<string>, owner: string) =>
-					settle(identities, owner, "release"),
-				survived: (identities: ReadonlyArray<string>, owner: string) =>
-					settle(identities, owner, "survived"),
-			};
-		}),
-	},
-) {
-	static readonly layer = Layer.effect(this, this.make);
-}
+	return {
+		strike,
+		acquire,
+		release: (identities: ReadonlyArray<string>, owner: string) =>
+			settle(identities, owner, "release"),
+		survived: (identities: ReadonlyArray<string>, owner: string) =>
+			settle(identities, owner, "survived"),
+	};
+});

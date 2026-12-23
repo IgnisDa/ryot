@@ -17,7 +17,6 @@ import {
 	SandboxInvocationSchema,
 	type SidecarDoneFrame,
 } from "../protocol/messages";
-import { SandboxAdmissionLease } from "./admission";
 import { bindObservabilityHostFunctions } from "./bridge-adapter";
 import { ExecutionFiles } from "./file-access";
 import { isSandboxFilesystemGrantCapability } from "./filesystem-grants";
@@ -104,10 +103,7 @@ export class SandboxExecutor extends Context.Service<SandboxExecutor>()(
 								message: "Sandbox declarations run only for a plugin build",
 							});
 						}
-						const existingLease = yield* Effect.serviceOption(SandboxAdmissionLease);
-						const lease = Option.isSome(existingLease)
-							? existingLease.value
-							: yield* supervisor.reserve(input.principal, input.lane);
+						const lease = input.lease ?? (yield* supervisor.reserve(input.principal, input.lane));
 						const context = input.context ?? {};
 						const contextError = sandboxContextError(context, input.contextBytes);
 						if (contextError !== null) {

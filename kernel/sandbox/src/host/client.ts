@@ -41,26 +41,18 @@ class SidecarClientError extends Schema.TaggedError<
 	reason: Schema.Literals(["exit", "startup", "disposal", "transport"]),
 }) {}
 
-class SandboxSidecarInstallation extends Context.Service<
-	SandboxSidecarInstallation,
-	Installation
->()("@ryot-io/sandbox/host/client/SandboxSidecarInstallation") {
-	static readonly layer = Layer.effect(
-		this,
-		Effect.gen(function* () {
-			const path = yield* Path.Path;
-			if (process.platform === "linux") {
-				return { launcher: SANDBOX_LAUNCHER_PATH };
-			}
-			const source = yield* path.fromFileUrl(new URL(import.meta.url));
-			const directory = path.resolve(path.dirname(source), "../../dist");
-			return {
-				snapshots: path.join(directory, "snapshots"),
-				executable: path.join(directory, "ryot-sandboxd"),
-			};
-		}),
-	);
-}
+const sidecarInstallation = Effect.gen(function* () {
+	const path = yield* Path.Path;
+	if (process.platform === "linux") {
+		return { launcher: SANDBOX_LAUNCHER_PATH };
+	}
+	const source = yield* path.fromFileUrl(new URL(import.meta.url));
+	const directory = path.resolve(path.dirname(source), "../../dist");
+	return {
+		snapshots: path.join(directory, "snapshots"),
+		executable: path.join(directory, "ryot-sandboxd"),
+	};
+});
 
 const processExit = Effect.fnUntraced(function* (child: Bun.Subprocess) {
 	return yield* Effect.tryPromise({
@@ -120,7 +112,7 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 	"@ryot-io/sandbox/host/client/SandboxSidecarClient",
 	{
 		make: Effect.gen(function* () {
-			const installation = yield* SandboxSidecarInstallation;
+			const installation: Installation = yield* sidecarInstallation;
 			const fs = yield* FileSystem.FileSystem;
 			const rss = new Map<
 				number,
@@ -516,7 +508,5 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(SandboxSidecarInstallation.layer),
-	);
+	static readonly layer = Layer.effect(this, this.make);
 }

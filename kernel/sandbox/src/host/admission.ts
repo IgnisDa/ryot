@@ -16,6 +16,12 @@ const laneSchema = Schema.Struct({
 const encodeLane = (lane: typeof laneSchema.Type) =>
 	Schema.encodeEffect(Schema.fromJsonString(laneSchema))(lane).pipe(Effect.orDie);
 
+export type SandboxAdmissionLease = {
+	readonly enter: (
+		input: typeof laneSchema.Type,
+	) => Effect.Effect<void, SandboxRunError, Scope.Scope>;
+};
+
 type Waiter = {
 	readonly queuedAt: number;
 	readonly lease: LeaseState;
@@ -32,15 +38,6 @@ type LeaseState = {
 	startup: string | undefined;
 	entered: string | undefined;
 };
-
-export class SandboxAdmissionLease extends Context.Service<
-	SandboxAdmissionLease,
-	{
-		readonly enter: (
-			input: typeof laneSchema.Type,
-		) => Effect.Effect<void, SandboxRunError, Scope.Scope>;
-	}
->()("@ryot-io/sandbox/host/admission/SandboxAdmissionLease") {}
 
 const limitError = (message: string) =>
 	new SandboxRunError({ message, kind: "resource-unavailable" });
@@ -70,7 +67,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 			const waiting = () =>
 				queues.interactive.length + queues.requested.length + queues.background.length;
 			const instances = new Map<string, { bytes: number; generation: number }>();
-			const leases = new WeakMap<SandboxAdmissionLease["Service"], LeaseState>();
+			const leases = new WeakMap<SandboxAdmissionLease, LeaseState>();
 			const open = new Set<LeaseState>();
 			const lanes = new Map<string, number>();
 			const state = { runs: 0, background: 0, reservations: 0, bytes: plan.residentBytes };
@@ -209,7 +206,7 @@ export class SandboxSidecarAdmission extends Context.Service<SandboxSidecarAdmis
 			const reserveProcess = Effect.fn("SandboxSidecarAdmission.reserveProcess")(function* (
 				instance: string,
 				generation: number,
-				firstLease?: SandboxAdmissionLease["Service"],
+				firstLease?: SandboxAdmissionLease,
 			) {
 				if (instances.has(instance)) {
 					return yield* limitError("Sandbox process generation already owns a reservation");

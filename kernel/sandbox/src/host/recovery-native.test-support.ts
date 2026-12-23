@@ -12,7 +12,7 @@ import { SandboxExecutionAuthority } from "./authority";
 import type { SandboxSidecarClient } from "./client";
 import { SANDBOX_LAUNCHER_PATH } from "./client";
 import { compileTestScript } from "./compile.test-support";
-import { SandboxCrashStore, sandboxProtectionKey } from "./crash-store";
+import { sandboxProtectionKey } from "./crash-store";
 import { SandboxExecutor } from "./executor";
 import { ExecutionFiles } from "./file-access";
 import { encodeJson } from "./host-call-args.test-support";
@@ -138,7 +138,6 @@ export const nativeRecoveryLayer = Layer.mergeAll(
 	SandboxHostCallGate.layer.pipe(Layer.provideMerge(SandboxSidecarAdmission.layer)),
 	SandboxRecoveryStore.layer,
 	SandboxSidecarQuarantine.layer,
-	SandboxCrashStore.layer,
 	Layer.succeed(SandboxExecutionAuthority, {
 		resolve: (principal) => Effect.succeed(principal.pluginRevision === null ? "system" : "user"),
 	}),

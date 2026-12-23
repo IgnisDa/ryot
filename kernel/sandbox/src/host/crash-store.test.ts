@@ -2,36 +2,36 @@ import { expect } from "bun:test";
 
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Duration, Effect, Layer } from "effect";
+import { Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
 
-import { CRASH_WINDOW_MS, QUARANTINE_MS, SandboxCrashStore } from "./crash-store";
+import { CRASH_WINDOW_MS, makeSandboxCrashStore, QUARANTINE_MS } from "./crash-store";
 import { testExecutionId } from "./host.test-support";
 import { SandboxStateStore } from "./state-store";
 
-const storeLayer = SandboxCrashStore.layer.pipe(Layer.provideMerge(SandboxStateStore.memoryLayer));
+type CrashStore = Effect.Success<typeof makeSandboxCrashStore>;
 
 const identities = Effect.sync(() => [testExecutionId("owner"), testExecutionId("content")]);
 
-const quarantine = (store: SandboxCrashStore["Service"], keys: ReadonlyArray<string>) =>
+const quarantine = (store: CrashStore, keys: ReadonlyArray<string>) =>
 	Effect.forEach(["crash-1", "crash-2", "crash-3"], (event) => store.strike(keys, event), {
 		discard: true,
 	});
 
 const startProbation = Effect.fnUntraced(function* (
-	store: SandboxCrashStore["Service"],
+	store: CrashStore,
 	keys: ReadonlyArray<string>,
 ) {
 	yield* quarantine(store, keys);
 	yield* TestClock.adjust(Duration.millis(QUARANTINE_MS + 1));
 });
 
-layer(storeLayer)((test) => {
+layer(SandboxStateStore.memoryLayer)((test) => {
 	test.effect(
 		"counts distinct crashes and blocks owner and content rotation until quarantine ends",
 		() =>
 			Effect.gen(function* () {
-				const store = yield* SandboxCrashStore;
+				const store = yield* makeSandboxCrashStore;
 				const keys = yield* identities;
 				yield* store.strike(keys, "crash-1");
 				yield* store.strike(keys, "crash-1");
@@ -53,7 +53,7 @@ layer(storeLayer)((test) => {
 		"removes strikes outside the ten-minute window before counting",
 		() =>
 			Effect.gen(function* () {
-				const store = yield* SandboxCrashStore;
+				const store = yield* makeSandboxCrashStore;
 				const keys = yield* identities;
 				yield* store.strike(keys, "expired-crash");
 				yield* TestClock.adjust(Duration.millis(CRASH_WINDOW_MS + 1));
@@ -68,7 +68,7 @@ layer(storeLayer)((test) => {
 		"allows one probation owner and preserves probation after cancellation",
 		() =>
 			Effect.gen(function* () {
-				const store = yield* SandboxCrashStore;
+				const store = yield* makeSandboxCrashStore;
 				const keys = yield* identities;
 				yield* startProbation(store, keys);
 				const results = yield* Effect.all(

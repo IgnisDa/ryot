@@ -55,7 +55,7 @@ const maximumSequenceCount = SANDBOX_LIMITS.hostCalls.total + SANDBOX_LIMITS.jou
 const dispatchQueueFull = Symbol("dispatchQueueFull");
 const strictOptions = { onExcessProperty: "error" } as const;
 const journalEntryJson = Schema.fromJsonString(workflowReplayJournalEntrySchema);
-const encodeJournalEntryJson = Schema.encodeEffect(journalEntryJson, strictOptions);
+const encodeJournalEntryJson = Schema.encodeUnknownEffect(journalEntryJson, strictOptions);
 const decodeJournalEntryJson = Schema.decodeEffect(journalEntryJson, strictOptions);
 const progressJson = Schema.fromJsonString(SandboxInlineProgress);
 const encodeProgressJson = Schema.encodeEffect(progressJson, strictOptions);
@@ -63,11 +63,6 @@ const decodeProgressJson = Schema.decodeEffect(progressJson, strictOptions);
 const hostRequestJson = Schema.fromJsonString(workflowHostRequestSchema);
 const encodeHostRequestJson = (request: WorkflowHostRequest) =>
 	Schema.encodeEffect(hostRequestJson, strictOptions)(request).pipe(Effect.orDie);
-const decodeHostRequestJson = Schema.decodeEffect(hostRequestJson, strictOptions);
-const decodeJournalEntry = Schema.decodeUnknownEffect(
-	workflowReplayJournalEntrySchema,
-	strictOptions,
-);
 const decodeJournalReadArgs = Schema.decodeUnknownOption(journalReadArgsSchema, strictOptions);
 const decodeInlineBatch = Schema.decodeUnknownOption(InlineBatchSchema, strictOptions);
 export const decodeHostCallArgs = Schema.decodeUnknownOption(
@@ -407,14 +402,16 @@ const boundedHostCall = (
 		Effect.withParentSpan(options.parentSpan),
 	);
 
-const inlineProgressBoundBytes = Effect.fnUntraced(function* (
+const inlineProgressBoundBytes = (
 	requests: ReadonlyArray<WorkflowHostRequest>,
-) {
+	requestBytes: ReadonlyArray<string>,
+) => {
 	let valueBytes = 0;
 	let progressBoundBytes = 0;
-	for (const request of requests) {
+	for (const [index, request] of requests.entries()) {
+		const encoded = requestBytes[index];
 		const resultBytes = sandboxHostResultBytes(request.args.capability);
-		if (resultBytes === null) {
+		if (resultBytes === null || encoded === undefined) {
 			return undefined;
 		}
 		valueBytes += resultBytes;
@@ -424,11 +421,11 @@ const inlineProgressBoundBytes = Effect.fnUntraced(function* (
 		}
 		progressBoundBytes +=
 			Math.min(wireBytes, SANDBOX_LIMITS.bridge.responseBytes) +
-			2 * encoder.encode(yield* encodeHostRequestJson(request)).byteLength +
+			2 * encoder.encode(encoded).byteLength +
 			8 * KiB;
 	}
 	return { valueBytes, progressBoundBytes };
-});
+};
 
 const journalRead: GateAction = (state, options, frame, frameArgs) =>
 	Effect.gen(function* () {
@@ -518,7 +515,7 @@ const dispatchInlineBatch: GateAction = (state, options, frame, frameArgs, { gro
 		if (budgetExceeded) {
 			return hostResultFrame(frame, { defer: true });
 		}
-		const bounds = yield* inlineProgressBoundBytes(requests);
+		const bounds = inlineProgressBoundBytes(requests, requestBytes);
 		if (bounds === undefined) {
 			return hostResultFrame(frame, { defer: true });
 		}
@@ -613,15 +610,13 @@ const dispatchInlineBatch: GateAction = (state, options, frame, frameArgs, { gro
 		};
 		let nextJournalJsonBytes = state.totalJournalJsonBytes;
 		for (const [index, result] of canonicalResults.entries()) {
-			const requestJson = requestBytes[index];
-			if (requestJson === undefined) {
+			const request = requests[index];
+			if (request === undefined) {
 				return deferAndClear();
 			}
-			const journalEntry = yield* decodeJournalEntry({
-				value: result,
-				request: yield* decodeHostRequestJson(requestJson).pipe(Effect.orDie),
-			}).pipe(Effect.orDie);
-			const bytes = encoder.encode(yield* encodeJournalEntryJson(journalEntry).pipe(Effect.orDie));
+			const bytes = encoder.encode(
+				yield* encodeJournalEntryJson({ request, value: result }).pipe(Effect.orDie),
+			);
 			const separatorBytes =
 				state.pinnedCount + state.inlineEncodedEntries.length + encodedEntries.length === 0 ? 0 : 1;
 			nextJournalJsonBytes += bytes.byteLength + separatorBytes;

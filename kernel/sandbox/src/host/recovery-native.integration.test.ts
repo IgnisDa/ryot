@@ -16,7 +16,7 @@ import { SANDBOX_LIMITS } from "../protocol/limits";
 import { SandboxInvocationSchema, type SidecarRunFrame } from "../protocol/messages";
 import { SandboxSidecarAdmission } from "./admission";
 import { compileTestScript } from "./compile.test-support";
-import { QUARANTINE_MS, SandboxCrashStore, SandboxCrashStoreError } from "./crash-store";
+import { QUARANTINE_MS } from "./crash-store";
 import { makeUserPluginRevision } from "./executor.test-support";
 import { testExecutionId } from "./host.test-support";
 import type { SandboxRunInput } from "./invocation";
@@ -37,7 +37,7 @@ import {
 } from "./recovery-native.test-support";
 import { sandboxRecoveryKey, SandboxRecoveryStore } from "./recovery-store";
 import { defineNativeScript } from "./runner-native.test-support";
-import { SandboxStateStore } from "./state-store";
+import { SandboxStateStore, SandboxStateStoreUnavailable } from "./state-store";
 import { SandboxSidecarSupervisor, SidecarRecoverySuspended } from "./supervisor";
 
 const executionId = (frame: typeof SidecarRunFrame.Type) =>
@@ -294,8 +294,7 @@ const systemJobQuarantineSparesOtherWork = Effect.scoped(
 	}),
 );
 
-const unavailableCrashStore = () =>
-	Effect.fail(new SandboxCrashStoreError({ message: "Crash store unavailable" }));
+const unavailableCrashStore = () => Effect.fail(new SandboxStateStoreUnavailable());
 
 const unavailableCrashStoreFailsClosed = Effect.scoped(
 	Effect.gen(function* () {
@@ -304,11 +303,9 @@ const unavailableCrashStoreFailsClosed = Effect.scoped(
 			definition(testExecutionId("store-failure"), `() => Effect.succeed("healthy")`),
 		);
 		const quarantine = yield* SandboxSidecarQuarantine.make.pipe(
-			Effect.provideService(SandboxCrashStore, {
-				strike: unavailableCrashStore,
-				acquire: unavailableCrashStore,
-				release: unavailableCrashStore,
-				survived: unavailableCrashStore,
+			Effect.provideService(SandboxStateStore, {
+				read: unavailableCrashStore,
+				update: unavailableCrashStore,
 			}),
 		);
 		const supervisor = yield* SandboxSidecarSupervisor.make.pipe(

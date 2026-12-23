@@ -17,6 +17,7 @@ import type {
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Effect, PlatformError, type Schema } from "effect";
 
+import type { SandboxAdmissionLease } from "./admission";
 import type { SandboxInlineProgress } from "./inline-progress";
 import type { SandboxPinnedJournal } from "./pinned-journal";
 import type { SandboxPrincipal } from "./principal";
@@ -56,6 +57,7 @@ export type SandboxRunInput = {
 	readonly compiledFormat: number;
 	readonly principal: SandboxPrincipal;
 	readonly workflowExecutionId?: string;
+	readonly lease?: SandboxAdmissionLease;
 	readonly grants?: SandboxExecutionGrants;
 	readonly replayJournal?: SandboxPinnedJournal;
 	readonly inlineDurableHost?: SandboxInlineDurableHost;
