@@ -5,7 +5,7 @@ import { UsageService } from "#modules/accounts/usage/service";
 import { managedAssetsFrequentTask, uploadsFrequentTask } from "#modules/assets/frequent-task";
 import { makeAutomationRetention } from "#modules/automations/retention";
 import { BackupsService } from "#modules/backups/service";
-import { ContentReportsService } from "#modules/content-reports/service";
+import { makeContentReportsService } from "#modules/content-reports/service";
 import { foldRefreshFrequentTask } from "#modules/derived-values/frequent-task";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { providerAssetBackfillTask } from "#modules/entities/providers/asset-sync";
@@ -40,7 +40,7 @@ const frequentCronTasks = [
 	{
 		name: "content-report-retention",
 		run: () =>
-			Effect.flatMap(ContentReportsService, (service) => service.expireReports).pipe(
+			Effect.flatMap(makeContentReportsService, (service) => service.expireReports).pipe(
 				Effect.asVoid,
 				Effect.catchCause((cause) => Effect.logWarning("Content report cleanup failed", cause)),
 			),

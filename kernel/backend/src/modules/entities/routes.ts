@@ -7,7 +7,7 @@ import {
 	EntityNotFound,
 	EntityStale,
 } from "@ryot-io/contract/modules/entities/schemas";
-import { Effect, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { apiLifecycleCommand } from "#modules/automations/lifecycle/api-command";
@@ -17,9 +17,10 @@ import { savedEntity } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { requireOpenSubmission } from "#modules/mutations/submission-window";
 
-import { EntityEditorService } from "./editor/service";
-import { EntityPopulation } from "./populate";
-import { EntityEnrichmentService } from "./providers/enrichment";
+import { makeEntityEditor } from "./editor/service";
+import { makeEntityPopulation } from "./populate";
+import { makeEntityEnrichmentService } from "./providers/enrichment";
+import { EntityRouteDependencies } from "./providers/layer";
 
 const isRouteFailure = Schema.is(
 	Schema.Union([DbError, PolicyFailure, EntityBadRequest, EntityNotFound, EntityStale]),
@@ -39,72 +40,74 @@ const entityConflict = ({
 };
 
 export const EntitiesRoutesLive = HttpApiBuilder.group(RyotHttpApi, "entities", (handlers) =>
-	handlers
-		.handle("create", ({ payload }) =>
-			Effect.gen(function* () {
-				const user = yield* CurrentUser;
-				if (payload.providerId !== undefined) {
-					return yield* new EntityBadRequest({ reason: { code: "provider-owned" } });
-				}
-				if (payload.entitySchema.owner.kind === "kernel") {
-					return yield* new EntityBadRequest({ reason: { code: "kernel-owned-schema" } });
-				}
-				if (payload.externalId !== undefined) {
-					return yield* new EntityBadRequest({
-						reason: { code: "incomplete-provenance", fields: ["externalId", "providerId"] },
-					});
-				}
-				const result = yield* (yield* ChangeSets).commit(
-					{
-						entity: {
-							name: payload.name,
-							target: { kind: "create" },
-							properties: payload.properties,
-							entitySchemaSlug: payload.entitySchema.slug,
-						},
-					},
-					yield* apiLifecycleCommand(user, "entity"),
-					{ writer: kernelWriter(user.id, payload.entitySchema.owner) },
-				);
-				return { entity: yield* savedEntity(result) };
-			}).pipe(
-				Effect.catchTag("CommitConflict", entityConflict),
-				Effect.catchIf((error) => !isRouteFailure(error), Effect.die),
-				dieOnDbError,
-			),
-		)
-		.handle("saveEditor", ({ payload }) =>
-			Effect.gen(function* () {
-				const user = yield* CurrentUser;
-				const editor = yield* EntityEditorService;
-				yield* requireOpenSubmission(payload.submittedAt);
-				return yield* editor
-					.submit({ userId: user.id, request: payload, accountUserId: user.id })
-					.pipe(dieOnDbError);
-			}),
-		)
-		.handle("populate", ({ payload }) =>
-			Effect.gen(function* () {
-				const user = yield* CurrentUser;
-				const population = yield* EntityPopulation;
-				yield* population
-					.request(
+	Effect.gen(function* () {
+		const editor = yield* makeEntityEditor();
+		const population = yield* makeEntityPopulation;
+		const enrichment = yield* makeEntityEnrichmentService;
+		return handlers
+			.handle("create", ({ payload }) =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					if (payload.providerId !== undefined) {
+						return yield* new EntityBadRequest({ reason: { code: "provider-owned" } });
+					}
+					if (payload.entitySchema.owner.kind === "kernel") {
+						return yield* new EntityBadRequest({ reason: { code: "kernel-owned-schema" } });
+					}
+					if (payload.externalId !== undefined) {
+						return yield* new EntityBadRequest({
+							reason: { code: "incomplete-provenance", fields: ["externalId", "providerId"] },
+						});
+					}
+					const result = yield* (yield* ChangeSets).commit(
 						{
-							userId: user.id,
-							accountUserId: user.id,
-							preferredLanguage: user.preferences.contentLanguage,
+							entity: {
+								name: payload.name,
+								target: { kind: "create" },
+								properties: payload.properties,
+								entitySchemaSlug: payload.entitySchema.slug,
+							},
 						},
-						payload,
-					)
-					.pipe(Effect.orDie);
-			}),
-		)
-		.handle("requestEnrichment", ({ params, payload }) =>
-			Effect.gen(function* () {
-				const enrichment = yield* EntityEnrichmentService;
-				return yield* enrichment
-					.request({ ...payload, user: yield* CurrentUser, entityId: params.entityId })
-					.pipe(dieOnDbError);
-			}),
-		),
-);
+						yield* apiLifecycleCommand(user, "entity"),
+						{ writer: kernelWriter(user.id, payload.entitySchema.owner) },
+					);
+					return { entity: yield* savedEntity(result) };
+				}).pipe(
+					Effect.catchTag("CommitConflict", entityConflict),
+					Effect.catchIf((error) => !isRouteFailure(error), Effect.die),
+					dieOnDbError,
+				),
+			)
+			.handle("saveEditor", ({ payload }) =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					yield* requireOpenSubmission(payload.submittedAt);
+					return yield* editor
+						.submit({ userId: user.id, request: payload, accountUserId: user.id })
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("populate", ({ payload }) =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					yield* population
+						.request(
+							{
+								userId: user.id,
+								accountUserId: user.id,
+								preferredLanguage: user.preferences.contentLanguage,
+							},
+							payload,
+						)
+						.pipe(Effect.orDie);
+				}),
+			)
+			.handle("requestEnrichment", ({ params, payload }) =>
+				Effect.gen(function* () {
+					return yield* enrichment
+						.request({ ...payload, user: yield* CurrentUser, entityId: params.entityId })
+						.pipe(dieOnDbError);
+				}),
+			);
+	}),
+).pipe(Layer.provide(EntityRouteDependencies));

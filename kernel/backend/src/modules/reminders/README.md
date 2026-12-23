@@ -12,7 +12,7 @@ order, and finally reminder rows. Due processing uses the same account, ingestio
 order, admitting the notification directly through `NotificationAdmissions` inside that transaction;
 delivery starts only after commit. No transaction spans provider I/O.
 
-Cancellation locks the reminder before revoking queued notification work through `NotificationRunLedger`.
+Cancellation locks the reminder before revoking queued notification work through the notification run ledger.
 Existing send claims cannot be recalled. Removed records retain a minimal tombstone for idempotency
 replay and history hiding, separately from authored content.
 

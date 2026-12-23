@@ -25,7 +25,7 @@ import { scriptCallsLayer } from "#modules/scripts/executions/calls.test-support
 import type { SandboxExecutionResult } from "#modules/scripts/executions/result";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 
-import { ProviderEntitySearchService } from "./search-service";
+import { makeProviderEntitySearchService } from "./search-service";
 
 const user = {
 	image: null,
@@ -133,55 +133,46 @@ const makeLayer = (input?: {
 	Layer.unwrap(
 		Effect.gen(function* () {
 			const executions = yield* Ref.make<ReadonlyArray<ScriptCall>>([]);
-			return ProviderEntitySearchService.layer.pipe(
-				Layer.provide(
-					Layer.mock(ContentReportsRepository)({
-						hiddenExternalIds: () => Effect.succeed(new Set(input?.hidden)),
-					}),
-				),
-				Layer.provideMerge(
-					Layer.mergeAll(
-						Layer.mock(PluginRuntimeResolver)({
-							findProviderAvailableToUser: () =>
-								Effect.succeed(input?.provider === undefined ? provider : input.provider),
-							resolveUserSearchOptionsScript: () =>
-								input?.searchOptionsError
-									? Effect.fail(
-											new UnsupportedProviderOperationError({
-												providerId,
-												operation: "search-options",
-												providerSlug: provider.slug,
-												reason: input.searchOptionsError,
-											}),
-										)
-									: Effect.succeed(input?.optionsScript ?? searchOptionsScript),
-							resolveUserSearchScript: () =>
-								input?.searchError
-									? Effect.fail(
-											new UnsupportedProviderOperationError({
-												providerId,
-												operation: "search",
-												reason: input.searchError,
-												providerSlug: provider.slug,
-											}),
-										)
-									: Effect.succeed({
-											...searchScript,
-											optionsSchema: input?.optionsSchema ?? null,
-										}),
-						}),
-						Layer.mock(SandboxRepository)({
-							pinnedPrincipal: (scriptId, subject) =>
-								Effect.succeed(makeUserPrincipal({ subject, scriptId })),
-						}),
-						scriptCallsLayer((run) =>
-							Ref.update(executions, (all) => [...all, run]).pipe(
-								Effect.andThen(() => (input?.execute ?? defaultExecute)(run)),
-							),
-						),
-						Layer.succeed(FakeProviderSearch, { executions: Ref.get(executions) }),
+			return Layer.mergeAll(
+				Layer.mock(ContentReportsRepository)({
+					hiddenExternalIds: () => Effect.succeed(new Set(input?.hidden)),
+				}),
+				Layer.mock(PluginRuntimeResolver)({
+					findProviderAvailableToUser: () =>
+						Effect.succeed(input?.provider === undefined ? provider : input.provider),
+					resolveUserSearchScript: () =>
+						input?.searchError
+							? Effect.fail(
+									new UnsupportedProviderOperationError({
+										providerId,
+										operation: "search",
+										reason: input.searchError,
+										providerSlug: provider.slug,
+									}),
+								)
+							: Effect.succeed({ ...searchScript, optionsSchema: input?.optionsSchema ?? null }),
+					resolveUserSearchOptionsScript: () =>
+						input?.searchOptionsError
+							? Effect.fail(
+									new UnsupportedProviderOperationError({
+										providerId,
+										operation: "search-options",
+										providerSlug: provider.slug,
+										reason: input.searchOptionsError,
+									}),
+								)
+							: Effect.succeed(input?.optionsScript ?? searchOptionsScript),
+				}),
+				Layer.mock(SandboxRepository)({
+					pinnedPrincipal: (scriptId, subject) =>
+						Effect.succeed(makeUserPrincipal({ subject, scriptId })),
+				}),
+				scriptCallsLayer((run) =>
+					Ref.update(executions, (all) => [...all, run]).pipe(
+						Effect.andThen(() => (input?.execute ?? defaultExecute)(run)),
 					),
 				),
+				Layer.succeed(FakeProviderSearch, { executions: Ref.get(executions) }),
 			);
 		}),
 	);
@@ -218,7 +209,7 @@ layer(
 		"executes one provider search and returns its singular response without hidden titles",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ProviderEntitySearchService;
+				const service = yield* makeProviderEntitySearchService;
 				const result = yield* service.search(
 					user,
 					{ page: 2, providerId, pageSize: 10, query: "record", options: { passRawQuery: true } },
@@ -241,7 +232,7 @@ layer(makeLayer({ optionsSchema, execute: () => Effect.die("unused") }))((test) 
 		"returns static options without executing the auxiliary operation",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ProviderEntitySearchService;
+				const service = yield* makeProviderEntitySearchService;
 				const schema = yield* service.resolveSearchOptionsSchema(user, providerId);
 				expect(schema).toEqual(optionsSchema);
 				expect((yield* (yield* FakeProviderSearch).executions).length).toBe(0);
@@ -271,7 +262,7 @@ layer(
 		"keeps required static options validation for omitted options",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ProviderEntitySearchService;
+				const service = yield* makeProviderEntitySearchService;
 				const exit = yield* Effect.exit(
 					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }, false),
 				);
@@ -297,7 +288,7 @@ layer(
 		"materializes dynamic search options and reuses the cached result",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ProviderEntitySearchService;
+				const service = yield* makeProviderEntitySearchService;
 				const schema = yield* service.resolveSearchOptionsSchema(user, providerId);
 				expect(schema).toMatchObject({
 					fields: {
@@ -324,7 +315,7 @@ layer(
 		"keeps plain dynamic searches available when options resolution fails",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ProviderEntitySearchService;
+				const service = yield* makeProviderEntitySearchService;
 				yield* service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }, false);
 				const executions = yield* (yield* FakeProviderSearch).executions;
 				expect(executions).toHaveLength(1);
@@ -344,7 +335,7 @@ layer(makeLayer({ optionsSchema: dynamicOptionsSchema, searchOptionsError: "scri
 			"rejects filtered dynamic searches when options resolution fails",
 			() =>
 				Effect.gen(function* () {
-					const service = yield* ProviderEntitySearchService;
+					const service = yield* makeProviderEntitySearchService;
 					const exit = yield* Effect.exit(
 						service.search(
 							user,
@@ -375,7 +366,7 @@ layer(makeLayer({ execute: dynamicOptionsExecute, optionsSchema: dynamicOptionsS
 			"validates dynamic option membership before provider search execution",
 			() =>
 				Effect.gen(function* () {
-					const service = yield* ProviderEntitySearchService;
+					const service = yield* makeProviderEntitySearchService;
 					const exit = yield* Effect.exit(
 						service.search(
 							user,
@@ -404,7 +395,7 @@ layer(makeLayer({ provider: null }))((test) => {
 		"rejects a missing provider",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ProviderEntitySearchService;
+				const service = yield* makeProviderEntitySearchService;
 				const exit = yield* Effect.exit(
 					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }, false),
 				);
@@ -429,7 +420,7 @@ layer(
 		"fails the whole request when provider output cannot be decoded",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ProviderEntitySearchService;
+				const service = yield* makeProviderEntitySearchService;
 				const exit = yield* Effect.exit(
 					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }, false),
 				);

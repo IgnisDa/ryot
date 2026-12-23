@@ -36,7 +36,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { type Changes, kernelWriter } from "#modules/changes/changes";
@@ -655,10 +655,3 @@ export const makeEntityEditor = Effect.fnUntraced(function* (
 
 	return { submit };
 });
-
-export class EntityEditorService extends Context.Service<EntityEditorService>()(
-	"@ryot-io/kernel-backend/modules/entities/editor/service/EntityEditorService",
-	{ make: makeEntityEditor() },
-) {
-	static readonly layer = Layer.effect(this, this.make);
-}

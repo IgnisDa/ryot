@@ -100,7 +100,7 @@ Assets split upload intents in `modules/assets/uploads/`, permanent storage and 
 ephemeral local working space. Permanent uploads prefer fully configured S3 and otherwise use
 persistent local storage.
 
-An upload intent declares its size, and creating one reserves that many bytes. `StorageAllowance`
+An upload intent declares its size, and creating one reserves that many bytes. `makeStorageAllowance`
 admits it under the user-write lock, capping each user's open intents by count and their reserved
 bytes per kind: permanent intents plus unretired managed assets against
 `FILE_STORAGE_USER_QUOTA_MIB`, temporary intents against twice the archive limit. Usage is summed from those

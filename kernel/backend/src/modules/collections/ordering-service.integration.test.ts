@@ -25,7 +25,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { Effect, Exit, Layer } from "effect";
 
-import { CollectionOrderingService } from "#modules/collections/ordering-service";
+import { makeCollectionOrderingService } from "#modules/collections/ordering-service";
 import { CollectionsRepository } from "#modules/collections/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
@@ -194,16 +194,14 @@ const repositoriesLayer = Layer.mergeAll(
 	RelationshipsRepository.layer,
 ).pipe(Layer.provideMerge(entitiesLayer));
 const orderingLayer = (entitlements: Entitlements = ["pro"]) =>
-	CollectionOrderingService.layer.pipe(
-		Layer.provideMerge(Layer.merge(repositoriesLayer, entitlementsLayer(entitlements))),
-	);
+	Layer.merge(repositoriesLayer, entitlementsLayer(entitlements));
 
 layer(orderingLayer())((test) => {
 	test.effect(
 		"moves members to every destination and preserves metadata and create times",
 		() =>
 			Effect.gen(function* () {
-				const ordering = yield* CollectionOrderingService;
+				const ordering = yield* makeCollectionOrderingService;
 				const fixture = yield* makeFixture({ memberCount: 4 });
 				const [a, b, c, d] = fixture.memberIds;
 				assert(a && b && c && d);
@@ -246,7 +244,7 @@ layer(orderingLayer())((test) => {
 		"accepts a resend while the member stays at its destination and rejects it after a later move",
 		() =>
 			Effect.gen(function* () {
-				const ordering = yield* CollectionOrderingService;
+				const ordering = yield* makeCollectionOrderingService;
 				const fixture = yield* makeFixture({ memberCount: 4 });
 				const [a, b] = fixture.memberIds;
 				assert(a && b);
@@ -272,7 +270,7 @@ layer(orderingLayer())((test) => {
 		"allows only one concurrent reorder at a shared expected revision",
 		() =>
 			Effect.gen(function* () {
-				const ordering = yield* CollectionOrderingService;
+				const ordering = yield* makeCollectionOrderingService;
 				const fixture = yield* makeFixture({ memberCount: 4 });
 				const [a, , c] = fixture.memberIds;
 				assert(a && c);
@@ -307,7 +305,7 @@ layer(orderingLayer())((test) => {
 		"rejects missing members, missing anchors, and foreign owners without changing order",
 		() =>
 			Effect.gen(function* () {
-				const ordering = yield* CollectionOrderingService;
+				const ordering = yield* makeCollectionOrderingService;
 				const fixture = yield* makeFixture({ memberCount: 3 });
 				const member = fixture.memberIds[0];
 				assert(member);
@@ -432,7 +430,7 @@ layer(orderingLayer())((test) => {
 		"rebalances a bounded window during repeated adjacent moves without changing far ranks or metadata",
 		() =>
 			Effect.gen(function* () {
-				const ordering = yield* CollectionOrderingService;
+				const ordering = yield* makeCollectionOrderingService;
 				const fixture = yield* makeFixture({ memberCount: 340, rankStep: 2 ** 32 });
 				const anchor = fixture.memberIds[150];
 				const second = fixture.memberIds[151];
@@ -480,7 +478,7 @@ layer(orderingLayer())((test) => {
 		"globally redistributes a dense collection when local ranks cannot fit a move",
 		() =>
 			Effect.gen(function* () {
-				const ordering = yield* CollectionOrderingService;
+				const ordering = yield* makeCollectionOrderingService;
 				const fixture = yield* makeFixture({ rankStep: 1, memberCount: 620 });
 				const anchor = fixture.memberIds[310];
 				const moving = fixture.memberIds[619];
@@ -513,7 +511,7 @@ layer(orderingLayer())((test) => {
 		"invalidates a captured revision when member deletion cascades",
 		() =>
 			Effect.gen(function* () {
-				const ordering = yield* CollectionOrderingService;
+				const ordering = yield* makeCollectionOrderingService;
 				const session = yield* DatabaseSession;
 				const fixture = yield* makeFixture({ memberCount: 3 });
 				const [deleted, remaining] = fixture.memberIds;
@@ -701,7 +699,7 @@ layer(orderingLayer([]))((test) => {
 		"requires Pro to reorder and leaves the stored order unchanged",
 		() =>
 			Effect.gen(function* () {
-				const ordering = yield* CollectionOrderingService;
+				const ordering = yield* makeCollectionOrderingService;
 				const fixture = yield* makeFixture({ memberCount: 2 });
 				const [first] = fixture.memberIds;
 				assert(first);

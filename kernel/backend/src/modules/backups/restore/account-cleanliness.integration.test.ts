@@ -19,7 +19,7 @@ import { Effect, Layer } from "effect";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ApplicationsRepository } from "#modules/applications/repository";
 import { AutomationsRepository } from "#modules/automations/repository";
-import { CalendarSourcesService } from "#modules/calendar-sources/service";
+import { makeCalendarSourcesService } from "#modules/calendar-sources/service";
 import { calendarSourcePackage } from "#modules/calendar-sources/test-support";
 import {
 	installRevisionPackage,
@@ -218,7 +218,6 @@ describe("classifyAccountCleanliness", () => {
 layer(
 	BackupAccountCleanliness.layer.pipe(
 		Layer.provide(Layer.mergeAll(AuthRepository.layer, AutomationsRepository.layer)),
-		Layer.provideMerge(CalendarSourcesService.layer),
 		Layer.provideMerge(revisionDatabaseLayer),
 		Layer.provide(makeAppConfigLayer()),
 	),
@@ -364,7 +363,7 @@ layer(
 		() =>
 			Effect.gen(function* () {
 				const cleanliness = yield* BackupAccountCleanliness;
-				const calendar = yield* CalendarSourcesService;
+				const calendar = yield* makeCalendarSourcesService;
 				const packageValue = calendarSourcePackage("calendar");
 				const installed = yield* installRevisionPackage({
 					...packageValue,

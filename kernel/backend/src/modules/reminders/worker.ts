@@ -7,7 +7,7 @@ import { Context, DateTime, Effect, Layer } from "effect";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { NotificationAdmissions } from "#modules/notifications/admission";
-import { NotificationRunLedger } from "#modules/notifications/run-ledger";
+import { makeNotificationRunLedger } from "#modules/notifications/run-ledger";
 import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -29,7 +29,7 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 			const entities = yield* EntitiesRepository;
 			const fence = yield* PluginIngestionFence;
 			const admissions = yield* NotificationAdmissions;
-			const notifications = yield* NotificationRunLedger;
+			const notifications = yield* makeNotificationRunLedger;
 			const config = yield* AppConfig;
 			const lockCandidate = Effect.fnUntraced(function* (captured: ReminderRecord) {
 				const userId = UserId.make(captured.userId);

@@ -21,7 +21,7 @@ import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph
 import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { idempotencyIdentity, makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { requireOpenSubmission } from "#modules/mutations/submission-window";
-import { NotificationRunLedger } from "#modules/notifications/run-ledger";
+import { makeNotificationRunLedger } from "#modules/notifications/run-ledger";
 import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -41,7 +41,7 @@ export class RemindersService extends Context.Service<RemindersService>()(
 			const definitions = yield* DefinitionRepository;
 			const entities = yield* EntitiesRepository;
 			const graph = yield* EntityUserDataGraphRepository;
-			const notifications = yield* NotificationRunLedger;
+			const notifications = yield* makeNotificationRunLedger;
 			const validateSchedule = Effect.fnUntraced(function* (input: {
 				dueAt: string;
 				message: string;

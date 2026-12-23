@@ -48,7 +48,7 @@ import {
 	makeWorkflowEngine,
 } from "#testing/effect";
 
-import { EntityEnrichmentService } from "./enrichment";
+import { makeEntityEnrichmentService } from "./enrichment";
 import { EntityPopulationJob } from "./population-job";
 import { EntityPopulationTriggerLive } from "./population-trigger-live";
 
@@ -244,17 +244,14 @@ const retryLayer = (pluginOwner: null | UserId = null) =>
 						return admitted.id === id;
 					}),
 			});
-			return Layer.merge(
-				EntityEnrichmentService.layer,
-				Layer.effect(RetryFixture, Effect.map(EntityPopulationTrigger, fixture)),
-			).pipe(
+			return Layer.effect(RetryFixture, Effect.map(EntityPopulationTrigger, fixture)).pipe(
 				Layer.provideMerge(
 					EntityPopulationTriggerLive.pipe(
 						Layer.provide(Layer.merge(ScriptExecutionServiceLive, DomainWriteChecksLive)),
 					),
 				),
 				Layer.provideMerge(EntitiesRepository.layer),
-				Layer.provide(translationLayer),
+				Layer.provideMerge(translationLayer),
 				Layer.provide(Layer.succeed(WorkflowEngine, makeWorkflowEngine())),
 			);
 		}),
@@ -262,7 +259,7 @@ const retryLayer = (pluginOwner: null | UserId = null) =>
 		Layer.provideMerge(Layer.merge(EnrichmentRequests.layer, JobQueue.layer)),
 		Layer.provide(deferredCompletionsTestLayer),
 		Layer.provideMerge(revisionDatabaseLayer),
-		Layer.provide(makeAppConfigLayer()),
+		Layer.provideMerge(makeAppConfigLayer()),
 	);
 
 const retry = (
@@ -271,7 +268,7 @@ const retry = (
 	pluginId: PluginId,
 	operation: "population" | "translation" = "population",
 ) =>
-	Effect.flatMap(EntityEnrichmentService, (service) =>
+	Effect.flatMap(makeEntityEnrichmentService, (service) =>
 		service.request({ user, entityId, pluginId, operation, action: "retry" }),
 	);
 const refused = (code: EntityEnrichmentRefused["reason"]["code"]) =>
@@ -285,7 +282,7 @@ layer(retryLayer())((test) => {
 		() =>
 			Effect.gen(function* () {
 				const fixture = yield* RetryFixture;
-				const service = yield* EntityEnrichmentService;
+				const service = yield* makeEntityEnrichmentService;
 				const entityId = yield* fixture.seed({
 					failed: false,
 					relatedPopulated: true,

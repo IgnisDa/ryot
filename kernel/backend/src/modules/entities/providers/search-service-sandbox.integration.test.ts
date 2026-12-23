@@ -18,7 +18,7 @@ import {
 } from "#modules/scripts/executions/real-sandbox.test-support";
 import { unusedSandboxHostImplementations } from "#modules/scripts/host/host-implementations.test-support";
 
-import { ProviderEntitySearchService } from "./search-service";
+import { makeProviderEntitySearchService } from "./search-service";
 
 const providerId = SandboxProviderId.make("sandbox-provider");
 const user = {
@@ -58,47 +58,43 @@ const searchLayer = (source: string) =>
 			Effect.gen(function* () {
 				const scripts = yield* RealSandboxScripts;
 				const installed = yield* scripts.install(source);
-				return ProviderEntitySearchService.layer.pipe(
-					Layer.provide(ScriptCalls.layer),
-					Layer.provide(
-						Layer.mock(ContentReportsRepository)({
-							hiddenExternalIds: () => Effect.succeed(new Set()),
-						}),
-					),
-					Layer.provideMerge(
-						Layer.mock(PluginRuntimeResolver)({
-							resolveConfigKeyLabels: (_revisionId, keys) =>
-								Effect.succeed(keys.map((key) => (key === "apiKey" ? "Example API key" : key))),
-							findProviderAvailableToUser: () =>
-								Effect.succeed({
-									id: providerId,
-									createdAt: new Date(0),
-									updatedAt: new Date(0),
-									slug: "failing.provider",
-									pluginScope: "user" as const,
-									rootEntitySchemaSlug: "record",
-									information: { source: "failing" },
-									pluginId: installed.pluginRevision.id,
-									name: { key: "test.failing", namespace: "provider-plugin" },
-								}),
-							resolveUserSearchScript: () =>
-								Effect.succeed({
-									source,
-									providerId,
-									compiledFormat: 1,
-									optionsSchema: null,
-									id: installed.scriptId,
-									createdAt: new Date(0),
-									name: "failing.provider",
-									slug: "failing.provider",
-									contentHash: installed.contentHash,
-									pluginId: installed.pluginRevision.id,
-									metadata: installed.compiled.manifest,
-									compiledCode: installed.compiled.javascript,
-									pluginRevisionId: installed.pluginRevision.revisionId,
-								}),
-						}),
-					),
+				return Layer.mergeAll(
+					ScriptCalls.layer,
+					Layer.mock(ContentReportsRepository)({
+						hiddenExternalIds: () => Effect.succeed(new Set()),
+					}),
+					Layer.mock(PluginRuntimeResolver)({
+						resolveConfigKeyLabels: (_revisionId, keys) =>
+							Effect.succeed(keys.map((key) => (key === "apiKey" ? "Example API key" : key))),
+						findProviderAvailableToUser: () =>
+							Effect.succeed({
+								id: providerId,
+								createdAt: new Date(0),
+								updatedAt: new Date(0),
+								slug: "failing.provider",
+								pluginScope: "user" as const,
+								rootEntitySchemaSlug: "record",
+								information: { source: "failing" },
+								pluginId: installed.pluginRevision.id,
+								name: { key: "test.failing", namespace: "provider-plugin" },
+							}),
+						resolveUserSearchScript: () =>
+							Effect.succeed({
+								source,
+								providerId,
+								compiledFormat: 1,
+								optionsSchema: null,
+								id: installed.scriptId,
+								createdAt: new Date(0),
+								name: "failing.provider",
+								slug: "failing.provider",
+								contentHash: installed.contentHash,
+								pluginId: installed.pluginRevision.id,
+								metadata: installed.compiled.manifest,
+								compiledCode: installed.compiled.javascript,
+								pluginRevisionId: installed.pluginRevision.revisionId,
+							}),
+					}),
 				);
 			}),
 		),
@@ -108,7 +104,7 @@ const searchLayer = (source: string) =>
 const unusedHost = unusedSandboxHostImplementations();
 
 const search = Effect.gen(function* () {
-	const service = yield* ProviderEntitySearchService;
+	const service = yield* makeProviderEntitySearchService;
 	return yield* Effect.flip(
 		service.search(user, { page: 1, providerId, pageSize: 20, query: "needle" }, false),
 	);

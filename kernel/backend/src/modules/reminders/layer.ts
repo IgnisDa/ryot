@@ -4,7 +4,6 @@ import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
 import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph-repository";
 import { NotificationAdmissionsLive } from "#modules/notifications/layer";
-import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 
 import { RemindersRepository } from "./repository";
@@ -15,7 +14,6 @@ const repositories = Layer.mergeAll(
 	RemindersRepository.layer,
 	EntitiesRepositoryLive,
 	EntityUserDataGraphRepository.layer,
-	NotificationRunLedger.layer,
 	PluginIngestionFence.layer,
 	DefinitionRepository.layer,
 );

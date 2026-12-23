@@ -3,7 +3,7 @@ import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
 import { isFirstPartyCredential } from "@ryot-io/contract/oauth";
 import { pluginPackageIdFromSegments } from "@ryot-io/contract/schema/brands";
-import { Effect, Stream } from "effect";
+import { Effect, Layer, Stream } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
@@ -11,17 +11,18 @@ import { streamDownloadResponse } from "#platform/http/download-response";
 
 import { PluginCatalogHub } from "./catalog/events";
 import { currentUserPluginMessages } from "./catalog/messages";
-import { PluginRevisionClients } from "./catalog/revision-client";
+import { makePluginRevisionClients } from "./catalog/revision-client";
 import { PluginDraftService } from "./drafts/service";
 import { PluginInstallationService } from "./installations/service";
 import { OperationsService } from "./operations/service";
+import { PluginRepository } from "./packages/repository";
 import { PluginPublishers } from "./publishers/service";
 import { PluginSources } from "./sources/service";
 
 export const servePluginRevisionClient = Effect.fn("servePluginRevisionClient")(function* (
-	input: Parameters<PluginRevisionClients["Service"]["forUser"]>[0],
+	input: Parameters<Effect.Success<typeof makePluginRevisionClients>["forUser"]>[0],
 ) {
-	const client = yield* (yield* PluginRevisionClients).forUser(input);
+	const client = yield* (yield* makePluginRevisionClients).forUser(input);
 	return HttpServerResponse.jsonUnsafe(client, {
 		headers: { "cache-control": "private, max-age=31536000, immutable" },
 	});
@@ -259,7 +260,7 @@ export const PluginsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "plugins", (h
 					.pipe(dieOnDbError);
 			}),
 		),
-);
+).pipe(Layer.provide(PluginRepository.layer));
 
 export const PluginDownloadsRoutesLive = HttpApiBuilder.group(
 	RyotHttpApi,

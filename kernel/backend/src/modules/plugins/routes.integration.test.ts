@@ -9,10 +9,9 @@ import { manifestCatalogs } from "@ryot-io/contract/testing";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import type { HttpServerResponse } from "effect/http";
 
-import { PluginRevisionClients } from "./catalog/revision-client";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
@@ -56,7 +55,7 @@ const body = (response: HttpServerResponse.HttpServerResponse) =>
 		response.body._tag === "Uint8Array" ? new TextDecoder().decode(response.body.body) : "",
 	);
 
-layer(PluginRevisionClients.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)))((test) => {
+layer(revisionDatabaseLayer)((test) => {
 	test.effect(
 		"serves a visible revision's client catalog data as immutable per content hash",
 		() =>

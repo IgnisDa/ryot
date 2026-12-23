@@ -19,17 +19,17 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
-import { CalendarSourcesService } from "./service";
+import { makeCalendarSourcesService } from "./service";
 import { calendarSourcePackage } from "./test-support";
 
 const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
 const source = table("calendarSource", "source");
 
-const databaseLayer = Layer.mergeAll(
-	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
-	CalendarSourcesService.layer,
-).pipe(Layer.provideMerge(revisionDatabaseLayer));
+const databaseLayer = RyotQLService.layer.pipe(
+	Layer.provide(unavailableComputedQueriesLayer),
+	Layer.provideMerge(revisionDatabaseLayer),
+);
 
 const listSources = Effect.fn(function* (userId: UserId) {
 	const service = yield* RyotQLService;
@@ -159,7 +159,7 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const calendar = yield* CalendarSourcesService;
+				const calendar = yield* makeCalendarSourcesService;
 				const system = yield* installRevisionPackage(calendarSourcePackage("system", "v1"));
 				const own = yield* installRevisionPackage(calendarSourcePackage("own", "v1"), owner);
 				const hidden = yield* installRevisionPackage(calendarSourcePackage("hidden", "v1"), owner);

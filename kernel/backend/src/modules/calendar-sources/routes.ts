@@ -4,17 +4,18 @@ import { dieOnDbError } from "@ryot-io/contract/errors";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { CalendarSourcesService } from "./service";
+import { makeCalendarSourcesService } from "./service";
 
 export const CalendarSourcesRoutesLive = HttpApiBuilder.group(
 	RyotHttpApi,
 	"calendarSources",
 	(handlers) =>
-		handlers.handle("setVisibility", ({ payload }) =>
-			Effect.gen(function* () {
-				const user = yield* CurrentUser;
-				const service = yield* CalendarSourcesService;
-				return yield* service.setVisibility(user, payload).pipe(dieOnDbError);
-			}),
+		Effect.map(makeCalendarSourcesService, (calendar) =>
+			handlers.handle("setVisibility", ({ payload }) =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					return yield* calendar.setVisibility(user, payload).pipe(dieOnDbError);
+				}),
+			),
 		),
 );

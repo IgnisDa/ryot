@@ -15,7 +15,7 @@ import {
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "../packages/revision.test-support";
-import { PluginMessageCatalogs, PluginMessageRegistryLive } from "./messages";
+import { makePluginMessageCatalogs, PluginMessageRegistryLive } from "./messages";
 
 const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
@@ -31,15 +31,11 @@ const catalogPackage = () => {
 	};
 };
 
-layer(
-	Layer.mergeAll(PluginMessageCatalogs.layer, PluginMessageRegistryLive).pipe(
-		Layer.provideMerge(revisionDatabaseLayer),
-	),
-)((test) => {
+layer(PluginMessageRegistryLive.pipe(Layer.provideMerge(revisionDatabaseLayer)))((test) => {
 	test.effect("serves one locale's catalogs for the caller's listed plugins", () =>
 		Effect.gen(function* () {
 			const { pluginId } = yield* installRevisionPackage(catalogPackage(), owner);
-			const catalogs = yield* PluginMessageCatalogs;
+			const catalogs = yield* makePluginMessageCatalogs;
 			expect(yield* catalogs.forUser(owner, "fr")).toEqual({
 				catalogs: [
 					{ namespace: pluginId, catalog: { "test.provider": [{ type: 0, value: "Cave" }] } },

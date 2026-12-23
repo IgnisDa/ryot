@@ -13,7 +13,6 @@ import { Deferred, Effect, Fiber, Layer } from "effect";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph-repository";
-import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import { notificationStoreLayer } from "#modules/notifications/store.test-support";
 import {
 	installRevisionPackage,
@@ -41,7 +40,6 @@ const testLayer = RemindersServiceLive.pipe(
 			EntitiesRepository.layer,
 			EntityUserDataGraphRepository.layer,
 			notificationStoreLayer,
-			NotificationRunLedger.layer,
 			EnrichmentRequests.layer.pipe(Layer.provide(deferredCompletionsTestLayer)),
 		),
 	),

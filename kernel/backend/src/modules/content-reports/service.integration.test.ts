@@ -27,7 +27,7 @@ import { entity } from "#schema/tables/entities";
 import { makeAppConfigLayer } from "#testing/effect";
 
 import { ContentReportsRepository } from "./repository";
-import { ContentReportsService } from "./service";
+import { makeContentReportsService } from "./service";
 
 const reporter = UserId.make("reporter");
 const neighbour = UserId.make("neighbour");
@@ -58,7 +58,6 @@ const fixtureLayer = Layer.unwrap(
 		});
 		return Layer.mergeAll(
 			RyotQLEngine.layer,
-			ContentReportsService.layer,
 			ContentReportsRepository.layer,
 			Layer.succeed(Fixture, { pluginId: installed.pluginId }),
 		);
@@ -127,7 +126,7 @@ layer(fixtureLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 		() =>
 			Effect.gen(function* () {
 				yield* seed();
-				const service = yield* ContentReportsService;
+				const service = yield* makeContentReportsService;
 
 				yield* service.flagEntity(reporter, {
 					hide: true,
@@ -167,7 +166,7 @@ layer(fixtureLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 		"keeps a dismissed title visible and refuses titles that are not shared",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* ContentReportsService;
+				const service = yield* makeContentReportsService;
 				yield* service.flagEntity(reporter, {
 					hide: false,
 					entityId: EntityId.make("other"),

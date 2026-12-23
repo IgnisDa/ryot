@@ -36,7 +36,7 @@ import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { ingestionTestSource } from "./ingestion.test-support";
 import { ImportsRepository } from "./repository";
-import { UpgradeReportService } from "./upgrade-report";
+import { makeUpgradeReportService } from "./upgrade-report";
 
 const userId = UserId.make("ingestion-owner");
 const integrationId = IntegrationId.make("ingestion-integration");
@@ -129,7 +129,6 @@ layer(
 			pluginRepositoriesLayer.pipe(Layer.provideMerge(PluginConfigEncryptionKey.layer)),
 		),
 		Layer.provideMerge(ImportsRepository.layer),
-		Layer.provideMerge(UpgradeReportService.layer),
 		Layer.provideMerge(isolatedDatabaseLayer("ingestion_repository")),
 	),
 )((test) => {
@@ -139,7 +138,7 @@ layer(
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
 				const repository = yield* ImportsRepository;
-				const report = yield* UpgradeReportService;
+				const report = yield* makeUpgradeReportService;
 				const other = UserId.make("upgrade-other");
 				yield* session.run((db) =>
 					db

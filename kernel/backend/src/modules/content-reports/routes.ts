@@ -5,44 +5,42 @@ import { InstanceAdminInternalFailure } from "@ryot-io/instance-contract/account
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { ContentReportsService } from "./service";
+import { makeContentReportsService } from "./service";
 
 export const ContentReportsRoutesLive = HttpApiBuilder.group(
 	RyotHttpApi,
 	"contentReports",
 	(handlers) =>
-		handlers
-			.handle("flagEntity", ({ payload }) =>
-				Effect.gen(function* () {
-					const user = yield* CurrentUser;
-					const service = yield* ContentReportsService;
-					yield* service.flagEntity(user.id, payload).pipe(dieOnDbError);
-				}),
-			)
-			.handle("reportPlugin", ({ payload }) =>
-				Effect.gen(function* () {
-					const user = yield* CurrentUser;
-					const service = yield* ContentReportsService;
-					yield* service.reportPlugin(user.id, payload).pipe(dieOnDbError);
-				}),
-			)
-			.handle("showEntity", ({ params }) =>
-				Effect.gen(function* () {
-					const user = yield* CurrentUser;
-					const service = yield* ContentReportsService;
-					yield* service.showEntity(user.id, params.entityId).pipe(dieOnDbError);
-				}),
-			),
+		Effect.map(makeContentReportsService, (reports) =>
+			handlers
+				.handle("flagEntity", ({ payload }) =>
+					Effect.gen(function* () {
+						const user = yield* CurrentUser;
+						yield* reports.flagEntity(user.id, payload).pipe(dieOnDbError);
+					}),
+				)
+				.handle("reportPlugin", ({ payload }) =>
+					Effect.gen(function* () {
+						const user = yield* CurrentUser;
+						yield* reports.reportPlugin(user.id, payload).pipe(dieOnDbError);
+					}),
+				)
+				.handle("showEntity", ({ params }) =>
+					Effect.gen(function* () {
+						const user = yield* CurrentUser;
+						yield* reports.showEntity(user.id, params.entityId).pipe(dieOnDbError);
+					}),
+				),
+		),
 );
 
 export const ContentReportsAdminRoutesLive = HttpApiBuilder.group(
 	RyotHttpApi,
 	"contentReportsAdmin",
 	(handlers) =>
-		handlers.handle("review", ({ params, payload }) =>
-			Effect.gen(function* () {
-				const service = yield* ContentReportsService;
-				yield* service.review(params.reportId, payload).pipe(
+		Effect.map(makeContentReportsService, (reports) =>
+			handlers.handle("review", ({ params, payload }) =>
+				reports.review(params.reportId, payload).pipe(
 					Effect.catchIf(
 						(error) => error instanceof DbError,
 						() =>
@@ -50,7 +48,7 @@ export const ContentReportsAdminRoutesLive = HttpApiBuilder.group(
 								new InstanceAdminInternalFailure({ reason: { code: "persistence-failed" } }),
 							),
 					),
-				);
-			}),
+				),
+			),
 		),
 );

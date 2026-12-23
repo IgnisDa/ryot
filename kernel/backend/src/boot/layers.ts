@@ -33,19 +33,17 @@ import {
 } from "#modules/automations/layer";
 import { ScriptRunJobLive } from "#modules/automations/run-job-live";
 import { BackupJobsLive, BackupServicesLive } from "#modules/backups/layer";
-import { CalendarSourcesService } from "#modules/calendar-sources/service";
 import {
 	ChangeSetsLive,
 	PluginBootstrapEntitiesRuntimeLive,
 	ScriptChangesLive,
 } from "#modules/changes/layer";
 import { CollectionsServiceLive } from "#modules/collections/layer";
-import { ContentReportsService } from "#modules/content-reports/service";
+import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldJobsLive } from "#modules/derived-values/jobs";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { Folds } from "#modules/derived-values/service";
-import { EntityEditorServiceLive } from "#modules/entities/editor/layer";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { DeclaredLifecycleWorkProvidedLive } from "#modules/entities/layer";
 import { TranslationsServiceLive } from "#modules/entities/localization/layer";
@@ -53,14 +51,10 @@ import { EntityTranslationJobLive } from "#modules/entities/localization/transla
 import { ProviderAssetAdmission } from "#modules/entities/providers/asset-sync";
 import { EntityImportJobLive } from "#modules/entities/providers/entity-import-job";
 import {
-	EntityEnrichmentServiceLive,
-	EntityImportServiceLive,
 	EntityImportWorkflowOperationsProvidedLive,
 	EntityPopulationJobProvidedLive,
-	EntityPopulationLive,
 	PopulationRequestJobProvidedLive,
 	ProviderAssetJobProvidedLive,
-	ProviderEntitySearchServiceLive,
 } from "#modules/entities/providers/layer";
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
 import { EventMutationsLive } from "#modules/events/layer";
@@ -75,7 +69,6 @@ import {
 	IntegrationEventFlushJobProvidedLive,
 } from "#modules/imports/layer";
 import { ImportsRepository } from "#modules/imports/repository";
-import { UpgradeReportService } from "#modules/imports/upgrade-report";
 import { InstanceAdminServiceLive } from "#modules/instance-admin/layer";
 import { IntegrationWorkflowDefinitionsLive } from "#modules/integrations/integration-workflow-live";
 import {
@@ -102,11 +95,7 @@ import {
 	PluginRevisionRebuildJobLive,
 } from "#modules/plugins/builds/rebuild-job";
 import { PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
-import {
-	PluginMessageCatalogs,
-	PluginMessageRegistryLive,
-} from "#modules/plugins/catalog/messages";
-import { PluginRevisionClients } from "#modules/plugins/catalog/revision-client";
+import { PluginMessageRegistryLive } from "#modules/plugins/catalog/messages";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
@@ -252,10 +241,6 @@ const ServicesLive = Layer.mergeAll(
 	BackupServicesLive,
 	ChangeSetsLive,
 	CollectionsServiceLive,
-	EntityEditorServiceLive,
-	EntityImportServiceLive,
-	EntityEnrichmentServiceLive,
-	EntityPopulationLive,
 	InstanceAdminServiceLive,
 	ImportsServiceLive,
 	IntegrationsServiceLive,
@@ -266,7 +251,6 @@ const ServicesLive = Layer.mergeAll(
 	OAuthConnectionsServiceLive,
 	McpServiceLive,
 	RemindersServiceLive,
-	ContentReportsService.layer,
 	ReminderWorkerLive,
 	OperationsServiceLive,
 	PluginIngestionServiceLive,
@@ -276,10 +260,8 @@ const ServicesLive = Layer.mergeAll(
 	PluginPublishersLive,
 	PluginSourcesLive,
 	PluginDraftServiceLive,
-	ProviderEntitySearchServiceLive,
 	RelationshipsServiceLive,
 	ScriptExecutionServiceLive,
-	CalendarSourcesService.layer,
 	SignalScheduleWorkerLive,
 	RyotQLService.layer,
 	NotificationSubscriptionsServiceLive,
@@ -306,8 +288,7 @@ const ServicesLive = Layer.mergeAll(
 	LifecycleWriteGuard.layer,
 	ObjectStorageServiceLive,
 	PluginCatalogHubLive,
-	PluginMessageCatalogs.layer,
-	PluginRevisionClients.layer,
+	DefinitionCatalog.layer,
 ).pipe(
 	Layer.provideMerge(StagedRuntimeSandboxExecutorLive),
 	Layer.provideMerge(PluginConfigEncryptionKey.layer),
@@ -315,7 +296,7 @@ const ServicesLive = Layer.mergeAll(
 	Layer.provideMerge(DeclaredLifecycleWorkProvidedLive),
 );
 
-const ServicesWithTestSupportLive = Layer.merge(PublishingLive, UpgradeReportService.layer).pipe(
+const ServicesWithTestSupportLive = PublishingLive.pipe(
 	Layer.provideMerge(ApplicationsService.layer),
 	Layer.provide(ApplicationsRepository.layer),
 	Layer.provideMerge(

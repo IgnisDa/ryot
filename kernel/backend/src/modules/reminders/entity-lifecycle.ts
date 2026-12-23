@@ -2,7 +2,7 @@ import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { DateTime, Effect, Layer } from "effect";
 
 import { EntityUserDataAttachments } from "#modules/entities/user-data/attachments";
-import { NotificationRunLedger } from "#modules/notifications/run-ledger";
+import { makeNotificationRunLedger } from "#modules/notifications/run-ledger";
 
 import { RemindersRepository } from "./repository";
 
@@ -10,7 +10,7 @@ export const ReminderEntityLifecycleLive = Layer.effect(
 	EntityUserDataAttachments,
 	Effect.gen(function* () {
 		const repository = yield* RemindersRepository;
-		const notifications = yield* NotificationRunLedger;
+		const notifications = yield* makeNotificationRunLedger;
 		const clear = Effect.fn("ReminderEntityLifecycle.clear")(function* (input: {
 			userId: UserId;
 			ids: ReadonlyArray<string>;
@@ -86,4 +86,4 @@ export const ReminderEntityLifecycleLive = Layer.effect(
 			}),
 		});
 	}),
-).pipe(Layer.provide(Layer.mergeAll(RemindersRepository.layer, NotificationRunLedger.layer)));
+).pipe(Layer.provide(RemindersRepository.layer));

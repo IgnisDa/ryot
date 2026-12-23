@@ -10,7 +10,7 @@ import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
-import { HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
+import { HttpClientRequest, HttpServer } from "effect/http";
 import { HttpApiMiddleware, HttpApiTest } from "effect/http-api";
 
 import { makeAuthMiddleware } from "#modules/accounts/auth/service";
@@ -24,7 +24,6 @@ import * as tables from "#schema/tables/combined";
 import { rejectingOtherMiddleware } from "#testing/route-middleware";
 
 import { CalendarSourcesRoutesLive } from "./routes";
-import { CalendarSourcesService } from "./service";
 import { calendarSourcePackage } from "./test-support";
 
 const owner = UserId.make("owner");
@@ -66,7 +65,6 @@ const routesLayer = Layer.unwrap(
 			userId: owner,
 			accessClass: "standard",
 		});
-		const serviceLayer = Layer.succeed(CalendarSourcesService, yield* CalendarSourcesService);
 		const auth = makeAuthMiddleware(
 			{
 				apiKeyUser: () =>
@@ -92,15 +90,9 @@ const routesLayer = Layer.unwrap(
 			Layer.succeed(RouteCaller, {
 				sendAs: (userId, accessClass) => Ref.set(caller, { userId, accessClass }),
 			}),
-		).pipe(
-			Layer.provideMerge(serviceLayer),
-			HttpRouter.provideRequest(serviceLayer),
-			Layer.provideMerge(Layer.succeed(AuthMiddleware, auth)),
-		);
+		).pipe(Layer.provideMerge(Layer.succeed(AuthMiddleware, auth)));
 	}),
-).pipe(
-	Layer.provideMerge(CalendarSourcesService.layer.pipe(Layer.provideMerge(revisionDatabaseLayer))),
-);
+).pipe(Layer.provideMerge(revisionDatabaseLayer));
 
 const overrides = Effect.fn(function* () {
 	const session = yield* DatabaseSession;

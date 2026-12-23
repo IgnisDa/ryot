@@ -34,7 +34,6 @@ import { EventsRepository } from "#modules/events/repository";
 import { NotificationAdmissions } from "#modules/notifications/admission";
 import { deliverEnabledChannels } from "#modules/notifications/deliver-enabled-channels";
 import { NotificationDeliveryService } from "#modules/notifications/delivery";
-import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import {
 	claimNotificationDelivery,
 	createNotificationChannel,
@@ -84,7 +83,6 @@ const repositories = Layer.mergeAll(
 	EntitiesRepository.layer,
 	EntityUserDataGraphRepository.layer,
 	RelationshipsRepository.layer,
-	NotificationRunLedger.layer,
 	EventsRepository.layer,
 );
 const dependencies = SignalEmissionService.layer.pipe(

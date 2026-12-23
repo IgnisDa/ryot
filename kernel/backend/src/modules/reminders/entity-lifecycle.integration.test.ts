@@ -29,7 +29,6 @@ import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph
 import { EntityUserDataService } from "#modules/entities/user-data/service";
 import { DomainWriteChecksLive } from "#modules/entities/write-context";
 import { EventsRepository } from "#modules/events/repository";
-import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import { notificationStoreLayer } from "#modules/notifications/store.test-support";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
@@ -50,7 +49,6 @@ const repositories = Layer.mergeAll(
 	EntitiesRepository.layer,
 	EntityUserDataGraphRepository.layer,
 	RelationshipsRepository.layer,
-	NotificationRunLedger.layer,
 	EventsRepository.layer,
 );
 const dependencies = SignalEmissionService.layer.pipe(

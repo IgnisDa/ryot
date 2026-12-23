@@ -21,7 +21,7 @@ import { entity } from "#schema/tables/entities";
 import { makeAppConfigLayer } from "#testing/effect";
 
 import { TranslationsService } from "./localization/service";
-import { EntityPopulation } from "./populate";
+import { makeEntityPopulation } from "./populate";
 import { EntityPopulationTrigger, type PopulationRequest } from "./population-trigger";
 
 const owner = UserId.make("owner");
@@ -45,27 +45,21 @@ const populateLayer = Layer.unwrap(
 		);
 		assert(provider);
 		const requested: PopulationRequest[] = [];
-		return EntityPopulation.layer.pipe(
-			Layer.provide(
-				Layer.mergeAll(
-					RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
-					Layer.mock(TranslationsService)({}),
-					Layer.succeed(EntityPopulationTrigger, {
-						request: (input) =>
-							Effect.sync(() => {
-								requested.push(input);
-								return true;
-							}),
+		return Layer.mergeAll(
+			RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+			Layer.mock(TranslationsService)({}),
+			Layer.succeed(EntityPopulationTrigger, {
+				request: (input) =>
+					Effect.sync(() => {
+						requested.push(input);
+						return true;
 					}),
-				),
-			),
-			Layer.merge(
-				Layer.succeed(PopulateFixture, {
-					requested,
-					providerId: provider.id,
-					pluginId: installed.pluginId,
-				}),
-			),
+			}),
+			Layer.succeed(PopulateFixture, {
+				requested,
+				providerId: provider.id,
+				pluginId: installed.pluginId,
+			}),
 		);
 	}),
 ).pipe(Layer.provideMerge(revisionDatabaseLayer), Layer.provide(makeAppConfigLayer()));
@@ -116,7 +110,7 @@ layer(populateLayer)((test) => {
 		"lets an interactive ask outrank base-only work and raise a queued full request",
 		() =>
 			Effect.gen(function* () {
-				const population = yield* EntityPopulation;
+				const population = yield* makeEntityPopulation;
 				const { requested } = yield* PopulateFixture;
 				const baseOnly = yield* seedPendingEntity("base-only", [
 					{ level: "base", state: "queued", id: "base-only-base" },

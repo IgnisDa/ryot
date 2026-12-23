@@ -36,7 +36,7 @@ import {
 	EntityImportJob,
 	storeEntityImportOutcome,
 } from "./entity-import-job";
-import { EntityImportService } from "./service";
+import { makeEntityImportService } from "./service";
 
 const user: CurrentUserValue = {
 	image: null,
@@ -140,8 +140,7 @@ const serviceLayerOver = <E>(
 				}),
 				cancel: () => Effect.void,
 			});
-			return EntityImportService.layer.pipe(
-				Layer.provideMerge(admission),
+			return admission.pipe(
 				Layer.provideMerge(WorkflowExecutionNotifications.layer),
 				Layer.provideMerge(TransientValues.layer),
 				Layer.provideMerge(dependencies),
@@ -182,7 +181,7 @@ layer(
 		"submits an entry event the root entity schema declares",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* EntityImportService;
+				const service = yield* makeEntityImportService;
 				yield* service.import(user, { providerId, externalId, entryEventSchemaSlug: "planned" });
 				const submitted = yield* (yield* FakeAdmission).submitted;
 				expect(submitted[0]?.payload.entryEventSchemaSlug).toBe(EventSchemaSlug.make("planned"));
@@ -202,7 +201,7 @@ layer(
 		"rejects an entry event the root entity schema does not declare",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* EntityImportService;
+				const service = yield* makeEntityImportService;
 				const result = yield* Effect.exit(
 					service.import(user, { providerId, externalId, entryEventSchemaSlug: "unknown" }),
 				);
@@ -228,7 +227,7 @@ layer(
 		"submits private provider imports with user-owned entity scope",
 		() => {
 			return Effect.gen(function* () {
-				const service = yield* EntityImportService;
+				const service = yield* makeEntityImportService;
 				yield* service.import(user, { providerId, externalId });
 				const submitted = yield* (yield* FakeAdmission).submitted;
 				expect(submitted[0]).toMatchObject({
@@ -250,7 +249,7 @@ layer(
 		"returns the pending job for a duplicate import",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* EntityImportService;
+				const service = yield* makeEntityImportService;
 				const result = yield* service.import(user, { providerId, externalId });
 				expect(result.jobId).toBe(
 					createWorkflowJobId(
@@ -269,7 +268,7 @@ layer(makeServiceLayer())((test) => {
 		"returns NotFound for a jobId with an invalid signature",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* EntityImportService;
+				const service = yield* makeEntityImportService;
 				const result = yield* Effect.exit(
 					service.getImportResult(user, "fake-execution-id.badsig"),
 				);
@@ -293,7 +292,9 @@ const importResultFor = (executionId: string) => {
 	);
 	return {
 		jobId,
-		result: Effect.flatMap(EntityImportService, (service) => service.getImportResult(user, jobId)),
+		result: Effect.flatMap(makeEntityImportService, (service) =>
+			service.getImportResult(user, jobId),
+		),
 	};
 };
 
@@ -348,7 +349,7 @@ layer(importResultLayer)((test) => {
 				const fiber = yield* Effect.forkChild(result);
 				yield* letWaitStart;
 				yield* removeImportJob("cancelled-import");
-				const service = yield* EntityImportService;
+				const service = yield* makeEntityImportService;
 				yield* service.cancelImport(user, jobId);
 				expect(yield* Fiber.join(fiber)).toEqual({ status: "cancelled" });
 			}),

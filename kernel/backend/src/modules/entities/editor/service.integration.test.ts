@@ -51,7 +51,6 @@ import { DatabaseSession } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
 import * as tables from "#schema/tables/combined";
 
-import type { EntityEditorService } from "./service";
 import { makeEntityEditor } from "./service";
 
 const item = EntitySchemaSlug.make("item");
@@ -246,7 +245,7 @@ const submission = (
 });
 
 const submitEdit = (
-	editor: EntityEditorService["Service"],
+	editor: Effect.Success<ReturnType<typeof makeEntityEditor>>,
 	idempotencyKey: string,
 	input: EntityEditorSubmission,
 ) =>
@@ -293,7 +292,7 @@ const storedExpected = Effect.fnUntraced(function* (
 });
 
 const submitDelete = (
-	editor: EntityEditorService["Service"],
+	editor: Effect.Success<ReturnType<typeof makeEntityEditor>>,
 	idempotencyKey: string,
 	input: { owner: PluginId; entityId: string; slug?: EntitySchemaSlug; expectedUpdatedAt: string },
 	user: UserId = userId,
