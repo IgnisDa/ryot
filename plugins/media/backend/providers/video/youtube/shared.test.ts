@@ -143,7 +143,7 @@ describe("video.youtube sandbox script", () => {
 		() =>
 			Effect.gen(function* () {
 				const listing =
-					"Recorded at 10:30\n0:00 - Gate\n[00:08] Trunks\n(1:02:15) Way out – part 2";
+					"Recorded at 10:30\n0:00 - Gate\n[00:08] Trunks\n0:30 - 1:45 Why clocks show 9:41\n(1:02:15) Way out – part 2";
 				const response = playerResponse();
 				const { client } = yield* recordedYoutubeClient("player", [
 					{ ...response, videoDetails: { ...response.videoDetails, shortDescription: listing } },
@@ -153,6 +153,7 @@ describe("video.youtube sandbox script", () => {
 				expect(details.properties.chapters).toEqual([
 					{ name: "Gate", startSeconds: 0, url: `${url}&t=0s` },
 					{ name: "Trunks", startSeconds: 8, url: `${url}&t=8s` },
+					{ startSeconds: 30, url: `${url}&t=30s`, name: "Why clocks show 9:41" },
 					{ startSeconds: 3735, url: `${url}&t=3735s`, name: "Way out – part 2" },
 				]);
 			}),
