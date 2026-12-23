@@ -782,7 +782,7 @@
 	"client.imports.report.technical-details": "技术详情",
 	"client.imports.report.waiting-title": "等待继续",
 	"client.imports.review.start": "开始导入",
-	"client.imports.review.undoable-note": "导入无法撤销。再次导入相同的历史记录，或导入集成已同步的历史记录，都会产生重复项。",
+	"client.imports.review.undoable-note": "导入无法撤销。再次导入相同的历史记录，或导入集成已同步的历史记录，可能会产生重复项。",
 	"client.imports.run-load-error.detail": "请重试。",
 	"client.imports.run-load-error.title": "无法加载此次导入",
 	"client.imports.service-missing": "此服务已不可用。",
