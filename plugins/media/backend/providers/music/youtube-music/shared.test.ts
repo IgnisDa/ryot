@@ -4,8 +4,6 @@ import { configureApprovedDependencyRuntime } from "@ryot-io/plugin-backend-sdk/
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { UTC } from "@ryot-io/plugin-kit/schema";
 
-import type { YoutubeHost } from "../../../lib/vendors/youtube";
-import { runHistory } from "./history.sandbox";
 import { buildHistory, buildTrackDetails } from "./shared";
 
 configureApprovedDependencyRuntime((operation) => operation());
@@ -229,33 +227,6 @@ describe("music.youtube-music sandbox script", () => {
 			buildHistory(client, UTC, "2026-08-05T12:00:00.000Z").pipe(
 				Effect.map((result) => {
 					expect(result).toEqual({ songs: [], videoIds: ["old"] });
-					return undefined;
-				}),
-			),
-		);
-	});
-
-	it("passes workflow startedAt to the history entrypoint", () => {
-		const client = {
-			getMusicHistory: () =>
-				Effect.succeed(
-					historyResponse([historyShelf("August 5, 2026", [historyItem("v1", "First")])]),
-				),
-		};
-		const host: YoutubeHost = { httpCall: () => Effect.die("Unexpected YouTube Music host call") };
-		return Effect.runPromise(
-			runHistory(
-				{ timezone: UTC, authCookie: "cookie" },
-				host,
-				{ metadata: {}, sandboxScriptId: "script_test", startedAt: "2026-08-05T12:00:00.000Z" },
-				() =>
-					Effect.succeed({
-						...client,
-						getVideoHistory: () => Effect.die("Music history reads no videos"),
-					}),
-			).pipe(
-				Effect.map((result) => {
-					expect(result).toEqual({ songs: [{ videoId: "v1", title: "First" }] });
 					return undefined;
 				}),
 			),

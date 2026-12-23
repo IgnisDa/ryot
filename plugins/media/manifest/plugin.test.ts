@@ -53,11 +53,7 @@ layer(BunFileSystem.layer)((test) => {
 							.map((file) => `${provider.slug}.${file}`),
 					);
 				}
-				expect(sortBy(associatedScripts)).toEqual([
-					"movie.tmdb.trending",
-					"music.youtube-music.history",
-					"show.tmdb.trending",
-				]);
+				expect(sortBy(associatedScripts)).toEqual(["movie.tmdb.trending", "show.tmdb.trending"]);
 			}),
 		testTimeout,
 	);
