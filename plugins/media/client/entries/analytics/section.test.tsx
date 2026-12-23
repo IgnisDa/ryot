@@ -134,6 +134,32 @@ const replyReport = (page: ReturnType<typeof mountSection>, requestId: string, p
 
 describe("media analytics section", () => {
 	it.live(
+		"charts short videos only once an app has some",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				const page = mountSection(clock);
+				try {
+					const report = yield* Effect.promise(() => waitForRequest(() => reportRequests(page)));
+					replyReport(page, report.requestId);
+					const apps = yield* Effect.promise(() =>
+						waitForRequest(() => page.queryRequests("apps")),
+					);
+					expect(screen.queryByRole("heading", { name: "Short videos" })).toBeNull();
+					page.replyQuery(apps.requestId, {
+						outcome: "success",
+						response: { data: { apps: aggregate([{ count: 3, app: "TikTok" }]) } },
+					});
+					yield* Effect.promise(() => screen.findByRole("heading", { name: "Short videos" }));
+				} finally {
+					page.dispose();
+					yield* Effect.promise(() => clock.dispose());
+				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"retries the primary report and mounts accessible tabs lazily",
 		() =>
 			Effect.gen(function* () {
