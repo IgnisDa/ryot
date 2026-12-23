@@ -680,6 +680,11 @@ export const PluginFoldDeclaration = strictStruct({
 
 export type PluginFoldDeclaration = Schema.Schema.Type<typeof PluginFoldDeclaration>;
 
+/** The shape artwork is shown in; portrait when undeclared. */
+export const EntityArtworkShape = Schema.Literals(["wide", "square", "portrait"]);
+
+export type EntityArtworkShape = typeof EntityArtworkShape.Type;
+
 const PluginEntitySchemaFields = {
 	name: ManifestText,
 	icon: Schema.String,
@@ -687,6 +692,7 @@ const PluginEntitySchemaFields = {
 	propertiesSchema: PluginPropertySchema,
 	editor: Schema.optional(PluginEntityEditor),
 	eventSchemas: Schema.Array(PluginEventSchema),
+	artworkShape: Schema.optional(EntityArtworkShape),
 	browse: Schema.optional(AuthoredEntitySchemaBrowse),
 	restriction: Schema.optional(PluginEntityRestriction),
 	userState: Schema.optional(PluginEntityUserStatePolicy),
