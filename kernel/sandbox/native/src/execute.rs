@@ -206,9 +206,17 @@ pub unsafe extern "C" fn check_external_memory(
     let entry = unsafe { Arc::from_raw(data.cast_const().cast::<Entry>()) };
     // SAFETY: V8 invokes interrupt callbacks on the isolate's own thread with a live isolate.
     let mut isolate = unsafe { v8::Isolate::from_raw_isolate_ptr(isolate) };
-    let external = isolate.get_heap_statistics().external_memory() as u64;
+    let exceeds = |isolate: &mut v8::Isolate| {
+        isolate.get_heap_statistics().external_memory() as u64 > entry.limits.external_bytes
+    };
+    let mut exceeded = exceeds(&mut isolate);
+    if exceeded {
+        // V8 counts buffers the script has let go of until it collects them.
+        isolate.low_memory_notification();
+        exceeded = exceeds(&mut isolate);
+    }
     entry.state().interrupt = None;
-    if external > entry.limits.external_bytes {
+    if exceeded {
         entry.exceed(
             LimitKind::External,
             format!(

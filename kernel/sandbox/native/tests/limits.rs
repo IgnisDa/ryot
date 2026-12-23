@@ -174,19 +174,33 @@ fn array_buffers_and_external_memory_are_contained() {
 
 #[test]
 fn array_buffers_a_script_has_let_go_of_do_not_count_against_it() {
+    let limits = Limits {
+        cpu_ms: 30_000,
+        deadline_ms: 30_000,
+        ..tight()
+    };
     let outcomes = contain(
         Tier::Core,
-        &[(
-            "released",
-            "export default () => { let total = 0; for (let index = 0; index < 200; index++) total += new Uint8Array(1024 * 1024).length; return total; }",
-            Limits {
-                cpu_ms: 30_000,
-                ..tight()
-            },
-        )],
+        &[
+            (
+                "allocator",
+                "export default () => { let total = 0; for (let index = 0; index < 200; index++) total += new Uint8Array(1024 * 1024).length; return total; }",
+                limits.clone(),
+            ),
+            (
+                "accounting",
+                "export default () => { let total = 0; for (let index = 0; index < 100000; index++) total += new Uint8Array(1024 * (1 + index % 300)).fill(1).length; return total; }",
+                limits,
+            ),
+        ],
     );
-    let outcome = &outcomes["released"];
-    assert!(matches!(outcome, Outcome::Completed { .. }), "{outcome:?}");
+    for name in ["allocator", "accounting"] {
+        let outcome = &outcomes[name];
+        assert!(
+            matches!(outcome, Outcome::Completed { .. }),
+            "{name}: {outcome:?}"
+        );
+    }
 }
 
 #[test]
