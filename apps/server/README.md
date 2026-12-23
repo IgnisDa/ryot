@@ -20,7 +20,7 @@ The build also emits the kernel's `plugin-validation-worker.js` entry point.
 Its compiled-script audits load the same `rolldown` parser binding as the server, from the image's
 production install. The smoke check also validates the kernel definition set through it.
 
-`assemble` also writes `release-notes.json` from the repository's `releases/` directory: each
-release's introduction and its `users` entries, grouped into sections and rendered as English
-Markdown. The image copies it beside `plugins/`, and the kernel's release-notes catalog reads it from
+`assemble` also writes `release-notes.json` from the repository's `releases/` directory using the
+[in-app release format](../../packages/release-notes/README.md).
+The image copies it beside `plugins/`, and the kernel's release-notes catalog reads it from
 the working directory at startup to serve "What's new".

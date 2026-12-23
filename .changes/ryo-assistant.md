@@ -2,5 +2,5 @@
 kind: feature
 ---
 
-[PRO] Ask [Ryo](https://docs.ryot.io/concepts/ryo.html) which books you finished this year, or
-describe a tracker you want and review the design before Ryo creates it.
+[PRO] Ask [Ryo](https://docs.ryot.io/concepts/ryo.html) about your reading history or describe
+a tracker you’d like to create. Ryo needs an AI provider set up by you or your server administrator.

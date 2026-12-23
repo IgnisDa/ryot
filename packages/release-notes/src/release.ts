@@ -120,9 +120,11 @@ export const inAppRelease = (
 	date: release.date,
 	intro: release.intro,
 	version: formatVersion(release.version),
-	sections: releaseSections(release.fragments.filter(({ audience }) => audience === "users")).map(
-		({ section, entries }) => ({ section, entries: entries.map(renderEntryText) }),
-	),
+	sections: releaseSections(
+		release.fragments.filter(
+			({ action, audience }) => audience === "users" && action !== "before-upgrade",
+		),
+	).map(({ section, entries }) => ({ section, entries: entries.map(renderEntryText) })),
 });
 
 export const renderReleaseNotes = ({ intro, fragments }: ReleaseNotes, headingLevel = 2) =>

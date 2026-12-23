@@ -1,9 +1,9 @@
 ---
 kind: breaking
-action: after-upgrade
+audience: admins
+action: before-upgrade
 ---
 
-Ryot v11 is a complete rewrite that converts your v10 library automatically, but saved filters and
-share links don't carry over. Open **Settings → Upgrade report** to see what transferred and what
-needs your attention, then check the [upgrade guide](https://docs.ryot.io/self-hosting/upgrading.html#what-to-expect-after-the-upgrade)
-for details on reminders and other changes.
+If you host Ryot yourself, follow the [v10 to v11 upgrade guide](https://docs.ryot.io/self-hosting/upgrading.html#upgrade-from-v10-to-v11)
+before starting v11. Update to v10.6.8, let imports finish, back up your database and any S3
+files, and update your configuration.

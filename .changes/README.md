@@ -11,6 +11,8 @@ before opening it. `bun run check` validates every fragment and introduction. [R
 To draft a release introduction, write Markdown in `.changes/introductions/<version>.md`, such as
 `.changes/introductions/11.0.0.md`. Omit front matter and headings, and use full URLs for links.
 Release preparation adds the date and moves the matching introduction into `_release.md`.
+GitHub and the docs show the introduction and every fragment. **What's new** shows the
+introduction and `users` fragments except those marked `action: before-upgrade`.
 
 Name the file after the change in kebab case, for example `.changes/share-collections.md`:
 

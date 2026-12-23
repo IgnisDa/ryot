@@ -76,7 +76,7 @@ describe("parseReleases", () => {
 });
 
 describe("inAppRelease", () => {
-	it("keeps the entries for users, grouped and with their credits", () => {
+	it("keeps user entries and credits but omits steps that had to happen before upgrading", () => {
 		expect(
 			inAppRelease({
 				date: "2026-12-08",
@@ -85,6 +85,7 @@ describe("inAppRelease", () => {
 				fragments: [
 					note("sdk", { kind: "feature", audience: "developers" }),
 					note("proxy", { audience: "admins", action: "after-upgrade" }),
+					note("export", { action: "before-upgrade" }),
 					note("crash", { credits: ["dquangpt"] }),
 					note("cache", { action: "after-upgrade" }),
 				],
@@ -110,6 +111,7 @@ describe("renderReleaseNotes", () => {
 				note("tokens", { audience: "admins", kind: "deprecation" }),
 				note("sdk", { kind: "feature", audience: "developers" }),
 				note("backup", { kind: "breaking", audience: "admins", action: "before-upgrade" }),
+				note("export", { action: "before-upgrade" }),
 				note("proxy", { kind: "security", action: "after-upgrade" }),
 				note("crash"),
 				note("schema", { kind: "breaking" }),
@@ -118,7 +120,7 @@ describe("renderReleaseNotes", () => {
 		expect(notes).toBe(
 			[
 				"The intro.",
-				"## Before you upgrade\n\n- backup text.",
+				"## Before you upgrade\n\n- backup text.\n- export text.",
 				"## After upgrading\n\n- proxy text.",
 				"## For developers\n\n- sdk text.",
 				"## Breaking changes\n\n- schema text.",

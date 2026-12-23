@@ -9,9 +9,9 @@ describes fragments for authors, and [releasing](../../tooling/repository/releas
   date and introduction) and renders release notes. Entries needing an upgrade action come first,
   then entries for developers, then the rest by kind. Each entry lists its advisory and credits.
   The GitHub release uses level-two section headings; the docs changelog nests them under versions.
-- `sections` groups entries into the sections every rendering uses, in order. `inAppRelease` shapes a
-  release for the in-app "What's new": its introduction and only its `users` entries, each rendered
-  with its advisory and credits. Those entries reach the client as English Markdown, the one
+- `sections` groups entries into the sections every rendering uses, in order. `inAppRelease` keeps
+  the introduction and the `users` entries except those marked `before-upgrade`. It includes each
+  entry's advisory and credits. Those entries reach the client as English Markdown, the one
   exception to the rule that user-facing text crosses boundaries as a `Message`: notes are written
   once per release and not translated, like the documentation. Section headings are kernel messages.
 - `version` works out, for release tags read with `parseVersion` from
