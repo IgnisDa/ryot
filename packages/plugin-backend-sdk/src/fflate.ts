@@ -29,10 +29,10 @@ const gzipError = (error: unknown) => ({
 });
 
 /**
- * Compressed bytes inflated at a time. Each step allocates about 100 KiB whatever its size, and a step
- * can expand a thousandfold.
+ * Compressed bytes inflated at a time. Each step allocates at least 200 KiB, so small steps are slow,
+ * and can expand a thousandfold, which a larger one could not hold within a script's buffer limit.
  */
-const INFLATE_STEP = 2048;
+const INFLATE_STEP = 4096;
 
 const view = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 const requireZip = (condition: boolean, message: string) => {
