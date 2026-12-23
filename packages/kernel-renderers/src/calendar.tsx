@@ -301,10 +301,12 @@ function AgendaRow({
 						<span className="truncate text-body font-semibold">{occurrence.subject.name}</span>
 						{occurrence.done && <DoneMark />}
 					</span>
-					<span className="flex min-w-0 items-center gap-1.5 text-label text-text-muted">
-						{compact && <SourceDot color={entry.color} />}
-						<span className="truncate">{entry.caption ?? entry.source.label}</span>
-					</span>
+					{(compact || entry.caption !== null) && (
+						<span className="flex min-w-0 items-center gap-1.5 text-label text-text-muted">
+							{compact && <SourceDot color={entry.color} />}
+							<span className="truncate">{entry.caption ?? entry.source.label}</span>
+						</span>
+					)}
 				</span>
 				{!compact && (
 					<span className="flex shrink-0 items-center gap-1.5 text-label text-text-muted">
@@ -371,9 +373,11 @@ function SourceChips({
 					);
 				})}
 			</div>
-			<p className="text-label text-text-muted">
-				{t(kernelMessage("renderer.calendar.sources-summary", { hidden }))}
-			</p>
+			{hidden > 0 && (
+				<p className="text-label text-text-muted">
+					{t(kernelMessage("renderer.calendar.sources-summary", { hidden }))}
+				</p>
+			)}
 		</section>
 	);
 }

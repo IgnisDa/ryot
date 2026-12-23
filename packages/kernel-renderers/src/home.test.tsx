@@ -79,7 +79,7 @@ it.effect("renders every section under its heading, each failing on its own", ()
 			waitFor(() => expect(screen.getByText("Couldn't load this section.")).toBeDefined()),
 		);
 		expect(
-			screen.getByText("Section unavailable. Reload the page after the plugin is available."),
+			screen.getByText("This section isn't available right now. Reload the page to try again."),
 		).toBeDefined();
 	}),
 );

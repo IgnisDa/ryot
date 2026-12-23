@@ -95,7 +95,7 @@ const ResultsTable = ({ input }: { readonly input: typeof ResultsTablePageInput.
 							label: t(kernelMessage("common.action.try-again")),
 						}}
 					>
-						{t(kernelMessage("renderer.results-table.controls-failed"))}
+						{t(kernelMessage("renderer.results-table.load-failed"))}
 					</StatusMessage>
 				) : null}
 			</PluginScreenFrame>
@@ -216,7 +216,7 @@ const ResultsTableContent = ({
 								label: t(kernelMessage("common.action.try-again")),
 							}}
 						>
-							{t(kernelMessage("renderer.results-table.unavailable"))}
+							{t(kernelMessage("renderer.results-table.load-failed"))}
 						</StatusMessage>
 					)}
 					{!initial && state.items.length === 0 && filter !== undefined && (

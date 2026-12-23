@@ -104,7 +104,6 @@ type EntityBrowserControllerProps<Page extends BrowserPage, Failure extends Erro
 	readonly icon: string;
 	readonly name: string;
 	readonly errorTitle: Text;
-	readonly errorMessage: Text;
 	readonly identityKey: string;
 	readonly add?: AddAction | undefined;
 	/** What the list shows now, as something to share. */
@@ -163,7 +162,6 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	sortChoices,
 	identityKey,
 	menuActions,
-	errorMessage,
 	emptyMessage,
 	filterFields,
 	renderResults,
@@ -440,9 +438,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	);
 	let content: ReactNode;
 	if (initial && result.isError) {
-		content = (
-			<BrowserInlineError title={errorTitle} message={errorMessage} onRetry={result.refetch} />
-		);
+		content = <BrowserInlineError title={errorTitle} onRetry={result.refetch} />;
 	} else if (initial && result.isPending) {
 		content = searchText === "" ? null : <BrowserSearching />;
 	} else if (!hasItems && (searchText !== "" || filter !== undefined)) {

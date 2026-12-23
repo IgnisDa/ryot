@@ -28,8 +28,7 @@ const CollectionCard = ({
 		<EntityCard
 			layout={layout}
 			reference={reference}
-			typeName={t(kernelMessage("definition.entity-schema.collection"))}
-			title={reference.name ?? t(kernelMessage("renderer.collections.untitled"))}
+			title={reference.name ?? t(kernelMessage("sdk.entity-results.untitled"))}
 			detail={<span className="text-label text-text-muted">{t(countMessage(count))}</span>}
 		/>
 	);

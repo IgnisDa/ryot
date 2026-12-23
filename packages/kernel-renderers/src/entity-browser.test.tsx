@@ -203,7 +203,7 @@ describe("entity browser", () => {
 				const page = openCollectionBrowser();
 				yield* Effect.promise(() => answerBrowser(page, new Set(), []));
 				yield* Effect.promise(() =>
-					screen.findByText("No items have been added to this view yet."),
+					screen.findByRole("heading", { name: "All Collections is empty" }),
 				);
 				expect(screen.queryByRole("button", { name: "Search online" })).toBeNull();
 				const create = screen.getAllByRole("button", { name: "New collection" });
@@ -713,9 +713,7 @@ describe("entity browser sorting", () => {
 				const sorted = yield* browserRequest(page, 1);
 				expect(sorted.request).toEqual({ ...first.request, sort: "name-asc" });
 				page.replyQuery(sorted.requestId, { outcome: "failure", reason: "query-failed" });
-				yield* Effect.promise(() =>
-					screen.findByText("The saved view results couldn't be loaded."),
-				);
+				yield* Effect.promise(() => screen.findByText("Couldn't load this view."));
 				expect(pageSearchUpdates(page)).toEqual([]);
 				fireEvent.click(screen.getByRole("button", { name: "Close" }));
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));

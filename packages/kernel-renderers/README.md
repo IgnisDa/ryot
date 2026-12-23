@@ -113,8 +113,8 @@ sources are bounded by the viewer's local month and grouped by local day.
 
 Rows are kernel-owned rather than entity presentations, because one subject can occur many times in
 a month. A row shows the decoded `art` locator, or an icon tile in the source's group colour, with
-the subject name, caption, time (blank for date-only), and done mark, and links to the subject.
-`month=YYYY-MM` and `layout=month` live in the URL. Source chips (or the compact Sources sheet) call
+the subject name, caption, source, time (blank for date-only), and done mark, and links to the
+subject. `month=YYYY-MM` and `layout=month` live in the URL. Source chips (or the compact Sources sheet) call
 `calendarSources.setVisibility`; the server persists the hidden state and the host refreshes.
 The renderer display name is `CALENDAR_KERNEL_RENDERER_DISPLAY_NAME` from the contract, which the
 kernel host compares to gate that capability, so kernel renderer display names must stay unique.
@@ -142,6 +142,6 @@ identity, including order revision, is validated by the server.
 ## Home
 
 The `home` renderer backs the `{ kind: "home" }` page target rather than a saved view. It lists the
-composition's Home sections in one column, each under its name and icon, and mounts them all; each
+composition's Home sections in one column, each under its name, and mounts them all; each
 section has its own loading, unavailable, and failure states, so one failing plugin never hides the
 others. It has no screen chrome: the kernel Home screen embeds it inline and sizes it to its content.

@@ -241,7 +241,7 @@ export const EntityCard = ({
 }: {
 	readonly title: string;
 	readonly detail?: ReactNode;
-	readonly typeName: ReactNode;
+	readonly typeName?: ReactNode;
 	readonly reference: EntityReference;
 	readonly layout: EntityResultsLayout;
 }) => {
@@ -273,7 +273,9 @@ export const EntityCard = ({
 					</PluginLink>
 					{isTitleProvisional(reference) && <SyncPip reason="translating" />}
 				</span>
-				<span className="truncate text-label text-text-muted">{typeName}</span>
+				{typeName === undefined ? null : (
+					<span className="truncate text-label text-text-muted">{typeName}</span>
+				)}
 				{detail}
 			</div>
 		</article>

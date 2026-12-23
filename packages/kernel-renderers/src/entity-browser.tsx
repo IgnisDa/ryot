@@ -65,7 +65,6 @@ const EntityBrowserView = ({
 	selectable,
 	viewContext,
 	menuActions,
-	errorMessage,
 	renderSummary,
 	renderResults,
 }: EntityBrowserPageProps & {
@@ -73,7 +72,6 @@ const EntityBrowserView = ({
 	readonly input: BrowserViewInput;
 	readonly errorTitle: ControllerProps["errorTitle"];
 	readonly menuActions?: ControllerProps["menuActions"];
-	readonly errorMessage: ControllerProps["errorMessage"];
 	readonly renderSummary?: ControllerProps["renderSummary"];
 	readonly viewContext: ComponentProps<typeof EntityBrowserResults>["viewContext"];
 	readonly controls: {
@@ -159,7 +157,6 @@ const EntityBrowserView = ({
 			add={browserAdd()}
 			errorTitle={errorTitle}
 			menuActions={menuActions}
-			errorMessage={errorMessage}
 			renderSummary={renderSummary}
 			layouts={input.settings.layouts}
 			sortChoices={controls.sortChoices}
@@ -224,18 +221,14 @@ const BrowseDefinitions = ({
 }: EntityBrowserPageProps & { readonly input: typeof EntityBrowserPageInput.Type }) => {
 	const t = useT();
 	const controls = useRyotQuery(controlsQuery, { target: input.target, settings: input.settings });
-	const errorTitle = t(kernelMessage("renderer.entity-browser.unavailable"));
+	const errorTitle = t(kernelMessage("renderer.entity-browser.load-failed"));
 	if (controls.data === undefined) {
 		return (
 			<PluginScreenFrame
 				title={input.view ? input.view.name : kernelMessage("renderer.entity-browser.title")}
 			>
 				{controls.isError ? (
-					<BrowserInlineError
-						title={errorTitle}
-						onRetry={controls.refetch}
-						message={t(kernelMessage("renderer.entity-browser.filters-failed"))}
-					/>
+					<BrowserInlineError title={errorTitle} onRetry={controls.refetch} />
 				) : null}
 			</PluginScreenFrame>
 		);
@@ -250,7 +243,6 @@ const BrowseDefinitions = ({
 			renderResults={renderResults}
 			key={JSON.stringify(controls.data)}
 			viewContext={{ savedView: input.target.reference }}
-			errorMessage={t(kernelMessage("renderer.entity-browser.results-failed"))}
 			controls={{
 				sortChoices: controls.data.sort,
 				filterFields: queryFilterFields(controls.data.filter),

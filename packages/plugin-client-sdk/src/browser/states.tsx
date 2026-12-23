@@ -26,18 +26,15 @@ export function BrowserSearching() {
 
 export function BrowserInlineError({
 	title,
-	message,
 	onRetry,
 }: {
 	readonly title: Text;
-	readonly message: Text;
 	readonly onRetry: () => void;
 }) {
 	const t = useT();
 	return (
 		<section className={panel}>
 			<h2 className="text-heading font-semibold">{title}</h2>
-			<p className="text-body text-text-muted">{message}</p>
 			<Button variant="link" className="mt-2" onClick={onRetry}>
 				{t(kernelMessage("common.action.try-again"))}
 			</Button>
@@ -61,14 +58,7 @@ export function BrowserEmpty({
 			<h2 className="text-heading font-semibold">
 				{t(kernelMessage("sdk.browser.empty-title", { name }))}
 			</h2>
-			<p className="text-body text-text-muted">
-				{message ??
-					t(
-						kernelMessage(
-							add?.searchesOnline ? "sdk.browser.empty-search-online" : "sdk.browser.empty-detail",
-						),
-					)}
-			</p>
+			{message === undefined ? null : <p className="text-body text-text-muted">{message}</p>}
 			{add && (
 				<Button
 					onClick={() => add.open()}

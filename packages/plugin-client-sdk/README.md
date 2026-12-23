@@ -465,7 +465,7 @@ freshness continues to require explicit reload after catalog changes.
 
 The entry default-exports a component accepting `HomeSectionProps`, whose `reference` is the exact
 local plugin identity. The kernel Home renderer lists every section in one column under its name and
-icon and mounts them all at once, so each section owns its queries, empty state, and retries. A Home
+mounts them all at once, so each section owns its queries, empty state, and retries. A Home
 document reports its content height to the host, which sizes the frame to it; sections must not
 depend on filling the viewport.
 
@@ -504,9 +504,11 @@ and sync count line, Count all, pagination, empty and error states, and the scre
 supply an infinite query whose pages contain `items` with `entityId`, `name`, and optional `sync`,
 and render results for every layout; `EntityBrowserResults` renders entity presentations and the
 declared table columns for saved-view items. `EntityCard` is the default grid and list card: artwork
-well, linked title, muted type name (`typeName`) and an optional detail line. `count` reads the total for the current
-search and filter on demand. An `add` action names its button and states whether it searches
-online; only online-search actions offer "Search online" from empty and no-match states.
+well, linked title, and an optional muted type name (`typeName`) and detail line; omit `typeName`
+where every card has the same type. `errorTitle` is the whole message of a failed load, above Try
+again; pass `emptyMessage` only for what an empty list's title and `add` button don't say. `count`
+reads the total for the current search and filter on demand. An `add` action names its button and
+states whether it searches online; only online-search actions offer "Search online" from empty and no-match states.
 
 Caller `menuActions` and **Select** share the frame's **More actions** menu. Passing `selection` adds **Select**. Items become toggles that block their own links and actions,
 and a selection bar offers the caller's bulk actions. A selection holds explicit IDs, or every match
