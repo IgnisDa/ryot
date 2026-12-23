@@ -1997,6 +1997,10 @@
 		"message": "VNDB",
 		"description": "Name of the VNDB service; usually not translated."
 	},
+	"provider.youtube.name": {
+		"message": "YouTube",
+		"description": "Name of the YouTube service; usually not translated."
+	},
 	"provider.youtube-music.name": {
 		"message": "YouTube Music",
 		"description": "Name of the YouTube Music service; usually not translated."

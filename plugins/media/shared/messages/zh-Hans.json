@@ -1032,6 +1032,7 @@
 	"provider.tmdb.name": "TMDB",
 	"provider.tvdb.name": "TVDB",
 	"provider.vndb.name": "VNDB",
+	"provider.youtube.name": "YouTube",
 	"provider.youtube-music.name": "YouTube Music",
 	"query-parameter.active-only": "仅显示有活动的",
 	"query-parameter.credit-type": "演职类型",
