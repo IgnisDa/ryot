@@ -20,7 +20,7 @@ export const composeFile = `services:
       - "8000:8000"
     environment:
       - TZ=Europe/Amsterdam
-      - FRONTEND_URL=https://ryot.your-domain.com # REQUIRED: public URL of this instance (IP address is fine too)
+      - FRONTEND_URL=https://ryot.your-domain.com # REQUIRED: the exact address you open Ryot at, such as http://192.168.1.20:8000
       - DATABASE_URL=postgres://postgres:postgres@ryot-db:5432/postgres # REQUIRED
       - SERVER_ADMIN_ACCESS_TOKEN=replace-with-output-of-openssl-rand-hex-32 # REQUIRED
     volumes:

@@ -102,32 +102,27 @@ const sandbox = group(
 const fileStorage = group(
 	{ label: "File storage", description: "S3-compatible and local file storage" },
 	{
-		region: stringField({
-			label: "S3 region",
-			description: "S3 bucket region",
-			envKey: "FILE_STORAGE_S3_REGION",
-		}),
-		url: stringField({
-			label: "S3 URL",
-			envKey: "FILE_STORAGE_S3_URL",
-			description: "S3-compatible endpoint URL",
-		}),
 		bucketName: stringField({
 			label: "S3 bucket name",
-			description: "S3 bucket name",
 			envKey: "FILE_STORAGE_S3_BUCKET_NAME",
+			description: "Bucket that holds uploaded files",
 		}),
-		accessKeyId: stringField({
-			secret: true,
-			label: "S3 access key ID",
-			description: "S3 access key ID",
-			envKey: "FILE_STORAGE_S3_ACCESS_KEY_ID",
+		region: stringField({
+			label: "S3 region",
+			envKey: "FILE_STORAGE_S3_REGION",
+			description: "Region of the bucket, if your storage provider needs one",
 		}),
 		secretAccessKey: stringField({
 			secret: true,
 			label: "S3 secret access key",
-			description: "S3 secret access key",
 			envKey: "FILE_STORAGE_S3_SECRET_ACCESS_KEY",
+			description: "Secret of the same access key",
+		}),
+		accessKeyId: stringField({
+			secret: true,
+			label: "S3 access key ID",
+			envKey: "FILE_STORAGE_S3_ACCESS_KEY_ID",
+			description: "ID of an access key that can read and write the bucket",
 		}),
 		localDir: stringField({
 			hidden: true,
@@ -135,6 +130,12 @@ const fileStorage = group(
 			envKey: "FILE_STORAGE_LOCAL_DIR",
 			label: "Local permanent directory",
 			description: "Writable persistent directory for permanent local objects",
+		}),
+		url: stringField({
+			label: "S3 URL",
+			envKey: "FILE_STORAGE_S3_URL",
+			description:
+				"Address of your S3-compatible storage. Files go to S3 only when the URL, bucket name, access key ID and secret access key are all set",
 		}),
 		localTempDir: stringField({
 			hidden: true,
@@ -156,21 +157,21 @@ const fileStorage = group(
 const oidc = group(
 	{ label: "OIDC", description: "OIDC provider" },
 	{
-		clientId: stringField({
-			label: "OIDC client ID",
-			description: "OIDC client ID",
-			envKey: "SERVER_OIDC_CLIENT_ID",
-		}),
-		issuerUrl: stringField({
-			label: "OIDC issuer URL",
-			description: "OIDC issuer URL",
-			envKey: "SERVER_OIDC_ISSUER_URL",
-		}),
 		clientSecret: stringField({
 			secret: true,
 			label: "OIDC client secret",
-			description: "OIDC client secret",
 			envKey: "SERVER_OIDC_CLIENT_SECRET",
+			description: "Client secret your sign-in provider gave you",
+		}),
+		clientId: stringField({
+			label: "OIDC client ID",
+			envKey: "SERVER_OIDC_CLIENT_ID",
+			description: "Client ID your sign-in provider gave you. Set all three OIDC variables or none",
+		}),
+		issuerUrl: stringField({
+			label: "OIDC issuer URL",
+			envKey: "SERVER_OIDC_ISSUER_URL",
+			description: "Address of your sign-in provider, without /.well-known/openid-configuration",
 		}),
 	},
 );
@@ -178,28 +179,29 @@ const oidc = group(
 const smtp = group(
 	{ label: "SMTP", description: "SMTP delivery settings" },
 	{
-		server: stringField({
-			label: "SMTP server",
-			envKey: "SERVER_SMTP_SERVER",
-			description: "SMTP server hostname",
-		}),
 		user: stringField({
 			secret: true,
 			label: "SMTP user",
 			envKey: "SERVER_SMTP_USER",
-			description: "SMTP username",
+			description: "User name for signing in to the email server",
 		}),
 		password: stringField({
 			secret: true,
 			label: "SMTP password",
-			description: "SMTP password",
 			envKey: "SERVER_SMTP_PASSWORD",
+			description: "Password for signing in to the email server",
 		}),
 		mailbox: stringField({
 			label: "SMTP mailbox",
 			envKey: "SERVER_SMTP_MAILBOX",
-			description: "SMTP sender mailbox",
 			defaultValue: "Ryot <no-reply@ryot.io>",
+			description: "Name and address Ryot's email is sent from",
+		}),
+		server: stringField({
+			label: "SMTP server",
+			envKey: "SERVER_SMTP_SERVER",
+			description:
+				"Host name of the server that sends Ryot's email. Set the server, user and password together or not at all",
 		}),
 	},
 );
@@ -270,7 +272,7 @@ const server = group(
 			secret: true,
 			label: "Pro key",
 			envKey: "SERVER_PRO_KEY",
-			description: "The key that can be used to enable Ryot Pro features",
+			description: "Turns on Ryot Pro features",
 		}),
 		clientDir: stringField({
 			hidden: true,
@@ -291,13 +293,6 @@ const server = group(
 			envKey: "SERVER_DISABLE_PUBLICATIONS",
 			description: "Disable publishing and visitor access to shared pages",
 		}),
-		adminAccessToken: stringField({
-			secret: true,
-			label: "Admin access token",
-			validation: { required: true },
-			envKey: "SERVER_ADMIN_ACCESS_TOKEN",
-			description: "Bearer token required for instance-admin admin endpoints",
-		}),
 		proKeyVerificationUrl: stringField({
 			hidden: true,
 			label: "Pro key verification URL",
@@ -312,6 +307,14 @@ const server = group(
 			envKey: "SERVER_PLUGINS_SYSTEM_DIR",
 			description:
 				"Directory containing deployment-controlled system plugin archives; archives are not cryptographically authenticated",
+		}),
+		adminAccessToken: stringField({
+			secret: true,
+			label: "Admin access token",
+			validation: { required: true },
+			envKey: "SERVER_ADMIN_ACCESS_TOKEN",
+			description:
+				"Secret you enter to open Server administration. Changing it after setup signs everyone out and breaks existing file links",
 		}),
 		deployment: enumField({
 			hidden: true,
@@ -397,18 +400,18 @@ export const appConfigDefinition = defineConfig(
 			defaultValue: 8000,
 			description: "HTTP port the server listens on",
 		}),
-		timezone: stringField({
-			envKey: "TZ",
-			label: "Timezone",
-			defaultValue: "Etc/GMT",
-			description: "IANA timezone used for plugin cron schedules",
-		}),
 		nodeEnv: stringField({
 			hidden: true,
 			envKey: "NODE_ENV",
 			label: "Node environment",
 			defaultValue: "development",
 			description: "Runtime environment name",
+		}),
+		timezone: stringField({
+			envKey: "TZ",
+			label: "Time zone",
+			defaultValue: "Etc/GMT",
+			description: "IANA time zone for scheduled plugin tasks, such as Europe/Amsterdam",
 		}),
 		disableTelemetry: booleanField({
 			defaultValue: false,
