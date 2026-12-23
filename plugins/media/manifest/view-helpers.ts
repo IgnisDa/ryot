@@ -132,6 +132,17 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			},
 		];
 	}
+	if (slug === "video") {
+		return [
+			name,
+			{
+				field: "channelName",
+				label: catalogMessage("property.channel"),
+				...text(property(entity, "channelName")),
+			},
+			year,
+		];
+	}
 	if (slug === "visual-novel") {
 		return [
 			name,

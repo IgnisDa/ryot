@@ -18,6 +18,7 @@ const mediaEntitySchemaSlugs = [
 	"book",
 	"movie",
 	"music",
+	"video",
 	"manga",
 	"anime",
 	"podcast",
@@ -43,6 +44,7 @@ const mediaViews: Record<
 	manga: { slug: "all-manga", name: catalogMessage("saved-view.all-manga.name") },
 	music: { slug: "all-music", name: catalogMessage("saved-view.all-music.name") },
 	movie: { slug: "all-movies", name: catalogMessage("saved-view.all-movies.name") },
+	video: { slug: "all-videos", name: catalogMessage("saved-view.all-videos.name") },
 	podcast: { slug: "all-podcasts", name: catalogMessage("saved-view.all-podcasts.name") },
 	audiobook: { slug: "all-audiobooks", name: catalogMessage("saved-view.all-audiobooks.name") },
 	"book-group": {
