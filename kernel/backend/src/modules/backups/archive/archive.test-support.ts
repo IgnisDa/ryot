@@ -1,3 +1,4 @@
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
 import type { FileSystem, Schema } from "effect";
 import { Effect, Stream } from "effect";
 
@@ -199,4 +200,23 @@ export const collectExportFixtureRecords = Effect.fn(function* (
 		calendarSourceOverrides,
 		notificationSubscriptions,
 	} satisfies ArchiveRecords;
+});
+
+export const emptyArchiveRecords = (pluginPublisher: null | string = null): ArchiveRecords => ({
+	entities: [],
+	reminders: [],
+	foldValues: [],
+	integrations: [],
+	installations: [],
+	relationships: [],
+	privatePlugins: [],
+	entityDependencies: [],
+	calendarSourceOverrides: [],
+	notificationSubscriptions: [],
+	profile: {
+		image: null,
+		name: "User",
+		pluginPublisher,
+		preferences: { ...defaultUserPreferences },
+	},
 });

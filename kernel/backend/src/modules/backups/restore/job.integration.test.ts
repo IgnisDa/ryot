@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
 import { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
-import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { derivedFake } from "@ryot-io/testing/fakes";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -22,7 +21,7 @@ import { deleteFailed, missingObject } from "#platform/storage/errors";
 import { databaseLayer, makeAppConfigLayer, type MockOverrides } from "#testing/effect";
 
 import { createArchiveStream } from "../archive/archive";
-import { archiveFixtureInput } from "../archive/archive.test-support";
+import { archiveFixtureInput, emptyArchiveRecords } from "../archive/archive.test-support";
 import { archiveError } from "../archive/error";
 import { archivePluginDefinitionContract } from "../archive/schemas";
 import { BackupsRepository } from "../runs/repository";
@@ -151,32 +150,7 @@ const makeLayer = (
 
 const archiveLocator = { intentId: "intent-id", key: "temporary/archive.zip" };
 
-const emptyRecords = {
-	entities: [],
-	reminders: [],
-	foldValues: [],
-	savedViews: [],
-	integrations: [],
-	installations: [],
-	relationships: [],
-	privatePlugins: [],
-	entityDependencies: [],
-	calendarSourceOverrides: [],
-	notificationSubscriptions: [],
-	profile: {
-		image: null,
-		name: "User",
-		pluginPublisher: null,
-		preferences: {
-			weekStart: null,
-			interfaceLocale: null,
-			contentLanguage: null,
-			reportingTimeZone: UTC,
-			disableIntegrations: false,
-			ratingScale: "hundred" as const,
-		},
-	},
-};
+const emptyRecords = { ...emptyArchiveRecords(), savedViews: [] };
 
 const archiveWithAsset = (asset: Uint8Array) => {
 	const sha256 = new CryptoHasher("sha256").update(asset).digest("hex");
