@@ -19,7 +19,6 @@ const services = [
 	["max.com", "HBO Max"],
 	["hbomax.com", "HBO Max"],
 	["netflix.com", "Netflix"],
-	["youtube.com", "YouTube"],
 	["bbc.co.uk", "BBC iPlayer"],
 	["peacocktv.com", "Peacock"],
 	["disneyplus.com", "Disney+"],

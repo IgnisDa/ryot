@@ -20,11 +20,11 @@ const tmdb: Record<string, JsonValue[]> = {
 	],
 };
 
-const recognize = (page: Omit<BrowserPage, "url">) => {
+const recognize = (page: Omit<BrowserPage, "url">, address = "https://stream.example/") => {
 	const queries: string[] = [];
 	return runSandboxTestScript(
 		definition,
-		{ page: { url: "https://stream.example/", ...page } },
+		{ page: { url: address, ...page } },
 		defineSandboxTestHost(definition.manifest, {
 			getUserSettings: () => Effect.succeed({ allowNsfw: false }),
 			getPluginConfig: ({ required: keys = [] }) =>
@@ -53,6 +53,20 @@ const episodeData = (fields: Record<string, JsonValue>) => ({
 });
 
 describe("streaming page recognition", () => {
+	it.live(
+		"leaves YouTube to its own connection",
+		() =>
+			Effect.gen(function* () {
+				const { output, queries } = yield* recognize(
+					{ headings: [], structuredData: [], title: "The Matrix" },
+					"https://www.youtube.com/",
+				);
+				expect(output).toBeNull();
+				expect(queries).toEqual([]);
+			}),
+		testTimeout,
+	);
+
 	it.live(
 		"takes the episode a page publishes over its text",
 		() =>
