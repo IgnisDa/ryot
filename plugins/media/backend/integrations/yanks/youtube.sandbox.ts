@@ -104,14 +104,25 @@ const collect = Effect.fn(function* (
 	const playedIds = new Set(played.videoIds);
 	const songs = [...new Map(played.songs.map((song) => [song.videoId, song])).values()];
 	const watched =
-		videos !== null && Result.isSuccess(videos) ? videos.success : { videos: [], shorts: [] };
+		videos !== null && Result.isSuccess(videos)
+			? videos.success
+			: { videos: [], shorts: [], complete: true };
+	if (!watched.complete) {
+		yield* host.log([
+			{
+				level: "warning",
+				attributes: { videoCount: watched.videos.length },
+				message: "The YouTube history of the day was too long to read whole",
+			},
+		]);
+	}
 	const cursor: typeof Cursor.Type = {
 		timezone,
 		offset: 0,
 		occurredAt: startedAt,
 		integrationId: integration.id,
-		incomplete: failure !== undefined,
 		shorts: countShorts ? watched.shorts : [],
+		incomplete: failure !== undefined || !watched.complete,
 		entries: [
 			...songs.map(({ title, videoId }) => ({ title, videoId, kind: "song" as const })),
 			...(syncVideos ? watched.videos : [])

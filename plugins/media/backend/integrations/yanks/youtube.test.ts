@@ -297,6 +297,29 @@ describe("YouTube yank", () => {
 	);
 
 	it.effect(
+		"keeps what it read and reports the sync as incomplete when a day never seems to end",
+		() =>
+			Effect.gen(function* () {
+				const { collect, history } = setup({ settings: { syncMusic: false } });
+				const today = videoHistoryDay("Today", [{ percent: 50, title: "One", videoId: "one" }]);
+				history.videos = videoHistoryResponse([today, nextVideoHistoryPage("next")]);
+				history.nextVideos = {
+					onResponseReceivedActions: [
+						{
+							appendContinuationItemsAction: {
+								continuationItems: [today, nextVideoHistoryPage("next")],
+							},
+						},
+					],
+				};
+				const result = yield* collect("2026-01-01T06:00:00Z");
+				expect(progress(result)).toEqual([["video:one", 50]]);
+				expect(result.sourceFailure).toBe("source-fetch-failed");
+			}),
+		testTimeout,
+	);
+
+	it.effect(
 		"counts the different Shorts of today and yesterday, also when videos are off",
 		() =>
 			Effect.gen(function* () {

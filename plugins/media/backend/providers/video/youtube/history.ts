@@ -29,7 +29,7 @@ const shelfShortIds = (item: unknown) =>
 /**
  * The videos watched today and, for `days` 2, yesterday, with how much of each YouTube counts as
  * watched, and how many Shorts were watched each day. Running live streams have no length and are
- * left out.
+ * left out. `complete` is false when those days go on past the last page it reads.
  */
 export const readVideoHistory = Effect.fn(function* (
 	client: Pick<HistoryClient, "getVideoHistory">,
@@ -40,6 +40,7 @@ export const readVideoHistory = Effect.fn(function* (
 		{ title: string; videoId: string; daysAgo: number; watchedPercent: number }
 	>();
 	const shorts = new Map<number, Set<string>>();
+	let complete = false;
 	let continuation: string | undefined;
 	for (let page = 0; page < MAXIMUM_PAGES; page++) {
 		const items = pageItems(yield* client.getVideoHistory(continuation), page === 0);
@@ -89,11 +90,13 @@ export const readVideoHistory = Effect.fn(function* (
 			})
 			.find((token) => token !== null);
 		if (reachedOlderDay || next === undefined) {
+			complete = true;
 			break;
 		}
 		continuation = next;
 	}
 	return {
+		complete,
 		videos: [...videos.values()],
 		shorts: [...shorts].map(([daysAgo, { size }]) => ({ daysAgo, count: size })),
 	};
