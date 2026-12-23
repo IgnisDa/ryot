@@ -830,6 +830,10 @@
 		"description": "{unit} is the unit symbol fixed for imported metrics, such as kg."
 	},
 	"client.measurements.all-metrics": "All metrics",
+	"client.measurements.average": {
+		"message": "{name} average",
+		"description": "Chart series label. {name} is the metric's name."
+	},
 	"client.measurements.change": {
 		"message": "{direction, select, up {▲ {amount}} down {▼ {amount}} other {{amount}}}",
 		"description": "How much a reading changed from the one before. {direction} is up or down and {amount} is the size of the change."
@@ -872,7 +876,7 @@
 	"client.measurements.composer.values": "Values",
 	"client.measurements.delete-action": "Delete measurement",
 	"client.measurements.delete-detail": {
-		"message": "{count, plural, one {The reading taken on {takenAt} will be removed permanently.} other {The # readings taken on {takenAt} will be removed permanently.}}",
+		"message": "{count, plural, one {The reading taken on {takenAt} will be deleted permanently.} other {The # readings taken on {takenAt} will be deleted permanently.}}",
 		"description": "Confirmation text. {count} is how many readings the measurement holds and {takenAt} is when it was taken."
 	},
 	"client.measurements.delete-from": {
@@ -887,13 +891,9 @@
 		"description": "Button label. {takenAt} is the date and time of the measurement."
 	},
 	"client.measurements.edit-title": "Edit measurement",
-	"client.measurements.empty-description": "Add a metric to track, or import your history from OpenScale, to get started.",
+	"client.measurements.empty-description": "Add a metric to track, or import your history from OpenScale.",
 	"client.measurements.empty-title": "No measurements yet",
 	"client.measurements.failure": "Couldn't {action, select, delete {delete} save {save} other {save}} the measurement. Try again.",
-	"client.measurements.grouped-average": {
-		"message": "{name} grouped average",
-		"description": "Chart series label. {name} is the metric's name."
-	},
 	"client.measurements.hide": "Hide",
 	"client.measurements.last-date": {
 		"message": "last {date}",
@@ -905,11 +905,11 @@
 	"client.measurements.log": "Log measurement",
 	"client.measurements.log-close": "Close log measurement",
 	"client.measurements.log-count": {
-		"message": "{count, plural, one {# reading} other {# readings}}",
-		"description": "Reading log summary. {count} is how many measurements are loaded."
+		"message": "{count, plural, one {# measurement} other {# measurements}}",
+		"description": "Reading log summary. {count} is how many measurements are loaded or were taken in a month."
 	},
 	"client.measurements.log-count-more": {
-		"message": "{count, plural, one {#+ reading} other {#+ readings}}",
+		"message": "{count, plural, one {#+ measurement} other {#+ measurements}}",
 		"description": "Reading log summary when more measurements can be loaded. {count} is how many measurements are loaded."
 	},
 	"client.measurements.log-failed": "Couldn't load readings.",
@@ -932,15 +932,10 @@
 	},
 	"client.measurements.no-change": "no change",
 	"client.measurements.pin-failed": "Couldn't change the pin. Try again.",
-	"client.measurements.pin-hint-more": {
-		"message": "Star up to {remaining, plural, one {# more metric} other {# more metrics}} below to pin them here",
-		"description": "{remaining} is how many more metrics can be pinned."
-	},
-	"client.measurements.pin-hint-none": {
+	"client.measurements.pin-hint": {
 		"message": "Star up to {limit, plural, one {# metric} other {# metrics}} below to pin them here",
 		"description": "{limit} is the maximum number of pinned metrics."
 	},
-	"client.measurements.pin-hint-one": "Star one more metric below to pin it here",
 	"client.measurements.pin-label": {
 		"message": "Pin {name}",
 		"description": "Button label. {name} is the metric's name."
@@ -959,7 +954,6 @@
 		"message": "{count, plural, one {# reading} other {# readings}} in {range, select, All {all time} 1M {30 days} 3M {3 months} 1Y {12 months} other {all time}}",
 		"description": "Number of readings in a period. {count} is how many readings and {range} is the selected time range."
 	},
-	"client.measurements.reading-count": "{count, plural, one {# reading} other {# readings}}",
 	"client.measurements.sort-az": "A–Z",
 	"client.measurements.sort-changed": "Most changed",
 	"client.measurements.sort-label": "Sort metrics",

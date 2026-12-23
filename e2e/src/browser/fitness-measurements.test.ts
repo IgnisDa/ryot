@@ -76,7 +76,7 @@ it.live("logs a single value from Home on a phone after the response is lost", (
 		const page = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
 		yield* signInThroughHostedOAuth(page, email, password);
 		yield* page.goto(`${getFrontendUrl()}/home`);
-		yield* page.getByRole("button", { name: "Record in Measurements" }).click();
+		yield* page.getByRole("button", { name: "Log to Measurements" }).click();
 		yield* page.getByRole("radio", { name: /Weight/ }).click();
 		yield* page.getByRole("dialog").getByRole("button", { name: "Log", exact: true }).click();
 		yield* page.getByRole("dialog").getByLabel("Weight", { exact: true }).waitFor();

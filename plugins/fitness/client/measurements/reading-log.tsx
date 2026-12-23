@@ -340,7 +340,7 @@ function ReadingLogTable(props: {
 						>
 							{section.label}
 							<span className="ml-2 text-label font-normal text-text-muted">
-								{text("client.measurements.reading-count", { count: section.groups.length })}
+								{text("client.measurements.log-count", { count: section.groups.length })}
 							</span>
 						</th>
 					</tr>

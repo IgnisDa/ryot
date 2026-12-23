@@ -8,40 +8,8 @@ import { useMemo } from "react";
 
 import { MEASUREMENT_PIN_LIMIT } from "../../shared/measurement-metric-operations";
 import type { MetricRow } from "../../shared/measurement-metrics";
-import { type FitnessText, useFitnessMessages } from "../messages";
+import { useFitnessMessages } from "../messages";
 import { formatChange, formatValue, isStale, nameWithUnit, type RangeKey } from "./model";
-
-function LastLogged(props: {
-	readonly now: number;
-	readonly timeZone: TimeZone;
-	readonly latestAt: null | string;
-}) {
-	const text = useFitnessMessages();
-	const formatters = useFormatters();
-	const { now, latestAt, timeZone } = props;
-	if (latestAt === null) {
-		return null;
-	}
-	return (
-		<span className="whitespace-nowrap">
-			{isStale(latestAt, now)
-				? text("client.measurements.last-date", {
-						date: formatDate(formatters, "date", latestAt, timeZone),
-					})
-				: formatDate(formatters, "dayMonth", latestAt, timeZone)}
-		</span>
-	);
-}
-
-const pinHint = (text: FitnessText, pinnedCount: number) => {
-	if (pinnedCount === 0) {
-		return text("client.measurements.pin-hint-none", { limit: MEASUREMENT_PIN_LIMIT });
-	}
-	const remaining = MEASUREMENT_PIN_LIMIT - pinnedCount;
-	return remaining === 1
-		? text("client.measurements.pin-hint-one")
-		: text("client.measurements.pin-hint-more", { remaining });
-};
 
 export function MetricTiles(props: {
 	readonly now: number;
@@ -98,9 +66,9 @@ export function MetricTiles(props: {
 					</button>
 				);
 			})}
-			{rows.length >= MEASUREMENT_PIN_LIMIT ? null : (
+			{rows.length > 0 ? null : (
 				<p className="flex min-h-27 items-center justify-center rounded-lg border border-dashed border-border px-4 py-3.5 text-center text-label text-text-muted">
-					{pinHint(text, rows.length)}
+					{text("client.measurements.pin-hint", { limit: MEASUREMENT_PIN_LIMIT })}
 				</p>
 			)}
 		</div>
@@ -127,7 +95,7 @@ export function MeasurementChart(props: {
 		() => ({
 			trend: selected.trend,
 			readings: selected.averages,
-			label: text("client.measurements.grouped-average", { name }),
+			label: text("client.measurements.average", { name }),
 			formatValue: (value: number) => formatValue(formatters, text, value, unit),
 		}),
 		[formatters, text, name, unit, selected.trend, selected.averages],
@@ -139,7 +107,7 @@ export function MeasurementChart(props: {
 				: {
 						trend: compare.trend,
 						readings: compare.averages,
-						label: text("client.measurements.grouped-average", { name: compare.summary.name }),
+						label: text("client.measurements.average", { name: compare.summary.name }),
 						formatValue: (value: number) =>
 							formatValue(formatters, text, value, compare.summary.unit),
 					},
@@ -208,5 +176,27 @@ export function MeasurementChart(props: {
 				)}
 			</ChartCard>
 		</section>
+	);
+}
+
+function LastLogged(props: {
+	readonly now: number;
+	readonly timeZone: TimeZone;
+	readonly latestAt: null | string;
+}) {
+	const text = useFitnessMessages();
+	const formatters = useFormatters();
+	const { now, latestAt, timeZone } = props;
+	if (latestAt === null) {
+		return null;
+	}
+	return (
+		<span className="whitespace-nowrap">
+			{isStale(latestAt, now)
+				? text("client.measurements.last-date", {
+						date: formatDate(formatters, "date", latestAt, timeZone),
+					})
+				: formatDate(formatters, "dayMonth", latestAt, timeZone)}
+		</span>
 	);
 }

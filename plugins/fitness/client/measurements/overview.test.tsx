@@ -72,7 +72,7 @@ function Overview() {
 
 describe("measurement overview source labels", () => {
 	it.live(
-		"labels grouped averages and uses source reading counts rather than bucket counts",
+		"labels averages and uses source reading counts rather than bucket counts",
 		() =>
 			Effect.gen(function* () {
 				mountPluginPage(Overview, {

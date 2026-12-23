@@ -439,7 +439,7 @@ describe("measurements page", () => {
 				]);
 				expect(text(tiles[0] ?? null)).toContain("73.6 kg");
 				expect(text(tiles[1] ?? null)).toContain("last");
-				expect(text(pinned)).toContain("Star one more metric below to pin it here");
+				expect(text(pinned)).not.toContain("to pin them here");
 				expect(within(chart).getByRole("heading").textContent).toBe("Weight (kg)");
 				expect(within(metricList).getAllByRole("row")).toHaveLength(4);
 
@@ -455,7 +455,7 @@ describe("measurements page", () => {
 					),
 				);
 
-				expect(text(log)).toContain("2 readings");
+				expect(text(log)).toContain("2 measurements");
 				fireEvent.click(within(log).getByRole("button", { name: "+1" }));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(text(log)).toContain("Sugar level130 mg/dL")),
@@ -951,7 +951,7 @@ describe("measurements page", () => {
 						expect(body.getByText("Couldn't load more readings.")).toBeTruthy();
 					}),
 				);
-				expect(text(body.getByRole("region", { name: "Readings" }))).toContain("1+ reading");
+				expect(text(body.getByRole("region", { name: "Readings" }))).toContain("1+ measurement");
 				failOlder = false;
 				fireEvent.click(
 					within(body.getByRole("region", { name: "Readings" })).getByRole("button", {
@@ -961,7 +961,9 @@ describe("measurements page", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => {
 						answerPending();
-						expect(text(body.getByRole("region", { name: "Readings" }))).toContain("2 readings");
+						expect(text(body.getByRole("region", { name: "Readings" }))).toContain(
+							"2 measurements",
+						);
 						expect(body.queryByText("Couldn't load more readings.")).toBeNull();
 					}),
 				);

@@ -111,7 +111,6 @@ export function AddMetricDialog(props: {
 									</form.Field>
 								) : (
 									<Field
-										optional
 										label={text("property.unit")}
 										hint={text("client.measurements.add.unit-hint", { unit: canonicalUnit })}
 									>
