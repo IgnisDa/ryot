@@ -6,13 +6,9 @@ import {
 import { readImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { DateTime, Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
-import {
-	addCalendarDays,
-	localDateOf,
-	startOfLocalDay,
-	TimeZone,
-} from "@ryot-io/plugin-kit/schema";
+import { TimeZone } from "@ryot-io/plugin-kit/schema";
 
+import { localDayOf } from "../../lib/local-day";
 import {
 	createYoutubeHistoryClient,
 	type HistoryClientFactory,
@@ -59,15 +55,8 @@ const Cursor = Schema.Struct({
 });
 const cursorJson = Schema.fromJsonString(Cursor);
 
-/** The local day `daysAgo` before the sync. */
-const localDay = ({ timezone, occurredAt }: typeof Cursor.Type, daysAgo: number) => {
-	const localDate = addCalendarDays(localDateOf(occurredAt, timezone), -daysAgo);
-	return {
-		localDate,
-		startsAt: startOfLocalDay(localDate, timezone),
-		endsAt: Date.parse(startOfLocalDay(addCalendarDays(localDate, 1), timezone)),
-	};
-};
+const localDay = ({ timezone, occurredAt }: typeof Cursor.Type, daysAgo: number) =>
+	localDayOf(occurredAt, timezone, daysAgo);
 
 const collect = Effect.fn(function* (
 	host: Pick<ScriptHost, "log" | "getCurrentIntegration">,
