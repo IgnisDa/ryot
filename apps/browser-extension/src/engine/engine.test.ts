@@ -28,7 +28,6 @@ const integration = (
 	url: "full",
 	blocked: null,
 	page: ["title"],
-	plugin: "Plugin",
 	recognizes: false,
 	excludedSites: [],
 	provider: "Provider",

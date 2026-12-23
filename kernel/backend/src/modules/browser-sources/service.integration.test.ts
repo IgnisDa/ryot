@@ -10,7 +10,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
-import { Context, Effect, Layer, Ref, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { DataImportAdmission } from "#modules/imports/data-admission";
@@ -99,55 +99,30 @@ const browserPackage = (slug: string) => {
 
 type Delivery = Parameters<IntegrationIngestion["Service"]["admitDelivery"]>[1];
 
-class Recorded extends Context.Service<
-	Recorded,
-	{
-		readonly output: Ref.Ref<unknown>;
-		readonly calls: Ref.Ref<ReadonlyArray<ScriptCall>>;
-		readonly deliveries: Ref.Ref<ReadonlyArray<Delivery>>;
-	}
->()("@ryot-io/kernel-backend/modules/browser-sources/service.integration.test/Recorded") {}
-
-const recordedLayer = Layer.effect(
-	Recorded,
-	Effect.gen(function* () {
-		return {
-			output: yield* Ref.make<unknown>(null),
-			calls: yield* Ref.make<ReadonlyArray<ScriptCall>>([]),
-			deliveries: yield* Ref.make<ReadonlyArray<Delivery>>([]),
-		};
-	}),
-);
-
-const recordingLayer = Layer.unwrap(
-	Effect.map(Recorded, (recorded) =>
-		Layer.merge(
-			scriptCallsLayer((call) =>
-				Ref.update(recorded.calls, (all) => [...all, call]).pipe(
-					Effect.andThen(Ref.get(recorded.output)),
-					Effect.map(scriptCallResult),
-				),
-			),
-			Layer.mock(IntegrationIngestion)({
-				admitDelivery: (integration, delivery) =>
-					Ref.update(recorded.deliveries, (all) => [...all, delivery]).pipe(
-						Effect.as({
-							release: false,
-							userId: integration.userId,
-							runId: ImportRunId.make("run"),
-						}),
-					),
-			}),
-		),
-	),
-);
-
-const testLayer = (entitlements: Entitlements) =>
-	Layer.fresh(
+const testLayer = (entitlements: Entitlements) => {
+	const recorded: { output: unknown; call?: ScriptCall; delivery?: Delivery } = { output: null };
+	const services = Layer.fresh(
 		BrowserSourcesService.layer.pipe(
 			Layer.provideMerge(IntegrationsService.layer),
 			Layer.provideMerge(
 				Layer.mergeAll(
+					scriptCallsLayer((call) =>
+						Effect.sync(() => {
+							recorded.call = call;
+							return scriptCallResult(recorded.output);
+						}),
+					),
+					Layer.mock(IntegrationIngestion)({
+						admitDelivery: (integration, delivery) =>
+							Effect.sync(() => {
+								recorded.delivery = delivery;
+								return {
+									release: false,
+									userId: integration.userId,
+									runId: ImportRunId.make("run"),
+								};
+							}),
+					}),
 					SandboxRepository.layer,
 					SourceCatalog.layer,
 					PluginRuntimeResolver.layer,
@@ -162,13 +137,14 @@ const testLayer = (entitlements: Entitlements) =>
 					Layer.succeed(WorkflowEngine, makeWorkflowEngine()),
 				),
 			),
-			Layer.provideMerge(recordingLayer),
-			Layer.provideMerge(recordedLayer),
 			Layer.provideMerge(BunCrypto.layerSecureRandom),
 			Layer.provide(makeAppConfigLayer()),
 			Layer.provideMerge(revisionDatabaseLayer),
 		),
 	);
+
+	return { services, recorded };
+};
 
 const install = Effect.fn(function* (slug: string) {
 	const installed = yield* installRevisionPackage(browserPackage(slug), owner.id);
@@ -200,7 +176,7 @@ const page = {
 };
 const declaredPage = { title: "An article", url: "https://reading.example/articles/1" };
 
-layer(testLayer([]))("browser integrations without Pro", (test) => {
+layer(testLayer([]).services)("browser integrations without Pro", (test) => {
 	test.effect(
 		"takes nothing for a provider that declares no entitlement",
 		() =>
@@ -218,7 +194,8 @@ layer(testLayer([]))("browser integrations without Pro", (test) => {
 	);
 });
 
-layer(testLayer(["pro"]))("browser integrations", (test) => {
+const { services, recorded } = testLayer(["pro"]);
+layer(services)("browser integrations", (test) => {
 	test.effect(
 		"tells a browser what each integration observes and why one takes nothing",
 		() =>
@@ -242,7 +219,6 @@ layer(testLayer(["pro"]))("browser integrations", (test) => {
 							excludedSites: [],
 							description: text,
 							observe: { kind: "activity", minimumSeconds: 30 },
-							plugin: { namespace: pluginId, key: "test.fixture" },
 						},
 					],
 				});
@@ -265,17 +241,16 @@ layer(testLayer(["pro"]))("browser integrations", (test) => {
 		() =>
 			Effect.gen(function* () {
 				const { browser, pluginId, revisionId } = yield* install("reader");
-				const recorded = yield* Recorded;
 				const service = yield* BrowserSourcesService;
-				yield* Ref.set(recorded.output, {
+				recorded.output = {
 					subject: { article: 1 },
 					label: { key: "test.article", params: { title: "An article" } },
-				});
+				};
 				expect(yield* service.recognize(owner.id, browser, page)).toEqual({
 					subject: { article: 1 },
 					label: { namespace: pluginId, key: "test.article", params: { title: "An article" } },
 				});
-				const call = (yield* Ref.get(recorded.calls)).at(-1);
+				const { call } = recorded;
 				assert(call);
 				expect(call.input).toEqual({ page: declaredPage });
 				expect(call.principal).toMatchObject({
@@ -284,7 +259,7 @@ layer(testLayer(["pro"]))("browser integrations", (test) => {
 					subject: { type: "user", userId: owner.id, integrationId: browser },
 				});
 
-				yield* Ref.set(recorded.output, { label: "x", unexpected: true });
+				recorded.output = { label: "x", unexpected: true };
 				expect(yield* Effect.flip(service.recognize(owner.id, browser, page))).toMatchObject({
 					_tag: "PageRecognitionFailed",
 				});
@@ -297,7 +272,6 @@ layer(testLayer(["pro"]))("browser integrations", (test) => {
 		() =>
 			Effect.gen(function* () {
 				const { browser } = yield* install("visits");
-				const recorded = yield* Recorded;
 				const integrations = yield* IntegrationsService;
 				const observation = {
 					activeSeconds: 40,
@@ -310,7 +284,7 @@ layer(testLayer(["pro"]))("browser integrations", (test) => {
 					submissionKey: "batch-1",
 					body: { observations: [{ ...observation, page }] },
 				});
-				const delivery = (yield* Ref.get(recorded.deliveries)).at(-1);
+				const { delivery } = recorded;
 				assert(delivery);
 				expect(delivery).toMatchObject({
 					submissionKey: "batch-1",

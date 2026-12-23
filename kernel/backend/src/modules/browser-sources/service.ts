@@ -16,7 +16,6 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
 
-import { definitionText } from "#modules/definitions/text";
 import { IntegrationsService } from "#modules/integrations/service";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { ScriptCalls } from "#modules/scripts/executions/calls";
@@ -41,14 +40,6 @@ export class BrowserSourcesService extends Context.Service<BrowserSourcesService
 				user: CurrentUserValue,
 			) {
 				const observed = yield* integrations.listBrowserIntegrations(user.id);
-				const plugins = new Map(
-					observed.length === 0
-						? []
-						: (yield* runtime.listPluginsAvailableToUser(user.id)).map((plugin) => [
-								plugin.id,
-								definitionText(plugin.id, plugin.manifest.metadata.name),
-							]),
-				);
 				return {
 					account: { name: user.name },
 					integrations: observed.map(
@@ -63,7 +54,6 @@ export class BrowserSourcesService extends Context.Service<BrowserSourcesService
 							blocked: blocked?.code ?? null,
 							description: source.description,
 							recognizes: browser.recognize !== undefined,
-							plugin: plugins.get(source.pluginId) ?? source.name,
 						}),
 					),
 				} satisfies BrowserConfiguration;

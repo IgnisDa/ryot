@@ -11,7 +11,6 @@ import { ExcludedBrowserSites } from "./sites";
 export const BrowserIntegration = strictStruct({
 	...browserSourceFields,
 	id: IntegrationId,
-	plugin: DisplayText,
 	provider: DisplayText,
 	description: DisplayText,
 	recognizes: Schema.Boolean,
