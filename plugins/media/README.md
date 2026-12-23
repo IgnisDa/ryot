@@ -788,11 +788,22 @@ rejected at ingress, not retained as recoverable source work.
   podcasts whose current episodes resolve by title after population. Continuations retain the source
   snapshot and acceptance time. Optional ownership sync pages all libraries separately without
   emitting progress. Finished history belongs to the manual import, not this integration.
-- **YouTube Music:** first confirmed local-day observation records 35% progress, the next records
-  100%, and the day's final ten minutes record 100% directly. Only created outcomes advance `:seen`
-  and `:completed` claims; both expire at local midnight. Confirmation replay makes no source request
-  and does not renew retention. History requests send the origin used by cookie authentication.
-  Sign-in pages and unrecognized history layouts fail collection instead of reporting an empty day.
+- **YouTube:** one cookie reads the YouTube Music and YouTube histories, each with its own switch.
+  When only one can be read, its records are kept and the run reports a source failure.
+  - Songs: the first confirmed local-day observation records 35% progress, the next records 100%, and
+    the day's final ten minutes record 100% directly. Only created outcomes advance `:seen` and
+    `:completed` claims; both expire at local midnight.
+  - Videos: the history groups entries by day and gives YouTube's own percentage. A sync reads Today
+    and Yesterday, the first one only Today. Yesterday's entries are dated to the end of that day.
+    Shorts sit in separate shelves and running streams have no length; both are skipped, as are
+    entries at YouTube's 10% minimum, below the connection's minimum progress, or in the YouTube Music
+    history. Each percentage is claimed per video and local day until the day leaves the window.
+    `progressSince` limits duplicate detection to that day, so a rewatch on a later day counts.
+  - Confirmation replay makes no source request and does not renew retention. History requests send
+    the origin used by cookie authentication. Sign-in pages and unrecognized layouts fail that
+    history instead of reporting an empty day.
+- **Streaming websites:** youtube.com is never matched to movies and shows; the YouTube connection
+  owns it.
 
 ### AniList
 
@@ -959,7 +970,7 @@ nothing even if source `updatedAt` changes, preserving later local actions. Miss
 do not delete local history; ratings, notes, and custom lists are outside the integration.
 
 Integration progress consumption sources are display names: Jellyfin, Emby, Plex, Kodi, Komga,
-Audiobookshelf, YouTube Music, and Spotify, written as one-item arrays; streaming websites keep the website's name as their single item.
+Audiobookshelf, YouTube, YouTube Music, and Spotify, written as one-item arrays; streaming websites keep the website's name as their single item.
 
 Integration progress admission runs after population/episode resolution in `import.write-chunks`.
 It accepts a percent or, for Anime/Manga, a position; an event with neither is rejected. Minimum
