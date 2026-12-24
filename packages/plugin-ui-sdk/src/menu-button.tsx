@@ -15,9 +15,9 @@ type MenuButtonProps = {
 	readonly active?: boolean;
 	readonly disabled?: boolean;
 	readonly note?: Text | undefined;
+	readonly align?: "end" | "start";
 	/** `glass` sits on artwork; it styles only the inline trigger. */
 	readonly tone?: "ghost" | "glass";
-	readonly align?: "end" | "start";
 	readonly value?: Text | undefined;
 	readonly matchTriggerWidth?: boolean;
 	readonly triggerElement?: ReactElement;

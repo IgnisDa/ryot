@@ -87,11 +87,11 @@ export function Button({
 }
 
 const iconToneClasses = {
+	/** Sits on artwork. */
+	glass: "bg-glass text-glass-ink backdrop-blur-md",
 	filled: "bg-surface-2 text-text hover:bg-surface-3",
 	ghost: "text-text-muted hover:bg-hover hover:text-text",
 	accent: "bg-accent text-accent-ink hover:bg-accent-hover",
-	/** Sits on artwork. */
-	glass: "bg-glass text-glass-ink backdrop-blur-md",
 	danger: "text-text-muted hover:bg-danger-soft hover:text-danger",
 } as const;
 

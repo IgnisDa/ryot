@@ -159,6 +159,7 @@ const icons = {
 	grid: Grid2X2,
 	music: Music2,
 	table: Table2,
+	circle: Circle,
 	pencil: Pencil,
 	folder: Folder,
 	logout: LogOut,
