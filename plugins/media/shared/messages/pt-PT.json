@@ -1,5 +1,9 @@
 {
 	"event-schema.review.name": "Avaliação",
+	"getting-started.add.action": "Adicionar",
+	"getting-started.add.title": "Adicione algo que viu ou leu",
+	"getting-started.rate.action": "Avaliar",
+	"getting-started.rate.title": "Avalie",
 	"home-section.suggestions.name": "Sugestões para si",
 	"home.continue.empty": "Os títulos que começar aparecem aqui.",
 	"home.suggestions.empty": "Termine um título para receber sugestões.",

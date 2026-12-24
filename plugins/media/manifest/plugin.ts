@@ -483,6 +483,22 @@ export const mediaPlugin = definePlugin({
 				label: catalogMessage("collection-page.recommendations.label"),
 			},
 		},
+		gettingStarted: {
+			rate: {
+				sortOrder: 20,
+				opens: { step: "add", kind: "item" },
+				title: catalogMessage("getting-started.rate.title"),
+				completedBy: { kind: "event", schemaSlug: "review" },
+				action: catalogMessage("getting-started.rate.action"),
+			},
+			add: {
+				sortOrder: 10,
+				opens: { kind: "trackers" },
+				title: catalogMessage("getting-started.add.title"),
+				action: catalogMessage("getting-started.add.action"),
+				completedBy: { kind: "relationship", schemaSlug: mediaLibraryMembership.relationshipSlug },
+			},
+		},
 		exports: {
 			"show-progress": {
 				kind: "component",

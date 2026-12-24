@@ -939,6 +939,16 @@
 		"message": "View image {index, number}",
 		"description": "{index} is the number of the image."
 	},
+	"getting-started.add.action": "Add",
+	"getting-started.add.title": {
+		"message": "Add something you watched or read",
+		"description": "A first step on Home for a new person."
+	},
+	"getting-started.rate.action": "Rate",
+	"getting-started.rate.title": {
+		"message": "Rate it",
+		"description": "A first step on Home, after adding a first title."
+	},
 	"group.members-empty": {
 		"message": "No {unit, select, track {tracks} movie {movies} audiobook {audiobooks} game {games} book {books} issue {issues} other {items}} yet.",
 		"description": "{unit} is the kind of member, such as track."
