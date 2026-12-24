@@ -1,12 +1,15 @@
 import { Toast as BaseToast } from "@base-ui/react/toast";
+import type { RatingScale } from "@ryot-io/contract/modules/events/rating-scale";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { Button, IconButton } from "./button";
 import { AppIcon } from "./icon";
+import { QuickRating } from "./rating";
+import { TextField } from "./text-field";
 
 export type ActivityTrayEntry = {
 	readonly id: string;
@@ -15,14 +18,39 @@ export type ActivityTrayEntry = {
 	readonly status: string;
 	readonly tone: ActivityTone;
 	readonly detail?: Text | undefined;
+	/** Shows only the title; the source and status stay available to assistive technology. */
+	readonly brief?: boolean | undefined;
 	readonly timeout?: number | undefined;
+	readonly date?: undefined | ActivityDate;
 	readonly action?: undefined | ActivityAction;
+	readonly rating?: undefined | ActivityRating;
 	readonly onDismiss?: undefined | (() => void);
+	/** Called as a person starts and stops interacting, so the entry can wait for them. */
+	readonly onHold?: undefined | ((held: boolean) => void);
+	readonly actions?: undefined | readonly ActivityAction[];
 };
 
 type ActivityTone = "error" | "pending" | "success" | "warning";
 
-type ActivityAction = { readonly label: Text; readonly onClick: () => void };
+type ActivityAction = {
+	readonly label: Text;
+	readonly onClick: () => void;
+	readonly disabled?: boolean | undefined;
+};
+
+type ActivityDate = {
+	readonly label: Text;
+	readonly latest: string;
+	readonly disabled: boolean;
+	readonly onSave: (calendarDate: string) => void;
+};
+
+type ActivityRating = {
+	readonly disabled: boolean;
+	readonly scale: RatingScale;
+	readonly value: null | number;
+	readonly onChange: (rating: number) => void;
+};
 
 const toneClasses = {
 	error: "text-danger",
@@ -51,6 +79,67 @@ export function ActivityTray(props: ActivityTrayProps) {
 		<BaseToast.Provider timeout={0} limit={Number.POSITIVE_INFINITY}>
 			<ActivityToasts {...props} />
 		</BaseToast.Provider>
+	);
+}
+
+function FollowUps({ entry }: { readonly entry: ActivityTrayEntry }) {
+	const t = useT();
+	const { date, rating, actions = [] } = entry;
+	const [picking, setPicking] = useState(false);
+	const [day, setDay] = useState(date?.latest ?? "");
+	if (date === undefined && rating === undefined && actions.length === 0) {
+		return null;
+	}
+	return (
+		<div className="mt-1 flex flex-col gap-1.5">
+			{rating === undefined ? null : <QuickRating {...rating} />}
+			{picking && date !== undefined ? (
+				<form
+					className="flex items-center gap-2"
+					onSubmit={(event) => {
+						event.preventDefault();
+						setPicking(false);
+						date.onSave(day);
+					}}
+				>
+					<TextField
+						required
+						type="date"
+						value={day}
+						max={date.latest}
+						aria-label={date.label}
+						onChange={(event) => setDay(event.currentTarget.value)}
+					/>
+					<Button size="sm" type="submit" disabled={day === ""}>
+						{t(kernelMessage("common.action.save"))}
+					</Button>
+				</form>
+			) : (
+				<div className="-ml-2.5 flex flex-wrap gap-1">
+					{date === undefined ? null : (
+						<Button
+							size="sm"
+							variant="ghost"
+							disabled={date.disabled}
+							onClick={() => setPicking(true)}
+						>
+							{date.label}
+						</Button>
+					)}
+					{actions.map((action) => (
+						<Button
+							size="sm"
+							variant="ghost"
+							key={action.label}
+							onClick={action.onClick}
+							disabled={action.disabled}
+						>
+							{action.label}
+						</Button>
+					))}
+				</div>
+			)}
+		</div>
 	);
 }
 
@@ -124,7 +213,15 @@ function Toast(props: {
 			role="article"
 			toast={props.toast}
 			aria-modal={undefined}
+			onFocus={() => entry.onHold?.(true)}
+			onPointerEnter={() => entry.onHold?.(true)}
+			onPointerLeave={() => entry.onHold?.(false)}
 			swipeDirection={entry.onDismiss === undefined ? [] : ["down", "right"]}
+			onBlur={(event) => {
+				if (!event.currentTarget.contains(event.relatedTarget)) {
+					entry.onHold?.(false);
+				}
+			}}
 			render={
 				<article
 					aria-label={t(
@@ -139,9 +236,11 @@ function Toast(props: {
 				className={clsx("mt-1.5 size-2 shrink-0 rounded-full", markerClasses[entry.tone])}
 			/>
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<p className="truncate text-label font-medium text-text-muted">{entry.source}</p>
+				{entry.brief ? null : (
+					<p className="truncate text-label font-medium text-text-muted">{entry.source}</p>
+				)}
 				<p className="font-medium break-words">{entry.title}</p>
-				<p className={toneClasses[entry.tone]}>{entry.status}</p>
+				<p className={entry.brief ? "sr-only" : toneClasses[entry.tone]}>{entry.status}</p>
 				{entry.detail === undefined ? null : (
 					<p className="text-label text-text-muted">{entry.detail}</p>
 				)}
@@ -152,6 +251,7 @@ function Toast(props: {
 						</Button>
 					</div>
 				)}
+				<FollowUps entry={entry} />
 			</div>
 			{entry.onDismiss === undefined ? null : (
 				<IconButton
