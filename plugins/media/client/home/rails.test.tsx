@@ -194,6 +194,30 @@ describe("ContinueRail", () => {
 		view.unmount();
 	});
 
+	it("keeps cards in place when one is logged, and puts a newly started title first", () => {
+		const movie = (id: string, name: string, day: number) =>
+			flatRow(id, name, "movie", { latestActivityAt: localNoon(day) });
+		const rail = (flat: readonly unknown[]) => (
+			<ContinueRail
+				compact
+				today="2026-09-25"
+				result={readyQueryResult(libraryData({ flat }))}
+			/>
+		);
+		const heat = movie("movie-1", "Heat", 22);
+		const view = mountRyotClient(noopAdapter, rail([heat, movie("movie-2", "Dune", 21)]));
+		const names = () => tileLines(view.container).map(([label]) => label);
+
+		view.rerender(rail([heat, movie("movie-2", "Dune", 24)]));
+		expect(names()).toEqual(["Open Heat", "Open Dune"]);
+
+		view.rerender(
+			rail([heat, movie("movie-2", "Dune", 24), movie("movie-3", "Alien", 25)]),
+		);
+		expect(names()).toEqual(["Open Alien", "Open Heat", "Open Dune"]);
+		view.unmount();
+	});
+
 	it("leaves out titles untouched for 90 days", () => {
 		const data = libraryData({
 			flat: [

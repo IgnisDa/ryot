@@ -2,6 +2,7 @@ import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import type { Formatters, RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 import { addCalendarDays, compareCodeUnits } from "@ryot-io/plugin-kit/schema";
+import { useState } from "react";
 
 import {
 	type EpisodicByLifecycleStateResult,
@@ -90,8 +91,20 @@ export function ContinueRail(props: {
 	const text = useMediaMessages();
 	const tile = (entry: LibraryEntry) => continueTile(text, formatters, entry, props.today);
 	const since = addCalendarDays(props.today, -CONTINUE_WITHIN_DAYS);
-	const current = (data: LibraryStateData) =>
+	const active = (data: LibraryStateData) =>
 		libraryEntries(data).filter((entry) => activityOrder(entry) >= since);
+	const [order, setOrder] = useState<readonly string[]>([]);
+	const { data: loaded } = props.result;
+	const added =
+		loaded === undefined
+			? []
+			: active(loaded).flatMap(({ item }) => (order.includes(item.id) ? [] : [item.id]));
+	if (added.length > 0) {
+		setOrder([...added, ...order]);
+	}
+	// Logging a title leaves its card where it was, so a second press lands on the same title.
+	const current = (data: LibraryStateData) =>
+		active(data).sort((left, right) => order.indexOf(left.item.id) - order.indexOf(right.item.id));
 	return (
 		<HomeRail
 			result={props.result}
