@@ -187,7 +187,7 @@ describe("ContinueRail", () => {
 			["Open Hardcore History", "Hardcore History", "Last active 2 days ago"],
 			["Open Berserk", "Berserk", "Vol 3, Ch 21"],
 			["Open Vagabond", "Vagabond", "Ch 7"],
-			["Open Heat", "Heat", "42%"],
+			["Open Heat", "Heat", "42% through"],
 			["Open The Rest Is History", "The Rest Is History", "E71", "The Fall of Rome"],
 		]);
 		expect(view.container.querySelector('[aria-label="In your library"]')).toBeNull();

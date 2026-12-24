@@ -11,10 +11,11 @@ import {
 import { followedMediaSchemaSlugs } from "../../shared/media-schema-slugs";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { mediaAspectOf } from "../../shared/schema-aspects";
+import { mediaProgressLabel } from "../media/activity-copy";
 import { MediaProgressBar } from "../media/primitives";
 import { type MediaText, useMediaMessages } from "../messages";
 import { HomeRail, type HomeRailPlacement, type HomeTile } from "./home-rail";
-import { episodePositionLabel, flatProgressLabel, resumeLabel } from "./labels";
+import { episodePositionLabel, resumeLabel } from "./labels";
 import { createHomeSectionQuery } from "./section-query";
 
 const RAIL_LIMIT = 20;
@@ -72,7 +73,7 @@ const continueTile = (
 		const percent = entry.item.progressPercent;
 		return {
 			...base,
-			lines: [flatProgressLabel(text, formatters, entry.item)],
+			lines: [mediaProgressLabel(text, entry.item)],
 			overlay:
 				percent === null ? undefined : (
 					<div className="absolute inset-x-1.5 bottom-1.5">
