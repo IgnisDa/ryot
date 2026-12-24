@@ -193,6 +193,23 @@ describe("ContinueRail", () => {
 		expect(view.container.querySelector('[aria-label="In your library"]')).toBeNull();
 		view.unmount();
 	});
+
+	it("leaves out titles untouched for 90 days", () => {
+		const data = libraryData({
+			flat: [
+				flatRow("movie-1", "Heat", "movie", { latestActivityAt: "2026-06-27T10:00:00.000Z" }),
+				flatRow("movie-2", "Dune", "movie", { latestActivityAt: "2026-06-26T10:00:00.000Z" }),
+			],
+		});
+		const view = mountRyotClient(
+			noopAdapter,
+			<ContinueRail compact today="2026-09-25" result={readyQueryResult(data)} />,
+		);
+
+		expect(view.container.querySelector('a[aria-label="Open Heat"]')).not.toBeNull();
+		expect(view.container.querySelector('a[aria-label="Open Dune"]')).toBeNull();
+		view.unmount();
+	});
 });
 
 const upcomingEpisode = (

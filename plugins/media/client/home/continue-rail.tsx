@@ -1,7 +1,7 @@
 import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import type { Formatters, RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
-import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
+import { addCalendarDays, compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 
 import {
 	type EpisodicByLifecycleStateResult,
@@ -18,6 +18,8 @@ import { episodePositionLabel, resumeLabel } from "./labels";
 import { createHomeSectionQuery } from "./section-query";
 
 const RAIL_LIMIT = 20;
+/** Untouched for longer, a title someone once started stops being one to continue. */
+const CONTINUE_WITHIN_DAYS = 90;
 
 export const IN_PROGRESS = { state: "in_progress", mediaTypes: followedMediaSchemaSlugs } as const;
 export type LibraryStateData = Recipe.Success<ReturnType<typeof libraryByLifecycleStateRecipe>>;
@@ -87,15 +89,18 @@ export function ContinueRail(props: {
 	const formatters = useFormatters();
 	const text = useMediaMessages();
 	const tile = (entry: LibraryEntry) => continueTile(text, formatters, entry, props.today);
+	const since = addCalendarDays(props.today, -CONTINUE_WITHIN_DAYS);
+	const current = (data: LibraryStateData) =>
+		libraryEntries(data).filter((entry) => activityOrder(entry) >= since);
 	return (
 		<HomeRail
 			result={props.result}
 			compact={props.compact}
 			placement={props.placement}
 			title={text("home.continue.title")}
-			tiles={(data) => libraryEntries(data).slice(1).map(tile)}
+			tiles={(data) => current(data).slice(1).map(tile)}
 			feature={(data) => {
-				const [latest] = libraryEntries(data);
+				const [latest] = current(data);
 				return latest === undefined ? undefined : tile(latest);
 			}}
 		/>
