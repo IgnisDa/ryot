@@ -270,8 +270,11 @@ export default defineOperation({
 									const occurredAt = DateTime.formatIso(DateTime.makeUnsafe(timestamp * 1_000));
 									events.push({
 										occurredAt,
-										properties: {},
 										eventSchemaSlug: "complete",
+										properties: {
+											consumedOn: [integration.name ?? "Plex"],
+											integrationSourceKey: integration.sourceKey,
+										},
 										attribution: {
 											sourceLabel: item.title,
 											sourceIdentifier: String(item.ratingKey ?? item.key ?? currentIndex),
@@ -375,7 +378,7 @@ export default defineOperation({
 							}
 							events.push({
 								eventSchemaSlug: "progress",
-								properties: { progressPercent: 100 },
+								properties: { progressPercent: 100, consumedOn: ["Plex"] },
 								occurredAt: DateTime.formatIso(DateTime.makeUnsafe(timestamp * 1_000)),
 								unresolvedEpisode: {
 									type: "show",

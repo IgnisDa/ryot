@@ -21,19 +21,8 @@ const encodeProgressIdentity = (identity: ReadonlyArray<string>) =>
 		Effect.orDie,
 	);
 
-const parseProgressPercent = (value: JsonValue | undefined) => {
-	if (typeof value === "number") {
-		return Number.isFinite(value) ? value : null;
-	}
-	if (typeof value === "string" && value.trim() !== "") {
-		const parsed = Number(value);
-		return Number.isFinite(parsed) ? parsed : null;
-	}
-	return null;
-};
-
 const toFiniteNumber = (value: unknown) => {
-	const parsed = typeof value === "string" ? Number(value) : value;
+	const parsed = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
 	return typeof parsed === "number" && Number.isFinite(parsed) ? parsed : null;
 };
 
@@ -42,7 +31,7 @@ const progressPosition = (entitySchemaSlug: string, properties: Properties) => {
 	const position = properties["position"];
 	const value =
 		isPositional(entitySchemaSlug) && position !== undefined ? jsonObject(position) : null;
-	const number = value === null ? null : parseProgressPercent(value["position"]);
+	const number = value === null ? null : toFiniteNumber(value["position"]);
 	const unit = value?.["unit"];
 	return typeof unit !== "string" || number === null ? null : `${unit}:${number}`;
 };
@@ -65,6 +54,9 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 		const populationByIndex = new Map(
 			input.populationResults.map((result) => [result.index, result]),
 		);
+		const currentIntegration = yield* Effect.cached(
+			Effect.suspend(() => host.getCurrentIntegration()),
+		);
 		const pending = new Map<string, ProgressEvent[]>();
 		const entityGroups: MediaImportWriteChunkInput["entityGroups"][number][] = [];
 		for (const [groupIndex, group] of input.entityGroups.entries()) {
@@ -86,12 +78,8 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 					});
 				}
 				const entitySchemaSlug = event.subjectEntitySchemaSlug ?? group.entityRef.entitySchemaSlug;
-				const identity = [
-					entityId,
-					entitySchemaSlug,
-					event.eventSchemaSlug,
-					consumedOnValue(event.properties),
-				];
+				const reportedSource = consumedOnValue(event.properties);
+				const identity = [entityId, entitySchemaSlug, event.eventSchemaSlug, reportedSource];
 				const fingerprint = yield* encodeProgressIdentity(identity);
 				const claimKey = yield* encodeProgressIdentity([
 					"media.integration-progress.v1",
@@ -99,22 +87,28 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 					...identity,
 				]);
 				const decideProgress = Effect.fnUntraced(function* () {
-					const parsed = parseProgressPercent(event.properties["progressPercent"]);
+					const parsed = toFiniteNumber(event.properties["progressPercent"]);
 					const position = progressPosition(entitySchemaSlug, event.properties);
 					if (parsed === null && position === null) {
 						return { reason: "invalid_progress" };
 					}
-					const integration = yield* host.getCurrentIntegration();
-					const minimum = toFiniteNumber(integration.minimumProgress) ?? 0;
-					const maximum = toFiniteNumber(integration.maximumProgress) ?? 100;
+					const integration = yield* currentIntegration;
+					const { minimumProgress: minimum, maximumProgress: maximum } = integration;
 					if (parsed !== null && parsed < minimum) {
 						return { reason: "below_minimum_progress" };
 					}
-					const progressPercent = parsed !== null && parsed > maximum ? 100 : parsed;
-					const admitted =
-						parsed !== null && parsed > maximum
-							? { ...event, properties: { ...event.properties, progressPercent: 100 } }
-							: event;
+					const normalize = parsed !== null && parsed > maximum;
+					const progressPercent = normalize ? 100 : parsed;
+					const automaticSource =
+						integration.lot === "browser" || integration.provider === "youtube";
+					const name = automaticSource ? null : integration.name;
+					const attributed: Properties = {
+						...event.properties,
+						integrationSourceKey: integration.sourceKey,
+						...(name ? { consumedOn: [name] } : {}),
+						...(normalize ? { progressPercent: 100 } : {}),
+					};
+					const admitted = { ...event, properties: attributed };
 					const basis = admitted.properties["consumptionBasis"];
 					const completion =
 						progressPercent === 100 ||
@@ -132,7 +126,7 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 									intervalSeconds: PROGRESS_INTERVAL_SECONDS,
 									fingerprint: yield* encodeProgressIdentity([
 										String(position ?? progressPercent),
-										consumedOnValue(event.properties),
+										reportedSource,
 									]),
 								},
 							},
@@ -153,8 +147,8 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 						...items.filter((item) => {
 							const properties = jsonObject(item.properties);
 							return (
-								properties !== null &&
-								consumedOnValue(properties) === consumedOnValue(event.properties)
+								properties?.["integrationSourceKey"] === integration.sourceKey &&
+								(!automaticSource || consumedOnValue(properties) === reportedSource)
 							);
 						}),
 						...(pending.get(fingerprint) ?? []),
@@ -170,7 +164,7 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 							return null;
 						}
 						return position === null
-							? parseProgressPercent(properties["progressPercent"])
+							? toFiniteNumber(properties["progressPercent"])
 							: progressPosition(entitySchemaSlug, properties);
 					};
 					const latestComparable = matchingEvents.map(comparable).find((value) => value !== null);
@@ -186,9 +180,7 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 						const thresholdSeconds = hours !== null && hours > 0 ? Math.round(hours * 3600) : 7200;
 						const latestCompletion = matchingEvents.find((item) => {
 							const properties = jsonObject(item.properties);
-							return (
-								properties !== null && parseProgressPercent(properties["progressPercent"]) === 100
-							);
+							return properties !== null && toFiniteNumber(properties["progressPercent"]) === 100;
 						});
 						if (
 							latestCompletion &&
@@ -202,7 +194,7 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 						{ ...admitted, createdAt: now.toISOString() },
 					]);
 					return {
-						reason: parsed !== null && parsed > maximum ? "normalized_completion" : "admitted",
+						reason: normalize ? "normalized_completion" : "admitted",
 						event: event.continuousProgress
 							? { ...admitted, coalescing: { kind: "boundary" as const } }
 							: admitted,

@@ -755,14 +755,14 @@ new endpoint on another host needs its origin listed.
 
 Scheduled runs require readiness before admission. Accepted webhooks may wait for setup under the
 fixed deadline documented by [imports](../../kernel/backend/src/modules/imports/README.md).
-Release pins provider settings, progress thresholds, user settings, and revisions;
+Release pins the connection name, provider settings, progress thresholds, user settings, and revisions;
 OAuth refresh remains live. Collector-wide failures fail the run, attributed record failures remain
 partial results, and expected skips do not fail health. Disabled or unauthorized integrations are
 rejected at ingress, not retained as recoverable source work.
 
 - **Spotify:** OAuth-backed yank reads the latest 50 plays. Later syncs request a one-hour overlap
   before `lastFinishedAt`; the first considers every returned play. Trackless plays are skipped.
-  Created events use playback time, frozen track-duration estimates in minutes, and Spotify consumption identity. Only
+  Created events use playback time, frozen track-duration estimates in minutes, and the connection’s consumption source. Only
   receipt-confirmed creations claim `["media.spotify-play", integrationId, trackId, playedAt]`, expiring
   30 days after collection began. Confirmation replay neither refetches nor extends claims; HTTP
   failures expose status only.
@@ -991,8 +991,12 @@ state, positions, repeat count, and partial dates at pinned observation time. Id
 nothing even if source `updatedAt` changes, preserving later local actions. Missing remote entries
 do not delete local history; ratings, notes, and custom lists are outside the integration.
 
-Integration progress consumption sources are display names: Jellyfin, Emby, Plex, Kodi, Komga,
-Audiobookshelf, YouTube, YouTube Music, and Spotify, written as one-item arrays; streaming websites keep the website's name as their single item.
+Integration progress and direct completions store the connection's stable `integrationSourceKey`
+and a one-item `consumedOn` array. The pinned connection name replaces the service name when set.
+Browser activity keeps the site name and YouTube distinguishes videos from YouTube Music.
+Progress comparisons use the connection key and, for these multi-source connections, the reported
+source. Derived progress completions inherit both fields. Renaming a connection leaves past events
+and replay detection unchanged.
 
 Integration progress admission runs after population/episode resolution in `import.write-chunks`.
 It accepts a percent or, for Anime/Manga, a position; an event with neither is rejected. Minimum

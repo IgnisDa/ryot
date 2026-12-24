@@ -58,10 +58,10 @@ it.effect(
 			const host = defineSandboxTestHost(spotifyManifest, {
 				log: () => hostSuccess(null),
 				span: () => hostSuccess(null),
-				getCurrentIntegration: () =>
-					hostSuccess(integrationRecord({ lot: "yank", provider: "spotify" })),
 				getOAuthAccessToken: () =>
 					hostSuccess({ accessToken: "token", expiresAt: "2026-01-02T00:00:00Z" }),
+				getCurrentIntegration: () =>
+					hostSuccess(integrationRecord({ lot: "yank", name: "Desk", provider: "spotify" })),
 				getPersistentValue: (key) =>
 					Effect.gen(function* () {
 						const now = DateTime.toEpochMillis(yield* DateTime.now);
@@ -148,6 +148,7 @@ it.effect(
 			const first = events[0];
 			const skipped = events[1];
 			assert(first?.attribution && skipped?.attribution);
+			expect(first.properties).toMatchObject({ consumedOn: ["Desk"] });
 			const confirmed = confirmation([
 				{
 					reason: null,

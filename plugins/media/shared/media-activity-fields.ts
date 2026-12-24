@@ -76,6 +76,7 @@ export const mediaActivityDeclaredProperties = (
 			return episode ? undefined : [];
 		case "complete":
 			return [
+				"integrationSourceKey",
 				"sourceProgress",
 				"sourceRun",
 				"consumptionBasis",
@@ -90,6 +91,7 @@ export const mediaActivityDeclaredProperties = (
 			return parent
 				? undefined
 				: [
+						"integrationSourceKey",
 						...progressFields(entitySchemaSlug),
 						...DATE_FIELDS,
 						...details,

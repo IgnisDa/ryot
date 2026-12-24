@@ -152,7 +152,8 @@ const runSpotifyYank = (
 							sourceIdentifier: play.trackId,
 						})),
 						properties: {
-							consumedOn: ["Spotify"],
+							integrationSourceKey: integration.sourceKey,
+							consumedOn: [integration.name ?? "Spotify"],
 							consumptionBasis: {
 								unit: "minutes",
 								property: "duration",

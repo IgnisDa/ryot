@@ -41,6 +41,12 @@ const startedOnField = {
 	description: "Date and time you started consuming this media",
 };
 
+const integrationSourceKey = {
+	type: "string" as const,
+	label: catalogMessage("property.source"),
+	description: "Connection that recorded the activity",
+};
+
 const withStartedOn = (schema: AuthoredPropertySchema): AuthoredPropertySchema => ({
 	...schema,
 	fields: { startedOn: startedOnField, ...schema.fields },
@@ -274,11 +280,12 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 			},
 			propertiesSchema: withConsumptionFacts(
 				withStartedOn(
-					withActivityDetails(
-						entitySchemaSlug,
-						"progress",
-						progressPropertiesSchemaByEntity(entitySchemaSlug),
-					),
+					withActivityDetails(entitySchemaSlug, "progress", {
+						fields: {
+							...progressPropertiesSchemaByEntity(entitySchemaSlug).fields,
+							integrationSourceKey,
+						},
+					}),
 				),
 			),
 		},
@@ -322,6 +329,7 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 			propertiesSchema: withConsumptionFacts(
 				withActivityDetails(entitySchemaSlug, "complete", {
 					fields: {
+						integrationSourceKey,
 						startedOn: startedOnField,
 						completionKey: {
 							type: "string" as const,

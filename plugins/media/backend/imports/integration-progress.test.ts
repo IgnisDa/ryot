@@ -21,6 +21,7 @@ import type { MediaImportWriteChunkInput } from "./schemas";
 import definition from "./write-chunks.sandbox";
 
 const { manifest } = definition;
+const integrationSourceKey = "connection";
 
 const input = (
 	properties: Readonly<Record<string, JsonValue>> = { progressPercent: 50, consumedOn: ["Plex"] },
@@ -53,12 +54,21 @@ const input = (
 	],
 });
 
+const repeatEvents = (batch: MediaImportWriteChunkInput) => ({
+	...batch,
+	entityGroups: batch.entityGroups.map((group) =>
+		Object.assign({}, group, { events: [...group.events, ...group.events] }),
+	),
+});
+
 const manga = { entitySchemaSlug: "manga", providerSlug: "manga.anilist" };
 
 const createHost = (
 	options: {
+		name?: string;
 		minimum?: number;
 		maximum?: number;
+		provider?: string;
 		threshold?: JsonValue;
 		events?: ReturnType<typeof eventRecord>[];
 	} = {},
@@ -84,8 +94,12 @@ const createHost = (
 			calls.push("integration");
 			return hostSuccess(
 				integrationRecord({
+					name: options.name ?? null,
+					sourceKey: integrationSourceKey,
 					minimumProgress: options.minimum ?? 0,
 					maximumProgress: options.maximum ?? 100,
+					provider: options.provider ?? "plex_sink",
+					lot: options.provider === "streaming_websites" ? "browser" : "sink",
 				}),
 			);
 		},
@@ -94,7 +108,7 @@ const createHost = (
 };
 
 it.live(
-	"leaves ordinary imports and non-progress events untouched without admission calls",
+	"leaves ordinary imports and reviews untouched without admission calls",
 	() =>
 		Effect.gen(function* () {
 			const { host, logs, calls } = createHost();
@@ -104,6 +118,51 @@ it.live(
 			expect(yield* admitIntegrationProgress(nonProgress, host)).toEqual(nonProgress);
 			expect(calls).toEqual([]);
 			expect(logs).toEqual([]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"matches replays by connection even after renaming and ignores other connections with the same name",
+	() =>
+		Effect.gen(function* () {
+			const play = input({ progressPercent: 100, consumedOn: ["Kodi"] });
+			const { host } = createHost({
+				provider: "kodi",
+				name: "Living room TV",
+				events: [
+					eventRecord({
+						properties: {
+							progressPercent: 100,
+							consumedOn: ["Living room TV"],
+							integrationSourceKey: "another",
+						},
+					}),
+				],
+			});
+			const recorded = yield* admitIntegrationProgress(play, host);
+			const properties = recorded.entityGroups[0]?.events[0]?.properties;
+			expect(properties).toMatchObject({ integrationSourceKey, consumedOn: ["Living room TV"] });
+			const replay = createHost({ provider: "kodi", events: [eventRecord({ properties })] });
+			expect((yield* admitIntegrationProgress(play, replay.host)).entityGroups[0]?.events).toEqual(
+				[],
+			);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"keeps YouTube Music distinct on a named YouTube connection",
+	() =>
+		Effect.gen(function* () {
+			const { host } = createHost({ name: "Desk", provider: "youtube" });
+			const result = yield* admitIntegrationProgress(
+				input({ progressPercent: 35, consumedOn: ["YouTube Music"] }),
+				host,
+			);
+			expect(result.entityGroups[0]?.events[0]?.properties).toMatchObject({
+				consumedOn: ["YouTube Music"],
+			});
 		}),
 	testTimeout,
 );
@@ -141,14 +200,18 @@ it.live(
 				operationId: "event-1",
 				eventSchemaSlug: "progress",
 				occurredAt: "2026-01-01T00:00:00.000Z",
-				properties: { consumedOn: ["Plex"], progressPercent: 100 },
+				properties: { integrationSourceKey, consumedOn: ["Plex"], progressPercent: 100 },
 			});
 			yield* Effect.forEach(
 				[95, "35.555", 35.555],
 				(progressPercent) => {
 					const original = input({ progressPercent });
 					return admitIntegrationProgress(original, host).pipe(
-						Effect.map((admitted) => expect(admitted).toEqual(original)),
+						Effect.map((admitted) =>
+							expect(admitted.entityGroups[0]?.events[0]?.properties).toMatchObject({
+								progressPercent,
+							}),
+						),
 					);
 				},
 				{ concurrency: "unbounded" },
@@ -158,18 +221,20 @@ it.live(
 );
 
 it.live(
-	"compares the latest matching consumption identity and suppresses duplicates within a produced batch",
+	"keeps website sources separate and suppresses duplicates within a produced batch",
 	() =>
 		Effect.gen(function* () {
 			const { host } = createHost({
+				name: "My browser",
+				provider: "streaming_websites",
 				events: [
 					eventRecord({
 						occurredAt: "2026-01-01T00:00:00.000Z",
-						properties: { progressPercent: 35, consumedOn: ["Plex"] },
+						properties: { progressPercent: 35, integrationSourceKey, consumedOn: ["Plex"] },
 					}),
 					eventRecord({
 						occurredAt: "2026-01-02T00:00:00.000Z",
-						properties: { progressPercent: 50, consumedOn: ["Other"] },
+						properties: { progressPercent: 50, integrationSourceKey, consumedOn: ["Other"] },
 					}),
 				],
 			});
@@ -186,15 +251,11 @@ it.live(
 				distinctProperties,
 				(properties) => {
 					const original = input(properties, { occurredAt: "2026-01-03T00:00:00.000Z" });
-					const repeated = {
-						...original,
-						entityGroups: original.entityGroups.map((group) => ({
-							...group,
-							events: [...group.events, ...group.events],
-						})),
-					};
+					const repeated = repeatEvents(original);
 					return admitIntegrationProgress(repeated, host).pipe(
-						Effect.map((admitted) => expect(admitted).toEqual(original)),
+						Effect.map((admitted) =>
+							expect(admitted.entityGroups[0]?.events).toMatchObject([{ properties }]),
+						),
 					);
 				},
 				{ concurrency: "unbounded" },
@@ -215,7 +276,7 @@ it.live.each([
 				events: [
 					eventRecord({
 						occurredAt: "2026-01-01T12:00:00.000Z",
-						properties: { progressPercent: 100, consumedOn: ["YouTube"] },
+						properties: { integrationSourceKey, progressPercent: 100, consumedOn: ["YouTube"] },
 					}),
 				],
 			});
@@ -243,7 +304,12 @@ it.live(
 				DateTime.formatIso(DateTime.makeUnsafe(now - minutes * 60_000));
 			const finished = { progressPercent: 100, consumedOn: ["YouTube"] };
 			const { host } = createHost({
-				events: [eventRecord({ properties: finished, occurredAt: minutesAgo(40) })],
+				events: [
+					eventRecord({
+						occurredAt: minutesAgo(40),
+						properties: { ...finished, integrationSourceKey },
+					}),
+				],
 			});
 			const again = (progressSince: string) =>
 				admitIntegrationProgress(
@@ -265,7 +331,11 @@ it.live(
 				events: [
 					eventRecord({
 						occurredAt: "2026-01-01T00:00:00.000Z",
-						properties: { consumedOn: ["Komga"], position: { position: 10, unit: "chapters" } },
+						properties: {
+							integrationSourceKey,
+							consumedOn: ["Komga"],
+							position: { position: 10, unit: "chapters" },
+						},
 					}),
 				],
 			});
@@ -274,19 +344,17 @@ it.live(
 				{},
 				manga,
 			);
-			const repeated = {
-				...advanced,
-				entityGroups: advanced.entityGroups.map((group) => ({
-					...group,
-					events: [...group.events, ...group.events],
-				})),
-			};
-			expect(yield* admitIntegrationProgress(repeated, history.host)).toEqual(advanced);
+			const repeated = repeatEvents(advanced);
+			expect(yield* admitIntegrationProgress(repeated, history.host)).toMatchObject(advanced);
 			const unchanged = createHost({
 				events: [
 					eventRecord({
 						occurredAt: "2026-01-01T00:00:00.000Z",
-						properties: { consumedOn: ["Komga"], position: { position: 11, unit: "chapters" } },
+						properties: {
+							integrationSourceKey,
+							consumedOn: ["Komga"],
+							position: { position: 11, unit: "chapters" },
+						},
 					}),
 				],
 			});
@@ -335,12 +403,12 @@ it.live.each([
 				threshold,
 				events: [
 					eventRecord({
-						properties: { consumedOn: ["Plex"], progressPercent: 100 },
 						occurredAt: DateTime.formatIso(DateTime.subtract(now, { minutes })),
+						properties: { integrationSourceKey, consumedOn: ["Plex"], progressPercent: 100 },
 					}),
 					eventRecord({
-						properties: { progressPercent: 50, consumedOn: ["Plex"] },
 						occurredAt: DateTime.formatIso(DateTime.subtract(now, { minutes: 1 })),
+						properties: { progressPercent: 50, integrationSourceKey, consumedOn: ["Plex"] },
 					}),
 				],
 			});

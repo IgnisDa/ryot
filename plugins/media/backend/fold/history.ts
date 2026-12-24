@@ -221,6 +221,11 @@ const progressCompletion = (source: FoldEvent, key: string, silent: boolean) =>
 		suffix: "complete",
 		target: { entityId: source.entityId, sessionEntityId: source.sessionEntityId },
 		properties: {
+			...optional(
+				"integrationSourceKey",
+				source.properties["integrationSourceKey"],
+				typeof source.properties["integrationSourceKey"] === "string",
+			),
 			...optional("sourceRun", source.properties["sourceRun"], sourceRunOf(source) !== null),
 			...optional(
 				"consumptionBasis",

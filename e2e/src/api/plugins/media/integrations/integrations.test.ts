@@ -1,6 +1,6 @@
 import { integrationWebhookUrl } from "@ryot-io/contract/modules/integrations/schemas";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
-import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { EventSchemaSlug, IntegrationId } from "@ryot-io/contract/schema/brands";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Option } from "effect";
 
@@ -234,6 +234,7 @@ describe("Progress normalization", () => {
 			const integration = yield* createIntegration(client, {
 				minimumProgress: 10,
 				maximumProgress: 90,
+				name: "  Living room TV  ",
 				providerSpecifics: { kind: "kodi" },
 				provider: {
 					slug: "kodi",
@@ -287,6 +288,18 @@ describe("Progress normalization", () => {
 			});
 			expect(completion.occurredAt).toBe<unknown>(progress[0]?.occurredAt);
 			expect(completion.properties).not.toHaveProperty("completedOn");
+			expect(completion.properties).toMatchObject({ consumedOn: ["Living room TV"] });
+			yield* client.call((c) =>
+				c.integrations.update({
+					payload: { name: "" },
+					params: { integrationId: IntegrationId.make(integration.id) },
+				}),
+			);
+			const replay = yield* pollImportRunUntilTerminal(
+				client,
+				yield* postProgress(completed.tmdbId, 97),
+			);
+			expect(replay.status).toBe("completed");
 
 			const firstRun = yield* postProgress(partial.tmdbId, 35);
 			const earlierRun = yield* postProgress(partial.tmdbId, 48);
@@ -294,6 +307,7 @@ describe("Progress normalization", () => {
 			yield* expectProgressRun(firstRun, "created");
 			expect((yield* progressEvents(partial.episodeId)).at(-1)).toMatchObject({
 				progressPercent: 35,
+				consumedOn: ["Kodi"],
 			});
 			yield* expectProgressRun(earlierRun, "unchanged");
 			yield* expectProgressRun(latestRun, "unchanged");
@@ -306,8 +320,8 @@ describe("Progress normalization", () => {
 			);
 			expect(flushed).toMatchObject([{ progressPercent: 62 }, { progressPercent: 35 }]);
 			expect(yield* progressEvents(completed.episodeId)).toMatchObject([
-				{ progressPercent: 100 },
-				{ progressPercent: 31 },
+				{ progressPercent: 100, consumedOn: ["Living room TV"] },
+				{ progressPercent: 31, consumedOn: ["Living room TV"] },
 			]);
 		}),
 	);
