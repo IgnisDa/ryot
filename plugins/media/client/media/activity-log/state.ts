@@ -90,6 +90,10 @@ export type ActivityDraft = DurationDraft & {
 	readonly completionExtent: MediaActivityDetails["completionExtent"];
 };
 
+/** Whether a background submission is still being saved, or its refresh is still running. */
+export const isSubmitting = (state: { readonly status: string }) =>
+	state.status === "sending" || state.status === "accepted";
+
 type MediaActivityStatus = (typeof mediaActivityStatuses)[number];
 
 type ActivityIntent = "status" | "episode" | "finished" | "progress";
@@ -652,54 +656,6 @@ export const selectedEpisode = (input: {
 		return undefined;
 	}
 	return { ...nextUp, state: "untracked", seasonNumber: nextUp.seasonNumber ?? null };
-};
-
-type ActivityQuickAction = {
-	readonly label: string;
-	readonly success: LocalMessage;
-	readonly entry: ActivityEntryDraft;
-};
-
-export const activityQuickAction = (
-	text: MediaText,
-	logger: MediaActivityLogger,
-	context: MediaActivityLogContext,
-): null | ActivityQuickAction => {
-	const { verb } = logger.copy;
-	if (logger.family === "show" || logger.family === "podcast") {
-		const { nextUp } = context;
-		if (nextUp === null) {
-			return null;
-		}
-		const code = episodeCode(text, logger, nextUp);
-		return {
-			label: text("log.submit.episode", { code, verb }),
-			success: catalogMessage("log.quick.episode-text", {
-				verb,
-				code: episodeCodeMessage(logger, nextUp),
-			}),
-			entry: {
-				kind: "episodes",
-				when: { kind: "now" },
-				parentEntityId: context.id,
-				episodeEntityIds: [nextUp.id],
-			},
-		};
-	}
-	if (logger.family === "positional") {
-		const unit = positionLogUnit(logger, context.position?.unit);
-		const position = latestPositionIn(context, unit) + 1;
-		const total = activityPositionTotal(context, unit);
-		if (context.state === "complete" || (total !== null && position > total)) {
-			return null;
-		}
-		return {
-			label: text("log.quick.position-label", { unit, verb, position }),
-			success: catalogMessage("log.quick.position-text", { unit, verb, position }),
-			entry: { kind: "progress", entityId: context.id, position: { unit, position } },
-		};
-	}
-	return null;
 };
 
 export const episodeStateLabel = (input: {

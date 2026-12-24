@@ -10,7 +10,7 @@ import { mediaActivityLogContextRecipe } from "../../../shared/activity-log-reci
 import { MediaActivityLogInput } from "../../../shared/media-activity-operations";
 import { contextTarget } from "../../../tests/client/activity-log/fixtures";
 import { rowsResult } from "../../../tests/client/query-result-fixture";
-import { testMediaCopy, testMediaText } from "../../../tests/client/test-text";
+import { testMediaText } from "../../../tests/client/test-text";
 import {
 	type ActivityDraft,
 	activityDraftErrors,
@@ -18,7 +18,6 @@ import {
 	activityEditPatch,
 	activityEntryDraft,
 	activityLogInput,
-	activityQuickAction,
 	addActivityTime,
 	defaultSeasonNumber,
 	initialActivityDraft,
@@ -406,15 +405,6 @@ describe("entries", () => {
 	});
 });
 
-const quickAction = (...input: Parameters<typeof activityQuickAction>) => {
-	const action = activityQuickAction(...input);
-	if (action === null) {
-		return null;
-	}
-	const success: string = testMediaCopy.local(action.success);
-	return { ...action, success };
-};
-
 describe("episodes and copy", () => {
 	it("defaults the season to the next-up season, else the first regular one", () => {
 		const seasons = [
@@ -473,63 +463,7 @@ describe("episodes and copy", () => {
 	});
 });
 
-describe("quick actions", () => {
-	const anime: MediaActivityLogger = positional;
-
-	it("logs episode 1 for an anime with no position", () => {
-		expect(quickAction(testMediaText, anime, loaded({ episodes: 12 }))).toEqual({
-			success: "Episode 1 watched.",
-			label: "Mark episode 1 watched",
-			entry: {
-				kind: "progress",
-				entityId: "entity-1",
-				position: { position: 1, unit: "episodes" },
-			},
-		});
-	});
-
-	it("advances an anime mid-way and when the total is unknown", () => {
-		expect(
-			quickAction(testMediaText, anime, loaded({ episodes: 28, position: episodeAt(12) })),
-		).toMatchObject({ label: "Mark episode 13 watched", entry: { position: { position: 13 } } });
-		expect(quickAction(testMediaText, anime, loaded({ position: episodeAt(12) }))).toMatchObject({
-			entry: { position: { position: 13 } },
-		});
-	});
-
-	it("offers nothing for an anime at its total or marked complete", () => {
-		expect(
-			quickAction(testMediaText, anime, loaded({ episodes: 28, position: episodeAt(28) })),
-		).toBeNull();
-		expect(
-			quickAction(
-				testMediaText,
-				anime,
-				loaded({ episodes: 28, state: "complete", position: episodeAt(3) }),
-			),
-		).toBeNull();
-	});
-
-	it("advances a volume-only manga by volume up to its volume total", () => {
-		expect(
-			quickAction(
-				testMediaText,
-				manga,
-				loaded({ volumes: 10, chapters: 200, position: { position: 3, unit: "volumes" } }),
-			),
-		).toMatchObject({
-			success: "Volume 4 read.",
-			entry: { position: { position: 4, unit: "volumes" } },
-		});
-		expect(
-			quickAction(
-				testMediaText,
-				manga,
-				loaded({ volumes: 10, position: { position: 10, unit: "volumes" } }),
-			),
-		).toBeNull();
-	});
-});
+describe("quick actions", () => {});
 
 const stored = (properties: Record<string, Schema.Json>, entityId = "entity-1") => ({
 	properties,
