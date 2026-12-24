@@ -3,11 +3,11 @@ import type { AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 import { reviewPropertyFields } from "@ryot-io/plugin-kit/schema";
 
 import { mediaActivityDetailFields } from "../../shared/activity-details";
-import type { MediaPositionUnit } from "../../shared/consumption";
+import type { MediaItemUnit } from "../../shared/consumption";
 import {
 	isEpisodicParent,
-	mediaPositionUnits,
-	mediaSupportsPageProgress,
+	mediaItemUnits,
+	mediaProgressUnits,
 } from "../../shared/media-activity-profiles";
 import type { MediaGroupSlug } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
@@ -72,27 +72,16 @@ const progressPercentPropertiesSchema = (): AuthoredPropertySchema => ({
 	},
 });
 
-const positionUnitsOf = (entitySchemaSlug: string | undefined) =>
-	entitySchemaSlug === undefined ? undefined : mediaPositionUnits(entitySchemaSlug);
+const itemUnitsOf = (entitySchemaSlug: string | undefined) =>
+	entitySchemaSlug === undefined ? undefined : mediaItemUnits(entitySchemaSlug);
 
 const progressPropertiesSchemaByEntity = (
 	entitySchemaSlug: string | undefined,
 ): AuthoredPropertySchema => {
-	const units = positionUnitsOf(entitySchemaSlug);
-	const pages = entitySchemaSlug !== undefined && mediaSupportsPageProgress(entitySchemaSlug);
+	const units = entitySchemaSlug === undefined ? undefined : mediaProgressUnits(entitySchemaSlug);
 	return {
 		fields: {
 			...progressPercentPropertiesSchema().fields,
-			...(pages
-				? {
-						progressPages: {
-							type: "number",
-							validation: { minimum: 0 },
-							label: catalogMessage("property.pages-reached"),
-							description: "Exact cumulative pages in this run",
-						},
-					}
-				: {}),
 			...(units === undefined
 				? {}
 				: {
@@ -136,7 +125,7 @@ const listStateDateField = (label: ManifestText, description: string, position: 
 	},
 });
 
-const listStateEventSchema = (units: readonly MediaPositionUnit[]) => ({
+const listStateEventSchema = (units: readonly MediaItemUnit[]) => ({
 	slug: "list-state",
 	name: catalogMessage("event-schema.list-state.name"),
 	propertiesSchema: {
@@ -245,7 +234,7 @@ const reviewPropertiesSchemaByEntity = (
 			description: "The completion, progress or status record this review is about",
 		},
 	};
-	const units = positionUnitsOf(entitySchemaSlug);
+	const units = itemUnitsOf(entitySchemaSlug);
 	return units === undefined
 		? { fields }
 		: {
@@ -260,7 +249,7 @@ const reviewPropertiesSchemaByEntity = (
 };
 
 const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
-	const units = positionUnitsOf(entitySchemaSlug);
+	const units = itemUnitsOf(entitySchemaSlug);
 	return [
 		libraryEventSchema(),
 		{
@@ -276,7 +265,7 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 				unknownDate: "dateUnknown",
 				calendarDate: "calendarDate",
 				percentage: "progressPercent",
-				details: ["progressPercent", "progressPages"],
+				details: ["progressPercent", { field: "position", value: "position", labelledBy: "unit" }],
 			},
 			propertiesSchema: withConsumptionFacts(
 				withStartedOn(

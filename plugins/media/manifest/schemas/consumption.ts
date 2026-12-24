@@ -2,11 +2,7 @@ import type { ManifestText } from "@ryot-io/plugin-kit/manifest";
 import type { AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
-import {
-	ConsumptionBasisProperty,
-	ConsumptionUnit,
-	MediaPositionUnit,
-} from "../../shared/consumption";
+import { ConsumptionBasisProperty, ConsumptionUnit, MediaItemUnit } from "../../shared/consumption";
 import { catalogMessage } from "../../shared/messages.generated";
 
 const consumptionBasisField = {
@@ -43,22 +39,30 @@ export const calendarDateField = {
 	description: "Recorded YYYY-MM-DD date without time-of-day evidence",
 };
 
+const unitLabels = {
+	pages: catalogMessage("property.pages"),
+	minutes: catalogMessage("property.minutes"),
+	volumes: catalogMessage("property.volumes"),
+	chapters: catalogMessage("property.chapters"),
+	episodes: catalogMessage("property.episodes"),
+} as const satisfies Record<ConsumptionUnit, ManifestText>;
+
 export const mediaPositionField = (
-	units: readonly MediaPositionUnit[],
+	units: readonly ConsumptionUnit[],
 	copy: { readonly required?: true; readonly label: ManifestText; readonly description: string },
 ) => {
 	const properties: AuthoredPropertySchema["fields"] = {
 		unit: {
 			type: "enum",
-			choices: staticChoices(units),
 			validation: { required: true },
+			description: "What the number counts",
 			label: catalogMessage("property.unit"),
-			description: "Unit of the episode, chapter or volume number",
+			choices: staticChoices(units, (unit) => unitLabels[unit]),
 		},
 		position: {
 			label: catalogMessage("property.number"),
 			validation: { minimum: 0, required: true },
-			description: "Episode, chapter or volume number",
+			description: "Number reached, in its unit",
 			type: units.every((unit) => unit === "episodes") ? "integer" : "number",
 		},
 		...(units.includes("chapters")
@@ -111,7 +115,7 @@ const sourceProgressField = {
 			description: "Source position unit",
 			validation: { required: true as const },
 			label: catalogMessage("property.source-unit"),
-			choices: staticChoices(MediaPositionUnit.literals),
+			choices: staticChoices(MediaItemUnit.literals),
 		},
 	},
 };
