@@ -266,4 +266,3 @@ export const selfPausedIntegrationsRecipe = defineRecipe({
 export type IntegrationSummary = IntegrationList["items"][number];
 export type IntegrationList = Recipe.Success<typeof integrationsRecipe>;
 export type IntegrationDetail = Recipe.Success<typeof integrationRecipe>;
-export type SelfPausedIntegration = Recipe.Success<typeof selfPausedIntegrationsRecipe>[number];

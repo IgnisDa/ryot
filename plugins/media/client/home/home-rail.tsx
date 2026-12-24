@@ -25,8 +25,6 @@ import { mediaSyncCounts } from "../media/sync-counts";
 import { TitleCardMenu, TitleLeadActions, useTitleLogForm } from "../media/title-mark";
 import { useMediaMessages } from "../messages";
 
-export type HomeMarkable = MarkableTitle & { readonly schemaSlug: string };
-
 /**
  * Where a rail renders: under its own title on the Media screen, where an empty rail is left out,
  * or as a Home section, whose title the host shows and which says when it is empty.
@@ -44,6 +42,8 @@ export type HomeTile = {
 	readonly item: MediaSavedViewPresentationSubject;
 	readonly lines?: undefined | readonly (string | undefined)[];
 };
+
+type HomeMarkable = MarkableTitle & { readonly schemaSlug: string };
 
 function HomeRailEmpty(props: { readonly placement?: undefined | HomeRailPlacement }) {
 	return props.placement?.kind === "section" ? (

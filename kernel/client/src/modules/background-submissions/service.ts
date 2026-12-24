@@ -48,11 +48,6 @@ export type BackgroundSubmissionBinding = {
 	readonly settle: (submissionId: string, outcome: BackgroundSubmissionOutcome) => void;
 };
 
-export type BackgroundFollowUps = Pick<OperationFollowUps, "date" | "rate" | "undo"> & {
-	readonly rating: null | number;
-	readonly more: Message | undefined;
-};
-
 export type BackgroundSubmissionEntry = {
 	readonly id: string;
 	readonly label: Message;
@@ -66,6 +61,11 @@ export type BackgroundSubmissionEntry = {
 type BackgroundSubmissionSnapshot = {
 	readonly announcement: Message | undefined;
 	readonly entries: readonly BackgroundSubmissionEntry[];
+};
+
+type BackgroundFollowUps = Pick<OperationFollowUps, "date" | "rate" | "undo"> & {
+	readonly rating: null | number;
+	readonly more: Message | undefined;
 };
 
 type BackgroundSubmissionState =
