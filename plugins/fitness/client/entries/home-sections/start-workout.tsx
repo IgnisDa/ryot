@@ -1,78 +1,82 @@
 import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	PreferencesGate,
+	type Text,
 	useFormatters,
 	useNow,
-	useRyot,
 	useRyotQuery,
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
-import { Button, buttonClassName, Card } from "@ryot-io/plugin-ui-sdk";
+import { Card } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import clsx from "clsx";
 
 import { fitnessRoute } from "../../../shared/workout-editor-routes";
 import { useActiveEditorDraft } from "../../exercise/active-draft";
 import { ResumeBanner } from "../../home/launchpad";
-import { buildTemplateCards } from "../../home/model";
-import { homeTemplatesQuery } from "../../home/queries";
-import { MuscleList, QueryBody } from "../../home/section";
+import { buildStartChoices } from "../../home/model";
+import { startChoicesQuery } from "../../home/queries";
 import { useFitnessMessages } from "../../messages";
 
-export default function FitnessNextWorkoutSection() {
-	return <PreferencesGate>{({ timeZone }) => <NextWorkout timeZone={timeZone} />}</PreferencesGate>;
+export default function FitnessStartWorkoutSection() {
+	return (
+		<PreferencesGate>{({ timeZone }) => <StartWorkout timeZone={timeZone} />}</PreferencesGate>
+	);
 }
 
-function NextWorkout(props: { readonly timeZone: TimeZone }) {
+function StartRow(props: {
+	readonly icon: string;
+	readonly name: string;
+	readonly path: string;
+	readonly detail: Text;
+}) {
+	return (
+		<PluginLink
+			to={fitnessRoute(props.path)}
+			className="flex min-w-0 items-center gap-3 rounded-lg p-2 hover:bg-hover"
+		>
+			<span className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-surface-2">
+				<AppIcon name={props.icon} />
+			</span>
+			<span className="grid min-w-0">
+				<span className="truncate text-body font-semibold text-text">{props.name}</span>
+				<span className="truncate text-label text-text-muted">{props.detail}</span>
+			</span>
+		</PluginLink>
+	);
+}
+
+function StartWorkout(props: { readonly timeZone: TimeZone }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
 	const t = useT();
-	const client = useRyot();
 	const now = useNow(60_000);
 	const draft = useActiveEditorDraft();
-	const result = useRyotQuery(homeTemplatesQuery);
+	const { data } = useRyotQuery(startChoicesQuery);
 	if (draft !== undefined) {
 		return <ResumeBanner now={now} draft={draft} timeZone={props.timeZone} />;
 	}
+	const choices =
+		data === undefined
+			? []
+			: buildStartChoices(t, formatters, text, { ...data, now, timeZone: props.timeZone });
 	return (
-		<QueryBody result={result} noun="templates">
-			{(data) => {
-				const [template] = buildTemplateCards(t, formatters, text, {
-					...data,
-					now,
-					timeZone: props.timeZone,
-				});
-				if (template === undefined) {
-					return (
-						<Card className="flex flex-wrap items-center justify-between gap-3">
-							<p className="text-label text-text-muted">{text("client.home.next-workout-empty")}</p>
-							<Button onClick={() => client.navigation.push(fitnessRoute("/workouts/new"))}>
-								<AppIcon name="plus" />
-								{text("client.home.start-empty")}
-							</Button>
-						</Card>
-					);
-				}
-				return (
-					<Card className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-						<div className="flex items-baseline justify-between gap-2">
-							<h3 className="truncate text-body font-semibold text-text">{template.name}</h3>
-							<span className="shrink-0 text-label text-text-muted">{template.last}</span>
-						</div>
-						<span className="text-label text-text-muted">{template.meta}</span>
-						<MuscleList names={template.muscles} more={template.moreMuscles} />
-						<PluginLink
-							to={fitnessRoute(`/templates/${encodeURIComponent(template.id)}/start`)}
-							aria-label={text("client.home.template-start-label", { name: template.name })}
-							className={clsx(buttonClassName("primary"), "col-start-2 row-span-3 row-start-1")}
-						>
-							<AppIcon name="play" />
-							{text("client.home.template-start")}
-						</PluginLink>
-					</Card>
-				);
-			}}
-		</QueryBody>
+		<Card className="grid gap-1 p-2">
+			{choices.map((choice) => (
+				<StartRow
+					key={choice.key}
+					icon={choice.icon}
+					name={choice.name}
+					path={choice.path}
+					detail={choice.detail}
+				/>
+			))}
+			<StartRow
+				icon="plus"
+				path="/workouts/new"
+				name={text("client.home.start-blank")}
+				detail={text("client.home.start-blank-hint")}
+			/>
+		</Card>
 	);
 }

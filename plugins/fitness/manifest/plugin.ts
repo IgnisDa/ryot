@@ -223,15 +223,15 @@ export const fitnessPlugin = definePlugin({
 					},
 				},
 			},
-			"fitness-home-next-workout": {
+			"fitness-home-start-workout": {
 				kind: "home-section",
 				automaticEntityPresentations: false,
-				entry: "client/entries/home-sections/next-workout.tsx",
+				entry: "client/entries/home-sections/start-workout.tsx",
 				sections: {
-					"next-workout": {
+					"start-workout": {
 						sortOrder: 15,
 						icon: "dumbbell",
-						name: catalogMessage("home-section.next-workout.name"),
+						name: catalogMessage("home-section.start-workout.name"),
 					},
 				},
 			},

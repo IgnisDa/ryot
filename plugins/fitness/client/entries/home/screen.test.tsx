@@ -25,7 +25,7 @@ import { preferenceSettings } from "../../../tests/client/draft-fixtures";
 import { requiresMissingEntitlement } from "../../../tests/client/entitlement-gate";
 import { storedEditorDraft } from "../../../tests/client/exercise-fixtures";
 import { fitnessCatalogs } from "../../../tests/client/test-text";
-import FitnessNextWorkoutSection from "../home-sections/next-workout";
+import FitnessStartWorkoutSection from "../home-sections/start-workout";
 import FitnessHomePage from "./screen";
 
 afterEach(disposePluginBridges);
@@ -147,6 +147,23 @@ const respond = (
 			targets: rows([
 				{ id: "chest", name: "Chest" },
 				{ id: "neck", name: "Neck" },
+			]),
+		};
+	}
+	if (names.includes("templates") && names.includes("workouts")) {
+		return {
+			templates: rows(
+				["Push", "Pull", "Arms", "Core"].map((name, index) => ({
+					name,
+					exerciseCount: 9,
+					lastDoneAt: null,
+					id: `t${index + 1}`,
+				})),
+			),
+			workouts: rows([
+				{ id: "w1", name: "Legs", lastDoneAt: hoursAgo(48) },
+				{ id: "w2", name: "Legs", lastDoneAt: hoursAgo(24 * 9) },
+				{ id: "w3", name: "Swim", lastDoneAt: null },
 			]),
 		};
 	}
@@ -425,11 +442,11 @@ describe("fitness home", () => {
 });
 
 const openSection = (scenario: Scenario) => {
-	const { answerPending } = openHome(scenario, undefined, FitnessNextWorkoutSection);
+	const { answerPending } = openHome(scenario, undefined, FitnessStartWorkoutSection);
 	answerCurrent = answerPending;
 };
 
-describe("next workout section", () => {
+describe("start workout section", () => {
 	it.live(
 		"offers Resume instead while a workout is in progress",
 		() =>
@@ -443,7 +460,25 @@ describe("next workout section", () => {
 						within(body.getByRole("region", { name: "Workout in progress" })).getByText("Legs"),
 					).toBeTruthy(),
 				);
-				expect(body.queryByRole("link", { name: "Start Push" })).toBeNull();
+				expect(body.queryByRole("link", { name: /Blank workout/ })).toBeNull();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"lists the latest templates, the latest workout without one, and a blank start",
+		() =>
+			Effect.gen(function* () {
+				openSection({ workouts: true });
+				yield* settle(() =>
+					expect(body.getAllByRole("link").map((link) => link.textContent)).toEqual([
+						"Push9 exercises",
+						"Pull9 exercises",
+						"Arms9 exercises",
+						"LegsRepeat · Last done 2 days ago",
+						"Blank workoutAdd exercises as you go",
+					]),
+				);
 			}),
 		testTimeout,
 	);
