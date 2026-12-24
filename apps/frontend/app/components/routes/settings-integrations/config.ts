@@ -328,6 +328,7 @@ export const createOrUpdateSchema = z.object({
 	syncToOwnedCollection: zodCheckboxAsString.optional(),
 	provider: z.enum(IntegrationProvider).optional(),
 	extraSettings: z.object({
+		consumedOn: z.string().optional(),
 		disableOnContinuousErrors: zodCheckboxAsString,
 	}),
 });
@@ -346,3 +347,7 @@ export const shouldShowUrl = (provider: IntegrationProvider) =>
 
 export const supportsProgressAdjustment = (provider: IntegrationProvider) =>
 	!!getProviderCapabilities(provider).progressAdjustment;
+
+export const supportsConsumedOn = (provider: IntegrationProvider) =>
+	provider !== IntegrationProvider.PlexYank &&
+	supportsProgressAdjustment(provider);

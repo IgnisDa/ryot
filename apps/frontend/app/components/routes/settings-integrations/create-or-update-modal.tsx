@@ -32,6 +32,7 @@ import {
 	type Integration,
 	isProProvider,
 	PROVIDER_CONFIGS,
+	supportsConsumedOn,
 	supportsProgressAdjustment,
 	supportsSyncToOwnedCollection,
 } from "./config";
@@ -256,6 +257,16 @@ export const CreateOrUpdateModal = (props: {
 								label="Name"
 								defaultValue={props.integrationData?.name || undefined}
 							/>
+							{provider && supportsConsumedOn(provider) ? (
+								<TextInput
+									label="Consumed on"
+									name="extraSettings.consumedOn"
+									description="Replaces the provider in new history entries. Leave blank to use the default."
+									defaultValue={
+										props.integrationData?.extraSettings.consumedOn ?? ""
+									}
+								/>
+							) : null}
 							{provider && supportsProgressAdjustment(provider) ? (
 								<Group wrap="nowrap">
 									<NumberInput

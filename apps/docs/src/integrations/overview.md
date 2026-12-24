@@ -15,6 +15,16 @@ services about changes. They can be of following types:
 If an integration fails more than 5 times in a row, it will be automatically paused. This
 behavior can be disabled from the integration's settings.
 
+## Customize the provider in your history
+
+When creating or editing an integration that syncs progress, open **Show advanced
+settings** and enter a name in **Consumed on**. Ryot uses that name in place of the
+usual provider for new history entries. Clear the field to restore the default.
+
+For example, if another player sends Kodi webhooks, enter the player's name here.
+The integration still appears as Kodi in settings. If you also use Kodi itself,
+create a separate integration for each player so they have distinct webhook URLs.
+
 ## Sink integrations
 
 These work via webhooks wherein an external service can inform Ryot about a change. All

@@ -70,6 +70,7 @@ query UserIntegrations {
 		minimumProgress
 		syncToOwnedCollection
 		extraSettings {
+			consumedOn
 			disableOnContinuousErrors
 		}
 		triggerResult {

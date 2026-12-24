@@ -262,6 +262,7 @@ const DisplayIntegration = (props: {
 							<ActionIcon
 								color="indigo"
 								variant="subtle"
+								aria-label={`Edit ${integrationDisplayName}`}
 								onClick={() => {
 									if (isAccessLinkSession) {
 										notifications.show({

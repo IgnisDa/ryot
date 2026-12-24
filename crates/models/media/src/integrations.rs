@@ -51,6 +51,7 @@ pub enum MetadataLookupResponse {
 )]
 #[graphql(input_name = "IntegrationExtraSettingsInput")]
 pub struct IntegrationExtraSettings {
+    pub consumed_on: Option<String>,
     pub disable_on_continuous_errors: bool,
 }
 

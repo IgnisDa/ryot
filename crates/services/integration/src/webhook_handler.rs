@@ -67,6 +67,9 @@ pub async fn integration_progress_update(
                     _ => true,
                 });
             metadata.seen_history.iter_mut().for_each(|update| {
+                if let Some(provider) = &integration.extra_settings.consumed_on {
+                    update.providers_consumed_on = Some(vec![provider.clone()]);
+                }
                 update.ended_on = Some(update.ended_on.unwrap_or(Utc::now()));
                 if let Some(progress) = update.progress
                     && progress > integration.maximum_progress.unwrap()
