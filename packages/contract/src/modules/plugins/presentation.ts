@@ -15,6 +15,7 @@ const entityColumns = new Set([
 	"externalId",
 	"properties",
 	"providerId",
+	"assetStatus",
 	"populatedAt",
 	"restriction",
 	"entitySchemaSlug",

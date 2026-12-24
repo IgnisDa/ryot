@@ -48,13 +48,12 @@ import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { DeclaredLifecycleWorkProvidedLive } from "#modules/entities/layer";
 import { TranslationsServiceLive } from "#modules/entities/localization/layer";
 import { EntityTranslationJobLive } from "#modules/entities/localization/translation-job";
-import { ProviderAssetAdmission } from "#modules/entities/providers/asset-sync";
 import { EntityImportJobLive } from "#modules/entities/providers/entity-import-job";
 import {
 	EntityImportWorkflowOperationsProvidedLive,
 	EntityPopulationJobProvidedLive,
 	PopulationRequestJobProvidedLive,
-	ProviderAssetJobProvidedLive,
+	ProviderAssetsJobProvidedLive,
 } from "#modules/entities/providers/layer";
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
 import { EventMutationsLive } from "#modules/events/layer";
@@ -356,7 +355,6 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 					Layer.mergeAll(
 						EnrichmentRequests.layer,
 						FoldMarks.layer,
-						ProviderAssetAdmission.layer,
 						ManagedAssetsRepository.layer,
 						ScriptRunRepository.layer,
 						ScriptGarbageCollectorLive,
@@ -377,7 +375,7 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 			ScriptRunJobLive.pipe(Layer.provide(ScriptChangesLive)),
 			EntityPopulationJobProvidedLive,
 			PopulationRequestJobProvidedLive,
-			ProviderAssetJobProvidedLive,
+			ProviderAssetsJobProvidedLive,
 			EntityImportJobLive.pipe(
 				Layer.provide(
 					Layer.mergeAll(

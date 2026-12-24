@@ -18,7 +18,7 @@ import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
 import { makeActivity } from "#platform/workflow/scope";
 
-import { ProviderAssetAdmission } from "./asset-sync";
+import { ProviderAssetRepository } from "./asset-repository";
 import { preRegisterProviderDetails } from "./details-principal";
 import { makeProviderExecutionReads } from "./execution-reads";
 import type {
@@ -46,7 +46,7 @@ type ProviderResolveOperationInput = {
 };
 
 type EntityImportWorkflowOperationsValue = {
-	saveAssets: ProviderAssetAdmission["Service"]["saveDetails"];
+	saveAssets: ProviderAssetRepository["Service"]["saveDetails"];
 	resolveRelatedInputs: (
 		payload: EntityImportPayload,
 	) => Effect.Effect<null | ProviderRelatedInputs, SandboxRunError>;
@@ -96,7 +96,7 @@ export const EntityImportWorkflowOperationsLive = Layer.effect(
 		const pluginRuntime = yield* PluginRuntimeResolver;
 		const writes = yield* DomainWriteChecks;
 		const reads = makeProviderExecutionReads(session);
-		const assets = yield* ProviderAssetAdmission;
+		const assets = yield* ProviderAssetRepository;
 
 		const resolvePinnedProviderScript = Effect.fnUntraced(function* (input: {
 			userId: null | UserId;

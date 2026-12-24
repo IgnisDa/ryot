@@ -17,6 +17,7 @@ const item = {
 	properties: { pages: 320 },
 	entitySchemaPluginId: "plugin-fixture",
 	populatedAt: "2026-10-23T10:15:30.123Z",
+	assetStatus: { state: "idle", availability: "partial" },
 	populationStatus: { state: "succeeded", availability: "complete" },
 	translationStatus: { state: "succeeded", availability: "complete" },
 	relatedPopulationStatus: { state: "queued", availability: "missing" },

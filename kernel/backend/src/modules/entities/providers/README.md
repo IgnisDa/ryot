@@ -5,7 +5,7 @@
 Each provider is one manifest script, whose slug is the provider slug and whose `providerOperations`
 lists the operations it supports. Its archive holds one compiled module per operation, and ingestion
 stores each as its own script, slugged `<provider slug>.<operation>`, whose metadata declares only
-that operation. Only the `assets` script keeps `assetInputs`, so asset-sync queries that filter
+that operation. Only the `assets` script keeps `assetInputs`, so queries that filter
 scripts by them match one script per provider. Ingestion persists each provider/operation pair in
 `definition_provider_operation` for the exact revision, naming that operation's script, and dispatch
 calls it with `{ operation, input }`. Provider declarations contain only descriptive metadata.
@@ -45,7 +45,7 @@ Provider details are fetched and validated before database work. Population writ
 not mutation requests: they plan no before-policies, so the provider's `details` operation shapes them.
 Every population write is one `ChangeSets` commit of global entity upserts, global relationship
 groups and `population` bookkeeping, with verbatim item identities and queued folds. Its precondition
-requires the request attempt to still own its population (`EnrichmentRequests.ownsPopulation`), so a
+requires the request attempt to still own its population (`EnrichmentRequests.ownsWrites`), so a
 released request writes nothing and fails. `commitPopulation` writes the root, then each child-entity
 set (keeping the properties of child relationships that exist), then the base stamp, each in its own
 commit, and publishes `populated` before related work. `commitRelatedPopulation` writes related pages,
@@ -93,8 +93,8 @@ The `entity-import` job (and so `kernel:entity-import`) requests `base`. After p
 import commits its `provider-entity-import` completion as a `triggers` change through `ChangeSets`,
 planning the completion hooks. After those hooks, an import with an entry event creates that event for the
 importing user. A stored marker keeps a retried attempt from creating it again. A failed or refused
-event fails the import at the `entry-event` stage; the imported entity stays. `POST /entities/populate` requests `base` for background and `full` for
-interactive entities (see the [entity interest README](../../../../../client/src/modules/entity-watches/README.md)). The kernel
+event fails the import at the `entry-event` stage; the imported entity stays. `POST /entities/populate` requests `base` for `visible` and `full` for
+`foreground` and `assets` interest, and for `assets` also the full image set once population is done (see the [entity interest README](../../../../../client/src/modules/entity-watches/README.md)). The kernel
 provider-population reference, through which plugin workflows refresh entities, and explicit enrichment commands request `full`.
 That reference admits the request with a durable deferred of the workflow as its waiter (`awaitCompletion`);
 the transaction that settles the request, or a request it joined, completes the deferred, whatever the
@@ -111,10 +111,11 @@ joins the queued request instead of starting another. All callers share populati
 
 ### Provider assets
 
-Provider assets are stored by entity and source ID. The population stamp publishes inline assets
-and queues supplemental asset work in the same transaction. Supplemental assets run under the
-provider's declared scope with a request token per entity. Pages stage in bounded transactions.
-With complete coverage the final transaction compares the request token, ranks and publishes the staged rows, and removes
+Provider assets are stored by entity and source ID. The population stamp saves the images of the
+details result, which lead the set. For a schema whose provider has an `assets` operation the other
+held images stay behind them; otherwise the details images replace the set. Nothing fetches the full
+set until it is [asked for](../enrichment/README.md#image-sets). Its pages stage in bounded transactions.
+With complete coverage the final transaction checks the asset generation, ranks and publishes the staged rows, and removes
 the prior published rows. A source-limited result discards staging and keeps the published set. Client reads see only published rows. Search and saved views can access
 a compact primary projection on the entity, backed by indexed primary rows. Gallery pages order by
 position and source ID. Provider assets follow the entity's read authority and deletion lifecycle.

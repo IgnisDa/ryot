@@ -366,12 +366,12 @@ CREATE TABLE "definition_entity_schema" (
 	"name" jsonb NOT NULL,
 	"id" text PRIMARY KEY,
 	"icon" text NOT NULL,
-	"artwork_shape" text,
 	"refresh_interval_days" integer,
 	"occurs_at_properties" text[],
 	"browse" jsonb,
 	"editor" jsonb,
 	"restriction" jsonb,
+	"artwork_shape" text,
 	"merge_identity_properties" text[] NOT NULL,
 	"library" jsonb,
 	"user_state" jsonb,
@@ -617,6 +617,8 @@ CREATE TABLE "entity" (
 	"related_population_started_at" timestamp(3) with time zone,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"content_generation" integer DEFAULT 1 NOT NULL,
+	"asset_generation" integer DEFAULT 1 NOT NULL,
+	"complete_asset_generation" integer,
 	"collection_order_revision" integer DEFAULT 0 NOT NULL,
 	"user_id" text,
 	"properties" jsonb DEFAULT '{}' NOT NULL,
@@ -639,7 +641,7 @@ CREATE TABLE "entity_enrichment_request" (
 	"base_checked_at" timestamp(3) with time zone,
 	"external_id" text NOT NULL,
 	"entity_schema_slug" text NOT NULL,
-	"source_content_generation" integer,
+	"source_generation" integer,
 	"level" text,
 	"attempt" integer DEFAULT 0 NOT NULL,
 	"payload" jsonb NOT NULL,
@@ -655,25 +657,18 @@ CREATE TABLE "entity_enrichment_request" (
 	"provider_id" text NOT NULL,
 	CONSTRAINT "entity_enrichment_request_attempt_check" CHECK ("attempt" between 0 and 3),
 	CONSTRAINT "entity_enrichment_request_state_check" CHECK ("state" in ('queued', 'running', 'retrying', 'succeeded', 'failed', 'cancelled')),
-	CONSTRAINT "entity_enrichment_request_operation_check" CHECK (("operation" = 'population' and "level" in ('base', 'full') and "language" is null) or ("operation" = 'translation' and "level" is null and "language" is not null))
+	CONSTRAINT "entity_enrichment_request_operation_check" CHECK (("operation" = 'population' and "level" in ('base', 'full') and "language" is null) or ("operation" = 'translation' and "level" is null and "language" is not null) or ("operation" = 'assets' and "level" is null and "language" is null))
 );
 --> statement-breakpoint
 CREATE TABLE "entity_provider_asset" (
 	"purpose" text NOT NULL,
 	"source_id" text,
-	"generation" text,
 	"position" integer NOT NULL,
-	"published" boolean NOT NULL,
+	"published" boolean,
 	"is_primary" boolean DEFAULT false NOT NULL,
 	"asset" jsonb NOT NULL,
 	"entity_id" text,
-	CONSTRAINT "entity_provider_asset_pkey" PRIMARY KEY("entity_id","generation","source_id")
-);
---> statement-breakpoint
-CREATE TABLE "entity_provider_asset_sync" (
-	"request_id" text,
-	"completed_request_id" text,
-	"entity_id" text PRIMARY KEY
+	CONSTRAINT "entity_provider_asset_pkey" PRIMARY KEY("entity_id","source_id","published")
 );
 --> statement-breakpoint
 CREATE TABLE "entity_schema_refresh_override" (
@@ -1866,7 +1861,6 @@ CREATE UNIQUE INDEX "entity_enrichment_request_retry_unique" ON "entity_enrichme
 CREATE INDEX "entity_provider_asset_position_idx" ON "entity_provider_asset" ("entity_id","position","source_id") WHERE "published";--> statement-breakpoint
 CREATE INDEX "entity_provider_asset_primary_idx" ON "entity_provider_asset" ("entity_id") WHERE "published" and "is_primary";--> statement-breakpoint
 CREATE INDEX "entity_provider_asset_purpose_idx" ON "entity_provider_asset" ("entity_id","purpose","position","source_id") WHERE "published";--> statement-breakpoint
-CREATE INDEX "entity_provider_asset_pending_idx" ON "entity_provider_asset_sync" ("entity_id") WHERE "request_id" is null;--> statement-breakpoint
 CREATE INDEX "entity_translation_entity_id_idx" ON "entity_translation" ("entity_id");--> statement-breakpoint
 CREATE INDEX "event_entity_id_idx" ON "event" ("entity_id");--> statement-breakpoint
 CREATE INDEX "event_schema_plugin_slug_id_idx" ON "event" ("event_schema_plugin_id","event_schema_slug","id");--> statement-breakpoint
@@ -2068,7 +2062,6 @@ ALTER TABLE "entity_enrichment_request" ADD CONSTRAINT "entity_enrichment_reques
 ALTER TABLE "entity_enrichment_request" ADD CONSTRAINT "entity_enrichment_request_requester_user_id_user_id_fkey" FOREIGN KEY ("requester_user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "entity_enrichment_request" ADD CONSTRAINT "entity_enrichment_request_provider_id_sandbox_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "sandbox_provider"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "entity_provider_asset" ADD CONSTRAINT "entity_provider_asset_entity_id_entity_id_fkey" FOREIGN KEY ("entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "entity_provider_asset_sync" ADD CONSTRAINT "entity_provider_asset_sync_entity_id_entity_id_fkey" FOREIGN KEY ("entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "entity_translation" ADD CONSTRAINT "entity_translation_entity_id_entity_id_fkey" FOREIGN KEY ("entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "event" ADD CONSTRAINT "event_session_entity_id_entity_id_fkey" FOREIGN KEY ("session_entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "event" ADD CONSTRAINT "event_event_schema_plugin_id_plugin_id_fkey" FOREIGN KEY ("event_schema_plugin_id") REFERENCES "plugin"("id") ON DELETE RESTRICT;--> statement-breakpoint

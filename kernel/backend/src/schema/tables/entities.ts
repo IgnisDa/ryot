@@ -16,9 +16,13 @@ export const entity = snakeCase.table(
 		updatedAt: updatedAtColumn(),
 		relatedPopulatedAt: timestamptz(),
 		entitySchemaSlug: text().notNull(),
+		/** The asset generation whose full image set is held. */
+		completeAssetGeneration: integer(),
 		relatedPopulationGeneration: text(),
 		relatedPopulationStartedAt: timestamptz(),
 		createdAt: timestamptz().defaultNow().notNull(),
+		/** Advances when newer details make the full image set or work on it outdated. */
+		assetGeneration: integer().notNull().default(1),
 		contentGeneration: integer().notNull().default(1),
 		collectionOrderRevision: integer().notNull().default(0),
 		userId: text().references(() => user.id, { onDelete: "cascade" }),

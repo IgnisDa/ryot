@@ -794,6 +794,7 @@ export const catalogTables = {
 			properties: { kind: "json", nullable: false },
 			restriction: { kind: "json", nullable: true },
 			populatedAt: { kind: "date", nullable: true },
+			assetStatus: { kind: "json", nullable: false },
 			populationStatus: { kind: "json", nullable: false },
 			entitySchemaSlug: { kind: "text", nullable: false },
 			providerCheckedAt: { kind: "date", nullable: true },

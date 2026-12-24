@@ -4,7 +4,6 @@ import { DbError, SandboxRunError } from "@ryot-io/contract/errors";
 import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
-	EntityId,
 	PluginConfigRevisionId,
 	PluginId,
 	PluginRevisionId,
@@ -21,6 +20,10 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { Context, Effect, Exit, Layer, Ref, Schema } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
+import {
+	explicitExecutionId,
+	sourceExecutionId,
+} from "#modules/entities/enrichment/provider-operation";
 import type { EnrichmentRequestInput } from "#modules/entities/enrichment/repository";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { enrichmentRequestRow } from "#modules/entities/enrichment/requests.test-support";
@@ -35,11 +38,7 @@ import { fakeDatabaseSession } from "#testing/effect";
 
 import { type TranslationOverlayInput, TranslationsRepository } from "./repository";
 import { type RequestFillInput, TranslationsService } from "./service";
-import {
-	explicitTranslationExecutionId,
-	translateEntityExecutionId,
-	TranslationRequestPayload,
-} from "./translation-request";
+import { translationOperation, TranslationRequestPayload } from "./translation-request";
 import {
 	translationExecution as execution,
 	translationPayload as payload,
@@ -122,9 +121,9 @@ const makeServiceLayer = (
 			const quarantined = yield* Ref.make(false);
 			const contentGeneration = yield* Ref.make(1);
 			const basePrincipal = {
-				...execution.principal,
+				...payload.principal,
 				metadata: {
-					...execution.principal.metadata,
+					...payload.principal.metadata,
 					translationInputs: {
 						[options.unsupportedSchema ? "another-record" : payload.entitySchemaSlug]:
 							options.selectedKeys ?? ["title"],
@@ -135,7 +134,7 @@ const makeServiceLayer = (
 				? {
 						...basePrincipal,
 						pluginRevision: {
-							...execution.principal.pluginRevision,
+							...payload.principal.pluginRevision,
 							ownerId: null,
 							scope: "system" as const,
 						},
@@ -154,17 +153,42 @@ const makeServiceLayer = (
 			});
 			const sandboxAuthority = {
 				schemaScope: emptySchemaScope,
-				packageId: execution.principal.pluginRevision.packageId,
-				configSchema: execution.principal.pluginRevision.configSchema,
-				workflowScripts: execution.principal.pluginRevision.workflowScripts,
-				scriptKinds: { [execution.principal.scriptSlug]: execution.principal.metadata.kind },
-				userBootstrapScriptSlugs: execution.principal.pluginRevision.userBootstrapScriptSlugs,
+				packageId: payload.principal.pluginRevision.packageId,
+				configSchema: payload.principal.pluginRevision.configSchema,
+				workflowScripts: payload.principal.pluginRevision.workflowScripts,
+				scriptKinds: { [payload.principal.scriptSlug]: payload.principal.metadata.kind },
+				userBootstrapScriptSlugs: payload.principal.pluginRevision.userBootstrapScriptSlugs,
 				network: {
 					origins: [],
 					scriptOrigins: {},
 					serverUrlFields: { config: [], importSources: {}, integrationProviders: {} },
 				},
 			};
+			const storedEntity = {
+				occursAt: null,
+				assetGeneration: 1,
+				createdAt: storedAt,
+				updatedAt: storedAt,
+				id: payload.entityId,
+				contentGeneration: 1,
+				checkAfter: storedAt,
+				populatedAt: storedAt,
+				relatedPopulatedAt: null,
+				collectionOrderRevision: 0,
+				completeAssetGeneration: null,
+				providerId: payload.providerId,
+				externalId: payload.externalId,
+				relatedPopulationStartedAt: null,
+				relatedPopulationGeneration: null,
+				name: options.storedName ?? execution.name,
+				entitySchemaSlug: payload.entitySchemaSlug,
+				entitySchemaPluginId: payload.entitySchemaPluginId,
+				userId: options.globalEntity ? null : payload.userId,
+				properties: options.storedProperties ?? {
+					...execution.properties,
+					largeUnselected: "x".repeat(100_000),
+				},
+			} satisfies typeof tables.entity.$inferSelect;
 			const db = {
 				execute: () => Effect.void,
 				select: () => ({
@@ -185,16 +209,16 @@ const makeServiceLayer = (
 										installationIsHidden: false,
 										installationDisabledAt: null,
 										metadata: principal.metadata,
+										id: payload.principal.scriptId,
 										installationIsInitialized: true,
 										installationUninstalledAt: null,
-										id: execution.principal.scriptId,
 										installationUserId: payload.userId,
-										slug: execution.principal.scriptSlug,
+										slug: payload.principal.scriptSlug,
 										pluginId: principal.pluginRevision.id,
 										installationId: "existing-installation",
 										activationId: "existing-principal-state",
-										providerId: execution.principal.providerId,
-										contentHash: execution.principal.contentHash,
+										providerId: payload.principal.providerId,
+										contentHash: payload.principal.contentHash,
 										providerPluginId: principal.pluginRevision.id,
 										pluginOwnerId: principal.pluginRevision.ownerId,
 										configId: principal.pluginRevision.configRevisionId,
@@ -210,7 +234,7 @@ const makeServiceLayer = (
 											? "package-identity-conflict"
 											: null,
 										scriptsDigest: scriptsDigestOf({
-											[execution.principal.scriptSlug]: execution.principal.contentHash,
+											[payload.principal.scriptSlug]: payload.principal.contentHash,
 										}),
 									},
 								];
@@ -264,6 +288,9 @@ const makeServiceLayer = (
 									},
 								];
 							}
+							if (table === tables.entity) {
+								return [{ ...storedEntity, contentGeneration: yield* Ref.get(contentGeneration) }];
+							}
 							if (table === tables.sandboxProvider) {
 								return [
 									{
@@ -300,36 +327,7 @@ const makeServiceLayer = (
 				}),
 			};
 			const database = fakeDatabaseSession(db);
-			const storedEntity = {
-				occursAt: null,
-				createdAt: storedAt,
-				updatedAt: storedAt,
-				id: payload.entityId,
-				contentGeneration: 1,
-				checkAfter: storedAt,
-				populatedAt: storedAt,
-				relatedPopulatedAt: null,
-				collectionOrderRevision: 0,
-				providerId: payload.providerId,
-				externalId: payload.externalId,
-				relatedPopulationStartedAt: null,
-				relatedPopulationGeneration: null,
-				name: options.storedName ?? execution.name,
-				entitySchemaSlug: payload.entitySchemaSlug,
-				entitySchemaPluginId: payload.entitySchemaPluginId,
-				userId: options.globalEntity ? null : payload.userId,
-				properties: options.storedProperties ?? {
-					...execution.properties,
-					largeUnselected: "x".repeat(100_000),
-				},
-			};
-			const findEntity = () =>
-				Ref.get(contentGeneration).pipe(
-					Effect.map((generation) => ({ ...storedEntity, contentGeneration: generation })),
-				);
 			const repository = Layer.mock(TranslationsRepository)({
-				findEntityById: findEntity,
-				findEntityForUser: findEntity,
 				upsertOverlay: (input) =>
 					Ref.update(upserts, (all) => [...all, input]).pipe(
 						Effect.as({ entityId: input.entityId, language: input.language }),
@@ -347,7 +345,7 @@ const makeServiceLayer = (
 							metadata: active.metadata,
 							providerId: payload.providerId,
 							pluginId: payload.entitySchemaPluginId,
-							contentHash: execution.principal.contentHash,
+							contentHash: payload.principal.contentHash,
 							pluginRevisionId: active.pluginRevision.revisionId,
 						})),
 					),
@@ -382,9 +380,9 @@ const makeServiceLayer = (
 										installationId: "installation",
 										manifest: translationManifest(),
 										id: payload.entitySchemaPluginId,
-										packageId: execution.principal.pluginRevision.packageId,
-										pluginRevisionId: execution.principal.pluginRevision.revisionId,
-										pluginConfigRevisionId: execution.principal.pluginRevision.configRevisionId,
+										packageId: payload.principal.pluginRevision.packageId,
+										pluginRevisionId: payload.principal.pluginRevision.revisionId,
+										pluginConfigRevisionId: payload.principal.pluginRevision.configRevisionId,
 									},
 						),
 					),
@@ -443,7 +441,8 @@ const makeServiceLayer = (
 						repository,
 						Layer.mock(EnrichmentRequests)({
 							lockTarget: () => Effect.void,
-							latestTranslation: () => Effect.succeed(true),
+							isLatest: () => Effect.succeed(true),
+							ownsWrites: () => Effect.succeed(true),
 							get: (id) =>
 								Ref.get(requests).pipe(
 									Effect.map((rows) => rows.find((row) => row.id === id) ?? null),
@@ -544,7 +543,7 @@ layer(makeServiceLayer())((test) => {
 				const service = yield* TranslationsService;
 				yield* service.requestFill(request);
 				expect(yield* (yield* TranslationEffects).executions).toEqual([
-					{ priority: 0, executionId: translateEntityExecutionId(payload) },
+					{ priority: 0, executionId: sourceExecutionId(translationOperation, payload) },
 				]);
 				const [admission] = yield* (yield* TranslationEffects).admissions;
 				expect(admission?.payload).toMatchObject({
@@ -552,10 +551,7 @@ layer(makeServiceLayer())((test) => {
 					command: { writeContext: null },
 					entitySchemaPluginId: payload.entitySchemaPluginId,
 				});
-				expect(admission).toMatchObject({
-					sourceContentGeneration: 1,
-					scopeUserId: payload.userId,
-				});
+				expect(admission).toMatchObject({ sourceGeneration: 1, scopeUserId: payload.userId });
 				expect(admission?.payload).not.toHaveProperty("properties");
 			}),
 		testTimeout,
@@ -570,12 +566,12 @@ layer(makeServiceLayer())((test) => {
 				const service = yield* TranslationsService;
 				const captured = yield* service.admitExecution(yield* pinnedPayload);
 				expect(captured).toEqual(execution);
-				yield* service.upsert(overlay, payload, captured);
+				yield* service.upsert(overlay, payload, 1);
 				expect(yield* (yield* TranslationEffects).upserts).toEqual([overlay]);
 				const owners = yield* (yield* TranslationEffects).installationOwners;
 				expect(owners.length).toBeGreaterThan(0);
 				for (const owner of owners) {
-					expect(owner).toContain(execution.principal.pluginRevision.id);
+					expect(owner).toContain(payload.principal.pluginRevision.id);
 					expect(owner).toContain(payload.userId);
 				}
 			}),
@@ -589,34 +585,11 @@ layer(makeServiceLayer())((test) => {
 		() =>
 			Effect.gen(function* () {
 				const service = yield* TranslationsService;
-				const captured = yield* service.admitExecution(yield* pinnedPayload);
 				yield* (yield* TranslationEffects).quarantine;
 				assertExitFails(
-					yield* Effect.exit(service.upsert(overlay, payload, captured)),
+					yield* Effect.exit(service.upsert(overlay, payload, 1)),
 					new DbError({ message: "Current domain write installation authority is unavailable" }),
 				);
-				expect(yield* (yield* TranslationEffects).upserts).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
-		"rejects committing an overlay to a different entity ID",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* TranslationsService;
-				const captured = yield* service.admitExecution(yield* pinnedPayload);
-				expect(
-					yield* Effect.exit(
-						service.upsert(
-							{ ...overlay, entityId: EntityId.make("foreign-entity") },
-							payload,
-							captured,
-						),
-					),
-				).toSatisfy(Exit.isFailure);
 				expect(yield* (yield* TranslationEffects).upserts).toEqual([]);
 			}),
 		testTimeout,
@@ -647,9 +620,9 @@ layer(makeServiceLayer())((test) => {
 		() =>
 			Effect.gen(function* () {
 				const caller = {
-					...execution.principal,
+					...payload.principal,
 					pluginRevision: {
-						...execution.principal.pluginRevision,
+						...payload.principal.pluginRevision,
 						id: PluginId.make("foreign-plugin"),
 					},
 				};
@@ -689,15 +662,11 @@ layer(makeServiceLayer({ registrationFailure: true }))((test) => {
 				const requests = yield* EnrichmentRequests;
 				const input = { ...request, refreshKey: "failed-admission" };
 				expect(yield* service.requestFill(input)).toBe(false);
-				const id = explicitTranslationExecutionId(
-					payload.entityId,
-					payload.language,
-					input.refreshKey,
-				);
+				const id = explicitExecutionId(translationOperation, payload, input.refreshKey);
 				expect(yield* requests.get(id)).toMatchObject({
 					payload: {},
 					state: "failed",
-					sourceContentGeneration: 1,
+					sourceGeneration: 1,
 					failureKind: "invalid-input",
 				});
 				expect(yield* service.requestFill(input)).toBe(false);
@@ -717,11 +686,9 @@ layer(makeServiceLayer({ globalEntity: true, systemPlugin: true }))((test) => {
 			Effect.gen(function* () {
 				const service = yield* TranslationsService;
 				const globalPayload = yield* pinnedPayload;
-				const captured = yield* service.admitExecution(globalPayload);
-				expect(captured.entityScopeUserId).toBeNull();
-				expect(captured.principal.pluginRevision?.scope).toBe("system");
+				yield* service.admitExecution(globalPayload);
 				const negativeOverlay = { ...overlay, name: null, properties: null };
-				yield* service.upsert(negativeOverlay, globalPayload, captured);
+				yield* service.upsert(negativeOverlay, globalPayload, 1);
 				expect(yield* (yield* TranslationEffects).upserts).toEqual([negativeOverlay]);
 			}),
 		testTimeout,
@@ -736,7 +703,7 @@ layer(makeServiceLayer({ rootSchemaSlug: "parent-record" }))((test) => {
 				const service = yield* TranslationsService;
 				const captured = yield* service.admitExecution(yield* pinnedPayload);
 				expect(captured.properties).toEqual({ title: "Stored Record" });
-				yield* service.upsert(overlay, payload, captured);
+				yield* service.upsert(overlay, payload, 1);
 				expect(yield* (yield* TranslationEffects).upserts).toEqual([overlay]);
 			}),
 		testTimeout,
@@ -751,7 +718,6 @@ layer(makeServiceLayer({ selectedKeys: [] }))((test) => {
 				const captured = yield* (yield* TranslationsService).admitExecution(yield* pinnedPayload);
 				expect(captured.properties).toEqual({});
 				expect(captured.name).toBe(execution.name);
-				expect(captured.contentGeneration).toBe(1);
 			}),
 		testTimeout,
 	);
@@ -786,9 +752,9 @@ layer(makeServiceLayer())((test) => {
 				expect(yield* service.requestFill(request)).toBe(true);
 				const ids = (yield* effects.executions).map(({ executionId }) => executionId);
 				expect(new Set(ids).size).toBe(2);
-				expect(
-					(yield* effects.admissions).map(({ sourceContentGeneration }) => sourceContentGeneration),
-				).toEqual([1, 2]);
+				expect((yield* effects.admissions).map(({ sourceGeneration }) => sourceGeneration)).toEqual(
+					[1, 2],
+				);
 			}),
 		testTimeout,
 	);
@@ -806,7 +772,7 @@ layer(makeServiceLayer())((test) => {
 					({ retryOf }) => retryOf === "failed-request",
 				);
 				expect(admission).toMatchObject({ retryOf: "failed-request" });
-				expect(admission?.id).not.toBe(translateEntityExecutionId(payload));
+				expect(admission?.id).not.toBe(sourceExecutionId(translationOperation, payload));
 			}),
 		testTimeout,
 	);
@@ -831,10 +797,10 @@ layer(makeServiceLayer())((test) => {
 				const retried = yield* service.admitExecution(queued);
 				expect(recovered).toEqual(execution);
 				expect(retried).toEqual(recovered);
-				expect(retried.principal.pluginRevision?.configRevisionId).toBe(
-					execution.principal.pluginRevision.configRevisionId,
+				expect(queued.principal.pluginRevision?.configRevisionId).toBe(
+					payload.principal.pluginRevision.configRevisionId,
 				);
-				yield* service.upsert(overlay, queued, retried);
+				yield* service.upsert(overlay, queued, 1);
 				expect(yield* effects.registrations).toEqual([queued.executionId]);
 				expect(yield* effects.released).toEqual([]);
 				yield* effects.changeContent;
@@ -915,15 +881,11 @@ layer(makeServiceLayer())((test) => {
 		() =>
 			Effect.gen(function* () {
 				const service = yield* TranslationsService;
-				const captured = yield* service.admitExecution(yield* pinnedPayload);
 				yield* (yield* TranslationEffects).changeContent;
 				for (const input of [overlay, { ...overlay, name: null, properties: null }]) {
 					assertExitFails(
-						yield* Effect.exit(service.upsert(input, payload, captured)),
-						new SandboxRunError({
-							kind: "invalid-input",
-							message: "Translation source content changed before commit",
-						}),
+						yield* Effect.exit(service.upsert(input, payload, 1)),
+						new SandboxRunError({ kind: "invalid-input", message: "Translation source changed" }),
 					);
 				}
 				expect(yield* (yield* TranslationEffects).upserts).toEqual([]);
@@ -938,9 +900,8 @@ layer(makeServiceLayer({ assetOwnerUserId: "foreign-user" }))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const service = yield* TranslationsService;
-				const captured = yield* service.admitExecution(yield* pinnedPayload);
 				assertExitFails(
-					yield* Effect.exit(service.upsert(assetOverlay, payload, captured)),
+					yield* Effect.exit(service.upsert(assetOverlay, payload, 1)),
 					new SandboxRunError({
 						kind: "invalid-input",
 						data: { code: "asset-forbidden" },
@@ -960,9 +921,8 @@ layer(makeServiceLayer({ globalEntity: true, systemPlugin: true }))((test) => {
 			Effect.gen(function* () {
 				const service = yield* TranslationsService;
 				const globalPayload = yield* pinnedPayload;
-				const captured = yield* service.admitExecution(globalPayload);
 				assertExitFails(
-					yield* Effect.exit(service.upsert(assetOverlay, globalPayload, captured)),
+					yield* Effect.exit(service.upsert(assetOverlay, globalPayload, 1)),
 					new SandboxRunError({
 						kind: "invalid-input",
 						data: { code: "asset-forbidden" },

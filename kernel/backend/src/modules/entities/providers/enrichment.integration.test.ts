@@ -23,9 +23,10 @@ import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Ref } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
+import { explicitExecutionId } from "#modules/entities/enrichment/provider-operation";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { type RequestFillInput, TranslationsService } from "#modules/entities/localization/service";
-import { explicitTranslationExecutionId } from "#modules/entities/localization/translation-request";
+import { translationOperation } from "#modules/entities/localization/translation-request";
 import {
 	EntityPopulationTrigger,
 	userPopulationRequest,
@@ -48,6 +49,7 @@ import {
 	makeWorkflowEngine,
 } from "#testing/effect";
 
+import { ProviderAssetsService } from "./assets";
 import { makeEntityEnrichmentService } from "./enrichment";
 import { EntityPopulationJob } from "./population-job";
 import { EntityPopulationTriggerLive } from "./population-trigger-live";
@@ -196,8 +198,8 @@ const retryLayer = (pluginOwner: null | UserId = null) =>
 									providerId,
 									payload: {},
 									requester: owner.id,
+									sourceGeneration: 1,
 									id: `initial-${entityId}`,
-									sourceContentGeneration: 1,
 									externalId: input.externalId,
 									pluginId: installed.pluginId,
 									entitySchemaSlug: rootSchemaSlug,
@@ -219,23 +221,19 @@ const retryLayer = (pluginOwner: null | UserId = null) =>
 				requestFill: (input) =>
 					Effect.gen(function* () {
 						yield* Ref.update(translations, (all) => [...all, input]);
-						const id = explicitTranslationExecutionId(
-							input.entityId,
-							input.language,
-							input.refreshKey ?? "",
-						);
+						const id = explicitExecutionId(translationOperation, input, input.refreshKey ?? "");
 						const admitted = yield* requests.ensure({
 							id,
 							providerId,
 							level: null,
 							payload: input,
 							scopeUserId: null,
+							sourceGeneration: 1,
 							requester: input.userId,
 							entityId: input.entityId,
 							operation: "translation",
 							language: input.language,
 							inputHash: input.inputHash,
-							sourceContentGeneration: 1,
 							externalId: input.externalId,
 							pluginId: installed.pluginId,
 							entitySchemaSlug: rootSchemaSlug,
@@ -252,6 +250,7 @@ const retryLayer = (pluginOwner: null | UserId = null) =>
 				),
 				Layer.provideMerge(EntitiesRepository.layer),
 				Layer.provideMerge(translationLayer),
+				Layer.provideMerge(Layer.mock(ProviderAssetsService)({})),
 				Layer.provide(Layer.succeed(WorkflowEngine, makeWorkflowEngine())),
 			);
 		}),
@@ -386,7 +385,7 @@ layer(retryLayer())((test) => {
 				});
 				const failedFull = yield* fixture.latest(entityId);
 				assert(failedFull);
-				assert(failedFull.sourceContentGeneration !== null);
+				assert(failedFull.sourceGeneration !== null);
 				const requests = yield* EnrichmentRequests;
 				const baseSuccess = yield* requests.ensure({
 					entityId,
@@ -399,8 +398,8 @@ layer(retryLayer())((test) => {
 					id: `base-success-${entityId}`,
 					externalId: failedFull.externalId,
 					entitySchemaSlug: failedFull.entitySchemaSlug,
+					sourceGeneration: failedFull.sourceGeneration,
 					providerId: SandboxProviderId.make(failedFull.providerId),
-					sourceContentGeneration: failedFull.sourceContentGeneration,
 					scopeUserId: failedFull.scopeUserId === null ? null : UserId.make(failedFull.scopeUserId),
 				});
 				yield* requests.update(baseSuccess.id, { state: "succeeded" });

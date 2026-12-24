@@ -13,7 +13,8 @@ import { ScriptExecutionServiceLive } from "#modules/scripts/layer";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 
 import { ProviderImportAdmission } from "./admission";
-import { ProviderAssetAdmission, ProviderAssetJobLive } from "./asset-sync";
+import { ProviderAssetRepository } from "./asset-repository";
+import { ProviderAssetsJobLive, ProviderAssetsService } from "./assets";
 import { EntityImportWorkflowOperationsLive } from "./operations-workflow";
 import { EntityPopulationJobLive } from "./population-job";
 import { PopulationRequestJobLive } from "./population-request-job";
@@ -27,10 +28,23 @@ export const ProviderRouteDependencies = Layer.mergeAll(
 	ProviderImportAdmission.layer.pipe(Layer.provide(DomainWriteChecksLive)),
 );
 
+const ProviderAssetsServiceLive = ProviderAssetsService.layer.pipe(
+	Layer.provide(
+		Layer.mergeAll(
+			DomainWriteChecksLive,
+			EnrichmentRequests.layer,
+			PluginRuntimeResolverLive,
+			ScriptExecutionServiceLive,
+			ProviderAssetRepository.layer,
+		),
+	),
+);
+
 export const EntityRouteDependencies = Layer.mergeAll(
 	EntitiesRepositoryLive,
 	RelationshipsRepository.layer,
 	DefinitionRepository.layer,
+	ProviderAssetsServiceLive,
 	EntityPopulationTriggerLive.pipe(Layer.provide(DomainWriteChecksLive)),
 ).pipe(Layer.provideMerge(EnrichmentRequests.layer));
 
@@ -38,12 +52,12 @@ export const EntityImportWorkflowOperationsProvidedLive = EntityImportWorkflowOp
 	Layer.provide(Layer.mergeAll(ScriptExecutionServiceLive, DomainWriteChecksLive)),
 	Layer.provide(PluginRuntimeResolverLive),
 	Layer.provide(DefinitionRepository.layer),
-	Layer.provide(ProviderAssetAdmission.layer),
+	Layer.provide(ProviderAssetRepository.layer),
 );
 
-export const ProviderAssetJobProvidedLive = ProviderAssetJobLive.pipe(
+export const ProviderAssetsJobProvidedLive = ProviderAssetsJobLive.pipe(
 	Layer.provide(
-		Layer.mergeAll(EntitiesRepositoryLive, PluginRuntimeResolverLive, SandboxRepository.layer),
+		Layer.mergeAll(EnrichmentRequests.layer, ProviderAssetsServiceLive, ScriptExecutionServiceLive),
 	),
 );
 

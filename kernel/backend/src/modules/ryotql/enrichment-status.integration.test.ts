@@ -23,6 +23,7 @@ import {
 import { DatabaseSession } from "#platform/db/session";
 import { entityEnrichmentRequest } from "#schema/tables/enrichment";
 import { entity } from "#schema/tables/entities";
+import { entityProviderAsset } from "#schema/tables/provider-assets";
 import { entityTranslation } from "#schema/tables/translations";
 import { makeAppConfigLayer } from "#testing/effect";
 
@@ -56,6 +57,7 @@ const enrichmentEntityRecipe = (() => {
 				selection: {
 					id: selectedField(column(source, "id"), EntityId),
 					name: selectedField(column(source, "name"), Schema.String),
+					assetStatus: selectedField(column(source, "assetStatus"), EnrichmentState),
 					populationStatus: selectedField(column(source, "populationStatus"), EnrichmentState),
 					translationStatus: selectedField(column(source, "translationStatus"), EnrichmentState),
 					properties: selectedField(
@@ -83,8 +85,9 @@ const catalogLayer = Layer.unwrap(
 	Effect.gen(function* () {
 		const base = revisionPackage("enrichment-catalog", "one", "record");
 		const enriched = {
+			assetInputs: { record: [] },
 			translationInputs: { record: ["name"] },
-			providerOperations: ["details", "search", "related", "translate"],
+			providerOperations: ["details", "search", "related", "translate", "assets"],
 			relatedInputs: {
 				part: {
 					properties: [],
@@ -311,16 +314,16 @@ layer(catalogLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				yield* appendRequest(entityId, "current-translation", {
 					level: null,
 					language: "es",
+					sourceGeneration: 2,
 					operation: "translation",
-					sourceContentGeneration: 2,
 				});
 				yield* appendRequest(entityId, "system-translation-failed", {
 					level: null,
 					language: "es",
 					state: "failed",
+					sourceGeneration: 2,
 					requesterUserId: null,
 					operation: "translation",
-					sourceContentGeneration: 2,
 				});
 				const current = yield* readEntity(owner, entityId, "es");
 				expect(current.name).toBe("Current name");
@@ -346,13 +349,70 @@ layer(catalogLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				yield* appendRequest(entityId, "negative-translation", {
 					level: null,
 					language: "es",
+					sourceGeneration: 3,
 					operation: "translation",
-					sourceContentGeneration: 3,
 				});
 				const negative = yield* readEntity(owner, entityId, "es");
 				expect(negative.name).toBe("Canonical name");
 				expect(negative.properties).toEqual(canonicalProperties);
 				expect(negative.translationStatus).toEqual({ state: "succeeded", availability: "none" });
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"reports the full image set as held only for the details it was fetched for",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const note = yield* seedEntity("artless-note", { entitySchemaSlug: "note" });
+				expect((yield* readEntity(owner, note)).assetStatus).toEqual({
+					state: "idle",
+					availability: "none",
+				});
+				const entityId = yield* seedEntity("artwork");
+				expect((yield* readEntity(owner, entityId)).assetStatus).toEqual({
+					state: "idle",
+					availability: "missing",
+				});
+				yield* session.run((db) =>
+					db
+						.insert(entityProviderAsset)
+						.values({
+							entityId,
+							position: 0,
+							published: true,
+							purpose: "cover",
+							sourceId: "cover",
+							asset: {
+								type: "remote",
+								purpose: "cover",
+								sourceId: "cover",
+								url: "https://assets.example.test/cover.jpg",
+							},
+						}),
+				);
+				yield* appendRequest(entityId, "artwork-failed", {
+					level: null,
+					state: "failed",
+					operation: "assets",
+					sourceGeneration: 1,
+				});
+				expect((yield* readEntity(owner, entityId)).assetStatus).toEqual({
+					state: "failed",
+					availability: "partial",
+				});
+				yield* session.run((db) =>
+					db.update(entity).set({ completeAssetGeneration: 1 }).where(eq(entity.id, entityId)),
+				);
+				expect((yield* readEntity(owner, entityId)).assetStatus.availability).toBe("complete");
+				yield* session.run((db) =>
+					db.update(entity).set({ assetGeneration: 2 }).where(eq(entity.id, entityId)),
+				);
+				expect((yield* readEntity(owner, entityId)).assetStatus).toEqual({
+					state: "idle",
+					availability: "partial",
+				});
 			}),
 		testTimeout,
 	);

@@ -1580,7 +1580,7 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 						Effect.provideService(EnrichmentRequests, {
 							...populationRequests,
 							recordBaseCheck: () => Effect.void,
-							ownsPopulation: () => Effect.succeed(true),
+							ownsWrites: () => Effect.succeed(true),
 						}),
 						Effect.provideService(EntityImportWorkflowOperations, {
 							saveAssets: () => Effect.void,

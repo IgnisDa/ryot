@@ -240,10 +240,13 @@ canonical properties needed to address them.
 It returns `{ assets, coverage }` using the same coverage contract as
 [paged related groups](#paged-related-groups).
 
-- Details assets provide initial artwork and preferred source IDs.
+- Details assets provide initial artwork and preferred source IDs. Imports and refreshes save only these.
+- The kernel calls `assets` when a page declares `assets` interest in the entity, such as while a
+  gallery is open, or when enrichment is requested for `assets`.
+- `assetStatus` on the entity says whether the provider lists a full inventory and how far fetching
+  it has come. After newer details it reads `partial`, and the next interested page fetches again.
 - The full inventory replaces the published set after complete coverage.
 - A source-limited, failed, interrupted or superseded refresh leaves the prior set visible.
-- Imports queue asset work after writing metadata, so the inventory populates without a client read.
 
 ### Paged related groups
 

@@ -232,14 +232,14 @@ const setup = Effect.gen(function* () {
 
 const given = (value: unknown) => Effect.succeed(value);
 
-const populationDatabaseLayer = (ownsPopulation = true) =>
+const populationDatabaseLayer = (ownsWrites = true) =>
 	Layer.merge(
 		relationshipChangeSetsLayer(),
 		Layer.mock(EnrichmentRequests)({
 			attachEntity: () => Effect.void,
 			recordBaseCheck: () => Effect.void,
 			requesterIds: () => Effect.succeed([]),
-			ownsPopulation: () => Effect.succeed(ownsPopulation),
+			ownsWrites: () => Effect.succeed(ownsWrites),
 		}),
 	);
 

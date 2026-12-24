@@ -121,16 +121,14 @@ const harness = Effect.fnUntraced(function* (
 					input.pluginId,
 					(principal) =>
 						Effect.gen(function* () {
-							if (input.retain) {
-								yield* input.retain(principal);
-							}
+							const executes = input.retain ? yield* input.retain(principal) : true;
 							if (options.failAfterRetain) {
 								return yield* new SandboxRunError({
 									kind: "infrastructure",
 									message: "After retain failure",
 								});
 							}
-							return yield* Effect.void;
+							return executes;
 						}),
 				);
 				if (!pin.principal.pluginRevision) {

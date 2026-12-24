@@ -53,6 +53,7 @@ export const entityWatchRecipe = (() => {
 					id: selectedField(column(entity, "id"), EntityId),
 					properties: selectedField(column(entity, "properties"), JsonValue),
 					ownership: selectedField(column(entity, "ownership"), RowOwnership),
+					assetStatus: selectedField(column(entity, "assetStatus"), EnrichmentState),
 					populationStatus: selectedField(column(entity, "populationStatus"), EnrichmentState),
 					externalId: selectedField(column(entity, "externalId"), Schema.NullOr(Schema.String)),
 					entitySchemaSlug: selectedField(column(entity, "entitySchemaSlug"), EntitySchemaSlug),

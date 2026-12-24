@@ -1,11 +1,9 @@
 import { DbError } from "@ryot-io/contract/errors";
-import { EntityId, type UserId } from "@ryot-io/contract/schema/brands";
-import { and, eq, sql } from "drizzle-orm";
+import { EntityId } from "@ryot-io/contract/schema/brands";
+import { sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
 
-import { AuthRepository } from "#modules/accounts/auth/repository";
-import { entityVisibleToUserClause } from "#modules/entities/repository-support";
 import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
@@ -24,37 +22,6 @@ export class TranslationsRepository extends Context.Service<TranslationsReposito
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const auth = yield* AuthRepository;
-			const findEntityById = Effect.fn("TranslationsRepository.findEntityById")(function* (
-				entityId: EntityId,
-				lock?: boolean,
-			) {
-				const [row] = yield* session.run((db) => {
-					const query = db
-						.select()
-						.from(schema.entity)
-						.where(eq(schema.entity.id, entityId))
-						.limit(1);
-					return lock ? query.for("update") : query;
-				});
-				return row ?? null;
-			});
-			const findEntityForUser = Effect.fn("TranslationsRepository.findEntityForUser")(function* (
-				input: { userId: UserId; entityId: EntityId },
-				lock?: boolean,
-			) {
-				const [row] = yield* session.run((db) => {
-					const query = db
-						.select()
-						.from(schema.entity)
-						.where(
-							and(eq(schema.entity.id, input.entityId), entityVisibleToUserClause(input.userId)),
-						)
-						.limit(1);
-					return lock ? query.for("update") : query;
-				});
-				return row ?? null;
-			});
 			const insertMany = Effect.fn("TranslationsRepository.insertMany")(function* (
 				rows: ReadonlyArray<typeof schema.entityTranslation.$inferInsert>,
 			) {
@@ -99,16 +66,9 @@ export class TranslationsRepository extends Context.Service<TranslationsReposito
 				return { language: row.language, entityId: EntityId.make(row.entityId) };
 			});
 
-			const findUserLanguage = Effect.fn("TranslationsRepository.findUserLanguage")(function* (
-				userId: UserId,
-			) {
-				const preferences = yield* auth.getUserPreferences(userId);
-				return preferences === null ? null : preferences.contentLanguage;
-			});
-
-			return { insertMany, upsertOverlay, findEntityById, findUserLanguage, findEntityForUser };
+			return { insertMany, upsertOverlay };
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(AuthRepository.layer));
+	static readonly layer = Layer.effect(this, this.make);
 }

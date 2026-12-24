@@ -1,4 +1,4 @@
-import { mapDbErrorToSandbox, SandboxRunError, toSandboxRunError } from "@ryot-io/contract/errors";
+import { mapDbErrorToSandbox, SandboxRunError } from "@ryot-io/contract/errors";
 import type { ProviderAsset } from "@ryot-io/contract/modules/assets/schemas";
 import type { AutomationPopulationContext } from "@ryot-io/contract/modules/automations/lifecycle";
 import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
@@ -23,20 +23,23 @@ import {
 } from "@ryot-io/plugin-backend-sdk/provider";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
-import { DateTime, Duration, Effect, Result, Schema } from "effect";
+import { DateTime, Effect, Result, Schema } from "effect";
 
 import { type Changes, kernelWriter } from "#modules/changes/changes";
 import { DefinitionRepository } from "#modules/definitions/repository";
+import {
+	makeEnrichmentJobKind,
+	runEnrichmentRequest,
+} from "#modules/entities/enrichment/request-job";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { TranslationsService } from "#modules/entities/localization/service";
 import { selectProviderInputProperties } from "#modules/entities/provider-inputs";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { type DomainLifecycleCommand, DomainWriteChecks } from "#modules/entities/write-context";
 import { publishEntityUpdated } from "#modules/live-updates/publish";
-import { ScriptExecutionService } from "#modules/scripts/executions/service";
-import { makeJobKind } from "#platform/jobs/queue";
 import { CurrentJobLane, type JobContext, registerJobHandler } from "#platform/jobs/worker";
 
+import type { EntityAssetDetails } from "./asset-repository";
 import { consumeProviderInventory } from "./inventory";
 import { EntityImportWorkflowOperations } from "./operations-workflow";
 import {
@@ -57,11 +60,6 @@ import {
 export type PopulationWritePayload = ProviderEntityPopulationPayload & {
 	readonly requestId: string;
 	readonly requestAttempt: number;
-};
-
-type AssetDetails = {
-	readonly entityId: EntityId;
-	readonly assets: undefined | readonly ProviderAsset[];
 };
 
 type SynchronizeOptions = {
@@ -343,16 +341,28 @@ const stampRootPopulatedAt = Effect.fn("stampProviderRootPopulatedAt")(function*
 	population: AutomationPopulationContext,
 	options: SynchronizeOptions,
 	root: { readonly entityId: EntityId; readonly generation: string },
-	childAssets: readonly AssetDetails[],
+	childAssets: readonly EntityAssetDetails[],
 ) {
 	const requests = yield* EnrichmentRequests;
 	const operations = yield* EntityImportWorkflowOperations;
-	const items = [...childAssets, { assets: details.assets, entityId: root.entityId }];
 	const command = populationCommand(payload.command, ["root", "stamp"], population);
 	const result = yield* commitPopulation({
 		command,
 		owner: payload,
 		writer: writerOf(payload),
+		written: requests
+			.recordBaseCheck(
+				payload.requestId,
+				DateTime.toDateUtc(DateTime.makeUnsafe(details.checkedAt)),
+			)
+			.pipe(
+				Effect.andThen(
+					operations.saveAssets([
+						...childAssets,
+						{ assets: details.assets, entityId: root.entityId },
+					]),
+				),
+			),
 		changes: {
 			globalEntities: [
 				rootUpsert(payload, details, command, {
@@ -363,21 +373,6 @@ const stampRootPopulatedAt = Effect.fn("stampProviderRootPopulatedAt")(function*
 			],
 			...(options.level === "full" ? { population: { claims: [root] } } : {}),
 		},
-		written: requests
-			.recordBaseCheck(
-				payload.requestId,
-				DateTime.toDateUtc(DateTime.makeUnsafe(details.checkedAt)),
-			)
-			.pipe(
-				Effect.andThen(
-					operations.saveAssets({
-						items,
-						cause: root.generation,
-						ownerId: writeUserId(payload),
-						requester: payload.command.accountUserId,
-					}),
-				),
-			),
 	});
 	return yield* upsertedEntity(result, command.itemIdentity);
 });
@@ -397,7 +392,7 @@ const writeChildEntityScopes = Effect.fn("writeChildEntityScopes")(function* (
 	rootScope: ChildEntitySetScope,
 ) {
 	const pending: ChildEntitySetScope[] = [rootScope];
-	const assets: AssetDetails[] = [];
+	const assets: EntityAssetDetails[] = [];
 	let scope: undefined | ChildEntitySetScope;
 	while ((scope = pending.shift()) !== undefined) {
 		if (!shouldWriteChildEntitySet(options, scope)) {
@@ -838,104 +833,66 @@ export const runPopulationAttempt = Effect.fn("runPopulationAttempt")(
 	(effect, _payload, executionId) => Effect.annotateLogs(effect, { executionId }),
 );
 
-export const EntityPopulationJob = makeJobKind("entity-population", {
-	maxAttempts: 3,
-	concurrency: 8,
-	backoff: Duration.seconds(5),
-	payload: Schema.Struct({ requestId: Schema.String }),
-});
+export const EntityPopulationJob = makeEnrichmentJobKind("entity-population");
 
-const retryable = (failure: SandboxRunError) =>
-	failure.data === undefined && (failure.kind === "infrastructure" || failure.kind === "timeout");
-
-/**
- * One attempt of a population request. A retryable failure fails the job so it runs again; anything else settles the
- * request here, and the job is done.
- */
-export const runEntityPopulationJob = Effect.fn("EntityPopulationJob")(function* (
-	{ requestId }: typeof EntityPopulationJob.payload.Type,
-	job: JobContext,
+const runPopulationRequest = Effect.fnUntraced(function* (
+	stored: ProviderEntityPopulationPayload,
+	requestId: string,
+	attempt: number,
 ) {
 	const requests = yield* EnrichmentRequests;
-	const sandbox = yield* ScriptExecutionService;
-	const row = yield* requests.get(requestId).pipe(mapDbErrorToSandbox);
-	if (!row || row.state === "succeeded" || row.state === "failed" || row.state === "cancelled") {
-		return yield* Effect.void;
-	}
-	const release = sandbox
-		.releaseWorkflowRegistration(requestId)
-		.pipe(Effect.catchCause((cause) => Effect.logWarning("Population release failed", cause)));
-	const decoded = yield* Schema.decodeUnknownEffect(ProviderEntityPopulationPayload)(
-		row.payload,
-	).pipe(Effect.result);
-	if (Result.isFailure(decoded)) {
-		yield* requests.update(requestId, { state: "failed", failureKind: "invalid-input" });
-		return yield* release;
-	}
-	const { command } = decoded.success;
 	const lane = yield* CurrentJobLane;
-	const payload = {
-		...decoded.success,
-		command: { ...command, causation: { ...command.causation, lane } },
-	};
-	const attempt = job.attempt;
-	yield* requests.update(requestId, { attempt, state: "running", failureKind: null });
-	const startedAt = yield* DateTime.nowAsDate;
 	const attemptId = `${requestId}-attempt-${attempt}`;
-	const result = yield* runPopulationAttempt(
+	const entity = yield* runPopulationAttempt(
 		{
-			...payload,
+			...stored,
 			requestId,
 			executionId: attemptId,
 			requestAttempt: attempt,
 			command: {
-				...payload.command,
-				occurredAt: IsoUtcString.make(startedAt.toISOString()),
+				...stored.command,
+				occurredAt: IsoUtcString.make((yield* DateTime.nowAsDate).toISOString()),
 				causation: {
-					...payload.command.causation,
+					...stored.command.causation,
+					lane,
 					executionId: AutomationExecutionId.make(attemptId),
 				},
 			},
 		},
 		attemptId,
-	).pipe(
-		Effect.mapError((error) => toSandboxRunError(error, "infrastructure")),
-		Effect.result,
 	);
-	if (Result.isSuccess(result)) {
-		yield* requests.attachEntity(requestId, result.success.id);
-		yield* requests.update(requestId, { attempt, failureKind: null, state: "succeeded" });
-		yield* release;
-		const account = payload.command.accountUserId;
-		if (payload.translationLanguage && account !== null) {
-			const translations = yield* TranslationsService;
-			yield* translations.requestFill({
-				lane,
-				userId: account,
-				entityId: result.success.id,
-				providerId: payload.providerId,
-				externalId: payload.externalId,
-				language: payload.translationLanguage,
-				entitySchemaPluginId: payload.pluginId,
-				entitySchemaSlug: payload.entitySchemaSlug,
-				refreshKey: stableStringify([requestId, account]),
-			});
-		}
-		return yield* Effect.void;
-	}
-	const failure = result.failure;
-	if (retryable(failure) && attempt < EntityPopulationJob.maxAttempts) {
-		yield* requests.update(requestId, { attempt, state: "retrying", failureKind: failure.kind });
-		return yield* failure;
-	}
-	yield* Effect.logWarning("Provider population failed", {
-		attempt,
+	yield* requests.attachEntity(requestId, entity.id);
+	return { lane, payload: stored, entityId: entity.id };
+});
+
+export const runEntityPopulationJob = Effect.fn("EntityPopulationJob")(function* (
+	{ requestId }: typeof EntityPopulationJob.payload.Type,
+	job: JobContext,
+) {
+	const populated = yield* runEnrichmentRequest({
+		job,
 		requestId,
-		kind: failure.kind,
-		message: failure.message,
+		kind: EntityPopulationJob,
+		payload: ProviderEntityPopulationPayload,
+		run: (payload, attempt) => runPopulationRequest(payload, requestId, attempt),
 	});
-	yield* requests.update(requestId, { attempt, state: "failed", failureKind: failure.kind });
-	return yield* release;
+	const account = populated?.payload.command.accountUserId ?? null;
+	if (populated === null || account === null || !populated.payload.translationLanguage) {
+		return;
+	}
+	const { payload } = populated;
+	const translations = yield* TranslationsService;
+	yield* translations.requestFill({
+		userId: account,
+		lane: populated.lane,
+		entityId: populated.entityId,
+		providerId: payload.providerId,
+		externalId: payload.externalId,
+		entitySchemaPluginId: payload.pluginId,
+		entitySchemaSlug: payload.entitySchemaSlug,
+		language: populated.payload.translationLanguage,
+		refreshKey: stableStringify([requestId, account]),
+	});
 });
 
 export const EntityPopulationJobLive = registerJobHandler(

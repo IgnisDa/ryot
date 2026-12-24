@@ -1,4 +1,3 @@
-import { ProviderAssetRepository } from "@ryot-io/kernel-backend/modules/entities/providers/asset-repository";
 import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
 import { normalizeStoredTmdbArtwork } from "@ryot-io/media-plugin/backend/lib/vendors/tmdb-artwork";
 import {
@@ -27,7 +26,6 @@ const decodeArtworkRows = Schema.decodeUnknownEffect(ArtworkRows);
 export const MediaArtworkCutoverLive = Layer.effectDiscard(
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
-		const repository = yield* ProviderAssetRepository;
 		yield* session.transaction(
 			Effect.gen(function* () {
 				const [completion] = yield* session.run((db) =>
@@ -58,8 +56,7 @@ export const MediaArtworkCutoverLive = Layer.effectDiscard(
 							sql`
 					SELECT id FROM "entity"
 					WHERE ${cursor === null ? sql`TRUE` : sql`id > ${cursor}`}
-						AND ((populated_at IS NOT NULL AND external_id IS NOT NULL)
-							OR jsonb_typeof(properties -> 'images') = 'array'
+						AND (jsonb_typeof(properties -> 'images') = 'array'
 							OR EXISTS (SELECT 1 FROM "entity_translation" translation WHERE translation.entity_id = entity.id))
 					ORDER BY id LIMIT 5000
 				`,
@@ -71,7 +68,6 @@ export const MediaArtworkCutoverLive = Layer.effectDiscard(
 						break;
 					}
 					cursor = pageEnd.id;
-					yield* repository.registerBackfill(page.map(({ id }) => id));
 					const rows: typeof ArtworkRows.Type = yield* session
 						.run((db) =>
 							db.execute(
@@ -120,8 +116,8 @@ export const MediaArtworkCutoverLive = Layer.effectDiscard(
 						SELECT *
 						FROM jsonb_to_recordset(${JSON.stringify(patches)}::jsonb) AS row_patch(id text, episode boolean, images jsonb, assets jsonb, localized jsonb)
 					), seeded AS (
-						INSERT INTO entity_provider_asset (entity_id, generation, source_id, position, asset, purpose, published, is_primary)
-						SELECT patch.id, 'details', artwork.asset ->> 'sourceId',
+						INSERT INTO entity_provider_asset (entity_id, source_id, position, asset, purpose, published, is_primary)
+						SELECT patch.id, artwork.asset ->> 'sourceId',
 							row_number() OVER (PARTITION BY patch.id ORDER BY artwork.ordinal) - 1,
 							artwork.asset, artwork.asset ->> 'purpose', true,
 							row_number() OVER (PARTITION BY patch.id, artwork.asset ->> 'purpose' ORDER BY artwork.ordinal) = 1
@@ -198,4 +194,4 @@ export const MediaArtworkCutoverLive = Layer.effectDiscard(
 			}),
 		);
 	}),
-).pipe(Layer.provide(ProviderAssetRepository.layer));
+);

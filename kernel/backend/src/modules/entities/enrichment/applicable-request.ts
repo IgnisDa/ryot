@@ -1,3 +1,4 @@
+import type { EnrichmentOperation } from "@ryot-io/contract/modules/entities/schemas";
 import { sql, type SQLWrapper } from "drizzle-orm";
 
 import { entityEnrichmentRequest as request } from "#schema/tables/enrichment";
@@ -8,6 +9,7 @@ type EnrichmentSubject = {
 	readonly userId: SQLWrapper;
 	readonly providerId: SQLWrapper;
 	readonly externalId: SQLWrapper;
+	readonly assetGeneration: SQLWrapper;
 	readonly entitySchemaSlug: SQLWrapper;
 	readonly contentGeneration: SQLWrapper;
 	readonly entitySchemaPluginId: SQLWrapper;
@@ -24,7 +26,7 @@ export const applicableEnrichmentRequest = (
 		readonly level?: "base" | "full";
 		readonly requester: null | string;
 		readonly language?: null | string;
-		readonly operation: "population" | "translation";
+		readonly operation: EnrichmentOperation;
 	},
 ) => sql`(
 	(${request.entityId} = ${subject.id} or (
@@ -40,7 +42,8 @@ export const applicableEnrichmentRequest = (
 	${input.level === undefined ? sql`` : sql`and ${request.level} = ${input.level}`}
 	${
 		input.operation === "translation"
-			? sql`and ${request.language} = ${input.language ?? null} and ${request.sourceContentGeneration} = ${subject.contentGeneration}`
+			? sql`and ${request.language} = ${input.language ?? null} and ${request.sourceGeneration} = ${subject.contentGeneration}`
 			: sql``
 	}
+	${input.operation === "assets" ? sql`and ${request.sourceGeneration} = ${subject.assetGeneration}` : sql``}
 )`;

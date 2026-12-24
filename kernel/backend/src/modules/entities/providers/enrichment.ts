@@ -11,9 +11,10 @@ import { stableStringify } from "@ryot-io/ts-utils/json";
 import { generateId } from "better-auth";
 import { Effect } from "effect";
 
+import { explicitExecutionId } from "#modules/entities/enrichment/provider-operation";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
 import { TranslationsService } from "#modules/entities/localization/service";
-import { explicitTranslationExecutionId } from "#modules/entities/localization/translation-request";
+import { translationOperation } from "#modules/entities/localization/translation-request";
 import {
 	entityPopulationExecutionId,
 	EntityPopulationTrigger,
@@ -22,12 +23,15 @@ import {
 import { EntitiesRepository } from "#modules/entities/repository";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 
+import { assetsOperation, ProviderAssetsService } from "./assets";
+
 const refused = (code: EntityEnrichmentRefused["reason"]["code"]) =>
 	new EntityEnrichmentRefused({ reason: { code } });
 
 export const makeEntityEnrichmentService = Effect.gen(function* () {
 	const repository = yield* EntitiesRepository;
 	const requests = yield* EnrichmentRequests;
+	const assets = yield* ProviderAssetsService;
 	const translations = yield* TranslationsService;
 	const pluginRuntime = yield* PluginRuntimeResolver;
 	const trigger = yield* EntityPopulationTrigger;
@@ -84,10 +88,6 @@ export const makeEntityEnrichmentService = Effect.gen(function* () {
 				manualRefresh: input.action === "refresh",
 				...(language ? { translationLanguage: language } : {}),
 			};
-			const executionId =
-				input.operation === "population"
-					? entityPopulationExecutionId(entity.id, user.id, execution)
-					: explicitTranslationExecutionId(entity.id, language ?? "", attempt);
 			const latestForOperation = yield* requests.latest(selection);
 			const latestFull =
 				input.operation === "population"
@@ -105,27 +105,41 @@ export const makeEntityEnrichmentService = Effect.gen(function* () {
 			) {
 				return { enrichmentRequestId: null } satisfies RequestEntityEnrichmentResult;
 			}
-			if (input.operation === "translation") {
-				if (language === null) {
-					return { enrichmentRequestId: null } satisfies RequestEntityEnrichmentResult;
-				}
-				yield* translations.requestFill({
-					language,
+			const retried = input.action === "retry" && latest ? { retryOf: latest.id } : {};
+			const accepted = (id: string) =>
+				requests
+					.get(id)
+					.pipe(
+						Effect.map((row): RequestEntityEnrichmentResult => ({
+							enrichmentRequestId: row?.id ?? null,
+						})),
+					);
+			if (input.operation !== "population") {
+				const target = {
 					inputHash,
 					externalId,
 					providerId,
+					...retried,
 					userId: user.id,
 					refreshKey: attempt,
-					...(input.action === "retry" && latest ? { retryOf: latest.id } : {}),
 					entityId: entity.id,
 					lane: "interactive",
 					entitySchemaSlug: entity.entitySchemaSlug,
 					entitySchemaPluginId: entity.entitySchemaPluginId,
-				});
-				const admitted = yield* requests.get(executionId);
-				return {
-					enrichmentRequestId: admitted?.id ?? null,
-				} satisfies RequestEntityEnrichmentResult;
+				} as const;
+				if (input.operation === "assets") {
+					yield* assets.request(target);
+					return yield* accepted(
+						explicitExecutionId(assetsOperation, { ...target, language: null }, attempt),
+					);
+				}
+				if (language === null) {
+					return { enrichmentRequestId: null } satisfies RequestEntityEnrichmentResult;
+				}
+				yield* translations.requestFill({ ...target, language });
+				return yield* accepted(
+					explicitExecutionId(translationOperation, { ...target, language }, attempt),
+				);
 			}
 			yield* trigger.request(
 				yield* userPopulationRequest({
@@ -136,16 +150,11 @@ export const makeEntityEnrichmentService = Effect.gen(function* () {
 					accountUserId: user.id,
 					entitySchemaSlug: entity.entitySchemaSlug,
 					entitySchemaPluginId: entity.entitySchemaPluginId,
+					execution: { ...execution, inputHash, ...retried },
 					userId: provider.pluginScope === "system" ? null : user.id,
-					execution: {
-						...execution,
-						inputHash,
-						...(input.action === "retry" && latest ? { retryOf: latest.id } : {}),
-					},
 				}),
 			);
-			const admitted = yield* requests.get(executionId);
-			return { enrichmentRequestId: admitted?.id ?? null } satisfies RequestEntityEnrichmentResult;
+			return yield* accepted(entityPopulationExecutionId(entity.id, user.id, execution));
 		},
 		Effect.catchTag("SandboxRunError", (error) =>
 			error.kind === "resource-unavailable" && error.data?.code === "execution-limit"

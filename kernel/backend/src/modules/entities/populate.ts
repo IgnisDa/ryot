@@ -1,3 +1,4 @@
+import type { SandboxRunError } from "@ryot-io/contract/errors";
 import type { PopulateEntitiesBody } from "@ryot-io/contract/modules/live-updates/messages";
 import type { SandboxProviderId, UserId } from "@ryot-io/contract/schema/brands";
 import {
@@ -16,28 +17,44 @@ import {
 	type PopulationExecution,
 	userPopulationRequest,
 } from "./population-trigger";
+import { ProviderAssetsService } from "./providers/assets";
 import { makeEntityRetentionRepository } from "./retention/repository";
 
 type WatchedEntity = EntityWatchResult[number];
 
+type WorkStatus = WatchedEntity["populationStatus"];
 type ProvidedEntity = WatchedEntity & {
 	readonly externalId: string;
 	readonly providerId: SandboxProviderId;
 };
+
 type PopulatePrincipal = {
 	readonly userId: UserId;
 	readonly accountUserId: UserId;
 	readonly preferredLanguage: null | string;
 };
 
-const incomplete = (status: WatchedEntity["populationStatus"]) =>
+const incomplete = (status: WorkStatus) =>
 	status.availability === "missing" || status.availability === "partial";
 
-const active = (status: WatchedEntity["populationStatus"]) =>
+const active = (status: WorkStatus) =>
 	status.state === "queued" || status.state === "running" || status.state === "retrying";
 
-const missingData = (status: WatchedEntity["populationStatus"]) =>
-	incomplete(status) && status.state === "idle";
+const missingData = (status: WorkStatus) => incomplete(status) && status.state === "idle";
+
+/** Work a page can start, or bring forward while it is still queued. */
+const askable = (status: WorkStatus, interactive: boolean) =>
+	status.state === "idle" || (interactive && status.state === "queued");
+
+/** A provider that cannot do the work leaves the page with what it holds. */
+const whereSupported = <R>(request: Effect.Effect<boolean, SandboxRunError, R>) =>
+	request.pipe(
+		Effect.catchTag("SandboxRunError", (error) =>
+			error.kind === "missing-artifact" || error.kind === "invalid-input"
+				? Effect.succeed(false)
+				: Effect.fail(error),
+		),
+	);
 
 /** Related state follows only full requests. An interactive ask outranks base-only work and raises a full request that is still queued. */
 const awaitingFull = (row: WatchedEntity) =>
@@ -51,13 +68,14 @@ const refreshAttempt = (populatedAt: string, now: DateTime.Utc) =>
 
 /**
  * Turns one page's ask into provider work. Missing data and data older than its schema's refresh interval queue a job per
- * entity; everything else costs nothing.
+ * entity, and an ask for assets fetches the full image set once details are settled; everything else costs nothing.
  */
 export const makeEntityPopulation = Effect.gen(function* () {
 	const ryotql = yield* RyotQLService;
 	const definitions = yield* DefinitionRepository;
 	const retention = yield* makeEntityRetentionRepository;
 	const translations = yield* TranslationsService;
+	const assets = yield* ProviderAssetsService;
 	const trigger = yield* EntityPopulationTrigger;
 
 	const refreshIntervals = (rows: ReadonlyArray<WatchedEntity>) =>
@@ -96,13 +114,14 @@ export const makeEntityPopulation = Effect.gen(function* () {
 		yield* retention.retain(rows.map(({ id }) => id));
 		const intervals = yield* refreshIntervals(rows);
 		const now = yield* DateTime.now;
-		const interactive = body.priority === "interactive";
+		const interactive = body.interest !== "visible";
+		const lane = interactive ? "interactive" : "background";
 
 		const populate = (row: ProvidedEntity, execution: PopulationExecution) =>
 			userPopulationRequest({
+				lane,
 				execution,
 				entityId: row.id,
-				lane: body.priority,
 				externalId: row.externalId,
 				providerId: row.providerId,
 				initiator: principal.userId,
@@ -126,58 +145,58 @@ export const makeEntityPopulation = Effect.gen(function* () {
 			(row) =>
 				Effect.gen(function* () {
 					const { externalId, providerId } = row;
-					if (externalId !== null && providerId !== null) {
-						const provided = { ...row, externalId, providerId };
-						const populatedAt = staleSince(row);
-						if (missingData(row.populationStatus)) {
-							return yield* populate(provided, { level: interactive ? "full" : "base" });
-						}
-						if (interactive && awaitingFull(row)) {
-							return yield* populate(provided, { level: "full" });
-						}
-						if (populatedAt !== null && row.populationStatus.state === "idle") {
-							return yield* populate(provided, {
-								mode: "refresh",
-								level: interactive ? "full" : "base",
-								attempt: refreshAttempt(populatedAt, now),
-							});
-						}
-						if (
-							interactive &&
-							row.populatedAt !== null &&
-							missingData(row.relatedPopulationStatus)
-						) {
-							return yield* populate(provided, { level: "full" });
-						}
+					if (externalId === null || providerId === null) {
+						return;
 					}
+					const provided = { ...row, externalId, providerId };
+					const populatedAt = staleSince(row);
+					if (missingData(row.populationStatus)) {
+						yield* populate(provided, { level: interactive ? "full" : "base" });
+						return;
+					}
+					if (interactive && awaitingFull(row)) {
+						yield* populate(provided, { level: "full" });
+						return;
+					}
+					if (populatedAt !== null && row.populationStatus.state === "idle") {
+						yield* populate(provided, {
+							mode: "refresh",
+							level: interactive ? "full" : "base",
+							attempt: refreshAttempt(populatedAt, now),
+						});
+						return;
+					}
+					if (interactive && row.populatedAt !== null && missingData(row.relatedPopulationStatus)) {
+						yield* populate(provided, { level: "full" });
+						return;
+					}
+					const target = {
+						lane,
+						externalId,
+						providerId,
+						entityId: row.id,
+						userId: principal.userId,
+						entitySchemaSlug: row.entitySchemaSlug,
+						entitySchemaPluginId: row.entitySchemaPluginId,
+					} as const;
 					if (
 						principal.preferredLanguage !== null &&
-						row.externalId !== null &&
-						row.providerId !== null &&
 						row.translationStatus.availability === "missing" &&
-						(row.translationStatus.state === "idle" ||
-							(interactive && row.translationStatus.state === "queued"))
+						askable(row.translationStatus, interactive)
 					) {
-						return yield* translations
-							.requestFill({
-								entityId: row.id,
-								lane: body.priority,
-								userId: principal.userId,
-								externalId: row.externalId,
-								providerId: row.providerId,
-								language: principal.preferredLanguage,
-								entitySchemaSlug: row.entitySchemaSlug,
-								entitySchemaPluginId: row.entitySchemaPluginId,
-							})
-							.pipe(
-								Effect.catchTag("SandboxRunError", (error) =>
-									error.kind === "missing-artifact" || error.kind === "invalid-input"
-										? Effect.succeed(false)
-										: Effect.fail(error),
-								),
-							);
+						yield* whereSupported(
+							translations.requestFill({ ...target, language: principal.preferredLanguage }),
+						);
 					}
-					return false;
+					// Details still arriving would outdate the images; their settlement makes the page ask again.
+					if (
+						body.interest === "assets" &&
+						incomplete(row.assetStatus) &&
+						askable(row.assetStatus, interactive) &&
+						!active(row.populationStatus)
+					) {
+						yield* whereSupported(assets.request(target));
+					}
 				}),
 			{ discard: true },
 		);

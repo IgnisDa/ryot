@@ -142,7 +142,7 @@ export const EntityPopulationTriggerLive = Layer.effect(
 										if (retained.command.writeContext?.scriptId !== principal.scriptId) {
 											return yield* registrationNotNeeded;
 										}
-										return undefined;
+										return admitted.joinedTo === null;
 									}),
 							},
 						).pipe(

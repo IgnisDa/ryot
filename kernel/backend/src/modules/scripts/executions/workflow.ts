@@ -224,6 +224,14 @@ const pinningOwnership = (payload: ScriptExecutionWorkflowPayloadValue) => {
 	};
 };
 
+/**
+ * Records what a pinned execution is for, in the transaction that pins it. False leaves the
+ * execution unregistered, because another one carries out its work.
+ */
+export type RetainPinnedExecution = (
+	principal: ScriptExecutionPrincipal,
+) => Effect.Effect<boolean, SandboxRunError>;
+
 export class SandboxWorkflowPinning extends Context.Service<SandboxWorkflowPinning>()(
 	"@ryot-io/kernel-backend/modules/scripts/executions/workflow/SandboxWorkflowPinning",
 	{
@@ -263,7 +271,7 @@ export class SandboxWorkflowPinning extends Context.Service<SandboxWorkflowPinni
 				payload: ScriptExecutionWorkflowPayloadValue,
 				executionId: string,
 				expectedPluginId?: string,
-				retain?: (principal: ScriptExecutionPrincipal) => Effect.Effect<void, SandboxRunError>,
+				retain?: RetainPinnedExecution,
 			) {
 				const work = Effect.gen(function* () {
 					const ownership = pinningOwnership(payload);
@@ -330,23 +338,22 @@ export class SandboxWorkflowPinning extends Context.Service<SandboxWorkflowPinni
 						subject: payload.subject,
 					} satisfies ScriptExecutionPrincipal;
 					const initialization = "initialization" in pinned ? pinned.initialization : undefined;
-					if (retain) {
-						yield* retain(principal);
-					}
-					const registrationStatus = principal.pluginRevision
-						? (yield* references.registerInTransaction({
-								executionId,
-								scriptId: principal.scriptId,
-								contentHash: principal.contentHash,
-								pluginId: principal.pluginRevision.id,
-								...(ownership.expectedRevision
-									? { expectedRevision: ownership.expectedRevision }
-									: {}),
-								...(initialization ? { initialization } : {}),
-								...(subject.type === "automation-run" ? { allowInactive: true } : {}),
-								...(userId === null ? {} : { userId }),
-							})).status
-						: ("not-required" as const);
+					const executes = retain ? yield* retain(principal) : true;
+					const registrationStatus =
+						executes && principal.pluginRevision
+							? (yield* references.registerInTransaction({
+									executionId,
+									scriptId: principal.scriptId,
+									contentHash: principal.contentHash,
+									pluginId: principal.pluginRevision.id,
+									...(ownership.expectedRevision
+										? { expectedRevision: ownership.expectedRevision }
+										: {}),
+									...(initialization ? { initialization } : {}),
+									...(subject.type === "automation-run" ? { allowInactive: true } : {}),
+									...(userId === null ? {} : { userId }),
+								})).status
+							: ("not-required" as const);
 					return { principal, registrationStatus };
 				});
 				return yield* (

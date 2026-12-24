@@ -1,3 +1,4 @@
+import type { EnrichmentOperation } from "@ryot-io/contract/modules/entities/schemas";
 import type { AccessClass } from "@ryot-io/contract/oauth";
 import type { WeekDay } from "@ryot-io/i18n/locale";
 import {
@@ -16,6 +17,7 @@ import { sql } from "drizzle-orm";
 import { API_KEY_SCOPES_PERMISSION } from "#modules/accounts/auth/api-key-scopes";
 import type { DefinitionReadContext } from "#modules/definitions/read-context";
 import { applicableEnrichmentRequest } from "#modules/entities/enrichment/applicable-request";
+import { providerDeclaresInputs } from "#modules/entities/provider-inputs";
 import { pluginNeedsUpdate } from "#modules/plugins/builds/rebuild-queue";
 import { ingestionReadinessMetadataSql } from "#modules/plugins/catalog/readiness-projection";
 import { pluginCatalogVersion } from "#modules/plugins/catalog/version";
@@ -330,9 +332,14 @@ const entityRestriction: FieldBinding = {
 	),
 };
 
+const providerSubject = (sqlAlias: string) => ({
+	providerId: sql.raw(`${sqlAlias}.provider_id`),
+	entitySchemaSlug: sql.raw(`${sqlAlias}.entity_schema_slug`),
+});
+
 const enrichmentWorkState = (
 	context: CatalogFieldContext,
-	operation: "population" | "translation",
+	operation: EnrichmentOperation,
 	related = false,
 ) => {
 	const entityColumn = (name: string) => sql.raw(`${context.sqlAlias}.${name}`);
@@ -340,9 +347,9 @@ const enrichmentWorkState = (
 		{
 			id: entityColumn("id"),
 			userId: entityColumn("user_id"),
-			providerId: entityColumn("provider_id"),
+			...providerSubject(context.sqlAlias),
 			externalId: entityColumn("external_id"),
-			entitySchemaSlug: entityColumn("entity_schema_slug"),
+			assetGeneration: entityColumn("asset_generation"),
 			contentGeneration: entityColumn("content_generation"),
 			entitySchemaPluginId: entityColumn("entity_schema_plugin_id"),
 		},
@@ -371,11 +378,7 @@ const entityTranslationStatus: FieldBinding = {
 		const populatedAt = sql.raw(`${sqlAlias}.populated_at`);
 		const canonicalLanguage = sql`(SELECT provider.information ->> 'canonicalLanguage' FROM sandbox_provider provider WHERE provider.id = ${providerId})`;
 		const sourceGeneration = sql.raw(`${sqlAlias}.content_generation`);
-		const supported = sql`exists (select 1 from sandbox_provider provider
-			join plugin owner on owner.id = provider.plugin_id
-			join definition_provider_operation operation on operation.plugin_revision_id = owner.active_revision_id and operation.provider_slug = provider.slug and operation.operation = 'translate'
-			join sandbox_script script on script.plugin_revision_id = operation.plugin_revision_id and script.slug = operation.script_slug and script.provider_id = provider.id
-			where provider.id = ${providerId} and script.metadata -> 'translationInputs' ? ${sql.raw(`${sqlAlias}.entity_schema_slug`)})`;
+		const supported = providerDeclaresInputs(providerSubject(sqlAlias), "translate");
 		const applicable = sql`${providerId} is not null and ${canonicalLanguage} is not null and ${canonicalLanguage} <> ${language} and ${populatedAt} is not null and ${supported}`;
 		const availability = sql`CASE
 			WHEN ${providerId} IS NULL THEN 'none'
@@ -388,6 +391,22 @@ const entityTranslationStatus: FieldBinding = {
 			ELSE 'complete'
 		END`;
 		return sql`jsonb_build_object('availability', ${availability}, 'state', case when ${applicable} then ${enrichmentWorkState(context, "translation")} else 'idle' end)`;
+	},
+};
+
+const entityAssetStatus: FieldBinding = {
+	resolve: (context) => {
+		const entityColumn = (name: string) => sql.raw(`${context.sqlAlias}.${name}`);
+		const applicable = sql`(${entityColumn("external_id")} is not null and ${entityColumn("populated_at")} is not null
+			and ${providerDeclaresInputs(providerSubject(context.sqlAlias), "assets")})`;
+		const availability = sql`CASE
+			WHEN ${entityColumn("complete_asset_generation")} = ${entityColumn("asset_generation")} THEN 'complete'
+			WHEN EXISTS (SELECT 1 FROM entity_provider_asset asset WHERE asset.entity_id = ${entityColumn("id")} AND asset.published) THEN 'partial'
+			ELSE 'missing'
+		END`;
+		return sql`(case when ${applicable}
+			then jsonb_build_object('availability', ${availability}, 'state', ${enrichmentWorkState(context, "assets")})
+			else jsonb_build_object('availability', 'none', 'state', 'idle') end)`;
 	},
 };
 
@@ -414,11 +433,9 @@ const entityRelatedPopulationStatus: FieldBinding = {
 		const externalId = sql.raw(`${sqlAlias}.external_id`);
 		const relatedPopulatedAt = sql.raw(`${sqlAlias}.related_populated_at`);
 		const schemaSlug = sql.raw(`${sqlAlias}.entity_schema_slug`);
-		const populated = sql`exists (select 1 from sandbox_provider provider
-			where provider.id = ${providerId} and (provider.root_entity_schema_slug = ${schemaSlug} or exists (select 1 from plugin owner
-			join definition_provider_operation operation on operation.plugin_revision_id = owner.active_revision_id and operation.provider_slug = provider.slug and operation.operation = 'related'
-			join sandbox_script script on script.plugin_revision_id = operation.plugin_revision_id and script.slug = operation.script_slug and script.provider_id = provider.id
-			where owner.id = provider.plugin_id and script.metadata -> 'relatedInputs' ? ${schemaSlug})))`;
+		const populated = sql`(exists (select 1 from sandbox_provider provider
+			where provider.id = ${providerId} and provider.root_entity_schema_slug = ${schemaSlug})
+			or ${providerDeclaresInputs(providerSubject(sqlAlias), "related")})`;
 		const availability = sql`CASE
 			WHEN ${providerId} IS NULL OR ${externalId} IS NULL THEN 'none'
 			WHEN NOT ${populated} THEN 'none'
@@ -454,6 +471,7 @@ const entity: TableBinding<"entity"> = {
 		name: localizedEntityName,
 		occursAt: column("occurs_at"),
 		restriction: entityRestriction,
+		assetStatus: entityAssetStatus,
 		createdAt: column("created_at"),
 		updatedAt: column("updated_at"),
 		externalId: column("external_id"),

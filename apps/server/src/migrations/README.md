@@ -31,9 +31,8 @@ Historical timestamps remain unchanged.
 After legacy data is copied, the server moves stored Media provider URLs into the provider asset
 inventory and creates size-specific TMDB URLs. It retains managed images and user-authored
 artwork. Cached image translations become localized primary artwork, and matching translation
-overlays remain current across the property change. Existing populated entities whose providers
-declare a supplemental artwork inventory are registered for background backfill in the same
-transaction. The frequent job admits that backfill in batches.
+overlays remain current across the property change. It fetches nothing from providers; an entity's full
+artwork loads when its gallery is first opened.
 
 ### Game playthrough cutover
 

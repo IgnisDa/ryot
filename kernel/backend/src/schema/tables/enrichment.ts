@@ -1,4 +1,5 @@
 import type { SandboxFailureKind } from "@ryot-io/contract/errors";
+import type { EnrichmentOperation } from "@ryot-io/contract/modules/entities/schemas";
 import { sql } from "drizzle-orm";
 import {
 	check,
@@ -38,11 +39,11 @@ export const entityEnrichmentRequest = snakeCase.table(
 		id: text().primaryKey(),
 		pluginId: text().notNull(),
 		completedAt: timestamptz(),
+		sourceGeneration: integer(),
 		sequence: serial().notNull(),
 		baseCheckedAt: timestamptz(),
 		externalId: text().notNull(),
 		entitySchemaSlug: text().notNull(),
-		sourceContentGeneration: integer(),
 		level: text().$type<"base" | "full">(),
 		attempt: integer().notNull().default(0),
 		payload: jsonb().$type<unknown>().notNull(),
@@ -51,7 +52,7 @@ export const entityEnrichmentRequest = snakeCase.table(
 		failureKind: text().$type<SandboxFailureKind>(),
 		createdAt: timestamptz().notNull().defaultNow(),
 		populationMode: text().$type<"ensure" | "refresh">(),
-		operation: text().$type<"population" | "translation">().notNull(),
+		operation: text().$type<EnrichmentOperation>().notNull(),
 		entityId: text().references(() => entity.id, { onDelete: "cascade" }),
 		scopeUserId: text().references(() => user.id, { onDelete: "cascade" }),
 		state: text({ enum: ENRICHMENT_WORK_STATES }).notNull().default("queued"),
@@ -78,7 +79,7 @@ export const entityEnrichmentRequest = snakeCase.table(
 		),
 		check(
 			"entity_enrichment_request_operation_check",
-			sql`(${table.operation} = 'population' and ${table.level} in ('base', 'full') and ${table.language} is null) or (${table.operation} = 'translation' and ${table.level} is null and ${table.language} is not null)`,
+			sql`(${table.operation} = 'population' and ${table.level} in ('base', 'full') and ${table.language} is null) or (${table.operation} = 'translation' and ${table.level} is null and ${table.language} is not null) or (${table.operation} = 'assets' and ${table.level} is null and ${table.language} is null)`,
 		),
 	],
 );

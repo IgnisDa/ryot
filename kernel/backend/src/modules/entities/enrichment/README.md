@@ -1,12 +1,12 @@
 # Entity enrichment
 
-Entity enrichment runs provider population and translation as durable work. Entity data and translation overlays are shared data; request state records the applicable requester's activity.
+Entity enrichment runs provider population, translation and image sets (`assets`) as durable work. One job runner settles requests of all three; translation and image sets also share their admission and commit rules (`provider-operation.ts`). Entity data and translation overlays are shared data; request state records the applicable requester's activity.
 
 ## Status
 
-`populationStatus`, `relatedPopulationStatus`, and `translationStatus` each contain `{ availability, state }`. Availability is `missing`, `partial`, `complete`, or `none`; state is `idle`, `queued`, `running`, `retrying`, `succeeded`, `failed`, or `cancelled`.
+`populationStatus`, `relatedPopulationStatus`, `translationStatus`, and `assetStatus` each contain `{ availability, state }`. Availability is `missing`, `partial`, `complete`, or `none`; state is `idle`, `queued`, `running`, `retrying`, `succeeded`, `failed`, or `cancelled`.
 
-Availability describes persisted entity data and is shared for the entity. Related availability is `none` unless the entity's provider populates related data for its schema: the provider root, or a child schema its `relatedInputs` declare (see [child related groups](../providers/README.md#child-related-groups)). State comes from the latest applicable request for the requester; translation state also matches the requested language and canonical content generation. A missing or partial value does not imply active work. An idle state means there is no applicable active request. See [RyotQL derived fields](../../ryotql/README.md#derived-fields) for the catalog contract.
+Availability describes persisted entity data and is shared for the entity. Related availability is `none` unless the entity's provider populates related data for its schema: the provider root, or a child schema its `relatedInputs` declare (see [child related groups](../providers/README.md#child-related-groups)). State comes from the latest applicable request for the requester; translation state also matches the requested language and canonical content generation, and asset state the current asset generation. A missing or partial value does not imply active work. An idle state means there is no applicable active request. See [RyotQL derived fields](../../ryotql/README.md#derived-fields) for the catalog contract.
 
 ## Provider population
 
@@ -22,13 +22,19 @@ Canonical `contentGeneration` increments only when entity `name` or canonical `p
 
 A successful empty translation result is a negative-cache success, not a failure. The request state remains `succeeded`, distinct from `failed`, even though translation availability is `none`.
 
+## Image sets
+
+A provider with an `assets` operation lists every image it has for the schemas its `assetInputs` declare. Population saves only the images its details result carries. The full set is fetched when a page declares `assets` interest in the entity, or through an explicit request, and never by imports or refreshes. `assetStatus` availability is `none` without such a declaration or before the first population, `missing` with no images held, `partial` with some, and `complete` once the full set for the current `assetGeneration` is published.
+
+A later details result advances `assetGeneration`, so availability returns to `partial` while the held images stay readable, and the next interested page fetches the set again. A `source-limited` result keeps the held images and settles as succeeded; a page does not ask again until the generation advances. A failed fetch also waits for an explicit retry. See [provider assets](../providers/README.md#provider-assets) for storage.
+
 ## Request lifecycle
 
 Admission persists the request and queues its job in the same transaction. The request retains operation, target, requester, and captured execution data; each attempt keeps the request's causation linkage. `enrichment-updated` is a status/progress refresh hint. It does not trigger translation progression or settle client progress; `populated` is the progression signal.
 
 Automatic retry is bounded to three attempts total. Only `infrastructure` or `timeout` failures with no boundary code/data are retried, 5 and then 10 seconds apart. Other failures are terminal for that request.
 
-`POST /entities/:entityId/enrichment` selects `operation: "population" | "translation"`,
+`POST /entities/:entityId/enrichment` selects `operation: "population" | "translation" | "assets"`,
 and `action: "refresh" | "retry"`. It returns `enrichmentRequestId`, or null when no work is
 admitted. A retry links to the caller's failed or cancelled request. A refresh does not require a
 failure. A resent request joins the compatible active request.
@@ -38,7 +44,7 @@ active requests share one fetch under the same provider, external ID, schema own
 and revision/config pin. Requester rows retain separate account authority and outcomes. A refresh
 never joins an ensure-only request, and full work never joins base-only work. Each owning request
 queues one job, interactive before background; each process runs at most eight. A page that asks
-interactively for an entity with only base work in flight admits full interactive work, and admitting
+in the foreground for an entity with only base work in flight admits full interactive work, and admitting
 full work cancels the same requester's unclaimed base request for that target unless another requester
 joined it. At most 1,000 active
 requester rows exist across the installation and 50 per user. Queued jobs hold no sandbox slot.

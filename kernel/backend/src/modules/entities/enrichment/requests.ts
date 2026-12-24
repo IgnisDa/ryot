@@ -141,11 +141,11 @@ export class EnrichmentRequests extends Context.Service<EnrichmentRequests>()(
 				prune: repository.prune,
 				latest: repository.latest,
 				account: repository.account,
+				isLatest: repository.isLatest,
 				lockTarget: repository.lockTarget,
+				ownsWrites: repository.ownsWrites,
 				requesterIds: repository.requesterIds,
-				ownsPopulation: repository.ownsPopulation,
 				recordBaseCheck: repository.recordBaseCheck,
-				latestTranslation: repository.latestTranslation,
 				/** Runs in the transaction that deletes the account. */
 				cancelForAccount: (userId: UserId) =>
 					repository.cancelForAccount(userId).pipe(Effect.flatMap(settled)),

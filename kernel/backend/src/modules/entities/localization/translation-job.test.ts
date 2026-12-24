@@ -11,7 +11,6 @@ import type { SandboxExecutionResult } from "#modules/scripts/executions/result"
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { fakeDatabaseSession } from "#testing/effect";
 
-import type { TranslationOverlayInput } from "./repository";
 import { TranslationsService } from "./service";
 import { runEntityTranslationJob } from "./translation-job";
 import { EntityTranslationJob } from "./translation-request";
@@ -19,12 +18,14 @@ import { translationExecution, translationPayload } from "./translation.test-sup
 
 const requestId = "translation-request";
 
+type Overlay = Parameters<TranslationsService["Service"]["upsert"]>[0];
+
 class TranslationEvidence extends Context.Service<
 	TranslationEvidence,
 	{
 		readonly released: Effect.Effect<ReadonlyArray<string>>;
+		readonly upserts: Effect.Effect<ReadonlyArray<Overlay>>;
 		readonly updates: Effect.Effect<ReadonlyArray<EnrichmentRequestPatch>>;
-		readonly upserts: Effect.Effect<ReadonlyArray<TranslationOverlayInput>>;
 	}
 >()(
 	"@ryot-io/kernel-backend/modules/entities/localization/translation-job.test/TranslationEvidence",
@@ -35,7 +36,7 @@ const jobLayer = (result: SandboxExecutionResult) =>
 		Effect.gen(function* () {
 			const updates = yield* Ref.make<ReadonlyArray<EnrichmentRequestPatch>>([]);
 			const released = yield* Ref.make<ReadonlyArray<string>>([]);
-			const upserts = yield* Ref.make<ReadonlyArray<TranslationOverlayInput>>([]);
+			const upserts = yield* Ref.make<ReadonlyArray<Overlay>>([]);
 			const row = enrichmentRequestRow({
 				level: null,
 				id: requestId,
@@ -62,9 +63,9 @@ const jobLayer = (result: SandboxExecutionResult) =>
 				}),
 				Layer.mock(TranslationsService)({
 					admitExecution: () => Effect.succeed(translationExecution),
-					upsert: (input) =>
+					upsert: (input, payload) =>
 						Ref.update(upserts, (all) => [...all, input]).pipe(
-							Effect.as({ entityId: input.entityId, language: input.language }),
+							Effect.as({ entityId: payload.entityId, language: payload.language }),
 						),
 				}),
 				Layer.succeed(TranslationEvidence, {
@@ -95,12 +96,7 @@ layer(jobLayer(completed({ name: "Libro de Prueba", properties: { title: "Libro 
 					yield* run();
 					const evidence = yield* TranslationEvidence;
 					expect(yield* evidence.upserts).toMatchObject([
-						{
-							language: "es",
-							entityId: "entity-1",
-							name: "Libro de Prueba",
-							properties: { title: "Libro de Prueba" },
-						},
+						{ name: "Libro de Prueba", properties: { title: "Libro de Prueba" } },
 					]);
 					expect((yield* evidence.updates).map(({ state }) => state)).toEqual([
 						"running",
@@ -115,12 +111,12 @@ layer(jobLayer(completed({ name: "Libro de Prueba", properties: { title: "Libro 
 
 layer(jobLayer(completed({})))((test) => {
 	test.effect(
-		"writes a successful empty negative cache with its captured content generation",
+		"writes a successful empty negative cache",
 		() =>
 			Effect.gen(function* () {
 				yield* run();
 				expect(yield* (yield* TranslationEvidence).upserts).toMatchObject([
-					{ name: null, properties: null, sourceContentGeneration: 1 },
+					{ name: null, properties: null },
 				]);
 			}),
 		testTimeout,

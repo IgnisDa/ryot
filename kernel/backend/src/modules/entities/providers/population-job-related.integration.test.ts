@@ -326,7 +326,7 @@ layer(
 			attachEntity: () => Effect.void,
 			recordBaseCheck: () => Effect.void,
 			requesterIds: () => Effect.succeed([]),
-			ownsPopulation: () => Effect.succeed(true),
+			ownsWrites: () => Effect.succeed(true),
 		}),
 	),
 )((test) => {

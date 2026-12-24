@@ -72,10 +72,14 @@ export class EntityEnrichmentRefused extends Schema.TaggedError<
 	}),
 }) {}
 
+export const EnrichmentOperation = Schema.Literals(["population", "translation", "assets"]);
+
+export type EnrichmentOperation = typeof EnrichmentOperation.Type;
+
 export const RequestEntityEnrichmentBody = strictStruct({
 	pluginId: PluginId,
+	operation: EnrichmentOperation,
 	action: Schema.Literals(["refresh", "retry"]),
-	operation: Schema.Literals(["population", "translation"]),
 });
 
 export const RequestEntityEnrichmentResult = Schema.Struct({

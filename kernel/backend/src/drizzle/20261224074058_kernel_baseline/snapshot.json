@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "72bf567f-cf09-4aac-a4a2-807353af5986",
+	"id": "07b2d7b6-cd38-4f29-a209-0086438cbc47",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -617,19 +617,6 @@
 				"n|rel|public.entity_provider_asset",
 				"n|type|public.entity_provider_asset",
 				"n|rel|public.entity_provider_asset_pkey"
-			],
-			"reads": ["n|sch|public"]
-		},
-		{
-			"statementType": "create_table",
-			"statementTarget": ["table", "public", "entity_provider_asset_sync"],
-			"writes": [
-				"s|tbl|public.entity_provider_asset_sync",
-				"n|tbl|public.entity_provider_asset_sync",
-				"e|tbl|public.entity_provider_asset_sync",
-				"n|rel|public.entity_provider_asset_sync",
-				"n|type|public.entity_provider_asset_sync",
-				"n|rel|public.entity_provider_asset_sync_pkey"
 			],
 			"reads": ["n|sch|public"]
 		},
@@ -2659,26 +2646,6 @@
 				"n|col|public.entity_provider_asset.purpose",
 				"n|col|public.entity_provider_asset.position",
 				"n|col|public.entity_provider_asset.source_id"
-			]
-		},
-		{
-			"statementType": "create_index",
-			"statementTarget": [
-				"index",
-				"public",
-				"entity_provider_asset_sync",
-				"entity_provider_asset_pending_idx"
-			],
-			"writes": [
-				"s|idx|public.entity_provider_asset_pending_idx",
-				"n|idx|public.entity_provider_asset_pending_idx",
-				"e|idx|public.entity_provider_asset_pending_idx",
-				"n|rel|public.entity_provider_asset_pending_idx"
-			],
-			"reads": [
-				"n|tbl|public.entity_provider_asset_sync",
-				"n|sch|public",
-				"n|col|public.entity_provider_asset_sync.entity_id"
 			]
 		},
 		{
@@ -6172,25 +6139,6 @@
 		},
 		{
 			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "entity_provider_asset_sync"],
-			"writes": [
-				"s|fk|public.entity_provider_asset_sync.entity_provider_asset_sync_entity_id_entity_id_fkey",
-				"n|fk|public.entity_provider_asset_sync.entity_provider_asset_sync_entity_id_entity_id_fkey",
-				"e|fk|public.entity_provider_asset_sync.entity_provider_asset_sync_entity_id_entity_id_fkey",
-				"n|con|public.entity_provider_asset_sync.entity_provider_asset_sync_entity_id_entity_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.entity_provider_asset_sync",
-				"n|sch|public",
-				"n|tbl|public.entity",
-				"n|sch|public",
-				"n|col|public.entity_provider_asset_sync.entity_id",
-				"n|col|public.entity.id",
-				"e|uniqueness|public.entity.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "entity_translation"],
 			"writes": [
 				"s|fk|public.entity_translation.entity_translation_entity_id_entity_id_fkey",
@@ -8914,12 +8862,6 @@
 		{
 			"schema": "public",
 			"name": "entity_provider_asset",
-			"isRlsEnabled": false,
-			"entityType": "tables"
-		},
-		{
-			"schema": "public",
-			"name": "entity_provider_asset_sync",
 			"isRlsEnabled": false,
 			"entityType": "tables"
 		},
@@ -12473,19 +12415,6 @@
 		{
 			"schema": "public",
 			"table": "definition_entity_schema",
-			"name": "artwork_shape",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "definition_entity_schema",
 			"name": "refresh_interval_days",
 			"type": "integer",
 			"typeSchema": null,
@@ -12540,6 +12469,19 @@
 			"table": "definition_entity_schema",
 			"name": "restriction",
 			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "definition_entity_schema",
+			"name": "artwork_shape",
+			"type": "text",
 			"typeSchema": null,
 			"notNull": false,
 			"dimensions": 0,
@@ -14891,6 +14833,32 @@
 		{
 			"schema": "public",
 			"table": "entity",
+			"name": "asset_generation",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "1",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "entity",
+			"name": "complete_asset_generation",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "entity",
 			"name": "collection_order_revision",
 			"type": "integer",
 			"typeSchema": null,
@@ -15138,7 +15106,7 @@
 		{
 			"schema": "public",
 			"table": "entity_enrichment_request",
-			"name": "source_content_generation",
+			"name": "source_generation",
 			"type": "integer",
 			"typeSchema": null,
 			"notNull": false,
@@ -15346,19 +15314,6 @@
 		{
 			"schema": "public",
 			"table": "entity_provider_asset",
-			"name": "generation",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "entity_provider_asset",
 			"name": "position",
 			"type": "integer",
 			"typeSchema": null,
@@ -15411,45 +15366,6 @@
 		{
 			"schema": "public",
 			"table": "entity_provider_asset",
-			"name": "entity_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "entity_provider_asset_sync",
-			"name": "request_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "entity_provider_asset_sync",
-			"name": "completed_request_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "entity_provider_asset_sync",
 			"name": "entity_id",
 			"type": "text",
 			"typeSchema": null,
@@ -26740,26 +26656,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "entity_provider_asset_sync",
-			"name": "entity_provider_asset_pending_idx",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "entity_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": "\"request_id\" is null",
-			"with": "",
-			"method": "btree",
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
 			"table": "entity_translation",
 			"name": "entity_translation_entity_id_idx",
 			"nameExplicit": true,
@@ -30994,19 +30890,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "entity_provider_asset_sync",
-			"name": "entity_provider_asset_sync_entity_id_entity_id_fkey",
-			"nameExplicit": false,
-			"columns": ["entity_id"],
-			"schemaTo": "public",
-			"tableTo": "entity",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
 			"table": "entity_translation",
 			"name": "entity_translation_entity_id_entity_id_fkey",
 			"nameExplicit": false,
@@ -32803,7 +32686,7 @@
 			"schema": "public",
 			"table": "entity_provider_asset",
 			"name": "entity_provider_asset_pkey",
-			"columns": ["entity_id", "generation", "source_id"],
+			"columns": ["entity_id", "source_id", "published"],
 			"nameExplicit": false,
 			"entityType": "pks"
 		},
@@ -33220,14 +33103,6 @@
 			"table": "entity_enrichment_request",
 			"name": "entity_enrichment_request_pkey",
 			"columns": ["id"],
-			"nameExplicit": false,
-			"entityType": "pks"
-		},
-		{
-			"schema": "public",
-			"table": "entity_provider_asset_sync",
-			"name": "entity_provider_asset_sync_pkey",
-			"columns": ["entity_id"],
 			"nameExplicit": false,
 			"entityType": "pks"
 		},
@@ -34307,7 +34182,7 @@
 			"schema": "public",
 			"table": "entity_enrichment_request",
 			"name": "entity_enrichment_request_operation_check",
-			"value": "(\"operation\" = 'population' and \"level\" in ('base', 'full') and \"language\" is null) or (\"operation\" = 'translation' and \"level\" is null and \"language\" is not null)",
+			"value": "(\"operation\" = 'population' and \"level\" in ('base', 'full') and \"language\" is null) or (\"operation\" = 'translation' and \"level\" is null and \"language\" is not null) or (\"operation\" = 'assets' and \"level\" is null and \"language\" is null)",
 			"entityType": "checks"
 		},
 		{

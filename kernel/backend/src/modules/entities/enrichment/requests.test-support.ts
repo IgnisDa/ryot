@@ -18,5 +18,5 @@ export const enrichmentRequestRow = (
 	requesterUserId: input.requester ?? null,
 	populationPin: input.populationPin ?? null,
 	populationMode: input.populationMode ?? null,
-	sourceContentGeneration: input.sourceContentGeneration ?? null,
+	sourceGeneration: input.sourceGeneration ?? null,
 });

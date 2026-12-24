@@ -18,7 +18,6 @@ import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import type {
-	ScriptExecutionPrincipal,
 	ScriptInstallationInitialization,
 	ScriptPluginRevision,
 } from "#modules/scripts/authorization/principal";
@@ -38,6 +37,7 @@ import { SandboxWorkflowReferenceRepository } from "../registry/workflow-referen
 import { sandboxExecutionFailure, SandboxExecutionResult } from "./result";
 import {
 	executeScriptExecutionWorkflow,
+	type RetainPinnedExecution,
 	SandboxWorkflowPinning,
 	ScriptExecutionWorkflow,
 } from "./workflow";
@@ -272,7 +272,7 @@ export class ScriptExecutionService extends Context.Service<ScriptExecutionServi
 				accountUserId: UserId;
 				executingUserId: UserId;
 				scriptId: SandboxScriptId;
-				retain?: (principal: ScriptExecutionPrincipal) => Effect.Effect<void, SandboxRunError>;
+				retain?: RetainPinnedExecution;
 			}) {
 				const pin = yield* pinning.establish(
 					{

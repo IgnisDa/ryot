@@ -1,4 +1,5 @@
 import { type SandboxFailureKind, SandboxRunError } from "@ryot-io/contract/errors";
+import type { EnrichmentOperation } from "@ryot-io/contract/modules/entities/schemas";
 import { type EntityId, type SandboxProviderId, UserId } from "@ryot-io/contract/schema/brands";
 import { and, desc, eq, getTableColumns, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
@@ -35,15 +36,15 @@ export type EnrichmentRequestInput = {
 	readonly entitySchemaSlug: string;
 	readonly requester: null | UserId;
 	readonly entityId: null | EntityId;
+	readonly sourceGeneration?: number;
 	readonly scopeUserId: null | UserId;
 	readonly level: null | "base" | "full";
 	readonly providerId: SandboxProviderId;
 	readonly inputHash?: string | undefined;
 	readonly cooldown?: boolean | undefined;
 	readonly completes?: DeferredCompletion;
-	readonly sourceContentGeneration?: number;
+	readonly operation: EnrichmentOperation;
 	readonly populationMode?: "ensure" | "refresh";
-	readonly operation: "population" | "translation";
 };
 
 export const makeEnrichmentRequestsRepository = Effect.gen(function* () {
@@ -140,6 +141,27 @@ export const makeEnrichmentRequestsRepository = Effect.gen(function* () {
 				});
 			}
 		}
+		if (input.operation === "assets" && input.entityId !== null) {
+			const [active] = yield* session.run((db) =>
+				db
+					.select({ id: table.id })
+					.from(table)
+					.where(
+						and(
+							isNull(table.joinedTo),
+							eq(table.operation, "assets"),
+							eq(table.entityId, input.entityId ?? ""),
+							eq(table.pluginId, input.pluginId),
+							sql`${table.sourceGeneration} is not distinct from ${input.sourceGeneration ?? null}`,
+							inArray(table.state, ["queued", "running", "retrying"]),
+						),
+					)
+					.limit(1)
+					// Its settlement waits for this admission, so it settles the request that joins it.
+					.for("share"),
+			);
+			joinedTo = active?.id ?? null;
+		}
 		yield* session.run((db) =>
 			db
 				.insert(table)
@@ -183,7 +205,7 @@ export const makeEnrichmentRequestsRepository = Effect.gen(function* () {
 		);
 		return { cancelled, row: row ?? null };
 	});
-	const ownsPopulation = Effect.fn("EnrichmentRequestsRepository.ownsPopulation")(function* (
+	const ownsWrites = Effect.fn("EnrichmentRequestsRepository.ownsWrites")(function* (
 		id: string,
 		attempt?: number,
 	) {
@@ -201,9 +223,8 @@ export const makeEnrichmentRequestsRepository = Effect.gen(function* () {
 			row.state === "running"
 		);
 	});
-	const latestTranslation = Effect.fn("EnrichmentRequestsRepository.latestTranslation")(function* (
-		id: string,
-	) {
+	/** Whether no later request took over the same operation, entity and language. */
+	const isLatest = Effect.fn("EnrichmentRequestsRepository.isLatest")(function* (id: string) {
 		const row = yield* get(id);
 		if (!row) {
 			return false;
@@ -214,10 +235,10 @@ export const makeEnrichmentRequestsRepository = Effect.gen(function* () {
 				.from(table)
 				.where(
 					and(
-						eq(table.operation, "translation"),
+						isNull(table.joinedTo),
+						eq(table.operation, row.operation),
 						eq(table.entityId, row.entityId ?? ""),
-						eq(table.language, row.language ?? ""),
-						sql`${table.sourceContentGeneration} = ${row.sourceContentGeneration}`,
+						sql`${table.language} is not distinct from ${row.language}`,
 						sql`${table.sequence} > ${row.sequence}`,
 					),
 				)
@@ -276,7 +297,7 @@ export const makeEnrichmentRequestsRepository = Effect.gen(function* () {
 		requester: UserId;
 		entityId: EntityId;
 		level?: "base" | "full";
-		operation: "population" | "translation";
+		operation: EnrichmentOperation;
 	}) {
 		const [row] = yield* session.run((db) =>
 			db
@@ -409,15 +430,15 @@ export const makeEnrichmentRequestsRepository = Effect.gen(function* () {
 		update,
 		latest,
 		account,
+		isLatest,
 		followers,
 		lockTarget,
+		ownsWrites,
 		failOrphaned,
 		requesterIds,
 		attachEntity,
-		ownsPopulation,
 		recordBaseCheck,
 		cancelForAccount,
 		cancelForEntities,
-		latestTranslation,
 	};
 });

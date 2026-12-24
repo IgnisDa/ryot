@@ -60,7 +60,7 @@ const commitOwned = Effect.fnUntraced(function* (
 	const requests = yield* EnrichmentRequests;
 	const repository = yield* EntitiesRepository;
 	const check = Effect.gen(function* () {
-		if (!(yield* requests.ownsPopulation(input.owner.requestId, input.owner.requestAttempt))) {
+		if (!(yield* requests.ownsWrites(input.owner.requestId, input.owner.requestAttempt))) {
 			return yield* new PopulationReleased();
 		}
 		if (

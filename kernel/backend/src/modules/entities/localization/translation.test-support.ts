@@ -7,10 +7,11 @@ import {
 } from "@ryot-io/contract/schema/brands";
 
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
+import type { ProviderOperationExecution } from "#modules/entities/enrichment/provider-operation";
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { makeUserPluginRevision } from "#modules/scripts/authorization/principal.test-support";
 
-import type { TranslationExecution, TranslationRequestPayload } from "./translation-request";
+import type { TranslationRequestPayload } from "./translation-request";
 
 const userId = UserId.make("user-1");
 const accountUserId = userId;
@@ -35,7 +36,7 @@ export const translationPayload = {
 	providerId,
 	language: "es",
 	externalId: "ext-1",
-	contentGeneration: 1,
+	sourceGeneration: 1,
 	executionId: "exec-1",
 	entityScopeUserId: userId,
 	entitySchemaSlug: "record",
@@ -57,9 +58,6 @@ export const translationPayload = {
 } satisfies TranslationRequestPayload;
 
 export const translationExecution = {
-	contentGeneration: 1,
 	name: "Stored Record",
-	entityScopeUserId: userId,
-	principal: translationPrincipal,
 	properties: { title: "Stored Record" },
-} satisfies TranslationExecution;
+} satisfies ProviderOperationExecution;

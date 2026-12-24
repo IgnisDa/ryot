@@ -78,7 +78,7 @@ const ImportWorkflowPinningLive = Layer.effect(
 											new SandboxRunError({ kind: "invalid-input", message: error.message }),
 									),
 								);
-							return yield* Effect.void;
+							return true;
 						}),
 				});
 			}),

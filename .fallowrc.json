@@ -206,7 +206,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/entities/{layer,service}.ts",
 					"kernel/backend/src/modules/entities/*/{layer,service}.ts",
-					"kernel/backend/src/modules/entities/{automation-drafts,prepared-entity-create,repository,write-context}.ts",
+					"kernel/backend/src/modules/entities/{automation-drafts,prepared-entity-create,provider-inputs,repository,write-context}.ts",
 					"kernel/backend/src/modules/entities/enrichment/{applicable-request,requests}.ts",
 					"kernel/backend/src/modules/entities/localization/message.ts",
 					"kernel/backend/src/modules/entities/providers/{entity-import-job,operations-workflow,population-request-job}.ts",

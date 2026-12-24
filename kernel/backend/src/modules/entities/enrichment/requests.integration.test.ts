@@ -86,10 +86,10 @@ const requestLayer = Layer.unwrap(
 						language: null,
 						requester: owner,
 						scopeUserId: null,
+						sourceGeneration: 1,
 						providerId: provider.id,
 						operation: "population",
 						entitySchemaSlug: "record",
-						sourceContentGeneration: 1,
 						externalId: "shared-record",
 						pluginId: installed.pluginId,
 						payload: { id, pin: "captured-authority" },
@@ -160,12 +160,12 @@ layer(requestLayer)((test) => {
 					}),
 				);
 				yield* requests.update(row.id, { attempt: 1, state: "running" });
-				expect(yield* session.transaction(requests.ownsPopulation(row.id, 1))).toBe(true);
+				expect(yield* session.transaction(requests.ownsWrites(row.id, 1))).toBe(true);
 				yield* requests.update(row.id, { state: "retrying" });
-				expect(yield* session.transaction(requests.ownsPopulation(row.id, 1))).toBe(false);
+				expect(yield* session.transaction(requests.ownsWrites(row.id, 1))).toBe(false);
 				yield* requests.update(row.id, { attempt: 2, state: "running" });
-				expect(yield* session.transaction(requests.ownsPopulation(row.id, 1))).toBe(false);
-				expect(yield* session.transaction(requests.ownsPopulation(row.id, 2))).toBe(true);
+				expect(yield* session.transaction(requests.ownsWrites(row.id, 1))).toBe(false);
+				expect(yield* session.transaction(requests.ownsWrites(row.id, 2))).toBe(true);
 				yield* requests.update(row.id, { state: "succeeded" });
 			}),
 		testTimeout,
@@ -182,12 +182,12 @@ layer(requestLayer)((test) => {
 					operation: "translation",
 				});
 				yield* requests.ensure(input);
-				expect(yield* requests.latestTranslation(input.id)).toBe(true);
+				expect(yield* requests.isLatest(input.id)).toBe(true);
 				yield* requests.ensure({ ...input, requester: recipient, id: "translation-new" });
-				expect(yield* requests.latestTranslation(input.id)).toBe(false);
-				expect(yield* requests.latestTranslation("translation-new")).toBe(true);
+				expect(yield* requests.isLatest(input.id)).toBe(false);
+				expect(yield* requests.isLatest("translation-new")).toBe(true);
 				yield* requests.ensure({ ...input, language: "fr", id: "translation-other-language" });
-				expect(yield* requests.latestTranslation("translation-new")).toBe(true);
+				expect(yield* requests.isLatest("translation-new")).toBe(true);
 			}),
 		testTimeout,
 	);
@@ -497,8 +497,8 @@ layer(requestLayer)((test) => {
 					fixture.input("latest-current-content", {
 						level: null,
 						language: "es",
+						sourceGeneration: 2,
 						operation: "translation",
-						sourceContentGeneration: 2,
 					}),
 				);
 				expect(

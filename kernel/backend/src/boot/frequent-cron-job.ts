@@ -8,7 +8,6 @@ import { BackupsService } from "#modules/backups/service";
 import { makeContentReportsService } from "#modules/content-reports/service";
 import { foldRefreshFrequentTask } from "#modules/derived-values/frequent-task";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
-import { providerAssetBackfillTask } from "#modules/entities/providers/asset-sync";
 import { entityGraphFrequentTask } from "#modules/entities/retention/frequent-task";
 import { collectExpiredWorkflows } from "#modules/garbage-collection/workflows";
 import { ingestionFrequentTask } from "#modules/imports/frequent-task";
@@ -144,7 +143,6 @@ const frequentCronTasks = [
 	uploadsFrequentTask,
 	managedAssetsFrequentTask,
 	entityGraphFrequentTask,
-	providerAssetBackfillTask,
 	userBootstrapFrequentTask,
 	pluginInstallationFrequentTask,
 ] satisfies ReadonlyArray<CronTask<never, unknown>>;

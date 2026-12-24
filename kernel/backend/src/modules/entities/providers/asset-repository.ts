@@ -1,220 +1,184 @@
 import type { ProviderAsset } from "@ryot-io/contract/modules/assets/schemas";
-import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
-import { Array as Arr, Context, Effect, Layer } from "effect";
+import type { EntityId } from "@ryot-io/contract/schema/brands";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { and, eq, sql } from "drizzle-orm";
+import { Context, Effect, Layer } from "effect";
 
+import { providerDeclaresInputs } from "#modules/entities/provider-inputs";
+import { insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
+import { entityEnrichmentRequest as request } from "#schema/tables/enrichment";
 import { entity } from "#schema/tables/entities";
-import { job } from "#schema/tables/jobs";
-import {
-	entityProviderAsset as assets,
-	entityProviderAssetSync as sync,
-} from "#schema/tables/provider-assets";
+import { entityProviderAsset as assets } from "#schema/tables/provider-assets";
 
-/**
- * Whether the entity's provider declares asset inputs for its schema in the active revision of the
- * plugin that owns both. The declared provider and schema pairs are read once, apart from the
- * entities, so no join order visits an entity once per script of its provider.
- */
-const declared = sql`(entity.provider_id, entity.entity_schema_plugin_id, entity.entity_schema_slug) in (
-	select provider.id, owner.id, inputs.slug
-	from sandbox_provider provider
-	join plugin owner on owner.id = provider.plugin_id and owner.status = 'active'
-	join definition_provider_operation operation on operation.plugin_revision_id = owner.active_revision_id
-		and operation.provider_slug = provider.slug and operation.operation = 'assets'
-	join sandbox_script script on script.plugin_revision_id = operation.plugin_revision_id
-		and script.slug = operation.script_slug and script.provider_id = provider.id
-	cross join jsonb_object_keys(script.metadata -> 'assetInputs') as inputs(slug)
-)`;
+export type EntityAssetDetails = {
+	readonly entityId: EntityId;
+	readonly assets: undefined | readonly ProviderAsset[];
+};
 
 export class ProviderAssetRepository extends Context.Service<ProviderAssetRepository>()(
 	"@ryot-io/kernel-backend/modules/entities/providers/asset-repository/ProviderAssetRepository",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const declaredIds = (entityIds: readonly string[]) =>
-				session.run((db) =>
-					db.execute<{ id: string }>(
-						sql`
-						select entity.id from entity
-						where ${declared} and entity.id = any(${sql.param(entityIds)}::text[])
-					`,
-						"objects",
-					),
-				);
 
-			const registerBackfill = (entityIds: readonly string[]) =>
-				session.run((db) =>
-					db
-						.execute(
-							sql`
-					insert into entity_provider_asset_sync (entity_id)
-					select entity.id from entity
-					where ${declared} and entity.populated_at is not null and entity.external_id is not null
-						and entity.id = any(${sql.param(entityIds)}::text[])
-					on conflict do nothing
-				`,
-						)
-						.pipe(Effect.asVoid),
-				);
-
-			const pendingJobs = (kind: string) =>
-				session
-					.run((db) =>
-						db
-							.select({ total: count() })
-							.from(job)
-							.where(and(eq(job.kind, kind), inArray(job.status, ["queued", "running"]))),
-					)
-					.pipe(Effect.map(([row]) => row?.total ?? 0));
-
-			const backfillTargets = (limit: number) =>
-				session.run((db) =>
-					db.execute<{ id: string; userId: null | string }>(
-						sql`
-						select entity.id, entity.user_id as "userId"
-						from entity_provider_asset_sync sync
-						join entity on entity.id = sync.entity_id
-						where sync.request_id is null and ${declared}
-						order by sync.entity_id limit ${limit} for update of entity skip locked
-					`,
-						"objects",
-					),
-				);
-
-			const request = (entityId: string, requestId: string) =>
-				session.run((db) =>
-					db
-						.insert(sync)
-						.values({ entityId, requestId })
-						.onConflictDoUpdate({ set: { requestId }, target: sync.entityId }),
-				);
-
-			const ownsRequest = Effect.fnUntraced(function* (entityId: string, requestId: string) {
-				const [target] = yield* session.run((db) =>
-					db.select({ id: entity.id }).from(entity).where(eq(entity.id, entityId)).for("key share"),
-				);
-				if (!target) {
-					return false;
-				}
-				return yield* session.run((db) =>
-					db
-						.select({ entityId: sync.entityId })
-						.from(sync)
-						.where(
-							and(
-								eq(sync.entityId, entityId),
-								eq(sync.requestId, requestId),
-								sql`${sync.completedRequestId} is distinct from ${requestId}`,
-							),
-						)
-						.for("update")
-						.pipe(Effect.map((rows) => rows.length > 0)),
-				);
-			});
-
-			const primarySources = (entityId: string) =>
-				session
-					.run((db) =>
-						db
-							.select({ sourceId: assets.sourceId })
-							.from(assets)
-							.where(
-								and(
-									eq(assets.entityId, entityId),
-									eq(assets.published, true),
-									eq(assets.isPrimary, true),
-								),
-							)
-							.orderBy(asc(assets.position)),
-					)
-					.pipe(Effect.map((rows) => rows.map(({ sourceId }) => sourceId)));
-
-			const clearUnpublished = (entityId: string) =>
-				session.run((db) =>
-					db.delete(assets).where(and(eq(assets.entityId, entityId), eq(assets.published, false))),
-				);
-
-			const clearPublished = (entityId: string) =>
-				session.run((db) =>
-					db.delete(assets).where(and(eq(assets.entityId, entityId), eq(assets.published, true))),
-				);
-
-			const hasPublished = (entityId: string) =>
-				session.run((db) =>
-					db
-						.select({ entityId: assets.entityId })
-						.from(assets)
-						.where(and(eq(assets.entityId, entityId), eq(assets.published, true)))
-						.limit(1)
-						.pipe(Effect.map((rows) => rows.length > 0)),
-				);
-
-			const writePage = Effect.fnUntraced(function* (input: {
-				readonly start: number;
-				readonly entityId: string;
-				readonly generation: string;
-				readonly assets: readonly ProviderAsset[];
-			}) {
-				const values = input.assets.map((asset, index) => ({
-					asset,
-					published: false,
-					purpose: asset.purpose,
-					sourceId: asset.sourceId,
-					entityId: input.entityId,
-					generation: input.generation,
-					position: input.start + index,
-				}));
-				for (const batch of Arr.chunksOf(values, 500)) {
-					yield* session.run((db) => db.insert(assets).values(batch).onConflictDoNothing());
-				}
-			});
-
-			const publish = Effect.fnUntraced(function* (
-				entityId: string,
-				generation: string,
-				preferred: readonly string[],
+			/**
+			 * Saves the images a details fetch returned, in the caller's transaction. They lead a set the
+			 * provider can complete and replace any other; missing images leave the set alone. Newer
+			 * details outdate the full set, which is fetched again when it is next asked for.
+			 */
+			const saveDetails = Effect.fn("ProviderAssetRepository.saveDetails")(function* (
+				items: readonly EntityAssetDetails[],
 			) {
-				yield* clearPublished(entityId);
+				yield* session.requireTransaction;
+				const ids = sql`${sql.param(items.map(({ entityId }) => entityId))}::text[]`;
+				const stored = yield* session.run((db) =>
+					db.execute<{ id: string; completable: boolean }>(
+						sql`
+						select ${entity.id}, ${providerDeclaresInputs(entity, "assets")} as completable
+						from ${entity} where ${entity.id} = any(${ids})
+						order by ${entity.id} collate "C" for no key update of ${entity}
+					`,
+						"objects",
+					),
+				);
 				yield* session.run((db) =>
 					db.execute(sql`
-					with ranked as (
-						select source_id, row_number() over (order by priority, position) - 1 as position,
-							row_number() over (partition by purpose order by priority, position) = 1 as is_primary
-						from (
-							select source_id, purpose, position,
-								coalesce(array_position(array(select jsonb_array_elements_text(${JSON.stringify(preferred)}::jsonb)), source_id), 2147483647) as priority
-							from entity_provider_asset
-							where entity_id = ${entityId} and generation = ${generation}
-						) as candidates
+					update ${entity} set asset_generation = asset_generation + 1
+					where ${entity.id} = any(${ids}) and (
+						${entity.completeAssetGeneration} = ${entity.assetGeneration}
+						or exists (select 1 from ${request} where ${request.entityId} = ${entity.id}
+							and ${request.operation} = 'assets' and ${request.sourceGeneration} = ${entity.assetGeneration})
 					)
-					update entity_provider_asset asset
-					set published = true, position = ranked.position, is_primary = ranked.is_primary
-					from ranked
-					where asset.entity_id = ${entityId} and asset.generation = ${generation}
-						and asset.source_id = ranked.source_id
+				`),
+				);
+				const completable = new Map(stored.map((row) => [row.id, row.completable]));
+				const replaced = items.filter(
+					(item) => item.assets !== undefined && completable.has(item.entityId),
+				);
+				if (replaced.length === 0) {
+					return;
+				}
+				const detail = sql`jsonb_to_recordset(${stableStringify(
+					replaced.flatMap(({ entityId, assets: images = [] }) =>
+						images.map((asset, position) => ({
+							asset,
+							position,
+							entity_id: entityId,
+							purpose: asset.purpose,
+							source_id: asset.sourceId,
+						})),
+					),
+				)}::jsonb) as detail(entity_id text, source_id text, purpose text, position int, asset jsonb)`;
+				const exclusive = replaced.flatMap(({ entityId }) =>
+					completable.get(entityId) ? [] : [entityId],
+				);
+				yield* session.run((db) =>
+					db.execute(sql`
+					delete from ${assets} where ${assets.published}
+						and ${assets.entityId} = any(${sql.param(exclusive)}::text[])
+						and not exists (select 1 from ${detail}
+							where detail.entity_id = ${assets.entityId} and detail.source_id = ${assets.sourceId})
 				`),
 				);
 				yield* session.run((db) =>
-					db
-						.update(sync)
-						.set({ completedRequestId: generation })
-						.where(and(eq(sync.entityId, entityId), eq(sync.requestId, generation))),
+					db.execute(sql`
+					insert into ${assets} (entity_id, source_id, purpose, position, asset, published)
+					select distinct on (detail.entity_id, detail.source_id)
+						detail.entity_id, detail.source_id, detail.purpose, detail.position, detail.asset, true
+					from ${detail} order by detail.entity_id, detail.source_id, detail.position
+					on conflict (entity_id, source_id, published)
+						do update set purpose = excluded.purpose, asset = excluded.asset
+				`),
+				);
+				yield* session.run((db) =>
+					db.execute(sql`
+					with ranked as (
+						select held.entity_id, held.source_id,
+							row_number() over (partition by held.entity_id order by detail.position, held.position, held.source_id) - 1 as position,
+							row_number() over (partition by held.entity_id, held.purpose order by detail.position, held.position, held.source_id) = 1 as is_primary
+						from ${assets} held
+						left join (select entity_id, source_id, min(position) as position from ${detail} group by entity_id, source_id) detail
+							on detail.entity_id = held.entity_id and detail.source_id = held.source_id
+						where held.published and held.entity_id = any(${sql.param(replaced.map(({ entityId }) => entityId))}::text[])
+					)
+					update ${assets} set position = ranked.position, is_primary = ranked.is_primary
+					from ranked
+					where ${assets.published} and ${assets.entityId} = ranked.entity_id
+						and ${assets.sourceId} = ranked.source_id
+						and (${assets.position}, ${assets.isPrimary}) is distinct from (ranked.position, ranked.is_primary)
+				`),
 				);
 			});
 
-			return {
-				publish,
-				request,
-				writePage,
-				pendingJobs,
-				declaredIds,
-				ownsRequest,
-				hasPublished,
-				primarySources,
-				backfillTargets,
-				registerBackfill,
-				clearUnpublished,
-			};
+			const clearStaged = Effect.fn("ProviderAssetRepository.clearStaged")(function* (
+				entityId: EntityId,
+			) {
+				yield* session.run((db) =>
+					db.delete(assets).where(and(eq(assets.entityId, entityId), eq(assets.published, false))),
+				);
+			});
+
+			const stage = Effect.fn("ProviderAssetRepository.stage")(function* (
+				entityId: EntityId,
+				start: number,
+				page: readonly ProviderAsset[],
+			) {
+				if (page.length === 0) {
+					return;
+				}
+				yield* session.run((db) =>
+					insertRows(
+						db,
+						assets,
+						page.map((asset, index) => ({
+							asset,
+							entityId,
+							published: false,
+							purpose: asset.purpose,
+							position: start + index,
+							sourceId: asset.sourceId,
+						})),
+					).onConflictDoNothing(),
+				);
+			});
+
+			/** Replaces the held set with the staged one, keeping the order of the images already shown. */
+			const publish = Effect.fn("ProviderAssetRepository.publish")(function* (
+				entityId: EntityId,
+				generation: number,
+			) {
+				yield* session.run((db) =>
+					db.execute(sql`
+					with ranked as (
+						select staged.source_id,
+							row_number() over (order by held.position, staged.position) - 1 as position,
+							row_number() over (partition by staged.purpose order by held.position, staged.position) = 1 as is_primary
+						from ${assets} staged
+						left join ${assets} held on held.published
+							and held.entity_id = staged.entity_id and held.source_id = staged.source_id
+						where staged.entity_id = ${entityId} and not staged.published
+					)
+					update ${assets} set position = ranked.position, is_primary = ranked.is_primary
+					from ranked
+					where ${assets.entityId} = ${entityId} and not ${assets.published}
+						and ${assets.sourceId} = ranked.source_id
+				`),
+				);
+				yield* session.run((db) =>
+					db.delete(assets).where(and(eq(assets.entityId, entityId), eq(assets.published, true))),
+				);
+				yield* session.run((db) =>
+					db.update(assets).set({ published: true }).where(eq(assets.entityId, entityId)),
+				);
+				yield* session.run((db) =>
+					db.execute(
+						sql`update ${entity} set complete_asset_generation = ${generation} where ${entity.id} = ${entityId}`,
+					),
+				);
+			});
+
+			return { stage, publish, clearStaged, saveDetails };
 		}),
 	},
 ) {
