@@ -39,8 +39,14 @@ type Media {
 	status: MediaStatus
 	studios: StudioConnection
 	title: MediaTitle
+	trailer: MediaTrailer
 	type: MediaType
 	volumes: Int
+}
+
+type MediaTrailer {
+	id: String
+	site: String
 }
 
 type MediaConnection {

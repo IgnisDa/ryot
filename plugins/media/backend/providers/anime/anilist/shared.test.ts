@@ -67,6 +67,7 @@ describe("anime.anilist sandbox script", () => {
 					recommendations: null,
 					status: "NOT_YET_RELEASED",
 					bannerImage: "https://img/banner.jpg",
+					trailer: { site: "youtube", id: "anilistVid1" },
 					startDate: { day: null, year: 2020, month: null },
 					coverImage: { extraLarge: "https://img/cover.jpg" },
 					nextAiringEpisode: { episode: 3, airingAt: 1700001200 },
@@ -107,6 +108,7 @@ describe("anime.anilist sandbox script", () => {
 						productionStatus: "Not Yet Released",
 						sourceUrl: "https://anilist.co/anime/1/Source",
 						description: "Line one\\\nLine :spoiler[*two*]",
+						trailers: [{ name: null, youtubeId: "anilistVid1" }],
 
 						airingSchedule: [
 							{ episode: 1, airingAt: "2023-11-14T22:13:20.000Z" },

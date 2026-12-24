@@ -4,6 +4,7 @@ import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
 import { MediaSandboxError } from "../../../lib/failures";
 import { positiveInt } from "../../../lib/records";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
+import { youtubeTrailers } from "../../../lib/trailers";
 import {
 	anilistConnection,
 	anilistMediaDetails,
@@ -80,10 +81,6 @@ export const details = defineProviderOperation("details", (input, host) =>
 					airingNodes.push(...airing.items);
 				}
 				return {
-					properties: {
-						episodes: positiveInt(media.episodes),
-						airingSchedule: parseAiringSchedule(airingNodes, media.nextAiringEpisode),
-					},
 					relatedEntityGroups: [
 						{
 							entities: companies.entities,
@@ -93,6 +90,15 @@ export const details = defineProviderOperation("details", (input, host) =>
 							relationshipSchemaSlug: "company-to-anime",
 						},
 					],
+					properties: {
+						episodes: positiveInt(media.episodes),
+						airingSchedule: parseAiringSchedule(airingNodes, media.nextAiringEpisode),
+						trailers: youtubeTrailers(
+							media.trailer?.site === "youtube"
+								? [{ name: null, youtubeId: media.trailer.id }]
+								: [],
+						),
+					},
 				};
 			}),
 	),

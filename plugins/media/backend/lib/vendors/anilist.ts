@@ -198,22 +198,6 @@ export const anilistQueries = {
 				),
 			}),
 	}),
-	animeDetails: mediaDetailsQuery(
-		"AnilistAnimeDetails",
-		Schema.Struct({
-			...mediaDetailsFields,
-			episodes: Schema.NullOr(Schema.Int),
-			airingSchedule: graphqlField(AiringSchedule, { arguments: { page: 1, perPage: 25 } }),
-			nextAiringEpisode: Schema.NullOr(
-				Schema.Struct({ episode: Schema.Int, airingAt: Schema.Int }),
-			),
-			studios: Schema.NullOr(
-				Schema.Struct({
-					nodes: nullableList(Schema.Struct({ id: Schema.Int, name: Schema.String })),
-				}),
-			),
-		}),
-	),
 	studioDetails: defineGraphqlQuery({
 		name: "AnilistStudioDetails",
 		variables: { id: idVariable, page: pageVariable },
@@ -233,6 +217,25 @@ export const anilistQueries = {
 				),
 			}),
 	}),
+	animeDetails: mediaDetailsQuery(
+		"AnilistAnimeDetails",
+		Schema.Struct({
+			...mediaDetailsFields,
+			episodes: Schema.NullOr(Schema.Int),
+			airingSchedule: graphqlField(AiringSchedule, { arguments: { page: 1, perPage: 25 } }),
+			nextAiringEpisode: Schema.NullOr(
+				Schema.Struct({ episode: Schema.Int, airingAt: Schema.Int }),
+			),
+			trailer: Schema.NullOr(
+				Schema.Struct({ id: Schema.NullOr(Schema.String), site: Schema.NullOr(Schema.String) }),
+			),
+			studios: Schema.NullOr(
+				Schema.Struct({
+					nodes: nullableList(Schema.Struct({ id: Schema.Int, name: Schema.String })),
+				}),
+			),
+		}),
+	),
 	staffSearch: defineGraphqlQuery({
 		name: "AnilistStaffSearch",
 		variables: searchVariables,
