@@ -89,35 +89,6 @@ export function MediaLabeledRows(props: {
 	);
 }
 
-export function MediaExternalLink(props: { readonly href: string; readonly label: string }) {
-	const { error, openLink } = useMediaOpenLink();
-	return (
-		<>
-			<a
-				href={props.href}
-				className="font-medium text-label text-accent-text"
-				onClick={(event) => {
-					event.preventDefault();
-					openLink(props.href);
-				}}
-				onAuxClick={(event) => {
-					event.preventDefault();
-					if (event.button === 1) {
-						openLink(props.href);
-					}
-				}}
-			>
-				{props.label}
-			</a>
-			{error === null ? null : (
-				<span role="alert" className="text-label text-text-muted">
-					{error}
-				</span>
-			)}
-		</>
-	);
-}
-
 export function MediaFactRow(props: {
 	readonly compact: boolean;
 	readonly facts: readonly MediaSummaryFact[];
@@ -144,6 +115,41 @@ export function MediaFactRow(props: {
 				</div>
 			))}
 		</div>
+	);
+}
+
+export function MediaExternalLink(props: {
+	readonly href: string;
+	readonly label: string;
+	readonly className?: string;
+	readonly children?: ReactNode;
+}) {
+	const { error, openLink } = useMediaOpenLink();
+	return (
+		<>
+			<a
+				href={props.href}
+				aria-label={props.children === undefined ? undefined : props.label}
+				className={props.className ?? "font-medium text-label text-accent-text"}
+				onClick={(event) => {
+					event.preventDefault();
+					openLink(props.href);
+				}}
+				onAuxClick={(event) => {
+					event.preventDefault();
+					if (event.button === 1) {
+						openLink(props.href);
+					}
+				}}
+			>
+				{props.children ?? props.label}
+			</a>
+			{error === null ? null : (
+				<span role="alert" className="text-label text-text-muted">
+					{error}
+				</span>
+			)}
+		</>
 	);
 }
 
