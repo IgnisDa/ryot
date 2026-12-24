@@ -15,7 +15,7 @@ import {
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 import { DestructiveConfirmation, MenuButton, type MenuItem } from "@ryot-io/plugin-ui-sdk";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { mediaLibraryMemberEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import type {
@@ -79,8 +79,11 @@ const submissionErrorFallback = (text: MediaText, error: Error, retained: boolea
 export function MediaUserDataControl(props: {
 	readonly media: MediaEntitySummaryValue;
 	readonly items?: undefined | readonly MenuItem[];
+	readonly triggerRef?: RefObject<null | HTMLButtonElement>;
 }) {
 	const { media } = props;
+	const ownTriggerRef = useRef<null | HTMLButtonElement>(null);
+	const triggerRef = props.triggerRef ?? ownTriggerRef;
 	const t = useT();
 	const text = useMediaMessages();
 	const name = useEntityName()(media);
@@ -91,7 +94,6 @@ export function MediaUserDataControl(props: {
 	const client = useRyot();
 	const schedule = useRyotSchedule();
 	const submission = useRyotSubmission(mediaUserDataMutation);
-	const triggerRef = useRef<null | HTMLButtonElement>(null);
 	const [confirmation, setConfirmation] = useState<UserDataConfirmation>();
 	const [pickerError, setPickerError] = useState<string | undefined>();
 	const [isPicking, setIsPicking] = useState(false);

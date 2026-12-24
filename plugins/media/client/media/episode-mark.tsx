@@ -12,6 +12,7 @@ import { catalogMessage } from "../../shared/messages.generated";
 import { useMediaCopy } from "../messages";
 import { MediaActivityEditSheet } from "./activity-log/edit-sheet";
 import { deleteActivitySubmission, logActivitySubmission } from "./activity-log/queries";
+import { isSubmitting } from "./activity-log/state";
 import { type StoredWatch, useStoredWatches } from "./activity-log/stored-watches";
 import { DeleteRecords } from "./activity-row-menu";
 import type { MediaEpisodeLog } from "./episodes";
@@ -29,9 +30,6 @@ const isUpcoming = (episode: MediaEpisode, now: number, timeZone: TimeZone) =>
 	episode.airingAt
 		? Date.parse(episode.airingAt) > now
 		: episode.publishDate !== null && episode.publishDate > localDateOf(now, timeZone);
-
-const inFlight = (state: { readonly status: string }) =>
-	state.status === "sending" || state.status === "accepted";
 
 /** Marking one episode, and changing or removing what marking it stored. */
 export const useEpisodeMark = (props: {
@@ -76,7 +74,8 @@ export const useEpisodeMark = (props: {
 			const watch = watches.find(({ eventSchemaSlug }) => eventSchemaSlug === "complete");
 			setOverlay(watch === undefined ? undefined : { watch, kind: "edit" });
 		});
-	const busy = inFlight(saving.state) || inFlight(removing.state) || stored.status === "reading";
+	const busy =
+		isSubmitting(saving.state) || isSubmitting(removing.state) || stored.status === "reading";
 	const again: MenuItem = {
 		key: "again",
 		onSelect: mark,
@@ -90,7 +89,9 @@ export const useEpisodeMark = (props: {
 		unmark,
 		edit: editing,
 		upcoming: isUpcoming(episode, schedule.now(), timeZone),
-		done: inFlight(removing.state) ? false : episode.state === "complete" || inFlight(saving.state),
+		done: isSubmitting(removing.state)
+			? false
+			: episode.state === "complete" || isSubmitting(saving.state),
 		failure:
 			saving.error === null && removing.error === null && stored.status !== "failed"
 				? undefined

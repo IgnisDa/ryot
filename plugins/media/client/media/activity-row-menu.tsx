@@ -146,9 +146,9 @@ function ActionsMenu(props: {
 	const text = useMediaMessages();
 	return (
 		<MenuButton
-			disabled={props.disabled === true}
 			triggerRef={props.triggerRef}
 			label={text("record.actions")}
+			disabled={props.disabled === true}
 			items={[
 				...(props.editable
 					? [{ key: "edit", onSelect: props.onEdit, label: text("record.edit") }]

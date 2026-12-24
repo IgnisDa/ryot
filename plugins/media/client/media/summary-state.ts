@@ -18,6 +18,7 @@ import type {
 } from "../../shared/media-recipes";
 import type { CountKind, MediaCopy, MediaText } from "../messages";
 import type { MediaActivityLogger } from "./activity-log/state";
+import type { MarkableTitle } from "./activity-log/title-mark";
 import { classifyRyotQueryResult, type MappedRyotQueryState } from "./query-state";
 
 export type MediaSummaryFields = SelectedRow<MediaSummarySelection>;
@@ -91,6 +92,8 @@ export type MediaSummaryHeaderDetail = {
 };
 
 export type MediaStatusRailConfig = {
+	/** What the title's marks are worked out from; set with `logActivity`. */
+	readonly markable?: undefined | MarkableTitle;
 	readonly logActivity: undefined | MediaActivityLogger;
 	readonly ownership?: undefined | { readonly owned: boolean };
 	readonly status?:
@@ -342,6 +345,7 @@ export const mediaSummaryHeaderDetail =
 			mediaProductionStatusFact(copy.text, summary),
 		].filter((fact) => fact !== undefined),
 		rail: {
+			markable: summary,
 			logActivity: input.logActivity,
 			ownership: { owned: summary.owned },
 			status:

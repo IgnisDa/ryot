@@ -5,6 +5,8 @@ import {
 	useDisplayText,
 	useEntityName,
 	useFormatters,
+	usePluginIdentity,
+	usePluginUserSettings,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Badge, Button, DetailHeader, ProgressBar, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
@@ -15,13 +17,13 @@ import {
 	TranslationChip,
 } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { isMediaMonitorable } from "../../shared/media-schema-slugs";
+import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { MediaEntityEditAction } from "../entity-editor/edit-action";
 import { useMediaMessages } from "../messages";
 import { mediaProgressLabel } from "./activity-copy";
-import { MediaLogActivityButton } from "./activity-log/button";
 import { MediaCollectionsControl } from "./collections";
 import { mediaArtworkClass } from "./entity-presentation";
 import { useMediaMonitoring } from "./monitoring";
@@ -37,6 +39,7 @@ import {
 	mediaSummaryArtworkAsset,
 	type MediaSummaryHeaderDetail,
 } from "./summary-state";
+import { TitleBacklogButton, TitleLeadActions, useTitleLogForm } from "./title-mark";
 import { MediaUserDataControl } from "./user-data";
 
 type MediaSummaryHeaderProps = {
@@ -231,14 +234,26 @@ function MediaActions(props: {
 	const refresh = useMediaProviderRefresh(media);
 	const monitorable = media.providerName !== null && isMediaMonitorable(media.schemaSlug);
 	const entityName = useEntityName();
+	const text = useMediaMessages();
+	const { markable, logActivity } = config;
+	const menuRef = useRef<null | HTMLButtonElement>(null);
+	const { form, openLog } = useTitleLogForm({
+		entityId: media.id,
+		logger: logActivity,
+		compact: props.compact,
+	});
+	usePluginUserSettings(usePluginIdentity(PLUGIN_PACKAGE_ID).pluginId);
 	return (
 		<>
-			{config.logActivity === undefined ? null : (
-				<MediaLogActivityButton
-					entityId={media.id}
-					compact={props.compact}
-					logger={config.logActivity}
-				/>
+			{markable === undefined || logActivity === undefined ? null : (
+				<>
+					<TitleLeadActions
+						onLog={openLog}
+						logger={logActivity}
+						title={{ ...markable, name: entityName(media) }}
+					/>
+					<TitleBacklogButton title={markable} />
+				</>
 			)}
 			<MediaReviewButton entityId={media.id} logger={config.logActivity} />
 			{media.restriction === null ? (
@@ -257,19 +272,32 @@ function MediaActions(props: {
 					owned={config.ownership.owned}
 				/>
 			)}
-			<MediaCollectionsControl
-				entityId={media.id}
-				key={`collections:${media.id}`}
-				collections={media.collections}
-			/>
-			<MediaUserDataControl
-				media={media}
-				key={`user-data:${media.id}`}
-				items={[
-					...(monitorable ? [monitoring.item] : []),
-					...(refresh.item === undefined ? [] : [refresh.item]),
-				]}
-			/>
+			<div className="flex items-center gap-2">
+				<MediaCollectionsControl
+					entityId={media.id}
+					key={`collections:${media.id}`}
+					collections={media.collections}
+				/>
+				<MediaUserDataControl
+					media={media}
+					triggerRef={menuRef}
+					key={`user-data:${media.id}`}
+					items={[
+						...(logActivity === undefined
+							? []
+							: [
+									{
+										key: "log",
+										label: text("log.title"),
+										onSelect: () => openLog(menuRef.current),
+									},
+								]),
+						...(monitorable ? [monitoring.item] : []),
+						...(refresh.item === undefined ? [] : [refresh.item]),
+					]}
+				/>
+			</div>
+			{form}
 			{monitoring.error}
 			{refresh.error}
 		</>

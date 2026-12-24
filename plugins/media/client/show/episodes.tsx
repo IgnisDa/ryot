@@ -38,7 +38,7 @@ import {
 } from "../../shared/show-recipes";
 import { MediaChildCreateAction, MediaEntityEditAction } from "../entity-editor/edit-action";
 import { logActivitySubmission } from "../media/activity-log/queries";
-import type { MediaActivityLogger } from "../media/activity-log/state";
+import { isSubmitting, type MediaActivityLogger } from "../media/activity-log/state";
 import { type MediaCursorPage, mediaCursorPageError } from "../media/cursor-page-state";
 import { watchEntityItems } from "../media/entity-watch";
 import { createMediaEpisodeCredits } from "../media/episode-credits";
@@ -320,7 +320,7 @@ function ShowSeasonCheck(props: {
 	const { season } = props;
 	const text = useMediaMessages();
 	const saving = useBackgroundSubmission(logActivitySubmission);
-	const pending = saving.state.status === "sending" || saving.state.status === "accepted";
+	const pending = isSubmitting(saving.state);
 	const done = pending || season.watchedTotal >= season.episodeTotal;
 	if (season.episodeTotal === 0) {
 		return null;

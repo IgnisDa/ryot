@@ -99,7 +99,6 @@ function MediaActivityEmpty(props: {
 					<MediaReviewButton link entityId={props.entityId} />
 				) : (
 					<MediaLogActivityButton
-						link
 						logger={props.action}
 						compact={props.compact}
 						entityId={props.entityId}
