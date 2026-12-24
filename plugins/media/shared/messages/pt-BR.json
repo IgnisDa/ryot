@@ -29,6 +29,7 @@
 	"rejection.activity.detail-unsupported": "Este registro não aceita {field, select, platform {uma plataforma} completionExtent {quanto foi concluído} timeSpent {o tempo dedicado} consumedOn {o local de consumo} other {esse dado}}.",
 	"review.button": "Dar nota ou avaliar",
 	"review.label": "Avaliação",
+	"service-failure.blocked": "Seu servidor Ryot não tem permissão para se conectar a {service} neste endereço. Se estiver na sua própria rede, o administrador do servidor precisa permiti-lo.",
 	"service-failure.refused-cookie": "{service} não aceitou o cookie. Copie um novo.",
 	"service-failure.refused-key": "{service} não aceitou a chave ou o token. Insira um novo.",
 	"service-failure.signed-out": "O Ryot não conseguiu entrar no {service}. Se isso continuar, conecte sua conta novamente.",

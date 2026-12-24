@@ -43,6 +43,7 @@
 	"review.button": "评分或评价",
 	"review.edit": "编辑评价",
 	"review.label": "评价",
+	"service-failure.blocked": "你的 Ryot 服务器无权通过此地址连接 {service}。如果它位于你自己的网络中，需要服务器管理员允许该地址。",
 	"service-failure.refused-cookie": "{service} 未接受该 Cookie。请复制新的。",
 	"service-failure.refused-key": "{service} 未接受该密钥或令牌。请输入新的。",
 	"service-failure.signed-out": "Ryot 无法登录 {service}。如果问题持续，请重新连接你的账号。",

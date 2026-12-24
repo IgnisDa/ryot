@@ -14,6 +14,8 @@ it.each([
 	["wrong-address", answered(404)],
 	["wrong-address", new HttpJsonError({ message: "not JSON" })],
 	["trouble", answered(502)],
+	["blocked", { message: "denied", data: { code: "destination-denied" } }],
+	["unreachable", { message: "no address", data: { code: "destination-unresolved" } }],
 	["unreachable", { message: "ENOTFOUND", data: { code: "external-uncertain" } }],
 ])("says %s about a service at an address people entered", (reason, error) => {
 	expect(ownServiceFailure("Plex", error)).toMatchObject({

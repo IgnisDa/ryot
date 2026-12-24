@@ -1208,6 +1208,7 @@
 	"saved-view.all-visual-novels.name": "Romans visuels",
 	"section.load-failed": "Impossible de charger cette section.",
 	"section.loading": "Chargement de {title}…",
+	"service-failure.blocked": "Votre serveur Ryot n’est pas autorisé à se connecter à {service} à cette adresse. Si elle se trouve sur votre propre réseau, l’administrateur du serveur doit l’autoriser.",
 	"service-failure.refused-cookie": "{service} a refusé le cookie. Copiez-en un nouveau.",
 	"service-failure.refused-key": "{service} a refusé la clé ou le jeton. Saisissez-en un nouveau.",
 	"service-failure.signed-out": "Ryot n’a pas pu se connecter à {service}. Si cela se reproduit, reconnectez votre compte.",

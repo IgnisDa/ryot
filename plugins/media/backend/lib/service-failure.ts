@@ -9,8 +9,14 @@ import { toMediaSandboxError } from "./failures";
 
 const isUnansweredRequest = Schema.is(
 	Schema.Struct({
-		data: Schema.Struct({ code: Schema.Literals(["destination-denied", "external-uncertain"]) }),
+		data: Schema.Struct({
+			code: Schema.Literals(["destination-unresolved", "external-uncertain"]),
+		}),
 	}),
+);
+
+const isBlockedRequest = Schema.is(
+	Schema.Struct({ data: Schema.Struct({ code: Schema.Literal("destination-denied") }) }),
 );
 
 const isUnusableAnswer = (error: unknown) =>
@@ -32,6 +38,9 @@ export const ownServiceFailure = (service: string, error: unknown) => {
 	}
 	if (status !== undefined) {
 		return refusal(catalogMessage("service-failure.trouble", { service }));
+	}
+	if (isBlockedRequest(error)) {
+		return refusal(catalogMessage("service-failure.blocked", { service }));
 	}
 	return isUnansweredRequest(error)
 		? refusal(catalogMessage("service-failure.unreachable", { service }))

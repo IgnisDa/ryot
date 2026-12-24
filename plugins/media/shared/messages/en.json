@@ -2555,6 +2555,10 @@
 		"message": "Loading {title}…",
 		"description": "{title} is the name of the section."
 	},
+	"service-failure.blocked": {
+		"message": "Your Ryot server isn't allowed to connect to {service} at this address. If it's on your own network, the server administrator needs to allow it.",
+		"description": "{service} is the name of the service, such as Plex."
+	},
 	"service-failure.refused-cookie": {
 		"message": "{service} didn't accept the cookie. Copy a new one.",
 		"description": "{service} is YouTube or YouTube Music."

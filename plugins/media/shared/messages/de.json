@@ -1208,6 +1208,7 @@
 	"saved-view.all-visual-novels.name": "Visual Novels",
 	"section.load-failed": "Dieser Bereich konnte nicht geladen werden.",
 	"section.loading": "{title} wird geladen…",
+	"service-failure.blocked": "Dein Ryot-Server darf sich unter dieser Adresse nicht mit {service} verbinden. Liegt sie in deinem eigenen Netzwerk, muss die Serveradministration sie erlauben.",
 	"service-failure.refused-cookie": "{service} hat das Cookie nicht akzeptiert. Kopiere ein neues.",
 	"service-failure.refused-key": "{service} hat den Schlüssel oder das Token nicht akzeptiert. Gib einen neuen Wert ein.",
 	"service-failure.signed-out": "Ryot konnte sich nicht bei {service} anmelden. Wenn das weiter passiert, verbinde dein Konto erneut.",
