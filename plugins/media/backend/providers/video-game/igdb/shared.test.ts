@@ -357,6 +357,38 @@ describe("video-game.igdb sandbox script", () => {
 		);
 	});
 
+	it("keeps the videos IGDB names as trailers", () => {
+		const host = makeHost({
+			httpCall: (_method, url, options) => {
+				if (url.startsWith("https://id.twitch.tv/oauth2/token")) {
+					return tokenResponse();
+				}
+				const body = typeof options?.body === "string" ? options.body : "";
+				return url.endsWith("/games") && body.includes("where id = 1;")
+					? httpSuccess([
+							{
+								id: 1,
+								name: "Source",
+								videos: [
+									{ name: "Gameplay video", video_id: "gameplay-01" },
+									{ name: "Launch Trailer", video_id: "launch-0001" },
+								],
+							},
+						])
+					: httpSuccess([]);
+			},
+		});
+		return Effect.runPromise(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
+				Effect.map((result) => {
+					expect(result.properties).toMatchObject({
+						trailers: [{ name: "Launch Trailer", youtubeId: "launch-0001" }],
+					});
+				}),
+			),
+		);
+	});
+
 	it("retains publisher-only involved companies", () => {
 		const host = makeHost({
 			httpCall: (_method, url, options) => {

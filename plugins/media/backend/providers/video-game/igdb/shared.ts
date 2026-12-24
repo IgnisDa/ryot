@@ -13,6 +13,7 @@ import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { createRoleAccumulator, type RoleRelatedEntity } from "../../../lib/role-accumulator";
+import { youtubeTrailers } from "../../../lib/trailers";
 import {
 	buildIgdbImageUrl,
 	buildPagination,
@@ -145,6 +146,16 @@ const collectGroups = (collections: unknown) => {
 	}
 	return [...groupByKey.values()];
 };
+const collectTrailers = (videos: unknown) =>
+	youtubeTrailers(
+		asArray(videos).flatMap((video) => {
+			const record = asRecord(video);
+			const name = stringValue(record?.["name"]);
+			return name !== null && /trailer|teaser/i.test(name)
+				? [{ name, youtubeId: stringValue(record?.["video_id"]) }]
+				: [];
+		}),
+	);
 const collectSuggestions = (similarGames: unknown) =>
 	asArray(similarGames).flatMap((game) => {
 		const record = asRecord(game);
@@ -285,6 +296,8 @@ const DETAIL_FIELDS = [
 	"involved_companies.supporting",
 	"involved_companies.company.name",
 	"release_dates.release_region.region",
+	"videos.name",
+	"videos.video_id",
 	"similar_games.id",
 	"similar_games.name",
 	"game_type.type",
@@ -496,6 +509,7 @@ export const details = defineProviderOperation("details", (input, host) => {
 						images,
 						timeToBeat,
 						gameType: gameTypeName(game),
+						trailers: collectTrailers(game?.["videos"]),
 						providerRating: numberValue(game?.["rating"]),
 						sourceUrl: `https://www.igdb.com/games/${gameSlug}`,
 						publishYear: extractYear(game?.["first_release_date"]),
