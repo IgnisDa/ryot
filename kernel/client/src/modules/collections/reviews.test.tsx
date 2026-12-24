@@ -29,7 +29,9 @@ const account = {
 	image: null,
 	id: "user-1",
 	name: "Reader",
+	timeZoneAssumed: false,
 	email: "reader@example.com",
+	gettingStartedDismissed: false,
 	preferences: {
 		weekStart: null,
 		ratingScale: "ten",
