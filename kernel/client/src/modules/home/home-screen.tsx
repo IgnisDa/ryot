@@ -102,6 +102,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 	const pins = data === undefined ? [] : pinnedActions(data);
 	const numeric = props.readOnly ? [] : (home.data?.actions ?? []);
 	const empty = journal !== undefined && !hasActivity(journal);
+	const welcoming = empty && !offersSteps(props.catalog);
 	const starting = journal !== undefined && !props.readOnly && steps.rows.length > 0;
 	const canLog = !props.readOnly && actions.length > 0;
 	let quick: ReactNode = null;
@@ -117,7 +118,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 				{t(kernelMessage("client.home.pages.load-failed"))}
 			</StatusMessage>
 		);
-	} else if (!empty && pins.length > 0) {
+	} else if (!welcoming && pins.length > 0) {
 		quick = (
 			<PinnedActions
 				pins={pins}
@@ -166,7 +167,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 					compact={props.compact}
 				/>
 			) : null}
-			{empty && !offersSteps(props.catalog) ? (
+			{welcoming ? (
 				<GetStarted actions={actions} numeric={numeric} readOnly={props.readOnly} />
 			) : null}
 			{/* In one column, pages someone pinned come first and the sections come before everything else. */}
