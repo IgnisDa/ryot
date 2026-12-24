@@ -902,7 +902,7 @@ describe("integration detail", () => {
 					{
 						update: (_scope, request) => {
 							saved.push(request.payload);
-							stored = makeDetail({ name: "Renamed" });
+							stored = makeDetail({ name: request.payload.name ?? null });
 							return Effect.succeed({ id: stored.id });
 						},
 					},
@@ -920,6 +920,9 @@ describe("integration detail", () => {
 				yield* Effect.promise(() => waitFor(() => expect(saved).toHaveLength(1)));
 				expect(saved[0]?.name).toBe("Renamed");
 				yield* Effect.promise(() => screen.findByRole("heading", { level: 1, name: "Renamed" }));
+				fireEvent.change(screen.getByLabelText("Name"), { target: { value: "" } });
+				fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+				yield* Effect.promise(() => waitFor(() => expect(saved[1]?.name).toBe("")));
 			}),
 		testTimeout,
 	);

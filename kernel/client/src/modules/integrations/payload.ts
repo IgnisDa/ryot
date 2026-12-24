@@ -50,16 +50,20 @@ const sitesField = (payload: Record<string, JsonValue>, key: string) => {
  * a fixed typed shape, so the known keys are read back out rather than spread blindly. Anything the
  * schema did not render is omitted, which on update means "leave what the server already has".
  */
-const integrationCommonBody = (commonSchema: PropertySchema, values: SchemaFormValues) => {
+const integrationCommonBody = (
+	commonSchema: PropertySchema,
+	values: SchemaFormValues,
+	originalName: null | string = null,
+) => {
 	const payload = toSchemaFormPayload(commonSchema, values);
-	const name = stringField(payload, "name");
+	const name = stringField(payload, "name")?.trim() ?? "";
 	const isDisabled = booleanField(payload, "isDisabled");
 	const excludedSites = sitesField(payload, "excludedSites");
 	const minimumProgress = numberField(payload, "minimumProgress");
 	const maximumProgress = numberField(payload, "maximumProgress");
 	const disableOnContinuousErrors = booleanField(payload, "disableOnContinuousErrors");
 	return {
-		...(name === undefined ? {} : { name }),
+		...(name === (originalName ?? "") ? {} : { name }),
 		...(isDisabled === undefined ? {} : { isDisabled }),
 		...(excludedSites === undefined ? {} : { excludedSites }),
 		...(minimumProgress === undefined ? {} : { minimumProgress }),
@@ -82,14 +86,18 @@ export const createIntegrationBody = (input: {
 export const updateIntegrationBody = (input: {
 	readonly values: SchemaFormValues;
 	readonly provider: IntegrationProviderItem;
-	readonly originalSettings?: Readonly<Record<string, unknown>>;
+	readonly integration: IntegrationClientDetail;
 }): UpdateIntegrationBody => ({
-	...integrationCommonBody(input.provider.commonSchema, input.values),
+	...integrationCommonBody(input.provider.commonSchema, input.values, input.integration.name),
 	providerSpecifics: toSchemaFormPayload(
 		input.provider.settingsSchema,
 		input.values,
 		"edit",
-		initialSchemaFormValues(input.provider.settingsSchema, undefined, input.originalSettings ?? {}),
+		initialSchemaFormValues(
+			input.provider.settingsSchema,
+			undefined,
+			input.integration.providerSpecifics,
+		),
 	),
 });
 

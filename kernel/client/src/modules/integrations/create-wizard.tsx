@@ -204,6 +204,53 @@ export function IntegrationCreateWizard(props: CreateWizardProps) {
 	);
 }
 
+function SettingsStep(props: {
+	readonly onBack: () => void;
+	readonly form: SchemaFormApi;
+	readonly onContinue: () => void;
+	readonly uploadFile: SchemaFileUpload;
+	readonly uploadAsset: SchemaAssetUpload;
+	readonly provider: IntegrationProviderItem;
+	readonly failureDetail: Message | undefined;
+}) {
+	const t = useT();
+	const oauth = useOAuthConnect({ integrationProvider: props.provider.reference });
+	return (
+		<div className="flex flex-col gap-4">
+			<IntegrationSettingsForm
+				mode="create"
+				form={props.form}
+				provider={props.provider}
+				connectOAuth={oauth.connect}
+				uploadFile={props.uploadFile}
+				uploadAsset={props.uploadAsset}
+				oauthDisabledReason={oauth.disabledReason}
+			/>
+			<props.form.Subscribe selector={(state) => state.values.fields}>
+				{(values) => (
+					<SelectedIntegrationReadiness
+						reference={props.provider.reference}
+						settings={toSchemaFormPayload(props.provider.settingsSchema, values)}
+					>
+						{() => null}
+					</SelectedIntegrationReadiness>
+				)}
+			</props.form.Subscribe>
+			{props.failureDetail === undefined ? null : (
+				<FieldMessage>{t(props.failureDetail)}</FieldMessage>
+			)}
+			<div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
+				<Button type="button" variant="primary" onClick={props.onContinue}>
+					{t(kernelMessage("common.action.continue"))}
+				</Button>
+				<Button type="button" variant="secondary" onClick={props.onBack}>
+					{t(kernelMessage("common.action.back"))}
+				</Button>
+			</div>
+		</div>
+	);
+}
+
 function ReviewStep(props: {
 	readonly pending: boolean;
 	readonly onBack: () => void;
@@ -250,57 +297,6 @@ function ReviewStep(props: {
 					)}
 				</SelectedIntegrationReadiness>
 				<Button type="button" variant="secondary" onClick={props.onBack} disabled={props.pending}>
-					{t(kernelMessage("common.action.back"))}
-				</Button>
-			</div>
-		</div>
-	);
-}
-
-function SettingsStep(props: {
-	readonly onBack: () => void;
-	readonly form: SchemaFormApi;
-	readonly onContinue: () => void;
-	readonly uploadFile: SchemaFileUpload;
-	readonly uploadAsset: SchemaAssetUpload;
-	readonly provider: IntegrationProviderItem;
-	readonly failureDetail: Message | undefined;
-}) {
-	const t = useT();
-	const oauth = useOAuthConnect({ integrationProvider: props.provider.reference });
-	return (
-		<div className="flex flex-col gap-4">
-			<div className="flex flex-col gap-1">
-				<h3 className="text-heading font-semibold text-text">{t(props.provider.name)}</h3>
-				<p className="text-body leading-6 text-text-muted">{t(props.provider.description)}</p>
-			</div>
-			<IntegrationSettingsForm
-				mode="create"
-				form={props.form}
-				provider={props.provider}
-				connectOAuth={oauth.connect}
-				uploadFile={props.uploadFile}
-				uploadAsset={props.uploadAsset}
-				oauthDisabledReason={oauth.disabledReason}
-			/>
-			<props.form.Subscribe selector={(state) => state.values.fields}>
-				{(values) => (
-					<SelectedIntegrationReadiness
-						reference={props.provider.reference}
-						settings={toSchemaFormPayload(props.provider.settingsSchema, values)}
-					>
-						{() => null}
-					</SelectedIntegrationReadiness>
-				)}
-			</props.form.Subscribe>
-			{props.failureDetail === undefined ? null : (
-				<FieldMessage>{t(props.failureDetail)}</FieldMessage>
-			)}
-			<div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
-				<Button type="button" variant="primary" onClick={props.onContinue}>
-					{t(kernelMessage("common.action.continue"))}
-				</Button>
-				<Button type="button" variant="secondary" onClick={props.onBack}>
 					{t(kernelMessage("common.action.back"))}
 				</Button>
 			</div>

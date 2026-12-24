@@ -27,13 +27,16 @@ export function IntegrationSettingsForm(props: {
 	const t = useT();
 	return (
 		<div className="flex flex-col gap-5">
+			<div className="flex flex-col gap-1">
+				<h3 className="text-heading font-semibold text-text">{t(props.provider.name)}</h3>
+				<p className="text-body leading-6 text-text-muted">{t(props.provider.description)}</p>
+			</div>
 			{Object.keys(props.provider.settingsSchema.fields).length > 0 && (
 				<SchemaForm
 					mode={props.mode}
 					form={props.form}
 					onChange={() => undefined}
 					uploadFile={props.uploadFile}
-					title={t(props.provider.name)}
 					uploadAsset={props.uploadAsset}
 					renderAsset={renderSchemaAsset}
 					connectOAuth={props.connectOAuth}
