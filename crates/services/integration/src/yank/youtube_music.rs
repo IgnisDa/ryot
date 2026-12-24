@@ -5,7 +5,7 @@ use application_utils::{get_current_date, get_current_time};
 use chrono::{Duration, NaiveDate, NaiveDateTime, Offset, Utc};
 use chrono_tz::Tz;
 use common_models::{UserLevelCacheKey, YoutubeMusicSongListened};
-use common_utils::{get_temporary_directory, ryot_log};
+use common_utils::ryot_log;
 use dependent_models::{
     ApplicationCacheKey, ApplicationCacheValue, ImportCompletedItem, ImportOrExportMetadataItem,
     ImportResult,
@@ -14,8 +14,9 @@ use enum_models::{MediaLot, MediaSource};
 use itertools::Itertools;
 use media_models::ImportOrExportMetadataItemSeen;
 use rust_decimal::dec;
-use rustypipe::client::RustyPipe;
 use supporting_service::SupportingService;
+
+use super::youtube_music_session::get_authenticated_client;
 
 static THRESHOLD_MINUTES: i64 = 10;
 
@@ -54,11 +55,7 @@ pub async fn yank_progress(
     let is_within_threshold =
         end_of_day.signed_duration_since(current_time) <= Duration::minutes(THRESHOLD_MINUTES);
 
-    let client = RustyPipe::builder()
-        .storage_dir(get_temporary_directory())
-        .timezone(&timezone, get_offset(&timezone))
-        .build()?;
-    client.user_auth_set_cookie(auth_cookie).await?;
+    let client = get_authenticated_client(&auth_cookie, &timezone, get_offset(&timezone)).await?;
     let music_history = client.query().authenticated().music_history().await?;
     let songs_listened_to_today = music_history
         .items
