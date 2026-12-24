@@ -6,9 +6,13 @@ import {
 	column,
 	conditional,
 	defineRecipe,
+	descending,
 	entitySchemaPredicate,
 	eq,
+	exists,
 	first,
+	gt,
+	inArray,
 	isNotNull,
 	join,
 	jsonElementsJoin,
@@ -534,6 +538,100 @@ export const episodicEarlierUnwatchedRecipe = (structural: {
 		},
 	});
 };
+
+/**
+ * What the last of the given episodes in play order ends: the title, and for a show the season it
+ * belongs to.
+ */
+export const episodicLastEpisodeRecipe = (structural: {
+	readonly config: EpisodicKindConfig;
+	readonly reference: PluginIdentityReference;
+}) => {
+	const args = parameters({
+		fields: {
+			parentEntityId: {
+				type: "string",
+				description: "Title to read",
+				validation: { required: true },
+				label: catalogMessage("query-parameter.title"),
+			},
+			episodeEntityIds: {
+				type: "array",
+				validation: { required: true },
+				description: "Selected episodes to read",
+				label: catalogMessage("query-parameter.episodes"),
+				items: {
+					type: "string",
+					description: "Selected ID",
+					label: catalogMessage("query-parameter.id"),
+				},
+			},
+		},
+	});
+	const { config, reference } = structural;
+	const episode = table("entity", "lastEpisode");
+	const parent = table("entity", "lastParent");
+	const scope = episodicEpisodeQuery(config, parent, episode, "last", "any");
+	const descendingPosition = [
+		...scope.position.map((expression) => descending(expression)),
+		descending(column(episode, "id")),
+	];
+	const inTitle = and(
+		scope.where,
+		entitySchemaPredicate(parent, config.parentSchemaSlug, reference),
+	);
+	const joins = [
+		...scope.joins,
+		join("inner", parent, entityId(parent, args.value("parentEntityId"))),
+	];
+	const later = table("entity", "laterEpisode");
+	const laterScope = episodicEpisodeQuery(config, parent, later, "later", "any");
+	const finishedSeason =
+		scope.season === null || laterScope.season === null
+			? literal(null)
+			: conditional(
+					exists(later, {
+						joins: laterScope.joins,
+						where: and(
+							laterScope.where,
+							eq(column(laterScope.season, "id"), column(scope.season, "id")),
+							gt(propertyNumber(later, "episodeNumber"), propertyNumber(episode, "episodeNumber")),
+						),
+					}),
+					literal(null),
+					column(scope.season, "id"),
+				);
+	return defineRecipe({
+		parameters: args.schema,
+		map: ({ title, logged }) => {
+			const [last] = logged.items;
+			return Result.succeed({
+				seasonId: last?.seasonId ?? null,
+				endsTitle: last !== undefined && title.items[0]?.id === last.id,
+			});
+		},
+		queries: {
+			title: selectedRows(episode, {
+				joins,
+				limit: 1,
+				where: inTitle,
+				orderBy: descendingPosition,
+				selection: { id: selectedField(column(episode, "id"), EntityId) },
+			}),
+			logged: selectedRows(episode, {
+				joins,
+				limit: 1,
+				orderBy: descendingPosition,
+				where: and(inTitle, inArray(column(episode, "id"), args.list("episodeEntityIds"))),
+				selection: {
+					id: selectedField(column(episode, "id"), EntityId),
+					seasonId: selectedField(finishedSeason, Schema.NullOr(EntityId)),
+				},
+			}),
+		},
+	});
+};
+
 export type EpisodicEarlierUnwatched = Recipe.Success<
 	ReturnType<typeof episodicEarlierUnwatchedRecipe>
 >;
