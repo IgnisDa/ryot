@@ -25,7 +25,6 @@ const fixtureActivityCopy = {
 	itemLabel: () => Text("Item consumed"),
 	libraryLabel: Text("Added to media library"),
 	loadingDetail: Text("Fetching the item record."),
-	progressLabel: (percent: number) => Text(`${percent}% done`),
 	snapshot: { label: Text("Synced"), detail: () => undefined },
 	beats: { on_hold: Text("Put on hold"), dropped: Text("Stopped the item") },
 	rowLabels: { review: Text("Reviewed the item"), completion: Text("Finished the item") },

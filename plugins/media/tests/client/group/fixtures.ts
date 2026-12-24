@@ -45,10 +45,12 @@ export const decodeGroupSummary = (overrides: Record<string, unknown> = {}) => {
 
 export const groupMemberRow = (overrides: Record<string, unknown>) => ({
 	image: null,
+	position: null,
 	publishDate: null,
 	publishYear: null,
 	state: "complete",
 	restriction: null,
+	positionTotal: null,
 	progressPercent: null,
 	schemaSlug: "fixture",
 	productionStatus: null,

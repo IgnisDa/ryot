@@ -1,7 +1,7 @@
 import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import { formatCalendarDate, formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
-import type { MediaPosition } from "../../shared/consumption";
+import type { MediaPosition, MediaProgress } from "../../shared/consumption";
 import type { ListStateProperties } from "../../shared/list-state";
 import type { MediaReviewOccurrence } from "../../shared/review-link-recipes";
 import {
@@ -31,10 +31,26 @@ export const mediaPositionLabel = (text: MediaText, position: MediaPosition) =>
 	position.volume === undefined
 		? text("activity.position", { unit: position.unit, position: position.position })
 		: text("activity.position-with-volume", {
-				unit: position.unit,
 				volume: position.volume,
 				position: position.position,
 			});
+
+/** How far a run is, in the unit it was logged in: "Page 120 of 576", or a percent. */
+export const mediaProgressLabel = (text: MediaText, progress: MediaProgress) => {
+	const { position, positionTotal, progressPercent } = progress;
+	if (position !== null) {
+		return positionTotal === null
+			? mediaPositionLabel(text, position)
+			: text("activity.position-of-total", {
+					unit: position.unit,
+					total: positionTotal,
+					position: position.position,
+				});
+	}
+	return progressPercent === null
+		? undefined
+		: text("activity.progress-percent", { percent: Math.round(progressPercent) / 100 });
+};
 
 export const mediaListStateDetail = (
 	{ t, text }: MediaCopy,
@@ -79,8 +95,6 @@ export const mediaFlatActivityCopy = <Extra = unknown>(
 		...copy,
 		beats: mediaActivityBeats(text, input),
 		completionsLabel: text("activity.completions-label", { verb: input.verb }),
-		progressLabel: (percent: number) =>
-			text("activity.progress-verb", { verb: input.verb, percent: percent / 100 }),
 		itemLabel: (item: MediaPosition) =>
 			text("activity.item-label", { verb: input.verb, position: mediaPositionLabel(text, item) }),
 		snapshot: {

@@ -5,7 +5,7 @@ import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
 import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import type { ReactNode } from "react";
 
-import { sameMediaPosition } from "../../shared/consumption";
+import { type MediaProgress, sameMediaPosition } from "../../shared/consumption";
 import type { MediaLifecycleState } from "../../shared/lifecycle-expressions";
 import type {
 	MediaFlatActivityEvent,
@@ -16,6 +16,7 @@ import {
 	mediaActivityRunLabel,
 	type MediaFlatActivityCopy,
 	mediaPositionLabel,
+	mediaProgressLabel,
 } from "./activity-copy";
 import { mediaActivityDetailsLabel } from "./activity-details";
 import { createMediaHistoryQuery, type MediaHistoryRecipe } from "./activity-history";
@@ -102,18 +103,18 @@ export type MediaOverviewRail = {
 		  }) => ReactNode);
 };
 
-type FlatSummary = MediaSummaryValue & {
-	readonly state: MediaLifecycleState;
-	readonly progressPercent: null | number;
-	readonly collections: { readonly items: readonly { readonly id: string }[] };
-};
+type FlatSummary = MediaProgress &
+	MediaSummaryValue & {
+		readonly state: MediaLifecycleState;
+		readonly collections: { readonly items: readonly { readonly id: string }[] };
+	};
 
-type FlatPresentation = MediaSavedViewPresentationSubject & {
-	readonly state: MediaLifecycleState;
-	readonly publishDate: null | string;
-	readonly publishYear: null | number;
-	readonly progressPercent: null | number;
-};
+type FlatPresentation = MediaProgress &
+	MediaSavedViewPresentationSubject & {
+		readonly state: MediaLifecycleState;
+		readonly publishDate: null | string;
+		readonly publishYear: null | number;
+	};
 
 type MediaFlatActivityResult<Extra = unknown> = {
 	readonly truncated: boolean;
@@ -160,9 +161,7 @@ const lifecycleLabel = (text: MediaText, media: { readonly state: MediaLifecycle
 	media.state === "untracked" ? undefined : mediaFlatLifecycleLabel(text, media.state);
 
 const summaryProgress = (summary: FlatSummary) =>
-	summary.state === "in_progress" && summary.progressPercent !== null
-		? { percent: summary.progressPercent }
-		: undefined;
+	summary.state === "in_progress" ? summary : undefined;
 
 export const defineFlatMediaSchema = <
 	Summary extends FlatSummary,
@@ -415,10 +414,7 @@ export const defineFlatMediaSchema = <
 		const { data } = props;
 		const copy = useMediaCopy();
 		const release = mediaReleaseLabel(data);
-		const progress =
-			data.state === "in_progress" && data.progressPercent !== null
-				? descriptor.activityCopy(copy).progressLabel(data.progressPercent)
-				: undefined;
+		const progress = data.state === "in_progress" ? mediaProgressLabel(copy.text, data) : undefined;
 		return (
 			<MediaTitleFacts
 				release={release}

@@ -6,7 +6,8 @@ import type {
 	MediaFlatActivityEvent,
 	MediaFlatActivityMediaEvent,
 } from "../../shared/media-recipes";
-import type { MediaCopy } from "../messages";
+import type { MediaCopy, MediaText } from "../messages";
+import { mediaPositionLabel } from "./activity-copy";
 import {
 	absorbProgressRun,
 	type ActivityAnchor,
@@ -41,7 +42,7 @@ export type MediaFlatActivityView<Subject, Extra = unknown> = {
 export type MediaFlatActivitySummary = {
 	readonly completions: number;
 	readonly span: MediaActivitySpan;
-	readonly progress: number | undefined;
+	readonly progress: undefined | LatestProgress;
 	readonly processing?: "ready" | "failed" | "pending";
 	readonly amount: { readonly total: number; readonly missing: number };
 };
@@ -64,6 +65,8 @@ export type MediaFlatActivityRow<Subject, Extra = unknown> =
 	| MediaFlatActivityProgressRow<Extra>
 	| MediaFlatActivitySnapshotRow<Extra>
 	| MediaActivityBeatRow<MediaFlatActivityBeat>;
+
+type LatestProgress = Pick<MediaFlatActivityProgressRow<unknown>, "percent" | "position">;
 
 type MediaFlatActivitySnapshotRow<Extra> = ActivityAnchor & {
 	readonly extra: Extra;
@@ -137,11 +140,15 @@ const mediaFlatActivityPredicates = {
 		row.type === "progress" || row.type === "item",
 };
 
-const latestProgressPercent = (rows: readonly MediaFlatActivityRow<unknown>[]) => {
+const latestProgress = (
+	rows: readonly MediaFlatActivityRow<unknown>[],
+): undefined | LatestProgress => {
 	const [latest] = rows
-		.flatMap((row) => (row.type === "progress" ? [row] : []))
+		.flatMap((row) =>
+			row.type === "progress" && (row.position !== null || row.percent !== undefined) ? [row] : [],
+		)
 		.sort((left, right) => compareCodeUnits(right.occurredAt, left.occurredAt));
-	return latest?.percent;
+	return latest;
 };
 
 /** Records on different platforms are separate playthroughs, so their rows never merge. */
@@ -200,10 +207,15 @@ export const mediaFlatActivityView = <Subject, Extra>(input: {
 			span: view.span,
 			amount: input.amount,
 			completions: input.completions,
-			progress: latestProgressPercent(rows),
+			progress: latestProgress(rows),
 		},
 	};
 };
+
+const progressValue = (text: MediaText, { percent, position }: LatestProgress) =>
+	position === null
+		? text("activity.figure-percent", { percent: (percent ?? 0) / 100 })
+		: mediaPositionLabel(text, position);
 
 export const mediaFlatActivityFigures = (
 	{ text, local, formatters }: MediaCopy,
@@ -234,10 +246,7 @@ export const mediaFlatActivityFigures = (
 	const span = mediaActivitySpanLabel(text, formatters, summary.span);
 	const leading =
 		summary.completions === 0 && summary.progress !== undefined
-			? {
-					label: text("primitives.progress"),
-					value: text("activity.figure-percent", { percent: summary.progress / 100 }),
-				}
+			? { label: text("primitives.progress"), value: progressValue(text, summary.progress) }
 			: { label: labels.completions, value: formatters.number().format(summary.completions) };
 	const hasAmount = summary.amount.total !== 0 || summary.amount.missing !== 0;
 	return [

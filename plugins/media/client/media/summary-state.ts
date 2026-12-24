@@ -5,6 +5,7 @@ import type { SelectedRow } from "@ryot-io/plugin-kit/ryotql";
 import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { formatClock, formatDuration } from "@ryot-io/plugin-ui-sdk";
 
+import type { MediaProgress } from "../../shared/consumption";
 import type { EntityAssetFields } from "../../shared/entity-selections";
 import type {
 	EpisodicLifecycleState,
@@ -97,7 +98,7 @@ export type MediaStatusRailConfig = {
 		| {
 				readonly label: string;
 				readonly tone: MediaStatusTone;
-				readonly progress: undefined | { readonly percent: number };
+				readonly progress: undefined | MediaProgress;
 		  };
 };
 
@@ -326,9 +327,8 @@ export const mediaCollectionsLabel = (
 export const mediaSummaryHeaderDetail =
 	<Summary extends MediaSummaryValue & { readonly state: EpisodicLifecycleState }>(input: {
 		readonly logActivity: MediaActivityLogger;
+		readonly progress?: undefined | ((summary: Summary) => undefined | MediaProgress);
 		readonly facts: (summary: Summary, copy: MediaCopy) => readonly MediaSummaryFact[];
-		readonly progress?:
-			undefined | ((summary: Summary) => undefined | { readonly percent: number });
 		readonly links?:
 			undefined | ((copy: MediaCopy, summary: Summary) => readonly MediaSummaryLink[]);
 	}) =>

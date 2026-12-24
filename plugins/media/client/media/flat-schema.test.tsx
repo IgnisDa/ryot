@@ -107,10 +107,12 @@ const renderBody = (
 const presentationData = (overrides: Record<string, unknown> = {}) => {
 	const decoded = flatFixtureRecipes.presentationSource.decode({
 		id: "media-1",
+		position: null,
 		publishDate: null,
 		publishYear: 1999,
 		restriction: null,
 		name: "Fight Club",
+		positionTotal: null,
 		progressPercent: 42,
 		state: "in_progress",
 		schemaSlug: "fixture",
@@ -505,7 +507,7 @@ describe("flat media entity presentations", () => {
 			noopAdapter,
 			<fixtureSchema.CardContent compact entityId="media-1" data={presentationData()} />,
 		);
-		expect(inProgress.container.textContent).toContain("42% done");
+		expect(inProgress.container.textContent).toContain("42% through");
 		inProgress.unmount();
 
 		const complete = mountRyotClient(

@@ -29,6 +29,7 @@ export const flatRow = (
 	name: string,
 	schemaSlug: string,
 	fields: {
+		readonly positionTotal?: number;
 		readonly position?: MediaPosition;
 		readonly latestActivityAt: string;
 		readonly progressPercent?: number;
@@ -38,6 +39,7 @@ export const flatRow = (
 	state: "in_progress",
 	position: fields.position ?? null,
 	latestActivityAt: fields.latestActivityAt,
+	positionTotal: fields.positionTotal ?? null,
 	progressPercent: fields.progressPercent ?? null,
 });
 

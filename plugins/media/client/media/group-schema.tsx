@@ -198,7 +198,11 @@ export const defineGroupMediaSchema = <
 						: {
 								label: status,
 								tone: groupProgressTone(summary),
-								progress: { percent: (summary.completedMemberCount / summary.memberCount) * 100 },
+								progress: {
+									position: null,
+									positionTotal: null,
+									progressPercent: (summary.completedMemberCount / summary.memberCount) * 100,
+								},
 							},
 			},
 		};

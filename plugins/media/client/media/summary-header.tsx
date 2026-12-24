@@ -20,6 +20,7 @@ import { useState } from "react";
 import { isMediaMonitorable } from "../../shared/media-schema-slugs";
 import { MediaEntityEditAction } from "../entity-editor/edit-action";
 import { useMediaMessages } from "../messages";
+import { mediaProgressLabel } from "./activity-copy";
 import { MediaLogActivityButton } from "./activity-log/button";
 import { MediaCollectionsControl } from "./collections";
 import { mediaArtworkClass } from "./entity-presentation";
@@ -187,6 +188,9 @@ function MediaDescription(props: { readonly text: string }) {
 function MediaStatus(props: { readonly status: NonNullable<MediaStatusRailConfig["status"]> }) {
 	const { status } = props;
 	const text = useMediaMessages();
+	const percent = status.progress?.progressPercent ?? null;
+	const progress =
+		status.progress === undefined ? undefined : mediaProgressLabel(text, status.progress);
 	return (
 		<>
 			{status.tone === "danger" || status.tone === "warning" ? (
@@ -201,21 +205,17 @@ function MediaStatus(props: { readonly status: NonNullable<MediaStatusRailConfig
 					{status.label}
 				</span>
 			)}
-			{status.progress === undefined ? null : (
-				<>
-					<ProgressBar
-						max={100}
-						tone="success"
-						className="w-16"
-						value={status.progress.percent}
-						label={text("primitives.progress")}
-					/>
-					<span className="text-label text-text-muted tabular-nums">
-						{text("activity.figure-percent", {
-							percent: Math.round(status.progress.percent) / 100,
-						})}
-					</span>
-				</>
+			{percent === null ? null : (
+				<ProgressBar
+					max={100}
+					tone="success"
+					value={percent}
+					className="w-16"
+					label={text("primitives.progress")}
+				/>
+			)}
+			{progress === undefined ? null : (
+				<span className="text-label text-text-muted tabular-nums">{progress}</span>
 			)}
 		</>
 	);
