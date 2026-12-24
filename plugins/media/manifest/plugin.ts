@@ -15,10 +15,10 @@ import {
 } from "../shared/media-entity-editors";
 import {
 	builtinMediaEntitySchemaSlugs,
-	mediaBacklogLibraryMembership,
 	mediaGroupSlugs,
 	mediaLibraryMemberEntitySchemaSlugs,
 	mediaLibraryMembership,
+	mediaTitleLibraryMembership,
 } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
@@ -66,7 +66,7 @@ const entitySchemas = mediaEntitySchemas().map(
 				!isMediaChildEntitySchemaSlug(schema.slug)
 				? {
 						library: schema.eventSchemas.some((event) => event.slug === "backlog")
-							? mediaBacklogLibraryMembership
+							? mediaTitleLibraryMembership(schema.slug)
 							: mediaLibraryMembership,
 					}
 				: {},

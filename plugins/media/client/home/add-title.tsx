@@ -6,7 +6,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 
 import {
 	builtinMediaEntitySchemaSlugs,
-	mediaBacklogLibraryMembership,
+	mediaTitleLibraryMembership,
 } from "../../shared/media-schema-slugs";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { type MediaText, useMediaMessageBuilder, useMediaMessages } from "../messages";
@@ -35,6 +35,17 @@ export function AddTitleMenu(props: { readonly variant: "icon" | "button" }) {
 	const schedule = useRyotSchedule();
 	const text = useMediaMessages();
 	const message = useMediaMessageBuilder();
+	const titleLibrary = (slug: string) => {
+		const library = mediaTitleLibraryMembership(slug);
+		return {
+			...library,
+			entryActions: library.entryActions.map(({ icon, label, eventSchemaSlug }) => ({
+				icon,
+				eventSchemaSlug,
+				label: message(label.key),
+			})),
+		};
+	};
 	return (
 		<MenuButton
 			label={text("home.add-title")}
@@ -56,16 +67,10 @@ export function AddTitleMenu(props: { readonly variant: "icon" | "button" }) {
 					schedule.run(
 						client.screens
 							.pickEntity({
+								library: titleLibrary(slug),
 								schema: {
 									slug: EntitySchemaSlug.make(slug),
 									owner: { kind: "plugin", pluginId: identity.pluginId },
-								},
-								library: {
-									...mediaBacklogLibraryMembership,
-									entryEvent: {
-										...mediaBacklogLibraryMembership.entryEvent,
-										label: message(mediaBacklogLibraryMembership.entryEvent.label.key),
-									},
 								},
 							})
 							.pipe(Effect.ignore),

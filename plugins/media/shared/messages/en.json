@@ -1173,6 +1173,7 @@
 	"integration-provider.streaming-websites.description": "Records the movies and shows you play in your browser",
 	"integration-provider.streaming-websites.name": "Streaming websites",
 	"integration-provider.youtube.description": "Records the videos you watch on YouTube and the songs you play in YouTube Music",
+	"library.add": "Add to library",
 	"library.in-library": "In your library",
 	"log.backfill-detail": {
 		"message": "{codes}. Specials aren't included.",
@@ -1387,6 +1388,7 @@
 		"description": "{verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"library.add-to-backlog": "Add to backlog",
+	"library.mark-finished": "Mark as finished",
 	"log.submit.status": {
 		"message": "{status, select, on_hold {Put on hold} dropped {Mark as dropped} backlog {Add to backlog} other {Add to backlog}}",
 		"description": "Button that sets a status. {status} is the status."

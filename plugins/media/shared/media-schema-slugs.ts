@@ -1,15 +1,37 @@
 import { isEpisodicParent } from "./media-activity-profiles";
 
 export const mediaLibraryMembership = {
-	entryEvent: null,
+	entryActions: [],
 	librarySchemaSlug: "media-library",
 	relationshipSlug: "in-media-library",
 } as const;
 
-export const mediaBacklogLibraryMembership = {
-	...mediaLibraryMembership,
-	entryEvent: { eventSchemaSlug: "backlog", label: { key: "library.add-to-backlog" } },
+const backlogEntryAction = {
+	icon: "bookmark",
+	eventSchemaSlug: "backlog",
+	label: { key: "library.add-to-backlog" },
 } as const;
+
+const addEntryAction = {
+	icon: "plus",
+	eventSchemaSlug: null,
+	label: { key: "library.add" },
+} as const;
+
+const finishEntryAction = {
+	icon: "check",
+	eventSchemaSlug: "complete",
+	label: { key: "library.mark-finished" },
+} as const;
+
+/** Shows and podcasts are finished episode by episode, so a search result only adds them. */
+export const mediaTitleLibraryMembership = (entitySchemaSlug: string) => ({
+	...mediaLibraryMembership,
+	entryActions: [
+		backlogEntryAction,
+		isEpisodicParent(entitySchemaSlug) ? addEntryAction : finishEntryAction,
+	],
+});
 
 export const builtinMediaEntitySchemaSlugs = [
 	"book",
