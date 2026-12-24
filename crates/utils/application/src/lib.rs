@@ -17,6 +17,7 @@ use supporting_service::SupportingService;
 
 #[derive(Debug, Default)]
 pub struct AuthContext {
+    pub is_direct_session: bool,
     pub user_id: Option<String>,
     pub session_id: Option<String>,
 }
@@ -49,6 +50,7 @@ where
                 })?;
 
             if let Ok(Some(session)) = session_service::validate_session(&ss, session_id).await {
+                ctx.is_direct_session = session.access_link_id.is_none();
                 ctx.user_id = Some(session.user_id);
             }
         }

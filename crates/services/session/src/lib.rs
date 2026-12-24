@@ -86,8 +86,8 @@ pub async fn create_session(
             if session.user_id != user_id || expires_at <= Utc::now() {
                 bail!(BackendError::SessionExpired.to_string());
             }
-            if let Some(link_id) = session.access_link_id {
-                lock_active_link(&txn, &user_id, &link_id).await?;
+            if session.access_link_id.is_some() {
+                bail!("Direct account sign-in required");
             }
             (None, None)
         }

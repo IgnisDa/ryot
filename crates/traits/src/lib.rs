@@ -157,6 +157,17 @@ pub trait GraphqlDependencyInjector {
         Ok((service, user_id))
     }
 
+    async fn dependency_and_direct_user<'a>(
+        &self,
+        ctx: &Context<'a>,
+    ) -> GraphqlResult<(&'a Arc<SupportingService>, String)> {
+        let user = self.dependency_and_user(ctx).await?;
+        if !ctx.data_unchecked::<AuthContext>().is_direct_session {
+            return Err(Error::new("Direct account sign-in required"));
+        }
+        Ok(user)
+    }
+
     async fn dependency_and_user<'a>(
         &self,
         ctx: &Context<'a>,

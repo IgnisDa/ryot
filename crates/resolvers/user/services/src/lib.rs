@@ -26,7 +26,7 @@ impl UserServicesQueryResolver {
 
     /// Get all the integrations for the currently logged in user.
     async fn user_integrations(&self, gql_ctx: &Context<'_>) -> Result<Vec<integration::Model>> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(integration_operations::user_integrations(service, &user_id).await?)
     }
 
@@ -35,7 +35,7 @@ impl UserServicesQueryResolver {
         &self,
         gql_ctx: &Context<'_>,
     ) -> Result<Vec<notification_platform::Model>> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(notification_operations::user_notification_platforms(service, &user_id).await?)
     }
 }

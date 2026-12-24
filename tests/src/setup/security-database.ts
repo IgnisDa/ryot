@@ -72,10 +72,14 @@ export function expireOidcAuthorizationSession(state: string) {
 	);
 }
 
-export function createTestAccessLink(userId: string, isAccountDefault = false) {
+export function createTestAccessLink(
+	userId: string,
+	isAccountDefault = false,
+	allowEdits = true,
+) {
 	const id = `acl_${randomUUID()}`;
 	executeTestDatabaseSql(
-		`INSERT INTO access_link (id, user_id, name, is_account_default, is_mutation_allowed) VALUES (${sqlString(id)}, ${sqlString(userId)}, 'Security regression access link', ${isAccountDefault}, true)`,
+		`INSERT INTO access_link (id, user_id, name, is_account_default, is_mutation_allowed) VALUES (${sqlString(id)}, ${sqlString(userId)}, 'Security regression access link', ${isAccountDefault}, ${allowEdits})`,
 	);
 	return id;
 }
@@ -133,7 +137,7 @@ export async function disableDuringTokenIssuance(
 		if (finalState === "reactivated") {
 			session.stdin.write(`
 				UPDATE access_link SET is_revoked = true WHERE user_id = ${sqlString(userId)};
-				UPDATE application_cache SET expires_at = clock_timestamp()
+				UPDATE application_cache SET expires_at = ${sqlString(new Date().toISOString())}
 				 WHERE value -> 'UserSession' ->> 'user_id' = ${sqlString(userId)};
 				UPDATE "user" SET is_disabled = false WHERE id = ${sqlString(userId)};\n`);
 		}
