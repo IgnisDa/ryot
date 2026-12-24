@@ -105,6 +105,16 @@ const watchProvidersField = (description: string) =>
 		}),
 	}) satisfies AppPropertyDefinition<AuthoredSchemaText>;
 
+const trailersField = {
+	type: "array",
+	description: "Trailers on YouTube",
+	label: catalogMessage("property.trailers"),
+	items: objectItems({
+		name: stringField(catalogMessage("property.name"), "Name"),
+		youtubeId: required(stringField(catalogMessage("property.item"), "YouTube video identifier")),
+	}),
+} satisfies AppPropertyDefinition<AuthoredSchemaText>;
+
 const sexualContentField = (description: string) =>
 	booleanField(catalogMessage("property.sexual-content"), description);
 
@@ -167,6 +177,7 @@ export const moviePropertiesSchema: AuthoredPropertySchema = {
 		...originalLanguageFields,
 		...mediaBaseFields,
 		localizedArtwork,
+		trailers: trailersField,
 		images: mediaImagesField("Cover and promotional images for this movie"),
 		watchProviders: watchProvidersField("Where to watch this movie, by country"),
 		runtime: integerField(catalogMessage("property.runtime"), "Runtime in minutes"),
@@ -178,6 +189,7 @@ export const showPropertiesSchema: AuthoredPropertySchema = {
 		...originalLanguageFields,
 		...mediaBaseFields,
 		localizedArtwork,
+		trailers: trailersField,
 		images: mediaImagesField("Cover and promotional images for this show"),
 		watchProviders: watchProvidersField("Where to watch this show, by country"),
 		totalSeasons: integerField(
@@ -345,6 +357,7 @@ export const animePropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaBaseFields,
 		localizedArtwork,
+		trailers: trailersField,
 		images: mediaImagesField("Cover and promotional images for this anime"),
 		episodes: integerField(
 			catalogMessage("property.episodes"),
@@ -504,6 +517,7 @@ export const videoGamePropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaBaseFields,
 		localizedArtwork,
+		trailers: trailersField,
 		images: mediaImagesField("Cover and promotional images for this video game"),
 		gameType: stringField(
 			catalogMessage("property.game-type"),
