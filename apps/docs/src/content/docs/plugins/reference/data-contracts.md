@@ -182,9 +182,10 @@ Set `library` on an entity schema to list it in **Add to library**. Search group
 and uses the schema name and icon. A saved view is optional. A single-subject entity browser
 opens the matching type directly.
 
-Use `librarySchemaSlug` and `relationshipSlug` to identify existing library items. Set `entryEvent`
-to `null` or supply an `eventSchemaSlug` on the same entity schema and a translated `label` for
-the additional import action. Register search providers for the entity schema. Each provider
+Use `librarySchemaSlug` and `relationshipSlug` to identify existing library items. `entryActions`
+lists the buttons on each result that is not in the library yet. Each has an `icon`, a translated
+`label` and the `eventSchemaSlug` to record on the added item, declared on the same entity schema, or
+`null` to only add it. An empty list shows one **Add** button. Register search providers for the entity schema. Each provider
 can supply its own advanced options. A manual creation route belongs in `client.entities`.
 
 ### Entity editor
