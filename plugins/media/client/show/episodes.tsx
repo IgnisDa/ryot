@@ -3,6 +3,7 @@ import {
 	createRyotQuery,
 	type DeviceStorageState,
 	ManagedAssetProvider,
+	useBackgroundSubmission,
 	useDeviceStorage,
 	useDisplayText,
 	usePluginIdentity,
@@ -12,6 +13,7 @@ import {
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import {
+	CheckButton,
 	ChipRadioGroup,
 	EmptyState,
 	LoadMoreButton,
@@ -35,6 +37,7 @@ import {
 	showSeasonsRecipe,
 } from "../../shared/show-recipes";
 import { MediaChildCreateAction, MediaEntityEditAction } from "../entity-editor/edit-action";
+import { logActivitySubmission } from "../media/activity-log/queries";
 import type { MediaActivityLogger } from "../media/activity-log/state";
 import { type MediaCursorPage, mediaCursorPageError } from "../media/cursor-page-state";
 import { watchEntityItems } from "../media/entity-watch";
@@ -309,6 +312,51 @@ function ShowOrderGroupHeader(props: {
 	);
 }
 
+function ShowSeasonCheck(props: {
+	readonly label: string;
+	readonly entityId: string;
+	readonly season: ShowSeason;
+}) {
+	const { season } = props;
+	const text = useMediaMessages();
+	const saving = useBackgroundSubmission(logActivitySubmission);
+	const pending = saving.state.status === "sending" || saving.state.status === "accepted";
+	const done = pending || season.watchedTotal >= season.episodeTotal;
+	if (season.episodeTotal === 0) {
+		return null;
+	}
+	return (
+		<div className="flex shrink-0 flex-col items-end">
+			<CheckButton
+				done={done}
+				disabled={done}
+				progress={season.watchedTotal / season.episodeTotal}
+				label={
+					done
+						? text("show.season-watched", { season: props.label })
+						: text("show.season-mark", { season: props.label })
+				}
+				onClick={() =>
+					saving.submit({
+						label: catalogMessage("show.season-watched", { season: props.label }),
+						entry: {
+							kind: "season",
+							when: { kind: "now" },
+							seasonEntityId: season.id,
+							parentEntityId: props.entityId,
+						},
+					})
+				}
+			/>
+			{saving.error === null ? null : (
+				<p role="alert" className="text-label text-danger">
+					{text("log.save-failed")}
+				</p>
+			)}
+		</div>
+	);
+}
+
 /** An episode order's groups in place of seasons; it starts on the first group. */
 function ShowOrderBrowser(props: {
 	readonly compact: boolean;
@@ -402,6 +450,7 @@ function ShowSeasonBrowser(props: {
 				season={season}
 				key={season.id}
 				compact={props.compact}
+				entityId={props.entityId}
 				editable={props.editable}
 				safeAreaTop={props.safeAreaTop}
 			/>
@@ -570,6 +619,7 @@ function ShowEpisodesWithOrder(props: {
 }
 
 function ShowSeasonHeader(props: {
+	readonly entityId: string;
 	readonly compact: boolean;
 	readonly editable: boolean;
 	readonly season: ShowSeason;
@@ -585,7 +635,6 @@ function ShowSeasonHeader(props: {
 		entity: { ...season, name: label },
 	});
 	const release = showSeasonReleaseLabel(copy.formatters, season);
-	const percent = showCoverageCompletionPercent(season);
 	const description = showSeasonDescription(season);
 	const meta = [
 		release === undefined ? undefined : text("show.released", { date: release }),
@@ -616,6 +665,7 @@ function ShowSeasonHeader(props: {
 						</p>
 					)}
 				</div>
+				<ShowSeasonCheck label={label} season={season} entityId={props.entityId} />
 			</div>
 			<div className="flex flex-wrap gap-2">
 				<MediaChildReviewButton label={label} entityId={season.id} />
@@ -640,7 +690,6 @@ function ShowSeasonHeader(props: {
 					</>
 				) : null}
 			</div>
-			{percent === undefined ? null : <MediaProgressBar percent={percent} />}
 			{description === undefined ? null : (
 				<p className="line-clamp-2 text-label text-text">{markdownPlainText(description)}</p>
 			)}

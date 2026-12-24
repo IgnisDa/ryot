@@ -3,7 +3,10 @@ import { afterEach, describe, expect } from "bun:test";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
 import type { RyotClientAdapter, RyotClientError } from "@ryot-io/plugin-client-sdk";
-import { createTestDeviceStorage } from "@ryot-io/plugin-client-sdk/testing";
+import {
+	createTestBackgroundSubmissions,
+	createTestDeviceStorage,
+} from "@ryot-io/plugin-client-sdk/testing";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -408,6 +411,40 @@ describe("show season browser", () => {
 				expect(view.container.textContent).toContain("The complete limited series.");
 				expect(view.container.textContent).toContain("Episode 1: The Arrest");
 				view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"marks a part-watched season as one entry and leaves a finished one alone",
+		() =>
+			Effect.gen(function* () {
+				const background = createTestBackgroundSubmissions();
+				const view = renderTab({
+					...showAdapter({ seasons: [{ ...showSeasonRow, episodeTotal: 6, watchedTotal: 2 }] }),
+					...background.adapter,
+				});
+				yield* Effect.promise(() => flushRyotClient());
+				yield* Effect.promise(() =>
+					click(getByRole(view.container, "button", { name: "Mark all of Season 1 watched" })),
+				);
+				yield* Effect.promise(() => waitFor(() => expect(background.requests).toHaveLength(1)));
+				expect(background.requests[0]).toMatchObject({
+					slug: "media-activity-log",
+					input: {
+						entry: { kind: "season", parentEntityId: "show-1", seasonEntityId: "season-1" },
+					},
+				});
+				view.unmount();
+				const finished = renderTab(
+					showAdapter({ seasons: [{ ...showSeasonRow, episodeTotal: 6, watchedTotal: 6 }] }),
+				);
+				yield* Effect.promise(() => flushRyotClient());
+				expect(
+					getByRole<HTMLButtonElement>(finished.container, "button", { name: "Season 1 watched" })
+						.disabled,
+				).toBe(true);
+				finished.unmount();
 			}),
 		testTimeout,
 	);
