@@ -110,7 +110,7 @@ export function Dialog(
 					}
 					className={clsx(
 						"flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3.5",
-						placement === "sheet" && "*:flex-1",
+						placement === "sheet" && "*:flex-auto",
 					)}
 				>
 					{props.footer}
