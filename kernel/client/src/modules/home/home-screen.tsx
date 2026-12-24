@@ -150,14 +150,14 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 					{quick}
 					<ShortcutList compact={props.compact} readOnly={props.readOnly} />
 				</div>
-				<div className="min-w-0 @4xl:col-start-1 @4xl:row-span-3 @4xl:row-start-1">
-					{props.sections}
-				</div>
 				{journal !== undefined && !props.readOnly ? (
 					<div className="min-w-0 @4xl:col-start-2 @4xl:row-start-1">
 						<Composer />
 					</div>
 				) : null}
+				<div className="min-w-0 @4xl:col-start-1 @4xl:row-span-3 @4xl:row-start-1">
+					{props.sections}
+				</div>
 				<aside className="grid min-w-0 content-start gap-6 @4xl:col-start-2 @4xl:row-start-3">
 					{journal?.days ? <Week days={journal.days} totals={journal.totals ?? []} /> : null}
 					{journal?.recent.length ? <RecentMoments rows={journal.recent} /> : null}

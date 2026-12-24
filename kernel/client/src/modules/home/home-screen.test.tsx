@@ -11,6 +11,7 @@ import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
+import type { ReactNode } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
@@ -78,6 +79,7 @@ const mountHome = (
 	options: {
 		readonly personal?: boolean;
 		readonly readOnly?: boolean;
+		readonly sections?: ReactNode;
 		readonly application?: Partial<Application>;
 		readonly journal?: () => Effect.Effect<Journal, AuthenticatedApiError>;
 		readonly arrangement?: () => Effect.Effect<Arrangement, AuthenticatedApiError>;
@@ -96,7 +98,11 @@ const mountHome = (
 	globalThis.history.replaceState(null, "", options.personal === true ? "/" : "/?app=garden");
 	const hosted = mountHostedTestScreen(
 		<EdgeContext.Provider value={edge}>
-			<HomeScreen compact={false} sections={null} readOnly={options.readOnly === true} />
+			<HomeScreen
+				compact={false}
+				sections={options.sections ?? null}
+				readOnly={options.readOnly === true}
+			/>
 		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
@@ -278,5 +284,17 @@ it.live("retries a Personal journal that couldn't load", () =>
 		connection.lost = false;
 		fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 		yield* Effect.promise(() => screen.findByRole("heading", { name: "Recently" }));
+	}),
+);
+
+it.live("keeps the note above sections that resize while they load", () =>
+	Effect.gen(function* () {
+		const home = mountHome({ personal: true, sections: <p>Loading sections</p> });
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		const save = yield* Effect.promise(() => screen.findByRole("button", { name: "Save note" }));
+		expect(
+			save.compareDocumentPosition(screen.getByText("Loading sections")) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 	}),
 );
