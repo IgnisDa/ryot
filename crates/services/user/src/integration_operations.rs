@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use anyhow::{Result, anyhow, bail};
+use chrono::Utc;
 use database_models::{integration, prelude::Integration};
 use database_utils::server_key_validation_guard;
 use dependent_core_utils::is_server_key_validated;
@@ -80,6 +81,7 @@ pub async fn create_or_update_user_integration(
         }
     };
     let mut extra_settings = to_save.extra_settings.take().unwrap_or_default();
+    extra_settings.errors_counted_from = Some(Utc::now());
     extra_settings.disable_on_continuous_errors = input.extra_settings.disable_on_continuous_errors;
     if let Some(value) = input.extra_settings.consumed_on.as_opt_deref() {
         extra_settings.consumed_on = value
