@@ -31,7 +31,7 @@ lower priority: a bulk import is not waiting on a screen.
   otherwise the request fails with `invalid-import-input`. It travels in the job payload, so a
   repeated request joins the existing job with that job's entry event.
 - A finished import stores its entity or failure for seven days. The result endpoint reads the job
-  row while it exists, then the stored outcome. Queued and running results wait for a notification or
+  row, then the stored outcome, which counts even while the finished job's row still exists. Queued and running results wait for a notification or
   up to 20 seconds, then read again.
 - A workflow waiting on an import queues the job with `awaitJob` and suspends. The job completes the
   workflow's deferred when it settles, and the workflow then reads the stored outcome.

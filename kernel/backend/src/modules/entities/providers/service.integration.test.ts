@@ -349,7 +349,7 @@ layer(importResultLayer)((test) => {
 	);
 
 	test.effect(
-		"reports completion after a matching notification",
+		"reports completion on its notification, before the finished job is removed",
 		() =>
 			Effect.gen(function* () {
 				const { result } = importResultFor("woken-import");
@@ -361,12 +361,12 @@ layer(importResultLayer)((test) => {
 					_tag: "completed",
 					entity: importedEntity,
 				});
-				yield* removeImportJob("woken-import");
 				yield* notifications.publish(entityImportIdentity("woken-import"));
 				expect(yield* Fiber.join(fiber)).toEqual<unknown>({
 					status: "completed",
 					data: importedEntity,
 				});
+				yield* removeImportJob("woken-import");
 			}),
 		testTimeout,
 	);
