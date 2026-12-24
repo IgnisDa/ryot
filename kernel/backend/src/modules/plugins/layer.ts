@@ -109,7 +109,6 @@ export const PluginIngestionServiceLive = PluginIngestionService.layer.pipe(
 			PluginRepository.layer,
 			PluginInstallationRepository.layer,
 			DefinitionRepository.layer,
-			SystemPlugins.layer,
 			PluginCatalogInvalidatorLive,
 			pluginIngestionRetirement,
 			PluginValidationWorker.layer,

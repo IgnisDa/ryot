@@ -98,7 +98,7 @@ E2E enforces the normal Effect async, HTTP, JSON, and platform rules. Keep local
 
 `src/browser/browser-extension` runs the real browser extension against the server. Extensions need a persistent profile and the full Chromium instead of its headless shell, so `src/support/browser-extension.ts` launches its own browser rather than using the shared Playwright spawner. The same file serves pages with a silent hour-long video, each site under its own `localhost` name.
 
-Provider fixtures install offline scripts through the real admin plugin endpoint. Best-effort teardown stops on persistent references; tests that assert removal must delete references and use strict uninstall. Admin setup uses typed `testSupport` operations. Resolve plugin-owned definitions by plugin plus local slug because local slugs are not globally unique.
+Provider fixtures install offline scripts through the test-support plugin endpoint. Best-effort teardown stops on persistent references; tests that assert removal must delete references and use strict uninstall. Admin setup uses typed `testSupport` operations. Resolve plugin-owned definitions by plugin plus local slug because local slugs are not globally unique.
 
 The SSE catalog and live-updates fixtures validate transport headers/frames and support OAuth or API keys. The live-updates fixture asks for population through the populate endpoint, buffers `entity-updated` frames for later waits, and closes its stream with the test scope; the protocol is described in [`kernel/client/src/modules/entity-watches/README.md`](../kernel/client/src/modules/entity-watches/README.md).
 

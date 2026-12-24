@@ -1,5 +1,5 @@
-import type { ContractPayload } from "@ryot-io/contract/client";
 import { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { TestSupportAutomationTriggerFilter } from "@ryot-io/contract/modules/test-support/schemas";
 import { decodeStoredSchema } from "@ryot-io/contract/schema/core";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { Effect } from "effect";
@@ -7,7 +7,7 @@ import { Effect } from "effect";
 import { DatabaseSession } from "#platform/db/session";
 import { automationTrigger as trigger } from "#schema/tables/automations";
 
-const triggerFilters = (input: ContractPayload<"testSupport", "listAutomationTriggers">) => [
+const triggerFilters = (input: TestSupportAutomationTriggerFilter) => [
 	...(input.triggerId === undefined ? [] : [eq(trigger.id, input.triggerId)]),
 	...(input.rootExecutionId === undefined
 		? []
@@ -35,9 +35,7 @@ const triggerFilters = (input: ContractPayload<"testSupport", "listAutomationTri
 
 export const makeAutomationInspectionRepository = Effect.gen(function* () {
 	const session = yield* DatabaseSession;
-	const listTriggers = Effect.fn(function* (
-		input: ContractPayload<"testSupport", "listAutomationTriggers">,
-	) {
+	const listTriggers = Effect.fn(function* (input: TestSupportAutomationTriggerFilter) {
 		const rows = yield* session.run((db) =>
 			db
 				.select()

@@ -582,38 +582,6 @@ describe("plugin repository revisions", () => {
 
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"looks up cached builds by content hash only while their revision is active",
-			() =>
-				Effect.gen(function* () {
-					const repository = yield* PluginRepository;
-					const first = revisionPackage();
-					yield* installRevisionPackage(first);
-					expect(
-						(yield* repository.findByContentHash({
-							ownerId: null,
-							scope: "system",
-							contentHash: first.contentHash,
-							packageId: first.manifest.metadata.packageId,
-						}))?.scripts.map(({ contentHash }) => contentHash),
-					).toContain("fixture-provider.search-v1");
-					yield* installRevisionPackage(
-						revisionPackage("fixture", "v2", "fixture-entity", first.manifest.metadata.packageId),
-					);
-					expect(
-						yield* repository.findByContentHash({
-							ownerId: null,
-							scope: "system",
-							contentHash: first.contentHash,
-							packageId: first.manifest.metadata.packageId,
-						}),
-					).toBeNull();
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(revisionDatabaseLayer)((test) => {
-		test.effect(
 			"re-ingests a package whose only change is its stored script metadata",
 			() =>
 				Effect.gen(function* () {

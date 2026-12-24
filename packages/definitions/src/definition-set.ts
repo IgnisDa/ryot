@@ -19,7 +19,7 @@ import { savedViewDefinitionIssue } from "./saved-views";
 import { buildDefinitionSnapshot, type DefinitionSource } from "./snapshot";
 import { mergeManifestDefinitions } from "./source";
 
-export const DefinitionSetScope = PluginPackageReference.fields.scope;
+const DefinitionSetScope = PluginPackageReference.fields.scope;
 
 export type DefinitionSetChange = {
 	readonly pluginIds: ReadonlySet<string>;
@@ -37,8 +37,7 @@ export type DefinitionSetPlugin = typeof DefinitionSetPlugin.Type;
 export const validateDefinitionSet = (
 	baseline: DefinitionSource,
 	plugins: ReadonlyArray<DefinitionSetPlugin>,
-	change?: DefinitionSetChange,
-) => buildValidatedDefinitionSnapshot(mergeManifestDefinitions(baseline, plugins), plugins, change);
+) => buildValidatedDefinitionSnapshot(mergeManifestDefinitions(baseline, plugins), plugins);
 
 export const buildValidatedDefinitionSnapshot = (
 	source: DefinitionSource,

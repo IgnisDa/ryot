@@ -177,11 +177,6 @@ const PluginConflictReason = Schema.Union([
 	}),
 	Schema.Struct({
 		pluginId: PluginId,
-		diagnostics: PluginDiagnostics,
-		code: Schema.Literal("definition-referenced"),
-	}),
-	Schema.Struct({
-		pluginId: PluginId,
 		code: Schema.Literal("installation-not-ready"),
 		health: Schema.Literals(["failed", "installing", "incompatible", "needs-configuration"]),
 	}),

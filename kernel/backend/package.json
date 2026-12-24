@@ -9,6 +9,7 @@
 	},
 	"exports": {
 		"./boot/layers": "./src/boot/layers.ts",
+		"./boot/test-support": "./src/boot/test-support.ts",
 		"./modules/accounts/auth/layer": "./src/modules/accounts/auth/layer.ts",
 		"./modules/accounts/auth/repository": "./src/modules/accounts/auth/repository.ts",
 		"./modules/accounts/provisioning/bootstrap": "./src/modules/accounts/provisioning/bootstrap.ts",

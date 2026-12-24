@@ -1,32 +1,23 @@
-import type { ContractPayload } from "@ryot-io/contract/client";
 import { EntityNotFound } from "@ryot-io/contract/modules/entities/schemas";
 import {
 	definitionOwner,
 	type EntitySchemaReference,
 } from "@ryot-io/contract/modules/plugins/references";
+import type { UpsertGlobalRelationshipBody } from "@ryot-io/contract/modules/test-support/contract";
 import {
 	TestSupportBadRequest,
-	type TestSupportEnqueueSandboxBody,
-	type TestSupportInstallSystemPluginBodyBase64,
-	TestSupportOperationFailure,
 	type TestSupportTriggerPluginCronBody,
-	type TestSupportUpdateSystemPluginBodyBase64,
 } from "@ryot-io/contract/modules/test-support/schemas";
 import {
 	AutomationExecutionId,
 	type EntityId,
-	PluginId,
-	PluginRevisionId,
 	type SandboxProviderId,
-	SandboxScriptId,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
 import { IsoUtcString } from "@ryot-io/contract/schema/utils";
-import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
-import { PluginClientArtifactFromBase64 } from "@ryot-io/plugin-client-contract";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { generateId } from "better-auth";
-import { Context, DateTime, Effect, Layer, Schema } from "effect";
+import { Context, DateTime, Effect, Layer } from "effect";
 
 import { AuthService } from "#modules/accounts/auth/service";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
@@ -36,13 +27,13 @@ import { ChangeSets } from "#modules/changes/service";
 import { RelationshipSchemaReader } from "#modules/definitions/relationship-schemas";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { PluginInstallationService } from "#modules/plugins/installations/service";
-import { PluginIngestionService } from "#modules/plugins/packages/ingestion-service";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { PluginCronService } from "#modules/scheduler/plugin-cron";
-import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
 
 import { makeAutomationInspectionRepository } from "./automation-inspection-repository";
+import { makeScriptJobs } from "./script-jobs";
+import { makeSystemPlugins } from "./system-plugins";
 
 type CreateGlobalEntityInput = {
 	readonly name: string;
@@ -84,92 +75,21 @@ const systemApiCommand = Effect.fnUntraced(function* (itemIdentity: string) {
 	};
 });
 
-const decodeCompiledClient = (
-	compiledClient: TestSupportInstallSystemPluginBodyBase64["compiledClient"],
-) =>
-	compiledClient === undefined
-		? Effect.void
-		: Schema.decodeUnknownEffect(PluginClientArtifactFromBase64)(compiledClient).pipe(
-				Effect.mapError(
-					() =>
-						new TestSupportBadRequest({
-							reason: {
-								code: "invalid-request",
-								diagnostic: "Plugin client artifact must be a valid Base64 artifact",
-							},
-						}),
-				),
-			);
-
 export class TestSupportService extends Context.Service<TestSupportService>()(
 	"@ryot-io/kernel-backend/modules/test-support/service/TestSupportService",
 	{
 		make: Effect.gen(function* () {
+			const scriptJobs = yield* makeScriptJobs;
+			const systemPlugins = yield* makeSystemPlugins;
 			const automationInspection = yield* makeAutomationInspectionRepository;
 			const auth = yield* AuthService;
 			const session = yield* DatabaseSession;
 			const entityRepository = yield* EntitiesRepository;
 			const pluginCrons = yield* PluginCronService;
-			const sandbox = yield* ScriptExecutionService;
 			const changeSets = yield* ChangeSets;
 			const relationships = yield* RelationshipsRepository;
-			const pluginIngestion = yield* PluginIngestionService;
 			const pluginInstallations = yield* PluginInstallationService;
 			const relationshipSchemas = yield* RelationshipSchemaReader;
-			const getPluginOperationResult = Effect.fn("TestSupportService.getPluginOperationResult")(
-				function* (
-					identity: Parameters<
-						PluginIngestionService["Service"]["findTestSupportOperationResult"]
-					>[0],
-				) {
-					const result = yield* pluginIngestion.findTestSupportOperationResult(identity);
-					if (!result) {
-						return yield* new TestSupportOperationFailure({
-							reason: {
-								code: "operation-failed",
-								diagnostic: `Plugin '${identity.pluginId}' was not persisted after ingestion`,
-							},
-						});
-					}
-					return {
-						activationId: result.activationId,
-						pluginId: PluginId.make(result.id),
-						installationId: result.installationId,
-						configRevisionId: result.configRevisionId,
-						activePluginRevisionId: PluginRevisionId.make(result.activeRevisionId),
-						scripts: result.scripts.map(({ id, slug }) => ({ slug, id: SandboxScriptId.make(id) })),
-					};
-				},
-			);
-			const installSystemPlugin = Effect.fn("TestSupportService.installSystemPlugin")(function* (
-				input: TestSupportInstallSystemPluginBodyBase64,
-			) {
-				const compiledClient = yield* decodeCompiledClient(input.compiledClient);
-				const installed = yield* pluginIngestion.installPlugin({
-					manifest: input.manifest,
-					catalogs: input.catalogs,
-					compiledScripts: input.compiledScripts,
-					source: { files: input.source, hash: pluginSourceHash(input.source) },
-					...(compiledClient === undefined ? {} : { compiledClient }),
-				});
-				return yield* getPluginOperationResult({ pluginId: installed.pluginId });
-			});
-			const updateSystemPlugin = Effect.fn("TestSupportService.updateSystemPlugin")(function* (
-				pluginId: PluginId,
-				input: TestSupportUpdateSystemPluginBodyBase64,
-			) {
-				const compiledClient = yield* decodeCompiledClient(input.compiledClient);
-				const updated = yield* pluginIngestion.updatePlugin({
-					pluginId,
-					manifest: input.manifest,
-					catalogs: input.catalogs,
-					contentHash: input.contentHash,
-					compiledScripts: input.compiledScripts,
-					source: { files: input.source, hash: pluginSourceHash(input.source) },
-					...(compiledClient === undefined ? {} : { compiledClient }),
-				});
-				return yield* getPluginOperationResult({ pluginId: updated.pluginId });
-			});
 			const stampSeededRelatedLevel = (
 				entityId: EntityId,
 				populatedAt: Date | null,
@@ -261,7 +181,7 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 			});
 
 			const upsertGlobalRelationship = Effect.fn("TestSupportService.upsertGlobalRelationship")(
-				function* (input: ContractPayload<"testSupport", "upsertGlobalRelationship">) {
+				function* (input: UpsertGlobalRelationshipBody) {
 					const schema = yield* relationshipSchemas.findByReference(input.relationshipSchema, null);
 					if (!schema) {
 						return yield* new TestSupportBadRequest({
@@ -376,20 +296,15 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 				linkAuthAccount,
 				triggerPluginCron,
 				createGlobalEntity,
-				updateSystemPlugin,
-				installSystemPlugin,
 				setEntityPopulatedAt,
 				deleteGlobalEntities,
 				upsertGlobalRelationship,
 				reconcilePluginInstallations,
-				getSandboxResult: sandbox.getResult,
+				enqueueSandbox: scriptJobs.enqueue,
+				getSandboxResult: scriptJobs.getResult,
+				installSystemPlugin: systemPlugins.install,
+				uninstallSystemPlugin: systemPlugins.uninstall,
 				listAutomationTriggers: automationInspection.listTriggers,
-				uninstallSystemPlugin: (pluginId: PluginId, activationId: string) =>
-					pluginIngestion.uninstallPlugin(pluginId, activationId),
-				enqueueSandbox: (input: TestSupportEnqueueSandboxBody) => {
-					const { lane, executingUserId, ...payload } = input;
-					return sandbox.enqueue(executingUserId, payload, lane);
-				},
 			};
 		}),
 	},

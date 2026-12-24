@@ -1,5 +1,6 @@
 import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
 import { EnrichmentState } from "@ryot-io/contract/modules/entities/schemas";
+import type { PopulationSeedLevel } from "@ryot-io/contract/modules/test-support/contract";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -153,8 +154,6 @@ export const findEntityIdByName = (
 			requireRyotQLText(requirePresent(row, `Entity '${input.name}' not found`), "id"),
 		);
 	});
-
-type PopulationSeedLevel = ContractPayload<"testSupport", "setEntityPopulatedAt">["level"];
 
 export const setEntityPopulatedAt = (
 	entityId: string,

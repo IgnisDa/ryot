@@ -1,6 +1,8 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import type { ContractPayload } from "@ryot-io/contract/client";
 import { httpRequestOrigin } from "@ryot-io/contract/modules/plugins/http-origins";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { SandboxRunResult } from "@ryot-io/contract/modules/scripts/schemas";
+import type { TestSupportEnqueueSandboxBody } from "@ryot-io/contract/modules/test-support/schemas";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
@@ -13,14 +15,11 @@ import { pollUntil } from "./polling";
 import { httpCallFailureSandboxSource } from "./sandbox-source";
 import { installTestPlugin, type TestPluginScript, uninstallTestPlugin } from "./test-plugin";
 
+type SandboxResult = Exclude<SandboxRunResult, { status: "pending" }>;
 type SandboxExecutionError = NonNullable<CompletedSandboxResult["error"]>;
 type CompletedSandboxResult = Extract<SandboxResult, { status: "completed" }>;
 type GenericTestPluginScript = Extract<TestPluginScript, { kind: "operation" }>;
-type EnqueueSandboxBody = Omit<ContractPayload<"testSupport", "enqueueSandbox">, "executingUserId">;
-type SandboxResult = Exclude<
-	ContractSuccess<"testSupport", "getSandboxResult">,
-	{ status: "pending" }
->;
+type EnqueueSandboxBody = Omit<TestSupportEnqueueSandboxBody, "executingUserId">;
 type InstallSandboxScriptInput = Pick<GenericTestPluginScript, "name" | "slug"> &
 	Partial<Pick<GenericTestPluginScript, "capabilities" | "requiredPluginConfigKeys">> & {
 		client: Client;

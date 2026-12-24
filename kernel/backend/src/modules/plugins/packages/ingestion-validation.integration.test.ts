@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
-import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest, testPluginPackageId } from "@ryot-io/contract/testing";
 import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { assert } from "@ryot-io/testing/assert";
@@ -23,7 +22,6 @@ import { PluginIngestionService } from "./ingestion-service";
 import { normalizePluginPackage } from "./pipeline";
 import { PluginRepository } from "./repository";
 import { PluginRevisionActivation } from "./revision-activation";
-import { SystemPlugins } from "./system";
 import {
 	makePluginValidationWorker,
 	PLUGIN_VALIDATION_WORKER_LIMITS,
@@ -45,7 +43,6 @@ const ingestionService = (timeoutMs: number, validatorHash = "validator") =>
 				Layer.mock(DefinitionRepository)({
 					readKernelSource: Effect.sync(heavyDefinitionBaseline),
 				}),
-				Layer.succeed(SystemPlugins, { sources: [], packageIds: new Set<PluginPackageId>() }),
 				Layer.succeed(PluginRevisionActivation, { activated: () => Effect.void }),
 				Layer.succeed(PluginIngestionRetirement, { retire: () => Effect.void }),
 				Layer.succeed(PluginCatalogInvalidator, { all: Effect.void, user: () => Effect.void }),
@@ -88,7 +85,9 @@ layer(ingestionLayer(1), { excludeTestServices: true })((test) => {
 				const ingestion = yield* PluginIngestionService;
 				const source = yield* loadPluginSource(fixturePackageRoot(), fixtureManifest());
 
-				expectWorkerUnavailable(yield* Effect.exit(ingestion.installPlugin(source)));
+				expectWorkerUnavailable(
+					yield* Effect.exit(ingestion.synchronizeSystemPlugins([source], Effect.void)),
+				);
 				yield* expectNoPlugins;
 			}),
 		testTimeout,

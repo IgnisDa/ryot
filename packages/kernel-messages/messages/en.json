@@ -1771,7 +1771,6 @@
 	"client.plugins.error.capture-not-found": "This capture is no longer available.",
 	"client.plugins.error.changes-conflict": "Your data changed while this was saving. Refresh and try again.",
 	"client.plugins.error.command-failed": "The plugin command failed.",
-	"client.plugins.error.definition-referenced": "Your data still uses parts of this plugin that the update removes.",
 	"client.plugins.error.draft-revision-stale": "This draft changed. Refresh and try again.",
 	"client.plugins.error.entity-referenced": "Your library still has items from this plugin.",
 	"client.plugins.error.first-party-app-required": "Only Ryot's own apps can make this change.",
@@ -3734,10 +3733,7 @@
 	},
 	"error.sandbox.package-identity-conflict": "Another installation already uses this plugin package.",
 	"error.sandbox.unavailable-operation": "This operation isn't available here.",
-	"error.scripts.context-invalid": "The script context isn't valid JSON or is too large.",
 	"error.scripts.execution-key-reused": "This request key was already used with different input or permissions.",
-	"error.scripts.job-not-found": "This job wasn't found.",
-	"error.scripts.not-found": "This script wasn't found.",
 	"error.scripts.source-too-large": {
 		"message": "The script is larger than the limit of {maxBytes, number} bytes.",
 		"description": "{maxBytes} is the maximum script source size in bytes."

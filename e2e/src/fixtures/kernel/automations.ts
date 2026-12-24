@@ -1,6 +1,6 @@
-import type { ContractPayload } from "@ryot-io/contract/client";
 import type { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
 import type { SignalSchemaReference } from "@ryot-io/contract/modules/plugins/references";
+import type { TestSupportAutomationTriggerFilter } from "@ryot-io/contract/modules/test-support/schemas";
 import { Effect } from "effect";
 
 import type { HarnessTarget } from "~/support/harness-target";
@@ -8,10 +8,7 @@ import type { HarnessTarget } from "~/support/harness-target";
 import { getApiClient } from "./contract-client";
 import { pollUntil } from "./polling";
 
-type AutomationTriggerFilter = Omit<
-	ContractPayload<"testSupport", "listAutomationTriggers">,
-	"offset"
->;
+type AutomationTriggerFilter = Omit<TestSupportAutomationTriggerFilter, "offset">;
 
 const collectAutomationRecords = <Item, Error, Requirements>(
 	fetch: (offset: number) => Effect.Effect<ReadonlyArray<Item>, Error, Requirements>,

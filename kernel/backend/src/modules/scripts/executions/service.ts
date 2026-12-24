@@ -1,74 +1,31 @@
-import { badRequest, notFound, SandboxRunError } from "@ryot-io/contract/errors";
+import { SandboxRunError } from "@ryot-io/contract/errors";
 import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
-	type EnqueueSandboxBody,
 	type SandboxExecutionGrants,
 	type SandboxExecutionSubject,
 	sandboxSubjectUserId,
 } from "@ryot-io/contract/modules/scripts/schemas";
 import type { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
-import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { sandboxContextError } from "@ryot-io/sandbox/protocol/limits";
-import { generateId } from "better-auth";
-import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
-import { Workflow } from "effect/workflow";
+import { Context, Effect, Layer, Schema } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
-import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import type {
 	ScriptInstallationInitialization,
 	ScriptPluginRevision,
 } from "#modules/scripts/authorization/principal";
-import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
-import { trimToNull } from "#platform/validation";
-import {
-	createWorkflowJobId,
-	deriveJobIdSecret,
-	resolveWorkflowJob,
-} from "#platform/workflow/job-id";
-import { toWorkflowRunResult } from "#platform/workflow/result";
 
-import { SandboxPluginScriptResolver } from "../registry/plugin-script-resolver";
-import { SandboxRepository } from "../registry/repository";
 import { SandboxWorkflowReferenceRepository } from "../registry/workflow-references";
-import { sandboxExecutionFailure, SandboxExecutionResult } from "./result";
+import { sandboxExecutionFailure } from "./result";
 import {
 	executeScriptExecutionWorkflow,
 	type RetainPinnedExecution,
 	SandboxWorkflowPinning,
 	ScriptExecutionWorkflow,
 } from "./workflow";
-
-const jobNotFound = () => notFound(kernelMessage("error.scripts.job-not-found"));
-const scriptNotFound = () => notFound(kernelMessage("error.scripts.not-found"));
-const contextInvalid = () => badRequest(kernelMessage("error.scripts.context-invalid"));
-
-const toPluginWorkflowResult = (result: undefined | Workflow.Result<JsonValue, SandboxRunError>) =>
-	toWorkflowRunResult(result, { onFailure: String, onSuccess: (output) => ({ output }) });
-
-const decodeSandboxExecutionResult = Schema.decodeUnknownEffect(SandboxExecutionResult);
-
-const toSandboxRunResult = Effect.fnUntraced(function* (
-	result: undefined | Workflow.Result<JsonValue, SandboxRunError>,
-) {
-	const decoded =
-		result?._tag === "Complete"
-			? new Workflow.Complete({
-					exit: yield* Effect.exit(
-						Effect.flatMap(result.exit, (value) =>
-							decodeSandboxExecutionResult(value).pipe(Effect.orDie),
-						),
-					),
-				})
-			: result;
-	return toWorkflowRunResult(decoded, {
-		onFailure: String,
-		onSuccess: ({ status: _status, harvest: _harvest, ...completed }) => completed,
-	});
-});
 
 type ScriptExecutionInput = {
 	input: unknown;
@@ -113,102 +70,10 @@ export class ScriptExecutionService extends Context.Service<ScriptExecutionServi
 	"@ryot-io/kernel-backend/modules/scripts/executions/service/ScriptExecutionService",
 	{
 		make: Effect.gen(function* () {
-			const config = yield* AppConfig;
 			const engine = yield* WorkflowEngine;
-			const repository = yield* SandboxRepository;
-			const pluginScriptResolver = yield* SandboxPluginScriptResolver;
-			const jobIdSecret = deriveJobIdSecret(Redacted.value(config.server.adminAccessToken));
 			const workflowReferences = yield* SandboxWorkflowReferenceRepository;
 			const pinning = yield* SandboxWorkflowPinning;
-			const admission = yield* makeAccountAdmission;
 			const database = yield* DatabaseSession;
-			const currentAccount = (userId: UserId) =>
-				admission
-					.currentAccount(userId)
-					.pipe(
-						Effect.mapError(
-							(error) => new SandboxRunError({ kind: "infrastructure", message: error.message }),
-						),
-					);
-
-			const enqueue = Effect.fn("ScriptExecutionService.enqueue")(function* (
-				executingUserId: UserId,
-				payload: EnqueueSandboxBody,
-				lane: ExecutionLane,
-			) {
-				const scriptId = trimToNull(payload.scriptId);
-				if (!scriptId) {
-					return yield* scriptNotFound();
-				}
-				const context = payload.context ?? {};
-				const contextError = sandboxContextError(context);
-				if (contextError) {
-					return yield* contextInvalid();
-				}
-				const input = yield* Schema.decodeUnknownEffect(JsonValue)(context).pipe(
-					Effect.mapError(contextInvalid),
-				);
-				const script = yield* repository.getScript(payload.scriptId);
-				if (!script) {
-					return yield* scriptNotFound();
-				}
-				const executionId = generateId();
-				const resolvedPayload = yield* pinning
-					.resolvePayload(
-						{
-							context,
-							executionId,
-							scriptId: script.id,
-							subject: { type: "user", userId: yield* currentAccount(executingUserId) },
-						},
-						"active",
-					)
-					.pipe(Effect.catchTag("SandboxRunError", () => scriptNotFound()));
-				yield* dispatchAdmittedWorkflow(
-					engine,
-					ScriptExecutionWorkflow,
-					sandboxSubjectUserId(resolvedPayload.subject),
-					{
-						executionId,
-						discard: true,
-						payload: {
-							lane,
-							input,
-							executionId,
-							resultMode: "execution",
-							resolutionMode: "exact",
-							subject: resolvedPayload.subject,
-							scriptId: resolvedPayload.scriptId,
-							...(script.metadata.kind === "operation" ? { activity: true } : {}),
-						},
-					},
-				).pipe(Effect.orDie);
-
-				return {
-					executionId,
-					jobId: createWorkflowJobId(jobIdSecret, { executionId }, executingUserId),
-				};
-			});
-
-			const getResult = Effect.fn("ScriptExecutionService.getResult")(function* (
-				executingUserId: UserId,
-				jobId: string,
-			) {
-				const resolvedJobId = trimToNull(jobId);
-				if (!resolvedJobId) {
-					return yield* jobNotFound();
-				}
-
-				const job = resolveWorkflowJob(jobIdSecret, executingUserId, resolvedJobId);
-				if (!job) {
-					return yield* jobNotFound();
-				}
-
-				return yield* toSandboxRunResult(
-					Option.getOrUndefined(yield* engine.poll(ScriptExecutionWorkflow, job.executionId)),
-				);
-			});
-
 			const executeWorkflow = Effect.fn("ScriptExecutionService.executeWorkflow")(
 				function* (input: {
 					input: JsonValue;
@@ -299,81 +164,9 @@ export class ScriptExecutionService extends Context.Service<ScriptExecutionServi
 			const releaseWorkflowRegistration = (executionId: string) =>
 				workflowReferences.release(executionId);
 
-			const enqueuePluginWorkflow = Effect.fn("ScriptExecutionService.enqueuePluginWorkflow")(
-				function* (input: {
-					input: JsonValue;
-					pluginId: string;
-					lane: ExecutionLane;
-					executionId: string;
-					workflowSlug: string;
-					accountUserId: UserId;
-					executingUserId: UserId;
-					pluginInstallationId: string;
-				}) {
-					const contextError = sandboxContextError(input.input);
-					if (contextError) {
-						return yield* new SandboxRunError({ message: contextError, kind: "invalid-input" });
-					}
-					const script = yield* pluginScriptResolver.findWorkflowScriptAvailableToUser(
-						input.executingUserId,
-						input.pluginId,
-						input.workflowSlug,
-						input.pluginInstallationId,
-					);
-					if (!script) {
-						return yield* scriptNotFound();
-					}
-					const payload = {
-						lane: input.lane,
-						input: input.input,
-						scriptId: script.id,
-						executionId: input.executionId,
-						resolutionMode: "active" as const,
-						subject: { type: "user" as const, userId: input.executingUserId },
-					};
-					const pin = yield* pinning.establish(payload, input.executionId, input.pluginId);
-					const releaseRegistration =
-						pin.registrationStatus === "registered"
-							? workflowReferences.release(input.executionId)
-							: Effect.void;
-					yield* dispatchAdmittedWorkflow(engine, ScriptExecutionWorkflow, input.accountUserId, {
-						discard: true,
-						executionId: input.executionId,
-						payload: {
-							...payload,
-							resolutionMode: "exact",
-							scriptId: pin.principal.scriptId,
-							...(pin.principal.pluginRevision
-								? { pluginRevision: pin.principal.pluginRevision }
-								: {}),
-						},
-					}).pipe(
-						Effect.matchCauseEffect({
-							onSuccess: Effect.succeed,
-							onFailure: (cause) =>
-								releaseRegistration.pipe(Effect.andThen(Effect.failCause(cause))),
-						}),
-						Effect.orDie,
-					);
-					return input.executionId;
-				},
-			);
-
-			const getPluginWorkflowResult = Effect.fn("ScriptExecutionService.getPluginWorkflowResult")(
-				function* (executionId: string) {
-					return toPluginWorkflowResult(
-						Option.getOrUndefined(yield* engine.poll(ScriptExecutionWorkflow, executionId)),
-					);
-				},
-			);
-
 			return {
-				enqueue,
-				getResult,
 				executeScript,
 				executeWorkflow,
-				enqueuePluginWorkflow,
-				getPluginWorkflowResult,
 				preRegisterPluginWorkflow,
 				releaseWorkflowRegistration,
 			};

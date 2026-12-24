@@ -7,12 +7,6 @@ export type SandboxPluginScriptResolverValue = {
 		scriptId: SandboxScriptId,
 		executingUserId: null | UserId,
 	) => Effect.Effect<null | ActiveSandboxScript, DbError>;
-	findWorkflowScriptAvailableToUser: (
-		userId: UserId,
-		pluginId: string,
-		workflowSlug: string,
-		pluginInstallationId: string,
-	) => Effect.Effect<null | ActiveSandboxScript, DbError>;
 };
 
 type ActiveSandboxScript = { readonly id: SandboxScriptId };

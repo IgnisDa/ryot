@@ -24,10 +24,7 @@ import {
 } from "~/fixtures/kernel/private-plugin";
 import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
 import { uploadPrivatePluginPackage } from "~/fixtures/kernel/temporary-archive";
-import {
-	installTestSupportSystemPlugin,
-	updateTestSupportSystemPlugin,
-} from "~/fixtures/kernel/test-plugin";
+import { installTestSupportSystemPlugin } from "~/fixtures/kernel/test-plugin";
 import {
 	createExerciseEntityFixture,
 	createMeasurementMetric,
@@ -525,15 +522,8 @@ describe("flow probes", () => {
 							contract.testSupport.reconcilePluginInstallations(),
 						),
 					);
-					const installed = yield* namespaceInstallation(client, system.pluginId);
-					yield* probe(
-						"plugin-system-change",
-						updateTestSupportSystemPlugin({
-							...next,
-							pluginId: system.pluginId,
-							contentHash: installed.contentHash,
-						}),
-					);
+					yield* namespaceInstallation(client, system.pluginId);
+					yield* probe("plugin-system-change", installTestSupportSystemPlugin(next));
 				}
 			}),
 		1_800_000,

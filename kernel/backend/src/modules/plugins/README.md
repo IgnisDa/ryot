@@ -687,8 +687,8 @@ their reviews.
 ## System plugin synchronization
 
 `PluginIngestionService` owns system plugin ingestion and environment configuration
-resolution. Interactive installation resolves the installed plugin's environment
-configuration in its ingestion transaction.
+resolution. `synchronizeSystemPlugins` is its only operation: boot passes the shipped archives, and
+nothing installs or removes a system plugin while the server runs.
 
 The production server embeds an index of the shipped ZIPs. The build uses the archive reader,
 source audits and system manifest checks to derive each exact archive digest, revision content hash
@@ -706,8 +706,7 @@ The production build hashes the standalone validation worker and includes the Bu
 its identity. The database retains one fingerprint of a successful full definition check, covering
 that identity, the kernel definitions and every active system plugin's ID, scope, content hash
 and decoded manifest in package order. Only the worker's definition check can reuse this record.
-Deployment, script and reference checks run every boot. Source execution and incremental
-validation run without this cache.
+Deployment, script and reference checks run every boot. Source execution runs without this cache.
 
 System config uses `RYOT_PLUGIN__<PUBLISHER>__<NAME>__<NORMALIZED_KEY>`, with package ID segments uppercased and `-` replaced by `_`.
 Private config never reads environment values. The persisted catalog is authoritative and ingestion

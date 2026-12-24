@@ -1,10 +1,5 @@
 import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
-import {
-	type DefinitionSetChange,
-	DefinitionSetPlugin,
-	DefinitionSetScope,
-	validateDefinitionSet,
-} from "@ryot-io/definitions/definition-set";
+import { DefinitionSetPlugin, validateDefinitionSet } from "@ryot-io/definitions/definition-set";
 import { DefinitionSource } from "@ryot-io/definitions/snapshot";
 import { PluginClientArtifactFromBase64 } from "@ryot-io/plugin-client-contract";
 import { encodeUnknownJson } from "@ryot-io/ts-utils/json";
@@ -16,9 +11,6 @@ import { decodePluginManifest } from "./validation";
 const DefinitionSetValidationRequest = Schema.Struct({
 	baseline: DefinitionSource,
 	plugins: Schema.Array(DefinitionSetPlugin),
-	change: Schema.optional(
-		Schema.Struct({ scope: DefinitionSetScope, pluginIds: Schema.Array(Schema.String) }),
-	),
 });
 
 type DefinitionSetValidationRequest = typeof DefinitionSetValidationRequest.Type;
@@ -34,30 +26,16 @@ type DefinitionSetValidationResponse = typeof DefinitionSetValidationResponse.Ty
 const definitionSetValidationRequest = (
 	baseline: DefinitionSource,
 	plugins: ReadonlyArray<DefinitionSetPlugin>,
-	change?: DefinitionSetChange,
 ): DefinitionSetValidationRequest => ({
 	baseline,
 	plugins: plugins.map(({ id, scope, manifest }) =>
 		scope === undefined ? { id, manifest } : { id, scope, manifest },
 	),
-	...(change === undefined ? {} : { change: { ...change, pluginIds: [...change.pluginIds] } }),
 });
 
 /** Answers with the string of the error the in-process validator throws. */
-const validateDefinitionSetRequest = ({
-	change,
-	plugins,
-	baseline,
-}: DefinitionSetValidationRequest) =>
-	Effect.try({
-		catch: String,
-		try: () =>
-			validateDefinitionSet(
-				baseline,
-				plugins,
-				change && { scope: change.scope, pluginIds: new Set(change.pluginIds) },
-			),
-	}).pipe(
+const validateDefinitionSetRequest = ({ plugins, baseline }: DefinitionSetValidationRequest) =>
+	Effect.try({ catch: String, try: () => validateDefinitionSet(baseline, plugins) }).pipe(
 		Effect.match({
 			onSuccess: (): DefinitionSetValidationResponse => ({ valid: true }),
 			onFailure: (issue): DefinitionSetValidationResponse => ({ issue, valid: false }),
@@ -105,11 +83,10 @@ export const encodeCheckPluginSourceRequest = Schema.encodeEffect(
 export const encodeValidateDefinitionSetRequest = (
 	baseline: DefinitionSource,
 	plugins: ReadonlyArray<DefinitionSetPlugin>,
-	change?: DefinitionSetChange,
 ) =>
 	encodeUnknownJson({
 		_tag: "ValidateDefinitionSet",
-		request: definitionSetValidationRequest(baseline, plugins, change),
+		request: definitionSetValidationRequest(baseline, plugins),
 	} satisfies typeof ValidateDefinitionSetRequest.Type);
 
 export const decodeCheckPluginSourceResponse = Schema.decodeUnknownEffect(

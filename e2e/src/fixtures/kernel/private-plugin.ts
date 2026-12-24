@@ -1,4 +1,5 @@
 import type { ContractPayload, ContractRequest } from "@ryot-io/contract/client";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
@@ -17,7 +18,6 @@ export { uploadPrivatePluginPackage };
 
 type UpdatePluginPayload = ContractPayload<"plugins", "update">;
 type InstallPluginPayload = ContractPayload<"plugins", "install">;
-type PrivatePluginManifest = ContractPayload<"testSupport", "installSystemPlugin">["manifest"];
 const encoder = new TextEncoder();
 
 type PrivatePluginPackage = PluginPackageInput & {
@@ -30,11 +30,11 @@ type PrivatePluginPackageInput = {
 	readonly configKey?: string;
 	readonly pluginSlug?: string;
 	readonly operationSlug?: string;
-	readonly savedViews?: PrivatePluginManifest["savedViews"];
-	readonly httpOrigins?: PrivatePluginManifest["httpOrigins"];
-	readonly dependencies?: PrivatePluginManifest["dependencies"];
-	readonly configSchema?: PrivatePluginManifest["configSchema"];
-	readonly packageId?: PrivatePluginManifest["metadata"]["packageId"];
+	readonly savedViews?: PluginManifest["savedViews"];
+	readonly httpOrigins?: PluginManifest["httpOrigins"];
+	readonly dependencies?: PluginManifest["dependencies"];
+	readonly configSchema?: PluginManifest["configSchema"];
+	readonly packageId?: PluginManifest["metadata"]["packageId"];
 };
 
 /** A package ID for a push: system test plugins reserve the `test` publisher. */
@@ -44,7 +44,7 @@ export const PRIVATE_PLUGIN_CONFIG_KEY = "greeting";
 
 export const PRIVATE_PLUGIN_SECRET_KEY = "apiToken";
 
-const privatePluginConfigSchema: PrivatePluginManifest["configSchema"] = {
+const privatePluginConfigSchema: PluginManifest["configSchema"] = {
 	unknownKeys: "strict",
 	fields: {
 		[PRIVATE_PLUGIN_SECRET_KEY]: {

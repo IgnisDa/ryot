@@ -1,5 +1,5 @@
-import { RyotHttpApi } from "@ryot-io/contract/contract";
-import { dieOnDbError, unknownToMessage } from "@ryot-io/contract/errors";
+import { unknownToMessage } from "@ryot-io/contract/errors";
+import { TestSupportApi } from "@ryot-io/contract/modules/test-support/contract";
 import {
 	TestSupportBadRequest,
 	TestSupportConflict,
@@ -9,6 +9,7 @@ import {
 import { Effect, Match } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { PluginValidationError } from "#modules/plugins/packages/validation";
 import { ReminderWorker } from "#modules/reminders/worker";
 import { SignalScheduleWorker } from "#modules/signal-schedules/worker";
 
@@ -25,6 +26,11 @@ const mapTestSupportFailure = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 				error instanceof TestSupportOperationFailure
 			) {
 				return error;
+			}
+			if (error instanceof PluginValidationError) {
+				return new TestSupportBadRequest({
+					reason: { code: "invalid-request", diagnostic: error.issues.join("\n") },
+				});
 			}
 			const diagnostic = unknownToMessage(error) || String(error);
 			return Match.value(error).pipe(
@@ -56,113 +62,108 @@ const runSignalScheduleScan = Effect.fn("SignalScheduleTestSupport.scan")(functi
 	yield* (yield* SignalScheduleWorker).run();
 }, mapTestSupportFailure);
 
-export const TestSupportRoutesLive = HttpApiBuilder.group(RyotHttpApi, "testSupport", (handlers) =>
-	handlers
-		.handle("runReminderScan", runReminderScan)
-		.handle("runSignalScheduleScan", runSignalScheduleScan)
-		.handle("enqueueSandbox", ({ payload }) =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				return yield* svc.enqueueSandbox(payload);
-			}).pipe(mapTestSupportFailure),
-		)
-		.handle("getSandboxResult", ({ query, params }) =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				return yield* svc.getSandboxResult(query.executingUserId, params.jobId);
-			}).pipe(mapTestSupportFailure),
-		)
-		.handle("startWorkflowLoadGate", ({ payload }) =>
-			Effect.gen(function* () {
-				const svc = yield* OperationalGateService;
-				return yield* svc.startWorkflowLoad(payload);
-			}).pipe(mapTestSupportFailure),
-		)
-		.handle("getWorkflowLoadGateResult", ({ payload }) =>
-			Effect.gen(function* () {
-				const svc = yield* OperationalGateService;
-				return yield* svc.getWorkflowLoadResult(payload);
-			}).pipe(mapTestSupportFailure),
-		)
-		.handle("sampleOperationalPressure", () =>
-			Effect.gen(function* () {
-				const svc = yield* OperationalGateService;
-				return yield* svc.samplePressure;
-			}).pipe(mapTestSupportFailure),
-		)
-		.handle("createGlobalEntity", ({ payload }) =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				return yield* svc.createGlobalEntity(payload);
-			}).pipe(mapTestSupportFailure),
-		)
-		.handle("deleteGlobalEntities", ({ payload }) =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				const [first, ...rest] = payload.ids;
-				if (!first) {
-					return { deleted: 0 };
-				}
-				return { deleted: yield* svc.deleteGlobalEntities([first, ...rest]) };
-			}).pipe(mapTestSupportFailure),
-		)
-		.handle("upsertGlobalRelationship", ({ payload }) =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				return yield* svc.upsertGlobalRelationship(payload);
-			}).pipe(mapTestSupportFailure),
-		)
-		.handle("setEntityPopulatedAt", ({ params, payload }) =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				return yield* svc.setEntityPopulatedAt(
-					params.entityId,
-					payload.populatedAt,
-					payload.level ?? "full",
-				);
-			}).pipe(mapTestSupportFailure),
-		)
-		.handle("linkAuthAccount", ({ payload }) =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				return yield* svc.linkAuthAccount(payload);
-			}).pipe(mapTestSupportFailure),
-		)
-		.handle("triggerPluginCron", ({ payload }) =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				return yield* svc.triggerPluginCron(payload);
-			}).pipe(mapTestSupportFailure),
-		)
-		.handle("listAutomationTriggers", ({ payload }) =>
-			Effect.flatMap(TestSupportService, (service) => service.listAutomationTriggers(payload)).pipe(
-				mapTestSupportFailure,
+export const TestSupportRoutesLive = HttpApiBuilder.group(
+	TestSupportApi,
+	"testSupport",
+	(handlers) =>
+		handlers
+			.handle("runReminderScan", runReminderScan)
+			.handle("runSignalScheduleScan", runSignalScheduleScan)
+			.handle("enqueueSandbox", ({ payload }) =>
+				Effect.gen(function* () {
+					const svc = yield* TestSupportService;
+					return yield* svc.enqueueSandbox(payload);
+				}).pipe(mapTestSupportFailure),
+			)
+			.handle("getSandboxResult", ({ query, params }) =>
+				Effect.gen(function* () {
+					const svc = yield* TestSupportService;
+					return yield* svc.getSandboxResult(query.executingUserId, params.jobId);
+				}).pipe(mapTestSupportFailure),
+			)
+			.handle("startWorkflowLoadGate", ({ payload }) =>
+				Effect.gen(function* () {
+					const svc = yield* OperationalGateService;
+					return yield* svc.startWorkflowLoad(payload);
+				}).pipe(mapTestSupportFailure),
+			)
+			.handle("getWorkflowLoadGateResult", ({ payload }) =>
+				Effect.gen(function* () {
+					const svc = yield* OperationalGateService;
+					return yield* svc.getWorkflowLoadResult(payload);
+				}).pipe(mapTestSupportFailure),
+			)
+			.handle("sampleOperationalPressure", () =>
+				Effect.gen(function* () {
+					const svc = yield* OperationalGateService;
+					return yield* svc.samplePressure;
+				}).pipe(mapTestSupportFailure),
+			)
+			.handle("createGlobalEntity", ({ payload }) =>
+				Effect.gen(function* () {
+					const svc = yield* TestSupportService;
+					return yield* svc.createGlobalEntity(payload);
+				}).pipe(mapTestSupportFailure),
+			)
+			.handle("deleteGlobalEntities", ({ payload }) =>
+				Effect.gen(function* () {
+					const svc = yield* TestSupportService;
+					const [first, ...rest] = payload.ids;
+					if (!first) {
+						return { deleted: 0 };
+					}
+					return { deleted: yield* svc.deleteGlobalEntities([first, ...rest]) };
+				}).pipe(mapTestSupportFailure),
+			)
+			.handle("upsertGlobalRelationship", ({ payload }) =>
+				Effect.gen(function* () {
+					const svc = yield* TestSupportService;
+					return yield* svc.upsertGlobalRelationship(payload);
+				}).pipe(mapTestSupportFailure),
+			)
+			.handle("setEntityPopulatedAt", ({ params, payload }) =>
+				Effect.gen(function* () {
+					const svc = yield* TestSupportService;
+					return yield* svc.setEntityPopulatedAt(
+						params.entityId,
+						payload.populatedAt,
+						payload.level ?? "full",
+					);
+				}).pipe(mapTestSupportFailure),
+			)
+			.handle("linkAuthAccount", ({ payload }) =>
+				Effect.gen(function* () {
+					const svc = yield* TestSupportService;
+					return yield* svc.linkAuthAccount(payload);
+				}).pipe(mapTestSupportFailure),
+			)
+			.handle("triggerPluginCron", ({ payload }) =>
+				Effect.gen(function* () {
+					const svc = yield* TestSupportService;
+					return yield* svc.triggerPluginCron(payload);
+				}).pipe(mapTestSupportFailure),
+			)
+			.handle("listAutomationTriggers", ({ payload }) =>
+				Effect.flatMap(TestSupportService, (service) =>
+					service.listAutomationTriggers(payload),
+				).pipe(mapTestSupportFailure),
+			)
+			.handle("installSystemPlugin", ({ payload }) =>
+				Effect.gen(function* () {
+					const svc = yield* TestSupportService;
+					return yield* svc.installSystemPlugin(payload);
+				}).pipe(mapTestSupportFailure),
+			)
+			.handle("reconcilePluginInstallations", () =>
+				Effect.gen(function* () {
+					const svc = yield* TestSupportService;
+					yield* svc.reconcilePluginInstallations;
+				}).pipe(mapTestSupportFailure),
+			)
+			.handle("uninstallSystemPlugin", ({ params }) =>
+				Effect.gen(function* () {
+					const svc = yield* TestSupportService;
+					return yield* svc.uninstallSystemPlugin(params.pluginId, params.activationId);
+				}).pipe(mapTestSupportFailure),
 			),
-		)
-		.handle("installSystemPlugin", ({ payload }) =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				return yield* svc.installSystemPlugin(payload).pipe(dieOnDbError);
-			}),
-		)
-		.handle("updateSystemPlugin", ({ params, payload }) =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				return yield* svc.updateSystemPlugin(params.pluginId, payload).pipe(dieOnDbError);
-			}),
-		)
-		.handle("reconcilePluginInstallations", () =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				yield* svc.reconcilePluginInstallations;
-			}).pipe(mapTestSupportFailure),
-		)
-		.handle("uninstallSystemPlugin", ({ params }) =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				return yield* svc
-					.uninstallSystemPlugin(params.pluginId, params.activationId)
-					.pipe(dieOnDbError);
-			}),
-		),
 );

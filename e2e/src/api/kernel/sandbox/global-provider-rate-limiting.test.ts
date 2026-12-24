@@ -149,8 +149,8 @@ describe("deployment-global sandbox HTTP rate limiting", () => {
 					},
 				}),
 			);
-			assertTaggedError(conflict, "PluginRequestError");
-			expect(conflict.reason.code).toBe("validation-failed");
+			assertTaggedError(conflict, "TestSupportBadRequest");
+			expect(conflict.reason.diagnostic).toContain("Conflicting HTTP rate limit origin");
 
 			const activePlugins = yield* listAdminSystemPlugins();
 			expect(

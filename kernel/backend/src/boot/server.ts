@@ -60,7 +60,6 @@ import { RelationshipsRoutesLive } from "#modules/relationships/routes";
 import { RemindersRoutesLive } from "#modules/reminders/routes";
 import { AdminRyotQLRoutesLive, RyotQLRoutesLive } from "#modules/ryotql/routes";
 import { SystemRoutesLive } from "#modules/system/routes";
-import { TestSupportRoutesLive } from "#modules/test-support/routes";
 import { AppConfig } from "#platform/config/service";
 import { resolveRequestLogUrl } from "#platform/http/request-log-url";
 import { logHttpResponse } from "#platform/http/response-logger";
@@ -93,7 +92,7 @@ const mimeType = (path: string) => {
 	return mimeTypes[extension] ?? "text/html; charset=utf-8";
 };
 
-const mapRouterError = <A, E, R>(self: Effect.Effect<A, E, R>) =>
+export const mapRouterError = <A, E, R>(self: Effect.Effect<A, E, R>) =>
 	self.pipe(
 		Effect.catchIf(
 			(error) => !HttpServerRespondable.isRespondable(error),
@@ -163,7 +162,6 @@ const ApiLive = HttpApiBuilder.layer(RyotHttpApi).pipe(
 			ServerLogsRoutesLive,
 			ServerLogDownloadsRoutesLive,
 			AdminRyotQLRoutesLive,
-			TestSupportRoutesLive,
 		),
 	),
 	Layer.provide(ImportsRoutesLive),
@@ -338,18 +336,19 @@ const ListeningLive = Layer.effectDiscard(
 	}),
 );
 
-export const ServerLive = Layer.mergeAll(
-	HttpRouter.serve(RootRoutesLive, {
-		disableLogger: true,
-		disableListenLog: true,
-		middleware: requestLogger,
-	}),
-	ListeningLive,
-).pipe(
-	Layer.provide(
-		Layer.succeed(HttpMiddleware.TracerDisabledWhen, (request) =>
-			request.url.startsWith("/api/oauth-connections/providers/"),
+export const serverLayer = <E, R>(routes: Layer.Layer<never, E, R>) =>
+	Layer.mergeAll(
+		HttpRouter.serve(Layer.merge(RootRoutesLive, routes), {
+			disableLogger: true,
+			disableListenLog: true,
+			middleware: requestLogger,
+		}),
+		ListeningLive,
+	).pipe(
+		Layer.provide(
+			Layer.succeed(HttpMiddleware.TracerDisabledWhen, (request) =>
+				request.url.startsWith("/api/oauth-connections/providers/"),
+			),
 		),
-	),
-	Layer.provide(BunServerLive),
-);
+		Layer.provide(BunServerLive),
+	);

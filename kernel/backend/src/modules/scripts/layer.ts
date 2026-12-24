@@ -24,5 +24,5 @@ export const SandboxWorkflowPinningLive = SandboxWorkflowPinning.layer.pipe(
 );
 
 export const ScriptExecutionServiceLive = ScriptExecutionService.layer.pipe(
-	Layer.provide(Layer.merge(SandboxWorkflowPinningLive, SandboxExecutionRepositoriesLive)),
+	Layer.provide(Layer.merge(SandboxWorkflowPinningLive, SandboxWorkflowReferenceRepository.layer)),
 );

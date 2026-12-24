@@ -133,7 +133,6 @@ import { ExecutableArtifacts } from "#modules/scripts/registry/executable-artifa
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 import { SignalScheduleWorkerLive } from "#modules/signal-schedules/layer";
-import { TestSupportServicesLive } from "#modules/test-support/layer";
 import { Broadcast } from "#platform/broadcast";
 import { AppConfig } from "#platform/config/service";
 import { MigrationsComplete } from "#platform/db/migrate";
@@ -158,7 +157,7 @@ import {
 	RuntimeSandboxExecutorLive,
 	SandboxDurableHostDispatcherProvidedLive,
 } from "./script-host";
-import { ServerLive } from "./server";
+import { serverLayer } from "./server";
 
 const ConfigLive = Layer.mergeAll(AppConfig.layer, BunServices.layer, BunCrypto.layerSecureRandom);
 
@@ -291,15 +290,10 @@ const ServicesLive = Layer.mergeAll(
 	Layer.provideMerge(DeclaredLifecycleWorkProvidedLive),
 );
 
-const ServicesWithTestSupportLive = PublishingLive.pipe(
+const ServicesProvidedLive = PublishingLive.pipe(
 	Layer.provideMerge(ApplicationsService.layer),
 	Layer.provide(ApplicationsRepository.layer),
-	Layer.provideMerge(
-		Layer.merge(
-			ServicesLive,
-			TestSupportServicesLive.pipe(Layer.provide(StagedRuntimeSandboxExecutorLive)),
-		),
-	),
+	Layer.provideMerge(ServicesLive),
 	Layer.provide(PluginBootstrapEntitiesRuntimeLive),
 	Layer.provideMerge(Layer.mergeAll(IngestionRetirementLive, PluginRuntimeResolverLive)),
 	Layer.provide(AdmittedWorkflowCatalogueLive),
@@ -397,15 +391,6 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 // Workflows register before the worker claims their activations.
 const RuntimeWorkLive = RuntimeJobsLive.pipe(Layer.provideMerge(RuntimeWorkflowDefinitionsLive));
 
-const RuntimeLive = Layer.mergeAll(
-	RuntimeWorkLive,
-	ServerLive.pipe(
-		Layer.provide(AssistantRecoveryLive),
-		Layer.provide(RuntimeWorkflowDefinitionsLive),
-	),
-	RuntimeSchedulersLive,
-);
-
 export const SchemaMigrationLive = MigrationsComplete.layer;
 
 export const MigrationDatabaseLive = Layer.merge(PgClientLive, DatabaseSession.layer).pipe(
@@ -449,12 +434,22 @@ const RuntimeWorkflowOperationsLive = Layer.mergeAll(
 
 const RuntimeDependenciesLive = Layer.provideMerge(
 	Layer.provideMerge(
-		Layer.provideMerge(RuntimeWorkflowOperationsLive, ServicesWithTestSupportLive),
+		Layer.provideMerge(RuntimeWorkflowOperationsLive, ServicesProvidedLive),
 		ReminderEntityLifecycleLive,
 	),
 	ApplicationInfrastructureLive,
 );
 
-export const RuntimeServerLive = RuntimeLive.pipe(Layer.provide(RuntimeDependenciesLive));
+export const runtimeServerLayer = <E, R>(server: Layer.Layer<never, E, R>) =>
+	Layer.mergeAll(
+		RuntimeWorkLive,
+		server.pipe(
+			Layer.provide(AssistantRecoveryLive),
+			Layer.provide(RuntimeWorkflowDefinitionsLive),
+		),
+		RuntimeSchedulersLive,
+	).pipe(Layer.provide(RuntimeDependenciesLive));
+
+export const RuntimeServerLive = runtimeServerLayer(serverLayer(Layer.empty));
 
 export const ObservabilityProvidedLive = ObservabilityLive.pipe(Layer.provide(ConfigLive));

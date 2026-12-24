@@ -42,11 +42,11 @@ import {
 	encodePluginSourceFiles,
 	type InstalledTestPlugin,
 	installTestPluginBundle,
+	installTestSupportSystemPlugin,
 	testPluginEntitySchema,
 	testPluginManifest,
 	type TestPluginScript,
 	uninstallTestPlugin,
-	updateTestSupportSystemPlugin,
 } from "./test-plugin";
 
 export type AttachedTestProvider = Pick<
@@ -306,17 +306,11 @@ export const shippedPluginTestProviders = (
 					].map((slug) => testPluginEntitySchema({ slug })),
 				}),
 			});
-			const current = requirePresent(
-				(yield* listAdminSystemPlugins(target)).find(({ id }) => id === pluginId),
-				`Shipped plugin '${packageId}' is not installed`,
-			);
-			const updated = yield* updateTestSupportSystemPlugin({
+			const updated = yield* installTestSupportSystemPlugin({
 				target,
 				...shipped,
-				pluginId,
 				source: shippedArchive.source,
 				compiledScripts: [...shipped.compiledScripts, ...compiled.compiledScripts],
-				contentHash: requirePresent(current.contentHash, "Shipped plugin has no content hash"),
 				catalogs: { ...shipped.catalogs, en: { ...shipped.catalogs.en, ...compiled.catalogs.en } },
 				manifest: {
 					...shipped.manifest,

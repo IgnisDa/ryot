@@ -10,6 +10,7 @@
 		}
 	],
 	"entry": [
+		"apps/server/src/main.test-support.ts",
 		"apps/website/server.ts",
 		"tooling/repository/ci/benchmarks/image-load.ts",
 		"tooling/repository/release/prepare.ts",

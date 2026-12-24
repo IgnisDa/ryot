@@ -7,8 +7,6 @@ import { PluginRuntimeResolver } from "./runtime-resolver";
 export const PluginSandboxScriptResolverLive = Layer.effect(
 	SandboxPluginScriptResolver,
 	Effect.map(PluginRuntimeResolver, (runtime) => ({
-		findWorkflowScriptAvailableToUser: (...args) =>
-			runtime.findWorkflowScriptAvailableToUser(...args),
 		findActiveScriptById: (scriptId, executingUserId) =>
 			runtime.findActiveScriptById(scriptId, executingUserId),
 	})),

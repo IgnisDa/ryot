@@ -21,7 +21,6 @@ const TEXT_FIELDS = new Set([
 
 /** Compiler, query and definition diagnostics on plugin-author surfaces stay English. */
 const diagnosticFields = [
-	"PluginConflictError.reason.diagnostics[].message",
 	"PluginInvocationError.reason.diagnostics[].message",
 	"PluginRequestError.reason.diagnostics[].message",
 	"RyotQLBadRequest.reason.message",

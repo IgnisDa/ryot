@@ -1,12 +1,11 @@
 import { AdminMiddleware } from "@ryot-io/instance-contract/admin-auth";
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
+import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { EntityId, ImportRunId, PluginId, SandboxProviderId, UserId } from "../../schema/brands";
 import { AutomationTrigger } from "../automations/lifecycle";
 import { ListedEntity } from "../entities/schemas";
 import { EntitySchemaReference, RelationshipSchemaReference } from "../plugins/references";
-import { PluginConflictError, PluginNotFoundError, PluginRequestError } from "../plugins/schemas";
 import { RelationshipScope } from "../relationships/schemas";
 import { SandboxRunResult } from "../scripts/schemas";
 import {
@@ -23,7 +22,6 @@ import {
 	TestSupportPluginWriteResult,
 	TestSupportStartWorkflowLoadGateBody,
 	TestSupportTriggerPluginCronBody,
-	TestSupportUpdateSystemPluginBodyBase64,
 	TestSupportWorkflowLoadGateResult,
 	TestSupportWorkflowLoadGateRun,
 } from "./schemas";
@@ -37,6 +35,7 @@ const testSupportErrors = [
 ];
 
 const PopulationSeedLevel = Schema.Literals(["base", "full"]);
+export type PopulationSeedLevel = typeof PopulationSeedLevel.Type;
 
 const CreateGlobalEntityBody = Schema.Struct({
 	properties,
@@ -48,6 +47,14 @@ const CreateGlobalEntityBody = Schema.Struct({
 	populatedAt: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
+const UpsertGlobalRelationshipBody = Schema.Struct({
+	sourceEntityId: EntityId,
+	targetEntityId: EntityId,
+	properties: Schema.optional(properties),
+	relationshipSchema: RelationshipSchemaReference,
+});
+export type UpsertGlobalRelationshipBody = typeof UpsertGlobalRelationshipBody.Type;
+
 const WorkflowLoadGateResultBody = Schema.Struct({
 	runId: ImportRunId,
 	executionIds: Schema.Array(Schema.String).pipe(Schema.check(Schema.isMinLength(1))),
@@ -57,7 +64,7 @@ const WorkflowLoadGateResultBody = Schema.Struct({
 	),
 });
 
-export const TestSupportGroup = HttpApiGroup.make("testSupport")
+const TestSupportGroup = HttpApiGroup.make("testSupport")
 	.annotate(OpenApi.Description, "Provides administrative operations used by integration tests")
 	.add(
 		HttpApiEndpoint.post("runReminderScan", "/test-support/reminders/scan", {
@@ -136,12 +143,7 @@ export const TestSupportGroup = HttpApiGroup.make("testSupport")
 		HttpApiEndpoint.put("upsertGlobalRelationship", "/test-support/relationships/global", {
 			error: testSupportErrors,
 			success: RelationshipScope,
-			payload: Schema.Struct({
-				sourceEntityId: EntityId,
-				targetEntityId: EntityId,
-				properties: Schema.optional(properties),
-				relationshipSchema: RelationshipSchemaReference,
-			}),
+			payload: UpsertGlobalRelationshipBody,
 		}).annotate(OpenApi.Description, "Creates or updates a global relationship"),
 	)
 	.add(
@@ -185,30 +187,10 @@ export const TestSupportGroup = HttpApiGroup.make("testSupport")
 	)
 	.add(
 		HttpApiEndpoint.post("installSystemPlugin", "/test-support/system-plugins", {
+			error: testSupportErrors,
 			payload: TestSupportInstallSystemPluginBodyBase64,
 			success: TestSupportPluginWriteResult.pipe(HttpApiSchema.status(201)),
-			error: [
-				...testSupportErrors,
-				PluginRequestError.pipe(HttpApiSchema.status(400)),
-				PluginConflictError.pipe(HttpApiSchema.status(409)),
-			],
-		}).annotate(OpenApi.Description, "Installs a system-scope plugin for testing"),
-	)
-	.add(
-		HttpApiEndpoint.put("updateSystemPlugin", "/test-support/system-plugins/:pluginId/package", {
-			params: { pluginId: PluginId },
-			success: TestSupportPluginWriteResult,
-			payload: TestSupportUpdateSystemPluginBodyBase64,
-			error: [
-				...testSupportErrors,
-				PluginRequestError.pipe(HttpApiSchema.status(400)),
-				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
-				PluginConflictError.pipe(HttpApiSchema.status(409)),
-			],
-		}).annotate(
-			OpenApi.Description,
-			"Updates an exact system plugin after checking its active source hash",
-		),
+		}).annotate(OpenApi.Description, "Installs or updates a system plugin"),
 	)
 	.add(
 		HttpApiEndpoint.post(
@@ -225,14 +207,13 @@ export const TestSupportGroup = HttpApiGroup.make("testSupport")
 			"uninstallSystemPlugin",
 			"/test-support/system-plugins/:pluginId/:activationId",
 			{
+				error: testSupportErrors,
 				success: Schema.Struct({ pluginId: PluginId }),
 				params: { pluginId: PluginId, activationId: Schema.String },
-				error: [
-					...testSupportErrors,
-					PluginConflictError.pipe(HttpApiSchema.status(409)),
-					PluginNotFoundError.pipe(HttpApiSchema.status(404)),
-				],
 			},
 		).annotate(OpenApi.Description, "Uninstalls a system plugin"),
 	)
 	.middleware(AdminMiddleware);
+
+/** Served only by the server the integration tests start. */
+export const TestSupportApi = HttpApi.make("test-support").add(TestSupportGroup);

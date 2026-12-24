@@ -27,7 +27,6 @@ import { ReleaseNotesGroup } from "./modules/release-notes/contract";
 import { RemindersGroup } from "./modules/reminders/contract";
 import { AdminRyotQLGroup, RyotQLGroup } from "./modules/ryotql/contract";
 import { SystemGroup } from "./modules/system/contract";
-import { TestSupportGroup } from "./modules/test-support/contract";
 import { UpgradeReportGroup } from "./modules/upgrade-report/contract";
 
 export type RyotHttpApiGroups =
@@ -48,7 +47,6 @@ export type RyotHttpApiGroups =
 	| typeof PublishingGroup
 	| typeof CollectionsGroup
 	| typeof PageBundlesGroup
-	| typeof TestSupportGroup
 	| typeof AdminRyotQLGroup
 	| typeof LiveUpdatesGroup
 	| typeof ApplicationsGroup
@@ -98,7 +96,6 @@ export const RyotHttpApi: HttpApi.HttpApi<"ryot", RyotHttpApiGroups> = HttpApi.m
 	.add(InstanceAdminGroup)
 	.add(ServerLogsGroup)
 	.add(ServerLogDownloadsGroup)
-	.add(TestSupportGroup)
 	.add(ImportsGroup)
 	.add(ImportDownloadsGroup)
 	.add(IntegrationsGroup)

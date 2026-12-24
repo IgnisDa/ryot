@@ -761,79 +761,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				return [...referenced].sort();
 			});
 
-			const findByContentHash = Effect.fn("PluginRepository.findByContentHash")(function* (
-				input: PluginPersistenceIdentity & {
-					readonly contentHash: string;
-					readonly packageId: PluginPackageId;
-				},
-			) {
-				const [row] = yield* database.run((db) =>
-					db
-						.select(pluginPointerFields)
-						.from(schema.plugin)
-						.innerJoin(
-							schema.pluginRevision,
-							eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
-						)
-						.where(
-							and(
-								eq(schema.plugin.packageId, input.packageId),
-								input.pluginId ? eq(schema.plugin.id, input.pluginId) : undefined,
-								eq(schema.plugin.status, "active"),
-								eq(schema.pluginRevision.contentHash, input.contentHash),
-								input.ownerId === null
-									? isNull(schema.plugin.ownerId)
-									: eq(schema.plugin.ownerId, input.ownerId),
-							),
-						)
-						.limit(1),
-				);
-				if (!row?.activeRevisionId) {
-					return null;
-				}
-				return toStoredPlugin(row, yield* lookupRevision(row.activeRevisionId));
-			});
-
-			const findTestSupportOperationResult = Effect.fn(
-				"PluginRepository.findTestSupportOperationResult",
-			)(function* (identity: { readonly pluginId: string }) {
-				const [plugin] = yield* database.run((db) =>
-					db
-						.select({
-							id: schema.plugin.id,
-							activationId: schema.plugin.activationId,
-							activeRevisionId: schema.plugin.activeRevisionId,
-						})
-						.from(schema.plugin)
-						.where(
-							and(
-								eq(schema.plugin.id, identity.pluginId),
-								eq(schema.plugin.status, "active"),
-								isNull(schema.plugin.ownerId),
-							),
-						)
-						.limit(1),
-				);
-				if (!plugin?.activeRevisionId) {
-					return null;
-				}
-				const activeRevisionId = plugin.activeRevisionId;
-				const scripts = yield* database.run((db) =>
-					db
-						.select({ id: schema.sandboxScript.id, slug: schema.sandboxScript.slug })
-						.from(schema.sandboxScript)
-						.where(eq(schema.sandboxScript.pluginRevisionId, activeRevisionId))
-						.orderBy(asc(schema.sandboxScript.slug)),
-				);
-				return {
-					...plugin,
-					scripts,
-					activeRevisionId,
-					installationId: null,
-					configRevisionId: null,
-				};
-			});
-
 			const isActiveRevision = Effect.fn("PluginRepository.isActiveRevision")(function* (input: {
 				readonly pluginId: string;
 				readonly contentHash: string;
@@ -2167,7 +2094,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				tryLockIngestion,
 				findActiveSource,
 				findBuiltRelease,
-				findByContentHash,
 				hasPrivatePlugins,
 				findOwnedRevision,
 				listPrivateForUser,
@@ -2204,7 +2130,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				hasValidatedSystemDefinitions,
 				findPrivateByPackageIdForUser,
 				findActiveRevisionByPackageId,
-				findTestSupportOperationResult,
 				listPrivateContentHashesForUser,
 				recordSystemDefinitionValidation,
 				findActiveSystemPluginByPackageId,

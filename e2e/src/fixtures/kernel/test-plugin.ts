@@ -1,7 +1,9 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import type { ContractPayload } from "@ryot-io/contract/client";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
 import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
+import type { TestSupportPluginWriteResult } from "@ryot-io/contract/modules/test-support/schemas";
 import type { SandboxScriptId } from "@ryot-io/contract/schema/brands";
 import {
 	PluginConfigRevisionId,
@@ -51,16 +53,21 @@ export type TestPluginScript = PluginScript extends infer Script
 		: never
 	: never;
 
-type PluginScript = TestPluginManifest["scripts"][number];
-type PluginProvider = TestPluginManifest["providers"][number];
+type PluginScript = PluginManifest["scripts"][number];
+type PluginProvider = PluginManifest["providers"][number];
 type InstallPluginPayload = ContractPayload<"plugins", "install">;
-type PluginOperationResult = ContractSuccess<"testSupport", "installSystemPlugin">;
-type TestPluginManifest = ContractPayload<"testSupport", "installSystemPlugin">["manifest"];
 type GeneratedDependencyFields =
 	| "runtimeImports"
 	| "oauthConnectionFields"
 	| "executableDependencies"
 	| "optionalPluginConfigKeys";
+
+type DerivedEntries = Partial<
+	{ providers: ReadonlyArray<PluginProvider> } & Pick<
+		PluginManifest,
+		"hooks" | "workflows" | "operations" | "importSources" | "integrationProviders"
+	>
+>;
 
 /**
  * The server builds a user's plugin from its source, deriving these entries from its definitions,
@@ -70,28 +77,21 @@ type TestPluginOwner =
 	| ({ client: Client; scope?: "user" } & { [Key in keyof DerivedEntries]?: never })
 	| (DerivedEntries & { scope: "system"; client?: undefined; target?: HarnessTarget });
 
-type DerivedEntries = Partial<
-	{ providers: ReadonlyArray<PluginProvider> } & Pick<
-		TestPluginManifest,
-		"hooks" | "workflows" | "operations" | "importSources" | "integrationProviders"
-	>
->;
-
 type FixtureScript = PluginScript extends infer Script
 	? Script extends PluginScript
 		? Omit<Script, GeneratedDependencyFields> & Partial<Pick<Script, GeneratedDependencyFields>>
 		: never
 	: never;
 
-type TestPluginManifestInput = {
+type PluginManifestInput = {
 	pluginSlug: string;
 	scripts?: ReadonlyArray<FixtureScript>;
 	providers?: ReadonlyArray<PluginProvider>;
-	clientDefinition?: TestPluginManifest["client"];
-	packageId?: TestPluginManifest["metadata"]["packageId"];
+	clientDefinition?: PluginManifest["client"];
+	packageId?: PluginManifest["metadata"]["packageId"];
 } & Partial<
 	Pick<
-		TestPluginManifest,
+		PluginManifest,
 		| "crons"
 		| "hooks"
 		| "workflows"
@@ -123,8 +123,8 @@ export type InstalledTestPlugin = {
 	activationId: string;
 	target: HarnessTarget;
 	scope: "user" | "system";
+	manifest: PluginManifest;
 	scriptId: SandboxScriptId;
-	manifest: TestPluginManifest;
 	installationId: null | string;
 	files: PluginPackageInput["files"];
 	activePluginRevisionId: PluginRevisionId;
@@ -138,7 +138,7 @@ type TestDefinitionRegistration = {
 	pluginSlug: string;
 	contentHash: string;
 	installationId: string;
-	manifest: TestPluginManifest;
+	manifest: PluginManifest;
 };
 
 const encoder = new TextEncoder();
@@ -188,36 +188,6 @@ export const installTestSupportSystemPlugin = (
 		);
 	});
 
-export const updateTestSupportSystemPlugin = (
-	input: (PluginPackageInput | CompiledPluginPackage) & {
-		readonly pluginId: PluginId;
-		readonly contentHash: string;
-		readonly target?: HarnessTarget;
-	},
-) =>
-	Effect.gen(function* () {
-		const pluginPackage = "files" in input ? yield* compilePluginPackage(input) : input;
-		const compiledClient =
-			pluginPackage.compiledClient === undefined
-				? undefined
-				: yield* Schema.encodeUnknownEffect(PluginClientArtifactFromBase64)(
-						pluginPackage.compiledClient,
-					).pipe(Effect.orDie);
-		return yield* (yield* systemPluginClient(input.target)).adminCall((contract) =>
-			contract.testSupport.updateSystemPlugin({
-				params: { pluginId: input.pluginId },
-				payload: {
-					source: pluginPackage.source,
-					contentHash: input.contentHash,
-					manifest: pluginPackage.manifest,
-					catalogs: pluginPackage.catalogs,
-					compiledScripts: pluginPackage.compiledScripts,
-					...(compiledClient === undefined ? {} : { compiledClient }),
-				},
-			}),
-		);
-	});
-
 export const findTestEntitySchema = (client: Client, reference: EntitySchemaReference) => {
 	for (const registration of definitionManifests.values()) {
 		if (
@@ -238,7 +208,7 @@ export const findTestEntitySchema = (client: Client, reference: EntitySchemaRefe
 	return undefined;
 };
 
-export const testPluginManifest = (input: TestPluginManifestInput): TestPluginManifest => ({
+export const testPluginManifest = (input: PluginManifestInput): PluginManifest => ({
 	folds: [],
 	queries: {},
 	crons: input.crons ?? [],
@@ -282,8 +252,8 @@ export const testPluginManifest = (input: TestPluginManifestInput): TestPluginMa
 export const testPluginEntitySchema = (input: {
 	readonly slug: string;
 	readonly name?: string;
-	readonly propertiesSchema?: TestPluginManifest["entitySchemas"][number]["propertiesSchema"];
-}): TestPluginManifest["entitySchemas"][number] => ({
+	readonly propertiesSchema?: PluginManifest["entitySchemas"][number]["propertiesSchema"];
+}): PluginManifest["entitySchemas"][number] => ({
 	icon: "box",
 	slug: input.slug,
 	eventSchemas: [],
@@ -300,7 +270,7 @@ export const testPluginEntitySchema = (input: {
 });
 
 /** Stored script IDs by slug; a provider's own slug names its `details` operation's script. */
-const operationScriptIds = (result: PluginOperationResult, manifest: TestPluginManifest) => {
+const operationScriptIds = (result: TestSupportPluginWriteResult, manifest: PluginManifest) => {
 	const ids = Object.fromEntries(result.scripts.map(({ id, slug }) => [slug, id]));
 	for (const script of manifest.scripts) {
 		const details = ids[providerOperationScriptSlug(script.slug, "details")];
@@ -385,7 +355,7 @@ const privatePluginOperationRecipe = (() => {
 	});
 })();
 
-const privatePluginOperationResult = (installationId: string, target: HarnessTarget) =>
+const privateTestSupportPluginWriteResult = (installationId: string, target: HarnessTarget) =>
 	Effect.gen(function* () {
 		const operation = requirePresent(
 			yield* executeAdminRyotQLRecipe(
@@ -404,17 +374,17 @@ export const installTestPlugin = (
 		source: string;
 		pluginSlug?: string;
 		script: TestPluginScript;
-		crons?: TestPluginManifest["crons"];
+		crons?: PluginManifest["crons"];
 		config?: InstallPluginPayload["config"];
 		providers?: ReadonlyArray<PluginProvider>;
-		savedViews?: TestPluginManifest["savedViews"];
-		operations?: TestPluginManifest["operations"];
-		httpOrigins?: TestPluginManifest["httpOrigins"];
-		configSchema?: TestPluginManifest["configSchema"];
-		entitySchemas?: TestPluginManifest["entitySchemas"];
-		httpRateLimits?: TestPluginManifest["httpRateLimits"];
-		packageId?: TestPluginManifest["metadata"]["packageId"];
-		integrationProviders?: TestPluginManifest["integrationProviders"];
+		savedViews?: PluginManifest["savedViews"];
+		operations?: PluginManifest["operations"];
+		httpOrigins?: PluginManifest["httpOrigins"];
+		configSchema?: PluginManifest["configSchema"];
+		entitySchemas?: PluginManifest["entitySchemas"];
+		httpRateLimits?: PluginManifest["httpRateLimits"];
+		packageId?: PluginManifest["metadata"]["packageId"];
+		integrationProviders?: PluginManifest["integrationProviders"];
 	},
 ) =>
 	Effect.gen(function* () {
@@ -436,7 +406,7 @@ export const installTestPlugin = (
 			...(input.integrationProviders ? { integrationProviders: input.integrationProviders } : {}),
 		});
 		const files = { [entry]: encoder.encode(input.source) };
-		let operationResult: PluginOperationResult;
+		let operationResult: TestSupportPluginWriteResult;
 		if (input.scope === "system") {
 			operationResult = yield* installTestSupportSystemPlugin({ files, target, manifest });
 		} else {
@@ -444,7 +414,7 @@ export const installTestPlugin = (
 			const installed = yield* input.client.call((c) =>
 				approvedInstall(c, { uploadToken, config: input.config ?? {} }),
 			);
-			operationResult = yield* privatePluginOperationResult(installed.id, target);
+			operationResult = yield* privateTestSupportPluginWriteResult(installed.id, target);
 			const installationId = requirePresent(
 				operationResult.installationId,
 				"Private test plugin installation ID missing",
@@ -498,25 +468,25 @@ export const installTestPlugin = (
 export const installTestPluginBundle = (
 	input: TestPluginOwner & {
 		pluginSlug?: string;
-		crons?: TestPluginManifest["crons"];
-		hooks?: TestPluginManifest["hooks"];
+		crons?: PluginManifest["crons"];
+		hooks?: PluginManifest["hooks"];
 		scripts: ReadonlyArray<FixtureScript>;
 		files: Readonly<Record<string, string>>;
 		config?: InstallPluginPayload["config"];
+		workflows?: PluginManifest["workflows"];
 		providers?: ReadonlyArray<PluginProvider>;
-		workflows?: TestPluginManifest["workflows"];
-		savedViews?: TestPluginManifest["savedViews"];
-		operations?: TestPluginManifest["operations"];
-		clientDefinition?: TestPluginManifest["client"];
-		httpOrigins?: TestPluginManifest["httpOrigins"];
-		configSchema?: TestPluginManifest["configSchema"];
-		importSources?: TestPluginManifest["importSources"];
-		entitySchemas?: TestPluginManifest["entitySchemas"];
-		signalSchemas?: TestPluginManifest["signalSchemas"];
-		httpRateLimits?: TestPluginManifest["httpRateLimits"];
-		packageId?: TestPluginManifest["metadata"]["packageId"];
-		relationshipSchemas?: TestPluginManifest["relationshipSchemas"];
-		integrationProviders?: TestPluginManifest["integrationProviders"];
+		savedViews?: PluginManifest["savedViews"];
+		operations?: PluginManifest["operations"];
+		clientDefinition?: PluginManifest["client"];
+		httpOrigins?: PluginManifest["httpOrigins"];
+		configSchema?: PluginManifest["configSchema"];
+		importSources?: PluginManifest["importSources"];
+		entitySchemas?: PluginManifest["entitySchemas"];
+		signalSchemas?: PluginManifest["signalSchemas"];
+		httpRateLimits?: PluginManifest["httpRateLimits"];
+		packageId?: PluginManifest["metadata"]["packageId"];
+		relationshipSchemas?: PluginManifest["relationshipSchemas"];
+		integrationProviders?: PluginManifest["integrationProviders"];
 	},
 ) =>
 	Effect.gen(function* () {
@@ -543,7 +513,7 @@ export const installTestPluginBundle = (
 			relationshipSchemas: input.relationshipSchemas,
 			integrationProviders: input.integrationProviders,
 		});
-		let operationResult: PluginOperationResult;
+		let operationResult: TestSupportPluginWriteResult;
 		if (input.scope === "system") {
 			operationResult = yield* installTestSupportSystemPlugin({ files, target, manifest });
 		} else {
@@ -551,7 +521,7 @@ export const installTestPluginBundle = (
 			const installed = yield* input.client.call((c) =>
 				approvedInstall(c, { uploadToken, config: input.config ?? {} }),
 			);
-			operationResult = yield* privatePluginOperationResult(installed.id, target);
+			operationResult = yield* privateTestSupportPluginWriteResult(installed.id, target);
 			const installationId = requirePresent(
 				operationResult.installationId,
 				"Private test plugin installation ID missing",
@@ -615,10 +585,10 @@ const mergeBySlug = <Definition extends { readonly slug: string }>(
 export const installTestDefinitions = (input: {
 	client: Client;
 	pluginSlug: string;
-	savedViews?: TestPluginManifest["savedViews"];
-	dependencies?: TestPluginManifest["dependencies"];
-	entitySchemas?: TestPluginManifest["entitySchemas"];
-	relationshipSchemas?: TestPluginManifest["relationshipSchemas"];
+	savedViews?: PluginManifest["savedViews"];
+	dependencies?: PluginManifest["dependencies"];
+	entitySchemas?: PluginManifest["entitySchemas"];
+	relationshipSchemas?: PluginManifest["relationshipSchemas"];
 }) =>
 	Effect.gen(function* () {
 		const registrationKey = stableStringify([
@@ -702,14 +672,16 @@ const uninstallTestPluginStrict = (installed: InstalledTestPlugin) =>
 
 export const uninstallTestPlugin = (installed: InstalledTestPlugin) =>
 	uninstallTestPluginStrict(installed).pipe(
-		Effect.catchTag("PluginConflictError", (error) =>
-			error.reason.code === "workflow-referenced"
-				? Effect.logWarning(
-						`[test-plugin] cleanup deferred for '${installed.pluginSlug}' (workflow still running)`,
-						error,
-					)
-				: Effect.void,
-		),
+		Effect.catchTags({
+			TestSupportConflict: () => Effect.void,
+			PluginConflictError: (error) =>
+				error.reason.code === "workflow-referenced"
+					? Effect.logWarning(
+							`[test-plugin] cleanup deferred for '${installed.pluginSlug}' (workflow still running)`,
+							error,
+						)
+					: Effect.void,
+		}),
 		Effect.catch((error) =>
 			Effect.logWarning(
 				`[test-plugin] cleanup failed for '${installed.pluginSlug}' (non-fatal)`,

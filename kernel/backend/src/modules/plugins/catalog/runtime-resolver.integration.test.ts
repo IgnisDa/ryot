@@ -65,6 +65,12 @@ const operationPackage = (version: string, packageId?: PluginPackageId) => {
 	};
 };
 
+const availableWorkflowScript = Effect.fnUntraced(function* (userId: UserId, pluginId: string) {
+	const runtime = yield* PluginRuntimeResolver;
+	const plugin = yield* runtime.findPluginAvailableToUser(userId, pluginId);
+	return plugin && (yield* runtime.findScriptInAvailablePlugin(plugin, "notes.workflow"));
+});
+
 const providerScriptFields = {
 	runtimeImports: [],
 	kind: "provider" as const,
@@ -368,41 +374,16 @@ describe("revision-backed runtime resolution", () => {
 					const runtime = yield* PluginRuntimeResolver;
 					const first = yield* installRevisionPackage(revisionPackage("notes"), owner);
 					const second = yield* installRevisionPackage(revisionPackage("notes"), other);
-					const ownScript = yield* runtime.findWorkflowScriptAvailableToUser(
-						owner,
-						first.pluginId,
-						"notes-flow",
-						first.installation.id,
-					);
-					const otherScript = yield* runtime.findWorkflowScriptAvailableToUser(
-						other,
-						second.pluginId,
-						"notes-flow",
-						second.installation.id,
-					);
+					const ownScript = yield* availableWorkflowScript(owner, first.pluginId);
+					const otherScript = yield* availableWorkflowScript(other, second.pluginId);
 					assert(ownScript && otherScript);
 					expect(ownScript.id).not.toBe(otherScript.id);
 					expect(ownScript.pluginRevisionId).toBe(first.revisionId);
 					expect(otherScript.pluginRevisionId).toBe(second.revisionId);
-					expect(
-						yield* runtime.findWorkflowScriptAvailableToUser(
-							other,
-							first.pluginId,
-							"notes-flow",
-							first.installation.id,
-						),
-					).toBeNull();
+					expect(yield* availableWorkflowScript(other, first.pluginId)).toBeNull();
 					expect((yield* runtime.listPluginsAvailableToUser(owner)).map(({ id }) => id)).toEqual([
 						first.pluginId,
 					]);
-					expect(
-						yield* runtime.findWorkflowScriptAvailableToUser(
-							owner,
-							first.pluginId,
-							"notes-flow",
-							second.installation.id,
-						),
-					).toBeNull();
 				}),
 			testTimeout,
 		);
@@ -448,7 +429,6 @@ describe("revision-backed runtime resolution", () => {
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
-					const runtime = yield* PluginRuntimeResolver;
 					const plugins = yield* PluginRepository;
 					const definitions = yield* DefinitionRepository;
 					const original = revisionPackage("notes", "v1");
@@ -484,12 +464,7 @@ describe("revision-backed runtime resolution", () => {
 					expect(staged.pluginId).toBe(installed.pluginId);
 					const stagedEntity = { slug: "notes-staged", owner: definitionOwner(installed.pluginId) };
 					const workflowHash = Effect.map(
-						runtime.findWorkflowScriptAvailableToUser(
-							owner,
-							installed.pluginId,
-							"notes-flow",
-							installed.installation.id,
-						),
+						availableWorkflowScript(owner, installed.pluginId),
 						(script) => script?.contentHash,
 					);
 					const providerInformation = Effect.map(
@@ -537,10 +512,7 @@ describe("revision-backed runtime resolution", () => {
 					const first = yield* installRevisionPackage(original, owner);
 					const captured = yield* runtime.findPluginAvailableToUser(owner, first.pluginId);
 					assert(captured);
-					const oldScript = yield* runtime.findWorkflowScriptInAvailablePlugin(
-						captured,
-						"notes-flow",
-					);
+					const oldScript = yield* runtime.findScriptInAvailablePlugin(captured, "notes.workflow");
 					assert(oldScript);
 					const second = yield* installRevisionPackage(
 						revisionPackage("notes", "v2", "notes-entity", original.manifest.metadata.packageId),
@@ -549,17 +521,12 @@ describe("revision-backed runtime resolution", () => {
 					expect(second.pluginId).toBe(first.pluginId);
 					expect(second.installation.id).toBe(first.installation.id);
 					expect(second.revisionId).not.toBe(first.revisionId);
-					expect(
-						(yield* runtime.findWorkflowScriptInAvailablePlugin(captured, "notes-flow"))?.id,
-					).toBe(oldScript.id);
-					expect(
-						(yield* runtime.findWorkflowScriptAvailableToUser(
-							owner,
-							first.pluginId,
-							"notes-flow",
-							first.installation.id,
-						))?.contentHash,
-					).toBe("notes.workflow-v2");
+					expect((yield* runtime.findScriptInAvailablePlugin(captured, "notes.workflow"))?.id).toBe(
+						oldScript.id,
+					);
+					expect((yield* availableWorkflowScript(owner, first.pluginId))?.contentHash).toBe(
+						"notes.workflow-v2",
+					);
 					expect(
 						yield* runtime.findActiveScriptById(SandboxScriptId.make(oldScript.id), owner),
 					).toBeNull();

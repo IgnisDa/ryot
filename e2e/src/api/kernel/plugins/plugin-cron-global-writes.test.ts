@@ -2,7 +2,6 @@ import { RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import {
-	adminAccessTokenHeaders,
 	type Client,
 	createAuthenticatedClient,
 	cronActivityWorkflowSandboxSource,
@@ -20,7 +19,7 @@ import {
 	uninstallTestPlugin,
 } from "~/fixtures/kernel";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
-import { assertPresent, assertTaggedError, requireObjectRecord } from "~/support/assertions";
+import { assertPresent, requireObjectRecord } from "~/support/assertions";
 import {
 	afterAll,
 	assert,
@@ -156,32 +155,6 @@ describe("plugin cron global writes", () => {
 	);
 
 	afterAll(() => trendingPlugin && runPromise(uninstallTestPlugin(trendingPlugin)));
-
-	it.live("rejects the trigger without a valid admin token", () =>
-		Effect.gen(function* () {
-			const client = getApiClient();
-
-			const missing = yield* Effect.flip(
-				client.call((c) =>
-					c.testSupport.triggerPluginCron({
-						payload: { pluginId: trendingPluginId, cronSlug: "e2e-test-trending" },
-					}),
-				),
-			);
-			assertTaggedError(missing, "AuthUnauthorized");
-
-			const wrong = yield* Effect.flip(
-				client.call(
-					(c) =>
-						c.testSupport.triggerPluginCron({
-							payload: { pluginId: trendingPluginId, cronSlug: "e2e-test-trending" },
-						}),
-					adminAccessTokenHeaders("wrong-token"),
-				),
-			);
-			assertTaggedError(wrong, "AuthUnauthorized");
-		}),
-	);
 
 	it.live("runs a cron workflow end-to-end and commits its activity's ranked self-edges", () =>
 		Effect.gen(function* () {

@@ -63,13 +63,6 @@ export const TestSupportInstallSystemPluginBodyBase64 = Schema.Struct({
 export type TestSupportInstallSystemPluginBodyBase64 =
 	typeof TestSupportInstallSystemPluginBodyBase64.Type;
 
-export const TestSupportUpdateSystemPluginBodyBase64 = Schema.Struct({
-	...TestSupportInstallSystemPluginBodyBase64.fields,
-	contentHash: Schema.String,
-});
-export type TestSupportUpdateSystemPluginBodyBase64 =
-	typeof TestSupportUpdateSystemPluginBodyBase64.Type;
-
 export const TestSupportPluginWriteResult = Schema.Struct({
 	pluginId: PluginId,
 	activationId: Schema.String,
@@ -78,6 +71,8 @@ export const TestSupportPluginWriteResult = Schema.Struct({
 	configRevisionId: Schema.NullOr(PluginConfigRevisionId),
 	scripts: Schema.Array(Schema.Struct({ slug: Schema.String, id: SandboxScriptId })),
 });
+
+export type TestSupportPluginWriteResult = typeof TestSupportPluginWriteResult.Type;
 
 export const TestSupportEnqueueSandboxBody = strictStruct({
 	...EnqueueSandboxBody.fields,
@@ -111,6 +106,8 @@ export const TestSupportAutomationTriggerFilter = strictStruct({
 		]),
 	),
 });
+
+export type TestSupportAutomationTriggerFilter = typeof TestSupportAutomationTriggerFilter.Type;
 
 export const TestSupportTriggerPluginCronBody = strictStruct({
 	pluginId: PluginId,

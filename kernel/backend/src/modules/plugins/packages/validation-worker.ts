@@ -1,5 +1,5 @@
 import { BunServices } from "@effect/platform-bun";
-import type { DefinitionSetChange, DefinitionSetPlugin } from "@ryot-io/definitions/definition-set";
+import type { DefinitionSetPlugin } from "@ryot-io/definitions/definition-set";
 import type { DefinitionSource } from "@ryot-io/definitions/snapshot";
 import {
 	type CompilerJobFailure,
@@ -74,10 +74,9 @@ export const makePluginValidationWorker = Effect.fnUntraced(function* (
 		validateDefinitionSet: Effect.fn("PluginValidationWorker.validateDefinitionSet")(function* (
 			baseline: DefinitionSource,
 			plugins: ReadonlyArray<DefinitionSetPlugin>,
-			change?: DefinitionSetChange,
 		) {
 			const output = yield* worker.run(() =>
-				encodeValidateDefinitionSetRequest(baseline, plugins, change).pipe(Effect.orDie),
+				encodeValidateDefinitionSetRequest(baseline, plugins).pipe(Effect.orDie),
 			);
 			const response = yield* decodeValidateDefinitionSetResponse(output).pipe(
 				Effect.mapError(() => invalidResult),

@@ -92,12 +92,8 @@ const harness = Effect.fnUntraced(function* (
 	const resume = yield* Deferred.make<void>();
 	const registrationCalls: string[] = [];
 	const sandbox = ScriptExecutionService.of({
-		enqueue: () => Effect.die("unused"),
-		getResult: () => Effect.die("unused"),
 		executeScript: () => Effect.die("unused"),
 		executeWorkflow: () => Effect.die("unused"),
-		enqueuePluginWorkflow: () => Effect.die("unused"),
-		getPluginWorkflowResult: () => Effect.die("unused"),
 		releaseWorkflowRegistration: () =>
 			Effect.die("Admission must never release the winning registration"),
 		preRegisterPluginWorkflow: (input) =>

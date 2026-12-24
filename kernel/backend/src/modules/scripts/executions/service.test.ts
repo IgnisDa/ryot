@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { notFound, SandboxRunError } from "@ryot-io/contract/errors";
+import { SandboxRunError } from "@ryot-io/contract/errors";
 import {
 	PluginConfigRevisionId,
 	PluginId,
@@ -9,157 +9,68 @@ import {
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest } from "@ryot-io/contract/testing";
-import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { jsonByteLength } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Context, Effect, Exit, Layer, Ref, Schema } from "effect";
-import { Workflow } from "effect/workflow";
+import { Context, Effect, Layer, Ref, Schema } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
 import { emptyScriptsDigest } from "#modules/scripts/authorization/principal.test-support";
-import { makeAppConfigLayer, makeWorkflowEngine } from "#testing/effect";
+import { makeWorkflowEngine } from "#testing/effect";
 
-import {
-	SandboxPluginScriptResolver,
-	type SandboxPluginScriptResolverValue,
-} from "../registry/plugin-script-resolver";
+import { SandboxPluginScriptResolver } from "../registry/plugin-script-resolver";
 import { SandboxRepository } from "../registry/repository";
 import { SandboxWorkflowReferenceRepository } from "../registry/workflow-references";
 import { ScriptExecutionService } from "./service";
-import { SandboxWorkflowPinning, ScriptExecutionWorkflow } from "./workflow";
+import { SandboxWorkflowPinning } from "./workflow";
 import { ScriptExecutionWorkflowPayload } from "./workflow-payload";
 
 const scriptId = SandboxScriptId.make("script-id");
 const executingUserId = UserId.make("user-1");
-const storedScript = {
-	id: scriptId,
-	providerId: null,
-	compiledFormat: 1,
-	compiledCode: "compiled",
-	contentHash: "compiled-hash",
-	metadata: { runtimeImports: [] },
-};
-const storedWorkflowScript = {
-	...storedScript,
-	name: "Workflow",
-	source: "source",
-	slug: "workflow",
-	createdAt: new Date(0),
-	updatedAt: new Date(0),
-	metadata: { runtimeImports: [], kind: "workflow" as const },
-};
-
+const storedScript = { id: scriptId, contentHash: "compiled-hash" };
 const mockRepository = Layer.mock(SandboxRepository);
+
+type WorkflowExecution = Parameters<WorkflowEngine["Service"]["execute"]>[1];
 
 type ExecuteWorkflow = (
 	...args: Parameters<WorkflowEngine["Service"]["execute"]>
 ) => Effect.Effect<unknown, string | SandboxRunError>;
 
-type WorkflowExecution = {
-	readonly workflow: unknown;
-	readonly referenceLive: boolean;
-	readonly options: Parameters<WorkflowEngine["Service"]["execute"]>[1];
-};
-
 class SandboxExecutorCalls extends Context.Service<
 	SandboxExecutorCalls,
-	{
-		readonly referenceLive: Effect.Effect<boolean>;
-		readonly events: Effect.Effect<ReadonlyArray<string>>;
-		readonly executions: Effect.Effect<ReadonlyArray<WorkflowExecution>>;
-	}
+	{ readonly executions: Effect.Effect<ReadonlyArray<WorkflowExecution>> }
 >()("@ryot-io/kernel-backend/modules/scripts/executions/service.test/SandboxExecutorCalls") {}
 
-const engineLayer =
-	(poll?: WorkflowEngine["Service"]["poll"]) =>
-	(execute: ExecuteWorkflow): Layer.Layer<WorkflowEngine> =>
-		Layer.succeed(WorkflowEngine, makeWorkflowEngine({ execute, ...(poll && { poll }) }));
-
-const makeServiceLayer = <Repository, Workflow = WorkflowEngine>(options: {
+const makeServiceLayer = <Repository>(options: {
 	readonly execute?: ExecuteWorkflow;
 	readonly repository: Layer.Layer<Repository>;
-	readonly workflow?: (execute: ExecuteWorkflow) => Layer.Layer<Workflow>;
-	readonly findActiveScriptById?: SandboxPluginScriptResolverValue["findActiveScriptById"];
-	readonly findWorkflowScriptAvailableToUser?: SandboxPluginScriptResolverValue["findWorkflowScriptAvailableToUser"];
 }) =>
 	Layer.unwrap(
 		Effect.gen(function* () {
-			const events = yield* Ref.make<ReadonlyArray<string>>([]);
-			const referenceLive = yield* Ref.make(false);
 			const executions = yield* Ref.make<ReadonlyArray<WorkflowExecution>>([]);
-			const record = (event: string) => Ref.update(events, (all) => [...all, event]);
 			const respond = options.execute ?? (() => Effect.succeed(null));
 			const execute: ExecuteWorkflow = (...args) =>
-				Effect.gen(function* () {
-					const [workflow, execution] = args;
-					const live = yield* Ref.get(referenceLive);
-					yield* Ref.update(executions, (all) => [
-						...all,
-						{ workflow, options: execution, referenceLive: live },
-					]);
-					yield* record("accepted");
-					return yield* respond(...args);
-				});
+				Ref.update(executions, (all) => [...all, args[1]]).pipe(Effect.andThen(respond(...args)));
 			return ScriptExecutionService.layer.pipe(
 				Layer.provideMerge(SandboxWorkflowPinning.layer),
 				Layer.provideMerge(
 					Layer.mergeAll(
 						mutationAdmissionTestLayer,
 						options.repository,
-						(options.workflow ?? engineLayer())(execute),
+						Layer.succeed(WorkflowEngine, makeWorkflowEngine({ execute })),
 						Layer.mock(SandboxWorkflowReferenceRepository)({
-							lockIngestionShared: () => record("lock"),
-							release: () => record("release").pipe(Effect.andThen(Ref.set(referenceLive, false))),
-							registerInTransaction: () =>
-								record("register").pipe(
-									Effect.andThen(Ref.set(referenceLive, true)),
-									Effect.as({ status: "registered" as const }),
-								),
+							lockIngestionShared: () => Effect.void,
+							registerInTransaction: () => Effect.succeed({ status: "registered" as const }),
 						}),
-						makeAppConfigLayer(),
-						Layer.mock(SandboxPluginScriptResolver)({
-							findActiveScriptById: options.findActiveScriptById ?? (() => Effect.succeed(null)),
-							findWorkflowScriptAvailableToUser:
-								options.findWorkflowScriptAvailableToUser ?? (() => Effect.succeed(null)),
-						}),
-						Layer.succeed(SandboxExecutorCalls, {
-							events: Ref.get(events),
-							executions: Ref.get(executions),
-							referenceLive: Ref.get(referenceLive),
-						}),
+						Layer.mock(SandboxPluginScriptResolver)({}),
+						Layer.succeed(SandboxExecutorCalls, { executions: Ref.get(executions) }),
 					),
 				),
 			);
 		}),
 	);
-
-const installedScriptRepository = mockRepository({
-	isPluginScript: () => Effect.succeed(false),
-	getScript: () => Effect.succeed(storedScript),
-});
-
-layer(makeServiceLayer({ repository: installedScriptRepository }))((test) => {
-	test.effect(
-		"executes an installed script as the explicit user",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* ScriptExecutionService;
-				yield* service.enqueue(executingUserId, { scriptId, context: {} }, "interactive");
-				const execution = (yield* (yield* SandboxExecutorCalls).executions).at(-1);
-
-				expect(execution?.workflow).toBe(ScriptExecutionWorkflow);
-				expect(execution?.options.payload).toMatchObject({
-					scriptId,
-					resultMode: "execution",
-					subject: { type: "user", userId: executingUserId },
-				});
-			}),
-		testTimeout,
-	);
-});
 
 layer(
 	makeServiceLayer({
@@ -186,108 +97,13 @@ layer(
 					status: "completed",
 					error: { phase: "execute", kind: "script-failure", message: "script failed" },
 				});
-				expect(
-					(yield* (yield* SandboxExecutorCalls).executions).at(-1)?.options.payload,
-				).toMatchObject({ resultMode: "execution" });
+				expect((yield* (yield* SandboxExecutorCalls).executions).at(-1)?.payload).toMatchObject({
+					resultMode: "execution",
+				});
 			}),
 		testTimeout,
 	);
 });
-
-layer(
-	makeServiceLayer({
-		repository: mockRepository({
-			isPluginScript: () => Effect.succeed(true),
-			getScript: () => Effect.succeed(storedScript),
-		}),
-	}),
-)((test) => {
-	test.effect(
-		"rejects inactive plugin scripts before starting the workflow",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* ScriptExecutionService;
-				const exit = yield* Effect.exit(
-					service.enqueue(executingUserId, { scriptId, context: {} }, "interactive"),
-				);
-
-				assertExitFails(exit, notFound(kernelMessage("error.scripts.not-found")));
-				expect(yield* (yield* SandboxExecutorCalls).executions).toHaveLength(0);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeServiceLayer({
-		repository: installedScriptRepository,
-		workflow: engineLayer(() => Effect.succeedNone),
-	}),
-)((test) => {
-	test.effect(
-		"polls a job only for its explicit executing user",
-		() => {
-			const otherUserId = UserId.make("user-2");
-			return Effect.gen(function* () {
-				const service = yield* ScriptExecutionService;
-				const { jobId } = yield* service.enqueue(executingUserId, { scriptId }, "interactive");
-
-				expect(yield* service.getResult(executingUserId, jobId)).toEqual({ status: "pending" });
-				assertExitFails(
-					yield* Effect.exit(service.getResult(otherUserId, jobId)),
-					notFound(kernelMessage("error.scripts.job-not-found")),
-				);
-			});
-		},
-		testTimeout,
-	);
-});
-
-const completedResult = {
-	logs: ["completed"],
-	value: { ok: true },
-	status: "completed" as const,
-	timing: { totalMs: 12, executionMs: 8 },
-	harvest: { chunkHandles: ["internal-handle"] },
-	error: {
-		phase: "execute" as const,
-		message: "reported failure",
-		kind: "script-failure" as const,
-	},
-};
-
-for (const lane of ["interactive", "background"] as const) {
-	layer(
-		makeServiceLayer({
-			repository: installedScriptRepository,
-			workflow: engineLayer((workflow) =>
-				workflow._tag === ScriptExecutionWorkflow._tag
-					? Effect.succeedSome(new Workflow.Complete({ exit: Exit.succeed(completedResult) }))
-					: Effect.succeedNone,
-			),
-		}),
-	)((test) => {
-		test.effect(
-			`returns the completed public result of a ${lane} job from the sandbox workflow`,
-			() =>
-				Effect.gen(function* () {
-					const service = yield* ScriptExecutionService;
-					const { jobId } = yield* service.enqueue(executingUserId, { scriptId }, lane);
-					const execution = (yield* (yield* SandboxExecutorCalls).executions).at(-1);
-
-					expect(execution?.workflow).toBe(ScriptExecutionWorkflow);
-					expect(yield* service.getResult(executingUserId, jobId)).toEqual({
-						logs: ["completed"],
-						status: "completed",
-						value: { ok: true },
-						timing: { totalMs: 12, executionMs: 8 },
-						error: { phase: "execute", kind: "script-failure", message: "reported failure" },
-					});
-				}),
-			testTimeout,
-		);
-	});
-}
 
 layer(makeServiceLayer({ repository: mockRepository({}) }))((test) => {
 	test.effect(
@@ -403,7 +219,7 @@ layer(makeServiceLayer({ repository: revisionPinRepository }))((test) => {
 					subject: { type: "user", userId: executingUserId },
 				});
 				const startedPayload = yield* Schema.decodeUnknownEffect(ScriptExecutionWorkflowPayload)(
-					(yield* (yield* SandboxExecutorCalls).executions).at(-1)?.options.payload,
+					(yield* (yield* SandboxExecutorCalls).executions).at(-1)?.payload,
 				);
 				const startedPin = yield* (yield* SandboxWorkflowPinning).establish(
 					startedPayload,
@@ -424,85 +240,3 @@ layer(makeServiceLayer({ repository: revisionPinRepository }))((test) => {
 		testTimeout,
 	);
 });
-
-const pluginWorkflowPin = {
-	scriptId,
-	scriptSlug: "workflow",
-	metadata: storedScript.metadata,
-	providerId: storedScript.providerId,
-	contentHash: storedScript.contentHash,
-	pluginRevision: {
-		ownerId: null,
-		workflowScripts: {},
-		scope: "system" as const,
-		id: PluginId.make("fixture"),
-		userBootstrapScriptSlugs: [],
-		scriptsDigest: emptyScriptsDigest,
-		packageId: fixtureManifest().metadata.packageId,
-		revisionId: PluginRevisionId.make("fixture-revision"),
-		configSchema: { fields: {}, unknownKeys: "strict" as const },
-		configRevisionId: PluginConfigRevisionId.make("fixture-config"),
-	},
-};
-const pluginWorkflowOptions = {
-	findActiveScriptById: () => Effect.succeed(storedWorkflowScript),
-	findWorkflowScriptAvailableToUser: () => Effect.succeed(storedWorkflowScript),
-	repository: mockRepository({
-		isPluginScript: () => Effect.succeed(true),
-		getScriptPin: () => Effect.succeed(pluginWorkflowPin),
-	}),
-};
-
-layer(makeServiceLayer(pluginWorkflowOptions))((test) => {
-	test.effect(
-		"pins a plugin workflow before accepted dispatch can wait for a worker",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* ScriptExecutionService;
-				const calls = yield* SandboxExecutorCalls;
-				expect(
-					yield* service.enqueuePluginWorkflow({
-						input: {},
-						executingUserId,
-						lane: "interactive",
-						pluginId: "fixture",
-						workflowSlug: "workflow",
-						executionId: "queued-workflow",
-						accountUserId: executingUserId,
-						pluginInstallationId: "fixture-installation",
-					}),
-				).toBe("queued-workflow");
-				expect((yield* calls.executions).map(({ referenceLive }) => referenceLive)).toEqual([true]);
-				expect(yield* calls.events).toEqual(["lock", "register", "accepted"]);
-				expect(yield* calls.referenceLive).toBe(true);
-			}),
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer({ ...pluginWorkflowOptions, execute: () => Effect.fail("enqueue failed") }))(
-	(test) => {
-		test.effect(
-			"releases a new dispatch pin when workflow enqueue fails",
-			() =>
-				Effect.gen(function* () {
-					const service = yield* ScriptExecutionService;
-					yield* Effect.exit(
-						service.enqueuePluginWorkflow({
-							input: {},
-							executingUserId,
-							lane: "interactive",
-							pluginId: "fixture",
-							workflowSlug: "workflow",
-							executionId: "failed-enqueue",
-							accountUserId: executingUserId,
-							pluginInstallationId: "fixture-installation",
-						}),
-					);
-					const events = yield* (yield* SandboxExecutorCalls).events;
-					expect(events.filter((event) => event === "release")).toHaveLength(1);
-				}),
-			testTimeout,
-		);
-	},
-);

@@ -154,7 +154,7 @@ Database suites isolate schemas or databases. Missing setup never
 causes silent skips.
 
 Use `assertExitFails` from `@ryot-io/testing/effect-assertions` for typed failures: structural
-`Exit.fail` equality omits error messages. Admin-only e2e operations are described in
+`Exit.fail` equality omits error messages. Operations only the e2e server has are described in
 [`modules/test-support/README.md`](src/modules/test-support/README.md).
 
 The [assistant repository](src/modules/assistant/README.md) stores owner-scoped conversations,

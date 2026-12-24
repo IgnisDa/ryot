@@ -29,11 +29,6 @@ const allowed: ReadonlyArray<{
 		file: "kernel/client/src/modules/plugins/catalog/events.ts",
 		reason: "Tests supply the platform adapter that production reads from the browser or device.",
 	},
-	{
-		reason: "Test support installs plugins through these.",
-		file: "kernel/backend/src/modules/plugins/packages/ingestion-service.ts",
-		names: ["PluginIngestionService.listPlugins", "PluginIngestionService.ingestSystemPlugin"],
-	},
 ];
 
 const root = new URL("../..", import.meta.url).pathname;
@@ -41,7 +36,7 @@ const root = new URL("../..", import.meta.url).pathname;
 const publicApi =
 	/^packages\/(plugin-(backend|client|ui)-sdk|plugin-kit|cli|ryotql|i18n|ts-utils)\//;
 const excluded =
-	/(^e2e\/|\/unused-code\.ts$|\.generated\.|\.(test|spec|measure|type-test)(-\w+)?\.tsx?$|-types\.ts$|\/(test-support|test-utils|testing)\.ts$|\/(drizzle|fixtures|test|tests|testing|test-fixtures|plugin-templates)\/)/;
+	/(^e2e\/|\/unused-code\.ts$|\.generated\.|\.(test|spec|measure|type-test)(-\w+)?\.tsx?$|-types\.ts$|(\/|\.)(test-support|test-utils|testing)\.ts$|\/(drizzle|fixtures|test|tests|testing|test-fixtures|test-support|plugin-templates)\/)/;
 // Raw SQL names tables, frameworks load route and configuration modules by path, and commands run
 // tooling modules.
 const notDeclaring =

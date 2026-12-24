@@ -1,4 +1,4 @@
-import type { ContractPayload } from "@ryot-io/contract/client";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { pluginUserSettingsRecipe } from "@ryot-io/ryotql-recipes/plugin-user-settings";
 import { Effect } from "effect";
@@ -12,7 +12,6 @@ import {
 } from "./private-plugin";
 import { collectRyotQLRecipeItems } from "./ryotql";
 
-type PluginManifest = ContractPayload<"testSupport", "installSystemPlugin">["manifest"];
 type PrivatePluginFactoryInput = NonNullable<Parameters<typeof privatePluginPackage>[0]>;
 
 type PreferencePluginUserSettingsSchema = NonNullable<PluginManifest["userSettingsSchema"]>;

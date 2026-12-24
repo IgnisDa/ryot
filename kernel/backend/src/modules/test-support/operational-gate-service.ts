@@ -10,16 +10,20 @@ import { SandboxSidecarSupervisor } from "@ryot-io/sandbox/host/supervisor";
 import { sandboxContextError } from "@ryot-io/sandbox/protocol/limits";
 import { sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
+import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { IngestionExecution } from "#modules/imports/execution-service";
 import { ImportsRepository } from "#modules/imports/repository";
 import { ImportsService } from "#modules/imports/service";
 import { makeAccountAdmission } from "#modules/mutations/account-admission";
+import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
+import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { DatabaseSession } from "#platform/db/session";
 
 import { makeOperationalGateRepository } from "./operational-gate-repository";
+import { workflowRunResult } from "./workflow-result";
 
 const WORKFLOW_LOAD_GATE_CHUNK_SIZE = 1_000;
 
@@ -33,6 +37,7 @@ export class OperationalGateService extends Context.Service<OperationalGateServi
 	"@ryot-io/kernel-backend/modules/test-support/operational-gate-service/OperationalGateService",
 	{
 		make: Effect.gen(function* () {
+			const engine = yield* WorkflowEngine;
 			const session = yield* DatabaseSession;
 			const imports = yield* ImportsService;
 			const repository = yield* ImportsRepository;
@@ -56,6 +61,20 @@ export class OperationalGateService extends Context.Service<OperationalGateServi
 						reason: {
 							code: "invalid-request",
 							diagnostic: `Plugin ${input.pluginId} is not installed for this user`,
+						},
+					});
+				}
+				const scriptSlug = installation.manifest.workflows.find(
+					({ slug }) => slug === input.workflowSlug,
+				)?.scriptSlug;
+				const script =
+					scriptSlug &&
+					(yield* pluginRuntime.findScriptInAvailablePlugin(installation, scriptSlug));
+				if (!script) {
+					return yield* new TestSupportBadRequest({
+						reason: {
+							code: "invalid-request",
+							diagnostic: `Plugin ${input.pluginId} has no workflow ${input.workflowSlug}`,
 						},
 					});
 				}
@@ -152,26 +171,26 @@ export class OperationalGateService extends Context.Service<OperationalGateServi
 				for (const [chunkIndex, packedItems] of chunks.entries()) {
 					const executionId = `${run.id}-workflow-load-${chunkIndex}`;
 					executionIds.push(executionId);
-					yield* sandbox
-						.enqueuePluginWorkflow({
+					const { pluginRevision } = yield* sandbox.preRegisterPluginWorkflow({
+						executionId,
+						accountUserId,
+						scriptId: script.id,
+						pluginId: installation.id,
+						executingUserId: input.executingUserId,
+					});
+					yield* dispatchAdmittedWorkflow(engine, ScriptExecutionWorkflow, accountUserId, {
+						executionId,
+						discard: true,
+						payload: {
 							executionId,
-							accountUserId,
+							pluginRevision,
 							lane: "background",
-							pluginId: installation.id,
+							scriptId: script.id,
+							resolutionMode: "exact",
 							input: { items: packedItems },
-							workflowSlug: input.workflowSlug,
-							executingUserId: input.executingUserId,
-							pluginInstallationId: installation.installationId,
-						})
-						.pipe(
-							Effect.catchTag(
-								"SandboxRunError",
-								(error) =>
-									new TestSupportBadRequest({
-										reason: { code: "invalid-request", diagnostic: error.message },
-									}),
-							),
-						);
+							subject: { type: "user", userId: input.executingUserId },
+						},
+					});
 				}
 				return { executionIds, runId: run.id };
 			});
@@ -183,9 +202,14 @@ export class OperationalGateService extends Context.Service<OperationalGateServi
 					executionIds: ReadonlyArray<string>;
 				}) {
 					const executions = yield* Effect.forEach(input.executionIds, (executionId) =>
-						sandbox
-							.getPluginWorkflowResult(executionId)
-							.pipe(Effect.map((result) => ({ executionId, ...result }))),
+						engine
+							.poll(ScriptExecutionWorkflow, executionId)
+							.pipe(
+								Effect.map((result) => ({
+									executionId,
+									...workflowRunResult(result, (output) => ({ output })),
+								})),
+							),
 					);
 					const failures = executions.filter((execution) => execution.status === "failed");
 					if (failures.length > 0) {

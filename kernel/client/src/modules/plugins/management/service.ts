@@ -160,7 +160,6 @@ const failureDetails: Record<
 	"workflow-referenced": kernelMessage("client.plugins.error.workflow-referenced"),
 	"package-id-mismatch": kernelMessage("client.plugins.error.package-id-mismatch"),
 	"draft-revision-stale": kernelMessage("client.plugins.error.draft-revision-stale"),
-	"definition-referenced": kernelMessage("client.plugins.error.definition-referenced"),
 	"source-revision-stale": kernelMessage("client.plugins.error.source-revision-stale"),
 	"installation-not-found": kernelMessage("client.plugins.error.installation-not-found"),
 	"integration-referenced": kernelMessage("client.plugins.error.integration-referenced"),

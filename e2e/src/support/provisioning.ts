@@ -135,7 +135,7 @@ const spawnApiProcess = (env: NodeJS.ProcessEnv, cwd: string) =>
 	Effect.acquireRelease(
 		Effect.sync(() => {
 			const logFile = env.SERVER_LOG_FILE;
-			return Bun.spawn(["bun", "run", "src/main.ts"], {
+			return Bun.spawn(["bun", "run", "src/main.test-support.ts"], {
 				env,
 				cwd,
 				stdin: "ignore",

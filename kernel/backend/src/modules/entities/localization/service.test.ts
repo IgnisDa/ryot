@@ -393,12 +393,8 @@ const makeServiceLayer = (
 					const session = yield* DatabaseSession;
 					return yield* Effect.succeed(
 						ScriptExecutionService.of({
-							enqueue: () => Effect.die("unused"),
-							getResult: () => Effect.die("unused"),
 							executeScript: () => Effect.die("unused"),
 							executeWorkflow: () => Effect.die("unused"),
-							enqueuePluginWorkflow: () => Effect.die("unused"),
-							getPluginWorkflowResult: () => Effect.die("unused"),
 							releaseWorkflowRegistration: (id) => Ref.update(released, (all) => [...all, id]),
 							preRegisterPluginWorkflow: (input) =>
 								session

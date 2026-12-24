@@ -196,15 +196,6 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 			const listSystemManifestField = listSystemManifestFieldForSession(database);
 			const findScriptInAvailablePlugin = (plugin: ExecutablePlugin, slug: string) =>
 				findRevisionScript(plugin.pluginRevisionId, slug);
-			const findWorkflowScriptInAvailablePlugin = (
-				plugin: ExecutablePlugin,
-				workflowSlug: string,
-			) => {
-				const slug = plugin.manifest.workflows.find(
-					(entry) => entry.slug === workflowSlug,
-				)?.scriptSlug;
-				return slug ? findRevisionScript(plugin.pluginRevisionId, slug) : Effect.succeed(null);
-			};
 			const installations = yield* PluginInstallationRepository;
 			const repository = yield* PluginRepository;
 			const configs = yield* PluginConfigRevisions;
@@ -412,17 +403,6 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 					(candidate) => candidate.pluginId === pluginId,
 				);
 				return plugin ?? null;
-			});
-			const findWorkflowScriptAvailableToUser = Effect.fn(function* (
-				userId: UserId,
-				pluginId: string,
-				workflowSlug: string,
-				pluginInstallationId: string,
-			) {
-				const plugin = yield* findPluginAvailableToUser(userId, pluginId);
-				return plugin?.installationId === pluginInstallationId
-					? yield* findWorkflowScriptInAvailablePlugin(plugin, workflowSlug)
-					: null;
 			});
 			const findOperationAvailableToUser = Effect.fn(function* (input: {
 				userId: UserId;
@@ -1039,9 +1019,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				listOperationsAvailableToUser,
 				resolveActivePluginUserBootstrap,
 				findAuthorizedSchemaProviderById,
-				findWorkflowScriptAvailableToUser,
 				resolveUserInstallationBootstraps,
-				findWorkflowScriptInAvailablePlugin,
 				findProviderAvailableToUserByReference,
 				resolvePluginConfigContext: configs.read,
 				findKernelScript: repository.findKernelScript,
