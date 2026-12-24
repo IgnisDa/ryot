@@ -70,6 +70,9 @@ export const action = async ({ request }: Route.ActionArgs) => {
 	return await match(intent)
 		.with("createOrUpdate", async () => {
 			const submission = processSubmission(formData, createOrUpdateSchema);
+			if (formData.get("extraSettings.consumedOn") === "") {
+				submission.extraSettings.consumedOn = "";
+			}
 			// DEV: Reason for this: https://stackoverflow.com/a/11424089/11667450
 			submission.isDisabled = submission.isDisabled === true;
 			await serverGqlService.authenticatedRequest(

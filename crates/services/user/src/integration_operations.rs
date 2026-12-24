@@ -59,11 +59,6 @@ pub async fn create_or_update_user_integration(
     if input.minimum_progress > input.maximum_progress {
         bail!("Minimum progress cannot be greater than maximum progress");
     }
-    let mut extra_settings = input.extra_settings;
-    extra_settings.consumed_on = extra_settings
-        .consumed_on
-        .map(|value| value.trim().to_owned())
-        .filter(|value| !value.is_empty());
     let mut to_save = match input.integration_id {
         None => integration::ActiveModel {
             id: ActiveValue::NotSet,
@@ -81,6 +76,14 @@ pub async fn create_or_update_user_integration(
             existing.into()
         }
     };
+    let mut extra_settings = to_save.extra_settings.take().unwrap_or_default();
+    extra_settings.disable_on_continuous_errors = input.extra_settings.disable_on_continuous_errors;
+    if let Some(value) = input.extra_settings.consumed_on.as_opt_deref() {
+        extra_settings.consumed_on = value
+            .map(str::trim)
+            .filter(|label| !label.is_empty())
+            .map(str::to_owned);
+    }
     to_save.lot = lot;
     to_save.provider = provider;
     to_save.name = ActiveValue::Set(input.name);
