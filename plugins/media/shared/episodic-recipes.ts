@@ -60,7 +60,12 @@ import {
 	mediaPresentationImageSelection,
 	syncedMediaPresentationSelection,
 } from "./entity-presentations";
-import { entityId, syncedEntityIdentitySelection, type Table } from "./entity-selections";
+import {
+	entityAssetSelection,
+	entityId,
+	syncedEntityIdentitySelection,
+	type Table,
+} from "./entity-selections";
 import {
 	historyEvent,
 	historyProjection,
@@ -151,6 +156,7 @@ export const episodicEpisodeSelection = (
 	kind: EpisodicKindConfig["kind"],
 ) => ({
 	...syncedMediaPresentationSelection(episode, kind === "show" ? "still" : "cover"),
+	...entityAssetSelection(episode),
 	episodeNumber: selectedField(propertyNumber(episode, "episodeNumber"), Schema.Finite),
 	runtime: selectedField(propertyNumber(episode, "runtime"), Schema.NullOr(Schema.Finite)),
 	airingAt: selectedField(episodeReleaseTime(episode).instant, Schema.NullOr(IsoDateString)),

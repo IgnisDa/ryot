@@ -345,6 +345,7 @@
 	"gallery.close-image": "Fermer l’image",
 	"gallery.count": "{count, plural, one {# image} other {# images}}",
 	"gallery.counter": "{index, number} / {total, number}",
+	"gallery.empty": "Aucune image trouvée",
 	"gallery.error": "Impossible de charger les images.",
 	"gallery.filter-label": "Filtrer les images",
 	"gallery.filter-option": "{filter, select, all {Tout} logo {Logos} still {Images du film} cover {Couvertures} artwork {Illustrations} profile {Portraits} backdrop {Arrière-plans} screenshot {Captures d’écran} other {Tout}} {count, number}",

@@ -5,7 +5,24 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { ReactNode } from "react";
 
 import { useMediaMessages } from "../messages";
-import { MediaEnrichmentError, useMediaEnrichment } from "./enrichment";
+import {
+	MediaEnrichmentError,
+	type MediaEnrichmentOperation,
+	useMediaEnrichment,
+} from "./enrichment";
+
+export function MediaImagesFailure(props: { readonly entityId: string }) {
+	const text = useMediaMessages();
+	return (
+		<EnrichmentFailure
+			kind="assets"
+			entityId={props.entityId}
+			label={text("common.action.try-again")}
+		>
+			{text("gallery.error")}
+		</EnrichmentFailure>
+	);
+}
 
 export function MediaTranslationFailure(props: { readonly entityId: string }) {
 	const text = useMediaMessages();
@@ -43,7 +60,7 @@ function EnrichmentFailure(props: {
 	readonly label: Text;
 	readonly entityId: string;
 	readonly children: ReactNode;
-	readonly kind: "population" | "translation";
+	readonly kind: MediaEnrichmentOperation;
 }) {
 	const retry = useMediaEnrichment(props.entityId, props.kind, "retry");
 	return (

@@ -10,19 +10,32 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import {
+	Button,
 	ChipRadioGroup,
+	EmptyState,
 	IconButton,
 	LoadMoreButton,
 	Modal,
 	ModalClose,
+	Skeleton,
 	StatusMessage,
 	useShortcut,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { isEnrichmentActive } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
-import { type ReactNode, type RefObject, useContext, useEffect, useRef, useState } from "react";
+import {
+	type MouseEvent,
+	type ReactNode,
+	type RefObject,
+	useContext,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { type MediaGalleryPage, mediaGalleryRecipe } from "../../shared/artwork-recipes";
+import type { EntityAssetFields } from "../../shared/entity-selections";
 import { type MediaImage, mediaImagePurposes } from "../../shared/media-image";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaMessages } from "../messages";
@@ -38,6 +51,7 @@ import {
 	galleryTileColumns,
 	galleryTileFit,
 } from "./image-gallery-state";
+import { MediaImagesFailure } from "./population-failure";
 
 const SWIPE_THRESHOLD = 44;
 
@@ -46,11 +60,18 @@ const DOT_LIMIT = 12;
 const GALLERY_PAGE_SIZE = 12;
 const FIRST_PAGE: null | string = null;
 const STRIP_RADIUS = 2;
+const LOADING_TILES = Array.from({ length: 6 }, (_, index) => index);
 
 type GalleryQueryInput = {
 	readonly entityId: string;
 	readonly after: null | string;
 	readonly filter: GalleryFilter;
+};
+
+type GallerySubject = {
+	readonly compact: boolean;
+	readonly safeAreaTop: number;
+	readonly entity: { readonly id: string; readonly name: string };
 };
 
 type GalleryProps = {
@@ -70,14 +91,65 @@ const galleryQuery = createRyotQuery<GalleryQueryInput, MediaGalleryPage>(
 		),
 	{
 		cancelOnUnmount: true,
-		entityWatch: ({ input }) => ({ visible: [], foreground: [input.entityId] }),
+		entityWatch: ({ input }) => ({ visible: [], foreground: [], assets: [input.entityId] }),
 	},
 );
 
-export function MediaEntityImageGallery(props: GalleryProps & { readonly entityId: string }) {
-	const active = useContext(ActiveScreenContext);
-	return active ? <ActiveMediaEntityGallery {...props} /> : null;
-}
+/** The gallery of one entity: `open` goes on the control that opens it, `gallery` anywhere beside. */
+export const useMediaGallery = ({ entity, compact, safeAreaTop }: GallerySubject) => {
+	const triggerRef = useRef<null | HTMLElement>(null);
+	const [isOpen, setIsOpen] = useState(false);
+	return {
+		open: (event: MouseEvent<HTMLElement>) => {
+			triggerRef.current = event.currentTarget;
+			setIsOpen(true);
+		},
+		gallery: isOpen ? (
+			<MediaEntityImageGallery
+				compact={compact}
+				name={entity.name}
+				entityId={entity.id}
+				triggerRef={triggerRef}
+				safeAreaTop={safeAreaTop}
+				onClose={() => setIsOpen(false)}
+			/>
+		) : null,
+	};
+};
+
+/** A season's or episode's gallery, opened from its artwork or from a button beside its actions. */
+export const useMediaChildGallery = (
+	props: GallerySubject & { readonly entity: EntityAssetFields },
+) => {
+	const text = useMediaMessages();
+	const { open, gallery } = useMediaGallery(props);
+	const isAvailable = props.entity.assetStatus.availability !== "none";
+	return {
+		gallery,
+		button: isAvailable ? (
+			<Button onClick={open} variant="secondary">
+				<AppIcon name="image" />
+				{text("property.images")}
+			</Button>
+		) : null,
+		artwork: (artwork: ReactNode, className: string) =>
+			isAvailable ? (
+				<button
+					type="button"
+					onClick={open}
+					aria-label={text("gallery.label", { name: props.entity.name })}
+					className={clsx(
+						"rounded-lg focus-visible:outline-2 focus-visible:outline-accent",
+						className,
+					)}
+				>
+					{artwork}
+				</button>
+			) : (
+				artwork
+			),
+	};
+};
 
 export function MediaImageGallery(
 	props: GalleryProps & { readonly images: readonly MediaImage[] },
@@ -90,6 +162,7 @@ export function MediaImageGallery(
 			{...props}
 			filter={filter}
 			images={visible}
+			isLoading={false}
 			total={visible.length}
 			isFetchingNextPage={false}
 			tiles={visible.slice(0, limit)}
@@ -101,6 +174,11 @@ export function MediaImageGallery(
 			onLoadMore={visible.length > limit ? () => setLimit(limit + GALLERY_PAGE_SIZE) : undefined}
 		/>
 	);
+}
+
+function MediaEntityImageGallery(props: GalleryProps & { readonly entityId: string }) {
+	const active = useContext(ActiveScreenContext);
+	return active ? <ActiveMediaEntityGallery {...props} /> : null;
 }
 
 function GalleryFilterRow(props: {
@@ -230,6 +308,7 @@ function ActiveMediaEntityGallery(props: GalleryProps & { readonly entityId: str
 			? mediaImagePurposes.reduce((sum, purpose) => sum + count(purpose), 0)
 			: count(filter));
 	const loadProviderPage = query.hasNextPage ? query.fetchNextPage : undefined;
+	const assetStatus = first?.assetStatus ?? null;
 	let status: ReactNode;
 	if (query.isError) {
 		status = (
@@ -237,9 +316,9 @@ function ActiveMediaEntityGallery(props: GalleryProps & { readonly entityId: str
 				{text("gallery.error")}
 			</StatusMessage>
 		);
-	} else if (query.isPending) {
-		status = <StatusMessage tone="pending">{text("gallery.loading")}</StatusMessage>;
-	} else if (first?.counts.length === 0) {
+	} else if (assetStatus?.state === "failed") {
+		status = <MediaImagesFailure entityId={props.entityId} />;
+	} else if (first?.counts.length === 0 && assetStatus?.availability === "none") {
 		return <MediaImageGallery {...props} images={authored} />;
 	}
 	return (
@@ -256,6 +335,7 @@ function ActiveMediaEntityGallery(props: GalleryProps & { readonly entityId: str
 				setFilter(next);
 				setLimit(GALLERY_PAGE_SIZE);
 			}}
+			isLoading={query.isPending || (assetStatus !== null && isEnrichmentActive(assetStatus))}
 			onLoadMore={
 				local.length > limit ? () => setLimit(limit + GALLERY_PAGE_SIZE) : loadProviderPage
 			}
@@ -371,6 +451,7 @@ function GalleryView(
 	props: GalleryProps & {
 		readonly total: number;
 		readonly status?: ReactNode;
+		readonly isLoading: boolean;
 		readonly filter: GalleryFilter;
 		readonly isFetchingNextPage: boolean;
 		readonly tiles: readonly MediaImage[];
@@ -408,7 +489,7 @@ function GalleryView(
 					<GalleryFilterRow active={filter} filters={props.filters} onSelect={selectFilter} />
 				}
 				headerAside={
-					props.status === undefined && (
+					images.length > 0 && (
 						<span className="text-label text-text-muted">
 							{text("gallery.count", { count: props.total })}
 						</span>
@@ -436,7 +517,15 @@ function GalleryView(
 					)
 				}
 			>
-				{props.status}
+				{props.status !== undefined && <div className="pb-4">{props.status}</div>}
+				{props.isLoading && (
+					<p role="status" className="sr-only">
+						{text("gallery.loading")}
+					</p>
+				)}
+				{!props.isLoading && props.status === undefined && images.length === 0 && (
+					<EmptyState title={text("gallery.empty")} />
+				)}
 				<div className={clsx("grid gap-2.5", galleryTileColumns(filter, props.compact))}>
 					{tiles.map((image, index) => (
 						<button
@@ -457,6 +546,14 @@ function GalleryView(
 							/>
 						</button>
 					))}
+					{props.isLoading &&
+						props.onLoadMore === undefined &&
+						LOADING_TILES.map((tile) => (
+							<Skeleton
+								key={tile}
+								className={clsx("w-full rounded-lg", galleryTileAspect(filter))}
+							/>
+						))}
 				</div>
 				{props.onLoadMore && (
 					<div className="flex justify-center pt-4">

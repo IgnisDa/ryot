@@ -14,7 +14,7 @@ import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { Button, EmptyState, Shelf } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState, isEnrichmentActive } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
-import { type ReactNode, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import type { MediaOverviewRows } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
@@ -24,7 +24,7 @@ import type { MediaStatusCopy } from "./detail-screen";
 import { MediaEnrichmentError, useMediaEnrichment } from "./enrichment";
 import { MediaEntityRailSection } from "./entity-rail";
 import { imageRendition } from "./image";
-import { MediaEntityImageGallery } from "./image-gallery";
+import { useMediaGallery } from "./image-gallery";
 import { MediaLibraryTitle } from "./library-title";
 import {
 	mediaCharacterLabel,
@@ -44,6 +44,7 @@ import {
 import { MediaExternalLink, MediaOverviewSection } from "./primitives";
 import {
 	mediaGalleryPreview,
+	mediaHasUnfetchedImages,
 	mediaSummaryArtworkAsset,
 	type MediaSummaryFields,
 } from "./summary-state";
@@ -76,7 +77,10 @@ export type MediaOverviewRelationsRender<Overview> = (input: {
 }) => ReactNode;
 
 type MediaOverviewSubject = Parameters<typeof mediaGalleryPreview>[0] &
-	Pick<MediaSummaryFields, "id" | "name" | "imageCount" | "relatedPopulationStatus">;
+	Pick<
+		MediaSummaryFields,
+		"id" | "name" | "imageCount" | "assetStatus" | "relatedPopulationStatus"
+	>;
 
 function MediaRegionWatchProvidersSection(props: {
 	readonly compact: boolean;
@@ -98,6 +102,56 @@ function MediaRegionWatchProvidersSection(props: {
 			link={watchProviderLink(props.media, region)}
 			groups={watchProviderGroups(formatters, props.media, region)}
 		/>
+	);
+}
+
+function MediaImageGallerySection(props: {
+	readonly compact: boolean;
+	readonly safeAreaTop: number;
+	readonly media: MediaOverviewSubject;
+}) {
+	const text = useMediaMessages();
+	const { media, compact } = props;
+	const { open, gallery } = useMediaGallery({
+		compact,
+		entity: media,
+		safeAreaTop: props.safeAreaTop,
+	});
+	const preview = mediaGalleryPreview(media);
+	const cover = mediaSummaryArtworkAsset(media);
+	const onlyCover =
+		media.imageCount === 1 &&
+		cover !== undefined &&
+		media.firstPreviewImage !== null &&
+		assetKey(media.firstPreviewImage) === assetKey(cover);
+	if (!mediaHasUnfetchedImages(media) && (media.imageCount === 0 || onlyCover)) {
+		return null;
+	}
+	return (
+		<MediaOverviewSection
+			title={text("property.images")}
+			action={
+				<Button variant="link" onClick={open}>
+					{text("overview.view-all-images")}
+				</Button>
+			}
+		>
+			<ManagedAssetProvider assets={collectManagedAssetLocators(preview)}>
+				{preview.length > 0 && (
+					<Shelf compact={compact} label={text("property.images")}>
+						{preview.map((asset) => (
+							<AssetArtWell
+								monogram={media.name}
+								key={assetKey(asset)}
+								asset={imageRendition(asset, "thumbnail")}
+								className={clsx("aspect-video", compact ? "w-64" : "w-96")}
+							/>
+						))}
+					</Shelf>
+				)}
+				{gallery}
+			</ManagedAssetProvider>
+		</MediaOverviewSection>
 	);
 }
 
@@ -149,62 +203,6 @@ function MediaWatchProvidersSection(props: {
 					{text("overview.availability", { region: regionLabel(formatters, props.region) })}
 				</p>
 			</div>
-		</MediaOverviewSection>
-	);
-}
-
-function MediaImageGallerySection(props: {
-	readonly compact: boolean;
-	readonly safeAreaTop: number;
-	readonly media: MediaOverviewSubject;
-}) {
-	const text = useMediaMessages();
-	const triggerRef = useRef<HTMLButtonElement>(null);
-	const [galleryOpen, setGalleryOpen] = useState(false);
-	const { media, compact } = props;
-	const preview = mediaGalleryPreview(media);
-	const cover = mediaSummaryArtworkAsset(media);
-	const onlyCover =
-		media.imageCount === 1 &&
-		cover !== undefined &&
-		media.firstPreviewImage !== null &&
-		assetKey(media.firstPreviewImage) === assetKey(cover);
-	if (media.imageCount === 0 || onlyCover) {
-		return null;
-	}
-	return (
-		<MediaOverviewSection
-			title={text("property.images")}
-			action={
-				<Button variant="link" ref={triggerRef} onClick={() => setGalleryOpen(true)}>
-					{text("overview.view-all-images")}
-				</Button>
-			}
-		>
-			<ManagedAssetProvider assets={collectManagedAssetLocators(preview)}>
-				{preview.length > 0 && (
-					<Shelf compact={compact} label={text("property.images")}>
-						{preview.map((asset) => (
-							<AssetArtWell
-								monogram={media.name}
-								key={assetKey(asset)}
-								asset={imageRendition(asset, "thumbnail")}
-								className={clsx("aspect-video", compact ? "w-64" : "w-96")}
-							/>
-						))}
-					</Shelf>
-				)}
-				{galleryOpen && (
-					<MediaEntityImageGallery
-						name={media.name}
-						compact={compact}
-						entityId={media.id}
-						triggerRef={triggerRef}
-						safeAreaTop={props.safeAreaTop}
-						onClose={() => setGalleryOpen(false)}
-					/>
-				)}
-			</ManagedAssetProvider>
 		</MediaOverviewSection>
 	);
 }
@@ -353,7 +351,12 @@ export function MediaOverview<Overview>(props: {
 		related.state === "failed" ||
 		props.overview.status !== "ready" ||
 		!props.isEmpty(props.overview.overview);
-	if (props.empty !== undefined && !relations && props.media.imageCount === 0) {
+	if (
+		props.empty !== undefined &&
+		!relations &&
+		props.media.imageCount === 0 &&
+		!mediaHasUnfetchedImages(props.media)
+	) {
 		return (
 			<>
 				{props.refreshStatus}

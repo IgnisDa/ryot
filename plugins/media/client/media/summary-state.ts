@@ -5,6 +5,7 @@ import type { SelectedRow } from "@ryot-io/plugin-kit/ryotql";
 import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { formatClock, formatDuration } from "@ryot-io/plugin-ui-sdk";
 
+import type { EntityAssetFields } from "../../shared/entity-selections";
 import type {
 	EpisodicLifecycleState,
 	MediaLifecycleState,
@@ -134,6 +135,9 @@ export const mediaGalleryPreview = (media: PreviewArtwork) => {
 		).values(),
 	];
 };
+
+export const mediaHasUnfetchedImages = ({ assetStatus }: EntityAssetFields) =>
+	assetStatus.availability === "missing" || assetStatus.availability === "partial";
 
 export const mediaReleaseLabel = (media: {
 	readonly publishDate: null | string;

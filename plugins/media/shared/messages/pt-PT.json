@@ -412,6 +412,7 @@
 	"gallery.close-image": "Fechar imagem",
 	"gallery.count": "{count, plural, one {# imagem} other {# imagens}}",
 	"gallery.counter": "{index, number} / {total, number}",
+	"gallery.empty": "Nenhuma imagem encontrada",
 	"gallery.error": "Não foi possível carregar as imagens.",
 	"gallery.filter-label": "Filtrar imagens",
 	"gallery.filter-option": "{filter, select, all {Todas} logo {Logotipos} still {Cenas} cover {Capas} artwork {Ilustrações} profile {Perfis} backdrop {Fundos} screenshot {Capturas de ecrã} other {Todas}} {count, number}",

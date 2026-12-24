@@ -33,6 +33,7 @@ export const episodicEpisodeRow = {
 	publishDate: "2025-03-13",
 	schemaSlug: "podcast-episode",
 	name: "Episode 1: The Arrest",
+	assetStatus: { state: "idle", availability: "none" },
 	description: "A thirteen-year-old is arrested at dawn.",
 	translationStatus: { state: "idle", availability: "none" },
 	populationStatus: { state: "succeeded", availability: "complete" },

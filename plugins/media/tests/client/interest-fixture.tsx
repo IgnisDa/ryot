@@ -57,6 +57,7 @@ export const declaresEntityWatch =
 						waitFor(() => expect(view.container.textContent).toContain("ready")),
 					);
 					expect(recording.interests.at(-1)).toEqual<unknown>({
+						assets: [],
 						foreground: [entityId],
 						visible: [...visible].sort(),
 					});

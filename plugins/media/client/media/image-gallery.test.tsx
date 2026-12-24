@@ -1,13 +1,15 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
+import type { EntityUpdate, EntityWatch, RyotClientAdapter } from "@ryot-io/plugin-client-sdk";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { getByRole, waitFor } from "@testing-library/dom";
-import { createRef } from "react";
+import type { EnrichmentState } from "@ryot-io/plugin-kit/schema";
+import { getByRole, getByText, queryByRole, queryByText, waitFor } from "@testing-library/dom";
+import { act, createRef } from "react";
 
 import type { MediaImage } from "../../shared/media-image";
 import type { MediaOverviewRows } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
-import { rowsResult } from "../../tests/client/query-result-fixture";
+import { galleryPageData } from "../../tests/client/gallery-fixture";
 import { emptyShowOverview } from "../../tests/client/show/overview-fixture";
 import { decodeShowSummary } from "../../tests/client/show/summary-fixture";
 import { artworkSummaryFixture } from "../../tests/client/summary-fixture";
@@ -95,6 +97,27 @@ const chip = (label: string) => {
 	return found;
 };
 
+const COMPLETE = { state: "succeeded", availability: "complete" } as const;
+
+const mountOverview = (
+	images: readonly MediaImage[],
+	adapter: Partial<RyotClientAdapter>,
+	assetStatus: EnrichmentState = COMPLETE,
+) =>
+	mountRyotClient(
+		{ watchEntities: () => ({ update: () => undefined, dispose: () => undefined }), ...adapter },
+		<MediaOverview
+			compact
+			safeAreaTop={0}
+			relations={relationsRender}
+			isEmpty={mediaRelationsAreEmpty}
+			refreshOverview={() => undefined}
+			noticeTitle={catalogMessage("credits.cast-crew")}
+			overview={{ status: "ready", overview: emptyShowOverview() }}
+			media={decodeShowSummary({ name: "Dark", ...artworkSummaryFixture(images), assetStatus })}
+		/>,
+	);
+
 const mountGallery = (compact: boolean) =>
 	mountRyotClient(
 		noopAdapter,
@@ -121,60 +144,19 @@ describe("MediaImageGallery", () => {
 					...Array.from({ length: 100 }, (_, index) => remote(index + 12, "cover")),
 				];
 				const galleryCursors: (string | undefined)[] = [];
-				const { unmount, container } = mountRyotClient(
-					{
-						watchEntities: () => ({ update: () => undefined, dispose: () => undefined }),
-						query: (request) =>
-							Effect.sync(() => {
-								const after = request.pages?.["images"]?.after;
-								galleryCursors.push(after);
-								const offset = after === "gallery-next" ? 12 : 0;
-								return {
-									data: {
-										authored: rowsResult([], { limit: 1, hasMore: false, nextCursor: null }),
-										images: rowsResult(
-											images.slice(offset, offset + 12).map((image) => ({ image })),
-											{
-												limit: 12,
-												hasMore: offset === 0,
-												nextCursor: offset === 0 ? "gallery-next" : null,
-											},
-										),
-										counts: {
-											type: "aggregate",
-											pageInfo: { limit: 7, hasMore: false, nextCursor: null },
-											items: [
-												{ count: 9, purpose: "backdrop" },
-												{ count: 102, purpose: "cover" },
-												{ count: 1, purpose: "logo" },
-											],
-										},
-									},
-								};
-							}),
-					},
-					<MediaOverview
-						compact
-						safeAreaTop={0}
-						relations={relationsRender}
-						isEmpty={mediaRelationsAreEmpty}
-						refreshOverview={() => undefined}
-						noticeTitle={catalogMessage("credits.cast-crew")}
-						overview={{ status: "ready", overview: emptyShowOverview() }}
-						media={decodeShowSummary({ name: "Dark", ...artworkSummaryFixture(images) })}
-					/>,
-				);
+				const { unmount, container } = mountOverview(images, {
+					query: (request) =>
+						Effect.sync(() => {
+							const after = request.pages?.["images"]?.after;
+							galleryCursors.push(after);
+							return galleryPageData({ after, images, assetStatus: COMPLETE });
+						}),
+				});
 
 				expect(railImages(container)).toHaveLength(2);
 				expect(galleryCursors).toHaveLength(0);
 
-				const trigger = Array.from(container.querySelectorAll("button")).find(
-					(element) => element.textContent === "View all images",
-				);
-				if (trigger === undefined) {
-					throw new Error("Expected the View all images button");
-				}
-				clickRyotElement(trigger);
+				clickRyotElement(getByRole(container, "button", { name: "View all images" }));
 
 				yield* Effect.promise(() => flushRyotClient());
 				yield* Effect.promise(() => waitFor(() => expect(tiles()).toHaveLength(12)));
@@ -184,10 +166,102 @@ describe("MediaImageGallery", () => {
 				clickRyotElement(getByRole(dialog("Dark images"), "button", { name: "Load more" }));
 				yield* Effect.promise(() => flushRyotClient());
 				yield* Effect.promise(() => waitFor(() => expect(tiles()).toHaveLength(24)));
-				expect(galleryCursors).toEqual([undefined, "gallery-next"]);
+				expect(galleryCursors).toEqual([undefined, "12"]);
 				unmount();
 			}),
 		));
+
+	it("shows the held cover while the opened gallery fetches the rest", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const interests: EntityWatch[] = [];
+				const listeners = new Set<(update: EntityUpdate) => void>();
+				let held = galleryPageData({
+					images: [remote(9, "cover")],
+					assetStatus: { state: "running", availability: "partial" },
+				});
+				const { advance, unmount, container } = mountOverview(
+					[remote(9, "cover")],
+					{
+						query: () => Effect.sync(() => held),
+						watchEntities: (interest, onUpdate) => {
+							interests.push(interest);
+							listeners.add(onUpdate);
+							return {
+								update: (next) => interests.push(next),
+								dispose: () => listeners.delete(onUpdate),
+							};
+						},
+					},
+					{ state: "idle", availability: "partial" },
+				);
+				expect(interests.flatMap(({ assets = [] }) => assets)).toEqual([]);
+
+				clickRyotElement(getByRole(container, "button", { name: "View all images" }));
+				yield* Effect.promise(() => flushRyotClient());
+				yield* Effect.promise(() => waitFor(() => expect(tiles()).toHaveLength(1)));
+				expect(interests.at(-1)?.assets).toEqual(["show-1"]);
+				expect(getByText(dialog("Dark images"), "Loading images…")).toBeDefined();
+
+				held = galleryPageData({ images: twelveImages, assetStatus: COMPLETE });
+				act(() => {
+					for (const listener of listeners) {
+						listener({ entityId: "show-1", reason: "enrichment-updated" });
+					}
+				});
+				yield* Effect.promise(() => advance(250));
+				yield* Effect.promise(() => flushRyotClient());
+				yield* Effect.promise(() => waitFor(() => expect(tiles()).toHaveLength(12)));
+				expect(queryByText(dialog("Dark images"), "Loading images…")).toBeNull();
+				unmount();
+			}),
+		));
+
+	it("keeps the held images after a failed fetch and retries only when asked", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const requests: unknown[] = [];
+				const { unmount, container } = mountOverview(
+					[remote(9, "cover")],
+					{
+						requestEnrichment: (request) =>
+							Effect.sync(() => {
+								requests.push(request);
+								return { enrichmentRequestId: "enrichment-job" };
+							}),
+						query: () =>
+							Effect.succeed(
+								galleryPageData({
+									images: [remote(9, "cover")],
+									assetStatus: { state: "failed", availability: "partial" },
+								}),
+							),
+					},
+					{ state: "failed", availability: "partial" },
+				);
+				clickRyotElement(getByRole(container, "button", { name: "View all images" }));
+				yield* Effect.promise(() => flushRyotClient());
+				yield* Effect.promise(() => waitFor(() => expect(tiles()).toHaveLength(1)));
+				expect(dialog("Dark images").textContent).toContain("Couldn't load images.");
+				expect(requests).toEqual([]);
+
+				clickRyotElement(getByRole(dialog("Dark images"), "button", { name: "Try again" }));
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(requests).toEqual([
+							{ action: "retry", entityId: "show-1", operation: "assets", pluginId: "media-owner" },
+						]),
+					),
+				);
+				unmount();
+			}),
+		));
+
+	it("offers no gallery when the cover is the only image there is", () => {
+		const { unmount, container } = mountOverview([remote(9, "cover")], {}, COMPLETE);
+		expect(queryByRole(container, "button", { name: "View all images" })).toBeNull();
+		unmount();
+	});
 
 	it("pages with the arrow keys and stops at both ends", () => {
 		const { unmount } = mountGallery(false);

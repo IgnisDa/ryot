@@ -345,6 +345,7 @@
 	"gallery.close-image": "Bild schließen",
 	"gallery.count": "{count, plural, one {# Bild} other {# Bilder}}",
 	"gallery.counter": "{index, number} / {total, number}",
+	"gallery.empty": "Keine Bilder gefunden",
 	"gallery.error": "Bilder konnten nicht geladen werden.",
 	"gallery.filter-label": "Bilder filtern",
 	"gallery.filter-option": "{filter, select, all {Alle} logo {Logos} still {Standbilder} cover {Cover} artwork {Artwork} profile {Profilbilder} backdrop {Hintergrundbilder} screenshot {Screenshots} other {Alle}} {count, number}",

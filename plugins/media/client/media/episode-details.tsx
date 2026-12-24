@@ -25,6 +25,7 @@ import {
 	mediaEpisodeStateLabel,
 	mediaEpisodeSynopsis,
 } from "./episodes-state";
+import { useMediaChildGallery } from "./image-gallery";
 import { MediaOwnershipControl } from "./ownership";
 import { MediaExternalLink, MediaMarkdown } from "./primitives";
 import { useMediaProviderRefresh } from "./provider-refresh";
@@ -60,7 +61,8 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 		? episode.airingSourceUrl
 		: undefined;
 	const refresh = useMediaProviderRefresh(episode);
-	const artwork = (
+	const images = useMediaChildGallery({ compact, entity: episode, safeAreaTop: props.safeAreaTop });
+	const artwork = images.artwork(
 		<AssetArtWell
 			asset={asset}
 			fit="contain"
@@ -71,7 +73,8 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 				mediaAspectClass(render.aspect),
 				compact && render.aspect === "square" && "mx-auto max-w-80",
 			)}
-		/>
+		/>,
+		"block w-full",
 	);
 	return (
 		<MediaDetailModal
@@ -135,6 +138,7 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 							<AppIcon name="star" />
 							{text("review.button")}
 						</Button>
+						{images.button}
 						{props.editable ? (
 							<MediaEntityEditAction
 								isCustom
@@ -169,6 +173,7 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 					/>
 				</div>
 			)}
+			{images.gallery}
 		</MediaDetailModal>
 	);
 }

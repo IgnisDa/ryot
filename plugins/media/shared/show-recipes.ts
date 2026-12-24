@@ -24,7 +24,12 @@ import {
 import { EntityId, type PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 import { mediaPresentationImageSelection } from "./entity-presentations";
-import { entityId, syncedEntityIdentitySelection, type Table } from "./entity-selections";
+import {
+	entityAssetSelection,
+	entityId,
+	syncedEntityIdentitySelection,
+	type Table,
+} from "./entity-selections";
 import {
 	episodicCoverageSelection,
 	episodicEpisodeMembership,
@@ -196,6 +201,7 @@ const showSeasonRows = (input: {
 		],
 		selection: {
 			...syncedEntityIdentitySelection(season),
+			...entityAssetSelection(season),
 			seasonNumber: selectedField(seasonNumber, Schema.Finite),
 			...mediaPresentationImageSelection(season),
 			releaseDate: selectedField(propertyText(season, "releaseDate"), Schema.NullOr(Schema.String)),

@@ -419,6 +419,7 @@
 	"gallery.close-image": "关闭图片",
 	"gallery.count": "{count, plural, other {# 张图片}}",
 	"gallery.counter": "{index, number} / {total, number}",
+	"gallery.empty": "未找到图片",
 	"gallery.error": "无法加载图片。",
 	"gallery.filter-label": "筛选图片",
 	"gallery.filter-option": "{filter, select, all {全部} logo {标志} still {剧照} cover {封面} artwork {美术图} profile {肖像} backdrop {背景图} screenshot {截图} other {全部}} {count, number}",

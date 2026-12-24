@@ -27,7 +27,11 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 
 import { providerArtworkFor, providerArtworkOrder } from "./artwork-recipes";
-import { syncedEntityIdentitySelection, type Table } from "./entity-selections";
+import {
+	entityAssetSelection,
+	syncedEntityIdentitySelection,
+	type Table,
+} from "./entity-selections";
 import { type MediaImage, MediaImageAssetSchema, MediaImageSchema } from "./media-image";
 import { averageUserRating } from "./user-rating";
 
@@ -103,6 +107,7 @@ export const syncedMediaPresentationSelection = (
 export const mediaDetailArtworkSelection = (entity: Table, purpose: MediaImage["purpose"]) => {
 	const artwork = table("entityProviderAsset", `${entity.alias}Artwork`);
 	return {
+		...entityAssetSelection(entity),
 		image: selectedField(
 			preferredMediaImageExpression(entity, purpose),
 			Schema.NullOr(MediaImageSchema),

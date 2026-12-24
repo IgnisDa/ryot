@@ -4,7 +4,7 @@ import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { localDateOf, type TimeZone } from "@ryot-io/plugin-kit/schema";
 import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
-import type { EntitySyncFields } from "../../shared/entity-selections";
+import type { EntityAssetFields, EntitySyncFields } from "../../shared/entity-selections";
 import type { EpisodeLifecycleState } from "../../shared/lifecycle-expressions";
 import type { MediaImageAsset } from "../../shared/media-image";
 import { catalogMessage } from "../../shared/messages.generated";
@@ -13,18 +13,19 @@ import { optionalText } from "./activity-timeline";
 
 export type MediaEpisodeStateLabels = Record<EpisodeLifecycleState, undefined | LocalMessage>;
 
-export type MediaEpisode = EntitySyncFields & {
-	readonly id: string;
-	readonly name: string;
-	readonly episodeNumber: number;
-	readonly runtime: null | number;
-	readonly airingAt?: null | string;
-	readonly publishDate: null | string;
-	readonly description: null | string;
-	readonly state: EpisodeLifecycleState;
-	readonly image: null | MediaImageAsset;
-	readonly airingSourceUrl?: null | string;
-};
+export type MediaEpisode = EntitySyncFields &
+	EntityAssetFields & {
+		readonly id: string;
+		readonly name: string;
+		readonly episodeNumber: number;
+		readonly runtime: null | number;
+		readonly airingAt?: null | string;
+		readonly publishDate: null | string;
+		readonly description: null | string;
+		readonly state: EpisodeLifecycleState;
+		readonly image: null | MediaImageAsset;
+		readonly airingSourceUrl?: null | string;
+	};
 
 export const mediaDateLabel = (formatters: Formatters, value: null | string) => {
 	const date = optionalText(value);

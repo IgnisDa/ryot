@@ -28,6 +28,7 @@ export const artworkSummaryFixture = (
 	imageCount: images.length,
 	firstPreviewImage: images[0] ?? null,
 	secondPreviewImage: images[1] ?? null,
+	assetStatus: { state: "idle", availability: "none" },
 	image: images.find((image) => image.purpose === purpose) ?? images[0] ?? null,
 	backdropPreviewImage: images.find((image) => image.purpose === "backdrop") ?? null,
 });

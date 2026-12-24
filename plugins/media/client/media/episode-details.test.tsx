@@ -26,6 +26,7 @@ import {
 	episodicEpisodePageData,
 	episodicFixtureEpisodesQuery,
 } from "../../tests/client/episodic/episodes-fixture";
+import { galleryPageData } from "../../tests/client/gallery-fixture";
 import {
 	clickRyotElement,
 	flushRyotClient,
@@ -107,6 +108,68 @@ describe("episode details", () => {
 			testTimeout,
 		);
 	}
+
+	it.live(
+		"opens the episode's own gallery over its details",
+		() =>
+			Effect.gen(function* () {
+				const view = mountRyotClient(
+					{
+						watchEntities,
+						query: (request) => {
+							if (readsTableAlias(request, "galleryArtwork")) {
+								return Effect.succeed(
+									galleryPageData({
+										assetStatus: { state: "running", availability: "partial" },
+										images: [
+											{ type: "remote", purpose: "still", url: "https://images.test/still.jpg" },
+										],
+									}),
+								);
+							}
+							return readsTableAlias(request, EPISODES)
+								? Effect.succeed(
+										episodicEpisodePageData({
+											episodes: [
+												episodicEpisode({
+													name: "The Arrival",
+													assetStatus: { state: "idle", availability: "partial" },
+												}),
+											],
+										}),
+									)
+								: contextQuery(request);
+						},
+					},
+					<MediaEpisodePages
+						compact
+						copy={COPY}
+						nextUp={null}
+						editable={false}
+						safeAreaTop={12}
+						entityId="parent-1"
+						containerId="parent-1"
+						log={EPISODIC_FIXTURE_LOG}
+						render={EPISODIC_FIXTURE_RENDER}
+						query={episodicFixtureEpisodesQuery}
+					/>,
+				);
+				clickRyotElement(
+					yield* Effect.promise(() =>
+						findByRole(view.container, "button", { name: "Open The Arrival" }),
+					),
+				);
+				const details = getByRole(document.body, "dialog", { name: "The Arrival" });
+				expect(getByRole(details, "button", { name: "The Arrival images" })).toBeDefined();
+				clickRyotElement(getByRole(details, "button", { name: "Images" }));
+				const gallery = getByRole(document.body, "dialog", { name: "The Arrival images" });
+				yield* Effect.promise(() => findByRole(gallery, "button", { name: "View image 1" }));
+				clickRyotElement(getByRole(gallery, "button", { name: "Close images" }));
+				expect(getByRole(document.body, "dialog", { name: "The Arrival" })).toBeDefined();
+				view.unmount();
+			}),
+		testTimeout,
+	);
 
 	for (const availability of ["missing", "none"] as const) {
 		it.live(

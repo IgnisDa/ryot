@@ -42,6 +42,7 @@ export const flatRow = (
 });
 
 export const nextUpRow = (seasonNumber: null | number, episodeNumber: number, name: string) => ({
+	assetStatus: { state: "idle", availability: "none" },
 	...mediaIdentity(`episode-${episodeNumber}`, name, "show-episode"),
 	name,
 	seasonNumber,

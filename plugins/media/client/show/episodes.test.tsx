@@ -7,7 +7,7 @@ import { createTestDeviceStorage } from "@ryot-io/plugin-client-sdk/testing";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, getByRole, waitFor } from "@testing-library/dom";
+import { findByRole, fireEvent, getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";
 
@@ -18,6 +18,7 @@ import {
 	contextTarget,
 	seasonRow,
 } from "../../tests/client/activity-log/fixtures";
+import { galleryPageData } from "../../tests/client/gallery-fixture";
 import { rowsResult } from "../../tests/client/query-result-fixture";
 import {
 	decodeShowSeasonEpisodesResult,
@@ -128,6 +129,14 @@ const showAdapter = (input: {
 				)
 			) {
 				return activityLogQuery(input.activity)(request);
+			}
+			if (readsTableAlias(document, "galleryArtwork")) {
+				return Effect.succeed(
+					galleryPageData({
+						assetStatus: { state: "running", availability: "missing" },
+						images: [{ type: "remote", purpose: "cover", url: "https://images.test/season-1.jpg" }],
+					}),
+				);
 			}
 			if (readsTableAlias(document, "orderGroupShow")) {
 				return Effect.succeed({
@@ -251,6 +260,50 @@ afterEach(() => {
 });
 
 describe("show season browser", () => {
+	it.live(
+		"opens a season's own gallery from its poster and its button",
+		() =>
+			Effect.gen(function* () {
+				const documents: RyotQLDocument[] = [];
+				const view = renderTab(
+					showAdapter({
+						documents,
+						seasons: [
+							{ ...showSeasonRow, assetStatus: { state: "idle", availability: "partial" } },
+						],
+					}),
+				);
+				for (const name of ["Season 1 images", "Images"]) {
+					const trigger = yield* Effect.promise(() =>
+						findByRole(view.container, "button", { name }),
+					);
+					yield* Effect.promise(() => click(trigger));
+					const gallery = getByRole(document.body, "dialog", { name: "Season 1 images" });
+					yield* Effect.promise(() => findByRole(gallery, "button", { name: "View image 1" }));
+					yield* Effect.promise(() =>
+						click(getByRole(gallery, "button", { name: "Close images" })),
+					);
+					yield* Effect.promise(() => waitFor(() => expect(document.activeElement).toBe(trigger)));
+				}
+				const galleries = documents.filter((sent) => readsTableAlias(sent, "galleryArtwork"));
+				expect(galleries.every((sent) => holdsLiteral(sent, "season-1"))).toBe(true);
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"offers no gallery for a season whose provider lists no images",
+		() =>
+			Effect.gen(function* () {
+				const view = renderTab(showAdapter({}));
+				yield* Effect.promise(() => findByRole(view.container, "button", { name: /review/i }));
+				expect(queryByRole(view.container, "button", { name: /images/i })).toBeNull();
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
 	it.live(
 		"pages beyond forty seasons and selects the final season without changing aggregate totals",
 		() =>

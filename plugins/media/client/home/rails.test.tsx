@@ -434,7 +434,11 @@ describe("lazily queried rails", () => {
 					),
 				);
 				expect(tileLines(view.container)).toEqual([["Open Collateral", "Collateral"]]);
-				expect(interests.at(-1)).toEqual({ foreground: [], visible: ["movie-1", "movie-2"] });
+				expect(interests.at(-1)).toEqual({
+					assets: [],
+					foreground: [],
+					visible: ["movie-1", "movie-2"],
+				});
 				view.unmount();
 			}),
 		testTimeout,

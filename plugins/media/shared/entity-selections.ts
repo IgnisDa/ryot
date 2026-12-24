@@ -33,7 +33,14 @@ export const entitySyncSelection = (entity: Table) => ({
 	),
 });
 
+/** Whether the provider lists a full image set for `entity`, and how far fetching it has come. */
+export const entityAssetSelection = (entity: Table) => ({
+	assetStatus: selectedField(column(entity, "assetStatus"), EnrichmentState),
+});
+
 export type EntitySyncFields = SelectedRow<ReturnType<typeof entitySyncSelection>>;
+
+export type EntityAssetFields = SelectedRow<ReturnType<typeof entityAssetSelection>>;
 
 export const syncedEntityIdentitySelection = (entity: Table) => ({
 	...entityIdentitySelection(entity),

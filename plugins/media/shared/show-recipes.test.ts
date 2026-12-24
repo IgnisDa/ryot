@@ -226,6 +226,7 @@ describe("media show query recipes", () => {
 			"populationStatus",
 			"translationStatus",
 			"relatedPopulationStatus",
+			"assetStatus",
 			"seasonNumber",
 			"image",
 			"releaseDate",
@@ -385,6 +386,7 @@ describe("media show query recipes", () => {
 			"translationStatus",
 			"relatedPopulationStatus",
 			"image",
+			"assetStatus",
 			"episodeNumber",
 			"runtime",
 			"airingAt",
@@ -414,6 +416,7 @@ describe("media show query recipes", () => {
 			airingSourceUrl: null,
 			publishDate: "2025-04-01",
 			schemaSlug: "show-episode",
+			assetStatus: { state: "idle", availability: "none" },
 			translationStatus: { state: "idle", availability: "none" },
 			populationStatus: { state: "succeeded", availability: "complete" },
 			relatedPopulationStatus: { state: "succeeded", availability: "complete" },
@@ -442,15 +445,18 @@ describe("media show query recipes", () => {
 		const logo = { type: "remote", purpose: "logo", url: "https://images.test/logo.svg" };
 		const cover = { type: "local", purpose: "cover", key: "user-cover" };
 		const counts = [{ count: 1, purpose: "logo" }];
+		const assetStatus = { state: "running", availability: "partial" };
 		expect(
 			recipe.decode({
 				data: {
 					images: showRows([{ image: logo }]),
-					authored: showRows([{ images: [cover] }]),
 					counts: { ...showRows(counts), type: "aggregate" },
+					subject: showRows([{ assetStatus, images: [cover] }]),
 				},
 			}),
-		).toMatchObject({ success: { counts, authored: [cover], items: [{ image: logo }] } });
+		).toMatchObject({
+			success: { counts, assetStatus, authored: [cover], items: [{ image: logo }] },
+		});
 	});
 
 	it("counts every season's episodes for coverage, specials included", () => {

@@ -46,6 +46,7 @@ import {
 	type MediaEpisodeRender,
 } from "../media/episodes";
 import { mediaEpisodeNumberLabel } from "../media/episodes-state";
+import { useMediaChildGallery } from "../media/image-gallery";
 import { MediaLoadError, MediaProgressBar, MediaRefreshStatus } from "../media/primitives";
 import { MediaChildReviewButton } from "../media/review";
 import { type MediaText, useMediaCopy, useMediaMessages } from "../messages";
@@ -397,7 +398,13 @@ function ShowSeasonBrowser(props: {
 			{props.editable ? (
 				<ShowAddSeasonAction entityId={props.entityId} lastSeasonNumber={props.lastSeasonNumber} />
 			) : null}
-			<ShowSeasonHeader season={season} compact={props.compact} editable={props.editable} />
+			<ShowSeasonHeader
+				season={season}
+				key={season.id}
+				compact={props.compact}
+				editable={props.editable}
+				safeAreaTop={props.safeAreaTop}
+			/>
 			<MediaEpisodePages
 				containerId={season.id}
 				compact={props.compact}
@@ -566,10 +573,17 @@ function ShowSeasonHeader(props: {
 	readonly compact: boolean;
 	readonly editable: boolean;
 	readonly season: ShowSeason;
+	readonly safeAreaTop: number;
 }) {
 	const { season } = props;
 	const copy = useMediaCopy();
 	const { text } = copy;
+	const label = showSeasonLabel(text, season);
+	const { button, artwork, gallery } = useMediaChildGallery({
+		compact: props.compact,
+		safeAreaTop: props.safeAreaTop,
+		entity: { ...season, name: label },
+	});
 	const release = showSeasonReleaseLabel(copy.formatters, season);
 	const percent = showCoverageCompletionPercent(season);
 	const description = showSeasonDescription(season);
@@ -580,15 +594,18 @@ function ShowSeasonHeader(props: {
 	return (
 		<div className="flex flex-col gap-3">
 			<div className={clsx("flex items-start", props.compact ? "gap-3" : "gap-4")}>
-				<AssetArtWell
-					monogram={season.name}
-					asset={showSeasonAsset(season)}
-					state={fieldSyncState(showSeasonAsset(season), season)}
-					className={clsx("aspect-2/3 shrink-0", props.compact ? "w-11" : "w-14")}
-				/>
+				{artwork(
+					<AssetArtWell
+						monogram={season.name}
+						asset={showSeasonAsset(season)}
+						state={fieldSyncState(showSeasonAsset(season), season)}
+						className={clsx("aspect-2/3 shrink-0", props.compact ? "w-11" : "w-14")}
+					/>,
+					"shrink-0",
+				)}
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
 					<p className="text-heading font-semibold text-text">
-						{showSeasonLabel(text, season)}
+						{label}
 						{isTitleProvisional(season) && <SyncPip className="ml-1.5" reason="translating" />}
 					</p>
 					{meta.length === 0 ? null : (
@@ -601,7 +618,8 @@ function ShowSeasonHeader(props: {
 				</div>
 			</div>
 			<div className="flex flex-wrap gap-2">
-				<MediaChildReviewButton entityId={season.id} label={showSeasonLabel(text, season)} />
+				<MediaChildReviewButton label={label} entityId={season.id} />
+				{button}
 				{props.editable ? (
 					<>
 						<MediaEntityEditAction
@@ -626,6 +644,7 @@ function ShowSeasonHeader(props: {
 			{description === undefined ? null : (
 				<p className="line-clamp-2 text-label text-text">{markdownPlainText(description)}</p>
 			)}
+			{gallery}
 		</div>
 	);
 }

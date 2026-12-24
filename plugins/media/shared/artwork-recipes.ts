@@ -21,7 +21,7 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 import { type PluginIdentityReference, staticChoices } from "@ryot-io/plugin-kit/schema";
 
-import { entityId } from "./entity-selections";
+import { entityAssetSelection, entityId } from "./entity-selections";
 import {
 	MediaImageListSchema,
 	mediaImagePurposes,
@@ -66,13 +66,21 @@ export const mediaGalleryRecipe = ({
 	);
 	return defineRecipe({
 		parameters: galleryParameters.schema,
-		map: ({ images, counts, authored }) =>
-			Result.succeed({ ...images, counts: counts.items, authored: authored?.images ?? [] }),
+		map: ({ images, counts, subject }) =>
+			Result.succeed({
+				...images,
+				counts: counts.items,
+				authored: subject?.images ?? [],
+				assetStatus: subject?.assetStatus ?? null,
+			}),
 		queries: {
-			authored: selectedOptionalRow(entity, {
+			subject: selectedOptionalRow(entity, {
 				where: isMediaEntity,
 				orderBy: [ascending(column(entity, "id"))],
-				selection: { images: selectedField(propertyJson(entity, "images"), MediaImageListSchema) },
+				selection: {
+					...entityAssetSelection(entity),
+					images: selectedField(propertyJson(entity, "images"), MediaImageListSchema),
+				},
 			}),
 			counts: selectedAggregate(artwork, {
 				where,

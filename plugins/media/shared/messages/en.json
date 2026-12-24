@@ -900,6 +900,7 @@
 		"message": "{index, number} / {total, number}",
 		"description": "Position in the image viewer. {index} is the current image and {total} is how many there are."
 	},
+	"gallery.empty": "No images found",
 	"gallery.error": "Couldn't load images.",
 	"gallery.filter-label": "Filter images",
 	"gallery.filter-option": {
