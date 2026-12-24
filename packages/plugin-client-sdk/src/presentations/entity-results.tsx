@@ -11,6 +11,7 @@ import {
 	type ItemSelection,
 	resultCardClass,
 	resultFrameClass,
+	ResultSkeleton,
 	resultsLayoutClasses,
 	SelectableItem,
 	StatusMessage,
@@ -406,9 +407,6 @@ const EntityResultItem = ({
 	readonly viewContext: JsonValue;
 	readonly layout: EntityResultsLayout;
 }) => {
-	if (item.kind === "generic") {
-		return <GenericEntityCard layout={layout} reference={item.reference} />;
-	}
 	if (item.kind === "pending") {
 		return (
 			<PendingPresentation
@@ -419,22 +417,30 @@ const EntityResultItem = ({
 			/>
 		);
 	}
-	if (item.kind === "failed") {
-		return (
+	let content: ReactNode;
+	if (item.kind === "generic") {
+		content = <GenericEntityCard layout={layout} reference={item.reference} />;
+	} else if (item.kind === "failed") {
+		content = (
 			<ItemFailure
 				reference={item.reference}
 				message={kernelMessage("sdk.presentation.load-failed")}
 			/>
 		);
+	} else {
+		content = (
+			<PresentedEntity
+				data={item.data}
+				viewContext={viewContext}
+				reference={item.reference}
+				definition={item.definition}
+			/>
+		);
 	}
-
 	return (
-		<PresentedEntity
-			data={item.data}
-			viewContext={viewContext}
-			reference={item.reference}
-			definition={item.definition}
-		/>
+		<div className={`animate-appear ${layout === "grid" ? resultFrameClass : "min-w-0"}`}>
+			{content}
+		</div>
 	);
 };
 
@@ -479,22 +485,16 @@ const PendingPresentation = ({
 		<ItemFailure reference={reference} message={kernelMessage("sdk.presentation.unavailable")} />
 	) : (
 		<article
+			aria-busy
 			data-layout={layout}
-			className={
-				layout === "grid" ? `${resultCardClass} gap-2` : "flex min-w-0 items-center gap-3.5"
-			}
+			className={layout === "grid" ? resultFrameClass : "min-w-0"}
+			aria-label={t(
+				reference.name === null
+					? kernelMessage("common.status.loading")
+					: kernelMessage("sdk.presentation.loading-named", { name: reference.name }),
+			)}
 		>
-			<div
-				aria-hidden="true"
-				className={`shrink-0 animate-pulse bg-surface ${entityArtworkClassName(layout)}`}
-			/>
-			<StatusMessage tone="pending">
-				{t(
-					reference.name === null
-						? kernelMessage("sdk.presentation.loading")
-						: kernelMessage("sdk.presentation.loading-named", { name: reference.name }),
-				)}
-			</StatusMessage>
+			<ResultSkeleton layout={layout} />
 		</article>
 	);
 };
