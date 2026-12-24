@@ -31,10 +31,7 @@ import {
 	SourceProgress,
 } from "../../shared/consumption";
 import { canonicalGamePlatform } from "../../shared/game-platforms";
-import {
-	consumptionBasisRule,
-	mediaSupportsPageProgress,
-} from "../../shared/media-activity-profiles";
+import { consumptionBasisRule } from "../../shared/media-activity-profiles";
 import { catalogMessage } from "../../shared/messages.generated";
 import { consumedEntitySchemaSlugs, eventTarget } from "./triggers";
 
@@ -126,7 +123,7 @@ const decideBasis = Effect.fn("retainConsumptionFacts")(function* (
 		return reject(catalogMessage("rejection.consumption.date-out-of-range"));
 	}
 	const item = draft.eventSchemaSlug === "item-complete";
-	const progress = ["progressPages", "progressPercent", ...(item ? [] : ["position"])].filter(
+	const progress = ["progressPercent", ...(item ? [] : ["position"])].filter(
 		(key) => properties[key] !== undefined,
 	);
 	if (progress.length > 1) {
@@ -134,12 +131,6 @@ const decideBasis = Effect.fn("retainConsumptionFacts")(function* (
 	}
 	if (item && progress.length > 0) {
 		return reject(catalogMessage("rejection.consumption.item-progress"));
-	}
-	if (
-		properties["progressPages"] !== undefined &&
-		!mediaSupportsPageProgress(draft.entitySchemaSlug)
-	) {
-		return reject(catalogMessage("rejection.consumption.pages-unsupported"));
 	}
 	const runUnit = item || position._tag === "None" ? undefined : position.value.unit;
 	const retained =
@@ -233,7 +224,6 @@ export default defineAutomationPolicy({
 					"consumptionBasis",
 					"calendarDate",
 					"dateUnknown",
-					"progressPages",
 					"progressPercent",
 					"position",
 					"timeSpent",

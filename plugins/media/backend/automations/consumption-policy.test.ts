@@ -157,7 +157,7 @@ describe("consumption policy", () => {
 						yield* policyAutomationContext({
 							entitySchemaSlug: "book",
 							eventSchemaSlug: "progress",
-							properties: { progressPages: 40, calendarDate: "2025-12-31" },
+							properties: { calendarDate: "2025-12-31", position: { position: 40, unit: "pages" } },
 						}),
 					),
 				).toEqual({
@@ -320,7 +320,10 @@ describe("consumption policy", () => {
 				const test = harness();
 				const inputs: Parameters<typeof policyAutomationContext>[0][] = [
 					{ properties: { sourceRun: "seen:missing-basis" } },
-					{ entitySchemaSlug: "book", properties: { progressPages: 40, progressPercent: 40 } },
+					{
+						entitySchemaSlug: "book",
+						properties: { progressPercent: 40, position: { position: 40, unit: "pages" } },
+					},
 					{ properties: { dateUnknown: true, calendarDate: "2026-01-01" } },
 					{ properties: { calendarDate: "2026-01-03" } },
 					{ properties: { calendarDate: "2025-12-30" } },
