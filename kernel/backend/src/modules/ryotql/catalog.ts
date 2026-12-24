@@ -1382,6 +1382,7 @@ const integration: TableBinding<"integration"> = {
 		lastFinishedAt: column("last_finished_at"),
 		minimumProgress: column("minimum_progress"),
 		maximumProgress: column("maximum_progress"),
+		failuresCountedFrom: column("failures_counted_from"),
 		providerSpecifics: column("client_provider_specifics"),
 		pluginId: {
 			resolve: ({ sqlAlias }) =>
@@ -1416,6 +1417,7 @@ const importRun: TableBinding<"importRun"> = {
 		blockDeadline: column("block_deadline"),
 		failureReason: column("failure_reason"),
 		integrationId: column("integration_id"),
+		autoDisabledAt: column("auto_disabled_at"),
 		pluginInstallationId: column("plugin_installation_id"),
 		summary: { resolve: ({ sqlAlias }) => ingestionSummarySql(sqlAlias) },
 		activities: { resolve: ({ sqlAlias }) => ingestionActivitiesSql(sqlAlias) },
