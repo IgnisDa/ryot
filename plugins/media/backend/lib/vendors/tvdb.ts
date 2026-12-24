@@ -13,6 +13,7 @@ import { normalizePlainDescription } from "../plain-description";
 import { recordsValue, type UnknownRecord } from "../records";
 import { remoteImages } from "../remote-images";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
+import { youtubeIdFromUrl, youtubeTrailers } from "../trailers";
 import { mediaTranslationResult } from "../translation-result";
 import { fetchVendorJson } from "./http";
 
@@ -231,6 +232,14 @@ export const collectImages = (
 	remoteImages(
 		...mainImages.map((image) => [image, mainPurpose] as const),
 		...recordsValue(artworks).map((art) => [art["image"], getArtworkPurpose(art)] as const),
+	);
+
+export const collectTrailers = (trailers: unknown) =>
+	youtubeTrailers(
+		recordsValue(trailers).map((trailer) => ({
+			name: stringValue(trailer["name"]),
+			youtubeId: youtubeIdFromUrl(stringValue(trailer["url"])),
+		})),
 	);
 
 export const collectCompanyTypes = (companyTypes: unknown) =>

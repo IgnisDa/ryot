@@ -16,6 +16,7 @@ import {
 	collectCompanies,
 	collectImages,
 	collectPeople,
+	collectTrailers,
 	getLocalizedArtwork,
 	getTranslationFields,
 	isTvdbCompanyInventory,
@@ -93,6 +94,7 @@ export const details = defineProviderOperation("details", (input, host) => {
 				runtime,
 				sourceUrl,
 				publishYear,
+				trailers: collectTrailers(movie["trailers"]),
 				description: normalizePlainDescription(translation.description ?? movie["overview"]),
 			},
 			relatedEntityGroups: [
