@@ -23,6 +23,11 @@ export const userSettingsRecipe = defineRecipe({
 				email: selectedField(column(user, "email"), Schema.String),
 				preferences: selectedField(column(user, "preferences"), UserPreferences),
 				image: selectedField(column(user, "image"), Schema.NullOr(Schema.String)),
+				timeZoneAssumed: selectedField(column(user, "timeZoneAssumed"), Schema.Boolean),
+				gettingStartedDismissed: selectedField(
+					column(user, "gettingStartedDismissed"),
+					Schema.Boolean,
+				),
 			},
 		}),
 	},

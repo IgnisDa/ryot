@@ -54,7 +54,7 @@ describe("plugin client catalog recipe", () => {
 		});
 	});
 
-	it("stamps revision assistant starters with the entry's plugin namespace", () => {
+	it("stamps revision texts with the entry's plugin namespace", () => {
 		const decoded = {
 			...row,
 			pluginId: PluginId.make("plugin-1"),
@@ -66,19 +66,45 @@ describe("plugin client catalog recipe", () => {
 				hasRootRoute: false,
 				assistantStarters: [{ key: "assistant.summarize" }],
 				clientEntities: { item: { createRoute: "/items/new" } },
+				gettingStarted: {
+					add: {
+						sortOrder: 1,
+						opens: { kind: "trackers" },
+						title: { key: "start.add.title" },
+						action: { key: "start.add.action" },
+						completedBy: { kind: "entity", schemaSlug: "item" },
+					},
+				},
 			}),
 		).toEqual({
 			...decoded,
 			hasRootRoute: false,
 			clientEntities: { item: { createRoute: "/items/new" } },
 			assistantStarters: [{ namespace: "plugin-1", key: "assistant.summarize" }],
+			gettingStarted: [
+				{
+					slug: "add",
+					sortOrder: 1,
+					opens: { kind: "trackers" },
+					completedBy: { kind: "entity", schemaSlug: "item" },
+					title: { namespace: "plugin-1", key: "start.add.title" },
+					action: { namespace: "plugin-1", key: "start.add.action" },
+				},
+			],
 		});
 		expect(
 			pluginClientCatalogEntry(decoded, {
 				hasRootRoute: true,
 				clientEntities: null,
+				gettingStarted: null,
 				assistantStarters: null,
 			}),
-		).toEqual({ ...decoded, hasRootRoute: true, clientEntities: null, assistantStarters: null });
+		).toEqual({
+			...decoded,
+			hasRootRoute: true,
+			gettingStarted: [],
+			clientEntities: null,
+			assistantStarters: null,
+		});
 	});
 });

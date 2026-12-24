@@ -72,6 +72,14 @@ export const pluginClientCatalogEntry = (
 	...client,
 	assistantStarters:
 		client.assistantStarters?.map((starter) => stampNamespace(row.pluginId, starter)) ?? null,
+	gettingStarted: Object.entries(client.gettingStarted ?? {}).map(([slug, step]) => ({
+		slug,
+		opens: step.opens,
+		sortOrder: step.sortOrder,
+		completedBy: step.completedBy,
+		title: stampNamespace(row.pluginId, step.title),
+		action: stampNamespace(row.pluginId, step.action),
+	})),
 });
 
 export type PluginClientCatalog = Array<PluginClientCatalogEntry>;
