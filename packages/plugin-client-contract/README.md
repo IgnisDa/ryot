@@ -63,8 +63,8 @@ Archive validation checks integrity/compatibility, not executable provenance. St
 visibility belong to [artifact delivery](../../kernel/backend/src/modules/pages/bundles/README.md),
 not bridge page context.
 
-Entity interest uses strict state messages with at most 500 selected IDs: plugins send foreground and
-visible IDs, and the kernel sends entity ID plus `populated` or `translated`. These messages have no
+Entity interest uses strict state messages with at most 500 selected IDs: plugins send `assets`,
+foreground and visible IDs, and the kernel sends entity ID plus `populated`, `translated` or `enrichment-updated`. These messages have no
 request IDs, acknowledgements, tickets, credentials, user identity, or server fields. The shared
 declaration schema is uncapped; runtimes own aggregation and bounded selection.
 

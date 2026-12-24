@@ -38,6 +38,7 @@ import {
 	EditCollectionOutcome,
 	EditCollectionRequest,
 	EntityWatch,
+	entityWatchLevels,
 	ExternalLinkRequest,
 	ExternalLinkSuccess,
 	ManageCollectionReviewsOutcome,
@@ -94,10 +95,7 @@ const normalizeInterest = (interest: EntityWatch): EntityWatch => {
 	if (Result.isFailure(decoded)) {
 		throw new RyotClientError({ reason: "invalid-input" });
 	}
-	const foreground = [...new Set(decoded.success.foreground)].sort();
-	const roots = new Set(foreground);
-	const visible = [...new Set(decoded.success.visible)].filter((id) => !roots.has(id)).sort();
-	return { visible, foreground };
+	return entityWatchLevels(decoded.success);
 };
 
 const BackgroundSettlementMessage = Schema.Struct({

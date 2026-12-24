@@ -666,13 +666,13 @@ describe("EntityResults", () => {
 					container.firstElementChild?.firstElementChild?.firstElementChild,
 				);
 				expect(observer?.targets.size).toBe(2);
-				expect(interests.at(-1)).toEqual({ visible: [], foreground: [] });
+				expect(interests.at(-1)).toEqual({ assets: [], visible: [], foreground: [] });
 				expect(preparations).toBe(1);
 				const [one, two] = [...(observer?.targets ?? [])];
 				if (one && two && observer) {
 					act(() => observer.emit(one, true));
 					yield* flush(clock);
-					expect(interests.at(-1)).toEqual({ foreground: [], visible: ["one"] });
+					expect(interests.at(-1)).toEqual({ assets: [], foreground: [], visible: ["one"] });
 					act(() => completion?.({ entityId: "one", reason: "populated" }));
 					yield* Effect.promise(() => clock.advance(499));
 					expect(preparations).toBe(1);
@@ -681,15 +681,15 @@ describe("EntityResults", () => {
 					expect(container.textContent).toContain("one:1");
 					act(() => observer.emit(two, false));
 					yield* flush(clock);
-					expect(interests.at(-1)).toEqual({ foreground: [], visible: ["one"] });
+					expect(interests.at(-1)).toEqual({ assets: [], foreground: [], visible: ["one"] });
 					draw(<RefreshableResults references={[reference("two")]} />);
 					yield* flush(clock);
-					expect(interests.at(-1)).toEqual({ visible: [], foreground: [] });
+					expect(interests.at(-1)).toEqual({ assets: [], visible: [], foreground: [] });
 					const remaining = [...observer.targets][0];
 					if (remaining) {
 						act(() => observer.emit(remaining, true));
 						yield* flush(clock);
-						expect(interests.at(-1)).toEqual({ foreground: [], visible: ["two"] });
+						expect(interests.at(-1)).toEqual({ assets: [], foreground: [], visible: ["two"] });
 					}
 					yield* Effect.promise(() => navigate("/inactive", 1, "inactive"));
 					yield* flush(clock);
@@ -697,7 +697,7 @@ describe("EntityResults", () => {
 					yield* Effect.promise(() => navigate("/", 0, "home"));
 					yield* flush(clock);
 					expect(observers).toHaveLength(2);
-					expect(interests.at(-1)).toEqual({ visible: [], foreground: [] });
+					expect(interests.at(-1)).toEqual({ assets: [], visible: [], foreground: [] });
 				}
 				act(() => roots[0]?.unmount());
 				roots = [];

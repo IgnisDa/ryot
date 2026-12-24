@@ -193,6 +193,7 @@ export const useRyotInfiniteQuery = <QueryInput, Input, Page, Param, Failure ext
 		onRefresh: result.refresh,
 		enabled: query.entityWatch !== undefined && enabled,
 		interest: {
+			assets: [...new Set(interests.flatMap((interest) => interest?.assets ?? []))],
 			visible: [...new Set(interests.flatMap((interest) => interest?.visible ?? []))],
 			foreground: [...new Set(interests.flatMap((interest) => interest?.foreground ?? []))],
 		},

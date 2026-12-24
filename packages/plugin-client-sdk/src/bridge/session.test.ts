@@ -1427,6 +1427,7 @@ describe("plugin Effect request engine", () => {
 				expect(hints).toBe(1);
 				expect(updates).toEqual([{ entityId: "entity-1", reason: "translated" }]);
 				expect(sent(messages, "entity-watches")).toContainEqual({
+					assets: [],
 					visible: [],
 					type: "entity-watches",
 					foreground: ["entity-1"],
@@ -1435,6 +1436,7 @@ describe("plugin Effect request engine", () => {
 				unsubscribe();
 				yield* waitForMessagePortMacrotask;
 				expect(sent(messages, "entity-watches").at(-1)).toEqual({
+					assets: [],
 					visible: [],
 					foreground: [],
 					type: "entity-watches",

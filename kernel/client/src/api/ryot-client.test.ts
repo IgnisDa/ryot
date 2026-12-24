@@ -136,7 +136,7 @@ describe("kernel Ryot client", () => {
 				const second = createKernelRyotClient(runtime, { ...scope }, theme);
 				expect(calls).toEqual([]);
 				const updates: unknown[] = [];
-				const interest = { visible: [], foreground: ["a"] };
+				const interest = { assets: [], visible: [], foreground: ["a"] };
 				const handle = first.entities.watch(interest, (update) => updates.push(update));
 				second.entities.watch(interest, () => {});
 				handle.update({ foreground: [], visible: ["b"] });
@@ -144,7 +144,7 @@ describe("kernel Ryot client", () => {
 				expect(calls).toEqual([
 					{ scope, interest },
 					{ scope, interest },
-					{ foreground: [], visible: ["b"] },
+					{ assets: [], foreground: [], visible: ["b"] },
 					"disposed",
 				]);
 				expect(updates).toEqual([{ entityId: "a", reason: "translated" }]);

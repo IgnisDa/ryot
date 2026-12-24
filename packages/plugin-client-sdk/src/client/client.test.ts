@@ -558,7 +558,7 @@ describe("Effect-native client capabilities", () => {
 			{ foreground: ["a", "b"], visible: ["c", "a", "c"] },
 			() => {},
 		);
-		expect(seen).toEqual([{ visible: ["c"], foreground: ["a", "b"] }]);
+		expect(seen).toEqual([{ assets: [], visible: ["c"], foreground: ["a", "b"] }]);
 		subscription.dispose();
 		subscription.dispose();
 		expect(disposed).toBe(1);

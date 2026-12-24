@@ -205,7 +205,11 @@ describe("automatic query refresh", () => {
 				act(() => requests[1]?.resume(Effect.fail(new RyotClientError({ reason: "transport" }))));
 				yield* Effect.promise(() => waitFor(() => expect(results.get("view")?.isError).toBe(true)));
 				expect(results.get("view")?.data).toBe("first");
-				expect(watches[0]?.interests.at(-1)).toEqual({ visible: ["first"], foreground: ["root"] });
+				expect(watches[0]?.interests.at(-1)).toEqual({
+					assets: [],
+					visible: ["first"],
+					foreground: ["root"],
+				});
 				yield* Effect.promise(() => clock.advance(0));
 				expect(requests).toHaveLength(3);
 				act(() => requests[2]?.resume(Effect.succeed("current")));
@@ -214,6 +218,7 @@ describe("automatic query refresh", () => {
 				expect(results.get("view")).toMatchObject({ data: "current", isFetching: false });
 				expect(watches).toHaveLength(1);
 				expect(watches[0]?.interests.at(-1)).toEqual({
+					assets: [],
 					foreground: ["root"],
 					visible: ["current"],
 				});
@@ -278,7 +283,11 @@ describe("automatic query refresh", () => {
 				expect(results.get("off")).toMatchObject({ data: "first", isFetching: false });
 				expect(watches).toHaveLength(1);
 				expect(watches[0]?.disposed).toBe(false);
-				expect(watches[0]?.interests.at(-1)).toEqual({ visible: ["first"], foreground: ["root"] });
+				expect(watches[0]?.interests.at(-1)).toEqual({
+					assets: [],
+					visible: ["first"],
+					foreground: ["root"],
+				});
 				hintEntity();
 				yield* Effect.promise(() => clock.advance(249));
 				expect(requests).toHaveLength(1);

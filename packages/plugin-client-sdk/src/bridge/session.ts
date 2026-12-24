@@ -25,6 +25,7 @@ import {
 	type ClientPageContext,
 	type EditCollectionRequest,
 	type EntityWatch,
+	entityWatchLevels,
 	type KernelShortcut,
 	PLUGIN_HEADER_TITLE_MAX,
 	type PluginBridgeBackgroundOperationSettled,
@@ -52,6 +53,7 @@ import {
 	type PluginUploadRequest,
 	type RyotClientErrorReason,
 	type ShareRequest,
+	watchesEntity,
 } from "@ryot-io/plugin-client-contract";
 import { createListeners } from "@ryot-io/ts-utils/listeners";
 import { Effect, Match, Result, Schema } from "effect";
@@ -238,19 +240,26 @@ export const createPluginRuntime = (
 		interest: EntityWatch;
 		onUpdate: (update: EntityUpdate) => void;
 	}>();
-	let postedInterest = JSON.stringify({ visible: [], foreground: [] });
+	let postedInterest = JSON.stringify(entityWatchLevels({ visible: [], foreground: [] }));
 	const publishInterest = () => {
-		const roots = new Set([...interestOwners].flatMap(({ interest }) => interest.foreground));
-		const foreground = [...roots].sort().slice(0, MAX_INTEREST_ENTITY_IDS);
-		const visible = [...new Set([...interestOwners].flatMap(({ interest }) => interest.visible))]
-			.filter((id) => !roots.has(id))
-			.sort()
-			.slice(0, MAX_INTEREST_ENTITY_IDS - foreground.length);
-		const serialized = JSON.stringify({ visible, foreground });
+		const owned = [...interestOwners].map(({ interest }) => interest);
+		const levels = entityWatchLevels({
+			visible: owned.flatMap(({ visible }) => visible),
+			assets: owned.flatMap(({ assets = [] }) => assets),
+			foreground: owned.flatMap(({ foreground }) => foreground),
+		});
+		const assets = levels.assets.slice(0, MAX_INTEREST_ENTITY_IDS);
+		const foreground = levels.foreground.slice(0, MAX_INTEREST_ENTITY_IDS - assets.length);
+		const visible = levels.visible.slice(
+			0,
+			MAX_INTEREST_ENTITY_IDS - assets.length - foreground.length,
+		);
+		const selected = { assets, visible, foreground };
+		const serialized = JSON.stringify(selected);
 		if (serialized === postedInterest) {
 			return;
 		}
-		if (!post({ visible, foreground, type: "entity-watches" })) {
+		if (!post({ ...selected, type: "entity-watches" })) {
 			throw new RyotClientError({ reason: terminalReason ?? "transport" });
 		}
 		postedInterest = serialized;
@@ -749,11 +758,7 @@ export const createPluginRuntime = (
 					return;
 				case "entity-updated":
 					for (const owner of Array.from(interestOwners)) {
-						if (
-							interestOwners.has(owner) &&
-							(owner.interest.foreground.includes(message.entityId) ||
-								owner.interest.visible.includes(message.entityId))
-						) {
+						if (interestOwners.has(owner) && watchesEntity(owner.interest, message.entityId)) {
 							owner.onUpdate({ reason: message.reason, entityId: message.entityId });
 						}
 					}

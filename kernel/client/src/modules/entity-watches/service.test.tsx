@@ -126,28 +126,31 @@ function setup() {
 
 describe("EntityWatchService", () => {
 	it.live(
-		"asks once per batch, splitting interactive from background",
+		"asks once per batch, splitting it by what each page needs",
 		() =>
 			Effect.gen(function* () {
 				const { asks, advance, service } = setup();
-				service.watch(scope, { visible: ["b"], foreground: ["a"] }, (update) =>
+				service.watch(scope, { visible: ["b"], foreground: ["a", "d"] }, (update) =>
 					updates.push(update),
 				);
-				service.watch(scope, { foreground: [], visible: ["c"] }, (update) => updates.push(update));
+				service.watch(scope, { assets: ["d"], foreground: [], visible: ["c"] }, (update) =>
+					updates.push(update),
+				);
 				service.acquire(scope);
 				yield* Effect.promise(settle);
 				advance(100);
 				yield* Effect.promise(settle);
 				expect(asks).toEqual([
-					{ entityIds: ["a"], priority: "interactive" },
-					{ entityIds: ["b", "c"], priority: "background" },
+					{ entityIds: ["d"], interest: "assets" },
+					{ entityIds: ["a"], interest: "foreground" },
+					{ interest: "visible", entityIds: ["b", "c"] },
 				]);
 			}),
 		testTimeout,
 	);
 
 	it.live(
-		"costs no request for an unchanged page and upgrades an entity that becomes foreground",
+		"costs no request for an unchanged page and asks again only when a page needs more of an entity",
 		() =>
 			Effect.gen(function* () {
 				const { asks, advance, service } = setup();
@@ -163,7 +166,15 @@ describe("EntityWatchService", () => {
 				owner.update({ visible: [], foreground: ["a"] });
 				advance(100);
 				yield* Effect.promise(settle);
-				expect(asks).toEqual([{ entityIds: ["a"], priority: "interactive" }]);
+				expect(asks).toEqual([{ entityIds: ["a"], interest: "foreground" }]);
+				asks.length = 0;
+				owner.update({ visible: [], assets: ["a"], foreground: [] });
+				advance(100);
+				yield* Effect.promise(settle);
+				owner.update({ visible: [], foreground: ["a"] });
+				advance(100);
+				yield* Effect.promise(settle);
+				expect(asks).toEqual([{ entityIds: ["a"], interest: "assets" }]);
 			}),
 		testTimeout,
 	);
@@ -200,7 +211,7 @@ describe("EntityWatchService", () => {
 				expect(updates).toEqual([{ reason: "populated", entityId: EntityId.make("a") }]);
 				advance(100);
 				yield* Effect.promise(settle);
-				expect(asks).toEqual([{ entityIds: ["a"], priority: "interactive" }]);
+				expect(asks).toEqual([{ entityIds: ["a"], interest: "foreground" }]);
 				asks.length = 0;
 				connections[0]?.listeners.onFrame(entityFrame("a", "translated"));
 				advance(100);
@@ -244,7 +255,7 @@ describe("EntityWatchService", () => {
 				advance(100);
 				yield* Effect.promise(settle);
 				expect(refreshes).toBe(1);
-				expect(asks).toEqual([{ entityIds: ["a"], priority: "background" }]);
+				expect(asks).toEqual([{ entityIds: ["a"], interest: "visible" }]);
 				connections[1]?.listeners.onFrame({ type: "derived-data-updated" });
 				yield* Effect.promise(settle);
 				expect(refreshes).toBe(2);

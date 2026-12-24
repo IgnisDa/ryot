@@ -918,7 +918,9 @@ describe("bridge entity interest", () => {
 				yield* Effect.promise(() => waitFor(() => expect(bridge.readies).toHaveLength(1)));
 				bridge.pluginPort.postMessage({ visible: [], foreground: ["a"], type: "entity-watches" });
 				yield* Effect.promise(() =>
-					waitFor(() => expect(declarations).toEqual([{ visible: [], foreground: ["a"] }])),
+					waitFor(() =>
+						expect(declarations).toEqual([{ assets: [], visible: [], foreground: ["a"] }]),
+					),
 				);
 				notify?.({ entityId: "a", reason: "populated" });
 				notify?.({ entityId: "other", reason: "translated" });
@@ -935,8 +937,8 @@ describe("bridge entity interest", () => {
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(declarations).toEqual([
-							{ visible: [], foreground: ["a"] },
-							{ foreground: [], visible: ["b"] },
+							{ assets: [], visible: [], foreground: ["a"] },
+							{ assets: [], foreground: [], visible: ["b"] },
 						]),
 					),
 				);

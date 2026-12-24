@@ -1,10 +1,11 @@
 import {
+	type EntityInterest,
 	type EntityUpdatedFrame,
 	MAX_FOREGROUND_ENTITY_IDS,
 	MAX_INTEREST_ENTITY_IDS,
 	MAX_POPULATE_ENTITY_IDS,
-	type PopulateEntitiesBody,
 } from "@ryot-io/contract/modules/live-updates/messages";
+import { entityWatchLevels, watchesEntity } from "@ryot-io/plugin-client-contract";
 import type { EntityWatch, RyotClient } from "@ryot-io/plugin-client-sdk";
 import { exponentialBackoffMs } from "@ryot-io/ts-utils/backoff";
 import type { Fiber } from "effect";
@@ -17,7 +18,8 @@ import { EntityWatchTransport } from "./transport";
 
 export type WatchEntities = RyotClient["entities"]["watch"];
 
-type Priority = PopulateEntitiesBody["priority"];
+/** Highest need first. */
+const interests = ["assets", "foreground", "visible"] as const satisfies readonly EntityInterest[];
 
 type Owner = {
 	interest: EntityWatch;
@@ -28,6 +30,13 @@ type Owner = {
 const ASK_DELAY_MS = 100;
 
 const watchScopeKey = (scope: ApiScope) => `${apiScopeKey(scope)}:${scope.loginId ?? ""}`;
+
+const levelsOf = (group: ReadonlyArray<Owner>) =>
+	entityWatchLevels({
+		visible: group.flatMap(({ interest }) => interest.visible),
+		assets: group.flatMap(({ interest }) => interest.assets ?? []),
+		foreground: group.flatMap(({ interest }) => interest.foreground),
+	});
 
 export class EntityWatchService extends Context.Service<EntityWatchService>()(
 	"@ryot-io/kernel-client/modules/entity-watches/service/EntityWatchService",
@@ -115,9 +124,9 @@ export class EntityWatchService extends Context.Service<EntityWatchService>()(
 				let batch: undefined | (() => void);
 				let retry: undefined | (() => void);
 				let streamFiber: undefined | Fiber.Fiber<void>;
-				let selection = new Map<string, Priority>();
+				let selection = new Map<string, EntityInterest>();
 				// What the server was last asked about these entities, so unchanged pages cost no request.
-				const asked = new Map<string, Priority>();
+				const asked = new Map<string, EntityInterest>();
 
 				const stop = () => {
 					attempt++;
@@ -133,10 +142,10 @@ export class EntityWatchService extends Context.Service<EntityWatchService>()(
 					}
 					retry = io.schedule(exponentialBackoffMs(++failures, 30_000), connect);
 				};
-				const ask = (priority: Priority, entityIds: ReadonlyArray<string>) => {
+				const ask = (interest: EntityInterest, entityIds: ReadonlyArray<string>) => {
 					for (const chunk of Arr.chunksOf(entityIds, MAX_POPULATE_ENTITY_IDS)) {
 						run(
-							api.populate(scope, { priority, entityIds: chunk }).pipe(
+							api.populate(scope, { interest, entityIds: chunk }).pipe(
 								Effect.catchCause(() =>
 									Effect.sync(() => {
 										for (const id of chunk) {
@@ -153,19 +162,21 @@ export class EntityWatchService extends Context.Service<EntityWatchService>()(
 					if (disposed || !io.available()) {
 						return;
 					}
-					const unasked = [...selection].filter(([id, priority]) => {
+					const unasked = [...selection].filter(([id, interest]) => {
 						const previous = asked.get(id);
 						return (
-							previous === undefined || (previous === "background" && priority === "interactive")
+							previous === undefined || interests.indexOf(interest) < interests.indexOf(previous)
 						);
 					});
-					for (const [id, priority] of unasked) {
-						asked.set(id, priority);
+					for (const [id, interest] of unasked) {
+						asked.set(id, interest);
 					}
-					const idsAt = (level: Priority) =>
-						unasked.flatMap(([id, priority]) => (priority === level ? [id] : []));
-					ask("interactive", idsAt("interactive"));
-					ask("background", idsAt("background"));
+					for (const level of interests) {
+						ask(
+							level,
+							unasked.flatMap(([id, interest]) => (interest === level ? [id] : [])),
+						);
+					}
 				};
 				const schedule = () => {
 					batch ??= io.schedule(ASK_DELAY_MS, flush);
@@ -176,26 +187,22 @@ export class EntityWatchService extends Context.Service<EntityWatchService>()(
 					}
 					const owners = [...(declarations.get(key) ?? [])];
 					const activeOwners = owners.filter((owner) => owner.active());
+					const current = levelsOf(activeOwners);
+					const retained = levelsOf(owners.filter((owner) => !owner.active()));
 					const selected = new Set(
-						[activeOwners, owners.filter((owner) => !owner.active())].flatMap((group) =>
-							(["foreground", "visible"] as const).flatMap((priority) =>
-								[...new Set(group.flatMap((owner) => owner.interest[priority]))].sort(),
-							),
-						),
+						[current, retained].flatMap((levels) => interests.flatMap((level) => levels[level])),
 					);
 					if (selected.size > MAX_INTEREST_ENTITY_IDS && !reportedOverflow) {
 						reportedOverflow = true;
 						io.reportOverflow(selected.size - MAX_INTEREST_ENTITY_IDS);
 					}
 					const ids = [...selected].slice(0, MAX_INTEREST_ENTITY_IDS);
-					const foreground = new Set(
-						[...new Set(activeOwners.flatMap((owner) => owner.interest.foreground))]
-							.sort()
+					const needed = new Map<string, EntityInterest>(
+						(["assets", "foreground"] as const)
+							.flatMap((level) => current[level].map((id) => [id, level] as const))
 							.slice(0, MAX_FOREGROUND_ENTITY_IDS),
 					);
-					selection = new Map(
-						ids.map((id) => [id, foreground.has(id) ? "interactive" : "background"]),
-					);
+					selection = new Map(ids.map((id) => [id, needed.get(id) ?? "visible"]));
 					for (const id of asked.keys()) {
 						if (!selection.has(id)) {
 							asked.delete(id);
@@ -208,16 +215,13 @@ export class EntityWatchService extends Context.Service<EntityWatchService>()(
 					if (
 						frame.reason === "populated" ||
 						(frame.reason === "enrichment-updated" &&
-							selection.get(frame.entityId) === "interactive")
+							(selection.get(frame.entityId) ?? "visible") !== "visible")
 					) {
 						asked.delete(frame.entityId);
 						schedule();
 					}
 					for (const owner of declarations.get(key) ?? []) {
-						if (
-							owner.interest.foreground.includes(frame.entityId) ||
-							owner.interest.visible.includes(frame.entityId)
-						) {
+						if (watchesEntity(owner.interest, frame.entityId)) {
 							try {
 								owner.onUpdate({ reason: frame.reason, entityId: frame.entityId });
 							} catch {

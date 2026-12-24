@@ -389,18 +389,19 @@ continue, such as wizards, entity-editor creation, and navigation after a save.
 
 ## Entity Interest
 
-`ryot.entities.watch({ foreground, visible }, onUpdate)` returns
+`ryot.entities.watch({ foreground, visible, assets }, onUpdate)` returns
 `{ update(interest), dispose() }`. The callback receives
 `{ entityId, reason }`, where `reason` is `populated`, `translated`, or `enrichment-updated`. Progress and failure updates never start a settle highlight. Disposal is idempotent, suppresses later
 callbacks, and makes later updates fail with `disposed`. Invalid declarations fail synchronously with
 `invalid-input`, a missing adapter fails with `unsupported-capability`, and transport failures use
 `RyotClientError("transport")`.
 
-Declarations may exceed 500 IDs. The runtime normalizes and deduplicates them, gives foreground
-priority, sorts within each priority, and sends at most 500 selected IDs, marking at most 50 IDs of
-the active page as foreground. Foreground interest populates an entity with its related groups;
-visible interest populates only its base level. `populationStatus`, `relatedPopulationStatus`, and
-`translationStatus` each contain `{ availability, state }`. Availability is `missing`, `partial`,
+Declarations may exceed 500 IDs. The runtime normalizes and deduplicates them, orders them by
+`assets`, `foreground`, then `visible`, sorts within each, and sends at most 500 selected IDs, keeping at most 50 IDs of
+the active page above `visible`. Foreground interest populates an entity with its related groups;
+visible interest populates only its base level. The optional `assets` interest is foreground interest that also
+fetches the full image set the provider lists, so declare it only while a gallery is open. `populationStatus`,
+`relatedPopulationStatus`, `translationStatus`, and `assetStatus` each contain `{ availability, state }`. Availability is `missing`, `partial`,
 `complete`, or `none`; state is `idle`, `queued`, `running`, `retrying`, `succeeded`, `failed`, or
 `cancelled`. Available data stays visible during work or after failure. Idle missing data is not
 actively loading. The strict version 1 state
@@ -415,7 +416,7 @@ and reactivation requests catch-up without discarding cached data.
 ## Entity Enrichment
 
 `ryot.entities.requestEnrichment({ packageId, entityId, operation, action, idempotencyKey })` asks the
-kernel to refresh or retry `population` or `translation`. Translation uses the trusted user's
+kernel to refresh or retry `population`, `translation` or `assets`. Translation uses the trusted user's
 preferred language, never a language supplied by the frame. The runtime supplies the plugin ID
 through `pluginIdentity`, refuses a package that does not contribute to the frame with
 `invalid-request`, and returns `{ enrichmentRequestId }`: a durable request ID or `null`. Refusals by

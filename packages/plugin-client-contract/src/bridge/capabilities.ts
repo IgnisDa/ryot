@@ -829,9 +829,28 @@ export type PluginBridgeRyotQLResult = Schema.Schema.Type<typeof PluginBridgeRyo
 export const EntityWatch = strictStruct({
 	visible: Schema.Array(EntityId),
 	foreground: Schema.Array(EntityId),
+	/** Foreground entities whose full provider image set the page shows. */
+	assets: Schema.optional(Schema.Array(EntityId)),
 });
 
 export type EntityWatch = Schema.Codec.Encoded<typeof EntityWatch>;
+
+/** The watched entities by the most a page needs of each, highest need first. */
+export const entityWatchLevels = (interest: EntityWatch) => {
+	const assets = new Set(interest.assets);
+	const foreground = new Set(interest.foreground.filter((id) => !assets.has(id)));
+	const visible = interest.visible.filter((id) => !assets.has(id) && !foreground.has(id));
+	return {
+		assets: [...assets].sort(),
+		foreground: [...foreground].sort(),
+		visible: [...new Set(visible)].sort(),
+	};
+};
+
+export const watchesEntity = (interest: EntityWatch, entityId: string) =>
+	interest.foreground.includes(entityId) ||
+	interest.visible.includes(entityId) ||
+	interest.assets?.includes(entityId) === true;
 
 export const PluginBridgeEntityWatch = strictStruct({
 	...EntityWatch.fields,
@@ -839,8 +858,8 @@ export const PluginBridgeEntityWatch = strictStruct({
 }).pipe(
 	Schema.check(
 		Schema.makeFilter(
-			({ visible, foreground }) =>
-				foreground.length + visible.length <= MAX_INTEREST_ENTITY_IDS ||
+			({ visible, foreground, assets = [] }) =>
+				assets.length + foreground.length + visible.length <= MAX_INTEREST_ENTITY_IDS ||
 				"Too many entity interests",
 		),
 	),

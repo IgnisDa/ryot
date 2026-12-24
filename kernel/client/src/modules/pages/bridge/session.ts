@@ -821,9 +821,9 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 							flushes.delete(requestId);
 							complete?.(flushed);
 						}),
-						Match.when({ type: "entity-watches" }, ({ visible, foreground }) => {
-							const declaration = { visible, foreground };
-							interestIds = new Set([...declaration.foreground, ...declaration.visible]);
+						Match.when({ type: "entity-watches" }, ({ visible, foreground, assets = [] }) => {
+							const declaration = { assets, visible, foreground };
+							interestIds = new Set([...assets, ...foreground, ...visible]);
 							try {
 								if (interest) {
 									interest.update(declaration);
