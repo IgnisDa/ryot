@@ -236,14 +236,14 @@ function IntegrationRow(props: {
 				{problem === undefined ? null : (
 					<>
 						<span className="text-label font-medium text-warning">{t(problem.title)}</span>
-						<span className="line-clamp-2 text-label text-text-muted">{t(problem.reason)}</span>
+						<span className="line-clamp-3 text-label text-text-muted">{t(problem.reason)}</span>
 					</>
 				)}
 				{problem !== undefined || synced === undefined ? null : (
 					<span className="truncate text-label text-text-muted">{t(synced)}</span>
 				)}
 			</span>
-			{props.integration.isDisabled ? (
+			{props.integration.isDisabled && !props.integration.health.pausedItself ? (
 				<Badge size="sm" variant="warning" className="shrink-0">
 					{t(kernelMessage("client.integrations.paused"))}
 				</Badge>
