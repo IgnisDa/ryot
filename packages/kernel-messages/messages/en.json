@@ -1058,6 +1058,34 @@
 	},
 	"client.home.shortcut.remove": "Remove from Home",
 	"client.home.shortcuts": "Shortcuts",
+	"client.home.start.dismiss": {
+		"message": "Dismiss",
+		"description": "Hides the list of first steps on Home for good."
+	},
+	"client.home.start.dismiss-failed": "Couldn't hide the first steps. Try again.",
+	"client.home.start.done": {
+		"message": "Done",
+		"description": "Read by screen readers after a finished step."
+	},
+	"client.home.start.import": "Bring your history from another app",
+	"client.home.start.import.action": "Import",
+	"client.home.start.title": "Get started",
+	"client.home.time-zone.detail": {
+		"message": "Your account uses {zone} to decide which day something happened on.",
+		"description": "{zone} is a time zone name, such as Asia/Kolkata."
+	},
+	"client.home.time-zone.keep": {
+		"message": "Keep {zone}",
+		"description": "{zone} is a time zone name, such as Asia/Kolkata."
+	},
+	"client.home.time-zone.title": {
+		"message": "Use {zone} for your dates?",
+		"description": "{zone} is a time zone name, such as Asia/Kolkata."
+	},
+	"client.home.time-zone.use": {
+		"message": "Use {zone}",
+		"description": "{zone} is a time zone name, such as Asia/Kolkata."
+	},
 	"client.setup-change.failed": "Couldn't undo. Try again.",
 	"client.setup-change.saved": {
 		"message": "Saved",
