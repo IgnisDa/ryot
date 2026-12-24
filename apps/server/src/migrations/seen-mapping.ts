@@ -141,7 +141,7 @@ BEGIN
 			GROUP BY source.seen_id
 			HAVING count(event.id) <> 1
 				OR bool_or(event.event_schema_slug <> 'item-complete'
-					OR event.properties ?| ARRAY['progressPercent', 'progressPages', 'completionKey',
+					OR event.properties ?| ARRAY['progressPercent', 'completionKey',
 						'sourceProgress'])`,
 	})}
 	SELECT count(*) INTO item_inserted FROM _legacy_seen_events WHERE event_schema_slug = 'item-complete';
