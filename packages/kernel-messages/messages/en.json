@@ -1004,6 +1004,18 @@
 	"client.history.search": "Search history",
 	"client.home.history": "History",
 	"client.home.import": "Import data",
+	"client.home.paused-integrations.fix": {
+		"message": "Fix",
+		"description": "Button on the Home notice about integrations that stopped working. It opens their settings."
+	},
+	"client.home.paused-integrations.keep": {
+		"message": "Keep paused",
+		"description": "Button that dismisses the Home notice and leaves the integrations paused."
+	},
+	"client.home.paused-integrations.title": {
+		"message": "{count, plural, =1 {{name} is paused because it kept failing} other {{count, number} integrations are paused because they kept failing}}",
+		"description": "Notice on Home. {name} is the integration's name when only one is paused."
+	},
 	"client.home.restore": "Restore a backup",
 	"client.home.journal.load-failed": "Couldn't load your journal.",
 	"client.home.journal.day": "Day",
@@ -1085,6 +1097,19 @@
 	"client.home.time-zone.use": {
 		"message": "Use {zone}",
 		"description": "{zone} is a time zone name, such as Asia/Kolkata."
+	},
+	"client.integrations.problem.failed": {
+		"message": "{count, plural, =1 {Last sync failed} other {Last {count, number} syncs failed}}",
+		"description": "Shown on an integration whose most recent syncs failed. {count} is how many in a row, up to 5."
+	},
+	"client.integrations.problem.paused": "This integration is paused",
+	"client.integrations.problem.paused-itself": {
+		"message": "Paused because it kept failing",
+		"description": "Shown on an integration that Ryot paused after several failed syncs in a row."
+	},
+	"client.integrations.problem.resume": {
+		"message": "Save and resume",
+		"description": "Button that saves the settings of a paused integration and turns it back on."
 	},
 	"client.settings.account.password.change": "Change password",
 	"client.settings.account.password.changed": "Password changed",
@@ -1539,7 +1564,10 @@
 		"description": "Shown when saving integration settings that exceed the size limit."
 	},
 	"client.integrations.settings-title": "Integration settings",
-	"client.integrations.sync.never": "Never synced",
+	"client.integrations.sync.never": {
+		"message": "{lot, select, sink {Nothing received yet} browser {Nothing received yet} yank {Never synced} other {Never synced}}",
+		"description": "Status of an integration that has never finished. {lot} is sink or browser when another app or the browser extension sends the data, otherwise yank."
+	},
 	"client.integrations.sync.synced": {
 		"message": "Synced {when}",
 		"description": "{when} is how long ago the integration last finished, for example “2 hours ago”."
