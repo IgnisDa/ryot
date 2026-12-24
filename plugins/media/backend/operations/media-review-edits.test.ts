@@ -42,8 +42,11 @@ const recordingHost = (input: {
 	const documents: RyotQLDocument[] = [];
 	const row = {
 		id: "review-1",
+		entityId: "anime-1",
+		sessionEntityId: null,
 		eventSchemaSlug: "review",
 		entitySchemaSlug: "anime",
+		occurredAt: "2026-03-01T12:00:00.000Z",
 		properties: input.properties ?? expected.properties,
 	};
 	const host = defineSandboxTestHost(manifest, {

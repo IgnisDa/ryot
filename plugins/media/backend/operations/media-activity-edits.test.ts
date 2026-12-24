@@ -44,6 +44,12 @@ const expected = {
 	absentProperties: ["startedOn", "dateUnknown", "timeSpent"],
 };
 
+const storedEventDefaults = {
+	entityId: "movie-1",
+	sessionEntityId: null,
+	occurredAt: "2026-03-01T12:00:00.000Z",
+};
+
 const page = (items: readonly unknown[]) => ({
 	items,
 	type: "rows",
@@ -99,7 +105,9 @@ const recordingHost = (input: {
 					return { data: { reviews: page((input.namingReviews ?? []).map((id) => ({ id }))) } };
 				}
 				const ids = requestedIds(bindTestRequest(document));
-				const known = input.events.filter(({ id }) => ids.includes(id));
+				const known = input.events
+					.filter(({ id }) => ids.includes(id))
+					.map((event) => Object.assign({}, storedEventDefaults, event));
 				return {
 					data:
 						bindTestRequest(document).queries["visible"] === undefined
@@ -568,7 +576,24 @@ describe("media activity delete", () => {
 			Effect.gen(function* () {
 				const { host } = recordingHost({ events: [movieCompletion] });
 				const result = yield* remove({ eventIds: ["event-1", "gone"] }, host);
-				expect(result.output).toEqual({ count: 1 });
+				expect(result.output).toEqual<unknown>({
+					count: 1,
+					followUps: {
+						undo: true,
+						operationSlug: "media-activity-follow-up",
+						context: {
+							kind: "deleted",
+							events: [
+								{
+									entityId: "movie-1",
+									eventSchemaSlug: "complete",
+									occurredAt: "2026-03-01T12:00:00.000Z",
+									properties: { consumedOn: ["Netflix"] },
+								},
+							],
+						},
+					},
+				});
 				expect(deletedIds(result)).toEqual<unknown>(["event-1"]);
 				const nothing = yield* remove({ eventIds: ["gone"] }, host);
 				expect(nothing).toEqual({ output: { count: 0 } });
