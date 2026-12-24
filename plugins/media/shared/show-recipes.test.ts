@@ -167,6 +167,7 @@ const SHOW_SUMMARY_ROW = {
 		{ type: "remote", purpose: "backdrop", url: "https://images.test/backdrop.jpg" },
 		{ type: "remote", purpose: "cover", url: "https://images.test/cover.jpg" },
 	]),
+	trailers: null,
 	watchProviders: [
 		{
 			link: null,

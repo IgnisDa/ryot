@@ -82,6 +82,7 @@ import { mediaProgressUnits, mediaTotalsUnit } from "./media-activity-profiles";
 import { mediaHasCopies } from "./media-copy-recipes";
 import type { MediaImage } from "./media-image";
 import { mediaDetailLimits, mediaEntityParameters } from "./query-parameters";
+import { TrailerListSchema } from "./trailer";
 import { WatchProviderListSchema } from "./watch-provider";
 
 const collectionMembershipInclude = (collectionLimit: number) => {
@@ -235,6 +236,10 @@ export const mediaSummaryResult = <Summary>(result: {
 
 export const mediaWatchProviderSelection = (entity: Table) => ({
 	watchProviders: selectedField(propertyJson(entity, "watchProviders"), WatchProviderListSchema),
+});
+
+export const mediaTrailerSelection = (entity: Table) => ({
+	trailers: selectedField(propertyJson(entity, "trailers"), TrailerListSchema),
 });
 
 export const mediaNumberField = (entity: Table, key: string) =>

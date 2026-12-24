@@ -49,6 +49,7 @@ import {
 	creditCharacterSelection,
 	mediaEpisodeCreditsRecipe,
 	mediaPeopleRecipe,
+	mediaTrailerSelection,
 	mediaWatchProviderSelection,
 } from "./media-recipes";
 import { catalogMessage } from "./messages.generated";
@@ -151,6 +152,7 @@ export const showRecipes = mediaEpisodicRecipes({
 	}),
 	summaryFields: (entity) => ({
 		...originalLanguageSelection(entity),
+		...mediaTrailerSelection(entity),
 		...mediaWatchProviderSelection(entity),
 		totalSeasons: selectedField(
 			propertyNumber(entity, "totalSeasons"),

@@ -1,4 +1,9 @@
-import { mediaFlatRecipes, mediaNumberField, mediaWatchProviderSelection } from "./media-recipes";
+import {
+	mediaFlatRecipes,
+	mediaNumberField,
+	mediaTrailerSelection,
+	mediaWatchProviderSelection,
+} from "./media-recipes";
 import { originalLanguageSelection } from "./original-language";
 
 export const movieRecipes = mediaFlatRecipes({
@@ -10,6 +15,7 @@ export const movieRecipes = mediaFlatRecipes({
 	presentationFields: (entity) => ({ runtime: mediaNumberField(entity, "runtime") }),
 	summaryFields: (entity) => ({
 		...originalLanguageSelection(entity),
+		...mediaTrailerSelection(entity),
 		...mediaWatchProviderSelection(entity),
 		runtime: mediaNumberField(entity, "runtime"),
 	}),
