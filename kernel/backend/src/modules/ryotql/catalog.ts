@@ -1452,7 +1452,9 @@ const user: TableBinding<"user"> = {
 		disabledAt: column("disabled_at"),
 		preferences: column("preferences"),
 		pluginPublisher: column("plugin_publisher"),
+		timeZoneAssumed: column("time_zone_assumed"),
 		twoFactorEnabled: column("two_factor_enabled"),
+		gettingStartedDismissed: column("getting_started_dismissed"),
 		pluginCatalogVersion: {
 			resolve: ({ sqlAlias }) => pluginCatalogVersion(sql.raw(`${sqlAlias}.id`)),
 		},
