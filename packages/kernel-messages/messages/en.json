@@ -645,6 +645,11 @@
 		"message": "{count, plural, one {# background update. Latest: {latest}} other {# background updates. Latest: {latest}}}",
 		"description": "{latest} is the most recent announcement."
 	},
+	"client.background-submissions.follow-up.change-date": "Change date",
+	"client.background-submissions.follow-up.date-changed": "Date changed",
+	"client.background-submissions.follow-up.rate": "Rate",
+	"client.background-submissions.follow-up.rated": "Rating saved",
+	"client.background-submissions.follow-up.undone": "Undone",
 	"client.background-submissions.reload-may-have-saved": "It may have been saved. Reload to see the latest version.",
 	"client.background-submissions.reload-not-saved": "It wasn't saved. Reload, then try again.",
 	"client.background-submissions.retry-may-have-saved": "It may have been saved. Retrying won't save it twice.",
