@@ -19,7 +19,6 @@ const reviewCompletion = (state: ActivityLogSubmission["state"]): undefined | Re
 
 export type ActivityLogOverlay = "log" | "review";
 
-/** The detailed log form, and the review it can lead to. */
 export function MediaActivityLogOverlay(props: {
 	readonly compact: boolean;
 	readonly entityId: string;

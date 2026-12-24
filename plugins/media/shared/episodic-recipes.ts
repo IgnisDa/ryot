@@ -275,7 +275,6 @@ const ownedEpisodeCount = (config: EpisodicKindConfig, parent: Table, alias: str
 	return count(episode, { joins, where: and(where, mediaHasCopies(episode)) });
 };
 
-/** Which episode this is, enough to name it and to log it. */
 const episodePositionSelection = (episode: Table, kind: EpisodicKindConfig["kind"]) => ({
 	id: selectedField(column(episode, "id"), EntityId),
 	episodeNumber: selectedField(propertyNumber(episode, "episodeNumber"), Schema.Finite),
@@ -599,7 +598,6 @@ type EpisodicWatchDayInput = {
 	readonly timeZone: Parameters<typeof dateBucket>[1]["timeZone"];
 };
 
-/** The calendar day a watch counts towards. */
 const episodicWatchDay = (event: Table, timeZone: EpisodicWatchDayInput["timeZone"]) =>
 	conditional(
 		eq(castText(consumptionValue(event, "attribution", "kind")), literal("date")),

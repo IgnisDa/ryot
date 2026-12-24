@@ -128,7 +128,6 @@ export const titleMark = (logger: MediaActivityLogger, title: MarkableTitle): nu
 		: completeMark(logger, title, catalogMessage("log.submit.finished", { verb }));
 };
 
-/** How far along a title is, from 0 to 1. */
 export const titleProgress = (title: MarkableTitle) => {
 	const { airedEpisodes, watchedEpisodes } = title;
 	return airedEpisodes === undefined || airedEpisodes === 0 || watchedEpisodes === undefined
@@ -185,7 +184,6 @@ export const updateAmount = (logger: MediaActivityLogger, title: MarkableTitle) 
 	};
 };
 
-/** Saves a quick update; reaching the total finishes the title. */
 export const updateMark = (
 	logger: MediaActivityLogger,
 	title: MarkableTitle,

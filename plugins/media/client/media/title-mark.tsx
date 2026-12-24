@@ -134,10 +134,7 @@ const backlogMark = (entityId: string): TitleMark => ({
 	saved: catalogMessage("log.success.status", { status: "backlog" }),
 });
 
-type LeadProps = TitleProps & {
-	/** Opens the detailed form, which returns focus to `opener`. */
-	readonly onLog: (opener: HTMLButtonElement) => void;
-};
+type LeadProps = TitleProps & { readonly onLog: (opener: HTMLButtonElement) => void };
 
 /** The bookmark that adds an untracked title to the backlog. */
 export function TitleBacklogButton(props: { readonly title: MarkableTitle }) {

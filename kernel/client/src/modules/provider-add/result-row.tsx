@@ -22,7 +22,6 @@ const ARTWORK_WIDTHS: Record<EntityArtworkShape, string> = {
 };
 
 export function ProviderSearchResultRow(props: {
-	/** Whether it is known if the result is already in the library; its actions wait for that. */
 	readonly ready: boolean;
 	readonly item: ProviderSearchResultItem;
 	readonly entry: ProviderEntityImportEntry;

@@ -90,7 +90,6 @@ export type ActivityDraft = DurationDraft & {
 	readonly completionExtent: MediaActivityDetails["completionExtent"];
 };
 
-/** Whether a background submission is still being saved, or its refresh is still running. */
 export const isSubmitting = (state: { readonly status: string }) =>
 	state.status === "sending" || state.status === "accepted";
 

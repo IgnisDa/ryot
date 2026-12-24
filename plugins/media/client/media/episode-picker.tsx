@@ -204,7 +204,6 @@ export function ActivitySeasonSelector(props: {
 	);
 }
 
-/** Centers the selected episode in its list once the list has loaded. */
 const useSelectedInView = (list: RefObject<null | HTMLElement>, firstId: string | undefined) => {
 	useLayoutEffect(() => {
 		const option = firstId === undefined ? null : list.current?.querySelector("[data-checked]");

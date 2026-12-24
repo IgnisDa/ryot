@@ -3,7 +3,6 @@ type TrailerCandidate = { readonly name: null | string; readonly youtubeId: null
 const TRAILER_LIMIT = 6;
 const YOUTUBE_ID = /^[\w-]{11}$/;
 
-/** The title's trailers on YouTube, in the given order. */
 export const youtubeTrailers = (candidates: readonly TrailerCandidate[]) => {
 	const trailers = new Map<string, { readonly youtubeId: string; readonly name: null | string }>();
 	for (const { name, youtubeId } of candidates) {

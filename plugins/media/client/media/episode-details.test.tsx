@@ -341,7 +341,6 @@ const NOW = DateTime.toEpochMillis(localDateTime({ day: 20, hour: 9, month: 10, 
 const mountDetails = (options: {
 	readonly state?: string;
 	readonly publishDate?: null | string;
-	/** What is stored about the episode, newest first. */
 	readonly watches?: readonly string[];
 	readonly podcast?: Parameters<typeof activityLogQuery>[0]["podcast"];
 }) => {

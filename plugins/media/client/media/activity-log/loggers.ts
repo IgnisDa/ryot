@@ -17,6 +17,5 @@ export const mediaActivityLoggers = {
 
 const loggersBySlug = new Map<string, MediaActivityLogger>(Object.entries(mediaActivityLoggers));
 
-/** How titles of `entitySchemaSlug` are logged, or `undefined` for what cannot be logged. */
 export const mediaActivityLoggerOf = (entitySchemaSlug: string) =>
 	loggersBySlug.get(entitySchemaSlug);
