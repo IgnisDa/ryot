@@ -148,6 +148,8 @@ BEGIN
 		"disabled_at",
 		"preferences",
 		"email_verified",
+		"time_zone_assumed",
+		"getting_started_dismissed",
 		"created_at",
 		"updated_at"
 	)
@@ -178,6 +180,8 @@ BEGIN
 			'contentLanguage', NULL,
 			'weekStart', NULL
 		),
+		true,
+		true,
 		true,
 		legacy_users.created_on,
 		COALESCE(legacy_users.last_login_on, legacy_users.created_on)
