@@ -1,4 +1,5 @@
 import {
+	decodeImportText,
 	frameImportBytes,
 	importByteReader,
 	importSourceBytes,
@@ -14,6 +15,7 @@ import {
 	decodeUnknownJson,
 	normalizeMediaRecords,
 	readMediaCarry,
+	rejectUnreadableFile,
 	serializeMediaRecords,
 	sourceOutput,
 	WINDOW_BYTES,
@@ -27,7 +29,6 @@ import {
 } from "./collection-schemas";
 
 const encoder = new TextEncoder();
-const decoder = new TextDecoder("utf-8", { fatal: true });
 const NormalizationState = Schema.Struct({ user: Schema.optional(Schema.Unknown) });
 const anilistFailure = (message: string) => new ImportPipelineError({ message });
 
@@ -64,7 +65,7 @@ export const collectAnilist = Effect.fn(function* (input: MediaSourceInput) {
 			const first = framed.frames[0];
 			if (first) {
 				const raw = yield* decodeUnknownJson(
-					decoder.decode(reader.bytes.subarray(first.start, first.end)),
+					yield* decodeImportText(reader.bytes.subarray(first.start, first.end)),
 				);
 				records.push({
 					raw,
@@ -124,13 +125,15 @@ export const collectAnilist = Effect.fn(function* (input: MediaSourceInput) {
 			yield* reader.more();
 			continue;
 		}
-		const raw = yield* decodeUnknownJson(decoder.decode(wrapped.subarray(first.start, first.end)));
+		const raw = yield* decodeUnknownJson(
+			yield* decodeImportText(wrapped.subarray(first.start, first.end)),
+		);
 		if (name === "user") {
 			records.push({ raw, itemIndex: 0, eventIndex: 0, section: "user", key: "!metadata" });
 		}
 		reader.drop(prefixBytes + first.end - 1);
 	}
-	if (done && decoder.decode(reader.bytes).trim()) {
+	if (done && (yield* decodeImportText(reader.bytes)).trim()) {
 		return yield* anilistFailure("Unexpected data after AniList JSON");
 	}
 	return yield* writeMediaSourcePage(records, reader.bytes, {
@@ -139,7 +142,7 @@ export const collectAnilist = Effect.fn(function* (input: MediaSourceInput) {
 		offset: reader.offset,
 		header: section && arraySeparator ? `${section}|separator` : section,
 	});
-});
+}, rejectUnreadableFile);
 
 export const normalizeAnilist = Effect.fn(function* (input: MediaSourceInput) {
 	const read = importRecordReader(MediaRawSourceRecord, WINDOW_BYTES);
