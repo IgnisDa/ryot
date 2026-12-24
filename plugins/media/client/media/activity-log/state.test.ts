@@ -82,16 +82,28 @@ const draft = (overrides: Partial<ActivityDraft> = {}): ActivityDraft => ({
 });
 
 describe("intents", () => {
-	it("defaults progress from the entity's current state", () => {
+	it("reopens on the last saved amount in the unit it was entered in", () => {
 		expect(initialActivityDraft(flat, loaded(), TODAY)).toMatchObject({
-			amount: "30",
-			amountUnit: "percent",
+			amount: "",
+			amountUnit: "unit",
 			progressMode: "started",
 		});
-		expect(initialActivityDraft(flat, loaded({ progressPercent: 42.4 }), TODAY)).toMatchObject({
-			amount: "42",
+		expect(initialActivityDraft(flat, loaded({ state: "in_progress" }), TODAY)).toMatchObject({
+			amount: "",
 			progressMode: "amount",
 		});
+		expect(initialActivityDraft(flat, loaded({ progressPercent: 42.4 }), TODAY)).toMatchObject({
+			amount: "42.4",
+			amountUnit: "percent",
+			progressMode: "amount",
+		});
+		expect(
+			initialActivityDraft(
+				pages,
+				loaded({ pages: 576, progressPercent: 20.83, position: { position: 120, unit: "pages" } }),
+				TODAY,
+			),
+		).toMatchObject({ amount: "120", amountUnit: "unit", progressMode: "amount" });
 		expect(initialActivityDraft(positional, loaded(), TODAY).position).toBe(1);
 		expect(
 			initialActivityDraft(positional, loaded({ episodes: 28, position: episodeAt(12) }), TODAY)
@@ -193,17 +205,12 @@ describe("validation", () => {
 	});
 
 	it("bounds percent, position, time and source", () => {
-		const progress = draft({ intent: "progress", progressMode: "amount" });
+		const progress = draft({ intent: "progress", amountUnit: "percent", progressMode: "amount" });
 		expect(errors({ ...progress, amount: "0" }).percent).toBeDefined();
 		expect(errors({ ...progress, amount: "101" }).percent).toBeDefined();
 		expect(errors({ ...progress, amount: "x" }).percent).toBeDefined();
 		expect(errors({ ...progress, amount: "100" })).toEqual({});
 		expect(errors({ ...progress, amount: "x", progressMode: "started" })).toEqual({});
-		const minutes = { ...progress, amountUnit: "unit" as const };
-		expect(errors({ ...minutes, amount: "171" }, flat, { runtime: 170 }).percent).toBe(
-			"Enter minutes above 0 and up to 170.",
-		);
-		expect(errors({ ...minutes, amount: "170" }, flat, { runtime: 170 })).toEqual({});
 		const position = draft({ intent: "progress" });
 		expect(errors({ ...position, position: 0 }, positional).position).toBeDefined();
 		expect(errors({ ...position, position: undefined }, positional).position).toBeDefined();
@@ -229,9 +236,10 @@ describe("validation", () => {
 			expect(errors({ ...exact, amount }, pages, { pages: null })).toEqual({});
 		}
 		expect(errors({ ...exact, amount: "250" }, pages, { pages: 100 })).toEqual({});
-		for (const amount of ["", "-1", "NaN", "Infinity", "-Infinity"]) {
+		expect(errors({ ...exact, amount: "" }, pages, { pages: null })).toEqual({ incomplete: true });
+		for (const amount of ["-1", "NaN", "Infinity", "-Infinity"]) {
 			expect(errors({ ...exact, amount }, pages, { pages: null }).percent).toBe(
-				"Enter 0 or more pages.",
+				"Enter a number of pages.",
 			);
 		}
 		expect(
@@ -277,6 +285,7 @@ describe("entries", () => {
 				amount: "42.5",
 				intent: "progress",
 				finishedDay: TODAY,
+				amountUnit: "percent",
 				progressMode: "amount",
 				startedDay: "2026-10-01",
 			}),
@@ -336,7 +345,7 @@ describe("entries", () => {
 		});
 	});
 
-	it("sends a unit amount as the same percent", () => {
+	it("sends minutes as they were entered", () => {
 		expect(
 			entry(
 				{ amount: "85", amountUnit: "unit", intent: "progress", progressMode: "amount" },
@@ -346,13 +355,13 @@ describe("entries", () => {
 			),
 		).toEqual({
 			kind: "progress",
-			progressPercent: 50,
 			entityId: "entity-1",
 			when: { kind: "now" },
+			position: { position: 85, unit: "minutes" },
 		});
 	});
 
-	it("sends exact pages, including zero and fractional amounts", () => {
+	it("sends exact pages, including zero, fractional and unlisted amounts", () => {
 		for (const amount of ["0", "12.5"]) {
 			expect(
 				entry(
@@ -365,7 +374,7 @@ describe("entries", () => {
 				kind: "progress",
 				entityId: "entity-1",
 				when: { kind: "now" },
-				progressPages: Number(amount),
+				position: { unit: "pages", position: Number(amount) },
 			});
 		}
 	});
