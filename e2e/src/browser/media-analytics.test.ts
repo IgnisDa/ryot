@@ -284,7 +284,7 @@ it.live("shows corrected Media sources in the summary and ranking records after 
 		yield* fixture.account.client.call((client) =>
 			client.events.update({
 				params: { eventId: progressId },
-				payload: { properties: { remove: [], set: { position: { unit: "pages", position: 50 } } } },
+				payload: { properties: { remove: [], set: { position: { position: 50, unit: "pages" } } } },
 			}),
 		);
 		yield* waitForEventProjections(fixture.account.client);
