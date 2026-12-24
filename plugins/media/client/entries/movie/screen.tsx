@@ -13,6 +13,7 @@ import {
 	mediaDurationLabels,
 	type MediaSummaryFact,
 } from "../../media/summary-state";
+import { mediaTrailersLeading } from "../../media/trailers";
 import type { MediaCopy } from "../../messages";
 
 type MovieSummary = MediaSummaryOf<typeof movieRecipes>;
@@ -32,6 +33,7 @@ export const movieSchema = defineFlatMediaSchema({
 	recipes: movieRecipes,
 	facts: movieSummaryFacts,
 	aspect: mediaSchemaAspects.movie,
+	overviewLeading: mediaTrailersLeading,
 	logActivity: mediaActivityLoggers.movie,
 	presentationFacts: moviePresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-movie-series") },

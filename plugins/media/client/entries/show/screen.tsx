@@ -17,6 +17,7 @@ import {
 import { defineEpisodicMediaSchema } from "../../media/episodic-schema";
 import { mediaWatchProvidersTrailing } from "../../media/overview";
 import { mediaCountFact, mediaCountLabel, type MediaSummaryFact } from "../../media/summary-state";
+import { mediaTrailersLeading } from "../../media/trailers";
 import { type MediaCopy, mediaMetadata, type MediaText } from "../../messages";
 import { ShowEpisodesTab } from "../../show/episodes";
 import { isSpecialsSeason, seasonOrder, showEpisodeOriginLabel } from "../../show/episodes-state";
@@ -85,6 +86,7 @@ export const showSchema = defineEpisodicMediaSchema({
 	coverage: showActivityCoverage,
 	aspect: mediaSchemaAspects.show,
 	episodeOrigin: showEpisodeOriginLabel,
+	overviewLeading: mediaTrailersLeading,
 	logActivity: mediaActivityLoggers.show,
 	presentationFacts: showPresentationFacts,
 	presentationDetail: showPresentationDetail,

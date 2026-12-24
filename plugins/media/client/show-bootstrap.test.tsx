@@ -70,6 +70,7 @@ const readyResponse = {
 				id: "show-1",
 				ownedEpisodes: 0,
 
+				trailers: null,
 				totalSeasons: 2,
 				isCustom: false,
 				totalEpisodes: 12,

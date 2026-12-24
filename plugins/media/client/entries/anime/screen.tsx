@@ -14,6 +14,7 @@ import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import { mediaActivityCountFigure } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import { mediaCountFact, mediaCountLabels, type MediaSummaryFact } from "../../media/summary-state";
+import { mediaTrailersLeading } from "../../media/trailers";
 import type { MediaCopy } from "../../messages";
 
 type AnimeSummary = MediaSummaryOf<typeof animeRecipes>;
@@ -45,6 +46,7 @@ export const animeSchema = defineFlatMediaSchema({
 	recipes: animeRecipes,
 	facts: animeSummaryFacts,
 	aspect: mediaSchemaAspects.anime,
+	overviewLeading: mediaTrailersLeading,
 	overviewTrailing: animeAiringTrailing,
 	logActivity: mediaActivityLoggers.anime,
 	presentationFacts: animePresentationFacts,

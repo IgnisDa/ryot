@@ -113,6 +113,7 @@ type MediaEpisodicSchemaDescriptor<
 	readonly episodeOrigin: (episode: Origin) => LocalMessage;
 	readonly episodeOrder: (episode: Origin) => readonly number[];
 	readonly coverage: (result: Activity) => MediaEpisodicCoverage;
+	readonly overviewLeading?: MediaOverviewSummarySection<Summary>;
 	readonly overviewTrailing?: MediaOverviewSummarySection<Summary>;
 	readonly facts: (summary: Summary, copy: MediaCopy) => readonly MediaSummaryFact[];
 	readonly presentationFacts: (data: Presentation, copy: MediaCopy) => readonly string[];
@@ -339,6 +340,7 @@ export const defineEpisodicMediaSchema = <
 		defaultTab: "overview",
 		summaryRecipe: recipes.summaryRecipe,
 		artwork: { aspect: descriptor.aspect },
+		overviewLeading: descriptor.overviewLeading,
 		overviewTrailing: descriptor.overviewTrailing,
 		overviewNoticeTitle: descriptor.creditCopy.notice,
 		summaryVisible: ({ nextUp }) => (nextUp === null ? [] : [nextUp.id]),

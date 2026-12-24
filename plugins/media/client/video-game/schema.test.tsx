@@ -50,6 +50,7 @@ const videoGameOverview = (
 	);
 
 const videoGameFields = {
+	trailers: null,
 	gameType: "Port",
 	timeToBeat: { mainStory: 600, mainAndExtras: 900, completionist: 1500 },
 	platformReleases: [

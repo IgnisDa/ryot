@@ -23,6 +23,7 @@ import { MediaEntityTile } from "../../media/entity-rail";
 import { watchEntityItems } from "../../media/entity-watch";
 import { defineFlatMediaSchema, type MediaOverviewRail } from "../../media/flat-schema";
 import type { MediaSummaryFact } from "../../media/summary-state";
+import { mediaTrailersLeading } from "../../media/trailers";
 import { type MediaCopy, useMediaCopy } from "../../messages";
 import { videoGameOverviewTrailing } from "../../video-game/sections";
 
@@ -204,6 +205,7 @@ export const videoGameSchema = defineFlatMediaSchema({
 	recipes: videoGameRecipes,
 	facts: videoGameSummaryFacts,
 	overviewRails: videoGameOverviewRails,
+	overviewLeading: mediaTrailersLeading,
 	aspect: mediaSchemaAspects["video-game"],
 	overviewTrailing: videoGameOverviewTrailing,
 	presentationFacts: videoGamePresentationFacts,

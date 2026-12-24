@@ -2,6 +2,7 @@ import { afterEach, describe, expect } from "bun:test";
 
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { fireEvent, getByRole } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import type { ReactNode } from "react";
 
@@ -22,6 +23,7 @@ import {
 	mediaWatchProvidersTrailing,
 } from "./overview";
 import { type MediaOverviewState, mediaRelationsAreEmpty } from "./overview-state";
+import { mediaTrailersLeading } from "./trailers";
 
 const noopAdapter = { query: () => Effect.succeed({}) };
 
@@ -99,6 +101,22 @@ describe("MediaOverview", () => {
 		const localized = { ...cover, url: "https://images.test/localized.jpg" };
 		expect(imagesShown([cover], { image: localized })).toBe(true);
 		expect(imagesShown([cover, { ...cover, url: "https://images.test/b.jpg" }])).toBe(true);
+	});
+
+	it("lists trailers that open on YouTube and none when there are none", () => {
+		const opened: string[] = [];
+		const { unmount, rerender, container } = mountRyotClient(
+			{ ...noopAdapter, openExternalLink: ({ url }) => Effect.sync(() => void opened.push(url)) },
+			mediaTrailersLeading({
+				compact: true,
+				summary: { trailers: [{ youtubeId: "official-01", name: "Official Trailer" }] },
+			}),
+		);
+		fireEvent.click(getByRole(container, "link", { name: "Watch Official Trailer on YouTube" }));
+		expect(opened).toEqual(["https://www.youtube.com/watch?v=official-01"]);
+		rerender(mediaTrailersLeading({ compact: true, summary: { trailers: [] } }));
+		expect(container.textContent).not.toContain("Trailers");
+		unmount();
 	});
 
 	it("marks saved people, companies and recommendations without marking other titles", () => {
