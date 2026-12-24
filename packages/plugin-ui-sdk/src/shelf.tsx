@@ -8,6 +8,7 @@ import {
 	type ReactNode,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
@@ -55,6 +56,13 @@ export function Shelf(props: {
 			current.start === next.start && current.end === next.end ? current : next,
 		);
 	}, []);
+
+	// Scroll snapping follows the card it last rested on, which hides one added in front of it.
+	useLayoutEffect(() => {
+		if (!edges.start && scroller.current !== null) {
+			scroller.current.scrollLeft = 0;
+		}
+	});
 
 	useEffect(() => {
 		measure();
