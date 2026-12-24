@@ -101,6 +101,30 @@ const threePointOptions = (t: (message: Message) => Text, disabled: boolean) =>
 		label: t(kernelMessage("ui.rating.three-point", { rating })),
 	}));
 
+/** One tap saves a rating: stars for every numeric scale, faces for the three-point scale. */
+export function QuickRating(props: {
+	readonly disabled: boolean;
+	readonly scale: RatingScale;
+	readonly value: null | number;
+	readonly onChange: (rating: number) => void;
+}) {
+	const t = useT();
+	const scale = props.scale === "three-point" ? "three-point" : "five";
+	const Picker = scale === "three-point" ? FacePicker : StarPicker;
+	return (
+		<Picker
+			disabled={props.disabled}
+			value={ratingDraft(props.value, scale) || undefined}
+			onChange={(value) => props.onChange(fromScale(Number(value), scale))}
+			label={t(
+				kernelMessage("ui.rating.required-label", {
+					scale: scale === "three-point" ? "three_point" : scale,
+				}),
+			)}
+		/>
+	);
+}
+
 export function RatingInput(props: {
 	readonly value: string;
 	readonly scale: RatingScale;
@@ -145,60 +169,12 @@ export function RatingInput(props: {
 	}
 	const selected = value === "" ? undefined : value;
 	const disabled = props.disabled === true;
-	const options = (definition.input === "stars" ? starOptions : threePointOptions)(t, disabled);
+	const Picker = definition.input === "stars" ? StarPicker : FacePicker;
 	return (
 		<div className="flex flex-col gap-2">
 			<span aria-hidden="true">{label}</span>
 			<div className="flex flex-wrap items-center gap-3">
-				{definition.input === "stars" ? (
-					<RadioGroup
-						label={label}
-						value={selected}
-						options={options}
-						onChange={onChange}
-						className="flex items-center"
-						renderOption={(option) => ({
-							className:
-								"h-9 w-4 overflow-hidden rounded-sm pointer-coarse:h-11 pointer-coarse:w-5",
-							content: (
-								<span
-									aria-hidden="true"
-									className={clsx(
-										"block w-8 text-center text-title leading-9 pointer-coarse:w-10 pointer-coarse:leading-11",
-										option.value.endsWith(".5") ? "" : "-translate-x-1/2",
-										selected !== undefined && Number(option.value) <= Number(selected)
-											? "text-accent"
-											: "text-text-muted",
-									)}
-								>
-									★
-								</span>
-							),
-						})}
-					/>
-				) : (
-					<RadioGroup
-						label={label}
-						value={selected}
-						options={options}
-						onChange={onChange}
-						className="flex flex-wrap gap-2"
-						renderOption={(option, checked) => ({
-							className: "rounded-pill",
-							content: (
-								<Chip
-									checked={checked}
-									label={t(
-										kernelMessage("ui.rating.three-point-option", {
-											label: option.label,
-											face: threePointFaces[Number(option.value)] ?? "",
-										}),
-									)}
-								/>
-							),
-						})}
-					/>
-				)}
+				<Picker label={label} value={selected} disabled={disabled} onChange={onChange} />
 				{selected === undefined ? null : (
 					<Button size="sm" variant="ghost" disabled={disabled} onClick={() => onChange("")}>
 						{t(kernelMessage("ui.rating.clear"))}
@@ -206,6 +182,75 @@ export function RatingInput(props: {
 				)}
 			</div>
 		</div>
+	);
+}
+
+function FacePicker(props: {
+	readonly label: Text;
+	readonly disabled: boolean;
+	readonly value: string | undefined;
+	readonly onChange: (value: string) => void;
+}) {
+	const t = useT();
+	return (
+		<RadioGroup
+			label={props.label}
+			value={props.value}
+			onChange={props.onChange}
+			className="flex flex-wrap gap-2"
+			options={threePointOptions(t, props.disabled)}
+			renderOption={(option, checked) => ({
+				className: "rounded-pill",
+				content: (
+					<Chip
+						checked={checked}
+						label={t(
+							kernelMessage("ui.rating.three-point-option", {
+								label: option.label,
+								face: threePointFaces[Number(option.value)] ?? "",
+							}),
+						)}
+					/>
+				),
+			})}
+		/>
+	);
+}
+
+/** Five stars, each choosable by half. `value` and `onChange` use half steps from 0.5 to 5. */
+function StarPicker(props: {
+	readonly label: Text;
+	readonly disabled: boolean;
+	readonly value: string | undefined;
+	readonly onChange: (value: string) => void;
+}) {
+	const t = useT();
+	const { value } = props;
+	return (
+		<RadioGroup
+			value={value}
+			label={props.label}
+			onChange={props.onChange}
+			className="flex items-center"
+			options={starOptions(t, props.disabled)}
+			renderOption={(option) => ({
+				className: "h-9 w-4 overflow-hidden rounded-sm pointer-coarse:h-11 pointer-coarse:w-5",
+				content: (
+					<span
+						aria-hidden="true"
+						className={clsx(
+							"block w-8 text-center text-title leading-9 pointer-coarse:w-10 pointer-coarse:leading-11",
+							option.value.endsWith(".5") ? "" : "-translate-x-1/2",
+							value !== undefined && Number(option.value) <= Number(value)
+								? "text-accent"
+								: "text-text-muted",
+						)}
+					>
+						★
+					</span>
+				),
+			})}
+		/>
 	);
 }
 
