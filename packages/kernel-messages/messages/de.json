@@ -2698,7 +2698,6 @@
 	"sdk.filters.values": "Werte von {field}",
 	"sdk.presentation.display-failed": "Dieser Eintrag konnte nicht angezeigt werden.",
 	"sdk.presentation.load-failed": "Dieser Eintrag konnte nicht geladen werden.",
-	"sdk.presentation.loading": "Wird geladen…",
 	"sdk.presentation.loading-named": "{name} wird geladen…",
 	"sdk.presentation.unavailable": "Dieser Eintrag kann nicht angezeigt werden.",
 	"sdk.reporting.all-time": "Gesamter Zeitraum",

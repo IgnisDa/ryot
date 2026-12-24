@@ -2700,7 +2700,6 @@
 	"sdk.filters.values": "Valores de {field}",
 	"sdk.presentation.display-failed": "Não foi possível mostrar este item.",
 	"sdk.presentation.load-failed": "Não foi possível carregar este item.",
-	"sdk.presentation.loading": "A carregar…",
 	"sdk.presentation.loading-named": "A carregar {name}…",
 	"sdk.presentation.unavailable": "Não é possível mostrar este item.",
 	"sdk.reporting.all-time": "Todo o período",

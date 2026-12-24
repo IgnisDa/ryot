@@ -2698,7 +2698,6 @@
 	"sdk.filters.values": "Valeurs de {field}",
 	"sdk.presentation.display-failed": "Impossible d’afficher cet élément.",
 	"sdk.presentation.load-failed": "Impossible de charger cet élément.",
-	"sdk.presentation.loading": "Chargement…",
 	"sdk.presentation.loading-named": "Chargement de {name}…",
 	"sdk.presentation.unavailable": "Impossible d’afficher cet élément.",
 	"sdk.reporting.all-time": "Toute la période",

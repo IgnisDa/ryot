@@ -2701,7 +2701,6 @@
 	"sdk.filters.values": "{field} 值",
 	"sdk.presentation.display-failed": "无法显示此条目。",
 	"sdk.presentation.load-failed": "无法加载此条目。",
-	"sdk.presentation.loading": "正在加载…",
 	"sdk.presentation.loading-named": "正在加载 {name}…",
 	"sdk.presentation.unavailable": "无法显示此条目。",
 	"sdk.reporting.all-time": "全部时间",

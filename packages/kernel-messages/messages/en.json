@@ -4264,7 +4264,6 @@
 	},
 	"sdk.presentation.display-failed": "This item couldn't be shown.",
 	"sdk.presentation.load-failed": "This item couldn't be loaded.",
-	"sdk.presentation.loading": "Loading…",
 	"sdk.presentation.loading-named": {
 		"message": "Loading {name}…",
 		"description": "{name} is the item's name."

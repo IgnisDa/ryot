@@ -2698,7 +2698,6 @@
 	"sdk.filters.values": "Valores de {field}",
 	"sdk.presentation.display-failed": "No se ha podido mostrar este elemento.",
 	"sdk.presentation.load-failed": "No se ha podido cargar este elemento.",
-	"sdk.presentation.loading": "Cargando…",
 	"sdk.presentation.loading-named": "Cargando {name}…",
 	"sdk.presentation.unavailable": "No se puede mostrar este elemento.",
 	"sdk.reporting.all-time": "Todo el historial",
