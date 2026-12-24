@@ -328,6 +328,13 @@ export const UpdatePluginInstallationBody = strictStruct({
 
 export type UpdatePluginInstallationBody = typeof UpdatePluginInstallationBody.Type;
 
+export const SetPluginDataAccessBody = strictStruct({
+	allowed: Schema.Boolean,
+	installationIds: Schema.NonEmptyArray(Schema.String).pipe(Schema.check(Schema.isMaxLength(100))),
+});
+
+export type SetPluginDataAccessBody = typeof SetPluginDataAccessBody.Type;
+
 export const PluginInstallationHealth = Schema.Literals([
 	"ready",
 	"failed",

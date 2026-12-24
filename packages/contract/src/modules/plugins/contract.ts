@@ -52,6 +52,7 @@ import {
 	PluginRequestError,
 	PluginRevisionClient,
 	PushPluginBody,
+	SetPluginDataAccessBody,
 	SetPluginPublisherBody,
 	UpdatePluginInstallationBody,
 	UpdatePrivatePluginBody,
@@ -324,6 +325,17 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 			OpenApi.Description,
 			"Update the caller's plugin installation. A supplied config replaces the stored one; omitted secrets keep their stored values.",
 		),
+	)
+	.add(
+		HttpApiEndpoint.put("setDataAccess", "/plugins/data-access", {
+			payload: SetPluginDataAccessBody,
+			success: Schema.Void.pipe(HttpApiSchema.status(204)),
+		})
+			.annotate(
+				OpenApi.Description,
+				"Sets whether the caller's plugins may use the account's data on every signed-in device.",
+			)
+			.annotate(MutationPolicy, "demo-write"),
 	)
 	.add(
 		HttpApiEndpoint.put(
