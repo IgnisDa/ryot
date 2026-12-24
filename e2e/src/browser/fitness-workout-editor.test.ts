@@ -341,10 +341,9 @@ it.live("keeps a rest timer after reopening a workout from Home without native a
 			entryPath: "/home",
 			manualPermissions: true,
 		});
-		yield* page.getByRole("button", { exact: true, name: "Review" }).click();
 		yield* page.getByRole("button", { exact: true, name: "Allow" }).click();
 		const home = page.locator('iframe[title="Home plugin"]').contentFrame();
-		yield* home.getByRole("link", { exact: true, name: `Start ${name}` }).click();
+		yield* home.getByRole("link", { name }).click();
 		const frame = pluginFrame(page);
 		const deny = page.getByRole("button", { exact: true, name: "Don't allow" });
 		yield* page.getByRole("dialog", { name: "Allow Fitness to keep the screen awake?" }).waitFor();

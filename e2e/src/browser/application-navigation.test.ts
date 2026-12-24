@@ -57,7 +57,7 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/" });
-		yield* page.getByRole("heading", { name: "What would you like to track?" }).waitFor();
+		yield* page.getByRole("heading", { name: "Get started" }).waitFor();
 		const sidebar = page.getByTestId("desktop-sidebar");
 		for (const name of ["Books", "Movies", "Workouts", "Measurements", "Calendar"]) {
 			yield* sidebar.getByRole("link", { name, exact: true }).waitFor();
