@@ -31,8 +31,8 @@ export const MediaActivityWhen = Schema.Union([
 	Schema.Struct({
 		finishedOn: IsoTimestamp,
 		kind: Schema.Literal("date"),
-		startedOn: Schema.optional(IsoTimestamp),
-		calendarDate: Schema.optional(CalendarDate),
+		startedOn: Schema.optionalKey(IsoTimestamp),
+		calendarDate: Schema.optionalKey(CalendarDate),
 	}),
 ]);
 
