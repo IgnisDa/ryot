@@ -207,7 +207,9 @@ describe("account bridge read", () => {
 													image: null,
 													id: "user-1",
 													name: "Private name",
+													timeZoneAssumed: false,
 													email: "private@example.com",
+													gettingStartedDismissed: true,
 													preferences: {
 														weekStart: 6,
 														ratingScale: "five",

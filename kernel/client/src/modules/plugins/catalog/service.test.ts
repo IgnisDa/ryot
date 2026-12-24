@@ -53,6 +53,7 @@ const revisionClient = {
 };
 const entry = {
 	...row,
+	gettingStarted: [],
 	hasRootRoute: true,
 	clientEntities: revisionClient.clientEntities,
 	assistantStarters: [{ namespace: "plugin-1", key: "assistant.start" }],
