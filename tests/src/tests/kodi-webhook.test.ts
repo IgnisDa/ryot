@@ -4,7 +4,10 @@ import {
 	UserIntegrationsDocument,
 	UserMetadataDetailsDocument,
 } from "@ryot/generated/graphql/backend/graphql";
-import { executeTestDatabaseSql } from "src/setup/security-database";
+import {
+	executeTestDatabaseSql,
+	overlapIntegrationSaves,
+} from "src/setup/security-database";
 import { getGraphqlClient, registerTestUser } from "src/utils";
 import { expect, it } from "vitest";
 
@@ -23,7 +26,11 @@ const setupKodi = async () => {
 		expect(userIntegrations).toHaveLength(1);
 		return userIntegrations[0];
 	};
-	const save = async (consumedOn: string | null, integrationId?: string) => {
+	const save = async (
+		consumedOn: string | null | undefined,
+		integrationId?: string,
+		disableOnContinuousErrors = false,
+	) => {
 		await client.request(
 			CreateOrUpdateUserIntegrationDocument,
 			{
@@ -32,7 +39,7 @@ const setupKodi = async () => {
 					name: "Android TV",
 					minimumProgress: "2",
 					maximumProgress: "95",
-					extraSettings: { consumedOn, disableOnContinuousErrors: false },
+					extraSettings: { consumedOn, disableOnContinuousErrors },
 					provider: integrationId ? undefined : IntegrationProvider.Kodi,
 				},
 			},
@@ -48,7 +55,17 @@ const setupKodi = async () => {
 
 	const integration = await save("  Cinema Player  ");
 	expect(integration.extraSettings.consumedOn).toBe("Cinema Player");
-	return { url, save, apiKey, client, headers, integration, readIntegration };
+	const saveWithoutLabel = () => save(undefined, integration.id, true);
+	return {
+		url,
+		save,
+		apiKey,
+		client,
+		headers,
+		integration,
+		readIntegration,
+		saveWithoutLabel,
+	};
 };
 
 it("overrides the Kodi provider for new history entries until cleared", async () => {
@@ -101,21 +118,9 @@ it("overrides the Kodi provider for new history entries until cleared", async ()
 });
 
 it("preserves omitted labels and clears them on explicit requests", async () => {
-	const { url, save, apiKey, client, headers, integration, readIntegration } =
+	const { url, save, apiKey, integration, readIntegration, saveWithoutLabel } =
 		await setupKodi();
-	await client.request(
-		CreateOrUpdateUserIntegrationDocument,
-		{
-			input: {
-				name: "Android TV",
-				minimumProgress: "2",
-				maximumProgress: "95",
-				integrationId: integration.id,
-				extraSettings: { disableOnContinuousErrors: true },
-			},
-		},
-		headers,
-	);
+	await saveWithoutLabel();
 	expect((await readIntegration()).extraSettings).toEqual({
 		consumedOn: "Cinema Player",
 		disableOnContinuousErrors: true,
@@ -138,4 +143,21 @@ it("preserves omitted labels and clears them on explicit requests", async () => 
 	});
 	expect(response.ok).toBe(true);
 	expect((await readIntegration()).extraSettings.consumedOn).toBeNull();
+});
+
+it.each([
+	"Living room",
+	null,
+])("preserves a concurrent change to %s when the label is omitted", async (consumedOn) => {
+	const { save, integration, readIntegration, saveWithoutLabel } =
+		await setupKodi();
+	await overlapIntegrationSaves(
+		integration.id,
+		() => save(consumedOn, integration.id),
+		saveWithoutLabel,
+	);
+	expect((await readIntegration()).extraSettings).toEqual({
+		consumedOn,
+		disableOnContinuousErrors: true,
+	});
 });

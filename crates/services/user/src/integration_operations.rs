@@ -8,6 +8,7 @@ use enum_models::{IntegrationLot, IntegrationProvider};
 use media_models::CreateOrUpdateUserIntegrationInput;
 use sea_orm::{
     ActiveModelTrait, ActiveValue, ColumnTrait, EntityTrait, ModelTrait, QueryFilter, QueryOrder,
+    QuerySelect, TransactionTrait,
 };
 use supporting_service::SupportingService;
 
@@ -59,6 +60,7 @@ pub async fn create_or_update_user_integration(
     if input.minimum_progress > input.maximum_progress {
         bail!("Minimum progress cannot be greater than maximum progress");
     }
+    let txn = ss.db.begin().await?;
     let mut to_save = match input.integration_id {
         None => integration::ActiveModel {
             id: ActiveValue::NotSet,
@@ -67,7 +69,8 @@ pub async fn create_or_update_user_integration(
         },
         Some(id) => {
             let existing = Integration::find_by_id(&id)
-                .one(&ss.db)
+                .lock_exclusive()
+                .one(&txn)
                 .await?
                 .ok_or_else(|| anyhow!("Integration with the given id does not exist"))?;
             if existing.user_id != user_id {
@@ -93,7 +96,8 @@ pub async fn create_or_update_user_integration(
     to_save.maximum_progress = ActiveValue::Set(input.maximum_progress);
     to_save.provider_specifics = ActiveValue::Set(input.provider_specifics);
     to_save.sync_to_owned_collection = ActiveValue::Set(input.sync_to_owned_collection);
-    to_save.save(&ss.db).await?;
+    to_save.save(&txn).await?;
+    txn.commit().await?;
     Ok(true)
 }
 
