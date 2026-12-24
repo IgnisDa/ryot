@@ -17,7 +17,7 @@ import { fixtureCalendarSources } from "./calendar-sources";
 import { fixtureSavedViews } from "./saved-views";
 
 const library = {
-	entryEvent: null,
+	entryActions: [],
 	librarySchemaSlug: "fixture-library",
 	relationshipSlug: "in-fixture-library",
 };

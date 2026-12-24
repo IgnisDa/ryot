@@ -159,7 +159,7 @@ beforeAll(() =>
 						slug: ENTITY_SCHEMA_SLUG,
 						name: manifestText("Saved View Add Record"),
 						library: {
-							entryEvent: null,
+							entryActions: [],
 							librarySchemaSlug: LIBRARY_SCHEMA_SLUG,
 							relationshipSlug: `in-${LIBRARY_SCHEMA_SLUG}`,
 						},

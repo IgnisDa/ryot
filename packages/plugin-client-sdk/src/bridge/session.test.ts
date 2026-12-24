@@ -127,7 +127,7 @@ const providerSearch = (runtime: ReturnType<typeof createPluginRuntime>) =>
 	runtime.client.screens.pickEntity({
 		schema: { slug: "entry", owner: { kind: "plugin", pluginId: "fixture" } },
 		library: {
-			entryEvent: null,
+			entryActions: [],
 			librarySchemaSlug: "fixture-library",
 			relationshipSlug: "in-fixture-library",
 		},

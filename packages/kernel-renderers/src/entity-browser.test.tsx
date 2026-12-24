@@ -67,7 +67,7 @@ const openBrowser = (
 						}
 					: {
 							library: {
-								entryEvent: null,
+								entryActions: [],
 								librarySchemaSlug: "fixture-library",
 								relationshipSlug: "in-fixture-library",
 							},

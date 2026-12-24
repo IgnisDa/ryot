@@ -18,7 +18,7 @@ import { EntityId, type PluginIdentityReference } from "@ryot-io/plugin-kit/sche
 const entityFitnessLibrary = table("entity", "fitnessLibrary");
 
 export const fitnessLibraryMembership = {
-	entryEvent: null,
+	entryActions: [],
 	librarySchemaSlug: "fitness-library",
 	relationshipSlug: "in-fitness-library",
 } as const;
