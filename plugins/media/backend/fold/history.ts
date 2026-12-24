@@ -196,6 +196,15 @@ const progressKeyPrefix = "progress:";
 const progressSourceOf = (key: string) =>
 	key.startsWith(progressKeyPrefix) ? key.slice(progressKeyPrefix.length) : undefined;
 
+/** The position `counted` holds for an episode completion: its own, or its progress source's when automatic. */
+export const countedPositionOf = (completion: FoldEvent): HistoryPosition => {
+	const position = positionOf(completion);
+	const id = progressSourceOf(completionKeyOf(completion) ?? "");
+	return id === undefined
+		? position
+		: { ...position, id, orderKey: position.orderKey.slice(0, -"~complete".length) };
+};
+
 const completionOutput = (input: {
 	readonly key: string;
 	readonly silent: boolean;

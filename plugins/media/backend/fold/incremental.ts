@@ -1,3 +1,4 @@
+import type { EventChange } from "@ryot-io/plugin-backend-sdk/core";
 import { foldChangeImages, type FoldEventChange } from "@ryot-io/plugin-backend-sdk/folds";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { jsonValueEquals } from "@ryot-io/plugin-kit/schema";
@@ -16,6 +17,7 @@ import {
 } from "./events";
 import {
 	compareHistory,
+	countedPositionOf,
 	deriveHistory,
 	latestPosition,
 	type MediaFoldValue,
@@ -33,6 +35,10 @@ export type MediaHistoryReads<E, R> = {
 	readonly uncovered: (input: {
 		readonly excluded: ReadonlyArray<string>;
 	}) => Effect.Effect<boolean, E, R>;
+	/** An episodic subject's last episode completion in history order, other than `excluded`. */
+	readonly latestEpisodeCompletion: (input: {
+		readonly excluded: ReadonlyArray<string>;
+	}) => Effect.Effect<undefined | FoldEvent, E, R>;
 	readonly completions: (input: {
 		readonly until: string;
 		readonly entityId: string;
@@ -135,7 +141,7 @@ export const replayMediaHistory = Effect.fn("replayMediaHistory")(function* <E, 
  *   records platforms replays its whole history. A changed explicit completion of a positional title decides whether
  *   every earlier progress completes, so that replay starts at the previous explicit completion.
  * - An episodic subject's coverage spans every episode, so it replays in full unless `keepsCoverage`
- *   shows the change cannot alter its coverage completions.
+ *   or `deletionKeepsCoverage` shows the change cannot alter its coverage completions.
  * - A progress event whose recorded completion changes must have its projection rewritten, so a run
  *   that cannot rewrite it, because the event's allocation run is only partly known, replays in full.
  */
@@ -152,7 +158,13 @@ export const foldMediaHistory = Effect.fn("foldMediaHistory")(function* <E, R>(
 		return { changes: [], contributions: [], value: input.previous };
 	}
 	const changedIds = new Set<string>([...added, ...retracted].map(({ id }) => id));
-	if (input.subject.episodic && !(yield* keepsCoverage(input, added, retracted, changedIds))) {
+	const deletion = added.length === 0;
+	if (
+		input.subject.episodic &&
+		!(deletion
+			? deletionKeepsCoverage(input, retracted)
+			: yield* keepsCoverage(input, added, retracted, changedIds))
+	) {
 		return yield* replayMediaHistory(input);
 	}
 	const entities = [...new Set([...added, ...retracted].map(({ entityId }) => entityId))].sort();
@@ -233,6 +245,10 @@ export const foldMediaHistory = Effect.fn("foldMediaHistory")(function* <E, R>(
 		inventory: input.reads.inventory,
 		...(input.subject.episodic ? { fresh: new Set(added.map(({ id }) => id)) } : {}),
 	});
+	// Deleting an explicit completion can let earlier progress complete, which coverage would count.
+	if (input.subject.episodic && deletion && derived.changes.some(({ kind }) => kind !== "delete")) {
+		return yield* replayMediaHistory(input);
+	}
 	const contributions = yield* consumptionContributions({ ...derived, context });
 	const projected = new Set<string>(contributions.map(({ eventId }) => eventId));
 	if (
@@ -250,7 +266,9 @@ export const foldMediaHistory = Effect.fn("foldMediaHistory")(function* <E, R>(
 		),
 		...derived.value.occurrences,
 	]);
-	const counted = latestPosition(input.previous.counted, derived.counted);
+	const counted = deletion
+		? yield* countedAfterDeletion(input, retracted, derived.changes)
+		: latestPosition(input.previous.counted, derived.counted);
 	const waiting = input.previous.waiting === true && !added.some(isExplicitCompletion);
 	const value: MediaFoldValue = {
 		occurrences,
@@ -322,4 +340,44 @@ const keepsCoverage = Effect.fnUntraced(function* <E, R>(
 				.map(({ entityId }) => entityId),
 		}))
 	);
+});
+
+/**
+ * Whether deleting episode events leaves an episodic subject's coverage completions as they are. Every
+ * stored one must be in force and close before the deleted events: a lapsed one could return, and an
+ * earlier deletion changes the cycle it closed. None can be new, since an episode completion the
+ * previous fold counted completes nothing, unless the subject just became terminal.
+ */
+const deletionKeepsCoverage = (
+	{ subject, previous }: { readonly subject: HistorySubject; readonly previous: MediaFoldValue },
+	retracted: ReadonlyArray<FoldEvent>,
+) =>
+	(!subject.terminal || previous.terminal === true) &&
+	retracted.every(({ entityId }) => entityId !== subject.id) &&
+	previous.occurrences.every(
+		({ rule, status, written }) =>
+			rule !== "coverage" ||
+			(status === "active" &&
+				written !== null &&
+				retracted.every(
+					({ occurredAt }) => Date.parse(occurredAt) > Date.parse(written.occurredAt),
+				)),
+	);
+
+/** `counted` moves back to the latest remaining episode completion when its own was deleted. */
+const countedAfterDeletion = Effect.fnUntraced(function* <E, R>(
+	{
+		reads,
+		previous,
+	}: { readonly previous: MediaFoldValue; readonly reads: MediaHistoryReads<E, R> },
+	retracted: ReadonlyArray<FoldEvent>,
+	changes: ReadonlyArray<EventChange>,
+) {
+	if (!retracted.some((event) => countedPositionOf(event).id === previous.counted?.id)) {
+		return previous.counted;
+	}
+	const latest = yield* reads.latestEpisodeCompletion({
+		excluded: changes.flatMap((change) => (change.kind === "delete" ? [change.eventId] : [])),
+	});
+	return latest === undefined ? undefined : countedPositionOf(latest);
 });

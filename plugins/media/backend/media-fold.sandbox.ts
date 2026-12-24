@@ -28,6 +28,7 @@ import { foldMediaHistory, replayReadsInventory } from "./fold/incremental";
 import {
 	mediaFoldEpisodicRecipes,
 	mediaFoldEventsRecipe,
+	mediaFoldLatestEpisodeCompletionRecipe,
 	mediaFoldLibraryLinksRecipe,
 	mediaFoldSubjectsRecipe,
 	pageSize,
@@ -245,6 +246,11 @@ const foldSubject = (
 					inventory !== undefined || episodic === undefined
 						? Effect.succeed(inventory ?? [])
 						: subjectInventory(host, episodic, subjectEntityId),
+				latestEpisodeCompletion: ({ excluded }) =>
+					executeRyotqlRecipe(host.executeRyotql, mediaFoldLatestEpisodeCompletionRecipe, {
+						subjectEntityId,
+						...(excluded.length === 0 ? {} : { excluded }),
+					}),
 				uncovered: ({ excluded }) =>
 					episodic === undefined
 						? Effect.succeed(true)

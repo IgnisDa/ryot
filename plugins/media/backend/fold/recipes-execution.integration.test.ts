@@ -17,7 +17,7 @@ import {
 	mediaDatabaseLayer,
 	mediaPluginId,
 } from "../../tests/media-database";
-import { mediaFoldEventsRecipe } from "./recipes";
+import { mediaFoldEventsRecipe, mediaFoldLatestEpisodeCompletionRecipe } from "./recipes";
 
 const at = (hour: number) => new Date(Date.UTC(2026, 0, 1, hour));
 
@@ -26,6 +26,9 @@ const seed = Effect.gen(function* () {
 		{ id: "show", slug: "show" },
 		{ slug: "show", id: "other-show" },
 		{ id: "episode", slug: "show-episode" },
+		{ id: "podcast", slug: "podcast" },
+		{ id: "podcast-e1", slug: "podcast-episode" },
+		{ id: "podcast-e2", slug: "podcast-episode" },
 	]);
 	yield* insertEvents([
 		{ slug: "progress", entityId: "show", occurredAt: at(1), id: "show-progress" },
@@ -52,6 +55,27 @@ const seed = Effect.gen(function* () {
 			sessionEntityId: libraryId("owner"),
 		},
 		{ slug: "seen", id: "show-seen", entityId: "show", occurredAt: at(6) },
+		...["podcast-a", "podcast-B", "podcast-b"].map((id) => ({
+			id,
+			slug: "complete",
+			occurredAt: at(2),
+			entityId: "podcast-e1",
+			sessionEntityId: "podcast",
+		})),
+		{
+			slug: "progress",
+			occurredAt: at(3),
+			entityId: "podcast-e2",
+			id: "podcast-progress",
+			sessionEntityId: "podcast",
+		},
+		{
+			slug: "complete",
+			occurredAt: at(4),
+			entityId: "podcast",
+			id: "podcast-complete",
+			sessionEntityId: "podcast",
+		},
 	]);
 	const session = yield* DatabaseSession;
 	yield* session.run((db) =>
@@ -75,26 +99,39 @@ const ids = (
 		Effect.map((events) => events.map(({ id }) => id)),
 	);
 
+const execute = Effect.fnUntraced(function* (
+	recipe: typeof mediaFoldEventsRecipe | typeof mediaFoldLatestEpisodeCompletionRecipe,
+	argumentsValue: Recipe.Arguments<typeof recipe>,
+) {
+	const service = yield* RyotQLService;
+	return yield* service.executeForUser(
+		"owner",
+		null,
+		"plugin",
+		{
+			arguments: argumentsValue,
+			source: { kind: "inline", document: stampRyotQLDocument("media", recipe.document) },
+		},
+		"internal",
+		"standard",
+		{ pluginId: mediaPluginId, pluginRevisionId: PluginRevisionId.make("media-revision") },
+	);
+});
+
 const read = (argumentsValue: Recipe.Arguments<typeof mediaFoldEventsRecipe>) =>
-	Effect.gen(function* () {
-		const service = yield* RyotQLService;
-		const response = yield* service.executeForUser(
-			"owner",
-			null,
-			"plugin",
-			{
-				arguments: argumentsValue,
-				source: {
-					kind: "inline",
-					document: stampRyotQLDocument("media", mediaFoldEventsRecipe.document),
-				},
-			},
-			"internal",
-			"standard",
-			{ pluginId: mediaPluginId, pluginRevisionId: PluginRevisionId.make("media-revision") },
-		);
-		return Result.getOrThrow(mediaFoldEventsRecipe.decode(response)).items;
-	});
+	execute(mediaFoldEventsRecipe, argumentsValue).pipe(
+		Effect.map((response) => Result.getOrThrow(mediaFoldEventsRecipe.decode(response)).items),
+	);
+
+const latestCompletion = (excluded?: ReadonlyArray<string>) =>
+	execute(mediaFoldLatestEpisodeCompletionRecipe, {
+		subjectEntityId: "podcast",
+		...(excluded === undefined ? {} : { excluded }),
+	}).pipe(
+		Effect.map(
+			(response) => Result.getOrThrow(mediaFoldLatestEpisodeCompletionRecipe.decode(response))?.id,
+		),
+	);
 
 const subjectEvents = (subjectEntityIds: ReadonlyArray<string>) =>
 	read({ subjectEntityIds }).pipe(
@@ -155,6 +192,15 @@ layer(Layer.effectDiscard(seed).pipe(Layer.provideMerge(mediaDatabaseLayer("medi
 					[libraryId("owner")]: ["show-in-library-session"],
 					show: ["episode-complete", "show-in-library-session", "show-progress"],
 				});
+			}),
+		);
+
+		test.effect("reads the last episode completion in history order", () =>
+			Effect.gen(function* () {
+				expect(yield* latestCompletion()).toBe<unknown>("podcast-b");
+				expect(yield* latestCompletion(["podcast-b"])).toBe<unknown>("podcast-a");
+				expect(yield* latestCompletion(["podcast-a", "podcast-b"])).toBe<unknown>("podcast-B");
+				expect(yield* latestCompletion(["podcast-a", "podcast-b", "podcast-B"])).toBeUndefined();
 			}),
 		);
 

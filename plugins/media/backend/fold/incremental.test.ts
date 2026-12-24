@@ -96,6 +96,19 @@ const reads = (
 						time(event.occurredAt) <= time(until),
 				),
 			),
+		latestEpisodeCompletion: ({ excluded }) =>
+			counted(
+				history
+					.filter(
+						(event) =>
+							event.sessionEntityId === subjectId &&
+							event.entityId !== subjectId &&
+							event.eventSchemaSlug === "complete" &&
+							!excluded.includes(event.id),
+					)
+					.sort(compareHistory)
+					.slice(-1),
+			).pipe(Effect.map(([latest]) => latest)),
 		uncovered: ({ excluded }) =>
 			Effect.sync(() => {
 				const session = history.filter(
@@ -425,6 +438,12 @@ describe("incremental media history", () => {
 			generate: episodic("show", showEpisodes),
 			subject: { id: "show", terminal: true, episodic: true, entitySchemaSlug: "show" },
 		},
+		{
+			inventory: showEpisodes,
+			kind: "an ongoing show's episodes",
+			generate: episodic("show", showEpisodes),
+			subject: { id: "show", episodic: true, terminal: false, entitySchemaSlug: "show" },
+		},
 	])(
 		"settles and matches a full replay of $kind over random appends, past edits, deletes and overrides",
 		(input) =>
@@ -466,6 +485,55 @@ describe("incremental media history", () => {
 				expect(incremental.value).toEqual(full.value);
 				expect(incremental.contributions).toEqual(full.contributions);
 				expect(incremental.rollups).toEqual(full.rollups);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"deletes a long show's episodes with bounded reads, and replays a deletion inside a completed cycle",
+		() =>
+			Effect.gen(function* () {
+				const subject = { id: "show", episodic: true, terminal: true, entitySchemaSlug: "show" };
+				const inventory = Array.from({ length: 300 }, (_, index) => storedId("episode", index));
+				const watched = Array.from({ length: 300 }, (_, index) => episodeCompletion(index));
+				const completed = yield* settle("full", subject, inventory, empty, watched, { rows: 0 });
+				const rewatched = [300, 301, 302, 303].map((day) =>
+					Object.assign(day === 302 ? episodeProgress(day) : episodeCompletion(day), {
+						entityId: storedId("episode", day - 300),
+					}),
+				);
+				let full = yield* settle(
+					"full",
+					subject,
+					inventory,
+					completed,
+					[...completed.history, ...rewatched],
+					{ rows: 0 },
+				);
+				let incremental = full;
+				const remove = Effect.fnUntraced(function* (index: number) {
+					const history = full.history.filter(({ id }) => id !== storedId("event", index));
+					const counts = { rows: 0 };
+					incremental = yield* settle(
+						"incremental",
+						subject,
+						inventory,
+						incremental,
+						history,
+						counts,
+					);
+					full = yield* settle("full", subject, inventory, full, history, { rows: 0 });
+					expect(incremental).toEqual(full);
+					return counts.rows;
+				});
+				expect(yield* remove(303)).toBeLessThan(20);
+				expect(full.value.counted?.id).toBe(storedId("event", 302));
+				expect(yield* remove(302)).toBeLessThan(20);
+				expect(full.value.counted?.id).toBe(storedId("event", 301));
+				expect(yield* remove(300)).toBeLessThan(20);
+				expect(full.value.occurrences).toMatchObject([{ status: "active", rule: "coverage" }]);
+				expect(yield* remove(150)).toBeGreaterThan(300);
+				expect(full.value.occurrences).toMatchObject([{ status: "inactive" }]);
 			}),
 		testTimeout,
 	);

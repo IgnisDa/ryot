@@ -967,11 +967,16 @@ reads the whole history; `backend/fold/incremental.ts` handles a change list wit
   change, plus touched source runs in full. A game replays its whole history, because a completion
   closes only its platform's run. On an Anime or Manga a changed completion decides whether
   earlier progress completes, so that replay starts at the previous explicit completion.
-- A Show or Podcast replays in full unless the change is an append (every changed event created after
-  every existing consumption event) that cannot complete it. An append can only restore a `waiting`
+- A Show or Podcast replays in full unless the change is an append or a deletion that leaves its
+  coverage completions as they are. An append creates every changed event after every existing
+  consumption event. It can only restore a `waiting`
   occurrence, complete a title that just turned terminal, or complete a terminal title once the kind's
   `uncovered` recipe finds no uncovered required episode, counting the episodes the append progresses.
   The append still advances `counted`, and an explicit title completion ends `waiting`.
+- A deletion only deletes episode events. It keeps coverage when every stored coverage completion is in
+  force and closed before the deleted events, the title did not just turn terminal, and no earlier
+  progress completes in its place. When it deletes the completion `counted` names, `counted` moves
+  back to the latest remaining one, which the run reads on its own.
 - A run that would change a progress event's `completion` record but cannot rewrite its projection,
   because the event's allocation run is only partly known, replays in full.
 

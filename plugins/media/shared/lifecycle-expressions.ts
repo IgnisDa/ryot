@@ -163,7 +163,7 @@ const mediaEventOrderExpressions = (event: TableReference): EventOrderExpression
 	createdAt: column(event, "orderCreatedAt"),
 });
 
-const mediaEventOrderDescending = (event: TableReference) => {
+export const mediaEventOrderDescending = (event: TableReference) => {
 	const order = mediaEventOrderExpressions(event);
 	return [descending(order.occurredAt), descending(order.createdAt), descending(order.id)] as const;
 };

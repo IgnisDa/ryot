@@ -8,6 +8,7 @@ import {
 	conditional,
 	count,
 	defineRecipe,
+	descending,
 	eq,
 	foldEventImageSelection,
 	foldEventSubjectSelection,
@@ -18,6 +19,7 @@ import {
 	jsonPath,
 	literal,
 	lte,
+	neq,
 	not,
 	parameters,
 	propertyText,
@@ -33,6 +35,7 @@ import {
 	currentCycleEpisodeState,
 	episodicEpisodeQuery,
 	type EpisodicKindConfig,
+	mediaEventOrderDescending,
 	podcastEpisodicKindConfig,
 	showEpisodicKindConfig,
 } from "../../shared/lifecycle-expressions";
@@ -193,6 +196,43 @@ const subjectParameter = {
 	label: catalogMessage("query-parameter.entity"),
 	description: "Subject Entity Id for this selection",
 } as const;
+
+/** The subject's last episode completion in history order, other than `excluded`. */
+export const mediaFoldLatestEpisodeCompletionRecipe = (() => {
+	const inputParameters = parameters({
+		fields: {
+			subjectEntityId: subjectParameter,
+			excluded: listed("query-parameter.events", "Events to leave out"),
+		},
+	});
+	const event = table("event", "foldLatestCompletion");
+	const entity = table("entity", "foldLatestCompletionEntity");
+	return defineRecipe({
+		parameters: inputParameters.schema,
+		map: ({ completions }) => Result.succeed(completions.items[0]),
+		queries: {
+			completions: selectedRows(event, {
+				limit: 1,
+				selection: foldEventImageSelection(event, entity),
+				orderBy: [...mediaEventOrderDescending(event), descending(column(event, "id"))],
+				joins: [join("inner", entity, eq(column(entity, "id"), column(event, "entityId")))],
+				where: and(
+					foldSubjectEventPredicate(event, {
+						folds: mediaFolds,
+						events: mediaFoldEvents,
+						subjects: [inputParameters.value("subjectEntityId")],
+					}),
+					eq(column(event, "eventSchemaSlug"), literal("complete")),
+					neq(column(event, "entityId"), inputParameters.value("subjectEntityId")),
+					inputParameters.whenSet(
+						"excluded",
+						not(inArray(column(event, "id"), inputParameters.list("excluded"))),
+					),
+				),
+			}),
+		},
+	});
+})();
 
 const episodicRecipes = (config: EpisodicKindConfig) => {
 	const inventoryParameters = parameters({ fields: { subjectEntityId: subjectParameter } });
