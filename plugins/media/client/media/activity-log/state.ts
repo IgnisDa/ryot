@@ -497,6 +497,8 @@ const whenDraft = (draft: ActivityDraft): ActivityWhenDraft => {
 
 export const activityEntryDraft = (input: {
 	readonly entityId: string;
+	/** Whether `episodeEntityIds` is one of several submissions for the same choice. */
+	readonly partial?: boolean;
 	readonly draft: ActivityDraft;
 	readonly logger: MediaActivityLogger;
 	readonly context: MediaActivityLogContext;
@@ -517,6 +519,7 @@ export const activityEntryDraft = (input: {
 			when: whenDraft(draft),
 			parentEntityId: entityId,
 			episodeEntityIds: input.episodeEntityIds,
+			...(input.partial === true ? { partial: true } : {}),
 		};
 	}
 	if (draft.intent === "progress") {

@@ -28,6 +28,10 @@ import {
 	mediaActivityDetailKeysFor,
 	type MediaActivityDetails,
 } from "../../shared/activity-details";
+import {
+	episodicEarlierUnwatchedRecipe,
+	episodicLastEpisodeRecipe,
+} from "../../shared/activity-log-recipes";
 import { mediaPositionError } from "../../shared/consumption";
 import { entityId } from "../../shared/entity-selections";
 import { episodicEpisodeMembership } from "../../shared/episodic-recipes";
@@ -37,9 +41,12 @@ import {
 	showEpisodicKindConfig,
 } from "../../shared/lifecycle-expressions";
 import { mediaProgressRuleError } from "../../shared/media-activity-fields";
-import type {
-	MediaActivityLogInput,
-	MediaActivityWhen,
+import {
+	completionProperties,
+	MEDIA_ACTIVITY_FOLLOW_UP_SLUG,
+	type MediaActivityFollowUpContext,
+	type MediaActivityLogInput,
+	type MediaActivityWhen,
 } from "../../shared/media-activity-operations";
 import { mediaProgressUnits } from "../../shared/media-activity-profiles";
 import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
@@ -152,17 +159,7 @@ const completeEvent = (
 ): ActivityEvent =>
 	activityEvent(id, {
 		eventSchemaSlug: "complete",
-		occurredAt: when.kind === "date" ? when.finishedOn : submittedAt,
-		properties: {
-			...details,
-			...(when.kind === "date" && when.startedOn !== undefined
-				? { startedOn: when.startedOn }
-				: {}),
-			...(when.kind === "unknown" ? { dateUnknown: true } : {}),
-			...(when.kind === "date" && when.calendarDate !== undefined
-				? { calendarDate: when.calendarDate }
-				: {}),
-		},
+		...completionProperties(when, submittedAt, details),
 	});
 
 type ActivityHost = Pick<ScriptHost, "executeRyotql">;
@@ -359,6 +356,91 @@ const rememberedLists = (host: SettingsHost, schemaSlug: string, details: MediaA
 		),
 	);
 
+/** The title or season that logging these episodes finished, when their last one is its last. */
+const finishedByEpisodes = (
+	host: ActivityHost,
+	config: EpisodicKindConfig,
+	entry: Extract<MediaActivityLogInput["entry"], { readonly kind: "episodes" }>,
+) =>
+	Effect.gen(function* () {
+		const last = yield* executeRyotqlRecipe(
+			host.executeRyotql,
+			episodicLastEpisodeRecipe({ config, reference: { kind: "self" } }),
+			{ parentEntityId: entry.parentEntityId, episodeEntityIds: entry.episodeEntityIds },
+		);
+		if (last.endsTitle) {
+			return entry.parentEntityId;
+		}
+		return entry.episodeEntityIds.length > 1 ? last.seasonId : null;
+	});
+
+/** What the client offers beside the saved message; nothing for one part of a larger choice. */
+const followUps = (host: ActivityHost, entry: MediaActivityLogInput["entry"], schemaSlug: string) =>
+	Effect.gen(function* () {
+		if (entry.kind === "episodes" && entry.partial === true) {
+			return undefined;
+		}
+		const context: { kind: "logged" } & Partial<
+			Extract<MediaActivityFollowUpContext, { readonly kind: "logged" }>
+		> = { kind: "logged" };
+		const offered = {
+			context,
+			undo: true as const,
+			operationSlug: MEDIA_ACTIVITY_FOLLOW_UP_SLUG,
+			...("when" in entry && entry.when?.kind === "now" && entry.kind !== "progress"
+				? { date: true as const }
+				: {}),
+		};
+		if (entry.kind === "complete") {
+			return {
+				...offered,
+				rate: true as const,
+				context: { ...context, rateEntityId: EntityId.make(entry.entityId) },
+			};
+		}
+		const config = episodicConfigs[schemaSlug];
+		if (entry.kind !== "episodes" || config === undefined) {
+			return offered;
+		}
+		const finished = yield* finishedByEpisodes(host, config, entry);
+		const rating =
+			finished === null
+				? {}
+				: { rate: true as const, context: { ...context, rateEntityId: EntityId.make(finished) } };
+		const [only, ...others] = entry.episodeEntityIds;
+		if (only === undefined || others.length > 0) {
+			return { ...offered, ...rating };
+		}
+		const earlier = yield* executeRyotqlRecipe(
+			host.executeRyotql,
+			episodicEarlierUnwatchedRecipe({ config, reference: { kind: "self" } }),
+			{ episodeEntityId: only, parentEntityId: entry.parentEntityId },
+		);
+		if (earlier.hasMore || earlier.items.length === 0) {
+			return { ...offered, ...rating };
+		}
+		const count = earlier.items.length;
+		return {
+			...offered,
+			...rating,
+			more: {
+				label: catalogMessage("log.follow-up.mark-earlier", { count }),
+				done: catalogMessage("log.follow-up.earlier-marked", { count }),
+			},
+			context: {
+				...context,
+				...rating.context,
+				earlier: {
+					when: entry.when,
+					kind: config.kind,
+					episodeEntityId: EntityId.make(only),
+					parentEntityId: EntityId.make(entry.parentEntityId),
+					...(entry.details === undefined ? {} : { details: entry.details }),
+				},
+			},
+		};
+	});
+
 export default defineOperation({
 	name: "Log media activity",
 	contract: mediaActivityLogContract,
@@ -373,9 +455,10 @@ export default defineOperation({
 		Effect.gen(function* () {
 			const { events, details, schemaSlug } = yield* buildEvents(input, host);
 			const settings = yield* rememberedLists(host, schemaSlug, details);
+			const offered = yield* followUps(host, input.entry, schemaSlug);
 			return {
-				output: { count: events.length },
 				changes: { ...(settings === undefined ? {} : { settings }), events: { changes: events } },
+				output: { count: events.length, ...(offered === undefined ? {} : { followUps: offered }) },
 			};
 		}),
 });

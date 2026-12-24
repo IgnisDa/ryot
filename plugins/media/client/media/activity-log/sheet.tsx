@@ -731,6 +731,7 @@ function ActivityLogForm(
 								logger,
 								context,
 								entityId,
+								partial: chunks.length > 1,
 								episodeEntityIds: chunks[index] ?? [],
 							}),
 						},
