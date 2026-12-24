@@ -305,20 +305,24 @@ layer(originsLayer({ providers: systemProviders }))((test) => {
 						return HttpClientResponse.fromWeb(request, new Response("ok"));
 					}),
 				);
-				const error = yield* prepareSandboxHttpRequest("GET", "file:///etc/passwd", undefined).pipe(
-					Effect.flatMap((hop) =>
-						executeSandboxHttp(hop, () => Effect.succeed("follow"), origins.permit, system),
-					),
-					Effect.provideService(
-						HttpClient.HttpClient,
-						withEgressPolicy(client, {
-							allowedNetworks: [],
-							resolver: { resolve: () => Effect.succeed(["93.184.215.14"]) },
-						}),
-					),
-					Effect.flip,
-				);
-				expect(error).toEqual({
+				const refused = (url: string, addresses: ReadonlyArray<string>) =>
+					prepareSandboxHttpRequest("GET", url, undefined).pipe(
+						Effect.flatMap((hop) =>
+							executeSandboxHttp(hop, () => Effect.succeed("follow"), origins.permit, system),
+						),
+						Effect.provideService(
+							HttpClient.HttpClient,
+							withEgressPolicy(client, {
+								allowedNetworks: [],
+								resolver: { resolve: () => Effect.succeed(addresses) },
+							}),
+						),
+						Effect.flip,
+					);
+				expect(yield* refused("https://api.example.com/", [])).toMatchObject({
+					data: { code: "destination-unresolved" },
+				});
+				expect(yield* refused("file:///etc/passwd", ["93.184.215.14"])).toEqual({
 					data: { code: "destination-denied" },
 					message: "httpCall destination is not allowed",
 				});

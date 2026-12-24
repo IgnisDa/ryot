@@ -64,7 +64,9 @@ const httpRequestFailure = (error: unknown) => {
 		error instanceof HttpClientError.HttpClientError &&
 		error.reason.cause instanceof EgressDenied
 	) {
-		return { data: { code: "destination-denied" }, message: "httpCall destination is not allowed" };
+		return error.reason.cause.reason === "resolution"
+			? { data: { code: "destination-unresolved" }, message: "httpCall destination has no address" }
+			: { data: { code: "destination-denied" }, message: "httpCall destination is not allowed" };
 	}
 	const certain =
 		error instanceof HttpClientError.HttpClientError &&
