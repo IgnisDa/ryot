@@ -14,6 +14,7 @@ export type {
 } from "./file/upload";
 export {
 	schemaChoiceLabel,
+	isFixedEnumProperty,
 	toSchemaFormPayload,
 	type SchemaFormMode,
 	type SchemaFormField,

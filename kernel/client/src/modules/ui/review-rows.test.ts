@@ -16,6 +16,13 @@ describe("schema review rows", () => {
 					description: "File",
 					format: { kind: "upload", allowedFileExtensions: ["zip"] },
 				},
+				kind: {
+					type: "enum",
+					label: "Kind",
+					defaultValue: "zip",
+					description: "Kind",
+					choices: { kind: "static", values: [{ value: "zip" }] },
+				},
 				accounts: {
 					position: 0,
 					type: "array",

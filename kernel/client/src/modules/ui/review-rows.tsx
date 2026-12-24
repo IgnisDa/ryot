@@ -10,6 +10,7 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
+	isFixedEnumProperty,
 	schemaChoiceLabel,
 	type SchemaFormValues,
 	toSchemaFormPayload,
@@ -57,7 +58,7 @@ const reviewPropertyRows = (
 	value: unknown,
 	label: string,
 ): readonly SchemaReviewRow[] => {
-	if (value === undefined) {
+	if (value === undefined || isFixedEnumProperty(property)) {
 		return [];
 	}
 	if (property.secret) {
