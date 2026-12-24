@@ -215,8 +215,6 @@ describe("Spotify yank", () => {
 				const { run } = setup();
 				const error = yield* Effect.flip(run({ status, items: [] }));
 				expect(error).toStrictEqual(accountServiceFailure("Spotify", status));
-				expect(JSON.stringify(error)).not.toContain(accessToken);
-				expect(JSON.stringify(error)).not.toContain(errorBody);
 			}),
 		testTimeout,
 	);

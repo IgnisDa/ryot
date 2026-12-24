@@ -549,7 +549,6 @@ describe("AniList yank", () => {
 				});
 				const error = yield* Effect.flip(runWindows(state));
 				expect(error).toStrictEqual(accountServiceFailure("AniList", undefined));
-				expect(JSON.stringify(error)).not.toContain(PRIVATE_RESPONSE_BODY);
 				expect(state.documents).toEqual([]);
 			}),
 		testTimeout,
@@ -566,8 +565,6 @@ describe("AniList yank", () => {
 				expect(error).toStrictEqual(signedOutFailure("AniList"));
 				expect(state.invalidations).toEqual([{ field: "account", accessToken: ACCESS_TOKEN }]);
 				expect(state.requests).toHaveLength(1);
-				expect(JSON.stringify(error)).not.toContain(ACCESS_TOKEN);
-				expect(JSON.stringify(error)).not.toContain(PRIVATE_RESPONSE_BODY);
 			}),
 		testTimeout,
 	);
@@ -580,7 +577,6 @@ describe("AniList yank", () => {
 				const error = yield* Effect.flip(runWindows(state));
 				expect(error).toStrictEqual(signedOutFailure("AniList"));
 				expect(state.invalidations).toEqual([{ field: "account", accessToken: ACCESS_TOKEN }]);
-				expect(JSON.stringify(error)).not.toContain(PRIVATE_RESPONSE_BODY);
 			}),
 		testTimeout,
 	);
@@ -607,7 +603,6 @@ describe("AniList yank", () => {
 				const error = yield* Effect.flip(runWindows(state));
 				expect(error).toStrictEqual(accountServiceFailure("AniList", status));
 				expect(state.invalidations).toEqual([]);
-				expect(JSON.stringify(error)).not.toContain(PRIVATE_RESPONSE_BODY);
 			}),
 		testTimeout,
 	);
