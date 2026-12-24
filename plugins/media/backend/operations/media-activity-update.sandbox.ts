@@ -22,6 +22,7 @@ import {
 	mediaProgressRuleError,
 } from "../../shared/media-activity-fields";
 import type { MediaActivityPatch } from "../../shared/media-activity-operations";
+import { isPositional, mediaProgressUnits } from "../../shared/media-activity-profiles";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityUpdateContract } from "../../shared/operation-contracts";
 import { resolveEpisodeParentRecipe } from "../contracts/episode-parent-recipe";
@@ -134,11 +135,23 @@ const buildPatch = (
 				: yield* retargetedEpisode(host, target, currentEntityId, patch.episodeEntityId);
 		if (patch.position !== undefined) {
 			yield* allow("position");
-			const positionError = mediaPositionError(target.entitySchemaSlug, patch.position);
-			if (positionError !== undefined) {
-				return yield* reject(positionError);
+			if (patch.position === null) {
+				if (isPositional(target.entitySchemaSlug)) {
+					return yield* reject(catalogMessage("rejection.progress.position-only"));
+				}
+			} else {
+				const positionError = mediaPositionError(
+					mediaProgressUnits(target.entitySchemaSlug),
+					patch.position,
+				);
+				if (positionError !== undefined) {
+					return yield* reject(positionError);
+				}
+				if (patchable.has("progressPercent")) {
+					properties.remove.push("progressPercent");
+				}
 			}
-			properties.set["position"] = patch.position;
+			assign(properties, "position", patch.position);
 		}
 		let occurredAt: string | undefined;
 		if (patch.when?.kind === "unknown") {
@@ -179,18 +192,8 @@ const buildPatch = (
 		if (patch.progressPercent !== undefined) {
 			yield* allow("progressPercent");
 			assign(properties, "progressPercent", patch.progressPercent);
-			if (patch.progressPercent !== null && patchable.has("progressPages")) {
-				properties.remove.push("progressPages");
-			}
-		}
-		if (patch.progressPages !== undefined) {
-			yield* allow("progressPages");
-			if (patch.progressPages !== null && patch.progressPercent != null) {
-				return yield* reject(catalogMessage("rejection.activity.pages-and-percent"));
-			}
-			assign(properties, "progressPages", patch.progressPages);
-			if (patch.progressPages !== null) {
-				properties.remove.push("progressPercent");
+			if (patch.progressPercent !== null && patchable.has("position")) {
+				properties.remove.push("position");
 			}
 		}
 		const hasProperties = properties.remove.length > 0 || Object.keys(properties.set).length > 0;

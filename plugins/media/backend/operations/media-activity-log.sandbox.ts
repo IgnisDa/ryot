@@ -41,6 +41,7 @@ import type {
 	MediaActivityLogInput,
 	MediaActivityWhen,
 } from "../../shared/media-activity-operations";
+import { mediaProgressUnits } from "../../shared/media-activity-profiles";
 import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityLogContract } from "../../shared/operation-contracts";
@@ -233,14 +234,6 @@ const buildEvents = (
 			if (!lifecycleSchemaSlugs.has(schemaSlug)) {
 				return yield* reject(catalogMessage("rejection.activity.no-progress"));
 			}
-			if (
-				entry.progressPages !== undefined &&
-				(!["book", "comic-book"].includes(schemaSlug) ||
-					entry.progressPercent !== undefined ||
-					entry.position !== undefined)
-			) {
-				return yield* reject(catalogMessage("rejection.activity.pages-conflict"));
-			}
 			const progressError = mediaProgressRuleError(
 				schemaSlug,
 				{ position: entry.position !== undefined, percent: entry.progressPercent !== undefined },
@@ -250,7 +243,9 @@ const buildEvents = (
 				return yield* reject(progressError);
 			}
 			const positionError =
-				entry.position === undefined ? undefined : mediaPositionError(schemaSlug, entry.position);
+				entry.position === undefined
+					? undefined
+					: mediaPositionError(mediaProgressUnits(schemaSlug), entry.position);
 			if (positionError !== undefined) {
 				return yield* reject(positionError);
 			}
@@ -271,7 +266,6 @@ const buildEvents = (
 								? { startedOn: entry.when.startedOn }
 								: {}),
 							...details,
-							...(entry.progressPages === undefined ? {} : { progressPages: entry.progressPages }),
 							...(entry.progressPercent === undefined
 								? {}
 								: { progressPercent: entry.progressPercent }),
