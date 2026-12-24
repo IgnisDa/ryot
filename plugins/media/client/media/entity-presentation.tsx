@@ -25,7 +25,10 @@ import type { ReactNode } from "react";
 import { mediaEntityPresentationSource } from "../../shared/entity-presentations";
 import type { MediaImageAsset } from "../../shared/media-image";
 import { mediaMetadata, useMediaMessages } from "../messages";
+import type { MediaActivityLogger } from "./activity-log/state";
+import type { MarkableTitle } from "./activity-log/title-mark";
 import { MediaLibraryTitle } from "./library-title";
+import { TitleCardMenu, TitleCheck } from "./title-mark";
 
 export type MediaPresentationViewData<Data> = Data & {
 	readonly batchAssets: readonly ManagedAssetLocator[];
@@ -116,6 +119,28 @@ const prepareMediaPresentationRows = <Data extends MediaSavedViewPresentationSub
 	return Object.fromEntries(rows.map((row) => [row.id, { ...row, batchAssets }]));
 };
 
+type MediaMarks = { readonly title: MarkableTitle; readonly logger: MediaActivityLogger };
+
+/** The marks and the menu that sit on a card's artwork, over a box shaped like that artwork. */
+export function MediaCardActions(props: {
+	readonly compact: boolean;
+	readonly className: string;
+	readonly title: MarkableTitle;
+	readonly logger: MediaActivityLogger;
+}) {
+	const { title, logger } = props;
+	return (
+		<div className={clsx("pointer-events-none absolute inset-x-0 top-0", props.className)}>
+			<div className="pointer-events-auto absolute top-1.5 right-1.5">
+				<TitleCardMenu tone="glass" title={title} logger={logger} compact={props.compact} />
+			</div>
+			<div className="pointer-events-auto absolute right-1.5 bottom-1.5">
+				<TitleCheck tone="glass" title={title} logger={logger} />
+			</div>
+		</div>
+	);
+}
+
 export function MediaTitleFacts(props: {
 	readonly compact: boolean;
 	readonly facts: readonly string[];
@@ -196,6 +221,7 @@ function MediaCardContent<Data extends MediaSavedViewPresentationSubject>(props:
 	readonly entityId: string;
 	readonly facts: ReactNode;
 	readonly aspect: EntityArtworkShape;
+	readonly marks?: undefined | MediaMarks;
 	readonly data: MediaPresentationViewData<Data>;
 }) {
 	const text = useMediaMessages();
@@ -207,18 +233,23 @@ function MediaCardContent<Data extends MediaSavedViewPresentationSubject>(props:
 				data-entity-id={props.entityId}
 				className={clsx(resultCardClass, props.compact ? "gap-2.5" : "gap-3")}
 			>
-				<PluginLink
-					className="block min-w-0"
-					to={{ kind: "entity", entityId: props.entityId }}
-					aria-label={text("common.open-named", { name: entityName(props.data) })}
-				>
-					<MediaEntityArtwork
-						layout="grid"
-						data={props.data}
-						aspect={props.aspect}
-						compact={props.compact}
-					/>
-				</PluginLink>
+				<div className="relative min-w-0">
+					<PluginLink
+						className="block min-w-0"
+						to={{ kind: "entity", entityId: props.entityId }}
+						aria-label={text("common.open-named", { name: entityName(props.data) })}
+					>
+						<MediaEntityArtwork
+							layout="grid"
+							data={props.data}
+							aspect={props.aspect}
+							compact={props.compact}
+						/>
+					</PluginLink>
+					{props.marks === undefined ? null : (
+						<MediaCardActions className="bottom-0" compact={props.compact} {...props.marks} />
+					)}
+				</div>
 				<MediaPresentationTitle
 					layout="grid"
 					data={props.data}
@@ -237,6 +268,7 @@ function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: 
 	readonly facts: ReactNode;
 	readonly aspect: EntityArtworkShape;
 	readonly position?: string | undefined;
+	readonly marks?: undefined | MediaMarks;
 	readonly data: MediaPresentationViewData<Data>;
 	readonly isInMediaLibrary?: boolean | undefined;
 }) {
@@ -250,8 +282,8 @@ function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: 
 				className={clsx(
 					"grid min-w-0 items-center border-b border-border",
 					props.position === undefined
-						? "grid-cols-[auto_minmax(0,1fr)]"
-						: "grid-cols-[2rem_auto_minmax(0,1fr)]",
+						? "grid-cols-[auto_minmax(0,1fr)_auto]"
+						: "grid-cols-[2rem_auto_minmax(0,1fr)_auto]",
 					props.compact ? "gap-3 py-2.5" : "gap-4 py-3",
 				)}
 			>
@@ -280,6 +312,12 @@ function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: 
 					entityId={props.entityId}
 					isInMediaLibrary={props.isInMediaLibrary}
 				/>
+				{props.marks === undefined ? null : (
+					<div className="flex items-center gap-1">
+						<TitleCheck {...props.marks} />
+						<TitleCardMenu compact={props.compact} {...props.marks} />
+					</div>
+				)}
 			</article>
 		</ManagedAssetProvider>
 	);
@@ -287,18 +325,28 @@ function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: 
 
 export const defineMediaPresentationPair = <Data extends MediaSavedViewPresentationSubject>(input: {
 	readonly aspect: EntityArtworkShape;
+	readonly logger?: MediaActivityLogger;
+	readonly markable?: (data: Data) => MarkableTitle;
 	readonly source: (entitySchemaSlug: string) => SelectedRowsSource<Data>;
 	readonly Facts: (props: { readonly data: Data; readonly compact: boolean }) => ReactNode;
 }) => {
-	const { Facts } = input;
+	const { Facts, logger, markable } = input;
 	const prepare = createMediaPresentationPrepare(input.source);
+	const useMarks = (data: Data): undefined | MediaMarks => {
+		const entityName = useEntityName();
+		return logger === undefined || markable === undefined
+			? undefined
+			: { logger, title: { ...markable(data), name: entityName(data) } };
+	};
 	function CardContent(props: {
 		readonly compact: boolean;
 		readonly entityId: string;
 		readonly data: MediaPresentationViewData<Data>;
 	}) {
+		const marks = useMarks(props.data);
 		return (
 			<MediaCardContent
+				marks={marks}
 				data={props.data}
 				aspect={input.aspect}
 				compact={props.compact}
@@ -314,8 +362,10 @@ export const defineMediaPresentationPair = <Data extends MediaSavedViewPresentat
 		readonly data: MediaPresentationViewData<Data>;
 		readonly isInMediaLibrary?: boolean | undefined;
 	}) {
+		const marks = useMarks(props.data);
 		return (
 			<MediaRowContent
+				marks={marks}
 				data={props.data}
 				aspect={input.aspect}
 				compact={props.compact}

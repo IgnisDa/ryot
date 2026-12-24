@@ -428,7 +428,9 @@ export const defineFlatMediaSchema = <
 
 	const presentations = defineMediaPresentationPair({
 		Facts,
+		markable: (data) => data,
 		aspect: descriptor.aspect,
+		logger: descriptor.logActivity,
 		source: () => recipes.presentationSource,
 	});
 

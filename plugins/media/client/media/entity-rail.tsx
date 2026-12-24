@@ -14,8 +14,11 @@ import { Children, type ReactNode } from "react";
 
 import type { MediaImageAsset } from "../../shared/media-image";
 import { useMediaCopy, useMediaMessages } from "../messages";
+import { mediaActivityLoggerOf } from "./activity-log/loggers";
+import type { MarkableTitle } from "./activity-log/title-mark";
 import {
 	mediaArtworkClass,
+	MediaCardActions,
 	mediaRailWidthClass,
 	type MediaSavedViewPresentationSubject,
 } from "./entity-presentation";
@@ -135,18 +138,25 @@ export function MediaEntityRailSection<
 
 export function MediaEntityTile(props: {
 	readonly compact: boolean;
-	readonly overlay?: ReactNode;
 	readonly aspect: EntityArtworkShape;
 	readonly art?: undefined | MediaImageAsset;
 	readonly isInMediaLibrary?: boolean | undefined;
 	readonly item: MediaSavedViewPresentationSubject;
 	readonly lines?: undefined | readonly (string | undefined)[];
+	/** Set to offer the title's marks and menu on its artwork. */
+	readonly markable?: undefined | (MarkableTitle & { readonly schemaSlug: string });
 }) {
 	const { item } = props;
 	const text = useMediaMessages();
 	const art = props.art ?? item.image ?? undefined;
 	const name = useEntityName()(item);
-	return (
+	const logger = props.markable && mediaActivityLoggerOf(props.markable.schemaSlug);
+	const artworkClass = mediaArtworkClass({
+		layout: "rail",
+		aspect: props.aspect,
+		compact: props.compact,
+	});
+	const link = (
 		<PluginLink
 			to={{ kind: "entity", entityId: item.id }}
 			aria-label={text("common.open-named", { name })}
@@ -160,17 +170,10 @@ export function MediaEntityTile(props: {
 				<AssetArtWell
 					asset={art}
 					monogram={item.name}
+					className={artworkClass}
 					state={fieldSyncState(art, item)}
 					icon={item.restriction ? "lock" : undefined}
-					className={mediaArtworkClass({
-						layout: "rail",
-						aspect: props.aspect,
-						compact: props.compact,
-					})}
 				/>
-				{props.overlay === undefined ? null : (
-					<div className="pointer-events-none absolute inset-0">{props.overlay}</div>
-				)}
 			</div>
 			<MediaLibraryTitle
 				name={name}
@@ -185,5 +188,18 @@ export function MediaEntityTile(props: {
 				),
 			)}
 		</PluginLink>
+	);
+	return props.markable === undefined || logger === undefined ? (
+		link
+	) : (
+		<div className="relative">
+			{link}
+			<MediaCardActions
+				logger={logger}
+				compact={props.compact}
+				className={artworkClass}
+				title={{ ...props.markable, name }}
+			/>
+		</div>
 	);
 }

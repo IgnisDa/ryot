@@ -4,7 +4,7 @@ import { movieRecipes } from "../../../shared/movie-recipes";
 import { originalLanguageFact } from "../../../shared/original-language";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLogger } from "../../media/activity-log/state";
+import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import { mediaWatchProvidersTrailing } from "../../media/overview";
@@ -32,10 +32,10 @@ export const movieSchema = defineFlatMediaSchema({
 	recipes: movieRecipes,
 	facts: movieSummaryFacts,
 	aspect: mediaSchemaAspects.movie,
+	logActivity: mediaActivityLoggers.movie,
 	presentationFacts: moviePresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-movie-series") },
 	overviewTrailing: mediaWatchProvidersTrailing((summary) => summary),
-	logActivity: mediaActivityLogger("movie", { verb: "watch", kind: "movie" }),
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "watch", kind: "movie" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	creditCopy: {

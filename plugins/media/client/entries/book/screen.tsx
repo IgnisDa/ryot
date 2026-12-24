@@ -3,7 +3,7 @@ import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/me
 import { catalogMessage } from "../../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLogger } from "../../media/activity-log/state";
+import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import { mediaActivityCountFigure } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import { mediaCountFact, mediaCountLabels, type MediaSummaryFact } from "../../media/summary-state";
@@ -28,9 +28,9 @@ export const bookSchema = defineFlatMediaSchema({
 	recipes: bookRecipes,
 	facts: bookSummaryFacts,
 	aspect: mediaSchemaAspects.book,
+	logActivity: mediaActivityLoggers.book,
 	presentationFacts: bookPresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-series") },
-	logActivity: mediaActivityLogger("book", { verb: "read", kind: "book" }),
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "read", kind: "book" }),
 	measureFigure: { value: mediaActivityCountFigure, label: catalogMessage("property.pages") },
 	creditCopy: {

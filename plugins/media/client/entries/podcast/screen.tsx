@@ -7,7 +7,7 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import { podcastRecipes } from "../../../shared/podcast-recipes";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { mediaEpisodicActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLogger } from "../../media/activity-log/state";
+import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import {
 	type MediaEpisodicCoverage,
 	mediaEpisodicCoveragePercent,
@@ -84,10 +84,10 @@ export const podcastSchema = defineEpisodicMediaSchema({
 	coverage: podcastActivityCoverage,
 	aspect: mediaSchemaAspects.podcast,
 	episodeOrigin: podcastEpisodeOriginLabel,
+	logActivity: mediaActivityLoggers.podcast,
 	presentationFacts: podcastPresentationFacts,
 	presentationDetail: podcastPresentationDetail,
 	episodeOrder: (episode) => [episode.episodeNumber],
-	logActivity: mediaActivityLogger("podcast", { verb: "listen", kind: "podcast" }),
 	activityCopy: (copy) =>
 		mediaEpisodicActivityCopy(copy.text, { verb: "listen", kind: "podcast", watched: "played" }),
 	creditCopy: {

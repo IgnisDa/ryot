@@ -13,6 +13,7 @@ import {
 } from "./activity-copy";
 import { createMediaHistoryQuery, type MediaHistoryRecipe } from "./activity-history";
 import type { MediaActivityLogger } from "./activity-log/state";
+import type { MarkableTitle } from "./activity-log/title-mark";
 import { MediaActivityEpisodeMenu } from "./activity-row-menu";
 import {
 	MediaActivityReviewDetail,
@@ -87,6 +88,7 @@ type MediaEpisodicPresentationValue = EpisodicCounts &
 		readonly publishDate: null | string;
 		readonly publishYear: null | number;
 		readonly state: EpisodicLifecycleState;
+		readonly nextUp: { readonly items: readonly NonNullable<MarkableTitle["nextUp"]>[] };
 	};
 
 type MediaEpisodicSummaryValue = EpisodicCounts &
@@ -377,7 +379,9 @@ export const defineEpisodicMediaSchema = <
 	const presentations = defineMediaPresentationPair({
 		Facts,
 		aspect: descriptor.aspect,
+		logger: descriptor.logActivity,
 		source: () => recipes.presentationSource,
+		markable: (data) => ({ ...data, nextUp: data.nextUp.items[0] ?? null }),
 	});
 
 	return {

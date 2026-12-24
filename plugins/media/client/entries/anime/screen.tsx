@@ -10,7 +10,7 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { animeAiringTrailing, animeUpcomingEpisodes } from "../../anime/sections";
 import { mediaFlatActivityCopy, mediaListStateDetail } from "../../media/activity-copy";
-import { mediaActivityLogger } from "../../media/activity-log/state";
+import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import { mediaActivityCountFigure } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import { mediaCountFact, mediaCountLabels, type MediaSummaryFact } from "../../media/summary-state";
@@ -46,8 +46,8 @@ export const animeSchema = defineFlatMediaSchema({
 	facts: animeSummaryFacts,
 	aspect: mediaSchemaAspects.anime,
 	overviewTrailing: animeAiringTrailing,
+	logActivity: mediaActivityLoggers.anime,
 	presentationFacts: animePresentationFacts,
-	logActivity: mediaActivityLogger("anime", { verb: "watch", kind: "anime" }),
 	measureFigure: { value: mediaActivityCountFigure, label: catalogMessage("property.episodes") },
 	creditCopy: {
 		people: catalogMessage("credits.cast-crew"),

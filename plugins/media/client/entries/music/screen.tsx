@@ -3,7 +3,7 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import { musicRecipes } from "../../../shared/music-recipes";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLogger } from "../../media/activity-log/state";
+import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import {
@@ -43,9 +43,9 @@ export const musicSchema = defineFlatMediaSchema({
 	recipes: musicRecipes,
 	facts: musicSummaryFacts,
 	aspect: mediaSchemaAspects.music,
+	logActivity: mediaActivityLoggers.music,
 	presentationFacts: musicPresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-album") },
-	logActivity: mediaActivityLogger("music", { kind: "music", verb: "listen" }),
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { kind: "music", verb: "listen" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	creditCopy: {

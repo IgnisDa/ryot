@@ -5,7 +5,7 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { videoRecipes } from "../../../shared/video-recipes";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLogger } from "../../media/activity-log/state";
+import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import {
@@ -53,8 +53,8 @@ export const videoSchema = defineFlatMediaSchema({
 	links: mediaSourceLinks,
 	facts: videoSummaryFacts,
 	aspect: mediaSchemaAspects.video,
+	logActivity: mediaActivityLoggers.video,
 	presentationFacts: videoPresentationFacts,
-	logActivity: mediaActivityLogger("video", { verb: "watch", kind: "video" }),
 	overviewTrailing: ({ summary }) => <VideoTagsSection tags={summary.tags ?? []} />,
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "watch", kind: "video" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },

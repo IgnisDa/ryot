@@ -3,7 +3,7 @@ import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/me
 import { catalogMessage } from "../../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLogger } from "../../media/activity-log/state";
+import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import {
@@ -32,9 +32,9 @@ export const audiobookSchema = defineFlatMediaSchema({
 	recipes: audiobookRecipes,
 	facts: audiobookSummaryFacts,
 	aspect: mediaSchemaAspects.audiobook,
+	logActivity: mediaActivityLoggers.audiobook,
 	presentationFacts: audiobookPresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-series") },
-	logActivity: mediaActivityLogger("audiobook", { verb: "listen", kind: "audiobook" }),
 	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "listen", kind: "audiobook" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	creditCopy: {
