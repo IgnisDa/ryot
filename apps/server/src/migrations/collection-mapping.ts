@@ -17,6 +17,7 @@ import {
 	buildRequireLegacyTableSql,
 	quoteNullableSqlString,
 	quoteSqlString,
+	trimSql,
 } from "./shared";
 
 const reservedFieldKeysSql = `ARRAY[${[...reservedCollectionFieldKeys].map(quoteSqlString).join(", ")}]`;
@@ -299,13 +300,6 @@ BEGIN
 END $$;
 `;
 
-const ecmaScriptTrimCharactersSql = quoteSqlString(
-	"\u0009\u000a\u000b\u000c\u000d\u0020\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff",
-);
-
-const trimCollectionFieldSql = (expression: string) =>
-	`btrim(${expression}, ${ecmaScriptTrimCharactersSql})`;
-
 const legacyTemplateFieldsSql = `
 	SELECT
 		collection.id AS collection_id,
@@ -314,23 +308,23 @@ const legacyTemplateFieldsSql = `
 			THEN (field.element->>'name') || '-field'
 			ELSE field.element->>'name'
 		END AS key,
-		${trimCollectionFieldSql("field.element->>'name'")} AS label,
-		COALESCE(NULLIF(${trimCollectionFieldSql("field.element->>'description'")}, ''), ${trimCollectionFieldSql("field.element->>'name'")}) AS description,
+		${trimSql("field.element->>'name'")} AS label,
+		COALESCE(NULLIF(${trimSql("field.element->>'description'")}, ''), ${trimSql("field.element->>'name'")}) AS description,
 		field.element->>'lot' AS lot,
 		COALESCE((field.element->>'required')::boolean, false) AS required,
-		NULLIF(${trimCollectionFieldSql("field.element->>'default_value'")}, '') AS default_value,
+		NULLIF(${trimSql("field.element->>'default_value'")}, '') AS default_value,
 		(
 			SELECT jsonb_agg(choice.value ORDER BY choice.first_position)
 			FROM (
-				SELECT ${trimCollectionFieldSql("option.value")} AS value, min(option.position) AS first_position
+				SELECT ${trimSql("option.value")} AS value, min(option.position) AS first_position
 				FROM jsonb_array_elements_text(
 					CASE WHEN jsonb_typeof(field.element->'possible_values') = 'array'
 						THEN field.element->'possible_values'
 						ELSE '[]'::jsonb
 					END
 				) WITH ORDINALITY AS option(value, position)
-				WHERE ${trimCollectionFieldSql("option.value")} <> ''
-				GROUP BY ${trimCollectionFieldSql("option.value")}
+				WHERE ${trimSql("option.value")} <> ''
+				GROUP BY ${trimSql("option.value")}
 			) choice
 		) AS choices
 	FROM "collection" collection

@@ -7,6 +7,7 @@ import {
 	buildReportSql,
 	buildRequireLegacyTableSql,
 	quoteSqlString,
+	trimSql,
 } from "./shared";
 
 const legacyProviderSpecificsSql = (alias: string) => `CASE ${alias}.provider
@@ -174,7 +175,10 @@ BEGIN
 		${providerSlugSql("oi")},
 		CASE WHEN oi.lot = 'sink' THEN oi.id ELSE NULL END,
 		installations.installation_id,
-		oi.name,
+		COALESCE(
+			NULLIF(${trimSql("oi.extra_settings->>'consumed_on'")}, ''),
+			NULLIF(${trimSql("oi.name")}, '')
+		),
 		COALESCE(oi.is_disabled, false),
 		COALESCE(oi.minimum_progress, 2),
 		COALESCE(oi.maximum_progress, 95),

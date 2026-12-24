@@ -8,7 +8,7 @@ import { insertUsers, legacyDatabaseLayer } from "./legacy-database.test-support
 import { withReservedConnection } from "./shared";
 
 layer(legacyDatabaseLayer("legacy_integrations"))((test) => {
-	test.effect("isolates invalid addresses from working and removed integrations on restart", () =>
+	test.effect("preserves connection names and reports skipped integrations on restart", () =>
 		withReservedConnection((connection) =>
 			Effect.gen(function* () {
 				yield* insertUsers(connection, ["reader"]);
@@ -29,11 +29,16 @@ layer(legacyDatabaseLayer("legacy_integrations"))((test) => {
 						('removed','generic_json','{}',false),
 						('replaced','ryot_browser_extension','{}',false),
 						('youtube','youtube_music','{"youtube_music_timezone":"Asia/Kolkata","youtube_music_auth_cookie":"cookie"}',false);
+					INSERT INTO "old_integration" (id,lot,provider,name,extra_settings) VALUES
+						('both','sink','emby','Living room','{"consumed_on":"  Netflix  "}'),
+						('name','sink','emby','  Family room  ','{"consumed_on":"\\t\\u00a0"}'),
+						('override','sink','emby',NULL,'{"consumed_on":"Bedroom"}'),
+						('unnamed','sink','emby','  ','{}');
 					END $$;`,
 					[],
 				);
 				const migrate = migrateLegacyIntegrations(connection, {
-					providerSlugs: ["komga", "youtube"],
+					providerSlugs: ["emby", "komga", "youtube"],
 					invalidUrls: new Set(["invalid", "missing"]),
 					installations: [{ userId: "reader", installationId: "local" }],
 				});
@@ -41,13 +46,17 @@ layer(legacyDatabaseLayer("legacy_integrations"))((test) => {
 				yield* migrate;
 				expect(
 					yield* connection.execute(
-						'SELECT id, provider FROM "integration" ORDER BY id',
+						'SELECT id, provider, name FROM "integration" ORDER BY id',
 						[],
 						undefined,
 					),
 				).toEqual([
-					{ id: "valid", provider: "komga" },
-					{ id: "youtube", provider: "youtube" },
+					{ id: "both", name: "Netflix", provider: "emby" },
+					{ id: "name", provider: "emby", name: "Family room" },
+					{ id: "override", name: "Bedroom", provider: "emby" },
+					{ name: null, id: "unnamed", provider: "emby" },
+					{ name: null, id: "valid", provider: "komga" },
+					{ name: null, id: "youtube", provider: "youtube" },
 				]);
 				expect(
 					yield* connection.execute(
@@ -74,10 +83,14 @@ layer(legacyDatabaseLayer("legacy_integrations"))((test) => {
 						undefined,
 					),
 				).toEqual([
+					{ reason: null, source_id: "both", status: "transferred" },
 					{ status: "omitted", source_id: "invalid", reason: "invalid-url" },
 					{ status: "omitted", source_id: "missing", reason: "invalid-url" },
+					{ reason: null, source_id: "name", status: "transferred" },
+					{ reason: null, source_id: "override", status: "transferred" },
 					{ status: "omitted", source_id: "removed", reason: "unsupported" },
 					{ status: "omitted", source_id: "replaced", reason: "unsupported" },
+					{ reason: null, source_id: "unnamed", status: "transferred" },
 					{ reason: null, source_id: "valid", status: "transferred" },
 					{ reason: null, source_id: "youtube", status: "transferred" },
 				]);
