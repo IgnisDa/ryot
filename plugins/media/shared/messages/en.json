@@ -2865,6 +2865,7 @@
 		"message": "Couldn't read the {field} value.",
 		"description": "{field} is the name of a column or field in the imported data."
 	},
+	"import-failure.not-media-history": "This isn't a Media history file. Exports made with Ryot before version 11 can't be imported.",
 	"import-failure.trakt-list-url": "This isn't the address of a Trakt list. It looks like trakt.tv/users/name/lists/list-name.",
 	"import-failure.trakt-missing": "Trakt has no user or list with this name. Copy it from the address of the page on Trakt.",
 	"import-failure.trakt-private": "This Trakt profile or list is private. Make it public on Trakt, then try again.",

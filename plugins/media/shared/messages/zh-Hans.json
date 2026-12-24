@@ -1338,6 +1338,7 @@
 	"watch.offer": "{offer, select, buy {购买} rent {租借} free {免费} stream {流媒体} ads {广告支持免费} other {流媒体}}",
 	"import-failure.missing-value": "该行缺少 {field} 的值。",
 	"import-failure.invalid-value": "无法读取 {field} 值。",
+	"import-failure.not-media-history": "这不是媒体历史文件。无法导入 Ryot 11 之前版本的导出文件。",
 	"import-failure.trakt-list-url": "这不是 Trakt 列表的地址。格式类似于 trakt.tv/users/name/lists/list-name。",
 	"import-failure.trakt-missing": "Trakt 上没有使用此名称的用户或列表。请从 Trakt 页面的地址中复制。",
 	"import-failure.trakt-private": "此 Trakt 个人资料或列表是私密的。请在 Trakt 上将其设为公开，然后重试。",

@@ -1338,6 +1338,7 @@
 	"watch.offer": "{offer, select, buy {Comprar} rent {Alugar} free {Gratuito} stream {Streaming} ads {Gratuito com anúncios} other {Streaming}}",
 	"import-failure.missing-value": "A linha não tem um valor para {field}.",
 	"import-failure.invalid-value": "Não foi possível ler o valor de {field}.",
+	"import-failure.not-media-history": "Este não é um ficheiro de histórico de mídia. Não é possível importar exportações feitas com o Ryot anterior à versão 11.",
 	"import-failure.trakt-list-url": "Este não é o endereço de uma lista do Trakt. Tem este formato: trakt.tv/users/nome/lists/nome-da-lista.",
 	"import-failure.trakt-missing": "O Trakt não tem nenhum utilizador ou lista com este nome. Copie-o do endereço da página no Trakt.",
 	"import-failure.trakt-private": "Este perfil ou esta lista do Trakt é privado. Torne-o público no Trakt e tente novamente.",

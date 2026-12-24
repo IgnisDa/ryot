@@ -1831,6 +1831,7 @@
 	"signal-schema.workout-created.name": "Workout saved",
 	"table-column.created-at": "Created at",
 	"table-column.name": "Name",
+	"import-failure.empty-file": "The file is empty or has no header row.",
 	"import-failure.missing-value": {
 		"message": "The row has no {field} value.",
 		"description": "{field} is the name of a column in the imported file."
@@ -1839,6 +1840,7 @@
 		"message": "Couldn't read the {field} value.",
 		"description": "{field} is the name of a column in the imported file."
 	},
+	"import-failure.unreadable-file": "Couldn't read the file. Export it again and try again.",
 	"import-failure.weight-unit": {
 		"message": "Weight values need a unit. Use a “Weight (kg)” or “Weight (lbs)” column.",
 		"description": "The quoted column names stay in English because they must match the imported file."

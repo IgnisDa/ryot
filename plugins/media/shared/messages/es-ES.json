@@ -1338,6 +1338,7 @@
 	"watch.offer": "{offer, select, buy {Comprar} rent {Alquilar} free {Gratis} stream {En streaming} ads {Gratis con anuncios} other {En streaming}}",
 	"import-failure.missing-value": "A la fila le falta el valor de {field}.",
 	"import-failure.invalid-value": "No se pudo leer el valor de {field}.",
+	"import-failure.not-media-history": "Este no es un archivo de historial multimedia. No se pueden importar exportaciones hechas con Ryot anterior a la versión 11.",
 	"import-failure.trakt-list-url": "Esta no es la dirección de una lista de Trakt. Tiene esta forma: trakt.tv/users/nombre/lists/nombre-de-la-lista.",
 	"import-failure.trakt-missing": "Trakt no tiene ningún usuario ni lista con este nombre. Cópialo de la dirección de la página en Trakt.",
 	"import-failure.trakt-private": "Este perfil o esta lista de Trakt es privado. Hazlo público en Trakt e inténtalo de nuevo.",
