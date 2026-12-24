@@ -61,10 +61,9 @@ const toneClasses = {
 
 const markerClasses = {
 	error: "bg-danger",
-	success: "bg-success",
 	warning: "bg-warning",
 	pending: "animate-pulse bg-text-muted motion-reduce:animate-none",
-} as const satisfies Record<ActivityTone, string>;
+} as const satisfies Record<Exclude<ActivityTone, "success">, string>;
 
 type ActivityTrayProps = {
 	readonly label: Text;
@@ -91,7 +90,7 @@ function FollowUps({ entry }: { readonly entry: ActivityTrayEntry }) {
 		return null;
 	}
 	return (
-		<div className="mt-1 flex flex-col gap-1.5">
+		<div className="flex flex-col gap-1.5">
 			{rating === undefined ? null : <QuickRating {...rating} />}
 			{picking && date !== undefined ? (
 				<form
@@ -115,21 +114,15 @@ function FollowUps({ entry }: { readonly entry: ActivityTrayEntry }) {
 					</Button>
 				</form>
 			) : (
-				<div className="-ml-2.5 flex flex-wrap gap-1">
+				<div className="flex flex-wrap gap-x-4 gap-y-1">
 					{date === undefined ? null : (
-						<Button
-							size="sm"
-							variant="ghost"
-							disabled={date.disabled}
-							onClick={() => setPicking(true)}
-						>
+						<Button variant="link" disabled={date.disabled} onClick={() => setPicking(true)}>
 							{date.label}
 						</Button>
 					)}
 					{actions.map((action) => (
 						<Button
-							size="sm"
-							variant="ghost"
+							variant="link"
 							key={action.label}
 							onClick={action.onClick}
 							disabled={action.disabled}
@@ -229,12 +222,16 @@ function Toast(props: {
 					)}
 				/>
 			}
-			className="pointer-events-auto flex w-full translate-x-(--toast-swipe-movement-x) translate-y-(--toast-swipe-movement-y) gap-3 rounded-lg border border-border-card bg-raised p-3 text-body text-text shadow-raised transition-[opacity,translate] duration-200 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:opacity-0 data-swiping:transition-none motion-reduce:transition-none"
+			className="pointer-events-auto flex w-full translate-x-(--toast-swipe-movement-x) translate-y-(--toast-swipe-movement-y) gap-3 rounded-xl border border-border-card bg-raised p-3 text-body text-text shadow-raised transition-[opacity,translate] duration-200 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:opacity-0 data-swiping:transition-none motion-reduce:transition-none"
 		>
-			<span
-				aria-hidden="true"
-				className={clsx("mt-1.5 size-2 shrink-0 rounded-full", markerClasses[entry.tone])}
-			/>
+			{entry.tone === "success" ? (
+				<AppIcon size="md" name="check" className="mt-0.5 shrink-0 text-success" />
+			) : (
+				<span
+					aria-hidden="true"
+					className={clsx("mt-1.5 size-2 shrink-0 rounded-full", markerClasses[entry.tone])}
+				/>
+			)}
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 				{entry.brief ? null : (
 					<p className="truncate text-label font-medium text-text-muted">{entry.source}</p>
