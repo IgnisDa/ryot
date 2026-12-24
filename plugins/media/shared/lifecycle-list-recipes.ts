@@ -175,11 +175,6 @@ export const episodicByLifecycleStateRecipe = (input: {
 				limit: 100,
 				joins: library.joins,
 				orderBy: library.orderBy,
-				selection: {
-					...syncedMediaPresentationSelection(entity),
-					state: selectedField(library.state, EpisodicLifecycleStateSchema),
-					latestActivityAt: selectedField(library.lastActivityAt, Schema.NullOr(IsoDateString)),
-				},
 				where: and(
 					library.where,
 					entitySchemaPredicate(entity, input.config.parentSchemaSlug, input.reference),
@@ -192,6 +187,13 @@ export const episodicByLifecycleStateRecipe = (input: {
 						eq(column(entity, "id"), inputParameters.value("entityId")),
 					),
 				),
+				selection: {
+					...syncedMediaPresentationSelection(entity),
+					state: selectedField(library.state, EpisodicLifecycleStateSchema),
+					airedEpisodes: selectedField(library.summary.airedEpisodes, Schema.Finite),
+					watchedEpisodes: selectedField(library.summary.watchedEpisodes, Schema.Finite),
+					latestActivityAt: selectedField(library.lastActivityAt, Schema.NullOr(IsoDateString)),
+				},
 				include: {
 					nextUp: selectedInclude(nextEpisode, {
 						limit: 1,

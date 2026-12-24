@@ -66,6 +66,8 @@ export const episodicRow = (
 ) => ({
 	...mediaIdentity(id, name, schemaSlug),
 	latestActivityAt,
+	airedEpisodes: 4,
+	watchedEpisodes: 1,
 	state: "in_progress",
 	nextUp: includeResult(nextUp === null ? [] : [nextUp]),
 });

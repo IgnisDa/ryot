@@ -275,6 +275,16 @@ const ownedEpisodeCount = (config: EpisodicKindConfig, parent: Table, alias: str
 	return count(episode, { joins, where: and(where, mediaHasCopies(episode)) });
 };
 
+/** Which episode this is, enough to name it and to log it. */
+const episodePositionSelection = (episode: Table, kind: EpisodicKindConfig["kind"]) => ({
+	id: selectedField(column(episode, "id"), EntityId),
+	episodeNumber: selectedField(propertyNumber(episode, "episodeNumber"), Schema.Finite),
+	seasonNumber: selectedField(
+		kind === "show" ? propertyNumber(episode, "seasonNumber") : literal(null),
+		Schema.NullOr(Schema.Finite),
+	),
+});
+
 const episodicCountSelection = (counts: EpisodicEpisodeCounts) => ({
 	airedEpisodes: selectedField(counts.airedEpisodes, Schema.Finite),
 	watchedEpisodes: selectedField(counts.watchedEpisodes, Schema.Finite),
@@ -1290,7 +1300,16 @@ export const mediaEpisodicRecipes = <
 		entity: presentationEntity,
 		alias: `${config.alias}Presentation`,
 	});
+	const presentationNextUp = table("entity", `${config.alias}PresentationNextUp`);
 	const presentationSource = selectedRowsSource(presentationEntity, {
+		include: {
+			nextUp: selectedInclude(presentationNextUp, {
+				limit: 1,
+				orderBy: [ascending(column(presentationNextUp, "id"))],
+				selection: episodePositionSelection(presentationNextUp, config.config.kind),
+				where: eq(column(presentationNextUp, "id"), presentationSummary.nextUpEpisodeId),
+			}),
+		},
 		selection: {
 			...syncedEntityIdentitySelection(presentationEntity),
 			state: selectedField(presentationSummary.lifecycleState, EpisodicLifecycleStateSchema),
