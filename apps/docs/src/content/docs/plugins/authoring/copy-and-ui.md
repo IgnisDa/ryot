@@ -178,6 +178,7 @@ components instead of styling your own versions:
 | Nothing to show                          | `EmptyState`                                                  |
 | A message inside the content             | `Notice`                                                      |
 | Work in flight                           | One `Spinner` with text, or `Skeleton`                        |
+| A list that is loading                   | `ResultsSkeleton`, in the layout the list will have           |
 | Content that failed to load              | `EmptyState` with `tone="danger"` and a **Try again** action  |
 | Figures, such as totals for a period     | `MetricGrid`: `tiles` on its own, `plain` inside a surface    |
 | A chart or table under its own heading   | `ChartCard`, with controls such as a `SegmentedControl`       |
@@ -229,6 +230,7 @@ short highlight when a value settles.
 - Never pulse or glow an indicator on a static item, such as a "live" dot beside a normal row.
 - Play one-shot motion only when the state changes or the person acts. An error wobble plays once,
   then rests.
+- Fade content in with `animate-appear` when it replaces a placeholder.
 - Never dress up sample data as the person's own. A first-run screen shows an empty state, not a
   made-up activity heatmap.
 - Ryot stops animation when someone asks for reduced motion; keep any motion your screen needs to be understood optional.
