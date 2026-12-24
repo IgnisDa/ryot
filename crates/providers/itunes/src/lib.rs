@@ -144,7 +144,7 @@ impl MediaProvider for ITunesService {
             ..Default::default()
         };
         let episodes: SearchResponse = rsp.json().await?;
-        let new_episodes = episodes.results.unwrap_or_default();
+        let new_episodes = keep_only_episodes(episodes.results.unwrap_or_default());
         let publish_date = new_episodes
             .last()
             .and_then(|e| e.release_date.to_owned())
@@ -347,6 +347,13 @@ impl MediaProvider for ITunesService {
     }
 }
 
+fn keep_only_episodes(items: Vec<ITunesItem>) -> Vec<ITunesItem> {
+    items
+        .into_iter()
+        .filter(|item| item.track_id != Some(item.collection_id))
+        .collect()
+}
+
 fn get_search_response(item: ITunesItem) -> MetadataSearchItem {
     let mut images = vec![];
     if let Some(a) = item.artwork_url_600 {
@@ -368,5 +375,43 @@ fn get_search_response(item: ITunesItem) -> MetadataSearchItem {
         title: item.collection_name,
         image: images.first().cloned(),
         identifier: item.collection_id.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn podcast_itself_is_not_an_episode() {
+        let response: SearchResponse = serde_json::from_str(
+            r#"{
+                "results": [
+                    {
+                        "kind": "podcast",
+                        "trackId": 1439247558,
+                        "collectionId": 1439247558,
+                        "trackName": "Video Palace",
+                        "collectionName": "Video Palace"
+                    },
+                    {
+                        "kind": "podcast-episode",
+                        "trackId": 1000425498041,
+                        "collectionId": 1439247558,
+                        "trackName": "Episode 1",
+                        "collectionName": "Video Palace"
+                    }
+                ]
+            }"#,
+        )
+        .unwrap();
+
+        let episodes = keep_only_episodes(response.results.unwrap());
+
+        let names = episodes
+            .iter()
+            .filter_map(|e| e.track_name.as_deref())
+            .collect_vec();
+        assert_eq!(names, vec!["Episode 1"]);
     }
 }
