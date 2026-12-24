@@ -1,0 +1,31 @@
+import { LocalMessage } from "@ryot-io/i18n/message";
+import { Schema } from "effect";
+
+import { JsonValue } from "../../schema/json";
+import { strictStruct } from "../../schema/utils";
+import { CalendarDate } from "../analytics/reporting";
+
+/**
+ * What a person can still do about the activity an operation just saved. An operation run in the
+ * background returns this as `followUps`, and the client offers each one beside the saved message.
+ */
+export const OperationFollowUps = strictStruct({
+	context: JsonValue,
+	operationSlug: Schema.NonEmptyString,
+	undo: Schema.optionalKey(Schema.Literal(true)),
+	date: Schema.optionalKey(Schema.Literal(true)),
+	rate: Schema.optionalKey(Schema.Literal(true)),
+	more: Schema.optionalKey(strictStruct({ done: LocalMessage, label: LocalMessage })),
+});
+export type OperationFollowUps = typeof OperationFollowUps.Type;
+
+export const OperationFollowUpAction = Schema.Union([
+	strictStruct({ kind: Schema.Literal("undo") }),
+	strictStruct({ kind: Schema.Literal("more") }),
+	strictStruct({
+		kind: Schema.Literal("rate"),
+		rating: Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
+	}),
+	strictStruct({ calendarDate: CalendarDate, kind: Schema.Literal("date") }),
+]);
+export type OperationFollowUpAction = typeof OperationFollowUpAction.Type;
