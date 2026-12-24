@@ -737,6 +737,7 @@ export const createPluginRuntime = (
 					navigationStore.setViewport({
 						safeAreaTop: message.safeAreaTop,
 						safeAreaBottom: message.safeAreaBottom,
+						...(message.inlineBox === undefined ? {} : { inlineBox: message.inlineBox }),
 					});
 					return;
 				case "page-refresh":

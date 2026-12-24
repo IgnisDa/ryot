@@ -8,6 +8,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	type ClientPageContext,
 	kernelPagePaths,
+	type PluginBridgeInlineBox,
 	type PluginEntityLocation,
 	type PluginLeadingIntent,
 	type PluginLogicalLocation,
@@ -421,6 +422,24 @@ const edgeStyle: CSSProperties = {
 
 const rootStyle: CSSProperties = { height: "100%", overflow: "hidden", position: "relative" };
 
+const subscribeWindowSize = (listener: () => void) => {
+	window.addEventListener("resize", listener);
+	return () => window.removeEventListener("resize", listener);
+};
+
+/**
+ * The box the host reports, once this frame has grown past it. The report and the resize arrive
+ * separately, and applying the box before the frame grows would move the content.
+ */
+const useExpandedBox = (box: undefined | PluginBridgeInlineBox) => {
+	const expanded = useSyncExternalStore(
+		subscribeWindowSize,
+		() =>
+			box !== undefined && (window.innerWidth !== box.width || window.innerHeight !== box.height),
+	);
+	return expanded ? box : undefined;
+};
+
 const frameFor = (
 	scrim: null | HTMLDivElement,
 	screens: ReadonlyMap<string, HTMLDivElement>,
@@ -452,8 +471,10 @@ export const PluginRouter = () => {
 		engaged: false,
 	});
 	const [gesturePresentation, setGesturePresentation] = useState<Presentation>(idle);
+	const snapshot = useSyncExternalStore(navigation.subscribe, navigation.getSnapshot);
 	const { entry, compact, leading, screens, edgeBack, transition, safeAreaTop, safeAreaBottom } =
-		useSyncExternalStore(navigation.subscribe, navigation.getSnapshot);
+		snapshot;
+	const box = useExpandedBox(snapshot.inlineBox);
 	const chrome = useMemo<PluginChromeValue>(
 		() => ({
 			entry,
@@ -624,10 +645,21 @@ export const PluginRouter = () => {
 
 	return (
 		<PluginChromeContext.Provider value={chrome}>
-			<div ref={rootRef} style={rootStyle}>
+			<div
+				ref={rootRef}
+				style={
+					box === undefined
+						? rootStyle
+						: {
+								...rootStyle,
+								clipPath: `inset(${box.visibleTop}px 0 calc(100% - ${box.visibleBottom}px) 0)`,
+							}
+				}
+			>
 				{presented.map(({ role, screen }) => (
 					<Fragment key={screenView(screen).identity}>
 						<Screen
+							box={box}
 							role={role}
 							screen={screen}
 							refs={screenRefs}
@@ -673,6 +705,7 @@ function Screen(props: {
 	readonly role: ScreenRole;
 	readonly screen: PluginScreen;
 	readonly safeAreaBottom: number;
+	readonly box: undefined | PluginBridgeInlineBox;
 	readonly refs: RefObject<Map<string, HTMLDivElement>>;
 	readonly focusTargets: RefObject<Map<string, HTMLElement>>;
 }) {
@@ -680,6 +713,7 @@ function Screen(props: {
 	const active = props.role === "active";
 	const scrollRoot = useRef<HTMLDivElement>(null);
 	const [floatingRoot, setFloatingRoot] = useState<null | HTMLDivElement>(null);
+	const { box } = props;
 	const { params, location } = props.screen;
 	const { key, identity } = screenView(props.screen);
 	const value = useMemo(() => ({ params, location }), [location, params]);
@@ -723,7 +757,10 @@ function Screen(props: {
 			inert={!active}
 			aria-hidden={active ? undefined : true}
 			onFocus={(event) => focusTargets.current.set(identity, event.target)}
-			style={props.role === "hidden" ? hiddenScreenStyle : visibleScreenStyle}
+			style={{
+				...(props.role === "hidden" ? hiddenScreenStyle : visibleScreenStyle),
+				...(box === undefined ? {} : { background: "transparent" }),
+			}}
 			ref={(element) => {
 				if (element === null) {
 					return undefined;
@@ -739,10 +776,21 @@ function Screen(props: {
 					<RouterContext.Provider value={value}>
 						<MotionScrollRoot
 							ref={scrollRoot}
-							style={{
-								...scrollerBase,
-								paddingBottom: Math.max(SCREEN_BOTTOM_PADDING, props.safeAreaBottom),
-							}}
+							style={
+								box === undefined
+									? {
+											...scrollerBase,
+											paddingBottom: Math.max(SCREEN_BOTTOM_PADDING, props.safeAreaBottom),
+										}
+									: {
+											top: box.top,
+											left: box.left,
+											width: box.width,
+											height: box.height,
+											position: "absolute",
+											paddingBottom: SCREEN_BOTTOM_PADDING,
+										}
+							}
 						>
 							{props.screen.element}
 						</MotionScrollRoot>

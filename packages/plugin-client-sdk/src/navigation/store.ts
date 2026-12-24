@@ -83,6 +83,12 @@ export const createPluginNavigationStore = (
 	let resolver = resolve;
 	const views = createViewHistory<number>();
 
+	const viewportOf = ({ inlineBox, safeAreaTop, safeAreaBottom }: PluginViewportInsets) => ({
+		safeAreaTop,
+		safeAreaBottom,
+		...(inlineBox === undefined ? {} : { inlineBox }),
+	});
+
 	const emit = (next: PluginNavigationSnapshot) => {
 		snapshot = next;
 		listeners.notify();
@@ -92,33 +98,24 @@ export const createPluginNavigationStore = (
 		views,
 		getSnapshot: () => snapshot,
 		subscribe: listeners.subscribe,
+		clear: () => emit(initialSnapshot(viewportOf(snapshot))),
+		replaceDocument: (next) => {
+			resolver = next;
+			emit(initialSnapshot(viewportOf(snapshot)));
+		},
 		completeTransition: (id) => {
 			if (snapshot.transition?.id === id) {
 				emit({ ...snapshot, transition: undefined });
 			}
 		},
-		clear: () =>
-			emit(
-				initialSnapshot({
-					safeAreaTop: snapshot.safeAreaTop,
-					safeAreaBottom: snapshot.safeAreaBottom,
-				}),
-			),
-		replaceDocument: (next) => {
-			resolver = next;
-			emit(
-				initialSnapshot({
-					safeAreaTop: snapshot.safeAreaTop,
-					safeAreaBottom: snapshot.safeAreaBottom,
-				}),
-			);
-		},
-		setViewport: (insets) => {
+		setViewport: (viewport) => {
+			const { inlineBox: _, ...rest } = snapshot;
 			if (
-				snapshot.safeAreaTop !== insets.safeAreaTop ||
-				snapshot.safeAreaBottom !== insets.safeAreaBottom
+				snapshot.safeAreaTop !== viewport.safeAreaTop ||
+				snapshot.safeAreaBottom !== viewport.safeAreaBottom ||
+				snapshot.inlineBox !== viewport.inlineBox
 			) {
-				emit({ ...snapshot, ...insets });
+				emit({ ...rest, ...viewport });
 			}
 		},
 		setLocation: ({ entry, compact, leading, edgeBack }) => {
@@ -139,8 +136,7 @@ export const createPluginNavigationStore = (
 				edgeBack,
 				transition,
 				screens: result.stack,
-				safeAreaTop: snapshot.safeAreaTop,
-				safeAreaBottom: snapshot.safeAreaBottom,
+				...viewportOf(snapshot),
 			};
 			emit(next);
 			return next;
