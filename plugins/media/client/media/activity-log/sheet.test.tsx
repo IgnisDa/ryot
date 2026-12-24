@@ -138,13 +138,13 @@ const mountLog = (options: {
 	};
 };
 
-const mountPageEdit = (progressPages: number, pagesTotal: null | number = null) => {
+const mountPageEdit = (pagesReached: number, pagesTotal: null | number = null) => {
 	const background = createTestBackgroundSubmissions();
 	const properties = {
-		progressPages,
 		consumedOn: ["Kindle"],
 		calendarDate: "2026-10-10",
 		sourceRun: "import:original",
+		position: { unit: "pages", position: pagesReached },
 		consumptionBasis: { unit: "pages", property: "pages" },
 	};
 	const record = {
@@ -536,25 +536,28 @@ it.live(
 				clickRyotElement(radio(dialog, "Progress"));
 				press(dialog, "Add an amount");
 				const field = () => getByLabelText(dialog, "How far along?");
-				expect(field()).toHaveProperty("value", "30");
-				expect(getByText(dialog, "300 pages in total")).toBeDefined();
-				clickRyotElement(radio(dialog, "Pages"));
-				expect(field()).toHaveProperty("value", "90");
+				expect(field()).toHaveProperty("value", "");
 				expect(getByText(dialog, "of 300 pages")).toBeDefined();
+				expect(getByRole(dialog, "button", { name: "Save progress" })).toHaveProperty(
+					"disabled",
+					true,
+				);
 				input(field(), "120");
 				clickRyotElement(radio(dialog, "Percent"));
 				expect(field()).toHaveProperty("value", "40");
+				expect(getByText(dialog, "300 pages in total")).toBeDefined();
 				clickRyotElement(radio(dialog, "Pages"));
+				expect(field()).toHaveProperty("value", "120");
 				press(dialog, "Kindle");
 				press(dialog, "Save progress");
 				yield* submitted(amount);
 				expect(amount.requests).toEqual<unknown>([
 					operation({
 						kind: "progress",
-						progressPages: 120,
 						entityId: "entity-1",
 						when: { kind: "now" },
 						details: { consumedOn: ["Kindle"] },
+						position: { unit: "pages", position: 120 },
 					}),
 				]);
 			} finally {
@@ -577,7 +580,7 @@ it.live(
 				const dialog = getByRole(document.body, "dialog", { name: "Edit activity" });
 				expect(getByLabelText(dialog, "How far along?")).toHaveProperty("value", "0");
 				expect(getByText(dialog, "pages")).toBeDefined();
-				expect(queryByText(dialog, "%")).toBeNull();
+				expect(radio(dialog, "Pages").getAttribute("aria-checked")).toBe("true");
 				input(getByLabelText(dialog, "Finished"), "2026-10-11");
 				addSource(getByLabelText(dialog, /Where did you read it/), "Libby");
 				press(dialog, "Save changes");
@@ -635,7 +638,7 @@ it.live(
 				const dialog = getByRole(document.body, "dialog", { name: "Edit activity" });
 				expect(getByLabelText(dialog, "How far along?")).toHaveProperty("value", "250");
 				expect(getByText(dialog, "Listed as 100 pages")).toBeDefined();
-				expect(queryByText(dialog, "%")).toBeNull();
+				expect(radio(dialog, "Pages").getAttribute("aria-checked")).toBe("true");
 				expect(getByRole(dialog, "button", { name: "Save changes" }).hasAttribute("disabled")).toBe(
 					true,
 				);
@@ -770,18 +773,14 @@ it.live(
 				addSource(source, "Living room");
 				act(() => source.focus());
 				const form = getByRole(dialog, "form", { name: "Log activity" });
-				act(() => {
-					fireEvent.keyDown(source, { key: "Enter" });
-				});
-				expect(mounted.requests).toEqual([]);
 				yield* releaseQuery(releaseB);
-				yield* eventually(() =>
-					expect(
-						getByRole(dialog, "button", { name: "Mark 2 episodes watched" }).hasAttribute(
-							"disabled",
-						),
-					).toBe(false),
+				const toggle = yield* Effect.promise(() =>
+					waitFor(() =>
+						getByRole(dialog, "switch", { name: "Also mark 1 earlier unwatched episode" }),
+					),
 				);
+				clickRyotElement(toggle);
+				act(() => source.focus());
 				yield* releaseQuery(releaseA);
 				yield* Deferred.await(finishedA);
 				yield* eventually(() => {
@@ -905,35 +904,21 @@ it.live(
 				act(() => source.focus());
 				expect(
 					getByRole(dialog, "button", { name: "Mark S2 · E5 watched" }).hasAttribute("disabled"),
-				).toBe(true);
-				act(() => {
-					fireEvent.keyDown(source, { key: "Enter" });
-				});
-				expect(mounted.requests).toEqual([]);
+				).toBe(false);
 				yield* releaseQuery(failure);
 				yield* eventually(() =>
 					expect(getByText(dialog, "Couldn't check earlier episodes.")).toBeDefined(),
 				);
 				expect(document.activeElement).toBe(source);
-				act(() => {
-					fireEvent.keyDown(source, { key: "Enter" });
-				});
-				expect(mounted.requests).toEqual([]);
 				press(dialog, "Try again");
 				yield* eventually(() => expect(attempts).toBe(2));
-				act(() => source.focus());
-				act(() => {
-					fireEvent.keyDown(source, { key: "Enter" });
-				});
-				expect(mounted.requests).toEqual([]);
 				yield* releaseQuery(retry);
 				const toggle = yield* Effect.promise(() =>
 					waitFor(() =>
 						getByRole(dialog, "switch", { name: "Also mark 2 earlier unwatched episodes" }),
 					),
 				);
-				expect(toggle.getAttribute("aria-checked")).toBe("true");
-				clickRyotElement(toggle);
+				expect(toggle.getAttribute("aria-checked")).toBe("false");
 				expect(dialogOf()).toBe(dialog);
 				expect(getByRole(dialog, "form", { name: "Log activity" })).toBe(form);
 				expect(getByRole(dialog, "textbox", { name: /Where did you watch it/ })).toBe(source);
@@ -983,6 +968,9 @@ it.live(
 					expect(
 						getByText(dialog, "S1 · E8, S1 · E9, S2 · E5, and 1 more. Specials aren't included."),
 					).toBeDefined(),
+				);
+				clickRyotElement(
+					getByRole(dialog, "switch", { name: "Also mark 4 earlier unwatched episodes" }),
 				);
 				expect(getByRole(dialog, "button", { name: "Mark 5 episodes watched" })).toBeDefined();
 				clickRyotElement(radio(dialog, "S2 · E1 · Watched"));
@@ -1082,11 +1070,14 @@ it.live(
 			});
 			try {
 				const dialog = yield* openLog(mounted);
-				const submit = yield* Effect.promise(() =>
-					waitFor(() => getByRole(dialog, "button", { name: "Mark 601 episodes watched" })),
+				const toggle = yield* Effect.promise(() =>
+					waitFor(() =>
+						getByRole(dialog, "switch", { name: "Also mark 600 earlier unwatched episodes" }),
+					),
 				);
 				expect(mounted.queries.filter((name) => name === "earlier")).toHaveLength(6);
-				clickRyotElement(submit);
+				clickRyotElement(toggle);
+				press(dialog, "Mark 601 episodes watched");
 				yield* eventually(() => expect(mounted.requests).toHaveLength(2));
 				const earlier = Array.from({ length: 600 }, (_, index) => `s1e${index + 1}`);
 				expect(mounted.requests).toMatchObject([
@@ -1136,11 +1127,12 @@ it.live(
 				yield* eventually(() => expect(radio(dialog, "E70 · Listened")).toBeDefined());
 				expect(radio(dialog, "E71 · Next up").getAttribute("aria-checked")).toBe("true");
 				clickRyotElement(radio(dialog, "E72"));
-				yield* eventually(() =>
-					expect(
+				const toggle = yield* Effect.promise(() =>
+					waitFor(() =>
 						getByRole(dialog, "switch", { name: "Also mark 1 earlier unlistened episode" }),
-					).toBeDefined(),
+					),
 				);
+				clickRyotElement(toggle);
 				expect(getByText(dialog, "E71. Specials aren't included.")).toBeDefined();
 				press(dialog, "Mark 2 episodes listened");
 				yield* submitted(mounted);

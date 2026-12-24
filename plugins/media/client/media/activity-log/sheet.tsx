@@ -52,6 +52,7 @@ import {
 	type ActivityEpisode,
 	activityIntents,
 	activityPositionTotal,
+	activityProgressUnit,
 	activityStatusNote,
 	activityStatusOptions,
 	type ActivityTimeDraft,
@@ -61,7 +62,6 @@ import {
 	backfillSummary,
 	convertedAmount,
 	defaultSeasonNumber,
-	draftProgressPercent,
 	episodeCode,
 	episodeCodeMessage,
 	episodeStateLabel,
@@ -92,7 +92,7 @@ const whenOptions = (text: MediaText, episode: boolean) => {
 	];
 };
 
-type ActivityLogValues = { readonly backfill: boolean; readonly draft: ActivityDraft };
+type ActivityLogValues = { readonly backfill: boolean; readonly edits: Partial<ActivityDraft> };
 
 type ActivityLogDialogProps = {
 	readonly name: string;
@@ -207,8 +207,8 @@ export function PositionProgress(props: {
 					value={draft.position}
 					invalid={props.error !== undefined}
 					parse={(input) => parsePositionNumber(unit, input)}
-					onChange={(position) => props.onChange({ position })}
 					inputMode={unit === "episodes" ? "numeric" : "decimal"}
+					onChange={(position) => props.onChange({ position, positionUnit: unit })}
 				/>
 				{total === null ? null : (
 					<span className="text-text-muted">{text("log.position.of-total", { total })}</span>
@@ -237,12 +237,7 @@ export function FlatProgress(props: {
 	const { draft, logger, context } = props;
 	const text = useMediaMessages();
 	const total = activityUnitTotal(logger, context);
-	const unit = logger.family === "flat" ? logger.progressUnit : undefined;
-	const exactPages = unit?.field === "pages" && draft.amountUnit === "unit";
-	const canConvert =
-		unit !== undefined &&
-		total !== null &&
-		(!exactPages || draftProgressPercent(draft, total) !== undefined);
+	const unit = activityProgressUnit(logger);
 	if (draft.progressMode === "started") {
 		return (
 			<div className="flex flex-col items-start gap-2">
@@ -255,8 +250,7 @@ export function FlatProgress(props: {
 	}
 	let hint: string | undefined;
 	if (unit !== undefined && total !== null) {
-		const amount = draft.amount.trim() === "" ? Number.NaN : Number(draft.amount);
-		if (exactPages && Number.isFinite(amount) && amount > total) {
+		if (draft.amountUnit === "unit" && Number(draft.amount) > total) {
 			hint = text("log.flat.hint-listed-total", { total, field: unit.field });
 		} else {
 			hint =
@@ -275,14 +269,12 @@ export function FlatProgress(props: {
 							type="text"
 							inputMode="decimal"
 							value={draft.amount}
-							onChange={(event) => props.onChange({ amount: event.currentTarget.value })}
+							onChange={(event) =>
+								props.onChange({ amountUnit: draft.amountUnit, amount: event.currentTarget.value })
+							}
 						/>
-						{unit === undefined || !canConvert ? (
-							<span className="text-text-muted">
-								{exactPages
-									? text("log.flat.unit-plural", { field: unit.field })
-									: text("common.percent-sign")}
-							</span>
+						{unit === undefined ? (
+							<span className="text-text-muted">{text("common.percent-sign")}</span>
 						) : (
 							<SegmentedControl
 								value={draft.amountUnit}
@@ -655,10 +647,10 @@ function ActivityLogForm(
 	const schedule = useRyotSchedule();
 	const { log } = props;
 	const text = useMediaMessages();
-	const [defaultValues] = useState<ActivityLogValues>(() => ({
-		backfill: true,
-		draft: initialActivityDraft(logger, context, localDay(schedule.now())),
-	}));
+	const [openedOn] = useState(() => localDay(schedule.now()));
+	const initialDraft = initialActivityDraft(logger, context, openedOn);
+	const draftOf = (values: ActivityLogValues) => ({ ...initialDraft, ...values.edits });
+	const [defaultValues] = useState<ActivityLogValues>({ edits: {}, backfill: false });
 	const locked = log.isSending;
 
 	const selected =
@@ -677,18 +669,20 @@ function ActivityLogForm(
 			? logger.family
 			: undefined;
 	const earlier = useEarlierEpisodes({ entityId, kind: checking, episodeId: selected?.id });
-	const plan = ({ draft, backfill }: ActivityLogValues) => {
+	const plan = (values: ActivityLogValues) => {
+		const draft = draftOf(values);
 		const today = localDay(schedule.now());
 		const episodic = draft.intent === "episode";
 		const earlierIds =
-			episodic && backfill && earlier.status === "ready"
+			episodic && values.backfill && earlier.status === "ready"
 				? earlier.episodes.map((episode) => episode.id)
 				: [];
 		const episodeEntityIds = selected === undefined ? [] : [...earlierIds, selected.id];
 		const errors = activityDraftErrors({ text, draft, today, logger, context });
 		const waiting =
 			episodic &&
-			(selected === undefined || earlier.status === "loading" || earlier.status === "error");
+			(selected === undefined ||
+				(values.backfill && (earlier.status === "loading" || earlier.status === "error")));
 		const labels = activityCopyLabels({
 			text,
 			draft,
@@ -715,7 +709,7 @@ function ActivityLogForm(
 	const form = useAppForm({
 		defaultValues,
 		onSubmit: ({ value }) => {
-			const { draft } = value;
+			const draft = draftOf(value);
 			const { labels, blocked, episodeEntityIds } = plan(value);
 			const send = Effect.callback<void>((resume) => {
 				const settle = () => resume(Effect.void);
@@ -758,12 +752,12 @@ function ActivityLogForm(
 		},
 	});
 	const patch = (next: Partial<ActivityDraft>) =>
-		form.setFieldValue("draft", (current) => ({ ...current, ...next }));
+		form.setFieldValue("edits", (current) => ({ ...current, ...next }));
 	return (
 		<form.AppForm>
 			<form.Subscribe selector={(state) => state.values}>
 				{(values) => {
-					const { draft } = values;
+					const draft = draftOf(values);
 					const { today, labels, errors, blocked } = plan(values);
 					return (
 						<Dialog
