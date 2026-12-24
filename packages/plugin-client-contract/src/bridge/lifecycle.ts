@@ -602,10 +602,27 @@ export const PluginBridgeHeader = strictStruct({
 
 export type PluginBridgeHeader = Schema.Schema.Type<typeof PluginBridgeHeader>;
 
+/**
+ * Where an inline frame sits in the window. The host sends it while an open overlay lends the frame
+ * the whole window, so the content keeps its place behind the overlay. Everything outside the
+ * visible band is scrolled out of view in the host page.
+ */
+export const PluginBridgeInlineBox = strictStruct({
+	top: Schema.Finite,
+	left: Schema.Finite,
+	width: Schema.Finite,
+	height: Schema.Finite,
+	visibleTop: Schema.Finite,
+	visibleBottom: Schema.Finite,
+});
+
+export type PluginBridgeInlineBox = Schema.Schema.Type<typeof PluginBridgeInlineBox>;
+
 export const PluginBridgeViewport = strictStruct({
 	type: Schema.Literal("viewport"),
 	safeAreaTop: pluginSafeAreaInset,
 	safeAreaBottom: pluginSafeAreaInset,
+	inlineBox: Schema.optional(PluginBridgeInlineBox),
 });
 
 export type PluginBridgeViewport = Schema.Schema.Type<typeof PluginBridgeViewport>;
