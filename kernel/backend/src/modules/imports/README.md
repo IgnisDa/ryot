@@ -281,7 +281,7 @@ plugin configuration revision. Replay and restart do not resolve current plugin 
 configuration again. Changes after pinning affect later runs, not the retained run.
 
 Manual imports capture `executionSettings.userSettings` at admission after defaults are applied.
-Integration runs also capture `executionSettings.integration` with `providerSpecifics`,
+Integration runs also capture `executionSettings.integration` with `name`, `providerSpecifics`,
 `minimumProgress` and `maximumProgress` when execution is released. The existing
 `admitted-source` capture encrypts this state with the `ryot/ingestion/admitted-input` purpose for the
 exact ingestion scope. For a blocked integration delivery, release evaluates readiness and captures

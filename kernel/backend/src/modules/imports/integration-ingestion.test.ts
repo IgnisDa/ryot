@@ -32,6 +32,7 @@ import { ImportWorkflowPinning } from "./workflow-pinning";
 type IntegrationWebhookDelivery = { readonly rawBody: string; readonly contentType: string };
 
 const integration: IntegrationIngestionSource = {
+	name: null,
 	lot: "sink",
 	minimumProgress: 2,
 	provider: "fixture",
@@ -475,6 +476,7 @@ it.effect(
 		Effect.gen(function* () {
 			const selected = {
 				...integration,
+				name: "Study",
 				minimumProgress: 15,
 				maximumProgress: 85,
 				providerSpecifics: { filters: ["item"], provider: "provider" },
@@ -492,6 +494,7 @@ it.effect(
 						executionSettings: {
 							userSettings: { timezone: "Pacific/Auckland" },
 							integration: {
+								name: "Study",
 								minimumProgress: 15,
 								maximumProgress: 85,
 								providerSpecifics: selected.providerSpecifics,

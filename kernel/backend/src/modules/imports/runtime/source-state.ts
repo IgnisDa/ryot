@@ -6,6 +6,7 @@ import { Schema } from "effect";
 import { ScriptPluginRevision } from "#modules/scripts/authorization/principal";
 
 export const ImportIntegrationExecutionSettings = Schema.Struct({
+	name: integrationRecordSchema.fields.name,
 	minimumProgress: integrationRecordSchema.fields.minimumProgress,
 	maximumProgress: integrationRecordSchema.fields.maximumProgress,
 	providerSpecifics: integrationRecordSchema.fields.providerSpecifics,

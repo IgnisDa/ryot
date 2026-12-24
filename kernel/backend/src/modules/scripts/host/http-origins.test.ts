@@ -63,6 +63,7 @@ const admittedState = (state: {
 			? {}
 			: {
 					integration: {
+						name: null,
 						minimumProgress: 2,
 						maximumProgress: 95,
 						providerSpecifics: state.providerSpecifics,

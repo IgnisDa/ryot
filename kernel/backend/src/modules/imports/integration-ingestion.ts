@@ -48,7 +48,7 @@ export type IntegrationIngestionSource = {
 	readonly pluginInstallationId: null | string;
 } & Pick<
 	IntegrationSnapshot,
-	"id" | "lot" | "provider" | "minimumProgress" | "maximumProgress" | "providerSpecifics"
+	"id" | "lot" | "name" | "provider" | "minimumProgress" | "maximumProgress" | "providerSpecifics"
 >;
 
 const hasSealedDelivery = ({
@@ -323,6 +323,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					const integrationSettings = yield* Schema.decodeUnknownEffect(
 						ImportIntegrationExecutionSettings,
 					)({
+						name: integration.name,
 						minimumProgress: integration.minimumProgress,
 						maximumProgress: integration.maximumProgress,
 						providerSpecifics: integration.providerSpecifics,

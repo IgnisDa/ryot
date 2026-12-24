@@ -60,6 +60,7 @@ import {
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { JobQueue } from "#platform/jobs/queue";
+import { trimToNull } from "#platform/validation";
 
 import { ProcessIntegrationRunWorkflow } from "./integration-workflow";
 import type { IntegrationSyncRun } from "./jobs";
@@ -212,6 +213,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				user: CurrentUserValue,
 				body: CreateIntegrationBody,
 			) {
+				const name = trimToNull(body.name ?? "");
 				if (body.provider.owner.kind === "kernel" && body.provider.slug === dataJsonSource) {
 					yield* parsePropertyValues({
 						kind: "Data webhook",
@@ -226,18 +228,18 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 						),
 					);
 					yield* requireSettingsWithinLimit({
+						name,
 						providerSpecifics: {},
-						name: body.name ?? null,
 						provider: dataJsonSource,
 					});
 					return yield* database.transaction(
 						repository.createForUser({
+							name,
 							lot: "sink",
 							userId: user.id,
 							minimumProgress: "0",
 							providerSpecifics: {},
 							maximumProgress: "100",
-							name: body.name ?? null,
 							provider: dataJsonSource,
 							pluginInstallationId: null,
 							isDisabled: body.isDisabled ?? false,
@@ -259,7 +261,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				}
 				yield* validateRegisteredSettings(body.provider.slug, registered, body.providerSpecifics);
 				yield* requireSettingsWithinLimit({
-					name: body.name ?? null,
+					name,
 					provider: body.provider.slug,
 					providerSpecifics: body.providerSpecifics,
 				});
@@ -281,8 +283,8 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 						});
 						const inserted = yield* repository.createForUser({
 							lot,
+							name,
 							userId: user.id,
-							name: body.name ?? null,
 							provider: body.provider.slug,
 							excludedSites: body.excludedSites,
 							isDisabled: body.isDisabled ?? false,
@@ -311,6 +313,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				body: UpdateIntegrationInput,
 			) {
 				const existing = yield* requireIntegration(userId, integrationId);
+				const name = body.name === undefined ? undefined : trimToNull(body.name);
 				const registered =
 					existing.pluginInstallationId === null
 						? null
@@ -367,7 +370,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 
 				yield* requireSettingsWithinLimit({
 					provider: existing.provider,
-					name: body.name ?? existing.name,
+					name: name === undefined ? existing.name : name,
 					providerSpecifics: providerSpecifics ?? existing.providerSpecifics,
 				});
 
@@ -400,9 +403,9 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 							});
 						}
 						const written = yield* repository.updateForUser({
+							name,
 							userId,
 							integrationId,
-							name: body.name,
 							providerSpecifics,
 							isDisabled: body.isDisabled,
 							excludedSites: body.excludedSites,

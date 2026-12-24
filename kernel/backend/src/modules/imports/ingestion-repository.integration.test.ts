@@ -292,6 +292,7 @@ layer(
 						executionSettings: {
 							userSettings: { timezone: "Pacific/Auckland" },
 							integration: {
+								name: null,
 								minimumProgress: 10,
 								maximumProgress: 90,
 								providerSpecifics: { token: marker, provider: "provider" },

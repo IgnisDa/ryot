@@ -77,6 +77,7 @@ const userSettingsSchema = {
 const integrationRunExecutionSettings = (connectionId: string): ImportSourceExecutionSettings => ({
 	userSettings: {},
 	integration: {
+		name: null,
 		minimumProgress: 0,
 		maximumProgress: 100,
 		providerSpecifics: { account: connectionId },
@@ -732,11 +733,13 @@ describe("getCurrentIntegration", () => {
 	);
 
 	const selectedSettings = {
+		name: "Study",
 		minimumProgress: 10,
 		maximumProgress: 80,
 		providerSpecifics: { filter: "item", kind: "lambda_yank", provider: "provider" },
 	};
 	const changedSettings = {
+		name: null,
 		minimumProgress: 20,
 		maximumProgress: 90,
 		providerSpecifics: { filter: "entry", provider: "other", kind: "lambda_yank" },
@@ -781,6 +784,8 @@ describe("getCurrentIntegration", () => {
 					const activeRun = yield* readForRun("run-1");
 					const nextRun = yield* readForRun("run-2");
 
+					expect(activeRun.name).toBe("Study");
+					expect(nextRun.name).toBeNull();
 					expect(activeRun.providerSpecifics).toEqual({
 						filter: "item",
 						kind: "lambda_yank",
