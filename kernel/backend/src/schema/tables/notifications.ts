@@ -5,7 +5,10 @@ import type {
 	NotificationRequest,
 } from "@ryot-io/contract/modules/notifications/delivery";
 import type { NotificationChannelSpecifics } from "@ryot-io/contract/modules/notifications/schemas";
-import type { NotificationChannelKind } from "@ryot-io/contract/modules/notifications/types";
+import type {
+	NotificationChannelKind,
+	NotificationType,
+} from "@ryot-io/contract/modules/notifications/types";
 import { generateId } from "better-auth";
 import { sql } from "drizzle-orm";
 import { boolean, check, index, jsonb, snakeCase, text, uniqueIndex } from "drizzle-orm/pg-core";
@@ -23,6 +26,7 @@ export const notificationChannel = snakeCase.table(
 		userId: text()
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
+		disabledTypes: jsonb().$type<ReadonlyArray<NotificationType>>().notNull().default([]),
 		id: text()
 			.notNull()
 			.primaryKey()

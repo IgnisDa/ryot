@@ -22,7 +22,6 @@ import { Context, Effect, Layer, Ref, Stream } from "effect";
 import { managedAssetProperty } from "#lib/domain/managed-asset-writes.test-support";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ApplicationsRepository } from "#modules/applications/repository";
-import { AutomationsRepository } from "#modules/automations/repository";
 import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { TranslationsRepository } from "#modules/entities/localization/repository";
@@ -305,7 +304,6 @@ const provenanceRecords = (
 		readonly calendarSourceKey?: string;
 		readonly dependencyKey?: null | string;
 		readonly relationshipKey?: null | string;
-		readonly subscriptionKey?: null | string;
 	} = {},
 ): ArchiveRecords => ({
 	...emptyArchiveRecords(),
@@ -313,15 +311,6 @@ const provenanceRecords = (
 		input.calendarSourceKey === undefined
 			? []
 			: [{ isHidden: true, slug: "owner-dates", pluginKey: input.calendarSourceKey }],
-	notificationSubscriptions: [
-		{
-			metadata: null,
-			isActive: false,
-			signalSchemaSlug: "owner.signal",
-			signalSchemaPluginKey:
-				input.subscriptionKey === undefined ? "owner-key" : input.subscriptionKey,
-		},
-	],
 	relationships: [
 		{
 			scope: "user",
@@ -645,7 +634,6 @@ const restoreWriterLayer = (
 					Layer.mock(RelationshipsRepository, { insertMany: () => Effect.succeed([]) }),
 					Layer.mock(FoldMarks, {}),
 					Layer.mock(RemindersRepository, {}),
-					Layer.mock(AutomationsRepository, {}),
 					Layer.mock(IntegrationsRepository, {}),
 					Layer.mock(CalendarSourcesRepository, {}),
 					Layer.mock(PluginInstallationRepository, {}),
@@ -684,11 +672,6 @@ layer(restoreWriterLayer())((test) => {
 						name: "relationship",
 						event: provenanceEvent(),
 						records: provenanceRecords({ relationshipKey: "foreign-key" }),
-					},
-					{
-						name: "subscription",
-						event: provenanceEvent(),
-						records: provenanceRecords({ subscriptionKey: "foreign-key" }),
 					},
 					{
 						event: provenanceEvent(),

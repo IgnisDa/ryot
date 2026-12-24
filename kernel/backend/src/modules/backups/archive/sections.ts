@@ -11,7 +11,6 @@ export const STREAMED_SECTION_PATHS = [
 	"trackers.ndjson",
 	"calendar-source-overrides.ndjson",
 	"integrations.ndjson",
-	"notification-subscriptions.ndjson",
 	"reminders.ndjson",
 	"fold-values.ndjson",
 	"shared-pages.ndjson",

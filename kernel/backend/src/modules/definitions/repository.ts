@@ -1091,13 +1091,6 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 				);
 			});
 
-			const listUserSignalSchemas = Effect.fn("DefinitionRepository.listUserSignalSchemas")(
-				function* (userId: UserId) {
-					const rows = yield* catalog.forUser(userId);
-					return ordered(placed(rows.signalSchemas, effective)).map(toSignalSchema);
-				},
-			);
-
 			const findUserSignalSchema = Effect.fn("DefinitionRepository.findUserSignalSchema")(
 				function* (
 					userId: UserId,
@@ -1195,7 +1188,6 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 				getSnapshotForContext,
 				findGlobalEventSchema,
 				findUserEntitySchemas,
-				listUserSignalSchemas,
 				findGlobalEntitySchema,
 				findGlobalSignalSchema,
 				findRevisionDeclaration,

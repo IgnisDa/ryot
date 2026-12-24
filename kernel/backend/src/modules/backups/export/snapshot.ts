@@ -12,7 +12,6 @@ import {
 	PluginPackageId,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
-import { isJsonObject } from "@ryot-io/contract/schema/json";
 import type {
 	AppPropertyDefinition,
 	PropertySchema,
@@ -34,7 +33,6 @@ import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ApplicationsRepository } from "#modules/applications/repository";
 import { photoIds } from "#modules/applications/tracker-values";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
-import { AutomationsRepository } from "#modules/automations/repository";
 import {
 	collectEmbeddedEntityIds,
 	type DataReferenceError,
@@ -66,7 +64,6 @@ import type {
 	ArchiveEvent,
 	ArchiveInstallation,
 	ArchiveIntegration,
-	ArchiveNotificationSubscription,
 	ArchiveRecords,
 	ArchiveRelationship,
 	ArchiveReminder,
@@ -95,7 +92,6 @@ type ExportCursors = {
 	dependencies: string | undefined;
 	integrations: string | undefined;
 	relationships: string | undefined;
-	subscriptions: string | undefined;
 	calendar: undefined | { slug: string; pluginId: string };
 	foldValues: undefined | { entityId: string; pluginId: string };
 };
@@ -108,7 +104,6 @@ const emptyCursors = (): ExportCursors => ({
 	dependencies: undefined,
 	integrations: undefined,
 	relationships: undefined,
-	subscriptions: undefined,
 });
 const pluginRecordLimit = ARCHIVE_LIMITS.maxPluginRecords;
 const exportPageSize = 8;
@@ -189,19 +184,6 @@ const installationLifecycleIntent = (health: string, isHidden: boolean) => {
 	return isHidden ? ("hidden" as const) : ("ready" as const);
 };
 
-export const requireNotificationMetadataSchema = Effect.fn(function* (
-	subscription: ArchiveNotificationSubscription,
-	propertiesSchema: undefined | PropertySchema<unknown>,
-) {
-	if (subscription.metadata !== null && !propertiesSchema) {
-		return yield* archiveError(
-			"invalid_entry",
-			`Backup references unavailable signal schema '${subscription.signalSchemaSlug}'`,
-		);
-	}
-	return propertiesSchema;
-});
-
 export const requirePluginKey = Effect.fn("BackupExportSnapshot.requirePluginKey")(function* (
 	pluginKeyById: ReadonlyMap<string, string>,
 	pluginId: string,
@@ -268,11 +250,6 @@ const definitionLookups = (
 		"entity",
 		definitions.entitySchemas,
 		(id) => historical.get(id)?.entitySchemas,
-	),
-	signalSchema: definitionLookup(
-		"signal",
-		definitions.signalSchemas,
-		(id) => historical.get(id)?.signalSchemas,
 	),
 	calendarSource: definitionLookup(
 		"calendar-source",
@@ -379,7 +356,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 			const entities = yield* EntitiesRepository;
 			const uploads = yield* ManagedAssetsService;
 			const definitionRepository = yield* DefinitionRepository;
-			const automations = yield* AutomationsRepository;
 			const integrations = yield* IntegrationsRepository;
 			const relationships = yield* RelationshipsRepository;
 			const installations = yield* PluginInstallationRepository;
@@ -545,10 +521,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						Effect.mapError(() => archiveError("invalid_entry", "Backup reminder data is invalid")),
 					),
 				);
-				const storedSubscriptions = yield* automations.listNotificationSubscriptionsForBackup(
-					userId,
-					{ limit: exportPageSize, afterId: cursors.subscriptions },
-				);
 				const entityDependencies: ArchiveEntityDependency[] = yield* Effect.forEach(
 					dependencies,
 					(entity) =>
@@ -638,20 +610,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						isHidden: override.isHidden,
 					});
 				}
-				const subscriptionRecords: ArchiveNotificationSubscription[] = yield* Effect.forEach(
-					storedSubscriptions.filter(({ isActive, metadata }) => !isActive || metadata !== null),
-					({ metadata, isActive, signalSchemaSlug, signalSchemaPluginId }) =>
-						Effect.gen(function* () {
-							return {
-								metadata,
-								isActive,
-								signalSchemaSlug,
-								signalSchemaPluginKey: signalSchemaPluginId
-									? yield* requirePluginKey(pluginKeyById, signalSchemaPluginId)
-									: null,
-							};
-						}),
-				);
 				const referencedInstallationIds = new Set(
 					yield* exportRepository.listReferencedInstallationIds(userId, pluginRecordLimit + 1),
 				);
@@ -814,7 +772,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					integrations: integrationRecords,
 					installations: installationRecords,
 					relationships: relationshipRecords,
-					notificationSubscriptions: subscriptionRecords,
 					calendarSourceOverrides: calendarSourceOverrideRecords,
 					entities: yield* Effect.forEach(userEntities, (entity) =>
 						toArchiveEntity(entity, pluginKeyById),
@@ -826,7 +783,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 							storedIntegrations.length +
 							storedReminders.length +
 							storedFoldValues.length +
-							storedSubscriptions.length +
 							storedCalendarOverrides.length >
 						0,
 					nextCursors: {
@@ -836,7 +792,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						dependencies: dependencyRows.at(-1)?.id ?? cursors.dependencies,
 						integrations: storedIntegrations.at(-1)?.id ?? cursors.integrations,
 						relationships: storedRelationships.at(-1)?.id ?? cursors.relationships,
-						subscriptions: storedSubscriptions.at(-1)?.id ?? cursors.subscriptions,
 						foldValues: lastFoldValue
 							? { entityId: lastFoldValue.entityId, pluginId: lastFoldValue.pluginId }
 							: cursors.foldValues,
@@ -987,11 +942,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						entity.entitySchemaSlug,
 						pluginIdForKey(entity.entitySchemaPluginKey),
 					);
-				const getSignalSchema = (subscription: ArchiveNotificationSubscription) =>
-					context.signalSchema(
-						subscription.signalSchemaSlug,
-						pluginIdForKey(subscription.signalSchemaPluginKey),
-					);
 				const eventPropertiesSchema = (event: ArchiveEvent, page: BackupEventPage) => {
 					const entitySchema = page.schemas.get(event.entityId);
 					return entitySchema
@@ -1062,15 +1012,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						propertiesSchema: settingsSchema,
 						properties: integration.providerSpecifics,
 					});
-				}
-				for (const subscription of data.notificationSubscriptions) {
-					const propertiesSchema = yield* requireNotificationMetadataSchema(
-						subscription,
-						getSignalSchema(subscription)?.propertiesSchema,
-					);
-					if (propertiesSchema && isJsonObject(subscription.metadata)) {
-						additionalPropertyRecords.push({ propertiesSchema, properties: subscription.metadata });
-					}
 				}
 				const collectedLocators = new Map<string, ManagedAssetLocator>();
 				collectManagedAssetLocatorsInto(data.propertyRecords, collectedLocators);
@@ -1340,29 +1281,10 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 							),
 					});
 				}
-				const notificationSubscriptions: ArchiveNotificationSubscription[] = [];
-				for (const subscription of data.notificationSubscriptions) {
-					const propertiesSchema = yield* requireNotificationMetadataSchema(
-						subscription,
-						getSignalSchema(subscription)?.propertiesSchema,
-					);
-					notificationSubscriptions.push({
-						...subscription,
-						metadata:
-							propertiesSchema && isJsonObject(subscription.metadata)
-								? yield* transformProperties(
-										subscription.metadata,
-										propertiesSchema,
-										`/notification-subscriptions/${subscription.signalSchemaSlug}/metadata`,
-									)
-								: subscription.metadata,
-					});
-				}
 				const records = {
 					entityDependencies,
 					profile: data.profile,
 					reminders: data.reminders,
-					notificationSubscriptions,
 					entities: exportedEntities,
 					foldValues: data.foldValues,
 					integrations: restoredIntegrations,
@@ -1444,9 +1366,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 								relationship.pluginId,
 								relationship.propertiesSchema,
 							);
-						}
-						for (const signal of Object.values(snapshot.signalSchemas)) {
-							declare("signal", signal.slug, signal.pluginId, signal.propertiesSchema);
 						}
 					}
 					for (const plugin of context.installedPlugins) {
@@ -1551,10 +1470,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						calendarSourceOverrides: spool(
 							"calendar-source-overrides.ndjson",
 							ARCHIVE_CODECS["calendar-source-overrides.ndjson"],
-						),
-						notificationSubscriptions: spool(
-							"notification-subscriptions.ndjson",
-							ARCHIVE_CODECS["notification-subscriptions.ndjson"],
 						),
 					};
 					for (const section of Object.values(spools)) {
@@ -1666,7 +1581,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						yield* spools.reminders.append(page.records.reminders);
 						yield* spools.foldValues.append(page.records.foldValues);
 						yield* spools.calendarSourceOverrides.append(page.records.calendarSourceOverrides);
-						yield* spools.notificationSubscriptions.append(page.records.notificationSubscriptions);
 						yield* retainSummary(page);
 						cursors = page.nextCursors;
 						hasRecords = page.hasRecords;

@@ -56,7 +56,6 @@ const records: ArchiveRecords = {
 	relationships: [],
 	privatePlugins: [],
 	entityDependencies: [],
-	notificationSubscriptions: [],
 	calendarSourceOverrides: [{ slug: "dates", isHidden: true, pluginKey: systemKey }],
 	profile: {
 		image: null,

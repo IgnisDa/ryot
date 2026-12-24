@@ -150,18 +150,6 @@ export const catalogTables = {
 			revision: { kind: "number", nullable: false },
 		},
 	},
-	notificationChannel: {
-		primaryKey: ["id"],
-		visibility: { user: { pluginReadable: true } },
-		fields: {
-			id: { kind: "text", nullable: false },
-			channel: { kind: "text", nullable: false },
-			createdAt: { kind: "date", nullable: false },
-			updatedAt: { kind: "date", nullable: false },
-			description: { kind: "text", nullable: false },
-			isDisabled: { kind: "boolean", nullable: false },
-		},
-	},
 	pluginPendingActivation: {
 		primaryKey: ["id"],
 		visibility: { user: { pluginReadable: false } },
@@ -226,6 +214,19 @@ export const catalogTables = {
 			populatedAt: { kind: "date", nullable: true },
 		},
 	},
+	notificationChannel: {
+		primaryKey: ["id"],
+		visibility: { user: { pluginReadable: true } },
+		fields: {
+			id: { kind: "text", nullable: false },
+			channel: { kind: "text", nullable: false },
+			createdAt: { kind: "date", nullable: false },
+			updatedAt: { kind: "date", nullable: false },
+			description: { kind: "text", nullable: false },
+			disabledTypes: { kind: "json", nullable: false },
+			isDisabled: { kind: "boolean", nullable: false },
+		},
+	},
 	assistantMessage: {
 		primaryKey: ["id"],
 		visibility: { user: { pluginReadable: false } },
@@ -238,19 +239,6 @@ export const catalogTables = {
 			createdAt: { kind: "date", nullable: false },
 			sequence: { kind: "number", nullable: false },
 			conversationId: { kind: "text", nullable: false },
-		},
-	},
-	notificationSubscription: {
-		primaryKey: ["id"],
-		visibility: { admin: true, user: { pluginReadable: true } },
-		fields: {
-			id: { kind: "text", nullable: false },
-			createdAt: { kind: "date", nullable: false },
-			updatedAt: { kind: "date", nullable: false },
-			isActive: { kind: "boolean", nullable: false },
-			signalSchemaSlug: { kind: "text", nullable: false },
-			signalSchemaPluginId: { kind: "text", nullable: true },
-			userId: { kind: "text", nullable: false, access: "admin" },
 		},
 	},
 	userLifecycleOperation: {

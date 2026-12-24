@@ -41,7 +41,11 @@ ledger tables. A delivery job rechecks the account before each claim, so it cann
 
 The source key and input digest are immutable and independent of automation-history foreign keys.
 Concurrent admission returns the same notification. Different content under the same key is rejected.
-Admission selects enabled channels once. A new channel cannot join retained work; deletion or
+Admission selects enabled channels once, leaving out those whose `disabledTypes` hold the
+notification's type. A type is the owner and slug of the signal that triggered the run, or one of
+`kernelNotificationSlugs` for a notification no signal announces. Only the types a person turned off are
+stored, so a new type starts on. Channel tests and messages from runs of other triggers have no type
+and reach every enabled channel. A new channel cannot join retained work; deletion or
 disablement before a send claim skips that channel without removing its safe historical description.
 An admission supports at most 200 channels. Capacity failure rolls back admission, rather than
 persisting a permanent Not sent outcome.

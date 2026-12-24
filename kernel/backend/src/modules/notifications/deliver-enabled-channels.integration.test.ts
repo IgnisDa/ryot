@@ -49,6 +49,7 @@ const owner = UserId.make("owner");
 const accountUserId = owner;
 const admissionInput = (sourceKey: string): NotificationAdmission => ({
 	sourceKey,
+	type: null,
 	userId: owner,
 	accountUserId,
 	sourceRunId: "run-1",

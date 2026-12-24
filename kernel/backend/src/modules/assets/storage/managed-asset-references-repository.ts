@@ -162,11 +162,6 @@ export const makeManagedAssetReferencesRepository = Effect.gen(function* () {
 					owned(tables.integration.userId),
 				),
 				scan(
-					sql`${tables.notificationSubscription}`,
-					tables.notificationSubscription.metadata,
-					owned(tables.notificationSubscription.userId),
-				),
-				scan(
 					sql`${tables.automationTrigger}`,
 					tables.automationTrigger.payload,
 					ownedOrUnowned(tables.automationTrigger.scopeUserId),

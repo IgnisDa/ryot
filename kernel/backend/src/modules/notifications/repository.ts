@@ -2,8 +2,9 @@ import type {
 	NotificationChannelSpecifics,
 	UpdateNotificationChannelBody,
 } from "@ryot-io/contract/modules/notifications/schemas";
-import { NotificationChannelId, UserId } from "@ryot-io/contract/schema/brands";
-import { and, desc, eq } from "drizzle-orm";
+import type { NotificationType } from "@ryot-io/contract/modules/notifications/types";
+import { NotificationChannelId, PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import { and, desc, eq, not, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Match, Option } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
@@ -124,6 +125,9 @@ export class NotificationsRepository extends Context.Service<NotificationsReposi
 				if (input.body.isDisabled !== undefined) {
 					updates.isDisabled = input.body.isDisabled;
 				}
+				if (input.body.disabledTypes !== undefined) {
+					updates.disabledTypes = input.body.disabledTypes;
+				}
 
 				if (Object.keys(updates).length === 0) {
 					const [row] = yield* database.run((db) =>
@@ -160,7 +164,12 @@ export class NotificationsRepository extends Context.Service<NotificationsReposi
 			});
 
 			const listEnabledForUser = Effect.fn("NotificationsRepository.listEnabledForUser")(
-				function* (input: { userId: UserId; limit?: number; channelId?: NotificationChannelId }) {
+				function* (input: {
+					userId: UserId;
+					limit?: number;
+					type: null | NotificationType;
+					channelId?: NotificationChannelId;
+				}) {
 					const rows = yield* database.run((db) => {
 						const query = db
 							.select()
@@ -169,6 +178,11 @@ export class NotificationsRepository extends Context.Service<NotificationsReposi
 								and(
 									eq(schema.notificationChannel.userId, input.userId),
 									eq(schema.notificationChannel.isDisabled, false),
+									input.type === null
+										? undefined
+										: not(
+												sql`${schema.notificationChannel.disabledTypes} @> ${JSON.stringify([input.type])}::jsonb`,
+											),
 									input.channelId !== undefined
 										? eq(schema.notificationChannel.id, input.channelId)
 										: undefined,
@@ -181,12 +195,33 @@ export class NotificationsRepository extends Context.Service<NotificationsReposi
 				},
 			);
 
+			/** The signal whose trigger `triggerId` records, or null for another trigger. */
+			const findTriggerSignal = Effect.fn("NotificationsRepository.findTriggerSignal")(function* (
+				triggerId: string,
+			) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ payload: schema.automationTrigger.payload })
+						.from(schema.automationTrigger)
+						.where(eq(schema.automationTrigger.id, triggerId)),
+				);
+				if (row?.payload?.resource !== "signal") {
+					return null;
+				}
+				const { signalSchemaSlug, signalSchemaPluginId } = row.payload;
+				return {
+					slug: signalSchemaSlug,
+					pluginId: signalSchemaPluginId === null ? null : PluginId.make(signalSchemaPluginId),
+				} satisfies NotificationType;
+			});
+
 			return {
 				findForUser,
 				hasAnyForUser,
 				createForUser,
 				deleteForUser,
 				updateForUser,
+				findTriggerSignal,
 				listEnabledForUser,
 			};
 		}),

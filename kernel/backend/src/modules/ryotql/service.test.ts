@@ -1329,54 +1329,6 @@ layer(makeServiceLayer())((test) => {
 
 layer(makeServiceLayer())((test) => {
 	test.effect(
-		"authorizes notification subscriptions in every query occurrence",
-		() => {
-			const root = table("notificationSubscription", "root");
-			const joined = table("notificationSubscription", "joined");
-			const included = table("notificationSubscription", "included");
-			const correlated = table("notificationSubscription", "correlated");
-			const document = {
-				queries: {
-					subscriptions: rows(root, {
-						fields: [],
-						joins: [join("left", joined, eq(column(root, "id"), column(joined, "id")))],
-						where: exists(correlated, { where: eq(column(correlated, "id"), column(root, "id")) }),
-						include: [
-							include(included, {
-								limit: 1,
-								key: "related",
-								fields: [field("id", column(included, "id"))],
-								orderBy: [ascending(column(included, "createdAt"))],
-								where: eq(column(included, "id"), column(root, "id")),
-							}),
-						],
-					}),
-				},
-			};
-
-			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				yield* service.executeForUser(
-					"user-1",
-					null,
-					"kernel",
-					{ source: { kind: "inline", document: document } },
-					"internal",
-				);
-
-				const statements = yield* (yield* RecordedStatements).statements;
-				const statement = statements[2];
-				expect(
-					statement?.match(/SELECT \* FROM "notification_subscription" WHERE "user_id" =/g),
-				).toHaveLength(4);
-			});
-		},
-		testTimeout,
-	);
-});
-
-layer(makeServiceLayer())((test) => {
-	test.effect(
 		"authorizes import runs and issues in every query occurrence",
 		() => {
 			const run = table("importRun", "run");

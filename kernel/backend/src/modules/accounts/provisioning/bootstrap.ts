@@ -4,7 +4,6 @@ import { Context, Effect, Layer } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { generateUserAvatar } from "#modules/accounts/auth/user-avatar";
-import { NotificationSubscriptionsService } from "#modules/automations/notification-subscriptions-service";
 import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { PluginInstallationService } from "#modules/plugins/installations/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -19,7 +18,6 @@ export class UserBootstrap extends Context.Service<UserBootstrap>()(
 			const accounts = yield* AuthRepository;
 			const pluginBootstrap = yield* PluginUserBootstrapDispatcher;
 			const pluginInstallations = yield* PluginInstallationService;
-			const notificationSubscriptions = yield* NotificationSubscriptionsService;
 			const admission = yield* makeAccountAdmission;
 
 			const perform = Effect.fn("UserBootstrap.perform")(function* (
@@ -52,7 +50,6 @@ export class UserBootstrap extends Context.Service<UserBootstrap>()(
 						if (state?.bootstrapCompletedAt !== null) {
 							return;
 						}
-						yield* notificationSubscriptions.ensureDefaultRules(user);
 						const avatar =
 							state.image === null || state.image === "" ? generateUserAvatar(userId) : null;
 						yield* accounts.markBootstrapComplete(userId, avatar);

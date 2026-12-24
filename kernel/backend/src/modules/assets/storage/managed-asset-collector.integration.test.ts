@@ -116,11 +116,13 @@ layer(testLayer)((test) => {
 				const fresh = yield* insertAsset(ownerUserId, future);
 				yield* session.run((db) =>
 					db
-						.insert(tables.notificationSubscription)
+						.insert(tables.entity)
 						.values({
+							name: "Record",
 							userId: ownerUserId,
-							metadata: { cover: referenced },
-							signalSchemaSlug: crypto.randomUUID(),
+							id: crypto.randomUUID(),
+							entitySchemaSlug: "unknown",
+							properties: { cover: referenced },
 						}),
 				);
 

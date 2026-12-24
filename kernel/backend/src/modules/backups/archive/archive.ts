@@ -1085,10 +1085,6 @@ const validateExtracted = (
 			"calendar-source-overrides.ndjson",
 			ARCHIVE_CODECS["calendar-source-overrides.ndjson"],
 		),
-		"notification-subscriptions.ndjson": createSectionReader(
-			"notification-subscriptions.ndjson",
-			ARCHIVE_CODECS["notification-subscriptions.ndjson"],
-		),
 	};
 
 	const declaredAssets = new Map<string, ArchiveBlobManifest | ArchiveAssetManifest>();

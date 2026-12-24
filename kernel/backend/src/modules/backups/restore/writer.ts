@@ -21,10 +21,8 @@ import {
 	PluginId,
 	RelationshipId,
 	RelationshipSchemaSlug,
-	SignalSchemaSlug,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
-import { isJsonObject } from "@ryot-io/contract/schema/json";
 import type {
 	AppPropertyDefinition,
 	PropertySchema,
@@ -53,7 +51,6 @@ import {
 	validDesign,
 	validLocalDate,
 } from "#modules/applications/tracker-values";
-import { AutomationsRepository } from "#modules/automations/repository";
 import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
 import {
 	type DataReferenceError,
@@ -113,7 +110,6 @@ import {
 	type ArchiveFoldValue,
 	type ArchiveInstallation,
 	type ArchiveIntegration,
-	type ArchiveNotificationSubscription,
 	archivePluginDefinitionContract,
 	type ArchiveRelationship,
 	type ArchiveReminder,
@@ -403,8 +399,6 @@ const archiveSchemas = (
 	return {
 		entity: (value: ArchiveEntityIdentity) =>
 			definitions.entitySchemas[key("entity", value.entitySchemaSlug, value.entitySchemaPluginKey)],
-		signal: (value: ArchiveNotificationSubscription) =>
-			definitions.signalSchemas[key("signal", value.signalSchemaSlug, value.signalSchemaPluginKey)],
 		relationship: (value: ArchiveRelationship) =>
 			definitions.relationshipSchemas[
 				key("relationship", value.relationshipSchemaSlug, value.relationshipSchemaPluginKey)
@@ -419,8 +413,6 @@ const archiveReferences = (
 	foldValue: (value: ArchiveFoldValue) => directReference("entity", value.entityId),
 	entity: (value: ArchiveUserEntity) =>
 		collectPropertyReferences(value.properties, schemas.entity(value)?.propertiesSchema),
-	subscription: (value: ArchiveNotificationSubscription) =>
-		collectPropertyReferences(value.metadata, schemas.signal(value)?.propertiesSchema),
 	reminder: (value: ArchiveReminder) => [
 		...directReference("entity", value.entityId),
 		...directReference("entity", value.parentEntityId),
@@ -489,7 +481,6 @@ const archiveSectionNamespaces = {
 	"relationships.ndjson": "relationship",
 	"entity-dependencies.ndjson": "entity",
 	"calendar-source-overrides.ndjson": "calendar",
-	"notification-subscriptions.ndjson": "subscription",
 } satisfies Record<StreamedSectionPath, string>;
 
 const archiveSectionNamespace = (path: StreamedSectionPath) => archiveSectionNamespaces[path];
@@ -500,9 +491,6 @@ const sectionRecordId = (path: StreamedSectionPath, value: unknown) => {
 	}
 	if (path === "calendar-source-overrides.ndjson") {
 		return JSON.stringify([value["pluginKey"], value["slug"]]);
-	}
-	if (path === "notification-subscriptions.ndjson") {
-		return JSON.stringify([value["signalSchemaPluginKey"], value["signalSchemaSlug"]]);
 	}
 	if (path === "fold-values.ndjson") {
 		return typeof value["entityId"] === "string" ? value["entityId"] : "";
@@ -945,27 +933,6 @@ const makeProvenanceValidators = (
 			"calendar source",
 		);
 	});
-	const validateSubscription = Effect.fnUntraced(function* (
-		subscription: ArchiveNotificationSubscription,
-	) {
-		yield* assertDeclared(subscription.signalSchemaPluginKey);
-		const schema =
-			definitions.signalSchemas[
-				yield* definition(
-					"signal",
-					subscription.signalSchemaSlug,
-					subscription.signalSchemaPluginKey,
-				)
-			];
-		yield* assertOwner(subscription.signalSchemaPluginKey, schema, "signal schema");
-		if (schema && isJsonObject(subscription.metadata)) {
-			yield* validateProperties(
-				subscription.metadata,
-				schema.propertiesSchema,
-				"Notification metadata",
-			);
-		}
-	});
 	const validateEvent = Effect.fnUntraced(function* (
 		value: ArchiveEvent,
 		endpointEntities: ReadonlyMap<string, ArchiveEntityIdentity>,
@@ -1005,7 +972,6 @@ const makeProvenanceValidators = (
 		dependency: validateDependency,
 		integration: validateIntegration,
 		relationship: validateRelationship,
-		subscription: validateSubscription,
 	};
 };
 
@@ -1027,7 +993,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 			const folds = yield* FoldMarks;
 			const eventRepository = yield* EventsRepository;
 			const reminders = yield* RemindersRepository;
-			const automations = yield* AutomationsRepository;
 			const integrations = yield* IntegrationsRepository;
 			const translations = yield* TranslationsRepository;
 			const relationships = yield* RelationshipsRepository;
@@ -1285,7 +1250,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				yield* stage("fold-values.ndjson", references.foldValue);
 				yield* stage("reminders.ndjson", references.reminder);
 				yield* stage("integrations.ndjson", references.integration);
-				yield* stage("notification-subscriptions.ndjson", references.subscription);
 			});
 
 			const preflightArchive = Effect.fn("BackupRestoreWriter.preflightArchive")(function* (
@@ -1390,9 +1354,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					context.override(value),
 				);
 				yield* validate("integrations.ndjson", (context, value) => context.integration(value));
-				yield* validate("notification-subscriptions.ndjson", (context, value) =>
-					context.subscription(value),
-				);
 				yield* forEachRecordPage(runId, "reminders.ndjson", () => Effect.void);
 				yield* forEachRecordPage(runId, "fold-values.ndjson", () => Effect.void);
 				return yield* forEachRecordPage(runId, "shared-pages.ndjson", () => Effect.void);
@@ -1572,8 +1533,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										break;
 									}
 									case "fold-values.ndjson":
-									case "calendar-source-overrides.ndjson":
-									case "notification-subscriptions.ndjson": {
+									case "calendar-source-overrides.ndjson": {
 										for (const { id } of rows) {
 											mappings.push({ id, destinationId: id });
 										}
@@ -1770,36 +1730,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				return { activations, privateKeys, installationIdByKey };
 			});
 
-			const restoreDefaultSubscriptions = Effect.fn(
-				"BackupRestoreWriter.restoreDefaultSubscriptions",
-			)(function* (
-				userId: UserId,
-				definitions: DefinitionSnapshot,
-				pluginIdByKey: ReadonlyMap<string, string>,
-				privateKeys: ReadonlySet<string>,
-			) {
-				const pluginKeyById = new Map([...pluginIdByKey].map(([key, id]) => [id, key]));
-				for (const definition of Object.values(definitions.signalSchemas)) {
-					const pluginKey = definition.pluginId
-						? pluginKeyById.get(definition.pluginId)
-						: undefined;
-					if (
-						definition.catalogState === "active" &&
-						definition.pluginId &&
-						pluginKey !== undefined &&
-						privateKeys.has(pluginKey)
-					) {
-						yield* automations.insertNotificationSubscription({
-							userId,
-							metadata: null,
-							isActive: true,
-							signalSchemaPluginId: definition.pluginId,
-							signalSchemaSlug: SignalSchemaSlug.make(definition.slug),
-						});
-					}
-				}
-			});
-
 			const finishMetadata = Effect.fn("BackupRestoreWriter.finishMetadata")(function* (
 				userId: UserId,
 				runId: BackupRunId,
@@ -1991,12 +1921,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					systemPlugins,
 					manifests,
 					references,
-				);
-				yield* restoreDefaultSubscriptions(
-					userId,
-					definitions,
-					pluginIdByKey,
-					restoredMetadata.privateKeys,
 				);
 				yield* forEachRecordPage(
 					runId,
@@ -2508,54 +2432,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 											: null,
 								},
 							]);
-						}
-						return yield* Effect.void;
-					}),
-				);
-				yield* forEachRecordPage(
-					runId,
-					"notification-subscriptions.ndjson",
-					Effect.fnUntraced(function* (rows) {
-						const { rewriteProperties } = yield* resolveReferenceMappings(
-							runId,
-							rows.flatMap(({ value }) => references.subscription(value)),
-							assetLocators,
-						);
-						for (const { value: subscription } of rows) {
-							const pluginId =
-								subscription.signalSchemaPluginKey === null
-									? null
-									: pluginIdByKey.get(subscription.signalSchemaPluginKey);
-							if (pluginId === undefined) {
-								return yield* archiveError(
-									"invalid_entry",
-									"Backup subscription mapping is invalid",
-								);
-							}
-							const definition = schemas.signal(subscription);
-							if (!definition) {
-								return yield* archiveError(
-									"invalid_entry",
-									"Backup references an unavailable notification subscription",
-								);
-							}
-							const metadataValue =
-								subscription.metadata && isJsonObject(subscription.metadata)
-									? yield* rewriteProperties(subscription.metadata, definition.propertiesSchema)
-									: subscription.metadata;
-							const restored = yield* automations.replaceNotificationSubscription({
-								userId,
-								metadata: metadataValue,
-								signalSchemaPluginId: pluginId,
-								isActive: subscription.isActive,
-								signalSchemaSlug: SignalSchemaSlug.make(subscription.signalSchemaSlug),
-							});
-							if (!restored) {
-								return yield* archiveError(
-									"invalid_entry",
-									"Backup target is missing a notification subscription",
-								);
-							}
 						}
 						return yield* Effect.void;
 					}),

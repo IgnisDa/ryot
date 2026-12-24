@@ -43,7 +43,6 @@ const fixtureArchiveReaders = (
 	"relationships.ndjson": fixtureReader(records.relationships),
 	"entity-dependencies.ndjson": fixtureReader(records.entityDependencies),
 	"calendar-source-overrides.ndjson": fixtureReader(records.calendarSourceOverrides),
-	"notification-subscriptions.ndjson": fixtureReader(records.notificationSubscriptions),
 });
 
 type MemoryRun = {

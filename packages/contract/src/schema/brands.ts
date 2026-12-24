@@ -80,12 +80,6 @@ export const CalendarSourceSlug = Schema.String.pipe(Schema.brand("CalendarSourc
 
 export type CalendarSourceSlug = typeof CalendarSourceSlug.Type;
 
-export const NotificationSubscriptionId = Schema.String.pipe(
-	Schema.brand("NotificationSubscriptionId"),
-);
-
-export type NotificationSubscriptionId = typeof NotificationSubscriptionId.Type;
-
 export const PluginId = Schema.String.pipe(Schema.brand("PluginId"));
 export type PluginId = typeof PluginId.Type;
 const pluginPackageSegmentPattern = "(?=[a-z0-9-]{1,64}(/|$))[a-z0-9]+(-[a-z0-9]+)*";

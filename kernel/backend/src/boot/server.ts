@@ -28,7 +28,6 @@ import { ReleaseNotesRoutesLive } from "#modules/accounts/release-notes/routes";
 import { ApplicationsRoutesLive } from "#modules/applications/routes";
 import { UploadsRoutesLive, UploadTransfersRoutesLive } from "#modules/assets/routes";
 import { AssistantRoutesLive } from "#modules/assistant/routes";
-import { AutomationsRoutesLive } from "#modules/automations/routes";
 import { BackupDownloadsRoutesLive, BackupsRoutesLive } from "#modules/backups/routes";
 import { BrowserSourcesRoutesLive } from "#modules/browser-sources/routes";
 import { CalendarSourcesRoutesLive } from "#modules/calendar-sources/routes";
@@ -127,7 +126,6 @@ const ApiLive = HttpApiBuilder.layer(RyotHttpApi).pipe(
 			ApplicationsRoutesLive,
 			UpgradeReportRoutesLive,
 			SystemRoutesLive,
-			AutomationsRoutesLive,
 			AssistantRoutesLive,
 		),
 	),

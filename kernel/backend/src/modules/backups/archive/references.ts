@@ -94,9 +94,6 @@ export const collectReferencedPluginKeys = (records: ArchiveRecords) => {
 	for (const override of records.calendarSourceOverrides) {
 		add(override.pluginKey);
 	}
-	for (const subscription of records.notificationSubscriptions) {
-		add(subscription.signalSchemaPluginKey);
-	}
 	return referenced;
 };
 

@@ -81,6 +81,21 @@ it.live("adds, pauses, tests and deletes a notification channel", () =>
 			yield* page.getByText("Test notification sent.").waitFor({ state: "visible" });
 			expect(provider.requests).toHaveLength(1);
 
+			const choose = page.getByRole("button", { name: "Choose what the Discord channel sends" });
+			const choices = page.getByRole("dialog", { name: "Notifications for Discord" });
+			yield* choose.click();
+			yield* choices.getByRole("heading", { name: "Fitness" }).waitFor();
+			yield* choices.getByRole("switch", { checked: true, name: "Reminders" }).click();
+			yield* choices.getByRole("switch", { checked: false, name: "Reminders" }).waitFor();
+			yield* choices.getByRole("button", { name: "Close" }).click();
+			yield* choices.waitFor({ state: "hidden" });
+			yield* page.reload();
+			yield* choose.click();
+			yield* choices.getByRole("switch", { checked: false, name: "Reminders" }).waitFor();
+			expect(yield* choices.getByRole("switch", { checked: false }).count).toBe(1);
+			yield* choices.getByRole("button", { name: "Close" }).click();
+			yield* choices.waitFor({ state: "hidden" });
+
 			yield* page.getByRole("switch", { exact: true, checked: true, name: "Discord" }).click();
 			yield* page
 				.getByRole("switch", { exact: true, checked: false, name: "Discord" })

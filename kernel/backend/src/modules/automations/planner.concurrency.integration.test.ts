@@ -165,9 +165,6 @@ describe("LifecyclePlanner independent PostgreSQL transactions", () => {
 									yield* (yield* DefinitionRepository.make.pipe(
 										Effect.provideServiceEffect(DefinitionCatalog, DefinitionCatalog.make),
 									)).replaceKernelDefinitions(kernelDefinitionSource());
-									yield* db
-										.insert(tables.notificationSubscription)
-										.values({ userId: "owner", signalSchemaSlug: "integration.disabled" });
 									yield* persistKernelScript({
 										name: "Notify",
 										source: "code",

@@ -1,3 +1,4 @@
+import { PluginId } from "@ryot-io/contract/schema/brands";
 import { mediaPlugin } from "@ryot-io/media-plugin";
 import { type FakeHttpServer, startFakeHttpServer } from "@ryot-io/testing/fake-http-server";
 import { arrayContaining } from "@ryot-io/testing/matchers";
@@ -15,6 +16,7 @@ import {
 	runSignalScheduleScan,
 	shippedPluginTestProviders,
 	startFakeAppriseServer,
+	updateNotificationChannel,
 } from "~/fixtures/kernel";
 import {
 	createBuiltinMediaLifecycleFixture,
@@ -125,7 +127,13 @@ describe("Media scheduled notifications", () => {
 		Effect.gen(function* () {
 			const today = DateTime.formatIsoDate(yield* DateTime.now);
 			const client = yield* subscribedClient(keyless, "releases");
-			const { schema: movieSchema } = yield* findMediaEntitySchema(client, "movie");
+			const { pluginId, schema: movieSchema } = yield* findMediaEntitySchema(client, "movie");
+			const quiet = yield* createNotificationChannel(client, {
+				channelSpecifics: { kind: "apprise", key: "releases-off", baseUrl: fakeApprise.url },
+			});
+			yield* updateNotificationChannel(client, quiet.id, {
+				disabledTypes: [{ slug: "media.released", pluginId: PluginId.make(pluginId) }],
+			});
 			const seedMovie = (name: string) =>
 				Effect.gen(function* () {
 					const provider = yield* media.attachProvider({
@@ -159,6 +167,7 @@ describe("Media scheduled notifications", () => {
 			yield* runSignalScheduleScan(client);
 			yield* Effect.sleep("2 seconds");
 			expect(bodies("releases")).toHaveLength(1);
+			expect(bodies("releases-off")).toEqual([]);
 		}),
 	);
 

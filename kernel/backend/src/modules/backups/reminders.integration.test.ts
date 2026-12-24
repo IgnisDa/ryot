@@ -11,7 +11,6 @@ import { DateTime, Effect, FileSystem, Layer, Stream } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
-import { AutomationsRepository } from "#modules/automations/repository";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { TranslationsRepository } from "#modules/entities/localization/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
@@ -36,7 +35,6 @@ import { BackupStaging } from "./staging";
 const dependencies = Layer.mergeAll(
 	BackupStaging.layer,
 	AuthRepository.layer,
-	AutomationsRepository.layer,
 	EntitiesRepository.layer,
 	EventsRepository.layer,
 	IntegrationsRepository.layer,

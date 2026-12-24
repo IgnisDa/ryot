@@ -661,16 +661,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						return true;
 					}
 
-					const [subscription] = yield* database.run((db) =>
-						db
-							.select({ id: schema.notificationSubscription.id })
-							.from(schema.notificationSubscription)
-							.where(eq(schema.notificationSubscription.signalSchemaPluginId, pluginId))
-							.limit(1),
-					);
-					if (subscription) {
-						return true;
-					}
 					return false;
 				},
 			);
@@ -1997,14 +1987,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 												eq(schema.scriptRun.pluginId, schema.plugin.id),
 												eq(schema.scriptRun.kind, "after-hook"),
 											),
-										),
-								),
-								notExists(
-									db
-										.select({ id: schema.notificationSubscription.id })
-										.from(schema.notificationSubscription)
-										.where(
-											eq(schema.notificationSubscription.signalSchemaPluginId, schema.plugin.id),
 										),
 								),
 								notExists(

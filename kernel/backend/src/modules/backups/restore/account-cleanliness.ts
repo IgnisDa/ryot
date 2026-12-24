@@ -3,22 +3,13 @@ import {
 	BackupBadRequest,
 	BackupConflict,
 } from "@ryot-io/contract/modules/backups/schemas";
-import {
-	definitionOwner,
-	type SignalSchemaReference,
-} from "@ryot-io/contract/modules/plugins/references";
-import { SignalSchemaSlug, type UserId } from "@ryot-io/contract/schema/brands";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
 import { AuthRepository, type PortableUserProfile } from "#modules/accounts/auth/repository";
 import { ApplicationsRepository } from "#modules/applications/repository";
-import {
-	AutomationsRepository,
-	type StoredNotificationSubscription,
-} from "#modules/automations/repository";
-import { DefinitionRepository } from "#modules/definitions/repository";
 import {
 	type PluginInstallationHydratedState,
 	PluginInstallationRepository,
@@ -41,23 +32,6 @@ export type AccountCleanlinessState = {
 	readonly profile: null | PortableUserProfile;
 	readonly defaultPreferences: Record<string, unknown>;
 	readonly pluginState: ReadonlyArray<PluginInstallationHydratedState>;
-	readonly expectedNotificationSubscriptions: ReadonlyArray<SignalSchemaReference>;
-	readonly notificationSubscriptions: ReadonlyArray<StoredNotificationSubscription>;
-};
-
-const sameUnorderedRecords = (actual: ReadonlyArray<unknown>, expected: ReadonlyArray<unknown>) => {
-	if (actual.length !== expected.length) {
-		return false;
-	}
-	const remaining = [...expected];
-	for (const value of actual) {
-		const index = remaining.findIndex((candidate) => jsonValueEquals(value, candidate));
-		if (index === -1) {
-			return false;
-		}
-		remaining.splice(index, 1);
-	}
-	return true;
 };
 
 export const classifyAccountCleanliness = (
@@ -90,21 +64,6 @@ export const classifyAccountCleanliness = (
 	if (state.hasManagedAssets) {
 		return "managed-assets";
 	}
-	const subscriptions = state.notificationSubscriptions.map(
-		({ isActive, metadata, signalSchemaSlug, signalSchemaPluginId }) => ({
-			isActive,
-			metadata,
-			signal: { slug: signalSchemaSlug, owner: definitionOwner(signalSchemaPluginId) },
-		}),
-	);
-	const expectedSubscriptions = state.expectedNotificationSubscriptions.map((signal) => ({
-		signal,
-		isActive: true,
-		metadata: null,
-	}));
-	if (!sameUnorderedRecords(subscriptions, expectedSubscriptions)) {
-		return "notification-subscriptions";
-	}
 	if (!state.pluginState.every(isDefaultSystemInstallation)) {
 		return "plugin-state";
 	}
@@ -126,8 +85,6 @@ export class BackupAccountCleanliness extends Context.Service<BackupAccountClean
 		make: Effect.gen(function* () {
 			const auth = yield* AuthRepository;
 			const applications = yield* ApplicationsRepository;
-			const definitions = yield* DefinitionRepository;
-			const automations = yield* AutomationsRepository;
 			const installations = yield* PluginInstallationRepository;
 			const backupReads = yield* BackupExportRepository;
 
@@ -142,20 +99,10 @@ export class BackupAccountCleanliness extends Context.Service<BackupAccountClean
 							reason: { category: "preferences", code: "account-not-clean" },
 						});
 					}
-					const snapshot = yield* definitions.getUserSnapshot(userId, { listed: true });
 					const flags = yield* backupReads.inspectRestoreTarget(userId);
 					if (!flags) {
 						return yield* new BackupBadRequest({ reason: { code: "account-not-found" } });
 					}
-					const expectedNotificationSubscriptions = Object.values(snapshot.signalSchemas)
-						.filter(({ catalogState }) => catalogState === "active")
-						.map(({ slug, pluginId }) => ({
-							owner: definitionOwner(pluginId),
-							slug: SignalSchemaSlug.make(slug),
-						}));
-					const subscriptions = yield* automations.listNotificationSubscriptionsForBackup(userId, {
-						limit: expectedNotificationSubscriptions.length + 1,
-					});
 					const states = yield* installations.listHydratedForUser(
 						userId,
 						MAX_RESTORE_TARGET_INSTALLATIONS + 1,
@@ -164,8 +111,6 @@ export class BackupAccountCleanliness extends Context.Service<BackupAccountClean
 						...flags,
 						profile,
 						pluginState: states,
-						expectedNotificationSubscriptions,
-						notificationSubscriptions: subscriptions,
 						defaultPreferences: { ...defaultUserPreferences },
 					});
 					if (category) {

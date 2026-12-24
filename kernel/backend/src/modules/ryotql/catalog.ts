@@ -1284,6 +1284,7 @@ const notificationChannel: TableBinding<"notificationChannel"> = {
 		updatedAt: column("updated_at"),
 		isDisabled: column("is_disabled"),
 		description: column("description"),
+		disabledTypes: column("disabled_types"),
 	},
 };
 
@@ -1352,28 +1353,6 @@ const reminder: TableBinding<"reminder"> = {
 		replacementId: column("replacement_id"),
 		parentEntityId: column("parent_entity_id"),
 		originalSchedule: column("original_schedule"),
-	},
-};
-
-const notificationSubscription: TableBinding<"notificationSubscription"> = {
-	relation: "notification_subscription",
-	policies: {
-		admin: { type: "all" },
-		user: {
-			type: "owned",
-			column: "user_id",
-			includeGlobal: false,
-			plugin: "signal_schema_plugin_id",
-		},
-	},
-	fields: {
-		id: column("id"),
-		userId: column("user_id"),
-		isActive: column("is_active"),
-		createdAt: column("created_at"),
-		updatedAt: column("updated_at"),
-		signalSchemaSlug: column("signal_schema_slug"),
-		signalSchemaPluginId: column("signal_schema_plugin_id"),
 	},
 };
 
@@ -1769,7 +1748,6 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	userLifecycleOperation,
 	pluginPendingActivation,
 	sandboxProviderOperation,
-	notificationSubscription,
 };
 
 const tables = new Map(

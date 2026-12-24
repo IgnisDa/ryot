@@ -226,7 +226,6 @@ const dependencies = Layer.unwrap(
 										privatePlugins: [],
 										entityDependencies: [],
 										calendarSourceOverrides: [],
-										notificationSubscriptions: [],
 									},
 								}),
 							).pipe(Stream.mapError(() => missingObject())),

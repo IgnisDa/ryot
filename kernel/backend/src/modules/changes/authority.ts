@@ -29,6 +29,7 @@ type Subject = ScriptExecutionPrincipal["subject"];
 type ChangeSetNotification = {
 	readonly message: Message;
 	readonly sourceKey: string;
+	readonly triggerId: string;
 	readonly sourceRunId: string;
 	readonly accountUserId: UserId;
 };
@@ -181,6 +182,7 @@ export const authorizeChangeSet = (
 			notifications.push({
 				message: stamped.success,
 				sourceRunId: subject.runId,
+				triggerId: subject.triggerId,
 				accountUserId: subject.accountUserId,
 				sourceKey: `${subject.runId}-changes-${index}-notification`,
 			});

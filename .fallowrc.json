@@ -118,7 +118,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/automations/{layer,service}.ts",
 					"kernel/backend/src/modules/automations/*/{layer,service}.ts",
-					"kernel/backend/src/modules/automations/{kernel-signals,notification-subscriptions-service,signal-service}.ts",
+					"kernel/backend/src/modules/automations/{kernel-signals,signal-service}.ts",
 					"kernel/backend/src/modules/automations/lifecycle/{api-command,batch,command,planning,policies}.ts",
 					"kernel/backend/src/modules/automations/**/*test-support.ts"
 				]

@@ -197,12 +197,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 									and installation.user_id = account_integration.user_id
 								where account_integration.user_id = ${userId}
 								union all
-								select 'signal', subscription.signal_schema_slug,
-									subscription.signal_schema_plugin_id, null::text, null::text,
-									subscription.metadata
-								from ${schema.notificationSubscription} as subscription
-								where subscription.user_id = ${userId}
-								union all
 								select 'user-settings', '', installation.plugin_id,
 									null::text, null::text, installation.user_settings
 								from ${schema.pluginInstallation} as installation

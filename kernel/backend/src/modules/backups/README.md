@@ -9,7 +9,7 @@ Creating a run queues its `backup-export` or `backup-restore` [job](../../platfo
 A backup is a non-Zip64 ZIP with entries in this order:
 
 1. `manifest.json` at entry 0.
-2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `trackers.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, `fold-values.ndjson` and `shared-pages.ndjson`.
+2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `trackers.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `reminders.ndjson`, `fold-values.ndjson` and `shared-pages.ndjson`.
 3. Uncompressed content-addressed assets at `assets/<sha256>` and generic binary blobs at `blobs/<sha256>`.
 
 The manifest contains `format: "ryot-backup"`, version 1, the archive ID, `appVersion`, creation time, redaction paths, required plugins, ordered section `{ path, count, sha256 }` records, and asset and binary blob `{ path, size, sha256, contentType }` records. `appVersion` is the release the exporting server runs (`ServerRelease`, the value the system configuration reports). Other versions are rejected as unsupported. Export and restore use the same current archive schema and validate paths, digests, references, and ordering.
@@ -73,7 +73,7 @@ account preferences still make the target unclean.
 ## Streaming
 
 Every usage-sized NDJSON section is disk-backed: entities, dependencies, relationships, events,
-calendar overrides, integrations, subscriptions, and reminders. Export uses stable
+calendar overrides, integrations, and reminders. Export uses stable
 keyset pages and incrementally counts and hashes each spool. ZIP entry streams open on demand and
 advance under storage backpressure. Extraction inflates at most 16 KiB of compressed input at a time,
 so a highly compressible entry never inflates into one large buffer. Profile, private packages,
@@ -165,8 +165,7 @@ reminders and events are inserted once per staged page (events in batches of
 were allocated before their snapshot is rewritten (`EntitiesRepository.reserveGlobalEntity` and
 `replaceGlobalEntity`), installation state with its config revision and client projection
 (`PluginInstallationRepository.restoreState` and `activateRestored`), the profile
-(`AuthRepository.setPortableProfile`), default notification subscriptions, and
-calendar-source overrides use those repositories' methods. Restore runs no hooks, policies,
+(`AuthRepository.setPortableProfile`), and calendar-source overrides use those repositories' methods. Restore runs no hooks, policies,
 notifications or reminders, and queues the restored plugins' fold rebuilds; the jobs run after it
 commits. Entity, relationship and event inserts skip conflicting rows, so a duplicate archived ID
 returns fewer rows than were given and fails the restore (`duplicate_record_id` for events,
@@ -189,8 +188,7 @@ Each installation is identified only by its scoped package key, and installation
 
 Bounded metadata maps bind package keys to destination plugins and installations. Indexed staging
 binds record IDs, including reminder replacements. Events use deterministic
-destination-user-scoped IDs with indexed duplicate detection. Providers, sessions, integrations,
-and subscriptions keep their exact ownership.
+destination-user-scoped IDs with indexed duplicate detection. Providers, sessions and integrations keep their exact ownership.
 
 Installation records include per-user plugin preferences as JSON. Plugin manifest settings schemas forbid secret fields, so these preferences are included as non-secret data and validated against the active manifest during restore. The archive format version remains 1.
 
@@ -213,8 +211,7 @@ interest rechecks them lazily. The archive version remains 1.
 A restore target is clean only when every existing entity looks bootstrap-created: no provider, no external ID, and at most one such entity per entity schema, which is what a user-bootstrap ensure produces. Archived bootstrap entities match destination rows by schema and plugin ownership, never by name or initial properties. Every archived entity schema must exist in the current kernel or declared-plugin definition snapshot.
 
 Restore-target inspection uses existence and grouped queries for growing collections; it does not
-load their properties. Reminder removal fences also make a target unclean. Subscription
-comparisons read at most their definition count plus one. Installation inspection
+load their properties. Reminder removal fences also make a target unclean. Installation inspection
 reads at most 4,097 rows and rejects a target with more than 4,096 installations.
 
 Reminder records are a required streamed section in the current archive. Export includes reminder-only global

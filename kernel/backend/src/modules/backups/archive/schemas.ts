@@ -67,7 +67,6 @@ export const ARCHIVE_SECTION_PATHS = [
 	"trackers.ndjson",
 	"calendar-source-overrides.ndjson",
 	"integrations.ndjson",
-	"notification-subscriptions.ndjson",
 	"reminders.ndjson",
 	"fold-values.ndjson",
 	"shared-pages.ndjson",
@@ -546,14 +545,6 @@ const ArchiveIntegration = strictStruct({
 );
 export type ArchiveIntegration = typeof ArchiveIntegration.Type;
 
-const ArchiveNotificationSubscription = strictStruct({
-	isActive: Schema.Boolean,
-	signalSchemaSlug: Schema.String,
-	metadata: Schema.NullOr(JsonValue),
-	signalSchemaPluginKey: Schema.NullOr(Schema.String),
-});
-export type ArchiveNotificationSubscription = typeof ArchiveNotificationSubscription.Type;
-
 const ArchiveReminder = strictStruct({
 	state: ReminderState,
 	id: Schema.NonEmptyString,
@@ -637,7 +628,6 @@ export const ARCHIVE_CODECS = {
 	"private-plugins.ndjson": ArchivePrivatePluginRecord,
 	"entity-dependencies.ndjson": ArchiveEntityDependency,
 	"calendar-source-overrides.ndjson": ArchiveCalendarSourceOverride,
-	"notification-subscriptions.ndjson": ArchiveNotificationSubscription,
 } as const;
 
 export type ArchiveRecords = {
@@ -651,5 +641,4 @@ export type ArchiveRecords = {
 	readonly privatePlugins: ReadonlyArray<ArchivePrivatePlugin>;
 	readonly entityDependencies: ReadonlyArray<ArchiveEntityDependency>;
 	readonly calendarSourceOverrides: ReadonlyArray<ArchiveCalendarSourceOverride>;
-	readonly notificationSubscriptions: ReadonlyArray<ArchiveNotificationSubscription>;
 };

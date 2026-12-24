@@ -99,8 +99,7 @@ export const makeSignalScheduleRepository = Effect.gen(function* () {
 
 	/**
 	 * The current targets `targets` selects: each schedule in the active revision of a listed,
-	 * effective plugin, for an active user with an active subscription to its signal, whose
-	 * entitlement the deployment's `entitlements` hold.
+	 * effective plugin, for an active user, whose entitlement the deployment's `entitlements` hold.
 	 */
 	const currentTargets = (targets: SQL | undefined, entitlements: Entitlements) =>
 		new QueryBuilder()
@@ -127,15 +126,6 @@ export const makeSignalScheduleRepository = Effect.gen(function* () {
 			.innerJoin(
 				schema.user,
 				and(eq(schema.user.id, plugin.userId), isNull(schema.user.disabledAt)),
-			)
-			.innerJoin(
-				schema.notificationSubscription,
-				and(
-					eq(schema.notificationSubscription.isActive, true),
-					eq(schema.notificationSubscription.userId, plugin.userId),
-					eq(schema.notificationSubscription.signalSchemaSlug, schedule.signal),
-					eq(schema.notificationSubscription.signalSchemaPluginId, plugin.pluginId),
-				),
 			)
 			.where(
 				and(

@@ -1,4 +1,7 @@
-import { NotificationChannelKind } from "@ryot-io/contract/modules/notifications/types";
+import {
+	NotificationChannelKind,
+	NotificationType,
+} from "@ryot-io/contract/modules/notifications/types";
 import { NotificationChannelId } from "@ryot-io/contract/schema/brands";
 import type { Recipe } from "@ryot-io/ryotql";
 import {
@@ -31,6 +34,10 @@ export const notificationChannelsRecipe = (() => {
 					isDisabled: selectedField(column(notificationChannel, "isDisabled"), Schema.Boolean),
 					description: selectedField(column(notificationChannel, "description"), Schema.String),
 					channel: selectedField(column(notificationChannel, "channel"), NotificationChannelKind),
+					disabledTypes: selectedField(
+						column(notificationChannel, "disabledTypes"),
+						Schema.Array(NotificationType),
+					),
 				},
 			}),
 		},

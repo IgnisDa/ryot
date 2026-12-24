@@ -1,12 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import {
-	CalendarSourceSlug,
-	NotificationSubscriptionId,
-	PluginId,
-	SignalSchemaSlug,
-	UserId,
-} from "@ryot-io/contract/schema/brands";
+import { CalendarSourceSlug, PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
 import { testPluginPackageId } from "@ryot-io/contract/testing";
@@ -18,7 +12,6 @@ import { Effect, Layer } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ApplicationsRepository } from "#modules/applications/repository";
-import { AutomationsRepository } from "#modules/automations/repository";
 import { makeCalendarSourcesService } from "#modules/calendar-sources/service";
 import { calendarSourcePackage } from "#modules/calendar-sources/test-support";
 import {
@@ -68,11 +61,9 @@ const cleanState = (overrides: Partial<AccountCleanlinessState> = {}): AccountCl
 	hasIntegrations: false,
 	hasRelationships: false,
 	hasManagedAssets: false,
-	notificationSubscriptions: [],
 	hasNonBootstrapEntities: false,
 	hasNotificationChannels: false,
 	hasCalendarSourceOverrides: false,
-	expectedNotificationSubscriptions: [],
 	defaultPreferences: { ...defaultUserPreferences },
 	profile: {
 		image: null,
@@ -81,19 +72,6 @@ const cleanState = (overrides: Partial<AccountCleanlinessState> = {}): AccountCl
 		preferences: { ...defaultUserPreferences },
 	},
 	...overrides,
-});
-
-const subscription = (
-	owner: null | string,
-): AccountCleanlinessState["notificationSubscriptions"][number] => ({
-	metadata: null,
-	isActive: true,
-	signalSchemaPluginId: owner,
-	userId: UserId.make("user-id"),
-	createdAt: new Date(0).toISOString(),
-	updatedAt: new Date(0).toISOString(),
-	signalSchemaSlug: SignalSchemaSlug.make("signal"),
-	id: NotificationSubscriptionId.make(`subscription-${owner}`),
 });
 
 describe("classifyAccountCleanliness", () => {
@@ -129,44 +107,6 @@ describe("classifyAccountCleanliness", () => {
 		).toBeNull();
 	});
 
-	it("accepts owner-qualified same-named default subscriptions", () => {
-		expect(
-			classifyAccountCleanliness(
-				cleanState({
-					notificationSubscriptions: [
-						subscription(null),
-						subscription("first"),
-						subscription("second"),
-					],
-					expectedNotificationSubscriptions: [
-						{ owner: { kind: "kernel" }, slug: SignalSchemaSlug.make("signal") },
-						{
-							slug: SignalSchemaSlug.make("signal"),
-							owner: { kind: "plugin", pluginId: PluginId.make("first") },
-						},
-						{
-							slug: SignalSchemaSlug.make("signal"),
-							owner: { kind: "plugin", pluginId: PluginId.make("second") },
-						},
-					],
-				}),
-			),
-		).toBeNull();
-	});
-
-	it("rejects a same-named subscription belonging to a different owner", () => {
-		expect(
-			classifyAccountCleanliness(
-				cleanState({
-					notificationSubscriptions: [subscription("foreign")],
-					expectedNotificationSubscriptions: [
-						{ owner: { kind: "kernel" }, slug: SignalSchemaSlug.make("signal") },
-					],
-				}),
-			),
-		).toBe("notification-subscriptions");
-	});
-
 	it.each([
 		[
 			"preferences",
@@ -184,23 +124,6 @@ describe("classifyAccountCleanliness", () => {
 		["managed-assets", { hasManagedAssets: true }],
 		["relationships", { hasRelationships: true }],
 		["entities", { hasNonBootstrapEntities: true }],
-		[
-			"notification-subscriptions",
-			{
-				notificationSubscriptions: [
-					{
-						metadata: null,
-						isActive: false,
-						signalSchemaPluginId: null,
-						userId: UserId.make("user-id"),
-						createdAt: new Date(0).toISOString(),
-						updatedAt: new Date(0).toISOString(),
-						id: NotificationSubscriptionId.make("rule-id"),
-						signalSchemaSlug: SignalSchemaSlug.make("signal"),
-					},
-				],
-			},
-		],
 		["plugin-state", { pluginState: [systemInstallation({ isHidden: true })] }],
 		["plugin-state", { pluginState: [systemInstallation({ sortOrder: 3 })] }],
 		["plugin-state", { pluginState: [systemInstallation({ config: { unit: "minutes" } })] }],
@@ -217,7 +140,7 @@ describe("classifyAccountCleanliness", () => {
 
 layer(
 	BackupAccountCleanliness.layer.pipe(
-		Layer.provide(Layer.mergeAll(AuthRepository.layer, AutomationsRepository.layer)),
+		Layer.provide(AuthRepository.layer),
 		Layer.provideMerge(revisionDatabaseLayer),
 		Layer.provide(makeAppConfigLayer()),
 	),

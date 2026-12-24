@@ -407,28 +407,6 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 					targetOwners: ReadonlyArray<null | PluginId>;
 				}> = [];
 				const signal = trigger.payload?.resource === "signal" ? trigger.payload : null;
-				const preferences =
-					signal && executionUserId !== null
-						? yield* session.run((db) =>
-								db
-									.select()
-									.from(tables.notificationSubscription)
-									.where(
-										and(
-											eq(tables.notificationSubscription.userId, executionUserId),
-											eq(tables.notificationSubscription.signalSchemaSlug, signal.signalSchemaSlug),
-											signal.signalSchemaPluginId === null
-												? isNull(tables.notificationSubscription.signalSchemaPluginId)
-												: eq(
-														tables.notificationSubscription.signalSchemaPluginId,
-														signal.signalSchemaPluginId,
-													),
-										),
-									)
-									.orderBy(asc(tables.notificationSubscription.id))
-									.for("share"),
-							)
-						: [];
 				const kernelDefinition =
 					signal?.signalSchemaPluginId === null
 						? yield* definitions.findGlobalSignalSchema({
@@ -476,8 +454,7 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 						if (
 							notification &&
 							(signalOwner?.id !== plugin.id ||
-								(signalDefinition ?? kernelSignal)?.catalogState !== "active" ||
-								!preferences.some((p) => p.isActive && p.signalSchemaPluginId === plugin.id))
+								(signalDefinition ?? kernelSignal)?.catalogState !== "active")
 						) {
 							continue;
 						}
@@ -496,12 +473,7 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 						}),
 					),
 				);
-				if (
-					kernelSignal?.catalogState === "active" &&
-					signal &&
-					executionUserId !== null &&
-					preferences.some((p) => p.isActive && p.signalSchemaPluginId === null)
-				) {
+				if (kernelSignal?.catalogState === "active" && signal && executionUserId !== null) {
 					const [user] = yield* session.run((db) =>
 						db
 							.select({ id: tables.user.id })

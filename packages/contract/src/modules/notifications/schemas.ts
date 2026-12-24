@@ -3,6 +3,9 @@ import { Schema } from "effect";
 
 import { NotificationChannelId } from "../../schema/brands";
 import { HttpUrl } from "../../schema/utils";
+import { NotificationType } from "./types";
+
+const MAX_DISABLED_TYPES = 1000;
 
 const AppriseSpecifics = Schema.Struct({
 	baseUrl: HttpUrl,
@@ -76,6 +79,9 @@ export type CreateNotificationChannelBody = typeof CreateNotificationChannelBody
 
 export const UpdateNotificationChannelBody = Schema.Struct({
 	isDisabled: Schema.optional(Schema.Boolean),
+	disabledTypes: Schema.optional(
+		Schema.Array(NotificationType).check(Schema.isMaxLength(MAX_DISABLED_TYPES)),
+	),
 });
 
 export type UpdateNotificationChannelBody = typeof UpdateNotificationChannelBody.Type;

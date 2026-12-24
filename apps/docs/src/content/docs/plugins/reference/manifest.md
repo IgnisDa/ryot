@@ -345,7 +345,7 @@ caption: catalogRowText("calendar-source.deadlines.caption", { kind: "kind" }),
 ## Signal schedules
 
 `signalSchedules` is optional. A schedule emits one of the plugin's actor-audience signals when a
-dated row becomes due for a subscribed user.
+dated row becomes due for a user.
 
 | Field         | Required | Meaning                                                                                                    |
 | ------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
@@ -370,7 +370,7 @@ dated row becomes due for a subscribed user.
 - Bound every `entity` and `relationship` table by its schema slug: compare `entitySchemaSlug` or
   `relationshipSchemaSlug` with literals in `where`, in an inner join condition, or in the table's own
   left join condition. Otherwise a change to any global row re-evaluates the schedule for every
-  subscriber.
+  user.
 
 ### Delivery
 

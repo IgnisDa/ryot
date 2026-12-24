@@ -1,6 +1,5 @@
 import { column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
 import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
-import { activeSignalSchemasRecipe } from "@ryot-io/ryotql-recipes/signal-schemas";
 import { Effect } from "effect";
 
 import {
@@ -9,7 +8,6 @@ import {
 	createTestUser,
 	executeRyotQL,
 	getApiClient,
-	listNotificationSubscriptions,
 	makeSession,
 	requireRows,
 	requireRyotQLText,
@@ -47,59 +45,47 @@ describe("GET /system/config", () => {
 });
 
 describe("Email sign-up", () => {
-	it.live(
-		"bootstraps a new user with plugin state and default notification rules after sign-up",
-		() =>
-			Effect.gen(function* () {
-				const { token, email, password } = yield* createTestUser();
-				const client = makeSession(undefined, { Authorization: `Bearer ${token}` });
-				const plugins = yield* collectRyotQLRecipeItems(
-					client,
-					pluginInstallationsRecipe,
-					{},
-					"installations",
-				);
-				expect(plugins.length).toBeGreaterThan(0);
+	it.live("bootstraps a new user with plugin state after sign-up", () =>
+		Effect.gen(function* () {
+			const { token, email, password } = yield* createTestUser();
+			const client = makeSession(undefined, { Authorization: `Bearer ${token}` });
+			const plugins = yield* collectRyotQLRecipeItems(
+				client,
+				pluginInstallationsRecipe,
+				{},
+				"installations",
+			);
+			expect(plugins.length).toBeGreaterThan(0);
 
-				const [catalog, rules] = yield* Effect.all([
-					collectRyotQLRecipeItems(client, activeSignalSchemasRecipe, {}, "signals"),
-					listNotificationSubscriptions(client),
-				]);
-				expect(rules).toHaveLength(catalog.length);
-				expect(rules.map((rule) => rule.signalSchemaSlug).sort()).toEqual(
-					catalog.map((schema) => schema.slug).sort(),
-				);
-				expect(rules.every((rule) => rule.isActive)).toBe(true);
-
-				const retrySignIn = yield* signInWithPassword(email, password);
-				const retryToken = retrySignIn.token;
-				expect(retryToken).toBeDefined();
-				const mediaLibrary = table("entity", "mediaLibrary");
-				const libraryResponse = yield* executeRyotQL(
-					makeSession(undefined, { Authorization: `Bearer ${retryToken ?? token}` }),
-					{
-						source: {
-							kind: "inline",
-							document: document({
-								libraries: rows(mediaLibrary, {
-									where: eq(column(mediaLibrary, "entitySchemaSlug"), literal("media-library")),
-									fields: [
-										field("id", column(mediaLibrary, "id")),
-										field("name", column(mediaLibrary, "name")),
-										field("properties", column(mediaLibrary, "properties")),
-									],
-								}),
+			const retrySignIn = yield* signInWithPassword(email, password);
+			const retryToken = retrySignIn.token;
+			expect(retryToken).toBeDefined();
+			const mediaLibrary = table("entity", "mediaLibrary");
+			const libraryResponse = yield* executeRyotQL(
+				makeSession(undefined, { Authorization: `Bearer ${retryToken ?? token}` }),
+				{
+					source: {
+						kind: "inline",
+						document: document({
+							libraries: rows(mediaLibrary, {
+								where: eq(column(mediaLibrary, "entitySchemaSlug"), literal("media-library")),
+								fields: [
+									field("id", column(mediaLibrary, "id")),
+									field("name", column(mediaLibrary, "name")),
+									field("properties", column(mediaLibrary, "properties")),
+								],
 							}),
-						},
+						}),
 					},
-				);
-				const libraries = requireRows(libraryResponse.data.libraries, "libraries");
-				expect(libraries.items).toHaveLength(1);
-				const libraryRow = libraries.items[0];
-				assert(libraryRow);
-				expect(requireRyotQLText(libraryRow, "name")).toBe("Media Library");
-				expect(requireRyotQLValue(libraryRow, "properties")).toEqual({});
-			}),
+				},
+			);
+			const libraries = requireRows(libraryResponse.data.libraries, "libraries");
+			expect(libraries.items).toHaveLength(1);
+			const libraryRow = libraries.items[0];
+			assert(libraryRow);
+			expect(requireRyotQLText(libraryRow, "name")).toBe("Media Library");
+			expect(requireRyotQLValue(libraryRow, "properties")).toEqual({});
+		}),
 	);
 
 	it.live("returns an error for a duplicate email sign-up", () =>

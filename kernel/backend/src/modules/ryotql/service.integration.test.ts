@@ -13,12 +13,7 @@ import type {
 } from "@ryot-io/contract/modules/ryotql/authored";
 import type { RowItem, RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
-import {
-	NotificationSubscriptionId,
-	PluginId,
-	PluginPackageId,
-	PluginRevisionId,
-} from "@ryot-io/contract/schema/brands";
+import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
 import { fixtureManifest, testPluginPackageId } from "@ryot-io/contract/testing";
@@ -83,7 +78,6 @@ import { redactPluginConfig } from "#modules/plugins/configuration/redaction";
 import { insertPluginRevision } from "#modules/plugins/test-support";
 import { DatabaseSession } from "#platform/db/session";
 import { account, passkey, user } from "#schema/tables/auth";
-import { notificationSubscription } from "#schema/tables/automations";
 import { backupRun } from "#schema/tables/backups";
 import {
 	plugin,
@@ -550,13 +544,6 @@ const seedCatalog = Effect.gen(function* () {
 						level: "warning" as const,
 					},
 				]);
-			yield* db
-				.insert(notificationSubscription)
-				.values({
-					userId: "owner",
-					signalSchemaSlug: "fixture.signal",
-					id: NotificationSubscriptionId.make("subscription"),
-				});
 		}),
 	);
 });
@@ -1932,10 +1919,8 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 			() =>
 				Effect.gen(function* () {
 					const service = yield* RyotQLService;
-					const subscription = table("notificationSubscription", "subscription");
-					const document = {
-						queries: { rows: rows(subscription, { fields: [star(subscription)] }) },
-					};
+					const profile = table("user", "profile");
+					const document = { queries: { rows: rows(profile, { fields: [star(profile)] }) } };
 
 					const [userItem] = rowsOf(
 						yield* service.executeForUser(
@@ -1950,8 +1935,8 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						yield* service.executeForAdmin({ source: { kind: "inline", document: document } }),
 					).items;
 
-					expect(userItem).not.toHaveProperty("userId");
-					expect(adminItem).toMatchObject({ userId: "owner", id: "subscription" });
+					expect(userItem).not.toHaveProperty("authState");
+					expect(adminItem).toHaveProperty("authState");
 				}),
 			testTimeout,
 		);

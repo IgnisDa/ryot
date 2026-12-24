@@ -18,8 +18,7 @@ owns eligibility through its `where` clause.
 
 ## Delivery
 
-The frequent cron evaluates effective schedules for users with an active subscription to the declared
-signal, leaving out schedules whose `entitlement` the deployment does not hold. Each user's
+The frequent cron evaluates effective schedules for active users, leaving out schedules whose `entitlement` the deployment does not hold. Each user's
 reporting timezone defines their day. A row is due when `dueAt` plus `delayDays`
 falls in the local day or the two catch-up days before it. Rows with an instant use that value and
 are bounded by now. Rows older
@@ -84,6 +83,6 @@ Each run first deletes deliveries older than 30 days, evaluations older than two
 with `scheduler.disableDispatchers` it evaluates nothing after that. Otherwise it takes its snapshot
 and advances to it every current evaluation over an hour old with no unseen data change and no
 `next_due_at` by now. One subquery defines the current targets: each schedule in the active revision
-of a listed, effective installation, for an active user subscribed to its signal, whose entitlement
+of a listed, effective installation, for an active user, whose entitlement
 the deployment holds; other evaluations age out. Runs are serial because the frequent cron runs one at
 a time. A page's evaluations are saved together; occurrences come in pages of 100, five per target.

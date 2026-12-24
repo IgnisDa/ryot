@@ -775,7 +775,10 @@ export const migrateLegacyTables = Effect.gen(function* () {
 	});
 	yield* withBulkConnection((connection) =>
 		Effect.gen(function* () {
-			yield* connection.executeRaw(buildNotificationPlatformMigrationSql(), []);
+			yield* connection.executeRaw(
+				buildNotificationPlatformMigrationSql({ mediaPluginId, fitnessPluginId }),
+				[],
+			);
 			yield* migrateWorkoutRecords(connection, {
 				workoutEntitySchema,
 				exerciseEntitySchema,

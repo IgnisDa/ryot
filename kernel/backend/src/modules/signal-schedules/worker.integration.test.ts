@@ -239,17 +239,7 @@ const fixture = Layer.effect(
 				signalSchedules: [schedule, { ...schedule, entitlement: "pro", slug: "pro-schedule" }],
 			},
 		});
-		const session = yield* DatabaseSession;
 		yield* (yield* DefinitionRepository).replaceKernelDefinitions(kernelDefinitionSource());
-		yield* session.run((db) =>
-			db
-				.insert(tables.notificationSubscription)
-				.values({
-					userId: owner,
-					signalSchemaPluginId: pluginId,
-					signalSchemaSlug: "fixture.signal",
-				}),
-		);
 		return { pluginId };
 	}),
 );
@@ -565,17 +555,6 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(services))))((test) => 
 			yield* session.run((db) =>
 				db.insert(tables.pluginInstallation).values(paged.map((userId) => ({ userId, pluginId }))),
 			);
-			yield* session.run((db) =>
-				db
-					.insert(tables.notificationSubscription)
-					.values(
-						paged.map((userId) => ({
-							userId,
-							signalSchemaPluginId: pluginId,
-							signalSchemaSlug: "fixture.signal",
-						})),
-					),
-			);
 			const list = (limit: number, after: null | SignalScheduleCursor) =>
 				repository
 					.listTargets({ limit, after, now: new Date(start), entitlements: ["pro"] })
@@ -621,17 +600,6 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(services))))((test) => 
 				db
 					.insert(tables.pluginInstallation)
 					.values(failing.map((userId) => ({ userId, pluginId }))),
-			);
-			yield* session.run((db) =>
-				db
-					.insert(tables.notificationSubscription)
-					.values(
-						failing.map((userId) => ({
-							userId,
-							signalSchemaPluginId: pluginId,
-							signalSchemaSlug: "fixture.signal",
-						})),
-					),
 			);
 			yield* insertEntity("due", start - hours(1));
 			expect(

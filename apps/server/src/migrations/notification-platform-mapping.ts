@@ -1,6 +1,53 @@
+import {
+	kernelNotificationType,
+	type NotificationType,
+} from "@ryot-io/contract/modules/notifications/types";
+import { PluginId } from "@ryot-io/contract/schema/brands";
+
 import { buildReportSql, buildRequireLegacyTableSql } from "./shared";
 
-export const buildNotificationPlatformMigrationSql = () => `
+/** The types each V1 event became. A V1 channel sent only the events it listed. */
+const legacyEventTypes = (input: {
+	readonly mediaPluginId: string;
+	readonly fitnessPluginId: string;
+}): Readonly<Record<string, readonly NotificationType[]>> => {
+	const media = (...slugs: readonly string[]) =>
+		slugs.map((slug) => ({ slug, pluginId: PluginId.make(input.mediaPluginId) }));
+	return {
+		review_posted: media("review.created"),
+		outdated_seen_entries: media("media.progress-stale"),
+		metadata_status_changed: media("media.status.changed"),
+		metadata_episode_released: media("media.episode.discovered"),
+		metadata_release_date_changed: media("media.release-date.changed"),
+		metadata_episode_name_changed: media("media.episode.name.changed"),
+		metadata_published: media("media.released", "media.video-published"),
+		metadata_episode_images_changed: media("media.episode.images.changed"),
+		metadata_number_of_seasons_changed: media("media.season-count.changed"),
+		metadata_chapters_or_episodes_changed: media("media.content-count.changed"),
+		notification_from_reminder_collection: [kernelNotificationType("reminder.due")],
+		metadata_moved_from_completed_to_watchlist_collection: media("media.episodes-available"),
+		person_metadata_associated: media("person.media.associated", "company.media.associated"),
+		integration_disabled_due_to_too_many_errors: [{ pluginId: null, slug: "integration.disabled" }],
+		new_workout_created: [
+			{ slug: "workout.created", pluginId: PluginId.make(input.fitnessPluginId) },
+		],
+		person_metadata_group_associated: media(
+			"person.media-group.associated",
+			"company.media-group.associated",
+		),
+	};
+};
+
+const legacyEventTypeRows = (input: Parameters<typeof legacyEventTypes>[0]) =>
+	Object.entries(legacyEventTypes(input))
+		.flatMap(([event, types]) =>
+			types.map((type) => `('${event}', '${JSON.stringify(type)}'::jsonb)`),
+		)
+		.join(",\n\t\t\t\t");
+
+export const buildNotificationPlatformMigrationSql = (
+	input: Parameters<typeof legacyEventTypes>[0],
+) => `
 DO $$
 DECLARE
 	rows_inserted int;
@@ -59,6 +106,7 @@ BEGIN
 		"description",
 		"platform_specifics",
 		"is_disabled",
+		"disabled_types",
 		"created_at",
 		"updated_at"
 	)
@@ -136,6 +184,13 @@ BEGIN
 			)
 		END,
 		COALESCE(op.is_disabled, false),
+		(
+			SELECT COALESCE(jsonb_agg(type), '[]'::jsonb)
+			FROM (VALUES
+				${legacyEventTypeRows(input)}
+			) AS legacy_event (event, type)
+			WHERE NOT (event = ANY (op.configured_events))
+		),
 		op.created_on,
 		op.created_on
 	FROM "old_notification_platform" op

@@ -8,7 +8,6 @@ import {
 	AuthBootstrapScheduleError,
 	AuthUserBootstrapScheduler,
 } from "#modules/accounts/auth/service";
-import { NotificationSubscriptionsServiceLive } from "#modules/automations/layer";
 import { PluginBootstrapEntitiesRuntimeLive, ScriptChangesLive } from "#modules/changes/layer";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginInstallationInitialization } from "#modules/plugins/installations/initialization";
@@ -35,7 +34,6 @@ const PluginUserBootstrapDispatcherLive = PluginUserBootstrapDispatcher.layer.pi
 export const UserBootstrapLive = UserBootstrap.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
-			NotificationSubscriptionsServiceLive,
 			PluginUserBootstrapDispatcherLive,
 			PluginInstallationRuntimeLive,
 			AuthRepository.layer,

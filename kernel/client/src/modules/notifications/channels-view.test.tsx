@@ -8,6 +8,7 @@ import { NotificationChannelsView } from "#/modules/notifications/channels-view"
 
 const channel = {
 	isDisabled: false,
+	disabledTypes: [],
 	channel: "discord" as const,
 	description: "Library alerts",
 	createdAt: "2026-09-20T08:00:00.000Z",
@@ -48,6 +49,7 @@ describe("notification channel demo protection", () => {
 			screen.getByRole("button", { name: "Add a channel" }),
 			screen.getByRole("button", { name: "Send a test notification to your channels" }),
 			screen.getByRole("switch", { name: "Discord" }),
+			screen.getByRole("button", { name: "Choose what the Discord channel sends" }),
 			screen.getByRole("button", { name: "Delete the Discord channel" }),
 		];
 

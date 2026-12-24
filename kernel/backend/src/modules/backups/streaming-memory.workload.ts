@@ -10,7 +10,6 @@ import { Effect, FileSystem, Layer, Schema, Stream } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
-import { AutomationsRepository } from "#modules/automations/repository";
 import { BackupsRepository } from "#modules/backups/runs/repository";
 import { BackupStaging } from "#modules/backups/staging";
 import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
@@ -145,7 +144,6 @@ const dependencies = Layer.mergeAll(
 	EventsRepository.layer,
 	EntitiesRepository.layer,
 	RemindersRepository.layer,
-	AutomationsRepository.layer,
 	IntegrationsRepository.layer,
 	TranslationsRepository.layer,
 	RelationshipsRepository.layer,

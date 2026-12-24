@@ -128,7 +128,6 @@ const referenceSources = [
 	"clientConfig",
 	"userSettings",
 	"integration",
-	"subscription",
 	"trigger",
 	"savedViewDefinition",
 ] as const;
@@ -232,17 +231,6 @@ const insertReferenceSource = Effect.fn(function* (
 						sourceEntityId: entityId,
 						targetEntityId: entityId,
 						relationshipSchemaSlug: "unknown",
-					}),
-			);
-			return;
-		case "subscription":
-			yield* session.run((db) =>
-				db
-					.insert(tables.notificationSubscription)
-					.values({
-						metadata: properties,
-						signalSchemaSlug: crypto.randomUUID(),
-						userId: ownerUserId ?? UserId.make("owner"),
 					}),
 			);
 			return;

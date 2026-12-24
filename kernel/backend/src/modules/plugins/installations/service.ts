@@ -1,4 +1,5 @@
 import { DbError } from "@ryot-io/contract/errors";
+import { kernelNotificationType } from "@ryot-io/contract/modules/notifications/types";
 import {
 	PLUGIN_ACTIVATION_REVIEW_LIMITS,
 	type PluginActivationSource,
@@ -848,6 +849,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 								accountUserId: userId,
 								sourceSubmittedAt: null,
 								sourceKey: `plugin-activation:${pending.id}`,
+								type: kernelNotificationType("plugin.update-pending"),
 								request: {
 									kind: "message",
 									message: pendingActivationMessage(input.pluginId, input.revision),

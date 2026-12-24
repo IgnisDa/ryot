@@ -1,4 +1,5 @@
 import type { NotificationOutcome } from "@ryot-io/contract/modules/notifications/delivery";
+import { kernelNotificationType } from "@ryot-io/contract/modules/notifications/types";
 import type { ReminderReason } from "@ryot-io/contract/modules/reminders/schemas";
 import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -91,6 +92,7 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 							sourceSubmittedAt: null,
 							sourceKey: `reminder:${row.id}`,
 							request: { message, kind: "message" },
+							type: kernelNotificationType("reminder.due"),
 						});
 						yield* repository.update(row.id, {
 							updatedAt: now,

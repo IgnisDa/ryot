@@ -17,7 +17,6 @@ import {
 	IntegrationWebhookToken,
 	RelationshipId,
 	RelationshipSchemaSlug,
-	SignalSchemaSlug,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
@@ -30,7 +29,6 @@ import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { stableStringify } from "@ryot-io/ts-utils/json";
-import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { count, eq, sql } from "drizzle-orm";
 import { Effect, FileSystem, Layer, Schema, Stream } from "effect";
@@ -38,7 +36,6 @@ import { Effect, FileSystem, Layer, Schema, Stream } from "effect";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ApplicationsRepository } from "#modules/applications/repository";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
-import { AutomationsRepository } from "#modules/automations/repository";
 import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { TranslationsRepository } from "#modules/entities/localization/repository";
@@ -106,18 +103,13 @@ const itemSection = (id: string, entityId: EntityId) => ({
 describe("account backup restore in PostgreSQL", () => {
 	const archivedTimestamp = new Date("2026-09-16T00:00:00.000Z");
 
-	layer(
-		Layer.merge(AuthRepository.layer, AutomationsRepository.layer).pipe(
-			Layer.provideMerge(revisionDatabaseLayer),
-		),
-	)((test) => {
+	layer(AuthRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)))((test) => {
 		test.effect(
-			"rolls back historical profile and notification subscription writes together",
+			"rolls back a historical profile write",
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
 					const auth = yield* AuthRepository;
-					const automations = yield* AutomationsRepository;
 					const userId = UserId.make("recipient");
 					yield* session
 						.transaction(
@@ -137,13 +129,6 @@ describe("account backup restore in PostgreSQL", () => {
 										},
 									}),
 								).toBe(true);
-								yield* automations.insertNotificationSubscription({
-									userId,
-									metadata: null,
-									isActive: false,
-									signalSchemaPluginId: null,
-									signalSchemaSlug: SignalSchemaSlug.make("archived.signal"),
-								});
 								return yield* new DbError({ message: "Abort restore" });
 							}),
 						)
@@ -155,13 +140,6 @@ describe("account backup restore in PostgreSQL", () => {
 							.where(eq(tables.user.id, userId)),
 					);
 					expect(profile?.name).toBe("Recipient");
-					const subscriptions = yield* session.run((db) =>
-						db
-							.select()
-							.from(tables.notificationSubscription)
-							.where(eq(tables.notificationSubscription.userId, userId)),
-					);
-					expect(subscriptions).toEqual([]);
 				}),
 			testTimeout,
 		);
@@ -173,7 +151,6 @@ describe("account backup restore in PostgreSQL", () => {
 		EntitiesRepository.layer,
 		PluginRepository.layer,
 		IntegrationsRepository.layer,
-		AutomationsRepository.layer,
 		TranslationsRepository.layer,
 		RelationshipsRepository.layer,
 		PluginInstallationRepository.layer,
@@ -292,14 +269,6 @@ describe("account backup restore in PostgreSQL", () => {
 						privatePlugins: [],
 						entityDependencies: [],
 						calendarSourceOverrides: [],
-						notificationSubscriptions: [
-							{
-								metadata: null,
-								isActive: false,
-								signalSchemaPluginKey: pluginKey,
-								signalSchemaSlug: "portable.signal",
-							},
-						],
 						profile: {
 							image: null,
 							name: "Restored",
@@ -419,22 +388,6 @@ describe("account backup restore in PostgreSQL", () => {
 					expect(
 						yield* session.run((db) => db.select().from(tables.pluginConfigRevision)),
 					).toHaveLength(1);
-					const subscriptions = yield* session.run((db) =>
-						db
-							.select()
-							.from(tables.notificationSubscription)
-							.where(eq(tables.notificationSubscription.userId, "recipient")),
-					);
-					expect(
-						subscriptions
-							.map(({ isActive, signalSchemaSlug }) => ({ isActive, signalSchemaSlug }))
-							.sort((left, right) =>
-								compareCodeUnits(left.signalSchemaSlug, right.signalSchemaSlug),
-							),
-					).toEqual([
-						{ isActive: true, signalSchemaSlug: "portable.other-signal" },
-						{ isActive: false, signalSchemaSlug: "portable.signal" },
-					]);
 					for (const tableName of [
 						tables.automationTrigger,
 						tables.automationTriggerRecipient,
@@ -614,7 +567,6 @@ describe("account backup restore in PostgreSQL", () => {
 						const relationships = yield* RelationshipsRepository;
 						const calendarSources = yield* CalendarSourcesRepository;
 						const installations = yield* PluginInstallationRepository;
-						const automations = yield* AutomationsRepository;
 						const sourceUser = UserId.make("owner");
 						const destinationUser = UserId.make("recipient");
 						const sources: Array<{
@@ -803,13 +755,6 @@ describe("account backup restore in PostgreSQL", () => {
 												label === "A" ? logicalOrderCreatedAt.A : logicalOrderCreatedAt.B,
 										},
 									]);
-									yield* automations.insertNotificationSubscription({
-										metadata: null,
-										isActive: false,
-										userId: sourceUser,
-										signalSchemaPluginId: sourceId,
-										signalSchemaSlug: SignalSchemaSlug.make("whiskey.signal"),
-									});
 									if (label === "A") {
 										yield* calendarSources.upsertOverride(
 											{ userId: sourceUser, pluginId: sourceId, slug: "bottle-dates" },
@@ -1209,14 +1154,6 @@ describe("account backup restore in PostgreSQL", () => {
 								}),
 							);
 						}
-						expect(reexportedRecords.notificationSubscriptions).toHaveLength(2);
-						expect(
-							new Set(
-								reexportedRecords.notificationSubscriptions.map(
-									({ signalSchemaPluginKey }) => signalSchemaPluginKey,
-								),
-							).size,
-						).toBe(2);
 						expect(reexportedRecords.relationships).toHaveLength(2);
 						for (const relationship of reexportedRecords.relationships) {
 							const entity = reexportedRecords.entities.find(

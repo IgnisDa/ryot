@@ -43,6 +43,7 @@ export class NotificationAdmissions extends Context.Service<NotificationAdmissio
 						return source.id;
 					}
 					const selected = yield* channels.listEnabledForUser({
+						type: input.type,
 						userId: input.userId,
 						limit: NOTIFICATION_CHANNEL_LIMIT + 1,
 						...(input.channelId !== undefined ? { channelId: input.channelId } : {}),

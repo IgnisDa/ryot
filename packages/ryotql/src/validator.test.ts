@@ -204,8 +204,6 @@ it("rejects hidden application-table fields", () => {
 		["notificationChannel", "userId"],
 		["notificationChannel", "channelSpecifics"],
 		["notificationChannel", "platform_specifics"],
-		["notificationSubscription", "userId"],
-		["notificationSubscription", "metadata"],
 		["integration", "userId"],
 		["integration", "webhookUrl"],
 		["integration", "clientProviderSpecifics"],
@@ -308,7 +306,6 @@ it("limits admin execution to tables with an admin policy", () => {
 		"pluginInstallation",
 		"migrationReportDetail",
 		"userLifecycleOperation",
-		"notificationSubscription",
 	] as const) {
 		const source = table(tableName, "source");
 		expect(
@@ -634,14 +631,16 @@ it("never exposes script bodies or artifact keys, even to admins", () => {
 });
 
 it("hides admin-only fields outside admin execution", () => {
-	const subscription = table("notificationSubscription", "subscription");
+	const plugin = table("plugin", "plugin");
 	const selected = document({
-		rows: rows(subscription, { fields: [field("userId", column(subscription, "userId"))] }),
+		rows: rows(plugin, {
+			fields: [field("revision", column(plugin, "environmentConfigRevisionId"))],
+		}),
 	});
 	const filtered = document({
-		rows: rows(subscription, {
+		rows: rows(plugin, {
 			fields: [],
-			where: eq(column(subscription, "userId"), literal("other-user")),
+			where: eq(column(plugin, "environmentConfigRevisionId"), literal("revision")),
 		}),
 	});
 	for (const audience of ["kernel", "plugin"] as const) {
@@ -649,7 +648,7 @@ it("hides admin-only fields outside admin execution", () => {
 			expect(
 				validateAuthoredFixture(candidate, { audience, type: "user", accessClass: "standard" })
 					.error,
-			).toBe("Query 'rows': Unknown field 'userId' on table 'notificationSubscription'");
+			).toBe("Query 'rows': Unknown field 'environmentConfigRevisionId' on table 'plugin'");
 		}
 	}
 	expect(validateAuthoredFixture(selected, { type: "admin" }).error).toBeNull();

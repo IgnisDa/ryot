@@ -1,15 +1,12 @@
 import type { ContractPayload } from "@ryot-io/contract/client";
 import type { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
 import type { SignalSchemaReference } from "@ryot-io/contract/modules/plugins/references";
-import { notificationSubscriptionsRecipe } from "@ryot-io/ryotql-recipes/notification-subscriptions";
 import { Effect } from "effect";
 
 import type { HarnessTarget } from "~/support/harness-target";
 
-import type { Client } from "./auth";
 import { getApiClient } from "./contract-client";
 import { pollUntil } from "./polling";
-import { collectRyotQLRecipeItems } from "./ryotql";
 
 type AutomationTriggerFilter = Omit<
 	ContractPayload<"testSupport", "listAutomationTriggers">,
@@ -29,14 +26,6 @@ const collectAutomationRecords = <Item, Error, Requirements>(
 		}
 		return records;
 	});
-
-export const listNotificationSubscriptions = (client: Client) =>
-	collectRyotQLRecipeItems(
-		client,
-		notificationSubscriptionsRecipe,
-		{},
-		"notificationSubscriptions",
-	);
 
 const listAutomationTriggers = (payload: AutomationTriggerFilter, target?: HarnessTarget) =>
 	collectAutomationRecords((offset) =>

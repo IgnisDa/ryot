@@ -2,7 +2,6 @@ import { Layer } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ObjectStorageServiceLive, UploadServicesLive } from "#modules/assets/layer";
-import { AutomationsRepository } from "#modules/automations/repository";
 import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
@@ -37,7 +36,6 @@ export const BackupExportSnapshotLive = BackupExportSnapshot.layer.pipe(
 			EntitiesRepositoryLive,
 			UploadServicesLive,
 			DefinitionRepository.layer,
-			AutomationsRepository.layer,
 			IntegrationsRepository.layer,
 			RelationshipsRepository.layer,
 			PluginInstallationRepository.layer,
@@ -51,7 +49,6 @@ const BackupAccountCleanlinessLive = BackupAccountCleanliness.layer.pipe(
 		Layer.mergeAll(
 			AuthRepository.layer,
 			DefinitionRepository.layer,
-			AutomationsRepository.layer,
 			PluginInstallationRepository.layer,
 		),
 	),
@@ -67,7 +64,6 @@ export const BackupRestoreWriterLive = BackupRestoreWriter.layer.pipe(
 			PluginRepository.layer,
 			EntitiesRepositoryLive,
 			RemindersRepository.layer,
-			AutomationsRepository.layer,
 			IntegrationsRepository.layer,
 			TranslationsRepository.layer,
 			RelationshipsRepository.layer,

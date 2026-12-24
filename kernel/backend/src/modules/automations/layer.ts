@@ -9,11 +9,9 @@ import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { JobQueue } from "#platform/jobs/queue";
 
-import { NotificationSubscriptionsService } from "./notification-subscriptions-service";
 import { LifecyclePlannerLive } from "./planner";
 import { AutomationPlannerResolver } from "./planner-resolver";
 import { LifecyclePoliciesLive } from "./policies";
-import { AutomationsRepository } from "./repository";
 import { SignalEmissionService } from "./signal-service";
 
 const plannerResolver = AutomationPlannerResolver.layer.pipe(
@@ -32,10 +30,6 @@ export const LifecyclePoliciesServiceLive = LifecyclePoliciesLive.pipe(
 export const LifecycleServicesLive = Layer.mergeAll(
 	LifecyclePlannerServiceLive,
 	LifecyclePoliciesServiceLive,
-);
-
-export const NotificationSubscriptionsServiceLive = NotificationSubscriptionsService.layer.pipe(
-	Layer.provide(Layer.merge(AutomationsRepository.layer, DefinitionRepository.layer)),
 );
 
 export const SignalEmissionServiceLive = SignalEmissionService.layer.pipe(

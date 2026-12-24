@@ -1,4 +1,5 @@
 import type { ContractPayload } from "@ryot-io/contract/client";
+import type { NotificationChannelId } from "@ryot-io/contract/schema/brands";
 import { startFakeHttpServer } from "@ryot-io/testing/fake-http-server";
 
 import type { Client } from "./auth";
@@ -7,6 +8,12 @@ type CreateNotificationChannelBody = ContractPayload<"notifications", "createCha
 
 export const createNotificationChannel = (client: Client, payload: CreateNotificationChannelBody) =>
 	client.call((c) => c.notifications.createChannel({ payload }));
+
+export const updateNotificationChannel = (
+	client: Client,
+	channelId: NotificationChannelId,
+	payload: ContractPayload<"notifications", "updateChannel">,
+) => client.call((c) => c.notifications.updateChannel({ payload, params: { channelId } }));
 
 export const testNotificationChannels = (client: Client) =>
 	client.call((c) => c.notifications.testChannels());

@@ -62,11 +62,6 @@ const archiveFixtureSections = (
 		ARCHIVE_CODECS["calendar-source-overrides.ndjson"],
 	),
 	encodeSection("integrations.ndjson", records.integrations, ARCHIVE_CODECS["integrations.ndjson"]),
-	encodeSection(
-		"notification-subscriptions.ndjson",
-		records.notificationSubscriptions,
-		ARCHIVE_CODECS["notification-subscriptions.ndjson"],
-	),
 	encodeSection("reminders.ndjson", records.reminders, ARCHIVE_CODECS["reminders.ndjson"]),
 	encodeSection("fold-values.ndjson", records.foldValues, ARCHIVE_CODECS["fold-values.ndjson"]),
 ];
@@ -97,9 +92,6 @@ export const collectFixtureRecords = Effect.fn(function* (archive: ArchiveFixtur
 		archive.sections["calendar-source-overrides.ndjson"],
 	);
 	const integrations = yield* collectSection(archive.sections["integrations.ndjson"]);
-	const notificationSubscriptions = yield* collectSection(
-		archive.sections["notification-subscriptions.ndjson"],
-	);
 	const reminders = yield* collectSection(archive.sections["reminders.ndjson"]);
 	const foldValues = yield* collectSection(archive.sections["fold-values.ndjson"]);
 	return {
@@ -111,7 +103,6 @@ export const collectFixtureRecords = Effect.fn(function* (archive: ArchiveFixtur
 		relationships,
 		entityDependencies,
 		calendarSourceOverrides,
-		notificationSubscriptions,
 	} satisfies ArchiveRecords;
 });
 
@@ -171,12 +162,6 @@ export const collectExportFixtureRecords = Effect.fn(function* (
 		"integrations.ndjson",
 		ARCHIVE_CODECS["integrations.ndjson"],
 	);
-	const notificationSubscriptions = yield* collectExportSection(
-		snapshot,
-		fs,
-		"notification-subscriptions.ndjson",
-		ARCHIVE_CODECS["notification-subscriptions.ndjson"],
-	);
 	const reminders = yield* collectExportSection(
 		snapshot,
 		fs,
@@ -198,7 +183,6 @@ export const collectExportFixtureRecords = Effect.fn(function* (
 		relationships,
 		entityDependencies,
 		calendarSourceOverrides,
-		notificationSubscriptions,
 	} satisfies ArchiveRecords;
 });
 
@@ -212,7 +196,6 @@ export const emptyArchiveRecords = (pluginPublisher: null | string = null): Arch
 	privatePlugins: [],
 	entityDependencies: [],
 	calendarSourceOverrides: [],
-	notificationSubscriptions: [],
 	profile: {
 		image: null,
 		name: "User",

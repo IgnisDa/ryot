@@ -157,15 +157,6 @@ const setup = (
 							relationshipSchemaPluginId: installed.pluginId,
 						})),
 					);
-				yield* db
-					.insert(tables.notificationSubscription)
-					.values(
-						[owner, recipient].map((userId) => ({
-							userId,
-							signalSchemaSlug: "fixture.signal",
-							signalSchemaPluginId: installed.pluginId,
-						})),
-					);
 				return installed.pluginId;
 			}),
 		);
@@ -219,7 +210,6 @@ describe("Signal emission PostgreSQL", () => {
 									.sort((left, right) => compareCodeUnits(left ?? "", right ?? "")),
 							).toEqual([owner, recipient]);
 							yield* db.delete(tables.relationship);
-							yield* db.update(tables.notificationSubscription).set({ isActive: false });
 							yield* db
 								.update(tables.user)
 								.set({ disabledAt: DateTime.toDate(yield* DateTime.now) })
@@ -279,10 +269,7 @@ describe("Signal emission PostgreSQL", () => {
 						privateSignalPackage("private-a"),
 						owner,
 					);
-					const recipientPlugin = yield* installRevisionPackage(
-						privateSignalPackage("private-b"),
-						recipient,
-					);
+					yield* installRevisionPackage(privateSignalPackage("private-b"), recipient);
 					yield* (yield* DatabaseSession).run((db) =>
 						Effect.gen(function* () {
 							yield* db
@@ -304,19 +291,6 @@ describe("Signal emission PostgreSQL", () => {
 										relationshipSchemaPluginId: actorPlugin.pluginId,
 									})),
 								);
-							yield* db.insert(tables.notificationSubscription).values([
-								{
-									userId: owner,
-									signalSchemaSlug: "shared.signal",
-									signalSchemaPluginId: actorPlugin.pluginId,
-								},
-								{
-									userId: recipient,
-									signalSchemaSlug: "shared.signal",
-									signalSchemaPluginId: recipientPlugin.pluginId,
-								},
-							]);
-
 							const result = yield* planSignal({
 								...input(actorPlugin.pluginId),
 								command: command("private-signal"),

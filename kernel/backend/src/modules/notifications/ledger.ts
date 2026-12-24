@@ -3,6 +3,7 @@ import type {
 	NotificationOutcome,
 	NotificationRequest,
 } from "@ryot-io/contract/modules/notifications/delivery";
+import type { NotificationType } from "@ryot-io/contract/modules/notifications/types";
 import { type NotificationChannelId, UserId } from "@ryot-io/contract/schema/brands";
 import { Schema } from "effect";
 
@@ -17,6 +18,8 @@ export type NotificationAdmission = {
 	readonly accountUserId: UserId;
 	readonly sourceRunId: null | string;
 	readonly request: NotificationRequest;
+	/** Null reaches every enabled channel. */
+	readonly type: null | NotificationType;
 	readonly sourceSubmittedAt: null | string;
 	readonly channelId?: NotificationChannelId;
 };

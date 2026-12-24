@@ -1,8 +1,13 @@
 import { expect } from "bun:test";
 
 import type { NotificationChannelSpecifics } from "@ryot-io/contract/modules/notifications/schemas";
-import { UserId } from "@ryot-io/contract/schema/brands";
+import {
+	kernelNotificationType,
+	type NotificationType,
+} from "@ryot-io/contract/modules/notifications/types";
+import { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
@@ -61,6 +66,47 @@ layer(NotificationsRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLaye
 	);
 
 	test.effect(
+		"leaves out only the channels that turned a notification type off",
+		() =>
+			Effect.gen(function* () {
+				const repository = yield* NotificationsRepository;
+				const userId = UserId.make("owner");
+				const type = { slug: "item.released", pluginId: PluginId.make("tasks") };
+				const listed = (candidate: null | NotificationType) =>
+					repository
+						.listEnabledForUser({ userId, type: candidate })
+						.pipe(Effect.map((channels) => sortBy(channels.map(({ id }) => id))));
+				const [quiet, open] = yield* Effect.all([
+					repository.createForUser({
+						userId,
+						isDisabled: false,
+						channelSpecifics: { kind: "ntfy", topic: "quiet" },
+					}),
+					repository.createForUser({
+						userId,
+						isDisabled: false,
+						channelSpecifics: { kind: "ntfy", topic: "open" },
+					}),
+				]);
+				const both = sortBy([quiet.id, open.id]);
+				yield* repository.updateForUser({
+					userId,
+					channelId: quiet.id,
+					body: { disabledTypes: [type, kernelNotificationType("reminder.due")] },
+				});
+
+				expect(yield* listed(type)).toEqual([open.id]);
+				expect(yield* listed({ ...type, pluginId: PluginId.make("journal") })).toEqual(both);
+				expect(yield* listed({ ...type, pluginId: null })).toEqual(both);
+				expect(yield* listed(null)).toEqual(both);
+				for (const { id: channelId } of [quiet, open]) {
+					yield* repository.deleteForUser({ userId, channelId });
+				}
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"keeps channels created disabled out of delivery reads",
 		() =>
 			Effect.gen(function* () {
@@ -73,7 +119,7 @@ layer(NotificationsRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLaye
 				});
 				expect(created.channel).toBe("ntfy");
 				expect(created.isDisabled).toBe(true);
-				expect(yield* repository.listEnabledForUser({ userId })).toEqual([]);
+				expect(yield* repository.listEnabledForUser({ userId, type: null })).toEqual([]);
 				expect(yield* repository.deleteForUser({ userId, channelId: created.id })).toBe(true);
 			}),
 		testTimeout,

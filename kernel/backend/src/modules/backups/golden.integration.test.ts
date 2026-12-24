@@ -17,7 +17,6 @@ import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
-import { AutomationsRepository } from "#modules/automations/repository";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { PluginCatalogInvalidator } from "#modules/plugins/catalog/events";
@@ -314,7 +313,6 @@ const goldenLayer = Layer.mergeAll(
 						Layer.mergeAll(
 							AuthRepository.layer,
 							DefinitionRepository.layer,
-							AutomationsRepository.layer,
 							PluginInstallationRepository.layer,
 						),
 					),
@@ -324,14 +322,7 @@ const goldenLayer = Layer.mergeAll(
 	),
 ).pipe(
 	Layer.provideMerge(storageLayer),
-	Layer.provideMerge(
-		Layer.mergeAll(
-			JobQueue.layer,
-			BackupStaging.layer,
-			BackupsRepository.layer,
-			AutomationsRepository.layer,
-		),
-	),
+	Layer.provideMerge(Layer.mergeAll(JobQueue.layer, BackupStaging.layer, BackupsRepository.layer)),
 	Layer.provideMerge(
 		Layer.mergeAll(
 			LifecycleWriteGuard.layer,

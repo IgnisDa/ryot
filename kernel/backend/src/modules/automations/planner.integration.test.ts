@@ -380,17 +380,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							},
 						});
 						yield* installForUser({ userId: recipient, pluginId: installed.pluginId });
-						yield* session.run((db) =>
-							db
-								.insert(tables.notificationSubscription)
-								.values(
-									[owner, recipient].map((userId) => ({
-										userId,
-										signalSchemaSlug: "fixture.signal",
-										signalSchemaPluginId: installed.pluginId,
-									})),
-								),
-						);
 						const base = triggerFixture("set-planning", PluginId.make(installed.pluginId));
 						assert(base.payload?.resource === "signal");
 						const trigger = {
@@ -1112,51 +1101,10 @@ describe("LifecyclePlanner PostgreSQL", () => {
 		"planner harness",
 		(test) => {
 			test.effect(
-				"skips inactive notification subscriptions for a fresh signal",
-				() =>
-					Effect.gen(function* () {
-						const planner = yield* LifecyclePlanner;
-						const session = yield* DatabaseSession;
-						const installed = yield* installRevisionPackage(revisionPackage());
-						yield* installForUser({ userId: recipient, pluginId: installed.pluginId });
-						yield* session.run((db) =>
-							db
-								.insert(tables.notificationSubscription)
-								.values(
-									[owner, recipient].map((userId) => ({
-										userId,
-										signalSchemaSlug: "fixture.signal",
-										signalSchemaPluginId: installed.pluginId,
-									})),
-								),
-						);
-						yield* session.run((db) =>
-							db.update(tables.notificationSubscription).set({ isActive: false }),
-						);
-						expect(
-							yield* nested(
-								planner.plan({
-									recipients: [recipient],
-									transaction: new WriteTransaction(),
-									trigger: triggerFixture("inactive", PluginId.make(installed.pluginId)),
-								}),
-							),
-						).toMatchObject({ runs: [] });
-					}),
-				testTimeout,
-			);
-		},
-	);
-
-	layer(plannerLayer().pipe(Layer.provideMerge(revisionDatabaseLayer)))(
-		"planner harness",
-		(test) => {
-			test.effect(
 				"pins source-zero notification to the current kernel hash, including a revert to old code",
 				() =>
 					Effect.gen(function* () {
 						const planner = yield* LifecyclePlanner;
-						const session = yield* DatabaseSession;
 						yield* seedKernelDefinitions();
 						const script = {
 							source: "v1",
@@ -1182,15 +1130,6 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							contentHash: "kernel-v2",
 						});
 						yield* persistKernelScript(script);
-						yield* session.run((db) =>
-							db
-								.insert(tables.notificationSubscription)
-								.values({
-									userId: owner,
-									signalSchemaPluginId: null,
-									signalSchemaSlug: "integration.disabled",
-								}),
-						);
 						const trigger = triggerFixture("kernel");
 						assert(trigger.payload?.resource === "signal");
 						const planned = yield* nested(

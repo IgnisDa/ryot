@@ -1,22 +1,8 @@
 import type { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
-import type { AutomationRuleMetadata } from "@ryot-io/contract/modules/automations/schemas";
-import { NotificationSubscriptionId } from "@ryot-io/contract/schema/brands";
-import { generateId } from "better-auth";
 import { sql } from "drizzle-orm";
-import {
-	boolean,
-	check,
-	index,
-	integer,
-	jsonb,
-	primaryKey,
-	snakeCase,
-	text,
-	unique,
-} from "drizzle-orm/pg-core";
+import { check, index, integer, jsonb, primaryKey, snakeCase, text } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
-import { plugin } from "./core";
 import { timestamptz } from "./timestamps";
 
 export const automationTrigger = snakeCase.table(
@@ -91,34 +77,5 @@ export const automationTriggerRecipient = snakeCase.table(
 	(table) => [
 		primaryKey({ columns: [table.triggerId, table.userId] }),
 		index("automation_trigger_recipient_user_idx").on(table.userId, table.triggerId),
-	],
-);
-
-export const notificationSubscription = snakeCase.table(
-	"notification_subscription",
-	{
-		signalSchemaSlug: text().notNull(),
-		isActive: boolean().notNull().default(true),
-		createdAt: timestamptz().defaultNow().notNull(),
-		metadata: jsonb().$type<AutomationRuleMetadata>(),
-		signalSchemaPluginId: text().references(() => plugin.id, { onDelete: "restrict" }),
-		userId: text()
-			.notNull()
-			.references(() => user.id, { onDelete: "cascade" }),
-		updatedAt: timestamptz()
-			.defaultNow()
-			.$onUpdate(() => new Date())
-			.notNull(),
-		id: text()
-			.$type<NotificationSubscriptionId>()
-			.primaryKey()
-			.$defaultFn(() => NotificationSubscriptionId.make(generateId())),
-	},
-	(table) => [
-		index("notification_subscription_user_id_idx").on(table.userId),
-		index("notification_subscription_signal_schema_plugin_id_idx").on(table.signalSchemaPluginId),
-		unique("notification_subscription_user_signal_unique")
-			.on(table.userId, table.signalSchemaSlug, table.signalSchemaPluginId)
-			.nullsNotDistinct(),
 	],
 );

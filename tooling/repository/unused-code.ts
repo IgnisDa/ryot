@@ -30,21 +30,6 @@ const allowed: ReadonlyArray<{
 		reason: "Tests supply the platform adapter that production reads from the browser or device.",
 	},
 	{
-		names: ["activeSignalSchemasRecipe"],
-		file: "packages/ryotql-recipes/src/signal-schemas.ts",
-		reason: "Per-channel notification choices replace the rules these read.",
-	},
-	{
-		names: ["notificationSubscriptionsRecipe"],
-		file: "packages/ryotql-recipes/src/notification-subscriptions.ts",
-		reason: "Per-channel notification choices replace the rules these read.",
-	},
-	{
-		file: "kernel/backend/src/modules/automations/repository.ts",
-		names: ["AutomationsRepository.listActiveNotificationSubscriptions"],
-		reason: "Per-channel notification choices replace the rules these read.",
-	},
-	{
 		reason: "Test support installs plugins through these.",
 		file: "kernel/backend/src/modules/plugins/packages/ingestion-service.ts",
 		names: ["PluginIngestionService.listPlugins", "PluginIngestionService.ingestSystemPlugin"],

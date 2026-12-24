@@ -1633,6 +1633,18 @@
 	"client.notifications.show-more": "Show more channels",
 	"client.notifications.show-more-aria": "Show more notification channels",
 	"client.notifications.smtp-required": "Email isn't set up on this server.",
+	"client.notifications.types.choose-aria": {
+		"message": "Choose what the {name} channel sends",
+		"description": "{name} is the name of the notification channel."
+	},
+	"client.notifications.types.general": "General",
+	"client.notifications.types.load-failed": "Couldn't load the notification choices",
+	"client.notifications.types.plugin-update": "Plugin updates waiting for your approval",
+	"client.notifications.types.save-failed": "This choice couldn't be saved. Try again.",
+	"client.notifications.types.title": {
+		"message": "Notifications for {name}",
+		"description": "{name} is the name of the notification channel."
+	},
 	"client.notifications.wizard.add-channel": "Add channel",
 	"client.notifications.wizard.adding": "Adding…",
 	"client.notifications.wizard.close": "Close the notification channel wizard",

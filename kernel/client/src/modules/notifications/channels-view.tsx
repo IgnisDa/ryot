@@ -23,6 +23,7 @@ import {
 	notificationChannelDetail,
 } from "#/modules/notifications/presentation";
 import { NotificationTestOutcome } from "#/modules/notifications/test-outcome";
+import { NotificationTypesDialog } from "#/modules/notifications/types-dialog";
 import { useIsDesktop } from "#/modules/shell/breakpoint";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
 
@@ -179,7 +180,9 @@ function NotificationChannelRow(props: {
 	const t = useT();
 	const formatters = useFormatters();
 	const triggerRef = useRef<HTMLButtonElement>(null);
+	const typesTriggerRef = useRef<HTMLButtonElement>(null);
 	const [isConfirming, setIsConfirming] = useState(false);
+	const [isChoosingTypes, setIsChoosingTypes] = useState(false);
 	const name = formatDisplayText(t, notificationChannelName(props.channel.channel));
 
 	return (
@@ -195,6 +198,15 @@ function NotificationChannelRow(props: {
 			</div>
 			<IconButton
 				size="sm"
+				ref={typesTriggerRef}
+				onClick={() => setIsChoosingTypes(true)}
+				disabled={props.isPending || props.isDemoProtected}
+				label={t(kernelMessage("client.notifications.types.choose-aria", { name }))}
+			>
+				<AppIcon name="sliders-horizontal" />
+			</IconButton>
+			<IconButton
+				size="sm"
 				tone="danger"
 				ref={triggerRef}
 				onClick={() => setIsConfirming(true)}
@@ -203,6 +215,13 @@ function NotificationChannelRow(props: {
 			>
 				<AppIcon name="trash-2" />
 			</IconButton>
+			{isChoosingTypes && (
+				<NotificationTypesDialog
+					channel={props.channel}
+					triggerRef={typesTriggerRef}
+					onClose={() => setIsChoosingTypes(false)}
+				/>
+			)}
 			{isConfirming && (
 				<DestructiveConfirmation
 					triggerRef={triggerRef}

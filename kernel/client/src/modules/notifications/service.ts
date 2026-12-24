@@ -1,4 +1,7 @@
-import type { CreateNotificationChannelBody } from "@ryot-io/contract/modules/notifications/schemas";
+import type {
+	CreateNotificationChannelBody,
+	UpdateNotificationChannelBody,
+} from "@ryot-io/contract/modules/notifications/schemas";
 import { NotificationChannelId } from "@ryot-io/contract/schema/brands";
 import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { notificationChannelsRecipe } from "@ryot-io/ryotql-recipes/notification-channels";
@@ -6,6 +9,8 @@ import {
 	notificationOutcomeRecipe,
 	type NotificationOutcomeResult,
 } from "@ryot-io/ryotql-recipes/notification-delivery";
+import { signalNotificationTypesRecipe } from "@ryot-io/ryotql-recipes/notification-types";
+import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { PublicApi } from "#/api/public";
@@ -73,6 +78,18 @@ export const notificationChannelsQuery = defineKernelQuery(
 	{ cancelOnUnmount: true },
 );
 
+export const notificationTypesQuery = defineKernelQuery(
+	({ client }) =>
+		readAllPages((after) =>
+			client.data.query(
+				signalNotificationTypesRecipe,
+				{},
+				{ pages: { signals: after === undefined ? {} : { after } } },
+			),
+		).pipe(Effect.map(({ items }) => items)),
+	{ cancelOnUnmount: true },
+);
+
 export const notificationSmtpEnabledQuery = defineKernelQuery(
 	({ hostServices }) =>
 		hostServices.runtime
@@ -102,15 +119,12 @@ export const createNotificationChannelMutation = defineKernelMutation(
 
 export const updateNotificationChannelMutation = defineKernelMutation(
 	({
-		input,
 		client,
 		hostServices,
-	}: KernelOperationContext<{ readonly id: string; readonly isDisabled: boolean }>) =>
+		input: { id, ...payload },
+	}: KernelOperationContext<{ readonly id: string } & UpdateNotificationChannelBody>) =>
 		runHostGroup(hostServices, "notifications", (group) =>
-			group.updateChannel({
-				payload: { isDisabled: input.isDisabled },
-				params: { channelId: NotificationChannelId.make(input.id) },
-			}),
+			group.updateChannel({ payload, params: { channelId: NotificationChannelId.make(id) } }),
 		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 

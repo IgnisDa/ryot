@@ -18,7 +18,6 @@ export const BackupAccountDataCategory = Schema.Literals([
 	"integrations",
 	"managed-assets",
 	"notification-channels",
-	"notification-subscriptions",
 	"calendar-source-overrides",
 ]);
 export type BackupAccountDataCategory = typeof BackupAccountDataCategory.Type;

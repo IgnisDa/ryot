@@ -174,8 +174,7 @@ const activeIntegrations = Effect.fnUntraced(function* (host: ScriptHost) {
 
 - An integration's name, provider and settings may be at most 16 KiB together; larger saves and
   restores are rejected.
-- Notification subscriptions remain portable user configuration. Triggers, runs, attempts, retry
-  state, logs, idempotency keys and encryption keys are not account-backup data.
+- Notification channels, triggers, runs, attempts, retry state, logs, idempotency keys and encryption keys are not account-backup data.
 
 ## Ingestion setup
 

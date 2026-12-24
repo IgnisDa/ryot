@@ -27,10 +27,7 @@ import {
 	AssistantWriteApprovalsLive,
 } from "#modules/assistant/layer";
 import { AssistantProviderConfiguration } from "#modules/assistant/provider-configuration";
-import {
-	LifecycleServicesLive,
-	NotificationSubscriptionsServiceLive,
-} from "#modules/automations/layer";
+import { LifecycleServicesLive } from "#modules/automations/layer";
 import { ScriptRunJobLive } from "#modules/automations/run-job-live";
 import { BackupJobsLive, BackupServicesLive } from "#modules/backups/layer";
 import {
@@ -263,7 +260,6 @@ const ServicesLive = Layer.mergeAll(
 	ScriptExecutionServiceLive,
 	SignalScheduleWorkerLive,
 	RyotQLService.layer,
-	NotificationSubscriptionsServiceLive,
 	TranslationsServiceLive,
 	UploadServicesLive,
 	UserLifecycleServiceLive,
@@ -410,10 +406,6 @@ const RuntimeLive = Layer.mergeAll(
 	RuntimeSchedulersLive,
 );
 
-const MigrationBootstrapServicesLive = NotificationSubscriptionsServiceLive.pipe(
-	Layer.provide(ContentLifecycleRepositoriesLive),
-);
-
 export const SchemaMigrationLive = MigrationsComplete.layer;
 
 export const MigrationDatabaseLive = Layer.merge(PgClientLive, DatabaseSession.layer).pipe(
@@ -421,7 +413,6 @@ export const MigrationDatabaseLive = Layer.merge(PgClientLive, DatabaseSession.l
 );
 
 export const MigrationInfrastructureLive = Layer.mergeAll(
-	MigrationBootstrapServicesLive,
 	PluginInstallationMigrationLive,
 	IntegrationsRepository.layer,
 ).pipe(

@@ -8,9 +8,7 @@ import type { AuthoredResultsTableSavedViewSettings } from "@ryot-io/contract/mo
 import {
 	BackupRunId,
 	EntitySchemaSlug,
-	NotificationSubscriptionId,
 	PluginPackageId,
-	SignalSchemaSlug,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
@@ -31,7 +29,6 @@ import { collectManagedAssetLocators } from "#lib/domain/managed-asset-locators"
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ApplicationsRepository } from "#modules/applications/repository";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
-import { AutomationsRepository } from "#modules/automations/repository";
 import { BackupStaging } from "#modules/backups/staging";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
@@ -52,12 +49,7 @@ import { archiveError } from "../archive/error";
 import { ARCHIVE_CODECS } from "../archive/schemas";
 import { decodeNdjson, IncrementalSha256 } from "../archive/streaming";
 import { BackupExportRepository } from "./repository";
-import {
-	BackupExportSnapshot,
-	BackupPluginUnreadable,
-	requireNotificationMetadataSchema,
-	requirePluginKey,
-} from "./snapshot";
+import { BackupExportSnapshot, BackupPluginUnreadable, requirePluginKey } from "./snapshot";
 
 it("does not archive managed assets stored in schema-declared secret fields", () => {
 	const propertiesSchema: PropertySchema = {
@@ -134,35 +126,6 @@ it("collects nested managed assets once per locator", () => {
 		{ type: "s3", key: "permanent/two.png" },
 	]);
 });
-
-it.effect(
-	"rejects non-null notification metadata without its signal schema",
-	() =>
-		Effect.gen(function* () {
-			const error = yield* requireNotificationMetadataSchema(
-				{
-					isActive: false,
-					signalSchemaPluginKey: null,
-					metadata: { token: "secret" },
-					signalSchemaSlug: "missing.signal",
-				},
-				undefined,
-			).pipe(Effect.flip);
-			expect(error.message).toContain("unavailable signal schema 'missing.signal'");
-			expect(
-				yield* requireNotificationMetadataSchema(
-					{
-						metadata: null,
-						isActive: false,
-						signalSchemaPluginKey: null,
-						signalSchemaSlug: "missing.signal",
-					},
-					undefined,
-				),
-			).toBeUndefined();
-		}),
-	testTimeout,
-);
 
 it.effect(
 	"resolves archive keys from persisted plugin IDs",
@@ -490,7 +453,6 @@ const effectiveDefinitions = buildDefinitionSnapshot(
 		[{ id: "different-plugin-id", manifest: differentOwnerManifest }],
 	),
 );
-const privateTimestamp = new Date("2026-08-24T12:00:00.000Z");
 const privateKey = pluginPackageKey({
 	scope: "user",
 	packageId: privateManifest.metadata.packageId,
@@ -634,35 +596,6 @@ const privateRecordsExportLayer = (unreadable: ReadonlyArray<UnreadablePrivatePl
 								: [],
 						),
 				}),
-				Layer.mock(AutomationsRepository, {
-					listNotificationSubscriptionsForBackup: (_userId, page) =>
-						Effect.succeed(
-							page?.afterId === undefined
-								? [
-										{
-											userId,
-											metadata: null,
-											isActive: true,
-											signalSchemaPluginId: null,
-											createdAt: privateTimestamp.toISOString(),
-											updatedAt: privateTimestamp.toISOString(),
-											id: NotificationSubscriptionId.make("default-rule"),
-											signalSchemaSlug: SignalSchemaSlug.make("default.signal"),
-										},
-										{
-											userId,
-											metadata: null,
-											isActive: false,
-											signalSchemaPluginId: null,
-											createdAt: privateTimestamp.toISOString(),
-											updatedAt: privateTimestamp.toISOString(),
-											id: NotificationSubscriptionId.make("changed-rule"),
-											signalSchemaSlug: SignalSchemaSlug.make("changed.signal"),
-										},
-									]
-								: [],
-						),
-				}),
 				Layer.mock(ManagedAssetsService, { verifyManagedAssetOwnership: () => Effect.succeed([]) }),
 				Layer.mock(PluginRepository, {
 					listUnreadablePrivateForUser: () => Effect.succeed([...unreadable]),
@@ -767,14 +700,6 @@ layer(privateRecordsExportLayer())((test) => {
 					lifecycleIntent: "incompatible",
 					incompatibilityReason: "package-identity-conflict",
 				});
-				expect(records.notificationSubscriptions).toEqual([
-					{
-						metadata: null,
-						isActive: false,
-						signalSchemaPluginKey: null,
-						signalSchemaSlug: "changed.signal",
-					},
-				]);
 				expect(records.integrations).toEqual<unknown>([
 					objectContaining({
 						packageKey: privateKey,
@@ -957,9 +882,6 @@ const eventPagesExportLayer = withExportReads((reads) =>
 						),
 				}),
 				Layer.mock(IntegrationsRepository, { listForBackup: () => Effect.succeed([]) }),
-				Layer.mock(AutomationsRepository, {
-					listNotificationSubscriptionsForBackup: () => Effect.succeed([]),
-				}),
 				Layer.mock(ManagedAssetsService, {
 					verifyManagedAssetOwnership: (ownerUserId, locators) =>
 						Effect.succeed(

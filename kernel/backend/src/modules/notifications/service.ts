@@ -62,6 +62,7 @@ export class NotificationsService extends Context.Service<NotificationsService>(
 
 			const test = Effect.fn("NotificationsService.test")(function* (user: CurrentUserValue) {
 				return yield* admissions.admit({
+					type: null,
 					userId: user.id,
 					sourceRunId: null,
 					accountUserId: user.id,
@@ -73,7 +74,13 @@ export class NotificationsService extends Context.Service<NotificationsService>(
 
 			/** Admits a run's message within the caller's transaction; delivery is queued work. */
 			const admitMessageWithin = Effect.fn("NotificationsService.admitMessageWithin")(function* (
-				input: { message: Message; sourceKey: string; sourceRunId: string; accountUserId: UserId },
+				input: {
+					message: Message;
+					sourceKey: string;
+					triggerId: string;
+					sourceRunId: string;
+					accountUserId: UserId;
+				},
 				transaction: WriteTransaction,
 			) {
 				return yield* admissions.admitWithin(
@@ -84,6 +91,7 @@ export class NotificationsService extends Context.Service<NotificationsService>(
 						sourceRunId: input.sourceRunId,
 						accountUserId: input.accountUserId,
 						request: { kind: "message", message: input.message },
+						type: yield* repository.findTriggerSignal(input.triggerId),
 					},
 					transaction,
 				);

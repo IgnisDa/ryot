@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { OAUTH_WEB_CLIENT_ID } from "@ryot-io/contract/oauth";
 import { instanceAdminUsersRecipe } from "@ryot-io/ryotql-recipes/instance-admin";
 import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
-import { activeSignalSchemasRecipe } from "@ryot-io/ryotql-recipes/signal-schemas";
 import { reserveTestPort } from "@ryot-io/testing/ports";
 import { stopTestProcess } from "@ryot-io/testing/process";
 import { randomUuid } from "@ryot-io/testing/random";
@@ -15,7 +14,6 @@ import {
 	collectRyotQLRecipeItems,
 	createTestAuthClient,
 	executeAdminRyotQLRecipe,
-	listNotificationSubscriptions,
 	makeSession,
 	type MockOidcServer,
 	oidcSignIn,
@@ -249,7 +247,7 @@ describe("Local auth disabled (API B)", () => {
 });
 
 describe("OIDC sign-in happy path (API A)", () => {
-	it.live("first-time OIDC sign-in bootstraps the user with the default notification rules", () =>
+	it.live("first-time OIDC sign-in bootstraps the user with plugin state", () =>
 		Effect.gen(function* () {
 			const username = `user-${yield* randomUuid}`;
 			const sessionToken = yield* oidcSignIn(requireMockOidcServer(), username, getApiUrlA());
@@ -257,15 +255,13 @@ describe("OIDC sign-in happy path (API A)", () => {
 
 			const headers = { Authorization: `Bearer ${sessionToken}` };
 			const client = makeSession(targetA(), headers);
-			const [catalog, rules] = yield* Effect.all([
-				collectRyotQLRecipeItems(client, activeSignalSchemasRecipe, {}, "signals"),
-				listNotificationSubscriptions(client),
-			]);
-			expect(rules).toHaveLength(catalog.length);
-			expect(rules.map((rule) => rule.signalSchemaSlug).sort()).toEqual(
-				catalog.map((schema) => schema.slug).sort(),
+			const installations = yield* collectRyotQLRecipeItems(
+				client,
+				pluginInstallationsRecipe,
+				{},
+				"installations",
 			);
-			expect(rules.every((rule) => rule.isActive)).toBe(true);
+			expect(installations.length).toBeGreaterThan(0);
 		}),
 	);
 });
