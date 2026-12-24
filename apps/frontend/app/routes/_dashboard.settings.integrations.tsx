@@ -5,23 +5,14 @@ import {
 	Anchor,
 	Box,
 	Button,
-	Checkbox,
-	Collapse,
 	Container,
 	Drawer,
 	Flex,
 	Group,
-	Modal,
-	MultiSelect,
-	NumberInput,
 	Paper,
-	Select,
 	Stack,
 	Text,
-	Textarea,
-	TextInput,
 	Title,
-	Tooltip,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
@@ -29,17 +20,9 @@ import {
 	CreateOrUpdateUserIntegrationDocument,
 	DeleteUserIntegrationDocument,
 	GenerateAuthTokenDocument,
-	IntegrationProvider,
 	UserIntegrationsDocument,
-	type UserIntegrationsQuery,
 } from "@ryot/generated/graphql/backend/graphql";
-import {
-	changeCase,
-	getActionIntent,
-	kebabCase,
-	processSubmission,
-	zodCheckboxAsString,
-} from "@ryot/ts-utils";
+import { changeCase, getActionIntent, processSubmission } from "@ryot/ts-utils";
 import {
 	IconEye,
 	IconEyeClosed,
@@ -54,22 +37,15 @@ import { z } from "zod";
 import { CopyableTextInput } from "~/components/common";
 import { IntegrationLogs } from "~/components/integration-logs";
 import {
-	applicationBaseUrl,
-	PRO_REQUIRED_MESSAGE,
-} from "~/lib/shared/constants";
+	createOrUpdateSchema,
+	type Integration,
+	shouldShowUrl,
+} from "~/components/routes/settings-integrations/config";
+import { CreateOrUpdateModal } from "~/components/routes/settings-integrations/create-or-update-modal";
+import { applicationBaseUrl } from "~/lib/shared/constants";
 import { dayjsLib } from "~/lib/shared/date-utils";
-import {
-	useApplicationEvents,
-	useConfirmSubmit,
-	useCoreDetails,
-	useDashboardLayoutData,
-	useNonHiddenUserCollections,
-} from "~/lib/shared/hooks";
-import {
-	convertEnumToSelectData,
-	openConfirmationModal,
-} from "~/lib/shared/ui-utils";
-import { zodCommaDelimitedString } from "~/lib/shared/validation";
+import { useConfirmSubmit, useDashboardLayoutData } from "~/lib/shared/hooks";
+import { openConfirmationModal } from "~/lib/shared/ui-utils";
 import { createToastHeaders, serverGqlService } from "~/lib/utilities.server";
 import type { Route } from "./+types/_dashboard.settings.integrations";
 
@@ -94,6 +70,12 @@ export const action = async ({ request }: Route.ActionArgs) => {
 	return await match(intent)
 		.with("createOrUpdate", async () => {
 			const submission = processSubmission(formData, createOrUpdateSchema);
+			const consumedOn = formData.get("extraSettings.consumedOn");
+			if (consumedOn === formData.get("originalConsumedOn")) {
+				submission.extraSettings.consumedOn = undefined;
+			} else if (consumedOn === "") {
+				submission.extraSettings.consumedOn = "";
+			}
 			// DEV: Reason for this: https://stackoverflow.com/a/11424089/11667450
 			submission.isDisabled = submission.isDisabled === true;
 			await serverGqlService.authenticatedRequest(
@@ -204,8 +186,6 @@ export default function Page() {
 	);
 }
 
-type Integration = UserIntegrationsQuery["userIntegrations"][number];
-
 const DisplayIntegration = (props: {
 	integration: Integration;
 	setCreateOrUpdateData: (data: Integration | null) => void;
@@ -288,6 +268,7 @@ const DisplayIntegration = (props: {
 							<ActionIcon
 								color="indigo"
 								variant="subtle"
+								aria-label={`Edit ${integrationDisplayName}`}
 								onClick={() => {
 									if (isAccessLinkSession) {
 										notifications.show({
@@ -344,621 +325,6 @@ const DisplayIntegration = (props: {
 	);
 };
 
-type FieldType =
-	| "text"
-	| "number"
-	| "select"
-	| "password"
-	| "textarea"
-	| "multiselect";
-
-interface FieldConfig {
-	name: string;
-	label: string;
-	rows?: number;
-	type: FieldType;
-	notRequired?: true;
-	description?: string;
-	placeholder?: string;
-	options?: { value: string; label: string }[];
-	transform?: (value: string | undefined) => unknown;
-}
-
-interface ProviderConfig {
-	fields?: FieldConfig[];
-	capabilities: {
-		isPro?: true;
-		isYank?: true;
-		isPush?: true;
-		showUrl?: true;
-		progressAdjustment?: true;
-		syncToOwnedCollection?: true;
-	};
-}
-
-const tagIdsTransform = (val: string | undefined) =>
-	val
-		? val
-				.split(",")
-				.map((id) => Number.parseInt(id.trim(), 10))
-				.filter((id) => !Number.isNaN(id))
-		: undefined;
-
-const disabledSitesTransform = (val: string | undefined) =>
-	val ? val.split("\n").filter((line) => line.trim() !== "") : undefined;
-
-const PROVIDER_CONFIGS: Record<IntegrationProvider, ProviderConfig> = {
-	[IntegrationProvider.Audiobookshelf]: {
-		capabilities: {
-			isYank: true,
-			progressAdjustment: true,
-			syncToOwnedCollection: true,
-		},
-		fields: [
-			{
-				type: "text",
-				label: "Base Url",
-				name: "audiobookshelfBaseUrl",
-			},
-			{
-				type: "text",
-				label: "Token",
-				name: "audiobookshelfToken",
-			},
-		],
-	},
-	[IntegrationProvider.Komga]: {
-		capabilities: {
-			isYank: true,
-			progressAdjustment: true,
-			syncToOwnedCollection: true,
-		},
-		fields: [
-			{ name: "komgaBaseUrl", label: "Base Url", type: "text" },
-			{
-				type: "password",
-				label: "API Key",
-				name: "komgaApiKey",
-			},
-		],
-	},
-	[IntegrationProvider.PlexYank]: {
-		capabilities: {
-			isYank: true,
-			progressAdjustment: true,
-			syncToOwnedCollection: true,
-		},
-		fields: [
-			{
-				type: "text",
-				label: "Base URL",
-				name: "plexYankBaseUrl",
-			},
-			{
-				type: "text",
-				label: "Plex token",
-				name: "plexYankToken",
-			},
-		],
-	},
-	[IntegrationProvider.YoutubeMusic]: {
-		capabilities: {
-			isPro: true,
-			isYank: true,
-			progressAdjustment: true,
-		},
-		fields: [
-			{
-				type: "select",
-				label: "Timezone",
-				name: "youtubeMusicTimezone",
-				options: Intl.supportedValuesOf("timeZone").map((tz) => ({
-					value: tz,
-					label: tz,
-				})),
-			},
-			{
-				type: "text",
-				label: "Auth Cookie",
-				name: "youtubeMusicAuthCookie",
-				description: "Follow the link above to obtain the correct cookie",
-			},
-		],
-	},
-	[IntegrationProvider.PlexSink]: {
-		capabilities: { showUrl: true, progressAdjustment: true },
-		fields: [
-			{
-				type: "text",
-				notRequired: true,
-				label: "Username",
-				name: "plexSinkUsername",
-				description: "Must exactly match Account.title in Plex webhooks",
-			},
-		],
-	},
-	[IntegrationProvider.JellyfinPush]: {
-		capabilities: { isPro: true, isPush: true },
-		fields: [
-			{
-				type: "text",
-				label: "Base URL",
-				name: "jellyfinPushBaseUrl",
-			},
-			{
-				type: "text",
-				label: "Username",
-				name: "jellyfinPushUsername",
-			},
-			{
-				type: "password",
-				label: "Password",
-				notRequired: true,
-				name: "jellyfinPushPassword",
-			},
-		],
-	},
-	[IntegrationProvider.Radarr]: {
-		capabilities: { isPush: true },
-		fields: [
-			{
-				type: "text",
-				label: "Base Url",
-				name: "radarrBaseUrl",
-			},
-			{ name: "radarrApiKey", label: "Token", type: "text" },
-			{
-				type: "number",
-				label: "Profile ID",
-				name: "radarrProfileId",
-			},
-			{
-				type: "text",
-				label: "Root Folder",
-				name: "radarrRootFolderPath",
-			},
-			{
-				type: "multiselect",
-				label: "Collections",
-				name: "radarrSyncCollectionIds",
-			},
-			{
-				type: "text",
-				label: "Tag IDs",
-				notRequired: true,
-				placeholder: "1,2,3",
-				name: "radarrTagIds",
-				transform: tagIdsTransform,
-				description: "Comma separated list of tag IDs to apply to new items",
-			},
-		],
-	},
-	[IntegrationProvider.Sonarr]: {
-		capabilities: { isPush: true },
-		fields: [
-			{
-				type: "text",
-				label: "Base Url",
-				name: "sonarrBaseUrl",
-			},
-			{ name: "sonarrApiKey", label: "Token", type: "text" },
-			{
-				type: "number",
-				label: "Profile ID",
-				name: "sonarrProfileId",
-			},
-			{
-				type: "text",
-				label: "Root Folder",
-				name: "sonarrRootFolderPath",
-			},
-			{
-				type: "multiselect",
-				label: "Collections",
-				name: "sonarrSyncCollectionIds",
-			},
-			{
-				type: "text",
-				label: "Tag IDs",
-				notRequired: true,
-				placeholder: "1,2,3",
-				name: "sonarrTagIds",
-				transform: tagIdsTransform,
-				description: "Comma separated list of tag IDs to apply to new items",
-			},
-		],
-	},
-	[IntegrationProvider.RyotBrowserExtension]: {
-		capabilities: { isPro: true, showUrl: true, progressAdjustment: true },
-		fields: [
-			{
-				rows: 4,
-				type: "textarea",
-				notRequired: true,
-				label: "Disabled Sites",
-				transform: disabledSitesTransform,
-				placeholder: "netflix.com\nhbo.com",
-				name: "ryotBrowserExtensionDisabledSites",
-				description:
-					"Extension is enabled on all sites by default. Enter one domain per line where extension should be disabled",
-			},
-		],
-	},
-	[IntegrationProvider.Emby]: {
-		capabilities: { showUrl: true, progressAdjustment: true },
-	},
-	[IntegrationProvider.GenericJson]: {
-		capabilities: { showUrl: true, progressAdjustment: true },
-	},
-	[IntegrationProvider.JellyfinSink]: {
-		capabilities: { showUrl: true, progressAdjustment: true },
-		fields: [
-			{
-				type: "text",
-				label: "Username",
-				notRequired: true,
-				name: "jellyfinSinkUsername",
-				description:
-					"If specified, only webhooks for this user will be processed. Leave empty to process webhooks for all users.",
-			},
-			{
-				type: "select",
-				notRequired: true,
-				label: "Metadata Provider",
-				name: "jellyfinSinkMetadataProvider",
-				description:
-					"The metadata provider used to match media. Defaults to TMDB.",
-				options: [
-					{ label: "TMDB", value: "tmdb" },
-					{ label: "TVDB", value: "tvdb" },
-				],
-			},
-		],
-	},
-	[IntegrationProvider.Kodi]: {
-		capabilities: { showUrl: true, progressAdjustment: true },
-	},
-};
-
-const MINIMUM_PROGRESS = "2";
-const MAXIMUM_PROGRESS = "95";
-
-const createProviderSpecificsSchema = () => {
-	const schemas: Record<string, z.ZodTypeAny> = {};
-
-	for (const config of Object.values(PROVIDER_CONFIGS)) {
-		if (!config.fields) continue;
-		for (const field of config.fields) {
-			let fieldSchema: z.ZodTypeAny;
-
-			switch (field.type) {
-				case "text":
-				case "password":
-				case "textarea":
-				case "select":
-					fieldSchema = field.transform
-						? z.string().optional().transform(field.transform)
-						: z.string().optional();
-					break;
-				case "number":
-					fieldSchema = z.number().optional();
-					break;
-				case "multiselect":
-					fieldSchema = zodCommaDelimitedString.optional();
-					break;
-				default:
-					fieldSchema = z.unknown().optional();
-			}
-
-			schemas[field.name] = fieldSchema;
-		}
-	}
-
-	return z.object(schemas).optional();
-};
-
-const createOrUpdateSchema = z.object({
-	name: z.string().optional(),
-	integrationId: z.string().optional(),
-	minimumProgress: z.string().optional(),
-	maximumProgress: z.string().optional(),
-	isDisabled: zodCheckboxAsString.optional(),
-	providerSpecifics: createProviderSpecificsSchema(),
-	syncToOwnedCollection: zodCheckboxAsString.optional(),
-	provider: z.enum(IntegrationProvider).optional(),
-	extraSettings: z.object({
-		disableOnContinuousErrors: zodCheckboxAsString,
-	}),
-});
-
 const deleteSchema = z.object({
 	integrationId: z.string(),
 });
-
-const getProviderCapabilities = (provider: IntegrationProvider) =>
-	PROVIDER_CONFIGS[provider]?.capabilities || {};
-
-const isProProvider = (provider: IntegrationProvider) =>
-	!!getProviderCapabilities(provider).isPro;
-
-const supportsSyncToOwnedCollection = (provider: IntegrationProvider) =>
-	!!getProviderCapabilities(provider).syncToOwnedCollection;
-
-const shouldShowUrl = (provider: IntegrationProvider) =>
-	!!getProviderCapabilities(provider).showUrl;
-
-const supportsProgressAdjustment = (provider: IntegrationProvider) =>
-	!!getProviderCapabilities(provider).progressAdjustment;
-
-const ProviderField = (props: {
-	field: FieldConfig;
-	defaultValue?: unknown;
-}) => {
-	const collections = useNonHiddenUserCollections();
-
-	const fieldName = `providerSpecifics.${props.field.name}`;
-	const value = props.defaultValue;
-
-	switch (props.field.type) {
-		case "text":
-		case "password":
-			return (
-				<TextInput
-					name={fieldName}
-					type={props.field.type}
-					label={props.field.label}
-					required={!props.field.notRequired}
-					description={props.field.description}
-					placeholder={props.field.placeholder}
-					defaultValue={(value as string) || undefined}
-				/>
-			);
-		case "number":
-			return (
-				<NumberInput
-					name={fieldName}
-					label={props.field.label}
-					required={!props.field.notRequired}
-					description={props.field.description}
-					defaultValue={(value as number) || undefined}
-					hideControls={props.field.name.includes("ProfileId")}
-				/>
-			);
-		case "select":
-			return (
-				<Select
-					name={fieldName}
-					label={props.field.label}
-					data={props.field.options}
-					required={!props.field.notRequired}
-					description={props.field.description}
-					searchable={props.field.name === "youtubeMusicTimezone"}
-					defaultValue={
-						props.field.name === "youtubeMusicTimezone" && !value
-							? Intl.DateTimeFormat().resolvedOptions().timeZone
-							: props.field.name === "jellyfinSinkMetadataProvider" && !value
-								? "tmdb"
-								: (value as string) || undefined
-					}
-				/>
-			);
-		case "multiselect":
-			return (
-				<MultiSelect
-					searchable
-					name={fieldName}
-					label={props.field.label}
-					required={!props.field.notRequired}
-					description={props.field.description}
-					defaultValue={(value as string[]) || undefined}
-					data={collections.map((c) => ({
-						value: c.id,
-						label: c.name,
-					}))}
-				/>
-			);
-		case "textarea":
-			return (
-				<Textarea
-					name={fieldName}
-					label={props.field.label}
-					rows={props.field.rows || 4}
-					required={!props.field.notRequired}
-					description={props.field.description}
-					placeholder={props.field.placeholder}
-					defaultValue={
-						Array.isArray(value)
-							? (value as string[]).join("\n")
-							: (value as string) || undefined
-					}
-				/>
-			);
-		default:
-			return null;
-	}
-};
-
-const ProviderFields = (props: {
-	provider: IntegrationProvider;
-	integrationData?: Integration | null;
-}) => {
-	const config = PROVIDER_CONFIGS[props.provider];
-	if (!config) return null;
-
-	return config.fields?.map((field) => (
-		<ProviderField
-			key={field.name}
-			field={field}
-			defaultValue={
-				props.integrationData?.providerSpecifics?.[
-					field.name as keyof typeof props.integrationData.providerSpecifics
-				]
-			}
-		/>
-	));
-};
-
-const CreateOrUpdateModal = (props: {
-	close: () => void;
-	integrationData: Integration | null | undefined;
-}) => {
-	const coreDetails = useCoreDetails();
-	const events = useApplicationEvents();
-	const [provider, setProvider] = useState<IntegrationProvider | undefined>(
-		props.integrationData?.provider,
-	);
-	const [isAdvancedSettingsOpened, { toggle: toggleAdvancedSettings }] =
-		useDisclosure(false);
-
-	const isUpdating = Boolean(props.integrationData?.id);
-	const disableCreationButtonBecauseProRequired =
-		!coreDetails.isServerKeyValidated && provider && isProProvider(provider);
-
-	return (
-		<Modal
-			centered
-			onClose={props.close}
-			withCloseButton={false}
-			opened={props.integrationData !== undefined}
-		>
-			<Form
-				replace
-				method="POST"
-				onSubmit={() => {
-					if (provider) events.createOrUpdateIntegration(provider, isUpdating);
-					props.close();
-				}}
-				action={withQuery(".", { intent: "createOrUpdate" })}
-			>
-				{props.integrationData && (
-					<input
-						type="hidden"
-						name="integrationId"
-						defaultValue={props.integrationData.id}
-					/>
-				)}
-				<Stack>
-					<Title order={3}>
-						{isUpdating ? "Update" : "Create"} integration
-					</Title>
-					{!isUpdating ? (
-						<Select
-							required
-							searchable
-							name="provider"
-							label="Select a provider"
-							defaultValue={props.integrationData?.provider}
-							data={convertEnumToSelectData(IntegrationProvider)}
-							onChange={(e) => setProvider(e as IntegrationProvider)}
-						/>
-					) : null}
-					{provider ? (
-						<Anchor
-							size="xs"
-							target="_blank"
-							href={`${coreDetails.docsLink}/integrations/${kebabCase(provider)}.html`}
-						>
-							Click here to see the documentation for this source
-						</Anchor>
-					) : null}
-					{provider && (
-						<ProviderFields
-							provider={provider}
-							integrationData={props.integrationData}
-						/>
-					)}
-					{provider && supportsSyncToOwnedCollection(provider) ? (
-						<Tooltip
-							label="Only available for Pro users"
-							disabled={coreDetails.isServerKeyValidated}
-						>
-							<Checkbox
-								name="syncToOwnedCollection"
-								label="Sync to Owned collection"
-								disabled={!coreDetails.isServerKeyValidated}
-								styles={{ body: { display: "flex", alignItems: "center" } }}
-								description={`Checking this will also sync items in your library to the "Owned" collection`}
-								defaultChecked={
-									props.integrationData?.syncToOwnedCollection || undefined
-								}
-							/>
-						</Tooltip>
-					) : undefined}
-					<Checkbox
-						name="isDisabled"
-						label="Pause integration"
-						defaultChecked={props.integrationData?.isDisabled || undefined}
-					/>
-					{provider && (
-						<Group justify="end">
-							<Button
-								size="compact-xs"
-								variant="subtle"
-								onClick={toggleAdvancedSettings}
-							>
-								{isAdvancedSettingsOpened ? "Hide" : "Show"} advanced settings
-							</Button>
-						</Group>
-					)}
-					<Collapse in={isAdvancedSettingsOpened}>
-						<Stack>
-							<TextInput
-								name="name"
-								label="Name"
-								defaultValue={props.integrationData?.name || undefined}
-							/>
-							{provider && supportsProgressAdjustment(provider) ? (
-								<Group wrap="nowrap">
-									<NumberInput
-										min={0}
-										size="xs"
-										max={100}
-										required
-										name="minimumProgress"
-										label="Minimum progress"
-										description="Progress will not be synced below this value"
-										defaultValue={
-											props.integrationData?.minimumProgress || MINIMUM_PROGRESS
-										}
-									/>
-									<NumberInput
-										min={0}
-										required
-										size="xs"
-										max={100}
-										name="maximumProgress"
-										label="Maximum progress"
-										description="After this value, progress will be marked as completed"
-										defaultValue={
-											props.integrationData?.maximumProgress || MAXIMUM_PROGRESS
-										}
-									/>
-								</Group>
-							) : null}
-							<Checkbox
-								label="Disable on continuous errors"
-								name="extraSettings.disableOnContinuousErrors"
-								description="If the integration fails 5 times in a row, it will be disabled"
-								defaultChecked={
-									props.integrationData?.extraSettings
-										.disableOnContinuousErrors || undefined
-								}
-							/>
-						</Stack>
-					</Collapse>
-					<Tooltip
-						label={PRO_REQUIRED_MESSAGE}
-						disabled={!disableCreationButtonBecauseProRequired}
-					>
-						<Button
-							type="submit"
-							disabled={disableCreationButtonBecauseProRequired}
-						>
-							{isUpdating ? "Update" : "Create"}
-						</Button>
-					</Tooltip>
-				</Stack>
-			</Form>
-		</Modal>
-	);
-};

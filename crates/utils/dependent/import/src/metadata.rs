@@ -6,7 +6,7 @@ use user_models::UserPreferences;
 use super::*;
 
 pub(super) async fn process_metadata(
-    is_import: bool,
+    integration_settings: Option<&IntegrationExtraSettings>,
     user_id: &String,
     ss: &Arc<SupportingService>,
     metadata: ImportOrExportMetadataItem,
@@ -85,7 +85,7 @@ pub(super) async fn process_metadata(
         metadata.lot,
         &metadata.source_id,
         failed,
-        |seen| commit_import_seen_item(is_import, user_id, &db_metadata_id, ss, seen),
+        |seen| commit_import_seen_item(integration_settings, user_id, &db_metadata_id, ss, seen),
     )
     .await;
     for review in metadata.reviews.iter() {

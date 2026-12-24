@@ -70,6 +70,7 @@ query UserIntegrations {
 		minimumProgress
 		syncToOwnedCollection
 		extraSettings {
+			consumedOn
 			disableOnContinuousErrors
 		}
 		triggerResult {
@@ -84,6 +85,7 @@ query UserIntegrations {
 			audiobookshelfToken
 			audiobookshelfBaseUrl
 			jellyfinSinkUsername
+			jellyfinSinkMetadataProvider
 			komgaApiKey
 			komgaBaseUrl
 			radarrBaseUrl

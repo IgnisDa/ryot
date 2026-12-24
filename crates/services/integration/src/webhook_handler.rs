@@ -85,9 +85,13 @@ pub async fn integration_progress_update(
         import.completed.len()
     );
     let mut partial_success = false;
-    let result = process_import(false, &integration.user_id, import, ss, |_| async {
-        Ok(())
-    })
+    let result = process_import(
+        Some(&integration.extra_settings),
+        &integration.user_id,
+        import,
+        ss,
+        |_| async { Ok(()) },
+    )
     .await
     .and_then(|(_, details, successful_items)| {
         partial_success = integration.lot == IntegrationLot::Yank && successful_items > 0;

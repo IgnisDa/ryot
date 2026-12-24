@@ -127,7 +127,7 @@ pub async fn perform_import(
                 import_started_at + Duration::seconds((import.completed.len() * each_item) as i64),
             );
             quick_update_model.update(&ss.db).await?;
-            match process_import(true, &user_id, import, ss, |progress| {
+            match process_import(None, &user_id, import, ss, |progress| {
                 let id = import_id.clone();
                 async move {
                     ImportReport::update_many()
