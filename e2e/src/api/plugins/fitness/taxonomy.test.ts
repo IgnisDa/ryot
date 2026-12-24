@@ -343,7 +343,7 @@ describe("Fitness taxonomy E2E", () => {
 			});
 
 			const stream = yield* openLiveUpdatesScoped(auth);
-			yield* stream.populate([root.id], "interactive");
+			yield* stream.populate([root.id], "foreground");
 			expect(
 				yield* stream.waitForEntityUpdated(root.id, "populated", { timeoutMs: 90_000 }),
 			).toMatchObject({ entityId: root.id, reason: "populated" });

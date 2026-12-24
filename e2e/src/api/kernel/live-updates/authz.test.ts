@@ -22,7 +22,7 @@ describe("live updates authorization", () => {
 			const privateEntity = yield* createPluginSchemaAndEntity(authA.client);
 
 			const streamB = yield* openLiveUpdatesScoped(authB);
-			yield* streamB.populate([privateEntity.entityId], "interactive");
+			yield* streamB.populate([privateEntity.entityId], "foreground");
 			yield* streamB.expectNoEntityUpdated(privateEntity.entityId, { windowMs: 4000 });
 		}),
 	);
@@ -33,8 +33,8 @@ describe("live updates authorization", () => {
 			expect(stream.status).toBe(401);
 			const populate = yield* webRequest(`${getApiUrl()}/entities/populate`, {
 				method: "POST",
+				body: '{"entityIds":[],"interest":"visible"}',
 				headers: { "content-type": "application/json" },
-				body: '{"entityIds":[],"priority":"background"}',
 			});
 			expect(populate.status).toBe(401);
 		}),

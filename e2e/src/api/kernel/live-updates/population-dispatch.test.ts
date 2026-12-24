@@ -19,6 +19,7 @@ import {
 	waitOutGraceWindow,
 } from "~/fixtures/kernel";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
+import { readHeldImages } from "~/fixtures/kernel/provider-assets";
 import type { InstalledTestProvider } from "~/fixtures/kernel/sandbox-provider";
 import { afterAll, beforeAll, describe, expect, it, runPromise } from "~/support/effect-test";
 
@@ -26,6 +27,13 @@ const POPULATED_NAME = "E2E Populated Studio";
 const ENTITY_SCHEMA_SLUG = "studio";
 
 let provider: InstalledTestProvider;
+
+const coverImage = (sourceId: string) => ({
+	sourceId,
+	type: "remote" as const,
+	purpose: "cover" as const,
+	url: `https://images.test/${sourceId}.jpg`,
+});
 
 describe("entity population on request", () => {
 	beforeAll(() =>
@@ -106,7 +114,7 @@ describe("entity population on request", () => {
 			expect(stored.properties.description).toBe(description);
 			expect(stored.populationStatus).toEqual({ state: "idle", availability: "partial" });
 			const stream = yield* openLiveUpdatesScoped(auth);
-			yield* stream.populate([seeded.id], "interactive");
+			yield* stream.populate([seeded.id], "foreground");
 			const populated = yield* pollUntil(
 				"large stored root fully populated",
 				getEntity(auth.client, seeded.id).pipe(
@@ -186,7 +194,7 @@ describe("entity population on request", () => {
 				});
 				const auth = yield* createAuthenticatedClient();
 				const stream = yield* openLiveUpdatesScoped(auth);
-				yield* stream.populate([seeded.id], "interactive");
+				yield* stream.populate([seeded.id], "foreground");
 				const refreshed = yield* pollUntil(
 					"limited refresh settled",
 					getEntity(auth.client, seeded.id).pipe(
@@ -207,6 +215,56 @@ describe("entity population on request", () => {
 					availability: "partial",
 				});
 			}),
+	);
+
+	it.live("fetches the full image set only for a page that shows a gallery", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const gallery = yield* Effect.acquireRelease(
+				installTestProvider({
+					client,
+					scope: "system",
+					rootEntitySchemaSlug: "record",
+					details: fakeProviderDetailsResult({ name: "Record", assets: [coverImage("main")] }),
+					assets: {
+						coverage: { status: "complete" },
+						assets: [coverImage("other"), coverImage("main")],
+					},
+				}),
+				uninstallTestProvider,
+			);
+			const seeded = yield* seedEntity({
+				userId: null,
+				properties: {},
+				name: "Record",
+				externalId: "gallery",
+				providerId: gallery.providerId,
+				entitySchema: testProviderEntitySchema(gallery),
+			});
+			const auth = yield* createAuthenticatedClient();
+			const held = readHeldImages(auth.client, seeded.id);
+			const stream = yield* openLiveUpdatesScoped(auth);
+			yield* stream.populate([seeded.id], "foreground");
+			yield* pollUntil(
+				"details populated",
+				held.pipe(Effect.map(({ sourceIds }) => (sourceIds.length > 0 ? sourceIds : null))),
+			);
+			yield* waitOutGraceWindow;
+			expect(yield* held).toEqual({
+				sourceIds: ["main"],
+				assetStatus: { state: "idle", availability: "partial" },
+			});
+
+			yield* stream.populate([seeded.id], "assets");
+			const complete = yield* pollUntil(
+				"full image set published",
+				held.pipe(Effect.map((state) => (state.assetStatus?.state === "succeeded" ? state : null))),
+			);
+			expect(complete).toEqual({
+				sourceIds: ["main", "other"],
+				assetStatus: { state: "succeeded", availability: "complete" },
+			});
+		}),
 	);
 
 	it.live("costs nothing for an entity that needs no work", () =>

@@ -1,8 +1,8 @@
 import {
+	type EntityInterest,
 	type EntityUpdatedFrame,
 	LIVE_UPDATES_CONNECTED_EVENT,
 	LiveUpdateFrame,
-	type PopulateEntitiesBody,
 } from "@ryot-io/contract/modules/live-updates/messages";
 import { Deferred, Duration, Effect, Fiber, Schema, Stream } from "effect";
 
@@ -24,10 +24,10 @@ const isMatch = (frame: EntityUpdatedFrame, entityId: string, reason?: Reason) =
 const populateEntities = (
 	auth: { readonly client: ContractSession },
 	entityIds: ReadonlyArray<string>,
-	priority: PopulateEntitiesBody["priority"] = "background",
+	interest: EntityInterest = "visible",
 ) =>
 	auth.client.call((contract) =>
-		contract.entities.populate({ payload: { priority, entityIds: [...entityIds] } }),
+		contract.entities.populate({ payload: { interest, entityIds: [...entityIds] } }),
 	);
 
 export const openLiveUpdatesScoped = (auth: { readonly client: ContractSession }) =>
@@ -114,8 +114,8 @@ export const openLiveUpdatesScoped = (auth: { readonly client: ContractSession }
 			waitForEntityUpdated,
 			close: () => Fiber.interrupt(fiber),
 			getEntityUpdatedFrames: () => frames.slice(),
-			populate: (entityIds: ReadonlyArray<string>, priority?: PopulateEntitiesBody["priority"]) =>
-				populateEntities(auth, entityIds, priority),
+			populate: (entityIds: ReadonlyArray<string>, interest?: EntityInterest) =>
+				populateEntities(auth, entityIds, interest),
 			waitForEnd: (options: WaitOptions = {}) =>
 				Deferred.await(ended).pipe(
 					Effect.timeoutOrElse({

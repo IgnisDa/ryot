@@ -417,12 +417,15 @@ export function fakeProviderTranslations(
 
 export function fakeProviderDetailsResult(
 	result: Pick<ProviderDetailsResult, "name"> &
-		Partial<Pick<ProviderDetailsResult, "properties" | "childEntities" | "relatedEntityGroups">>,
+		Partial<
+			Pick<ProviderDetailsResult, "assets" | "properties" | "childEntities" | "relatedEntityGroups">
+		>,
 ): ProviderDetailsResult {
 	return {
 		name: result.name,
 		properties: result.properties ?? {},
 		...(result.childEntities ? { childEntities: result.childEntities } : {}),
+		...(result.assets ? { assets: result.assets } : {}),
 		...(result.relatedEntityGroups ? { relatedEntityGroups: result.relatedEntityGroups } : {}),
 	};
 }
