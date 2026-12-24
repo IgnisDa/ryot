@@ -24,8 +24,8 @@ const measureCard = Effect.fn(function* (view: Playwright.FrameLocator, entityId
 	yield* card.waitFor({ state: "visible" });
 	const [frame, artwork, text] = yield* Effect.all([
 		boxOf(card),
-		boxOf(card.locator("> a")),
-		boxOf(card.locator("> div")),
+		boxOf(card.locator("a").first()),
+		boxOf(card.locator("> div").last()),
 	]);
 	return {
 		textTop: Math.round(text.y),

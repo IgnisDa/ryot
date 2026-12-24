@@ -4,7 +4,7 @@ import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import { createAuthenticatedClient, listEventsForEntity, pollUntil } from "~/fixtures/kernel";
 import { createBuiltinMediaLifecycleFixture } from "~/fixtures/plugins/media";
-import { mediaPluginFrame } from "~/fixtures/plugins/media/frame";
+import { mediaPluginFrame, openActivityLog } from "~/fixtures/plugins/media/frame";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
@@ -38,14 +38,15 @@ it.live(
 			yield* signInThroughHostedOAuth(page, email, password);
 			yield* page.goto(`${getFrontendUrl()}/e/${entityId}`);
 			const media = mediaPluginFrame(page).contentFrame();
-			const openLog = media.getByRole("button", { exact: true, name: "Log activity" }).first();
-			yield* openLog.waitFor({ state: "visible", timeout: 150_000 });
+			yield* media
+				.getByRole("button", { exact: true, name: "Start playing" })
+				.waitFor({ state: "visible", timeout: 150_000 });
 
 			const dialog = media.getByRole("dialog", { name: "Log activity" });
 			const toggle = (name: string) => dialog.getByRole("button", { name, exact: true });
 			const logProgress = (platform: string, amount: string) =>
 				Effect.gen(function* () {
-					yield* openLog.click();
+					yield* openActivityLog(media);
 					yield* dialog.getByRole("radio", { name: "Progress" }).click();
 					yield* toggle("Add an amount").click();
 					yield* dialog.getByLabel("How far along?").fill(amount);
@@ -61,7 +62,7 @@ it.live(
 				readProperties("progress").pipe(Effect.map((items) => (items.length === 2 ? items : null))),
 			);
 
-			yield* openLog.click();
+			yield* openActivityLog(media);
 			yield* dialog.getByRole("radio", { name: "Finished" }).click();
 			yield* toggle("Dreamcast").waitFor({ state: "visible" });
 			const buttons = yield* dialog.getByRole("button").allTextContents();

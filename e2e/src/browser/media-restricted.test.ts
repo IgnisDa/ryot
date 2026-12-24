@@ -105,10 +105,7 @@ it.live("shows a saved adult movie to an app-store client only as a restricted m
 		yield* rating.waitFor({ state: "hidden" });
 		yield* media.getByText("85 / 100", { exact: true }).waitFor();
 		expect(yield* media.getByText(reviewText).count).toBe(0);
-		yield* media
-			.getByRole("button", { name: /^(Log activity|More logging options)$/ })
-			.first()
-			.waitFor();
+		yield* media.getByRole("button", { exact: true, name: "Watched again" }).waitFor();
 		yield* media.getByRole("button", { exact: true, name: "More actions" }).click();
 		yield* media
 			.getByRole("menuitem", { exact: true, name: "Delete your data…" })
