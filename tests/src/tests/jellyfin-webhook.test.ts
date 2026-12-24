@@ -13,6 +13,54 @@ import {
 } from "src/utils";
 import { describe, expect, it } from "vitest";
 
+it("keeps Jellyfin's TVDB selection when editing the history provider", async () => {
+	const url = process.env.API_BASE_URL as string;
+	const client = getGraphqlClient(url);
+	const [apiKey] = await registerTestUser(url);
+	const headers = { Authorization: `Bearer ${apiKey}` };
+	const readIntegration = async () => {
+		const { userIntegrations } = await client.request(
+			UserIntegrationsDocument,
+			{},
+			headers,
+		);
+		return userIntegrations[0];
+	};
+
+	await client.request(
+		CreateOrUpdateUserIntegrationDocument,
+		{
+			input: {
+				minimumProgress: "2",
+				maximumProgress: "95",
+				provider: IntegrationProvider.JellyfinSink,
+				extraSettings: { disableOnContinuousErrors: false },
+				providerSpecifics: { jellyfinSinkMetadataProvider: "tvdb" },
+			},
+		},
+		headers,
+	);
+	const saved = await readIntegration();
+	expect(saved.providerSpecifics?.jellyfinSinkMetadataProvider).toBe("tvdb");
+	await client.request(
+		CreateOrUpdateUserIntegrationDocument,
+		{
+			input: {
+				integrationId: saved.id,
+				minimumProgress: saved.minimumProgress,
+				maximumProgress: saved.maximumProgress,
+				providerSpecifics: saved.providerSpecifics,
+				extraSettings: { ...saved.extraSettings, consumedOn: "Living room" },
+			},
+		},
+		headers,
+	);
+	expect(await readIntegration()).toMatchObject({
+		extraSettings: { consumedOn: "Living room" },
+		providerSpecifics: { jellyfinSinkMetadataProvider: "tvdb" },
+	});
+});
+
 describe.skipIf(!process.env.MOVIES_AND_SHOWS_TMDB_ACCESS_TOKEN)(
 	"Jellyfin episode recovery",
 	() => {

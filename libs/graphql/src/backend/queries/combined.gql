@@ -85,6 +85,7 @@ query UserIntegrations {
 			audiobookshelfToken
 			audiobookshelfBaseUrl
 			jellyfinSinkUsername
+			jellyfinSinkMetadataProvider
 			komgaApiKey
 			komgaBaseUrl
 			radarrBaseUrl
