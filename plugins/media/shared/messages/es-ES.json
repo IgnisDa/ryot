@@ -1341,6 +1341,7 @@
 	"import-failure.trakt-list-url": "Esta no es la dirección de una lista de Trakt. Tiene esta forma: trakt.tv/users/nombre/lists/nombre-de-la-lista.",
 	"import-failure.trakt-missing": "Trakt no tiene ningún usuario ni lista con este nombre. Cópialo de la dirección de la página en Trakt.",
 	"import-failure.trakt-private": "Este perfil o esta lista de Trakt es privado. Hazlo público en Trakt e inténtalo de nuevo.",
+	"import-failure.trakt-refused": "Trakt no ha dejado que Ryot lea esto. Importa en su lugar un archivo exportado de Trakt.",
 	"import-failure.unsupported-type": "{type} no es un tipo compatible.",
 	"import-failure.malformed-item": "No se pudo leer esta entrada.",
 	"import-failure.no-identifier": "Esta entrada no tiene un ID que Ryot pueda asociar a un título.",

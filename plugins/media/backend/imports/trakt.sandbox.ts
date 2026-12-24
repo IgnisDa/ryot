@@ -8,19 +8,23 @@ import { ownServiceFailure } from "../lib/service-failure";
 import { collectTraktApi, recoverMediaApiTask } from "./api-collection";
 import { MediaSourceInput, MediaSourceOutput } from "./collection-schemas";
 
-const refusalOfStatus = new Map([
-	[401, catalogMessage("import-failure.trakt-private")],
-	[404, catalogMessage("import-failure.trakt-missing")],
-]);
+const failureMessage = (status: number, headers: Readonly<Record<string, string>>) => {
+	if (status === 401 || headers["x-private-user"] === "true") {
+		return catalogMessage("import-failure.trakt-private");
+	}
+	if (status === 403) {
+		return catalogMessage("import-failure.trakt-refused");
+	}
+	return status === 404
+		? catalogMessage("import-failure.trakt-missing")
+		: catalogMessage("service-failure.trouble", { service: "Trakt" });
+};
 
 const traktFailure = (service: string, error: unknown) => {
-	const status = httpFailureResponse(error)?.status;
-	const reason =
-		refusalOfStatus.get(status ?? 0) ??
-		(status === undefined ? undefined : catalogMessage("service-failure.trouble", { service }));
-	return reason === undefined
+	const response = httpFailureResponse(error);
+	return response === undefined
 		? ownServiceFailure(service, error)
-		: new OperationRejectedError({ reason });
+		: new OperationRejectedError({ reason: failureMessage(response.status, response.headers) });
 };
 
 export default defineOperation({

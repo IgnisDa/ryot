@@ -1341,6 +1341,7 @@
 	"import-failure.trakt-list-url": "这不是 Trakt 列表的地址。格式类似于 trakt.tv/users/name/lists/list-name。",
 	"import-failure.trakt-missing": "Trakt 上没有使用此名称的用户或列表。请从 Trakt 页面的地址中复制。",
 	"import-failure.trakt-private": "此 Trakt 个人资料或列表是私密的。请在 Trakt 上将其设为公开，然后重试。",
+	"import-failure.trakt-refused": "Trakt 不允许 Ryot 读取这些内容。请改为导入 Trakt 导出文件。",
 	"import-failure.unsupported-type": "{type} 不是受支持的类型。",
 	"import-failure.malformed-item": "无法读取此条目。",
 	"import-failure.no-identifier": "此条目没有 Ryot 可匹配到作品的 ID。",
