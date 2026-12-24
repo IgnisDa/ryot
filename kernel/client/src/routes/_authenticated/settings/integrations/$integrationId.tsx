@@ -309,6 +309,10 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 				oauthDisabledReason={oauth.disabledReason}
 				isFetchingNextRuns={runs.isFetchingNextPage}
 				saveDetail={saveDetail === undefined ? undefined : t(saveDetail)}
+				onResume={() => {
+					form.setFieldValue("fields", (fields) => ({ ...fields, isDisabled: false }));
+					void form.handleSubmit();
+				}}
 			/>
 			{isConfirming && (
 				<DestructiveConfirmation

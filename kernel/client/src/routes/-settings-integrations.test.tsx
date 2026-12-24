@@ -14,6 +14,7 @@ import {
 	PluginPackageId,
 } from "@ryot-io/contract/schema/brands";
 import type { UserPreferencesPatch } from "@ryot-io/contract/schema/user-preferences";
+import type { Message } from "@ryot-io/i18n/message";
 import type { IntegrationDetail, IntegrationSummary } from "@ryot-io/ryotql-recipes/integrations";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -153,13 +154,40 @@ const blockedProvider: IntegrationProviderItem = {
 	},
 };
 
-const makeSummary = (overrides: Partial<IntegrationSummary> = {}): IntegrationSummary => ({
+type RecentRun = {
+	readonly failureDetail?: Message;
+	readonly autoDisabledAt?: string;
+	readonly status: "failed" | "completed";
+};
+
+const recentRuns = (...runs: readonly RecentRun[]) => ({
+	pageInfo: { limit: 5, hasMore: false, nextCursor: null },
+	items: runs.map((run) =>
+		Object.assign(
+			{
+				failureDetail: null,
+				autoDisabledAt: null,
+				failureReason: run.status === "failed" ? { code: "source-fetch-failed" } : null,
+			},
+			run,
+		),
+	),
+});
+
+type IntegrationRow<Row> = Omit<Row, "health"> & {
+	readonly recentRuns: ReturnType<typeof recentRuns>;
+};
+
+const makeSummary = (
+	overrides: Partial<IntegrationRow<IntegrationSummary>> = {},
+): IntegrationRow<IntegrationSummary> => ({
 	name: null,
 	lot: "yank",
 	isDisabled: false,
 	minimumProgress: 2,
 	maximumProgress: 95,
 	lastFinishedAt: null,
+	recentRuns: recentRuns(),
 	provider: "sample-library",
 	id: IntegrationId.make("int_1"),
 	pluginId: PluginId.make("plugin-a"),
@@ -169,7 +197,15 @@ const makeSummary = (overrides: Partial<IntegrationSummary> = {}): IntegrationSu
 	...overrides,
 });
 
-type IntegrationDetailRow = IntegrationDetail extends Option.Option<infer A> ? A : never;
+const namedSummary = (name: string, overrides: Parameters<typeof makeSummary>[0]) =>
+	makeSummary({ name, id: IntegrationId.make(name), ...overrides });
+
+const rowText = (name: string) =>
+	screen.getByRole("link", { name: `Open the ${name} integration` }).textContent;
+
+type IntegrationDetailRow = IntegrationRow<
+	IntegrationDetail extends Option.Option<infer A> ? A : never
+>;
 
 const makeDetail = (overrides: Partial<IntegrationDetailRow> = {}): IntegrationDetailRow => ({
 	...makeSummary(),
@@ -594,6 +630,48 @@ describe("integrations list", () => {
 	);
 
 	it.live(
+		"says which integrations are failing and which have received nothing",
+		() =>
+			Effect.gen(function* () {
+				const failed = { status: "failed" } as const;
+				const refused = { ...failed, failureDetail: testMessage("Try the connection again.") };
+				mountView(
+					"/settings/integrations",
+					undefined,
+					makeIntegrationQueries({
+						list: () =>
+							listResponse([
+								namedSummary("Failing", {
+									recentRuns: recentRuns(refused, failed, failed, { status: "completed" }, failed),
+								}),
+								namedSummary("Stopped", {
+									isDisabled: true,
+									recentRuns: recentRuns({ ...failed, autoDisabledAt: "2026-08-20T10:00:00.000Z" }),
+								}),
+								namedSummary("Recovered", {
+									lastFinishedAt: "2026-08-20T10:00:00.000Z",
+									recentRuns: recentRuns({ status: "completed" }, failed),
+								}),
+								namedSummary("Waiting", { lot: "sink" }),
+								namedSummary("Sending", { lot: "push" }),
+							]),
+					}),
+				);
+
+				yield* Effect.promise(() =>
+					screen.findByRole("link", { name: "Open the Failing integration" }),
+				);
+				expect(rowText("Failing")).toContain("Last 3 syncs failedTry the connection again.");
+				expect(rowText("Stopped")).toContain("Paused because it kept failingSource unavailable");
+				expect(rowText("Recovered")).toContain("Synced");
+				expect(rowText("Recovered")).not.toContain("failed");
+				expect(rowText("Waiting")).toContain("Nothing received yet");
+				expect(rowText("Sending")).toBe("SendingPush");
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"shows append loading only while loading the next page",
 		() =>
 			Effect.gen(function* () {
@@ -887,6 +965,54 @@ describe("integration detail", () => {
 				fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 				yield* Effect.promise(() => waitFor(() => expect(saved).toHaveLength(1)));
 				expect(saved[0]?.excludedSites).toEqual(["example.com", "bank.example"]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"resumes a paused integration together with the corrected settings",
+		() =>
+			Effect.gen(function* () {
+				const saved: UpdateIntegrationBody[] = [];
+				mountView(
+					"/settings/integrations/int_1",
+					{
+						update: (_scope, request) => {
+							saved.push(request.payload);
+							return Effect.succeed({ id: IntegrationId.make("int_1") });
+						},
+					},
+					makeIntegrationQueries({
+						detail: () =>
+							Effect.sync(() =>
+								makeDetail(
+									saved.length > 0
+										? {}
+										: {
+												isDisabled: true,
+												recentRuns: recentRuns({
+													status: "failed",
+													autoDisabledAt: "2026-08-20T10:00:00.000Z",
+												}),
+											},
+								),
+							),
+					}),
+				);
+
+				fireEvent.change(yield* Effect.promise(() => screen.findByLabelText("Base URL")), {
+					target: { value: "https://moved.example" },
+				});
+				screen.getByText("Paused because it kept failing");
+				fireEvent.click(screen.getByRole("button", { name: "Save and resume" }));
+				yield* Effect.promise(() => waitFor(() => expect(saved).toHaveLength(1)));
+				expect(saved[0]).toMatchObject({
+					isDisabled: false,
+					providerSpecifics: { baseUrl: "https://moved.example" },
+				});
+				yield* Effect.promise(() =>
+					waitFor(() => expect(screen.queryByText("Paused because it kept failing")).toBeNull()),
+				);
 			}),
 		testTimeout,
 	);

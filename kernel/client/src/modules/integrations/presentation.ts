@@ -3,7 +3,9 @@ import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { IntegrationSummary } from "@ryot-io/ryotql-recipes/integrations";
 
+import { importRunFailureNotice } from "#/modules/imports/run-presentation";
 import { formatRelativeTime } from "#/modules/ui/date-time";
 
 export type IntegrationProviderNames = ReadonlyMap<string, string>;
@@ -34,17 +36,34 @@ export const integrationTitle = (
 		: trimmed;
 };
 
+/** When a push integration last sent something isn't recorded, so it has no label. */
 export const integrationSyncLabel = (
 	formatters: Formatters,
 	t: (message: Message) => Text,
-	integration: { readonly lastFinishedAt: null | string },
+	integration: Pick<IntegrationSummary, "lot" | "lastFinishedAt">,
 	nowMs: number,
-) =>
-	integration.lastFinishedAt === null
-		? kernelMessage("client.integrations.sync.never")
-		: kernelMessage("client.integrations.sync.synced", {
-				when: formatRelativeTime(formatters, t, integration.lastFinishedAt, nowMs),
-			});
+) => {
+	if (integration.lastFinishedAt !== null) {
+		return kernelMessage("client.integrations.sync.synced", {
+			when: formatRelativeTime(formatters, t, integration.lastFinishedAt, nowMs),
+		});
+	}
+	return integration.lot === "push"
+		? undefined
+		: kernelMessage("client.integrations.sync.never", { lot: integration.lot });
+};
+
+export const integrationProblem = ({ health }: Pick<IntegrationSummary, "health">) => {
+	if (health.failures === 0) {
+		return undefined;
+	}
+	return {
+		reason: health.detail ?? importRunFailureNotice(health.reason).label,
+		title: health.pausedItself
+			? kernelMessage("client.integrations.problem.paused-itself")
+			: kernelMessage("client.integrations.problem.failed", { count: health.failures }),
+	};
+};
 
 export const integrationDeleteConfirmation = (
 	integration: IntegrationIdentity,
