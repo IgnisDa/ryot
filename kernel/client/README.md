@@ -161,12 +161,20 @@ offers Reload; its copy says the write may have been saved if an earlier attempt
 `transport`. Retry is offered for `transport` and `malformed-result` entries while the captured
 installation is still in the catalog, and resends the identical input, idempotency key, and content
 hash. `operation-failed`, `changes-conflict` (with its conflict
-code, shown as changed elsewhere), and `operation-rejected` (with its message) are final. Successful results run `mutationCompleted.refresh`, refreshing pages, and auto-dismiss
-after six seconds; failures stay until dismissed. `background-operation-settled` reaches the
+code, shown as changed elsewhere), and `operation-rejected` (with its message) are final. Successful
+results run `mutationCompleted.refresh`, refreshing pages, and auto-dismiss after six seconds, or
+twelve with follow-ups; failures stay until dismissed. `background-operation-settled` reaches the
 accepting document only while its bridge session is active and the document has not been replaced.
 
+A successful result may carry `followUps` (`OperationFollowUps` in `@ryot-io/contract`): what a person
+can still do about the activity just saved. The tray keeps the entry open while a person hovers or
+focuses it and offers Undo, Change date, a star rating and one plugin-worded action. Choosing one
+invokes the operation `followUps` names, in the same entry and under a new idempotency key, with its opaque
+`context`, the action and every event ID the entry has committed so far. The tray knows nothing else
+about the activity; a result whose `followUps` does not decode offers none.
+
 The shell renders the tray through the UI SDK `ActivityTray`: a bottom-right stack on desktop and a
-bottom sheet above the safe area on compact screens. Labels are text nodes; status words, Retry,
+bottom sheet above the phone tab bar and safe area on compact screens. Labels are text nodes; status words, Retry,
 Reload, Dismiss, and the attribution format are kernel-owned. One polite live region announces changes,
 throttled to one announcement per two seconds with bursts coalesced.
 

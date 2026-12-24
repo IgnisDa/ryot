@@ -378,7 +378,9 @@ the input, uses the submission ID as the idempotency key, and resolves once the 
 request; the shell then owns the attempt, its tray entry, and its Retry, so the caller may close a
 dialog or navigate away. `state` moves through `sending`, `accepted` or `rejected`, and `settled`;
 `last` is the latest submission's settled outcome while the component stays mounted, for optimistic
-rollback in toggles. Settlements never carry the operation result. A successful settlement becomes
+rollback in toggles. Settlements never carry the operation result. An operation whose output has
+`followUps` lets the tray offer Undo, Change date, a rating or one more action; see
+[Follow-ups](../../apps/docs/src/content/docs/plugins/reference/imports-and-ingestion.md#follow-ups). A successful settlement becomes
 `settled` only after `mutationCompleted.refresh` reloads the page, so a component that sees it reads
 data that includes the write. Tests pass the adapter from
 `createTestBackgroundSubmissions` (`./testing`) and deliver settlements with its `settle`.
