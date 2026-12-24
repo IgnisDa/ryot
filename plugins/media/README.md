@@ -480,6 +480,10 @@ Expected media failures use
 `SandboxHostError`. List operations return aligned per-item misses rather than failing the whole
 operation.
 
+A failure that someone can fix themselves is an `OperationRejectedError` whose message says how, because the
+run keeps no other detail: `backend/lib/service-failure.ts` covers unreachable services, wrong
+addresses, refused keys, and accounts to connect again.
+
 Episode resolution only reads existing entities, through one resolver in
 `backend/lib/episode-resolution.ts`. The `resolve-episodes` computed query resolves one reference
 from scalar parameters (`kind`, `parentEntityId`, and `seasonNumber`, `episodeNumber` or
