@@ -9,6 +9,7 @@ import { Badge, Card, formatClock } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 
 import { durationDisplayUnit } from "../../shared/workout-units";
+import { useAccountTimeZone } from "../account-time-zone";
 import { WorkoutMediaViewer } from "../media-viewer";
 import { useFitnessMessages } from "../messages";
 import { setLabels, setLotName, setLots } from "../set-lots";
@@ -139,6 +140,7 @@ function ExerciseCardView(props: {
 	const displayText = useDisplayText();
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const timeZone = useAccountTimeZone();
 	const t = useT();
 	const { card, compact } = props;
 	const meta = formatExerciseMeta(t, {
@@ -204,6 +206,7 @@ function ExerciseCardView(props: {
 											formatters,
 											card.comparison.previousStartedAt,
 											props.workoutStartedAt,
+											timeZone,
 										),
 										change: formatSignedMeasure(
 											formatters,

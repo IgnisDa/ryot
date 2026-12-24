@@ -5,6 +5,7 @@ import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
+import { useAccountTimeZone } from "../account-time-zone";
 import { useFitnessMessages } from "../messages";
 import { clockTime } from "./clock";
 import { isWorkoutEditorSaving, type WorkoutEditorControllerSnapshot } from "./controller-types";
@@ -46,6 +47,7 @@ export function EditorNotices(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const timeZone = useAccountTimeZone();
 	const { draft, saved, snapshot, exercises } = props;
 	const ready = snapshot.status === "ready" && draft !== undefined && props.hasContext;
 	return (
@@ -136,13 +138,13 @@ export function EditorNotices(props: {
 						<p>
 							{draft.endedAt === undefined
 								? text("client.notices.historical-when", {
-										start: clockTime(formatters, draft.startedAt) ?? "",
-										date: formatDate(formatters, "date", draft.startedAt),
+										start: clockTime(formatters, draft.startedAt, timeZone) ?? "",
+										date: formatDate(formatters, "date", draft.startedAt, timeZone),
 									})
 								: text("client.notices.historical-when-range", {
-										end: clockTime(formatters, draft.endedAt) ?? "",
-										start: clockTime(formatters, draft.startedAt) ?? "",
-										date: formatDate(formatters, "date", draft.startedAt),
+										end: clockTime(formatters, draft.endedAt, timeZone) ?? "",
+										start: clockTime(formatters, draft.startedAt, timeZone) ?? "",
+										date: formatDate(formatters, "date", draft.startedAt, timeZone),
 									})}
 						</p>
 					)}

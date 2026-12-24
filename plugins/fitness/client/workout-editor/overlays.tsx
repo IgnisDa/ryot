@@ -38,6 +38,7 @@ import type {
 	WorkoutHistoryResult,
 	WorkoutHistorySetResult,
 } from "../../shared/workout-history-recipes";
+import { useAccountTimeZone } from "../account-time-zone";
 import { supersetColorVariable } from "../group-colors";
 import { type FitnessText, useFitnessMessages } from "../messages";
 import { type FitnessT, formatMeasure, joinMeta } from "../workout/format";
@@ -222,6 +223,7 @@ function HistorySession(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const timeZone = useAccountTimeZone();
 	const t = useT();
 	const [confirming, setConfirming] = useState(false);
 	const result = useRyotQuery(historySetsQuery, {
@@ -234,7 +236,7 @@ function HistorySession(props: {
 				<div className="min-w-0 flex-1">
 					<h3 className="font-semibold [overflow-wrap:anywhere]">{props.session.name}</h3>
 					<p className="text-label text-text-muted">
-						{formatDate(formatters, "dateTime", props.session.startedAt)}
+						{formatDate(formatters, "dateTime", props.session.startedAt, timeZone)}
 					</p>
 				</div>
 				<Button

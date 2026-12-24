@@ -14,6 +14,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type RefObject, useRef } from "react";
 
 import type { MeasurementEntry } from "../../shared/measurement-reading-operations";
+import { useAccountTimeZone } from "../account-time-zone";
 import {
 	dateTimeDraft,
 	DateTimeDraftField,
@@ -69,11 +70,12 @@ export function MeasurementDialog(props: {
 		errorMessage,
 		pendingLabel,
 	} = props;
+	const timeZone = useAccountTimeZone();
 	const occurredAtRef = useRef<HTMLInputElement>(null);
 	const form = useAppForm({
 		defaultValues: {
 			comment: initial.comment ?? "",
-			occurredAt: dateTimeDraft(initial.occurredAt),
+			occurredAt: dateTimeDraft(initial.occurredAt, timeZone),
 			entries: initial.values.map(({ value, metricId }) => ({
 				metricId,
 				text: value === null ? "" : String(value),

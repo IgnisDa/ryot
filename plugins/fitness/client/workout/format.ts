@@ -197,13 +197,14 @@ export const formatTimeRange = (
 	formatters: Formatters,
 	startedAt: null | string,
 	endedAt: null | string,
+	timeZone: string,
 ) => {
 	const start = parseDate(startedAt);
 	const end = parseDate(endedAt);
 	if (start === null) {
 		return null;
 	}
-	const time = dateFormat(formatters, "time");
+	const time = dateFormat(formatters, "time", timeZone);
 	return end === null ? time.format(start) : time.formatRange(start, end);
 };
 
@@ -212,8 +213,11 @@ export const formatShortDate = (
 	formatters: Formatters,
 	value: string,
 	reference: null | string,
+	timeZone: string,
 ) => {
-	const date = parseDate(value);
-	const sameYear = date !== null && parseDate(reference)?.getFullYear() === date.getFullYear();
-	return formatDate(formatters, sameYear ? "dayMonth" : "date", value);
+	const yearOf = (instant: null | Date) =>
+		instant === null ? null : formatters.dateTime({ timeZone, year: "numeric" }).format(instant);
+	const year = yearOf(parseDate(value));
+	const sameYear = year !== null && year === yearOf(parseDate(reference));
+	return formatDate(formatters, sameYear ? "dayMonth" : "date", value, timeZone);
 };

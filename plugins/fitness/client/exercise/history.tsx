@@ -15,6 +15,7 @@ import { useState } from "react";
 
 import type { ExerciseDetails } from "../../shared/exercise-details-recipes";
 import type { PersonalBest } from "../../shared/workout-records";
+import { useAccountTimeZone } from "../account-time-zone";
 import type { FitnessText } from "../messages";
 import { useFitnessMessages } from "../messages";
 import { setLotLabel, setLots } from "../set-lots";
@@ -253,6 +254,7 @@ export function RecentSessions(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const timeZone = useAccountTimeZone();
 	if (props.details.sessions.length === 0) {
 		return null;
 	}
@@ -281,7 +283,7 @@ export function RecentSessions(props: {
 							<span className="text-label text-text-muted">
 								{session.startedAt === null
 									? null
-									: formatShortDate(formatters, session.startedAt, null)}
+									: formatShortDate(formatters, session.startedAt, null, timeZone)}
 							</span>
 						</div>
 						<ul
@@ -321,7 +323,8 @@ export function HistorySection(props: {
 		);
 	}
 	const days = daysSince(totals.lastAt, now, timeZone);
-	const since = totals.firstAt === null ? null : formatShortDate(formatters, totals.firstAt, null);
+	const since =
+		totals.firstAt === null ? null : formatShortDate(formatters, totals.firstAt, null, timeZone);
 	return (
 		<section className="flex flex-col gap-4" aria-labelledby="exercise-history">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -400,6 +403,7 @@ function BestWeightByReps(props: { readonly compact: boolean; readonly details: 
 function PersonalBests(props: { readonly rows: ExerciseDetails["personalBests"] }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const timeZone = useAccountTimeZone();
 	const t = useT();
 	const entries = latestPersonalBests(props.rows)
 		.map((entry) => ({ entry, value: personalBestValues(formatters, text)[entry.type](entry.row) }))
@@ -419,7 +423,7 @@ function PersonalBests(props: { readonly rows: ExerciseDetails["personalBests"] 
 								to={{ kind: "entity", entityId: entry.row.workoutId }}
 							>
 								{text("client.exercise.history.best-detail", {
-									date: formatShortDate(formatters, entry.row.occurredAt, null),
+									date: formatShortDate(formatters, entry.row.occurredAt, null, timeZone),
 									set: formatSetMain(t, formatters, text, entry.row.exerciseKind, entry.row),
 								})}
 							</PluginLink>

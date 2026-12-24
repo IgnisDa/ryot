@@ -25,6 +25,7 @@ import type { MuscleCount } from "../../shared/fitness-metrics";
 import type { WorkoutDetails } from "../../shared/workout-details-recipes";
 import { fitnessRoute } from "../../shared/workout-editor-routes";
 import { displayMeasure, type EnergyUnit } from "../../shared/workout-units";
+import { useAccountTimeZone } from "../account-time-zone";
 import { DeleteFitnessEntity } from "../entity-delete";
 import { HeaderActionsMenu } from "../header-actions-menu";
 import { type FitnessText, useFitnessMessages } from "../messages";
@@ -54,10 +55,13 @@ export function WorkoutHeader(props: {
 	readonly workout: WorkoutDetails;
 }) {
 	const formatters = useFormatters();
+	const timeZone = useAccountTimeZone();
 	const { workout } = props;
 	const date =
-		workout.startedAt === null ? null : formatDate(formatters, "fullDate", workout.startedAt);
-	const time = formatTimeRange(formatters, workout.startedAt, workout.endedAt);
+		workout.startedAt === null
+			? null
+			: formatDate(formatters, "fullDate", workout.startedAt, timeZone);
+	const time = formatTimeRange(formatters, workout.startedAt, workout.endedAt, timeZone);
 	return (
 		<DetailHeader
 			title={workout.name}
@@ -98,13 +102,14 @@ function LinkedWorkout(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const timeZone = useAccountTimeZone();
 	if (props.linked === undefined) {
 		return null;
 	}
 	const date =
 		props.linked.startedAt === undefined || props.linked.startedAt === null
 			? null
-			: formatShortDate(formatters, props.linked.startedAt, props.workoutStartedAt);
+			: formatShortDate(formatters, props.linked.startedAt, props.workoutStartedAt, timeZone);
 	return (
 		<PluginLink className="text-accent-text" to={{ kind: "entity", entityId: props.linked.id }}>
 			{date === null

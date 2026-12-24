@@ -29,6 +29,7 @@ import type {
 	WorkoutTimeCorrectionInputSchema,
 	WorkoutTimeCorrectionOutputSchema,
 } from "../../shared/workout-time-operations";
+import { useAccountTimeZone } from "../account-time-zone";
 import {
 	dateTimeDraft,
 	DateTimeDraftField,
@@ -118,6 +119,7 @@ function TimeForm(props: {
 	const t = useT();
 	const text = useFitnessMessages();
 	const { entity, onClose, properties } = props;
+	const timeZone = useAccountTimeZone();
 	const save = useRyotSubmission(correctTime);
 	useEffect(() => {
 		if (save.data !== undefined) {
@@ -127,9 +129,9 @@ function TimeForm(props: {
 	const form = useAppForm({
 		defaultValues: {
 			intent: "preserve",
-			end: dateTimeDraft(properties.endedAt),
-			start: dateTimeDraft(properties.startedAt),
+			end: dateTimeDraft(properties.endedAt, timeZone),
 			seconds: String(properties.activeDuration ?? ""),
+			start: dateTimeDraft(properties.startedAt, timeZone),
 		},
 		onSubmit: ({ value, createValidationError }) => {
 			const startedAt = resolveDateTimeDraft(value.start, properties.startedAt).iso;

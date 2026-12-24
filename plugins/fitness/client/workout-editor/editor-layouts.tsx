@@ -13,6 +13,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ComponentProps, type ReactNode, type RefObject, useRef } from "react";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
+import { useAccountTimeZone } from "../account-time-zone";
 import type { useMeasurementLogger } from "../measurements/measurement-logger";
 import { useFitnessMessages } from "../messages";
 import { clockTime } from "./clock";
@@ -143,6 +144,7 @@ export function CompactBarActions(props: {
 export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const timeZone = useAccountTimeZone();
 	const { draft, onOverlay } = props;
 	return (
 		<div ref={editorRoot} className="grid gap-4 pb-44">
@@ -162,10 +164,10 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 				</h1>
 				{props.live ? (
 					<p className="-mt-2.5 text-label text-text-muted">
-						{clockTime(formatters, draft.startedAt) === undefined
+						{clockTime(formatters, draft.startedAt, timeZone) === undefined
 							? text("client.editor.started-now")
 							: text("client.home.draft-started", {
-									time: clockTime(formatters, draft.startedAt) ?? "",
+									time: clockTime(formatters, draft.startedAt, timeZone) ?? "",
 								})}
 					</p>
 				) : null}
@@ -212,6 +214,7 @@ export function WideEditor({
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const timeZone = useAccountTimeZone();
 	const { draft, locked, onOverlay } = props;
 	const { setTrigger, trigger: _trigger, ...measurement } = props.measurement;
 	const toolbarButton = (
@@ -276,7 +279,7 @@ export function WideEditor({
 					<RailTimers
 						{...props.timerProps}
 						draft={draft}
-						startedAt={clockTime(formatters, draft.startedAt)}
+						startedAt={clockTime(formatters, draft.startedAt, timeZone)}
 					/>
 				) : null}
 				<RowGroup>
