@@ -7,7 +7,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { type ReviewContent, reviewPropertyKeys } from "@ryot-io/plugin-kit/schema";
-import { Button, ReviewComposer } from "@ryot-io/plugin-ui-sdk";
+import { Button, ChipButton, ReviewComposer } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from "react";
 
@@ -152,10 +152,9 @@ export function MediaReviewButton(props: {
 					{text(ratingOnly ? "review.rate" : "review.rate-or-review")}
 				</Button>
 			) : (
-				<Button ref={triggerRef} variant="secondary" onClick={() => setOpen(true)}>
-					<AppIcon name="star" />
+				<ChipButton ref={triggerRef} onClick={() => setOpen(true)} icon={<AppIcon name="star" />}>
 					{text(ratingOnly ? "review.rate" : "review.rate-or-review")}
-				</Button>
+				</ChipButton>
 			)}
 			{open ? (
 				<MediaReviewForm
