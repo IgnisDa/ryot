@@ -1588,8 +1588,13 @@
 	},
 	"overview.more-like-this": "More like this",
 	"overview.population-failed": "Couldn't load these details.",
+	"overview.trailer": {
+		"message": "Trailer",
+		"description": "A trailer whose own name is unknown."
+	},
 	"overview.view-all-images": "View all images",
 	"overview.view-all-options": "View all options",
+	"overview.watch-trailer": "Watch {name} on YouTube",
 	"overview.where-to-watch": "Where to watch",
 	"ownership.copy-options": "Copy options",
 	"ownership.copy-details": "Copy details",
@@ -1872,6 +1877,7 @@
 	"property.format-hint": "Only show series published in this format",
 	"property.platform": "Platform",
 	"property.platform-hint": "A platform you play on.",
+	"property.trailers": "Trailers",
 	"property.upcoming-episodes": "Upcoming episodes",
 	"property.in-progress-episodes": "Episodes in progress",
 	"property.next-episode": "Next episode",
